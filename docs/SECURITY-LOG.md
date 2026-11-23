@@ -1,3 +1,26 @@
+## 2026-11-23 — Split helper p2psplit: name-constrained local CA, owner-only state, Windows OWNER RIGHTS, model size cap
+- **Type:** hardening (new feature with its controls), plus two accepted risks
+- **CVE / CWE / advisory:** none. Controls for CWE-295, CWE-732, CWE-426, CWE-78, CWE-88, CWE-20, CWE-400, CWE-117, CWE-250.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:**
+  - `P2P-AI-Nodes/Go/internal/splitlocal/*`, `cmd/p2psplit`, `internal/shard/perms_windows.go`, `internal/shard/runner.go`
+  - `P2P-AI-Distributed/CPP/runtime/src/secure_file.cpp`, `stage_worker.cpp`, `stage_head.cpp`
+  - `deploy/volunteer/compose.split.yml`, `setup.sh`, `options.json`
+  - `P2P-AI-Desktop/core/src/split.rs`, `app/src-tauri/src/main.rs`, `app/src/pages/Split.tsx`
+- **What changed:**
+  - The helper's CA is name-constrained (critical) to host.docker.internal, host.containers.internal, 127.0.0.0/8 and the stages' SPIFFE trust domain. Its private key is used once in memory and never stored. The gateway trusts it through `SSL_CERT_DIR`, so trusting it cannot let anyone impersonate another site (RFC 5280 4.2.1.10).
+  - `split/` is owner-only (0700/0600 on POSIX; a protected DACL for this account, SYSTEM and Administrators on Windows). It holds the stage keys, seeds and 0600 copies of the volunteer secrets. Only `split-gateway/` (pipelines file and CA certificate) is mounted, read-only.
+  - `p2psplit run` fetches the gateway's plan key over TLS pinned to the stack's own CA and refuses a gateway whose id differs from `.env`.
+  - The desktop app starts only `<setup>/split-bin/p2psplit[.exe]` with a fixed argument list (no PATH lookup, no webview-supplied values), hidden and at below-normal priority. It stops it on exit. Log and state text is bounded and stripped of control characters before the view shows it. The view renders text only.
+  - The helper refuses to run as root. The children die with it: Pdeathsig on Linux, a kill-on-close job object on Windows.
+  - Windows: OWNER RIGHTS (S-1-3-4) on a secret file is accepted only when the owner is this account, SYSTEM or Administrators, the same set already allowed access.
+  - `--max-model-bytes` replaces the fixed 8 GiB model cap with a bounded option (1 MiB to 4 TiB). p2pshard sets it to the actual file size.
+- **Why it is secure now:** trust is scoped by name constraints (CWE-295, NIST SC-8, IA-3). Secrets stay owner-only and are never mounted (CWE-732, NIST AC-6). Program and arguments are fixed (CWE-426, CWE-78, CWE-88). Untrusted file text is bounded and cleaned (CWE-20, CWE-117, CWE-400).
+- **Accepted risks:**
+  - On Windows the helper is stopped with TerminateProcess when the app exits, so p2pshard does not deregister. The gateway marks it offline after missed heartbeats.
+  - On Linux the head listens on the docker0 address, which other containers on the default bridge can also reach. Every request still needs a valid HMAC signature and a fresh signed plan.
+- **Verification:** HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5 (helper e2e 9/9, including folder modes, no private key in the gateway folder and the CA constraints), `2026-11-23_065901Z_split-helper_73f55e5` (Go 24/24), `2026-11-23_065901Z_sharded_73f55e5` (C++ 326/0, ctest 19/19, Windows build). The maintainer PC run at d6d61cd2 (`2026-11-23_065913Z_split-sessions_d6d61cd`) found the OWNER RIGHTS and model-cap faults. A PC re-run is pending.
+
 ## 2026-11-23 — Split sessions: signed per-request plans, p2pshard request authentication, Windows file permission checks
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none. Controls for CWE-294, CWE-345, CWE-208, CWE-74, CWE-78, CWE-214, CWE-532, CWE-377, CWE-400, CWE-770, CWE-732, CWE-601, CWE-605, CWE-787.

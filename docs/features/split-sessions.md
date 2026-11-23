@@ -130,4 +130,5 @@ No new third-party dependencies. The gateway, p2pshard and `p2psplit` use the Go
 
 ## 8. Test evidence
 - Cloud, Linux CPU, Qwen2.5-0.5B split 12:24, whole path through the real gateway: 11 of 11 checks passed. Gateway Go suite passed, p2pshard unit tests passed, `test_mtls` 317/0, ctest 19/19. Records: `HistoryTest/runs/` (see the "sharded" and "split-sessions" rows in [HistoryTest/README.md](../../HistoryTest/README.md)).
-- Windows, the maintainer PC, both GPUs: see the HistoryTest rows of 2026-11-23 for area `split-sessions`.
+- Split helper (desktop path), cloud, native mode: 9 of 9 ([run](../../HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5/RUN.md)); Go splitlocal and shard 24/24 ([run](../../HistoryTest/runs/2026-11-23_065901Z_split-helper_73f55e5/RUN.md)); C++ 326/0 and 19/19 with a clean Windows cross-build ([run](../../HistoryTest/runs/2026-11-23_065901Z_sharded_73f55e5/RUN.md)).
+- Windows, the maintainer PC, both GPUs, at d6d61cd2: partial. The 0.5B path passed only with an OWNER RIGHTS workaround and the 32B model hit the 8 GiB cap; both fixed since ([run](../../HistoryTest/runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md)). A re-run on the fixed head is pending.

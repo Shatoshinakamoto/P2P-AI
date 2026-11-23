@@ -1,3 +1,25 @@
+## 2026-11-23 - Split a big model across this computer's GPUs from the desktop app (S5)
+
+The desktop app's "Split a big model across my GPUs" checkbox (`setup.sh --split-model`) now works end to end: setup prepares a split helper once, and while the app is open it keeps the two native stages running on this computer's GPUs. The gateway in Docker serves the split model like any other. Guide: [features/split-sessions.md, From the desktop app](features/split-sessions.md).
+
+### Added
+- `p2psplit` ([command](commands/p2psplit.md)), a new Go program in `P2P-AI-Nodes/Go`. `init` reads the GGUF, picks the split (70 % head by default), issues a name-constrained CA and the stage certificates, and writes the owner-only `split/` folder and the public `split-gateway/` folder. `run` checks the gateway's plan key and id, then starts and supervises the tail stage and the p2pshard head node. `check` validates the state.
+- `deploy/volunteer/compose.split.yml` ([configuration](configuration/volunteer-compose.md)): the gateway's plan key, the pipelines file and the helper's CA.
+- `setup.sh --split-model`, `--split-model-file`, `--split-at`, `--split-gpus`, `--split-backend` ([command](commands/volunteer-setup.md)); a `split` group in `options.json`.
+- Desktop app: a split model panel on the Models page with Start (asks first), Stop, the model's numbers and the last log lines. The app stops the helper when it exits.
+- `scripts/split_helper_e2e.py` ([command](commands/split-helper-e2e.md)), native and compose modes.
+- `p2p_stage_worker` and `p2p_stage_head --max-model-bytes` (1 MiB to 4 TiB, default 8 GiB). p2pshard and `split_session_e2e.py` pass the file size for models over 8 GiB.
+
+### Fixed
+- Windows: the stage programs and p2pshard refused owner-only files whose DACL also holds OWNER RIGHTS (S-1-3-4), which Windows adds in user folders. It is accepted now when the file's owner is this account, SYSTEM or Administrators ([stage-worker-files.md](files/stage-worker-files.md#windows)). Permission errors now print the icacls or chmod command that fixes them.
+- A 32B model (19 GB) was refused by the fixed 8 GiB model-file cap.
+
+### Tests
+- Helper end to end, native, Qwen2.5-0.5B: 9 of 9 ([run](../HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5/RUN.md)).
+- Go splitlocal and shard: 24 of 24, Windows and macOS vet ([run](../HistoryTest/runs/2026-11-23_065901Z_split-helper_73f55e5/RUN.md)).
+- C++: test_mtls 326/0, ctest 19/19, clean Windows cross-build of 17 programs ([run](../HistoryTest/runs/2026-11-23_065901Z_sharded_73f55e5/RUN.md)).
+- Maintainer PC at d6d61cd2, which found the two faults fixed above: partial ([run](../HistoryTest/runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md)). A PC re-run on the fixed head is pending.
+
 ## 2026-11-23 - Split sessions started by the gateway (S5), and native Windows stage programs
 
 A split model can now be used like any other model: a client asks the gateway, the gateway signs a fresh single-use plan for each request and sends it to the head node, and the head runs the first layers while the tail runs the rest. Guide: [features/split-sessions.md](features/split-sessions.md).
