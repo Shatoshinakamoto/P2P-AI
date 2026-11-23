@@ -1,0 +1,11 @@
+id: 2026-11-22_230000Z_pc-host_7fe2826
+verdict: partial
+verdict_reason: diagnosis only; minidumps need admin to read
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7fe2826b68a7a59a0e8b59b622a0d7914402e1e6
+machine: pc

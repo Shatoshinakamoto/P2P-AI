@@ -13,6 +13,22 @@
 ### Tests
 - PC, Podman 5.8.10 WSL machine (rootless): 3 setup runs; the first two found the two problems above, the third built every image and stopped at container start on the missing memory controller. Run: [PC Podman](../HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md).
 
+## 2026-11-22 - Load test keeps its figures when a run is cut short; chaos round on the PC
+
+### Added
+- `scripts/load_test.py`: prints one line per finished window and, with `--out FILE`, rewrites `FILE.partial` (the report so far, `"partial": true`, no verdict) after every window, through a temp file and `os.replace`. The final report replaces it. A run cut short by a host crash keeps its figures up to the last window. On Windows it also asks the OS not to idle-sleep while it runs (`SetThreadExecutionState`, no privilege, ends with the process). `scripts/test_load_test.py` (new, 6 tests): partial report during a run against a fake gateway, final report replaces it, admin key never in any output, atomic write, option and target refusals.
+
+### Verified
+- Five chaos runs on the PC with Go nodes (node crash, backend crash, gateway restart, partition, slow link), 180 s each with the 2026-11-14/15 settings: all **pass** ([node](../HistoryTest/runs/2026-11-22_230600Z_load_445c8c1/RUN.md), [backend](../HistoryTest/runs/2026-11-22_230943Z_load_445c8c1/RUN.md), [gateway](../HistoryTest/runs/2026-11-22_231316Z_load_445c8c1/RUN.md), [partition](../HistoryTest/runs/2026-11-22_231636Z_load_445c8c1/RUN.md), [delay](../HistoryTest/runs/2026-11-22_232000Z_load_445c8c1/RUN.md)). The per-window lines and the partial report worked on Windows. Host crash diagnosis: [run](../HistoryTest/runs/2026-11-22_230000Z_pc-host_7fe2826/RUN.md).
+
+## 2026-11-22 - Second 24 h soak attempt recorded (host crash at 13 h 37 min)
+
+### Changed
+- `docs/commands/load-test.md`, `docs/MASTER-TODO.md`: the 24 h soak rerun (started 2026-11-21 15:43 UTC from main 29eced7, Windows Update paused) ended when the PC crashed (bugcheck 0x1A) after 13 h 37 min, before the load report; recorded **invalid** ([run](../HistoryTest/runs/2026-11-21_154304Z_load_29eced7/RUN.md)). Memory until then had the same shape as the first attempt.
+
+### Fixed
+- The first attempt ([run](../HistoryTest/runs/2026-11-17_131853Z_load_119d06e/RUN.md)) was recorded as stopped by a Windows Update restart. The event log shows an unexpected shutdown instead (Kernel-Power 41, no planned restart); a dated correction note is added to the run and the docs now say so.
+
 ## 2026-11-22 - Status reads no longer crowd out chats at ollama-guard
 
 Found by the PC re-run with two Go nodes on main 680f313 ([run](../HistoryTest/runs/2026-11-22_194838Z_load_680f313/RUN.md), recorded **partial**). The fixes of 2026-11-21 held: the run passed, the Go nodes loaded the model themselves, and no busy node was dropped. But the guard refused 564 requests, all "too many requests in flight" (none for the rate limit), and 1,362 of 1,452 requests got `503` "no capacity". Status reads and chats shared the guard's 8 in-flight slots. Reads the Go nodes had stopped waiting for kept their slots while new ones were started. A refused read then made a node report no model, or fail a job's policy check.

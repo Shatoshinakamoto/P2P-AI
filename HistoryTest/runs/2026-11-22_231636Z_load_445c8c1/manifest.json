@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "89a046224db0c0995431ed1e610dba53a795c222b180872096729346f62695e1",
+   "size": 2284
+  },
+  "command.txt": {
+   "sha256": "6f49075b3ff87f2a435a6b136815f55cae35812cf03f2df63a3e05a4063a434b",
+   "size": 191
+  },
+  "environment.md": {
+   "sha256": "8ae207da7166b9049ddc343b014f8cdb64ccdd186d0617031076c94c83a35f75",
+   "size": 125
+  },
+  "logs/chaos.log": {
+   "sha256": "9def46fe3a11d65067920f3fd63e2c6956c2ab9ae62509ad4fff1dd2eae5016e",
+   "size": 188
+  },
+  "logs/load.log": {
+   "sha256": "da53f6d7065d4afe1cda556f16c3bf1346c8f26dbd74b9d6cd908f2fbeb4f736",
+   "size": 908
+  },
+  "logs/partition.out": {
+   "sha256": "059739319b081d1a0647fca2e57187ffcae0bf8394fff71c4223959da7110532",
+   "size": 1027
+  },
+  "logs/stack.log": {
+   "sha256": "a73df73984715928eb7c2f551de309ab27878b4a3dfed535db7d4c94bbb166a7",
+   "size": 133826
+  },
+  "logs/up.log": {
+   "sha256": "3cb882a234d0fd1bf431f5b1b20e12679c2b75732e69aaea98b4060ffca792ce",
+   "size": 12091
+  },
+  "results/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "results/report.json": {
+   "sha256": "3d2f2c38e88904e84ccfa72e7279a5426b2181ec37935a2396d8ecee97df8fa9",
+   "size": 2930
+  },
+  "results/stats.csv": {
+   "sha256": "7095ab1637f9d32455b147f7029c0ef9d764f3ff1459bda2fe5efedb34e2d5c0",
+   "size": 2260
+  },
+  "results/summary.txt": {
+   "sha256": "ce48c3c562356622289d01ba021f86954aa81fc57bdfc333ff3c38e82b7106e3",
+   "size": 216
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9eabb6820e2ec78a12b0512dd4ad6a37b345ab799f86ed0696e0081f6d93cb1c",
+  "run_id": "2026-11-22_231316Z_load_445c8c1"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "#620",
+  "collected_utc": "2026-11-22T23:48:11Z",
+  "commit": "445c8c1",
+  "count_unit": "",
+  "date_utc": "2026-11-22T23:16:36Z",
+  "dirty": false,
+  "duration_s": 220.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_231636Z_load_445c8c1",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {
+   "logs/stack.log": {
+    "private-ip": 276
+   }
+  },
+  "requested_by": "admin checks, soak and real-model tests thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos run on the Windows PC: --chaos partition, Go nodes, 180 s",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

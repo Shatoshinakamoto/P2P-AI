@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d1ed54561e99c0a2d4a55d98b7524bd6b2e65632140acae7c65b4b6b8e5d5838",
+   "size": 2372
+  },
+  "command.txt": {
+   "sha256": "19008d5c9a3c860229ac1bb0e655fe7506138ac7338a5bd9f4d8492fe2bc828c",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "bccc0f3da4f7dbd1c3954f0c1189fc1a2a397f42fd6716413cdbb1013c8a4646",
+   "size": 125
+  },
+  "logs/chaos.log": {
+   "sha256": "ec1453ba462e2e22993daf715d28380e9d5d9517176c9df85e218375991e764a",
+   "size": 76
+  },
+  "logs/gateway.out": {
+   "sha256": "0a87c01bb9348a8bca8102ea1c7a2f77b23392e69b8c00eeb116a86b78171153",
+   "size": 1039
+  },
+  "logs/load.log": {
+   "sha256": "6b31f1bfdd4280e27a08099f094215896d36578a26e089e48c929e24c0634985",
+   "size": 922
+  },
+  "logs/stack.log": {
+   "sha256": "0238135b2cb0242cf3d459ccf7e80f1b684080f87f08f38edf68945e7c8ea09b",
+   "size": 140206
+  },
+  "logs/up.log": {
+   "sha256": "fd5e3a722b1c8948e097b1ebd564d71d03456d5fe11e7caaeb3fda238731c083",
+   "size": 12242
+  },
+  "results/metrics-end.txt": {
+   "sha256": "56f432a694ec7858b7eb30d05fe5d5aa187c2b4a289a563774e8e0d84c8d98cf",
+   "size": 563
+  },
+  "results/report.json": {
+   "sha256": "fc947091c00fccf8355377007927d1f78076400468257c5f15826795e10da875",
+   "size": 2951
+  },
+  "results/stats.csv": {
+   "sha256": "400eced617784ff9e6039abbe19b348582d2b1217574c8f14d342bf18cf1e3bf",
+   "size": 2264
+  },
+  "results/summary.txt": {
+   "sha256": "99585b6bd49c5852c5d16adc5e1f89530508f8ffd1bbca6b35ca19110c655d27",
+   "size": 216
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5151d35a296e7a175736b1a7cfa7b7c27ba92529de9ef80dc8f31222691fe7a2",
+  "run_id": "2026-11-22_230943Z_load_445c8c1"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "#620",
+  "collected_utc": "2026-11-22T23:48:11Z",
+  "commit": "445c8c1",
+  "count_unit": "",
+  "date_utc": "2026-11-22T23:13:16Z",
+  "dirty": false,
+  "duration_s": 220.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_231316Z_load_445c8c1",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {
+   "logs/stack.log": {
+    "private-ip": 298
+   }
+  },
+  "requested_by": "admin checks, soak and real-model tests thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Chaos run on the Windows PC: --chaos gateway, Go nodes, 180 s",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
