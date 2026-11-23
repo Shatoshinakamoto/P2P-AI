@@ -97,7 +97,8 @@ Required:
 Optional:
   --name NAME           Node name shown to the operator (default: this host's name)
   --models LIST         Comma-separated Ollama models to serve (default: llama3.2:1b)
-  --lang LANG           Node implementation: go (default), rust, cpp, typescript, python
+  --lang LANG           Node implementation: go (default). rust, cpp, typescript and python are deprecated
+                        (ADR-034) and refused unless P2P_ALLOW_DEPRECATED_NODE=1 (our own tests)
   --image REF           Use this node image instead of building one (pin it by digest). In a
                         release archive the default is the signed image from RELEASE-IMAGES.env
   --gateway-on-lan      The gateway has a private address (your LAN, a VPN, this host): let the
@@ -279,6 +280,13 @@ fi
 match "$node_name" "$name_re" || die 2 "--name is invalid ([A-Za-z0-9._-], max 64)"
 match "$models" "^$model_re(,$model_re)*$" || die 2 "--models must be comma-separated Ollama tags"
 case "$lang" in go | rust | cpp | typescript | python) ;; *) die 2 "--lang must be go, rust, cpp, typescript or python" ;; esac
+# ADR-034 (2026-11-23): only the Go node is offered in setups while the network layout is tested; the Rust, C++,
+# TypeScript and Python nodes are deprecated (their code stays for a later port). Our own tests of them set
+# P2P_ALLOW_DEPRECATED_NODE=1. SECURITY: deny by default; the deprecated nodes also lack the gateway relay (above).
+if [ "$lang" != go ] && [ "${P2P_ALLOW_DEPRECATED_NODE:-0}" != 1 ]; then
+    die 2 "--lang $lang: the $lang node is deprecated (ADR-034 in docs/DECISIONS.md); use --lang go (the default)"
+fi
+[ "$lang" = go ] || printf 'setup: warning: the %s node is deprecated (ADR-034) and kept for tests only\n' "$lang" >&2
 if [ -n "$image" ]; then
     # registry/name[:tag][@sha256:digest]; no spaces or shell characters (CWE-20).
     match "$image" '^[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?$' || die 2 "--image is not a valid image reference"

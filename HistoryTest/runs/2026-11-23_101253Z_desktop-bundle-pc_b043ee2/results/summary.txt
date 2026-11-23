@@ -1,0 +1,11 @@
+id: 2026-11-23_101253Z_desktop-bundle-pc_b043ee2
+verdict: partial
+verdict_reason: not recorded
+passed: 2
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b043ee2c
+machine: pc

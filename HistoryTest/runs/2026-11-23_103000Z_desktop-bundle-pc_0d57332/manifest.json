@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7636ffee91d0d9a6427b922596fa296c8d426c4c6943a9520f063cf91342c892",
+   "size": 2257
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9db6225bd8f141bddb33da1ca1c16b230c37c5e9992e3bb974c2e8f8c193aebb",
+   "size": 138
+  },
+  "logs/bs2/bs2-app.txt": {
+   "sha256": "c1d187c3cacc5bfabccfa53fb6bbf7e8fddc8759537969a36dc843c4d9122efa",
+   "size": 34253
+  },
+  "logs/bs2/bs2-core.txt": {
+   "sha256": "9273943815b842be4a08d46f62639e68c3c3a5a80653e860fdab47c0b93118c2",
+   "size": 17981
+  },
+  "logs/bs2/bs2-run.cmd": {
+   "sha256": "718218b4c4e7dacca07bce5ea84b0b83133f464d5f48556f3c17b1ef02284e08",
+   "size": 2446
+  },
+  "results/summary.txt": {
+   "sha256": "f40d6e5a2d3b85339b257926af7a589023e5cebc4d81e393c2e7211068a7532a",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "46ed202f6ee93c7043fd76246daf338dd9225fa62b946be813c2f3386fcf9679",
+  "run_id": "2026-11-23_101253Z_desktop-bundle-pc_b043ee2"
+ },
+ "run": {
+  "area": "desktop-bundle-pc",
+  "branch_or_pr": "632",
+  "collected_utc": "2026-11-23T10:38:29Z",
+  "commit": "0d57332b",
+  "count_unit": "",
+  "date_utc": "2026-11-23T10:30:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_103000Z_desktop-bundle-pc_0d57332",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Bundle compose files into the volunteer app",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs\\bs2-*.txt",
+  "title": "PC re-run after the Windows fixes: core tests and bundled setup live test",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

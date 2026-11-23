@@ -1,0 +1,35 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/bundle_live.rs (target/debug/deps/bundle_live-cf46ee19497a8b18)
+
+running 1 test
+
+thread 'extracted_setup_runs_and_updates_keep_its_keys' (28320) panicked at tests/bundle_live.rs:17:67:
+P2P_BUNDLE_LIVE_DIR: NotPresent
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/std/src/panicking.rs:689:5
+   1: core::panicking::panic_fmt
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/panicking.rs:80:14
+   2: core::result::unwrap_failed
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/result.rs:1867:5
+   3: <core::result::Result<alloc::string::String, std::env::VarError>>::expect
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/result.rs:1185:23
+   4: bundle_live::extracted_setup_runs_and_updates_keep_its_keys
+             at ./tests/bundle_live.rs:17:67
+   5: bundle_live::extracted_setup_runs_and_updates_keep_its_keys::{closure#0}
+             at ./tests/bundle_live.rs:16:52
+   6: <bundle_live::extracted_setup_runs_and_updates_keep_its_keys::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+test extracted_setup_runs_and_updates_keep_its_keys ... FAILED
+
+failures:
+
+failures:
+    extracted_setup_runs_and_updates_keep_its_keys
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `--test bundle_live`

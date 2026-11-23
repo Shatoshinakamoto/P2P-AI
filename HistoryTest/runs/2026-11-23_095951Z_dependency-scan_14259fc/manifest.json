@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1152af2fa9c4cb3e12cf10d77fc53d58bf979c2d0d0da3bfb3dcbff64c0e547f",
+   "size": 1542
+  },
+  "command.txt": {
+   "sha256": "a3f04657bc39b8116ed5c6c0ccd799d496d97e58f5f88145b2893ad03485849d",
+   "size": 294
+  },
+  "environment.md": {
+   "sha256": "6a81362c1e8647872e006cb97878e64eacf29e2ceab94dac441b5721b0ecb4f1",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "fe6c43d72f7a275bd5f2ed58966c5880aa5455da205ebea10bcbd6047ff76795",
+   "size": 38
+  },
+  "results/summary.txt": {
+   "sha256": "5c8c3d0c9e57ea89cfc8cbc42ae58ff08830ef277b84b617719584815b1ef213",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3942537291fa74d5cc79d97feddf1f9b0817299b61a2e3ca7927fcc0b17c89c",
+  "run_id": "2026-11-23_095950Z_desktop-bundle-live_14259fc"
+ },
+ "run": {
+  "area": "dependency-scan",
+  "branch_or_pr": "claude/project-thread-owmik4",
+  "collected_utc": "",
+  "commit": "14259fc8c38b839c95d1f5d180576789a83ef198",
+  "count_unit": "",
+  "date_utc": "2026-11-23T09:59:51Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_095951Z_dependency-scan_14259fc",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "bundle-setup-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OSV lookup for rfd 0.15.4 and windows-sys 0.59.0",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -126,6 +126,10 @@ pub struct OptionDef {
     /// Warnings shown while the option has a given value.
     #[serde(default)]
     pub warns: Vec<Warn>,
+    /// The value the app preselects for a new setup (the all-in-one layout, 2026-11-23); setup.sh's own `default`
+    /// stays minimal for scripts. Only a bool or one of the choices (checked in [`Catalog::from_json`]).
+    #[serde(default)]
+    pub recommended: Option<Value>,
 }
 
 impl OptionDef {
@@ -283,6 +287,15 @@ impl Catalog {
             };
             if !ok {
                 return bad(format!("default of option {}", o.id));
+            }
+            // SECURITY: a preselected value must be one the option allows, and only on a bool or a choice, never on a
+            // secret, file or text option (CWE-20, CWE-798). An option that opens something is still confirmed twice,
+            // because the value differs from the default (args.rs).
+            if let Some(r) = &o.recommended {
+                let kind_ok = matches!(o.kind, Kind::Bool | Kind::Choice);
+                if !kind_ok || !cat.value_ok(o, r, true) {
+                    return bad(format!("recommended value of option {}", o.id));
+                }
             }
             // SECURITY: a preset is only offered on a text option with a pattern, and its value must pass that
             // pattern (CWE-20, CWE-88); labels and hints are short plain text, rendered as React text (CWE-79).

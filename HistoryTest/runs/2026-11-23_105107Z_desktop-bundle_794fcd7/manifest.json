@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "43690d31b24043a4dda1126d01d4169e53cc38b0a13282ebaeddc811248729e6",
+   "size": 1608
+  },
+  "command.txt": {
+   "sha256": "726c320f208675187c28a6e4bb5de813cca704502030f3e0b6aa0643373c8145",
+   "size": 157
+  },
+  "environment.md": {
+   "sha256": "c6fdd2ccb18931ed910a571c08c4f48e5c38b6cb4c08ac3a1aa42e8a4e74cd0b",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "874d0b49c7ac02491e82fa5d96f2a54ae406947182a493b6eae49ef0e12e3367",
+   "size": 13120
+  },
+  "results/summary.txt": {
+   "sha256": "d4653dfae96b1756e2cdff58cf3f3f55a919713f23a4be265e90148032e5ee8c",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2b819aca543de9ca1770141b3e3d220e5c87f70f457018aadead19648b6a5c97",
+  "run_id": "2026-11-23_103817Z_desktop-bundle-pc_0d57332"
+ },
+ "run": {
+  "area": "desktop-bundle",
+  "branch_or_pr": "632",
+  "collected_utc": "",
+  "commit": "794fcd746ff9080ecb3c10215fd64f227fdded51",
+  "count_unit": "",
+  "date_utc": "2026-11-23T10:51:07Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_105107Z_desktop-bundle_794fcd7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Bundle compose files into the volunteer app",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Core tests and bundle list check after merging main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

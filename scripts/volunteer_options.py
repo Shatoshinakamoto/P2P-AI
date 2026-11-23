@@ -32,7 +32,7 @@ PAGE = ROOT / "docs" / "run-without-the-app.md"
 TOP_KEYS = {"schema", "about", "groups", "patterns", "options", "internal_flags"}
 OPTION_KEYS = {"id", "flag", "type", "group", "default", "label", "hint", "choices", "roles", "experimental",
                "opens", "profiles", "overlays", "needs", "requires", "pattern", "range", "alt_flags", "cost",
-               "presets", "warns"}
+               "presets", "warns", "recommended"}
 REQUIRED = {"id", "flag", "type", "group", "default", "label", "hint", "roles", "experimental", "opens",
             "profiles", "needs"}
 TYPES = {"bool", "choice", "text", "list", "number", "file", "secret"}
@@ -158,6 +158,16 @@ def check(doc: dict, src: str) -> list:
                 errs.append(f"{where}: range differs from setup.sh's {facts['ranges'].get(flag)}")
             elif not (isinstance(o["default"], int) and r["min"] <= o["default"] <= r["max"]):
                 errs.append(f"{where}: default outside the range")
+        # The app's preselected value (2026-11-23, bundled setup): the all-in-one layout the desktop app starts from,
+        # while setup.sh's own defaults stay minimal for scripts. SECURITY: it must be a value the option allows, and
+        # never on a secret, file or text option (CWE-20, CWE-798); an option that opens something is still
+        # confirmed twice in the app, because the preselected value differs from setup.sh's default.
+        if "recommended" in o:
+            rv = o["recommended"]
+            ok = ((t == "bool" and isinstance(rv, bool))
+                  or (t == "choice" and rv in [c.get("value") for c in o.get("choices", [])]))
+            if not ok:
+                errs.append(f"{where}: recommended must be a bool or one of the choices")
         if t == "secret" and o["default"] != "":
             errs.append(f"{where}: a secret never has a default")
         # Presets (ADR-032 phase 1): buttons that fill a text option with a fixed value, e.g. "Use TandemForge
@@ -249,6 +259,10 @@ def render(doc: dict) -> str:
             else:
                 default = f"`{o['default']}`" if o["default"] not in ("", None) else "none"
             notes = [o["hint"]]
+            if "recommended" in o:
+                rv = o["recommended"]
+                shown = ("on" if rv else "off") if isinstance(rv, bool) else f"`{rv}`"
+                notes.append(f"**The app preselects:** {shown}.")
             if o["experimental"]:
                 notes.insert(0, "**Experimental.**")
             if o["opens"]:

@@ -79,30 +79,30 @@ cd deploy/volunteer
 
 | Choice | Flag | Default | Values | What it does |
 |---|---|---|---|---|
-| Linux environment | `--linux` | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `dev-data-debian12`, `dev-systems-debian12`, `dev-web-debian12`, `desktop-commander-debian12`, `dev-all-debian12`, `off` | Where code jobs run: a hardened container with no network, a non-root user and a read-only root. Developer tools add compilers (1 to 3 GB). The other images add data tools, compiled languages, web testing or the Desktop Commander MCP server; Everything puts them all in one image (about 5 GB). **Cost:** 1 to 3 GB of disk for a dev-core image. Roles: both, node. |
+| Linux environment | `--linux` | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `dev-data-debian12`, `dev-systems-debian12`, `dev-web-debian12`, `desktop-commander-debian12`, `dev-all-debian12`, `off` | Where code jobs run: a hardened container with no network, a non-root user and a read-only root. Developer tools add compilers (1 to 3 GB). The other images add data tools, compiled languages, web testing or the Desktop Commander MCP server; Everything puts them all in one image (about 5 GB). **The app preselects:** `desktop-commander-debian12`. **Cost:** 1 to 3 GB of disk for a dev-core image. Roles: both, node. |
 | Docker compose tests | `--docker-tests` | off | on or off | **Experimental.** A broker starts tested compose stacks on this computer's Docker with no network and removes them afterwards. It is the one container that holds the Docker socket. **Opens:** A broker container gets this computer's Docker socket (no network, runs only signed tests). **Needs:** linux-engine, docker-26. Roles: both, node. |
 
 ## Internet tools
 
 | Choice | Flag | Default | Values | What it does |
 |---|---|---|---|---|
-| Internet tools | `--web` | `off` | `off`, `docs`, `open` | Lets jobs fetch web pages through the egress proxy, which reaches public addresses only, never your network. Traffic leaves from your internet address. **Opens:** Web requests leave from your internet address, through the egress proxy. Roles: both, node. |
-| Headless browser | `--browser` | off | on or off | **Experimental.** Adds a headless Chromium (Playwright MCP) to the web runner so jobs can open pages, click and read them. Behind the same egress proxy. About 1 GB of memory. **Cost:** about 1 GB of memory. Roles: both, node. |
+| Internet tools | `--web` | `off` | `off`, `docs`, `open` | Lets jobs fetch web pages through the egress proxy, which reaches public addresses only, never your network. Traffic leaves from your internet address. **The app preselects:** `docs`. **Opens:** Web requests leave from your internet address, through the egress proxy. Roles: both, node. |
+| Headless browser | `--browser` | off | on or off | **Experimental.** Adds a headless Chromium (Playwright MCP) to the web runner so jobs can open pages, click and read them. Behind the same egress proxy. About 1 GB of memory. **The app preselects:** on. **Cost:** about 1 GB of memory. Roles: both, node. |
 
 ## Windows VM
 
 | Choice | Flag | Default | Values | What it does |
 |---|---|---|---|---|
-| Windows 11 VM (with Windows release) | `--windows` | off | on or off | **Experimental.** An optional Windows VM for Windows jobs. Needs KVM; setup checks first. The first start downloads Windows from Microsoft and installs it (30 to 90 minutes). You need your own Windows licence. **Opens:** One container gets /dev/kvm, /dev/net/tun and NET_ADMIN (accepted risk); the VM itself has no way out after setup. **Cost:** about 64 GB of disk and 4 to 8 GB of memory. **Needs:** kvm, linux-engine. Roles: both, node. |
+| Windows 11 VM when this computer can run it | `--windows-auto` or `--windows` | off | on or off | **Experimental.** Adds a Windows VM for Windows jobs when Docker gives containers KVM; otherwise setup skips it and says how to turn virtualization on. The first start downloads and installs Windows (30 to 90 minutes). You need your own Windows licence. **The app preselects:** on. **Opens:** One container gets /dev/kvm, /dev/net/tun and NET_ADMIN (accepted risk); the VM itself has no way out after setup. **Cost:** about 64 GB of disk and 4 to 8 GB of memory. **Needs:** kvm, linux-engine. Roles: both, node. |
 | Windows edition | `--windows-version` | `11` | `11`, `11e`, `11l`, `2025` | **Experimental.** 11 is Windows 11 Pro with your licence. The Enterprise and LTSC evaluation editions run for 90 days. Roles: both, node. |
 | VM memory (GB) | `--windows-ram` | `8` | 4 to 256 | **Experimental.** Memory for the Windows VM. Roles: both, node. |
 | VM cores | `--windows-cpus` | `4` | 1 to 64 | **Experimental.** CPU cores for the Windows VM. Roles: both, node. |
 | VM disk (GB) | `--windows-disk` | `64` | 64 to 2048 | **Experimental.** The VM's disk. It grows as Windows writes, up to this size. Roles: both, node. |
 | Install time limit (minutes) | `--windows-prepare-minutes` | `240` | 30 to 1440 | **Experimental.** How long the one-time download and install may take before setup gives up. Roles: both, node. |
-| Git in the VM | `--windows-git` | off | on or off | **Experimental.** Installs Git for Windows 2.56 in the VM at its first install. Setup downloads it while building the VM image and checks its pinned SHA-256. Roles: both, node. |
-| Python in the VM | `--windows-python` | off | on or off | **Experimental.** Installs Python 3.14 for all users in the VM at its first install, checked against its pinned SHA-256. Roles: both, node. |
-| Node.js in the VM | `--windows-node` | off | on or off | **Experimental.** Installs Node.js 26 LTS with npm in the VM at its first install, checked against its pinned SHA-256. Roles: both, node. |
-| PowerShell 7 in the VM | `--windows-pwsh` | off | on or off | **Experimental.** Installs PowerShell 7.7 in the VM at its first install, checked against its pinned SHA-256. Windows PowerShell 5.1 is always there. Roles: both, node. |
+| Git in the VM | `--windows-git` | off | on or off | **Experimental.** Installs Git for Windows 2.56 in the VM at its first install. Setup downloads it while building the VM image and checks its pinned SHA-256. **The app preselects:** on. Roles: both, node. |
+| Python in the VM | `--windows-python` | off | on or off | **Experimental.** Installs Python 3.14 for all users in the VM at its first install, checked against its pinned SHA-256. **The app preselects:** on. Roles: both, node. |
+| Node.js in the VM | `--windows-node` | off | on or off | **Experimental.** Installs Node.js 26 LTS with npm in the VM at its first install, checked against its pinned SHA-256. **The app preselects:** on. Roles: both, node. |
+| PowerShell 7 in the VM | `--windows-pwsh` | off | on or off | **Experimental.** Installs PowerShell 7.7 in the VM at its first install, checked against its pinned SHA-256. Windows PowerShell 5.1 is always there. **The app preselects:** on. Roles: both, node. |
 
 ## Connectivity (master gateway and STUN)
 
@@ -129,6 +129,7 @@ cd deploy/volunteer
 | `--no-start` | script plumbing: write the files only |
 | `--no-build` | script plumbing: release archives use prebuilt images |
 | `--no-probe` | never offered in the app: the isolation probes always run |
+| `--images` | the app always uses auto: pull each image pinned in images.lock, else build it from the bundled sources |
 | `--force` | the app asks before replacing files and passes this itself |
 | `--mock-ollama` | test only |
 | `-h` | help |

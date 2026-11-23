@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d961392e8436861d020df8799d3d0ef3214f3cebab8b31f45eee6091b66a46e5",
+   "size": 1605
+  },
+  "command.txt": {
+   "sha256": "bba1ab9bf0fe083844a92fa5efefbf077aa8210e04015975c831b64d58291a13",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "3e9e7826c5b3e5771abaedaeb49e94a22c3d7c7bbd59232028625f2e5e9471dc",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "a65c0a7ac32b9a357a6ade3f98e66aeadb3959b3ada7fd4f8e92c677f819c499",
+   "size": 12677
+  },
+  "results/summary.txt": {
+   "sha256": "9014705b44cc83a3e488c93c5ef67e9aaba45ba1522756840e801ae3d1f130c0",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f56a977aa405b685520d4d67bab6cb5b4553d2c4dae4550392f86d89a4183ff",
+  "run_id": "2026-11-23_073500Z_split-helper_ad50b30"
+ },
+ "run": {
+  "area": "desktop-bundle",
+  "branch_or_pr": "claude/project-thread-owmik4",
+  "collected_utc": "",
+  "commit": "14259fc8c38b839c95d1f5d180576789a83ef198",
+  "count_unit": "",
+  "date_utc": "2026-11-23T09:59:09Z",
+  "dirty": false,
+  "duration_s": 5.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_095909Z_desktop-bundle_14259fc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "bundle-setup-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core tests incl. bundle and virt",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

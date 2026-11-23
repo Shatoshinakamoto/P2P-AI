@@ -946,7 +946,8 @@
         "linux"
       ],
       "needs": [],
-      "cost": "1 to 3 GB of disk for a dev-core image"
+      "cost": "1 to 3 GB of disk for a dev-core image",
+      "recommended": "desktop-commander-debian12"
     },
     {
       "id": "docker-tests",
@@ -1004,7 +1005,8 @@
       "profiles": [
         "web"
       ],
-      "needs": []
+      "needs": [],
+      "recommended": "docs"
     },
     {
       "id": "browser",
@@ -1031,16 +1033,17 @@
           "not": "off"
         }
       ],
-      "cost": "about 1 GB of memory"
+      "cost": "about 1 GB of memory",
+      "recommended": true
     },
     {
       "id": "windows",
-      "flag": "--windows",
+      "flag": "--windows-auto",
       "type": "bool",
       "group": "windows",
       "default": false,
-      "label": "Windows 11 VM (with Windows release)",
-      "hint": "An optional Windows VM for Windows jobs. Needs KVM; setup checks first. The first start downloads Windows from Microsoft and installs it (30 to 90 minutes). You need your own Windows licence.",
+      "label": "Windows 11 VM when this computer can run it",
+      "hint": "Adds a Windows VM for Windows jobs when Docker gives containers KVM; otherwise setup skips it and says how to turn virtualization on. The first start downloads and installs Windows (30 to 90 minutes). You need your own Windows licence.",
       "roles": [
         "both",
         "node"
@@ -1058,7 +1061,11 @@
         "kvm",
         "linux-engine"
       ],
-      "cost": "about 64 GB of disk and 4 to 8 GB of memory"
+      "cost": "about 64 GB of disk and 4 to 8 GB of memory",
+      "recommended": true,
+      "alt_flags": [
+        "--windows"
+      ]
     },
     {
       "id": "windows-version",
@@ -1230,7 +1237,8 @@
           "option": "windows",
           "is": true
         }
-      ]
+      ],
+      "recommended": true
     },
     {
       "id": "windows-python",
@@ -1253,7 +1261,8 @@
           "option": "windows",
           "is": true
         }
-      ]
+      ],
+      "recommended": true
     },
     {
       "id": "windows-node",
@@ -1276,7 +1285,8 @@
           "option": "windows",
           "is": true
         }
-      ]
+      ],
+      "recommended": true
     },
     {
       "id": "windows-pwsh",
@@ -1299,7 +1309,8 @@
           "option": "windows",
           "is": true
         }
-      ]
+      ],
+      "recommended": true
     }
   ],
   "internal_flags": [
@@ -1326,6 +1337,10 @@
     {
       "flag": "--no-probe",
       "why": "never offered in the app: the isolation probes always run"
+    },
+    {
+      "flag": "--images",
+      "why": "the app always uses auto: pull each image pinned in images.lock, else build it from the bundled sources"
     },
     {
       "flag": "--force",

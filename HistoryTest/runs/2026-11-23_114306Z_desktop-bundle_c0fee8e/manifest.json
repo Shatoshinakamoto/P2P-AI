@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aa1065bfbe4a793ad5cfa1f960230bbca24768c89df3b89f449edcd305ff025a",
+   "size": 1716
+  },
+  "command.txt": {
+   "sha256": "993018dc75ef39468c8bd4f2e068f177f821a85577701fc092a4abe217656335",
+   "size": 360
+  },
+  "environment.md": {
+   "sha256": "42760847f652554800fffe2737b07163f9026a085b257dd5330a5113e8162cc0",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "a82c6850a530acbeef88d312b520ab74f57df5ee3367bb08e8c6142b1cd09cd4",
+   "size": 18236
+  },
+  "results/summary.txt": {
+   "sha256": "c34a75a3badc491977e714abbb3b30debf8a7fc25c097d60c19bfca0d4bb9d66",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a7dc2915bf5ff089c9d7a43b1358ab6840b862c5e0637d944bde0d8380eb0624",
+  "run_id": "2026-11-23_113939Z_volunteer-options_bb86b6e"
+ },
+ "run": {
+  "area": "desktop-bundle",
+  "branch_or_pr": "632",
+  "collected_utc": "",
+  "commit": "c0fee8e7c3f7b705ee2a394f7f0c881a15e78f9e",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T11:43:06Z",
+  "dirty": false,
+  "duration_s": 120.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_114306Z_desktop-bundle_c0fee8e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Bundle compose files into the volunteer app",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Pre-merge checks of PR 632 on top of main with PR 625",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

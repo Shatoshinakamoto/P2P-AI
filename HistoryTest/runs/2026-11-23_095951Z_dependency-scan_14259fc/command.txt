@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c for p in "rfd 0.15.4" "windows-sys 0.59.0"; do set -- $p; printf "%s %s: " $1 $2; curl -s -X POST https://api.osv.dev/v1/query -d "{\"package\":{\"name\":\"$1\",\"ecosystem\":\"crates.io\"},\"version\":\"$2\"}"; echo; done

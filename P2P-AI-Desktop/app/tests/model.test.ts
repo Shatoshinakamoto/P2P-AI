@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { capFromText, effective, hostText, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, presetsOf, selectAllIds, toRequest, usageText, warningsFor } from "../src/model.ts";
+import { capFromText, effective, hostText, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, presetsOf, recommendedValues, selectAllIds, toRequest, usageText, warningsFor } from "../src/model.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const list = parseList(readFileSync(join(here, "../../../deploy/volunteer/options.json"), "utf8"));
@@ -130,4 +130,18 @@ test("ADR-032: the master switch is on by default and warns only when off", () =
   assert.equal(w.length, 1);
   assert.match(w[0], /port forwarding/);
   assert.deepEqual(toRequest(list, "node", { master: "off" }, new Set(), false).values, { master: "off" });
+});
+
+test("a new setup starts from the all-in-one layout, and the Windows VM still needs its confirmations", () => {
+  const rec = recommendedValues(list);
+  assert.equal(rec.linux, "desktop-commander-debian12");
+  assert.equal(rec.web, "docs");
+  assert.equal(rec.browser, true);
+  assert.equal(rec.windows, true);
+  const r = toRequest(list, "both", rec, new Set(), false);
+  assert.equal(r.values.browser, true);
+  assert.equal(r.values["windows-git"], true);
+  assert.ok(needsConfirmation(list, rec, new Set()).some((o) => o.id === "windows"));
+  // The gateway role offers none of them, so nothing preselected reaches its setup.
+  assert.deepEqual(toRequest(list, "gateway", rec, new Set(), false).values, {});
 });

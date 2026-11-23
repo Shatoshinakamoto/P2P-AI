@@ -44,7 +44,7 @@
         },
         {
           "name": "desktop",
-          "comment": "The desktop app (old 'desktop' job): view type check, tests, build, audit; Tauri shell fmt, clippy, tests.",
+          "comment": "The desktop app (old 'desktop' job): view type check, tests, build, audit; Tauri shell fmt, clippy, tests; the embedded setup file list is current (scripts/setup_bundle.py) and the core crate's tests.",
           "timeout_min": 40,
           "steps": [
             {"run": ["npm", "ci", "--no-fund"], "cwd": "P2P-AI-Desktop/app"},
@@ -54,7 +54,9 @@
             {"run": ["npm", "audit", "--omit=dev", "--audit-level=high"], "cwd": "P2P-AI-Desktop/app"},
             {"run": ["cargo", "fmt", "--", "--check"], "cwd": "P2P-AI-Desktop/app/src-tauri"},
             {"run": ["cargo", "clippy", "--all-targets", "--", "-D", "warnings"], "cwd": "P2P-AI-Desktop/app/src-tauri"},
-            {"run": ["cargo", "test"], "cwd": "P2P-AI-Desktop/app/src-tauri"}
+            {"run": ["cargo", "test"], "cwd": "P2P-AI-Desktop/app/src-tauri"},
+            {"run": ["{python}", "-I", "scripts/setup_bundle.py", "check"], "if_file": "scripts/setup_bundle.py"},
+            {"run": ["cargo", "test"], "cwd": "P2P-AI-Desktop/core"}
           ]
         },
         {

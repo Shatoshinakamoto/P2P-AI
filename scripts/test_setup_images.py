@@ -75,8 +75,21 @@ class EverythingSetup(unittest.TestCase):
         self.assertIn("p2p-ai/ingress:dev gencert", log)
 
 
+class DeprecatedNodeLanguages(unittest.TestCase):
+    """ADR-034 (2026-11-23): setups offer the Go node only; the other languages are refused unless our own tests
+    opt in with P2P_ALLOW_DEPRECATED_NODE=1."""
+
+    def test_non_go_language_is_refused_by_default(self):
+        for lang in ("python", "rust", "typescript", "cpp"):
+            r, env = PeerNodeSetup.run_peer(self, ["--lang", lang], allow_deprecated=False)
+            self.assertEqual(r.returncode, 2, r.stderr)
+            self.assertIn("deprecated (ADR-034", r.stderr)
+            self.assertEqual(env, "")
+
+
 class PeerNodeSetup(unittest.TestCase):
-    def run_peer(self, args: list[str], release_env: str | None = None) -> tuple[subprocess.CompletedProcess, str]:
+    def run_peer(self, args: list[str], release_env: str | None = None,
+                 allow_deprecated: bool = True) -> tuple[subprocess.CompletedProcess, str]:
         """Run deploy/peer-node/setup.sh --no-start from a copy laid out like a release archive.
 
         The copy sits at <tmp>/deploy/peer-node, so <tmp>/RELEASE-IMAGES.env is where the archive puts it.
@@ -93,7 +106,10 @@ class PeerNodeSetup(unittest.TestCase):
             r = subprocess.run(
                 ["bash", "setup.sh", *args, "--gateway-url", "https://gw.example:8443", "--gateway-id", "g1",
                  "--pubkey-file", "pk", "--token-file", "tok", "--no-start", "--no-gateway-check", "-y", "--force"],
-                cwd=pn, capture_output=True, text=True)
+                cwd=pn, capture_output=True, text=True,
+                # ADR-034: the deprecated node languages are still tested here, so they are allowed explicitly.
+                env={**{k: v for k, v in os.environ.items() if k != "P2P_ALLOW_DEPRECATED_NODE"},
+                     **({"P2P_ALLOW_DEPRECATED_NODE": "1"} if allow_deprecated else {})})
             if r.returncode == 3:  # the host check (docker and its Compose plugin) failed
                 self.skipTest("setup.sh needs docker with the Compose plugin: " + r.stderr[-200:])
             env = (pn / ".env").read_text() if (pn / ".env").exists() else ""
