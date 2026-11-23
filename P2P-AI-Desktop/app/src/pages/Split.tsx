@@ -39,7 +39,7 @@ export function SplitPanel() {
   if (!dir || !x || !x.configured) return null;
   const act = async (start: boolean) => {
     if (start && !(await ask({ title: `Start ${x.model_name}?`, yes: "Start",
-      body: `It loads the model on GPU ${x.head_gpu} and GPU ${x.tail_gpu} and keeps their memory in use until you press Stop or close the app. Loading a big model takes a few minutes.` }))) return;
+      body: `It loads the model on GPU ${x.head_gpu} and GPU ${x.tail_gpu} and keeps their memory in use until you press Stop split model or close the app. Loading a big model takes a few minutes.` }))) return;
     setBusy(true);
     const r = start ? await ipc.splitStart(dir) : await ipc.splitStop();
     setBusy(false);
@@ -47,12 +47,12 @@ export function SplitPanel() {
     await load();
   };
   return (
-    <Panel title="Split model" note="One model on two GPUs of this computer. Your gateway serves it under the name below while it runs; it stops when you press Stop or close the app.">
+    <Panel title="Split model" note="One model on two GPUs of this computer. Your gateway serves it under the name below while it runs; it stops when you press Stop split model or close the app.">
       <div className="flex flex-wrap items-center gap-3">
         {x.running ? <Badge round tone="ok">running</Badge> : <Badge round tone="muted">stopped</Badge>}
         {!x.helper_found && <Badge round tone="warn">split helper missing in split-bin</Badge>}
         <Button variant="primary" disabled={busy || x.running || !x.helper_found} onClick={() => void act(true)}>Start split model</Button>
-        <Button disabled={busy || !x.running} onClick={() => void act(false)}>Stop</Button>
+        <Button disabled={busy || !x.running} onClick={() => void act(false)}>Stop split model</Button>
         <Button disabled={busy} onClick={() => void load()}>Refresh</Button>
       </div>
       <div className="flex flex-wrap gap-3">

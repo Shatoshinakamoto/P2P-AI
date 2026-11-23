@@ -289,7 +289,11 @@ function mock(optionsText) {
 const browser = await chromium.launch();
 const results = [];
 const check = async (name, fn) => {
+  // Each result is also printed as it happens, so a slow or killed run still shows how far it got.
+  const t0 = Date.now();
   try { await fn(); results.push(["pass", name]); } catch (e) { results.push(["FAIL", `${name}: ${e.message.split("\n")[0]}`]); }
+  const [verdict, text] = results[results.length - 1];
+  console.error(`[${((Date.now() - t0) / 1000).toFixed(1)} s] ${verdict} ${text}`);
 };
 
 for (const scheme of ["light", "dark"]) {
@@ -456,10 +460,10 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("layers 46-63").waitFor();
     await page.getByText("stage layers 46:64 on Vulkan1 <b>x</b>", { exact: false }).waitFor();
     await page.getByRole("button", { name: "Start split model" }).click();
-    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Start", exact: true }).click();
     await page.getByText("running", { exact: true }).waitFor();
     assert.ok((await calls()).some((c) => c.cmd === "split_start"));
-    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await page.getByRole("button", { name: "Stop split model" }).click();
     await page.getByText("stopped", { exact: true }).waitFor();
     assert.equal(await page.locator("main b").count(), 0);
   });

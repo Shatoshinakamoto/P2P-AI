@@ -87,7 +87,7 @@ flowchart LR
    - It adds `compose.split.yml`, so the gateway gets its plan key and the pipelines file.
 2. On the **Models** page, press **Start split model**. The app starts `p2psplit run`. The helper loads the tail on the second GPU, then registers the head node with the gateway. The panel shows the last log lines.
 3. Ask the gateway for the model under the name the panel shows, for example `qwen2.5-32b-instruct-q4_k_m:split`.
-4. **Stop**, or closing the app, stops both stages. On Windows a job object ends them even if the helper is killed. On Linux the kernel sends them SIGTERM.
+4. **Stop split model**, or closing the app, stops both stages. On Windows a job object ends them even if the helper is killed. On Linux the kernel sends them SIGTERM.
 
 Without the app, run `split-bin/p2psplit run --setup deploy/volunteer`. Build the four programs into `deploy/volunteer/split-bin/` first ([p2psplit.md](../commands/p2psplit.md), Build).
 
