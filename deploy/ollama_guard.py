@@ -14,7 +14,7 @@ http://host.docker.internal:11434), GUARD_HOST_ONLY (1, the default: the upstrea
 0 lets the volunteer name another address on purpose), GUARD_LISTEN (0.0.0.0:11434), GUARD_MODELS (comma list of allowed model
 names; empty = any well-formed name), GUARD_ALLOW_CLOUD (1 lets *-cloud models through; prompts then leave the
 machine), GUARD_MAX_BODY (8 MiB), GUARD_MAX_RESPONSE (64 MiB), GUARD_RATE (20 requests/s), GUARD_BURST (40),
-GUARD_MAX_CONCURRENT (8), GUARD_MAX_NUM_PREDICT (8192), GUARD_MAX_NUM_CTX (131072), GUARD_TIMEOUT_S (600),
+GUARD_MAX_CONCURRENT (8, and as many again for status GETs), GUARD_MAX_NUM_PREDICT (8192), GUARD_MAX_NUM_CTX (131072), GUARD_TIMEOUT_S (600),
 GUARD_NUM_GPU and GUARD_NUM_THREAD (unset by default; operator-only placement options, see below), GUARD_NUM_CTX
 (unset by default; the context per task of the volunteer's hardware profile, see below).
 
@@ -249,6 +249,12 @@ class Bucket:
 def make_handler(cfg):
     bucket = Bucket(cfg.rate, cfg.burst)
     slots = threading.BoundedSemaphore(cfg.max_concurrent)
+    # Status reads (GET /api/tags, /api/ps, /api/version) get their own pool of the same size (added 2026-11-22): on
+    # the PC two nodes' status reads, one of which takes about 2.3 s on a host with 54 models, used up the shared 8
+    # slots, so chat calls were refused, and chats in turn made status reads fail, which made the nodes report no
+    # model. SECURITY: both pools stay bounded (CWE-770); the in-flight total is at most twice GUARD_MAX_CONCURRENT,
+    # and only the cheap read-only GETs use the second pool.
+    status_slots = threading.BoundedSemaphore(cfg.max_concurrent)
 
     class H(BaseHTTPRequestHandler):
         server_version = "ollama-guard"
@@ -291,7 +297,8 @@ def make_handler(cfg):
                     if n < 2 or n > cfg.max_body:
                         raise Refused(413, "body size not allowed")
                     payload = clean_body(cfg, route, self.rfile.read(n))
-                if not slots.acquire(blocking=False):
+                pool = status_slots if self.command == "GET" else slots
+                if not pool.acquire(blocking=False):
                     raise Refused(429, "too many requests in flight")
             except Refused as e:
                 return self._refuse(e)
@@ -327,7 +334,7 @@ def make_handler(cfg):
                 except OSError:
                     pass
             finally:
-                slots.release()
+                pool.release()
 
         do_GET = _forward
         do_POST = _forward

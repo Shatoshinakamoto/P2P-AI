@@ -14,6 +14,19 @@
 ### Fixed
 - The first attempt ([run](../HistoryTest/runs/2026-11-17_131853Z_load_119d06e/RUN.md)) was recorded as stopped by a Windows Update restart. The event log shows an unexpected shutdown instead (Kernel-Power 41, no planned restart); a dated correction note is added to the run and the docs now say so.
 
+## 2026-11-22 - Status reads no longer crowd out chats at ollama-guard
+
+Found by the PC re-run with two Go nodes on main 680f313 ([run](../HistoryTest/runs/2026-11-22_194838Z_load_680f313/RUN.md), recorded **partial**). The fixes of 2026-11-21 held: the run passed, the Go nodes loaded the model themselves, and no busy node was dropped. But the guard refused 564 requests, all "too many requests in flight" (none for the rate limit), and 1,362 of 1,452 requests got `503` "no capacity". Status reads and chats shared the guard's 8 in-flight slots. Reads the Go nodes had stopped waiting for kept their slots while new ones were started. A refused read then made a node report no model, or fail a job's policy check.
+
+### Fixed
+- Go node (`ollama.go`): each status path has at most one read in flight. A caller that stops waiting leaves the read running (bounded by `StatusColdTimeout`), later callers join it, and its answer fills the cache. A `429` or `503` answer to a status read uses the last good reading, as a timeout does. `StatusRetry` is gone; the single running read replaces it.
+- `deploy/ollama_guard.py`: the status reads (`GET /api/tags`, `/api/ps`, `/api/version`) have their own in-flight pool of `GUARD_MAX_CONCURRENT` slots, so they and chat calls can no longer refuse each other.
+
+### Tests
+- Go node package with `-race`: pass, including two new tests, one showing that given-up reads do not pile up (one read in flight) and one showing that a `429` or `503` uses the last reading ([run](../HistoryTest/runs/2026-11-22_200325Z_node-go_e986e7a/RUN.md)). The run's only failure is a data race in `internal/reach`, a package this change does not touch; two re-runs of that package passed (see the run's note).
+- Guard: 11 of 11, including a new test that serves a status read while a chat holds the only chat slot. That test fails on the old guard ([run](../HistoryTest/runs/2026-11-22_200424Z_ollama-guard_e986e7a/RUN.md)).
+- A mock with a 6 s `/api/tags` through the guard, 8 clients and 40 requests: 0 refusals with Go nodes ([run](../HistoryTest/runs/2026-11-22_200433Z_busy-heartbeat_e986e7a/RUN.md)) and with Python nodes ([run](../HistoryTest/runs/2026-11-22_200518Z_busy-heartbeat_e986e7a/RUN.md)). The busy-model mock still passes with Go nodes ([run](../HistoryTest/runs/2026-11-22_200619Z_busy-heartbeat_e986e7a/RUN.md)). The cloud runs did not reproduce the PC's in-flight refusals, so the PC re-run is the real check, and it is still to do.
+
 ## 2026-11-22 - PC local CI covers the IDE's VS Code extension
 
 ### Changed
