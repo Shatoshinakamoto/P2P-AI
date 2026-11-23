@@ -1361,3 +1361,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-22_232000Z_load_445c8c1,2026-11-22T23:20:00Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos delay, Go nodes, 180 s"
 2026-11-23_015839Z_load_f873d32,2026-11-23T01:58:39Z,load,f873d32,PR 622,user PC (Windows),pass,150,0,,"PC real-model load, Go nodes, PR 622 (one status read in flight, guard GET pool): 150/150 answered, 0 guard refusals"
 2026-11-23_031548Z_desktop-stuns_fb48f8e,2026-11-23T03:15:48Z,desktop-stuns,fb48f8e,claude/project-thread-o1gemy,cloud container,pass,203,0,,Desktop app: master's signed P2P-AI-Stuns list (ADR-032 phase 5)
+2026-11-23_033759Z_tandemforge-python_1b72ce1,2026-11-23T03:37:59Z,tandemforge-python,1b72ce1,TandemForge claude/project-thread-o1gemy,cloud container,pass,999,0,10,TandemForge Python tests after the serve_master opt-out and the master origin rule
+2026-11-23_033910Z_tandemforge-smoke_1b72ce1,2026-11-23T03:39:10Z,tandemforge-smoke,1b72ce1,TandemForge claude/project-thread-o1gemy,cloud container,pass,16,0,,TandemForge desktop build and 16-page browser smoke with the Serve the P2P-AI master toggle
