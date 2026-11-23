@@ -164,8 +164,11 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-23 03:50:00 | sharded | `901474c` | pass | [PC S2: Qwen2.5-32B split 46:18 across RX 7900 XT and RX 580 (Vulkan), 4.92 tokens/s](runs/2026-11-23_035000Z_sharded_901474c/RUN.md) |
 | 2026-11-23 03:48:00 | sharded | `901474c` | fail | [PC S2: Qwen2.5-32B split 42:22 refused, RX 580 tail short of memory](runs/2026-11-23_034800Z_sharded_901474c/RUN.md) |
 | 2026-11-23 03:46:00 | sharded | `901474c` | pass | [PC smoke: Qwen2.5-0.5B split 12:12, head on RX 7900 XT, tail on RX 580 (Vulkan)](runs/2026-11-23_034600Z_sharded_901474c/RUN.md) |
+| 2026-11-23 03:39:10 | tandemforge-smoke | `1b72ce1` | pass | [TandemForge desktop build and 16-page browser smoke with the Serve the P2P-AI master toggle](runs/2026-11-23_033910Z_tandemforge-smoke_1b72ce1/RUN.md) |
+| 2026-11-23 03:37:59 | tandemforge-python | `1b72ce1` | pass | [TandemForge Python tests after the serve_master opt-out and the master origin rule](runs/2026-11-23_033759Z_tandemforge-python_1b72ce1/RUN.md) |
 | 2026-11-23 03:33:00 | sharded | `901474c` | pass | [PC Vulkan build of the stage runtime (7900 XT + RX 580) and test_inference](runs/2026-11-23_033300Z_sharded_901474c/RUN.md) |
 | 2026-11-23 03:20:33 | desktop | `901474c` | pass | [Files and history: real agent run on the PC, node history read the way the app reads it](runs/2026-11-23_032033Z_desktop_901474c/RUN.md) |
+| 2026-11-23 03:15:48 | desktop-stuns | `fb48f8e` | pass | [Desktop app: master's signed P2P-AI-Stuns list (ADR-032 phase 5)](runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md) |
 | 2026-11-23 01:58:39 | load | `f873d32` | pass | [PC real-model load, Go nodes, PR 622 (one status read in flight, guard GET pool): 150/150 answered, 0 guard refusals](runs/2026-11-23_015839Z_load_f873d32/RUN.md) |
 | 2026-11-22 23:20:00 | load | `445c8c1` | pass | [Chaos run on the Windows PC: --chaos delay, Go nodes, 180 s](runs/2026-11-22_232000Z_load_445c8c1/RUN.md) |
 | 2026-11-22 23:16:36 | load | `445c8c1` | pass | [Chaos run on the Windows PC: --chaos partition, Go nodes, 180 s](runs/2026-11-22_231636Z_load_445c8c1/RUN.md) |

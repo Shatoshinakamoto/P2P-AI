@@ -1,0 +1,19 @@
+ok   /
+ok   /projects
+ok   /tasks
+ok   /workspaces
+ok   /chat
+ok   /models
+ok   /clusters
+ok   /autopilot
+ok   /rooms
+ok   /p2p-ai
+ok   /auto-improve
+ok   /auto-train
+ok   /mcp
+ok   /approvals
+ok   /diagnostics
+ok   /settings
+
+All 16 pages loaded with no errors.
+smoke exit 0

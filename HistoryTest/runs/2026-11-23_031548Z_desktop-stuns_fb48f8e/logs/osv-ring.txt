@@ -1,0 +1,1 @@
+osv.dev query 2026-11-23 for crates.io ring 0.17.14: {} (empty = no known advisory)

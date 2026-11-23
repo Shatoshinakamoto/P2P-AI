@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these fifty-five commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these fifty-six commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -36,8 +36,8 @@ compile_error!("release builds must use `npm run release` (tauri build); plain c
 
 use p2p_desktop_core::{
     build_args, connectivity, control, current, engine, experimental_control, federation,
-    gwsettings, host, insight, issue, keys, network, node_local, observe, security, setup_info,
-    split, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
+    gwsettings, host, insight, issue, keys, master_list, network, node_local, observe, security,
+    setup_info, split, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -1072,6 +1072,27 @@ async fn reach_status(dir: String) -> Result<ReachStatus, String> {
     .map_err(|_| "the connectivity check stopped unexpectedly".to_string())
 }
 
+/// The P2P-AI-Stuns list signed by the master gateway (ADR-032 phase 5): fetched from the master registry and verified
+/// under the pinned root key in the core (`master_list`), for the Connectivity page and the Setup page's STUN field.
+///
+/// Security: nothing is fetched when the setup opted out (`P2P_MASTER=off`) or no registry and root key are set (the
+/// release default until the master is live); the request is https only (loopback http for a local test, INSECURE —
+/// DEV ONLY), with no redirects and a size cap; the view gets only checked servers and fixed error texts (CWE-20,
+/// CWE-345, CWE-209).
+#[tauri::command]
+async fn master_stuns(dir: String) -> Result<master_list::MasterStuns, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|t| t.as_secs() as i64)
+            .unwrap_or(0);
+        master_list::fetch_master_stuns(&read_env(&d), now)
+    })
+    .await
+    .map_err(|_| "the P2P-AI-Stuns check stopped unexpectedly".to_string())
+}
+
 /// "Can others reach me?": runs the reach image's NAT check (`p2preach natcheck --json`) against this setup's relays,
 /// and also against Google's and Cloudflare's STUN servers when `public` is true (the person ticked the box: those
 /// operators then see this computer's public address, decision Q2). It sees the same network path as the
@@ -1677,6 +1698,7 @@ fn main() {
             container_logs,
             reach_status,
             nat_check,
+            master_stuns,
             follow_logs,
             stop_logs,
             gateway_overview,

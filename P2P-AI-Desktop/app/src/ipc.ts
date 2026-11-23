@@ -106,6 +106,16 @@ export const reachStatus = (dir: string) => call<ReachStatus>("reach_status", { 
 /** Runs the NAT check through the reach image; `usepublic` also asks Google's and Cloudflare's STUN servers. */
 export const natCheck = (dir: string, usePublic: boolean) => call<NatReport>("nat_check", { dir, public: usePublic });
 
+/** One P2P-AI-Stuns server from the master's signed list (core master_list.rs; shape-checked there). */
+export interface StunsServer { host: string; port: number; operator: "project" | "volunteer" | string }
+/**
+ * The master's P2P-AI-Stuns list (ADR-032 phase 5), verified in Rust under the pinned root key. `state`: dormant (no
+ * master address in this release yet), opted_out (P2P_MASTER=off: nothing is fetched), ok, or error (fixed text).
+ * `preset` is up to four host:port for the Setup page's STUN field.
+ */
+export interface MasterStuns { state: "dormant" | "opted_out" | "ok" | "error" | string; registry: string; servers: StunsServer[]; expires_at: number; error: string; preset: string }
+export const masterStuns = (dir: string) => call<MasterStuns>("master_stuns", { dir });
+
 /** This setup's containers. Read-only. */
 export const containers = (dir: string) => call<ContainerRow[]>("containers", { dir });
 /** The newest `lines` (10 to 2000) log lines of one service, timestamps on, masked in Rust. Read-only. */

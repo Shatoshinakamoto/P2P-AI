@@ -1,0 +1,11 @@
+id: 2026-11-23_033759Z_tandemforge-python_1b72ce1
+verdict: pass
+verdict_reason: 999 passed, 0 failed, 10 skipped; exit code 0.
+passed: 999
+failed: 0
+skipped: 10
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 121.0
+commit: 1b72ce1
+machine: cloud
