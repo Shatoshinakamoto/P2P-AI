@@ -1,3 +1,12 @@
+## 2026-11-23 — Desktop app verifies the master's P2P-AI-Stuns list (ADR-032 phase 5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-345, CWE-347, CWE-294, CWE-694, CWE-20, CWE-400, CWE-79, CWE-209
+- **Severity:** not scored; new feature, dormant until the master address and root key ship, KEV no
+- **Affected:** `P2P-AI-Desktop/core/src/master_list.rs`, `core/Cargo.toml` (ring 0.17.14, already locked through ureq/rustls), `app/src-tauri/src/main.rs`, `app/src/ipc.ts`, `pages/Connectivity.tsx`, `pages/Setup.tsx`
+- **What changed:** the app shows STUN servers from the master only after verifying the master's two-level Ed25519 signatures under pinned root keys (the online key certificate lasts at most 120 days, a list at most one hour). The parse refuses duplicate keys, floats and unsafe integers. Every entry is shape-checked, and the page renders hosts as text. Nothing is fetched when the setup opted out or no master is configured. The fetch is https with verified TLS, no redirects and a 1 MiB cap; plain http is allowed only to loopback (INSECURE, DEV ONLY). Error texts are fixed sentences. A list from the Setup page's button still passes the STUN field's pattern and the Rust option checks.
+- **Why it is secure now:** origin authentication of distributed data (NIST SC-8, SI-7; SP 800-57 key levels), replay limits (CWE-294), opt-out honoured (NIST CM-7, ADR-032 M1), fail closed (CWE-636). Dependency check: osv.dev has no advisory for crates.io ring 0.17.14 (queried 2026-11-23). cargo audit is not installed in this cloud; run it on the PC.
+- **Verification:** registry-signed vectors (tampered, other root, wrong kind, expired, future, duplicate keys), a live test against the running registry with a self-registered `p2preach stuns`, and UI smoke 72/72: [run](../HistoryTest/runs/RUNDIR/RUN.md).
+
 ## 2026-11-22 — Podman: no stack without its resource limits; correction to the 2026-11-21 rootless result
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-732 (modes on a shared drive)
