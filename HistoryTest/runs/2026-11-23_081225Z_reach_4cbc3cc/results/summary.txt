@@ -1,0 +1,11 @@
+id: 2026-11-23_081225Z_reach_4cbc3cc
+verdict: pass
+verdict_reason: not recorded
+passed: 65
+failed: 0
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4cbc3cc73dd71a4f5a1daa6c424482362b12b254
+machine: pc

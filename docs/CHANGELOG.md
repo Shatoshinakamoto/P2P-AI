@@ -7,6 +7,7 @@
 
 ### Fixed
 - Reach: the TCP direct path reported a round trip of 0 on Windows when the connect was faster than the clock's tick (found by the PC run [2026-11-23_075205Z_reach-gateway_d22563d](../HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md)); it is now at least 1 microsecond.
+- Reach and p2preach tests: the harnesses pick a port number free on both TCP and UDP, because Windows reserves blocks of ports per protocol (PC runs r8e to r8g); the PC re-run [2026-11-23_081225Z_reach_4cbc3cc](../HistoryTest/runs/2026-11-23_081225Z_reach_4cbc3cc/RUN.md) passes.
 
 ### Security
 - See SECURITY-LOG 2026-11-23 (Gateway enrollment limits and contributor credits).

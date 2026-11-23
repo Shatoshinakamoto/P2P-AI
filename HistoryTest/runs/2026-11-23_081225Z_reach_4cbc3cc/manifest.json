@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "626d6f0c812d739d2f93ffb6894aed76c60f62c7da0e7cdcab65abb227a0dac0",
+   "size": 2073
+  },
+  "artifacts/run-r8h.cmd": {
+   "sha256": "31b558546743606f26b7cb96180aab67ad98e70d05f28df8af349ab84a96d350",
+   "size": 1231
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a61ca42f5f51539549dd6d8be3844e2ba9f484b50a0b3bdcef24badf2862957a",
+   "size": 126
+  },
+  "logs/r8h-go.log": {
+   "sha256": "369ddd8e6ffe397fd9cb5c37f4cd26a23537c49d98420b7cc13a4bf6db96eeea",
+   "size": 6351
+  },
+  "results/r8h-bundle-sha.txt": {
+   "sha256": "0874921c419f307d75fdf955fe114ada961ef0c8095127a4f73d1611a4eb67e3",
+   "size": 147
+  },
+  "results/r8h-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "results/r8h-excluded-udp.txt": {
+   "sha256": "e8f0a1aa6e508e66b8bfb46c0fa73af2f3d4b5c1252c84520248a6cbbace9b7d",
+   "size": 589
+  },
+  "results/r8h-sha.txt": {
+   "sha256": "d966e380963dd94a6fb6e952f9b8e0a51d93defd24974c1f9b1c37957b455b39",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "88f83899cb9ed28eff56e848b0f5a5eab9926a342712ba695c09b2d8e4fcb127",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce56bc281acd35575af758ca86591f3b03489cd040af7913f7a7b3f16ef3b32e",
+  "run_id": "2026-11-23_081059Z_reach_7a7b171"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T08:12:25Z",
+  "commit": "4cbc3cc73dd71a4f5a1daa6c424482362b12b254",
+  "count_unit": "",
+  "date_utc": "2026-11-23T08:12:25Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_081225Z_reach_4cbc3cc",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 65,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap rank 4+ thread (r8h)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC r8h: Go reach and p2preach tests pass on Windows (TCP path RTT fix and port harness fixes)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -195,7 +195,8 @@ No new Go module.
   listener and the dialer stays on QUIC; the TCP-mapped address joins the signed candidates; no address logged.
 * Phase 4b e2e: `scripts/punch_nat_e2e.py --scenario portmap-tcp` (router B drops all UDP, real miniupnpd on router A).
   PC run: [HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d](../../HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md) (2026-11-23, partial): `--scenario all` 131 of 131 including `portmap-tcp` and `ipv6`; one Go unit
-  test failed on Windows (TCP path round trip measured 0 on a coarse clock), fixed after the run, re-run to follow.
+  test failed on Windows (TCP path round trip measured 0 on a coarse clock), fixed after the run; the Go re-run [HistoryTest/runs/2026-11-23_081225Z_reach_4cbc3cc](../../HistoryTest/runs/2026-11-23_081225Z_reach_4cbc3cc/RUN.md)
+  passes 65 of 65.
 * [HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f](../../HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f/RUN.md): PC, Docker Desktop, `--scenario all` including
   `portmap` (real miniupnpd on router A, NAT B symmetric), 66 of 66.
 * [HistoryTest/runs/2026-11-17_082900Z_reach_8691cfd](../../HistoryTest/runs/2026-11-17_082900Z_reach_8691cfd/RUN.md): the first PC try (fail): the mapping and the delete
