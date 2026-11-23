@@ -1,8 +1,8 @@
 # Nexus Engine models in P2P-AI (design)
 
-Status: **proposed 2026-11-23, nothing built**. This page is a plan and a set of choices for the maintainer
-(section 9). N1 is answered (2026-11-23: "Both now, native experimental") N3/N4 (2026-11-23: "Gateway, own-machine opt-in") and N5 (2026-11-23: all three sharing ways); N2 and N6-N8 are open. Nothing is built until
-those choices are made. Decision record:
+Status: **accepted 2026-11-23, nothing built yet**. The maintainer answered every choice the same day (section 9):
+N1 "Both now, native experimental", N3/N4 "Gateway, own-machine opt-in", N5 all three sharing ways, and the
+recommended answers for N2 and N6-N8. Decision record:
 [ADR-033](../DECISIONS.md#adr-033--nexus-engine-models-join-p2p-ai-as-a-node-backend-tool-loops-stay-on-the-gateway-os-named-toolkits).
 
 Requested by Pheonix on 2026-11-23 (shortened): "slowly start incorporating and supporting our newly created Nexus
@@ -365,7 +365,7 @@ GitHub Actions runs), with HistoryTest evidence. Releases stay paused.
 
 ## 9. Decisions for the maintainer
 
-Asked 2026-11-23 on decision cards in the planning thread. Nothing is built before the answers.
+Asked and answered 2026-11-23 on decision cards in the planning thread. N2, N6, N7 and N8 took the recommended answer ("Go with recommendations").
 
 | | Question | Recommended | Alternatives |
 |---|---|---|---|

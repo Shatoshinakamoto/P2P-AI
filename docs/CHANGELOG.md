@@ -1,8 +1,8 @@
-## 2026-11-23 - Plan: Nexus Engine models in P2P-AI (ADR-033, proposed)
+## 2026-11-23 - Plan: Nexus Engine models in P2P-AI (ADR-033, accepted)
 
 ### Added
 - [features/nexus-engine-integration-design.md](features/nexus-engine-integration-design.md): design for serving Nexus Engine models beside Ollama models (a Go node `backend` setting, proxy first, native runtime after a parity gate), a P2P-AI profile inside Nexus Engine, which Nexus developer APIs may pass the gateway, gateway-run tool loops over volunteers' Docker toolkits across networks, OS-named tools (`linux.filesystem.read_file`, shown as `linux:filesystem`) with one copy per OS, a tool share connector for coding agents, threat model, phases N0-N10 and choices N1-N8. Nothing is built.
-- [DECISIONS.md ADR-033](DECISIONS.md#adr-033--nexus-engine-models-join-p2p-ai-as-a-node-backend-tool-loops-stay-on-the-gateway-os-named-toolkits) (proposed).
+- [DECISIONS.md ADR-033](DECISIONS.md#adr-033--nexus-engine-models-join-p2p-ai-as-a-node-backend-tool-loops-stay-on-the-gateway-os-named-toolkits) (accepted the same day: N1 both backends with the native runtime experimental, N3/N4 gateway loop with own-machine opt-in, N5 all three sharing ways, N2 and N6-N8 as recommended).
 
 ### Tests
 - Docs checks: [first run fail](../HistoryTest/runs/2026-11-23_093725Z_docs_1b683da/RUN.md) (3 web routes already undocumented on main, not from this change), [second run invalid](../HistoryTest/runs/2026-11-23_093751Z_docs_1b683da/RUN.md) (harness bug), [third run pass](../HistoryTest/runs/2026-11-23_093802Z_docs_1b683da/RUN.md).

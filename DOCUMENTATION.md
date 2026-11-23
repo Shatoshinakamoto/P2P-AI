@@ -1394,7 +1394,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/gateway-replicas.md](docs/features/gateway-replicas.md) | Design: several Go gateway replicas with attached nodes (options, recommended phases, controls) |
 | [features/decentralized-network-design.md](docs/features/decentralized-network-design.md) | Design: opt-in decentralized discovery (signed advertisements, node-measured latency), public network access, node opt-out, and the `decentralized/` project (TypeScript gateway, React app, admin view), threat model and phases (ADR-021) |
 | [features/nat-traversal-design.md](docs/features/nat-traversal-design.md) | Design (accepted 2026-11-16, ADR-026): auto-connect without port forwarding: connectivity ladder (LAN, port-forwarded, router mapping, STUN hole punching over QUIC, relay), one Go agent at the edge for every gateway and node language, rendezvous on directories and hubs, threat model, phases and the maintainer's open questions |
-| [features/nexus-engine-integration-design.md](docs/features/nexus-engine-integration-design.md) | Design (proposed 2026-11-23, ADR-033): Nexus Engine models as a Go node backend (proxy first, native runtime after a parity gate), the P2P-AI profile inside Nexus Engine, developer API groups, gateway-run tool loops, OS-named toolkits (`linux:filesystem`), the tool share connector for coding agents, threat model, phases N0-N10 and choices N1-N8 |
+| [features/nexus-engine-integration-design.md](docs/features/nexus-engine-integration-design.md) | Design (accepted 2026-11-23, ADR-033): Nexus Engine models as a Go node backend (proxy first, native runtime after a parity gate), the P2P-AI profile inside Nexus Engine, developer API groups, gateway-run tool loops, OS-named toolkits (`linux:filesystem`), the tool share connector for coding agents, threat model, phases N0-N10 and choices N1-N8 |
 | [features/master-gateway-design.md](docs/features/master-gateway-design.md) | Design (accepted 2026-11-21, ADR-032): private master gateway on a Cloudflare domain that gateways and P2P-AI-Stuns register with, signed STUN lists, opt-out for gateways and nodes, the setup STUN list with the "Use TandemForge template" preset (phase 1 built), the master on/off switch on gateways and `serve_master` on nodes (phase 2 built), phases and the answers M1-M7 |
 | [features/universal-accounts-design.md](docs/features/universal-accounts-design.md) | Design (accepted 2026-11-17, ADR-030): one account for every participating gateway, the IDE and TandemForge; home account service beside a hub, 5-minute per-gateway tokens, encrypted temporary copies that sync back, git history; choices U1-U6 |
 | [features/account-service.md](docs/features/account-service.md) | Universal accounts phase A1 (2026-11-17): the Go `p2p-accounts` service: email/password/TOTP accounts, sign-in page with PKCE, rotating refresh tokens, 5-minute Ed25519 tokens per gateway with pairwise ids, admin API, audit log |
@@ -2722,7 +2722,7 @@ Pinned master key and signed lists (CWE-295, CWE-347, NIST SC-8, SC-12, SC-23); 
 
 ### ADR-033 — Nexus Engine Models Join P2P-AI as a Node Backend, Tool Loops Stay on the Gateway, OS-Named Toolkits
 
-* **Status:** Proposed 2026-11-23. N1 answered 2026-11-23: both backends now, the native runtime off by default and labelled experimental. N3/N4 answered 2026-11-23: the gateway runs tool loops, with an own-machine opt-in for a person's own Nexus. N5 answered 2026-11-23: all three sharing ways (model as provider, connector, direct pairing). Waiting on N2 and N6-N8 ([features/nexus-engine-integration-design.md](docs/features/nexus-engine-integration-design.md) section 9). Nothing is built.
+* **Status:** Accepted 2026-11-23. The maintainer chose: N1 both backends now with the native runtime experimental; N3/N4 the gateway runs tool loops with an own-machine opt-in; N5 all three sharing ways; N2 and N6-N8 the recommended answers ([features/nexus-engine-integration-design.md](docs/features/nexus-engine-integration-design.md) section 9). Nothing is built yet.
 * **Deciders:** the maintainer; thread "Plan Nexus Engine support in P2P-AI".
 * **Sources:** maintainer request 2026-11-23; the `nexus-engine` repository at `be88fa4`; ADR-019 (toolkit registry), ADR-026 (NAT traversal), ADR-030 (universal accounts), ADR-031 (Go gateway only); MCP exec sessions (T4).
 
@@ -2730,7 +2730,7 @@ Pinned master key and signed lists (CWE-295, CWE-347, NIST SC-8, SC-12, SC-23); 
 
 Nexus Engine is the project's own model framework: a Track 1 proxy in front of Ollama (ToolCards, Data Airlock, context packing) and a Track 2 native runtime for `.nexus` / `.nxm` files with about 40 developer routes. Its proxy and runtime have no authentication, keep caller-keyed memory and artifacts, and its native runtime fails most real-model parity checks today. The maintainer wants Nexus models served beside Ollama models with their capabilities and developer APIs, a P2P-AI compatibility layer inside Nexus Engine, volunteers' Docker sandbox toolkits usable by Nexus models with the OS of each call explicit (`linux:filesystem`), across networks, and a way to share one's own coding agent's MCP tools with another user's model.
 
-#### Decision (proposed, recommended answers)
+#### Decision
 
 1. The Go node gets a **`backend` setting** (`ollama`, `nexus-proxy`, later `nexus-runtime`); both come now; `nexus-runtime` is off by default and labelled experimental until it passes a parity gate against Ollama (N1 answered, N2).
 2. Nexus Engine gets a **P2P-AI profile**: stateless per request, request tools compiled to ToolCards, tool calls returned not run, the Ollama routes the node uses, a bearer token, a version handshake and a copied conformance test.
@@ -22487,9 +22487,9 @@ up to mid-2026 and were not re-fetched.
 
 ## Nexus Engine models in P2P-AI (design)
 
-Status: **proposed 2026-11-23, nothing built**. This page is a plan and a set of choices for the maintainer
-(section 9). N1 is answered (2026-11-23: "Both now, native experimental") N3/N4 (2026-11-23: "Gateway, own-machine opt-in") and N5 (2026-11-23: all three sharing ways); N2 and N6-N8 are open. Nothing is built until
-those choices are made. Decision record:
+Status: **accepted 2026-11-23, nothing built yet**. The maintainer answered every choice the same day (section 9):
+N1 "Both now, native experimental", N3/N4 "Gateway, own-machine opt-in", N5 all three sharing ways, and the
+recommended answers for N2 and N6-N8. Decision record:
 [ADR-033](docs/DECISIONS.md#adr-033--nexus-engine-models-join-p2p-ai-as-a-node-backend-tool-loops-stay-on-the-gateway-os-named-toolkits).
 
 Requested by Pheonix on 2026-11-23 (shortened): "slowly start incorporating and supporting our newly created Nexus
@@ -22852,7 +22852,7 @@ GitHub Actions runs), with HistoryTest evidence. Releases stay paused.
 
 ### 9. Decisions for the maintainer
 
-Asked 2026-11-23 on decision cards in the planning thread. Nothing is built before the answers.
+Asked and answered 2026-11-23 on decision cards in the planning thread. N2, N6, N7 and N8 took the recommended answer ("Go with recommendations").
 
 | | Question | Recommended | Alternatives |
 |---|---|---|---|

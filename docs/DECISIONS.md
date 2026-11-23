@@ -752,7 +752,7 @@ Pinned master key and signed lists (CWE-295, CWE-347, NIST SC-8, SC-12, SC-23); 
 
 ## ADR-033 — Nexus Engine Models Join P2P-AI as a Node Backend, Tool Loops Stay on the Gateway, OS-Named Toolkits
 
-* **Status:** Proposed 2026-11-23. N1 answered 2026-11-23: both backends now, the native runtime off by default and labelled experimental. N3/N4 answered 2026-11-23: the gateway runs tool loops, with an own-machine opt-in for a person's own Nexus. N5 answered 2026-11-23: all three sharing ways (model as provider, connector, direct pairing). Waiting on N2 and N6-N8 ([features/nexus-engine-integration-design.md](features/nexus-engine-integration-design.md) section 9). Nothing is built.
+* **Status:** Accepted 2026-11-23. The maintainer chose: N1 both backends now with the native runtime experimental; N3/N4 the gateway runs tool loops with an own-machine opt-in; N5 all three sharing ways; N2 and N6-N8 the recommended answers ([features/nexus-engine-integration-design.md](features/nexus-engine-integration-design.md) section 9). Nothing is built yet.
 * **Deciders:** the maintainer; thread "Plan Nexus Engine support in P2P-AI".
 * **Sources:** maintainer request 2026-11-23; the `nexus-engine` repository at `be88fa4`; ADR-019 (toolkit registry), ADR-026 (NAT traversal), ADR-030 (universal accounts), ADR-031 (Go gateway only); MCP exec sessions (T4).
 
@@ -760,7 +760,7 @@ Pinned master key and signed lists (CWE-295, CWE-347, NIST SC-8, SC-12, SC-23); 
 
 Nexus Engine is the project's own model framework: a Track 1 proxy in front of Ollama (ToolCards, Data Airlock, context packing) and a Track 2 native runtime for `.nexus` / `.nxm` files with about 40 developer routes. Its proxy and runtime have no authentication, keep caller-keyed memory and artifacts, and its native runtime fails most real-model parity checks today. The maintainer wants Nexus models served beside Ollama models with their capabilities and developer APIs, a P2P-AI compatibility layer inside Nexus Engine, volunteers' Docker sandbox toolkits usable by Nexus models with the OS of each call explicit (`linux:filesystem`), across networks, and a way to share one's own coding agent's MCP tools with another user's model.
 
-### Decision (proposed, recommended answers)
+### Decision
 
 1. The Go node gets a **`backend` setting** (`ollama`, `nexus-proxy`, later `nexus-runtime`); both come now; `nexus-runtime` is off by default and labelled experimental until it passes a parity gate against Ollama (N1 answered, N2).
 2. Nexus Engine gets a **P2P-AI profile**: stateless per request, request tools compiled to ToolCards, tool calls returned not run, the Ollama routes the node uses, a bearer token, a version handshake and a copied conformance test.
