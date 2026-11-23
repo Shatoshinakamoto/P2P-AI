@@ -1361,3 +1361,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-22_232000Z_load_445c8c1,2026-11-22T23:20:00Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos delay, Go nodes, 180 s"
 2026-11-23_015839Z_load_f873d32,2026-11-23T01:58:39Z,load,f873d32,PR 622,user PC (Windows),pass,150,0,,"PC real-model load, Go nodes, PR 622 (one status read in flight, guard GET pool): 150/150 answered, 0 guard refusals"
 2026-11-23_032033Z_desktop_901474c,2026-11-23T03:20:33Z,desktop,901474c,,user PC (Windows),pass,11,0,,"Files and history: real agent run on the PC, node history read the way the app reads it"
+2026-11-23_033504Z_tandemforge-python_2afa99f,2026-11-23T03:35:04Z,tandemforge-python,2afa99f,TandemForge claude/project-thread-w0i40c,cloud container,pass,,,,TandemForge Python tests with P2P-AI account sign-in (A3)
+2026-11-23_033736Z_tandemforge-static_2afa99f,2026-11-23T03:37:36Z,tandemforge-static,2afa99f,TandemForge claude/project-thread-w0i40c,cloud container,pass,5,0,,TandemForge static checks for P2P-AI account sign-in (A3)
+2026-11-23_033802Z_tandemforge-accounts-e2e_2afa99f,2026-11-23T03:38:02Z,tandemforge-accounts-e2e,2afa99f,TandemForge claude/project-thread-w0i40c,cloud container,pass,,,,"TandemForge P2P-AI account sign-in through the real UI, account service and Go gateway"

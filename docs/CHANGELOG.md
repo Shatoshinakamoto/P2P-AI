@@ -1,3 +1,11 @@
+## 2026-11-23 - TandemForge signs in with a P2P-AI account (ADR-030 A3): end-to-end check
+
+### Added
+- `scripts/tandemforge_accounts_e2e.mjs` ([commands/tandemforge-accounts-e2e.md](commands/tandemforge-accounts-e2e.md)): TandemForge's new account sign-in, checked through its UI with the real account service and Go gateway in Chromium (23 checks).
+
+### Tests
+- TandemForge 2afa99f (branch `claude/project-thread-w0i40c`): [Python tests 1020 passed](../HistoryTest/runs/2026-11-23_033504Z_tandemforge-python_2afa99f/RUN.md), [static checks](../HistoryTest/runs/2026-11-23_033736Z_tandemforge-static_2afa99f/RUN.md), [real end to end 23 of 23](../HistoryTest/runs/2026-11-23_033802Z_tandemforge-accounts-e2e_2afa99f/RUN.md). The IDE's sign-in is in P2P-AI-IDE PR 27, with its own HistoryTest runs.
+
 ## 2026-11-23 - Files and history page checked on the PC with a real agent run
 
 ### Added

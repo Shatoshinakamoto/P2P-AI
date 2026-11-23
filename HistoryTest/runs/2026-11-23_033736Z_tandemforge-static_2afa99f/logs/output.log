@@ -1,0 +1,36 @@
+== ruff check
+All checks passed!
+== ruff format --check (changed files; scripts/bench.py is unformatted on main already)
+5 files already formatted
+== tsc
+== eslint (new and changed files, errors fail)
+
+/home/user/TandemForge/apps/desktop/src/api.ts
+    80:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    95:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   138:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   966:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   982:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1184:18  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1185:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1195:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1247:9   warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1269:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1280:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1281:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1423:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1481:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1801:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1802:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1815:12  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2074:11  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2079:10  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2139:15  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2337:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  2480:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 22 problems (0 errors, 22 warnings)
+
+== npm audit (high+)
+found 0 vulnerabilities
+failed checks: 0
