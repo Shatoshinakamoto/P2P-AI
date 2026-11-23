@@ -1452,3 +1452,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_130000Z_tandemforge-check-sandbox-win_948951d,2026-11-23T13:00:00Z,tandemforge-check-sandbox-win,948951d,TandemForge #174,user PC (Windows),fail,,,,Diagnosis: Python 3.13+ owner-only folders in the Windows check sandbox
 2026-11-23_132616Z_tandemforge-pr174_e646b00,2026-11-23T13:26:16Z,tandemforge-pr174,e646b00,TandemForge #174,user PC (Windows),fail,957,2,91,"TandemForge PR #174 at e646b00 on the PC: sandbox mkdir shim, acl probe, whole Python suite"
 2026-11-23_135817Z_tandemforge-python-win_3810b76,2026-11-23T13:58:17Z,tandemforge-python-win,3810b76,TandemForge #174,user PC (Windows),pass,960,,91,TandemForge PR #174 at 3810b76 on the PC: whole Python suite
+2026-11-23_150331Z_supply-chain_618470f,2026-11-23T15:03:31Z,supply-chain,618470f,634,cloud container,pass,,,,cargo audit of the desktop app lockfile after the cookie bump
