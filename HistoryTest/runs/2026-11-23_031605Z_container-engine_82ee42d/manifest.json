@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6e5a04002a46097279e291298e1fa141a3b578b3a0d4c68798640cb76ba3e2a0",
+   "size": 1701
+  },
+  "command.txt": {
+   "sha256": "44c02c952b2dbba179327a4108689a5549e5926a070574bde2e6cd22c43fa778",
+   "size": 172
+  },
+  "environment.md": {
+   "sha256": "a5d615f481e67729596765e4e2f4c3cc7c01580ab03685299d3a079b032a7dca",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "04acd02796a3e6ab7cca22904805d8e9e645ab3777e965f22cdbd7ef935e1ea2",
+   "size": 211
+  },
+  "results/summary.txt": {
+   "sha256": "e4cfd7d33e1353536eea73e6ac64a8d4a7b6f7ff1bd9e62c0dc2b208a68db508",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "59b24ed138100dfa0409e817e3c08db7a2c2ef78581e64c184b713b819563c8e",
+  "run_id": "2026-11-23_015839Z_load_f873d32"
+ },
+ "run": {
+  "area": "container-engine",
+  "branch_or_pr": "claude/project-thread-0fo2r5",
+  "collected_utc": "",
+  "commit": "82ee42d3",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:16:05Z",
+  "dirty": false,
+  "duration_s": 2.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_031605Z_container-engine_82ee42d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W5: engine helpers (Python tmpfs_owner, shell container-engine.sh) and related script tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

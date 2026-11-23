@@ -1,0 +1,11 @@
+id: 2026-11-23_031636Z_container-engine_82ee42d
+verdict: partial
+verdict_reason: All converted scripts that were run pass on both engines; one Docker flake and four scripts only syntax checked.
+passed: 5
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 82ee42d3
+machine: cloud

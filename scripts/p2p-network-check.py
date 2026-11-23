@@ -21,6 +21,18 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -45,7 +57,7 @@ def node_probe_cmd(container_id: str, code: str) -> list[str]:
     filesystem and runs as UID 10001, so a probe cannot change the node or its network
     (CIS Docker 5.3, 5.12, 5.25). It is removed when it exits.
     """
-    return ["docker", "run", "--rm", "--network", "container:" + container_id,
+    return [ctr(), "run", "--rm", "--network", "container:" + container_id,
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", "--read-only",
             "--user", "10001:10001", "--entrypoint", "python", PROBE_IMAGE, "-c", code]
 
@@ -56,7 +68,7 @@ def main() -> int:
     ap.add_argument("--env-file", default="deploy/.env")
     ap.add_argument("--compose-file", default="docker-compose.yml")
     args = ap.parse_args()
-    base = ["docker", "compose", "-p", args.project, "-f", str(ROOT / args.compose_file)]
+    base = [ctr(), "compose", "-p", args.project, "-f", str(ROOT / args.compose_file)]
     env_file = ROOT / args.env_file
     if env_file.exists():
         base += ["--env-file", str(env_file)]
@@ -92,7 +104,7 @@ def main() -> int:
             return 1
         container_ids[service] = container_id[0]
         inspected = subprocess.run(
-            ["docker", "inspect", "--format", "{{json .NetworkSettings.Networks}}", container_id[0]],
+            [ctr(), "inspect", "--format", "{{json .NetworkSettings.Networks}}", container_id[0]],
             cwd=ROOT, capture_output=True, text=True)
         try:
             raw_networks = json.loads(inspected.stdout) if inspected.returncode == 0 else {}

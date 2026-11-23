@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Container engine: Docker or Podman from P2P_CONTAINER_ENGINE; on Podman `docker` runs podman (W5,
+# docs/features/container-engines.md). SECURITY: allow-listed, fixed command names only (CWE-78).
+. "$(dirname "${BASH_SOURCE[0]}")/container-engine.sh"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 command -v docker >/dev/null || { echo "Docker is required; install Docker Desktop or Docker Engine." >&2; exit 1; }

@@ -1,0 +1,11 @@
+id: 2026-11-23_072914Z_container-engine_671afd5
+verdict: fail
+verdict_reason: Setup did not finish on either run; both causes identified, one fixed after the run.
+passed: 0
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 671afd54
+machine: pc

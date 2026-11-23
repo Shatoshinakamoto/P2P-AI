@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4547821ff124414bbbd9fb2705f31b2f4cafe82e653786a2e620fdf9a483db24",
+   "size": 3019
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "50a19b304002aeb1a3a5963b149185ca9468c222dd384b21fab38534556371a3",
+   "size": 137
+  },
+  "logs/hv-sockprobe.log": {
+   "sha256": "589c5dbd2029a792ee863a9b827bee1f5c986d5b446be648512265b87e5a64f9",
+   "size": 347
+  },
+  "logs/hyperv-setup-run3-key-lines.log": {
+   "sha256": "590efd31dbf0276a4045d6de8c3e673b9e3c26d165087d848d76f7fe77718aa8",
+   "size": 1140
+  },
+  "logs/hyperv-setup-run4-key-lines.log": {
+   "sha256": "105d3c54a545e86b3c0d87b4d9330b1534995415e3af0dc73854e7b0ba88e5ed",
+   "size": 3014
+  },
+  "results/summary.txt": {
+   "sha256": "a67d7a61e5cca72b5ed1f808ff335d7326c166130daf642fd5cfce3bacb3a617",
+   "size": 337
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b976a017c1b771c6947e5387c8a221b8acc8a97fb508bf18c33200a2650126e4",
+  "run_id": "2026-11-23_072916Z_container-engine_e8e3aa2"
+ },
+ "run": {
+  "area": "container-engine",
+  "branch_or_pr": "#625",
+  "collected_utc": "2026-11-23T11:15:02Z",
+  "commit": "8450e149",
+  "count_unit": "",
+  "date_utc": "2026-11-23T11:15:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_111502Z_container-engine_8450e14",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {
+   "logs/hyperv-setup-run4-key-lines.log": {
+    "private-ip": 3
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W4: volunteer stack on the rootless Hyper-V podman machine (PC, runs 3 and 4): pass",
+  "verdict": "pass",
+  "verdict_reason": "Run 4 at the final commit: setup finished, all services healthy, both isolation probes isolated, limits enforced."
+ },
+ "schema": 1
+}

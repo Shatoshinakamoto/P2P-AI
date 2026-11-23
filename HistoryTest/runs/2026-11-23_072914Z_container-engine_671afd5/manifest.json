@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1fe283725775dcca0f8a33cc4c385f67d2f21902445eef13fc66da82f7fa8f2f",
+   "size": 3141
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2b93e24bbd92a4a60727a004606ebca531842ea93e1f3497fa4586ee93235923",
+   "size": 137
+  },
+  "logs/hv-mounts.log": {
+   "sha256": "97c5e2690921faa370d1bd15a4c7d3fa44cb7b8c0a74b659eb852bac59d1f4d4",
+   "size": 253
+  },
+  "logs/hyperv-setup-run1.log": {
+   "sha256": "94de0944941ace023e1e37cf149e77b404345975c8a032f706a0744ad176bfc5",
+   "size": 682
+  },
+  "logs/hyperv-setup-run2-key-lines.log": {
+   "sha256": "30e0570ff6272db866cbbc249973a73204d4c228ed2bb0f0cccfaa658a3eaf41",
+   "size": 2003
+  },
+  "results/summary.txt": {
+   "sha256": "bb638bd481f2fd6797e89091a39db5eb610321bc39f00b65b2cbdc6844dcff9f",
+   "size": 308
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7fe5aaccd35ada9a1c3b701bcbd35cab34bd8b394944d7d7c075cbee17587c9d",
+  "run_id": "2026-11-23_031636Z_container-engine_82ee42d"
+ },
+ "run": {
+  "area": "container-engine",
+  "branch_or_pr": "#625",
+  "collected_utc": "2026-11-23T07:29:14Z",
+  "commit": "671afd54",
+  "count_unit": "",
+  "date_utc": "2026-11-23T07:29:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_072914Z_container-engine_671afd5",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W4: volunteer setup on the rootless Hyper-V podman machine (PC, 2 runs)",
+  "verdict": "fail",
+  "verdict_reason": "Setup did not finish on either run; both causes identified, one fixed after the run."
+ },
+ "schema": 1
+}

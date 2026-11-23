@@ -46,6 +46,18 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 ROOT = Path(__file__).resolve().parents[1]
 GATEWAY_ID = "shell-session-e2e"
 RUNNER_UID, RUNNER_GID = 10002, 10001  # the runner's user in deploy/peer-node/compose.yml
@@ -136,7 +148,7 @@ def main() -> int:
     if sys.platform != "linux":
         print("Linux only: the node shares a Unix socket with the runner container", file=sys.stderr)
         return 2
-    for tool in ("go", "docker"):
+    for tool in ("go", ctr()):
         if shutil.which(tool) is None:
             print(f"{tool} is required", file=sys.stderr)
             return 2
@@ -159,7 +171,7 @@ def main() -> int:
                 print(r.stderr[-2000:], file=sys.stderr)
                 return 2
         if not args.no_build:
-            r = subprocess.run(["docker", "build", "-q", "-f", str(ROOT / "deploy" / "Dockerfile.sandbox"), "-t", args.image,
+            r = subprocess.run([ctr(), "build", "-q", "-f", str(ROOT / "deploy" / "Dockerfile.sandbox"), "-t", args.image,
                                 str(ROOT)], capture_output=True, text=True)
             if r.returncode != 0:
                 print(r.stderr[-2000:], file=sys.stderr)
@@ -216,11 +228,11 @@ def main() -> int:
         if os.geteuid() == 0:
             os.chown(sock_dir, uid, gid)
         r = subprocess.run([
-            "docker", "run", "-d", "--name", name, "--network", "none", "--cap-drop", "ALL",
+            ctr(), "run", "-d", "--name", name, "--network", "none", "--cap-drop", "ALL",
             "--security-opt", "no-new-privileges:true", "--read-only", "--user", f"{uid}:{gid}", "--pids-limit", "256",
             "--memory", "1g", "--memory-swap", "1g", "--cpus", "1", "--ulimit", "core=0",
-            "--tmpfs", f"/work:rw,exec,nosuid,nodev,size=512m,uid={uid},gid={gid},mode=0700",
-            "--tmpfs", f"/tmp:rw,nosuid,nodev,noexec,size=16m,uid={uid},gid={gid},mode=0700",
+            "--tmpfs", f"/work:rw,exec,nosuid,nodev,size=512m,{container_engine.tmpfs_owner(uid, gid)},mode=0700",
+            "--tmpfs", f"/tmp:rw,nosuid,nodev,noexec,size=16m,{container_engine.tmpfs_owner(uid, gid)},mode=0700",
             "-e", f"P2P_SANDBOX_GATEWAY_ID={GATEWAY_ID}", "-e", "P2P_SANDBOX_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex",
             "-v", f"{key_dir}:/gateway:ro", "-v", f"{sock_dir}:/run/p2p-sandbox", args.image], capture_output=True, text=True)
         if r.returncode != 0:
@@ -242,7 +254,10 @@ def main() -> int:
         start("node", [str(node_bin), "--config", str(work / "node.json")], child_env(work, {}))
 
         # 7. A throw-away key and a project with one file, copied to the node.
-        st, d, _ = call(G, "POST", "/v1/admin/keys", admin, {"name": "shell-session-e2e", "monthly_token_cap": 100000})
+        # 20 requests a second, as desktop_commander_stack_e2e.py: the default 5/s (burst 10) is too low for the
+        # hostile-argument and polling steps of this test. Throw-away key on a loopback gateway, one run only.
+        st, d, _ = call(G, "POST", "/v1/admin/keys", admin, {"name": "shell-session-e2e", "monthly_token_cap": 100000,
+                                                            "rps": 20})
         key = d.get("key", "")
         if not c.check(st == 201 and bool(key), "a throw-away key"):
             return 1
@@ -346,7 +361,7 @@ def main() -> int:
                 p.kill()
         for log in logs:
             log.close()
-        r = subprocess.run(["docker", "logs", "--tail", "20", name], capture_output=True, text=True)
+        r = subprocess.run([ctr(), "logs", "--tail", "20", name], capture_output=True, text=True)
         if r.returncode == 0:
             print("== runner log (last 20 lines)")
             for line in (r.stdout + r.stderr).splitlines():
@@ -354,7 +369,7 @@ def main() -> int:
         if args.keep:
             print(f"kept: work folder {work}, container {name}")
         else:
-            subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+            subprocess.run([ctr(), "rm", "-f", name], capture_output=True)
             shutil.rmtree(work, ignore_errors=True)
     print(f"\n{c.passed}/{c.passed + c.failed} checks passed")
     return 0 if c.failed == 0 else 1

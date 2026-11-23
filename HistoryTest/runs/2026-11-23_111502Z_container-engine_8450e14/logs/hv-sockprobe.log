@@ -1,0 +1,5 @@
+(D:\p2p-ai-ci\podman\sockprobe.sh: a holder container mounts a throw-away tmpfs volume first, then the sandbox image as 10002:10001 binds a unix socket in it)
+== plain (second container binds after the first mounted the volume)
+PermissionError: [Errno 13] Permission denied
+== z (second container binds after the first mounted the volume)
+bind-ok
