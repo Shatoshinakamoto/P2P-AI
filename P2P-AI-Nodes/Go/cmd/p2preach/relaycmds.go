@@ -43,7 +43,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/quic-go/quic-go"
 	"syscall"
 	"time"
 
@@ -440,9 +439,10 @@ func dialCmd(args []string, stderr io.Writer) int {
 				return
 			}
 			defer rc.Close()
+			// The direct paths name themselves ("quic", or "tcp" since phase 4b); anything else came through a relay.
 			path := "relay"
-			if _, ok := rc.(interface{ StreamID() quic.StreamID }); ok {
-				path = "quic"
+			if p, ok := rc.(interface{ DirectPath() string }); ok {
+				path = p.DirectPath()
 			}
 			up, down := reach.Splice(c, rc, 5*time.Minute)
 			log.Printf("p2preach dial outcome=ok path=%s bytes_up=%d bytes_down=%d ms=%d", path, up, down, time.Since(start).Milliseconds())

@@ -470,6 +470,16 @@ type streamConn struct {
 	c *quic.Conn
 }
 
+// DirectPath names the path of a connection DialGateway returned: "quic" here, "tcp" for tcpPathConn; a relayed
+// connection has no such method.
+func (s *streamConn) DirectPath() string { return "quic" }
+
+// tcpPathConn is a phase 4b connection to a gateway agent: TLS over TCP, verified against the gateway key.
+type tcpPathConn struct{ net.Conn }
+
+// DirectPath names the path: "tcp".
+func (c *tcpPathConn) DirectPath() string { return "tcp" }
+
 func (s *streamConn) LocalAddr() net.Addr  { return s.c.LocalAddr() }
 func (s *streamConn) RemoteAddr() net.Addr { return s.c.RemoteAddr() }
 
@@ -782,7 +792,7 @@ func (d *Dialer) directConn(ctx context.Context, id string, port int) net.Conn {
 			d.logf("reach dial kind=path gateway=%s path=relay reason=tcp_failed", id)
 			return nil
 		}
-		return c
+		return &tcpPathConn{c}
 	}
 	sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -1081,15 +1091,13 @@ func tcpFirst(ctx context.Context, targets []netip.AddrPort, tc *tls.Config) (ne
 			ch <- res{t, err}
 		}(t)
 	}
-	var last error = errors.New("reach: no TCP direct path")
 	for range targets {
-		r := <-ch
-		if r.err == nil {
+		if r := <-ch; r.err == nil {
 			return r.ap, nil
 		}
-		last = r.err
 	}
-	return netip.AddrPort{}, last
+	// SECURITY: a fixed text: the dial errors name the candidate address, and this error is logged (CWE-532).
+	return netip.AddrPort{}, errors.New("reach: no TCP direct path")
 }
 
 // dialTCPPath opens one verified TLS 1.3 connection over TCP to a gateway agent (phase 4b).

@@ -45,7 +45,7 @@ func TestPunchTCPPathWhenUDPBlocked(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, isTLS := c.(*tls.Conn); !isTLS {
+		if p, ok := c.(interface{ DirectPath() string }); !ok || p.DirectPath() != "tcp" {
 			t.Fatalf("a connection after the upgrade should use the TCP path, got %T", c)
 		}
 		echoOnce(t, c, strings.Repeat("direct tcp ", 2000))
@@ -89,6 +89,17 @@ func TestPunchTCPOffStaysQUIC(t *testing.T) {
 	}
 	if d.Path(h.id) != "quic" {
 		t.Fatalf("path %q; log:\n%s", d.Path(h.id), dl.all())
+	}
+	if c, err := d.DialGateway(ctx, h.id, h.echoPort); err != nil {
+		t.Fatal(err)
+	} else if p, ok := c.(interface{ DirectPath() string }); !ok || p.DirectPath() != "quic" {
+		t.Fatalf("a QUIC connection does not name its path: %T", c)
+	} else {
+		echoOnce(t, c, "quic")
+	}
+	// SECURITY: the punch's error and log lines name no address, also from the TCP side (CWE-532).
+	if strings.Contains(dl.all(), "127.0.0.1") {
+		t.Errorf("an address was logged:\n%s", dl.all())
 	}
 	if strings.Contains(h.logs.all(), "reach tcp kind=listen") {
 		t.Error("a TCP listener was opened without PunchTCP")
@@ -222,4 +233,19 @@ func mustB64(t *testing.T, s string) []byte {
 		t.Fatal(err)
 	}
 	return b
+}
+
+// TestTCPFirstErrorNamesNoAddress: a failed TCP side returns a fixed text, because the punch error is logged (the
+// first PC run found "dial tcp <address>: i/o timeout" in a symmetric-NAT log line; CWE-532).
+func TestTCPFirstErrorNamesNoAddress(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ap := l.Addr().(*net.TCPAddr).AddrPort()
+	l.Close() // nothing listens there now
+	_, err = tcpFirst(context.Background(), []netip.AddrPort{ap}, &tls.Config{MinVersion: tls.VersionTLS13})
+	if err == nil || strings.Contains(err.Error(), "127.0.0.1") {
+		t.Fatalf("error %v", err)
+	}
 }
