@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e14356f00d59d89eb98b6e9dbb454ac82724ce546bb719dd32bb3464279ea73a",
+   "size": 1874
+  },
+  "artifacts/README.md": {
+   "sha256": "200fd5d743b5cdb324743270bd85d9cc9271822989c20bed96ea752d3e57ef39",
+   "size": 381
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "be8ad60d6c98c0b253fb6b42ac73c60ae97ff7d7dcb2933927429847ceb0e051",
+   "size": 143
+  },
+  "logs/tf/01-checkout.log": {
+   "sha256": "59f9bb3990b11d9a787c786ca8ac984d6f4e4d559b47552698f510b5754f8dcd",
+   "size": 607
+  },
+  "logs/tf/02-pytest-targeted.log": {
+   "sha256": "0fcf95a63508d583524d217a4db6b8b74963c843c8778b5336e075c9d4ab9311",
+   "size": 3872
+  },
+  "logs/tf/03-pytest-full.log": {
+   "sha256": "a3ee3b5398c4ca65fbfd273365b39b805b9722424994925e96718a56e1ef3a67",
+   "size": 4973
+  },
+  "logs/tf/steps.md": {
+   "sha256": "ba7acb3c2170e746a33b3bfe725ff36ffd51fac10dd095c5b5a831af7eaefc4a",
+   "size": 2101
+  },
+  "results/summary.txt": {
+   "sha256": "3245bd7462bb52925a80530f71ec4775f4e8e5102d9b47f404b4efb6e664af93",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "94906576ed586cb1c38e41ae8e365359c24b1dc5cdb85484153190c3fa5a7e41",
+  "run_id": "2026-11-23_132616Z_tandemforge-pr174_e646b00"
+ },
+ "run": {
+  "area": "tandemforge-python-win",
+  "branch_or_pr": "TandemForge #174",
+  "collected_utc": "2026-11-23T14:07:46Z",
+  "commit": "3810b76",
+  "count_unit": "",
+  "date_utc": "2026-11-23T13:58:17Z",
+  "dirty": false,
+  "duration_s": 458.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_135817Z_tandemforge-python-win_3810b76",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 960,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ide-tf-finish-thread",
+  "shortened_logs": [],
+  "skipped": 91,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge PR #174 at 3810b76 on the PC: whole Python suite",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
