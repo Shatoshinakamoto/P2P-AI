@@ -69,8 +69,36 @@ The stages keep all their earlier controls: mTLS 1.3 with SPIFFE peer ids bound 
    ```
 To try the whole path on one machine, run [`scripts/split_session_e2e.py`](../commands/split-session-e2e.md).
 
+### From the desktop app: two GPUs of this computer (split helper, added 2026-11-23)
+The maintainer chose this on 2026-11-23: the desktop app's checkbox starts a native helper that uses this computer's GPUs. Docker on Windows cannot reach AMD GPUs, so the stages run outside the containers, next to the volunteer gateway:
+
+```mermaid
+flowchart LR
+  A[Desktop app: Split model, Start] --> H[p2psplit run]
+  H --> T[p2p_stage_worker, layers K..N, GPU T]
+  H --> S[p2pshard, 127.0.0.1:11500 or docker0]
+  G[gateway container + compose.split.yml] -- HTTPS host.docker.internal, HMAC + plan --> S
+  S -- runs per request --> P[p2p_stage_head, layers 0..K, GPU H]
+  P -- mTLS --> T
+```
+
+1. In the app's setup form, tick **Split a big model across my GPUs** and pick the model file. You can also set the first layer on the second GPU (auto puts about 70 % on the first), the GPUs (default `0,1`) and the backend (default Vulkan). Then press **Set up**.
+   - `setup.sh --split-model` runs [`p2psplit init`](../commands/p2psplit.md). It reads the layer count, hashes the file once, and writes `split/` (owner-only keys and seeds) and `split-gateway/` (the pipelines file and the helper's CA certificate).
+   - It adds `compose.split.yml`, so the gateway gets its plan key and the pipelines file.
+2. On the **Models** page, press **Start split model**. The app starts `p2psplit run`. The helper loads the tail on the second GPU, then registers the head node with the gateway. The panel shows the last log lines.
+3. Ask the gateway for the model under the name the panel shows, for example `qwen2.5-32b-instruct-q4_k_m:split`.
+4. **Stop**, or closing the app, stops both stages. On Windows a job object ends them even if the helper is killed. On Linux the kernel sends them SIGTERM.
+
+Without the app, run `split-bin/p2psplit run --setup deploy/volunteer`. Build the four programs into `deploy/volunteer/split-bin/` first ([p2psplit.md](../commands/p2psplit.md), Build).
+
+Security of this path:
+- The helper's CA is name-constrained to `host.docker.internal`, `host.containers.internal`, loopback and the stages' trust domain, and its key is never stored. The gateway trusts it only through `SSL_CERT_DIR` in the overlay (CWE-295).
+- Every key, seed and secret copy is owner-only. On Windows that means a protected DACL for this account, SYSTEM and Administrators (CWE-732).
+- p2pshard listens on loopback (Docker Desktop) or the docker0 address (Linux), never on all addresses (NIST SC-7).
+- The gateway's plan key is fetched over HTTPS with the setup's CA pinned, and its gateway id must match `.env` (CWE-345).
+
 ## 5. Dependencies
-No new third-party dependencies. The gateway and p2pshard use the Go standard library. p2pshard's Windows file check uses `golang.org/x/sys` v0.50.0, which is already a module dependency. The stages use OpenSSL 3.x or 4.x (system or MSYS2 package), libsodium, zstd, lz4 and llama.cpp at the versions pinned in `P2P-AI-Distributed/CPP/CMakeLists.txt`. No dependency version changed in this step. A live CVE lookup was not repeated for this change. Run `govulncheck ./...` in both Go modules and `osv-scanner` over the C++ lockfiles before a release.
+No new third-party dependencies. The gateway, p2pshard and `p2psplit` use the Go standard library; `p2psplit` uses `golang.org/x/sys/windows` (already in the module) for its owner-only folder DACL and job object. p2pshard's Windows file check uses `golang.org/x/sys` v0.50.0, which is already a module dependency. The stages use OpenSSL 3.x or 4.x (system or MSYS2 package), libsodium, zstd, lz4 and llama.cpp at the versions pinned in `P2P-AI-Distributed/CPP/CMakeLists.txt`. No dependency version changed in this step. A live CVE lookup was not repeated for this change. Run `govulncheck ./...` in both Go modules and `osv-scanner` over the C++ lockfiles before a release.
 
 ## 6. Limitations and known risks
 - **The head reloads its layers for every request.** `p2p_stage_head` is one process per prompt, so each answer pays the model load: seconds for small models, longer for 32B. A long-running head mode would remove this.
@@ -81,6 +109,9 @@ No new third-party dependencies. The gateway and p2pshard use the Go standard li
 - **The tail's output is trusted.** A malicious tail can return wrong tokens (see the runtime threat model).
 - **p2pshard on Windows** checks the secret file's DACL by path before reading it, not through one handle as the C++ stages do. The files are operator-owned, so the race needs local write access to them.
 - The two-machine test (S4) is still to come. Tests so far ran both stages on one host.
+- **Split helper:** the head node is reachable only from this computer. On a native Linux engine it listens on the docker0 address, so other containers on that bridge can connect too; every request still needs the gateway's HMAC signature and a fresh signed plan. Podman needs `--listen` set to an address its containers reach as `host.containers.internal`.
+- **Split helper on Windows:** Stop kills the head node, so it cannot deregister. The gateway drops it after the heartbeat timeout.
+- **Split helper:** the model's file and digest are fixed at `init`. After you replace the file, Set up again; until then both stages refuse to load it (fail closed).
 
 ## 7. Troubleshooting
 | Symptom | Cause and fix |
@@ -91,7 +122,11 @@ No new third-party dependencies. The gateway and p2pshard use the Go standard li
 | p2pshard log: `request refused` `bad gateway signature` | `signing_key_file` does not hold the gateway's `GATEWAY_SIGNING_KEY` |
 | p2pshard log: `head run failed` `exit_code 2` | The plan was refused or the config is wrong. The `detail` field has the head's own line, for example `plan refused [UntrustedSigner]` (the trust file lacks the gateway's `trust_line`) or `[NotAssigned]` (`head.peer_id` is not stage 0 of the pipeline) |
 | p2pshard log: `exit_code 1` | Runtime problem: model load, connection to the tail, or session. Check that the tail is listening at `head.connect` |
-| `must be accessible only by this account, SYSTEM and Administrators` (Windows) | `icacls FILE /inheritance:r /grant:r %USERNAME%:F` |
+| `must be accessible only by this account, SYSTEM and Administrators` (Windows) | `icacls FILE /inheritance:r /grant:r %USERNAME%:F`. Since 2026-11-23 an OWNER RIGHTS entry counts as owner-only when you own the file (Python 3.13+ temporary folders use one) |
+| Tail: `model file exceeds max_model_bytes` | The stages cap model files at 8 GiB by default. p2pshard, `p2psplit` and the e2e script pass `--max-model-bytes` with the file's size; give it yourself when you start a stage by hand |
+| Split helper: `the gateway does not sign plans` | The gateway runs without `compose.split.yml`: Set up again with the checkbox ticked |
+| Split helper: `the gateway on this computer is not this setup's gateway` | Another setup's gateway answers on the port. Stop it, or open the right setup folder |
+| Split helper: the gateway answers 503 for the split model | The helper is not running or is still loading. See the Models page panel or `split/logs/` |
 
 ## 8. Test evidence
 - Cloud, Linux CPU, Qwen2.5-0.5B split 12:24, whole path through the real gateway: 11 of 11 checks passed. Gateway Go suite passed, p2pshard unit tests passed, `test_mtls` 317/0, ctest 19/19. Records: `HistoryTest/runs/` (see the "sharded" and "split-sessions" rows in [HistoryTest/README.md](../../HistoryTest/README.md)).

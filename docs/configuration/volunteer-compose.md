@@ -328,6 +328,20 @@ with no capabilities, no-new-privileges, a read-only root, a 64 MB noexec `/tmp`
 processes. Traces live in memory and are gone when the container restarts. Nodes need no change (they already report
 their model timings to the gateway).
 
+### Split model overlay (`compose.split.yml`, `setup.sh --split-model`, added 2026-11-23)
+
+Opt-in, for the roles `both` and `gateway` (the desktop app's **Split a big model across my GPUs** checkbox, off by default; [features/split-sessions.md](../features/split-sessions.md)). It adds no service: the two stages run natively through [`p2psplit run`](../commands/p2psplit.md). The overlay changes the gateway only:
+
+| Setting | Value | Why | Security |
+|---|---|---|---|
+| `GATEWAY_PLAN_KEY_FILE` | `/data/gateway-plan.key` | the gateway signs a single-use plan per request; it creates the Ed25519 seed 0600 on its data volume at first start | the key never leaves the volume; the helper fetches only the public key |
+| `GATEWAY_SHARDED_PIPELINES_FILE` | `/split/pipelines.json` | the split model's head node, digest and layers, written by `p2psplit init` | public data; read once at start, strictly parsed |
+| `SSL_CERT_DIR` | `/split/ca` | adds the helper's CA certificate to the trust store the gateway uses to call nodes, so `https://host.docker.internal:11500` verifies; the image's normal CA bundle is still read | the CA is name-constrained (critical) to `host.docker.internal`, `host.containers.internal`, loopback and `p2p-split.local`, and its key was never stored (CWE-295) |
+| volume `./split-gateway:/split:ro` | read-only | the two files above | public files only; keys stay in `split/`, never mounted (CWE-732) |
+| `extra_hosts` | `host.docker.internal:host-gateway` | the name on a native Linux engine (Docker Desktop has it already) | no port published, no network added (NIST SC-7) |
+
+`.env` gets `P2P_SPLIT_MODEL_FILE`, `P2P_SPLIT_AT`, `P2P_SPLIT_GPUS` and `P2P_SPLIT_BACKEND`. No container reads them; the desktop app reads them back so Set up again keeps the choice.
+
 ### Account sign-in overlay (`compose.accounts.yml`, `setup.sh --accounts-homes`, added 2026-11-22)
 
 Opt-in, for the roles `both` and `gateway` (the desktop app's **Account sign-in** field under Your own gateway,
