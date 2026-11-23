@@ -1,3 +1,12 @@
+## 2026-11-23 — Test scripts: engine choice allow-listed; internal-network check fails closed on Podman
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-117
+- **Severity:** none (test tooling, not shipped)
+- **Affected:** `scripts/container-engine.sh` (new), `scripts/container_engine.py` (`tmpfs_owner`), 13 Python and 10 shell test scripts
+- **What changed:** the test scripts take the engine from `P2P_CONTAINER_ENGINE` through an allow-list (`auto`, `docker`, `podman`); any other value stops them with exit 2 and is not echoed. On Podman `docker` is a function that runs the fixed name `podman` with `"$@"`. The peer-node relay check counts a Podman network as isolated only when it is internal and Podman is rootless (rootful Podman fails, as in `setup.sh`). tmpfs owner options are built from integers only. `site-image-smoke.sh` allows only the engine's own bridge range for the admin routes.
+- **Why it is secure now:** no environment text can become a program or an option (CWE-78, CWE-88); the isolation check fails closed (NIST SC-7); runner mounts stay owned by the non-root runner user on both engines (NIST AC-6).
+- **Verification:** [unit tests](../HistoryTest/runs/2026-11-23_031605Z_container-engine_82ee42d/RUN.md) (bad values refused, not echoed); [scripts on both engines](../HistoryTest/runs/2026-11-23_031636Z_container-engine_82ee42d/RUN.md).
+
 ## 2026-11-22 — Podman: no stack without its resource limits; correction to the 2026-11-21 rootless result
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-732 (modes on a shared drive)

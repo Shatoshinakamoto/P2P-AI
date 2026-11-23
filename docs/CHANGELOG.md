@@ -1,3 +1,20 @@
+## 2026-11-23 - Test scripts run on Docker or Podman (container engines W5)
+
+### Added
+- `scripts/container-engine.sh`: sourced helper for the shell test scripts. It picks the engine from `P2P_CONTAINER_ENGINE` like `container_engine.py` (Docker first in `auto`), runs `docker` as `podman` on Podman, and has helpers for the default network, a network's gateway and the internal-network check. Page: [commands/container-engine-sh.md](commands/container-engine-sh.md).
+- `container_engine.tmpfs_owner()`: the tmpfs owner option per engine (`uid=`/`gid=` on Docker, `U` on Podman).
+
+### Changed
+- 13 Python e2e scripts and 10 shell test scripts follow the engine setting instead of calling `docker` directly (list in [features/container-engines.md](features/container-engines.md)).
+
+### Fixed
+- `site-image-smoke.sh`: on Podman the admin routes are allowed from Podman's bridge (`10.88.0.0/16`); before, two checks got 404.
+- `sandbox-session-e2e.sh` and the Python runner e2es: tmpfs mounts no longer use `uid=`/`gid=` on Podman, which refuses them.
+- `shell_session_stack_e2e.py`: the throw-away key gets 20 requests a second. With the default 5 it failed 6 of 16 checks on Docker and Podman alike (rate limited).
+
+### Tests
+- [Unit](../HistoryTest/runs/2026-11-23_031605Z_container-engine_82ee42d/RUN.md): 121 passed, 1 skipped. [Scripts on both engines](../HistoryTest/runs/2026-11-23_031636Z_container-engine_82ee42d/RUN.md): partial, five scripts pass on Podman 4.9.3 and Docker 29.10; one Docker flake in the sandbox session e2e; four scripts only syntax checked.
+
 ## 2026-11-22 - Podman on Windows (PC run): two fixes, and setup refuses a rootless Podman that cannot set resource limits
 
 ### Fixed

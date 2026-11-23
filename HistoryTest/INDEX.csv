@@ -1360,3 +1360,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-22_231636Z_load_445c8c1,2026-11-22T23:16:36Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos partition, Go nodes, 180 s"
 2026-11-22_232000Z_load_445c8c1,2026-11-22T23:20:00Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos delay, Go nodes, 180 s"
 2026-11-23_015839Z_load_f873d32,2026-11-23T01:58:39Z,load,f873d32,PR 622,user PC (Windows),pass,150,0,,"PC real-model load, Go nodes, PR 622 (one status read in flight, guard GET pool): 150/150 answered, 0 guard refusals"
+2026-11-23_031605Z_container-engine_82ee42d,2026-11-23T03:16:05Z,container-engine,82ee42d,claude/project-thread-0fo2r5,cloud container,pass,,,,"W5: engine helpers (Python tmpfs_owner, shell container-engine.sh) and related script tests"
+2026-11-23_031636Z_container-engine_82ee42d,2026-11-23T03:16:36Z,container-engine,82ee42d,claude/project-thread-0fo2r5,cloud container,partial,5,0,,W5: smoke and e2e scripts on Podman 4.9.3 and Docker 29.10 (cloud)

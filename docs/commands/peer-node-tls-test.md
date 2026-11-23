@@ -69,6 +69,15 @@ The peer node runs with `compose.tls-test.yml`, which replaces Ollama with the t
 * The certificates carry the extensions a strict verifier needs (CA basic constraint and key usage, leaf key usage, server auth, key identifiers); Python 3.13 refuses certificates without them.
 * The mock Ollama is test only and keeps every container restriction.
 
+## Container engine
+
+Runs on Docker or Podman, chosen by `P2P_CONTAINER_ENGINE` (`auto`, the default, takes Docker if it answers, else
+Podman; `docker`; `podman`). Any other value stops the script with exit 2. The choice goes through
+[`scripts/container-engine.sh`](container-engine-sh.md); see [container engines](../features/container-engines.md).
+
+On Podman the relay networks count as isolated when they are internal and Podman runs rootless (Podman has no `inhibit_ipv4`; rootful Podman fails that check, by design).
+
+
 ## Examples
 
 ```bash

@@ -51,6 +51,15 @@ The script prints one `PASS name` or `FAIL name (got, want)` line per check. On 
 
 No secret is printed.
 
+## Container engine
+
+Runs on Docker or Podman, chosen by `P2P_CONTAINER_ENGINE` (`auto`, the default, takes Docker if it answers, else
+Podman; `docker`; `podman`). Any other value stops the script with exit 2. The choice goes through
+[`scripts/container-engine.sh`](container-engine-sh.md); see [container engines](../features/container-engines.md).
+
+On Podman the admin routes are allowed from Podman's default bridge (`10.88.0.0/16`) instead of Docker's (`172.16.0.0/12`), because the published port reaches the container from that bridge.
+
+
 ## Examples
 
 Basic build and test:

@@ -48,6 +48,15 @@ No environment variables are read.
 failed)`. Exit 0 pass, 1 a check failed, 2 usage or a missing tool. Run it under `scripts/history_test.py run`, which
 redacts private addresses in the archived log.
 
+## Container engine
+
+Runs on Docker or Podman, chosen by `P2P_CONTAINER_ENGINE` (`auto`, the default, takes Docker if it answers, else
+Podman; `docker`; `podman`). Any other value stops the script with exit 2. The choice goes through
+[`scripts/container-engine.sh`](container-engine-sh.md); see [container engines](../features/container-engines.md).
+
+`setup.sh` follows the same setting. On rootless Podman the host canary usually prints SKIP: the bridge addresses live in Podman's own network namespace, not on this machine.
+
+
 ## Examples
 
 ```bash

@@ -2,8 +2,8 @@
 
 Added 2026-11-21 (owner's request: "include docker/podman alternative instead of using wsl ourselves").
 Plan and decisions E1-E4: [plan doc](https://claude.ai/artifact/5FbLL4pMEML7jmanzduUnj).
-Status: W1 (engine setting), W2 (volunteer stack on Podman) and W3 (desktop app) built; W4 (Windows Hyper-V
-backends) and W5 (all e2e scripts, local CI job) to follow.
+Status: W1 (engine setting), W2 (volunteer stack on Podman) and W3 (desktop app) built; W5 (test scripts follow
+the setting) built 2026-11-23; W4 (Windows Hyper-V podman machine) and a local CI job on Podman to follow.
 
 ## 1. Overview
 
@@ -47,6 +47,8 @@ flowchart LR
 | `scripts/p2p.py` | Compose calls, volumes and `doctor` follow the setting; `doctor` names the backend (`podman`, `podman-machine-wsl2`, `podman-machine-hyperv`) |
 | `scripts/release.py`, `scripts/release_app.py` | Image builds, tool containers, saves and the Linux installer build follow the setting; rootless Podman gets `--userns=keep-id` so output files stay the caller's. `publish` still needs Docker (buildx) |
 | Desktop app (`P2P-AI-Desktop`) | `core/src/engine.rs` reads `P2P_CONTAINER_ENGINE` from the setup's `.env` (setup.sh writes the engine it used) or the app's environment, else Docker then Podman. Status, Start/Stop, logs, probes and the NAT check run that engine; the host line names it; Open reads the `engine` option back |
+| `scripts/container-engine.sh` (W5) | Sourced by the shell test scripts: picks the engine like `container_engine.py`, defines `docker` as `podman` on Podman, and `p2p_default_net`, `p2p_net_gateway`, `p2p_net_isolated` where inspect output differs ([command page](../commands/container-engine-sh.md)) |
+| Test scripts (W5) | 13 Python e2e scripts run `container_engine.choose()`; tmpfs owners come from `container_engine.tmpfs_owner()` (`uid=`/`gid=` on Docker, `U` on Podman); 10 shell scripts source the helper above |
 | `scripts/check-dockerfile-pins.py` | New rule D9: every pinned image names its registry (Podman refuses short names without an alias) |
 
 Podman differences handled:
@@ -135,7 +137,12 @@ No new third-party packages were added.
   certificates and image builds there, then stops at the resource-limit check above. macOS is not tested.
 * On a podman machine the setup folder is a host drive shared into the VM without Linux modes (every file reads
   0777, chmod is refused). The folder's own host permissions protect `tls/`; the CA key is never mounted.
-* Other compose stacks outside `deploy/volunteer/` (older stacks) still have healthchecks with spaces (W5).
+* Other compose stacks outside `deploy/volunteer/` (older stacks) still have healthchecks with spaces.
+* Test scripts (W5): five were run on both engines in the cloud (rootful Podman 4.9.3 on cgroup v1, so not a test
+  of rootless isolation or limits). `volunteer_stack_e2e.sh`, `peer-node-tls-test.sh`, `load-soak.sh` and
+  `volunteer_compare.sh` are converted but only syntax checked; they need rootless Podman on cgroup v2.
+* `sandbox-session-e2e.sh` on Docker failed 1 of 3 runs with an extra process visible right after a session closed
+  (`[1, 98, 99]`); flaky, not engine related, follow-up open.
 
 ## 7. Troubleshooting
 
@@ -157,4 +164,6 @@ No new third-party packages were added.
 * [Unit tests](../../HistoryTest/runs/2026-11-21_173627Z_container-engine_003c9ed/RUN.md): 206 passed, 6 skipped, 1 failed (the 2 Dockerfile violations
   already on `main`, not from this change).
 * [Desktop app W3](../../HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96/RUN.md): core, shell (check, clippy, tests) and webview tests pass.
+* [W5 unit tests](../../HistoryTest/runs/2026-11-23_031605Z_container-engine_82ee42d/RUN.md) (2026-11-23): 121 passed, 1 skipped.
+* [W5 scripts on Podman and Docker](../../HistoryTest/runs/2026-11-23_031636Z_container-engine_82ee42d/RUN.md) (2026-11-23): partial; site 10/10, directory 7/7, sandbox session, shell-session 16/16 and the compose config check pass on both engines; one Docker flake.
 * [PC, Podman WSL machine](../../HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md) (2026-11-22): verdict fail; found the uid and drive-mode problems (fixed) and the missing cgroup controllers (setup now refuses).
