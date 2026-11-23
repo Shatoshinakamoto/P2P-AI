@@ -1,3 +1,11 @@
+## 2026-11-23 — Design only: security plan for Nexus Engine models and shared tools (ADR-033, proposed)
+- **Type:** hardening (design; no code changed)
+- **CVE / CWE / advisory:** none. Planned controls for CWE-306, CWE-639, CWE-359, CWE-862, CWE-441, CWE-706, CWE-250, CWE-400, CWE-494, OWASP LLM01.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:** docs/features/nexus-engine-integration-design.md, docs/DECISIONS.md (ADR-033).
+- **What changed:** recorded that Nexus Engine's proxy and runtime have no authentication and keep caller-keyed memories and artifacts, so P2P-AI may only use them through a token-protected, stateless "P2P-AI profile"; control routes never pass the gateway; the gateway (not the model host) runs tool loops; OS-prefixed tools route strictly; shared coding-agent tools are read-only by default with owner approvals.
+- **Why it is secure now:** nothing is exposed yet; the plan sets deny-by-default rules before any build (NIST SSDF PW.1, NIST AC-3, AC-6, IA-3).
+- **Verification:** docs checks, [HistoryTest run](../HistoryTest/runs/2026-11-23_093802Z_docs_1b683da/RUN.md).
 ## 2026-11-23 — Resident split head: per-request authorization kept, bounded stdin protocol
 - **Type:** hardening (new mode with its controls)
 - **CVE / CWE / advisory:** none. Controls for CWE-345, CWE-294, CWE-20, CWE-400, CWE-770, CWE-117, CWE-214, CWE-532, CWE-78, CWE-88, CWE-404.

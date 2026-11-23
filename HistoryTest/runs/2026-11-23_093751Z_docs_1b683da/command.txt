@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/1072aa70-7c12-5cdf-b9da-d74d0c2e6519/scratchpad/docs_checks.sh /home/user/P2P-AI
