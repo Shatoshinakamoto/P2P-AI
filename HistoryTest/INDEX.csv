@@ -1382,3 +1382,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_070109Z_node-go_0c8451e,2026-11-23T07:01:09Z,node-go,0c8451e,claude/project-thread-2jylpu,user PC (Windows),fail,167,2,,"PC run 1 of reach phase 4b (TLS-over-TCP direct path): Go tests, desktop connectivity tests, punch NAT e2e"
 2026-11-23_070122Z_gateway_3f1621c,2026-11-23T07:01:22Z,gateway,3f1621c,626,user PC (Windows),pass,3,0,,PC after-fix run: format_check tests pass on Windows with the rustfmt path fix
 2026-11-23_070122Z_gateway_b5f07f5,2026-11-23T07:01:22Z,gateway,b5f07f5,626,user PC (Windows),fail,0,1,,PC before-fix run: format_check rust checker fails on Windows at PR 626 head
+2026-11-23_071439Z_node-go_d04654a,2026-11-23T07:14:39Z,node-go,d04654a,claude/project-thread-2jylpu,user PC (Windows),partial,69,0,9,PC run 2 of reach 4b + IPv6: Go and desktop tests pass; punch NAT e2e not run (Docker Desktop engine down)
