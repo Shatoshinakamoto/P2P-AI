@@ -86,6 +86,16 @@ type Config struct {
 	ReputationHalfLifeDays float64
 	ReputationQuarantine   float64
 	ReputationFile         string
+	// Output checks of public nodes (output_checks.go, rank 9b; docs/features/node-output-checks.md), all need
+	// Reputation: CanaryFile (GATEWAY_CANARY_FILE, optional) is the operator's pool of known-answer prompts;
+	// CanaryEvery (GATEWAY_CANARY_EVERY, default 50, 2..10000) the chance 1 in N of a canary after a completed public
+	// request; DuplicateShare (GATEWAY_DUPLICATE_SHARE, default 0 = off, 0..0.5) the share of temperature-0 requests
+	// re-run on a trusted node; DuplicateMinSimilarity (GATEWAY_DUPLICATE_MIN_SIMILARITY, default 0.5, 0.05..1) the
+	// word overlap below which a duplicate is a mismatch.
+	CanaryFile             string
+	CanaryEvery            int
+	DuplicateShare         float64
+	DuplicateMinSimilarity float64
 	// ReplicaRelay (GATEWAY_REPLICA_RELAY, default false) is gateway replicas phase 2 (shared_relay.go): every
 	// replica sharing GATEWAY_REDIS_URL routes the nodes attached to the other replicas, relaying the jobs through
 	// Redis. Needs GATEWAY_REDIS_URL and GATEWAY_NODE_KEY_FILE (the deployment's shared node key, also on
@@ -572,7 +582,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 	}
 }
 
@@ -807,6 +817,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ReputationHalfLifeDays = num("REPUTATION_HALF_LIFE_DAYS", c.ReputationHalfLifeDays)
 	c.ReputationQuarantine = num("REPUTATION_QUARANTINE", c.ReputationQuarantine)
 	c.ReputationFile = g("REPUTATION_FILE", "")
+	c.CanaryFile = g("CANARY_FILE", "")
+	c.CanaryEvery = int(num("CANARY_EVERY", float64(c.CanaryEvery)))
+	c.DuplicateShare = num("DUPLICATE_SHARE", c.DuplicateShare)
+	c.DuplicateMinSimilarity = num("DUPLICATE_MIN_SIMILARITY", c.DuplicateMinSimilarity)
 	// SECURITY: the three host runner switches are off unless set to a true word (fail closed).
 	switch strings.ToLower(g("ACCEPT_HOST_RUNNERS", "false")) {
 	case "1", "true", "yes", "on":
@@ -1192,6 +1206,15 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_REPUTATION_HALF_LIFE_DAYS must be 0.01..365")
 	case !(c.ReputationQuarantine >= 0.01 && c.ReputationQuarantine <= 0.9):
 		return errors.New("GATEWAY_REPUTATION_QUARANTINE must be 0.01..0.9")
+	case c.CanaryEvery < 2 || c.CanaryEvery > 10000:
+		return errors.New("GATEWAY_CANARY_EVERY must be 2..10000")
+	case !(c.DuplicateShare >= 0 && c.DuplicateShare <= 0.5):
+		return errors.New("GATEWAY_DUPLICATE_SHARE must be 0..0.5")
+	case !(c.DuplicateMinSimilarity >= 0.05 && c.DuplicateMinSimilarity <= 1):
+		return errors.New("GATEWAY_DUPLICATE_MIN_SIMILARITY must be 0.05..1")
+	// The checks only act through reputation: without it a failed check would change nothing.
+	case (c.CanaryFile != "" || c.DuplicateShare > 0) && !c.Reputation:
+		return errors.New("GATEWAY_CANARY_FILE and GATEWAY_DUPLICATE_SHARE need GATEWAY_REPUTATION=on")
 	case !(c.NodeAckTimeoutSec >= 1 && c.NodeAckTimeoutSec <= 3600): // also refuses NaN
 		return errors.New("GATEWAY_NODE_ACK_TIMEOUT_SEC must be 1..3600")
 	case c.NodeMaxInflight < 0 || c.NodeMaxInflight > 100000:

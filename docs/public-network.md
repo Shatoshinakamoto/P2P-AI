@@ -98,6 +98,9 @@ warning" rule from the threat model: the web app shows the warning when a user a
 
 ## 3. Bad output from nodes
 
+**Built 2026-11-23 (rank 9b)** in the Go gateway: canaries (3.1) and duplicate checks (3.2), with strikes into the
+reputation record: [features/node-output-checks.md](features/node-output-checks.md).
+
 Trust levels keep sensitive prompts away from strangers. They do not stop a public node from answering badly.
 
 ### 3.1 Known-answer checks (canaries)

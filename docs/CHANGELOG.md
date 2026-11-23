@@ -1,3 +1,13 @@
+## 2026-11-23 - Gateway: output checks of public nodes (rank 9b)
+
+### Added
+- Known-answer canaries (`GATEWAY_CANARY_FILE`, `GATEWAY_CANARY_EVERY`): after a request a public node completed, now and then the same node gets a prompt from the operator's pool; an answer without any expected text is a strike against its record.
+- Duplicate checks (`GATEWAY_DUPLICATE_SHARE`, `GATEWAY_DUPLICATE_MIN_SIMILARITY`): a share of temperature-0 answers from public nodes are re-run on a trusted or private node and compared; a low word overlap is a strike.
+- Metric `p2p_gateway_output_checks_total`. Both need `GATEWAY_REPUTATION=on`. See [features/node-output-checks.md](features/node-output-checks.md).
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Gateway output checks of public nodes).
+
 ## 2026-11-23 - Gateway: reputation of public nodes (rank 9a)
 
 ### Added

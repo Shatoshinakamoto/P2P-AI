@@ -1243,6 +1243,13 @@ func (g *Gateway) writeSchedulerMetrics(b *strings.Builder, family func(name, ty
 	fmt.Fprintf(b, "p2p_gateway_scheduler_quarantines_total %d\n", quarantines)
 	family("p2p_gateway_reputation_quarantines_total", "counter", "Public nodes quarantined by reputation (GATEWAY_REPUTATION, low score or a failed check).")
 	fmt.Fprintf(b, "p2p_gateway_reputation_quarantines_total %d\n", repQ)
+	if oc := g.checks; oc != nil {
+		family("p2p_gateway_output_checks_total", "counter", "Checks of public nodes' output (canary: known answer; duplicate: the same request on a trusted node), sent and failed.")
+		fmt.Fprintf(b, "p2p_gateway_output_checks_total{kind=\"canary\",result=\"sent\"} %d\n", oc.canariesSent.Load())
+		fmt.Fprintf(b, "p2p_gateway_output_checks_total{kind=\"canary\",result=\"mismatch\"} %d\n", oc.canaryMismatches.Load())
+		fmt.Fprintf(b, "p2p_gateway_output_checks_total{kind=\"duplicate\",result=\"sent\"} %d\n", oc.duplicatesSent.Load())
+		fmt.Fprintf(b, "p2p_gateway_output_checks_total{kind=\"duplicate\",result=\"mismatch\"} %d\n", oc.duplicateMismatches.Load())
+	}
 	family("p2p_gateway_scheduler_busy_refusals_total", "counter", "Jobs a node refused because it was full (queue, concurrency or rate limit); never a fault.")
 	fmt.Fprintf(b, "p2p_gateway_scheduler_busy_refusals_total %d\n", busy)
 	family("p2p_gateway_scheduler_idle_unloads_total", "counter", "Models released by the idle-TTL policy (attached nodes were sent unload_model).")

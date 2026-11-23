@@ -357,6 +357,11 @@ var configSchema = []configSetting{
 	{"REPUTATION_HALF_LIFE_DAYS", "trust", "number", "7", fp(0.01), fp(365), nil, "How fast a node's old behaviour fades from its record (its good and bad tallies halve this often)."},
 	{"REPUTATION_QUARANTINE", "trust", "number", "0.25", fp(0.01), fp(0.9), nil, "Score (0 to 1, a new node is 0.2) below which a public node with enough record is quarantined."},
 	{"REPUTATION_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps reputation records across restarts. Empty = in memory only."},
+	// Output checks of public nodes (output_checks.go, rank 9b); they need REPUTATION.
+	{"CANARY_FILE", "trust", "string", "", nil, nil, nil, "Your pool of known-answer prompts (JSON, version 1). Public nodes are sent one now and then; a wrong answer counts against their record. Needs REPUTATION."},
+	{"CANARY_EVERY", "trust", "integer", "50", fp(2), fp(10000), nil, "Chance 1 in this many that a request a public node completed is followed by a known-answer check."},
+	{"DUPLICATE_SHARE", "trust", "number", "0", fp(0), fp(0.5), nil, "Share of temperature-0 answers from public nodes that are re-run on a trusted or private node and compared; 0 = off. Uses capacity on your trusted nodes. Needs REPUTATION."},
+	{"DUPLICATE_MIN_SIMILARITY", "trust", "number", "0.5", fp(0.05), fp(1), nil, "Word overlap (0 to 1) below which the two answers count as a mismatch."},
 	{"NODE_APPROVALS_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
 	{"NODE_TRUST", "trust", "enum", "trusted", nil, nil, []string{"trusted", "public"}, "Trust level of enrolled nodes; public for an open network."},
 	{"DEFAULT_MIN_TRUST", "trust", "enum", "trusted", nil, nil, []string{"private", "trusted", "public"}, "Lowest node level for keys without min_trust."},

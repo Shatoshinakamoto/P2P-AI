@@ -129,6 +129,8 @@ type Gateway struct {
 	relay *replicaRelay
 	// provisioner tracks signed load_model commands sent for auto-provisioning (models_catalog.go).
 	provisioner *provisioner
+	// checks runs the canary and duplicate checks of public nodes' output (output_checks.go, rank 9b); nil = off.
+	checks *outputChecks
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
 	plans *planSigner
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
@@ -239,6 +241,19 @@ func New(cfg Config) *Gateway {
 	// SECURITY: an unreadable or invalid reputation file stops start-up (CWE-636), like the approvals file.
 	if err := g.Reg.LoadReputation(); err != nil && g.initErr == nil {
 		g.initErr = fmt.Errorf("reputation (GATEWAY_REPUTATION_FILE): %w", err)
+	}
+	// Output checks of public nodes (rank 9b). Config.Validate made sure reputation is on when they are.
+	if cfg.CanaryFile != "" || cfg.DuplicateShare > 0 {
+		oc := &outputChecks{every: cfg.CanaryEvery, dupShare: cfg.DuplicateShare, minSimilarity: cfg.DuplicateMinSimilarity,
+			slots: make(chan struct{}, checkConcurrency)}
+		if cfg.CanaryFile != "" {
+			pool, err := loadCanaries(cfg.CanaryFile)
+			if err != nil && g.initErr == nil {
+				g.initErr = fmt.Errorf("canaries (GATEWAY_CANARY_FILE): %w", err)
+			}
+			oc.pool = pool
+		}
+		g.checks = oc
 	}
 	// Models the scheduler releases (idle TTL or eviction) are unloaded on attached nodes with a
 	// signed unload_model command; HTTP nodes' Ollama evicts idle models by itself.
@@ -2407,6 +2422,7 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 		g.Reg.Release(l, genStats(out))
 		g.observeNodeStats(n, out)
 		g.served(j, l)
+		g.afterPublicAnswer(ctx, n, body, out) // canary and duplicate checks (rank 9b)
 		return out, nil
 	}
 	if tried == 0 {
@@ -2511,6 +2527,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			o.StartSeconds = firstChunk // measured here, so the scheduler can rank nodes by how soon they start
 			g.Reg.Release(l, o)
 			g.observeNodeStats(n, final)
+			g.afterPublicAnswer(ctx, n, body, nil) // canary check (rank 9b); streams are not duplicated
 			return nil
 		}
 		if serr.status == 499 {

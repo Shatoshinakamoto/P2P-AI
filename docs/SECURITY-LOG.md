@@ -1,3 +1,12 @@
+## 2026-11-23 — Gateway output checks of public nodes (rank 9b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-330, CWE-400, CWE-532, CWE-636, CWE-770; NIST SI-7, SI-10
+- **Severity:** n/a (new control)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/output_checks.go`, `server.go` (hooks after a completed request), `config.go`, `admin_ui.go`, `scheduler.go` (metrics)
+- **What changed:** known-answer canaries and duplicate checks of public nodes' output, with strikes into the reputation record (design docs/public-network.md section 3).
+- **Why it is secure now:** wrong output costs a public node its record and then its traffic (NIST SI-7, SI-10). Duplicates run only on trusted or private nodes and never for requests with files, a workspace, tools or a format, so no prompt reaches a party it was not already allowed to reach (CWE-200). crypto/rand picks what is checked (CWE-330). Bounded concurrency and time (CWE-400, CWE-770). An invalid canary pool stops start-up (CWE-636). Logs carry no prompt or answer (CWE-532). Accepted risk: no proof of correct inference (design 3.4).
+- **Verification:** cloud sanity: `go test ./internal/gateway/` (new `output_checks_test.go`); PC run to follow (HistoryTest link in docs/features/node-output-checks.md section 8).
+
 ## 2026-11-23 — Gateway reputation of public nodes (rank 9a)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-359, CWE-367, CWE-400, CWE-636, CWE-732, CWE-770, CWE-807; NIST SI-4, SI-17

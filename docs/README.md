@@ -304,6 +304,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/decentralized-directory.md](features/decentralized-directory.md) | Phase 1b: the discovery directory service (publish and list signed advertisements, replay rule, caps, rate limit, settings) |
 | [features/discovery-advertise.md](features/discovery-advertise.md) | Phase 1c: the Go gateway publishes a signed advertisement to discovery directories and answers a signed latency probe (off by default); settings, routes, security |
 | [features/discovery-client-access.md](features/discovery-client-access.md) | ADR-028 C1: a gateway lists itself for users with a signed `client_access` block in its advert (off by default); block rules, settings, security |
+| [features/node-output-checks.md](features/node-output-checks.md) | Rank 9b: known-answer canaries and duplicate checks of public nodes' output, strikes into reputation. |
 | [features/node-reputation.md](features/node-reputation.md) | Rank 9a: reputation of public nodes, slow start and quarantine of a bad record (`GATEWAY_REPUTATION`, off by default). |
 | [features/open-enrollment.md](features/open-enrollment.md) | Phase 3a: nodes may attach without the enrollment token, at public trust only and capped (off by default). |
 | [features/public-consume.md](features/public-consume.md) | Phase 3b: the federation hub accepts members without a token at public trust only, capped (off by default). |
