@@ -22,6 +22,8 @@ export interface OptionDef {
   presets?: Preset[];
   /** Warnings shown while the option has the value `is` (ADR-032), e.g. what opting out of the master costs. */
   warns?: { is: Value; text: string }[];
+  /** The value the app preselects for a new setup (the all-in-one layout); setup.sh's own default stays minimal. */
+  recommended?: Value;
 }
 export interface Preset { label: string; value: string; hint?: string }
 export interface OptionsList { schema: string; groups: { id: string; label: string; select_all?: boolean }[]; patterns: Record<string, string>; options: OptionDef[] }
@@ -37,6 +39,18 @@ export function parseList(text: string): OptionsList {
   const list = JSON.parse(text) as OptionsList;
   if (list.schema !== "p2p-volunteer-options/1") throw new Error("this app does not know this options list");
   return list;
+}
+
+/**
+ * The preselected values for a new setup (2026-11-23, bundled setup): the all-in-one layout of the volunteer design
+ * (Linux toolkit image, docs-only web with the Playwright browser, the Windows VM when this computer can run it).
+ * They are ordinary choices: the Rust core checks them like typed ones, and an option that opens something is still
+ * confirmed twice before Set up, because the value differs from setup.sh's default (NIST CM-7).
+ */
+export function recommendedValues(list: OptionsList): Record<string, Value> {
+  const out: Record<string, Value> = {};
+  for (const o of list.options) if (o.recommended !== undefined && o.recommended !== null) out[o.id] = o.recommended;
+  return out;
 }
 
 /** The value in effect: the chosen one, or the default. */

@@ -36,6 +36,29 @@ export interface AttachedNode {
 export interface NodeList { approval_required: boolean; nodes: AttachedNode[] }
 export interface KeyRow { id: string; name: string; role: string; monthly_cap: number | null; min_trust: string; total_tokens: number; requests: number }
 
+/** Where the setup files the app carries go: the default data folder, the one in use, and the bundle's size and id. */
+export interface SetupFolderInfo { default_root: string; root: string; chosen: boolean; files: number; bundle_id: string }
+/** What writing the setup files did (bundle.rs): the setup folder to use, counts, and edited files kept aside. */
+export interface InstallReport {
+  root: string; setup_dir: string; bundle_id: string; first_run: boolean;
+  written: number; unchanged: number; removed: number; kept_local: string[];
+}
+/** Where the setup files go, without writing anything. */
+export const setupFolderInfo = () => call<SetupFolderInfo>("setup_folder_info", {});
+/**
+ * Writes or updates the setup files the app carries: in the folder in use (root null), in a folder the person chose
+ * (root set; remembered), or back in the default folder (useDefault). Keys, certificates and .env are never rewritten.
+ */
+export const prepareSetup = (root: string | null, useDefault = false) => call<InstallReport>("prepare_setup", { root, useDefault });
+/** The system's own folder picker (run in Rust); null when the person cancelled. */
+export const pickFolder = (title: string) => call<string | null>("pick_folder", { title });
+/** One "Turn on virtualization" step (virt.rs): done is true, false, or null when unknown. */
+export interface VirtStep { title: string; detail: string; action: string | null; done: boolean | null }
+export interface VirtReport { os: string; unsupported: boolean; steps: VirtStep[] }
+/** The steps this computer needs before the Windows VM can run. */
+export const virtCheck = () => call<VirtReport>("virt_check", {});
+/** Runs one allow-listed fix (Rust checks the name); elevation only through UAC or polkit. */
+export const virtFix = (action: string) => call<string>("virt_fix", { action });
 /** Reads deploy/volunteer/options.json from the setup folder (checked in Rust). */
 export const loadOptions = (dir: string) => call<string>("load_options", { dir });
 /** An existing setup's role and choices, read back from its .env, or null for a new folder. */

@@ -216,3 +216,26 @@ fn split_model_choices_come_back() {
         .iter()
         .all(|k| !c.values.contains_key(*k)));
 }
+
+/// --windows-auto (2026-11-23): a VM setup left out for lack of KVM still reads back as "Windows on", and its
+/// toolkit choices stay, so Replace keeps asking for the VM once virtualization is turned on.
+#[test]
+fn windows_auto_comes_back_even_when_the_vm_was_left_out() {
+    let cat = catalog();
+    let env = "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway,probe\nP2P_NODE_SCALE=1\nP2P_WINDOWS_AUTO=1\n\
+               P2P_WINDOWS_TOOLKITS=git,pwsh\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.values["windows"], json!(true));
+    assert_eq!(c.values["windows-git"], json!(true));
+    assert_eq!(c.values["windows-pwsh"], json!(true));
+    let off = from_env(
+        &cat,
+        &env.replace("P2P_WINDOWS_AUTO=1", "P2P_WINDOWS_AUTO=0"),
+    )
+    .unwrap();
+    assert!(!off.values.contains_key("windows"));
+    assert!(
+        !off.values.contains_key("windows-git"),
+        "toolkits need the VM option on"
+    );
+}

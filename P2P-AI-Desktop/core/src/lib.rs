@@ -33,10 +33,15 @@
 //! The split model (setup.sh --split-model) is described from its own files, and the helper's fixed start command
 //! comes from [`split`].
 //!
+//! The setup files themselves are embedded in the binary and written to the app's data folder ([`bundle`]), so a
+//! volunteer needs no copy of the repository (docs/features/bundled-setup.md). When setup leaves the Windows VM out
+//! (no KVM), [`virt`] gives the steps to turn virtualization on for this OS and runs the few fixes the app can make.
+//!
 //! Dependencies: serde and serde_json (parsing), regex (the list's patterns); see Cargo.toml.
 
 pub mod admin;
 pub mod args;
+pub mod bundle;
 pub mod connectivity;
 pub mod control;
 pub mod current;
@@ -58,6 +63,7 @@ pub mod options;
 pub mod security;
 pub mod setup_info;
 pub mod split;
+pub mod virt;
 
 pub use admin::{Admin, AdminError, Attached, AttachedNode};
 pub use args::{build_args, ArgError, Request};

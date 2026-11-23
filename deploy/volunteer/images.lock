@@ -1,0 +1,9 @@
+# deploy/volunteer/images.lock -- published images setup.sh pulls instead of building (docs/files/images-lock.md).
+#
+# One line per image: "<local tag> <registry/repo@sha256:<64 hex>>". setup.sh --images auto (the default) pulls the
+# listed image, tags it with the local name the Compose files use, and builds only images that are not listed or
+# cannot be pulled. SECURITY: digest-pinned references only, never a floating tag (CWE-494, SLSA); the file ships
+# inside the signed desktop app, so the digest is the trust anchor. Each entry is written by the release script from
+# the images it signed with cosign; never add one by hand without that signature check.
+#
+# Empty while releases are paused (2026-11-23): every setup builds from the bundled sources.

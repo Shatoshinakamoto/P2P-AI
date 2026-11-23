@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these fifty-six commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these sixty-one commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -21,7 +21,12 @@
 //!   * Output shown to the person is cut to a size and has secrets' known shapes masked (CWE-532, CWE-400).
 //!   * The setup folder must be absolute and contain both setup.sh and options.json (CWE-73).
 //!
-//! Dependencies: tauri (window, IPC), serde/serde_json (command arguments), p2p-desktop-core (all checks).
+//! The setup files are carried inside the app (`p2p_desktop_core::bundle`): `prepare_setup` writes them to
+//! `%APPDATA%\P2P-AI` or `~/.p2p-ai` (or a folder chosen with `pick_folder`, the system's own folder dialog), so a
+//! volunteer needs no copy of the repository (docs/features/bundled-setup.md).
+//!
+//! Dependencies: tauri (window, IPC), serde/serde_json (command arguments), p2p-desktop-core (all checks), rfd (the
+//! system folder dialog only, called from Rust; no dialog plugin reaches the webview).
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -35,9 +40,9 @@
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
 
 use p2p_desktop_core::{
-    build_args, connectivity, control, current, engine, experimental_control, federation,
+    build_args, bundle, connectivity, control, current, engine, experimental_control, federation,
     gwsettings, host, insight, issue, keys, master_list, network, node_local, observe, security,
-    setup_info, split, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
+    setup_info, split, virt, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -695,6 +700,136 @@ async fn compose(
     })
     .await
     .map_err(|_| "the container engine stopped unexpectedly".to_string())?
+}
+
+/// Where the setup files live and which ones the app carries (docs/features/bundled-setup.md).
+#[derive(Serialize)]
+struct SetupFolderInfo {
+    /// The default data folder: `%APPDATA%\P2P-AI` or `~/.p2p-ai`.
+    default_root: String,
+    /// The folder in use: the person's choice, else the default.
+    root: String,
+    /// True when the person chose a folder other than the default.
+    chosen: bool,
+    /// How many files the app carries, and their id (the "setup files version").
+    files: usize,
+    bundle_id: String,
+}
+
+/// The app's config folder (per user), where the folder choice is remembered.
+fn config_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    use tauri::Manager;
+    app.path()
+        .app_config_dir()
+        .map_err(|_| "no folder for the app's settings".to_string())
+}
+
+/// The data folder in use: the remembered choice, else the default.
+fn current_root(app: &tauri::AppHandle) -> Result<(PathBuf, bool), String> {
+    if let Some(r) = bundle::load_choice(&config_dir(app)?) {
+        return Ok((r, true));
+    }
+    Ok((bundle::default_root().map_err(|e| e.to_string())?, false))
+}
+
+/// Tells the window where the setup files go, without writing anything.
+#[tauri::command]
+fn setup_folder_info(app: tauri::AppHandle) -> Result<SetupFolderInfo, String> {
+    let (root, chosen) = current_root(&app)?;
+    Ok(SetupFolderInfo {
+        default_root: bundle::default_root()
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_default(),
+        root: root.to_string_lossy().to_string(),
+        chosen,
+        files: bundle::file_count(),
+        bundle_id: bundle::bundle_id(),
+    })
+}
+
+/// Writes (or updates) the setup files the app carries into the data folder and returns the setup folder to use.
+///
+/// * `root` -- None: the folder in use (remembered choice, else the default). Some: a folder the person chose with
+///   "Choose folder" (absolute); it must be empty or one the app set up before, and is remembered on success.
+/// * `use_default` -- forget a chosen folder and go back to the default.
+///
+/// Security: the folder rules are in `bundle::install` (absolute path, no links, never over someone else's files:
+/// CWE-22, CWE-59, CWE-73); keys and certificates setup.sh writes there are never rewritten by an update.
+#[tauri::command]
+async fn prepare_setup(
+    app: tauri::AppHandle,
+    root: Option<String>,
+    use_default: bool,
+) -> Result<bundle::InstallReport, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let cfg = config_dir(&app)?;
+        let (target, remember) = match (root, use_default) {
+            (_, true) => (
+                bundle::default_root().map_err(|e| e.to_string())?,
+                Some(None),
+            ),
+            (Some(r), false) => {
+                let p = PathBuf::from(plain_path(&r));
+                // SECURITY: only a full path the person picked (CWE-73); install checks the rest.
+                if !p.is_absolute() {
+                    return Err("choose a full folder path".to_string());
+                }
+                (p, Some(Some(())))
+            }
+            (None, false) => (current_root(&app)?.0, None),
+        };
+        let report = bundle::install(&target).map_err(|e| e.to_string())?;
+        match remember {
+            Some(None) => bundle::save_choice(&cfg, None).map_err(|e| e.to_string())?,
+            Some(Some(())) => {
+                let is_default = bundle::default_root().map(|d| d == target).unwrap_or(false);
+                bundle::save_choice(&cfg, if is_default { None } else { Some(&target) })
+                    .map_err(|e| e.to_string())?
+            }
+            None => {}
+        }
+        Ok(report)
+    })
+    .await
+    .map_err(|_| "writing the setup files stopped unexpectedly".to_string())?
+}
+
+/// Opens the system's folder picker and returns the folder the person chose (None when they cancelled).
+///
+/// SECURITY: the picker is the operating system's own dialog, run by this command; the webview gets no file system or
+/// dialog plugin (capabilities/default.json, NIST AC-6). The answer is only a path, checked again by prepare_setup.
+#[tauri::command]
+async fn pick_folder(app: tauri::AppHandle, title: String) -> Result<Option<String>, String> {
+    // SECURITY: the title is shown in the dialog only; cut and stripped of control characters (CWE-20, CWE-117).
+    let title: String = title.chars().filter(|c| !c.is_control()).take(80).collect();
+    let (tx, rx) = std::sync::mpsc::channel();
+    // GTK on Linux needs its dialogs on the main thread; Windows and macOS accept that too.
+    app.run_on_main_thread(move || {
+        let picked = rfd::FileDialog::new().set_title(&title).pick_folder();
+        let _ = tx.send(picked);
+    })
+    .map_err(|_| "the folder picker could not open".to_string())?;
+    let picked = tauri::async_runtime::spawn_blocking(move || rx.recv().ok().flatten())
+        .await
+        .map_err(|_| "the folder picker stopped unexpectedly".to_string())?;
+    Ok(picked.map(|p| plain_path(&p.to_string_lossy())))
+}
+
+/// "Turn on virtualization": the steps for this computer's OS, each with what is done and an optional action.
+#[tauri::command]
+async fn virt_check() -> Result<virt::VirtReport, String> {
+    tauri::async_runtime::spawn_blocking(virt::check)
+        .await
+        .map_err(|_| "the virtualization check stopped unexpectedly".to_string())
+}
+
+/// Runs one allow-listed virtualization fix (virt::ACTIONS); elevation only through UAC or polkit, which ask the
+/// person (NIST AC-6). SECURITY: the name is checked against the allow-list in virt::fix (CWE-20, CWE-78).
+#[tauri::command]
+async fn virt_fix(action: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || virt::fix(&action))
+        .await
+        .map_err(|_| "the fix stopped unexpectedly".to_string())?
 }
 
 /// Runs `cmd` and returns its stdout (at most `MAX_OUTPUT` bytes kept) when it exits 0; otherwise its masked stderr.
@@ -1680,6 +1815,11 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             load_options,
+            setup_folder_info,
+            prepare_setup,
+            pick_folder,
+            virt_check,
+            virt_fix,
             current_setup,
             check_host,
             preview_command,

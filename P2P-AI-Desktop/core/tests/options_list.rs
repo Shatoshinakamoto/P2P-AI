@@ -113,7 +113,7 @@ fn bools_numbers_and_requires() {
     .unwrap();
     assert_eq!(
         a,
-        vec!["--role", "both", "--windows", "--windows-ram", "16"]
+        vec!["--role", "both", "--windows-auto", "--windows-ram", "16"]
     );
     // Out of range, wrong type, and a number without the option it needs.
     for v in [json!(3), json!(257), json!("16"), json!(16.5)] {
@@ -524,4 +524,34 @@ fn master_switch_and_its_warning() {
             Err(CatalogError::Invalid(_))
         ));
     }
+}
+
+/// The all-in-one layout (2026-11-23): the app preselects the Linux toolkit image, docs-only web, the Playwright
+/// browser and the Windows VM "when this computer can run it", with its toolkits; setup.sh's defaults stay minimal.
+#[test]
+fn recommended_values_are_the_all_in_one_layout() {
+    let c = catalog();
+    let rec = |id: &str| c.get(id).and_then(|o| o.recommended.clone());
+    assert_eq!(rec("linux"), Some(json!("desktop-commander-debian12")));
+    assert_eq!(rec("web"), Some(json!("docs")));
+    assert_eq!(rec("browser"), Some(json!(true)));
+    assert_eq!(rec("windows"), Some(json!(true)));
+    for t in [
+        "windows-git",
+        "windows-python",
+        "windows-node",
+        "windows-pwsh",
+    ] {
+        assert_eq!(rec(t), Some(json!(true)), "{t}");
+    }
+    // SECURITY: the Windows VM opens something, so even preselected it needs the two confirmations (NIST CM-7).
+    let r = req("both", &[("windows", json!(true))]);
+    assert!(build_args(&c, &r).is_err());
+    // A preselected value on a secret, or one the option refuses, makes the whole list invalid (CWE-20).
+    let text = include_str!("../../../deploy/volunteer/options.json").replacen(
+        "\"recommended\": \"docs\"",
+        "\"recommended\": \"everything\"",
+        1,
+    );
+    assert!(p2p_desktop_core::Catalog::from_json(&text).is_err());
 }

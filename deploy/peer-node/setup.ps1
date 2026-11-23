@@ -275,6 +275,12 @@ if ($Name -eq "") {
 if ($Name -cnotmatch $NameRe) { Stop-Setup 2 "-Name is invalid ([A-Za-z0-9._-], max 64)" }
 if ($Models -cnotmatch "\A$ModelRe(,$ModelRe)*\z") { Stop-Setup 2 "-Models must be comma-separated Ollama tags" }
 if (@("go", "rust", "cpp", "typescript", "python") -cnotcontains $Lang) { Stop-Setup 2 "-Lang must be go, rust, cpp, typescript or python" }
+# ADR-033 (2026-11-23): only the Go node is offered in setups while the network layout is tested; the other nodes are
+# deprecated (code kept). Our own tests set P2P_ALLOW_DEPRECATED_NODE=1. SECURITY: deny by default.
+if ($Lang -ne "go" -and $env:P2P_ALLOW_DEPRECATED_NODE -ne "1") {
+    Stop-Setup 2 "-Lang ${Lang}: the $Lang node is deprecated (ADR-033 in docs/DECISIONS.md); use -Lang go (the default)"
+}
+if ($Lang -ne "go") { Write-Warn "the $Lang node is deprecated (ADR-033) and kept for tests only" }
 if ($Image -ne "") {
     if ($Image -cnotmatch '\A[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?\z') { Stop-Setup 2 "-Image is not a valid image reference" }
     if ($Image -notlike "*@sha256:*") { Write-Warn "-Image is not pinned by digest; a re-pushed tag could change what runs." }

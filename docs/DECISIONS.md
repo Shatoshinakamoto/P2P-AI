@@ -749,3 +749,28 @@ Every public-network link is operator-chosen and off by default, so a new volunt
 ### Security notes
 
 Pinned master key and signed lists (CWE-295, CWE-347, NIST SC-8, SC-12, SC-23); a separate trust origin with a node-side switch (NIST AC-3, AC-6, CWE-862); rate limits, caps and expiry on the registry (CWE-400, NIST SC-5); public STUN only by the person's choice (CWE-359). Opt-out by default is a privacy trade-off the maintainer decides (M1). This record does not by itself make anything compliant with these standards.
+
+## ADR-033 — Go Nodes Only in Setups; Deprecate the Python, TypeScript, Rust and C++ Nodes, Keep Their Code
+
+* **Status:** Accepted 2026-11-23 by the maintainer (decision card "Drop the other node languages how: deprecate or delete?", option "Deprecate, keep the code"). Changes point 3 of ADR-031 and the "keep all five selectable" answer of ADR-025.
+* **Deciders:** the maintainer; thread "Bundle compose files into the volunteer app".
+* **Sources:** maintainer request 2026-11-23 ("do the same with the nodes for now while we work out and test further with full network layout and schemes before porting over to other languages"), ADR-025, ADR-031.
+
+### Context
+
+The gateway is Go only since ADR-031. The volunteer setup (`deploy/volunteer`) and the desktop app already ran only the Go node; `deploy/peer-node` still offered five languages, and the other four lack the gateway relay, instant pickup and workspace tools. The desktop app now carries its setup files inside the binary (docs/features/bundled-setup.md), so what the setups offer is what every volunteer gets.
+
+### Decision
+
+1. **Every setup runs the Go node.** The desktop app and `deploy/volunteer` stay Go only. `deploy/peer-node/setup.sh --lang` and `setup.ps1 -Lang` refuse `python`, `rust`, `typescript` and `cpp` unless `P2P_ALLOW_DEPRECATED_NODE=1` is set; only our own tests set it.
+2. **The other four nodes are deprecated, not deleted.** Their code, tests and Dockerfiles stay; each folder has a `DEPRECATED.md`. The developer and test stacks (`docker-compose.yml`, `deploy/compose.yml`, `scripts/p2p.py`, `scripts/e2e-matrix.py`) keep building them for the tests that use them.
+3. **New node features land in Go.** Bringing a language back into setups means catching up with the Go node and passing the node conformance vectors and per-language load runs again, after the full network layout has been tested (also with Docker and Podman).
+
+### Consequences
+
+* One node to secure and extend in what volunteers run; the deprecated ones cannot be picked by mistake.
+* The desktop app's bundle (`P2P-AI-Desktop/core/setup-bundle.list`) carries only the Go node and Go gateway sources.
+
+### Security notes
+
+Deny by default for the deprecated nodes (NIST CM-7 least functionality); the volunteer-facing setups keep only the node with the gateway relay, so no setup gives a node container a route to the LAN (CWE-923, NIST SC-7). Dependencies of the kept code are still scanned while it stays (NIST SI-2, SP 800-161). This record does not by itself make anything compliant with these standards.
