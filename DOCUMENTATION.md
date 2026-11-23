@@ -1225,7 +1225,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2pweb.md](docs/commands/p2pweb.md) | `p2pweb` and `p2pweb-probe`: every flag, variable, exit code, the socket API and the 26 checks |
 | [features/edit-toolkit.md](docs/features/edit-toolkit.md) | `edit` toolkit 0.3.1: `replace_in_file`, `apply_patch` (a unified diff over several files, whole or not at all, with a dry run) the lint gate (checker findings in the edit's own answer, `GATEWAY_EDIT_LINT`) and the write guard for `write_file` in agent runs (literal backslash-n line breaks fixed before approval, Python and Go text that cannot parse refused, `GATEWAY_AGENT_WRITE_GUARD`) |
 | [features/quality-toolkit.md](docs/features/quality-toolkit.md) | `quality` toolkit: `diagnostics` checks source files without running them (python, json, javascript, shell, c, cpp, go) and `format_check` lists the lines gofmt, rustfmt, clang-format or a whitespace check would change; findings as file, line, column, message |
-| [features/git-commit-tool.md](docs/features/git-commit-tool.md) | Design: `git_commit` saves an agent's work as a named checkpoint, a patch, or a commit in the person's own repository through the IDE or desktop app |
+| [features/git-commit-tool.md](docs/features/git-commit-tool.md) | `git_commit` (checkpoint and patch built; local commit designed) saves an agent's work as a named checkpoint, a patch, or a commit in the person's own repository through the IDE or desktop app |
 | [features/workspace-snapshots.md](docs/features/workspace-snapshots.md) | Workspace snapshots (`fs-workspace` 1.3.0): `workspace_snapshot`, `workspace_restore`, `workspace_snapshots`, `workspace_snapshot_drop` save the whole node copy and put it back; `workspace_diff` (1.4.0) shows what changed since a snapshot as unified diffs; store beside the copy, verified before a restore, limits, access, troubleshooting |
 | [features/tool-capability-plan.md](docs/features/tool-capability-plan.md) | Proposal (nothing built): which public MCP servers to adopt, rebuild or avoid, an adapter for third-party servers, and ranked ways to make small Ollama models call tools reliably |
 | [features/gpu-speedups.md](docs/features/gpu-speedups.md) | GPU speed-ups: settings bench on the RX 7900 XT (flash attention, q8_0 KV, tasks at once), a quick eval round on the GPU (5.4x faster than CPU), a labeled MoE test and draft hardware profiles including unified-memory (Strix Halo class) |
@@ -19947,10 +19947,11 @@ member at the hub; its id appears as `accounts_audience` in `GET /v1/admin/feder
 
 <!-- source: docs/features/git-commit-tool.md -->
 
-## `git_commit`: save an agent's work as a checkpoint, a patch or a commit on your computer (design)
+## `git_commit`: save an agent's work as a checkpoint, a patch or a commit on your computer
 
-Status: **design, 2026-11-23** (ADR-019 T4, roadmap rank 5). Pheonix chose to support all three ways (2026-11-23).
-Build order: checkpoint first, then patch, then the commit on the person's computer. Related:
+Status: **checkpoint and patch built 2026-11-23** (toolkit `commit` 0.2.0; ADR-019 T4, roadmap rank 5). The commit
+on the person's computer (`local`) is designed here and not built yet. Pheonix chose to support all three ways
+(2026-11-23). Related:
 [sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md), [node-workspace-sync.md](docs/features/node-workspace-sync.md),
 [projects-and-workspaces.md](docs/features/projects-and-workspaces.md).
 
@@ -20011,15 +20012,87 @@ sequenceDiagram
 | The app committing somewhere unexpected | Only in the folder the person opened, only after the person saw the diff, with the person's own git identity | NIST AC-3 |
 | Huge patches | Size caps on files, lines and the patch; beyond them the patch lists the file as changed without a diff | CWE-400, CWE-770 |
 
-### 4. Status of each part
+### 4. How to use it
+
+The toolkit is offered when the gateway attaches nodes and has workspace sync and uploads on
+(`GATEWAY_WORKSPACE_SYNC=true`, [configuration/docker-compose.md](docs/configuration/docker-compose.md)). The project
+needs a workspace copy on a node (`POST /v1/projects/{id}/workspace/sync`).
+
+1. An agent run (or an MCP exec session, or a direct call by an editor) calls the tool. In runs, the person approves
+   the call first.
+
+   ```bash
+   curl -sS -X POST "$GW/v1/projects/$PID/workspace/tools/git_commit" -H "Authorization: Bearer $KEY" \
+     -H 'Content-Type: application/json' \
+     -d '{"arguments": {"message": "Fix the parser\n\nHandle empty lines.", "mode": "patch"}}'
+   ```
+
+2. The answer's `structured` part:
+
+   | Field | Meaning |
+   |---|---|
+   | `committed` | `true` when a checkpoint was made |
+   | `checkpoint_id`, `version`, `prev` | the checkpoint, the project version it holds, the checkpoint before it |
+   | `added`, `modified`, `deleted`, `merged`, `base_version` | what the delta collection brought back |
+   | `subject` | the message's first line (at most 128 bytes) |
+   | `patch_url`, `patch_bytes`, `patch_skipped`, `patch` | mode `patch` only; `patch` is inline up to 32 KiB |
+   | `reason` (when `committed` is `false`, `is_error` true) | `nothing_to_commit`, `conflict` (with `conflicts`), `still_running`, `snapshot_limit`, `moved_on`, or why the collection failed |
+
+3. Apply the patch in your own repository, at the state of the previous checkpoint:
+
+   ```bash
+   curl -sS "$GW/v1/projects/$PID/checkpoints/$CID/patch" -H "Authorization: Bearer $KEY" -o change.patch
+   git am change.patch        # or: git apply --index change.patch
+   ```
+
+4. Checkpoints are ordinary snapshots: `GET /v1/projects/{id}/snapshots` lists them with `kind`, `message` and
+   `prev`; restore and export work as for every snapshot.
+
+The first `git_commit` of a project keeps the project as it was as a "Starting point" checkpoint. Its patch adds
+every file (like a root commit); the patches after it show only what changed.
+
+### 5. Dependencies
+
+Standard library only (Go). The tests use the `git` program when it is installed (skipped otherwise). No new
+module, so no new CVE check was needed; `govulncheck` covers the module as before.
+
+### 6. Limitations and known risks
+
+- Checkpoints count toward the 50 snapshots of a project. When the list is full, the version is still saved and
+  the answer says `snapshot_limit`; delete a snapshot to make checkpoints again.
+- Deleting a checkpoint breaks the patch of the one after it (answered 409); restore and export still work.
+- If another change lands between the starting point and the first commit, the first patch also holds it.
+- Files that are binary, over 1 MiB, over 20,000 lines or need more than 4,000 line edits are listed in the patch
+  message as "Not included" instead of diffed; take them from the checkpoint (export).
+- The patch's author is "P2P-AI checkpoint"; `git am` records you as the committer. Use `git am --reset-author` or
+  `git commit --amend --reset-author` to take authorship.
+- `local` (the commit made by the IDE or desktop app) is not built yet.
+
+### 7. Troubleshooting
+
+| Answer | Cause and fix |
+|---|---|
+| tool not offered | workspace sync or uploads off on this gateway; or the node does not offer the delta collection |
+| `nothing_to_commit` | the copy has no changes since the project's version |
+| `conflict` | the project changed the same files since the copy was made: copy again and redo the change |
+| `still_running` | the call's deadline ended first; check `GET .../workspace/sync` and call again |
+| `moved_on` | the project changed again before the checkpoint; the version is saved, call again for a checkpoint |
+| 409 on the patch | the previous checkpoint was deleted |
+| `git am` fails | your repository is not at the previous checkpoint's state; apply onto that state, or use `git apply -3` |
+
+### 8. Test evidence
+
+- PC (Windows) full Go gateway suite: [run 1](HistoryTest/runs/2026-11-23_040404Z_gateway_760fed0/RUN.md) fail (6, fixed), [run 2](HistoryTest/runs/2026-11-23_041124Z_gateway_fe4a607/RUN.md) fail (1, fixed), [run 3](HistoryTest/runs/2026-11-23_041714Z_gateway_8b023c9/RUN.md) **pass**: real `git am` of a patch with a hostile message body, 150 random diffs through real `git apply`, local-mode reports.
+- IDE side: see P2P-AI-IDE `docs/features/agent-commits.md`.
+
+### 9. Status of each part
+
 
 | Part | Status |
 |---|---|
-| Checkpoint | to build first |
-| Patch | after the checkpoint |
-| Local commit (IDE, desktop app) | after the patch; IDE and desktop changes |
-
-This page becomes the feature page when the first part is built.
+| Checkpoint | built 2026-11-23 (`commit` 0.1.0) |
+| Patch | built 2026-11-23 (`commit` 0.2.0) |
+| Local commit (IDE, desktop app) | next; gateway routes plus IDE and desktop changes |
 
 
 <!-- source: docs/features/gpu-speedups.md -->
@@ -49737,6 +49810,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | `web-search` | net | available (0.1.0, 2026-11-17) | `web_search`: the operator's search provider (`GATEWAY_NET_SEARCH_URL`), fetched like `web_fetch` through a node's web runner; class `net`, approval `new_host` ([features/web-search.md](docs/features/web-search.md)) | Housekeeping thread; Pheonix | 2026-11-17 |
 | `docs-lookup` | net | available (0.1.0, 2026-11-17) | `docs_lookup`: the operator's documentation service (`GATEWAY_NET_DOCS_URL`, e.g. Context7), fetched like `web_fetch`; class `net`, approval `new_host` ([features/web-search.md](docs/features/web-search.md)) | Housekeeping thread; Pheonix | 2026-11-17 |
 | `shell-session` | sandbox | experimental (0.1.0, 2026-11-12; off unless `GATEWAY_SHELL_SESSIONS`) | `process_start` and `process_write` exec (approval per call in runs); `process_read`, `process_stop`, `process_list`, `session_close` read class. Long-running processes (a web server and its client, a REPL, a watch build) in one sandbox session per project and run, inside the node's sandbox runner (no network, no host files, nothing left behind); Go node with runner 0.4.0 only ([features/shell-session-tools.md](docs/features/shell-session-tools.md), [features/sandbox-sessions.md](docs/features/sandbox-sessions.md)) | Pheonix | 2026-11-12 |
+| `commit` | gateway | available (0.2.0, 2026-11-23; 0.1.0 the same day; off unless workspace sync is on) | `git_commit` write: brings the workspace copy's changes back as the project's next version and keeps it as a named checkpoint with the commit message; mode `patch` also returns a `git format-patch` style patch for `git am` (ADR-019 T4, roadmap rank 5) ([features/git-commit-tool.md](docs/features/git-commit-tool.md)). Editor role, approval per call in runs | Pheonix (chose checkpoint, patch and local commit, 2026-11-23) | 2026-11-23 |
 | `quality` | sandbox | available (0.2.0, 2026-11-23; 0.1.1 2026-11-11; 0.1.0 was refused by real sandbox runners, see [features/quality-toolkit.md](docs/features/quality-toolkit.md) section 6) | `diagnostics`: code checks without running the code, with the checkers already in the dev images; findings as file, line, column, severity, message. 0.2.0 adds `format_check`: the lines gofmt, rustfmt, clang-format (project style only) or a whitespace check would change, without changing files (ADR-019 T4, roadmap rank 5) ([features/quality-toolkit.md](docs/features/quality-toolkit.md)). Fixed programs, class `read` | Pheonix; Autopilot thread | 2026-11-11 |
 | `orchestration` | gateway | available (0.1.0: `environments`; 0.2.0: `suggest_tools`; 0.3.0, 2026-11-11: `plan_step`, `time_now`) | Tells a model which OS environments, toolkits and languages the network offers ([features/toolkit-orchestration.md](docs/features/toolkit-orchestration.md)) | Pheonix | 2026-11-10 |
 | `web` | net | available (0.2.0, 2026-11-12; 0.1.0 2026-11-11) | `web_fetch` net: one public web page as plain text, fetched by a volunteer node's web runner behind its egress proxy, never by the gateway ([features/web-fetch.md](docs/features/web-fetch.md)). `web_browse` net (0.2.0): one public page in the runner's headless browser (Playwright MCP and Chromium, browser image), up to 8 allow-listed steps, an accessibility snapshot back ([features/web-browse.md](docs/features/web-browse.md)). Requested so that models on volunteer nodes can read documentation, public internet only, kept apart from the volunteer's LAN; `web_browse` for the Playwright container of the all-in-one stack (Pheonix, 2026-11-12). `web_search` and `docs_lookup` are planned | Pheonix | 2026-11-11 |
