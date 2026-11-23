@@ -752,7 +752,7 @@ Pinned master key and signed lists (CWE-295, CWE-347, NIST SC-8, SC-12, SC-23); 
 
 ## ADR-033 — Nexus Engine Models Join P2P-AI as a Node Backend, Tool Loops Stay on the Gateway, OS-Named Toolkits
 
-* **Status:** Proposed 2026-11-23. Waiting on the maintainer's answers to N1-N8 ([features/nexus-engine-integration-design.md](features/nexus-engine-integration-design.md) section 9). Nothing is built.
+* **Status:** Proposed 2026-11-23. N1 answered 2026-11-23: both backends now, the native runtime off by default and labelled experimental. Waiting on N2-N8 ([features/nexus-engine-integration-design.md](features/nexus-engine-integration-design.md) section 9). Nothing is built.
 * **Deciders:** the maintainer; thread "Plan Nexus Engine support in P2P-AI".
 * **Sources:** maintainer request 2026-11-23; the `nexus-engine` repository at `be88fa4`; ADR-019 (toolkit registry), ADR-026 (NAT traversal), ADR-030 (universal accounts), ADR-031 (Go gateway only); MCP exec sessions (T4).
 
@@ -762,7 +762,7 @@ Nexus Engine is the project's own model framework: a Track 1 proxy in front of O
 
 ### Decision (proposed, recommended answers)
 
-1. The Go node gets a **`backend` setting** (`ollama`, `nexus-proxy`, later `nexus-runtime`); `nexus-proxy` comes first, `nexus-runtime` after a parity gate (N1, N2).
+1. The Go node gets a **`backend` setting** (`ollama`, `nexus-proxy`, later `nexus-runtime`); both come now; `nexus-runtime` is off by default and labelled experimental until it passes a parity gate against Ollama (N1 answered, N2).
 2. Nexus Engine gets a **P2P-AI profile**: stateless per request, request tools compiled to ToolCards, tool calls returned not run, the Ollama routes the node uses, a bearer token, a version handshake and a copied conformance test.
 3. The **gateway runs the tool loop** for every model; the model host never holds the caller's rights (N3). Tool calls reach volunteers **through the gateway** over the nodes' outbound links (N4).
 4. A project can hold **one copy per OS**; tools are listed per OS as `linux.filesystem.read_file` (shown as `linux:filesystem`) and routed strictly, with no fallback to another OS (N6).

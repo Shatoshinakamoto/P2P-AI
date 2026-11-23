@@ -2722,7 +2722,7 @@ Pinned master key and signed lists (CWE-295, CWE-347, NIST SC-8, SC-12, SC-23); 
 
 ### ADR-033 — Nexus Engine Models Join P2P-AI as a Node Backend, Tool Loops Stay on the Gateway, OS-Named Toolkits
 
-* **Status:** Proposed 2026-11-23. Waiting on the maintainer's answers to N1-N8 ([features/nexus-engine-integration-design.md](docs/features/nexus-engine-integration-design.md) section 9). Nothing is built.
+* **Status:** Proposed 2026-11-23. N1 answered 2026-11-23: both backends now, the native runtime off by default and labelled experimental. Waiting on N2-N8 ([features/nexus-engine-integration-design.md](docs/features/nexus-engine-integration-design.md) section 9). Nothing is built.
 * **Deciders:** the maintainer; thread "Plan Nexus Engine support in P2P-AI".
 * **Sources:** maintainer request 2026-11-23; the `nexus-engine` repository at `be88fa4`; ADR-019 (toolkit registry), ADR-026 (NAT traversal), ADR-030 (universal accounts), ADR-031 (Go gateway only); MCP exec sessions (T4).
 
@@ -2732,7 +2732,7 @@ Nexus Engine is the project's own model framework: a Track 1 proxy in front of O
 
 #### Decision (proposed, recommended answers)
 
-1. The Go node gets a **`backend` setting** (`ollama`, `nexus-proxy`, later `nexus-runtime`); `nexus-proxy` comes first, `nexus-runtime` after a parity gate (N1, N2).
+1. The Go node gets a **`backend` setting** (`ollama`, `nexus-proxy`, later `nexus-runtime`); both come now; `nexus-runtime` is off by default and labelled experimental until it passes a parity gate against Ollama (N1 answered, N2).
 2. Nexus Engine gets a **P2P-AI profile**: stateless per request, request tools compiled to ToolCards, tool calls returned not run, the Ollama routes the node uses, a bearer token, a version handshake and a copied conformance test.
 3. The **gateway runs the tool loop** for every model; the model host never holds the caller's rights (N3). Tool calls reach volunteers **through the gateway** over the nodes' outbound links (N4).
 4. A project can hold **one copy per OS**; tools are listed per OS as `linux.filesystem.read_file` (shown as `linux:filesystem`) and routed strictly, with no fallback to another OS (N6).
@@ -22488,7 +22488,8 @@ up to mid-2026 and were not re-fetched.
 ## Nexus Engine models in P2P-AI (design)
 
 Status: **proposed 2026-11-23, nothing built**. This page is a plan and a set of choices for the maintainer
-(section 9). Nothing is built until those choices are made. Decision record:
+(section 9). N1 is answered (2026-11-23: "Both now, native experimental"); the rest are open. Nothing is built until
+those choices are made. Decision record:
 [ADR-033](docs/DECISIONS.md#adr-033--nexus-engine-models-join-p2p-ai-as-a-node-backend-tool-loops-stay-on-the-gateway-os-named-toolkits).
 
 Requested by Pheonix on 2026-11-23 (shortened): "slowly start incorporating and supporting our newly created Nexus
@@ -22530,7 +22531,7 @@ changing how callers use the network, and plans three tool features on top:
 
 | Goal | Short answer in this plan |
 |---|---|
-| 1. Nexus models beside Ollama models, with their capabilities and developer APIs | The Go node gets a **backend** setting. A node with backend `nexus-proxy` (first) or `nexus-runtime` (later) offers Nexus models through the same gateway routes. Nexus-only features travel in an optional `nexus` object, and the developer APIs are split into three groups: inference (everyone), read-only info (everyone the key allows) and control (the node's owner, on the node's own machine only). |
+| 1. Nexus models beside Ollama models, with their capabilities and developer APIs | The Go node gets a **backend** setting. A node with backend `nexus-proxy` or `nexus-runtime` (both from the start; the runtime is off by default and labelled experimental until it passes the parity gate) offers Nexus models through the same gateway routes. Nexus-only features travel in an optional `nexus` object, and the developer APIs are split into three groups: inference (everyone), read-only info (everyone the key allows) and control (the node's owner, on the node's own machine only). |
 | 2. Backwards compatibility built into Nexus Engine | A **P2P-AI profile** in Nexus Engine: one switch that makes `nexus-proxy` and `nexus-runtime` behave the way a P2P-AI node expects (stateless per request, the Ollama routes the node calls, tool calls in Ollama/OpenAI shape, a bearer token on non-loopback ports) plus a conformance test copied from P2P-AI. |
 | 3. Volunteers' Docker sandbox toolkits for Nexus models, Windows and Linux first, macOS later | The **gateway runs the tool loop**: the model only proposes tool calls, the gateway checks them and sends them to the volunteer's node, as agent runs and MCP exec sessions do today. Works across networks because nodes already connect outward to the gateway (ADR-026). |
 | 3a. The model knows which OS a call goes to | **OS-named toolkits**: a project can hold a copy on each OS at once, and each tool is listed once per OS as `linux.filesystem.read_file`, `windows.filesystem.read_file` (shown as `linux:filesystem`). The gateway routes each call to the copy on that OS and never falls back to another. |
@@ -22585,7 +22586,7 @@ The Go node keeps its job, heartbeat, trust and sandbox code. Only the model sid
 
 | Setting | Values | Meaning |
 |---|---|---|
-| node config `backend` (env `P2P_NODE_BACKEND`) | `ollama` (default), `nexus-proxy`, `nexus-runtime` | Where the node sends model work. `nexus-proxy` points the node's Ollama client at the proxy, which forwards to the same Ollama. |
+| node config `backend` (env `P2P_NODE_BACKEND`) | `ollama` (default), `nexus-proxy`, `nexus-runtime` (experimental: off by default, needs the owner's tick; its capability record says `experimental: true`) | Where the node sends model work. `nexus-proxy` points the node's Ollama client at the proxy, which forwards to the same Ollama. |
 | `backend_url` | loopback or compose service URL | Same rules as `OllamaURL` today: no remote host unless `OllamaAllowRemote` (CWE-918). |
 | `backend_token_file` | owner-only file | The P2P-AI profile's bearer token (section 4). Never an env var value in logs. |
 
@@ -22816,7 +22817,7 @@ gateway (later, if wanted).
 | T9 | A poisoned `.nexus` model file from someone else | Volunteers convert from their own Ollama blobs; `.nexus` files from others are not pulled in this plan; digests recorded in the capability record | CWE-502, CWE-494, SLSA |
 | T10 | Hardware and device facts leak through the info routes | Info routes answer from the capability record the node already shares; `/nexus/hardware/profile` stays local | CWE-200 |
 | T11 | Missing record of who called which tool | Gateway audit lines per tool call: caller key id, project, OS, tool, argument hash, approval id, result size; connector keeps the same on A's machine | NIST AU-2, AU-3, AU-12 |
-| T12 | A quality claim the model cannot meet (native runtime) | `nexus-runtime` backend stays off and labelled experimental until the parity gate (phase N8) passes; it never takes strangers' work by default | NIST SA-11 |
+| T12 | A quality claim the model cannot meet (native runtime) | `nexus-runtime` backend is off by default and labelled experimental (capability record, catalog, desktop) until the parity gate (phase N8) passes; until then it serves only the owner's own and same-gateway keys that ask for `nexus/` models, never public-network or master work | NIST SA-11 |
 
 This design does not by itself make anything compliant with these standards; that needs an assessment.
 
@@ -22828,14 +22829,14 @@ GitHub Actions runs), with HistoryTest evidence. Releases stay paused.
 | Phase | What | Repository | Depends on |
 |---|---|---|---|
 | N0 | This design and ADR-033 | P2P-AI | (this PR) |
-| N1 | P2P-AI profile C1-C8 in `nexus-proxy`; move the `mcp-gateway` default port off 11436 | nexus-engine | N3 decision |
-| N2 | Go node `backend` setting, capability record `backend` + `nexus`, gateway backend selection, `nexus` options allow-list; volunteer compose profile `nexus` and a desktop checkbox (off, with a hover hint) | P2P-AI | N1, the bundled-setup thread's compose layout |
+| N1 | P2P-AI profile C1-C8 in `nexus-proxy` and `nexus-runtime`; move the `mcp-gateway` default port off 11436 | nexus-engine | N3 decision |
+| N2 | Go node `backend` setting (`nexus-proxy` and experimental `nexus-runtime`), capability record `backend` + `nexus` + `experimental`, gateway backend selection, `nexus` options allow-list; volunteer compose profile `nexus` and two desktop checkboxes (off, with hover hints; the runtime one says experimental) | P2P-AI | N1, the bundled-setup thread's compose layout |
 | N3 | Info routes `GET /v1/nexus/models/{name}`; docs in `docs/api/` | P2P-AI | N2 |
 | N4 | Gateway tool loop with Nexus models end to end (T3 inline tools and agent runs on a `nexus-proxy` node, approvals unchanged); token savings measured against plain Ollama on the same model (short CPU rounds, same model as earlier rounds) | P2P-AI | N2 |
 | N5 | Multiple copies per project (one per OS), OS-named tools, strict routing, alias table, `os_prefix_required` | P2P-AI | can start in parallel with N1 |
 | N6 | Tool share connector (Mode 2): `peer` toolkit kind on the gateway, connector in the desktop app core (Rust), then IDE and VS Code extension | P2P-AI, P2P-AI-IDE | N5 naming, N5 decision |
 | N7 | `p2p-mcp-bridge` (stdio to Streamable HTTP, Go) for a person's own Nexus host (N3 option B) | P2P-AI | only if chosen |
-| N8 | `nexus-runtime` profile, tool-call templates, parity gate against Ollama on the same source model (tokens, answers, tool calls) before the backend may be switched on | nexus-engine, P2P-AI | Nexus Track 2 progress |
+| N8 | `nexus-runtime` tool-call templates, parity gate against Ollama on the same source model (tokens, answers, tool calls); passing it lifts the experimental label and lets the runtime take public-network and master work | nexus-engine, P2P-AI | Nexus Track 2 progress |
 | N9 | Research: map Nexus's distributed swarm onto P2P-AI split sessions (S5) instead of its in-process scheduler | both | N8 |
 | N10 | macOS copies on Mac volunteers (N8 choice); optional direct model-host to volunteer link if the gateway hop is measured as too slow | P2P-AI | N5 |
 
@@ -22845,7 +22846,7 @@ Asked 2026-11-23 on decision cards in the planning thread. Nothing is built befo
 
 | | Question | Recommended | Alternatives |
 |---|---|---|---|
-| N1 | Which Nexus part comes first | **`nexus-proxy` in front of the volunteer's Ollama first; `nexus-runtime` models later, behind the parity gate** | Both now (runtime labelled experimental); runtime only |
+| N1 | Which Nexus part comes first | Recommended: `nexus-proxy` first, `nexus-runtime` later. **Answered 2026-11-23: both now, native runtime experimental** (off by default, labelled, refused for public-network and master work until the parity gate passes) | Runtime only |
 | N2 | How a node uses Nexus | **The existing Go node with a `backend` setting; Nexus gets the P2P-AI profile** | Nexus becomes its own node that speaks the node protocol |
 | N3 | Who runs the tool loop | **The gateway** (model host never holds the caller's rights) | The Nexus host through its MCP gateway with a delegated token; both (gateway default, own-machine opt-in) |
 | N4 | Path from a Nexus model to volunteer toolkits | **Through the gateway** (outbound node links, works across networks) | Direct peer link; gateway now, direct link later |
