@@ -76,6 +76,10 @@ type Config struct {
 	// public trust level, at most NodeOpenMax (GATEWAY_NODE_OPEN_MAX, default 20) at a time.
 	NodeOpenEnrollment bool
 	NodeOpenMax        int
+	// NodeOpenPerAddressDay (GATEWAY_NODE_OPEN_PER_ADDRESS_DAY, default 3, 1..1000) and NodeOpenPerRangeDay
+	// (GATEWAY_NODE_OPEN_PER_RANGE_DAY, default 10, 1..10000) bound the NEW open-enrolled node keys a day from one
+	// address (IPv4 /32, IPv6 /64) and one range (IPv4 /24, IPv6 /56) (enroll_limits.go, rank 9c).
+	NodeOpenPerAddressDay, NodeOpenPerRangeDay int
 	// Reputation (reputation.go, rank 9a; docs/features/node-reputation.md): Reputation (GATEWAY_REPUTATION,
 	// default false) scores public nodes, gives new ones little traffic and quarantines a bad record;
 	// ReputationHalfLifeDays (GATEWAY_REPUTATION_HALF_LIFE_DAYS, default 7, 0.01..365) is how fast old behaviour
@@ -582,7 +586,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 	}
 }
 
@@ -835,6 +839,8 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.PublicHostCode = true
 	}
 	c.NodeOpenMax = int(num("NODE_OPEN_MAX", float64(c.NodeOpenMax)))
+	c.NodeOpenPerAddressDay = int(num("NODE_OPEN_PER_ADDRESS_DAY", float64(c.NodeOpenPerAddressDay)))
+	c.NodeOpenPerRangeDay = int(num("NODE_OPEN_PER_RANGE_DAY", float64(c.NodeOpenPerRangeDay)))
 	// SECURITY: read verbatim (no trimming or case folding) and allow-listed in validateRules,
 	// so "Public " is a start-up error rather than some level (CWE-20).
 	c.NodeTrust, c.DefaultMinTrust = g("NODE_TRUST", "trusted"), g("DEFAULT_MIN_TRUST", "trusted")
@@ -1262,6 +1268,10 @@ func (c *Config) validateRules() error {
 			return errors.New("GATEWAY_NODE_OPEN_ENROLLMENT cannot be combined with GATEWAY_NODE_ALLOWED_PEERS")
 		case c.NodeOpenMax < 1 || c.NodeOpenMax > 1000:
 			return errors.New("GATEWAY_NODE_OPEN_MAX must be 1..1000")
+		case c.NodeOpenPerAddressDay < 1 || c.NodeOpenPerAddressDay > 1000:
+			return errors.New("GATEWAY_NODE_OPEN_PER_ADDRESS_DAY must be 1..1000")
+		case c.NodeOpenPerRangeDay < c.NodeOpenPerAddressDay || c.NodeOpenPerRangeDay > 10000:
+			return errors.New("GATEWAY_NODE_OPEN_PER_RANGE_DAY must be GATEWAY_NODE_OPEN_PER_ADDRESS_DAY..10000")
 		}
 	}
 	// SECURITY: the narrower host runner switches only widen the first one; set alone they would

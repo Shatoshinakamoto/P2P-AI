@@ -352,6 +352,8 @@ var configSchema = []configSetting{
 	{"ACCEPT_POLICY_ONLY_RUNNERS", "trust", "bool", "false", nil, nil, nil, "INSECURE: also send code to host peers that only check command lists (isolation policy-only, no OS sandbox). Needs ACCEPT_HOST_RUNNERS."},
 	{"PUBLIC_HOST_CODE", "trust", "bool", "false", nil, nil, nil, "Let code that came from the public network reach host peers. Needs ACCEPT_HOST_RUNNERS."},
 	{"NODE_OPEN_MAX", "trust", "integer", "20", fp(1), fp(1000), nil, "Most open-enrolled nodes at one time."},
+	{"NODE_OPEN_PER_ADDRESS_DAY", "trust", "integer", "3", fp(1), fp(1000), nil, "Most new open-enrolled node keys a day from one address (IPv4 /32, IPv6 /64)."},
+	{"NODE_OPEN_PER_RANGE_DAY", "trust", "integer", "10", fp(1), fp(10000), nil, "Most new open-enrolled node keys a day from one address range (IPv4 /24, IPv6 /56)."},
 	// Reputation of public nodes (reputation.go, rank 9a); the ranges match Config.Validate.
 	{"REPUTATION", "trust", "bool", "false", nil, nil, nil, "Score public nodes by their record: new ones get little traffic until they have one, and a bad record is quarantined until an admin clears it. For gateways that take strangers' nodes."},
 	{"REPUTATION_HALF_LIFE_DAYS", "trust", "number", "7", fp(0.01), fp(365), nil, "How fast a node's old behaviour fades from its record (its good and bad tallies halve this often)."},
