@@ -22,13 +22,23 @@ import (
 // punchHarness is a relay with STUN on its port, a gateway agent with punching on, and an echo target.
 func punchHarness(t *testing.T, punch bool, opts ...func(*TunnelConfig)) (*harness, context.Context) {
 	t.Helper()
-	h := newHarness(t, func(c *RelayConfig) { c.AllowLoopback = true }, true)
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-	pc, err := net.ListenPacket("udp", h.relayAddr)
+	// The STUN responder takes the relay's port number on UDP. On Windows a free TCP port can fall in a range the
+	// system reserves for UDP (excluded port ranges, e.g. Hyper-V), so bind fails with an access error: try a new
+	// relay port a few times (found by the PC run r8e; test harness only).
+	var h *harness
+	var pc net.PacketConn
+	var err error
+	for try := 0; try < 8; try++ {
+		h = newHarness(t, func(c *RelayConfig) { c.AllowLoopback = true }, true)
+		if pc, err = net.ListenPacket("udp", h.relayAddr); err == nil {
+			break
+		}
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
 	t.Cleanup(func() { _ = pc.Close() })
 	go func() { _ = NewResponder(ResponderConfig{}).Serve(ctx, pc) }()
 	target := echoServer(t, ctx)
