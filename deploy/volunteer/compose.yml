@@ -332,8 +332,8 @@ services:
       # The node's identity key, created owner-only on first start. Back it up.
       - node_data:/data
       # Socket folders of the sandbox and the web runner, read-only: the node connects, nothing more.
-      - sandbox_sock:/run/p2p-sandbox:ro
-      - web_sock:/run/p2p-web:ro
+      - sandbox_sock:/run/p2p-sandbox:ro,z
+      - web_sock:/run/p2p-web:ro,z
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
@@ -392,7 +392,7 @@ services:
     volumes:
       - ./gateway:/gateway:ro
       - gateway_pub:/keys:ro
-      - sandbox_sock:/run/p2p-sandbox
+      - sandbox_sock:/run/p2p-sandbox:z
     healthcheck:
       # Podman (4.9-5.6) splits CMD healthcheck arguments at spaces, so the probe is written without spaces.
       test: ["CMD", "python3", "-c", "(s:=__import__('socket')).socket(s.AF_UNIX).connect('/run/p2p-sandbox/sandbox.sock')"]
@@ -464,7 +464,7 @@ services:
     volumes:
       - ./gateway:/gateway:ro
       - gateway_pub:/keys:ro
-      - web_sock:/run/p2p-web
+      - web_sock:/run/p2p-web:z
     healthcheck:
       test: ["CMD", "/p2pweb", "--healthcheck"]
       interval: 3s
@@ -569,6 +569,10 @@ volumes:
   gateway_pub:
   # Socket folders on tmpfs, so a socket never touches disk; owned by the runner, searchable by the
   # node's group (10001), nobody else (mode 0750).
+  # Every mount of these volumes carries `z` (shared SELinux label): with SELinux enforcing (Podman machines,
+  # RHEL) the tmpfs otherwise takes the private label of whichever container mounts it first, and the runner
+  # then cannot create its socket ("bind: permission denied", PC Hyper-V run 2026-11-23). `z` is ignored where
+  # SELinux is off. SECURITY: only the containers that mount the volume can reach it; SELinux stays enforcing.
   sandbox_sock:
     driver: local
     driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10002,gid=10001,mode=0750" }
