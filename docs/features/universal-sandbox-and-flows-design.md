@@ -1,6 +1,6 @@
 # Universal sandbox, per-OS copies and the project flow file (design)
 
-Status: **proposed 2026-11-23, ADR-035**. Nothing is built. Choices S1-S6 (section 10) are for the maintainer.
+Status: **proposed 2026-11-23, ADR-035**. Nothing is built. Choices S1-S6 answered 2026-11-23 (section 10): every option is supported, with the recommended ones as defaults.
 Thread: "Plan universal sandbox and configurable agent flow". Builds on the all-in-one volunteer setup
 ([volunteer-all-in-one.md](volunteer-all-in-one.md), ADR-025), the bundled setup in the desktop app
 ([bundled-setup.md](bundled-setup.md), ADR-034), the Nexus Engine plan ([nexus-engine-integration-design.md](nexus-engine-integration-design.md),
@@ -42,8 +42,8 @@ The maintainer asked (2026-11-23) for three things on top of the all-in-one volu
 
 The design in one paragraph: every project gets a **universal copy** in a new hardened container with OS-neutral
 tools (editors' tools, git without remotes, language servers, formatters, linters, unit tests, scanners, cross
-compilers). The Linux, Windows and later macOS environments hold **OS copies**. Copies never share a writable folder;
-they sync through **draft lines** on the gateway, which are signed, content-addressed working versions that do not
+compilers). The Linux, Windows and later macOS environments hold **OS copies**. By default copies never share a
+writable folder; they sync through **draft lines** on the gateway (two more sync methods are opt-in, section 5.5), which are signed, content-addressed working versions that do not
 touch the project's main version until the owner promotes them. A Markdown file with a small, strict YAML header,
 **`P2P-AI.md`** at the project root, picks a flow (stages, which copy each stage edits, when to sync, how conflicts
 end, which models and approvals) and gives the model plain-language instructions. The file can only narrow what the
@@ -211,25 +211,55 @@ cache (read-only to runners, written only by the node after the digest check) sh
 universal container, the Linux copy and, through `windows-bridge`, the Windows node then fill each other's changes
 without the gateway sending the bytes again; the gateway still signs every manifest, so trust does not change.
 
+### 5.5 Sync methods (choice S2, answered 2026-11-23: all three)
+
+Three methods are supported; a project picks one with `sync.method` (the flow file) and the owner's settings can
+forbid any of them. All three end the same way: only an approved promote changes main, through a draft.
+
+| Method | `sync.method` | Default | Where it works | How it works | Isolation and controls |
+|---|---|---|---|---|---|
+| Gateway draft lines + same-machine cache | `drafts` | **yes** | any machines | sections 5.2-5.4 | signed manifests, digest per file, no shared writable folder |
+| Shared volume on one machine | `shared-volume` | no (opt-in checkbox "Fast local sync") | all copies on one volunteer machine only; the gateway refuses it when a target is elsewhere | the universal copy is a named volume; the Linux copy mounts it **read-only** with its own writable overlay layer (overlayfs upper folder per copy); the Windows VM sees it as a read-only SMB share and writes to its own folder. A copy's changes are its overlay or folder, turned into a draft by the node like any delta | no copy can write into another's files; overlay changes go through the same sync-back checks (symlinks, hooks, flow files, size). Weaker than `drafts` because copies read each other's live files and share one kernel page cache: **SECURITY-WARNING** for untrusted projects; refused for projects at the `public` trust level |
+| Git inside the containers | `git` | no (opt-in) | any machines | the universal copy holds a git repository; OS copies are clones. Moving commits uses **git bundles** carried as draft files through the gateway (no git network protocol, no remotes); the node verifies each bundle (`git bundle verify`) and applies it with fast-forward only, conflicts stop | git runs with the hardened config of section 9.4 everywhere (no hooks, fsmonitor, filters, remotes, credentials); bundles are size-capped and treated as untrusted; the draft still records the resulting manifest, so promote and audit work as for `drafts` |
+
+The model sees the same `sync` tools (`status`, `diff_to`, `push`, `pull`) for every method; with `git` it also gets
+`git.log` across copies. Switching method needs no new copies: the next sync uses it.
+
 ## 6. The project flow file `P2P-AI.md`
 
-### 6.1 Format (choice S1)
+### 6.1 Format (choice S1, answered 2026-11-23: all four)
 
-Recommended: **Markdown with a YAML header**, one file named `P2P-AI.md` at the project root.
+**Answered 2026-11-23: all four formats are supported.** Markdown with a YAML header (`P2P-AI.md`) is the default,
+the one the desktop app and IDE flow editors write and the one the docs teach; the other three are accepted for
+people and tools that prefer them. All four map to **one schema** (`schemas/p2p-ai-flow.schema.json`, planned), go
+through the same checks and give the same effective flow.
 
-- The **header** (between `---` lines) holds the settings the gateway enforces. It is parsed with a strict subset of
-  YAML: no anchors, aliases, tags, merge keys or multi-documents; at most 32 KiB, depth 8, 256 keys; unknown keys
-  are errors. A JSON Schema (`schemas/p2p-ai-flow.schema.json`, planned) lets editors check it while typing.
-- The **body** is plain-language instructions for the model ("our Windows build uses MSVC, never edit
-  `vendor/`"). It is added to the run's system line as project instructions and has no power over tools, approvals or
-  targets.
-- Why this format: people already know the pattern (`AGENTS.md`, `CLAUDE.md`, `SKILL.md`, static site front
-  matter); one file carries both what the gateway enforces and what the model should know; diffs read well in
-  review; and the gateway already ships `go.yaml.in/yaml/v3`, so no new dependency.
-- Alternatives: TOML header (`+++`, no YAML pitfalls, less known); a pure YAML file `.p2p-ai/flow.yaml` plus a
-  separate instructions file; JSON (strict, no comments).
+| Form | File | Settings | Instructions for the model | Parser |
+|---|---|---|---|---|
+| **A. Markdown + YAML header (default)** | `P2P-AI.md` | header between `---` lines | the Markdown body | `go.yaml.in/yaml/v3` (already in the gateway) |
+| B. Markdown + TOML header | `P2P-AI.md` | header between `+++` lines | the Markdown body | a pinned Go TOML library (new dependency, CVE-checked when added) |
+| C. Pure YAML | `.p2p-ai/flow.yaml` | whole file | `instructions:` key (a file path, default `.p2p-ai/instructions.md`) | `go.yaml.in/yaml/v3` |
+| D. JSON | `.p2p-ai/flow.json` | whole file | same `instructions:` key | Go standard library `encoding/json` with `DisallowUnknownFields` |
 
-Named flows for different jobs can live in `.p2p-ai/flows/<name>.md` with the same format; a run picks one with
+Rules shared by all four:
+
+- **One source per project.** If more than one of `P2P-AI.md`, `.p2p-ai/flow.yaml` and `.p2p-ai/flow.json` exists,
+  the run stops with `flow_ambiguous` and names the files (fail closed; no silent precedence a model could exploit).
+- **Same limits**: at most 32 KiB of settings, depth 8, 256 keys, unknown keys are errors, duplicate keys are errors.
+- **YAML** (A, C): strict subset, no anchors, aliases, tags, merge keys or multiple documents.
+- **TOML** (B): no date-time types in the schema; arrays of tables only where the schema has lists (`[[stages]]`).
+- **JSON** (D): no comments; numbers must be integers where the schema says so.
+- The **instructions** (Markdown body or the `instructions` file) are plain-language notes for the model ("our Windows
+  build uses MSVC, never edit `vendor/`"). They are added to the run's system line as project instructions and have
+  no power over tools, approvals or targets.
+- `POST /v1/projects/{id}/flow/validate` takes any of the four and can **convert** between them, so a project can
+  switch format without retyping.
+
+Why Markdown + YAML is the default: people already know the pattern (`AGENTS.md`, `CLAUDE.md`, `SKILL.md`, static
+site front matter); one file carries both what the gateway enforces and what the model should know; diffs read well
+in review; and the gateway already ships `go.yaml.in/yaml/v3`.
+
+Named flows for different jobs can live in `.p2p-ai/flows/<name>.md` (or `<name>.yaml`, `<name>.json`, in any of the four forms; one file per name); a run picks one with
 `"flow": "<name>"`. `AGENTS.md`, when present, is added to the instructions too (read-only interoperability with
 other coding agents).
 
@@ -294,6 +324,7 @@ limits:
 | `targets.optional` | list | `[]` | same | used when online |
 | `images.<kind>` | string | setup default | allow-listed image names | only images in the gateway's signed image list; unknown names refused (CWE-494) |
 | `sync.when` | string | `after-stage` | `after-stage`, `after-write`, `manual` | |
+| `sync.method` | string | `drafts` | `drafts`, `shared-volume`, `git` | section 5.5; `shared-volume` only when all targets are on one machine and the project is not `public` |
 | `sync.conflicts` | string | `stop` | `stop`, `prefer-universal`, `prefer-os`, `ask-model` | `ask-model` writes need approval |
 | `sync.include`, `sync.exclude` | lists of globs | see 5.3 | at most 64 entries, 256 characters each, linear-time glob matcher | no regular expressions (CWE-1333) |
 | `sync.line_endings` | string | `keep` | `keep`, `native` | |
@@ -307,8 +338,8 @@ limits:
 | `approvals.writes` | string | owner setting | `ask`, `auto-in-copy` | can only be stricter than the owner's setting |
 | `approvals.exec` | string | owner setting | `ask`, `auto-in-sandbox` | same |
 | `limits.max_steps`, `limits.wall_minutes` | integers | gateway limits | up to the gateway limits | |
-| `persist_universal` | bool | `false` | | keep the universal copy between runs (disk quota applies) |
-| `network` | string | `none` | `none`, `registries` | `registries` only when the owner allows it and the egress proxy is on; installs need lock files with hashes |
+| `persist_universal` | bool | `false` (setup default can be changed, S5) | | keep the universal copy between runs (disk quota applies) |
+| `network` | string | `none` (setup default can be changed, S6) | `none`, `registries` | `registries` only when the owner allows it and the egress proxy is on; installs need lock files with hashes |
 
 Effective settings are always **the strictest** of: gateway admin policy, project owner settings, the flow file, the
 run request. Secrets are never accepted in the file; values that match the secret-scanner rules are refused.
@@ -333,6 +364,11 @@ effect after promote, in the next run. So a prompt-injected model cannot widen i
 Every route gets its page in `docs/api/` when built (`scripts/check_api_docs.py`).
 
 ## 7. Built-in flows (presets)
+
+Answered 2026-11-23 (S3, all three): `universal-first`, `os-direct` and `universal-only` are all first-class choices
+for the default. The setup ships `universal-first`; the desktop app's flow settings, the project's flow page and
+the gateway owner setting `GATEWAY_FLOW_DEFAULT_PRESET` (planned) pick another default for projects without a flow
+file.
 
 | Preset | Stages | For |
 |---|---|---|
@@ -406,12 +442,12 @@ This plan does not by itself make the setup compliant with any of these standard
 
 | | Question | Recommended | Alternatives |
 |---|---|---|---|
-| S1 | Format of the user's flow file | **`P2P-AI.md`: Markdown body + strict YAML header** | TOML header; pure YAML `.p2p-ai/flow.yaml`; JSON |
-| S2 | How copies stay in sync | **Through gateway draft lines (signed, content-addressed) with a same-machine cache** | Shared volume on one machine (fast, one machine only, weaker isolation); git repositories inside the containers |
-| S3 | Default flow when no file exists | **`universal-first`** | `os-direct`; `universal-only` |
-| S4 | Universal image | **Debian 12 lite by default, full and UBI 9 as checkboxes** | one full image; UBI 9 first |
-| S5 | Universal copies between runs | **Thrown away after the run unless `persist_universal: true`** | always kept (faster restarts, more disk on volunteers) |
-| S6 | Package installs in sandboxes | **Off by default; `registries` opt-in through the egress allow-list and `pkg-cache`** | never; on by default |
+| S1 | Format of the user's flow file | `P2P-AI.md`: Markdown body + strict YAML header. **Answered 2026-11-23: all four** (Markdown + YAML default; Markdown + TOML, pure YAML and JSON also accepted; one source per project) | |
+| S2 | How copies stay in sync | Gateway draft lines with a same-machine cache. **Answered 2026-11-23: all three** (`drafts` default; `shared-volume` and `git` opt-in, section 5.5) | |
+| S3 | Default flow when no file exists | `universal-first`. **Answered 2026-11-23: all three** selectable as the default; ships with `universal-first` (section 7) | |
+| S4 | Universal image | Debian 12 lite by default. **Answered 2026-11-23: all options** (lite default; full and UBI 9 selectable in setup and per flow via `images.universal`) | |
+| S5 | Universal copies between runs | Thrown away unless kept. **Answered 2026-11-23: both supported**: setup checkbox "Keep universal copies between runs" (off by default) sets the default, `persist_universal` overrides per project within the disk quota | |
+| S6 | Package installs in sandboxes | Off by default. **Answered 2026-11-23: all supported**: setup checkbox (off by default) can turn `registries` on for the machine; owners can forbid it; always through the egress allow-list and `pkg-cache`, hash-pinned | |
 
 ## 11. Phases
 
@@ -424,8 +460,9 @@ HistoryTest evidence. Releases stay paused.
 | U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix) | P2P-AI | S2 |
 | U2 | `universal-lite-debian12` image, persistent runner mode, compose service, options, isolation probe | P2P-AI | S4, S5 |
 | U3 | Universal tool host: `filesystem`, `git`, `code`, `quality`, `build`, `sync` toolkits | P2P-AI | U1, U2 |
-| U4 | Sync push/pull/promote, conflict rules, portability checks, same-machine cache | P2P-AI | U1 |
-| U5 | `P2P-AI.md` parser, JSON Schema, presets, flow engine (stage-scoped tools), flow routes and docs | P2P-AI | S1, S3, U3, U4 |
+| U4 | Sync push/pull/promote, conflict rules, portability checks, same-machine cache (`drafts`) | P2P-AI | U1 |
+| U4b | `shared-volume` (read-only mounts + per-copy overlay, SMB share for the VM) and `git` (bundles through drafts) sync methods | P2P-AI | U4 |
+| U5 | Flow parsers for all four forms (S1), JSON Schema, convert route, presets, flow engine (stage-scoped tools), flow routes and docs | P2P-AI | S1, S3, U3, U4 |
 | U6 | Desktop app flow editor and checkboxes; IDE and VS Code views (copies, sync state, per-OS diffs) | P2P-AI, P2P-AI-IDE | U5 |
 | U7 | `universal-full` and UBI 9 images, `security` and `cross` toolkits, `pkg-cache` | P2P-AI | S6 |
 | U8 | macOS copies (ADR-033 N10) join flows | P2P-AI | N8 |
@@ -443,7 +480,9 @@ HistoryTest evidence. Releases stay paused.
 
 | Name | Version | Purpose | CVE status |
 |---|---|---|---|
-| `go.yaml.in/yaml/v3` | v3.0.6 (already in `P2P-AI-Gateways/Go/go.mod`) | header parsing (node walk that refuses aliases and tags) | checked 2026-11-23 with OSV, see the HistoryTest run |
+| `go.yaml.in/yaml/v3` | v3.0.6 (already in `P2P-AI-Gateways/Go/go.mod`) | YAML header and pure YAML parsing (node walk that refuses aliases and tags) | checked 2026-11-23 with OSV, see the HistoryTest run |
+| Go TOML library (candidates `github.com/pelletier/go-toml/v2`, `github.com/BurntSushi/toml`) | picked and pinned in phase U5 | TOML header (form B) | checked when added (CLAUDE.md section 2) |
+| `encoding/json` | Go standard library | JSON form (D) | follows the Go toolchain's security releases |
 | Language servers, gitleaks, osv-scanner, semgrep, zig, mingw-w64, .NET SDK, JDK | to be pinned in phase U2/U7 | universal toolkits | checked when pinned (Section 2 of CLAUDE.md) |
 
 No dependency is added by this design PR.
@@ -469,6 +508,7 @@ No dependency is added by this design PR.
 | Error | Meaning | Fix |
 |---|---|---|
 | `flow_invalid` (line, key) | header failed the schema or the YAML subset | fix the line named; use the editor's check |
+| `flow_ambiguous` | more than one flow file in the project (`P2P-AI.md`, `.p2p-ai/flow.yaml`, `.p2p-ai/flow.json`) | keep one; the validate route can convert between formats |
 | `flow_version_unsupported` | `p2p_flow` is newer than the gateway | update the gateway or use version 1 |
 | `target_unavailable: windows` | no copy of that kind can run (no KVM, trust level, offline) | make it optional, or add a capable volunteer |
 | `sync_conflict` | the same path changed in two copies since the base draft | pick a side in the app, or let the model merge with approval |

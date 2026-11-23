@@ -6,7 +6,9 @@
   the `P2P-AI.md` flow file (Markdown body, strict YAML header, presets), new containers, threat model, phases U0-U9
   and choices S1-S6. Nothing is built.
 - `docs/features/network-capabilities-brainstorm.md`: further network capabilities with and without Nexus Engine.
-- ADR-035 (proposed) in `docs/DECISIONS.md`.
+- ADR-035 (proposed) in `docs/DECISIONS.md`. S1 answered the same day: all four flow formats (Markdown + YAML header default; Markdown + TOML header, `.p2p-ai/flow.yaml`, `.p2p-ai/flow.json`; one source per project, `flow_ambiguous` otherwise).
+- S2-S6 answered the same day (support all): sync methods `drafts` (default), `shared-volume`, `git`; all three
+  default presets selectable; lite/full/UBI 9 images, keep-copies and package installs as settings with safe defaults.
 ### Tests
 - [Docs checks](../HistoryTest/runs/2026-11-23_215032Z_docs_bab6845/RUN.md): pass (api-docs gaps pre-existing on main).
 
