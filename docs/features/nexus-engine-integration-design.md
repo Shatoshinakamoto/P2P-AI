@@ -1,7 +1,7 @@
 # Nexus Engine models in P2P-AI (design)
 
 Status: **proposed 2026-11-23, nothing built**. This page is a plan and a set of choices for the maintainer
-(section 9). N1 is answered (2026-11-23: "Both now, native experimental") and N3/N4 (2026-11-23: "Gateway, own-machine opt-in"); the rest are open. Nothing is built until
+(section 9). N1 is answered (2026-11-23: "Both now, native experimental") N3/N4 (2026-11-23: "Gateway, own-machine opt-in") and N5 (2026-11-23: all three sharing ways); N2 and N6-N8 are open. Nothing is built until
 those choices are made. Decision record:
 [ADR-033](../DECISIONS.md#adr-033--nexus-engine-models-join-p2p-ai-as-a-node-backend-tool-loops-stay-on-the-gateway-os-named-toolkits).
 
@@ -300,8 +300,17 @@ sequenceDiagram
   networks, with ADR-026 relays when needed.
 * **Who may call**: only members of the project A shared into, at the trust level A sets.
 
-Alternative N5 option B: only Mode 1 for now. Option C: a direct pairing link between two people's apps without a
-gateway (later, if wanted).
+Answered 2026-11-23 (N5): **all three** ways are planned. Mode 1 (the agent uses a Nexus model, tools stay at home),
+Mode 2 (this connector, phase N6) and Mode 3 below (phase N11).
+
+### 6.3 Mode 3: direct pairing between two people's apps (no gateway)
+
+Two apps pair once by scanning or pasting a one-time code (an Ed25519 key exchange shown as a short safety number
+both people compare). After that the sharer's connector and the other person's app talk over a p2preach link (ADR-026:
+LAN, punch, or a relay that only sees encrypted bytes), with mutual TLS pinned to the paired keys. The rules of Mode 2
+stay: picked tools only, read-only default, the owner approves the rest, time limit and Stop. Without a gateway there
+is no project, trust level or gateway audit, so both apps keep their own audit log, and pairing can be removed from
+either side at any time. It is built after Mode 2 so both share the same approval and naming code.
 
 ## 7. How it is secure
 
@@ -325,7 +334,7 @@ gateway (later, if wanted).
 | T4 | The model host acts for the caller beyond the request (confused deputy) | Gateway runs the loop (N3 A): the host never holds caller credentials. N3 B only on the caller's own machine with a 5-minute, one-gateway, one-project token | CWE-441, NIST AC-6(10) |
 | T5 | Prompt injection in tool output (web pages, files) makes the model call harmful tools | Tool messages stay untrusted; write and exec calls still need approval; argument schemas checked; Airlock reduces raw injected text | OWASP LLM01, CWE-74 |
 | T6 | A call meant for Linux runs on Windows (or the reverse), for example a delete with different path rules | Strict OS-prefix routing, no fallback, `copy_os_unavailable`; each copy has its own approvals with the OS shown | CWE-706, CWE-20 |
-| T7 | Shared coding-agent tools run with the owner's full user rights | Owner picks tools, read-only default, owner approval for anything else, time-limited share with Stop, optional running of shared stdio servers under the sandbox runner, no environment or credential forwarding, MCP server-initiated requests (sampling, elicitation) refused | CWE-250, CWE-269, NIST AC-6, CM-7 |
+| T7 | Shared coding-agent tools run with the owner's full user rights (Mode 2 and Mode 3) | Owner picks tools, read-only default, owner approval for anything else, time-limited share with Stop, optional running of shared stdio servers under the sandbox runner, no environment or credential forwarding, MCP server-initiated requests (sampling, elicitation) refused | CWE-250, CWE-269, NIST AC-6, CM-7 |
 | T8 | A malicious caller floods a shared connector or a volunteer's copies | Gateway rate limits per key and project, one call per copy at a time, connector concurrency 1 by default, body and result caps | CWE-400, CWE-770, NIST SC-5 |
 | T9 | A poisoned `.nexus` model file from someone else | Volunteers convert from their own Ollama blobs; `.nexus` files from others are not pulled in this plan; digests recorded in the capability record | CWE-502, CWE-494, SLSA |
 | T10 | Hardware and device facts leak through the info routes | Info routes answer from the capability record the node already shares; `/nexus/hardware/profile` stays local | CWE-200 |
@@ -351,6 +360,7 @@ GitHub Actions runs), with HistoryTest evidence. Releases stay paused.
 | N7 | `p2p-mcp-bridge` (stdio to Streamable HTTP, Go) for a person's own Nexus host (N3 own-machine opt-in, chosen 2026-11-23); a desktop switch "Let my own Nexus call project tools directly" (off), token from the person's account, never shared with other nodes | P2P-AI | N2 |
 | N8 | `nexus-runtime` tool-call templates, parity gate against Ollama on the same source model (tokens, answers, tool calls); passing it lifts the experimental label and lets the runtime take public-network and master work | nexus-engine, P2P-AI | Nexus Track 2 progress |
 | N9 | Research: map Nexus's distributed swarm onto P2P-AI split sessions (S5) instead of its in-process scheduler | both | N8 |
+| N11 | Direct pairing for tool shares (Mode 3, section 6.3): one-time pairing code, safety number, p2preach link with pinned mutual TLS, local audit on both apps | P2P-AI, P2P-AI-IDE | N6 |
 | N10 | macOS copies on Mac volunteers (N8 choice); optional direct model-host to volunteer link if the gateway hop is measured as too slow | P2P-AI | N5 |
 
 ## 9. Decisions for the maintainer
@@ -363,7 +373,7 @@ Asked 2026-11-23 on decision cards in the planning thread. Nothing is built befo
 | N2 | How a node uses Nexus | **The existing Go node with a `backend` setting; Nexus gets the P2P-AI profile** | Nexus becomes its own node that speaks the node protocol |
 | N3 | Who runs the tool loop | Recommended: the gateway. **Answered 2026-11-23: the gateway by default; a person running Nexus on their own machine may opt in to let it call tools itself** (phase N7, `p2p-mcp-bridge`, their own 5-minute project token, approvals still at the gateway) | The Nexus host for everyone |
 | N4 | Path from a Nexus model to volunteer toolkits | **Through the gateway** (outbound node links, works across networks); answered with N3 on the same card | Direct peer link; gateway now, direct link later |
-| N5 | Sharing a coding agent's tools | **Tool share connector into a project, owner approvals** | Mode 1 only for now; direct pairing between two apps |
+| N5 | Sharing a coding agent's tools | Recommended: tool share connector. **Answered 2026-11-23: all three** (Mode 1 model as provider, Mode 2 connector, Mode 3 direct pairing) | |
 | N6 | OS naming on the wire | **`linux.filesystem.read_file`, shown as `linux:filesystem`** | Literal `linux:filesystem:read_file` (breaks some clients); one tool with an `os` argument |
 | N7 | Nexus developer APIs through the gateway | **Inference + read-only info for callers; control only on the owner's machine** | Also a remote owner panel through the signed admin path; inference only |
 | N8 | macOS sandbox (when that phase starts) | **macOS VM per volunteer; Linux baseline meanwhile** | Native low-rights user with `sandbox-exec`; baseline only |

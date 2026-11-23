@@ -752,7 +752,7 @@ Pinned master key and signed lists (CWE-295, CWE-347, NIST SC-8, SC-12, SC-23); 
 
 ## ADR-033 — Nexus Engine Models Join P2P-AI as a Node Backend, Tool Loops Stay on the Gateway, OS-Named Toolkits
 
-* **Status:** Proposed 2026-11-23. N1 answered 2026-11-23: both backends now, the native runtime off by default and labelled experimental. N3/N4 answered 2026-11-23: the gateway runs tool loops, with an own-machine opt-in for a person's own Nexus. Waiting on N2 and N5-N8 ([features/nexus-engine-integration-design.md](features/nexus-engine-integration-design.md) section 9). Nothing is built.
+* **Status:** Proposed 2026-11-23. N1 answered 2026-11-23: both backends now, the native runtime off by default and labelled experimental. N3/N4 answered 2026-11-23: the gateway runs tool loops, with an own-machine opt-in for a person's own Nexus. N5 answered 2026-11-23: all three sharing ways (model as provider, connector, direct pairing). Waiting on N2 and N6-N8 ([features/nexus-engine-integration-design.md](features/nexus-engine-integration-design.md) section 9). Nothing is built.
 * **Deciders:** the maintainer; thread "Plan Nexus Engine support in P2P-AI".
 * **Sources:** maintainer request 2026-11-23; the `nexus-engine` repository at `be88fa4`; ADR-019 (toolkit registry), ADR-026 (NAT traversal), ADR-030 (universal accounts), ADR-031 (Go gateway only); MCP exec sessions (T4).
 
@@ -766,7 +766,7 @@ Nexus Engine is the project's own model framework: a Track 1 proxy in front of O
 2. Nexus Engine gets a **P2P-AI profile**: stateless per request, request tools compiled to ToolCards, tool calls returned not run, the Ollama routes the node uses, a bearer token, a version handshake and a copied conformance test.
 3. The **gateway runs the tool loop** for every model; the model host never holds the caller's rights, except a person's own Nexus on their own machine when they opt in (N3 answered). Tool calls reach volunteers **through the gateway** over the nodes' outbound links (N4).
 4. A project can hold **one copy per OS**; tools are listed per OS as `linux.filesystem.read_file` (shown as `linux:filesystem`) and routed strictly, with no fallback to another OS (N6).
-5. A **tool share connector** publishes chosen MCP tools of a person's coding agent into a project as toolkit kind `peer`, read-only by default, owner approval for the rest (N5).
+5. A **tool share connector** publishes chosen MCP tools of a person's coding agent into a project as toolkit kind `peer`, read-only by default, owner approval for the rest; direct pairing between two apps and plain model-as-provider use are planned too (N5 answered: all three).
 6. Nexus developer APIs: inference and read-only info through the gateway; control routes only on the owner's machine (N7). macOS copies run in a macOS VM on Mac volunteers (N8).
 
 ### Consequences
