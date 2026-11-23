@@ -315,6 +315,10 @@ def main() -> int:
         ids = {m.group(1) for l in signed for m in [re.search(r'"plan_id":"(\d+)"', l)] if m}
         c.check("the gateway logged a signed plan per request, each with its own id", len(signed) == 2 and len(ids) == 2,
                 f"{len(signed)} lines, {len(ids)} ids")
+        # The tail logs a session when the head closes the connection; a resident head answers first, so the
+        # line may land a moment after the answer.
+        wait_for("the tail's second session line",
+                 lambda: logs["tail"].read_text(errors="replace").count("event=session_ok") >= 2, 15)
         tlog = logs["tail"].read_text(errors="replace")
         c.check("the tail served two sessions", tlog.count("event=session_ok") == 2, tlog[-300:])
 

@@ -1,0 +1,1 @@
+MSYS2 Vulkan build; test_mtls; ctest; go test ./internal/shard/ ./internal/splitlocal/; split_session_e2e.py (0.5B split 12, 32B split 46); setup.sh --split-model --force + split_helper_e2e.py compose (32B and 0.5B, project p2p-split-s7); cleanup

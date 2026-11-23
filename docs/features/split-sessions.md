@@ -78,7 +78,7 @@ flowchart LR
   H --> T[p2p_stage_worker, layers K..N, GPU T]
   H --> S[p2pshard, 127.0.0.1:11500 or docker0]
   G[gateway container + compose.split.yml] -- HTTPS host.docker.internal, HMAC + plan --> S
-  S -- runs per request --> P[p2p_stage_head, layers 0..K, GPU H]
+  S -- keeps running, one request at a time on stdin --> P[p2p_stage_head --mode serve, layers 0..K, GPU H]
   P -- mTLS --> T
 ```
 
@@ -101,7 +101,7 @@ Security of this path:
 No new third-party dependencies. The gateway, p2pshard and `p2psplit` use the Go standard library; `p2psplit` uses `golang.org/x/sys/windows` (already in the module) for its owner-only folder DACL and job object. p2pshard's Windows file check uses `golang.org/x/sys` v0.50.0, which is already a module dependency. The stages use OpenSSL 3.x or 4.x (system or MSYS2 package), libsodium, zstd, lz4 and llama.cpp at the versions pinned in `P2P-AI-Distributed/CPP/CMakeLists.txt`. No dependency version changed in this step. A live CVE lookup was not repeated for this change. Run `govulncheck ./...` in both Go modules and `osv-scanner` over the C++ lockfiles before a release.
 
 ## 6. Limitations and known risks
-- **The head reloads its layers for every request.** `p2p_stage_head` is one process per prompt, so each answer pays the model load: seconds for small models, longer for 32B. A long-running head mode would remove this.
+- **The head's GPU memory stays in use while p2pshard runs.** Since 2026-11-23 the head is resident by default (`head.mode` `resident`): its layers load once and every answer reuses them. Before, every answer reloaded them, which was about a minute per answer for 32B on the maintainer PC. The price is that both GPUs stay busy until Stop. `head.mode` `per_request` brings back the old behaviour when memory matters more than speed.
 - **Streaming arrives in one chunk.** The head prints the answer at the end, so a streamed request gets the whole text in one chunk followed by the done line.
 - **No tools, images, files or JSON formats.** These requests get 400; the head would silently drop them.
 - **Greedy sampling only**, as in the stage runtime. `options.num_predict` can lower the operator's `max_new_tokens`, never raise it.
@@ -129,6 +129,7 @@ No new third-party dependencies. The gateway, p2pshard and `p2psplit` use the Go
 | Split helper: the gateway answers 503 for the split model | The helper is not running or is still loading. See the Models page panel or `split/logs/` |
 
 ## 8. Test evidence
+- Resident head (2026-11-23), cloud CPU: helper e2e 10/10 with answers in 0.4 s ([run](../../HistoryTest/runs/2026-11-23_082354Z_split-helper_4e1fb82/RUN.md)), gateway path 11/11 ([run](../../HistoryTest/runs/2026-11-23_082354Z_split-sessions_4e1fb82/RUN.md)), unit tests ([run](../../HistoryTest/runs/2026-11-23_082354Z_sharded_4e1fb82/RUN.md)). Maintainer PC, both GPUs: 32B second answer 1.2 s (was about 55 s), Docker Desktop helper path 7/7 for 0.5B and 32B ([run](../../HistoryTest/runs/2026-11-23_083000Z_split-sessions_0b11c66/RUN.md)).
 - Cloud, Linux CPU, Qwen2.5-0.5B split 12:24, whole path through the real gateway: 11 of 11 checks passed. Gateway Go suite passed, p2pshard unit tests passed, `test_mtls` 317/0, ctest 19/19. Records: `HistoryTest/runs/` (see the "sharded" and "split-sessions" rows in [HistoryTest/README.md](../../HistoryTest/README.md)).
 - Split helper (desktop path), cloud, native mode: 9 of 9 ([run](../../HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5/RUN.md)); Go splitlocal and shard 24/24 ([run](../../HistoryTest/runs/2026-11-23_065901Z_split-helper_73f55e5/RUN.md)); C++ 326/0 and 19/19 with a clean Windows cross-build ([run](../../HistoryTest/runs/2026-11-23_065901Z_sharded_73f55e5/RUN.md)).
 - Windows, the maintainer PC, both GPUs, at d6d61cd2: partial. The 0.5B path passed only with an OWNER RIGHTS workaround and the 32B model hit the 8 GiB cap; both fixed since ([run](../../HistoryTest/runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md)).

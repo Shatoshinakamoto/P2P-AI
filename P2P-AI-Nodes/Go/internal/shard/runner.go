@@ -1,6 +1,6 @@
 package shard
 
-// runner.go -- runs p2p_stage_head once for one chat request.
+// runner.go -- runs p2p_stage_head once for one chat request (head.mode "per_request"; resident.go is the default).
 //
 // Purpose: write the gateway's plan and the chat turns to owner-only temp files, start p2p_stage_head with a fixed
 //   argument vector built from the config, wait for it under a deadline and return its text.
@@ -70,7 +70,13 @@ func (c *capBuffer) Write(p []byte) (int, error) {
 // SECURITY: every value comes from the validated config or is a path this process created; nothing from the
 // request is an argument (CWE-78, CWE-88).
 func (h *HeadRunner) Args(planPath, promptPath string, maxNew int) []string {
-	c := h.Cfg
+	a := commonArgs(h.Cfg)
+	return append(a, "--plan", planPath, "--prompt-file", promptPath, "--max-new-tokens", strconv.Itoa(maxNew))
+}
+
+// commonArgs are the flags both modes pass: TLS and identity files, the model pin and the stage settings.
+// SECURITY: config values only (CWE-78, CWE-88).
+func commonArgs(c *Config) []string {
 	a := []string{
 		"--connect", c.Head.Connect, "--ca", c.Head.CA, "--cert", c.Head.Cert, "--key", c.Head.Key,
 		"--peer-id", c.Head.PeerID, "--identity-seed", c.Head.IdentitySeed, "--trust", c.Head.Trust,
@@ -84,9 +90,8 @@ func (h *HeadRunner) Args(planPath, promptPath string, maxNew int) []string {
 	if c.Head.TrustDomain != "" {
 		a = append(a, "--trust-domain", c.Head.TrustDomain)
 	}
-	a = append(a, "--plan", planPath, "--model", c.Model.Path, "--model-sha256", strings.ToLower(c.Model.SHA256),
-		"--prompt-file", promptPath, "--prompt-format", "chatml",
-		"--max-new-tokens", strconv.Itoa(maxNew), "--n-ctx", strconv.Itoa(c.Head.NCtx),
+	a = append(a, "--model", c.Model.Path, "--model-sha256", strings.ToLower(c.Model.SHA256),
+		"--prompt-format", "chatml", "--n-ctx", strconv.Itoa(c.Head.NCtx),
 		"--backend", c.Head.Backend, "--gpu-device", strconv.Itoa(c.Head.GPUDevice),
 		"--recv-timeout-ms", strconv.Itoa(c.Head.RecvTimeoutMS))
 	if c.Head.Threads > 0 {

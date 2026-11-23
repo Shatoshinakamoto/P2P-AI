@@ -30,7 +30,7 @@
 - [ ] Local KV-cache ownership per stage
 - [ ] Token streaming, cancellation over network
 - [x] Tail-stage worker binary `p2p_stage_worker` (StageServer behind MtlsListener, 2026-11-02)
-- [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`) and the head binary `p2p_stage_head` (2026-11-08, tested with mock stages over loopback mTLS). Gateway integration done 2026-11-23: the gateway signs a plan per request for split models and the `p2pshard` node runs the head (docs/features/split-sessions.md). Open: a real-model run on two machines, and a long-running head mode so the head does not reload its layers per request
+- [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`) and the head binary `p2p_stage_head` (2026-11-08, tested with mock stages over loopback mTLS). Gateway integration done 2026-11-23: the gateway signs a plan per request for split models and the `p2pshard` node runs the head (docs/features/split-sessions.md). Long-running head done 2026-11-23 (`p2p_stage_head --mode serve`, p2pshard `head.mode` resident by default). Open: a real-model run on two machines
 - [ ] Several concurrent sessions per worker (today one at a time; run more processes)
 
 ## Native backend

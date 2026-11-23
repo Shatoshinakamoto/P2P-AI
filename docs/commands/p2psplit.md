@@ -4,7 +4,7 @@
 `p2psplit` runs one big model across two GPUs of this computer as a [split session](../features/split-sessions.md) of the volunteer gateway in the same setup folder. It is what the desktop app's **Split a big model across my GPUs** checkbox uses.
 
 - `init` prepares everything once. It reads the model's layer count from the GGUF file, hashes the file, makes a small name-constrained CA with the stage certificates, makes the two identity seeds, and writes the gateway's pipelines file.
-- `run` starts the tail stage (`p2p_stage_worker`) and the head node (`p2pshard`) and keeps them running until it is stopped.
+- `run` starts the tail stage (`p2p_stage_worker`) and the head node (`p2pshard`) and keeps them running until it is stopped. p2pshard keeps the head resident: the head loads its layers once, before the node registers, and every answer reuses them.
 
 `setup.sh --split-model` runs `init` itself. The desktop app runs `run` while it is open (Models page, **Split model**).
 

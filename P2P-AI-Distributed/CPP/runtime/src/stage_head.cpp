@@ -127,6 +127,20 @@ Result<StageHeadOptions> parse_stage_head_args(const std::vector<std::string>& a
     } else if (flag == "--send-timeout-ms") {
       if (!parse_uint(v, 100, 600000, n)) return bad(flag, "must be 100-600000");
       o.send_timeout_ms = static_cast<int>(n);
+    } else if (flag == "--mode") {
+      if (v == "once") o.serve = false;
+      else if (v == "serve") o.serve = true;
+      else return bad(flag, "must be once or serve");
+    } else if (flag == "--layers") {
+      // B:E, 0 <= B < E <= 100000, decimal.
+      const auto colon = v.find(':');
+      uint64_t b = 0, e = 0;
+      if (colon == std::string::npos || !parse_uint(v.substr(0, colon), 0, 100000, b) ||
+          !parse_uint(v.substr(colon + 1), 1, 100000, e) || b >= e)
+        return bad(flag, "expected BEGIN:END with BEGIN < END");
+      o.serve_preload = true;
+      o.serve_layer_begin = static_cast<uint32_t>(b);
+      o.serve_layer_end = static_cast<uint32_t>(e);
     } else if (flag == "--prompt") {
       // SECURITY: a prompt on the command line is visible to every local user in the process list (CWE-214).
       return bad(flag, "is not supported: put the prompt in a file and use --prompt-file (or - for stdin)");
@@ -141,11 +155,19 @@ Result<StageHeadOptions> parse_stage_head_args(const std::vector<std::string>& a
       {"--cert", !o.cert_path.empty()},       {"--key", !o.key_path.empty()},
       {"--peer-id", !o.peer_id.empty()},      {"--identity-seed", !o.identity_seed_path.empty()},
       {"--trust", !o.trust_path.empty()},     {"--trusted-gateway", !o.trusted_gateways.empty()},
-      {"--plan", !o.plan_path.empty()},       {"--model", !o.model_path.empty()},
-      {"--model-sha256", !o.model_sha256.empty()}, {"--prompt-file", !o.prompt_path.empty()},
+      {"--model", !o.model_path.empty()},     {"--model-sha256", !o.model_sha256.empty()},
   };
   for (const auto& r : required)
     if (!r.present) return bad(r.flag, "is required");
+  if (o.serve) {
+    // Resident mode: plans and prompts come per request on stdin, never from files named at start.
+    if (!o.plan_path.empty()) return bad("--plan", "is not used with --mode serve (each request carries its plan)");
+    if (!o.prompt_path.empty()) return bad("--prompt-file", "is not used with --mode serve (each request carries its prompt)");
+  } else {
+    if (o.plan_path.empty()) return bad("--plan", "is required");
+    if (o.prompt_path.empty()) return bad("--prompt-file", "is required");
+    if (o.serve_preload) return bad("--layers", "is only used with --mode serve");
+  }
   return o;
 }
 
@@ -267,6 +289,51 @@ std::string sanitize_model_output(const std::string& s) {
     out.push_back(ch);
   }
   return out;
+}
+
+Result<ServeRequest> parse_serve_request(const std::string& line) {
+  auto bad = [] { return Err(ErrorCode::InvalidArgument, "malformed serve request line"); };
+  if (line.size() > kMaxServeLineBytes) return bad();
+  const std::string prefix = "P2PHEAD1 RUN ";
+  if (line.rfind(prefix, 0) != 0) return bad();
+  // Exactly three decimal fields separated by single spaces. SECURITY: strict format, no signs, no leading zeros
+  // and bounded values before any byte of the payload is read (CWE-20, CWE-770).
+  std::vector<std::string> f;
+  size_t pos = prefix.size();
+  while (pos <= line.size()) {
+    const size_t sp = line.find(' ', pos);
+    const size_t end = sp == std::string::npos ? line.size() : sp;
+    f.push_back(line.substr(pos, end - pos));
+    if (sp == std::string::npos) break;
+    pos = sp + 1;
+  }
+  if (f.size() != 3) return bad();
+  for (const auto& x : f)
+    if (x.empty() || x.size() > 8 || (x.size() > 1 && x[0] == '0')) return bad();
+  uint64_t plan = 0, prompt = 0, max_new = 0;
+  if (!parse_uint(f[0], 1, kMaxPlanFileBytes, plan) || !parse_uint(f[1], 1, kMaxPromptBytes, prompt) ||
+      !parse_uint(f[2], 1, 4096, max_new))
+    return bad();
+  ServeRequest r;
+  r.plan_bytes = static_cast<size_t>(plan);
+  r.prompt_bytes = static_cast<size_t>(prompt);
+  r.max_new_tokens = static_cast<uint32_t>(max_new);
+  return r;
+}
+
+std::string serve_ready_line(uint32_t layer_begin, uint32_t layer_end) {
+  return "P2PHEAD1 READY " + std::to_string(layer_begin) + " " + std::to_string(layer_end) + "\n";
+}
+
+std::string serve_ok_line(size_t text_bytes, size_t tokens, bool hit_eos, size_t prompt_tokens) {
+  return "P2PHEAD1 OK " + std::to_string(text_bytes) + " " + std::to_string(tokens) + " " + (hit_eos ? "1" : "0") +
+         " " + std::to_string(prompt_tokens) + "\n";
+}
+
+std::string serve_err_message(int code, const std::string& detail) {
+  // SECURITY: the detail is a status text, reduced to printable ASCII and capped (CWE-117); never model output.
+  const std::string d = safe_log(detail, 300);
+  return "P2PHEAD1 ERR " + std::to_string(code == 1 ? 1 : 2) + " " + std::to_string(d.size()) + "\n" + d;
 }
 
 Result<StageGeneration> run_stage_head_session(const StageHeadOptions& o, const ExecutionPlan& plan,

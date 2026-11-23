@@ -1,0 +1,6 @@
+{"time":"2026-11-23T07:49:02.799697178Z","level":"INFO","msg":"loading the head's layers","layers":"0:17"}
+{"time":"2026-11-23T07:49:04.559706589Z","level":"INFO","msg":"resident head ready","layers":"0:17"}
+{"time":"2026-11-23T07:49:04.560252724Z","level":"INFO","msg":"p2pshard serving","version":"0.1.0","listen":"127.0.0.1:36669","model":"qwen2.5-0.5b-instruct-q4_0:split","tls":true}
+{"time":"2026-11-23T07:49:04.574570486Z","level":"INFO","msg":"registered with the gateway","node_id":"ec5746e8d1649b53","model":"qwen2.5-0.5b-instruct-q4_0:split","heartbeat_s":10}
+{"time":"2026-11-23T07:49:05.663405482Z","level":"INFO","msg":"head run done","job_id":"job-acc6ddaf21d6721a","turns":1,"seconds":0.380571455,"eval_tokens":12}
+{"time":"2026-11-23T07:49:06.053881043Z","level":"INFO","msg":"head run done","job_id":"job-4123446ae158275c","turns":1,"seconds":0.383662077,"eval_tokens":12}

@@ -1,0 +1,11 @@
+id: 2026-11-23_082354Z_split-sessions_4e1fb82
+verdict: pass
+verdict_reason: All checks passed on the corrected script.
+passed: 11
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4e1fb826
+machine: cloud

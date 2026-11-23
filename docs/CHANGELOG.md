@@ -1,3 +1,23 @@
+## 2026-11-23 - Resident split head: the first GPU keeps its layers loaded between requests
+
+Every answer of a split model used to reload the head's layers: about a minute per answer for a 32B model on the maintainer PC. The head now stays loaded. Guide: [features/split-sessions.md](features/split-sessions.md).
+
+### Added
+- `p2p_stage_head --mode serve [--layers BEGIN:END]` ([command](commands/p2p-stage-head.md#serve-protocol---mode-serve)): loads its layers once (at start with `--layers`), then answers one request after another from stdin in a bounded line protocol. Every request's plan is authorized like a one-shot plan and must assign the loaded layers.
+- p2pshard `head.mode` (`resident` by default, or `per_request`), `head.layers` and `head.load_timeout_s` ([configuration](configuration/p2pshard.md)). With `head.layers`, the layers load before the node registers. A head that fails, hangs past `run_timeout_s` or breaks the protocol is stopped, and the next request starts a fresh one.
+
+### Changed
+- `p2psplit run` writes `mode: resident` and the head's layer range, so the desktop app's split model loads both GPUs once at Start.
+- `split_helper_e2e.py` checks that the head stayed resident. `split_session_e2e.py` waits briefly for the tail's session line, because a resident head answers before the tail logs the closed connection.
+
+### Tests
+- Helper e2e, native, 0.5B on CPU: 10 of 10, answers 0.4 s instead of about 2 s ([run](../HistoryTest/runs/2026-11-23_082354Z_split-helper_4e1fb82/RUN.md)).
+- Gateway-path e2e with the default resident head: 11 of 11, second answer 0.3 s ([run](../HistoryTest/runs/2026-11-23_082354Z_split-sessions_4e1fb82/RUN.md)).
+- C++ test_mtls 358/0, ctest 19/19, Windows cross-build; Go 31 pass with race checks; Windows and macOS vet ([run](../HistoryTest/runs/2026-11-23_082354Z_sharded_4e1fb82/RUN.md)).
+- Maintainer PC, both GPUs: 32B second answer 1.2 s instead of about 55 s through the gateway, and 2.5 s through the Docker Desktop helper path. 0.5B and 32B pass on both paths, test_mtls 353/0, Go 29 pass on Windows ([run](../HistoryTest/runs/2026-11-23_083000Z_split-sessions_0b11c66/RUN.md)).
+
+### Fixed
+- p2pshard's lazy-mode start line no longer shows layers `0:0` as if they were loaded.
 ## 2026-11-23 - git_commit (checkpoint and patch) and gateway replicas phase 1
 
 ### Added
