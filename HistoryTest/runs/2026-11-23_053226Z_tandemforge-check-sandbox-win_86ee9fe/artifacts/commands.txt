@@ -1,0 +1,7 @@
+# Round 3 — cwd D:\p2p-ai-ci\tf-ws then D:\p2p-ai-ci\tf-ws\packages\python; python = D:\p2p-ai-ci\tf-ws-venv\Scripts\python.exe (same venv); C:\msys64\mingw64\bin left ON the PATH
+git fetch origin claude/project-thread-w0i40c
+git checkout --detach FETCH_HEAD
+[Environment]::GetEnvironmentVariable('OLLAMA_NUM_PARALLEL','User'); [Environment]::GetEnvironmentVariable('OLLAMA_NUM_PARALLEL','Machine')   (read-only)
+python -m pytest tests/test_check_sandbox.py tests/test_hostrun_windows.py -v -rs --junitxml D:\p2p-ai-ci\tf-ws-out3\sandbox-junit.xml > D:\p2p-ai-ci\tf-ws-out3\sandbox.log 2> D:\p2p-ai-ci\tf-ws-out3\sandbox.stderr.log   (Start-Process, hidden, 15-min watchdog)
+python -m pytest -q -rs --junitxml D:\p2p-ai-ci\tf-ws-out3\full-junit.xml > D:\p2p-ai-ci\tf-ws-out3\full.log 2>&1
+# leftover check: Get-ChildItem %TEMP%\pytest-of-* -Recurse -Filter *check-sandbox-win*; grant-record scan; icacls <folder> | findstr S-1-15-2-

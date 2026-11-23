@@ -55,6 +55,11 @@ deploy/volunteer/secrets/
 deploy/volunteer/tls/
 deploy/volunteer/gateway/
 deploy/volunteer/.env
+# The split helper (setup.sh --split-model): its keys, seeds and logs (split/), the gateway's pipeline and CA
+# certificate (split-gateway/) and the native programs built for this machine (split-bin/).
+deploy/volunteer/split/
+deploy/volunteer/split-gateway/
+deploy/volunteer/split-bin/
 # The volunteer's own Ollama settings saved by setup.sh --apply-ollama-settings, put back later.
 deploy/volunteer/host-ollama-settings.saved
 # Gateway settings the desktop app saved for this setup (Gateway settings page); this machine's own choices.

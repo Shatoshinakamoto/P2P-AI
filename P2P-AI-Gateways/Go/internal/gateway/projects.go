@@ -96,6 +96,18 @@ type SnapshotMeta struct {
 	Bytes     int64  `json:"bytes"`
 	CreatedAt int64  `json:"created_at"`
 	CreatedBy string `json:"created_by"`
+	// Checkpoints (git_commit, commit_tools.go): Kind "checkpoint", the full Message (the Label is its first line)
+	// and the previous checkpoint's id. Plain snapshots leave them empty; older files have none.
+	Kind    string `json:"kind,omitempty"`
+	Message string `json:"message,omitempty"`
+	Prev    string `json:"prev,omitempty"`
+	// Local commit (git_commit mode "local", commit_local.go): "pending" until the person's app reports
+	// committed (with the commit id), rejected or failed; when, by which key, and the app's short note.
+	Local       string `json:"local,omitempty"`
+	LocalCommit string `json:"local_commit,omitempty"`
+	LocalNote   string `json:"local_note,omitempty"`
+	LocalAt     int64  `json:"local_at,omitempty"`
+	LocalBy     string `json:"local_by,omitempty"`
 }
 
 // ProjectSession is a conversation within a project (history arrives with agent runs).

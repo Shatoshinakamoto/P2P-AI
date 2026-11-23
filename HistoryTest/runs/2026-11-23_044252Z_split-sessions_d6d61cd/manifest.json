@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4d2c80ebbc0793bdfb6be0dddbfbfbf10a578309d1e35f8d61d0a216e1f7fb1d",
+   "size": 2393
+  },
+  "command.txt": {
+   "sha256": "2691f253cddfcf0dccef5df4a49c7d09c0f1a895c71bf50b7081b6bf018baad1",
+   "size": 208
+  },
+  "environment.md": {
+   "sha256": "05efd3e9b9ce97841cf9cedef032b3ee537efdc06bb54c1c1d5c65c7a381fcfd",
+   "size": 133
+  },
+  "logs/e2e-output.log": {
+   "sha256": "7b60cd04b36f4f8da9bd5356990152b914d7846607d3be751c04e7a38f118df9",
+   "size": 649
+  },
+  "logs/gateway.log": {
+   "sha256": "1c54ad05f788f4abd4dfc6ab0596910dde4d9a71acfe36d6a18aac422c9c90fa",
+   "size": 2520
+  },
+  "logs/p2pshard.log": {
+   "sha256": "2d725c8ae5d2d42c4617da18d6ea4af6ac56434658f91a179713cb171fed0239",
+   "size": 1102
+  },
+  "logs/tail.log": {
+   "sha256": "93a8a6ca64fd2ee67fd71a12b5ce21b146a16a3f81d6fb0deda934db66bdbad6",
+   "size": 548
+  },
+  "results/results.json": {
+   "sha256": "c1569310eb16383af683ef137b527ced3aacf0b8772f0d3b3388eac338e1bd54",
+   "size": 902
+  },
+  "results/summary.txt": {
+   "sha256": "0b6fdab4202181acaa5a11518ec3a6c986740bc7dbc825784085bb852157dcc6",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fdac55bf902930d255905772da57740e1d5b13901e0615df3f3f8f5c9bfbda64",
+  "run_id": "2026-11-23_035300Z_sharded_901474c"
+ },
+ "run": {
+  "area": "split-sessions",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T04:42:52Z",
+  "commit": "d6d61cd2",
+  "count_unit": "",
+  "date_utc": "2026-11-23T04:42:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_044252Z_split-sessions_d6d61cd",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "split-sessions-S5",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Split session end to end on Linux CPU: gateway, p2pshard, head and tail, Qwen2.5-0.5B 12:24",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,14 @@
+    zz_export_steps_test.go:40: wrote 7 steps, 17073 bytes
+--- PASS: TestZZExportFormatAndRerunSteps (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.027s
+    zz_run_steps_test.go:99: ok   format_check:c           longest argument 3113 bytes, accepted and run (status succeeded, exit 0, tool installed on the runner PATH: true)
+    zz_run_steps_test.go:99: ok   format_check:cpp         longest argument 3113 bytes, accepted and run (status succeeded, exit 0, tool installed on the runner PATH: true)
+    zz_run_steps_test.go:99: ok   format_check:go          longest argument 3063 bytes, accepted and run (status succeeded, exit 0, tool installed on the runner PATH: false)
+    zz_run_steps_test.go:99: ok   format_check:rust        longest argument 2924 bytes, accepted and run (status succeeded, exit 0, tool installed on the runner PATH: false)
+    zz_run_steps_test.go:99: ok   format_check:whitespace  longest argument 2923 bytes, accepted and run (status succeeded, exit 0, tool installed on the runner PATH: true)
+    zz_run_steps_test.go:99: ok   rerun_failures:pytest    longest argument   24 bytes, accepted and run (status failed, exit 1, tool installed on the runner PATH: true)
+    zz_run_steps_test.go:99: ok   rerun_failures:unittest  longest argument   19 bytes, accepted and run (status failed, exit 1, tool installed on the runner PATH: true)
+--- PASS: TestZZFormatAndRerunStepsInTheRealRunner (0.57s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	0.579s

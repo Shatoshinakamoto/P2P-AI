@@ -1,0 +1,81 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d292520a01507f73f38119c1a7fd542d17835e2cf9d8f8c7ea7317ce74f3e392",
+   "size": 2021
+  },
+  "artifacts/diag-no-msys-junit.xml": {
+   "sha256": "52325a6b928b872300fadd29cdb3ca853fcfffadef7aa29f339fb6d7097c41dc",
+   "size": 16716
+  },
+  "artifacts/diag-no-msys.log": {
+   "sha256": "811e972cd426e4a24a7a3c09f95be8742902ccbae7124be0891caf413e54ae88",
+   "size": 18325
+  },
+  "command.txt": {
+   "sha256": "95e60f95eaf008a5ea015f226266f2f18b4ed8cfdd6531ae06516a1db3b2a856",
+   "size": 50
+  },
+  "environment.md": {
+   "sha256": "62cb673b19c0f0adfe81aa9cf010ab81598743ee961b3316bc6803ab3b97802d",
+   "size": 174
+  },
+  "logs/full.log": {
+   "sha256": "5bdbd4ae1e53c1c7e4884e46f1026ae8ae8d1805f8c409e58c638d44a7522592",
+   "size": 110424
+  },
+  "results/full-junit.xml": {
+   "sha256": "0a4f0bfb85e6e686195660f9fd70f36ca8da6f6e4e793414eab7f13aa291045c",
+   "size": 170166
+  },
+  "results/summary.txt": {
+   "sha256": "7e48017edb91db62c34e3dfdfd9ccfc888088401e6a7a299f118865e1b711c93",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "59d5ba8ca07a82e0220c30e1bfec26a45f032bc3881f4f4cd85dc27fe944b518",
+  "run_id": "2026-11-23_042904Z_tandemforge-check-sandbox-win_ee29473"
+ },
+ "run": {
+  "area": "tandemforge-python-win",
+  "branch_or_pr": "TandemForge#172",
+  "collected_utc": "2026-11-23T06:54:36Z",
+  "commit": "ee29473",
+  "count_unit": "",
+  "date_utc": "2026-11-23T04:32:54Z",
+  "dirty": false,
+  "duration_s": 649.0,
+  "exit_code": null,
+  "failed": 23,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_043254Z_tandemforge-python-win_ee29473",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 931,
+  "record": "imported",
+  "redactions": {
+   "logs/full.log": {
+    "email": 1,
+    "secret": 1
+   },
+   "results/full-junit.xml": {
+    "email": 3,
+    "password": 1,
+    "private-ip": 4,
+    "secret": 1
+   }
+  },
+  "requested_by": "finish-tf-ide-thread",
+  "shortened_logs": [],
+  "skipped": 88,
+  "skipped_files": [],
+  "source_path": "D:/p2p-ai-ci/tf-ws-out*",
+  "title": "TandemForge Python suite on Windows, round 1",
+  "verdict": "fail",
+  "verdict_reason": "23 failures, one cause"
+ },
+ "schema": 1
+}

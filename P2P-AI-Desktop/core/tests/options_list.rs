@@ -86,11 +86,11 @@ fn every_choice_value_becomes_its_flag() {
                     vals.push((r.option.as_str(), v.clone()));
                 }
             }
-            let a = build_args(
-                &c,
-                &confirmed(req(role, &vals), &[o.id.as_str(), "windows", "web"]),
-            )
-            .unwrap_or_else(|e| panic!("{} = {}: {e}", o.id, ch.value));
+            // Options it requires may open something too (split-backend needs split-model): confirm those as well.
+            let mut ok: Vec<&str> = vec![o.id.as_str(), "windows", "web"];
+            ok.extend(o.requires.iter().map(|r| r.option.as_str()));
+            let a = build_args(&c, &confirmed(req(role, &vals), &ok))
+                .unwrap_or_else(|e| panic!("{} = {}: {e}", o.id, ch.value));
             let i = a.iter().position(|x| x == &o.flag).expect("flag present");
             assert_eq!(a[i + 1], ch.value);
         }

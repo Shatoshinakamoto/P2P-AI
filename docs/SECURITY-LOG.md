@@ -16,6 +16,130 @@
 - **Why it is secure now:** no environment text can become a program or an option (CWE-78, CWE-88); the isolation check fails closed (NIST SC-7); runner mounts stay owned by the non-root runner user on both engines (NIST AC-6).
 - **Verification:** [unit tests](../HistoryTest/runs/2026-11-23_031605Z_container-engine_82ee42d/RUN.md) (bad values refused, not echoed); [scripts on both engines](../HistoryTest/runs/2026-11-23_031636Z_container-engine_82ee42d/RUN.md).
 
+## 2026-11-23 — Design only: security plan for Nexus Engine models and shared tools (ADR-033, proposed)
+- **Type:** hardening (design; no code changed)
+- **CVE / CWE / advisory:** none. Planned controls for CWE-306, CWE-639, CWE-359, CWE-862, CWE-441, CWE-706, CWE-250, CWE-400, CWE-494, OWASP LLM01.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:** docs/features/nexus-engine-integration-design.md, docs/DECISIONS.md (ADR-033).
+- **What changed:** recorded that Nexus Engine's proxy and runtime have no authentication and keep caller-keyed memories and artifacts, so P2P-AI may only use them through a token-protected, stateless "P2P-AI profile"; control routes never pass the gateway; the gateway (not the model host) runs tool loops; OS-prefixed tools route strictly; shared coding-agent tools are read-only by default with owner approvals.
+- **Why it is secure now:** nothing is exposed yet; the plan sets deny-by-default rules before any build (NIST SSDF PW.1, NIST AC-3, AC-6, IA-3).
+- **Verification:** docs checks, [HistoryTest run](../HistoryTest/runs/2026-11-23_093802Z_docs_1b683da/RUN.md).
+## 2026-11-23 — Resident split head: per-request authorization kept, bounded stdin protocol
+- **Type:** hardening (new mode with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-345, CWE-294, CWE-20, CWE-400, CWE-770, CWE-117, CWE-214, CWE-532, CWE-78, CWE-88, CWE-404.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:**
+  - `P2P-AI-Distributed/CPP/runtime/src/stage_head.cpp`, `stage_head_main.cpp`, `include/p2pgpu/stage_head.hpp`
+  - `P2P-AI-Nodes/Go/internal/shard/resident.go`, `config.go`, `runner.go`, `prepare_*.go`, `cmd/p2pshard`
+  - `internal/splitlocal/run.go`
+- **What changed:**
+  - `p2p_stage_head --mode serve` keeps its layers loaded. Each request still has its plan verified on its own (pinned gateway key, lifetime, model digest, this node as stage 0). The plan must also assign exactly the loaded layer range, and the tail still enforces single use.
+  - Every protocol length is checked against the existing caps (plan 32 KiB, prompt 1 MiB, 4096 tokens) before a byte is read. Lines are capped at 128 bytes. A malformed line ends the head (fail closed). Error details are printable ASCII and at most 300 bytes. stdin and stdout are in binary mode on Windows.
+  - The KV cache is reset at the start of every session (StageHead::open), so no request's context reaches the next.
+  - p2pshard sends the plan and prompt only through a private pipe to its own child, never argv or a file. It bounds every answer length (output cap, 4 KiB details) before reading.
+  - On the run deadline p2pshard kills the head and starts a fresh one for the next request. On Linux the head gets Pdeathsig, so it never outlives p2pshard.
+- **Why it is secure now:** keeping the process alive changes no authorization (NIST AC-3, IA-3; CWE-345, CWE-294). Every input stays bounded (CWE-400, CWE-770). A stuck head cannot hold the node (NIST SC-5).
+- **Accepted risk:** the head's GPU memory and its identity seed stay in memory while p2pshard runs (before, only for one request). `head.mode` `per_request` restores the old lifetime.
+- **Verification:** HistoryTest/runs/2026-11-23_082354Z_sharded_4e1fb82 (serve protocol malformed-input tests; Go deadline, crash and oversize-answer tests with the race detector), `2026-11-23_082354Z_split-sessions_4e1fb82` (forged plan refused through a resident head), `2026-11-23_082354Z_split-helper_4e1fb82`. gitleaks: no leaks.
+## 2026-11-23 — git_commit: checkpoints and patches made by an agent
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-77, CWE-93, CWE-150, CWE-362, CWE-367, CWE-400, CWE-639
+- **Severity:** n/a (new code)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/commit_tools.go`, `commit_patch.go`, `projects_api.go` (`saveSnapshotIf`, the patch route), `node_workspace_delta.go`
+- **What changed:** `git_commit` is write class: the editor role, and a per-call approval in agent runs and MCP exec sessions. Unknown arguments and modes are refused. The message is checked (UTF-8, at most 4,000 bytes), carriage returns become line feeds and other control characters are removed; it is stored as text and never reaches a command line. What becomes the version is decided by the existing delta checks (hashes, scan, conflicts). The checkpoint is saved only at the version the delta made; if the project moved on, no checkpoint is made. The starting point is added under the project lock, so two first calls cannot both add one. The patch is built from validated manifests only (relative paths, no `..`); body lines git would read as the end of the message or a diff start are indented; binary, oversized or too-different files are listed instead of inlined; the patch stops at 8 MiB; it is served as `text/plain` attachment with `nosniff` and `no-store`, to viewers of the project only.
+- **Why it is secure now:** no model text becomes a command or a header (CWE-77, CWE-93; ASVS V5.3); changes need a person's approval (NIST AC-3, OWASP LLM06); integrity of the version comes from the existing delta checks (NIST SI-7); bounded work (CWE-400).
+- **Verification:** `commit_tools_test.go` (viewer 403, bad arguments 400, control characters removed, one starting point, a real `git am` of the patch with a hostile message body, 150 random edits applied by real `git apply`, a deleted previous checkpoint gives 409); PC run linked from docs/features/git-commit-tool.md section 8.
+
+## 2026-11-23 — Gateway replicas: node approvals and the node signing key shared through Redis
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-362, CWE-400, CWE-636
+- **Severity:** n/a (before, an approval or revocation on one replica was unknown to the others: a revoked node could still be used through another replica)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/shared_nodes.go`, `node_approval.go`, `server.go`
+- **What changed:** with `GATEWAY_REDIS_URL`, approvals are a Redis hash changed only by Lua scripts (cap check and version bump in one step); each replica reloads within 2 s; every record is validated before use, and a replica refuses to start on a damaged table. When Redis cannot be read the last good copy is used for at most 30 s, then dispatch fails closed and approving answers 503. A replica whose node signing key differs from the stored one refuses to start.
+- **Why it is secure now:** one source of truth for which nodes may work (NIST AC-3, AC-2(3) for revocation), failing closed when it is unreachable (CWE-636, NIST SC-24); bounded table (CWE-400).
+- **Verification:** `shared_nodes_test.go` incl. `TestSharedApprovalsRealRedis`; HistoryTest/runs/2026-11-23_034334Z_gateway_11b3f9b (pass, real Redis, `-race`).
+
+## 2026-11-23 — Agent tools rerun_failures and format_check; option-like file names in the checker programs
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-88, CWE-20, CWE-22, CWE-117, CWE-400, CWE-94
+- **Severity:** n/a (the option-like file name issue was found while building `format_check`; no report or known use. A project file named `-w.go` could have been read by `gofmt -l` in `diagnostics` as a flag; in the sandbox, on a throw-away snapshot)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool.go`, `format_tools.go`, `quality_tools.go` (shared head), `node_workspace_sandbox.go`
+- **What changed:** `rerun_failures` takes the failed test names back from the caller and checks each against a per-framework allow-list; none may start with `-`; pytest names go after `--`, cargo names after `--exact`, go names are quoted into one anchored `-run` pattern; exec class with per-call approval. `format_check` runs fixed, read-only programs (`gofmt -d`, `rustfmt --check`, `clang-format --dry-run`, a whitespace scan), chosen from an allow-list, each under the runner's 4096-byte argument limit. The shared file walk now passes names starting with `-` as `./name`.
+- **Why it is secure now:** no caller text becomes an option or program text (CWE-88, CWE-94; ASVS V5.3.8); project code only runs with an approval (NIST AC-3, OWASP LLM06); bounded input and output (CWE-400).
+- **Verification:** hostile-name tests for every framework, a real `gofmt` run on a file named `-w.go` (left unchanged), a test that no format program holds a write flag; HistoryTest/runs/2026-11-23_033343Z_gateway_06b9c7f (pass), 2026-11-23_033522Z_toolkits_06b9c7f (pass); the earlier full run 2026-11-23_032941Z_gateway_856530f failed one bundle count test, fixed.
+
+## 2026-11-23 — Desktop app sign-in with universal accounts (ADR-030 A3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); controls for CWE-352, CWE-208, CWE-330, CWE-522, CWE-532, CWE-362, CWE-613, CWE-295, CWE-319, CWE-78, CWE-88, CWE-400
+- **Severity:** n/a
+- **Affected:** `P2P-AI-Desktop/core/src/account.rs`, `core/src/admin.rs`, `app/src-tauri/src/account_cmds.rs`, `app/src/pages/Account.tsx`
+- **What changed:** native sign-in per RFC 8252: a listener on 127.0.0.1 with a random port, one matching callback, loopback peers only, 5 s reads, 8 KiB, closed after 5 minutes or Cancel. PKCE S256 and a 256-bit state from the OS CSPRNG, compared in constant time. The home must be `https://` (Mozilla roots, no redirects, no proxy, 15 s, 64 KiB); `http://` is allowed only on 127.0.0.1 or [::1] with a port (DEV ONLY). The refresh token lives only in the OS keychain and never crosses the IPC. Refreshes run under one lock, and the rotated token is stored first. A refused refresh forgets the sign-in; 429 keeps it. The browser starts without a shell (rundll32 on Windows). The gateway check sends the token only to this setup's gateway over TLS to the stack CA, and refuses the shared `volunteer-gw` id.
+- **Why it is secure now:** RFC 8252, RFC 7636, RFC 6749 10.12; NIST IA-2, IA-5, SC-8, AC-2; OWASP ASVS V3 and its OAuth and OIDC chapter.
+- **Verification:** core unit tests, live test against the real account service (7 steps incl. forged callback and revoke of the latest token), UI smoke 72/72: HistoryTest/runs/2026-11-23_031537Z_desktop_32f7a22, 2026-11-23_031721Z_desktop_32f7a22, 2026-11-23_031734Z_desktop_32f7a22.
+
+## 2026-11-23 — Accepted risk: keyring's Linux Secret Service crates are unmaintained (desktop app)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** RUSTSEC-2026-0370 (zvariant 5.15.1), RUSTSEC-2026-0371 (zbus_names 4.3.5), RUSTSEC-2026-0372 (zvariant_derive 5.15.1); informational "unmaintained", no vulnerability, no CVE
+- **Severity:** none scored (informational)
+- **Affected:** `P2P-AI-Desktop/app/src-tauri` Linux builds, through keyring 4.2.0 -> zbus-secret-service-keyring-store 1.0.1 -> zbus 5.19.0
+- **What changed:** nothing to fix: the crates moved into zbus 6, and keyring's store still uses zbus 5. The IDE carries the same accepted risk (its SECURITY-LOG). `cargo audit` reports these as warnings only, so CI is unaffected. `chrono` (RUSTSEC-2026-0543, unmaintained) was already in the lock.
+- **Why it is acceptable:** no known vulnerability; the crates only encode D-Bus messages to the local Secret Service. Revisit when keyring moves to zbus 6.
+- **Verification:** OSV.dev querybatch of all 512 locked crates on 2026-11-23: HistoryTest/runs/2026-11-23_031200Z_desktop_32f7a22.
+
+## 2026-11-23 — Split helper p2psplit: name-constrained local CA, owner-only state, Windows OWNER RIGHTS, model size cap
+- **Type:** hardening (new feature with its controls), plus two accepted risks
+- **CVE / CWE / advisory:** none. Controls for CWE-295, CWE-732, CWE-426, CWE-78, CWE-88, CWE-20, CWE-400, CWE-117, CWE-250.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:**
+  - `P2P-AI-Nodes/Go/internal/splitlocal/*`, `cmd/p2psplit`, `internal/shard/perms_windows.go`, `internal/shard/runner.go`
+  - `P2P-AI-Distributed/CPP/runtime/src/secure_file.cpp`, `stage_worker.cpp`, `stage_head.cpp`
+  - `deploy/volunteer/compose.split.yml`, `setup.sh`, `options.json`
+  - `P2P-AI-Desktop/core/src/split.rs`, `app/src-tauri/src/main.rs`, `app/src/pages/Split.tsx`
+- **What changed:**
+  - The helper's CA is name-constrained (critical) to host.docker.internal, host.containers.internal, 127.0.0.0/8 and the stages' SPIFFE trust domain. Its private key is used once in memory and never stored. The gateway trusts it through `SSL_CERT_DIR`, so trusting it cannot let anyone impersonate another site (RFC 5280 4.2.1.10).
+  - `split/` is owner-only (0700/0600 on POSIX; a protected DACL for this account, SYSTEM and Administrators on Windows). It holds the stage keys, seeds and 0600 copies of the volunteer secrets. Only `split-gateway/` (pipelines file and CA certificate) is mounted, read-only.
+  - `p2psplit run` fetches the gateway's plan key over TLS pinned to the stack's own CA and refuses a gateway whose id differs from `.env`.
+  - The desktop app starts only `<setup>/split-bin/p2psplit[.exe]` with a fixed argument list (no PATH lookup, no webview-supplied values), hidden and at below-normal priority. It stops it on exit. Log and state text is bounded and stripped of control characters before the view shows it. The view renders text only.
+  - The helper refuses to run as root. The children die with it: Pdeathsig on Linux, a kill-on-close job object on Windows.
+  - Windows: OWNER RIGHTS (S-1-3-4) on a secret file is accepted only when the owner is this account, SYSTEM or Administrators, the same set already allowed access.
+  - `--max-model-bytes` replaces the fixed 8 GiB model cap with a bounded option (1 MiB to 4 TiB). p2pshard sets it to the actual file size.
+- **Why it is secure now:** trust is scoped by name constraints (CWE-295, NIST SC-8, IA-3). Secrets stay owner-only and are never mounted (CWE-732, NIST AC-6). Program and arguments are fixed (CWE-426, CWE-78, CWE-88). Untrusted file text is bounded and cleaned (CWE-20, CWE-117, CWE-400).
+- **Accepted risks:**
+  - On Windows the helper is stopped with TerminateProcess when the app exits, so p2pshard does not deregister. The gateway marks it offline after missed heartbeats.
+  - On Linux the head listens on the docker0 address, which other containers on the default bridge can also reach. Every request still needs a valid HMAC signature and a fresh signed plan.
+- **Verification:** HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5 (helper e2e 9/9, including folder modes, no private key in the gateway folder and the CA constraints), `2026-11-23_065901Z_split-helper_73f55e5` (Go 24/24), `2026-11-23_065901Z_sharded_73f55e5` (C++ 326/0, ctest 19/19, Windows build). The maintainer PC run at d6d61cd2 (`2026-11-23_065913Z_split-sessions_d6d61cd`) found the OWNER RIGHTS and model-cap faults. PC re-runs passed: `2026-11-23_070000Z_split-sessions_1a085e5` (0.5B and 32B 11/11 each, no workaround) and `2026-11-23_073500Z_split-helper_ad50b30` (Docker Desktop path 6/6 for both models).
+
+## 2026-11-23 — Split sessions: signed per-request plans, p2pshard request authentication, Windows file permission checks
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-294, CWE-345, CWE-208, CWE-74, CWE-78, CWE-214, CWE-532, CWE-377, CWE-400, CWE-770, CWE-732, CWE-601, CWE-605, CWE-787.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:**
+  - `P2P-AI-Gateways/Go/internal/gateway/sharded_pipelines.go`, `server.go`, `config.go`
+  - `P2P-AI-Nodes/Go/internal/shard/*` and `cmd/p2pshard`
+  - `P2P-AI-Distributed/CPP/runtime/src/secure_file.cpp`, `mtls_transport.cpp`, `stage_worker.cpp`, `stage_head.cpp`, `ggml_stage.cpp`
+- **What changed:**
+  - The gateway signs plans only from the admin's pipelines file, and sends them only to the configured head node. Each attempt gets a fresh plan, and each plan is audit-logged (NIST AC-3, AU-2).
+  - p2pshard accepts a request only with a valid HMAC-SHA256 signature from the gateway (constant-time compare), a timestamp within ±300 s and an unused nonce. The nonce cache is bounded and refuses new nonces when full. The body is bounded and validated before anything runs.
+  - The head runs with a fixed argument vector and no shell. The prompt and plan go to 0600 O_EXCL files in a 0700 directory that is removed after the run. Output and run time are bounded, and only one run happens at a time (others get 429).
+  - Chat content cannot forge ChatML turns: it travels as base64, and the markers are inserted by token id.
+  - On Windows, the stage seed, the trust file and p2pshard's secrets are checked against their DACLs: only this account, SYSTEM and Administrators may hold access to a secret, and nobody else may write a trust file. Sockets are not inheritable. The listener uses `SO_EXCLUSIVEADDRUSE`, because Windows' `SO_REUSEADDR` would allow port hijacking (CWE-605).
+  - `connect` waits with `poll` instead of `select`: `FD_SET` is out of bounds for descriptors at or above `FD_SETSIZE` (CWE-787).
+- **Why it is secure now:** deny by default at every hop (NIST AC-3, IA-3). Replay protection works at two layers: the request nonce and the tail's plan ledger (CWE-294). Secrets are owner-only on both platforms (CWE-732, NIST AC-6). Bounds apply to every input (CWE-400, CWE-770).
+- **Accepted risks:**
+  - p2pshard on Windows checks the secret file's DACL by path, then reads it by path (a narrow TOCTOU window on operator-owned files).
+  - The plan header is public by design: it is an authorization bound to its peers and digest.
+  - The plain-HTTP gateway-to-p2pshard link is for loopback and tests only; use `tls_cert`/`tls_key` across machines.
+- **Verification:** HistoryTest/runs/2026-11-23_044252Z_split-sessions_d6d61cd (e2e 11/11), `..._d6d61cd-2` (unit tests, including replay, forged signature, malicious bodies and redirect refusal), `2026-11-23_044252Z_sharded_d6d61cd` (C++ 317/0, 141/0, ctest 19/19), `..._d6d61cd-2` (Windows build). gitleaks: no leaks in the new runs.
+
+## 2026-11-23 — Desktop app verifies the master's P2P-AI-Stuns list (ADR-032 phase 5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-345, CWE-347, CWE-294, CWE-694, CWE-20, CWE-400, CWE-79, CWE-209
+- **Severity:** not scored; new feature, dormant until the master address and root key ship, KEV no
+- **Affected:** `P2P-AI-Desktop/core/src/master_list.rs`, `core/Cargo.toml` (ring 0.17.14, already locked through ureq/rustls), `app/src-tauri/src/main.rs`, `app/src/ipc.ts`, `pages/Connectivity.tsx`, `pages/Setup.tsx`
+- **What changed:** the app shows STUN servers from the master only after verifying the master's two-level Ed25519 signatures under pinned root keys (the online key certificate lasts at most 120 days, a list at most one hour). The parse refuses duplicate keys, floats and unsafe integers. Every entry is shape-checked, and the page renders hosts as text. Nothing is fetched when the setup opted out or no master is configured. The fetch is https with verified TLS, no redirects and a 1 MiB cap; plain http is allowed only to loopback (INSECURE, DEV ONLY). Error texts are fixed sentences. A list from the Setup page's button still passes the STUN field's pattern and the Rust option checks.
+- **Why it is secure now:** origin authentication of distributed data (NIST SC-8, SI-7; SP 800-57 key levels), replay limits (CWE-294), opt-out honoured (NIST CM-7, ADR-032 M1), fail closed (CWE-636). Dependency check: osv.dev has no advisory for crates.io ring 0.17.14 (queried 2026-11-23). cargo audit is not installed in this cloud; run it on the PC.
+- **Verification:** registry-signed vectors (tampered, other root, wrong kind, expired, future, duplicate keys), a live test against the running registry with a self-registered `p2preach stuns`, and UI smoke 72/72: [run](../HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md).
+
 ## 2026-11-22 — Podman: no stack without its resource limits; correction to the 2026-11-21 rootless result
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-732 (modes on a shared drive)

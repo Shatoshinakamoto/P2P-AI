@@ -19,7 +19,8 @@ setup, see [dockers.md](../dockers.md).
   - [1.4 Home](#14-home)
   - [1.5 Node pages: lending your computer](#15-node-pages-lending-your-computer)
   - [1.6 Gateway pages: running your own network](#16-gateway-pages-running-your-own-network)
-  - [1.7 Settings, light and dark](#17-settings-light-and-dark)
+  - [1.7 Account: sign in with a P2P-AI account](#17-account-sign-in-with-a-p2p-ai-account)
+  - [1.8 Settings, light and dark](#18-settings-light-and-dark)
 - [Part 2. The website](#part-2-the-website)
   - [2.1 Welcome and sign-in](#21-welcome-and-sign-in)
   - [2.2 Chat](#22-chat)
@@ -227,7 +228,14 @@ Every admin change and every refused admin request: when, what, which key, and f
 
 ![Audit log](images/desktop/gateway-audit-log.png)
 
-### 1.7 Settings, light and dark
+### 1.7 Account: sign in with a P2P-AI account
+The **Account** page (bottom of the sidebar) signs you in with your P2P-AI account in your own browser. It shows your
+account, lets you pick your own password when the operator gave you a one-time one, lists where you are signed in (End
+signs a device out), and signs you out. On a gateway computer, **Use for my gateway** fills Setup's account option so
+people with an account at that service can use your gateway, and **Check my gateway** tests it. Details:
+[features/desktop-account-sign-in.md](features/desktop-account-sign-in.md).
+
+### 1.8 Settings, light and dark
 
 **Settings** picks the theme: follow your system, light or dark. The header button switches at any time.
 

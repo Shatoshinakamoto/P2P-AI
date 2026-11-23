@@ -129,6 +129,8 @@ type Gateway struct {
 	provisioner *provisioner
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
 	plans *planSigner
+	// pipelines are the split models (GATEWAY_SHARDED_PIPELINES_FILE, sharded_pipelines.go); nil when off.
+	pipelines map[string]*shardedPipeline
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
 	agents *agentStore
 	// missions holds experimental missions and proposals when GATEWAY_AUTO_IMPROVE or GATEWAY_AUTOPILOT is on (missions.go).
@@ -322,6 +324,23 @@ func New(cfg Config) *Gateway {
 			log.Printf("plan signing on (gateway_id=%s plan_public_key_hex=%s)", cfg.GatewayID, ps.publicHex())
 		}
 	}
+	if cfg.ShardedPipelinesFile != "" {
+		// SECURITY: operator-written pipelines, validated as plans; a bad file stops the start (fail closed, CM-6).
+		pl, err := loadPipelines(cfg.ShardedPipelinesFile)
+		if err != nil {
+			if g.initErr == nil {
+				g.initErr = fmt.Errorf("sharded pipelines (GATEWAY_SHARDED_PIPELINES_FILE): %w", err)
+			}
+		} else {
+			g.pipelines = pl
+			names := make([]string, 0, len(pl))
+			for m, p := range pl {
+				names = append(names, m+"@"+p.HeadNode)
+			}
+			sort.Strings(names)
+			log.Printf("sharded pipelines on: %s", strings.Join(names, ", "))
+		}
+	}
 	// ADR-032: say at start which master mode runs, so an operator can see the opt-out holds (NIST AU-2, CM-7).
 	switch {
 	case cfg.Master == "off":
@@ -390,7 +409,8 @@ func New(cfg Config) *Gateway {
 }
 
 // UseSharedState moves keys, usage, rate limits, the node registry and job status to s
-// (also used by tests with miniredis).
+// (also used by tests with miniredis). With node attachment on it also checks the node signing key against the
+// deployment's and moves node approvals to s (replicas phase 1, shared_nodes.go).
 func (g *Gateway) UseSharedState(s *SharedState) error {
 	if err := g.Keys.AttachShared(s); err != nil {
 		return err
@@ -399,6 +419,25 @@ func (g *Gateway) UseSharedState(s *SharedState) error {
 	// would route to a partial node set and reject valid node tokens (fail closed).
 	if err := g.Reg.AttachShared(s, g.Cfg.AllowPrivateNodes); err != nil {
 		return fmt.Errorf("loading shared node registry: %v", sanitizeRedisErr(err))
+	}
+	if g.attach != nil {
+		// Replicas phase 1 (shared_nodes.go): every replica with the node listener must sign with the same key...
+		if err := s.ClaimNodeKey(g.attach.ident.PublicHex()); err != nil {
+			if errors.Is(err, errNodeKeyMismatch) {
+				return err
+			}
+			return fmt.Errorf("checking the shared node signing key: %v", sanitizeRedisErr(err))
+		}
+		// ...and route the same approved nodes. SECURITY: a replica that cannot load them does not start (CWE-636).
+		if g.attach.approvals != nil {
+			n, err := g.attach.approvals.useShared(s)
+			if err != nil {
+				return fmt.Errorf("loading the shared node approvals: %v", sanitizeRedisErr(err))
+			}
+			if n > 0 {
+				log.Printf("node approval: %d approval(s) from GATEWAY_NODE_APPROVALS_FILE added to the shared approvals", n)
+			}
+		}
 	}
 	g.ipLimit = NewSharedLimiter(s, "ip", NewRateLimiter(g.Cfg.IPRateRPS, g.Cfg.IPRateBurst, MonoClock, 50000), g.Cfg.IPRateRPS, g.Cfg.IPRateBurst)
 	g.keyLimit = NewSharedLimiter(s, "key", NewRateLimiter(g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst, MonoClock, 50000), g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst)
@@ -2043,7 +2082,7 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 		// network's own nodes (federation_hub.go, NIST AC-4).
 		cands = withoutMembers(cands)
 	}
-	useDist := clusterHdr == "distributed"
+	useDist := clusterHdr == "distributed" || g.pipelineFor(c.Model) != nil
 	for _, m := range g.Cfg.DistributedModels {
 		useDist = useDist || m == c.Model
 	}
@@ -2051,7 +2090,8 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 		useDist = true
 	}
 	if useDist {
-		return meetsAll(g.Reg.Distributed(c.Model, trust), c.Requirements), nil
+		// A split model goes only to its pipeline's head node (sharded_pipelines.go).
+		return g.pipelineHeads(c.Model, meetsAll(g.Reg.Distributed(c.Model, trust), c.Requirements)), nil
 	}
 	finals = cands
 	if mode == "tiered" && len(cands) > 0 {
@@ -2117,6 +2157,11 @@ func (g *Gateway) postNodeOnce(ctx context.Context, n *Node, body Map, j *job) (
 		g.mu.Unlock()
 		return g.attach.dispatchOrigin(ctx, n, body, j.Origin)
 	}
+	// A split model's head node gets a fresh signed plan with every attempt (sharded_pipelines.go).
+	planB64, perr := g.planForRequest(n, body, j)
+	if perr != nil {
+		return nil, perr
+	}
 	raw, _ := json.Marshal(body)
 	data, gz := raw, false
 	if n.AcceptsGzip {
@@ -2134,6 +2179,9 @@ func (g *Gateway) postNodeOnce(ctx context.Context, n *Node, body Map, j *job) (
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-P2P-Job-Id", j.ID)
+	if planB64 != "" {
+		req.Header.Set(planHeader, planB64) // SECURITY: gateway-signed, single-use, short-lived (CWE-294)
+	}
 	if id := requestID(ctx); id != "" {
 		req.Header.Set("X-Request-Id", id) // gateway-generated, so safe to forward (CWE-113)
 	}

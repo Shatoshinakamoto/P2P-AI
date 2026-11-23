@@ -1,0 +1,1 @@
+python -m pytest tests/test_check_trial.py -v -rs --junitxml trial-junit.xml

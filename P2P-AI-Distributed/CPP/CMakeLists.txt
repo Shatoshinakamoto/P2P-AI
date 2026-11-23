@@ -208,11 +208,10 @@ set(P2PGPU_SOURCES
   runtime/src/backend_registry.cpp runtime/src/gguf_inference.cpp
   runtime/src/stage_protocol.cpp runtime/src/ggml_stage.cpp)
 if(P2PGPU_MTLS)
-  list(APPEND P2PGPU_SOURCES runtime/src/mtls_transport.cpp)
-  # Tail-stage worker building blocks (StageServer behind MtlsListener). POSIX only, like the listener.
-  if(NOT WIN32)
-    list(APPEND P2PGPU_SOURCES runtime/src/stage_worker.cpp runtime/src/stage_head.cpp)
-  endif()
+  # mTLS transport, tail-stage worker and head-side driver building blocks. POSIX and Windows (Winsock and
+  # Windows ACL checks since 2026-11-23, so the stage programs run natively on Windows GPUs).
+  list(APPEND P2PGPU_SOURCES runtime/src/mtls_transport.cpp runtime/src/secure_file.cpp
+       runtime/src/stage_worker.cpp runtime/src/stage_head.cpp)
 endif()
 
 add_library(p2pgpu_runtime STATIC ${P2PGPU_SOURCES})
@@ -225,7 +224,8 @@ if(P2PGPU_MTLS)
   target_link_libraries(p2pgpu_runtime PUBLIC OpenSSL::SSL OpenSSL::Crypto)
 endif()
 if(WIN32)
-  target_link_libraries(p2pgpu_runtime PUBLIC ws2_32)
+  # ws2_32: Winsock; advapi32: the DACL checks of secure_file.cpp (both are KnownDLLs, loaded from System32).
+  target_link_libraries(p2pgpu_runtime PUBLIC ws2_32 advapi32)
 endif()
 if(P2PGPU_WITH_LLAMA)
   # PUBLIC defines describe which llama.cpp backends were BUILT; they never claim a device exists.
@@ -365,8 +365,8 @@ add_test(NAME smoke_two_stage COMMAND smoke)
 # PKI generated at test time (good path plus every fail-closed case: untrusted CA,
 # identity and SAN mismatch, revoked cert, handshake/read deadlines).
 # SECURITY: exercises NIST SC-8/IA-3 controls and CWE-295/297/299/400 regressions.
-# POSIX only, like mtls_transport.cpp itself.
-if(P2PGPU_MTLS AND NOT WIN32)
+# POSIX and Windows (2026-11-23); on Windows the permission cases use DACLs instead of mode bits.
+if(P2PGPU_MTLS)
   find_package(Threads REQUIRED)
   add_executable(test_mtls runtime/tests/test_mtls.cpp)
   target_link_libraries(test_mtls PRIVATE p2pgpu_runtime Threads::Threads)
@@ -413,7 +413,7 @@ endif()
 # CWE-125, CWE-190, CWE-409, CWE-770).
 option(P2PGPU_FUZZ "Also build libFuzzer binaries for the fuzz targets (Clang only)" OFF)
 set(P2PGPU_FUZZ_TARGETS plan frame messages gguf decompress)
-if(P2PGPU_MTLS AND NOT WIN32)
+if(P2PGPU_MTLS)
   # The text target covers the stage binaries' command lines and trust files, which need the mTLS build.
   list(APPEND P2PGPU_FUZZ_TARGETS text)
 endif()

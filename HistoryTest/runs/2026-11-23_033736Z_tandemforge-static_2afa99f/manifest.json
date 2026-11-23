@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b95e01f5bf40661f55f6f8ba7d8dc3b66c20a55938e244ab9ac5928f1cd520e7",
+   "size": 1727
+  },
+  "artifacts/tf-a3-static.sh": {
+   "sha256": "942e1d8d914c21a86f53090e31b8d8feebc55dd9ab2c32d2de9cf3ab8517a4ea",
+   "size": 988
+  },
+  "command.txt": {
+   "sha256": "b349f4f5fa6b7c736276fbb8be18fe2dbe902287ce3a19b677b8386943a17a36",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "84dcfb9f265e1d66ead97a6ed96f3b3eab2ad02175c94be483b70faeaf6d7b96",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "6a9d13a9a0fd903cd543817b9506e0a3b5441fc89b2e216e51658a19537b5478",
+   "size": 2487
+  },
+  "results/summary.txt": {
+   "sha256": "0e021207cd29d7c94caacac28fb64fe50093a7f54908878386e9a39669168bd1",
+   "size": 244
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fc8cd61b5598fb38787d33f7860865a431d11cc0338b9e42662d1aa8163ef365",
+  "run_id": "2026-11-23_033504Z_tandemforge-python_2afa99f"
+ },
+ "run": {
+  "area": "tandemforge-static",
+  "branch_or_pr": "TandemForge claude/project-thread-w0i40c",
+  "collected_utc": "",
+  "commit": "2afa99f",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:37:36Z",
+  "dirty": false,
+  "duration_s": 12.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_033736Z_tandemforge-static_2afa99f",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish TandemForge and IDE thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge static checks for P2P-AI account sign-in (A3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

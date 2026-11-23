@@ -1,0 +1,33 @@
+     Running unittests src/lib.rs (target/debug/deps/p2p_desktop_core-ea40b92976860d02)
+test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/current_setup.rs (target/debug/deps/current_setup-f5dce1e45f81d590)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running tests/experimental_live.rs (target/debug/deps/experimental_live-5078351961ee16a3)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/federation_live.rs (target/debug/deps/federation_live-073b05a202523618)
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gateway_admin.rs (target/debug/deps/gateway_admin-ae59091cdb8fdb75)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/gateway_keys.rs (target/debug/deps/gateway_keys-cfff22db14e966ce)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/host_check.rs (target/debug/deps/host_check-9a673860c5952ae8)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/join_file.rs (target/debug/deps/join_file-423e80174f455ed6)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests/join_issue.rs (target/debug/deps/join_issue-a0eeb6c72f73b785)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/master_list_vectors.rs (target/debug/deps/master_list_vectors-2f5671eff1345efd)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/master_stuns_live.rs (target/debug/deps/master_stuns_live-c40d795530958e32)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/natcheck_live.rs (target/debug/deps/natcheck_live-a4111aed270def40)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/network_live.rs (target/debug/deps/network_live-b34f79f51298327f)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/options_list.rs (target/debug/deps/options_list-75bcc4b38ca6fcf6)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+     Running tests/pull_live.rs (target/debug/deps/pull_live-cb6b213874047803)
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/security_live.rs (target/debug/deps/security_live-2f1ba3910de3daaa)
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

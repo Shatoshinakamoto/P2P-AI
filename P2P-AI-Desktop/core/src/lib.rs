@@ -30,9 +30,12 @@
 //! linear-time regex (CWE-1333).
 //!
 //! The Connectivity page (ADR-026 phase 5) reads the NAT check and the connectivity agents' logs ([`connectivity`]).
+//! The split model (setup.sh --split-model) is described from its own files, and the helper's fixed start command
+//! comes from [`split`].
 //!
 //! Dependencies: serde and serde_json (parsing), regex (the list's patterns); see Cargo.toml.
 
+pub mod account;
 pub mod admin;
 pub mod args;
 pub mod connectivity;
@@ -48,12 +51,14 @@ pub mod insight;
 pub mod issue;
 pub mod join;
 pub mod keys;
+pub mod master_list;
 pub mod network;
 pub mod node_local;
 pub mod observe;
 pub mod options;
 pub mod security;
 pub mod setup_info;
+pub mod split;
 
 pub use admin::{Admin, AdminError, Attached, AttachedNode};
 pub use args::{build_args, ArgError, Request};

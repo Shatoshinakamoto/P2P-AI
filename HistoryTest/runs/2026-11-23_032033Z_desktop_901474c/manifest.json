@@ -1,0 +1,112 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fe46ae1dc0c35e92d9b1fa36b28559baab22be3a96367abc291c1962a002576b",
+   "size": 4218
+  },
+  "command.txt": {
+   "sha256": "0dcb38f5ce0e49b11a065e7e575c8335bae772d5f0bde8f01535196cd1ddfcc4",
+   "size": 246
+  },
+  "environment.md": {
+   "sha256": "860186f592689f305242c0a905b937bb8b2e3e186e5833d99847d8e3594f397b",
+   "size": 198
+  },
+  "logs/bad.out": {
+   "sha256": "75e2f0d8a01a0a131335182d8aab613ceec0ab321d2275d482952e1101e47703",
+   "size": 54
+  },
+  "logs/dk23.txt": {
+   "sha256": "2d4682f84bb67568c4f34d78bec1214c0fc7211684390ea3e3acfcde58161557",
+   "size": 21356
+  },
+  "logs/drive.out": {
+   "sha256": "c8d85bdd977e3443a646d6de00fa7099169ab5d6ec02fabe994fff468157d17d",
+   "size": 2427
+  },
+  "logs/gateway.log": {
+   "sha256": "4fe2b84f5ed577d8fa6dee2b607abe787da54e85fba51dbaf9dfd8e70893e41a",
+   "size": 19421
+  },
+  "logs/node.log": {
+   "sha256": "1d110c87fe6e252fa94c6805b27bb9384548bec194bf864971fcec5b4c170569",
+   "size": 2036
+  },
+  "logs/output.log": {
+   "sha256": "2056b72ea26ff8c56ac55e712760e7befe06ff6186c8412200d97ccf5f752745",
+   "size": 1571
+  },
+  "projects/input/changes.json": {
+   "sha256": "bdbff9cd7aa35b2bd3739c5637b6a5286e203b8208a2266951fe19d53cb83b83",
+   "size": 1389
+  },
+  "projects/input/copies.json": {
+   "sha256": "db66df42d832e68318852bf17c1bc641236a1e4f112f7fbc8a696649eea08556",
+   "size": 116
+  },
+  "projects/input/dk23.cmd": {
+   "sha256": "c085a77b19e2b76afd5a738fc393963af7909602fa483e8b6b77f25ffd93583f",
+   "size": 103
+  },
+  "projects/input/dk23.sh": {
+   "sha256": "10fe7903fcaf4bfa6320cf424e3f139317be608c8c189f91fd64cf898e5c1c0d",
+   "size": 2752
+  },
+  "projects/input/dk23_drive.py": {
+   "sha256": "bc123cc661564e430966ef484d78e7103151b3ee9371e55fcb326fe60b612bac",
+   "size": 8238
+  },
+  "projects/input/file_history_live.rs": {
+   "sha256": "a3c619896b405dabaa7af1d0ce195426f9a7b58baceecfe5dac3885380524012",
+   "size": 3168
+  },
+  "results/summary.txt": {
+   "sha256": "da9e9bdf5936fedbceba81bcf80dd6c6b14f6460fb8bd913ae8c7ad3a60ec4d5",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "59b24ed138100dfa0409e817e3c08db7a2c2ef78581e64c184b713b819563c8e",
+  "run_id": "2026-11-23_015839Z_load_f873d32"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "901474c0",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:20:33Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_032033Z_desktop_901474c",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {
+   "logs/dk23.txt": {
+    "private-ip": 2
+   },
+   "logs/gateway.log": {
+    "private-ip": 35
+   },
+   "projects/input/dk23_drive.py": {
+    "secret": 1
+   }
+  },
+  "requested_by": "desktop admin port thread: Files and history PC check",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Files and history: real agent run on the PC, node history read the way the app reads it",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

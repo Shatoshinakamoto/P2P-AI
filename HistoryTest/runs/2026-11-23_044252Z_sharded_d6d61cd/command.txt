@@ -1,0 +1,1 @@
+./test_mtls; P2PGPU_TEST_MODEL=... ./test_sharded; ctest --output-on-failure

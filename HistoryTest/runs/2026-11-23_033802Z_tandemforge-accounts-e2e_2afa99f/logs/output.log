@@ -1,0 +1,24 @@
+PASS account service up
+PASS gateway up with accounts on
+PASS fake model node registered
+PASS account created by the operator
+PASS TandemForge backend up
+PASS two connections added through the API
+PASS Gateways page shows the P2P-AI accounts panel
+PASS sign-in link is the home's page with PKCE S256 and a 127.0.0.1 return
+PASS link opens without a referrer
+PASS browser lands on TandemForge's "Signed in" page
+PASS the panel shows the account, signed in, with "choose your own password"
+PASS refresh token kept in an owner-only file and never sent to the page
+PASS connection linked to the account; the key field is hidden
+PASS no gateway token until the one-time password is replaced
+PASS too-short new password refused
+PASS password changed from the UI; the "choose your own password" badge is gone
+PASS Test: the gateway lists models for the account token
+PASS a connection linked with another gateway id is refused by this gateway
+PASS plain-http account service on a non-loopback host refused
+PASS Use the key instead unlinks the connection
+PASS sign out forgets the account and deletes its refresh token
+PASS no gateway token after sign-out
+PASS TandemForge backend still running
+SUMMARY: 23 passed, 0 failed

@@ -1,0 +1,11 @@
+id: 2026-11-23_053508Z_tandemforge-python-win_86ee9fe
+verdict: fail
+verdict_reason: 1 failure (test timing)
+passed: 954
+failed: 1
+skipped: 90
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 411.0
+commit: 86ee9fe
+machine: pc

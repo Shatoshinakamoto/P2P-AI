@@ -1,0 +1,19 @@
+{
+  "registry_version": 1,
+  "name": "commit",
+  "version": "0.3.0",
+  "kind": "gateway",
+  "status": "available",
+  "description": "Save an agent's work with a commit message (needs workspace sync): `git_commit` brings the workspace copy's changes back as the project's next version and keeps it as a named checkpoint; mode `patch` also returns a `git format-patch` style patch for `git am`; mode `local` asks the person's IDE or desktop app to commit it in their own repository after they approve. Write class: the editor role and, in agent runs and MCP exec sessions, the user's approval for each call.",
+  "tools": [
+    {
+      "name": "git_commit",
+      "access": "write"
+    }
+  ],
+  "images": [],
+  "docs": "docs/features/git-commit-tool.md",
+  "owner": "thread: Check roadmap status for all three projects (roadmap rank 5)",
+  "added": "2026-11-23",
+  "requested_by": "Pheonix, 2026-11-23 (decision: support checkpoint, patch and local commit)"
+}

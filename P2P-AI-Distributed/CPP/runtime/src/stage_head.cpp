@@ -4,21 +4,18 @@
 //   filtering, and one StageHead session over MtlsTransport. See stage_head.hpp for the trust boundaries and the
 //   full list of controls; the SECURITY comments below mark where each one is applied.
 // Dependencies: libsodium (sodium_base642bin: vetted, constant-time strict base64), OpenSSL via MtlsTransport,
-//   POSIX open()/fstat()/read() for the plan and prompt files.
+//   secure_file.hpp for the plan and prompt files (POSIX and Windows).
 #include "p2pgpu/stage_head.hpp"
 
-#include <fcntl.h>
 #include <sodium.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
-#include <cerrno>
 #include <iostream>
 #include <memory>
 
 #include "p2pgpu/cli_args.hpp"
 #include "p2pgpu/spiffe_id.hpp"
 #include "p2pgpu/mtls_transport.hpp"
+#include "p2pgpu/secure_file.hpp"
 
 namespace p2pgpu {
 namespace {
@@ -42,33 +39,20 @@ std::string safe_log(const std::string& s, size_t max_len = 128) {
   return out;
 }
 
-// Reads a whole regular file of at most max_bytes. SECURITY: open first and check the open descriptor with
-// fstat (no check-then-open race, CWE-367); O_NONBLOCK so a FIFO at the path cannot block before the check;
-// the size is bounded before and while reading (CWE-770).
+// Reads a whole regular file of at most max_bytes. SECURITY: one handle for the checks and the read (no
+// check-then-open race, CWE-367); a FIFO or device is refused; the size is bounded before and while reading
+// (CWE-770). POSIX and Windows through secure_file.hpp.
 Result<std::string> read_bounded_file(const std::string& path, size_t max_bytes, const char* what) {
-  const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
-  if (fd < 0) return Err(ErrorCode::InvalidArgument, std::string(what) + " file not found or unreadable");
-  struct FdCloser { int fd; ~FdCloser() { ::close(fd); } } closer{fd};
-  struct stat st{};
-  if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode))
-    return Err(ErrorCode::InvalidArgument, std::string(what) + " is not a regular file");
-  if (st.st_size < 0 || static_cast<uint64_t>(st.st_size) > max_bytes)
-    return Err(ErrorCode::PayloadTooLarge, std::string(what) + " file too large");
   std::string out;
-  out.reserve(static_cast<size_t>(st.st_size));
-  char buf[4096];
-  for (;;) {
-    const ssize_t n = ::read(fd, buf, sizeof buf);
-    if (n < 0) {
-      if (errno == EINTR) continue;
-      return Err(ErrorCode::InvalidArgument, std::string(what) + " file unreadable");
-    }
-    if (n == 0) break;
-    if (out.size() + static_cast<size_t>(n) > max_bytes)  // the file grew after fstat
-      return Err(ErrorCode::PayloadTooLarge, std::string(what) + " file too large");
-    out.append(buf, static_cast<size_t>(n));
+  switch (read_checked_file(path, max_bytes, FileRule::Any, out)) {
+    case FileReadError::None: return out;
+    case FileReadError::Open:
+    case FileReadError::Permissions: return Err(ErrorCode::InvalidArgument, std::string(what) + " file not found or unreadable");
+    case FileReadError::NotRegular: return Err(ErrorCode::InvalidArgument, std::string(what) + " is not a regular file");
+    case FileReadError::TooLarge: return Err(ErrorCode::PayloadTooLarge, std::string(what) + " file too large");
+    case FileReadError::Read: break;
   }
-  return out;
+  return Err(ErrorCode::InvalidArgument, std::string(what) + " file unreadable");
 }
 
 }  // namespace
@@ -111,12 +95,21 @@ Result<StageHeadOptions> parse_stage_head_args(const std::vector<std::string>& a
     } else if (flag == "--prompt-file") {
       if (v.empty()) return bad(flag, "must be a path or - for stdin");
       o.prompt_path = v;
+    } else if (flag == "--prompt-format") {
+      if (v == "raw") o.chat_prompt = false;
+      else if (v == "chatml") o.chat_prompt = true;
+      else return bad(flag, "must be raw or chatml");
     } else if (flag == "--max-new-tokens") {
       if (!parse_uint(v, 1, 4096, n)) return bad(flag, "must be 1-4096");
       o.max_new_tokens = static_cast<uint32_t>(n);
     } else if (flag == "--n-ctx") {
       if (!parse_uint(v, 16, 32768, n)) return bad(flag, "must be 16-32768");
       o.n_ctx = static_cast<uint32_t>(n);
+    } else if (flag == "--max-model-bytes") {
+      // SECURITY: the cap on the GGUF file size stays (CWE-770); this only lets the operator raise it for a big
+      // model. 1 MiB to 4 TiB.
+      if (!parse_uint(v, 1ull << 20, 1ull << 42, n)) return bad(flag, "must be 1048576-4398046511104 (bytes)");
+      o.max_model_bytes = n;
     } else if (flag == "--threads") {
       if (!parse_uint(v, 0, 1024, n)) return bad(flag, "must be 0-1024 (0 = all cores)");
       o.threads = static_cast<int32_t>(n);
@@ -134,6 +127,20 @@ Result<StageHeadOptions> parse_stage_head_args(const std::vector<std::string>& a
     } else if (flag == "--send-timeout-ms") {
       if (!parse_uint(v, 100, 600000, n)) return bad(flag, "must be 100-600000");
       o.send_timeout_ms = static_cast<int>(n);
+    } else if (flag == "--mode") {
+      if (v == "once") o.serve = false;
+      else if (v == "serve") o.serve = true;
+      else return bad(flag, "must be once or serve");
+    } else if (flag == "--layers") {
+      // B:E, 0 <= B < E <= 100000, decimal.
+      const auto colon = v.find(':');
+      uint64_t b = 0, e = 0;
+      if (colon == std::string::npos || !parse_uint(v.substr(0, colon), 0, 100000, b) ||
+          !parse_uint(v.substr(colon + 1), 1, 100000, e) || b >= e)
+        return bad(flag, "expected BEGIN:END with BEGIN < END");
+      o.serve_preload = true;
+      o.serve_layer_begin = static_cast<uint32_t>(b);
+      o.serve_layer_end = static_cast<uint32_t>(e);
     } else if (flag == "--prompt") {
       // SECURITY: a prompt on the command line is visible to every local user in the process list (CWE-214).
       return bad(flag, "is not supported: put the prompt in a file and use --prompt-file (or - for stdin)");
@@ -148,11 +155,19 @@ Result<StageHeadOptions> parse_stage_head_args(const std::vector<std::string>& a
       {"--cert", !o.cert_path.empty()},       {"--key", !o.key_path.empty()},
       {"--peer-id", !o.peer_id.empty()},      {"--identity-seed", !o.identity_seed_path.empty()},
       {"--trust", !o.trust_path.empty()},     {"--trusted-gateway", !o.trusted_gateways.empty()},
-      {"--plan", !o.plan_path.empty()},       {"--model", !o.model_path.empty()},
-      {"--model-sha256", !o.model_sha256.empty()}, {"--prompt-file", !o.prompt_path.empty()},
+      {"--model", !o.model_path.empty()},     {"--model-sha256", !o.model_sha256.empty()},
   };
   for (const auto& r : required)
     if (!r.present) return bad(r.flag, "is required");
+  if (o.serve) {
+    // Resident mode: plans and prompts come per request on stdin, never from files named at start.
+    if (!o.plan_path.empty()) return bad("--plan", "is not used with --mode serve (each request carries its plan)");
+    if (!o.prompt_path.empty()) return bad("--prompt-file", "is not used with --mode serve (each request carries its prompt)");
+  } else {
+    if (o.plan_path.empty()) return bad("--plan", "is required");
+    if (o.prompt_path.empty()) return bad("--prompt-file", "is required");
+    if (o.serve_preload) return bad("--layers", "is only used with --mode serve");
+  }
   return o;
 }
 
@@ -206,6 +221,45 @@ Result<StageAssignment> authorize_head_plan(const ExecutionPlan& plan, const Sta
   return mine.value();
 }
 
+Result<std::vector<ChatPromptTurn>> parse_chat_prompt(const std::string& text) {
+  if (text.size() > kMaxPromptBytes) return Err(ErrorCode::PayloadTooLarge, "chat prompt");
+  if (sodium_init() < 0) return Err(ErrorCode::InvalidArgument, "libsodium init");
+  std::vector<ChatPromptTurn> turns;
+  size_t pos = 0, line_no = 0;
+  while (pos < text.size()) {
+    size_t nl = text.find('\n', pos);
+    if (nl == std::string::npos) nl = text.size();
+    std::string line = text.substr(pos, nl - pos);
+    pos = nl + 1;
+    ++line_no;
+    if (!line.empty() && line.back() == '\r') line.pop_back();
+    if (line.empty()) continue;
+    const size_t tab = line.find('\t');
+    if (tab == std::string::npos)
+      return Err(ErrorCode::InvalidArgument, "chat prompt line " + std::to_string(line_no) + ": expected ROLE<TAB>BASE64");
+    ChatPromptTurn t;
+    t.role = line.substr(0, tab);
+    // SECURITY: allow-listed roles only (CWE-20).
+    if (t.role != "system" && t.role != "user" && t.role != "assistant")
+      return Err(ErrorCode::InvalidArgument, "chat prompt line " + std::to_string(line_no) + ": role must be system, user or assistant");
+    const std::string b64 = line.substr(tab + 1);
+    if (!b64.empty()) {
+      std::vector<uint8_t> bin(b64.size() / 4 * 3 + 3);
+      size_t bin_len = 0;
+      const char* end = nullptr;
+      // SECURITY: strict standard base64, nothing ignored, the whole field consumed (CWE-20).
+      if (sodium_base642bin(bin.data(), bin.size(), b64.data(), b64.size(), nullptr, &bin_len, &end,
+                            sodium_base64_VARIANT_ORIGINAL) != 0 || end != b64.data() + b64.size())
+        return Err(ErrorCode::InvalidArgument, "chat prompt line " + std::to_string(line_no) + ": content is not valid base64");
+      t.content.assign(reinterpret_cast<const char*>(bin.data()), bin_len);
+    }
+    turns.push_back(std::move(t));
+    if (turns.size() > 512) return Err(ErrorCode::InvalidArgument, "chat prompt has more than 512 turns");
+  }
+  if (turns.empty()) return Err(ErrorCode::InvalidArgument, "chat prompt has no turns");
+  return turns;
+}
+
 Result<std::string> read_prompt(const std::string& path) {
   std::string p;
   if (path == "-") {
@@ -235,6 +289,51 @@ std::string sanitize_model_output(const std::string& s) {
     out.push_back(ch);
   }
   return out;
+}
+
+Result<ServeRequest> parse_serve_request(const std::string& line) {
+  auto bad = [] { return Err(ErrorCode::InvalidArgument, "malformed serve request line"); };
+  if (line.size() > kMaxServeLineBytes) return bad();
+  const std::string prefix = "P2PHEAD1 RUN ";
+  if (line.rfind(prefix, 0) != 0) return bad();
+  // Exactly three decimal fields separated by single spaces. SECURITY: strict format, no signs, no leading zeros
+  // and bounded values before any byte of the payload is read (CWE-20, CWE-770).
+  std::vector<std::string> f;
+  size_t pos = prefix.size();
+  while (pos <= line.size()) {
+    const size_t sp = line.find(' ', pos);
+    const size_t end = sp == std::string::npos ? line.size() : sp;
+    f.push_back(line.substr(pos, end - pos));
+    if (sp == std::string::npos) break;
+    pos = sp + 1;
+  }
+  if (f.size() != 3) return bad();
+  for (const auto& x : f)
+    if (x.empty() || x.size() > 8 || (x.size() > 1 && x[0] == '0')) return bad();
+  uint64_t plan = 0, prompt = 0, max_new = 0;
+  if (!parse_uint(f[0], 1, kMaxPlanFileBytes, plan) || !parse_uint(f[1], 1, kMaxPromptBytes, prompt) ||
+      !parse_uint(f[2], 1, 4096, max_new))
+    return bad();
+  ServeRequest r;
+  r.plan_bytes = static_cast<size_t>(plan);
+  r.prompt_bytes = static_cast<size_t>(prompt);
+  r.max_new_tokens = static_cast<uint32_t>(max_new);
+  return r;
+}
+
+std::string serve_ready_line(uint32_t layer_begin, uint32_t layer_end) {
+  return "P2PHEAD1 READY " + std::to_string(layer_begin) + " " + std::to_string(layer_end) + "\n";
+}
+
+std::string serve_ok_line(size_t text_bytes, size_t tokens, bool hit_eos, size_t prompt_tokens) {
+  return "P2PHEAD1 OK " + std::to_string(text_bytes) + " " + std::to_string(tokens) + " " + (hit_eos ? "1" : "0") +
+         " " + std::to_string(prompt_tokens) + "\n";
+}
+
+std::string serve_err_message(int code, const std::string& detail) {
+  // SECURITY: the detail is a status text, reduced to printable ASCII and capped (CWE-117); never model output.
+  const std::string d = safe_log(detail, 300);
+  return "P2PHEAD1 ERR " + std::to_string(code == 1 ? 1 : 2) + " " + std::to_string(d.size()) + "\n" + d;
 }
 
 Result<StageGeneration> run_stage_head_session(const StageHeadOptions& o, const ExecutionPlan& plan,

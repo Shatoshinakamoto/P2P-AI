@@ -18,3 +18,7 @@ p2p-desktop-core = { path = "../../core" }
 tauri = { version = "2.12.5", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Account sign-in (src/account_cmds.rs): the refresh token in the OS keychain (Windows Credential Manager, macOS
+# Keychain, Secret Service on Linux via pure-Rust zbus). Same crate and version as the IDE. SECURITY: the token never
+# touches the app's files or environment (CWE-522, NIST IA-5).
+keyring = "4.2.0"

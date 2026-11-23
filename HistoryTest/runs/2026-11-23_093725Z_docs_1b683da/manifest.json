@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7fe6046bc9e91f8f05c8f2235cc6ef5bd7417eae2249a25bd4c327bb0fc8bad5",
+   "size": 1491
+  },
+  "command.txt": {
+   "sha256": "679eb86b2a90fbf598e24014eee3f2e4cd006666902ba2f47576d5260397e21d",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "8a5b9e5a415877c9d9db5d07d25d6386295157e29b8e5569acbd33e62500a422",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "f4dddabc3cbd2bfe35ed065bcff12291b843bc30add4f3f8710c59070facfc18",
+   "size": 754
+  },
+  "results/summary.txt": {
+   "sha256": "1d58ba030ab1d597edb15c80b4a81d779af6173e8ea11a4e455463d19eb5dd51",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f56a977aa405b685520d4d67bab6cb5b4553d2c4dae4550392f86d89a4183ff",
+  "run_id": "2026-11-23_073500Z_split-helper_ad50b30"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-hevqxa",
+  "collected_utc": "",
+  "commit": "1b683da6ac1697af9a0a627f8e37e221b6b249b6",
+  "count_unit": "",
+  "date_utc": "2026-11-23T09:37:25Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_093725Z_docs_1b683da",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks for the Nexus Engine integration design (ADR-033)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

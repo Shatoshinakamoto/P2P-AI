@@ -36,8 +36,9 @@ package gateway
 //     write it decides which nodes get prompts.
 //   - CWE-770: at most maxNodeApprovals entries; the file is size-capped when read.
 //
-// Limitations: approvals are per gateway process, like attachment itself. Several replicas
-// each need the approval (their own file); shared approval state is a to-do.
+// Replicas: with GATEWAY_REDIS_URL the approvals are shared by every replica (shared_nodes.go, replicas phase 1):
+// Redis is the source, the file is imported once (Redis wins on conflict) and no longer written, and every replica
+// keeps the last good copy, checked every approvalSyncInterval. Attachment itself is still per replica (phase 2).
 //
 // Dependencies: Go standard library only.
 
@@ -52,6 +53,7 @@ import (
 	"runtime"
 	"sort"
 	"sync"
+	"time"
 )
 
 const (
@@ -64,6 +66,12 @@ const (
 	maxApprovedVRAMGB = 1 << 20
 	maxApprovedRAMGB  = 1 << 20
 	maxApprovedCores  = 4096
+	// approvalSyncInterval is how often a replica checks the shared approvals' version (shared_nodes.go): an
+	// approval or a revocation on another replica takes effect here within about this time.
+	approvalSyncInterval = 2 * time.Second
+	// approvalMaxStale is how long the last good shared copy is used while Redis does not answer; after that no
+	// node counts as approved (fail closed, CWE-636).
+	approvalMaxStale = 30 * time.Second
 )
 
 // nodeApproval is one approved node and the hardware the gateway believes for it.
@@ -85,6 +93,14 @@ type approvalStore struct {
 	mu     sync.Mutex
 	path   string
 	byPeer map[string]nodeApproval
+	// Shared mode (GATEWAY_REDIS_URL, shared_nodes.go): shared is the source; byPeer is the last good copy at
+	// version ver, read at goodAt and checked at checkedAt. refreshing is set while one caller reloads it.
+	shared     *SharedState
+	ver        int64
+	goodAt     time.Time
+	checkedAt  time.Time
+	refreshing bool
+	now        func() time.Time
 }
 
 type approvalsFile struct {
@@ -168,19 +184,117 @@ func loadNodeApprovals(path string) (*approvalStore, error) {
 func (s *approvalStore) get(peerID string) (nodeApproval, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	a, ok := s.byPeer[peerID]
+	m := s.currentLocked()
+	a, ok := m[peerID]
 	return a, ok
 }
 
 func (s *approvalStore) list() []nodeApproval {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := make([]nodeApproval, 0, len(s.byPeer))
-	for _, a := range s.byPeer {
+	m := s.currentLocked()
+	out := make([]nodeApproval, 0, len(m))
+	for _, a := range m {
 		out = append(out, a)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].PeerID < out[j].PeerID })
 	return out
+}
+
+// useShared switches the store to the shared approvals in sh (replicas phase 1). The approvals of the local file
+// are imported first where Redis has none for that peer, then the shared table must load: a replica that cannot
+// read it does not start (fail closed, CWE-636). From then on the file is neither read nor written.
+func (s *approvalStore) useShared(sh *SharedState) (imported int, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	local := make([]nodeApproval, 0, len(s.byPeer))
+	for _, a := range s.byPeer {
+		local = append(local, a)
+	}
+	sort.Slice(local, func(i, j int) bool { return local[i].PeerID < local[j].PeerID })
+	if imported, err = sh.ImportApprovals(local); err != nil {
+		return 0, err
+	}
+	m, ver, err := sh.LoadApprovals()
+	if err != nil {
+		return imported, err
+	}
+	if s.now == nil {
+		s.now = time.Now
+	}
+	t := s.now()
+	s.shared, s.byPeer, s.ver, s.goodAt, s.checkedAt = sh, m, ver, t, t
+	return imported, nil
+}
+
+// currentLocked returns the approvals to use now. Caller holds s.mu. Local mode: the table. Shared mode: the last
+// good copy, refreshed when its check is older than approvalSyncInterval, and empty when Redis has not answered for
+// approvalMaxStale (fail closed).
+//
+// SECURITY: one caller at a time reloads, without holding the lock during the Redis calls, so a slow Redis delays
+// only that caller (bounded by sharedOpTimeout) and never every routing decision (CWE-400).
+func (s *approvalStore) currentLocked() map[string]nodeApproval {
+	if s.shared == nil {
+		return s.byPeer
+	}
+	now := s.now()
+	if now.Sub(s.checkedAt) >= approvalSyncInterval && !s.refreshing {
+		s.refreshing = true
+		have := s.ver
+		s.mu.Unlock()
+		m, ver, ok := s.fetchShared(have)
+		s.mu.Lock()
+		s.refreshing = false
+		if ok {
+			s.checkedAt, s.goodAt = now, now
+			// A write on this replica may have moved ver past the fetched one meanwhile: never go back.
+			if m != nil && ver >= s.ver {
+				s.byPeer, s.ver = m, ver
+			}
+		} else {
+			s.checkedAt = now // retry after one interval, not on every call
+		}
+	}
+	if now.Sub(s.goodAt) > approvalMaxStale {
+		return nil // SECURITY: Redis unreachable for too long: nobody is approved (CWE-636)
+	}
+	return s.byPeer
+}
+
+// fetchShared reads the shared version and, when it differs from have, the whole table. ok=false on any error.
+// m is nil when the version did not move.
+func (s *approvalStore) fetchShared(have int64) (m map[string]nodeApproval, ver int64, ok bool) {
+	ver, err := s.shared.ApprovalsVersion()
+	if err != nil {
+		logApprovalSync(err)
+		return nil, 0, false
+	}
+	if ver == have {
+		return nil, ver, true
+	}
+	m, ver, err = s.shared.LoadApprovals()
+	if err != nil {
+		logApprovalSync(err)
+		return nil, 0, false
+	}
+	return m, ver, true
+}
+
+// approvalSyncLog limits the "cannot read shared approvals" log line to one a minute (CWE-779).
+var approvalSyncLog = struct {
+	sync.Mutex
+	last time.Time
+}{}
+
+func logApprovalSync(err error) {
+	approvalSyncLog.Lock()
+	defer approvalSyncLog.Unlock()
+	if time.Since(approvalSyncLog.last) < time.Minute {
+		return
+	}
+	approvalSyncLog.last = time.Now()
+	log.Printf("node approval: cannot read the shared approvals from Redis (using the last copy for up to %s): %v",
+		approvalMaxStale, sanitizeRedisErr(err))
 }
 
 // saveLocked writes m to the file. Caller holds s.mu. Nothing changes in memory unless the
@@ -206,6 +320,14 @@ func (s *approvalStore) saveLocked(m map[string]nodeApproval) error {
 func (s *approvalStore) put(a nodeApproval) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.shared != nil {
+		ver, err := s.shared.PutApproval(a)
+		if err != nil {
+			return err
+		}
+		s.applySharedLocked(ver, func(m map[string]nodeApproval) { m[a.PeerID] = a })
+		return nil
+	}
 	if _, exists := s.byPeer[a.PeerID]; !exists && len(s.byPeer) >= maxNodeApprovals {
 		return errors.New("approval table is full")
 	}
@@ -225,6 +347,14 @@ func (s *approvalStore) put(a nodeApproval) error {
 func (s *approvalStore) remove(peerID string) (found bool, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.shared != nil {
+		found, ver, err := s.shared.DeleteApproval(peerID)
+		if err != nil || !found {
+			return found, err
+		}
+		s.applySharedLocked(ver, func(m map[string]nodeApproval) { delete(m, peerID) })
+		return true, nil
+	}
 	if _, ok := s.byPeer[peerID]; !ok {
 		return false, nil
 	}
@@ -239,6 +369,23 @@ func (s *approvalStore) remove(peerID string) (found bool, err error) {
 	}
 	s.byPeer = next
 	return true, nil
+}
+
+// applySharedLocked applies this replica's own write to the local copy at once, so the admin who made it sees it
+// (and routing follows it) without waiting for the next check. Caller holds s.mu. When the write's version is not
+// the next one, another replica changed the table too: the next check reloads it.
+func (s *approvalStore) applySharedLocked(ver int64, change func(map[string]nodeApproval)) {
+	next := make(map[string]nodeApproval, len(s.byPeer)+1)
+	for k, v := range s.byPeer {
+		next[k] = v
+	}
+	change(next)
+	s.byPeer = next
+	if ver == s.ver+1 {
+		s.ver = ver
+	} else {
+		s.checkedAt = time.Time{} // force a reload on the next call
+	}
 }
 
 // claimedHardware is what a node says about itself, already clamped to sane ranges.

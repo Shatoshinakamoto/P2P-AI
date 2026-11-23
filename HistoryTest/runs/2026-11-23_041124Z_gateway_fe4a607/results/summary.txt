@@ -1,0 +1,11 @@
+id: 2026-11-23_041124Z_gateway_fe4a607
+verdict: fail
+verdict_reason: not recorded
+passed: not recorded
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: fe4a6074
+machine: pc

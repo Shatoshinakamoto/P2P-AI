@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7c50b9329bd22f04a0ed1bbe17ad9a8f022fd10526bc075629c6318d53351548",
+   "size": 1606
+  },
+  "command.txt": {
+   "sha256": "e457799bb50a86d970a7bd2c2e00453685daa917fe8b1a0538cbdbbd817536a9",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "de1c3541c70ba76c764d06d19c6cefb3e9dc78e813ee873236f5766fed124108",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "b3c436af636726abf8edc2340d556aaad34a8cc53aebc65ff64d2a2904932a21",
+   "size": 4985
+  },
+  "results/summary.txt": {
+   "sha256": "8d5cb0068c0f2c2a7ec819026d7c3ad6acf9aad9481f38eb4d2b5dd13605c66c",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "926046aa9b8edb337129115ded6c36421dceb0d08344a022ac39dfa4be957dad",
+  "run_id": "2026-11-23_032033Z_desktop_901474c"
+ },
+ "run": {
+  "area": "tandemforge-python",
+  "branch_or_pr": "TandemForge claude/project-thread-w0i40c",
+  "collected_utc": "",
+  "commit": "2afa99f",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:35:04Z",
+  "dirty": false,
+  "duration_s": 123.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_033504Z_tandemforge-python_2afa99f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish TandemForge and IDE thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Python tests with P2P-AI account sign-in (A3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

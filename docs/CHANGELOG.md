@@ -28,6 +28,169 @@
 ### Tests
 - [Unit](../HistoryTest/runs/2026-11-23_031605Z_container-engine_82ee42d/RUN.md): 121 passed, 1 skipped. [Scripts on both engines](../HistoryTest/runs/2026-11-23_031636Z_container-engine_82ee42d/RUN.md): partial, five scripts pass on Podman 4.9.3 and Docker 29.10; one Docker flake in the sandbox session e2e; four scripts only syntax checked.
 
+## 2026-11-23 - Plan: Nexus Engine models in P2P-AI (ADR-033, accepted)
+
+### Added
+- [features/nexus-engine-integration-design.md](features/nexus-engine-integration-design.md): design for serving Nexus Engine models beside Ollama models (a Go node `backend` setting, proxy first, native runtime after a parity gate), a P2P-AI profile inside Nexus Engine, which Nexus developer APIs may pass the gateway, gateway-run tool loops over volunteers' Docker toolkits across networks, OS-named tools (`linux.filesystem.read_file`, shown as `linux:filesystem`) with one copy per OS, a tool share connector for coding agents, threat model, phases N0-N10 and choices N1-N8. Nothing is built.
+- [DECISIONS.md ADR-033](DECISIONS.md#adr-033--nexus-engine-models-join-p2p-ai-as-a-node-backend-tool-loops-stay-on-the-gateway-os-named-toolkits) (accepted the same day: N1 both backends with the native runtime experimental, N3/N4 gateway loop with own-machine opt-in, N5 all three sharing ways, N2 and N6-N8 as recommended).
+
+### Tests
+- Docs checks: [first run fail](../HistoryTest/runs/2026-11-23_093725Z_docs_1b683da/RUN.md) (3 web routes already undocumented on main, not from this change), [second run invalid](../HistoryTest/runs/2026-11-23_093751Z_docs_1b683da/RUN.md) (harness bug), [third run pass](../HistoryTest/runs/2026-11-23_093802Z_docs_1b683da/RUN.md).
+## 2026-11-23 - Resident split head: the first GPU keeps its layers loaded between requests
+
+Every answer of a split model used to reload the head's layers: about a minute per answer for a 32B model on the maintainer PC. The head now stays loaded. Guide: [features/split-sessions.md](features/split-sessions.md).
+
+### Added
+- `p2p_stage_head --mode serve [--layers BEGIN:END]` ([command](commands/p2p-stage-head.md#serve-protocol---mode-serve)): loads its layers once (at start with `--layers`), then answers one request after another from stdin in a bounded line protocol. Every request's plan is authorized like a one-shot plan and must assign the loaded layers.
+- p2pshard `head.mode` (`resident` by default, or `per_request`), `head.layers` and `head.load_timeout_s` ([configuration](configuration/p2pshard.md)). With `head.layers`, the layers load before the node registers. A head that fails, hangs past `run_timeout_s` or breaks the protocol is stopped, and the next request starts a fresh one.
+
+### Changed
+- `p2psplit run` writes `mode: resident` and the head's layer range, so the desktop app's split model loads both GPUs once at Start.
+- `split_helper_e2e.py` checks that the head stayed resident. `split_session_e2e.py` waits briefly for the tail's session line, because a resident head answers before the tail logs the closed connection.
+
+### Tests
+- Helper e2e, native, 0.5B on CPU: 10 of 10, answers 0.4 s instead of about 2 s ([run](../HistoryTest/runs/2026-11-23_082354Z_split-helper_4e1fb82/RUN.md)).
+- Gateway-path e2e with the default resident head: 11 of 11, second answer 0.3 s ([run](../HistoryTest/runs/2026-11-23_082354Z_split-sessions_4e1fb82/RUN.md)).
+- C++ test_mtls 358/0, ctest 19/19, Windows cross-build; Go 31 pass with race checks; Windows and macOS vet ([run](../HistoryTest/runs/2026-11-23_082354Z_sharded_4e1fb82/RUN.md)).
+- Maintainer PC, both GPUs: 32B second answer 1.2 s instead of about 55 s through the gateway, and 2.5 s through the Docker Desktop helper path. 0.5B and 32B pass on both paths, test_mtls 353/0, Go 29 pass on Windows ([run](../HistoryTest/runs/2026-11-23_083000Z_split-sessions_0b11c66/RUN.md)).
+
+### Fixed
+- p2pshard's lazy-mode start line no longer shows layers `0:0` as if they were loaded.
+## 2026-11-23 - git_commit (checkpoint and patch) and gateway replicas phase 1
+
+### Added
+- `git_commit` (new toolkit `commit` 0.2.0, gateway kind, write class): saves the agent's work with a commit message. The workspace copy's changes come back as the project's next version (the delta collection) and that version is kept as a named **checkpoint** (a snapshot with `kind: checkpoint`, the message and the previous checkpoint). Mode `patch` also returns a `git format-patch` style patch of the change, which `git am` takes; it can be downloaded again at `GET /v1/projects/{id}/checkpoints/{checkpoint id}/patch` (viewer). The first `git_commit` of a project first keeps the project as it was as a "Starting point" checkpoint. Offered only where workspace sync is on ([features/git-commit-tool.md](features/git-commit-tool.md)).
+- Gateway replicas phase 1 (`shared_nodes.go`): with `GATEWAY_REDIS_URL`, node approvals live in Redis, so an approval or revocation on one replica holds on every replica within about 2 s; all replicas must use the same node signing key (checked at start). Phase 2 (any replica serving the node port) is not built ([features/gateway-replicas.md](features/gateway-replicas.md)).
+
+### Changed
+- Snapshots carry `kind`, `message` and `prev` (empty for ordinary snapshots). The delta collection signals when it ends, so `git_commit` can wait for it.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (git_commit; shared node approvals).
+
+### Tests
+- PC (Windows) full Go gateway suite: see [features/git-commit-tool.md](features/git-commit-tool.md#8-test-evidence). Cloud full run with a real Redis for phase 1: [2026-11-23_034334Z_gateway_11b3f9b](../HistoryTest/runs/2026-11-23_034334Z_gateway_11b3f9b/RUN.md).
+
+## 2026-11-23 - Agent tools: rerun_failures and format_check (ADR-019 T4)
+
+### Added
+- `rerun_failures` (toolkit `exec-sandbox` 0.4.0): runs only the tests `run_tests` reported as failed, verbosely, for pytest, unittest, go and cargo; same `structured.tests` answer, same approval as `run_tests` ([features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md#exec-sandbox-040-rerun_failures-2026-11-23-adr-019-t4)).
+- `format_check` (toolkit `quality` 0.2.0): which lines `gofmt`, `rustfmt`, `clang-format` (with the project's own `.clang-format` only) or a whitespace check would change, as file and line findings; changes no file; read class like `diagnostics` ([features/quality-toolkit.md](features/quality-toolkit.md)).
+- `deploy/smoke_toolkits.py` runs every `format_check` checker through the real runner and checks that `rerun_failures` refuses an option as a name.
+
+### Changed
+- Bundle `review` 0.2.0 includes `format_check`. Small models get an example call for both tools.
+
+### Fixed
+- `format_check` rust checker on Windows: rustfmt names files as extended paths (`\\?\C:\...`), which made the checker program stop with a path error; the prefix is dropped and resolved paths are compared (found by the PC local-ci run of PR 626).
+
+### Security
+- The shared file walk of `diagnostics` and `format_check` passes a file name that starts with `-` as `./name`, so no checker program reads it as an option (CWE-88). See SECURITY-LOG 2026-11-23.
+
+### Tests
+- Gateway suite with `-race` [2026-11-23_032941Z_gateway_856530f](../HistoryTest/runs/2026-11-23_032941Z_gateway_856530f/RUN.md) (fail, one bundle count test), re-run [2026-11-23_033343Z_gateway_06b9c7f](../HistoryTest/runs/2026-11-23_033343Z_gateway_06b9c7f/RUN.md) (pass); real runner code [2026-11-23_033522Z_toolkits_06b9c7f](../HistoryTest/runs/2026-11-23_033522Z_toolkits_06b9c7f/RUN.md) (pass).
+
+## 2026-11-23 - Universal accounts A3: desktop app sign-in
+
+### Added
+- Desktop app **Account** page ([features/desktop-account-sign-in.md](features/desktop-account-sign-in.md)): sign in with a P2P-AI account in the system browser (RFC 8252 loopback redirect, PKCE S256, client `p2p-desktop`). The refresh token is kept in the OS keychain. The page shows the profile, a password change (also for an operator's one-time password) and where the account is signed in, with End. Sign-out revokes at the account service. On a gateway computer, **Use for my gateway** fills Setup's `accounts-homes` option from the home's `/v1/keys`, and **Check my gateway** asks the running gateway with an account token.
+- `P2P-AI-Desktop/core/src/account.rs` and the live test `core/tests/account_live.rs` against the real `cmd/p2p-accounts`; shell `src-tauri/src/account_cmds.rs` with ten commands.
+- User guide section 1.7 (Account).
+
+### Changed
+- `core/src/admin.rs`: the stack's TLS client is shared (`stack_client`, `read_env`) by the admin API and the account check.
+- Desktop shell depends on `keyring` 4.2.0 (same as the IDE); core names `getrandom` 0.2.17 directly (already locked).
+
+### Security
+- See SECURITY-LOG 2026-11-23: keychain-only refresh token, loopback listener limits, rotation under one lock; accepted risk for keyring's unmaintained zbus 5 crates on Linux.
+
+### Tests
+- Core [2026-11-23_031537Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031537Z_desktop_32f7a22/RUN.md); live sign-in [2026-11-23_031721Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031721Z_desktop_32f7a22/RUN.md) (an earlier recording that ran nothing is kept as invalid: [2026-11-23_031541Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031541Z_desktop_32f7a22/RUN.md)); shell [2026-11-23_031541Z_desktop_32f7a22-2](../HistoryTest/runs/2026-11-23_031541Z_desktop_32f7a22-2/RUN.md); view and UI smoke 72/72 [2026-11-23_031734Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031734Z_desktop_32f7a22/RUN.md); OSV check [2026-11-23_031200Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031200Z_desktop_32f7a22/RUN.md).
+
+## 2026-11-23 - TandemForge signs in with a P2P-AI account (ADR-030 A3): end-to-end check
+
+### Added
+- `scripts/tandemforge_accounts_e2e.mjs` ([commands/tandemforge-accounts-e2e.md](commands/tandemforge-accounts-e2e.md)): TandemForge's new account sign-in, checked through its UI with the real account service and Go gateway in Chromium (23 checks).
+
+### Tests
+- TandemForge 2afa99f (branch `claude/project-thread-w0i40c`): [Python tests 1020 passed](../HistoryTest/runs/2026-11-23_033504Z_tandemforge-python_2afa99f/RUN.md), [static checks](../HistoryTest/runs/2026-11-23_033736Z_tandemforge-static_2afa99f/RUN.md), [real end to end 23 of 23](../HistoryTest/runs/2026-11-23_033802Z_tandemforge-accounts-e2e_2afa99f/RUN.md). The IDE's sign-in is in P2P-AI-IDE PR 27, with its own HistoryTest runs.
+- TandemForge 261eb38 (same PR): embedded node synced to c78b9fd with the master gateway opt-out switch: [Python tests 1022 passed](../HistoryTest/runs/2026-11-23_034330Z_tandemforge-python_261eb38/RUN.md), [node page switch 4 of 4](../HistoryTest/runs/2026-11-23_034534Z_tandemforge-node-ui_261eb38/RUN.md).
+- TandemForge Windows mission-check sandbox and model-speed benchmark (same PR), four rounds on the Windows PC: check sandbox [round 1 fail](../HistoryTest/runs/2026-11-23_042904Z_tandemforge-check-sandbox-win_ee29473/RUN.md), [round 2 pass 67](../HistoryTest/runs/2026-11-23_050838Z_tandemforge-check-sandbox-win_71c73b3/RUN.md), [round 3 pass 68](../HistoryTest/runs/2026-11-23_053226Z_tandemforge-check-sandbox-win_86ee9fe/RUN.md); whole Python suite [931/23 fail](../HistoryTest/runs/2026-11-23_043254Z_tandemforge-python-win_ee29473/RUN.md), [936/18 fail](../HistoryTest/runs/2026-11-23_051208Z_tandemforge-python-win_71c73b3/RUN.md), [954/1 fail](../HistoryTest/runs/2026-11-23_053508Z_tandemforge-python-win_86ee9fe/RUN.md), [the last one re-run 2/2](../HistoryTest/runs/2026-11-23_054339Z_tandemforge-python-win_005c455/RUN.md); model speed [round 1 invalid (prompt cache)](../HistoryTest/runs/2026-11-23_050209Z_tandemforge-model-bench_ee29473/RUN.md), [round 2](../HistoryTest/runs/2026-11-23_052816Z_tandemforge-model-bench_71c73b3/RUN.md).
+## 2026-11-23 - Split a big model across this computer's GPUs from the desktop app (S5)
+
+The desktop app's "Split a big model across my GPUs" checkbox (`setup.sh --split-model`) now works end to end: setup prepares a split helper once, and while the app is open it keeps the two native stages running on this computer's GPUs. The gateway in Docker serves the split model like any other. Guide: [features/split-sessions.md, From the desktop app](features/split-sessions.md).
+
+### Added
+- `p2psplit` ([command](commands/p2psplit.md)), a new Go program in `P2P-AI-Nodes/Go`. `init` reads the GGUF, picks the split (70 % head by default), issues a name-constrained CA and the stage certificates, and writes the owner-only `split/` folder and the public `split-gateway/` folder. `run` checks the gateway's plan key and id, then starts and supervises the tail stage and the p2pshard head node. `check` validates the state.
+- `deploy/volunteer/compose.split.yml` ([configuration](configuration/volunteer-compose.md)): the gateway's plan key, the pipelines file and the helper's CA.
+- `setup.sh --split-model`, `--split-model-file`, `--split-at`, `--split-gpus`, `--split-backend` ([command](commands/volunteer-setup.md)); a `split` group in `options.json`.
+- Desktop app: a split model panel on the Models page with Start (asks first), Stop, the model's numbers and the last log lines. The app stops the helper when it exits.
+- `scripts/split_helper_e2e.py` ([command](commands/split-helper-e2e.md)), native and compose modes.
+- `p2p_stage_worker` and `p2p_stage_head --max-model-bytes` (1 MiB to 4 TiB, default 8 GiB). p2pshard and `split_session_e2e.py` pass the file size for models over 8 GiB.
+
+### Fixed
+- Windows: the stage programs and p2pshard refused owner-only files whose DACL also holds OWNER RIGHTS (S-1-3-4), which Windows adds in user folders. It is accepted now when the file's owner is this account, SYSTEM or Administrators ([stage-worker-files.md](files/stage-worker-files.md#windows)). Permission errors now print the icacls or chmod command that fixes them.
+- A 32B model (19 GB) was refused by the fixed 8 GiB model-file cap.
+- `stage_worker_pubkey.cmake` expects the Windows refusal wording on Windows.
+
+### Tests
+- Helper end to end, native, Qwen2.5-0.5B: 9 of 9 ([run](../HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5/RUN.md)).
+- Go splitlocal and shard: 24 of 24, Windows and macOS vet ([run](../HistoryTest/runs/2026-11-23_065901Z_split-helper_73f55e5/RUN.md)).
+- C++: test_mtls 326/0, ctest 19/19, clean Windows cross-build of 17 programs ([run](../HistoryTest/runs/2026-11-23_065901Z_sharded_73f55e5/RUN.md)).
+- Desktop UI smoke, light and dark, with the split panel: 74 of 74 ([run](../HistoryTest/runs/2026-11-23_070513Z_desktop_c89214f/RUN.md)).
+- Maintainer PC at d6d61cd2, which found the two faults fixed above: partial ([run](../HistoryTest/runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md)).
+- Maintainer PC at 1a085e5f, both GPUs: 0.5B split 12 and 32B split 46 each 11 of 11 with no workaround, test_mtls 321/0, Go 22 pass. The one ctest failure was the test expecting the POSIX wording on Windows (fixed). ([run](../HistoryTest/runs/2026-11-23_070000Z_split-sessions_1a085e5/RUN.md)).
+- Maintainer PC at ad50b30f, the whole desktop path in Docker Desktop on both GPUs: setup.sh --split-model plus the helper e2e in compose mode, 6 of 6 for 0.5B and 6 of 6 for 32B ([run](../HistoryTest/runs/2026-11-23_073500Z_split-helper_ad50b30/RUN.md)).
+
+## 2026-11-23 - Split sessions started by the gateway (S5), and native Windows stage programs
+
+A split model can now be used like any other model: a client asks the gateway, the gateway signs a fresh single-use plan for each request and sends it to the head node, and the head runs the first layers while the tail runs the rest. Guide: [features/split-sessions.md](features/split-sessions.md).
+
+### Added
+- Go gateway: `GATEWAY_SHARDED_PIPELINES_FILE` ([configuration](configuration/gateway-sharded-pipelines.md)). The file lists split models: head node, digest, layer count, stages and plan lifetime. A request for one of those models goes only to its head node, with a signed plan in the `X-P2P-Plan` header. Every issued plan is audit-logged. The setting is also in the admin config schema and in `SPEC.md`.
+- `p2pshard` ([command](commands/p2pshard.md), [configuration](configuration/p2pshard.md)), a new Go program in `P2P-AI-Nodes/Go`. It registers as a `distributed` node, verifies the gateway's signed requests, runs `p2p_stage_head` once per request and answers in Ollama format, streamed or not.
+- `p2p_stage_head --prompt-format chatml`: chat turns as `ROLE<TAB>BASE64` lines. The ChatML markers are inserted by token id.
+- `scripts/split_session_e2e.py` ([command](commands/split-session-e2e.md)): the whole path on one host with real binaries and a real model, on Linux or Windows.
+- C++ `secure_file` module: one place that reads the seed, trust, plan and prompt files on POSIX and Windows.
+
+### Changed
+- The C++ mTLS transport, `p2p_stage_worker`, `p2p_stage_head`, `test_mtls` and `fuzz_text` now build and run on Windows (Winsock; DACL checks instead of mode bits, [stage-worker-files.md](files/stage-worker-files.md#windows)). They also compile against OpenSSL 4.x: `SSL_set1_ipaddr` and `ASN1_STRING_get_length` are used where the old calls are deprecated.
+- `MtlsTransport::connect` waits with `poll` instead of `select`.
+
+### Tests
+- Cloud, Linux CPU, Qwen2.5-0.5B split 12:24 through the real gateway: 11 of 11 checks ([run](../HistoryTest/runs/2026-11-23_044252Z_split-sessions_d6d61cd/RUN.md)).
+- p2pshard 16 and gateway pipeline/schema 6 unit tests, plus the full gateway suite ([run](../HistoryTest/runs/2026-11-23_044252Z_split-sessions_d6d61cd-2/RUN.md)).
+- C++ on Linux: test_mtls 317/0, test_sharded 141/0, ctest 19/19 ([run](../HistoryTest/runs/2026-11-23_044252Z_sharded_d6d61cd/RUN.md)). Windows cross-build of all 17 programs ([run](../HistoryTest/runs/2026-11-23_044252Z_sharded_d6d61cd-2/RUN.md)).
+
+## 2026-11-23 - Sharded runtime on two real GPUs: 32B split and Qwen3 MoE
+
+The PC runs from the sharded GPU plan (S2 and the real MoE check), single host as Pheonix chose. Guide: [sharded-inference.md, GPU stages](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#gpu-stages).
+
+### Tests
+- Windows Vulkan build on the PC (MSYS2), test_inference 54 of 54 ([run](../HistoryTest/runs/2026-11-23_033300Z_sharded_901474c/RUN.md)).
+- Qwen2.5-0.5B split 12:12, head on the RX 7900 XT, tail on the RX 580: equals single-node llama.cpp ([run](../HistoryTest/runs/2026-11-23_034600Z_sharded_901474c/RUN.md)).
+- Qwen2.5-32B Q4_K_M (fits on neither card): split 42:22 refused by the free-memory check before allocating ([run](../HistoryTest/runs/2026-11-23_034800Z_sharded_901474c/RUN.md)); split 46:18 runs at 4.92 tokens/s with every weight on the GPUs ([run](../HistoryTest/runs/2026-11-23_035000Z_sharded_901474c/RUN.md)).
+- qwen3-coder:30b (Qwen3 MoE, Ollama's own file) split 36:12: the same 12 tokens as single-node llama.cpp, 3.80 tokens/s ([run](../HistoryTest/runs/2026-11-23_035300Z_sharded_901474c/RUN.md)). This closes the open item about the quantized MoE fixtures' drift.
+
+### Changed
+- CPP TODO: GPU stages done on real GPUs; the MoE drift item closed; open items now the 1-vs-2-GPU benchmark, two machines and ROCm/CUDA stage builds.
+- PC build notes: the MSYS2 package list also needs `mingw-w64-x86_64-spirv-headers`.
+
+## 2026-11-23 - Desktop app: the master's signed P2P-AI-Stuns list (ADR-032 phase 5)
+
+### Added
+- Desktop core `master_list`: fetches the master registry's `GET /v1/stuns` and verifies it the way the registry's `verifyMasterList` does: a root-signed online key certificate, the online key's signature over the list, its kind and its one-hour window, with a strict JSON parse and canonical JSON identical to the protocol's. Entries are shape-checked. Nothing is fetched when the setup opted out (`P2P_MASTER=off`) or when neither the release nor `.env` (`P2P_MASTER_REGISTRY_URL`, `P2P_MASTER_ROOT_KEYS`) names a registry and a root key, which is the default until the master is live.
+- Shell command `master_stuns(dir)`. Connectivity page: the P2P-AI-Stuns row lists the verified servers (Project or Volunteer), or why there are none. Setup page: **Use P2P-AI-Stuns** beside **Use TandemForge template** fills in up to four listed servers.
+- Tests: vectors signed by the registry's own code (`core/tests/master_list_vectors.rs`, `tests/data/master/`), a live test against a running registry (`core/tests/master_stuns_live.rs`, ignored by default) and UI smoke checks. [run](../HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md) (cloud, 0 failed).
+
+## 2026-11-23 - Files and history page checked on the PC with a real agent run
+
+### Added
+- `P2P-AI-Desktop/core/tests/file_history_live.rs` (ignored by default): reads a real node's `/changes` answers from `P2P_LIVE_FILES_DIR` with the app's own parsers and checks that every kind is read, newest first, with lines counted.
+
+### Tests
+- PC, Docker Desktop, main 901474c0, `setup.sh --role both --ollama host --models qwen2.5-coder:7b --dev-tools`: a real agent run edited `notes.md`, made `docs/`, wrote `docs/README.md` and `src/util.py` (each write approved by the throw-away test driver), then direct calls moved, created and deleted files. The node recorded 8 entries, read the way the app reads them; a bad copy id answered 400; the live test passed. Run: [PC Files and history](../HistoryTest/runs/2026-11-23_032033Z_desktop_901474c/RUN.md).
+
 ## 2026-11-22 - Podman on Windows (PC run): two fixes, and setup refuses a rootless Podman that cannot set resource limits
 
 ### Fixed

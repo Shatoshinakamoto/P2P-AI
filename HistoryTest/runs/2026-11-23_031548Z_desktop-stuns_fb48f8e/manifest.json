@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c6d452aca56579395e8dbef2a50922bd95719668f9fb09288ef08d0e9cc6a8e4",
+   "size": 3743
+  },
+  "artifacts/connectivity-light.png": {
+   "sha256": "add9c92e47938235815362daf0a4bef4c1e4d033ca1153582696085d6af5d583",
+   "size": 262893
+  },
+  "artifacts/setup-light.png": {
+   "sha256": "df8840da666ff267e2e04ab20367bed0afca8c75d63a4b35e6bcf6bfbb4f172d",
+   "size": 381703
+  },
+  "command.txt": {
+   "sha256": "bb78b99a5796b59ef68579a82e4aade747a18e4df80c9897fe0e7b5ff1ae387a",
+   "size": 8
+  },
+  "environment.md": {
+   "sha256": "444cbbdd97225c74b54615853461e419a3611162c087773c8a17ccd7726102b8",
+   "size": 132
+  },
+  "logs/app-build.log": {
+   "sha256": "ec96f9ae93dd7fd64939bf2ec0d53babfd7c6b6a1a2a19438add4cee603d2567",
+   "size": 8272
+  },
+  "logs/app-check-and-tests.log": {
+   "sha256": "0ad70139c4fb238f3e4b286d255fd08fb6ae18d4a027a0e992b666fd564c3f41",
+   "size": 3788
+  },
+  "logs/core-clippy.log": {
+   "sha256": "4fc13c1c931c4f98976c24da23d1552746e3ee7fa4cf361ca3bb98b184f69f0c",
+   "size": 138
+  },
+  "logs/core-fmt.log": {
+   "sha256": "7ad41cede5890a85c1b5a9d4c8ff4c76427dbc817a8fc5ba9047141b2fe28f9e",
+   "size": 7
+  },
+  "logs/core-tests.log": {
+   "sha256": "e83289ee909c8c655d821ea0a0050c3f5a1b993193f901424aeae96d6c7a6f7b",
+   "size": 2991
+  },
+  "logs/live-p2preach-stuns.log": {
+   "sha256": "c54caa22af05ec769422fa04e9678dfbe3623cce6941a53a0d64809eb17c9e4f",
+   "size": 320
+  },
+  "logs/master-list-vectors.log": {
+   "sha256": "ce5382675de343f7bd5dccbc244d56d843d5c5c470b9631e600ccdaa4270dd2b",
+   "size": 454
+  },
+  "logs/master-stuns-live.log": {
+   "sha256": "5162c094528213ef5cfe607795175d93276eeb626595c0808f090340a6032119",
+   "size": 204
+  },
+  "logs/osv-ring.txt": {
+   "sha256": "b4f4354b4beabceba92a3dfa8af4174c7553aec9918d5c8007a4ed2fd0a62f4a",
+   "size": 84
+  },
+  "logs/ui-smoke.log": {
+   "sha256": "e83d91f039222914640ba46c7f3f7f0da6cacc145bebe5ef187a87d5909ac5e5",
+   "size": 6289
+  },
+  "results/summary.txt": {
+   "sha256": "77f71677d4c19899f34d4eb484dc7caafd2085ca45afa6391f00705e8ca7dab1",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "59b24ed138100dfa0409e817e3c08db7a2c2ef78581e64c184b713b819563c8e",
+  "run_id": "2026-11-23_015839Z_load_f873d32"
+ },
+ "run": {
+  "area": "desktop-stuns",
+  "branch_or_pr": "claude/project-thread-o1gemy",
+  "collected_utc": "2026-11-23T03:15:48Z",
+  "commit": "fb48f8e58e332410557239c36ddcfe324f8fcb25",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:15:48Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_031548Z_desktop-stuns_fb48f8e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 203,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Plan master gateway and STUN opt-out",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app: master's signed P2P-AI-Stuns list (ADR-032 phase 5)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -328,6 +328,20 @@ with no capabilities, no-new-privileges, a read-only root, a 64 MB noexec `/tmp`
 processes. Traces live in memory and are gone when the container restarts. Nodes need no change (they already report
 their model timings to the gateway).
 
+### Split model overlay (`compose.split.yml`, `setup.sh --split-model`, added 2026-11-23)
+
+Opt-in, for the roles `both` and `gateway` (the desktop app's **Split a big model across my GPUs** checkbox, off by default; [features/split-sessions.md](../features/split-sessions.md)). It adds no service: the two stages run natively through [`p2psplit run`](../commands/p2psplit.md). The overlay changes the gateway only:
+
+| Setting | Value | Why | Security |
+|---|---|---|---|
+| `GATEWAY_PLAN_KEY_FILE` | `/data/gateway-plan.key` | the gateway signs a single-use plan per request; it creates the Ed25519 seed 0600 on its data volume at first start | the key never leaves the volume; the helper fetches only the public key |
+| `GATEWAY_SHARDED_PIPELINES_FILE` | `/split/pipelines.json` | the split model's head node, digest and layers, written by `p2psplit init` | public data; read once at start, strictly parsed |
+| `SSL_CERT_DIR` | `/split/ca` | adds the helper's CA certificate to the trust store the gateway uses to call nodes, so `https://host.docker.internal:11500` verifies; the image's normal CA bundle is still read | the CA is name-constrained (critical) to `host.docker.internal`, `host.containers.internal`, loopback and `p2p-split.local`, and its key was never stored (CWE-295) |
+| volume `./split-gateway:/split:ro` | read-only | the two files above | public files only; keys stay in `split/`, never mounted (CWE-732) |
+| `extra_hosts` | `host.docker.internal:host-gateway` | the name on a native Linux engine (Docker Desktop has it already) | no port published, no network added (NIST SC-7) |
+
+`.env` gets `P2P_SPLIT_MODEL_FILE`, `P2P_SPLIT_AT`, `P2P_SPLIT_GPUS` and `P2P_SPLIT_BACKEND`. No container reads them; the desktop app reads them back so Set up again keeps the choice.
+
 ### Account sign-in overlay (`compose.accounts.yml`, `setup.sh --accounts-homes`, added 2026-11-22)
 
 Opt-in, for the roles `both` and `gateway` (the desktop app's **Account sign-in** field under Your own gateway,
@@ -426,6 +440,8 @@ set `P2P_EGRESS_REACH_PUNCH=0` for its `gateway-relay` service ([commands/p2pegr
 | `P2P_REACH_NAME` | relay name | written by setup | `<40 hex>.reach.p2p-ai.invalid` | no container reads it | the gateway's address for nodes; the desktop app reads it for join files when `P2P_PUBLIC_HOST` is empty | public value |
 | `P2P_MASTER` | `on`/`off` | `on` | `on`, `off` | no | sharing with the P2P-AI master gateway (`setup.sh --master`, ADR-032 phase 2); becomes the gateway's `GATEWAY_MASTER`. The compose also sets `GATEWAY_FEDERATION_KEY_FILE=/data/gateway-federation.key` (the member key, created 0600 in the gateway's data volume) | `off` sends nothing to the master (NIST CM-7). `on` is dormant until the master address ships |
 | `P2P_MASTER_NODE` | `1`/`0` | `1` | `1`, `0` | no | the node's `serve_master` (`P2P_NODE_SERVE_MASTER`, also in `compose.windows.yml`); `setup.sh` writes `0` with `--master off` | the node's own refusal of master work, independent of the gateway (CWE-636); the entrypoint refuses anything but `1` or `0` |
+| `P2P_MASTER_REGISTRY_URL` | URL | empty (the release's built-in address once the master is live) | `https://` plain host; `http://127.0.0.1` or `http://localhost` for a local test | no | read only by the desktop app (ADR-032 phase 5): where it fetches the signed P2P-AI-Stuns list; not passed to any container | an https registry with verified TLS; loopback http is INSECURE, DEV ONLY. Not fetched when `P2P_MASTER=off` |
+| `P2P_MASTER_ROOT_KEYS` | base64 list | empty (the release's built-in key) | one or two 32-byte Ed25519 public keys, comma-separated | no | read only by the desktop app: the master root keys the list must be signed under | a public key, not a secret; a wrong or extra key lets that key's holder vouch for lists, so take it only from the project. One malformed key voids the setting (fail closed) |
 | `P2P_REACH_STUN_SERVERS` | host:port list | empty | 0-4 `host:port`, commas | no | extra STUN servers (`setup.sh --stun-servers`, ADR-032 phase 1): passed to the gateway's `reach-agent` as `--stun` and to the node's `gateway-relay` as `P2P_EGRESS_REACH_STUN`; the desktop NAT check asks them too. Empty = relays only | Their operators see this computer's public address (CWE-359); keep empty unless chosen. Values pass setup.sh's allow-list and the agents' own HOST:PORT check (CWE-20) |
 | `P2P_REACH_RENDEZVOUS` | URL list | empty | 0-4 `https://host[:port]` URLs, commas | no | rendezvous services the agent also registers at (`--rendezvous`, phase 3b); passed as `--rendezvous`, where an empty value means none | TLS verified with the system roots; registrations are signed by the agent key for each host (CWE-290). Read by the desktop app for join files |
 | `P2P_REACH_IMAGE` | image | `p2p-ai/reach:dev` | an image reference | no | the agent's image (a release pins it by digest) | |

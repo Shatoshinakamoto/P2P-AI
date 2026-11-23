@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7a722b45400a812ae0d56792f611e62035976fdc4502faad591f745391b7945b",
+   "size": 2275
+  },
+  "command.txt": {
+   "sha256": "1150529e6aa80257d6868c891e70ed9a3126171ee7c339b38804d79b3dddf601",
+   "size": 90
+  },
+  "environment.md": {
+   "sha256": "93dd59fcd49a86e6041a75cc7b7a867160c83998d38da4b4e973126251ea8cae",
+   "size": 135
+  },
+  "logs/gateway-go.log": {
+   "sha256": "8bd2197546e4ff5507a38e54d71b1731f03533aff704b85548e9d64b5c4ce88a",
+   "size": 526
+  },
+  "logs/gateway-pipeline-v.log": {
+   "sha256": "366d435b0e67e46a309626e9c86012cbd0e42dec7c0d6557c5cc470418fdc6a2",
+   "size": 2019
+  },
+  "logs/go-shard-windows-vet.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/go-shard.log": {
+   "sha256": "5ce4460282fce1fe5d88fd68df51172359a66e59f1f941b77d6f4a35bebb6e20",
+   "size": 1528
+  },
+  "results/summary.txt": {
+   "sha256": "7b9df45d0f65253419a7668c9629921db049eb153feaa863dea2a2acbd23f617",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "82f24b7a530087dd1a65f84c46b9dc767df485c808deb11421bfd150d49c9697",
+  "run_id": "2026-11-23_044252Z_split-sessions_d6d61cd"
+ },
+ "run": {
+  "area": "split-sessions",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T04:42:52Z",
+  "commit": "d6d61cd2",
+  "count_unit": "",
+  "date_utc": "2026-11-23T04:42:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_044252Z_split-sessions_d6d61cd-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "split-sessions-S5",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go unit tests: p2pshard (16) and gateway pipelines (6), plus the full gateway suite",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

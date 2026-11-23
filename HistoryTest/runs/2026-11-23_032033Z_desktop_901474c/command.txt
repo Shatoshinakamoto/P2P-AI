@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/core`, as an argument list (no shell)
+env P2P_LIVE_FILES_DIR=/tmp/claude-0/-home-user/22c3fb0a-c7c4-565a-bd19-3d0ab52ea49b/scratchpad/dk23/in cargo test --test file_history_live -- --ignored --nocapture

@@ -225,6 +225,17 @@ def run(owner, viewer, vid):
             check(f"diagnostics {checker} runs in the real sandbox runner", s == 200 and isinstance(diag, dict) and "files_checked" in diag, (s, text[:300]))
             if checker == "python":
                 check("diagnostics python checked tool.py and found no error", diag.get("files_checked", 0) >= 1 and diag.get("errors") == 0, diag)
+        # format_check (quality 0.2.0) sends its programs the same way: each one must be accepted by the real runner.
+        # A checker whose program the image lacks answers checker_missing, which still proves the step ran.
+        for checker in ("go", "rust", "c", "cpp", "whitespace"):
+            s, text, d = tool(owner, pid, "format_check", {"checker": checker})
+            fmt = (d.get("structured") or {}).get("format") or {}
+            check(f"format_check {checker} runs in the real sandbox runner", s == 200 and isinstance(fmt, dict) and "files_checked" in fmt, (s, text[:300]))
+            if checker == "whitespace":
+                check("format_check whitespace checked the project's files", fmt.get("files_checked", 0) >= len(FILES), fmt)
+        # rerun_failures (exec-sandbox 0.4.0): a hostile name is refused before any job starts.
+        s, text, _ = tool(owner, pid, "rerun_failures", {"framework": "pytest", "tests": ["--rootdir=/"]})
+        check("rerun_failures refuses a name that is an option", s == 400, (s, text[:200]))
     else:
         print("SKIP os-linux tools (start the sandbox profile with GATEWAY_EXEC=all):", s, text[:160])
 

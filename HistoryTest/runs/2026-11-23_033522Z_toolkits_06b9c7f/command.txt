@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env GOTOOLCHAIN=go1.27.4 sh /tmp/claude-0/-home-user/a7ac635f-8ead-5652-a4e8-cda0da69e988/scratchpad/fmtx/run.sh /tmp/claude-0/-home-user/a7ac635f-8ead-5652-a4e8-cda0da69e988/scratchpad/fmtx

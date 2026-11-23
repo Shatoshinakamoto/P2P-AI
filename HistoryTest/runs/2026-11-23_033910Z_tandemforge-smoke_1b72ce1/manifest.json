@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c4282a2e83456b90a0a457dc4f8e5785138925ccc65fe3db052914f92b83f0dc",
+   "size": 2069
+  },
+  "command.txt": {
+   "sha256": "95841a87d5bd7cda4f4af5d4bc8ad4f297cee40ef6176df67241f607f930aa5b",
+   "size": 69
+  },
+  "environment.md": {
+   "sha256": "3b9c3b17919ac93e731200181b69d646ba90c60fbd5df9341a84be3688d9c889",
+   "size": 136
+  },
+  "logs/build.log": {
+   "sha256": "c04f1e83ba404ab77a8f31fa26403c013f17c75f970f957869a201afb591510d",
+   "size": 2173
+  },
+  "logs/smoke.log": {
+   "sha256": "0749245c6d610caf7398dcd6950148a9e334be37c9549ce7af274599e239208a",
+   "size": 276
+  },
+  "results/summary.txt": {
+   "sha256": "2673e65a2295d28e011bf3fef36ab33dd2b887a62a60f321892212b76ab5564e",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "61392e08d64ff7e471271064c9747df9256d17906774c18e29897b9b95e1c868",
+  "run_id": "2026-11-23_033759Z_tandemforge-python_1b72ce1"
+ },
+ "run": {
+  "area": "tandemforge-smoke",
+  "branch_or_pr": "TandemForge claude/project-thread-o1gemy",
+  "collected_utc": "2026-11-23T03:39:10Z",
+  "commit": "1b72ce1",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:39:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_033910Z_tandemforge-smoke_1b72ce1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Master gateway plan, phase 5 follow-up",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge desktop build and 16-page browser smoke with the Serve the P2P-AI master toggle",
+  "verdict": "pass",
+  "verdict_reason": "Build exit 0, smoke: all 16 pages loaded with no errors."
+ },
+ "schema": 1
+}

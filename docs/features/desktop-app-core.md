@@ -287,6 +287,46 @@ The shell's `reach_status(dir)` reads `.env` (shared `read_env`: a regular file,
 `nat_check(dir, public)` runs Docker with these arguments and parses its output, also after a non-zero exit, and turns
 "No such image" into a plain hint.
 
+### Account sign-in (`account`, added 2026-11-23)
+`account.rs` is the logic of the Account page ([desktop-account-sign-in.md](desktop-account-sign-in.md)):
+`home_url` (allow-list: https, or http on 127.0.0.1 / [::1] with a port), `start` (loopback listener on 127.0.0.1,
+state and PKCE S256 verifier from the OS CSPRNG, authorize URL for client `p2p-desktop`), `Pending::finish` (waits for
+the one matching callback, exchanges the code), `Signed` (refresh with rotation stored first through a `TokenStore`,
+profile, sessions, End, password change, sign-out with revoke), `gateway_homes_value` (`<home>|<key>` from `/v1/keys`),
+`check_gateway` (token for the setup's `P2P_GATEWAY_ID`, `GET /v1/models` over the stack's TLS client from `admin.rs`)
+and `home_from_env`. The shell supplies the OS keychain as the `TokenStore`.
+
+### The master's P2P-AI-Stuns list (`master_list`, added 2026-11-23, ADR-032 phase 5)
+
+For the Connectivity page's P2P-AI-Stuns row and the Setup page's **Use P2P-AI-Stuns** button
+([p2p-ai-stuns.md](p2p-ai-stuns.md)).
+
+* `master_source(env)` reads `P2P_MASTER` (`off` = opted out), `P2P_MASTER_REGISTRY_URL` (else
+  `DEFAULT_REGISTRY_URL`) and `P2P_MASTER_ROOT_KEYS` (one or two base64 Ed25519 keys, else `DEFAULT_ROOT_KEYS`). The
+  URL must be `https://` with a plain host, or `http://127.0.0.1`/`http://localhost` for a local test (INSECURE, DEV
+  ONLY). One bad key voids the key setting. Both defaults are empty until the master is live (phase 6), so nothing is
+  fetched.
+* `fetch_master_stuns(env, now)` returns `MasterStuns { state, registry, servers, expires_at, error, preset }`:
+  `opted_out` and `dormant` send nothing. Otherwise it does `GET <registry>/v1/stuns` (no redirects, 10 s, at most
+  1 MiB) and verifies the answer.
+* `verify_master_list(text, root_keys, kind, now)` does what the registry's `verifyMasterList` does:
+  * a strict parse that refuses duplicate keys, floats and unsafe integers;
+  * the root key's signature over `P2PMASTER-CERT-V1\n` + the canonical certificate, inside its window (at most 120
+    days);
+  * the online key's signature over `P2PMASTER-LIST-V1\n` + the canonical list;
+  * the expected kind;
+  * not expired, not more than 300 s in the future, and at most one hour long.
+
+  `canonical` sorts object keys by their UTF-8 bytes and escapes strings exactly as `JSON.stringify` does. The tests in
+  `tests/master_list_vectors.rs` use lists signed by the registry's own code (`tests/data/master/make_vectors.mjs`).
+* `stuns_servers(items)` keeps entries of exactly `{host, port, operator}`: a lower-case host name or IPv4 address,
+  port 1-65535, and operator `project` or `volunteer`. It keeps at most 16 and drops bad ones. `preset` holds the
+  first four as `host:port,...`.
+* Errors reach the page as fixed sentences (signature, out of date, not a list, not reachable), never as the
+  registry's own words.
+
+The shell's `master_stuns(dir)` reads `.env` (shared `read_env`) and runs the fetch off the UI thread.
+
 ### Reading an existing setup back (added 2026-11-16)
 
 `current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None
@@ -390,6 +430,8 @@ this crate.
 | `the key file could not be written there, so the key was deleted again` | Pick a folder you can write to; no key was left behind |
 
 ## 8. Test evidence
+
+* `account` (2026-11-23): unit tests ([run](../../HistoryTest/runs/2026-11-23_031537Z_desktop_32f7a22/RUN.md)); `tests/account_live.rs` against the real `cmd/p2p-accounts` ([run](../../HistoryTest/runs/2026-11-23_031721Z_desktop_32f7a22/RUN.md)).
 
 * `file_history` (2026-11-17): unit tests for ids and arguments, copy lists and allow-listed, cleaned, clamped changes ([run](../../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)).
 

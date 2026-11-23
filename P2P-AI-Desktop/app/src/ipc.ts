@@ -106,6 +106,16 @@ export const reachStatus = (dir: string) => call<ReachStatus>("reach_status", { 
 /** Runs the NAT check through the reach image; `usepublic` also asks Google's and Cloudflare's STUN servers. */
 export const natCheck = (dir: string, usePublic: boolean) => call<NatReport>("nat_check", { dir, public: usePublic });
 
+/** One P2P-AI-Stuns server from the master's signed list (core master_list.rs; shape-checked there). */
+export interface StunsServer { host: string; port: number; operator: "project" | "volunteer" | string }
+/**
+ * The master's P2P-AI-Stuns list (ADR-032 phase 5), verified in Rust under the pinned root key. `state`: dormant (no
+ * master address in this release yet), opted_out (P2P_MASTER=off: nothing is fetched), ok, or error (fixed text).
+ * `preset` is up to four host:port for the Setup page's STUN field.
+ */
+export interface MasterStuns { state: "dormant" | "opted_out" | "ok" | "error" | string; registry: string; servers: StunsServer[]; expires_at: number; error: string; preset: string }
+export const masterStuns = (dir: string) => call<MasterStuns>("master_stuns", { dir });
+
 /** This setup's containers. Read-only. */
 export const containers = (dir: string) => call<ContainerRow[]>("containers", { dir });
 /** The newest `lines` (10 to 2000) log lines of one service, timestamps on, masked in Rust. Read-only. */
@@ -364,3 +374,46 @@ export interface ChangeRow {
 export interface FileHistory { copies: CopyRow[]; workspace: string; changes: ChangeRow[]; error: string }
 /** The node's copies with a history (no workspace), or one copy's changes, newest first. Read-only. */
 export const fileHistory = (dir: string, workspace = "") => call<FileHistory>("file_history", { dir, workspace: workspace || null });
+
+// ---- Account page: "Sign in with a P2P-AI account" (src-tauri/src/account_cmds.rs, ADR-030 A3) ----
+// SECURITY: no command returns a token; the refresh token stays in Rust and the OS keychain (CWE-522).
+
+/** The account as the home describes it (/v1/me). Shown as text only. */
+export interface AccountProfile { id: string; email: string; name: string; totp: boolean; must_change: boolean; passkeys: number }
+export interface AccountView {
+  signed_in: boolean; home: string; host: string; profile: AccountProfile | null; must_change: boolean;
+  /** From this setup's P2P_ACCOUNTS_HOMES, to prefill the box ("" when none). */
+  suggested_home: string;
+  /** A problem reaching the home while the sign-in is kept, or why it ended ("" when none). */
+  warning: string;
+}
+export interface AccountSession { id: string; client: string; device: string; created: number; last_used: number; current: boolean }
+export interface GatewayCheck { gateway_id: string; accepted: boolean; status: number; message: string }
+
+export const accountStatus = (dir: string) => call<AccountView>("account_status", { dir });
+/** Opens the local port and the system browser; returns the sign-in page's address to show as a fallback link. */
+export const accountBegin = (home: string) => call<{ url: string; opened: boolean }>("account_begin", { home });
+/** Waits (up to 5 minutes) for the browser to come back. */
+export const accountWait = (dir: string) => call<AccountView>("account_wait", { dir });
+export const accountCancel = () => call<null>("account_cancel", {});
+export const accountSignOut = () => call<null>("account_sign_out", {});
+export const accountSessions = () => call<AccountSession[]>("account_sessions", {});
+export const accountEndSession = (id: string) => call<null>("account_end_session", { id });
+export const accountChangePassword = (current: string, next: string) => call<null>("account_change_password", { current, new: next });
+/** The value for Setup's "Account sign-in (universal P2P-AI accounts)" option. */
+export const accountGatewayValue = () => call<string>("account_gateway_value", {});
+export const accountCheckGateway = (dir: string) => call<GatewayCheck>("account_check_gateway", { dir });
+
+/** The split model of this setup (setup.sh --split-model) and whether this app runs its helper now. */
+export interface SplitStatus {
+  running: boolean; configured: boolean; helper_found: boolean;
+  model_name: string; arch: string; layers: number; split: number; backend: string;
+  head_gpu: number; tail_gpu: number; model_bytes: number;
+  helper_log: string[]; tail_log: string[]; head_log: string[];
+}
+/** Reads the split model's state and logs (read-only). */
+export const splitStatus = (dir: string) => call<SplitStatus>("split_status", { dir });
+/** Starts the split helper: the two stages on this computer's GPUs, until Stop or the app closes. */
+export const splitStart = (dir: string) => call<null>("split_start", { dir });
+/** Stops the split helper and both stages. */
+export const splitStop = () => call<null>("split_stop", {});

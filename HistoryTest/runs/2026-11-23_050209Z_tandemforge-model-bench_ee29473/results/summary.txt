@@ -1,0 +1,11 @@
+id: 2026-11-23_050209Z_tandemforge-model-bench_ee29473
+verdict: invalid
+verdict_reason: Invalid: identical prompts let Ollama reuse its prompt cache, so long-prompt speed and TTFT measured the cache. Fixed in 71c73b3 (one unique first line per request); see the round-2 run.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 142.0
+commit: ee29473
+machine: pc

@@ -1,0 +1,11 @@
+id: 2026-11-23_043254Z_tandemforge-python-win_ee29473
+verdict: fail
+verdict_reason: 23 failures, one cause
+passed: 931
+failed: 23
+skipped: 88
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 649.0
+commit: ee29473
+machine: pc

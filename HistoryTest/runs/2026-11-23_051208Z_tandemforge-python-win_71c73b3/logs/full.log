@@ -1,0 +1,1101 @@
+D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  6%]
+...sssss........sF...................................................... [ 13%]
+...........................sssssssssssssssssssssss...................... [ 20%]
+....................................s................................... [ 27%]
+..ssss.......................................sssssssssssssssssssssssssss [ 34%]
+ssssssssssssssss........................................................ [ 41%]
+....................sss............sss.......................s.......... [ 48%]
+.............F..F........................FF...F...FFF................... [ 55%]
+...F....FFF.FFF.....F................................................... [ 62%]
+............................................s........................... [ 68%]
+...........................s............................ss.............. [ 75%]
+......s................................................................. [ 82%]
+........................................................................ [ 89%]
+.........................s.............................................. [ 96%]
+...........................F........                                     [100%]
+================================== FAILURES ===================================
+____________________________ test_plan_then_trial _____________________________
+
+tmp_path = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_plan_then_trial0')
+
+    def test_plan_then_trial(tmp_path):
+        client, pid = _project(tmp_path)
+        plan = client.post(
+            f"/api/projects/{pid}/checks/plan", json={"checks": CHECKS}
+        ).json()
+        assert [p["id"] for p in plan["plan"]] == ["ok", "fails", "missing", "in-sub"]
+        assert plan["plan"][3]["cwd"] == "sub" and len(plan["digest"]) == 64
+        assert "no-such-tool-xyz was not found" in plan["plan"][2]["error"]
+    
+        # No approval, or an approval for a different list, runs nothing.
+        assert (
+            client.post(
+                f"/api/projects/{pid}/checks/trial", json={"checks": CHECKS}
+            ).status_code
+            == 403
+        )
+        other = _grant(client, pid, "0" * 64)
+        assert client.post(
+            f"/api/projects/{pid}/checks/trial",
+            json={"checks": CHECKS, "approval_grant": other},
+        ).status_code in (403, 409)
+    
+        r = client.post(
+            f"/api/projects/{pid}/checks/trial",
+            json={"checks": CHECKS, "approval_grant": _grant(client, pid, plan["digest"])},
+        )
+        assert r.status_code == 202, r.text
+        trial = _wait(client, pid, r.json()["id"])
+        results = {x["id"]: x for x in trial["results"]}
+>       assert results["ok"]["passed"] and "fine" in results["ok"]["output_tail"]
+E       assert (False)
+
+tests\test_check_trial.py:90: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  tandemforge.http:server.py:315 POST /api/projects/f9292f49-2bc4-473d-b618-100fa3680cee/checks/trial -> 403: This action needs the owner's approval first.
+WARNING  tandemforge.http:server.py:301 POST /api/projects/f9292f49-2bc4-473d-b618-100fa3680cee/checks/trial -> 403 in 18 ms
+WARNING  tandemforge.http:server.py:315 POST /api/projects/f9292f49-2bc4-473d-b618-100fa3680cee/checks/trial -> 409: The approval does not match this action. Approve the action again.
+WARNING  tandemforge.http:server.py:301 POST /api/projects/f9292f49-2bc4-473d-b618-100fa3680cee/checks/trial -> 409 in 18 ms
+INFO     tandemforge.checks:checks_routes.py:153 Trying 4 check(s) for trial
+INFO     tandemforge.checks:checks_routes.py:79 Check trial de725a83: ok failed in 818 ms (exit 106)
+INFO     tandemforge.checks:checks_routes.py:79 Check trial de725a83: fails failed in 293 ms (exit 106)
+INFO     tandemforge.checks:checks_routes.py:79 Check trial de725a83: missing failed in 0 ms (exit -1): no-such-tool-xyz was not found on this computer (it is not on PATH)
+INFO     tandemforge.checks:checks_routes.py:79 Check trial de725a83: in-sub failed in 289 ms (exit 106)
+INFO     tandemforge.checks:checks_routes.py:92 Check trial de725a83 finished: 0 of 4 passed
+______________________ test_flaky_check_passes_on_rerun _______________________
+
+setup = (<starlette.testclient.TestClient object at 0x000001679718B8A0>, '72c997cf-8a42-440a-9fdc-d263d707e61a', WindowsPath('...-[REDACTED:user]/pytest-291/test_flaky_check_passes_on_rer0'), <tests.test_model_router.FakeModels object at 0x000001679870EAD0>)
+tmp_path = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_flaky_check_passes_on_rer0')
+
+    def test_flaky_check_passes_on_rerun(setup, tmp_path):
+        client, pid, root, _fake = setup
+        marker = root / "ran-once"
+        flaky = [
+            sys.executable,
+            "-c",
+            f"import os,sys; p={str(marker)!r}; first=not os.path.exists(p); open(p,'w').close(); sys.exit(1 if first else 0)",
+        ]
+        mid = _mission(client, pid, argv=flaky)
+        autopilot_routes._autopilot_missions[mid]["tasks"] = []
+        r = client.post(f"/api/autopilot/missions/{mid}/cycle").json()
+>       assert r["state"] == "completed"
+E       AssertionError: assert 'running' == 'completed'
+E         
+E         - completed
+E         + running
+
+tests\test_mission_budget_flaky.py:103: AssertionError
+__________________ test_rerun_with_another_model_and_compare __________________
+
+project = (<starlette.testclient.TestClient object at 0x0000016797188C00>, <tests.test_model_router.FakeModels object at 0x00000...92a6a308', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_rerun_with_another_model_0'))
+
+    @needs_git
+    def test_rerun_with_another_model_and_compare(project):  # noqa: F811
+        client, fake, pid, _root = project
+        first = _create(client, pid, auto_approve=True, auto_apply=True)
+        _wait(client, first, _settled)
+        r = client.post(
+            f"/api/autopilot/missions/{first}/rerun",
+            json={"model": "other-model:1b", "provider": "ollama"},
+        )
+        assert r.status_code == 200, r.text
+        second = r.json()["mission_id"]
+        client.post(f"/api/autopilot/missions/{second}/pause")
+        third = client.post(f"/api/autopilot/missions/{second}/rerun", json={}).json()[
+            "mission_id"
+        ]
+        client.post(f"/api/autopilot/missions/{third}/pause")
+        runs = client.get(f"/api/autopilot/missions/{third}/compare").json()["runs"]
+        assert [x["id"] for x in runs] == [first, second, third]
+        assert [x["model"] for x in runs] == [
+            "qwen2.5-coder:7b",
+            "other-model:1b",
+            "other-model:1b",
+        ]
+>       assert (
+            runs[0]["state"] == "completed"
+            and runs[0]["applied_edits"] == 1
+            and runs[0]["checks_passed"] == 1
+        )
+E       AssertionError: assert ('paused' == 'completed'
+E         
+E         - completed
+E         + paused)
+
+tests\test_mission_compare_templates.py:37: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 autopilot_branch_created: Working on a new branch: tandemforge/mission-56fe700b
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 18f5bc7a-e9c7-46ef-9300-684d9b9a7598 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission 18f5bc7a-e9c7-46ef-9300-684d9b9a7598
+INFO     tandemforge.autopilot:autopilot_routes.py:2784 mission 56fe700b-9717-435c-8ebc-7095bd8d6bb6 runs again as 18f5bc7a-e9c7-46ef-9300-684d9b9a7598 with other-model:1b
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission 1de69d17-5c5f-4361-8ca1-433605d8e2de
+INFO     tandemforge.autopilot:autopilot_routes.py:2784 mission 18f5bc7a-e9c7-46ef-9300-684d9b9a7598 runs again as 1de69d17-5c5f-4361-8ca1-433605d8e2de with other-model:1b
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 1de69d17-5c5f-4361-8ca1-433605d8e2de runner checks: Running the acceptance checks
+_____________________ test_runs_to_completion_on_its_own ______________________
+
+project = (<starlette.testclient.TestClient object at 0x000001679718B9B0>, <tests.test_model_router.FakeModels object at 0x00000...e1f88cf7', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_runs_to_completion_on_its0'))
+
+    @needs_git
+    def test_runs_to_completion_on_its_own(project):
+        client, _fake, pid, root = project
+        mid = _create(client, pid, auto_approve=True, auto_apply=True)
+        mission = _wait(client, mid, _settled)
+>       assert mission["state"] == "completed", mission["reason"]
+E       AssertionError: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+E       assert 'paused' == 'completed'
+E         
+E         - completed
+E         + paused
+
+tests\test_mission_runner.py:118: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission afc7430f-e7f7-4953-94b4-2267a7b54fa0
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 autopilot_branch_created: Working on a new branch: tandemforge/mission-afc7430f
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission afc7430f-e7f7-4953-94b4-2267a7b54fa0 runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+____________________ test_waits_for_review_then_carries_on ____________________
+
+project = (<starlette.testclient.TestClient object at 0x000001679718BDF0>, <tests.test_model_router.FakeModels object at 0x00000...78787d4d', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_waits_for_review_then_car0'))
+
+    @needs_git
+    def test_waits_for_review_then_carries_on(project):
+        client, _fake, pid, root = project
+        mid = _create(client, pid, auto_approve=True)  # edits need review
+        mission = _wait(
+            client,
+            mid,
+            lambda m: (m.get("runner") or {}).get("waiting_for") == "review_edits",
+        )
+        assert "review 1 edit" in mission["runner"]["detail"]
+        assert "a - b" in (root / "src" / "calc.py").read_text(encoding="utf-8")
+        # Clicking Run cycle while it runs on its own is refused.
+        assert client.post(f"/api/autopilot/missions/{mid}/cycle").status_code == 409
+        proposal = next(p for p in mission["proposals"] if p["state"] == "proposed")
+        grant = client.post(
+            "/api/approval-grants",
+            json={
+                "kind": "autopilot_apply",
+                "subject": {
+                    "mission_id": mid,
+                    "proposal_id": proposal["id"],
+                    "sha256": proposal["sha256"],
+                },
+            },
+        ).json()["grant"]
+        assert (
+            client.post(
+                f"/api/autopilot/missions/{mid}/proposals/{proposal['id']}/apply",
+                json={"approval_grant": grant},
+            ).status_code
+            == 200
+        )
+        mission = _wait(client, mid, _settled)
+>       assert mission["state"] == "completed"
+E       AssertionError: assert 'paused' == 'completed'
+E         
+E         - completed
+E         + paused
+
+tests\test_mission_runner.py:162: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission 26371f35-aa26-4dcb-96ab-674e6977e810
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 26371f35-aa26-4dcb-96ab-674e6977e810 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 26371f35-aa26-4dcb-96ab-674e6977e810 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 26371f35-aa26-4dcb-96ab-674e6977e810 autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 26371f35-aa26-4dcb-96ab-674e6977e810 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 26371f35-aa26-4dcb-96ab-674e6977e810 autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 26371f35-aa26-4dcb-96ab-674e6977e810 runner waiting: Waiting for you to review 1 edit(s)
+WARNING  tandemforge.http:server.py:315 POST /api/autopilot/missions/26371f35-aa26-4dcb-96ab-674e6977e810/cycle -> 409: This mission runs on its own. Turn off "Run on its own" or pause it to step it yourself.
+WARNING  tandemforge.http:server.py:301 POST /api/autopilot/missions/26371f35-aa26-4dcb-96ab-674e6977e810/cycle -> 409 in 2 ms
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 26371f35-aa26-4dcb-96ab-674e6977e810 autopilot_branch_created: Working on a new branch: tandemforge/mission-26371f35
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 26371f35-aa26-4dcb-96ab-674e6977e810 autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 26371f35-aa26-4dcb-96ab-674e6977e810 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 26371f35-aa26-4dcb-96ab-674e6977e810 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 26371f35-aa26-4dcb-96ab-674e6977e810 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 26371f35-aa26-4dcb-96ab-674e6977e810 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 26371f35-aa26-4dcb-96ab-674e6977e810 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 26371f35-aa26-4dcb-96ab-674e6977e810 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 26371f35-aa26-4dcb-96ab-674e6977e810 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 26371f35-aa26-4dcb-96ab-674e6977e810 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 26371f35-aa26-4dcb-96ab-674e6977e810 runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+______________ test_checks_approved_at_start_run_without_asking _______________
+
+project = (<starlette.testclient.TestClient object at 0x000001679718A9C0>, <tests.test_model_router.FakeModels object at 0x00000...98a8f7da', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_checks_approved_at_start_0'))
+
+    @needs_git
+    def test_checks_approved_at_start_run_without_asking(project):
+        client, _fake, pid, _root = project
+        mid = _create(client, pid, approve_checks=True, auto_apply=True)
+        mission = _wait(client, mid, _settled)
+>       assert mission["state"] == "completed" and not mission.get("pending_approval")
+E       AssertionError: assert ('paused' == 'completed'
+E         
+E         - completed
+E         + paused)
+
+tests\test_mission_runner.py:235: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 154af8ea-f5ad-46ef-84c8-dc3ec1c9652b runner finished: stopped by user
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d autopilot_branch_created: Working on a new branch: tandemforge/mission-ed9071f0
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ed9071f0-ddda-4ddc-822a-ef5d7b663e9d runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+__________________ test_scheduled_mission_waits_then_starts ___________________
+
+project = (<starlette.testclient.TestClient object at 0x0000016797188270>, <tests.test_model_router.FakeModels object at 0x00000...a3427fe1', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_scheduled_mission_waits_t0'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000016798615E10>
+
+    @needs_git
+    def test_scheduled_mission_waits_then_starts(project, monkeypatch):  # noqa: F811
+        client, _fake, pid, _root = project
+        monkeypatch.setattr(mission_runner, "SCHEDULE_POLL_S", 0.05)
+        mid = _create(
+            client, pid, auto_approve=True, auto_apply=True, start_at=time.time() + 3600
+        )
+        mission = _wait(
+            client, mid, lambda m: (m.get("runner") or {}).get("waiting_for") == "schedule"
+        )
+        assert (
+            mission["state"] == "running"
+            and "Scheduled to start" in mission["runner"]["detail"]
+        )
+        assert not mission["checks"]
+        # Changing the start to now lets it go.
+        r = client.patch(f"/api/autopilot/missions/{mid}", json={"start_at": 0})
+        assert r.status_code == 200, r.text
+        mission = _wait(client, mid, _settled)
+>       assert mission["state"] == "completed", mission["reason"]
+E       AssertionError: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+E       assert 'paused' == 'completed'
+E         
+E         - completed
+E         + paused
+
+tests\test_mission_schedule.py:115: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission f1c8ba76-070c-46de-8e73-e0bce36af3ee
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee runner held: Scheduled to start Mon 01:16
+INFO     tandemforge.autopilot:autopilot_routes.py:2662 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee changed: start_at
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee autopilot_branch_created: Working on a new branch: tandemforge/mission-f1c8ba76
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f1c8ba76-070c-46de-8e73-e0bce36af3ee runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+______________________ test_quiet_hours_hold_the_mission ______________________
+
+project = (<starlette.testclient.TestClient object at 0x00000167971889E0>, <tests.test_model_router.FakeModels object at 0x00000...e6086f3a', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_quiet_hours_hold_the_miss0'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000016798617070>
+
+    @needs_git
+    def test_quiet_hours_hold_the_mission(project, monkeypatch):  # noqa: F811
+        client, _fake, pid, _root = project
+        monkeypatch.setattr(mission_runner, "SCHEDULE_POLL_S", 0.05)
+        now = datetime.now()
+        start = f"{now.hour:02d}:00"
+        end = f"{(now.hour + 1) % 24:02d}:00"
+        mid = _create(
+            client, pid, auto_approve=True, auto_apply=True, quiet_hours=f"{start}-{end}"
+        )
+        mission = _wait(
+            client,
+            mid,
+            lambda m: (m.get("runner") or {}).get("waiting_for") == "quiet_hours",
+        )
+        assert mission["quiet_hours"] == f"{start}-{end}" and not mission["checks"]
+        assert (
+            client.patch(
+                f"/api/autopilot/missions/{mid}", json={"quiet_hours": ""}
+            ).status_code
+            == 200
+        )
+        mission = _wait(client, mid, _settled)
+>       assert mission["state"] == "completed", mission["reason"]
+E       AssertionError: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+E       assert 'paused' == 'completed'
+E         
+E         - completed
+E         + paused
+
+tests\test_mission_schedule.py:141: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission f0a4fd1a-9ba8-4165-991c-7db438827f43
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 runner held: Quiet hours until 01:00
+INFO     tandemforge.autopilot:autopilot_routes.py:2662 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 changed: quiet_hours
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 autopilot_branch_created: Working on a new branch: tandemforge/mission-f0a4fd1a
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission f0a4fd1a-9ba8-4165-991c-7db438827f43 runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+_____________________ test_second_mission_waits_its_turn ______________________
+
+project = (<starlette.testclient.TestClient object at 0x0000016797188E20>, <tests.test_model_router.FakeModels object at 0x00000...103291e7', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_second_mission_waits_its_0'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000167986B43D0>
+
+    @needs_git
+    def test_second_mission_waits_its_turn(project, monkeypatch):  # noqa: F811
+        client, _fake, pid, _root = project
+        monkeypatch.setattr(mission_runner, "SCHEDULE_POLL_S", 0.05)
+        first = _create(
+            client, pid
+        )  # its check commands wait for approval, so it holds the queue
+        _wait(
+            client,
+            first,
+            lambda m: (m.get("runner") or {}).get("waiting_for") == "approve_checks",
+        )
+        second = _create(client, pid, auto_approve=True, auto_apply=True)
+        mission = _wait(
+            client, second, lambda m: (m.get("runner") or {}).get("waiting_for") == "queue"
+        )
+        assert "Make add() add" in mission["runner"]["detail"]
+        assert client.post(f"/api/autopilot/missions/{first}/pause").status_code == 200
+        mission = _wait(client, second, _settled)
+>       assert mission["state"] == "completed", mission["reason"]
+E       AssertionError: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+E       assert 'paused' == 'completed'
+E         
+E         - completed
+E         + paused
+
+tests\test_mission_schedule.py:163: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission a54789da-942b-43a8-bfd6-4ca625410b38
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a54789da-942b-43a8-bfd6-4ca625410b38 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a54789da-942b-43a8-bfd6-4ca625410b38 runner waiting: Waiting for you to approve the check commands
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission fca3bcae-f337-4350-8ced-1420d18e5152
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fca3bcae-f337-4350-8ced-1420d18e5152 runner held: Queued: waits for the mission "Make add() add" in this project to finish
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a54789da-942b-43a8-bfd6-4ca625410b38 runner stopped: Mission paused
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fca3bcae-f337-4350-8ced-1420d18e5152 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fca3bcae-f337-4350-8ced-1420d18e5152 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fca3bcae-f337-4350-8ced-1420d18e5152 autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fca3bcae-f337-4350-8ced-1420d18e5152 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fca3bcae-f337-4350-8ced-1420d18e5152 autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fca3bcae-f337-4350-8ced-1420d18e5152 runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fca3bcae-f337-4350-8ced-1420d18e5152 autopilot_branch_created: Working on a new branch: tandemforge/mission-fca3bcae
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fca3bcae-f337-4350-8ced-1420d18e5152 autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fca3bcae-f337-4350-8ced-1420d18e5152 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fca3bcae-f337-4350-8ced-1420d18e5152 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fca3bcae-f337-4350-8ced-1420d18e5152 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fca3bcae-f337-4350-8ced-1420d18e5152 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fca3bcae-f337-4350-8ced-1420d18e5152 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fca3bcae-f337-4350-8ced-1420d18e5152 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fca3bcae-f337-4350-8ced-1420d18e5152 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fca3bcae-f337-4350-8ced-1420d18e5152 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fca3bcae-f337-4350-8ced-1420d18e5152 runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+______________ test_two_projects_share_one_slot_and_both_finish _______________
+
+tmp_path = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_two_projects_share_one_sl0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001679865F2A0>
+fresh_slots = <tandemforge.mission_slots.FairSlots object at 0x00000167961974D0>
+
+    @pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
+    def test_two_projects_share_one_slot_and_both_finish(
+        tmp_path, monkeypatch, fresh_slots
+    ):
+        import httpx
+        from fastapi.testclient import TestClient
+    
+        import server
+        from tandemforge import model_router
+        from tandemforge.api import mission_runner
+        from tests.test_mission_runner import FIX, FakeModels, _create, _settled, _wait
+    
+        monkeypatch.setattr(mission_runner, "STEP_PAUSE_S", 0.01)
+        monkeypatch.setattr(mission_runner, "TURN_POLL_S", 0.02)
+        for var in ("TANDEMFORGE_DEFAULT_MODEL", "TANDEMFORGE_MODEL_AUTOPILOT"):
+            monkeypatch.delenv(var, raising=False)
+        fresh_slots.set_limit(1)
+        assert fresh_slots.try_acquire("busy-elsewhere", "other-project")
+        seen_turn = []
+        real_status = mission_runner._status
+    
+        def spy(mission, phase, detail, waiting_for=None):
+            if waiting_for == "turn":
+                seen_turn.append(mission["id"])
+            real_status(mission, phase, detail, waiting_for)
+    
+        monkeypatch.setattr(mission_runner, "_status", spy)
+        model_router._installed_cache.clear()
+        fake = FakeModels(
+            installed=("qwen2.5-coder:7b",), replies={"qwen2.5-coder:7b": json.dumps(FIX)}
+        )
+        model_router.set_transport(httpx.MockTransport(fake.handler))
+        client = TestClient(server.app)
+        roots, mids = [], []
+        try:
+            for name in ("one", "two"):
+                root = tmp_path / name
+                (root / "src").mkdir(parents=True)
+                (root / "src" / "calc.py").write_text(
+                    "def add(a, b):\n    return a - b\n", encoding="utf-8"
+                )
+                for args in (
+                    ["init", "-q", "-b", "main"],
+                    ["config", "user.email", "[REDACTED:email]"],
+                    ["config", "user.name", "T"],
+                    ["add", "-A"],
+                    ["commit", "-qm", "start"],
+                ):
+                    subprocess.run(
+                        ["git", *args], cwd=root, check=True, capture_output=True
+                    )
+                pid = client.post(
+                    "/api/projects", json={"name": name, "canonical_path": str(root)}
+                ).json()["id"]
+                roots.append(root)
+                mids.append(_create(client, pid, auto_approve=True, auto_apply=True))
+                if name == "one":
+                    # Another project's mission holds the only slot: this one must wait its turn.
+                    _wait(
+                        client,
+                        mids[0],
+                        lambda m: (m.get("runner") or {}).get("waiting_for") == "turn",
+                    )
+            assert fresh_slots.snapshot()["waiting"] >= 1
+            fresh_slots.forget("busy-elsewhere")
+            for mid in mids:
+                m = _wait(client, mid, _settled)
+>               assert m["state"] == "completed", m["reason"]
+E               AssertionError: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+E               assert 'paused' == 'completed'
+E                 
+E                 - completed
+E                 + paused
+
+tests\test_mission_slots.py:199: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission a25b618f-2a69-48bc-a283-4e693e021e28
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a25b618f-2a69-48bc-a283-4e693e021e28 runner held: Waiting for a turn (1 mission(s) at once on this computer; next in line)
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission ba484c3e-4a15-4dfa-951c-50bea74179af
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ba484c3e-4a15-4dfa-951c-50bea74179af runner held: Waiting for a turn (1 mission(s) at once on this computer; number 2 in line)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a25b618f-2a69-48bc-a283-4e693e021e28 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ba484c3e-4a15-4dfa-951c-50bea74179af runner held: Waiting for a turn (1 mission(s) at once on this computer; next in line)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ba484c3e-4a15-4dfa-951c-50bea74179af runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a25b618f-2a69-48bc-a283-4e693e021e28 runner held: Waiting for a turn (1 mission(s) at once on this computer; next in line)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a25b618f-2a69-48bc-a283-4e693e021e28 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission a25b618f-2a69-48bc-a283-4e693e021e28 autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission a25b618f-2a69-48bc-a283-4e693e021e28 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission a25b618f-2a69-48bc-a283-4e693e021e28 autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ba484c3e-4a15-4dfa-951c-50bea74179af runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ba484c3e-4a15-4dfa-951c-50bea74179af autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ba484c3e-4a15-4dfa-951c-50bea74179af autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ba484c3e-4a15-4dfa-951c-50bea74179af autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a25b618f-2a69-48bc-a283-4e693e021e28 runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ba484c3e-4a15-4dfa-951c-50bea74179af runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission a25b618f-2a69-48bc-a283-4e693e021e28 autopilot_branch_created: Working on a new branch: tandemforge/mission-a25b618f
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ba484c3e-4a15-4dfa-951c-50bea74179af autopilot_branch_created: Working on a new branch: tandemforge/mission-ba484c3e
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission a25b618f-2a69-48bc-a283-4e693e021e28 autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a25b618f-2a69-48bc-a283-4e693e021e28 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ba484c3e-4a15-4dfa-951c-50bea74179af autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ba484c3e-4a15-4dfa-951c-50bea74179af runner held: Waiting for a turn (1 mission(s) at once on this computer; next in line)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a25b618f-2a69-48bc-a283-4e693e021e28 runner held: Waiting for a turn (1 mission(s) at once on this computer; number 2 in line)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ba484c3e-4a15-4dfa-951c-50bea74179af runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a25b618f-2a69-48bc-a283-4e693e021e28 runner held: Waiting for a turn (1 mission(s) at once on this computer; next in line)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a25b618f-2a69-48bc-a283-4e693e021e28 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission a25b618f-2a69-48bc-a283-4e693e021e28 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission a25b618f-2a69-48bc-a283-4e693e021e28 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ba484c3e-4a15-4dfa-951c-50bea74179af runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ba484c3e-4a15-4dfa-951c-50bea74179af autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ba484c3e-4a15-4dfa-951c-50bea74179af autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission a25b618f-2a69-48bc-a283-4e693e021e28 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission a25b618f-2a69-48bc-a283-4e693e021e28 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ba484c3e-4a15-4dfa-951c-50bea74179af autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ba484c3e-4a15-4dfa-951c-50bea74179af autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission a25b618f-2a69-48bc-a283-4e693e021e28 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission a25b618f-2a69-48bc-a283-4e693e021e28 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission a25b618f-2a69-48bc-a283-4e693e021e28 runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ba484c3e-4a15-4dfa-951c-50bea74179af autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ba484c3e-4a15-4dfa-951c-50bea74179af autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ba484c3e-4a15-4dfa-951c-50bea74179af runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+______________________ test_timeline_keeps_what_happened ______________________
+
+project = (<starlette.testclient.TestClient object at 0x00000167987D9370>, <tests.test_model_router.FakeModels object at 0x00000...aecc29c6', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_timeline_keeps_what_happe0'))
+
+    @needs_git
+    def test_timeline_keeps_what_happened(project):  # noqa: F811
+        client, _fake, pid, _root = project
+>       mid, _mission = _done(client, pid)
+                        ^^^^^^^^^^^^^^^^^^
+
+tests\test_mission_timeline_undo_publish.py:53: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000167987D9370>
+pid = 'b01820d6-83e3-458a-9dec-e015aecc29c6', extra = {}
+
+    def _done(client, pid, **extra):
+        mid = _create(client, pid, auto_approve=True, auto_apply=True, **extra)
+        mission = _wait(client, mid, _settled)
+>       assert mission["state"] == "completed", mission["reason"]
+E       AssertionError: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+E       assert 'paused' == 'completed'
+E         
+E         - completed
+E         + paused
+
+tests\test_mission_timeline_undo_publish.py:28: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 autopilot_branch_created: Working on a new branch: tandemforge/mission-01f8fb27
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 01f8fb27-a1d7-47a0-b60a-d8ae5b570371 runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+___________________ test_undo_discards_an_unfinished_branch ___________________
+
+project = (<starlette.testclient.TestClient object at 0x00000167987DBF00>, <tests.test_model_router.FakeModels object at 0x00000...b8115032', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_undo_discards_an_unfinish0'))
+
+    @needs_git
+    def test_undo_discards_an_unfinished_branch(project):  # noqa: F811
+        client, _fake, pid, root = project
+>       mid, mission = _done(client, pid)
+                       ^^^^^^^^^^^^^^^^^^
+
+tests\test_mission_timeline_undo_publish.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000167987DBF00>
+pid = '14c53471-20a2-488f-89aa-1b3cb8115032', extra = {}
+
+    def _done(client, pid, **extra):
+        mid = _create(client, pid, auto_approve=True, auto_apply=True, **extra)
+        mission = _wait(client, mid, _settled)
+>       assert mission["state"] == "completed", mission["reason"]
+E       AssertionError: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+E       assert 'paused' == 'completed'
+E         
+E         - completed
+E         + paused
+
+tests\test_mission_timeline_undo_publish.py:28: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission fafbfa84-195b-4ffe-b694-8002aa9925f6
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 autopilot_branch_created: Working on a new branch: tandemforge/mission-fafbfa84
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission fafbfa84-195b-4ffe-b694-8002aa9925f6 runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+_____________________ test_undo_reverts_a_merged_mission ______________________
+
+project = (<starlette.testclient.TestClient object at 0x00000167987D8380>, <tests.test_model_router.FakeModels object at 0x00000...71b993d8', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_undo_reverts_a_merged_mis0'))
+
+    @needs_git
+    def test_undo_reverts_a_merged_mission(project):  # noqa: F811
+        client, _fake, pid, root = project
+>       mid, _mission = _done(client, pid)
+                        ^^^^^^^^^^^^^^^^^^
+
+tests\test_mission_timeline_undo_publish.py:91: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x00000167987D8380>
+pid = '4a914df8-5dab-4dc4-ac56-25e171b993d8', extra = {}
+
+    def _done(client, pid, **extra):
+        mid = _create(client, pid, auto_approve=True, auto_apply=True, **extra)
+        mission = _wait(client, mid, _settled)
+>       assert mission["state"] == "completed", mission["reason"]
+E       AssertionError: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+E       assert 'paused' == 'completed'
+E         
+E         - completed
+E         + paused
+
+tests\test_mission_timeline_undo_publish.py:28: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission ceb7aa05-2edb-426a-93b6-4dad37abae7a
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a autopilot_branch_created: Working on a new branch: tandemforge/mission-ceb7aa05
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission ceb7aa05-2edb-426a-93b6-4dad37abae7a runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+_______________________ test_publish_pushes_the_branch ________________________
+
+project = (<starlette.testclient.TestClient object at 0x000001679718B680>, <tests.test_model_router.FakeModels object at 0x00000...d8dc0cea', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_publish_pushes_the_branch0'))
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x00000167947C3360>, _basetemp=WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291'), _retention_count=3, _retention_policy='all')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000167972C1080>
+
+    @needs_git
+    def test_publish_pushes_the_branch(project, tmp_path_factory, monkeypatch):  # noqa: F811
+        client, _fake, pid, root = project
+        bare = tmp_path_factory.mktemp("remote") / "calc.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)
+        _git(root, "remote", "add", "origin", str(bare))
+>       mid, mission = _done(client, pid)
+                       ^^^^^^^^^^^^^^^^^^
+
+tests\test_mission_timeline_undo_publish.py:167: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x000001679718B680>
+pid = '648ef981-08a8-452b-984a-066cd8dc0cea', extra = {}
+
+    def _done(client, pid, **extra):
+        mid = _create(client, pid, auto_approve=True, auto_apply=True, **extra)
+        mission = _wait(client, mid, _settled)
+>       assert mission["state"] == "completed", mission["reason"]
+E       AssertionError: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+E       assert 'paused' == 'completed'
+E         
+E         - completed
+E         + paused
+
+tests\test_mission_timeline_undo_publish.py:28: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission e8755eb5-9201-4ce3-87f1-9bfd46e42472
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 autopilot_branch_created: Working on a new branch: tandemforge/mission-e8755eb5
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 autopilot_work_started: Working on: failing checks
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission e8755eb5-9201-4ce3-87f1-9bfd46e42472 runner stopped: Paused: the model produced no usable edits 3 times in a row (no usable edits). Pick the file yourself, change the plan or try a bigger model, then resume.
+________ test_checks_passing_does_not_complete_while_plan_steps_remain ________
+
+mission = (<starlette.testclient.TestClient object at 0x0000016797188E20>, <tests.test_model_router.FakeModels object at 0x00000...bdd7f991', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_checks_passing_does_not_c0'))
+
+    def test_checks_passing_does_not_complete_while_plan_steps_remain(mission):
+        client, _fake, mid, _root = mission
+        res = client.post(f"/api/autopilot/missions/{mid}/cycle").json()
+        assert res["state"] == "running"
+>       assert "plan step" in res["note"]
+E       AssertionError: assert 'plan step' in 'Cycle 1 complete. Checks not all passing. Strategy: normal plan'
+
+tests\test_mission_work.py:92: AssertionError
+_________ test_work_proposes_validated_edits_and_apply_needs_a_grant __________
+
+mission = (<starlette.testclient.TestClient object at 0x000001679718BAC0>, <tests.test_model_router.FakeModels object at 0x00000...af0a56be', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_work_proposes_validated_e0'))
+
+    def test_work_proposes_validated_edits_and_apply_needs_a_grant(mission):
+        client, fake, mid, root = mission
+        work = client.post(f"/api/autopilot/missions/{mid}/work", json={}).json()
+        assert work["error"] is None and work["file"] == "src/cli.py"
+        assert [p["title"] for p in work["proposals"]] == ["Print the version"]
+        assert work["rejected"] and work["rejected"][0]["title"] == "Bogus"
+        assert (
+            "Do only this step now: Change the print"
+            in fake.calls[-1]["messages"][1]["content"]
+        )
+        proposal = work["proposals"][0]
+        # No grant, no write.
+        denied = client.post(
+            f"/api/autopilot/missions/{mid}/proposals/{proposal['id']}/apply", json={}
+        )
+        assert denied.status_code in (400, 403)
+        assert (root / "src" / "cli.py").read_text(encoding="utf-8") == "print('x')\n"
+        ok = client.post(
+            f"/api/autopilot/missions/{mid}/proposals/{proposal['id']}/apply",
+            json={"approval_grant": _grant(client, mid, proposal)},
+        )
+        assert ok.status_code == 200, ok.text
+        assert (root / "src" / "cli.py").read_text(encoding="utf-8") == "print('1.0')\n"
+        body = ok.json()
+        assert body["proposal"]["state"] == "applied" and body["proposal"]["edit_id"]
+        assert body["mission"]["tasks"][0]["state"] == "done"
+        # With the step done and checks passing, the next cycle completes the mission.
+>       assert (
+            client.post(f"/api/autopilot/missions/{mid}/cycle").json()["state"]
+            == "completed"
+        )
+E       AssertionError: assert 'running' == 'completed'
+E         
+E         - completed
+E         + running
+
+tests\test_mission_work.py:122: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 10440d9c-e624-4786-8f19-7058af0a56be autopilot_work_started: Working on: Change the print
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 10440d9c-e624-4786-8f19-7058af0a56be autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/cli.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (201 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 10440d9c-e624-4786-8f19-7058af0a56be autopilot_edits_proposed: 1 edit(s) proposed for src/cli.py, 1 rejected
+WARNING  tandemforge.http:server.py:315 POST /api/autopilot/missions/10440d9c-e624-4786-8f19-7058af0a56be/proposals/62b9988e-8904-4119-93b1-4ff3677bb5d9/apply -> 403: This action needs the owner's approval first.
+WARNING  tandemforge.http:server.py:301 POST /api/autopilot/missions/10440d9c-e624-4786-8f19-7058af0a56be/proposals/62b9988e-8904-4119-93b1-4ff3677bb5d9/apply -> 403 in 3 ms
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 10440d9c-e624-4786-8f19-7058af0a56be autopilot_edit_applied: Applied: Print the version (src/cli.py)
+_______________ test_check_steps_are_settled_by_a_passing_cycle _______________
+
+mission = (<starlette.testclient.TestClient object at 0x00000167971886B0>, <tests.test_model_router.FakeModels object at 0x00000...e3e979eb', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_check_steps_are_settled_b0'))
+
+    def test_check_steps_are_settled_by_a_passing_cycle(mission):
+        client, _fake, mid, _root = mission
+        m = server._autopilot_missions[mid]
+        m["tasks"] = [
+            {"id": "step-1", "title": "Change the print", "state": "done", "kind": "edit"},
+            {"id": "step-2", "title": "Run the tests", "state": "todo", "kind": "check"},
+        ]
+        res = client.post(f"/api/autopilot/missions/{mid}/cycle").json()
+>       assert res["state"] == "completed"
+E       AssertionError: assert 'running' == 'completed'
+E         
+E         - completed
+E         + running
+
+tests\test_mission_work.py:244: AssertionError
+_________________ test_remembered_commands_run_without_asking _________________
+
+project = (<starlette.testclient.TestClient object at 0x0000016797966470>, <tests.test_model_router.FakeModels object at 0x00000...3c0ec6b1', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-291/test_remembered_commands_run_w0'))
+
+    def test_remembered_commands_run_without_asking(project):  # noqa: F811
+        client, _fake, pid, _root = project
+        first = _mission(client, pid)
+        assert (
+            client.post(f"/api/autopilot/missions/{first}/cycle")
+            .json()
+            .get("waiting_approval")
+        )
+        _approve(client, first, remember=True)
+        entries = client.get(f"/api/projects/{pid}/trusted-checks").json()["entries"]
+        assert len(entries) == 1 and entries[0]["cwd"] == "."
+        client.post(f"/api/autopilot/missions/{first}/stop")
+    
+        second = _mission(client, pid)
+        r = client.post(f"/api/autopilot/missions/{second}/cycle").json()
+>       assert not r.get("waiting_approval") and r["state"] == "completed", r
+E       AssertionError: {'state': 'running', 'cycle': 1, 'strategy_hint': '', 'checks': [{'id': 'ok', 'passed': False, 'exit_code': 106, 'duration_ms': 336, ...}], ...}
+E       assert (not None and 'running' == 'completed'
+E        +  where None = <built-in method get of dict object at 0x0000016797827680>('waiting_approval')
+E        +    where <built-in method get of dict object at 0x0000016797827680> = {'state': 'running', 'cycle': 1, 'strategy_hint': '', 'checks': [{'id': 'ok', 'passed': False, 'exit_code': 106, 'duration_ms': 336, ...}], ...}.get
+E         
+E         - completed
+E         + running)
+
+tests\test_trusted_checks.py:55: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission da467582-96df-40de-84db-0be86c148e4f autopilot_checks_trusted: Check commands are always allowed in this project: running them
+============================== warnings summary ===============================
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+server.py:1970
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1970: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+server.py:1977
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1977: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:2000
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2000: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:2007
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2007: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+server.py:2013
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2013: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_check_sandbox.py:109: the Linux/macOS spec; Windows has its own tests
+SKIPPED [1] tests\test_check_sandbox.py:177: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:207: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:239: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:258: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:490: app containers cannot read npm's files under C:\Program Files\nodejs (one admin icacls)
+SKIPPED [1] tests\test_hostrun_macos.py:75: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:88: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:96: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:108: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:121: the macOS sandbox profile uses POSIX paths
+SKIPPED [3] tests\test_hostrun_macos.py:129: the macOS sandbox profile uses POSIX paths
+SKIPPED [4] tests\test_hostrun_macos.py:143: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:149: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:153: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:162: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:172: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:177: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:190: the macOS sandbox profile uses POSIX paths
+SKIPPED [4] tests\test_hostrun_macos.py:195: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:200: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_policy.py:133: POSIX mode-bit executables
+SKIPPED [1] tests\test_hostrun_policy.py:325: POSIX mode-bit executables
+SKIPPED [1] tests\test_hostrun_policy.py:365: POSIX mode-bit executables
+SKIPPED [1] tests\test_hostrun_policy.py:388: POSIX mode-bit executables
+SKIPPED [1] tests\test_hostrun_policy.py:397: POSIX mode-bit executables
+SKIPPED [1] tests\test_hostrun_runner.py:159: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:185: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:192: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:214: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:235: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:261: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:303: the host runner is Linux only in this version
+SKIPPED [6] tests\test_hostrun_runner.py:320: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:341: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:374: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:387: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:433: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:454: the host runner is Linux only in this version
+SKIPPED [2] tests\test_hostrun_runner.py:485: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:499: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:507: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:513: the host runner is Linux only in this version
+SKIPPED [2] tests\test_hostrun_runner.py:560: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:635: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:706: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:716: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:737: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:748: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:765: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:773: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:807: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_sessions.py:101: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:114: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:121: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:182: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:206: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:234: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:277: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:297: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:329: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:345: Linux runner tests
+SKIPPED [1] tests\test_hostrun_workspace.py:189: Linux runner tests
+SKIPPED [1] tests\test_hostrun_workspace.py:212: Linux runner tests
+SKIPPED [1] tests\test_hostrun_workspace.py:237: Linux runner tests
+SKIPPED [1] tests\test_hostrun_workspace.py:372: the host runner needs Unix domain sockets
+SKIPPED [1] tests\test_hostrun_workspace.py:383: the host runner needs Unix domain sockets
+SKIPPED [1] tests\test_hostrun_workspace.py:392: the host runner needs Unix domain sockets
+SKIPPED [1] tests\test_live_mission.py:27: set TANDEMFORGE_LIVE_MODEL to run a live mission
+SKIPPED [1] tests\test_p2pai_connections.py:178: symlink check needs POSIX
+SKIPPED [1] tests\test_p2pai_node.py:137: POSIX links
+SKIPPED [1] tests\test_p2pai_node_reach.py:122: POSIX modes
+SKIPPED [1] tests\test_p2pai_node_reach.py:144: POSIX script as the agent
+SKIPPED [1] tests\test_p2pai_provider.py:167: POSIX file modes
+SKIPPED [1] tests\test_server.py:107: POSIX watchdog; Windows uses a job object
+18 failed, 936 passed, 90 skipped, 11 warnings in 413.46s (0:06:53)

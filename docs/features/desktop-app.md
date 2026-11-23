@@ -118,6 +118,15 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
   refused**; a setup without web tools says nothing can leave. On a node, **Commands your node refused** counts the
   refused commands by reason and links to Activity; with a gateway, a pointer to the Audit log.
 
+**Account page (2026-11-23, ADR-030 A3, [desktop-account-sign-in.md](desktop-account-sign-in.md)).** Sign in with a P2P-AI account in the system browser (loopback PKCE, refresh token in the OS keychain): profile, own password, sessions with End, sign-out; on a gateway computer, Use for my gateway fills Setup's `accounts-homes` option and Check my gateway asks the running gateway. Every role; bottom group.
+
+**P2P-AI-Stuns (2026-11-23, ADR-032 phase 5).** The Connectivity page's **STUN servers for this setup** panel lists
+the P2P-AI-Stuns servers from the master's signed list, verified in Rust and marked **Project** or **Volunteer**. If
+there is no list, it says why: no master address in this release yet, opted out, or the list failed its checks. The
+Setup page's STUN field gets a **Use P2P-AI-Stuns** button beside **Use TandemForge template** while a verified list
+is available. It fills in up to four of the listed servers, which then go through the same checks as a typed value.
+See [p2p-ai-stuns.md](p2p-ai-stuns.md) and the core's `master_list` in [desktop-app-core.md](desktop-app-core.md).
+
 **Connectivity page (2026-11-17, ADR-026 phase 5, [nat-traversal-design.md](nat-traversal-design.md#49-what-users-and-operators-see-desktop-app)).**
 Read-only, in every role:
 
@@ -228,6 +237,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 | The NAT check leaks this computer's public address (Connectivity) | Only this setup's own relays are asked unless the operator ticks the public STUN box, which names who then sees the address; the address is hidden on the page until Show; log lines have every IPv4 and bracketed IPv6 address replaced by `<address>` in Rust | CWE-359, CWE-532, NIST AC-21 |
 | The NAT check container gets more than it needs (Connectivity) | `docker run --rm --pull never --read-only --cap-drop ALL --security-opt no-new-privileges:true --user 10008:10008 --memory 64m --pids-limit 32`, a 5 s STUN timeout; the image name and every relay URL must pass allow-lists from `.env`; at most 4 STUN servers; the answer is read up to 64 KiB | CWE-250, CWE-400, CWE-88, NIST AC-6, CM-7 |
 | Hostile text in agent logs or STUN answers (Connectivity) | Parsed into typed fields in Rust, details cut and stripped of control characters; the page renders text only (the UI smoke test names a server `<img src=x onerror=...>`) | CWE-79, CWE-117 |
+| A forged or replayed P2P-AI-Stuns list (Connectivity, Setup) | The Rust core verifies the master's two-level signature under root keys built into the app, the list kind and its one-hour window; it parses strictly and checks every entry's shape. Nothing is fetched when the setup opted out (`P2P_MASTER=off`) or the release has no master address. Plain http is allowed only to loopback (local test). The view shows hosts as text only (ADR-032 phase 5) | CWE-345, CWE-347, CWE-294, CWE-694, CWE-79, NIST SC-8 |
 | The Connectivity page polls too often | Refresh is a button; the 10 s refresh is opt-in and stops when the page closes | CWE-400 |
 | The dev server is reachable from the LAN | Vite listens on 127.0.0.1 only | NIST SC-7 |
 
@@ -308,6 +318,7 @@ digest the gateway uses its catalog's pin or the digest a node already reports; 
 | lucide-react | 1.66.0 | icons as inline SVG | `npm audit` 2026-11-16: 0; 1.66.0 (2026-10-31) chosen over the newest 1.73.0 (2 days old) |
 | tailwindcss, @tailwindcss/vite | 4.3.4 | styles, built into one CSS file (dev) | `npm audit` 2026-11-16: 0; 4.3.4 (2026-11-02) chosen over 4.3.5 (10 days old) |
 | @types/react, @types/react-dom | 19.3.0 | types (dev) | `npm audit` 2026-11-16: 0 |
+| keyring (Rust, shell) | 4.2.0 | Account page: refresh token in the OS keychain (2026-11-23) | OSV.dev 2026-11-23: no vulnerability; three informational "unmaintained" notices on Linux (zvariant, zbus_names, zvariant_derive), see below and [desktop-account-sign-in.md](desktop-account-sign-in.md) |
 
 JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not used (one dependency fewer; no Fast Refresh in dev).
 
@@ -315,6 +326,9 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 (RUSTSEC-2024-0429, an unsound `VariantStrIter` iterator, fixed in glib 0.20, which the GTK 3 bindings cannot use) and
 `proc-macro-error` 1.0.4 (RUSTSEC-2024-0370, unmaintained, used at build time). The app never calls
 `VariantStrIter`. CI's `cargo audit` ignores exactly these two, and [SECURITY-LOG](../SECURITY-LOG.md) records it.
+Since 2026-11-23 `keyring`'s Linux Secret Service store adds `zvariant`, `zbus_names` and `zvariant_derive` 5.x
+(RUSTSEC-2026-0370, -0371, -0372: unmaintained, merged into zbus 6; warnings only, no vulnerability), the same accepted
+risk as the IDE. `chrono` (RUSTSEC-2026-0543, unmaintained) was already in the lock.
 
 ## 6. Limitations and known risks
 
@@ -352,7 +366,9 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ## 8. Test evidence
 
-* Files and history page (2026-11-17): core `file_history.rs` tests, shell, UI smoke 66 of 66 with two new checks ([run](../../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)); the Go node side ([run](../../HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)). Not yet run against a live node with a project copy.
+* Account page (2026-11-23): core, live sign-in against the real account service, shell and UI smoke 72 of 72; see [desktop-account-sign-in.md](desktop-account-sign-in.md#8-test-evidence) ([UI run](../../HistoryTest/runs/2026-11-23_031734Z_desktop_32f7a22/RUN.md), [live run](../../HistoryTest/runs/2026-11-23_031721Z_desktop_32f7a22/RUN.md)).
+
+* Files and history page (2026-11-17): core `file_history.rs` tests, shell, UI smoke 66 of 66 with two new checks ([run](../../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)); the Go node side ([run](../../HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)). Live PC check (2026-11-23): a real agent run (qwen2.5-coder:7b on the host Ollama) changed project files through the node's write tools, and the node's real `/changes` answers parsed with every kind (synced, changed, mkdir, created, moved, deleted), newest first, lines counted; a bad copy id was refused with 400 ([run](../../HistoryTest/runs/2026-11-23_032033Z_desktop_901474c/RUN.md)). Repeat it with `core/tests/file_history_live.rs`.
 
 * Network page (2026-11-17): core `network.rs` tests, shell, UI smoke 62 of 62 with two new checks ([run](../../HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); the node link read from the `.env` setup.sh wrote on the Windows PC, nothing dropped ([run](../../HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)). The map was checked with mocked gateway answers only.
 

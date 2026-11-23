@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a27f8687911af9d71dada1620ef2872cb26a29a5ed950b1d12cc6d8e856a3ad1",
+   "size": 2107
+  },
+  "command.txt": {
+   "sha256": "298cff01a417eab2d6a4fed92e7fcd3b06e05e2b4e697df727b8bf5db917cae8",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "82a5914f547f861f2c421150d4fd0ccc83b2c3093b9c154483bf8a8cdb3b8fd0",
+   "size": 148
+  },
+  "logs/helper-out3.log": {
+   "sha256": "c43d865fe131dbea6a8e20f34f9db4998f77f7c99d1c210ded202a19c8ea6127",
+   "size": 860
+  },
+  "logs/helper-out3/gateway.log": {
+   "sha256": "c0731b17cf452cd4a17cca53a032c158fc330832e3c3b1457a2209a6f521b77f",
+   "size": 2985
+  },
+  "logs/helper-out3/p2pshard.log": {
+   "sha256": "4c74a9fb610dc4fb462d45f18546f04c2306c35409b27060dffd3f09db1dda41",
+   "size": 891
+  },
+  "logs/helper-out3/p2psplit.log": {
+   "sha256": "f56b0f44abe8aa81317a4e16a68c95a343af57d3b43bbab9f9b8fc2de0b5cea6",
+   "size": 237
+  },
+  "logs/helper-out3/results.json": {
+   "sha256": "09bfdbb74627a50da70e88129bad285ba80753fe5d2466f5bb474f3a963bd612",
+   "size": 1059
+  },
+  "logs/helper-out3/tail.log": {
+   "sha256": "1c022ad2acea21451ac150dfc9ac6c2e3a2f64f8fcdcb96cd1887b63a1c9dc87",
+   "size": 546
+  },
+  "results/results.json": {
+   "sha256": "09bfdbb74627a50da70e88129bad285ba80753fe5d2466f5bb474f3a963bd612",
+   "size": 1059
+  },
+  "results/summary.txt": {
+   "sha256": "6538633d13497801a3855d0027a10f3d915426442c5765615174bb20002a4f50",
+   "size": 242
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f56a977aa405b685520d4d67bab6cb5b4553d2c4dae4550392f86d89a4183ff",
+  "run_id": "2026-11-23_073500Z_split-helper_ad50b30"
+ },
+ "run": {
+  "area": "split-helper",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T08:23:54Z",
+  "commit": "4e1fb826",
+  "count_unit": "",
+  "date_utc": "2026-11-23T08:23:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_082354Z_split-helper_4e1fb82",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "resident split head follow-up",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Helper e2e with the resident head, native, Qwen2.5-0.5B on CPU",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}

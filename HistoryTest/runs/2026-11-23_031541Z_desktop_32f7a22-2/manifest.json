@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eda389bc328f3c22433c1f1a6bc9fc192c771b1fe4528c8e366ef5ba3cc4fb5a",
+   "size": 1629
+  },
+  "command.txt": {
+   "sha256": "ac0487ec89ddf2426c6b368757bc57e35fad9266d7cab4e3b6494476876b4d53",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "b35ba139b74acfbb91c4baecb118866019a97d7e9f69ea7d12b40289c7f33b0d",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "0c3c463faef3caa14174ce1f2a5def7e156f00f1f28e26ed65b06e63cf8e9935",
+   "size": 10522
+  },
+  "results/summary.txt": {
+   "sha256": "a1e4a6d502a037262bad7addbed2cc3c8db282630ec27536309861f4f18d8803",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a68374932135cfb8289204b460c038cb643a2bba0e807f4a37a3badd0e65bd25",
+  "run_id": "2026-11-23_031541Z_desktop_32f7a22"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "",
+  "commit": "32f7a22455f9962283a836495732aae33210846a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:15:41Z",
+  "dirty": false,
+  "duration_s": 87.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_031541Z_desktop_32f7a22-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "P2P-AI rank 4 A3 desktop sign-in",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop Tauri shell tests and clippy with the account commands",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

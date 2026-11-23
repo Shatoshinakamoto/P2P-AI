@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5d302792600ecd4436e32450f87cde3d5e331d17c54fb696445b5ea14ee1272f",
+   "size": 1906
+  },
+  "command.txt": {
+   "sha256": "b270c8e57de641155d48c42be93929717727e1b1cd8d6a1532e356f6bcdbc643",
+   "size": 207
+  },
+  "environment.md": {
+   "sha256": "d2273ab159fd0e7a6198b53a6162d8790af852fdd8dbebef76e262648a0dc9c6",
+   "size": 126
+  },
+  "logs/r-cpp.log": {
+   "sha256": "0bbe6a7000745b7049c605e3cbb3998f3d6fb050c5a9039caa29616c912a9e3f",
+   "size": 108
+  },
+  "logs/r-go.log": {
+   "sha256": "18036d74ebfd7bf5c0c0496164e6e83e001c66bd67653aa615ffc1ba87ddd572",
+   "size": 1668
+  },
+  "logs/r-wincross.log": {
+   "sha256": "b933ce8b8206866d7eb0d56df068c977df1322ec5e360fac5449c89792ce9d25",
+   "size": 144
+  },
+  "results/summary.txt": {
+   "sha256": "d5ad1e72ae3a14154791b521a9d9b045e55812e9258d2ad110fc6cc39b572b9d",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "11c5395d06fa6a216c0bd43f9ab354cc65c36dfcb280ccbb7e8880860c74e88f",
+  "run_id": "2026-11-23_082354Z_split-sessions_4e1fb82"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T08:23:54Z",
+  "commit": "4e1fb826",
+  "count_unit": "",
+  "date_utc": "2026-11-23T08:23:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_082354Z_sharded_4e1fb82",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 409,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "resident split head follow-up",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Unit tests for the resident head: C++ serve protocol and flags, Go resident runner",
+  "verdict": "pass",
+  "verdict_reason": "All passed."
+ },
+ "schema": 1
+}

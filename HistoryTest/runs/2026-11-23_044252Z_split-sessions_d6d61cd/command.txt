@@ -1,0 +1,1 @@
+python3 scripts/split_session_e2e.py --gateway gateway --p2pshard p2pshard --head p2p_stage_head --worker p2p_stage_worker --model qwen2.5-0.5b-instruct-q4_0.gguf --layers 24 --split 12 --tokens 12 --out e2e

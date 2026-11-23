@@ -1,0 +1,52 @@
+=== RUN   TestReadModelInfo
+--- PASS: TestReadModelInfo (0.01s)
+=== RUN   TestAutoSplitAndName
+--- PASS: TestAutoSplitAndName (0.00s)
+=== RUN   TestInitWritesOwnerOnlyStateAndPublicGatewayFiles
+--- PASS: TestInitWritesOwnerOnlyStateAndPublicGatewayFiles (0.01s)
+=== RUN   TestLoadStateIsStrict
+--- PASS: TestLoadStateIsStrict (0.00s)
+=== RUN   TestCAIsNameConstrained
+--- PASS: TestCAIsNameConstrained (0.00s)
+=== RUN   TestEnvValue
+--- PASS: TestEnvValue (0.00s)
+=== RUN   TestPrepareWritesTrustAndConfig
+--- PASS: TestPrepareWritesTrustAndConfig (0.02s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/splitlocal	0.047s
+=== RUN   TestParseConfigDefaultsAndBadValues
+--- PASS: TestParseConfigDefaultsAndBadValues (0.00s)
+=== RUN   TestReadSecret
+--- PASS: TestReadSecret (0.00s)
+=== RUN   TestChatAnswersAndPassesPlan
+--- PASS: TestChatAnswersAndPassesPlan (0.00s)
+=== RUN   TestChatStreamIsNDJSON
+--- PASS: TestChatStreamIsNDJSON (0.00s)
+=== RUN   TestChatRefusesUnsignedReplayedAndStale
+--- PASS: TestChatRefusesUnsignedReplayedAndStale (0.00s)
+=== RUN   TestChatRefusesBadRequests
+--- PASS: TestChatRefusesBadRequests (0.02s)
+=== RUN   TestChatBusyIs429
+--- PASS: TestChatBusyIs429 (0.01s)
+=== RUN   TestChatRunFailureHidesDetail
+--- PASS: TestChatRunFailureHidesDetail (0.00s)
+=== RUN   TestHealthzAndUnknownPaths
+--- PASS: TestHealthzAndUnknownPaths (0.00s)
+=== RUN   TestNonceCacheBounded
+--- PASS: TestNonceCacheBounded (0.00s)
+=== RUN   TestChatPromptFileIsInjectionSafe
+--- PASS: TestChatPromptFileIsInjectionSafe (0.00s)
+=== RUN   TestHeadRunnerSuccessAndCleanup
+--- PASS: TestHeadRunnerSuccessAndCleanup (0.01s)
+=== RUN   TestHeadRunnerFailures
+--- PASS: TestHeadRunnerFailures (5.38s)
+=== RUN   TestHeadArgsCarryNoRequestData
+--- PASS: TestHeadArgsCarryNoRequestData (0.00s)
+=== RUN   TestRegistrarRegistersHeartbeatsAndReregisters
+--- PASS: TestRegistrarRegistersHeartbeatsAndReregisters (3.02s)
+=== RUN   TestRegistrarRefusesRedirect
+--- PASS: TestRegistrarRefusesRedirect (0.00s)
+=== RUN   TestHeadArgsRaiseModelCapToFileSize
+--- PASS: TestHeadArgsRaiseModelCapToFileSize (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/shard	8.451s

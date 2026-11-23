@@ -1,0 +1,6 @@
+# Round 4 — cwd D:\p2p-ai-ci\tf-ws then D:\p2p-ai-ci\tf-ws\packages\python; python = D:\p2p-ai-ci\tf-ws-venv\Scripts\python.exe (same venv); C:\msys64\mingw64\bin on PATH
+git fetch origin claude/project-thread-w0i40c
+git checkout --detach FETCH_HEAD
+python -m pytest tests/test_check_trial.py -v -rs --junitxml D:\p2p-ai-ci\tf-ws-out4\trial-junit.xml > D:\p2p-ai-ci\tf-ws-out4\trial.log 2>&1
+Compress-Archive -Path D:\p2p-ai-ci\tf-ws-out, D:\p2p-ai-ci\tf-ws-out2, D:\p2p-ai-ci\tf-ws-out3, D:\p2p-ai-ci\tf-ws-out4 -DestinationPath D:\p2p-ai-ci\tf-ws-evidence.zip
+Get-FileHash D:\p2p-ai-ci\tf-ws-evidence.zip -Algorithm SHA256

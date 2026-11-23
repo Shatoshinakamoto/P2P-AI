@@ -1,0 +1,85 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "13224d0738efb7ca23e18bcf30f016806d44d90e4987a166d0c194f34024801f",
+   "size": 2275
+  },
+  "artifacts/commands.txt": {
+   "sha256": "31e109428e91750033a5c9f5b7f1f3c8daae026ca9e932d29edaa5090978e355",
+   "size": 1612
+  },
+  "artifacts/hardware.txt": {
+   "sha256": "ad34a57166fad0b90c302a37319bf9a0d6d92580789e37e46c23218cf19d9716",
+   "size": 409
+  },
+  "artifacts/pip-freeze.txt": {
+   "sha256": "b9ed475720a69765f6f9e4c20f6952750f8bedf247ffc11d38df2b100e234d62",
+   "size": 764
+  },
+  "artifacts/times.txt": {
+   "sha256": "9fc76e1437c4db3b84983abd14a336f0ca12fc8e7cd56974bf0ce84f25425ad6",
+   "size": 1091
+  },
+  "command.txt": {
+   "sha256": "c383484c3a9cff10dc7a5cd7a3af36b051ddb9ed7eebafbd1fee8a0e7fb31b36",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "f7fe12a8e15f185959dbf4b9c40a70ac06ea2999069fbea950d43b03c0a67560",
+   "size": 181
+  },
+  "logs/sandbox.log": {
+   "sha256": "09dcadd9c8cd097572b4de588a1a61da2476d305d15bda1ea9df629538ca2ef3",
+   "size": 18603
+  },
+  "results/sandbox-junit.xml": {
+   "sha256": "8faf29ccbf0d2a2f1000ca8c01362a1d04678e13fd6e11ad08d92a5a32271109",
+   "size": 15475
+  },
+  "results/summary.txt": {
+   "sha256": "ab015338819a9dd0080899debdc0c8a226d77c4a287ffc0dfeb4adf271643add",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7f1b68f932420aa27c1e6649b81bc4702ae8e2a5d77adaab7b3da09dfb8cb28b",
+  "run_id": "2026-11-23_034534Z_tandemforge-node-ui_261eb38"
+ },
+ "run": {
+  "area": "tandemforge-check-sandbox-win",
+  "branch_or_pr": "TandemForge#172",
+  "collected_utc": "2026-11-23T06:54:33Z",
+  "commit": "ee29473",
+  "count_unit": "",
+  "date_utc": "2026-11-23T04:29:04Z",
+  "dirty": false,
+  "duration_s": 158.0,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_042904Z_tandemforge-check-sandbox-win_ee29473",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 63,
+  "record": "imported",
+  "redactions": {
+   "logs/sandbox.log": {
+    "secret": 1
+   },
+   "results/sandbox-junit.xml": {
+    "secret": 1
+   }
+  },
+  "requested_by": "finish-tf-ide-thread",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "D:/p2p-ai-ci/tf-ws-out*",
+  "title": "Windows check sandbox tests, round 1",
+  "verdict": "fail",
+  "verdict_reason": "4 failures"
+ },
+ "schema": 1
+}
