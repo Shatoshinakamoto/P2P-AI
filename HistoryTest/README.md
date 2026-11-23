@@ -156,6 +156,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-23 03:35:22 | toolkits | `06b9c7f` | pass | [format_check and rerun_failures steps in the node module's real runner code](runs/2026-11-23_033522Z_toolkits_06b9c7f/RUN.md) |
 | 2026-11-23 03:33:43 | gateway | `06b9c7f` | pass | [Go gateway: re-run of the one failed test plus the new tool tests, with -race](runs/2026-11-23_033343Z_gateway_06b9c7f/RUN.md) |
 | 2026-11-23 03:29:41 | gateway | `856530f` | fail | [Go gateway: full unit tests with -race after rerun_failures and format_check](runs/2026-11-23_032941Z_gateway_856530f/RUN.md) |
+| 2026-11-23 03:20:33 | desktop | `901474c` | pass | [Files and history: real agent run on the PC, node history read the way the app reads it](runs/2026-11-23_032033Z_desktop_901474c/RUN.md) |
 | 2026-11-23 03:17:34 | desktop | `32f7a22` | pass | [Desktop view tests, typecheck, build and UI smoke with the Account page](runs/2026-11-23_031734Z_desktop_32f7a22/RUN.md) |
 | 2026-11-23 03:17:21 | desktop | `32f7a22` | pass | [Desktop account sign-in live test against the real p2p-accounts (re-run, variable set)](runs/2026-11-23_031721Z_desktop_32f7a22/RUN.md) |
 | 2026-11-23 03:15:41 | desktop | `32f7a22` | pass | [Desktop Tauri shell tests and clippy with the account commands](runs/2026-11-23_031541Z_desktop_32f7a22-2/RUN.md) |

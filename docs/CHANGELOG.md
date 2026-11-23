@@ -31,6 +31,14 @@
 ### Tests
 - Core [2026-11-23_031537Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031537Z_desktop_32f7a22/RUN.md); live sign-in [2026-11-23_031721Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031721Z_desktop_32f7a22/RUN.md) (an earlier recording that ran nothing is kept as invalid: [2026-11-23_031541Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031541Z_desktop_32f7a22/RUN.md)); shell [2026-11-23_031541Z_desktop_32f7a22-2](../HistoryTest/runs/2026-11-23_031541Z_desktop_32f7a22-2/RUN.md); view and UI smoke 72/72 [2026-11-23_031734Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031734Z_desktop_32f7a22/RUN.md); OSV check [2026-11-23_031200Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031200Z_desktop_32f7a22/RUN.md).
 
+## 2026-11-23 - Files and history page checked on the PC with a real agent run
+
+### Added
+- `P2P-AI-Desktop/core/tests/file_history_live.rs` (ignored by default): reads a real node's `/changes` answers from `P2P_LIVE_FILES_DIR` with the app's own parsers and checks that every kind is read, newest first, with lines counted.
+
+### Tests
+- PC, Docker Desktop, main 901474c0, `setup.sh --role both --ollama host --models qwen2.5-coder:7b --dev-tools`: a real agent run edited `notes.md`, made `docs/`, wrote `docs/README.md` and `src/util.py` (each write approved by the throw-away test driver), then direct calls moved, created and deleted files. The node recorded 8 entries, read the way the app reads them; a bad copy id answered 400; the live test passed. Run: [PC Files and history](../HistoryTest/runs/2026-11-23_032033Z_desktop_901474c/RUN.md).
+
 ## 2026-11-22 - Podman on Windows (PC run): two fixes, and setup refuses a rootless Podman that cannot set resource limits
 
 ### Fixed
