@@ -1,0 +1,11 @@
+id: 2026-11-22_200325Z_node-go_e986e7a
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 8
+failed: 1
+skipped: 5
+count_unit: packages
+exit_code: 1
+duration_s: 59.0
+commit: e986e7a03dff38d6fdfa7c64c731a49928dfe4d1
+machine: cloud

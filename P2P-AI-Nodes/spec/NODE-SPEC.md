@@ -67,7 +67,10 @@ than 60 s) the read gets a longer bound (30 s), since there is nothing to fall b
 models can take over 2 s to list them (seen on the PC, 2026-11-21). A node SHOULD also share status reads: callers
 that ask while a read of the same path runs wait for it, and an answer younger than 500 ms is reused (the Go node),
 because a shared backend may be rate-limited (ollama-guard: 20 requests a second for every node behind it). After the
-node itself loads, unloads, pulls or deletes a model it reads again at once. A failed `/api/ps` read means "unknown",
+node itself loads, unloads, pulls or deletes a model it reads again at once. A node SHOULD keep at most one read of
+each status path in flight: a caller that stops waiting leaves the read running, and later callers join it, because a
+read the node gave up on still holds a slot at a guard or proxy in front of the backend (PC run, 2026-11-22). A `429`
+or `503` answer to a status read is load, not an outage: the last good reading is used, as for a timeout. A failed `/api/ps` read means "unknown",
 not "nothing loaded": auto-load skips that round. Any other backend error is reported at once as before. A status read
 that times out after the backend took the connection means "busy", not "gone": a node that fails fast on a backend it
 cannot reach (a refused connect or a failed lookup) MUST NOT treat such a time-out as unreachable, and MUST NOT answer

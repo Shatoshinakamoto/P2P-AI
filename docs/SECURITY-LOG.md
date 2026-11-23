@@ -8,6 +8,15 @@
 - **Correction:** the 2026-11-21 entry said rootless Podman passed. Its isolation probes did pass, but that run was on cgroup v1 without controllers, so the containers had no resource limits. That configuration is refused now.
 - **Verification:** [HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e](../HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md) (PC, Podman 5.8.10 WSL machine); volunteer suites pass (92 passed, 6 skipped).
 
+## 2026-11-22 — One status read in flight per path (Go node); separate in-flight pool for status reads (ollama-guard)
+- **Type:** hardening (availability)
+- **CVE / CWE / advisory:** none. CWE-770 (requests that were given up on still held the guard's in-flight slots), CWE-400; NIST SC-5.
+- **Severity:** no CVSS (not a vulnerability). Behind a shared guard, status reads and chats refused each other, so most requests got "no capacity".
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/ollama.go`; `deploy/ollama_guard.py`.
+- **What changed:** a Go node keeps at most one read per status path in flight and never starts a second while one runs; a `429` or `503` on a status read uses the last good reading. The guard gives status GETs a second pool the size of `GUARD_MAX_CONCURRENT`.
+- **Why it is secure now:** both guard pools stay bounded; the in-flight total is at most twice the setting, and only the read-only status GETs use the second pool. Inference calls keep their own limit unchanged (CWE-770). Every node read is still bounded by `StatusColdTimeout` (CWE-400). A stand-in reading is the node's own, at most 60 s old, and the policy still checks every job against it (NIST AC-3). A refused connection, an open breaker or any other status still fails at once. Writing to these rules does not by itself make the system compliant; formal compliance needs an assessment.
+- **Verification:** see the CHANGELOG entry of the same date. gitleaks is not installed in this environment; the recorder's built-in secret scan ran instead.
+
 ## 2026-11-22 — PC CI: npm audit gate for the IDE's VS Code extension
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-1395 (dependency on a vulnerable third-party component)

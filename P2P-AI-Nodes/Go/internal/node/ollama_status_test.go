@@ -198,3 +198,86 @@ func TestModelChangeDropsTheFreshAnswer(t *testing.T) {
 		t.Fatalf("a read right after a load used the old answer (%d reads)", ps.Load())
 	}
 }
+
+// TestGivenUpStatusReadsDoNotPileUp: PC run 2026-11-22, ollama-guard refused status reads for "too many requests in
+// flight" because reads the node had stopped waiting for kept running there and new ones were started every few
+// seconds. A path now has at most one read in flight; callers that give up leave it running and later callers join it.
+func TestGivenUpStatusReadsDoNotPileUp(t *testing.T) {
+	var inFlight, maxInFlight, reads atomic.Int64
+	var delayMs atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reads.Add(1)
+		n := inFlight.Add(1)
+		for {
+			m := maxInFlight.Load()
+			if n <= m || maxInFlight.CompareAndSwap(m, n) {
+				break
+			}
+		}
+		time.Sleep(time.Duration(delayMs.Load()) * time.Millisecond)
+		inFlight.Add(-1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"models":[{"name":"m:1b","digest":"` + strings.Repeat("a", 64) + `","size":10}]}`))
+	}))
+	t.Cleanup(srv.Close)
+	o, err := NewOllama(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldT := StatusTimeout
+	StatusTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { StatusTimeout = oldT })
+	if _, err := o.Tags(); err != nil {
+		t.Fatal(err)
+	}
+	delayMs.Store(1500) // the backend is slow now: every read outlasts StatusTimeout
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		start := time.Now()
+		if tags, err := o.Tags(); err != nil || len(tags) != 1 {
+			t.Fatalf("tags = %v %v", tags, err)
+		}
+		if d := time.Since(start); d > 400*time.Millisecond {
+			t.Fatalf("a caller with a cached answer waited %v", d)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if m := maxInFlight.Load(); m != 1 {
+		t.Fatalf("%d reads of one path were in flight at once, want 1", m)
+	}
+	if n := reads.Load(); n > 3 {
+		t.Fatalf("%d reads in 2 s against a backend that needs 1.5 s each", n)
+	}
+}
+
+// TestRefusedStatusReadUsesTheLastReading: a 429 or 503 from ollama-guard or Ollama is load, not an outage, so the
+// last good reading stands in, as for a timeout; other statuses are still returned.
+func TestRefusedStatusReadUsesTheLastReading(t *testing.T) {
+	var status atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s := status.Load(); s != 0 {
+			w.WriteHeader(int(s))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"models":[{"name":"m:1b","digest":"` + strings.Repeat("a", 64) + `","size":10,"size_vram":5}]}`))
+	}))
+	t.Cleanup(srv.Close)
+	o, err := NewOllama(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := o.Ps(); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []int64{429, 503} {
+		status.Store(s)
+		if l, err := o.Ps(); err != nil || len(l) != 1 {
+			t.Fatalf("status %d: ps = %v %v, want the last reading", s, l, err)
+		}
+	}
+	status.Store(500)
+	if _, err := o.Ps(); err == nil {
+		t.Fatal("a 500 was hidden behind the cached reading")
+	}
+}

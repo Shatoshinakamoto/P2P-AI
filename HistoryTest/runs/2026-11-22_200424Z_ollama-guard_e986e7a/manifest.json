@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0da58b902f99d37477d01e9f73f398440f0d4317df3d5bf0696203fa7fde48ba",
+   "size": 1552
+  },
+  "command.txt": {
+   "sha256": "997f977ff1b033f498d4600291665b5107caf340d2452c44579c6df2c3d089ee",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "f053b4549209a952f868bfd34c2236493f4478155e0b221c37298fd776aa75ea",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "eeae7bf163dfcecdaf3d14b416a30ae4afb48419d261d89cbd2cb0befecc40d8",
+   "size": 99
+  },
+  "results/summary.txt": {
+   "sha256": "db6046eb65608e39d902df5f2e5c7bd172c1be214d8048e299913619f9a0d9b0",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4ed8ebcd1e67b255e6d94fac88af80a4b3de11e37940d0c47de7a5794b38049f",
+  "run_id": "2026-11-22_200325Z_node-go_e986e7a"
+ },
+ "run": {
+  "area": "ollama-guard",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "",
+  "commit": "e986e7a03dff38d6fdfa7c64c731a49928dfe4d1",
+  "count_unit": "",
+  "date_utc": "2026-11-22T20:04:24Z",
+  "dirty": false,
+  "duration_s": 8.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_200424Z_ollama-guard_e986e7a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ollama-guard tests with the separate status-read pool",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

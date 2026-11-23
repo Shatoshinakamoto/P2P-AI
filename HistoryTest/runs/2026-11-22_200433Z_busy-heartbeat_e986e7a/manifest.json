@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd2f41eb3399049152105eca7b5f644f7c8d9634e423e775347659976da68530",
+   "size": 1586
+  },
+  "command.txt": {
+   "sha256": "ff9669448bd4c6c75eab8868f5f27d02a3004a854797e6d97725dd1613d922cc",
+   "size": 195
+  },
+  "environment.md": {
+   "sha256": "5cc07a607e8d7b980825966f490d37dd01666aa27cc84f6040cc155d658fb6fd",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "08cbccfee1cec48b59a9a751d1cc0b92c024cf1b6b11222af1db08c69dab35ab",
+   "size": 552
+  },
+  "results/summary.txt": {
+   "sha256": "e28bf07735e2ef497908d4c5fd6862b441fa53618736c2e3627f34cbf2a89343",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "32936cd6d1e6291b2d60bdae9954b7abd22abe7d1c76e2190d53a086713517d9",
+  "run_id": "2026-11-22_200424Z_ollama-guard_e986e7a"
+ },
+ "run": {
+  "area": "busy-heartbeat",
+  "branch_or_pr": "claude/project-thread-s7n6l5",
+  "collected_utc": "",
+  "commit": "e986e7a03dff38d6fdfa7c64c731a49928dfe4d1",
+  "count_unit": "",
+  "date_utc": "2026-11-22T20:04:33Z",
+  "dirty": false,
+  "duration_s": 44.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_200433Z_busy-heartbeat_e986e7a",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Slow-tags mock through ollama-guard: go nodes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

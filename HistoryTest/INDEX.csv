@@ -1343,5 +1343,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-22_015651Z_web_c4c9408,2026-11-22T01:56:51Z,web,c4c9408,claude/project-thread-2jylpu,cloud container,pass,,,,Website account sign-in e2e against real account service + gateway
 2026-11-22_103459Z_node-rust_69136f1,2026-11-22T10:34:59Z,node-rust,69136f1,,cloud container,pass,,,,Rust node tests after url 2.5.9 bump
 2026-11-22_112639Z_local-ci_5f9558f,2026-11-22T11:26:39Z,local-ci,5f9558f,IDE#24,cloud container,pass,14,0,0,New local-ci vscode-extension check steps on IDE PR #24 head
+2026-11-22_194838Z_load_680f313,2026-11-22T19:48:38Z,load,680f313,main,user PC (Windows),partial,,,,"PC real-model load, Go nodes, main 680f313 (PR 605): pass verdict, 73 answered, guard in-flight refusals remain"
 2026-11-22_195800Z_container-engine_78d5d2e,2026-11-22T19:58:00Z,container-engine,78d5d2e,claude/project-thread-0fo2r5,user PC (Windows),fail,0,1,,"Volunteer setup on Podman's Windows WSL machine (Podman 5.8.10, rootless): two fixes found, stops at missing cgroup cont"
+2026-11-22_200325Z_node-go_e986e7a,2026-11-22T20:03:25Z,node-go,e986e7a,claude/project-thread-s7n6l5,cloud container,fail,8,1,5,Go node unit tests with one status read in flight per path (race)
+2026-11-22_200424Z_ollama-guard_e986e7a,2026-11-22T20:04:24Z,ollama-guard,e986e7a,claude/project-thread-s7n6l5,cloud container,pass,,,,ollama-guard tests with the separate status-read pool
+2026-11-22_200433Z_busy-heartbeat_e986e7a,2026-11-22T20:04:33Z,busy-heartbeat,e986e7a,claude/project-thread-s7n6l5,cloud container,pass,,,,Slow-tags mock through ollama-guard: go nodes
+2026-11-22_200518Z_busy-heartbeat_e986e7a,2026-11-22T20:05:18Z,busy-heartbeat,e986e7a,claude/project-thread-s7n6l5,cloud container,pass,,,,Slow-tags mock through ollama-guard: python nodes
+2026-11-22_200619Z_busy-heartbeat_e986e7a,2026-11-22T20:06:19Z,busy-heartbeat,e986e7a,claude/project-thread-s7n6l5,cloud container,pass,,,,Busy-model mock (stalling status reads): go nodes
 2026-11-22_205112Z_release-app_680f313,2026-11-22T20:51:12Z,release-app,680f313,621,user PC (Windows),pass,1,0,,Real Linux installer build on the PC with the PR 603 Docker volumes (cargo off the Windows drive)
