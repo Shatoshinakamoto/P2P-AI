@@ -236,3 +236,41 @@ func hex40(i int) string {
 	}
 	return string(b)
 }
+
+// The approval scripts and the signing-key check on a real Redis (single, Sentinel or Cluster; P2P_TEST_REDIS_URL),
+// where Lua runs in Redis itself rather than in miniredis' interpreter.
+func TestSharedApprovalsRealRedis(t *testing.T) {
+	s, _ := realRedis(t)
+	a := nodeApproval{PeerID: strings.Repeat("a", 40), MaxVRAMGB: 8, MaxRAMGB: 16, MaxCPUCores: 4, ApprovedAt: 1, ApprovedBy: "k", Trust: "public"}
+	if v, err := s.ApprovalsVersion(); err != nil || v != 0 {
+		t.Fatalf("fresh version: %d %v", v, err)
+	}
+	if n, err := s.ImportApprovals([]nodeApproval{a}); err != nil || n != 1 {
+		t.Fatalf("import: %d %v", n, err)
+	}
+	if n, err := s.ImportApprovals([]nodeApproval{a}); err != nil || n != 0 {
+		t.Fatalf("second import must add nothing: %d %v", n, err)
+	}
+	b := a
+	b.PeerID = strings.Repeat("b", 40)
+	if v, err := s.PutApproval(b); err != nil || v != 2 {
+		t.Fatalf("put: %d %v", v, err)
+	}
+	m, ver, err := s.LoadApprovals()
+	if err != nil || ver != 2 || len(m) != 2 || m[b.PeerID].Trust != "public" {
+		t.Fatalf("load: %v %d %v", m, ver, err)
+	}
+	if found, v, err := s.DeleteApproval(a.PeerID); err != nil || !found || v != 3 {
+		t.Fatalf("delete: %v %d %v", found, v, err)
+	}
+	pub := strings.Repeat("ab", 32)
+	if err := s.ClaimNodeKey(pub); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ClaimNodeKey(pub); err != nil {
+		t.Fatalf("the same key again: %v", err)
+	}
+	if err := s.ClaimNodeKey(strings.Repeat("cd", 32)); !errors.Is(err, errNodeKeyMismatch) {
+		t.Fatalf("another key: %v", err)
+	}
+}

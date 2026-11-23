@@ -1369,3 +1369,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_032941Z_gateway_856530f,2026-11-23T03:29:41Z,gateway,856530f,claude/project-thread-2jylpu,cloud container,fail,0,1,0,Go gateway: full unit tests with -race after rerun_failures and format_check
 2026-11-23_033343Z_gateway_06b9c7f,2026-11-23T03:33:43Z,gateway,06b9c7f,claude/project-thread-2jylpu,cloud container,pass,32,0,0,"Go gateway: re-run of the one failed test plus the new tool tests, with -race"
 2026-11-23_033522Z_toolkits_06b9c7f,2026-11-23T03:35:22Z,toolkits,06b9c7f,claude/project-thread-2jylpu,cloud container,pass,2,0,0,format_check and rerun_failures steps in the node module's real runner code
+2026-11-23_034334Z_gateway_11b3f9b,2026-11-23T03:43:34Z,gateway,11b3f9b,claude/project-thread-2jylpu,cloud container,pass,5,0,2,"Go gateway: full suite with -race after replicas phase 1 and the new agent tools, plus real Redis"
