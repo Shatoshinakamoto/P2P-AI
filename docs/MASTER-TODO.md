@@ -78,7 +78,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [ ] Replicas phase 2: pending hellos, sessions, command queues and job events in Redis, so any replica serves any node (design section 3).
 - [x] Per-node admin approval with approved hardware limits in the Go gateway: `GATEWAY_NODE_REQUIRE_APPROVAL`, `GATEWAY_NODE_APPROVALS_FILE`, `/v1/admin/nodes/{attached,approve,approved/{peer_id}}`. `deploy/compose.yml` smoke with approval on, 16/16 with each of the five node images on Windows Docker Desktop. (docs/features/node-approval.md, 2026-11-08)
 - [ ] Hardware attestation (signed GPU reports or similar), so approved limits are not only an operator's judgment. (docs/features/node-approval.md limitations)
-- [ ] Replicas phase 1: share node approvals across gateway replicas (Redis) and one command-signing key for all replicas with a start-up check. (docs/features/node-approval.md limitations; features/gateway-replicas.md section 3)
+- [x] Replicas phase 1: share node approvals across gateway replicas (Redis) and one command-signing key for all replicas with a start-up check. Done 2026-11-23 (`shared_nodes.go`, cloud tests). (docs/features/node-approval.md limitations; features/gateway-replicas.md section 3)
 
 ## 2. Testing and release gates
 
