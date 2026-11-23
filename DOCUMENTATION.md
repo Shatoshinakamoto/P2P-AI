@@ -1403,7 +1403,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/decentralized-network-design.md](docs/features/decentralized-network-design.md) | Design: opt-in decentralized discovery (signed advertisements, node-measured latency), public network access, node opt-out, and the `decentralized/` project (TypeScript gateway, React app, admin view), threat model and phases (ADR-021) |
 | [features/nat-traversal-design.md](docs/features/nat-traversal-design.md) | Design (accepted 2026-11-16, ADR-026): auto-connect without port forwarding: connectivity ladder (LAN, port-forwarded, router mapping, STUN hole punching over QUIC, relay), one Go agent at the edge for every gateway and node language, rendezvous on directories and hubs, threat model, phases and the maintainer's open questions |
 | [features/nexus-engine-integration-design.md](docs/features/nexus-engine-integration-design.md) | Design (accepted 2026-11-23, ADR-033): Nexus Engine models as a Go node backend (proxy first, native runtime after a parity gate), the P2P-AI profile inside Nexus Engine, developer API groups, gateway-run tool loops, OS-named toolkits (`linux:filesystem`), the tool share connector for coding agents, threat model, phases N0-N10 and choices N1-N8 |
-| [features/universal-sandbox-and-flows-design.md](docs/features/universal-sandbox-and-flows-design.md) | Design (proposed 2026-11-23, ADR-035): universal sandbox container on by default, one project copy per kind (universal, Linux, Windows, macOS) synced through gateway draft lines, the `P2P-AI.md` flow file and presets, new containers, threat model, phases U0-U9, choices S1-S6 |
+| [features/universal-sandbox-and-flows-design.md](docs/features/universal-sandbox-and-flows-design.md) | Design (accepted 2026-11-23, ADR-035): universal sandbox container on by default, one project copy per kind (universal, Linux, Windows, macOS) synced through gateway draft lines, the `P2P-AI.md` flow file and presets, new containers, threat model, phases U0-U9, choices S1-S6 |
 | [features/network-capabilities-brainstorm.md](docs/features/network-capabilities-brainstorm.md) | Brainstorm (2026-11-23): further network capabilities with and without Nexus Engine (community CI, attestations, remote dev environments, agent teams, batch API, ToolCards per stage, task contracts) |
 | [features/master-gateway-design.md](docs/features/master-gateway-design.md) | Design (accepted 2026-11-21, ADR-032): private master gateway on a Cloudflare domain that gateways and P2P-AI-Stuns register with, signed STUN lists, opt-out for gateways and nodes, the setup STUN list with the "Use TandemForge template" preset (phase 1 built), the master on/off switch on gateways and `serve_master` on nodes (phase 2 built), phases and the answers M1-M7 |
 | [features/universal-accounts-design.md](docs/features/universal-accounts-design.md) | Design (accepted 2026-11-17, ADR-030): one account for every participating gateway, the IDE and TandemForge; home account service beside a hub, 5-minute per-gateway tokens, encrypted temporary copies that sync back, git history; choices U1-U6 |
@@ -2790,7 +2790,7 @@ Deny by default for the deprecated nodes (NIST CM-7 least functionality); the vo
 
 ### ADR-035 — A Universal Sandbox Copy by Default, Per-OS Copies Synced Through Gateway Draft Lines, and a `P2P-AI.md` Flow File
 
-* **Status:** Proposed 2026-11-23. S1-S6 answered 2026-11-23 by the maintainer, each as "support all": S1 all four flow file formats (Markdown + YAML header default; Markdown + TOML header, pure YAML and JSON also accepted); S2 all three sync methods (`drafts` default, `shared-volume` and `git` opt-in); S3 `universal-first`, `os-direct` and `universal-only` all selectable as default (ships `universal-first`); S4-S6 every option selectable with the recommended defaults (lite image, throw-away universal copies, installs off). Details ([features/universal-sandbox-and-flows-design.md](docs/features/universal-sandbox-and-flows-design.md) section 10). Nothing is built.
+* **Status:** Accepted 2026-11-23. S1-S6 answered 2026-11-23 by the maintainer, each as "support all": S1 all four flow file formats (Markdown + YAML header default; Markdown + TOML header, pure YAML and JSON also accepted); S2 all three sync methods (`drafts` default, `shared-volume` and `git` opt-in); S3 `universal-first`, `os-direct` and `universal-only` all selectable as default (ships `universal-first`); S4-S6 every option selectable with the recommended defaults (lite image, throw-away universal copies, installs off). Details ([features/universal-sandbox-and-flows-design.md](docs/features/universal-sandbox-and-flows-design.md) section 10). Nothing is built.
 * **Deciders:** the maintainer; thread "Plan universal sandbox and configurable agent flow".
 * **Sources:** maintainer request 2026-11-23; ADR-025 (one volunteer setup), ADR-033 (OS-named toolkits, one copy per OS), ADR-034 (bundled Go-only setups); workspace sync, workspace tools, agent runs and sandbox runner features.
 
@@ -33993,7 +33993,7 @@ Design only. Link check of the changed docs:
 
 ## Universal sandbox, per-OS copies and the project flow file (design)
 
-Status: **proposed 2026-11-23, ADR-035**. Nothing is built. Choices S1-S6 answered 2026-11-23 (section 10): every option is supported, with the recommended ones as defaults.
+Status: **accepted 2026-11-23, ADR-035**. Nothing is built. Choices S1-S6 answered 2026-11-23 (section 10): every option is supported, with the recommended ones as defaults.
 Thread: "Plan universal sandbox and configurable agent flow". Builds on the all-in-one volunteer setup
 ([volunteer-all-in-one.md](docs/features/volunteer-all-in-one.md), ADR-025), the bundled setup in the desktop app
 ([bundled-setup.md](docs/features/bundled-setup.md), ADR-034), the Nexus Engine plan ([nexus-engine-integration-design.md](docs/features/nexus-engine-integration-design.md),
@@ -34510,7 +34510,7 @@ No dependency is added by this design PR.
 
 ### 16. Test evidence
 
-Design only. Docs checks: [HistoryTest run](HistoryTest/runs/2026-11-23_215032Z_docs_bab6845/RUN.md) (pass).
+Design only. Docs checks: [first run](HistoryTest/runs/2026-11-23_215032Z_docs_bab6845/RUN.md) and [after the answers](HistoryTest/runs/2026-11-23_215930Z_docs_145e22f/RUN.md), both pass.
 
 
 <!-- source: docs/features/upload-sessions.md -->

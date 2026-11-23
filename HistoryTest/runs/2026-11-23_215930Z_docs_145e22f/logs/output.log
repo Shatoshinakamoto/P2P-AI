@@ -1,0 +1,19 @@
+== check_api_docs (4 routes already missing on main f90d67d; this PR adds no routes)
+gateway-go: 155 routes, 1 missing  (docs/api/gateway.md, docs/api/node-port.md)
+  MISSING /v1/projects/{}/checkpoints  [sub: P2P-AI-Gateways/Go/internal/gateway/projects_api.go]
+web: 60 routes, 3 missing  (docs/api/web.md)
+  MISSING GET /api/auth/account/callback  [nextjs: P2P-AI-Web/TypeScript/src/app/api/auth/account/callback/route.ts]
+  MISSING GET /api/auth/account  [nextjs: P2P-AI-Web/TypeScript/src/app/api/auth/account/route.ts]
+  MISSING GET /api/auth/account/start  [nextjs: P2P-AI-Web/TypeScript/src/app/api/auth/account/start/route.ts]
+decentralized: 117 routes, 0 missing  (docs/api/decentralized.md, docs/api/node-port.md, docs/api/gateway.md)
+node-local: 36 routes, 0 missing  (docs/api/node-local.md, docs/api/node-port.md)
+deploy-services: 8 routes, 0 missing  (docs/api/node-local.md)
+total: 376 routes, 4 missing
+check_api_docs exit 1 (pre-existing gaps, not from this PR)
+== build_docs_bundle
+wrote DOCUMENTATION.md: 5307751 bytes
+DOCUMENTATION.md is up to date
+== relative links in new/changed pages
+links missing: 0
+== OSV lookup go.yaml.in/yaml/v3 v3.0.6
+{}

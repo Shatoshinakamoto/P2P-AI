@@ -1,6 +1,6 @@
 # Universal sandbox, per-OS copies and the project flow file (design)
 
-Status: **proposed 2026-11-23, ADR-035**. Nothing is built. Choices S1-S6 answered 2026-11-23 (section 10): every option is supported, with the recommended ones as defaults.
+Status: **accepted 2026-11-23, ADR-035**. Nothing is built. Choices S1-S6 answered 2026-11-23 (section 10): every option is supported, with the recommended ones as defaults.
 Thread: "Plan universal sandbox and configurable agent flow". Builds on the all-in-one volunteer setup
 ([volunteer-all-in-one.md](volunteer-all-in-one.md), ADR-025), the bundled setup in the desktop app
 ([bundled-setup.md](bundled-setup.md), ADR-034), the Nexus Engine plan ([nexus-engine-integration-design.md](nexus-engine-integration-design.md),
@@ -517,4 +517,4 @@ No dependency is added by this design PR.
 
 ## 16. Test evidence
 
-Design only. Docs checks: [HistoryTest run](../../HistoryTest/runs/2026-11-23_215032Z_docs_bab6845/RUN.md) (pass).
+Design only. Docs checks: [first run](../../HistoryTest/runs/2026-11-23_215032Z_docs_bab6845/RUN.md) and [after the answers](../../HistoryTest/runs/2026-11-23_215930Z_docs_145e22f/RUN.md), both pass.

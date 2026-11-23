@@ -9,8 +9,9 @@
 - ADR-035 (proposed) in `docs/DECISIONS.md`. S1 answered the same day: all four flow formats (Markdown + YAML header default; Markdown + TOML header, `.p2p-ai/flow.yaml`, `.p2p-ai/flow.json`; one source per project, `flow_ambiguous` otherwise).
 - S2-S6 answered the same day (support all): sync methods `drafts` (default), `shared-volume`, `git`; all three
   default presets selectable; lite/full/UBI 9 images, keep-copies and package installs as settings with safe defaults.
+- ADR-035 status: accepted 2026-11-23 with these answers.
 ### Tests
-- [Docs checks](../HistoryTest/runs/2026-11-23_215032Z_docs_bab6845/RUN.md): pass (api-docs gaps pre-existing on main).
+- [Docs checks](../HistoryTest/runs/2026-11-23_215032Z_docs_bab6845/RUN.md): pass (api-docs gaps pre-existing on main); [after the answers](../HistoryTest/runs/2026-11-23_215930Z_docs_145e22f/RUN.md): pass.
 
 ## 2026-11-23 - volunteer_stack_e2e.sh on a Windows podman machine
 
