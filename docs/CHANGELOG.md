@@ -5,6 +5,7 @@
 
 ### Tests
 - TandemForge 2afa99f (branch `claude/project-thread-w0i40c`): [Python tests 1020 passed](../HistoryTest/runs/2026-11-23_033504Z_tandemforge-python_2afa99f/RUN.md), [static checks](../HistoryTest/runs/2026-11-23_033736Z_tandemforge-static_2afa99f/RUN.md), [real end to end 23 of 23](../HistoryTest/runs/2026-11-23_033802Z_tandemforge-accounts-e2e_2afa99f/RUN.md). The IDE's sign-in is in P2P-AI-IDE PR 27, with its own HistoryTest runs.
+- TandemForge 261eb38 (same PR): embedded node synced to c78b9fd with the master gateway opt-out switch: [Python tests 1022 passed](../HistoryTest/runs/2026-11-23_034330Z_tandemforge-python_261eb38/RUN.md), [node page switch 4 of 4](../HistoryTest/runs/2026-11-23_034534Z_tandemforge-node-ui_261eb38/RUN.md).
 
 ## 2026-11-23 - Files and history page checked on the PC with a real agent run
 

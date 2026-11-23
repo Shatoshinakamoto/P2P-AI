@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+node /tmp/claude-0/sp/tf_master_switch_ui.mjs /home/user/TandemForge /tmp/claude-0/tfvenv/bin/python
