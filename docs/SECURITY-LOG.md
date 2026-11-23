@@ -19,7 +19,7 @@
 - **Accepted risks:**
   - On Windows the helper is stopped with TerminateProcess when the app exits, so p2pshard does not deregister. The gateway marks it offline after missed heartbeats.
   - On Linux the head listens on the docker0 address, which other containers on the default bridge can also reach. Every request still needs a valid HMAC signature and a fresh signed plan.
-- **Verification:** HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5 (helper e2e 9/9, including folder modes, no private key in the gateway folder and the CA constraints), `2026-11-23_065901Z_split-helper_73f55e5` (Go 24/24), `2026-11-23_065901Z_sharded_73f55e5` (C++ 326/0, ctest 19/19, Windows build). The maintainer PC run at d6d61cd2 (`2026-11-23_065913Z_split-sessions_d6d61cd`) found the OWNER RIGHTS and model-cap faults. A PC re-run is pending.
+- **Verification:** HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5 (helper e2e 9/9, including folder modes, no private key in the gateway folder and the CA constraints), `2026-11-23_065901Z_split-helper_73f55e5` (Go 24/24), `2026-11-23_065901Z_sharded_73f55e5` (C++ 326/0, ctest 19/19, Windows build). The maintainer PC run at d6d61cd2 (`2026-11-23_065913Z_split-sessions_d6d61cd`) found the OWNER RIGHTS and model-cap faults. PC re-runs passed: `2026-11-23_070000Z_split-sessions_1a085e5` (0.5B and 32B 11/11 each, no workaround) and `2026-11-23_073500Z_split-helper_ad50b30` (Docker Desktop path 6/6 for both models).
 
 ## 2026-11-23 — Split sessions: signed per-request plans, p2pshard request authentication, Windows file permission checks
 - **Type:** hardening (new feature with its controls)

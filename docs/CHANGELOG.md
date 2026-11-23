@@ -21,7 +21,8 @@ The desktop app's "Split a big model across my GPUs" checkbox (`setup.sh --split
 - C++: test_mtls 326/0, ctest 19/19, clean Windows cross-build of 17 programs ([run](../HistoryTest/runs/2026-11-23_065901Z_sharded_73f55e5/RUN.md)).
 - Desktop UI smoke, light and dark, with the split panel: 74 of 74 ([run](../HistoryTest/runs/2026-11-23_070513Z_desktop_c89214f/RUN.md)).
 - Maintainer PC at d6d61cd2, which found the two faults fixed above: partial ([run](../HistoryTest/runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md)).
-- Maintainer PC at 1a085e5f, both GPUs: 0.5B split 12 and 32B split 46 each 11 of 11 with no workaround, test_mtls 321/0, Go 22 pass. The one ctest failure was the test expecting the POSIX wording on Windows (fixed). The Docker compose step is still to run ([run](../HistoryTest/runs/2026-11-23_070000Z_split-sessions_1a085e5/RUN.md)).
+- Maintainer PC at 1a085e5f, both GPUs: 0.5B split 12 and 32B split 46 each 11 of 11 with no workaround, test_mtls 321/0, Go 22 pass. The one ctest failure was the test expecting the POSIX wording on Windows (fixed). ([run](../HistoryTest/runs/2026-11-23_070000Z_split-sessions_1a085e5/RUN.md)).
+- Maintainer PC at ad50b30f, the whole desktop path in Docker Desktop on both GPUs: setup.sh --split-model plus the helper e2e in compose mode, 6 of 6 for 0.5B and 6 of 6 for 32B ([run](../HistoryTest/runs/2026-11-23_073500Z_split-helper_ad50b30/RUN.md)).
 
 ## 2026-11-23 - Split sessions started by the gateway (S5), and native Windows stage programs
 
