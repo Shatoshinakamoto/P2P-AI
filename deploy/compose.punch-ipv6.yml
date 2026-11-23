@@ -1,0 +1,67 @@
+# deploy/compose.punch-ipv6.yml -- TEST ONLY overlay on deploy/compose.punch-test.yml: the IPv6 direct path (ADR-026
+# rank 8, docs/features/nat-traversal-design.md section 3; internal/reach/punch.go interfaceCands). Driven by
+# scripts/punch_nat_e2e.py --scenario ipv6 (docs/commands/punch-nat-e2e.md, docs/configuration/compose-punch-ipv6.md).
+#
+#   Every network gets an IPv6 documentation subnet (RFC 3849, never routed on the real internet) next to its IPv4
+#   one: wan 2001:db8:f::/64, lan-a 2001:db8:a::/64, lan-b 2001:db8:b::/64. IPv6 has no NAT here, as at most homes:
+#   each router forwards its LAN's global addresses and runs a home router's stateful firewall (unsolicited packets
+#   from the wan side dropped). Router B also drops all IPv4 UDP from its LAN, so the IPv4 punch cannot work and the
+#   only direct path is IPv6 QUIC: the gateway agent offers its own IPv6 address in the signed answer, the dialer's
+#   IPv6 address reaches the gateway because the dialer's TLS connection to the relay came from it (risk R4), the
+#   gateway's probes open router A's firewall, and the dialer's QUIC gets through.
+#   The relay runs in the network namespace of relay-ns, which holds its addresses and the routes back to both LANs
+#   (there is no NAT to hide them).
+#
+# Security (TEST ONLY): only routers and namespace holders get NET_ADMIN; the agents and the relay keep the base
+# file's hardening (non-root, no capabilities, read-only root). Nothing is published on the host. Needs Compose 2.24+
+# (!reset, !override).
+services:
+  relay-ns:
+    image: p2p-ai/punch-test:dev
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    read_only: true
+    depends_on: [router-a, router-b]
+    networks: { wan: { ipv4_address: 198.18.0.10, ipv6_address: "2001:db8:f::10" } }
+    entrypoint: ["sh", "-c", "ip -6 route replace 2001:db8:a::/64 via 2001:db8:f::21 && ip -6 route replace 2001:db8:b::/64 via 2001:db8:f::22 && exec sleep 2147483647"]
+
+  relay:
+    networks: !reset {}
+    network_mode: service:relay-ns
+    depends_on: { relay-ns: { condition: service_started } }
+
+  router-a:
+    sysctls: { net.ipv6.conf.all.forwarding: "1" }
+    networks: { wan: { ipv6_address: "2001:db8:f::21" }, lan-a: { ipv6_address: "2001:db8:a::2" } }
+    # The base IPv4 rules, plus the same firewall for IPv6 (no NAT) and a route to the other LAN's IPv6 subnet.
+    entrypoint: ["sh", "-c", "iptables -t nat -A POSTROUTING -s 10.81.1.0/24 -d 198.18.0.0/24 -j MASQUERADE && iptables -A INPUT -s 198.18.0.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && iptables -A FORWARD -s 198.18.0.0/24 -d 10.81.1.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && ip6tables -A INPUT -s 2001:db8:f::/64 -m conntrack --ctstate NEW,INVALID -p udp -j DROP && ip6tables -A FORWARD -s 2001:db8:f::/64 -d 2001:db8:a::/64 -m conntrack --ctstate NEW,INVALID -j DROP && ip6tables -A FORWARD -s 2001:db8:a::/64 -p udp -j ACCEPT && ip -6 route replace 2001:db8:b::/64 via 2001:db8:f::22 && exec sleep 2147483647"]
+
+  router-b:
+    sysctls: { net.ipv6.conf.all.forwarding: "1" }
+    networks: { wan: { ipv6_address: "2001:db8:f::22" }, lan-b: { ipv6_address: "2001:db8:b::2" } }
+    # IPv4 UDP from LAN B is dropped (no IPv4 punch). The IPv6 UDP accept rule only counts packets (the driver reads
+    # its counter to prove the direct path went over IPv6); the default policy would accept them anyway.
+    entrypoint: ["sh", "-c", "iptables -t nat -A POSTROUTING -s 10.81.2.0/24 -d 198.18.0.0/24 -j MASQUERADE && iptables -A FORWARD -s 10.81.2.0/24 -p udp -j DROP && iptables -A INPUT -s 198.18.0.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && iptables -A FORWARD -s 198.18.0.0/24 -d 10.81.2.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && ip6tables -A INPUT -s 2001:db8:f::/64 -m conntrack --ctstate NEW,INVALID -p udp -j DROP && ip6tables -A FORWARD -s 2001:db8:f::/64 -d 2001:db8:b::/64 -m conntrack --ctstate NEW,INVALID -j DROP && ip6tables -A FORWARD -s 2001:db8:b::/64 -p udp -j ACCEPT && ip -6 route replace 2001:db8:a::/64 via 2001:db8:f::21 && exec sleep 2147483647"]
+
+  # relay.test resolves to its IPv6 address only, so both agents reach the relay (TLS and STUN) over IPv6 and the
+  # relay sees, and passes on, the dialer's own IPv6 address (risk R4). The IPv4 candidates left are private ones.
+  netns-a:
+    extra_hosts: !override ["relay.test=2001:db8:f::10"]
+    networks: { lan-a: { ipv6_address: "2001:db8:a::10" } }
+    entrypoint: ["sh", "-c", "ip route replace default via 10.81.1.2 && ip -6 route replace default via 2001:db8:a::2 && exec sleep 2147483647"]
+
+  netns-b:
+    extra_hosts: !override ["relay.test=2001:db8:f::10"]
+    networks: { lan-b: { ipv6_address: "2001:db8:b::10" } }
+    entrypoint: ["sh", "-c", "ip route replace default via 10.81.2.2 && ip -6 route replace default via 2001:db8:b::2 && exec sleep 2147483647"]
+
+networks:
+  wan:
+    enable_ipv6: true
+    ipam: { config: !override [{ subnet: 198.18.0.0/24 }, { subnet: "2001:db8:f::/64" }] }
+  lan-a:
+    enable_ipv6: true
+    ipam: { config: !override [{ subnet: 10.81.1.0/24 }, { subnet: "2001:db8:a::/64" }] }
+  lan-b:
+    enable_ipv6: true
+    ipam: { config: !override [{ subnet: 10.81.2.0/24 }, { subnet: "2001:db8:b::/64" }] }

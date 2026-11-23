@@ -179,12 +179,14 @@ sequenceDiagram
   "Rendezvous" below). The relay is not trusted with it: the answer is signed by the gateway key over the dialer's nonce, the
   gateway id, both candidate lists and the hash of the QUIC certificate, and the QUIC handshake proves the same key
   again.
-* **Candidates** (at most 8): the STUN-mapped address and up to 3 private interface addresses. Never unspecified,
-  multicast, link-local (cloud metadata) or loopback. Private (LAN) candidates are used only when both sides have
-  the same public address (the same NAT).
+* **Candidates** (at most 8): the router-mapped and STUN-mapped addresses, up to 2 of the host's global IPv6 addresses
+  (since 2026-11-23, when the UDP socket is dual-stack, as with the default `--punch-bind :0`), and up to 3 private
+  IPv4 interface addresses. Never unspecified, multicast, link-local (cloud metadata), unique-local or loopback.
+  Private (LAN) candidates are used only when both sides have the same public IPv4 address (the same NAT); IPv6 has
+  no NAT, so its addresses are public candidates.
 * **Against reflection** (design R4, CWE-406): the relay passes on only the dialer's public candidates whose address is
   the one its TLS connection came from; the gateway answers at most 30 punch requests a minute and only requests with
-  one public address; probes are 1 byte, at most 12 per candidate over 3 s; QUIC's anti-amplification limit applies.
+  at most one public address per family (IPv4, IPv6); probes are 1 byte, at most 12 per candidate over 3 s; QUIC's anti-amplification limit applies.
 * **Limits**: 64 QUIC connections at once per gateway agent, 64 streams per connection, the shared `--max-conns`
   stream cap, a 10 s deadline for a stream's 2-byte port, the `--forward` map for every stream (CWE-441, CWE-770).
 

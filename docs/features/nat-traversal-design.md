@@ -179,6 +179,16 @@ to reach (the hash of the key). The dialer's own offer is not signed (the node m
 relay instead passes on only candidates from the address the offer came from. A `/v1/reach/*` rendezvous on
 directories and hubs, for gateways that hold no relay tunnel, moves to phase 3 with hubs behind NAT.
 
+**IPv6 direct path (rank 8, built 2026-11-23):** a host's own global IPv6 addresses (up to 2) are candidates on both
+sides, next to the STUN and LAN ones, so two IPv6 hosts punch through their routers' stateful firewalls without NAT
+(`interfaceCands` in `punch.go`). R4 is unchanged: the relay and the rendezvous still pass on only the dialer's public
+candidate that its own connection came from, so the dialer's IPv6 address reaches the gateway only when it signals
+over IPv6 (Go dials the first address of a dual-stack name first, usually IPv6). The gateway accepts at most one public
+address per family, and "the same NAT" (which unlocks LAN candidates) looks at IPv4 only. Proof: the `ipv6` scenario
+of the two-NAT test ([commands/punch-nat-e2e.md](../commands/punch-nat-e2e.md)). Limits: a dialer that reaches the
+relay over IPv4 offers only IPv4 (its IPv6 address is dropped by R4); router mapping stays IPv4 (PCP over IPv6
+pinholes is a possible follow-up).
+
 **As built (phase 3b, 2026-11-17):** both paths exist, as Pheonix chose ("Both so there is fallbacks here"). The relay
 still signals first; an HTTPS rendezvous is tried next, or alone when no relay is set. It runs as `p2preach
 rendezvous`, on the Go gateway and hub (`GATEWAY_REACH_RENDEZVOUS=on`) and on the TypeScript directory

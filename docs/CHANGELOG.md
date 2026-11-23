@@ -1,3 +1,15 @@
+## 2026-11-23 - Reach: IPv6 direct path
+
+### Added
+- The punch candidates of both agents include up to 2 of the host's global IPv6 addresses when the UDP socket is dual-stack (the default `--punch-bind :0`), so two IPv6 hosts get a direct QUIC path through their routers' stateful firewalls, with no NAT and no relay (`interfaceCands` in `internal/reach/punch.go`).
+- `scripts/punch_nat_e2e.py --scenario ipv6` with the TEST ONLY overlay `deploy/compose.punch-ipv6.yml` (dual-stack test networks with RFC 3849 prefixes, IPv6 home-router firewalls, IPv4 UDP dropped at NAT B).
+
+### Changed
+- The gateway agent accepts a punch request with at most one public address per family (was: one in all), and the same-NAT rule for LAN candidates compares public IPv4 addresses only.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Reach IPv6 direct path).
+
 ## 2026-11-23 - Reach phase 4b: direct path over TCP (router-mapped)
 
 ### Added

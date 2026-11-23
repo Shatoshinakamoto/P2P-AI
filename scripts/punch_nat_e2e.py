@@ -21,6 +21,9 @@ Scenarios (each from a clean stack):
     portmap-tcp  phase 4b, overlays compose.punch-portmap.yml and compose.punch-portmap-tcp.yml: router B drops all
                UDP from its LAN; the gateway agent runs --punch-tcp, maps its UDP and TCP ports, and the dialer's
                direct path is TLS over TCP (path=tcp); both mappings are deleted when the agent stops.
+    ipv6       rank 8, overlay deploy/compose.punch-ipv6.yml: every network is dual-stack, IPv6 has no NAT but stateful
+               firewalls, the agents reach the relay over IPv6 only and router B drops IPv4 UDP; the punch must
+               succeed over IPv6 (router B's IPv6 UDP counter > 0) and the second download go over QUIC.
     python-cone, python-symmetric  ADR-026 phase 2b, overlay deploy/compose.punch-python.yml: agent-b is the Python
                     node's own dialer (p2pnode/reach.py + reach_quic.py with aioquic) instead of `p2preach dial`; the
                     relay and the gateway agent stay Go. The same checks as cone and symmetric (interop through two
@@ -53,6 +56,7 @@ RV_COMPOSE = ROOT / "deploy" / "compose.punch-rendezvous.yml"
 PM_COMPOSE = ROOT / "deploy" / "compose.punch-portmap.yml"
 PY_COMPOSE = ROOT / "deploy" / "compose.punch-python.yml"
 PMT_COMPOSE = ROOT / "deploy" / "compose.punch-portmap-tcp.yml"  # phase 4b: UDP blocked at NAT B, --punch-tcp
+V6_COMPOSE = ROOT / "deploy" / "compose.punch-ipv6.yml"  # rank 8: IPv6 direct path (no NAT, stateful firewalls)
 # Rendezvous scenarios: (service, URL). Fixed values (no user input reaches Compose, CWE-78).
 RV_SCENARIOS = {"rendezvous": ("rendezvous", "https://rv.test:8444/"), "rendezvous-dir": ("directory", "https://dir.test:8787/")}
 PROJECT = "p2p-punch-test"
@@ -72,6 +76,7 @@ class Run:
         self.files = ["-f", str(COMPOSE)] + (["-f", str(RV_COMPOSE)] if scenario in RV_SCENARIOS else []) + \
             (["-f", str(PM_COMPOSE)] if scenario in ("portmap", "portmap-tcp") else []) + \
             (["-f", str(PMT_COMPOSE)] if scenario == "portmap-tcp" else []) + \
+            (["-f", str(V6_COMPOSE)] if scenario == "ipv6" else []) + \
             (["-f", str(PY_COMPOSE)] if scenario.startswith("python-") else [])
         self.passed, self.failed, self.checks = 0, 0, []
 
@@ -161,10 +166,11 @@ def scenario(name: str, args) -> Run:
         ok, took = run.fetch()
         run.check(ok, f"first download (4 MiB) through the relay ({took:.1f} s)")
         run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=relay", 10), "the first connection used the relay")
-        if run.base in ("cone", "portmap", "portmap-tcp"):
+        if run.base in ("cone", "portmap", "portmap-tcp", "ipv6"):
             # phase 4b (portmap-tcp): UDP is blocked at NAT B, so the direct path found is TLS over TCP, not QUIC.
             path = "tcp" if name == "portmap-tcp" else "quic"
-            note = {"portmap": " (NAT B symmetric)", "portmap-tcp": " (UDP blocked at NAT B: the TCP path)"}.get(name, "")
+            note = {"portmap": " (NAT B symmetric)", "portmap-tcp": " (UDP blocked at NAT B: the TCP path)",
+                    "ipv6": " (IPv6, through both stateful firewalls)"}.get(name, "")
             # The Python dialer's punch line has no path= (QUIC only); the Go dialer's names it.
             punch_re = rf"kind=punch gateway={gid} outcome=ok" + (" path=tcp" if path == "tcp" else "")
             run.check(run.wait_log("agent-b", punch_re, 20),
@@ -180,6 +186,10 @@ def scenario(name: str, args) -> Run:
             if name == "portmap-tcp":
                 run.check(not re.search(r"path=quic", run.logs("agent-b")),
                           "no QUIC path was used (UDP really was blocked)")
+            if name == "ipv6":
+                n = v6_udp_count(run)
+                run.check(n is not None and n > 0,
+                          f"the direct path went over IPv6 (router B forwarded {n} IPv6 UDP packets from its LAN)")
             if name in ("portmap", "portmap-tcp"):
                 want = 2 if name == "portmap-tcp" else 1
                 run.dc("stop", "-t", "10", "agent-a", timeout=120)
@@ -196,7 +206,7 @@ def scenario(name: str, args) -> Run:
                       "the second connection used the relay again")
         # SECURITY: no key material or private address in the agents' logs (CWE-532).
         text = run.logs("agent-a") + run.logs("agent-b") + run.logs("relay")
-        run.check(not re.search(r"10\.81\.|198\.18\.0\.", text), "no address in the agents' or relay's logs")
+        run.check(not re.search(r"10\.81\.|198\.18\.0\.|2001:db8:", text), "no address in the agents' or relay's logs")
         return run
     finally:
         if args.out is not None:
@@ -210,12 +220,25 @@ def scenario(name: str, args) -> Run:
             # Diagnostics: each router's NAT rules with packet counters and its UDP connection-tracking entries.
             for svc in ("router-a", "router-b"):
                 r = run.dc("exec", "-T", svc, "sh", "-c",
-                           "iptables -t nat -L POSTROUTING -v -n -x; iptables -L FORWARD -v -n -x; conntrack -L -p udp 2>&1; "
+                           "iptables -t nat -L POSTROUTING -v -n -x; iptables -L FORWARD -v -n -x; ip6tables -L FORWARD -v -n -x 2>&1; "
+                           "conntrack -L -p udp 2>&1; "
                            "cat /run/udp.txt 2>/dev/null",
                            timeout=60)
                 (d / f"{svc}-nat.txt").write_text(r.stdout + r.stderr)
         if not args.keep:
             run.dc("down", "-v", "--remove-orphans", timeout=300)
+
+
+def v6_udp_count(run: Run) -> int | None:
+    """Packets counted by router B's IPv6 UDP accept rule for its LAN (compose.punch-ipv6.yml); None if unreadable."""
+    r = run.dc("exec", "-T", "router-b", "ip6tables", "-L", "FORWARD", "-v", "-n", "-x", timeout=60)
+    if r.returncode != 0:
+        return None
+    for ln in r.stdout.splitlines():
+        f = ln.split()
+        if len(f) > 3 and f[2] == "ACCEPT" and f[3] in ("udp", "17") and "2001:db8:b::/64" in f:
+            return int(f[0]) if f[0].isdigit() else None
+    return None
 
 
 def portmap_rules(run: Run) -> list[str] | None:
@@ -266,7 +289,8 @@ def rendezvous_checks(run: Run, name: str, gid: str) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--scenario", choices=("cone", "symmetric", "both", "rendezvous", "rendezvous-dir", "portmap",
-                                                 "portmap-tcp", "python-cone", "python-symmetric", "python", "all"),
+                                                 "portmap-tcp", "ipv6", "python-cone", "python-symmetric", "python",
+                                                 "all"),
                     default="both")
     ap.add_argument("--no-build", action="store_true", help="use p2p-ai/reach:dev and p2p-ai/punch-test:dev as built")
     ap.add_argument("--out", type=Path, default=None, help="write logs and summary.json here")
@@ -277,7 +301,7 @@ def main() -> int:
         print("docker compose is required", file=sys.stderr)
         return 2
     sets = {"both": ("cone", "symmetric"), "python": ("python-cone", "python-symmetric"),
-            "all": ("cone", "symmetric", "rendezvous", "rendezvous-dir", "portmap", "portmap-tcp", "python-cone",
+            "all": ("cone", "symmetric", "rendezvous", "rendezvous-dir", "portmap", "portmap-tcp", "ipv6", "python-cone",
                     "python-symmetric")}
     runs = [scenario(s, args) for s in sets.get(args.scenario, (args.scenario,))]
     passed, failed = sum(r.passed for r in runs), sum(r.failed for r in runs)

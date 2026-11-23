@@ -152,7 +152,11 @@ func publicIPs(c []netip.AddrPort) []netip.Addr {
 //
 // Security: a peer cannot make this side spray datagrams at someone's LAN unless both are behind one NAT (R4).
 func punchTargets(peer, mine []netip.AddrPort, allowLoopback bool) []netip.AddrPort {
-	pp, mp := publicIPs(peer), publicIPs(mine)
+	// Only IPv4 has NAT: the same NAT means the same single public IPv4 address. IPv6 candidates are public.
+	v4 := func(a []netip.Addr) []netip.Addr {
+		return slices.DeleteFunc(a, func(x netip.Addr) bool { return !x.Is4() })
+	}
+	pp, mp := v4(publicIPs(peer)), v4(publicIPs(mine))
 	sameNAT := len(pp) == 1 && len(mp) == 1 && pp[0] == mp[0]
 	var out []netip.AddrPort
 	for _, ap := range peer {
@@ -339,8 +343,9 @@ func (p *udpPeer) mapped(ctx context.Context, servers []string) (netip.AddrPort,
 	}
 }
 
-// candidates returns this socket's candidates: the STUN-mapped address, then up to 3 private interface addresses
-// with the socket's port (for peers behind the same NAT). allowLoopback adds 127.0.0.1 (tests).
+// candidates returns this socket's candidates: the router-mapped and STUN-mapped addresses, then the host's own
+// global IPv6 and private IPv4 addresses with the socket's port (interfaceCands). allowLoopback adds 127.0.0.1
+// (tests).
 func (p *udpPeer) candidates(ctx context.Context, stunServers []string, allowLoopback bool) []netip.AddrPort {
 	var out []netip.AddrPort
 	// The router-mapped address first: it is endpoint-independent, so it also works for a dialer behind a symmetric
@@ -351,31 +356,83 @@ func (p *udpPeer) candidates(ctx context.Context, stunServers []string, allowLoo
 	if ap, err := p.mapped(ctx, stunServers); err == nil && candAllowed(ap.Addr(), allowLoopback) && !slices.Contains(out, ap) {
 		out = append(out, ap)
 	}
-	port := uint16(p.conn.LocalAddr().(*net.UDPAddr).Port)
+	la := p.conn.LocalAddr().(*net.UDPAddr)
 	if addrs, err := net.InterfaceAddrs(); err == nil {
-		n := 0
+		var pfx []netip.Prefix
 		for _, a := range addrs {
-			pfx, err := netip.ParsePrefix(a.String())
-			if err != nil {
-				continue
+			if p, err := netip.ParsePrefix(a.String()); err == nil {
+				pfx = append(pfx, p)
 			}
-			ip := pfx.Addr().Unmap()
-			if n < 3 && ip.Is4() && isHostCand(ip) && !ip.IsLoopback() && candAllowed(ip, false) {
-				ap := netip.AddrPortFrom(ip, port)
-				if !slices.Contains(out, ap) {
-					out = append(out, ap)
-					n++
-				}
+		}
+		for _, ap := range interfaceCands(pfx, uint16(la.Port), socketTakesIPv6(la)) {
+			if !slices.Contains(out, ap) && len(out) < maxCands {
+				out = append(out, ap)
 			}
 		}
 	}
 	if allowLoopback {
-		ap := netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"), port)
+		ap := netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"), uint16(la.Port))
 		if !slices.Contains(out, ap) && len(out) < maxCands {
 			out = append(out, ap)
 		}
 	}
 	return out
+}
+
+// interfaceCands picks this host's own addresses as candidates with the socket's port: up to 2 global IPv6
+// addresses first (the IPv6 direct path: no NAT, but usually a stateful firewall that the probes open), then up to 3
+// private IPv4 addresses (for peers behind the same NAT). v6 false (an IPv4-only socket) leaves IPv6 out.
+//
+// Security: only global unicast IPv6 (never link-local, unique-local, multicast, loopback or anything else
+// candAllowed refuses) and only private IPv4; at most 5 in all, well under maxCands (R4, CWE-918). An IPv6
+// address of this host is a public candidate: like the STUN address it goes only into the signed answer or the offer,
+// never into adverts or logs (R8, CWE-200, CWE-532).
+func interfaceCands(addrs []netip.Prefix, port uint16, v6 bool) []netip.AddrPort {
+	var six, four []netip.AddrPort
+	for _, p := range addrs {
+		ip := p.Addr().Unmap()
+		if !candAllowed(ip, false) || ip.IsLoopback() {
+			continue
+		}
+		switch {
+		case v6 && ip.Is6() && ip.IsGlobalUnicast() && !isHostCand(ip) && len(six) < 2:
+			ap := netip.AddrPortFrom(ip, port)
+			if !slices.Contains(six, ap) {
+				six = append(six, ap)
+			}
+		case ip.Is4() && isHostCand(ip) && len(four) < 3:
+			ap := netip.AddrPortFrom(ip, port)
+			if !slices.Contains(four, ap) {
+				four = append(four, ap)
+			}
+		}
+	}
+	return append(six, four...)
+}
+
+// socketTakesIPv6 reports whether a UDP socket bound to la can send to IPv6 peers: a wildcard bind ("[::]", Go's
+// dual-stack default for ":0") or an IPv6 address; an IPv4 bind (such as "0.0.0.0:0" or "127.0.0.1:0") cannot.
+func socketTakesIPv6(la *net.UDPAddr) bool {
+	if la == nil {
+		return false
+	}
+	a, ok := netip.AddrFromSlice(la.IP)
+	if !ok {
+		return len(la.IP) == 0 // an empty IP is the wildcard
+	}
+	return a.Is6() && !a.Is4In6()
+}
+
+// publicPerFamily counts the distinct public addresses of a candidate list per family (IPv4, IPv6).
+func publicPerFamily(c []netip.AddrPort) (v4, v6 int) {
+	for _, a := range publicIPs(c) {
+		if a.Is4() {
+			v4++
+		} else {
+			v6++
+		}
+	}
+	return v4, v6
 }
 
 // probe sends 1-byte datagrams to each target, probeRounds times, so this side's NAT lets the peer's packets in.
@@ -623,7 +680,9 @@ func (s *punchServer) answer(ctx context.Context, m controlMsg, stunServers []st
 		return controlMsg{}, false
 	}
 	peer, err := parseCands(m.Cands, s.cfg.AllowLoopback)
-	if err != nil || len(publicIPs(peer)) > 1 { // SECURITY: one public address only (R4, CWE-406)
+	// SECURITY: one public address per family only (R4, CWE-406): the relay or rendezvous passes on only the one the
+	// dialer's connection came from, so a second one of the same family means a lying relay or a crafted request.
+	if v4, v6 := publicPerFamily(peer); err != nil || v4 > 1 || v6 > 1 {
 		s.cfg.Logf("reach punch kind=answer outcome=refused:candidates")
 		return controlMsg{}, false
 	}

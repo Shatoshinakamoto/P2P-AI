@@ -1,3 +1,12 @@
+## 2026-11-23 — Reach: IPv6 direct path keeps the reflection rules (R4)
+- **Type:** hardening (new candidates, with the rules that bound them)
+- **CVE / CWE / advisory:** none; CWE-406, CWE-918, CWE-200, CWE-532; design risks R4, R8
+- **Severity:** n/a (new path)
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/punch.go` (`interfaceCands`, `socketTakesIPv6`, `publicPerFamily`, `punchTargets`, `punchServer.answer`); test files `deploy/compose.punch-ipv6.yml`, `scripts/punch_nat_e2e.py`
+- **What changed:** a host's global IPv6 addresses (at most 2) are punch candidates; the gateway accepts one public address per family; the same-NAT rule looks at IPv4 only.
+- **Why it is secure now:** the relay and rendezvous rule is unchanged: a dialer's public candidate is passed on only when the dialer's own connection came from it, so the dialer cannot make a gateway probe a third party over IPv6 either (R4, CWE-406). Only global unicast IPv6 is offered (never link-local, unique-local, multicast or loopback, CWE-918), an IPv4-only socket offers none, and at most one public address per family is accepted. IPv6 candidates never unlock LAN candidates. Like other candidates they go only into the offer or the signed answer, never into adverts or logs (R8, CWE-200, CWE-532).
+- **Verification:** cloud sanity: `go vet`, `go test ./internal/reach/` (new `punch_ipv6_test.go`); PC: `scripts/punch_nat_e2e.py --scenario ipv6` (HistoryTest run linked in docs/commands/punch-nat-e2e.md).
+
 ## 2026-11-23 — Reach phase 4b: TLS-over-TCP direct path and TCP router mapping
 - **Type:** hardening (new opt-in path, with its controls)
 - **CVE / CWE / advisory:** none; CWE-295, CWE-400, CWE-770, CWE-441, CWE-918, CWE-20, CWE-532; design risks R1, R4, R9 of docs/features/nat-traversal-design.md
