@@ -17,6 +17,13 @@
 ARG APT_SNAPSHOT=20261109T000000Z
 
 # Node.js 22 runtime (npm ci and the Vite build of the web UI).
+# The snapshot installer as a build stage. RUN steps bind-mount it from here, not from the build context:
+# Podman machines with SELinux enforcing (the Windows Hyper-V machine, Fedora CoreOS) refuse bind mounts of
+# build-context files ("Permission denied"), while mounts from a stage work on Docker and Podman alike
+# (container engines W4, 2026-11-23). SECURITY: still never copied into an image; scratch holds only this file.
+FROM scratch AS apt-installer
+COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
+
 FROM docker.io/library/node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS node
 
 # Rust toolchain on Debian 12 (bookworm). 1.93, not the 1.88 of the Rust gateway image: Tauri 2.12 needs Rust 1.90+
@@ -26,7 +33,7 @@ ARG APT_SNAPSHOT
 # The libraries Tauri 2 links on Linux (WebKitGTK 4.1, GTK 3, librsvg for icons, appindicator for a tray)
 # and file + rpm tooling the bundler calls. Debian snapshots are plain HTTP like deb.debian.org; apt checks
 # every package against the signed Release file (CWE-494).
-RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+RUN --mount=type=bind,from=apt-installer,source=/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh \
       libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libssl-dev file
 COPY --from=node /usr/local/bin/node /usr/local/bin/node

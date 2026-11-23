@@ -20,6 +20,13 @@
 # Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
 # NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
 ARG APT_SNAPSHOT=20261109T000000Z
+# The snapshot installer as a build stage. RUN steps bind-mount it from here, not from the build context:
+# Podman machines with SELinux enforcing (the Windows Hyper-V machine, Fedora CoreOS) refuse bind mounts of
+# build-context files ("Permission denied"), while mounts from a stage work on Docker and Podman alike
+# (container engines W4, 2026-11-23). SECURITY: still never copied into an image; scratch holds only this file.
+FROM scratch AS apt-installer
+COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
+
 FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS builder
 ARG APT_SNAPSHOT
 
@@ -28,7 +35,7 @@ ARG APT_SNAPSHOT
 # distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
 # snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
 # digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
-RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+RUN --mount=type=bind,from=apt-installer,source=/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
     --mount=type=bind,from=docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh g++ cmake ninja-build python3 libssl-dev ca-certificates
 
@@ -49,7 +56,7 @@ ARG APT_SNAPSHOT
 # distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
 # snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
 # digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
-RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+RUN --mount=type=bind,from=apt-installer,source=/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
     --mount=type=bind,from=docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh libssl3t64 ca-certificates
 
