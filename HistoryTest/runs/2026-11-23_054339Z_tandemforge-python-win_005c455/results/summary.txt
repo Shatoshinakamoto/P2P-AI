@@ -1,0 +1,11 @@
+id: 2026-11-23_054339Z_tandemforge-python-win_005c455
+verdict: pass
+verdict_reason: the failing test passes
+passed: 2
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 13.0
+commit: 005c455
+machine: pc

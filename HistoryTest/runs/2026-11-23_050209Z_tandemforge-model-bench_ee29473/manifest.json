@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b62c4c9707d5e50a9547c164279655b6d96c18d0ffc9e45e585a5a5473413175",
+   "size": 2093
+  },
+  "artifacts/ollama-ps.txt": {
+   "sha256": "0006a4a6dee108d37ad057bb504c5240a1a2c7956480d38b0b7473a0bf1c11fd",
+   "size": 314
+  },
+  "command.txt": {
+   "sha256": "20083c3e0480ea3425506efbf05ae1f931078027d98839923f14e5100bf50aea",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "903d73a81d9e1bda421c58da08bb91f78e0766882c4083476d0eb977373595bc",
+   "size": 175
+  },
+  "logs/bench-cpu.log": {
+   "sha256": "544964e86747c865a726c2b3fbbfeedbf3e4c40474ed07a730a56b251e4db3dd",
+   "size": 1399
+  },
+  "logs/bench-gpu.log": {
+   "sha256": "8275091bc14d322c2548dc021381f204fac9c101dc9e6a24df91d62161b1aa70",
+   "size": 1595
+  },
+  "results/bench-cpu.json": {
+   "sha256": "544964e86747c865a726c2b3fbbfeedbf3e4c40474ed07a730a56b251e4db3dd",
+   "size": 1399
+  },
+  "results/bench-gpu.json": {
+   "sha256": "8275091bc14d322c2548dc021381f204fac9c101dc9e6a24df91d62161b1aa70",
+   "size": 1595
+  },
+  "results/summary.txt": {
+   "sha256": "7f30db1cb58b933ed55a1ee10753926baeffabcc88fa749524354e58dd334592",
+   "size": 434
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7f843b97a7d9d0ba46b9df52dabd07bbf888f80e519c812a26d3309f1b89f137",
+  "run_id": "2026-11-23_043254Z_tandemforge-python-win_ee29473"
+ },
+ "run": {
+  "area": "tandemforge-model-bench",
+  "branch_or_pr": "TandemForge#172",
+  "collected_utc": "2026-11-23T06:54:36Z",
+  "commit": "ee29473",
+  "count_unit": "",
+  "date_utc": "2026-11-23T05:02:09Z",
+  "dirty": false,
+  "duration_s": 142.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_050209Z_tandemforge-model-bench_ee29473",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "finish-tf-ide-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:/p2p-ai-ci/tf-ws-out*",
+  "title": "Model speed qwen2.5-coder:7b, round 1",
+  "verdict": "invalid",
+  "verdict_reason": "Invalid: identical prompts let Ollama reuse its prompt cache, so long-prompt speed and TTFT measured the cache. Fixed in 71c73b3 (one unique first line per request); see the round-2 run."
+ },
+ "schema": 1
+}

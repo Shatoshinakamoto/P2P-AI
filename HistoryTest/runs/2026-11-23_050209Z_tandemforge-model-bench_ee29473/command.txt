@@ -1,0 +1,1 @@
+python scripts/model_bench.py --model qwen2.5-coder:7b --runs 3 --parallel 4 --label gpu; ... --runs 2 --cpu --label cpu

@@ -1,0 +1,1 @@
+python -m pytest -q -rs --junitxml full-junit.xml

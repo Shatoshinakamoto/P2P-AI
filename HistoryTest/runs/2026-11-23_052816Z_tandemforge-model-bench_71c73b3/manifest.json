@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1006dddd8f87c4ad9230be22f1e8cf22ccbdca6a4ad0de1d511bd07083ba3e33",
+   "size": 2394
+  },
+  "artifacts/bench-cpu.md": {
+   "sha256": "aee223f8f196b51554b83b56ed5fc4c615df8e98ddfeca41c8aabf788a8d9c4d",
+   "size": 483
+  },
+  "artifacts/bench-gpu.md": {
+   "sha256": "cfd9457e8247c21d8a54d4d185261f55ce007a5c0c95180a84ecd713bd1efe00",
+   "size": 590
+  },
+  "artifacts/hardware.txt": {
+   "sha256": "ad34a57166fad0b90c302a37319bf9a0d6d92580789e37e46c23218cf19d9716",
+   "size": 409
+  },
+  "artifacts/ollama-ps.txt": {
+   "sha256": "3f3b1e8e424fcc1d2c366a03a0b064ee4fadc2d74532cc2f8951bd086691b223",
+   "size": 314
+  },
+  "command.txt": {
+   "sha256": "a028c194a4ef84de39e6052c27a5c050735418757943bc2165f24adb8b554024",
+   "size": 172
+  },
+  "environment.md": {
+   "sha256": "4b2df1e407e88b94e4d35c24f308ff986cdcbf7df0549ef36da5b7ec8732a68e",
+   "size": 227
+  },
+  "logs/bench-cpu.log": {
+   "sha256": "c8881f125d03eca031caf96ad76bc555900a1b6c6d390f4de30e87733840addc",
+   "size": 1400
+  },
+  "logs/bench-gpu.log": {
+   "sha256": "e4b1bb8986d07964d6fbc4a125d309326eee5a4bbca4adce679c4e8863c08700",
+   "size": 1599
+  },
+  "results/bench-cpu.json": {
+   "sha256": "c8881f125d03eca031caf96ad76bc555900a1b6c6d390f4de30e87733840addc",
+   "size": 1400
+  },
+  "results/bench-gpu.json": {
+   "sha256": "e4b1bb8986d07964d6fbc4a125d309326eee5a4bbca4adce679c4e8863c08700",
+   "size": 1599
+  },
+  "results/summary.txt": {
+   "sha256": "c8dc69e796e6365ddab4951e70a8a11c9a07bf1993abc17c0c9938618b21ca29",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "79c485b51aa70afee9d8b945b06ecb8f3b8702b3ca76a7c8128b44dba3b52874",
+  "run_id": "2026-11-23_051208Z_tandemforge-python-win_71c73b3"
+ },
+ "run": {
+  "area": "tandemforge-model-bench",
+  "branch_or_pr": "TandemForge#172",
+  "collected_utc": "2026-11-23T06:54:37Z",
+  "commit": "71c73b3",
+  "count_unit": "",
+  "date_utc": "2026-11-23T05:28:16Z",
+  "dirty": false,
+  "duration_s": 135.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_052816Z_tandemforge-model-bench_71c73b3",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "finish-tf-ide-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:/p2p-ai-ci/tf-ws-out*",
+  "title": "Model speed qwen2.5-coder:7b, round 2",
+  "verdict": "pass",
+  "verdict_reason": "complete, no interference"
+ },
+ "schema": 1
+}

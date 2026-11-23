@@ -1,0 +1,122 @@
+D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 79%]
+...sssss........sF.                                                      [100%]
+================================== FAILURES ===================================
+____________________________ test_plan_then_trial _____________________________
+
+tmp_path = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-295/test_plan_then_trial0')
+
+    def test_plan_then_trial(tmp_path):
+        client, pid = _project(tmp_path)
+        plan = client.post(
+            f"/api/projects/{pid}/checks/plan", json={"checks": CHECKS}
+        ).json()
+        assert [p["id"] for p in plan["plan"]] == ["ok", "fails", "missing", "in-sub"]
+        assert plan["plan"][3]["cwd"] == "sub" and len(plan["digest"]) == 64
+        assert "no-such-tool-xyz was not found" in plan["plan"][2]["error"]
+    
+        # No approval, or an approval for a different list, runs nothing.
+        assert (
+            client.post(
+                f"/api/projects/{pid}/checks/trial", json={"checks": CHECKS}
+            ).status_code
+            == 403
+        )
+        other = _grant(client, pid, "0" * 64)
+        assert client.post(
+            f"/api/projects/{pid}/checks/trial",
+            json={"checks": CHECKS, "approval_grant": other},
+        ).status_code in (403, 409)
+    
+        r = client.post(
+            f"/api/projects/{pid}/checks/trial",
+            json={"checks": CHECKS, "approval_grant": _grant(client, pid, plan["digest"])},
+        )
+        assert r.status_code == 202, r.text
+        trial = _wait(client, pid, r.json()["id"])
+        results = {x["id"]: x for x in trial["results"]}
+>       assert results["ok"]["passed"] and "fine" in results["ok"]["output_tail"]
+E       assert (False)
+
+tests\test_check_trial.py:90: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  tandemforge.http:server.py:315 POST /api/projects/8dde3cf7-2dab-4de8-bffd-d20e1fd57c35/checks/trial -> 403: This action needs the owner's approval first.
+WARNING  tandemforge.http:server.py:301 POST /api/projects/8dde3cf7-2dab-4de8-bffd-d20e1fd57c35/checks/trial -> 403 in 34 ms
+WARNING  tandemforge.http:server.py:315 POST /api/projects/8dde3cf7-2dab-4de8-bffd-d20e1fd57c35/checks/trial -> 409: The approval does not match this action. Approve the action again.
+WARNING  tandemforge.http:server.py:301 POST /api/projects/8dde3cf7-2dab-4de8-bffd-d20e1fd57c35/checks/trial -> 409 in 34 ms
+INFO     tandemforge.checks:checks_routes.py:153 Trying 4 check(s) for trial
+INFO     tandemforge.checks:checks_routes.py:79 Check trial 254280de: ok failed in 1361 ms (exit 106)
+INFO     tandemforge.checks:checks_routes.py:79 Check trial 254280de: fails failed in 485 ms (exit 106)
+INFO     tandemforge.checks:checks_routes.py:79 Check trial 254280de: missing failed in 0 ms (exit -1): no-such-tool-xyz was not found on this computer (it is not on PATH)
+INFO     tandemforge.checks:checks_routes.py:79 Check trial 254280de: in-sub failed in 503 ms (exit 106)
+INFO     tandemforge.checks:checks_routes.py:92 Check trial 254280de finished: 0 of 4 passed
+============================== warnings summary ===============================
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+server.py:1970
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1970: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+server.py:1977
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1977: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:2000
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2000: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:2007
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2007: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+server.py:2013
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2013: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_check_trial.py::test_plan_then_trial - assert (False)
+1 failed, 84 passed, 6 skipped, 11 warnings in 167.56s (0:02:47)

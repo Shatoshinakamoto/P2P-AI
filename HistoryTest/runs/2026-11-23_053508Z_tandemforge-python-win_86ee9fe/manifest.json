@@ -1,0 +1,68 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c261e8641dad9088ae7d1c9de72813d79ba21f03274927a8eb74bb7aa3634531",
+   "size": 1814
+  },
+  "command.txt": {
+   "sha256": "95e60f95eaf008a5ea015f226266f2f18b4ed8cfdd6531ae06516a1db3b2a856",
+   "size": 50
+  },
+  "environment.md": {
+   "sha256": "e2ea1c2e92712bedeaca77953f0474bb3928b17b8963b0d47ed40c29d9a43a12",
+   "size": 174
+  },
+  "logs/full.log": {
+   "sha256": "ef3835ebd4cb945f3875b0bf12ee84aa84aa66f70fc3f19ea50c16a9600f8d38",
+   "size": 14417
+  },
+  "results/full-junit.xml": {
+   "sha256": "b58f147b298235e74bf6575ba425cdee0b53fc73a6cdd9c3ea38ba1fc213c96b",
+   "size": 133863
+  },
+  "results/summary.txt": {
+   "sha256": "51a9b310c809b5194edcf93b80fcc501cb132b900e3e5838ad0bc51688cff372",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a5a82bbbddfa5b61b69c2bb8687d0e5bea4dd6033a196e1a7ec4129850ac8276",
+  "run_id": "2026-11-23_053226Z_tandemforge-check-sandbox-win_86ee9fe"
+ },
+ "run": {
+  "area": "tandemforge-python-win",
+  "branch_or_pr": "TandemForge#172",
+  "collected_utc": "2026-11-23T06:54:37Z",
+  "commit": "86ee9fe",
+  "count_unit": "",
+  "date_utc": "2026-11-23T05:35:08Z",
+  "dirty": false,
+  "duration_s": 411.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_053508Z_tandemforge-python-win_86ee9fe",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 954,
+  "record": "imported",
+  "redactions": {
+   "results/full-junit.xml": {
+    "email": 2,
+    "password": 1,
+    "private-ip": 4
+   }
+  },
+  "requested_by": "finish-tf-ide-thread",
+  "shortened_logs": [],
+  "skipped": 90,
+  "skipped_files": [],
+  "source_path": "D:/p2p-ai-ci/tf-ws-out*",
+  "title": "TandemForge Python suite on Windows, round 3",
+  "verdict": "fail",
+  "verdict_reason": "1 failure (test timing)"
+ },
+ "schema": 1
+}

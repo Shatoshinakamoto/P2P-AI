@@ -1,0 +1,15 @@
+# Round 2 — cwd D:\p2p-ai-ci\tf-ws, then D:\p2p-ai-ci\tf-ws\packages\python; python = D:\p2p-ai-ci\tf-ws-venv\Scripts\python.exe (reused venv); C:\msys64\mingw64\bin left ON the PATH
+git fetch origin claude/project-thread-w0i40c
+git checkout --detach FETCH_HEAD
+python -m pip install -e ".[dev,ollama]"
+python -m pytest tests/test_check_sandbox.py tests/test_hostrun_windows.py -v -rs --junitxml D:\p2p-ai-ci\tf-ws-out2\sandbox-junit.xml > D:\p2p-ai-ci\tf-ws-out2\sandbox.log 2> D:\p2p-ai-ci\tf-ws-out2\sandbox.stderr.log   (Start-Process, hidden, 15-min watchdog)
+python -m pytest -q -rs --junitxml D:\p2p-ai-ci\tf-ws-out2\full-junit.xml > D:\p2p-ai-ci\tf-ws-out2\full.log 2>&1
+# diagnostics
+python -m pytest tests/test_trusted_checks.py tests/test_mission_work.py tests/test_check_trial.py -q -rf -p no:randomly --junitxml diag-isolated-junit.xml > diag-isolated.log 2>&1
+python -m pytest tests/test_check_sandbox.py tests/test_trusted_checks.py -q -rf --junitxml diag-pair-junit.xml > diag-pair.log 2>&1
+PYTHONPATH=<scratch>\plug CHECKLOG_FILE=diag-checklog.jsonl python -m pytest <the 14 test files sorted up to test_check_trial.py> -q -rf -p checklog_plugin --junitxml diag-prefix-junit.xml > diag-prefix.log 2>&1
+python <scratch>\repro_sid.py <scratch>    (load db A -> check passes; load db B -> exit 106 'failed to locate pyvenv.cfg: Access is denied')
+# leftover check: Get-ChildItem %TEMP%\pytest-of-* -Recurse -Filter *check-sandbox-win*; grant-record scan; icacls <folder> | findstr S-1-15-2-
+# bench (only after GET http://127.0.0.1:11434/api/ps showed 0 models)
+python scripts/model_bench.py --model qwen2.5-coder:7b --runs 3 --parallel 4 --label gpu --json D:\p2p-ai-ci\tf-ws-out2\bench-gpu.json --markdown D:\p2p-ai-ci\tf-ws-out2\bench-gpu.md > D:\p2p-ai-ci\tf-ws-out2\bench-gpu.log 2>&1
+python scripts/model_bench.py --model qwen2.5-coder:7b --runs 2 --cpu --label cpu --json D:\p2p-ai-ci\tf-ws-out2\bench-cpu.json --markdown D:\p2p-ai-ci\tf-ws-out2\bench-cpu.md > D:\p2p-ai-ci\tf-ws-out2\bench-cpu.log 2>&1

@@ -1,0 +1,157 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- D:\p2p-ai-ci\tf-ws-venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\p2p-ai-ci\tf-ws\packages\python
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 74 items
+
+tests/test_check_sandbox.py::test_status_without_a_passing_self_test_uses_process_limits PASSED [  1%]
+tests/test_check_sandbox.py::test_switching_off_is_saved_and_reported PASSED [  2%]
+tests/test_check_sandbox.py::test_tool_folders_skip_system_and_broad_folders PASSED [  4%]
+tests/test_check_sandbox.py::test_wrap_fails_closed_for_a_missing_program_or_protected_project PASSED [  5%]
+tests/test_check_sandbox.py::test_wrap_builds_a_confined_command SKIPPED [  6%]
+tests/test_check_sandbox.py::test_a_check_runs_confined_and_cannot_escape SKIPPED [  8%]
+tests/test_check_sandbox.py::test_real_test_runners_work_in_the_sandbox SKIPPED [  9%]
+tests/test_check_sandbox.py::test_node_runs_in_the_sandbox SKIPPED (...) [ 10%]
+tests/test_check_sandbox.py::test_switched_off_runs_with_process_limits SKIPPED [ 12%]
+tests/test_check_sandbox.py::test_api_reports_and_switches PASSED        [ 13%]
+tests/test_check_sandbox.py::test_windows_program_runs_exe_and_maps_npm PASSED [ 14%]
+tests/test_check_sandbox.py::test_windows_tool_folders PASSED            [ 16%]
+tests/test_check_sandbox.py::test_finish_removes_the_temp_folder PASSED  [ 17%]
+tests/test_check_sandbox.py::test_win_state_root_is_beside_the_database PASSED [ 18%]
+tests/test_check_sandbox.py::test_windows_wrap_builds_a_confined_command PASSED [ 20%]
+tests/test_check_sandbox.py::test_windows_check_runs_confined_and_cannot_escape PASSED [ 21%]
+tests/test_check_sandbox.py::test_windows_pytest_and_a_failing_check PASSED [ 22%]
+tests/test_check_sandbox.py::test_windows_node_and_npm_test SKIPPED      [ 24%]
+tests/test_check_sandbox.py::test_tool_folders_are_shared_again_for_a_new_container PASSED [ 25%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[IO_COUNTERS-48] PASSED [ 27%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[JOBOBJECT_BASIC_LIMIT_INFORMATION-64] PASSED [ 28%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[JOBOBJECT_EXTENDED_LIMIT_INFORMATION-144] PASSED [ 29%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[SID_AND_ATTRIBUTES-16] PASSED [ 31%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[SECURITY_CAPABILITIES-24] PASSED [ 32%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[STARTUPINFOW-104] PASSED [ 33%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[STARTUPINFOEXW-112] PASSED [ 35%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[PROCESS_INFORMATION-24] PASSED [ 36%]
+tests/test_hostrun_windows.py::test_struct_offsets_match_windows_x64 PASSED [ 37%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv0-C:\\p\\a.exe x] PASSED [ 39%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv1-a.exe "two words"] PASSED [ 40%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv2-a.exe "say \\"hi\\""] PASSED [ 41%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv3-a.exe end\\] PASSED [ 43%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv4-a.exe "sp ace\\\\"] PASSED [ 44%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv5-a.exe ""] PASSED [ 45%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv6-a.exe "& calc"] PASSED [ 47%]
+tests/test_hostrun_windows.py::test_command_line_refuses_bad_argv[argv0] PASSED [ 48%]
+tests/test_hostrun_windows.py::test_command_line_refuses_bad_argv[argv1] PASSED [ 50%]
+tests/test_hostrun_windows.py::test_command_line_refuses_bad_argv[argv2] PASSED [ 51%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\tool.exe-True] PASSED [ 52%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\TOOL.EXE-True] PASSED [ 54%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\run.bat-False] PASSED [ 55%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\run.cmd-False] PASSED [ 56%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\old.com-False] PASSED [ 58%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\script.ps1-False] PASSED [ 59%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\noext-False] PASSED [ 60%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[tool.exe-False] PASSED [ 62%]
+tests/test_hostrun_windows.py::test_env_block_sorted_and_terminated PASSED [ 63%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env0] PASSED [ 64%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env1] PASSED [ 66%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env2] PASSED [ 67%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env3] PASSED [ 68%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env4] PASSED [ 70%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env5] PASSED [ 71%]
+tests/test_hostrun_windows.py::test_appcontainer_env_adds_localappdata_only_when_missing PASSED [ 72%]
+tests/test_hostrun_windows.py::test_job_starts_detached_not_with_a_hidden_console PASSED [ 74%]
+tests/test_hostrun_windows.py::test_child_processes_only_by_an_explicit_true PASSED [ 75%]
+tests/test_hostrun_windows.py::test_job_limits_always_confine PASSED     [ 77%]
+tests/test_hostrun_windows.py::test_job_limits_for_mission_checks_cap_processes PASSED [ 78%]
+tests/test_hostrun_windows.py::test_job_limits_defaults PASSED           [ 79%]
+tests/test_hostrun_windows.py::test_plan_grants_rights_and_dedupe PASSED [ 81%]
+tests/test_hostrun_windows.py::test_plan_grants_for_a_mission_check PASSED [ 82%]
+tests/test_hostrun_windows.py::test_plan_grants_never_touches_system_roots PASSED [ 83%]
+tests/test_hostrun_windows.py::test_try_apply_records_first_and_reports_a_refusal PASSED [ 85%]
+tests/test_hostrun_windows.py::test_icacls_args_are_argv_with_sid PASSED [ 86%]
+tests/test_hostrun_windows.py::test_grants_recorded_before_each_call_and_revoked PASSED [ 87%]
+tests/test_hostrun_windows.py::test_grants_failure_raises_and_stays_recorded PASSED [ 89%]
+tests/test_hostrun_windows.py::test_revoke_stale_ignores_non_container_sids PASSED [ 90%]
+tests/test_hostrun_windows.py::test_profile_name_stable_and_short PASSED [ 91%]
+tests/test_hostrun_windows.py::test_probe_checks_list_is_complete PASSED [ 93%]
+tests/test_hostrun_windows.py::test_is_path_sees_both_separators PASSED  [ 94%]
+tests/test_hostrun_windows.py::test_within_is_case_insensitive_on_windows PASSED [ 95%]
+tests/test_hostrun_windows.py::test_non_exe_command_refused_on_windows PASSED [ 97%]
+tests/test_hostrun_windows.py::test_clear_tree_contents_keeps_folders_and_never_follows_links PASSED [ 98%]
+tests/test_hostrun_windows.py::test_clear_tree_contents_on_a_missing_folder_is_true PASSED [100%]
+
+============================== warnings summary ===============================
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1970: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+tests/test_check_sandbox.py::test_api_reports_and_switches
+tests/test_check_sandbox.py::test_api_reports_and_switches
+tests/test_check_sandbox.py::test_api_reports_and_switches
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1977: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2000: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2007: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2013: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+-------- generated xml file: D:\p2p-ai-ci\tf-ws-out3\sandbox-junit.xml --------
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_check_sandbox.py:109: the Linux/macOS spec; Windows has its own tests
+SKIPPED [1] tests\test_check_sandbox.py:177: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:207: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:239: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:258: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:490: app containers cannot read npm's files under C:\Program Files\nodejs (one admin icacls)
+=========== 68 passed, 6 skipped, 11 warnings in 145.53s (0:02:25) ============
