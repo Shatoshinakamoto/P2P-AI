@@ -158,13 +158,25 @@ func TestFederationTraceContextOnlyToMembersThatTakeIt(t *testing.T) {
 	}
 
 	// SECURITY (CWE-20): trace_context must be the boolean true; anything else refuses the record.
-	for _, bad := range []any{"yes", float64(1), false, Map{}} {
-		if _, ok := parseHubCapacity(capRec(Map{"trusted": 1}, Map{"trace_context": bad})); ok {
+	// parseHubCapacity sees the record as JSON decodes it (numbers are float64), as the hub does.
+	asJSON := func(rec Map) Map {
+		var m Map
+		if err := json.Unmarshal(mustJSON(rec), &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	for _, bad := range []any{"yes", 1, false, Map{}} {
+		if _, ok := parseHubCapacity(asJSON(capRec(Map{"trusted": 1}, Map{"trace_context": bad}))); ok {
 			t.Fatalf("trace_context %v accepted", bad)
 		}
 	}
-	if _, ok := parseHubCapacity(capRec(Map{"trusted": 1}, Map{"trace_context": true})); !ok {
+	c, ok := parseHubCapacity(asJSON(capRec(Map{"trusted": 1}, Map{"trace_context": true})))
+	if !ok || !c.trace {
 		t.Fatal("trace_context true refused")
+	}
+	if c, ok := parseHubCapacity(asJSON(capRec(Map{"trusted": 1}, nil))); !ok || c.trace {
+		t.Fatal("a record without trace_context must parse with trace off")
 	}
 }
 
