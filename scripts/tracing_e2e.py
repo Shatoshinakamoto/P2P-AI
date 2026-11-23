@@ -129,7 +129,9 @@ def main() -> int:
         # query port is on its loopback. Anything else (zPages, expvar, Zipkin, remote sampling) means the
         # overlay's configuration file was not used.
         ns = subprocess.run(["docker", "exec", name, "netstat", "-lnt"], capture_output=True, text=True, check=False)
-        listen = sorted({ln.split()[3] for ln in ns.stdout.splitlines() if ln.startswith("tcp")})
+        # Wildcard binds show as 0.0.0.0 or, on a dual-stack kernel (Docker Desktop), as :: (tcp6 lines).
+        listen = sorted({ln.split()[3].replace(":::", "0.0.0.0:") for ln in ns.stdout.splitlines()
+                         if ln.startswith("tcp")})
         check("jaeger listens only on the overlay's ports", listen == ["0.0.0.0:16686", "0.0.0.0:4318",
                                                                       "127.0.0.1:16685"], str(listen))
         # SECURITY (CWE-770): Jaeger refuses a search deeper than its max_traces, so this shows the bound applies.
@@ -169,6 +171,11 @@ def main() -> int:
             "GATEWAY_LOG_FORMAT": "json",
             "GATEWAY_TRACING": "otlp", "GATEWAY_TRACING_ENDPOINT": f"http://127.0.0.1:{otlp_port}",
         }
+        # Windows: Winsock cannot open a socket without SystemRoot (WSAEPROVIDERFAILEDINIT), and the gateway needs a
+        # temp folder. Only these system settings are passed on, never the rest of this environment.
+        for name in ("SystemRoot", "SYSTEMROOT", "TEMP", "TMP"):
+            if os.name == "nt" and os.environ.get(name):
+                env_gw[name] = os.environ[name]
         gw_log = open(tmp / "gateway.log", "w", encoding="utf-8")  # noqa: SIM115 - closed with the process
         procs.append(subprocess.Popen([str(gw_bin)], env=env_gw, stdout=gw_log, stderr=gw_log))
         if not wait_for(f"http://127.0.0.1:{gw_port}/health", 30):
