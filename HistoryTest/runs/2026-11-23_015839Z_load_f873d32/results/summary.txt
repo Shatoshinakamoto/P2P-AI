@@ -1,0 +1,11 @@
+id: 2026-11-23_015839Z_load_f873d32
+verdict: pass
+verdict_reason: not recorded
+passed: 150
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f873d326
+machine: pc
