@@ -1,0 +1,4 @@
+2026-11-22T23:18:00Z disconnect node-b from p2p-load_p2p
+2026-11-22T23:18:01Z disconnected node-b
+2026-11-22T23:19:01Z connect node-b to p2p-load_p2p
+2026-11-22T23:19:01Z connected node-b

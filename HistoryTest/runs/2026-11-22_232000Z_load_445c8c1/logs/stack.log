@@ -1,0 +1,830 @@
+node-1  | node-native-entrypoint: starting go node compose-node
+node-1  | 2026/11/22 23:20:15 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+node-1  | 2026/11/22 23:20:26 job 8884b0707bf53723 accepted (gateway request req-9904582b891cd5c6)
+node-1  | 2026/11/22 23:20:26 job 42c8cddce775031a accepted (gateway request req-191dce017b385ece)
+node-1  | 2026/11/22 23:20:26 job 8884b0707bf53723 ended: completed
+node-1  | 2026/11/22 23:20:26 job 42c8cddce775031a ended: completed
+node-1  | 2026/11/22 23:20:26 job 67655e955e9f438e accepted (gateway request req-90c63b0706fd6021)
+node-1  | 2026/11/22 23:20:26 job 67655e955e9f438e ended: completed
+node-1  | 2026/11/22 23:20:29 job fabf99645f01daca accepted (gateway request req-efd8ac83c6948597)
+node-b-1  | node-native-entrypoint: starting go node compose-node-b
+node-b-1   | 2026/11/22 23:20:15 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+node-b-1   | 2026/11/22 23:20:26 job 79cdc6988b0923d9 accepted (gateway request req-33079893c2f458bf)
+node-1     | 2026/11/22 23:20:29 job 1a5cb750914a39b1 accepted (gateway request req-fa7c2ad7ca64fd49)
+node-1     | 2026/11/22 23:20:29 job fabf99645f01daca ended: completed
+node-1     | 2026/11/22 23:20:29 job 1a5cb750914a39b1 ended: completed
+gateway-1  | 2026/11/22 23:20:11 master gateway sharing on but dormant: no master address is published yet
+gateway-1  | 2026/11/22 23:20:11 p2p-gateway listening on 0.0.0.0:8080
+node-b-1   | 2026/11/22 23:20:26 job 79cdc6988b0923d9 ended: completed
+node-b-1   | 2026/11/22 23:20:29 job f867ffff415746b0 accepted (gateway request req-8df02a7408180e45)
+node-1     | 2026/11/22 23:20:31 job db60f9d3d7ab83eb accepted (gateway request req-b3d5e6a76a7bf6ac)
+node-1     | 2026/11/22 23:20:31 job 6110f0f648d1a168 accepted (gateway request req-cfc7fc9303b87724)
+node-b-1   | 2026/11/22 23:20:29 job 92cbf5e26325f458 accepted (gateway request req-c3df0a4d3aa0ab49)
+node-b-1   | 2026/11/22 23:20:29 job f867ffff415746b0 ended: completed
+node-b-1   | 2026/11/22 23:20:29 job 92cbf5e26325f458 ended: completed
+gateway-1  | 2026/11/22 23:20:11 node attachment listening on [::]:8090 (gateway_id=p2p-gateway gateway_public_key_hex=a43525238fc71f6fab8cb6ee1a50c1588a116e7ef688733e237b50bba0f5e8e5)
+gateway-1  | 2026/11/22 23:20:15 node attach: peer 72674494486656e40902f21555b24d4a10717c10 authenticated from [REDACTED:private-ip]
+node-1     | 2026/11/22 23:20:31 job db60f9d3d7ab83eb ended: completed
+node-1     | 2026/11/22 23:20:31 job 6110f0f648d1a168 ended: completed
+node-1     | 2026/11/22 23:20:34 job 97489e0f19275c33 accepted (gateway request req-78bc75a7921c72f1)
+node-b-1   | 2026/11/22 23:20:31 job 85dd9ff17a973068 accepted (gateway request req-b5336da85488cf39)
+node-b-1   | 2026/11/22 23:20:31 job bb4879f57f012449 accepted (gateway request req-ce2c8db1b4ab7011)
+gateway-1  | 2026/11/22 23:20:15 node attach: peer 72674494486656e40902f21555b24d4a10717c10 routed as compose-node-b-726744 (cluster edge)
+node-1     | 2026/11/22 23:20:34 job 06152a880f5fa2dc accepted (gateway request req-ad197565dfa2b4ce)
+node-1     | 2026/11/22 23:20:34 job 97489e0f19275c33 ended: completed
+node-1     | 2026/11/22 23:20:34 job 06152a880f5fa2dc ended: completed
+node-1     | 2026/11/22 23:20:37 job c2e15ca057dd1aaf accepted (gateway request req-f3803e3e36143d0e)
+node-1     | 2026/11/22 23:20:37 job c26a5f7d6b854df6 accepted (gateway request req-e727070c29d97676)
+node-1     | 2026/11/22 23:20:37 job c2e15ca057dd1aaf ended: completed
+node-b-1   | 2026/11/22 23:20:31 job 85dd9ff17a973068 ended: completed
+node-b-1   | 2026/11/22 23:20:31 job bb4879f57f012449 ended: completed
+node-1     | 2026/11/22 23:20:37 job c26a5f7d6b854df6 ended: completed
+node-1     | 2026/11/22 23:20:39 job d66a884dd8ac73e9 accepted (gateway request req-8a7d414bdcf604da)
+node-1     | 2026/11/22 23:20:39 job f55ecc1947a1f422 accepted (gateway request req-fbbf4ec8d1495cc7)
+node-1     | 2026/11/22 23:20:39 job d66a884dd8ac73e9 ended: completed
+node-b-1   | 2026/11/22 23:20:34 job 00ea196e496a322e accepted (gateway request req-c7648b7b31dabc60)
+node-b-1   | 2026/11/22 23:20:34 job 62ba728ce47677c4 accepted (gateway request req-0bfa0884d8067db5)
+node-b-1   | 2026/11/22 23:20:34 job 00ea196e496a322e ended: completed
+gateway-1  | 2026/11/22 23:20:15 workspace sync: keep-list of 0 copy(ies) sent to peer 72674494486656e40902f21555b24d4a10717c10
+gateway-1  | 2026/11/22 23:20:15 node attach: peer 01064446d8535ebbc1fd76eaf0d2ed3ff36d6685 authenticated from [REDACTED:private-ip]
+node-b-1   | 2026/11/22 23:20:34 job 62ba728ce47677c4 ended: completed
+node-b-1   | 2026/11/22 23:20:37 job 8d9c80042614e792 accepted (gateway request req-d296ea930b240d84)
+node-1     | 2026/11/22 23:20:39 job f55ecc1947a1f422 ended: completed
+node-1     | 2026/11/22 23:20:42 job 53aa1dbb468abed6 accepted (gateway request req-585bb7fc46d80bec)
+gateway-1  | 2026/11/22 23:20:15 node attach: peer 01064446d8535ebbc1fd76eaf0d2ed3ff36d6685 routed as compose-node-010644 (cluster edge)
+gateway-1  | 2026/11/22 23:20:15 workspace sync: keep-list of 0 copy(ies) sent to peer 01064446d8535ebbc1fd76eaf0d2ed3ff36d6685
+node-1     | 2026/11/22 23:20:42 job 20ce74e8b30524a6 accepted (gateway request req-c08cf939e1b99ea1)
+node-1     | 2026/11/22 23:20:42 job 53aa1dbb468abed6 ended: completed
+node-1     | 2026/11/22 23:20:42 job 20ce74e8b30524a6 ended: completed
+node-1     | 2026/11/22 23:20:45 job db02a8fffab44639 accepted (gateway request req-1ca52c1882b4f938)
+node-1     | 2026/11/22 23:20:45 job e611564b999aaea9 accepted (gateway request req-3c44d3c3220d2dd0)
+node-1     | 2026/11/22 23:20:45 job db02a8fffab44639 ended: completed
+node-b-1   | 2026/11/22 23:20:37 job ae71c02275ae8692 accepted (gateway request req-c95ece64082ff053)
+node-b-1   | 2026/11/22 23:20:37 job 8d9c80042614e792 ended: completed
+node-1     | 2026/11/22 23:20:45 job e611564b999aaea9 ended: completed
+node-1     | 2026/11/22 23:20:47 job 537c9f20eb4cad59 accepted (gateway request req-f9597b1141b63365)
+node-1     | 2026/11/22 23:20:47 job 5b5e026e70d9f0aa accepted (gateway request req-b7cc435ebf16c9df)
+node-1     | 2026/11/22 23:20:47 job 537c9f20eb4cad59 ended: completed
+node-1     | 2026/11/22 23:20:47 job 5b5e026e70d9f0aa ended: completed
+node-1     | 2026/11/22 23:20:50 job 8825db903f93f986 accepted (gateway request req-32752d5ebdb0fa74)
+node-1     | 2026/11/22 23:20:50 job 9d3a87cd191ada40 accepted (gateway request req-9c262eb22abfcd3b)
+node-1     | 2026/11/22 23:20:50 job 8825db903f93f986 ended: completed
+node-1     | 2026/11/22 23:20:50 job 9d3a87cd191ada40 ended: completed
+node-1     | 2026/11/22 23:20:53 job 13618adea94ba4a3 accepted (gateway request req-f3b824b9576a2722)
+gateway-1  | 2026/11/22 23:20:26 INFO request request_id=req-9d0b7168e5c8e8fb method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1  | 2026/11/22 23:20:26 INFO request request_id=req-dea75af4ceaff93e method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+node-b-1   | 2026/11/22 23:20:37 job ae71c02275ae8692 ended: completed
+gateway-1  | 2026/11/22 23:20:26 INFO request request_id=req-33079893c2f458bf method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-7e6658b8b05bdc83 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:26 INFO request request_id=req-9904582b891cd5c6 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-9b0a28e581a49cee model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:26 INFO request request_id=req-191dce017b385ece method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-cb07dc1f72663ad9 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:20:26 INFO request request_id=req-90c63b0706fd6021 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-26292ce0e0d388e2 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+gateway-1  | 2026/11/22 23:20:29 INFO request request_id=req-8df02a7408180e45 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-ec449fe0f15b2d80 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:29 INFO request request_id=req-efd8ac83c6948597 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-a438d53aaa8cb8a0 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:29 INFO request request_id=req-c3df0a4d3aa0ab49 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-d7ff5c70220b3bd5 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:20:29 INFO request request_id=req-fa7c2ad7ca64fd49 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-a93ed306964d8625 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:20:31 INFO request request_id=req-b3d5e6a76a7bf6ac method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-2e60e625a3c28d67 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+node-1     | 2026/11/22 23:20:53 job b0a5ba6c9d4e8644 accepted (gateway request req-6cec0190ade761d3)
+node-1     | 2026/11/22 23:20:53 job 13618adea94ba4a3 ended: completed
+node-1     | 2026/11/22 23:20:53 job b0a5ba6c9d4e8644 ended: completed
+node-b-1   | 2026/11/22 23:20:39 job 91c5f808879c48f7 accepted (gateway request req-b6658c466eed48c4)
+node-b-1   | 2026/11/22 23:20:39 job 05be55011aaf2d44 accepted (gateway request req-fbe4071b7ee24c1d)
+node-1     | 2026/11/22 23:20:55 job 21086c987bc87f17 accepted (gateway request req-03180b00ffffd7ef)
+node-1     | 2026/11/22 23:20:55 job 8ba2429e04c03f28 accepted (gateway request req-8a541fe2c586a671)
+node-1     | 2026/11/22 23:20:55 job 21086c987bc87f17 ended: completed
+node-1     | 2026/11/22 23:20:55 job 8ba2429e04c03f28 ended: completed
+node-b-1   | 2026/11/22 23:20:39 job 91c5f808879c48f7 ended: completed
+node-b-1   | 2026/11/22 23:20:39 job 05be55011aaf2d44 ended: completed
+node-b-1   | 2026/11/22 23:20:42 job b549ba5e24790db9 accepted (gateway request req-46bca282fbe14503)
+node-b-1   | 2026/11/22 23:20:42 job 752e9367f4077102 accepted (gateway request req-08fdfd4548cd5f4a)
+node-b-1   | 2026/11/22 23:20:42 job b549ba5e24790db9 ended: completed
+gateway-1  | 2026/11/22 23:20:31 INFO request request_id=req-b5336da85488cf39 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-8f22fc56e2ce1848 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:31 INFO request request_id=req-cfc7fc9303b87724 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-2e7043fa604f59eb model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:20:58 job 3171d3b29bbb7c78 accepted (gateway request req-e56ddf0e3c4c04ce)
+node-1     | 2026/11/22 23:20:58 job d1d0ad8b5fb22e8d accepted (gateway request req-978ce4ebdc5b7882)
+gateway-1  | 2026/11/22 23:20:31 INFO request request_id=req-ce2c8db1b4ab7011 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-d13fac3d5aaead6d model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:20:34 INFO request request_id=req-78bc75a7921c72f1 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-cfcb65793d743b88 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-b-1   | 2026/11/22 23:20:42 job 752e9367f4077102 ended: completed
+node-b-1   | 2026/11/22 23:20:45 job f20c9a7508d034d5 accepted (gateway request req-d8f39977160c775b)
+gateway-1  | 2026/11/22 23:20:34 INFO request request_id=req-c7648b7b31dabc60 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-19cacda77b9195c2 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:20:34 INFO request request_id=req-ad197565dfa2b4ce method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-55f60ff362e1bca6 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:20:34 INFO request request_id=req-0bfa0884d8067db5 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-d18da5d7130dddb3 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:37 INFO request request_id=req-f3803e3e36143d0e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-58bfe7ca6524dc5f model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+node-b-1   | 2026/11/22 23:20:45 job b66cb519ff272e52 accepted (gateway request req-07d0e76585d46557)
+node-b-1   | 2026/11/22 23:20:45 job f20c9a7508d034d5 ended: completed
+node-b-1   | 2026/11/22 23:20:45 job b66cb519ff272e52 ended: completed
+gateway-1  | 2026/11/22 23:20:37 INFO request request_id=req-d296ea930b240d84 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-ea9aaa531a0452bb model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:37 INFO request request_id=req-e727070c29d97676 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-bd79486cd7949928 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:37 INFO request request_id=req-c95ece64082ff053 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-a56d3f70d1a99d4c model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:20:39 INFO request request_id=req-b6658c466eed48c4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-c491329028120a51 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:20:39 INFO request request_id=req-8a7d414bdcf604da method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-1a62b0670b31a572 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:39 INFO request request_id=req-fbbf4ec8d1495cc7 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-bb126fbd06b6be60 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:20:39 INFO request request_id=req-fbe4071b7ee24c1d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-7e21694f293e0ae4 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:42 INFO request request_id=req-46bca282fbe14503 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-d8ad006615aea48c model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:20:42 INFO request request_id=req-585bb7fc46d80bec method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-54de9d97ce084c3c model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+node-b-1   | 2026/11/22 23:20:47 job bb9ba949e36561eb accepted (gateway request req-ca4ed0d83775b33c)
+node-b-1   | 2026/11/22 23:20:47 job 4f499896909f6af8 accepted (gateway request req-a5ac3b3f237812ab)
+node-b-1   | 2026/11/22 23:20:47 job bb9ba949e36561eb ended: completed
+gateway-1  | 2026/11/22 23:20:42 INFO request request_id=req-c08cf939e1b99ea1 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-3c44c9f15d129e32 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:42 INFO request request_id=req-08fdfd4548cd5f4a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-b3ba80c6c97f22f4 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:45 INFO request request_id=req-1ca52c1882b4f938 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-a79ed4265f89f42b model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:45 INFO request request_id=req-d8f39977160c775b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-c8c430b819c934a7 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:45 INFO request request_id=req-3c44d3c3220d2dd0 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-45d5baa5a06151f3 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:20:45 INFO request request_id=req-07d0e76585d46557 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-924ccec9d5ebca98 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=6
+node-b-1   | 2026/11/22 23:20:47 job 4f499896909f6af8 ended: completed
+node-b-1   | 2026/11/22 23:20:50 job 3f4fb6a4d162e2cf accepted (gateway request req-77437192f44f1258)
+node-b-1   | 2026/11/22 23:20:50 job d6ffed3ac5113baf accepted (gateway request req-30a0c729dcf5c763)
+node-b-1   | 2026/11/22 23:20:50 job 3f4fb6a4d162e2cf ended: completed
+node-b-1   | 2026/11/22 23:20:50 job d6ffed3ac5113baf ended: completed
+node-1     | 2026/11/22 23:20:58 job 3171d3b29bbb7c78 ended: completed
+node-1     | 2026/11/22 23:20:58 job d1d0ad8b5fb22e8d ended: completed
+node-1     | 2026/11/22 23:21:01 job ef0503c74da02c58 accepted (gateway request req-0cf29479cf8b357b)
+node-1     | 2026/11/22 23:21:01 job f920f3d0ee78d508 accepted (gateway request req-fa1d4542364a8c98)
+node-b-1   | 2026/11/22 23:20:53 job 17b66e73d832923c accepted (gateway request req-3ca2ce694727b203)
+node-b-1   | 2026/11/22 23:20:53 job 98970243d7058213 accepted (gateway request req-9945b6631ae926c5)
+node-b-1   | 2026/11/22 23:20:53 job 17b66e73d832923c ended: completed
+node-b-1   | 2026/11/22 23:20:53 job 98970243d7058213 ended: completed
+node-b-1   | 2026/11/22 23:20:55 job 1ec206da48f4facf accepted (gateway request req-395eaf03ec17d9bd)
+node-b-1   | 2026/11/22 23:20:55 job 9aea8ace6747460a accepted (gateway request req-01565601826ee11f)
+node-1     | 2026/11/22 23:21:01 job ef0503c74da02c58 ended: completed
+node-1     | 2026/11/22 23:21:01 job f920f3d0ee78d508 ended: completed
+node-1     | 2026/11/22 23:21:03 job c9e65ab9f05d5f7a accepted (gateway request req-0b823125de730dac)
+gateway-1  | 2026/11/22 23:20:47 INFO request request_id=req-f9597b1141b63365 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-75e8e1d0feb6f235 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:20:47 INFO request request_id=req-ca4ed0d83775b33c method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-098f5c564e1f389f model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:47 INFO request request_id=req-a5ac3b3f237812ab method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-4f713b91c27a3c2f model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:03 job d7ef3cbecc05e366 accepted (gateway request req-0910fbbc5c87ab90)
+node-1     | 2026/11/22 23:21:03 job c9e65ab9f05d5f7a ended: completed
+node-1     | 2026/11/22 23:21:03 job d7ef3cbecc05e366 ended: completed
+node-1     | 2026/11/22 23:21:06 job 07c0d7a4dc8c2265 accepted (gateway request req-d80588f584ee0640)
+node-b-1   | 2026/11/22 23:20:55 job 1ec206da48f4facf ended: completed
+node-b-1   | 2026/11/22 23:20:55 job 9aea8ace6747460a ended: completed
+node-b-1   | 2026/11/22 23:20:58 job 52e55745213fef04 accepted (gateway request req-ebc585a0e8f3b369)
+node-1     | 2026/11/22 23:21:06 job 78214ea145e16e7e accepted (gateway request req-5f355ed44acd6a32)
+node-1     | 2026/11/22 23:21:06 job 07c0d7a4dc8c2265 ended: completed
+node-1     | 2026/11/22 23:21:06 job 78214ea145e16e7e ended: completed
+gateway-1  | 2026/11/22 23:20:47 INFO request request_id=req-b7cc435ebf16c9df method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-dcc478800f85c776 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:20:50 INFO request request_id=req-32752d5ebdb0fa74 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-8804ef94c10195db model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:09 job 0a44b0f2ad01557e accepted (gateway request req-59e299617842c041)
+node-1     | 2026/11/22 23:21:09 job 7e99525664ff34ea accepted (gateway request req-794c96f18f09ff7a)
+node-1     | 2026/11/22 23:21:09 job 0a44b0f2ad01557e ended: completed
+node-1     | 2026/11/22 23:21:09 job 7e99525664ff34ea ended: completed
+node-1     | 2026/11/22 23:21:11 job 05ddab3e4df5155e accepted (gateway request req-1a4fcfb571a23c03)
+node-1     | 2026/11/22 23:21:11 job be6bbe63eb4561a0 accepted (gateway request req-a9bd82210cb23aa7)
+node-1     | 2026/11/22 23:21:11 job 05ddab3e4df5155e ended: completed
+gateway-1  | 2026/11/22 23:20:50 INFO request request_id=req-77437192f44f1258 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-41d4a65c23420234 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:50 INFO request request_id=req-30a0c729dcf5c763 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-e7925937aec832bd model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:20:50 INFO request request_id=req-9c262eb22abfcd3b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-1c1ccb88c82d350c model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+node-1     | 2026/11/22 23:21:11 job be6bbe63eb4561a0 ended: completed
+node-1     | 2026/11/22 23:21:14 job d806f0f5ea45d9c6 accepted (gateway request req-a57635100c08865f)
+node-1     | 2026/11/22 23:21:14 job 58966b75a1a6132b accepted (gateway request req-746bad01f7fedc6d)
+node-1     | 2026/11/22 23:21:14 job d806f0f5ea45d9c6 ended: completed
+gateway-1  | 2026/11/22 23:20:53 INFO request request_id=req-3ca2ce694727b203 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-dd40d44574351650 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:20:53 INFO request request_id=req-f3b824b9576a2722 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-319844e1c2d81c3f model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:20:53 INFO request request_id=req-6cec0190ade761d3 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-cca684470a26088b model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:53 INFO request request_id=req-9945b6631ae926c5 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-6ad640fa1a95dcec model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:14 job 58966b75a1a6132b ended: completed
+node-1     | 2026/11/22 23:21:17 job e5913a1431443b4c accepted (gateway request req-401c850ea6649c24)
+node-1     | 2026/11/22 23:21:17 job 91afe2029b07ee2c accepted (gateway request req-9c013a622a313916)
+node-1     | 2026/11/22 23:21:17 job e5913a1431443b4c ended: completed
+gateway-1  | 2026/11/22 23:20:55 INFO request request_id=req-03180b00ffffd7ef method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-1fd82d2f57b02d13 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:55 INFO request request_id=req-395eaf03ec17d9bd method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-aba2d37f213ddc62 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:55 INFO request request_id=req-8a541fe2c586a671 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-ca67fb61b4cc3620 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:20:55 INFO request request_id=req-01565601826ee11f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-83e5f7cf9bb63dcf model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:20:58 INFO request request_id=req-ebc585a0e8f3b369 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-7492c179b008e061 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=7
+node-b-1   | 2026/11/22 23:20:58 job 98f654fc75b96fdd accepted (gateway request req-e9682707c84d2da1)
+node-b-1   | 2026/11/22 23:20:58 job 52e55745213fef04 ended: completed
+node-b-1   | 2026/11/22 23:20:58 job 98f654fc75b96fdd ended: completed
+node-b-1   | 2026/11/22 23:21:01 job b1053760e686ca23 accepted (gateway request req-c0c13d6069a3a84b)
+gateway-1  | 2026/11/22 23:20:58 INFO request request_id=req-e56ddf0e3c4c04ce method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-84e56cfef0f20b5c model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:20:58 INFO request request_id=req-e9682707c84d2da1 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-860153a84ab8ecd9 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:20:58 INFO request request_id=req-978ce4ebdc5b7882 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-6229541a6efbf21c model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:01 INFO request request_id=req-c0c13d6069a3a84b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-d6daa03a08bdf635 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:01 INFO request request_id=req-0cf29479cf8b357b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-02bac6e124ad5294 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:01 INFO request request_id=req-5165c2b8db4ae155 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-76d493a1bd0320b8 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=9
+node-b-1   | 2026/11/22 23:21:01 job e54ed5014bd78ad7 accepted (gateway request req-5165c2b8db4ae155)
+node-b-1   | 2026/11/22 23:21:01 job b1053760e686ca23 ended: completed
+node-b-1   | 2026/11/22 23:21:01 job e54ed5014bd78ad7 ended: completed
+node-b-1   | 2026/11/22 23:21:03 job 2e10799ed6c6add1 accepted (gateway request req-b625baffd102aef9)
+node-1     | 2026/11/22 23:21:17 job 91afe2029b07ee2c ended: completed
+node-1     | 2026/11/22 23:21:19 job 1c7910aa6efffd7e accepted (gateway request req-6b88d1c3391ec5f6)
+node-1     | 2026/11/22 23:21:19 job 368fbc1a3cf7afb6 accepted (gateway request req-60219b9c17544b78)
+node-1     | 2026/11/22 23:21:19 job 1c7910aa6efffd7e ended: completed
+gateway-1  | 2026/11/22 23:21:01 INFO request request_id=req-fa1d4542364a8c98 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=10 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-86e77caf70450820 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=10
+gateway-1  | 2026/11/22 23:21:03 INFO request request_id=req-0b823125de730dac method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-33607001b9e4507c model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:21:03 INFO request request_id=req-b625baffd102aef9 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-075b4c51a08e9cb7 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=7
+node-b-1   | 2026/11/22 23:21:03 job 34bbae251393990d accepted (gateway request req-726daa85d3f80bc3)
+node-b-1   | 2026/11/22 23:21:03 job 2e10799ed6c6add1 ended: completed
+node-b-1   | 2026/11/22 23:21:03 job 34bbae251393990d ended: completed
+gateway-1  | 2026/11/22 23:21:03 INFO request request_id=req-0910fbbc5c87ab90 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-27eeb0b5018ec3af model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:03 INFO request request_id=req-726daa85d3f80bc3 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-b24ba4270ad11340 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:06 INFO request request_id=req-5986846a48b7a53e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-815801e1a563e239 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:06 INFO request request_id=req-d80588f584ee0640 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-d8d7f79350ed411a model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=8
+gateway-1  | 2026/11/22 23:21:06 INFO request request_id=req-4a85ef53e124103d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-64c3b2f39812d9d7 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+node-b-1   | 2026/11/22 23:21:06 job 215881faca214492 accepted (gateway request req-5986846a48b7a53e)
+node-b-1   | 2026/11/22 23:21:06 job 81a2ce6b3c6f5c99 accepted (gateway request req-4a85ef53e124103d)
+node-b-1   | 2026/11/22 23:21:06 job 215881faca214492 ended: completed
+node-b-1   | 2026/11/22 23:21:06 job 81a2ce6b3c6f5c99 ended: completed
+node-1     | 2026/11/22 23:21:19 job 368fbc1a3cf7afb6 ended: completed
+node-1     | 2026/11/22 23:21:22 job a91f2e632495be2e accepted (gateway request req-8cf5c6ad5a7f4982)
+node-1     | 2026/11/22 23:21:22 job 753822cf7954601a accepted (gateway request req-a4e637907297538f)
+node-1     | 2026/11/22 23:21:22 job a91f2e632495be2e ended: completed
+node-b-1   | 2026/11/22 23:21:09 job 475595f6ff0ca42f accepted (gateway request req-be3b77c39359e28d)
+node-b-1   | 2026/11/22 23:21:09 job 93d3c35fa62a0c4b accepted (gateway request req-d00fe6f5baacad72)
+node-1     | 2026/11/22 23:21:22 job 753822cf7954601a ended: completed
+node-1     | 2026/11/22 23:21:25 job 1439aae75ba6df41 accepted (gateway request req-33af36b6785dc5f5)
+node-1     | 2026/11/22 23:21:25 job 21731b532120302a accepted (gateway request req-bf3bc5a8251365e4)
+gateway-1  | 2026/11/22 23:21:06 INFO request request_id=req-5f355ed44acd6a32 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-a1c7bbba62582971 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=9
+gateway-1  | 2026/11/22 23:21:09 INFO request request_id=req-be3b77c39359e28d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-66b7f0a5dc02218a model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:21:09 INFO request request_id=req-59e299617842c041 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-8bb28f84250af52f model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:21:09 INFO request request_id=req-d00fe6f5baacad72 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-77f16dc6261ca5d9 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:09 INFO request request_id=req-794c96f18f09ff7a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-42125805de7cd866 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:11 INFO request request_id=req-543cb4e3e2a3deb4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-3abdf747494fac61 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:25 job 1439aae75ba6df41 ended: completed
+node-1     | 2026/11/22 23:21:25 job 21731b532120302a ended: completed
+node-1     | 2026/11/22 23:21:27 job e6f32a47b5ab61af accepted (gateway request req-642e58d74a39f01f)
+gateway-1  | 2026/11/22 23:21:11 INFO request request_id=req-1a4fcfb571a23c03 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-2f565ce73ddf66a4 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:11 INFO request request_id=req-a9bd82210cb23aa7 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-1125ce8b2394a237 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+node-b-1   | 2026/11/22 23:21:09 job 475595f6ff0ca42f ended: completed
+node-b-1   | 2026/11/22 23:21:09 job 93d3c35fa62a0c4b ended: completed
+node-b-1   | 2026/11/22 23:21:11 job 89f58e548daa2db8 accepted (gateway request req-543cb4e3e2a3deb4)
+node-1     | 2026/11/22 23:21:27 job 84e014eddf32fe17 accepted (gateway request req-629147af50345ba6)
+node-1     | 2026/11/22 23:21:27 job e6f32a47b5ab61af ended: completed
+node-b-1   | 2026/11/22 23:21:11 job 9097be63a2e632bb accepted (gateway request req-2bfddcf64916540f)
+node-1     | 2026/11/22 23:21:27 job 84e014eddf32fe17 ended: completed
+node-1     | 2026/11/22 23:21:30 job 12d9e17197aafdc4 accepted (gateway request req-67e9ddc5968bafa1)
+node-1     | 2026/11/22 23:21:30 job f7fa1297a9515042 accepted (gateway request req-f486f3eb4bdd9db7)
+gateway-1  | 2026/11/22 23:21:11 INFO request request_id=req-2bfddcf64916540f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-a6028d3f92b55a68 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=8
+node-b-1   | 2026/11/22 23:21:11 job 89f58e548daa2db8 ended: completed
+node-1     | 2026/11/22 23:21:30 job 12d9e17197aafdc4 ended: completed
+node-1     | 2026/11/22 23:21:30 job f7fa1297a9515042 ended: completed
+node-1     | 2026/11/22 23:21:31 job 83e21d0b43d26a2d accepted (gateway request req-3e35f4569538023c)
+gateway-1  | 2026/11/22 23:21:14 INFO request request_id=req-216613fb67503129 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-07537b64695bf0f1 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:21:14 INFO request request_id=req-a57635100c08865f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-76b1d1574e6197b4 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+node-b-1   | 2026/11/22 23:21:11 job 9097be63a2e632bb ended: completed
+gateway-1  | 2026/11/22 23:21:14 INFO request request_id=req-746bad01f7fedc6d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-1bdb75444302b6c5 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:14 INFO request request_id=req-94b1ffdd1a3e394e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-0e65b9eaf2abebf8 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:17 INFO request request_id=req-401c850ea6649c24 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-3d33a5d208c2aea2 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:17 INFO request request_id=req-7a3ca9cf66919fda method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-a8d7471b5a25c260 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:17 INFO request request_id=req-4e3c17e0f1a8bc66 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-be5c570dda6e832b model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=6
+node-b-1   | 2026/11/22 23:21:14 job 4c643c7052b0ec57 accepted (gateway request req-216613fb67503129)
+node-b-1   | 2026/11/22 23:21:14 job 91558184db3af94c accepted (gateway request req-94b1ffdd1a3e394e)
+node-1     | 2026/11/22 23:21:31 job 83e21d0b43d26a2d ended: completed
+node-1     | 2026/11/22 23:21:33 job c583a50d861fd8f1 accepted (gateway request req-25effc07924cde41)
+node-1     | 2026/11/22 23:21:33 job e628db27a44c6877 accepted (gateway request req-b3766de9ff3be527)
+gateway-1  | 2026/11/22 23:21:17 INFO request request_id=req-9c013a622a313916 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-5376666040dda799 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:21:19 INFO request request_id=req-e46a13f6303eba4d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-58d7a0cd91087175 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:21:19 INFO request request_id=req-6b88d1c3391ec5f6 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-ea79480363a446b1 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+node-b-1   | 2026/11/22 23:21:14 job 4c643c7052b0ec57 ended: completed
+node-b-1   | 2026/11/22 23:21:14 job 91558184db3af94c ended: completed
+node-b-1   | 2026/11/22 23:21:17 job e6f40e239f625ce4 accepted (gateway request req-7a3ca9cf66919fda)
+gateway-1  | 2026/11/22 23:21:19 INFO request request_id=req-1c90ba74eefa8c9b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-091c6eef81caf202 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:19 INFO request request_id=req-60219b9c17544b78 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-3909a4bd7346d15d model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:22 INFO request request_id=req-e33ee2743064285f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-91515ecac976c1dc model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:22 INFO request request_id=req-8cf5c6ad5a7f4982 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-0be07462247da90b model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:22 INFO request request_id=req-3a7bd85bdbeb5c07 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-98bf053d20fc0f06 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=8
+gateway-1  | 2026/11/22 23:21:22 INFO request request_id=req-a4e637907297538f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-40f3cd43d4211f44 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=8
+gateway-1  | 2026/11/22 23:21:25 INFO request request_id=req-33af36b6785dc5f5 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-cf4425da6bc7e2e5 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:21:25 INFO request request_id=req-390dab7a53a6435f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-f334da63fb07c854 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=7
+node-b-1   | 2026/11/22 23:21:17 job a9b47cf7fb643eb9 accepted (gateway request req-4e3c17e0f1a8bc66)
+node-b-1   | 2026/11/22 23:21:17 job e6f40e239f625ce4 ended: completed
+node-b-1   | 2026/11/22 23:21:17 job a9b47cf7fb643eb9 ended: completed
+node-1     | 2026/11/22 23:21:33 job c583a50d861fd8f1 ended: completed
+node-b-1   | 2026/11/22 23:21:19 job 97ff7e5005963619 accepted (gateway request req-e46a13f6303eba4d)
+node-b-1   | 2026/11/22 23:21:19 job 6711a91de23ab557 accepted (gateway request req-1c90ba74eefa8c9b)
+node-b-1   | 2026/11/22 23:21:19 job 97ff7e5005963619 ended: completed
+node-1     | 2026/11/22 23:21:33 job e628db27a44c6877 ended: completed
+node-1     | 2026/11/22 23:21:34 job c528e85bbba2a502 accepted (gateway request req-76097fc0d1cf2d8a)
+node-1     | 2026/11/22 23:21:34 job c528e85bbba2a502 ended: completed
+gateway-1  | 2026/11/22 23:21:25 INFO request request_id=req-bf3bc5a8251365e4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-430ffb9d1347fca1 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:25 INFO request request_id=req-515db4b656eea0ad method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-b08f935488c0362b model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:27 INFO request request_id=req-642e58d74a39f01f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-579ce7081f65c3bb model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-b-1   | 2026/11/22 23:21:19 job 6711a91de23ab557 ended: completed
+node-b-1   | 2026/11/22 23:21:22 job 2a7d2aa30fa2e362 accepted (gateway request req-e33ee2743064285f)
+node-b-1   | 2026/11/22 23:21:22 job dac141cd5a745478 accepted (gateway request req-3a7bd85bdbeb5c07)
+node-1     | 2026/11/22 23:21:35 job 6af2fd7e9f47ba11 accepted (gateway request req-bfd305a8653759fc)
+node-1     | 2026/11/22 23:21:35 job b5ef1b799d4921a1 accepted (gateway request req-f3a9bf051f97b0ab)
+node-1     | 2026/11/22 23:21:35 job 6af2fd7e9f47ba11 ended: completed
+node-b-1   | 2026/11/22 23:21:22 job 2a7d2aa30fa2e362 ended: completed
+node-b-1   | 2026/11/22 23:21:22 job dac141cd5a745478 ended: completed
+node-b-1   | 2026/11/22 23:21:25 job b0d58d21b4baaef1 accepted (gateway request req-390dab7a53a6435f)
+gateway-1  | 2026/11/22 23:21:27 INFO request request_id=req-629147af50345ba6 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-095869e9398d8cd0 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:21:30 INFO request request_id=req-67cb30e8737b5ad4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2277 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-738d8add3e039c7e model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:30 INFO request request_id=req-67e9ddc5968bafa1 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-b6dd5e6bfdec4dd7 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+node-b-1   | 2026/11/22 23:21:25 job 5f7f667ec15567d9 accepted (gateway request req-515db4b656eea0ad)
+node-b-1   | 2026/11/22 23:21:25 job b0d58d21b4baaef1 ended: completed
+node-b-1   | 2026/11/22 23:21:25 job 5f7f667ec15567d9 ended: completed
+gateway-1  | 2026/11/22 23:21:30 INFO request request_id=req-f486f3eb4bdd9db7 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-88307dcfebad28d2 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=8
+gateway-1  | 2026/11/22 23:21:31 INFO request request_id=req-780cf89434a21b5d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4010 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-2a525e7aff3a63c4 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=3605
+node-b-1   | 2026/11/22 23:21:28 job d7e465e23591eac5 accepted (gateway request req-67cb30e8737b5ad4)
+node-b-1   | 2026/11/22 23:21:29 job d7e465e23591eac5 ended: completed
+node-b-1   | 2026/11/22 23:21:30 job ad20d70b2d01741d accepted (gateway request req-780cf89434a21b5d)
+node-b-1   | 2026/11/22 23:21:31 job ad20d70b2d01741d ended: completed
+node-b-1   | 2026/11/22 23:21:31 job cb23265aff26f7f5 accepted (gateway request req-42d006d350a53a10)
+gateway-1  | 2026/11/22 23:21:31 INFO request request_id=req-3e35f4569538023c method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-5b44eb3db5cfb348 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:33 INFO request request_id=req-42d006d350a53a10 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2639 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-f90169da85090896 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:33 INFO request request_id=req-25effc07924cde41 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-c9591928d5b2f175 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:35 job b5ef1b799d4921a1 ended: completed
+node-1     | 2026/11/22 23:21:36 job 6b91bb555b230e0a accepted (gateway request req-df7450d0c5f371b0)
+node-1     | 2026/11/22 23:21:36 job 6b91bb555b230e0a ended: completed
+node-b-1   | 2026/11/22 23:21:32 job cb23265aff26f7f5 ended: completed
+node-b-1   | 2026/11/22 23:21:33 job 6d2ad97f40d93608 accepted (gateway request req-ed40c6766e9e1813)
+node-b-1   | 2026/11/22 23:21:36 job 6d2ad97f40d93608 ended: completed
+node-b-1   | 2026/11/22 23:22:42 job 955136b395120281 accepted (gateway request req-40cd0bd449d9f2ea)
+gateway-1  | 2026/11/22 23:21:33 INFO request request_id=req-b3766de9ff3be527 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-8366f005cac207e2 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:37 job 470240a3c5fc3ded accepted (gateway request req-cdc8c8f304b21007)
+gateway-1  | 2026/11/22 23:21:34 INFO request request_id=req-76097fc0d1cf2d8a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-f0a91f22b5983287 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+gateway-1  | 2026/11/22 23:21:35 INFO request request_id=req-bfd305a8653759fc method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-9d957f2650d00d40 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:21:35 INFO request request_id=req-f3a9bf051f97b0ab method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-9265e9972843fd9a model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+node-1     | 2026/11/22 23:21:37 job 470240a3c5fc3ded ended: completed
+gateway-1  | 2026/11/22 23:21:36 INFO request request_id=req-ed40c6766e9e1813 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3316 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-4202c8094cf91d5e model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=2869
+gateway-1  | 2026/11/22 23:21:36 INFO request request_id=req-df7450d0c5f371b0 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-a311c39fffbad835 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:37 INFO request request_id=req-cdc8c8f304b21007 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-c50222464434fb4b model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:38 INFO request request_id=req-57fd17a7a295df34 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-1cee70c797ea36c7 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:38 INFO request request_id=req-5c6810dee0568b84 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-bcf96bed42a2e397 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:39 INFO request request_id=req-3a212b900310adf3 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-7c3ec7c1c34dd92e model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:21:39 INFO request request_id=req-daa2bb0ca3c838b4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-149dfb9bc1696c84 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:21:41 INFO request request_id=req-43222e4e0987c0c6 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-91b7597a29a630fd model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:21:41 INFO request request_id=req-6a91f7b92ca40b15 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-1e716fa3e7bfc531 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:21:41 INFO request request_id=req-7e16a14284fca82f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-ca1761b0bc639de5 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:42 INFO request request_id=req-5c39aab82db74f50 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-1e7c61182aed7c97 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:43 INFO request request_id=req-57015bd6767d2ca5 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-25ae57446e043049 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:43 INFO request request_id=req-0d11b4add2684d21 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-a488fc856a101966 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:44 INFO request request_id=req-c22bd2f728f22394 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-0abd9e575b143522 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:21:45 INFO request request_id=req-7a07b98c22475290 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-41297008966c0f3d model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:21:46 INFO request request_id=req-4e49b6ef8bf27633 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-680c8622fb3a05e6 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+gateway-1  | 2026/11/22 23:21:46 INFO request request_id=req-882873f5596b5b24 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-fef7b7c56b04a7da model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:21:47 INFO request request_id=req-6f0b187c19eb499f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-3328e9870dee2647 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:47 INFO request request_id=req-5e673e8503087321 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-46bb654ce0045a1f model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:49 INFO request request_id=req-6401bc5b742686ea method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-f6b2809ed7d799d3 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-b-1   | 2026/11/22 23:22:42 job 955136b395120281 ended: completed
+gateway-1  | 2026/11/22 23:21:49 INFO request request_id=req-d760f36ace32e7d6 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-bbdde83f668961a6 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:49 INFO request request_id=req-3efcd21cc5cbf492 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-cca50a403b2994bc model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:21:50 INFO request request_id=req-f9ab3a009d707ceb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-8923b03cb5ccd205 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:21:51 INFO request request_id=req-130c0c2dc59ab64a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-fa9c9dd11903ac89 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+gateway-1  | 2026/11/22 23:21:51 INFO request request_id=req-af930aa3b8be5d98 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-1555608a3ef13a70 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+node-1     | 2026/11/22 23:21:38 job 271fe6126e08ad7e accepted (gateway request req-57fd17a7a295df34)
+node-1     | 2026/11/22 23:21:38 job cc68de42fe4e5b4a accepted (gateway request req-5c6810dee0568b84)
+gateway-1  | 2026/11/22 23:21:52 INFO request request_id=req-026930681838dfdb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-f699ccb067c887b4 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-b-1   | 2026/11/22 23:22:45 job e8a14e1a87e44d85 accepted (gateway request req-957748716618d730)
+node-b-1   | 2026/11/22 23:22:45 job e8a14e1a87e44d85 ended: completed
+gateway-1  | 2026/11/22 23:21:53 INFO request request_id=req-43e6665b6e3d7546 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-dd97282cf0f28cfd model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:54 INFO request request_id=req-571f2292b845c3dd method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-3eb8b601152448b4 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:38 job 271fe6126e08ad7e ended: completed
+gateway-1  | 2026/11/22 23:21:54 INFO request request_id=req-ab99b52a23df07e9 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-634a9f95839d131b model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:55 INFO request request_id=req-0dfeba9aa6d34edb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-1ba255beedd106d2 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:21:55 INFO request request_id=req-a258ea06681b9bce method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-df75bc6d1368f605 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:21:57 INFO request request_id=req-4d91d5719651701c method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-e8385767f6bbab0c model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+node-b-1   | 2026/11/22 23:22:47 job f96a3ce15aa00d9b accepted (gateway request req-966355be1d5325b3)
+node-b-1   | 2026/11/22 23:22:47 job f96a3ce15aa00d9b ended: completed
+node-b-1   | 2026/11/22 23:22:50 job a7d48c10ee55917b accepted (gateway request req-ec6bc81890139794)
+node-b-1   | 2026/11/22 23:22:50 job a7d48c10ee55917b ended: completed
+node-b-1   | 2026/11/22 23:22:53 job 24b9ddfac96376e8 accepted (gateway request req-37c66e3256c4fd28)
+node-b-1   | 2026/11/22 23:22:53 job 24b9ddfac96376e8 ended: completed
+node-b-1   | 2026/11/22 23:22:55 job 251bfd6229fb70e9 accepted (gateway request req-e5944fa0bec059ed)
+node-b-1   | 2026/11/22 23:22:55 job 251bfd6229fb70e9 ended: completed
+node-b-1   | 2026/11/22 23:22:58 job 3535a86aeb4a5c58 accepted (gateway request req-2755dc81d6fb15f8)
+node-b-1   | 2026/11/22 23:22:58 job 3535a86aeb4a5c58 ended: completed
+node-b-1   | 2026/11/22 23:23:01 job 0b8d23831edc7cab accepted (gateway request req-ca69d7c66b3cd524)
+node-b-1   | 2026/11/22 23:23:01 job 0b8d23831edc7cab ended: completed
+node-b-1   | 2026/11/22 23:23:03 job dcfab46e8550af5e accepted (gateway request req-c2fc393925e3bbe3)
+gateway-1  | 2026/11/22 23:21:57 INFO request request_id=req-05f5f2ec3a156763 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-182ddad9aaa89013 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:21:57 INFO request request_id=req-3dda3126ce9e64dc method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-cef6a8d3ed554058 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:58 INFO request request_id=req-ac6e8cf86306376b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-1d82eb2955c5820f model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:21:59 INFO request request_id=req-135be3927297a9d3 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-f8cbc1b3ebbed8fb model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:38 job cc68de42fe4e5b4a ended: completed
+node-1     | 2026/11/22 23:21:39 job c0d60ac0d06bc560 accepted (gateway request req-3a212b900310adf3)
+node-b-1   | 2026/11/22 23:23:03 job dcfab46e8550af5e ended: completed
+gateway-1  | 2026/11/22 23:21:59 INFO request request_id=req-0d0187360bc616af method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-27a69e8538c60f44 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-b-1   | 2026/11/22 23:23:05 job b51e2d3d9cdb4e38 accepted (gateway request req-f22a583fad2b795a)
+node-b-1   | 2026/11/22 23:23:05 job b51e2d3d9cdb4e38 ended: completed
+node-b-1   | 2026/11/22 23:23:06 job 29145b1437ca5a8a accepted (gateway request req-d9230747edb81ef4)
+node-b-1   | 2026/11/22 23:23:06 job 29145b1437ca5a8a ended: completed
+gateway-1  | 2026/11/22 23:22:00 INFO request request_id=req-471fabca6a402c7c method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-e7ed44fd19a08c68 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:22:01 INFO request request_id=req-850db310471fb2f4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-1b7ae8fc0af0c7c9 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:22:02 INFO request request_id=req-802b856590952eac method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-e4093b08caa3d876 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+gateway-1  | 2026/11/22 23:22:02 INFO request request_id=req-ec414008b124cf79 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-2471d984326f40cb model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:22:03 INFO request request_id=req-881a0aa0c0d4bc63 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-79d746abafdd7b05 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:39 job c0d60ac0d06bc560 ended: completed
+node-1     | 2026/11/22 23:21:39 job ee6002760e177390 accepted (gateway request req-daa2bb0ca3c838b4)
+gateway-1  | 2026/11/22 23:22:03 INFO request request_id=req-5e5728804d4e40a5 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-f17a3a05927d5aa2 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:05 INFO request request_id=req-f4dcc9a6423fa7fc method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-8e0196b0a549cfe7 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:39 job ee6002760e177390 ended: completed
+node-1     | 2026/11/22 23:21:41 job fd749127ba744e9e accepted (gateway request req-43222e4e0987c0c6)
+node-1     | 2026/11/22 23:21:41 job 33496d17722afd71 accepted (gateway request req-6a91f7b92ca40b15)
+node-1     | 2026/11/22 23:21:41 job fd749127ba744e9e ended: completed
+node-1     | 2026/11/22 23:21:41 job 33496d17722afd71 ended: completed
+node-b-1   | 2026/11/22 23:23:09 job 740e3839a1b3a45f accepted (gateway request req-dc692ff4d40bbfc0)
+node-b-1   | 2026/11/22 23:23:09 job 740e3839a1b3a45f ended: completed
+node-b-1   | 2026/11/22 23:23:11 job 9417f1a53fca693a accepted (gateway request req-e27eab322e94072b)
+node-1     | 2026/11/22 23:21:41 job 9eaf6c9ce3bc9cf3 accepted (gateway request req-7e16a14284fca82f)
+node-1     | 2026/11/22 23:21:41 job 9eaf6c9ce3bc9cf3 ended: completed
+node-1     | 2026/11/22 23:21:42 job 4c110b65bfd3b16b accepted (gateway request req-5c39aab82db74f50)
+node-1     | 2026/11/22 23:21:42 job 4c110b65bfd3b16b ended: completed
+node-1     | 2026/11/22 23:21:43 job 09cd1b82107de77b accepted (gateway request req-57015bd6767d2ca5)
+gateway-1  | 2026/11/22 23:22:05 INFO request request_id=req-efeb9af7bb42fb99 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-b72576d68bebc104 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:05 INFO request request_id=req-7ec4f0304b9cc0ac method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-48b37f0cc585e57d model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:22:06 INFO request request_id=req-4c6c476325ce972e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-4907cf2ddf43498c model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:22:07 INFO request request_id=req-935f8a3a93f1e3cf method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-5fe826bf181ec7e4 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+node-b-1   | 2026/11/22 23:23:11 job 9417f1a53fca693a ended: completed
+node-b-1   | 2026/11/22 23:23:14 job d90b441736eea5f3 accepted (gateway request req-00d587e756643f3e)
+node-b-1   | 2026/11/22 23:23:14 job d90b441736eea5f3 ended: completed
+node-b-1   | 2026/11/22 23:23:17 job 2e34e53624b98f2a accepted (gateway request req-e1273fe0bb4fa314)
+node-b-1   | 2026/11/22 23:23:17 job 2e34e53624b98f2a ended: completed
+node-b-1   | 2026/11/22 23:23:19 job d99644554113aa19 accepted (gateway request req-dd077e2803a19c18)
+node-b-1   | 2026/11/22 23:23:19 job d99644554113aa19 ended: completed
+node-b-1   | 2026/11/22 23:23:22 job 6e0fd44d99f1bf14 accepted (gateway request req-e718feb28757e3ce)
+node-b-1   | 2026/11/22 23:23:22 job 6e0fd44d99f1bf14 ended: completed
+node-b-1   | 2026/11/22 23:23:25 job f3bcee185cf6b636 accepted (gateway request req-8f316273351a5f09)
+node-b-1   | 2026/11/22 23:23:25 job f3bcee185cf6b636 ended: completed
+node-1     | 2026/11/22 23:21:43 job bb027b9e1c3d91d4 accepted (gateway request req-0d11b4add2684d21)
+node-1     | 2026/11/22 23:21:43 job 09cd1b82107de77b ended: completed
+gateway-1  | 2026/11/22 23:22:07 INFO request request_id=req-a9ea512b8a55026e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-42889a8e253e4118 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:22:08 INFO request request_id=req-1dbae3f20e850fe9 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-16552cdb12656900 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:09 INFO request request_id=req-f98fd2b0e84b4cd4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-7f779b93cf5afcef model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:43 job bb027b9e1c3d91d4 ended: completed
+node-1     | 2026/11/22 23:21:44 job ddbd0eee6ad8fa27 accepted (gateway request req-c22bd2f728f22394)
+node-1     | 2026/11/22 23:21:44 job ddbd0eee6ad8fa27 ended: completed
+node-1     | 2026/11/22 23:21:45 job e7cafc5b1cc21674 accepted (gateway request req-7a07b98c22475290)
+gateway-1  | 2026/11/22 23:22:10 INFO request request_id=req-9b565d62673a2243 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-822507d0a4e43713 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:10 INFO request request_id=req-f73c933ae53b4718 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-ff9ef72647dc482d model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:11 INFO request request_id=req-3dee278d93c2a0a2 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-87729aaaa2defd44 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:22:11 INFO request request_id=req-6d1cf028074d036b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-c54736b0c104f391 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:22:13 INFO request request_id=req-1ba56c914c87cffd method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-29910ebf0ce14eb6 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+node-1     | 2026/11/22 23:21:45 job e7cafc5b1cc21674 ended: completed
+node-1     | 2026/11/22 23:21:46 job b277b2237b0d0e11 accepted (gateway request req-4e49b6ef8bf27633)
+node-1     | 2026/11/22 23:21:46 job 27757da1cd3a60c8 accepted (gateway request req-882873f5596b5b24)
+gateway-1  | 2026/11/22 23:22:13 INFO request request_id=req-8c05531bddaefe91 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-ecc5102e752ae860 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:22:13 INFO request request_id=req-d24342d4612b4813 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-8eca7fd6fe8a2b4e model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:14 INFO request request_id=req-36724982b14a7375 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-880ddc16ec49de66 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:15 INFO request request_id=req-a080c900f63abf9b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-3138c23f63663482 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:46 job b277b2237b0d0e11 ended: completed
+node-1     | 2026/11/22 23:21:46 job 27757da1cd3a60c8 ended: completed
+node-1     | 2026/11/22 23:21:47 job 85147e0fbb00bf89 accepted (gateway request req-6f0b187c19eb499f)
+gateway-1  | 2026/11/22 23:22:15 INFO request request_id=req-2b17476b90d68534 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-baafd76052692073 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:16 INFO request request_id=req-52cd10b9df1c1813 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-fda4d9685a4d3bec model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:22:17 INFO request request_id=req-84a10dced6e12c59 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-5d03891e96854b65 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:22:18 INFO request request_id=req-abcf7a47ef684e11 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-6c9393cfccdcdcc2 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+gateway-1  | 2026/11/22 23:22:18 INFO request request_id=req-0e0f0acdedd4b83d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-d8768b99ee6a1121 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+node-1     | 2026/11/22 23:21:47 job 85147e0fbb00bf89 ended: completed
+node-1     | 2026/11/22 23:21:47 job a6b551a57fe639e5 accepted (gateway request req-5e673e8503087321)
+node-1     | 2026/11/22 23:21:47 job a6b551a57fe639e5 ended: completed
+gateway-1  | 2026/11/22 23:22:19 INFO request request_id=req-014ae058b7c2789c method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-4edac6bae546be70 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:19 INFO request request_id=req-3b6242b7fe9ecbeb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-0c984be7b4d2aa3c model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:21 INFO request request_id=req-2818fee20eb008fa method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-3c3f48ff4b56fb78 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:21 INFO request request_id=req-5a93106a60787fe2 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-35c56d5bac5196e8 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:49 job 329bb96e1adc03f4 accepted (gateway request req-6401bc5b742686ea)
+node-1     | 2026/11/22 23:21:49 job 67ef009946a3a90e accepted (gateway request req-d760f36ace32e7d6)
+node-1     | 2026/11/22 23:21:49 job 329bb96e1adc03f4 ended: completed
+node-1     | 2026/11/22 23:21:49 job 67ef009946a3a90e ended: completed
+gateway-1  | 2026/11/22 23:22:21 INFO request request_id=req-4934115555300050 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-404db058e62612e2 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:22:22 INFO request request_id=req-793bdec520954679 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-7b0a9fe1ba9616ca model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+node-1     | 2026/11/22 23:21:49 job 68989eb307e64acf accepted (gateway request req-3efcd21cc5cbf492)
+node-1     | 2026/11/22 23:21:49 job 68989eb307e64acf ended: completed
+node-1     | 2026/11/22 23:21:50 job 2fc70878454b9f9f accepted (gateway request req-f9ab3a009d707ceb)
+node-1     | 2026/11/22 23:21:50 job 2fc70878454b9f9f ended: completed
+node-1     | 2026/11/22 23:21:51 job 8b4d044b0cc02d3d accepted (gateway request req-130c0c2dc59ab64a)
+gateway-1  | 2026/11/22 23:22:23 INFO request request_id=req-bb8222ef383d8c6b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-df3f50f99366e565 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:22:23 INFO request request_id=req-487a909386a65681 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-b54ab95b6cf4b356 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+node-1     | 2026/11/22 23:21:51 job 35db69ce0724794f accepted (gateway request req-af930aa3b8be5d98)
+node-1     | 2026/11/22 23:21:51 job 8b4d044b0cc02d3d ended: completed
+node-1     | 2026/11/22 23:21:51 job 35db69ce0724794f ended: completed
+gateway-1  | 2026/11/22 23:22:24 INFO request request_id=req-293175bdfac49a8f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-e55eae19b7dfe4f6 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:25 INFO request request_id=req-8353dc4a04866e8c method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-e3214f0488f88e54 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:26 INFO request request_id=req-a9406896565147e2 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-062a1ebb06ea7494 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:26 INFO request request_id=req-5c9e86b02b1464fc method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-2cd62e6b552b2a5b model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:27 INFO request request_id=req-e0035f309a537a39 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-98f083e01378ad6e model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+node-1     | 2026/11/22 23:21:52 job 18f81b3c926eab40 accepted (gateway request req-026930681838dfdb)
+node-1     | 2026/11/22 23:21:52 job 18f81b3c926eab40 ended: completed
+gateway-1  | 2026/11/22 23:22:27 INFO request request_id=req-a1a7de3331d23ba4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-aac9f455c2497307 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:22:29 INFO request request_id=req-5f033c50d7c90970 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-c4a9263ca82a7e22 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:22:29 INFO request request_id=req-cf6fd7b2e51923af method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-f6dbd73c0ffdaa57 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+node-1     | 2026/11/22 23:21:53 job d493fc48ea1e8b33 accepted (gateway request req-43e6665b6e3d7546)
+node-1     | 2026/11/22 23:21:53 job d493fc48ea1e8b33 ended: completed
+gateway-1  | 2026/11/22 23:22:29 INFO request request_id=req-82e58d1c5eeb0af2 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-27e8cfdc6ac36449 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:30 INFO request request_id=req-539ff322aef1a739 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-58ad2fc280185035 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:31 INFO request request_id=req-b0b7d5779f13bd7b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-833a43565d3daa0a model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:54 job f9981da87a36b13c accepted (gateway request req-571f2292b845c3dd)
+node-1     | 2026/11/22 23:21:54 job a4a7e6da14267776 accepted (gateway request req-ab99b52a23df07e9)
+node-1     | 2026/11/22 23:21:54 job f9981da87a36b13c ended: completed
+gateway-1  | 2026/11/22 23:22:31 INFO request request_id=req-4de7b8f300fee336 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-81848d6fcb859fe2 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:32 INFO request request_id=req-ea686bf309be5aac method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-86a3edbd3bc7b807 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:22:33 INFO request request_id=req-357694f39d6e945b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-be99a0846a3819c8 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:22:34 INFO request request_id=req-1dc34857cdc32a69 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-169d542ff8acc370 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:22:34 INFO request request_id=req-16961531f15f18d3 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-7ab43c3c52825959 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:22:35 INFO request request_id=req-134a87bbbad6514e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=10 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-a7d826f59a1d5a73 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:54 job a4a7e6da14267776 ended: completed
+node-1     | 2026/11/22 23:21:55 job 1729644d26c05321 accepted (gateway request req-0dfeba9aa6d34edb)
+node-1     | 2026/11/22 23:21:55 job 1729644d26c05321 ended: completed
+node-1     | 2026/11/22 23:21:55 job c42457f4e28bcbc1 accepted (gateway request req-a258ea06681b9bce)
+gateway-1  | 2026/11/22 23:22:35 INFO request request_id=req-c505815eea7699f4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-bfaf5a3bbac81d18 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:37 INFO request request_id=req-de91d359b7584ead method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-a3ed6c9159f5a46e model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:37 INFO request request_id=req-a77779b59937fc50 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-f0cef93c088684ac model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:55 job c42457f4e28bcbc1 ended: completed
+node-1     | 2026/11/22 23:21:57 job cb840c56f3c1da96 accepted (gateway request req-05f5f2ec3a156763)
+node-1     | 2026/11/22 23:21:57 job 52861409bfc5bccb accepted (gateway request req-4d91d5719651701c)
+node-1     | 2026/11/22 23:21:57 job 52861409bfc5bccb ended: completed
+gateway-1  | 2026/11/22 23:22:37 INFO request request_id=req-9bfc71d6deb94d00 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-33fe8f90ac3603eb model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:22:38 INFO request request_id=req-7f3ffdd1723c93b0 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-b41c6513c14b48e5 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:22:39 INFO request request_id=req-15c754cc48b96f6f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-52ed33518680ff5b model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:22:39 INFO request request_id=req-cf50f2d2005a6e6c method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-0779e5d723c36d94 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:22:40 INFO request request_id=req-3eeb609bb24371c4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-0ebe14ad80f3fe1a model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:57 job cb840c56f3c1da96 ended: completed
+node-1     | 2026/11/22 23:21:57 job fc53d98e8aeba570 accepted (gateway request req-3dda3126ce9e64dc)
+node-1     | 2026/11/22 23:21:57 job fc53d98e8aeba570 ended: completed
+node-1     | 2026/11/22 23:21:58 job afa32ddcf87667ca accepted (gateway request req-ac6e8cf86306376b)
+node-1     | 2026/11/22 23:21:58 job afa32ddcf87667ca ended: completed
+gateway-1  | 2026/11/22 23:22:41 INFO request request_id=req-6348503438d9cd8f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-b2dfca186562243f model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:42 INFO request request_id=req-1e4b8302f6289fdf method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-00c63bf67da3198d model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:42 INFO request request_id=req-40cd0bd449d9f2ea method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-a546d28ecf4f70c1 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:43 INFO request request_id=req-953f1f268d164459 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-30b455e33f892873 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+node-1     | 2026/11/22 23:21:59 job b0f290815ef66164 accepted (gateway request req-135be3927297a9d3)
+node-1     | 2026/11/22 23:21:59 job 55bdab36da6ff36c accepted (gateway request req-0d0187360bc616af)
+node-1     | 2026/11/22 23:21:59 job b0f290815ef66164 ended: completed
+gateway-1  | 2026/11/22 23:22:43 INFO request request_id=req-005257c0f56b529f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-79983f02adca36f8 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:22:45 INFO request request_id=req-1e0465db822592bb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-f07945c558bc275b model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+gateway-1  | 2026/11/22 23:22:45 INFO request request_id=req-957748716618d730 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-aa90a60660b5a4de model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:22:45 INFO request request_id=req-135c4da6466821a4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-4cffdae4190a7867 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:21:59 job 55bdab36da6ff36c ended: completed
+node-1     | 2026/11/22 23:22:00 job 6336b147205f8145 accepted (gateway request req-471fabca6a402c7c)
+node-1     | 2026/11/22 23:22:00 job 6336b147205f8145 ended: completed
+node-1     | 2026/11/22 23:22:01 job b45a236dc4c2c8d1 accepted (gateway request req-850db310471fb2f4)
+gateway-1  | 2026/11/22 23:22:46 INFO request request_id=req-60ea236b516287e0 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-7f26d3d72cc2024e model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:47 INFO request request_id=req-b66c9aad0229cd07 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-9080edcd9f645afa model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:47 INFO request request_id=req-966355be1d5325b3 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-bf4d6e7da240b754 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:48 INFO request request_id=req-550a9ff9c12f0913 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-9053455fd18e8b45 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:22:49 INFO request request_id=req-f2b0370cf65cf4db method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-394af4179e5a611f model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+node-1     | 2026/11/22 23:22:01 job b45a236dc4c2c8d1 ended: completed
+node-1     | 2026/11/22 23:22:02 job 01bd9b5587cd7d72 accepted (gateway request req-802b856590952eac)
+node-1     | 2026/11/22 23:22:02 job 54274615535d1580 accepted (gateway request req-ec414008b124cf79)
+gateway-1  | 2026/11/22 23:22:50 INFO request request_id=req-4e745cd6dad6afeb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-a72bdea8cfb531b8 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:22:50 INFO request request_id=req-ec6bc81890139794 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-b78f511bac58cbed model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:22:51 INFO request request_id=req-0138b6ea385aad89 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-75f8247cc713f3be model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:51 INFO request request_id=req-934ca1fe4c0a8e7a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-ddd5530d702b036f model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:53 INFO request request_id=req-a031a7a38493b40a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-82dba4ced38bad70 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:53 INFO request request_id=req-37c66e3256c4fd28 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-a85a93ac6cb99847 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:22:02 job 01bd9b5587cd7d72 ended: completed
+node-1     | 2026/11/22 23:22:02 job 54274615535d1580 ended: completed
+node-1     | 2026/11/22 23:22:03 job 8ddf94aa069b3730 accepted (gateway request req-881a0aa0c0d4bc63)
+node-1     | 2026/11/22 23:22:03 job 8ddf94aa069b3730 ended: completed
+node-1     | 2026/11/22 23:22:03 job ae57a8e54f4cad4d accepted (gateway request req-5e5728804d4e40a5)
+gateway-1  | 2026/11/22 23:22:53 INFO request request_id=req-3dc44a95a3833977 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-9df376288c2c5873 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=9
+gateway-1  | 2026/11/22 23:22:54 INFO request request_id=req-f58c2a61e30d2606 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-b8ef84c346566344 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=8
+gateway-1  | 2026/11/22 23:22:55 INFO request request_id=req-5e8e2a89af4c9293 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-ff45daf7b2e986ef model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:22:55 INFO request request_id=req-e5944fa0bec059ed method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-046deee3953e41b3 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:22:56 INFO request request_id=req-9aba326bdcaf30ba method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-8a99d053f0c5b177 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:57 INFO request request_id=req-c6469501c98e94a0 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-788df64a14f23a0c model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:22:03 job ae57a8e54f4cad4d ended: completed
+node-1     | 2026/11/22 23:22:05 job 539f0e4aadd3cf3b accepted (gateway request req-f4dcc9a6423fa7fc)
+node-1     | 2026/11/22 23:22:05 job c07fb9d23e8f77cc accepted (gateway request req-efeb9af7bb42fb99)
+gateway-1  | 2026/11/22 23:22:58 INFO request request_id=req-eb1aa2a114285626 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-79c613a75a745ede model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:58 INFO request request_id=req-2755dc81d6fb15f8 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-c4230ea9dd69ddc4 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:22:59 INFO request request_id=req-3ca9e63b10b07ae4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-ad73647b968c5277 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=8
+node-1     | 2026/11/22 23:22:05 job 539f0e4aadd3cf3b ended: completed
+node-1     | 2026/11/22 23:22:05 job c07fb9d23e8f77cc ended: completed
+gateway-1  | 2026/11/22 23:22:59 INFO request request_id=req-3b4005c39470a9c0 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-a0144a83fb7f43b2 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=8
+gateway-1  | 2026/11/22 23:23:01 INFO request request_id=req-8c71ee20e8a30f26 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-fb37fa4bb30bdadd model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+gateway-1  | 2026/11/22 23:23:01 INFO request request_id=req-ca69d7c66b3cd524 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-31fe43534ea04f4f model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:23:01 INFO request request_id=req-570e580d423000c4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-bfd4ebbc2467bc03 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:02 INFO request request_id=req-be09e43a4a2d210d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-d764396dac14ee99 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:22:05 job df671767c26522cc accepted (gateway request req-7ec4f0304b9cc0ac)
+node-1     | 2026/11/22 23:22:05 job df671767c26522cc ended: completed
+node-1     | 2026/11/22 23:22:06 job f7c3444b7d24dc5b accepted (gateway request req-4c6c476325ce972e)
+gateway-1  | 2026/11/22 23:23:03 INFO request request_id=req-587afda69f363c77 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-fd881792483724cf model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:03 INFO request request_id=req-c2fc393925e3bbe3 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-f431c474519ddc79 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:04 INFO request request_id=req-1099eb30bd3b3bfb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-4ca12d0d66c4c293 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:23:05 INFO request request_id=req-f22a583fad2b795a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-5976c886f0c59764 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:23:06 INFO request request_id=req-cff2e35b86953d4a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-300b78b81fcc03db model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+node-1     | 2026/11/22 23:22:06 job f7c3444b7d24dc5b ended: completed
+node-1     | 2026/11/22 23:22:07 job 1a617e56b19c6340 accepted (gateway request req-935f8a3a93f1e3cf)
+node-1     | 2026/11/22 23:22:07 job 63b0b09f84508b3b accepted (gateway request req-a9ea512b8a55026e)
+node-1     | 2026/11/22 23:22:07 job 1a617e56b19c6340 ended: completed
+node-1     | 2026/11/22 23:22:07 job 63b0b09f84508b3b ended: completed
+node-1     | 2026/11/22 23:22:08 job e73b565f7610bfeb accepted (gateway request req-1dbae3f20e850fe9)
+node-1     | 2026/11/22 23:22:08 job e73b565f7610bfeb ended: completed
+gateway-1  | 2026/11/22 23:23:06 INFO request request_id=req-d9230747edb81ef4 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-758205836d15811c model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:23:07 INFO request request_id=req-f1b596e7aba63383 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-cdb547e0b4d1848a model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:07 INFO request request_id=req-eb18e45f7818973c method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-85ac0224b6163cb6 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:22:09 job a4b3331e58623fc4 accepted (gateway request req-f98fd2b0e84b4cd4)
+node-1     | 2026/11/22 23:22:09 job a4b3331e58623fc4 ended: completed
+gateway-1  | 2026/11/22 23:23:09 INFO request request_id=req-641654a97b4e345e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-2958c4dd829db4ba model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:09 INFO request request_id=req-dc692ff4d40bbfc0 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-42fd921aabe203af model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:09 INFO request request_id=req-a19ae78ad114a48a method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-a2b97b8b2809d854 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=7
+gateway-1  | 2026/11/22 23:23:10 INFO request request_id=req-59930cdb6b33a525 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-8cc80a304771ea0f model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=9
+gateway-1  | 2026/11/22 23:23:11 INFO request request_id=req-c9b310dbcda5a085 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-8a6f5de37ff6713a model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=4
+gateway-1  | 2026/11/22 23:23:11 INFO request request_id=req-e27eab322e94072b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=9 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-f8e5506e78885e94 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=8
+node-1     | 2026/11/22 23:22:10 job df6b1d556bb6db6c accepted (gateway request req-9b565d62673a2243)
+node-1     | 2026/11/22 23:22:10 job 76d10c2b454dc114 accepted (gateway request req-f73c933ae53b4718)
+node-1     | 2026/11/22 23:22:10 job df6b1d556bb6db6c ended: completed
+node-1     | 2026/11/22 23:22:10 job 76d10c2b454dc114 ended: completed
+node-1     | 2026/11/22 23:22:11 job 99b1190f1eb8cc7d accepted (gateway request req-3dee278d93c2a0a2)
+node-1     | 2026/11/22 23:22:11 job 99b1190f1eb8cc7d ended: completed
+node-1     | 2026/11/22 23:22:11 job 13864b28d70e4fd9 accepted (gateway request req-6d1cf028074d036b)
+node-1     | 2026/11/22 23:22:11 job 13864b28d70e4fd9 ended: completed
+node-1     | 2026/11/22 23:22:13 job 4dfee51886dd087e accepted (gateway request req-1ba56c914c87cffd)
+node-1     | 2026/11/22 23:22:13 job 5f945229fd9ac22d accepted (gateway request req-8c05531bddaefe91)
+node-1     | 2026/11/22 23:22:13 job 4dfee51886dd087e ended: completed
+node-1     | 2026/11/22 23:22:13 job 5f945229fd9ac22d ended: completed
+node-1     | 2026/11/22 23:22:13 job 7cfbe4b5cf4e790d accepted (gateway request req-d24342d4612b4813)
+node-1     | 2026/11/22 23:22:13 job 7cfbe4b5cf4e790d ended: completed
+node-1     | 2026/11/22 23:22:14 job c2ab51f5e7b6a0f7 accepted (gateway request req-36724982b14a7375)
+node-1     | 2026/11/22 23:22:14 job c2ab51f5e7b6a0f7 ended: completed
+node-1     | 2026/11/22 23:22:15 job 2cf627a0c58ea35b accepted (gateway request req-a080c900f63abf9b)
+gateway-1  | 2026/11/22 23:23:12 INFO request request_id=req-6b59fe31e0a095e1 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-68bb26fac25aa12d model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:13 INFO request request_id=req-850e02cc54523528 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-f3765c7155c229f3 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:22:15 job 0424f1c6ecd48f15 accepted (gateway request req-2b17476b90d68534)
+node-1     | 2026/11/22 23:22:15 job 2cf627a0c58ea35b ended: completed
+gateway-1  | 2026/11/22 23:23:14 INFO request request_id=req-cdd5c74e3332a3b6 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-a4d7969bea8d773d model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:22:15 job 0424f1c6ecd48f15 ended: completed
+node-1     | 2026/11/22 23:22:16 job 262ef5eb4d2ff429 accepted (gateway request req-52cd10b9df1c1813)
+node-1     | 2026/11/22 23:22:16 job 262ef5eb4d2ff429 ended: completed
+node-1     | 2026/11/22 23:22:17 job ba42d9c8866c3e87 accepted (gateway request req-84a10dced6e12c59)
+node-1     | 2026/11/22 23:22:17 job ba42d9c8866c3e87 ended: completed
+node-1     | 2026/11/22 23:22:18 job c119f6e98a3791fa accepted (gateway request req-abcf7a47ef684e11)
+gateway-1  | 2026/11/22 23:23:14 INFO request request_id=req-00d587e756643f3e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-1d458c7b4004b3c5 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:15 INFO request request_id=req-f7afe09ca8281f07 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=7 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-e4c3f7ee36efcecd model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=6
+gateway-1  | 2026/11/22 23:23:15 INFO request request_id=req-955bd03c6ac914fb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-8556a1f6f1f3be04 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:23:17 INFO request request_id=req-713a574f89493297 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-1c984225d4aea439 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+gateway-1  | 2026/11/22 23:23:17 INFO request request_id=req-e1273fe0bb4fa314 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-52a6d78bab47e934 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=5
+node-1     | 2026/11/22 23:22:18 job 86f7841625dc79b9 accepted (gateway request req-0e0f0acdedd4b83d)
+node-1     | 2026/11/22 23:22:18 job c119f6e98a3791fa ended: completed
+node-1     | 2026/11/22 23:22:18 job 86f7841625dc79b9 ended: completed
+gateway-1  | 2026/11/22 23:23:17 INFO request request_id=req-7bac060fff68598e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-c60201844865d89c model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:18 INFO request request_id=req-999024394773a2b0 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-5876254d0e35cce9 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:19 INFO request request_id=req-2ca0e071440043db method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-a6fe7f25c10d87c3 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:22:19 job 98097041b039feb9 accepted (gateway request req-014ae058b7c2789c)
+node-1     | 2026/11/22 23:22:19 job 98097041b039feb9 ended: completed
+gateway-1  | 2026/11/22 23:23:19 INFO request request_id=req-dd077e2803a19c18 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-00158465a943de1a model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:20 INFO request request_id=req-8c3e23f92dbf7c2f method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-986be7de2ac6189a model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:23:21 INFO request request_id=req-d6b125a10b47cf72 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-8098d1659b7c4c61 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:23:22 INFO request request_id=req-7166072bf4f46295 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-568e293d626606c8 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=3
+gateway-1  | 2026/11/22 23:23:22 INFO request request_id=req-e718feb28757e3ce method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-d42579353d990fa1 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:23:23 INFO request request_id=req-7902a908b0f1850b method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-0503684c936c2b60 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:23 INFO request request_id=req-240dfe72672dc000 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-9c4afd546c232584 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:22:19 job 9af45e0662671a73 accepted (gateway request req-3b6242b7fe9ecbeb)
+node-1     | 2026/11/22 23:22:19 job 9af45e0662671a73 ended: completed
+node-1     | 2026/11/22 23:22:21 job fae149839d2acecd accepted (gateway request req-5a93106a60787fe2)
+gateway-1  | 2026/11/22 23:23:25 INFO request request_id=req-d1116d75bf03947d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-835e53b451904f0b model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1
+gateway-1  | 2026/11/22 23:23:25 INFO request request_id=req-8f316273351a5f09 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k7934cab902 job_id=job-5b2a830eb929cea6 model=mock-model:1b node=compose-node-b-726744 tier=edge node_attempts=1
+node-1     | 2026/11/22 23:22:21 job 1108e8934054e3ea accepted (gateway request req-2818fee20eb008fa)
+node-1     | 2026/11/22 23:22:21 job fae149839d2acecd ended: completed
+node-1     | 2026/11/22 23:22:21 job 1108e8934054e3ea ended: completed
+node-1     | 2026/11/22 23:22:21 job 1d1fb79761ed6047 accepted (gateway request req-4934115555300050)
+gateway-1  | 2026/11/22 23:23:25 INFO request request_id=req-cd39d38a89daa379 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=kfdf54014b5 job_id=job-5eb6bf8468caeae8 model=mock-model:1b node=compose-node-010644 tier=edge node_attempts=1 ttft_ms=5
+gateway-1  | 2026/11/22 23:23:28 INFO request request_id=req-5c5009f93d220558 method=DELETE route=admin path=/v1/admin/keys/k7934cab902 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1  | 2026/11/22 23:23:28 INFO request request_id=req-e8856ba5ff2ab7e4 method=DELETE route=admin path=/v1/admin/keys/kfdf54014b5 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+node-1     | 2026/11/22 23:22:21 job 1d1fb79761ed6047 ended: completed
+node-1     | 2026/11/22 23:22:22 job c32ccf60cf272794 accepted (gateway request req-793bdec520954679)
+node-1     | 2026/11/22 23:22:22 job c32ccf60cf272794 ended: completed
+node-1     | 2026/11/22 23:22:23 job 0913c00ac4a9a760 accepted (gateway request req-bb8222ef383d8c6b)
+node-1     | 2026/11/22 23:22:23 job 201c61516372d1ff accepted (gateway request req-487a909386a65681)
+node-1     | 2026/11/22 23:22:23 job 0913c00ac4a9a760 ended: completed
+node-1     | 2026/11/22 23:22:23 job 201c61516372d1ff ended: completed
+node-1     | 2026/11/22 23:22:24 job 927cd024a906ccce accepted (gateway request req-293175bdfac49a8f)
+node-1     | 2026/11/22 23:22:24 job 927cd024a906ccce ended: completed
+node-1     | 2026/11/22 23:22:25 job 0d3a2cb7f21d32bd accepted (gateway request req-8353dc4a04866e8c)
+node-1     | 2026/11/22 23:22:25 job 0d3a2cb7f21d32bd ended: completed
+node-1     | 2026/11/22 23:22:26 job 8c2f0b9d458c18ff accepted (gateway request req-a9406896565147e2)
+node-1     | 2026/11/22 23:22:26 job ec125c13ed2313d5 accepted (gateway request req-5c9e86b02b1464fc)
+node-1     | 2026/11/22 23:22:26 job 8c2f0b9d458c18ff ended: completed
+node-1     | 2026/11/22 23:22:26 job ec125c13ed2313d5 ended: completed
+node-1     | 2026/11/22 23:22:27 job 39fe256cf6a4b67a accepted (gateway request req-e0035f309a537a39)
+node-1     | 2026/11/22 23:22:27 job 39fe256cf6a4b67a ended: completed
+node-1     | 2026/11/22 23:22:27 job 78a48cb00c0edd4e accepted (gateway request req-a1a7de3331d23ba4)
+node-1     | 2026/11/22 23:22:27 job 78a48cb00c0edd4e ended: completed
+node-1     | 2026/11/22 23:22:29 job 4a47e5fab2739a03 accepted (gateway request req-5f033c50d7c90970)
+node-1     | 2026/11/22 23:22:29 job db1c1e239e3f2f09 accepted (gateway request req-cf6fd7b2e51923af)
+node-1     | 2026/11/22 23:22:29 job 4a47e5fab2739a03 ended: completed
+node-1     | 2026/11/22 23:22:29 job db1c1e239e3f2f09 ended: completed
+node-1     | 2026/11/22 23:22:29 job faf1270e2228a72f accepted (gateway request req-82e58d1c5eeb0af2)
+node-1     | 2026/11/22 23:22:29 job faf1270e2228a72f ended: completed
+node-1     | 2026/11/22 23:22:30 job d5a49f2ae55d3598 accepted (gateway request req-539ff322aef1a739)
+node-1     | 2026/11/22 23:22:30 job d5a49f2ae55d3598 ended: completed
+node-1     | 2026/11/22 23:22:31 job ef2292d47576fade accepted (gateway request req-b0b7d5779f13bd7b)
+node-1     | 2026/11/22 23:22:31 job 5ec7d535ae0f25a1 accepted (gateway request req-4de7b8f300fee336)
+node-1     | 2026/11/22 23:22:31 job ef2292d47576fade ended: completed
+node-1     | 2026/11/22 23:22:31 job 5ec7d535ae0f25a1 ended: completed
+node-1     | 2026/11/22 23:22:32 job 0f1c9aa4746cecea accepted (gateway request req-ea686bf309be5aac)
+node-1     | 2026/11/22 23:22:32 job 0f1c9aa4746cecea ended: completed
+node-1     | 2026/11/22 23:22:33 job d73728a618fd6e53 accepted (gateway request req-357694f39d6e945b)
+node-1     | 2026/11/22 23:22:33 job d73728a618fd6e53 ended: completed
+node-1     | 2026/11/22 23:22:34 job 2f02b84fdba1890b accepted (gateway request req-1dc34857cdc32a69)
+node-1     | 2026/11/22 23:22:34 job 53bdc97b9fb6d957 accepted (gateway request req-16961531f15f18d3)
+node-1     | 2026/11/22 23:22:34 job 2f02b84fdba1890b ended: completed
+node-1     | 2026/11/22 23:22:34 job 53bdc97b9fb6d957 ended: completed
+node-1     | 2026/11/22 23:22:35 job adc746bd957c60e8 accepted (gateway request req-134a87bbbad6514e)
+node-1     | 2026/11/22 23:22:35 job adc746bd957c60e8 ended: completed
+node-1     | 2026/11/22 23:22:35 job 4e4ee3a72754727e accepted (gateway request req-c505815eea7699f4)
+node-1     | 2026/11/22 23:22:35 job 4e4ee3a72754727e ended: completed
+node-1     | 2026/11/22 23:22:37 job edf401a552631848 accepted (gateway request req-de91d359b7584ead)
+node-1     | 2026/11/22 23:22:37 job 0c7dda54969c0390 accepted (gateway request req-a77779b59937fc50)
+node-1     | 2026/11/22 23:22:37 job edf401a552631848 ended: completed
+node-1     | 2026/11/22 23:22:37 job 0c7dda54969c0390 ended: completed
+node-1     | 2026/11/22 23:22:37 job 8d4d09a2e089b330 accepted (gateway request req-9bfc71d6deb94d00)
+node-1     | 2026/11/22 23:22:37 job 8d4d09a2e089b330 ended: completed
+node-1     | 2026/11/22 23:22:38 job 6fffb56142e9e627 accepted (gateway request req-7f3ffdd1723c93b0)
+node-1     | 2026/11/22 23:22:38 job 6fffb56142e9e627 ended: completed
+node-1     | 2026/11/22 23:22:39 job ec2205460ac892e9 accepted (gateway request req-15c754cc48b96f6f)
+node-1     | 2026/11/22 23:22:39 job f3fa3a35be9e57b0 accepted (gateway request req-cf50f2d2005a6e6c)
+node-1     | 2026/11/22 23:22:39 job ec2205460ac892e9 ended: completed
+node-1     | 2026/11/22 23:22:39 job f3fa3a35be9e57b0 ended: completed
+node-1     | 2026/11/22 23:22:40 job b95af8075fc23979 accepted (gateway request req-3eeb609bb24371c4)
+node-1     | 2026/11/22 23:22:40 job b95af8075fc23979 ended: completed
+node-1     | 2026/11/22 23:22:41 job 76110e4208daa449 accepted (gateway request req-6348503438d9cd8f)
+node-1     | 2026/11/22 23:22:41 job 76110e4208daa449 ended: completed
+node-1     | 2026/11/22 23:22:42 job 16bfad0ea58452e1 accepted (gateway request req-1e4b8302f6289fdf)
+node-1     | 2026/11/22 23:22:42 job 16bfad0ea58452e1 ended: completed
+node-1     | 2026/11/22 23:22:43 job 7a2e32a04daf8027 accepted (gateway request req-953f1f268d164459)
+node-1     | 2026/11/22 23:22:43 job 7a2e32a04daf8027 ended: completed
+node-1     | 2026/11/22 23:22:43 job 8217a82c5d19fc99 accepted (gateway request req-005257c0f56b529f)
+node-1     | 2026/11/22 23:22:43 job 8217a82c5d19fc99 ended: completed
+node-1     | 2026/11/22 23:22:45 job 3ca8119c17f3d82b accepted (gateway request req-1e0465db822592bb)
+node-1     | 2026/11/22 23:22:45 job 3ca8119c17f3d82b ended: completed
+node-1     | 2026/11/22 23:22:45 job 9c1699a3b7f4aac5 accepted (gateway request req-135c4da6466821a4)
+node-1     | 2026/11/22 23:22:45 job 9c1699a3b7f4aac5 ended: completed
+node-1     | 2026/11/22 23:22:46 job f9ec358ea0fe43e9 accepted (gateway request req-60ea236b516287e0)
+node-1     | 2026/11/22 23:22:46 job f9ec358ea0fe43e9 ended: completed
+node-1     | 2026/11/22 23:22:47 job 18387817035b4377 accepted (gateway request req-b66c9aad0229cd07)
+node-1     | 2026/11/22 23:22:47 job 18387817035b4377 ended: completed
+node-1     | 2026/11/22 23:22:48 job 5f3f4befbc3c85b5 accepted (gateway request req-550a9ff9c12f0913)
+node-1     | 2026/11/22 23:22:48 job 5f3f4befbc3c85b5 ended: completed
+node-1     | 2026/11/22 23:22:49 job 4c0085935bbbe465 accepted (gateway request req-f2b0370cf65cf4db)
+node-1     | 2026/11/22 23:22:49 job 4c0085935bbbe465 ended: completed
+node-1     | 2026/11/22 23:22:50 job ac856dfd3c1fad00 accepted (gateway request req-4e745cd6dad6afeb)
+node-1     | 2026/11/22 23:22:50 job ac856dfd3c1fad00 ended: completed
+node-1     | 2026/11/22 23:22:51 job 2fe805a4ba76aff4 accepted (gateway request req-0138b6ea385aad89)
+node-1     | 2026/11/22 23:22:51 job 2fe805a4ba76aff4 ended: completed
+node-1     | 2026/11/22 23:22:51 job 78c45b13eb2f1248 accepted (gateway request req-934ca1fe4c0a8e7a)
+node-1     | 2026/11/22 23:22:51 job 78c45b13eb2f1248 ended: completed
+node-1     | 2026/11/22 23:22:53 job bf7ecb6ca25088bd accepted (gateway request req-a031a7a38493b40a)
+node-1     | 2026/11/22 23:22:53 job bf7ecb6ca25088bd ended: completed
+node-1     | 2026/11/22 23:22:53 job 91d87c8788b287df accepted (gateway request req-3dc44a95a3833977)
+node-1     | 2026/11/22 23:22:53 job 91d87c8788b287df ended: completed
+node-1     | 2026/11/22 23:22:54 job 832389f23ee227a5 accepted (gateway request req-f58c2a61e30d2606)
+node-1     | 2026/11/22 23:22:54 job 832389f23ee227a5 ended: completed
+node-1     | 2026/11/22 23:22:55 job d8fbf802d6cc1b88 accepted (gateway request req-5e8e2a89af4c9293)
+node-1     | 2026/11/22 23:22:55 job d8fbf802d6cc1b88 ended: completed
+node-1     | 2026/11/22 23:22:56 job 6af6dab0bbff5e75 accepted (gateway request req-9aba326bdcaf30ba)
+node-1     | 2026/11/22 23:22:56 job 6af6dab0bbff5e75 ended: completed
+node-1     | 2026/11/22 23:22:57 job 4c1a1b73ce51b4c1 accepted (gateway request req-c6469501c98e94a0)
+node-1     | 2026/11/22 23:22:57 job 4c1a1b73ce51b4c1 ended: completed
+node-1     | 2026/11/22 23:22:58 job 93af4bae8ed9ec1c accepted (gateway request req-eb1aa2a114285626)
+node-1     | 2026/11/22 23:22:58 job 93af4bae8ed9ec1c ended: completed
+node-1     | 2026/11/22 23:22:59 job 44485ff52d5d6aa0 accepted (gateway request req-3ca9e63b10b07ae4)
+node-1     | 2026/11/22 23:22:59 job 44485ff52d5d6aa0 ended: completed
+node-1     | 2026/11/22 23:22:59 job 647e3853dedc4103 accepted (gateway request req-3b4005c39470a9c0)
+node-1     | 2026/11/22 23:22:59 job 647e3853dedc4103 ended: completed
+node-1     | 2026/11/22 23:23:01 job b1e2516244f74dad accepted (gateway request req-8c71ee20e8a30f26)
+node-1     | 2026/11/22 23:23:01 job b1e2516244f74dad ended: completed
+node-1     | 2026/11/22 23:23:01 job 50152badd6f63ea8 accepted (gateway request req-570e580d423000c4)
+node-1     | 2026/11/22 23:23:01 job 50152badd6f63ea8 ended: completed
+node-1     | 2026/11/22 23:23:02 job ff7afa491c80194e accepted (gateway request req-be09e43a4a2d210d)
+node-1     | 2026/11/22 23:23:02 job ff7afa491c80194e ended: completed
+node-1     | 2026/11/22 23:23:03 job 98418237954be764 accepted (gateway request req-587afda69f363c77)
+node-1     | 2026/11/22 23:23:03 job 98418237954be764 ended: completed
+node-1     | 2026/11/22 23:23:04 job 6af242aa443b53eb accepted (gateway request req-1099eb30bd3b3bfb)
+node-1     | 2026/11/22 23:23:04 job 6af242aa443b53eb ended: completed
+node-1     | 2026/11/22 23:23:06 job a44ccf8aa37af126 accepted (gateway request req-cff2e35b86953d4a)
+node-1     | 2026/11/22 23:23:06 job a44ccf8aa37af126 ended: completed
+node-1     | 2026/11/22 23:23:07 job c3a9aed324e4fbb8 accepted (gateway request req-f1b596e7aba63383)
+node-1     | 2026/11/22 23:23:07 job c3a9aed324e4fbb8 ended: completed
+node-1     | 2026/11/22 23:23:07 job f14b460654b27f04 accepted (gateway request req-eb18e45f7818973c)
+node-1     | 2026/11/22 23:23:07 job f14b460654b27f04 ended: completed
+node-1     | 2026/11/22 23:23:09 job 252d858c2a68904c accepted (gateway request req-641654a97b4e345e)
+node-1     | 2026/11/22 23:23:09 job 252d858c2a68904c ended: completed
+node-1     | 2026/11/22 23:23:09 job a5d2bcf199b181a9 accepted (gateway request req-a19ae78ad114a48a)
+node-1     | 2026/11/22 23:23:09 job a5d2bcf199b181a9 ended: completed
+node-1     | 2026/11/22 23:23:10 job cc2e7cbad0758c14 accepted (gateway request req-59930cdb6b33a525)
+node-1     | 2026/11/22 23:23:10 job cc2e7cbad0758c14 ended: completed
+node-1     | 2026/11/22 23:23:11 job f8c170258c989925 accepted (gateway request req-c9b310dbcda5a085)
+node-1     | 2026/11/22 23:23:11 job f8c170258c989925 ended: completed
+node-1     | 2026/11/22 23:23:12 job ba0d00630a8678f8 accepted (gateway request req-6b59fe31e0a095e1)
+node-1     | 2026/11/22 23:23:12 job ba0d00630a8678f8 ended: completed
+node-1     | 2026/11/22 23:23:13 job 430b7dfe06384fd2 accepted (gateway request req-850e02cc54523528)
+node-1     | 2026/11/22 23:23:13 job 430b7dfe06384fd2 ended: completed
+node-1     | 2026/11/22 23:23:14 job 307cdc3494e89691 accepted (gateway request req-cdd5c74e3332a3b6)
+node-1     | 2026/11/22 23:23:14 job 307cdc3494e89691 ended: completed
+node-1     | 2026/11/22 23:23:15 job b74d3cadfad994c0 accepted (gateway request req-f7afe09ca8281f07)
+node-1     | 2026/11/22 23:23:15 job b74d3cadfad994c0 ended: completed
+node-1     | 2026/11/22 23:23:15 job 1710b3b86a836f85 accepted (gateway request req-955bd03c6ac914fb)
+node-1     | 2026/11/22 23:23:15 job 1710b3b86a836f85 ended: completed
+node-1     | 2026/11/22 23:23:17 job cac995482f6670d1 accepted (gateway request req-713a574f89493297)
+node-1     | 2026/11/22 23:23:17 job cac995482f6670d1 ended: completed
+node-1     | 2026/11/22 23:23:17 job 5951be996feb22c3 accepted (gateway request req-7bac060fff68598e)
+node-1     | 2026/11/22 23:23:17 job 5951be996feb22c3 ended: completed
+node-1     | 2026/11/22 23:23:18 job c5b0c3312e381862 accepted (gateway request req-999024394773a2b0)
+node-1     | 2026/11/22 23:23:18 job c5b0c3312e381862 ended: completed
+node-1     | 2026/11/22 23:23:19 job 1c8c0bdfcccd6b73 accepted (gateway request req-2ca0e071440043db)
+node-1     | 2026/11/22 23:23:19 job 1c8c0bdfcccd6b73 ended: completed
+node-1     | 2026/11/22 23:23:20 job 3f5414cc31d605e5 accepted (gateway request req-8c3e23f92dbf7c2f)
+node-1     | 2026/11/22 23:23:20 job 3f5414cc31d605e5 ended: completed
+node-1     | 2026/11/22 23:23:21 job 93b9d241b28abdbb accepted (gateway request req-d6b125a10b47cf72)
+node-1     | 2026/11/22 23:23:21 job 93b9d241b28abdbb ended: completed
+node-1     | 2026/11/22 23:23:22 job 69271619bf9fc36b accepted (gateway request req-7166072bf4f46295)
+node-1     | 2026/11/22 23:23:22 job 69271619bf9fc36b ended: completed
+node-1     | 2026/11/22 23:23:23 job c5b654c75b2d434f accepted (gateway request req-7902a908b0f1850b)
+node-1     | 2026/11/22 23:23:23 job c5b654c75b2d434f ended: completed
+node-1     | 2026/11/22 23:23:23 job e63b057fa240bf36 accepted (gateway request req-240dfe72672dc000)
+node-1     | 2026/11/22 23:23:23 job e63b057fa240bf36 ended: completed
+node-1     | 2026/11/22 23:23:25 job 5f48c7618a6818ac accepted (gateway request req-d1116d75bf03947d)
+node-1     | 2026/11/22 23:23:25 job 5f48c7618a6818ac ended: completed
+node-1     | 2026/11/22 23:23:25 job 1a488aa248aa48c9 accepted (gateway request req-cd39d38a89daa379)
+node-1     | 2026/11/22 23:23:25 job 1a488aa248aa48c9 ended: completed

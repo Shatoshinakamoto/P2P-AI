@@ -1,0 +1,1 @@
+powershell -NoProfile -ExecutionPolicy Bypass -File crashdiag.ps1 (read-only)

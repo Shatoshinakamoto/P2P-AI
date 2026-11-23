@@ -1,3 +1,13 @@
+## 2026-11-22 — Podman: no stack without its resource limits; correction to the 2026-11-21 rootless result
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-732 (modes on a shared drive)
+- **Severity:** not scored; Podman support is new and experimental, no release affected. KEV no.
+- **Affected:** `deploy/volunteer/setup.sh` (Podman preflight, certificate helpers on podman machine)
+- **What changed:** rootless Podman must report the `memory`, `pids` and `cpu` cgroup controllers in `podman info`, or setup stops with exit 3 before building. On a podman machine the certificate helpers run as the image's non-root user (the host uid cannot be mapped), and the gateway-key modes step accepts a key that the shared drive already makes readable; setup says that `tls/` is then protected by the folder's host permissions. The CA key is still never mounted.
+- **Why it is secure now:** the memory, CPU and process limits are never silently dropped (fail closed, NIST SC-6, CWE-400); helpers never run as root (NIST AC-6).
+- **Correction:** the 2026-11-21 entry said rootless Podman passed. Its isolation probes did pass, but that run was on cgroup v1 without controllers, so the containers had no resource limits. That configuration is refused now.
+- **Verification:** [HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e](../HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md) (PC, Podman 5.8.10 WSL machine); volunteer suites pass (92 passed, 6 skipped).
+
 ## 2026-11-22 — One status read in flight per path (Go node); separate in-flight pool for status reads (ollama-guard)
 - **Type:** hardening (availability)
 - **CVE / CWE / advisory:** none. CWE-770 (requests that were given up on still held the guard's in-flight slots), CWE-400; NIST SC-5.
