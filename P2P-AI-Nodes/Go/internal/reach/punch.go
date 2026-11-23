@@ -14,6 +14,10 @@ package reach
 //	"p2preach/1") to the gateway's candidates; the first handshake that completes is the path. Each TCP connection
 //	is one QUIC stream that starts with a 2-byte port, then carries the node's own TLS end to end.
 //
+// Phase 4b (--punch-tcp, opt-in): the gateway agent also accepts TLS 1.3 over TCP on the same port number (ALPN
+// "p2preach-tcp/1", the same certificate, port header and forward map), and the dialer races TCP against QUIC to the
+// same signed candidates, so a network that blocks UDP still gets a direct path. No message changes.
+//
 // One UDP socket per agent carries STUN, probes and QUIC (quic.Transport), so the mapping STUN reports is the one the
 // peer punches through. The relay hosts answer STUN on their own TCP port number (UDP).
 //
