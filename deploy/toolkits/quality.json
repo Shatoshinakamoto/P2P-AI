@@ -1,13 +1,17 @@
 {
   "registry_version": 1,
   "name": "quality",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "kind": "sandbox",
   "status": "available",
-  "description": "Code diagnostics without running the code: `diagnostics` checks source files with the checkers already in the sandbox images (python and json parse, javascript and shell syntax, gcc and g++ warnings, gofmt and go vet) and returns findings as file, line, column, severity and message.",
+  "description": "Code checks without running the code: `diagnostics` checks source files with the checkers already in the sandbox images (python and json parse, javascript and shell syntax, gcc and g++ warnings, gofmt and go vet) and `format_check` lists the lines a formatter would change (gofmt, rustfmt, clang-format, whitespace), both as file, line, column, severity and message.",
   "tools": [
     {
       "name": "diagnostics",
+      "access": "read"
+    },
+    {
+      "name": "format_check",
       "access": "read"
     }
   ],

@@ -177,6 +177,41 @@ fn read_small(path: &Path, missing: &'static str) -> Result<String, AdminError> 
     std::fs::read_to_string(path).map_err(|_| AdminError::Setup(missing))
 }
 
+/// The HTTPS client for this stack's gateway on 127.0.0.1, and its base URL, from a setup folder and its `.env`.
+///
+/// Shared by [`Admin::from_setup`] and the account check ([`crate::account`]), so both trust only the stack's CA.
+/// Security: the TLS roots are only `tls/ca/ca.pem`, no proxy, HTTPS only, no redirects, 10 s (NIST SC-8, CWE-295).
+pub(crate) fn stack_client(dir: &Path, env: &str) -> Result<(String, ureq::Agent), AdminError> {
+    let ca = read_small(
+        &dir.join("tls").join("ca").join("ca.pem"),
+        "the stack's CA certificate (tls/ca/ca.pem) is missing",
+    )?;
+    let cert = ureq::tls::Certificate::from_pem(ca.as_bytes())
+        .map_err(|_| AdminError::Setup("the stack's CA certificate (tls/ca/ca.pem) is not valid"))?
+        .to_owned();
+    let tls = ureq::tls::TlsConfig::builder()
+        .root_certs(ureq::tls::RootCerts::Specific(Arc::new(vec![cert])))
+        .build();
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .tls_config(tls)
+        .proxy(None)
+        .https_only(true)
+        .http_status_as_error(false)
+        .timeout_global(Some(Duration::from_secs(10)))
+        .max_redirects(0)
+        .build()
+        .into();
+    Ok((format!("https://127.0.0.1:{}", api_port(env)), agent))
+}
+
+/// Reads the setup's `.env` (bounded, not a link), for callers outside this module.
+pub(crate) fn read_env(dir: &Path) -> Result<String, AdminError> {
+    read_small(
+        &dir.join(".env"),
+        "this folder has no gateway setup yet; run Set up with the Gateway role first",
+    )
+}
+
 /// The API port from `.env` (`GATEWAY_API_PORT`), or 8080 when it is not set.
 pub fn api_port(env: &str) -> u16 {
     // The last line wins, as in Compose's .env reading.
@@ -227,32 +262,8 @@ impl Admin {
                 "the admin key (secrets/admin_key) is not valid",
             ));
         }
-        let ca = read_small(
-            &dir.join("tls").join("ca").join("ca.pem"),
-            "the stack's CA certificate (tls/ca/ca.pem) is missing",
-        )?;
-        let cert = ureq::tls::Certificate::from_pem(ca.as_bytes())
-            .map_err(|_| {
-                AdminError::Setup("the stack's CA certificate (tls/ca/ca.pem) is not valid")
-            })?
-            .to_owned();
-        let tls = ureq::tls::TlsConfig::builder()
-            .root_certs(ureq::tls::RootCerts::Specific(Arc::new(vec![cert])))
-            .build();
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .tls_config(tls)
-            .proxy(None)
-            .https_only(true)
-            .http_status_as_error(false)
-            .timeout_global(Some(Duration::from_secs(10)))
-            .max_redirects(0)
-            .build()
-            .into();
-        Ok(Admin {
-            base: format!("https://127.0.0.1:{}", api_port(&env)),
-            key,
-            agent,
-        })
+        let (base, agent) = stack_client(dir, &env)?;
+        Ok(Admin { base, key, agent })
     }
 
     /// Sends one request and returns the answer's body when the status is 2xx.

@@ -117,6 +117,8 @@ type deltaSync struct {
 	StartedAt   int64
 	FinishedAt  int64
 	grantHash   string
+	// done is closed when the collection has ended, whatever its outcome (git_commit waits on it, commit_tools.go).
+	done chan struct{}
 }
 
 // deltaOutcome is a checked node answer: the received files it names, in path order, and
@@ -148,23 +150,36 @@ func deltaView(pid string, d *deltaSync) Map {
 
 // handleWorkspaceDelta serves POST /v1/projects/{id}/workspace/sync/delta.
 func (g *Gateway) handleWorkspaceDelta(w http.ResponseWriter, r *http.Request, k *APIKey, id string) *apiErr {
+	_, view, e := g.startDelta(k, id)
+	if e != nil {
+		return e
+	}
+	send(w, 202, view, nil)
+	return nil
+}
+
+// startDelta starts collecting the changes of project id's ready copy for key k and returns the collection (its
+// done channel closes when it ends) and its first view. Used by the route above and by git_commit.
+//
+// SECURITY: the editor role is checked here, so every caller gets the same rule (NIST AC-3).
+func (g *Gateway) startDelta(k *APIKey, id string) (*deltaSync, Map, *apiErr) {
 	if g.attach == nil || !g.Cfg.WorkspaceSync || g.uploads == nil {
-		return newErr(503, "workspace sync is not enabled on this gateway", "service_unavailable")
+		return nil, nil, newErr(503, "workspace sync is not enabled on this gateway", "service_unavailable")
 	}
 	pr, role, err := g.projects.Get(k.ID, id)
 	if err != nil {
-		return projectErr(err)
+		return nil, nil, projectErr(err)
 	}
 	// SECURITY: a collection writes a new version, so it needs edit rights (AC-3).
 	if !roleAtLeast(role, roleEditor) {
-		return projectErr(errForbiddenRole)
+		return nil, nil, projectErr(errForbiddenRole)
 	}
 	// SECURITY: the node may upload at most what the owner's quota still allows (CWE-770).
 	budget := g.Cfg.UploadOwnerQuotaBytes - g.ownerUsedBytes(pr.OwnerKeyID)
 	if budget <= 0 {
 		e := newErr(429, "the project owner's storage quota is exceeded", "quota_exceeded")
 		e.retry = 60
-		return e
+		return nil, nil, e
 	}
 	a := g.attach
 	offline := a.offlineAfter()
@@ -175,26 +190,27 @@ func (g *Gateway) handleWorkspaceDelta(w http.ResponseWriter, r *http.Request, k
 		a.wsync.mu.Unlock()
 		return e
 	}
+
 	switch {
 	case st != nil && st.State == "pending":
-		return fail(newErr(409, "a copy of this project is still running", "sync_in_progress"))
+		return nil, nil, fail(newErr(409, "a copy of this project is still running", "sync_in_progress"))
 	case st == nil || st.State != "ready":
-		return fail(newErr(409, "no copy of this project is on a node; start one with POST .../workspace/sync", "no_copy"))
+		return nil, nil, fail(newErr(409, "no copy of this project is on a node; start one with POST .../workspace/sync", "no_copy"))
 	case a.wsync.deltaRunningLocked(id):
-		return fail(newErr(409, "the copy's changes are already being collected", "delta_in_progress"))
+		return nil, nil, fail(newErr(409, "the copy's changes are already being collected", "delta_in_progress"))
 	case a.wsync.tools[id]:
 		// SECURITY: collect only once the running tool call has finished changing files (CWE-362).
-		return fail(newErr(409, "a tool call on this project is running; retry shortly", "tool_in_progress"))
+		return nil, nil, fail(newErr(409, "a tool call on this project is running; retry shortly", "tool_in_progress"))
 	case a.peerState(st.PeerID, st.session, offline) != "":
-		return fail(newErr(409, "the node that held the copy left or restarted; copy the project again", "copy_stale"))
+		return nil, nil, fail(newErr(409, "the node that held the copy left or restarted; copy the project again", "copy_stale"))
 	case a.wsync.pending >= maxConcurrentSyncs:
-		return fail(newErr(503, "too many workspace copies are running; retry shortly", "busy"))
+		return nil, nil, fail(newErr(503, "too many workspace copies are running; retry shortly", "busy"))
 	}
 	a.mu.Lock()
 	p := a.peers[st.PeerID]
 	if p == nil || !hasWorkspaceFeature(p, workspaceDeltaFeature) || !a.approved(p.peerID) {
 		a.mu.Unlock()
-		return fail(newErr(409, "the node that holds the copy cannot send changes back", "delta_unsupported"))
+		return nil, nil, fail(newErr(409, "the node that holds the copy cannot send changes back", "delta_unsupported"))
 	}
 	token := randHex(32)
 	gh := sha256Hex([]byte(token))
@@ -209,9 +225,10 @@ func (g *Gateway) handleWorkspaceDelta(w http.ResponseWriter, r *http.Request, k
 	a.mu.Unlock()
 	if !queued {
 		delete(a.wsync.uploads, gh)
-		return fail(newErr(503, "the node is busy; retry shortly", "busy"))
+		return nil, nil, fail(newErr(503, "the node is busy; retry shortly", "busy"))
 	}
-	ds := &deltaSync{PeerID: st.PeerID, BaseVersion: st.Version, State: "pending", StartedAt: time.Now().Unix(), grantHash: gh}
+	ds := &deltaSync{PeerID: st.PeerID, BaseVersion: st.Version, State: "pending", StartedAt: time.Now().Unix(), grantHash: gh,
+		done: make(chan struct{})}
 	a.wsync.deltas[id] = ds
 	a.wsync.pending++
 	cp := *st // a ready copy is not changed while its delta runs (startSync refuses)
@@ -225,8 +242,7 @@ func (g *Gateway) handleWorkspaceDelta(w http.ResponseWriter, r *http.Request, k
 		defer g.uploads.workers.Done()
 		a.awaitDelta(id, ds, &cp, k.ID, cid, ch, offline)
 	}()
-	send(w, 202, view, nil)
-	return nil
+	return ds, view, nil
 }
 
 // headBuf keeps the first 512 bytes written to it (what the type check sniffs).
@@ -380,6 +396,9 @@ func (a *nodeAttach) receiveFile(w http.ResponseWriter, r *http.Request, ip stri
 // awaitDelta waits for the node's answer, checks it, waits for the scans and commits. It
 // always ends the upload grant and deletes every received file it does not commit.
 func (a *nodeAttach) awaitDelta(pid string, ds *deltaSync, cp *projectSync, keyID, cid string, ch chan Map, offline time.Duration) {
+	if ds.done != nil {
+		defer close(ds.done)
+	}
 	g := a.g
 	res, reason := a.waitResult(ch, cp.PeerID, cp.session, cid, offline)
 	// No upload is accepted after this point.

@@ -1,3 +1,54 @@
+## 2026-11-23 - git_commit (checkpoint and patch) and gateway replicas phase 1
+
+### Added
+- `git_commit` (new toolkit `commit` 0.2.0, gateway kind, write class): saves the agent's work with a commit message. The workspace copy's changes come back as the project's next version (the delta collection) and that version is kept as a named **checkpoint** (a snapshot with `kind: checkpoint`, the message and the previous checkpoint). Mode `patch` also returns a `git format-patch` style patch of the change, which `git am` takes; it can be downloaded again at `GET /v1/projects/{id}/checkpoints/{checkpoint id}/patch` (viewer). The first `git_commit` of a project first keeps the project as it was as a "Starting point" checkpoint. Offered only where workspace sync is on ([features/git-commit-tool.md](features/git-commit-tool.md)).
+- Gateway replicas phase 1 (`shared_nodes.go`): with `GATEWAY_REDIS_URL`, node approvals live in Redis, so an approval or revocation on one replica holds on every replica within about 2 s; all replicas must use the same node signing key (checked at start). Phase 2 (any replica serving the node port) is not built ([features/gateway-replicas.md](features/gateway-replicas.md)).
+
+### Changed
+- Snapshots carry `kind`, `message` and `prev` (empty for ordinary snapshots). The delta collection signals when it ends, so `git_commit` can wait for it.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (git_commit; shared node approvals).
+
+### Tests
+- PC (Windows) full Go gateway suite: see [features/git-commit-tool.md](features/git-commit-tool.md#8-test-evidence). Cloud full run with a real Redis for phase 1: [2026-11-23_034334Z_gateway_11b3f9b](../HistoryTest/runs/2026-11-23_034334Z_gateway_11b3f9b/RUN.md).
+
+## 2026-11-23 - Agent tools: rerun_failures and format_check (ADR-019 T4)
+
+### Added
+- `rerun_failures` (toolkit `exec-sandbox` 0.4.0): runs only the tests `run_tests` reported as failed, verbosely, for pytest, unittest, go and cargo; same `structured.tests` answer, same approval as `run_tests` ([features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md#exec-sandbox-040-rerun_failures-2026-11-23-adr-019-t4)).
+- `format_check` (toolkit `quality` 0.2.0): which lines `gofmt`, `rustfmt`, `clang-format` (with the project's own `.clang-format` only) or a whitespace check would change, as file and line findings; changes no file; read class like `diagnostics` ([features/quality-toolkit.md](features/quality-toolkit.md)).
+- `deploy/smoke_toolkits.py` runs every `format_check` checker through the real runner and checks that `rerun_failures` refuses an option as a name.
+
+### Changed
+- Bundle `review` 0.2.0 includes `format_check`. Small models get an example call for both tools.
+
+### Fixed
+- `format_check` rust checker on Windows: rustfmt names files as extended paths (`\\?\C:\...`), which made the checker program stop with a path error; the prefix is dropped and resolved paths are compared (found by the PC local-ci run of PR 626).
+
+### Security
+- The shared file walk of `diagnostics` and `format_check` passes a file name that starts with `-` as `./name`, so no checker program reads it as an option (CWE-88). See SECURITY-LOG 2026-11-23.
+
+### Tests
+- Gateway suite with `-race` [2026-11-23_032941Z_gateway_856530f](../HistoryTest/runs/2026-11-23_032941Z_gateway_856530f/RUN.md) (fail, one bundle count test), re-run [2026-11-23_033343Z_gateway_06b9c7f](../HistoryTest/runs/2026-11-23_033343Z_gateway_06b9c7f/RUN.md) (pass); real runner code [2026-11-23_033522Z_toolkits_06b9c7f](../HistoryTest/runs/2026-11-23_033522Z_toolkits_06b9c7f/RUN.md) (pass).
+
+## 2026-11-23 - Universal accounts A3: desktop app sign-in
+
+### Added
+- Desktop app **Account** page ([features/desktop-account-sign-in.md](features/desktop-account-sign-in.md)): sign in with a P2P-AI account in the system browser (RFC 8252 loopback redirect, PKCE S256, client `p2p-desktop`). The refresh token is kept in the OS keychain. The page shows the profile, a password change (also for an operator's one-time password) and where the account is signed in, with End. Sign-out revokes at the account service. On a gateway computer, **Use for my gateway** fills Setup's `accounts-homes` option from the home's `/v1/keys`, and **Check my gateway** asks the running gateway with an account token.
+- `P2P-AI-Desktop/core/src/account.rs` and the live test `core/tests/account_live.rs` against the real `cmd/p2p-accounts`; shell `src-tauri/src/account_cmds.rs` with ten commands.
+- User guide section 1.7 (Account).
+
+### Changed
+- `core/src/admin.rs`: the stack's TLS client is shared (`stack_client`, `read_env`) by the admin API and the account check.
+- Desktop shell depends on `keyring` 4.2.0 (same as the IDE); core names `getrandom` 0.2.17 directly (already locked).
+
+### Security
+- See SECURITY-LOG 2026-11-23: keychain-only refresh token, loopback listener limits, rotation under one lock; accepted risk for keyring's unmaintained zbus 5 crates on Linux.
+
+### Tests
+- Core [2026-11-23_031537Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031537Z_desktop_32f7a22/RUN.md); live sign-in [2026-11-23_031721Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031721Z_desktop_32f7a22/RUN.md) (an earlier recording that ran nothing is kept as invalid: [2026-11-23_031541Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031541Z_desktop_32f7a22/RUN.md)); shell [2026-11-23_031541Z_desktop_32f7a22-2](../HistoryTest/runs/2026-11-23_031541Z_desktop_32f7a22-2/RUN.md); view and UI smoke 72/72 [2026-11-23_031734Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031734Z_desktop_32f7a22/RUN.md); OSV check [2026-11-23_031200Z_desktop_32f7a22](../HistoryTest/runs/2026-11-23_031200Z_desktop_32f7a22/RUN.md).
+
 ## 2026-11-23 - TandemForge signs in with a P2P-AI account (ADR-030 A3): end-to-end check
 
 ### Added

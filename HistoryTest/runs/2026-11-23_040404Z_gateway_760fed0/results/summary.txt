@@ -1,0 +1,11 @@
+id: 2026-11-23_040404Z_gateway_760fed0
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 6
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 760fed01
+machine: pc

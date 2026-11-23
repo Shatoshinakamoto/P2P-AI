@@ -1,6 +1,6 @@
 # Design: several Go gateway replicas with attached nodes
 
-* **Status:** design, not implemented (2026-11-08). Today: run **one** gateway replica for the node port.
+* **Status:** design 2026-11-08. **Phase 1 built 2026-11-23** (`shared_nodes.go`: shared approvals and signing-key check). Phase 2 not built: run **one** gateway replica for the node port.
 * **Source:** `docs/MASTER-TODO.md` section 1 ("An attached node is held by one gateway replica only ... Design what happens with several gateway replicas", "Share node approvals across gateway replicas").
 
 ## 1. Overview
@@ -35,7 +35,7 @@ So with a load balancer in front of the node port, attachment breaks. With repli
 
 **Phase 0 (now, documented):** one replica serves the node port. API-only replicas are fine as long as they do not take node traffic and route nothing to attached nodes (they have none). `deploy/gateway/compose.yml` runs one replica. This is the supported setup until phase 2.
 
-**Phase 1: share what is cheap and security relevant.**
+**Phase 1: share what is cheap and security relevant.** Built 2026-11-23 as below, with two refinements: a version counter `P:nodeappr:ver` so replicas reload the hash only when it changed (checked every 2 s instead of a Redis read per routing decision; the last good copy is used for at most 30 s without Redis, then nobody is approved), and the approvals file is imported once (`HSETNX`, Redis wins) and then no longer written. Tests: `shared_nodes_test.go`.
 * Approvals in Redis (`P:nodeappr` hash, peer id to JSON limits), written by the admin API on any replica, read by every replica on each routing decision, same validation as the file today. Closes the "approvals per replica" accepted risk.
 * One command-signing key for all replicas, from a secrets manager (Vault, Kubernetes or OpenShift secret with encryption at rest), mounted read-only as `GATEWAY_NODE_KEY_FILE`. Replicas must refuse to start if a replica with another public key is registered in Redis (`P:nodekey`), so a misconfigured replica cannot sign jobs nodes reject.
 
