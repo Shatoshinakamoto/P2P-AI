@@ -10737,7 +10737,7 @@ Added 2026-11-23 (thread "Bundle compose files into the volunteer app"). Decisio
 
 ### 1. Overview
 
-Before this change the desktop app asked the volunteer for "the deploy/volunteer folder of a release": they had to download the repository or an archive, find the folder and type its path. Now the app **carries every setup file inside its binary**: the Compose files, `setup.sh`, `setup.ps1`, `options.json`, the Dockerfiles they build, and the Go node and Go gateway sources (782 files, about 9 MB). When the window opens it writes them to a data folder:
+Before this change the desktop app asked the volunteer for "the deploy/volunteer folder of a release": they had to download the repository or an archive, find the folder and type its path. Now the app **carries every setup file inside its binary**: the Compose files, `setup.sh`, `setup.ps1`, `options.json`, the Dockerfiles they build, and the Go node and Go gateway sources (797 files on 2026-11-23, about 9 MB; the list grows with the Go sources). When the window opens it writes them to a data folder:
 
 | OS | Default folder |
 |---|---|
