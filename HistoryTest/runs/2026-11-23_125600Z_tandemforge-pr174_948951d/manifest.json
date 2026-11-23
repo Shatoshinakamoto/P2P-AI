@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "091caee0d7b977a19a314d81d2fce38a0247d722840edff8e534e6f3cefda59e",
+   "size": 2425
+  },
+  "artifacts/round3-binaries.txt": {
+   "sha256": "e80d36c4b0d190558b3ad6afcd41802d41a2f3f1982c7aec8ee5df1c28d44dc3",
+   "size": 1753
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "833778098c8abdc47ee182210b0a7b5665c8481fc8396864b8463ad31d9cead6",
+   "size": 138
+  },
+  "logs/tf/01-checkout.log": {
+   "sha256": "425478bd8cf96a1f11edd50aaaf0475c3dbca35b503fd8cbd63e8751e0a53706",
+   "size": 646
+  },
+  "logs/tf/02-npm-ci.log": {
+   "sha256": "b9cddbec06a0f3b6a0fb624a4d1eea06833a088d9619c293249cf690ac5cf6a5",
+   "size": 1495
+  },
+  "logs/tf/03-tsc-noemit.log": {
+   "sha256": "331327394f5a73e50958484d3a1589878ceb3df296d379232b011f71c3103133",
+   "size": 131
+  },
+  "logs/tf/04-pytest.log": {
+   "sha256": "7e55f55d2339b12018bb28ab294a1027fb1ca3ffdede5b6f858eb66f65a460d0",
+   "size": 3999
+  },
+  "logs/tf/04b-pytest-rs.log": {
+   "sha256": "ccbe10049a8f8493d54d1ff0bb7afce7abec96a751c647d66aca502c96488d90",
+   "size": 4749
+  },
+  "logs/tf/05-build-release.log": {
+   "sha256": "784a007f9afb9bb2ec1cd561441b300e90ebcc2da99868b37f5036ec31a71595",
+   "size": 2569
+  },
+  "logs/tf/app-stderr.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/tf/backend.log": {
+   "sha256": "afecd8e8275b3faba5a0dd42c43840cbc437969155cea9b711dc97fe241ad67e",
+   "size": 5783
+  },
+  "logs/tf/console.log": {
+   "sha256": "b3cd452b472e067a0e86841521132da9c8caad48fba4bff5a667e3cc222a9d41",
+   "size": 43
+  },
+  "logs/tf/steps.md": {
+   "sha256": "7fa24f394b223da99c8f8eb52fdc39c56b98c2315cae322f52381cd56d93b7d7",
+   "size": 3022
+  },
+  "logs/tf/times.txt": {
+   "sha256": "7e992d80327cf1a67115b81b9b9e94c5d70b0206e0670383afc7365dd809c616",
+   "size": 104
+  },
+  "results/summary.txt": {
+   "sha256": "2842546b16527ed80c0ed976c9873e5afcf7bd44f608f12d0f3eb7d48a31eb72",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f8937995630fbaaa5052a5f0dab147ab9f26f9764ebebc3b4548f192d121078",
+  "run_id": "2026-11-23_123108Z_tandemforge-click_e4b85f6"
+ },
+ "run": {
+  "area": "tandemforge-pr174",
+  "branch_or_pr": "TandemForge #174",
+  "collected_utc": "2026-11-23T13:23:40Z",
+  "commit": "948951d",
+  "count_unit": "",
+  "date_utc": "2026-11-23T12:56:00Z",
+  "dirty": false,
+  "duration_s": 1200.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_125600Z_tandemforge-pr174_948951d",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 75,
+  "record": "imported",
+  "redactions": {
+   "logs/tf/02-npm-ci.log": {
+    "email": 1
+   }
+  },
+  "requested_by": "ide-tf-finish-thread",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge PR #174 on the PC: desktop tsc, check tests, Find checks recheck",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

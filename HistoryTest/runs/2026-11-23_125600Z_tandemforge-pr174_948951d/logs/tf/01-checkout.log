@@ -1,0 +1,11 @@
+From https://github.com/Shatoshinakamoto/TandemForge
+ * branch            claude/project-thread-w0i40c -> FETCH_HEAD
+   005c455..948951d  claude/project-thread-w0i40c -> origin/claude/project-thread-w0i40c
+fetch exit 0
+Previous HEAD position was e4b85f6 Create CLAUDE.MD
+HEAD is now at 948951d Find pytest checks in plain folders; fix the desktop build page
+checkout exit 0
+948951d0a5513f47cd9e929529864d0a3dc53677
+948951d Find pytest checks in plain folders; fix the desktop build page
+140f4be Keep main: the old branch tip was squash-merged as #172
+8b5c52f Fix desktop build on main: restore the account API dropped from api.ts in #172's merge

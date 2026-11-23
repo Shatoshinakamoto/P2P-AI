@@ -1,0 +1,11 @@
+id: 2026-11-23_135817Z_tandemforge-python-win_3810b76
+verdict: pass
+verdict_reason: not recorded
+passed: 960
+failed: not recorded
+skipped: 91
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 458.0
+commit: 3810b76
+machine: pc

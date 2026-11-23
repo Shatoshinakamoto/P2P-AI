@@ -1,0 +1,11 @@
+id: 2026-11-23_150331Z_supply-chain_618470f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.4
+commit: 618470f05f6c752bfafc510c49a251d743902a71
+machine: cloud

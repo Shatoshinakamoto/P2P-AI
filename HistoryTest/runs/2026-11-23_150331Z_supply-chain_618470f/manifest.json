@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "33f3aa0b288d14d8da179de864a188c4b4acfdd6b8fbfd628a6ea23f76206ff1",
+   "size": 1422
+  },
+  "command.txt": {
+   "sha256": "b14749e48916a8096355ed8d45c8b8247bdfa5653e314af4e0b25bf1b0e6db5f",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "a4e3fb54308fcebd88967e2442b5dd6530d741992482c13326dbafd67537af0a",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "ed800ef47a52092ae086dcec71f317ff902b353c4bf3b76a7292319bc77631da",
+   "size": 1908
+  },
+  "results/summary.txt": {
+   "sha256": "51054967239b5ab21901133b9b65e1ff03070aa2c7adf24865b680bac2f7681d",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "362c42df4f847fd073503e249ef629e8427ce4f3e8bbbfb9130372c381eee9a1",
+  "run_id": "2026-11-23_135817Z_tandemforge-python-win_3810b76"
+ },
+ "run": {
+  "area": "supply-chain",
+  "branch_or_pr": "634",
+  "collected_utc": "",
+  "commit": "618470f05f6c752bfafc510c49a251d743902a71",
+  "count_unit": "",
+  "date_utc": "2026-11-23T15:03:31Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_150331Z_supply-chain_618470f",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ide-tf-finish-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo audit of the desktop app lockfile after the cookie bump",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

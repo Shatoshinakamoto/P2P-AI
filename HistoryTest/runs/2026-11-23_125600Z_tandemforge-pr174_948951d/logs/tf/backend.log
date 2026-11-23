@@ -1,0 +1,100 @@
+D:\p2p-ai-ci\tf-ws\packages\python\server.py:1970: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("startup")
+D:\p2p-ai-ci\tf-ws\packages\python\server.py:1977: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("startup")
+D:\p2p-ai-ci\tf-ws\packages\python\server.py:2000: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("startup")
+D:\p2p-ai-ci\tf-ws\packages\python\server.py:2007: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("shutdown")
+D:\p2p-ai-ci\tf-ws\packages\python\server.py:2013: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("shutdown")
+D:\p2p-ai-ci\tf-ws\packages\python\server.py:2141: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("shutdown")
+D:\p2p-ai-ci\tf-ws\packages\python\server.py:2169: DeprecationWarning: 
+        on_event is deprecated, use lifespan event handlers instead.
+
+        Read more about it in the
+        [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+        
+  @app.on_event("shutdown")
+INFO:     Started server process [20720]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8766 (Press CTRL+C to quit)
+INFO:     127.0.0.1:51805 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50360 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62299 - "GET /assets/index-CavqdNHQ.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50360 - "GET /assets/index-CGODynoX.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50360 - "GET /api/debug/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50360 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57256 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62299 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62073 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54903 - "GET /api/tasks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59743 - "GET /api/supervisor/audit HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50360 - "GET /api/audit/log?limit=8&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62299 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57256 - "GET /api/mcp/calls/recent?limit=8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62073 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54903 - "GET /api/workspaces HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59743 - "GET /assets/event-C4fZSXVt.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50360 - "GET /api/events HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62299 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57256 - "GET /api/inbox HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62073 - "GET /api/system/recovery HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54903 - "GET /api/providers/ollama/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62299 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54903 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62073 - "GET /api/tasks?project_id=a58b8d8b-b30e-427d-a955-06fc898ef64c HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62299 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57256 - "GET /api/models/scorecards?days=90 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54903 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62299 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62073 - "GET /api/tasks/3e12afb2-0802-442f-9213-1864e75ee037/context HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59743 - "GET /api/providers/lmstudio/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54339 - "GET /api/clusters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51283 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65026 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65026 - "GET /api/projects/a58b8d8b-b30e-427d-a955-06fc898ef64c/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51283 - "GET /api/projects/a58b8d8b-b30e-427d-a955-06fc898ef64c/goals HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52012 - "GET /api/providers/models HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51283 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52012 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52012 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57394 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61320 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61320 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61320 - "GET /api/projects/a58b8d8b-b30e-427d-a955-06fc898ef64c/checks HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64597 - "GET /api/autopilot/missions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57936 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57936 - "GET /api/p2pai/node/status HTTP/1.1" 200 OK

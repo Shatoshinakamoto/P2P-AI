@@ -1,0 +1,11 @@
+id: 2026-11-23_123108Z_tandemforge-click_e4b85f6
+verdict: fail
+verdict_reason: not recorded
+passed: 9
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1140.0
+commit: e4b85f6
+machine: pc

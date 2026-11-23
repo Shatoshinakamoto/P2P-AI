@@ -1,0 +1,40 @@
+# dir: D:\p2p-ai-ci\tf-ws\apps\desktop
+# cmd: npx tauri build --no-bundle
+# start: 2026-11-23T13:09:35Z
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> tandemforge-desktop@0.4.0 build
+> tsc && node scripts/check-i18n.mjs && vite build
+
+i18n: 3012 keys defined; every key used in the code exists.
+vite v6.4.6 building for production...
+transforming...
+✓ 1577 modules transformed.
+rendering chunks...
+[plugin vite:reporter] 
+(!) D:/p2p-ai-ci/tf-ws/apps/desktop/node_modules/@tauri-apps/api/core.js is dynamically imported by D:/p2p-ai-ci/tf-ws/apps/desktop/src/lib/desktopShell.ts but also statically imported by D:/p2p-ai-ci/tf-ws/apps/desktop/node_modules/@tauri-apps/api/event.js, D:/p2p-ai-ci/tf-ws/apps/desktop/node_modules/@tauri-apps/plugin-dialog/dist-js/index.js, D:/p2p-ai-ci/tf-ws/apps/desktop/node_modules/@tauri-apps/plugin-notification/dist-js/index.js, dynamic import will not move module into another chunk.
+
+[plugin vite:reporter] 
+(!) D:/p2p-ai-ci/tf-ws/apps/desktop/node_modules/@tauri-apps/plugin-notification/dist-js/index.js is dynamically imported by D:/p2p-ai-ci/tf-ws/apps/desktop/src/lib/notifications.tsx but also statically imported by D:/p2p-ai-ci/tf-ws/apps/desktop/src/main.tsx, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                               0.79 kB │ gzip:   0.44 kB
+dist/assets/logo-BhRxdJz4.png                27.67 kB
+dist/assets/ClusterDesigner-BnuhLJ6X.css     15.87 kB │ gzip:   2.67 kB
+dist/assets/index-CavqdNHQ.css               84.72 kB │ gzip:  15.10 kB
+dist/assets/event-C4fZSXVt.js                 1.13 kB │ gzip:   0.59 kB
+dist/assets/PoliciesPanel-93U28mzQ.js         8.34 kB │ gzip:   2.56 kB
+dist/assets/ClusterDesigner-BKWhx3Wa.js     208.60 kB │ gzip:  67.40 kB
+dist/assets/index-CGODynoX.js             1,263.92 kB │ gzip: 325.59 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.92s
+   Compiling tandemforge-desktop v0.4.0 (D:\p2p-ai-ci\tf-ws\apps\desktop\src-tauri)
+    Finished `release` profile [optimized] target(s) in 2m 08s
+       Built application at: D:\p2p-ai-ci\tf-ws\target\release\tandemforge-desktop.exe
+# end: 2026-11-23T13:12:01Z
+# exit: 0

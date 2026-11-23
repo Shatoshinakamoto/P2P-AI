@@ -1,3 +1,12 @@
+## 2026-11-23 — Desktop app: cookie 0.18.2 → 0.18.3 (RUSTSEC-2026-0594)
+- **Type:** CVE remediation (RustSec advisory)
+- **CVE / CWE / advisory:** RUSTSEC-2026-0594 ("Private cookie nonces can repeat in processes that fork"), published 2026-11-23; CWE-323. No CVE id was shown by `cargo audit`.
+- **Severity:** no CVSS score was shown by `cargo audit`; not checked against KEV (no CVE id). Exposure was low: cookie comes in through tauri, and the desktop app neither forks nor uses private cookies.
+- **Affected:** `P2P-AI-Desktop/app/src-tauri/Cargo.lock`.
+- **What changed:** `cargo update -p cookie --precise 0.18.3`. Cargo also corrected `cssparser-macros`' syn entry from 3.0.10 to 2.0.119, which is the version its manifest asks for. Only the lockfile changes.
+- **Why it is secure now:** the patched version is used (NIST SI-2, SSDF RV.2).
+- **Verification:** `cargo audit` on the lockfile reports no vulnerabilities, and `cargo check` passes. The same advisory was found and fixed in the IDE (P2P-AI-IDE PR #30).
+
 ## 2026-11-23 — Sharded inference session slots (rank 10)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-226, CWE-294, CWE-362, CWE-400, CWE-770; NIST SC-5, SC-4

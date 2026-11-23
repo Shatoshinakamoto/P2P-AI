@@ -1,0 +1,29 @@
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> tandemforge-desktop@0.4.0 build
+> tsc && node scripts/check-i18n.mjs && vite build
+
+src/components/AccountsPanel.tsx(21,3): error TS2305: Module '"@/api"' has no exported member 'cancelAccountSignIn'.
+src/components/AccountsPanel.tsx(22,3): error TS2305: Module '"@/api"' has no exported member 'changeAccountPassword'.
+src/components/AccountsPanel.tsx(23,3): error TS2305: Module '"@/api"' has no exported member 'getAccounts'.
+src/components/AccountsPanel.tsx(24,3): error TS2305: Module '"@/api"' has no exported member 'signOutAccount'.
+src/components/AccountsPanel.tsx(25,3): error TS2305: Module '"@/api"' has no exported member 'startAccountSignIn'.
+src/components/AccountsPanel.tsx(26,8): error TS2305: Module '"@/api"' has no exported member 'Accounts'.
+src/components/AccountsPanel.tsx(80,35): error TS7006: Parameter 'x' implicitly has an 'any' type.
+src/components/AccountsPanel.tsx(114,26): error TS7006: Parameter 'h' implicitly has an 'any' type.
+src/pages/Gateways.tsx(48,3): error TS2305: Module '"@/api"' has no exported member 'setConnectionAccount'.
+src/pages/Gateways.tsx(51,8): error TS2305: Module '"@/api"' has no exported member 'Accounts'.
+src/pages/Gateways.tsx(95,9): error TS2339: Property 'account_home' does not exist on type 'GatewayConnection'.
+src/pages/Gateways.tsx(95,28): error TS2339: Property 'account_signed_in' does not exist on type 'GatewayConnection'.
+src/pages/Gateways.tsx(96,10): error TS2339: Property 'account_home' does not exist on type 'GatewayConnection'.
+src/pages/Gateways.tsx(197,14): error TS2339: Property 'account_home' does not exist on type 'GatewayConnection'.
+src/pages/Gateways.tsx(200,62): error TS7006: Parameter 'h' implicitly has an 'any' type.
+src/pages/Gateways.tsx(200,83): error TS2339: Property 'account_home' does not exist on type 'GatewayConnection'.
+src/pages/Gateways.tsx(200,109): error TS2339: Property 'account_home' does not exist on type 'GatewayConnection'.
+src/pages/Gateways.tsx(201,69): error TS2339: Property 'account_audience' does not exist on type 'GatewayConnection'.
+src/pages/Gateways.tsx(221,31): error TS7006: Parameter 'h' implicitly has an 'any' type.
+src/pages/Gateways.tsx(240,41): error TS7006: Parameter 'h' implicitly has an 'any' type.
+src/pages/Gateways.tsx(248,15): error TS2339: Property 'account_home' does not exist on type 'GatewayConnection'.
+beforeBuildCommand `npm run build` failed with exit code 2
+       Error beforeBuildCommand `npm run build` failed with exit code 2

@@ -1,0 +1,79 @@
+diff --git a/apps/desktop/src/api.ts b/apps/desktop/src/api.ts
+index 6f77cc4..d633b1b 100644
+--- a/apps/desktop/src/api.ts
++++ b/apps/desktop/src/api.ts
+@@ -3940,6 +3940,11 @@ export interface GatewayConnection {
+   rate_per_min: number;
+   daily_tokens: number;
+   usage: GatewayUsage;
++  /** P2P-AI ADR-030 phase A3: the account service this connection signs in with ("" = it uses its key). */
++  account_home: string;
++  /** The gateway's account id (its GATEWAY_ID). */
++  account_audience: string;
++  account_signed_in: boolean;
+ }
+ 
+ /** A connection's usage counters, saved by the backend so caps survive a restart. */
+@@ -4030,6 +4035,62 @@ export async function refreshConnection(id: string): Promise<{ status: string; c
+   return request(`/api/p2pai/connections/${encodeURIComponent(id)}/refresh`, { method: "POST" }, 0, 30000);
+ }
+ 
++// P2P-AI accounts (ADR-030 phase A3). Tokens never come back from the backend.
++export interface AccountHome {
++  id: string;
++  issuer: string;
++  email: string;
++  password_change_required: boolean;
++  signed_in_at: number;
++  signed_in: boolean;
++  dev: boolean;
++}
++
++export interface AccountSignIn {
++  state: "idle" | "waiting" | "done" | "failed";
++  home?: string;
++  /** The sign-in link, shown while waiting in case no browser opened. */
++  url?: string;
++  error?: string;
++  browser_opened?: boolean;
++}
++
++export interface Accounts {
++  homes: AccountHome[];
++  sign_in: AccountSignIn;
++}
++
++export async function getAccounts(): Promise<Accounts> {
++  return request("/api/p2pai/accounts");
++}
++
++export async function startAccountSignIn(home: string): Promise<Accounts> {
++  return request("/api/p2pai/accounts/sign-in", { method: "POST", body: JSON.stringify({ home }) });
++}
++
++export async function cancelAccountSignIn(): Promise<Accounts> {
++  return request("/api/p2pai/accounts/sign-in/cancel", { method: "POST" });
++}
++
++export async function changeAccountPassword(id: string, current: string, next: string): Promise<Accounts> {
++  return request(`/api/p2pai/accounts/${encodeURIComponent(id)}/password`, {
++    method: "POST",
++    body: JSON.stringify({ current, new: next }),
++  });
++}
++
++export async function signOutAccount(id: string): Promise<Accounts> {
++  return request(`/api/p2pai/accounts/${encodeURIComponent(id)}`, { method: "DELETE" });
++}
++
++/** Link a connection to an account (empty home = back to its key). */
++export async function setConnectionAccount(id: string, home: string, audience: string): Promise<GatewayConnection> {
++  return request(`/api/p2pai/connections/${encodeURIComponent(id)}/account`, {
++    method: "PUT",
++    body: JSON.stringify({ home, audience }),
++  });
++}
++
+ export async function connectionModels(id: string): Promise<{ ok: boolean; latency_ms: number; models: string[]; error: string }> {
+   return request(`/api/p2pai/connections/${encodeURIComponent(id)}/models`, {}, 0, 15000);
+ }

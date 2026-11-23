@@ -1,3 +1,8 @@
+## 2026-11-23 - Desktop app: cookie 0.18.3
+
+### Security
+- `cookie` 0.18.2 → 0.18.3 in `P2P-AI-Desktop/app/src-tauri/Cargo.lock` (RUSTSEC-2026-0594). See SECURITY-LOG.
+
 ## 2026-11-23 - Sharded inference: several sessions per tail worker (rank 10)
 
 ### Added

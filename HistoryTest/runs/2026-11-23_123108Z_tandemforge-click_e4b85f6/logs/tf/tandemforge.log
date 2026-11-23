@@ -1,0 +1,15 @@
+2026-11-23 07:31:13.949 INFO    tandemforge: debug log started: dir=D:\p2p-ai-ci\click-data\tf\logs verbose=False pid=18616
+2026-11-23 07:43:30.552 WARNING tandemforge.http: [dc8b258b8779] GET /api/autopilot/check-sandbox -> 401 in 0 ms
+2026-11-23 07:43:50.960 INFO    tandemforge.check_sandbox: [ui-931654f67ffd] mission checks: OS sandbox
+2026-11-23 07:46:25.184 INFO    tandemforge.chat: [ui-de749a7235b4] chat project=a58b8d8b-b30e-427d-a955-06fc898ef64c task=3e12afb2-0802-442f-9213-1864e75ee037 model=qwen2.5-coder:7b (picked) fallbacks=[]
+2026-11-23 07:46:39.919 INFO    tandemforge.models: [ui-de749a7235b4] chat: qwen2.5-coder:7b replied in 14653 ms (95 chars, 0 tool calls)
+2026-11-23 07:46:39.920 INFO    tandemforge.chat: [ui-de749a7235b4] model wrote 1 tool call(s) as text; running them
+2026-11-23 07:46:40.108 INFO    tandemforge.chat: [ui-de749a7235b4] chat tool call get_git_status {"project_id": "a58b8d8b-b30e-427d-a955-06fc898ef64c"}
+2026-11-23 07:46:40.974 INFO    tandemforge.models: [ui-de749a7235b4] chat: qwen2.5-coder:7b replied in 511 ms (246 chars, 0 tool calls)
+2026-11-23 07:47:29.343 INFO    tandemforge.chat: [ui-acf0fed2257c] chat project=a58b8d8b-b30e-427d-a955-06fc898ef64c task=3e12afb2-0802-442f-9213-1864e75ee037 model=qwen2.5-coder:7b (picked) fallbacks=[]
+2026-11-23 07:47:29.534 INFO    tandemforge.models: [ui-acf0fed2257c] chat: qwen2.5-coder:7b replied in 116 ms (1 chars, 0 tool calls)
+2026-11-23 07:48:20.780 INFO    tandemforge.checks: [ui-416f246e8359] Detected 0 check(s) in click-proj: 
+2026-11-23 07:49:20.933 INFO    tandemforge.checks: [ui-a14993b0a939] Trying 1 check(s) for click-proj
+2026-11-23 07:49:22.304 INFO    tandemforge.check_sandbox: check sandbox: a tool folder could not be shared and is left out: bin
+2026-11-23 07:49:29.265 INFO    tandemforge.checks: Check trial 373395b1: unit-tests passed in 8330 ms (exit 0)
+2026-11-23 07:49:29.265 INFO    tandemforge.checks: Check trial 373395b1 finished: 1 of 1 passed

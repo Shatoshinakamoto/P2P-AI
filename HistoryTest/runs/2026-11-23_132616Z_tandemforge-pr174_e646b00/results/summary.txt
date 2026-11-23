@@ -1,0 +1,11 @@
+id: 2026-11-23_132616Z_tandemforge-pr174_e646b00
+verdict: fail
+verdict_reason: not recorded
+passed: 957
+failed: 2
+skipped: 91
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 840.0
+commit: e646b00
+machine: pc

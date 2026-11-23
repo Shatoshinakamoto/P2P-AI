@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff5126ebfe81ecf7272ba036fc74c78e3aa0bed19d82167e014c15108f633b6b",
+   "size": 2259
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e6ef7429a54c798d4125bbd4d0874be6f13b921ecd0be592e0393bc0f068eb2b",
+   "size": 150
+  },
+  "logs/sandbox/RESULT.md": {
+   "sha256": "4c7cac7b98a94dc678971e2914d5e0e5678bd8a0d96a82694955178ce6fb8c7e",
+   "size": 5819
+  },
+  "logs/sandbox/acl-probe.json": {
+   "sha256": "369d8cea0a139dc97273b8cfcb3709fc19672d65fc20bc4f4dd4ff938f328e0a",
+   "size": 14092
+  },
+  "logs/sandbox/acl-probe.log": {
+   "sha256": "58c4ad1284c4194bb7f5f7eb4f8104d2ef5d95ecc003c7e4a73aa0b020313646",
+   "size": 280
+  },
+  "logs/sandbox/acl-probe.py": {
+   "sha256": "72a3c0d665a770f977becfb58457b009a192efbc51838c5d4256b74607fd482d",
+   "size": 4042
+  },
+  "results/summary.txt": {
+   "sha256": "401464e3b4d9b14cd6068795259cf29b294d64456c5d0e060e283e28ea4aa6d8",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1715004a8785350a38269ec9bbeb308e3889db7119f63738a0c511961c3a6b9f",
+  "run_id": "2026-11-23_125600Z_tandemforge-pr174_948951d"
+ },
+ "run": {
+  "area": "tandemforge-check-sandbox-win",
+  "branch_or_pr": "TandemForge #174",
+  "collected_utc": "2026-11-23T13:23:40Z",
+  "commit": "948951d",
+  "count_unit": "",
+  "date_utc": "2026-11-23T13:00:00Z",
+  "dirty": false,
+  "duration_s": 600.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_130000Z_tandemforge-check-sandbox-win_948951d",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ide-tf-finish-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Diagnosis: Python 3.13+ owner-only folders in the Windows check sandbox",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
