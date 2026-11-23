@@ -3,8 +3,9 @@
 //!
 //! Purpose: a volunteer or operator sees, without a terminal, whether this computer's network lets hole punching work
 //! (the agent's NAT check), which relays and rendezvous services the setup uses, and the state the agents report in
-//! their logs: the relay tunnel, the rendezvous registrations, punches, direct (QUIC) and relayed connections, router
-//! mapping. Read-only: nothing here changes the setup.
+//! their logs: the relay tunnel, the rendezvous registrations, punches, direct (QUIC or TLS over TCP) and relayed
+//! connections, router mapping, and per gateway link its path, round trip, bytes and last upgrade (phase 5b).
+//! Read-only: nothing here changes the setup.
 //!
 //! | Call | Source |
 //! |---|---|
@@ -366,13 +367,87 @@ pub struct AgentStatus {
     pub punch_ok: u32,
     pub punch_failed: u32,
     pub last_punch: Option<Event>,
-    /// Connections carried: over the direct QUIC path, and through the relay.
+    /// Connections carried: over a direct path (QUIC, or TLS over TCP from phase 4b), and through the relay.
     pub direct: u32,
     pub relayed: u32,
     /// Router mapping (phase 4), when the agent uses it.
     pub portmap: Option<Event>,
-    /// Node side: the path new connections take now, `quic` or `relay` (empty: unknown).
+    /// Node side: the path new connections take now, `quic`, `tcp` (phase 4b) or `relay` (empty: unknown).
     pub path: String,
+    /// Node side, per gateway reached (phase 5b): path, round trip, bytes, since when, last upgrade attempt. At most
+    /// [`MAX_LINKS`], in the order first seen.
+    pub links: Vec<LinkStats>,
+}
+
+/// The most links the page lists (CWE-400: a log naming many gateways cannot grow the page without bound).
+pub const MAX_LINKS: usize = 32;
+
+/// One link from this node to a gateway, summed from the dialer's log lines (design section 4.9 "Per link").
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct LinkStats {
+    /// The gateway id: 40 lowercase hex characters (a hash of its public key, not an address; checked, CWE-20).
+    pub gateway: String,
+    /// The path the latest connection or path change named: `quic`, `tcp` or `relay` (empty: none yet).
+    pub path: String,
+    /// Connections carried to this gateway: direct (QUIC or TLS over TCP), through the relay, and failed.
+    pub direct: u32,
+    pub relayed: u32,
+    pub failed: u32,
+    /// Bytes sent to and received from the gateway over all finished connections.
+    pub bytes_up: u64,
+    pub bytes_down: u64,
+    /// The latest direct round trip in milliseconds (QUIC smoothed RTT, or the TCP connect time); none if unknown.
+    pub rtt_ms: Option<u32>,
+    /// The timestamp of the first line that named this gateway.
+    pub since: String,
+    /// The latest punch (upgrade to a direct path) for this gateway.
+    pub last_upgrade: Option<Event>,
+}
+
+/// A gateway id as the agents log it, or `None`: exactly 40 lowercase hex characters (CWE-20).
+fn gateway_id(v: Option<String>) -> Option<String> {
+    v.filter(|g| {
+        g.len() == 40
+            && g.bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    })
+}
+
+/// The link entry for `id`, added (with `since` = `at`) when new and there is room.
+fn link<'a>(
+    links: &'a mut Vec<LinkStats>,
+    id: Option<String>,
+    at: &str,
+) -> Option<&'a mut LinkStats> {
+    let id = gateway_id(id)?;
+    match links.iter().position(|l| l.gateway == id) {
+        Some(i) => links.get_mut(i),
+        None if links.len() < MAX_LINKS => {
+            links.push(LinkStats {
+                gateway: id,
+                since: at.to_string(),
+                ..Default::default()
+            });
+            links.last_mut()
+        }
+        None => None,
+    }
+}
+
+/// A byte count from a log field: digits only, else 0.
+fn count(v: Option<String>) -> u64 {
+    v.and_then(|x| x.parse().ok()).unwrap_or(0)
+}
+
+/// The path names the agents log (`path=`), as fixed strings: anything else in a log line is ignored, so the page
+/// shows only known values (CWE-20).
+fn known_path(v: Option<String>) -> Option<&'static str> {
+    match v.as_deref() {
+        Some("quic") => Some("quic"),
+        Some("tcp") => Some("tcp"),
+        Some("relay") => Some("relay"),
+        _ => None,
+    }
 }
 
 /// The value of `key=` in a log line: a bare word, or a Go-quoted string (`err="..."`), at most 200 characters.
@@ -444,7 +519,7 @@ pub fn agent_status(log: &str) -> AgentStatus {
                 });
             }
             ("tunnel", "connect") if ok => st.relayed += 1,
-            ("quic", "stream") if ok => st.direct += 1,
+            ("quic", "stream") | ("tcp", "stream") if ok => st.direct += 1,
             ("punch", "answer") => {
                 if ok {
                     st.punch_ok += 1
@@ -465,9 +540,28 @@ pub fn agent_status(log: &str) -> AgentStatus {
                 })
             }
             ("dial", "punch") => {
+                if let Some(l) = link(&mut st.links, field(body, "gateway"), &at) {
+                    l.last_upgrade = Some(ev(if ok {
+                        "direct path up".into()
+                    } else {
+                        "no direct path; staying on the relay".into()
+                    }));
+                    if ok {
+                        l.path = match known_path(field(body, "path")) {
+                            Some("tcp") => "tcp",
+                            _ => "quic",
+                        }
+                        .into()
+                    }
+                }
                 if ok {
                     st.punch_ok += 1;
-                    st.path = "quic".into()
+                    // Older agents log no path= on a punch: their direct path is always QUIC.
+                    st.path = match known_path(field(body, "path")) {
+                        Some("tcp") => "tcp",
+                        _ => "quic",
+                    }
+                    .into()
                 } else {
                     st.punch_failed += 1
                 }
@@ -477,7 +571,13 @@ pub fn agent_status(log: &str) -> AgentStatus {
                     field(body, "err").unwrap_or(outcome.clone())
                 }));
             }
-            ("dial", "path") => st.path = field(body, "path").unwrap_or_default(),
+            ("dial", "path") => {
+                let p = known_path(field(body, "path")).unwrap_or_default();
+                st.path = p.into();
+                if let Some(l) = link(&mut st.links, field(body, "gateway"), &at) {
+                    l.path = p.into()
+                }
+            }
             ("rendezvous", "register") => {
                 let n: u32 = field(body, "n")
                     .and_then(|x| x.parse().ok())
@@ -496,8 +596,19 @@ pub fn agent_status(log: &str) -> AgentStatus {
                 }
             }
             ("portmap", "map") => {
+                // transport=tcp (phase 4b): the agent's TLS-over-TCP listener; no transport (older agents) is UDP.
+                let tcp = field(body, "transport").as_deref() == Some("tcp");
                 st.portmap = Some(ev(if ok {
-                    format!("mapped with {}", field(body, "proto").unwrap_or_default())
+                    let proto = match field(body, "proto").as_deref() {
+                        Some("pcp") => "pcp",
+                        Some("natpmp") => "natpmp",
+                        _ => "",
+                    };
+                    if tcp {
+                        format!("TCP port mapped with {proto}")
+                    } else {
+                        format!("mapped with {proto}")
+                    }
                 } else {
                     field(body, "err").unwrap_or(outcome.clone())
                 }))
@@ -510,15 +621,47 @@ pub fn agent_status(log: &str) -> AgentStatus {
                 })
             }
             _ => {
-                // "p2preach dial outcome=ok path=quic" (the standalone dialer): count the path of each connection.
-                if what.first() == Some(&"p2preach") && ok {
-                    match field(body, "path").as_deref() {
-                        Some("quic") => {
+                // "p2preach dial outcome=ok path=quic ... gateway=<id>" (the dialer): count the path of each
+                // connection, and per gateway its bytes and round trip (phase 5b; older dialers log no gateway=).
+                if what.first() == Some(&"p2preach") {
+                    let p = if ok {
+                        known_path(field(body, "path"))
+                    } else {
+                        None
+                    };
+                    match p {
+                        Some(p @ ("quic" | "tcp")) => {
                             st.direct += 1;
-                            st.path = "quic".into()
+                            st.path = p.into()
                         }
                         Some("relay") => st.relayed += 1,
                         _ => {}
+                    }
+                    if let Some(l) = link(&mut st.links, field(body, "gateway"), &at) {
+                        match p {
+                            Some(p @ ("quic" | "tcp")) => {
+                                l.direct += 1;
+                                l.path = p.into();
+                                // -1 (relayed) or text is no sample; a round trip over 10 minutes is cut.
+                                if let Some(r) =
+                                    field(body, "rtt_ms").and_then(|x| x.parse::<u32>().ok())
+                                {
+                                    l.rtt_ms = Some(r.min(600_000))
+                                }
+                            }
+                            Some(_) => {
+                                l.relayed += 1;
+                                l.path = "relay".into()
+                            }
+                            None if !ok => l.failed += 1,
+                            None => {}
+                        }
+                        if p.is_some() {
+                            l.bytes_up = l.bytes_up.saturating_add(count(field(body, "bytes_up")));
+                            l.bytes_down = l
+                                .bytes_down
+                                .saturating_add(count(field(body, "bytes_down")));
+                        }
                     }
                 }
             }
@@ -688,5 +831,75 @@ gateway-relay-1  | 2026-11-17T08:31:04.0Z 2026/11/17 08:31:04 reach dial kind=pu
         let s2 = agent_status(&(log.to_string() + "gateway-relay-1  | 2026-11-17T08:40:00.0Z x reach dial kind=path gateway=abc path=relay reason=quic_closed\n"));
         assert_eq!(s2.path, "relay");
         assert_eq!(agent_status("nothing here\n").lines, 0);
+    }
+
+    #[test]
+    fn tcp_direct_path_lines() {
+        // Phase 4b: a punch that found the TLS-over-TCP path, its connections, the TCP mapping, and a bad path value.
+        let log = "gateway-relay-1  | 2026-11-23T08:31:04.0Z x reach dial kind=punch gateway=abc outcome=ok path=tcp ms=40\n\
+gateway-relay-1  | 2026-11-23T08:31:05.0Z x p2preach dial outcome=ok path=tcp bytes_up=1 bytes_down=2 ms=3\n\
+reach-agent-1  | 2026-11-23T08:31:06.0Z x reach tcp kind=stream port=8090 outcome=ok bytes_in=1 bytes_out=2 ms=3\n\
+reach-agent-1  | 2026-11-23T08:31:07.0Z x reach portmap kind=map transport=tcp outcome=ok proto=natpmp lifetime=600s\n";
+        let s = agent_status(log);
+        assert_eq!(s.path, "tcp");
+        assert_eq!((s.punch_ok, s.direct), (1, 2));
+        assert_eq!(s.portmap.unwrap().detail, "TCP port mapped with natpmp");
+        // SECURITY: an unknown path value never reaches the page (CWE-20).
+        let s = agent_status("gateway-relay-1  | 2026-11-23T08:40:00.0Z x reach dial kind=path gateway=abc path=<b>x</b> reason=y\n");
+        assert_eq!(s.path, "");
+    }
+
+    #[test]
+    fn per_link_stats() {
+        // Phase 5b: two gateways; the first upgrades from the relay to QUIC, then falls back; the second is relay only.
+        let g1 = "0123456789abcdef0123456789abcdef01234567";
+        let g2 = "fedcba9876543210fedcba9876543210fedcba98";
+        let log = format!(
+            "gateway-relay-1  | 2026-11-23T09:00:00.0Z x p2preach dial outcome=ok path=relay rtt_ms=-1 bytes_up=10 bytes_down=20 ms=5 gateway={g1}\n\
+gateway-relay-1  | 2026-11-23T09:00:01.0Z x reach dial kind=punch gateway={g1} outcome=ok path=quic ms=40\n\
+gateway-relay-1  | 2026-11-23T09:00:02.0Z x p2preach dial outcome=ok path=quic rtt_ms=12 bytes_up=100 bytes_down=4000 ms=9 gateway={g1}\n\
+gateway-relay-1  | 2026-11-23T09:00:03.0Z x p2preach dial outcome=failed err=\"reach: no relay\" gateway={g2}\n\
+gateway-relay-1  | 2026-11-23T09:00:04.0Z x p2preach dial outcome=ok path=relay rtt_ms=-1 bytes_up=1 bytes_down=2 ms=3 gateway={g2}\n\
+gateway-relay-1  | 2026-11-23T09:00:05.0Z x reach dial kind=path gateway={g1} path=relay reason=quic_closed\n"
+        );
+        let s = agent_status(&log);
+        assert_eq!(s.links.len(), 2);
+        let (a, b) = (&s.links[0], &s.links[1]);
+        assert_eq!((a.gateway.as_str(), a.path.as_str()), (g1, "relay"));
+        assert_eq!((a.direct, a.relayed, a.failed), (1, 1, 0));
+        assert_eq!((a.bytes_up, a.bytes_down, a.rtt_ms), (110, 4020, Some(12)));
+        assert_eq!(a.since, "2026-11-23T09:00:00.0Z");
+        assert_eq!(a.last_upgrade.as_ref().unwrap().detail, "direct path up");
+        assert_eq!(
+            (b.relayed, b.failed, b.rtt_ms, b.path.as_str()),
+            (1, 1, None, "relay")
+        );
+        assert!(b.last_upgrade.is_none());
+        // The totals still count every connection.
+        assert_eq!((s.direct, s.relayed), (1, 2));
+    }
+
+    #[test]
+    fn link_ids_are_checked_and_bounded() {
+        // SECURITY: only 40-hex ids make a link (CWE-20): no short ids, no upper case, no markup, no addresses.
+        for bad in [
+            "abc",
+            "0123456789ABCDEF0123456789abcdef01234567",
+            "<b>0123456789abcdef0123456789abcdef0123</b>",
+            "10.0.0.1:443",
+        ] {
+            let s = agent_status(&format!("x | 2026-11-23T09:00:00.0Z x p2preach dial outcome=ok path=quic rtt_ms=1 bytes_up=1 bytes_down=1 ms=1 gateway={bad}\n"));
+            assert!(s.links.is_empty(), "{bad} made a link");
+            assert_eq!(s.direct, 1);
+        }
+        // SECURITY: a log naming many gateways lists at most MAX_LINKS (CWE-400); huge numbers saturate, never wrap.
+        let mut log = String::new();
+        for i in 0..(MAX_LINKS + 10) {
+            log += &format!("x | 2026-11-23T09:00:00.0Z x p2preach dial outcome=ok path=relay rtt_ms=-1 bytes_up=18446744073709551615 bytes_down=1 ms=1 gateway={i:040x}\n");
+        }
+        log += &format!("x | 2026-11-23T09:00:00.0Z x p2preach dial outcome=ok path=relay rtt_ms=-1 bytes_up=5 bytes_down=1 ms=1 gateway={:040x}\n", 0);
+        let s = agent_status(&log);
+        assert_eq!(s.links.len(), MAX_LINKS);
+        assert_eq!(s.links[0].bytes_up, u64::MAX);
     }
 }

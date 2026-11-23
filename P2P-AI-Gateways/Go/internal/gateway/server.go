@@ -125,8 +125,14 @@ type Gateway struct {
 	certErr  error
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
 	attach *nodeAttach
+	// relay is the replica relay (shared_relay.go), nil unless GATEWAY_REPLICA_RELAY is on with Redis.
+	relay *replicaRelay
 	// provisioner tracks signed load_model commands sent for auto-provisioning (models_catalog.go).
 	provisioner *provisioner
+	// checks runs the canary and duplicate checks of public nodes' output (output_checks.go, rank 9b); nil = off.
+	checks *outputChecks
+	// credits is the contribution ledger (GATEWAY_CREDITS, credits.go, rank 9c); nil = off.
+	credits *creditLedger
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
 	plans *planSigner
 	// pipelines are the split models (GATEWAY_SHARDED_PIPELINES_FILE, sharded_pipelines.go); nil when off.
@@ -234,6 +240,34 @@ func New(cfg Config) *Gateway {
 	g.Reg.sched = SchedulerConfig{IdleTTLSec: cfg.ModelIdleTTLSec, QuarantineSec: cfg.NodeQuarantineSec, MaxInflight: cfg.NodeMaxInflight,
 		KVRatio: cfg.KVCacheRatio, DefaultCtx: cfg.DefaultContextTokens}
 	g.Reg.nodeTrust = cfg.nodeTrustLevel() // level of Redis node records written before trust levels
+	g.Reg.repCfg = ReputationConfig{On: cfg.Reputation, HalfLifeSec: cfg.ReputationHalfLifeDays * 86400,
+		Threshold: cfg.ReputationQuarantine, File: cfg.ReputationFile}
+	// SECURITY: an unreadable or invalid reputation file stops start-up (CWE-636), like the approvals file.
+	if err := g.Reg.LoadReputation(); err != nil && g.initErr == nil {
+		g.initErr = fmt.Errorf("reputation (GATEWAY_REPUTATION_FILE): %w", err)
+	}
+	// Output checks of public nodes (rank 9b). Config.Validate made sure reputation is on when they are.
+	if cfg.CanaryFile != "" || cfg.DuplicateShare > 0 {
+		oc := &outputChecks{every: cfg.CanaryEvery, dupShare: cfg.DuplicateShare, minSimilarity: cfg.DuplicateMinSimilarity,
+			slots: make(chan struct{}, checkConcurrency)}
+		if cfg.CanaryFile != "" {
+			pool, err := loadCanaries(cfg.CanaryFile)
+			if err != nil && g.initErr == nil {
+				g.initErr = fmt.Errorf("canaries (GATEWAY_CANARY_FILE): %w", err)
+			}
+			oc.pool = pool
+		}
+		g.checks = oc
+	}
+	// Contributor credits (rank 9c). Config.Validate made sure reputation and approval are on and Redis is off.
+	if cfg.Credits {
+		g.credits = newCreditLedger(cfg.CreditsHoldDays, cfg.CreditsFile)
+		// SECURITY: an unreadable or invalid ledger stops start-up (CWE-636).
+		if err := g.credits.load(); err != nil && g.initErr == nil {
+			g.initErr = fmt.Errorf("credits (GATEWAY_CREDITS_FILE): %w", err)
+		}
+		g.Reg.onStrike = g.credits.void // a strike or quarantine voids the node's pending credits
+	}
 	// Models the scheduler releases (idle TTL or eviction) are unloaded on attached nodes with a
 	// signed unload_model command; HTTP nodes' Ollama evicts idle models by itself.
 	g.provisioner = newProvisioner()
@@ -256,7 +290,7 @@ func New(cfg Config) *Gateway {
 		}
 	}
 	g.Reg.onUnload = func(n *Node, m resident) {
-		if g.attach != nil && n.Attached {
+		if g.attach != nil && n.Attached && n.relayHome == "" { // a relayed node's home replica unloads it
 			g.attach.unloadModel(n.attachPeer, m.Name, m.Digest)
 		}
 	}
@@ -439,6 +473,31 @@ func (g *Gateway) UseSharedState(s *SharedState) error {
 			}
 		}
 	}
+	if g.Cfg.ReplicaRelay {
+		// Replicas phase 2 (shared_relay.go). A replica without the node listener still needs the deployment's
+		// node key: the relay's HMAC key comes from it, and it is checked against the shared public key.
+		ident := (*NodeIdentity)(nil)
+		if g.attach != nil {
+			ident = g.attach.ident
+		} else {
+			// SECURITY: never create a key here (a new key would not match the deployment's, NIST SP 800-57).
+			if _, err := os.Stat(g.Cfg.NodeKeyFile); err != nil {
+				return errors.New("GATEWAY_REPLICA_RELAY: GATEWAY_NODE_KEY_FILE must be the deployment's existing node key file")
+			}
+			id, err := LoadOrCreateNodeIdentity(g.Cfg.NodeKeyFile)
+			if err != nil {
+				return fmt.Errorf("GATEWAY_REPLICA_RELAY: node key: %w", err)
+			}
+			if err := s.ClaimNodeKey(id.PublicHex()); err != nil {
+				if errors.Is(err, errNodeKeyMismatch) {
+					return err
+				}
+				return fmt.Errorf("checking the shared node signing key: %v", sanitizeRedisErr(err))
+			}
+			ident = id
+		}
+		g.relay = newReplicaRelay(g, s, ident)
+	}
 	g.ipLimit = NewSharedLimiter(s, "ip", NewRateLimiter(g.Cfg.IPRateRPS, g.Cfg.IPRateBurst, MonoClock, 50000), g.Cfg.IPRateRPS, g.Cfg.IPRateBurst)
 	g.keyLimit = NewSharedLimiter(s, "key", NewRateLimiter(g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst, MonoClock, 50000), g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst)
 	g.shared = s
@@ -547,6 +606,9 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	if g.shared != nil {
 		go g.syncLoop()
 	}
+	if g.relay != nil {
+		g.relay.start() // replicas phase 2: adverts, forward queue and answer stream (shared_relay.go)
+	}
 	if g.disc != nil {
 		g.disc.start() // outbound HTTPS POSTs to the listed directories only
 	}
@@ -654,7 +716,11 @@ func (g *Gateway) maintainLoop() {
 		case <-t.C:
 			g.RefreshLocal()
 			g.Reg.Rebalance()
-			g.Reg.SweepIdle() // idle-TTL unload policy (scheduler.go)
+			g.Reg.SweepIdle()      // idle-TTL unload policy (scheduler.go)
+			g.Reg.SaveReputation() // reputation records, when changed (reputation.go)
+			if g.credits != nil {
+				g.credits.save() // credits ledger, when changed (credits.go)
+			}
 			g.Keys.Save()
 			g.saveAdminHistory()
 			g.flushUsageHistory()
@@ -906,7 +972,8 @@ func (g *Gateway) enforce(k *APIKey) *apiErr {
 			e.retry = 5
 			return e
 		}
-		if p+c >= *k.MonthlyCap {
+		// Credits (rank 9c) may carry a contributor's key past its cap: the overage is taken from its balance.
+		if p+c >= *k.MonthlyCap && !(g.credits != nil && g.credits.cover(k.ID, p+c-*k.MonthlyCap)) {
 			e := newErr(429, "monthly token quota exceeded", "quota_exceeded")
 			e.retry = 3600
 			return e
@@ -1446,7 +1513,11 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		rep := []Map{}
 		for _, id := range g.Keys.IDs() {
-			rep = append(rep, g.Keys.Report(id))
+			r := g.Keys.Report(id)
+			if c := g.creditsView(id); c != nil {
+				r["credits"] = c
+			}
+			rep = append(rep, r)
 		}
 		return ok(w, Map{"usage": rep})
 	case m == "GET" && p == "/v1/usage":
@@ -1454,7 +1525,12 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if e != nil {
 			return e
 		}
-		return ok(w, g.Keys.Report(k.ID))
+		r := g.Keys.Report(k.ID)
+		// SECURITY: a key sees only its own credits (CWE-359).
+		if c := g.creditsView(k.ID); c != nil {
+			r["credits"] = c
+		}
+		return ok(w, r)
 	case m == "GET" && p == "/v1/toolkits/stats":
 		// Tool-call counters since start (tool_stats.go): counts and timings only, admin keys only.
 		if _, e := g.auth(ip, r, true); e != nil {
@@ -2145,6 +2221,18 @@ func (g *Gateway) postNodeOnce(ctx context.Context, n *Node, body Map, j *job) (
 		g.mu.Unlock()
 		return g.hub.dispatch(ctx, n, body, j)
 	}
+	if n.Attached && n.relayHome != "" {
+		// Through Redis: the node is attached to another replica (shared_relay.go). SECURITY: never over HTTP.
+		if g.relay == nil {
+			return nil, errors.New("the replica relay is off")
+		}
+		raw, _ := json.Marshal(body)
+		g.mu.Lock()
+		j.BytesRaw += len(raw)
+		j.BytesSent += len(raw)
+		g.mu.Unlock()
+		return g.relay.dispatch(ctx, n, body, j.Origin)
+	}
 	if n.Attached {
 		// In-process: the node is attached to this replica's node listener (node_attach.go).
 		if g.attach == nil {
@@ -2386,6 +2474,8 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 		g.Reg.Release(l, genStats(out))
 		g.observeNodeStats(n, out)
 		g.served(j, l)
+		g.afterPublicAnswer(ctx, n, body, out)                        // canary and duplicate checks (rank 9b)
+		g.creditServed(n, body, out, ctx.Value(noChecksKey{}) != nil) // contributor credits (rank 9c)
 		return out, nil
 	}
 	if tried == 0 {
@@ -2490,6 +2580,8 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			o.StartSeconds = firstChunk // measured here, so the scheduler can rank nodes by how soon they start
 			g.Reg.Release(l, o)
 			g.observeNodeStats(n, final)
+			g.afterPublicAnswer(ctx, n, body, nil)                          // canary check (rank 9b); streams are not duplicated
+			g.creditServed(n, body, final, ctx.Value(noChecksKey{}) != nil) // contributor credits (rank 9c)
 			return nil
 		}
 		if serr.status == 499 {

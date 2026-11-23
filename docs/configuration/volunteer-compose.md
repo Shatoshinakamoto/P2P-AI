@@ -321,6 +321,7 @@ Opt-in, for the roles `both` and `gateway` (the desktop app's **Request tracing*
 |---|---|---|---|---|---|---|
 | `TRACES_PORT` | port | `16686` | 1-65535 | no | the viewer's port on 127.0.0.1 | never published on other addresses (CIS Docker 5.13) |
 | `GATEWAY_TRACING_SAMPLE` | number | `1` | `0`-`1` | no | share of requests traced | lower it on a busy gateway (the viewer keeps traces in memory) |
+| `TRACES_MAX_TRACES` | integer | `20000` | 1 or more | no | added 2026-11-23: most traces the viewer keeps in memory; the oldest are dropped first | bounds memory inside the 512 MB limit (CWE-770); raise it only with more memory |
 
 The overlay sets `GATEWAY_TRACING=otlp` and `GATEWAY_TRACING_ENDPOINT=http://traces:4318` on the gateway (so the
 Gateway settings page cannot change them while the overlay is on) and adds both containers to `trace_internal`, an
@@ -328,6 +329,14 @@ internal network with no host address. The OTLP port is not published. Jaeger ru
 with no capabilities, no-new-privileges, a read-only root, a 64 MB noexec `/tmp`, 512 MB memory, 1 CPU and 256
 processes. Traces live in memory and are gone when the container restarts. Nodes need no change (they already report
 their model timings to the gateway).
+
+Since 2026-11-23 the viewer starts with `--config /etc/jaeger/jaeger.yaml`, the file
+`deploy/volunteer/tracing/jaeger.yaml` mounted read-only. It is Jaeger 2.23.0's own all-in-one configuration cut down
+to what this stack uses: the OTLP/HTTP receiver on 4318, the in-memory store with `max_traces:
+${env:TRACES_MAX_TRACES:-20000}`, and the viewer on 16686 (its unused gRPC query port is bound to the container's
+loopback). The Jaeger-protocol and Zipkin receivers, OTLP/gRPC, remote sampling, zPages, expvar, Jaeger's own
+Prometheus metrics and the AI/MCP endpoint are left out (fewer listeners, NIST CM-7). Each part of the file is
+commented. Change it only together with `scripts/tracing_e2e.py`, which checks the listeners and the bound.
 
 ### Split model overlay (`compose.split.yml`, `setup.sh --split-model`, added 2026-11-23)
 

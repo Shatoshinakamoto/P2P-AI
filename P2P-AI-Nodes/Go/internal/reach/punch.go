@@ -14,6 +14,10 @@ package reach
 //	"p2preach/1") to the gateway's candidates; the first handshake that completes is the path. Each TCP connection
 //	is one QUIC stream that starts with a 2-byte port, then carries the node's own TLS end to end.
 //
+// Phase 4b (--punch-tcp, opt-in): the gateway agent also accepts TLS 1.3 over TCP on the same port number (ALPN
+// "p2preach-tcp/1", the same certificate, port header and forward map), and the dialer races TCP against QUIC to the
+// same signed candidates, so a network that blocks UDP still gets a direct path. No message changes.
+//
 // One UDP socket per agent carries STUN, probes and QUIC (quic.Transport), so the mapping STUN reports is the one the
 // peer punches through. The relay hosts answer STUN on their own TCP port number (UDP).
 //
@@ -71,6 +75,7 @@ import (
 const (
 	punchSigPrefix = "P2PREACH-PUNCH-V1\n"
 	quicALPN       = "p2preach/1"
+	tcpALPN        = "p2preach-tcp/1" // phase 4b: TLS over TCP to the agent; a distinct ALPN so QUIC and TCP never mix
 	maxCands       = 8
 	probeRounds    = 12                     // probe datagrams per candidate
 	probeEvery     = 250 * time.Millisecond // between probe rounds (3 s in all)
@@ -79,6 +84,7 @@ const (
 	stunWait       = 2 * time.Second        // for a STUN answer
 	punchTimeout   = 8 * time.Second        // whole punch attempt at the dialer
 	streamHdrWait  = 10 * time.Second       // for the 2-byte port at the start of a stream
+	tcpHandshake   = 5 * time.Second        // TLS handshake on the phase 4b TCP listener
 )
 
 // quicConfig is the QUIC configuration of both sides.
@@ -146,7 +152,11 @@ func publicIPs(c []netip.AddrPort) []netip.Addr {
 //
 // Security: a peer cannot make this side spray datagrams at someone's LAN unless both are behind one NAT (R4).
 func punchTargets(peer, mine []netip.AddrPort, allowLoopback bool) []netip.AddrPort {
-	pp, mp := publicIPs(peer), publicIPs(mine)
+	// Only IPv4 has NAT: the same NAT means the same single public IPv4 address. IPv6 candidates are public.
+	v4 := func(a []netip.Addr) []netip.Addr {
+		return slices.DeleteFunc(a, func(x netip.Addr) bool { return !x.Is4() })
+	}
+	pp, mp := v4(publicIPs(peer)), v4(publicIPs(mine))
 	sameNAT := len(pp) == 1 && len(mp) == 1 && pp[0] == mp[0]
 	var out []netip.AddrPort
 	for _, ap := range peer {
@@ -333,8 +343,9 @@ func (p *udpPeer) mapped(ctx context.Context, servers []string) (netip.AddrPort,
 	}
 }
 
-// candidates returns this socket's candidates: the STUN-mapped address, then up to 3 private interface addresses
-// with the socket's port (for peers behind the same NAT). allowLoopback adds 127.0.0.1 (tests).
+// candidates returns this socket's candidates: the router-mapped and STUN-mapped addresses, then the host's own
+// global IPv6 and private IPv4 addresses with the socket's port (interfaceCands). allowLoopback adds 127.0.0.1
+// (tests).
 func (p *udpPeer) candidates(ctx context.Context, stunServers []string, allowLoopback bool) []netip.AddrPort {
 	var out []netip.AddrPort
 	// The router-mapped address first: it is endpoint-independent, so it also works for a dialer behind a symmetric
@@ -345,31 +356,83 @@ func (p *udpPeer) candidates(ctx context.Context, stunServers []string, allowLoo
 	if ap, err := p.mapped(ctx, stunServers); err == nil && candAllowed(ap.Addr(), allowLoopback) && !slices.Contains(out, ap) {
 		out = append(out, ap)
 	}
-	port := uint16(p.conn.LocalAddr().(*net.UDPAddr).Port)
+	la := p.conn.LocalAddr().(*net.UDPAddr)
 	if addrs, err := net.InterfaceAddrs(); err == nil {
-		n := 0
+		var pfx []netip.Prefix
 		for _, a := range addrs {
-			pfx, err := netip.ParsePrefix(a.String())
-			if err != nil {
-				continue
+			if p, err := netip.ParsePrefix(a.String()); err == nil {
+				pfx = append(pfx, p)
 			}
-			ip := pfx.Addr().Unmap()
-			if n < 3 && ip.Is4() && isHostCand(ip) && !ip.IsLoopback() && candAllowed(ip, false) {
-				ap := netip.AddrPortFrom(ip, port)
-				if !slices.Contains(out, ap) {
-					out = append(out, ap)
-					n++
-				}
+		}
+		for _, ap := range interfaceCands(pfx, uint16(la.Port), socketTakesIPv6(la)) {
+			if !slices.Contains(out, ap) && len(out) < maxCands {
+				out = append(out, ap)
 			}
 		}
 	}
 	if allowLoopback {
-		ap := netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"), port)
+		ap := netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"), uint16(la.Port))
 		if !slices.Contains(out, ap) && len(out) < maxCands {
 			out = append(out, ap)
 		}
 	}
 	return out
+}
+
+// interfaceCands picks this host's own addresses as candidates with the socket's port: up to 2 global IPv6
+// addresses first (the IPv6 direct path: no NAT, but usually a stateful firewall that the probes open), then up to 3
+// private IPv4 addresses (for peers behind the same NAT). v6 false (an IPv4-only socket) leaves IPv6 out.
+//
+// Security: only global unicast IPv6 (never link-local, unique-local, multicast, loopback or anything else
+// candAllowed refuses) and only private IPv4; at most 5 in all, well under maxCands (R4, CWE-918). An IPv6
+// address of this host is a public candidate: like the STUN address it goes only into the signed answer or the offer,
+// never into adverts or logs (R8, CWE-200, CWE-532).
+func interfaceCands(addrs []netip.Prefix, port uint16, v6 bool) []netip.AddrPort {
+	var six, four []netip.AddrPort
+	for _, p := range addrs {
+		ip := p.Addr().Unmap()
+		if !candAllowed(ip, false) || ip.IsLoopback() {
+			continue
+		}
+		switch {
+		case v6 && ip.Is6() && ip.IsGlobalUnicast() && !isHostCand(ip) && len(six) < 2:
+			ap := netip.AddrPortFrom(ip, port)
+			if !slices.Contains(six, ap) {
+				six = append(six, ap)
+			}
+		case ip.Is4() && isHostCand(ip) && len(four) < 3:
+			ap := netip.AddrPortFrom(ip, port)
+			if !slices.Contains(four, ap) {
+				four = append(four, ap)
+			}
+		}
+	}
+	return append(six, four...)
+}
+
+// socketTakesIPv6 reports whether a UDP socket bound to la can send to IPv6 peers: a wildcard bind ("[::]", Go's
+// dual-stack default for ":0") or an IPv6 address; an IPv4 bind (such as "0.0.0.0:0" or "127.0.0.1:0") cannot.
+func socketTakesIPv6(la *net.UDPAddr) bool {
+	if la == nil {
+		return false
+	}
+	a, ok := netip.AddrFromSlice(la.IP)
+	if !ok {
+		return len(la.IP) == 0 // an empty IP is the wildcard
+	}
+	return a.Is6() && !a.Is4In6()
+}
+
+// publicPerFamily counts the distinct public addresses of a candidate list per family (IPv4, IPv6).
+func publicPerFamily(c []netip.AddrPort) (v4, v6 int) {
+	for _, a := range publicIPs(c) {
+		if a.Is4() {
+			v4++
+		} else {
+			v6++
+		}
+	}
+	return v4, v6
 }
 
 // probe sends 1-byte datagrams to each target, probeRounds times, so this side's NAT lets the peer's packets in.
@@ -407,6 +470,26 @@ type streamConn struct {
 	c *quic.Conn
 }
 
+// DirectPath names the path of a connection DialGateway returned: "quic" here, "tcp" for tcpPathConn; a relayed
+// connection has no such method.
+func (s *streamConn) DirectPath() string { return "quic" }
+
+// RTT is the QUIC connection's smoothed round trip (phase 5b per-link stats); 0 before the first sample.
+func (s *streamConn) RTT() time.Duration { return s.c.ConnectionStats().SmoothedRTT }
+
+// tcpPathConn is a phase 4b connection to a gateway agent: TLS over TCP, verified against the gateway key.
+type tcpPathConn struct {
+	net.Conn
+	// connect is how long the TCP connect took: about one round trip (phase 5b), measured without a platform call.
+	connect time.Duration
+}
+
+// DirectPath names the path: "tcp".
+func (c *tcpPathConn) DirectPath() string { return "tcp" }
+
+// RTT is the TCP connect time of this connection, about one round trip.
+func (c *tcpPathConn) RTT() time.Duration { return c.connect }
+
 func (s *streamConn) LocalAddr() net.Addr  { return s.c.LocalAddr() }
 func (s *streamConn) RemoteAddr() net.Addr { return s.c.RemoteAddr() }
 
@@ -421,15 +504,18 @@ func (s *streamConn) Close() error {
 // punchServer is the gateway agent's QUIC side: it answers punch requests that arrive over the relay control channel
 // and serves streams to the forward map.
 type punchServer struct {
-	cfg     TunnelConfig
-	peer    *udpPeer
-	ln      *quic.Listener
-	certDER []byte
-	sem     chan struct{} // forwarded streams at once, shared with the relay path
-	conns   chan struct{}
-	mu      sync.Mutex
-	count   int
-	countT  time.Time
+	cfg      TunnelConfig
+	peer     *udpPeer
+	ln       *quic.Listener
+	certDER  []byte
+	sem      chan struct{} // forwarded streams at once, shared with the relay path
+	conns    chan struct{}
+	tcpLn    net.Listener  // phase 4b TLS-over-TCP listener on the punch port number; nil = off
+	tcpConns chan struct{} // phase 4b TCP connections at once (handshake, header and forwarding)
+	tcpPM    *portMapper   // phase 4b router mapping of tcpLn's port; nil = off
+	mu       sync.Mutex
+	count    int
+	countT   time.Time
 }
 
 // startPunchServer opens the UDP socket and the QUIC listener. stunAddr is the relay's host:port.
@@ -448,15 +534,88 @@ func startPunchServer(ctx context.Context, cfg TunnelConfig, sem chan struct{}) 
 		p.close()
 		return nil, err
 	}
+	port := uint16(p.conn.LocalAddr().(*net.UDPAddr).Port)
 	if cfg.PortMap.IsValid() {
 		// SECURITY: only this UDP socket's own port is mapped, with a short lease deleted on stop (risk R9).
-		p.pm = startPortMap(ctx, cfg.PortMap, uint16(p.conn.LocalAddr().(*net.UDPAddr).Port), cfg.AllowLoopback, cfg.Logf)
+		p.pm = startPortMap(ctx, cfg.PortMap, port, false, cfg.AllowLoopback, cfg.Logf)
 	}
 	s := &punchServer{cfg: cfg, peer: p, ln: ln, certDER: der, sem: sem, conns: make(chan struct{}, maxQUICConns),
-		countT: time.Now()}
-	go func() { <-ctx.Done(); _ = ln.Close(); p.close() }()
+		tcpConns: make(chan struct{}, maxQUICConns), countT: time.Now()}
+	if cfg.PunchTCP {
+		s.startTCP(ctx, cert, port)
+	}
+	go func() {
+		<-ctx.Done()
+		_ = ln.Close()
+		p.close()
+		if s.tcpLn != nil {
+			_ = s.tcpLn.Close()
+		}
+	}()
 	go s.acceptLoop(ctx)
 	return s, nil
+}
+
+// startTCP opens the phase 4b listener: TLS 1.3 over TCP on the punch socket's port number, with the same
+// self-signed certificate as QUIC, then the same 2-byte port header and forward map as a QUIC stream. With PortMap
+// set, the listener's port is also mapped on the router (TCP), so a dialer whose network blocks UDP still gets a
+// direct path. A port that cannot be bound turns the TCP path off (logged); QUIC and the relay are unchanged.
+//
+// Security: nothing new is exposed beyond the QUIC listener: the same key-pinned TLS 1.3 server (the dialer checks
+// the certificate against the signed answer, R1, CWE-295), a distinct ALPN (no cross-protocol use), a handshake
+// deadline and a cap of maxQUICConns TCP connections at once (CWE-400, CWE-770), only the operator's forward ports
+// (CWE-441), and, when mapped, only this listener's own port with a short lease deleted on stop (R9, NIST SC-7).
+func (s *punchServer) startTCP(ctx context.Context, cert tls.Certificate, port uint16) {
+	host, _, err := net.SplitHostPort(s.cfg.PunchBind)
+	if err != nil {
+		host = ""
+	}
+	raw, err := net.Listen("tcp", net.JoinHostPort(host, fmt.Sprint(port)))
+	if err != nil {
+		s.cfg.Logf("reach tcp kind=listen outcome=failed err=%q (QUIC and relay only)", err.Error())
+		return
+	}
+	tc := &tls.Config{Certificates: []tls.Certificate{cert}, NextProtos: []string{tcpALPN}, MinVersion: tls.VersionTLS13}
+	s.tcpLn = raw
+	if s.cfg.PortMap.IsValid() {
+		// SECURITY: the TCP mapping names this listener's own port, nothing else (R9).
+		s.tcpPM = startPortMap(ctx, s.cfg.PortMap, port, true, s.cfg.AllowLoopback, s.cfg.Logf)
+	}
+	s.cfg.Logf("reach tcp kind=listen outcome=ok port=%d mapped=%t", port, s.tcpPM != nil)
+	go func() {
+		for {
+			c, err := raw.Accept()
+			if err != nil {
+				return
+			}
+			select {
+			case s.tcpConns <- struct{}{}:
+			default:
+				_ = c.Close() // SECURITY: cap on TCP connections at once (CWE-770)
+				continue
+			}
+			go func() {
+				tlsc := tls.Server(c, tc)
+				_ = c.SetDeadline(time.Now().Add(tcpHandshake)) // SECURITY: no slow handshake (CWE-400)
+				hctx, cancel := context.WithTimeout(ctx, tcpHandshake)
+				err := tlsc.HandshakeContext(hctx)
+				cancel()
+				defer func() { <-s.tcpConns }() // the cap covers the whole connection, like maxQUICConns
+				if err != nil || tlsc.ConnectionState().NegotiatedProtocol != tcpALPN {
+					_ = c.Close()
+					return
+				}
+				_ = c.SetDeadline(time.Time{})
+				s.serveStream(ctx, tlsc, "tcp")
+			}()
+		}
+	}()
+}
+
+// wait blocks until the router leases of this agent are deleted after ctx ended (bounded by portMapDelWait each).
+func (s *punchServer) wait() {
+	s.peer.pm.wait()
+	s.tcpPM.wait()
 }
 
 func (s *punchServer) acceptLoop(ctx context.Context) {
@@ -479,14 +638,15 @@ func (s *punchServer) acceptLoop(ctx context.Context) {
 				if err != nil {
 					return
 				}
-				go s.serveStream(ctx, &streamConn{Stream: st, c: c})
+				go s.serveStream(ctx, &streamConn{Stream: st, c: c}, "quic")
 			}
 		}()
 	}
 }
 
-// serveStream reads the 2-byte port and splices the stream to that port's local target.
-func (s *punchServer) serveStream(ctx context.Context, st *streamConn) {
+// serveStream reads the 2-byte port and splices the stream (a QUIC stream, or a phase 4b TLS connection) to that
+// port's local target. kind is "quic" or "tcp" for the log lines.
+func (s *punchServer) serveStream(ctx context.Context, st net.Conn, kind string) {
 	start := time.Now()
 	defer st.Close()
 	_ = st.SetReadDeadline(time.Now().Add(streamHdrWait)) // SECURITY: no slow header (CWE-400)
@@ -497,25 +657,25 @@ func (s *punchServer) serveStream(ctx context.Context, st *streamConn) {
 	port := int(binary.BigEndian.Uint16(hdr[:]))
 	target, ok := s.cfg.Forward[port]
 	if !ok { // SECURITY: only the operator's ports (CWE-441)
-		s.cfg.Logf("reach quic kind=stream port=%d outcome=refused:port", port)
+		s.cfg.Logf("reach %s kind=stream port=%d outcome=refused:port", kind, port)
 		return
 	}
 	select {
 	case s.sem <- struct{}{}:
 		defer func() { <-s.sem }()
 	default:
-		s.cfg.Logf("reach quic kind=stream port=%d outcome=refused:busy", port)
+		s.cfg.Logf("reach %s kind=stream port=%d outcome=refused:busy", kind, port)
 		return
 	}
 	local, err := (&net.Dialer{Timeout: s.cfg.DialTimeout}).DialContext(ctx, "tcp", target)
 	if err != nil {
-		s.cfg.Logf("reach quic kind=stream port=%d outcome=failed:local", port)
+		s.cfg.Logf("reach %s kind=stream port=%d outcome=failed:local", kind, port)
 		return
 	}
 	defer local.Close()
 	_ = st.SetReadDeadline(time.Time{})
 	up, down := splice(st, st, local, s.cfg.IdleTimeout)
-	s.cfg.Logf("reach quic kind=stream port=%d outcome=ok bytes_in=%d bytes_out=%d ms=%d", port, up, down,
+	s.cfg.Logf("reach %s kind=stream port=%d outcome=ok bytes_in=%d bytes_out=%d ms=%d", kind, port, up, down,
 		time.Since(start).Milliseconds())
 }
 
@@ -540,7 +700,9 @@ func (s *punchServer) answer(ctx context.Context, m controlMsg, stunServers []st
 		return controlMsg{}, false
 	}
 	peer, err := parseCands(m.Cands, s.cfg.AllowLoopback)
-	if err != nil || len(publicIPs(peer)) > 1 { // SECURITY: one public address only (R4, CWE-406)
+	// SECURITY: one public address per family only (R4, CWE-406): the relay or rendezvous passes on only the one the
+	// dialer's connection came from, so a second one of the same family means a lying relay or a crafted request.
+	if v4, v6 := publicPerFamily(peer); err != nil || v4 > 1 || v6 > 1 {
 		s.cfg.Logf("reach punch kind=answer outcome=refused:candidates")
 		return controlMsg{}, false
 	}
@@ -551,6 +713,11 @@ func (s *punchServer) answer(ctx context.Context, m controlMsg, stunServers []st
 	actx, cancel := context.WithTimeout(ctx, stunWait+time.Second)
 	mine := s.peer.candidates(actx, stunServers, s.cfg.AllowLoopback)
 	cancel()
+	// Phase 4b: the router-mapped TCP address joins the signed candidates when the router gave it a port number of
+	// its own (the dialer tries TCP to every candidate, so an equal ip:port is already covered). It passed checkExt.
+	if ap, ok := s.tcpPM.external(); ok && len(mine) > 0 && len(mine) < maxCands && !slices.Contains(mine, ap) {
+		mine = append(mine, ap)
+	}
 	if len(mine) == 0 {
 		s.cfg.Logf("reach punch kind=answer outcome=failed:no_candidates")
 		return controlMsg{}, false
@@ -570,9 +737,36 @@ func (s *punchServer) answer(ctx context.Context, m controlMsg, stunServers []st
 
 // ---- the dialer side ----------------------------------------------------------------------------------------------
 
-// quicPath is an established direct path to one gateway.
+// quicPath is an established direct path to one gateway: a QUIC connection (c set), or, phase 4b, a TLS-over-TCP
+// address of the gateway agent (tcp set) where each new connection is a new verified TLS session.
 type quicPath struct {
-	c *quic.Conn
+	c   *quic.Conn
+	tcp netip.AddrPort
+	tc  *tls.Config // for tcp: the pinned certificate as the only root, ALPN tcpALPN
+}
+
+// kind names the path for Path and the log lines: "quic" or "tcp".
+func (p *quicPath) kind() string {
+	if p.c != nil {
+		return "quic"
+	}
+	return "tcp"
+}
+
+// closed is done when a QUIC path's connection ends; a TCP path has no connection of its own, so it never closes
+// by itself (it is dropped when a dial on it fails).
+func (p *quicPath) closed() <-chan struct{} {
+	if p.c != nil {
+		return p.c.Context().Done()
+	}
+	return nil
+}
+
+// close ends a QUIC path's connection (a TCP path holds none).
+func (p *quicPath) close(reason string) {
+	if p.c != nil {
+		_ = p.c.CloseWithError(0, reason)
+	}
 }
 
 // punchState is the dialer's punching state (in Dialer).
@@ -594,6 +788,21 @@ func (d *Dialer) directConn(ctx context.Context, id string, port int) net.Conn {
 	d.ps.mu.Unlock()
 	if p == nil {
 		return nil
+	}
+	if p.c == nil {
+		c, err := dialTCPPath(ctx, p.tcp, p.tc)
+		if err == nil {
+			err = writePortHdr(c, port)
+		}
+		if err != nil {
+			if c != nil {
+				_ = c.Close()
+			}
+			d.dropPath(id, p)
+			d.logf("reach dial kind=path gateway=%s path=relay reason=tcp_failed", id)
+			return nil
+		}
+		return c
 	}
 	sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -619,15 +828,16 @@ func (d *Dialer) dropPath(id string, p *quicPath) {
 		delete(d.ps.paths, id)
 	}
 	d.ps.mu.Unlock()
-	_ = p.c.CloseWithError(0, "")
+	p.close("")
 }
 
-// Path reports the path new connections to gateway id use now: "quic" or "relay" (status view, tests).
+// Path reports the path new connections to gateway id use now: "quic", "tcp" (phase 4b) or "relay" (status view,
+// tests).
 func (d *Dialer) Path(id string) string {
 	d.ps.mu.Lock()
 	defer d.ps.mu.Unlock()
-	if d.ps.paths[id] != nil {
-		return "quic"
+	if p := d.ps.paths[id]; p != nil {
+		return p.kind()
 	}
 	return "relay"
 }
@@ -649,19 +859,20 @@ func (d *Dialer) maybePunch(id string) {
 		start := time.Now()
 		ctx, cancel := context.WithTimeout(context.Background(), punchTimeout)
 		defer cancel()
-		c, err := d.punch(ctx, id)
+		p, err := d.punch(ctx, id)
 		d.ps.mu.Lock()
 		d.ps.running[id] = false
 		if err == nil {
-			p := &quicPath{c: c}
 			d.ps.paths[id] = p
 			d.ps.mu.Unlock()
-			d.logf("reach dial kind=punch gateway=%s outcome=ok ms=%d", id, time.Since(start).Milliseconds())
-			go func() {
-				<-c.Context().Done()
-				d.dropPath(id, p)
-				d.logf("reach dial kind=path gateway=%s path=relay reason=quic_closed", id)
-			}()
+			d.logf("reach dial kind=punch gateway=%s outcome=ok path=%s ms=%d", id, p.kind(), time.Since(start).Milliseconds())
+			if done := p.closed(); done != nil {
+				go func() {
+					<-done
+					d.dropPath(id, p)
+					d.logf("reach dial kind=path gateway=%s path=relay reason=quic_closed", id)
+				}()
+			}
 			return
 		}
 		d.ps.mu.Unlock()
@@ -690,8 +901,9 @@ func (d *Dialer) udp() (*udpPeer, error) {
 	return p, nil
 }
 
-// punch runs the signaling through the first relay that answers, then probes and dials QUIC.
-func (d *Dialer) punch(ctx context.Context, id string) (*quic.Conn, error) {
+// punch runs the signaling through the first relay that answers, then probes and dials QUIC and, phase 4b, TLS over
+// TCP to the same signed candidates; the first verified handshake is the path.
+func (d *Dialer) punch(ctx context.Context, id string) (*quicPath, error) {
 	p, err := d.udp()
 	if err != nil {
 		return nil, err
@@ -738,9 +950,9 @@ func (d *Dialer) punch(ctx context.Context, id string) (*quic.Conn, error) {
 		}
 		pctx, pcancel := context.WithCancel(ctx)
 		go p.probe(pctx, targets)
-		c, err := dialFirst(ctx, p.tr, targets, tc)
+		path, err := dialDirect(ctx, p.tr, targets, tc, !d.noQUIC)
 		pcancel()
-		return c, err
+		return path, err
 	}
 	return nil, last
 }
@@ -752,26 +964,26 @@ func (d *Dialer) punchedConn(ctx context.Context, id string, port int) (net.Conn
 	}
 	start := time.Now()
 	pctx, cancel := context.WithTimeout(ctx, punchTimeout)
-	c, err := d.punch(pctx, id)
+	p, err := d.punch(pctx, id)
 	cancel()
 	if err != nil {
 		d.logf("reach dial kind=punch gateway=%s outcome=failed err=%q", id, err.Error())
 		return nil, err
 	}
-	p := &quicPath{c: c}
 	d.ps.mu.Lock()
 	if d.ps.paths == nil {
 		d.ps.paths, d.ps.running, d.ps.last = map[string]*quicPath{}, map[string]bool{}, map[string]time.Time{}
 	}
 	if old := d.ps.paths[id]; old != nil {
 		d.ps.mu.Unlock()
-		_ = c.CloseWithError(0, "") // another dial won the race; use its path
-		p = old
+		p.close("") // another dial won the race; use its path
 	} else {
 		d.ps.paths[id] = p
 		d.ps.mu.Unlock()
-		d.logf("reach dial kind=punch gateway=%s outcome=ok ms=%d", id, time.Since(start).Milliseconds())
-		go func() { <-c.Context().Done(); d.dropPath(id, p) }()
+		d.logf("reach dial kind=punch gateway=%s outcome=ok path=%s ms=%d", id, p.kind(), time.Since(start).Milliseconds())
+		if done := p.closed(); done != nil {
+			go func() { <-done; d.dropPath(id, p) }()
+		}
 	}
 	if conn := d.directConn(ctx, id, port); conn != nil {
 		return conn, nil
@@ -809,6 +1021,128 @@ func (d *Dialer) signal(ctx context.Context, r RelayEndpoint, id, nonce string, 
 		return controlMsg{}, fmt.Errorf("%w: %s", ErrRelayRefused, code)
 	}
 	return m, nil
+}
+
+// dialDirect races QUIC (dialFirst) and phase 4b TLS over TCP (tcpFirst) to the same signed targets and returns the
+// first verified path; the loser is closed. The TCP side finds a gateway whose agent runs --punch-tcp (router-mapped,
+// forwarded or public) even when this network blocks UDP; against an older agent it simply fails.
+//
+// Security: both sides dial only the candidates the gateway signed (checkAnswer) and filtered by punchTargets (R4),
+// and both verify the gateway's pinned certificate with full TLS 1.3 verification (R1, CWE-295) before any byte of
+// the node's own connection is sent.
+// quicOn false skips QUIC (tests only, Dialer.noQUIC).
+func dialDirect(ctx context.Context, tr *quic.Transport, targets []netip.AddrPort, tc *tls.Config, quicOn bool) (*quicPath, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	type res struct {
+		p   *quicPath
+		err error
+	}
+	ch := make(chan res, 2)
+	go func() {
+		if !quicOn {
+			ch <- res{nil, errors.New("reach: QUIC off")}
+			return
+		}
+		c, err := dialFirst(ctx, tr, targets, tc)
+		if err != nil {
+			ch <- res{nil, err}
+			return
+		}
+		ch <- res{&quicPath{c: c}, nil}
+	}()
+	ttc := tc.Clone()
+	ttc.NextProtos = []string{tcpALPN}
+	go func() {
+		ap, err := tcpFirst(ctx, targets, ttc)
+		if err != nil {
+			ch <- res{nil, err}
+			return
+		}
+		ch <- res{&quicPath{tcp: ap, tc: ttc}, nil}
+	}()
+	var won *quicPath
+	var errs []error
+	for range 2 {
+		r := <-ch
+		if r.err != nil {
+			errs = append(errs, r.err)
+			continue
+		}
+		if won == nil {
+			won = r.p
+			cancel() // stop the other side
+			continue
+		}
+		r.p.close("duplicate")
+	}
+	if won == nil {
+		return nil, errors.Join(errs...)
+	}
+	return won, nil
+}
+
+// tcpFirst opens TLS over TCP to every target at once and returns the address of the first verified handshake
+// (that connection is closed again; each forwarded connection opens its own, see directConn).
+func tcpFirst(ctx context.Context, targets []netip.AddrPort, tc *tls.Config) (netip.AddrPort, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	type res struct {
+		ap  netip.AddrPort
+		err error
+	}
+	ch := make(chan res, len(targets))
+	for _, t := range targets {
+		go func(t netip.AddrPort) {
+			c, err := dialTCPPath(ctx, t, tc)
+			if c != nil {
+				_ = c.Close()
+			}
+			ch <- res{t, err}
+		}(t)
+	}
+	for range targets {
+		if r := <-ch; r.err == nil {
+			return r.ap, nil
+		}
+	}
+	// SECURITY: a fixed text: the dial errors name the candidate address, and this error is logged (CWE-532).
+	return netip.AddrPort{}, errors.New("reach: no TCP direct path")
+}
+
+// dialTCPPath opens one verified TLS 1.3 connection over TCP to a gateway agent (phase 4b).
+//
+// Security: tc pins the certificate from the signed answer as the only root, with the relay name as server name and
+// ALPN tcpALPN; a server that does not prove the gateway key, or does not speak tcpALPN, is refused (R1, CWE-295).
+func dialTCPPath(ctx context.Context, ap netip.AddrPort, tc *tls.Config) (*tcpPathConn, error) {
+	dctx, cancel := context.WithTimeout(ctx, tcpHandshake)
+	defer cancel()
+	start := time.Now()
+	raw, err := (&net.Dialer{}).DialContext(dctx, "tcp", ap.String())
+	if err != nil {
+		return nil, err
+	}
+	// A connect faster than the clock's tick (Windows reads a coarse clock; loopback in tests) measures 0, which
+	// would read as "no sample". The connect did succeed, so the floor is 1 microsecond (found by the PC run r8d).
+	connect := max(time.Since(start), time.Microsecond)
+	c := tls.Client(raw, tc.Clone())
+	if err := c.HandshakeContext(dctx); err != nil {
+		_ = raw.Close()
+		return nil, err
+	}
+	if c.ConnectionState().NegotiatedProtocol != tcpALPN {
+		_ = c.Close()
+		return nil, errors.New("reach: the TCP direct path did not agree on its protocol")
+	}
+	return &tcpPathConn{Conn: c, connect: connect}, nil
+}
+
+// writePortHdr sends the 2-byte port that starts every direct stream (QUIC stream or phase 4b TCP connection).
+func writePortHdr(c net.Conn, port int) error {
+	var hdr [2]byte
+	binary.BigEndian.PutUint16(hdr[:], uint16(port))
+	_, err := c.Write(hdr[:])
+	return err
 }
 
 // dialFirst opens QUIC to every target at once and keeps the first handshake that completes.

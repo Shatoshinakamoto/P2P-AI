@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bcac9652a184db8d9a21812c2976f55d524c6c9408e7bb3ff1617d3dc817c5a0",
+   "size": 2505
+  },
+  "artifacts/rl2-bundle-sha.txt": {
+   "sha256": "4358ac4c502d854a98d65494c8a48dab42c234cf78b7ff184d60d7626819989b",
+   "size": 147
+  },
+  "artifacts/rl2-sha.txt": {
+   "sha256": "c3ded295e46c7634d1e537a7c3e4fed0d29c8791d6fd8864264d5f7c4495c17c",
+   "size": 41
+  },
+  "artifacts/run-rl2.cmd": {
+   "sha256": "b730ddbee3026f257b780d04b3dd7f17b973becd16abdaddc6c221efb9cf66b2",
+   "size": 1999
+  },
+  "command.txt": {
+   "sha256": "f2dd6de8e223e34817cd1979a72b9a74aaad640adeca38c8d0becdecb0284817",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "ae883ceef2e4bf1ff1878195f56f241a53db011dd094ef399d38f93fb05de7df",
+   "size": 144
+  },
+  "logs/rl2-go-realredis.log": {
+   "sha256": "8f98310718677f95cbfda56374b7759f5a04c4e27c04a5662894e1fa71c4cc8e",
+   "size": 13678
+  },
+  "logs/rl2-go-test.log": {
+   "sha256": "ef60ddbcd9ab04ca15f4a8fb160b13f5733cd6c6b68bc62e987b4665892845e6",
+   "size": 526
+  },
+  "logs/rl2-redis.log": {
+   "sha256": "b7db88a60b581fd4f400cc57c9c662b33c66ba1917bcb424d44edbd0ff5f6015",
+   "size": 1039
+  },
+  "results/summary.txt": {
+   "sha256": "114b307902c03fb3f9913252b46b396a7b39f85bdd71543b9d535c2f0c3b8687",
+   "size": 217
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0c6e4e58696336c3f6f6b30d25a2f323e527949593f2c195b2e638407a4cd838",
+  "run_id": "2026-11-23_043900Z_gateway_53fa5d8"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T04:48:05Z",
+  "commit": "9a5fc475",
+  "count_unit": "",
+  "date_utc": "2026-11-23T04:44:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_044400Z_gateway_9a5fc47",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "replicas phase 2 thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC Go gateway suite with the replica relay, run 2, plus real Redis tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

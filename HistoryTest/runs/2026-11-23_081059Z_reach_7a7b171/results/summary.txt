@@ -1,0 +1,11 @@
+id: 2026-11-23_081059Z_reach_7a7b171
+verdict: fail
+verdict_reason: not recorded
+passed: 62
+failed: 3
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7a7b17129a75ab917c622bae2b320cf0bd76db90
+machine: pc

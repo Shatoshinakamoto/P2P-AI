@@ -55,9 +55,27 @@ target_link_libraries(p2pnode_lib PUBLIC Threads::Threads)
 # ---- TLS to the gateway (https, optional mTLS + pin) --------------------------------
 # SECURITY: enables CPPHTTPLIB_OPENSSL_SUPPORT so gateway_url may be https:// with chain + hostname
 # verification always on (CWE-295/297/319, NIST SC-8). OpenSSL comes from the system (>= 3.0 for
-# SSL_get1_peer_certificate); keep it patched via the OS (RHSA/USN). Default OFF on Windows because
-# the MinGW build links statically and runners do not ship a static MinGW OpenSSL.
-if(WIN32)
+# SSL_get1_peer_certificate); keep it patched via the OS (RHSA/USN, or `pacman -Syu` in MSYS2).
+# Windows/MinGW (since 2026-11-23): the build links statically, so it needs OpenSSL's static
+# libraries, for example MSYS2's mingw-w64-x86_64-openssl (libssl.a, libcrypto.a). TLS is on by
+# default when they are found and off (with a message) when not; -DP2PNODE_TLS=ON makes a missing
+# OpenSSL a configure error. Without a tls.ca_file, httplib checks the gateway's chain against the
+# Windows certificate store (Schannel) as well as OpenSSL; with a ca_file, OpenSSL alone, so a
+# private CA works without touching the Windows store.
+if(MINGW)
+  # SECURITY: static OpenSSL, so the binary never loads a libssl DLL found on PATH or next to it
+  # (DLL search-order hijacking, CWE-427).
+  set(OPENSSL_USE_STATIC_LIBS TRUE)
+endif()
+if(WIN32 AND NOT DEFINED P2PNODE_TLS)
+  find_package(OpenSSL 3.0 QUIET)
+  if(OPENSSL_FOUND)
+    set(_p2pnode_tls_default ON)
+  else()
+    set(_p2pnode_tls_default OFF)
+    message(STATUS "p2pnode: no static OpenSSL >= 3.0 found; building without TLS (install mingw-w64-x86_64-openssl)")
+  endif()
+elseif(WIN32)
   set(_p2pnode_tls_default OFF)
 else()
   set(_p2pnode_tls_default ON)
@@ -67,6 +85,11 @@ if(P2PNODE_TLS)
   find_package(OpenSSL 3.0 REQUIRED)
   target_compile_definitions(p2pnode_lib PUBLIC CPPHTTPLIB_OPENSSL_SUPPORT)
   target_link_libraries(p2pnode_lib PUBLIC OpenSSL::SSL OpenSSL::Crypto)
+  if(WIN32)
+    # crypt32: httplib reads the Windows certificate store and runs the Schannel chain check;
+    # static libcrypto also needs ws2_32 and crypt32 after it on the link line.
+    target_link_libraries(p2pnode_lib PUBLIC crypt32 ws2_32)
+  endif()
   message(STATUS "p2pnode: TLS enabled (OpenSSL ${OPENSSL_VERSION})")
 else()
   message(STATUS "p2pnode: TLS disabled; https gateway_url and tls.* are rejected at config load")

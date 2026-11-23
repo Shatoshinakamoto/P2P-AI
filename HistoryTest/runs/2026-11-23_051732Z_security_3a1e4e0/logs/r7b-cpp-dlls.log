@@ -1,0 +1,7 @@
+	DLL Name: ADVAPI32.dll
+	DLL Name: bcrypt.dll
+	DLL Name: CRYPT32.dll
+	DLL Name: KERNEL32.dll
+	DLL Name: msvcrt.dll
+	DLL Name: USER32.dll
+	DLL Name: WS2_32.dll

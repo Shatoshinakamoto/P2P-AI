@@ -142,11 +142,19 @@ Read-only, in every role:
   gateway relays and rendezvous, all read from `.env`. Settings stay on the Setup page.
 * **Gateway's connectivity agent** (`reach-agent`) and **Node's way to its gateway** (`gateway-relay`): the relay
   tunnel, each rendezvous registration, punches that worked and did not, the last punch, direct and relayed
-  connections, the path in use now and router mapping, read from the last 2000 lines of the container's log.
+  connections, the path in use now (relay, punched QUIC, or since phase 4b TLS over TCP) and router mapping, read
+  from the last 2000 lines of the container's log.
   **Refresh every 10 s** is opt-in.
+* **Links** (phase 5b, 2026-11-23), under the node's panel: one row per gateway this node reached, with the path of
+  the latest connection, the round trip of the direct path (QUIC smoothed RTT, or the TCP connect time), bytes sent and
+  received, direct, relayed and failed connections, since when, and the last upgrade attempt (punch). The gateway id is
+  shortened to 12 characters and shown whole on hover. Read from the dialer's `p2preach dial ... gateway=<id>` and
+  `reach dial ... gateway=<id>` lines; only 40-hex ids make a row (CWE-20), at most 32 rows (CWE-400), byte counts
+  saturate instead of wrapping. A dialer older than phase 5b logs no `gateway=` on its connection lines: its links
+  then show only the punch state, while the totals above still count every connection.
 
-Not in this version: per-link round trips and bytes, operator statistics for relays, and the reach settings switch
-(planned with the native agent, phase 6).
+Not in this version: operator statistics for relays, and the reach settings switch (planned with the native agent,
+phase 6).
 
 ## 2. How it works
 

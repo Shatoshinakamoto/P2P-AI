@@ -26,8 +26,10 @@ type fakeRouter struct {
 	pcp     bool   // answer PCP; otherwise answer PCP with NAT-PMP's "unsupported version"
 	grant   uint32 // granted lifetime in seconds (0 = echo the request)
 	badNonc bool   // first PCP answer carries a wrong nonce (must be ignored)
+	swapOp  bool   // NAT-PMP: answer a TCP request with the UDP opcode (must be ignored)
 	mu      sync.Mutex
 	lives   []uint32 // requested lifetimes, in order (map and delete)
+	protos  []byte   // PCP protocol numbers or NAT-PMP opcodes of the mapping requests, in order
 }
 
 func newFakeRouter(t *testing.T, pcp bool) *fakeRouter {
@@ -74,6 +76,7 @@ func (f *fakeRouter) serve() {
 			life := binary.BigEndian.Uint32(r[4:8])
 			f.mu.Lock()
 			f.lives = append(f.lives, life)
+			f.protos = append(f.protos, r[36])
 			bad, grant := f.badNonc, f.grant
 			f.badNonc = false
 			f.mu.Unlock()
@@ -91,27 +94,80 @@ func (f *fakeRouter) serve() {
 				_, _ = f.c.WriteToUDP(wrong, from)
 				_, _ = f.c.WriteToUDP(resp[:20], from) // short: ignored too
 			}
-			binary.BigEndian.PutUint16(resp[42:44], 40000)
+			extPort := uint16(40000)
+			if r[36] == pcpProtoTCP {
+				extPort = 40003 // TCP gets its own external port, as a real router may give
+			}
+			binary.BigEndian.PutUint16(resp[42:44], extPort)
 			v6 := netip.AddrFrom4(ext).As16()
 			copy(resp[44:60], v6[:])
 			_, _ = f.c.WriteToUDP(resp, from)
 		case n == 2 && r[0] == 0 && r[1] == natpmpOpAddr:
 			resp := []byte{0, 128, 0, 0, 0, 0, 0, 1, ext[0], ext[1], ext[2], ext[3]}
 			_, _ = f.c.WriteToUDP(resp, from)
-		case n == 12 && r[0] == 0 && r[1] == natpmpOpUDP:
+		case n == 12 && r[0] == 0 && (r[1] == natpmpOpUDP || r[1] == natpmpOpTCP):
 			life := binary.BigEndian.Uint32(r[8:12])
 			f.mu.Lock()
 			f.lives = append(f.lives, life)
+			f.protos = append(f.protos, r[1])
+			swap := f.swapOp
 			f.mu.Unlock()
 			resp := make([]byte, 16)
-			resp[1] = 128 + natpmpOpUDP
+			resp[1] = 128 + r[1]
+			if swap {
+				resp[1] = 128 + natpmpOpUDP
+			}
 			copy(resp[8:10], r[4:6])
+			extPort := uint16(40001)
+			if r[1] == natpmpOpTCP {
+				extPort = 40002
+			}
 			if life != 0 {
-				binary.BigEndian.PutUint16(resp[10:12], 40001)
+				binary.BigEndian.PutUint16(resp[10:12], extPort)
 			}
 			binary.BigEndian.PutUint32(resp[12:16], life)
 			_, _ = f.c.WriteToUDP(resp, from)
 		}
+	}
+}
+
+func (f *fakeRouter) requestedProtos() []byte {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]byte(nil), f.protos...)
+}
+
+// TestPortMapTCP covers phase 4b: the TCP mapping of the agent's own listener uses PCP protocol 6 or NAT-PMP opcode
+// 2, is deleted on stop like the UDP one, and a UDP answer never stands for a TCP request (CWE-20).
+func TestPortMapTCP(t *testing.T) {
+	for _, pcp := range []bool{true, false} {
+		f := newFakeRouter(t, pcp)
+		ctx, cancel := context.WithCancel(context.Background())
+		m := startPortMap(ctx, f.addr(), 5560, true, true, t.Logf)
+		want := map[bool]string{true: "203.0.113.7:40003", false: "203.0.113.7:40002"}[pcp]
+		if got := waitExt(t, m); got != netip.MustParseAddrPort(want) {
+			t.Fatalf("pcp=%t external %v", pcp, got)
+		}
+		cancel()
+		m.wait()
+		wantProto := map[bool]byte{true: pcpProtoTCP, false: natpmpOpTCP}[pcp]
+		ps := f.requestedProtos()
+		if len(ps) != 2 || ps[0] != wantProto || ps[1] != wantProto {
+			t.Fatalf("pcp=%t protocols %v", pcp, ps)
+		}
+		if l := f.requested(); len(l) != 2 || l[1] != 0 {
+			t.Fatalf("pcp=%t lifetimes %v (no delete)", pcp, l)
+		}
+	}
+	f := newFakeRouter(t, false)
+	f.mu.Lock()
+	f.swapOp = true
+	f.mu.Unlock()
+	m := &portMapper{router: f.addr(), internal: 5561, tcp: true, logf: t.Logf, allowLB: true, proto: "natpmp"}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, _, _, err := m.request(ctx, portMapLifetime); err == nil {
+		t.Fatal("a UDP answer was taken for a TCP mapping")
 	}
 }
 
@@ -131,7 +187,7 @@ func TestPortMapPCPMapsAndDeletes(t *testing.T) {
 	f := newFakeRouter(t, true)
 	f.set(0, true)
 	ctx, cancel := context.WithCancel(context.Background())
-	m := startPortMap(ctx, f.addr(), 5555, true, t.Logf)
+	m := startPortMap(ctx, f.addr(), 5555, false, true, t.Logf)
 	if got := waitExt(t, m); got != netip.MustParseAddrPort("203.0.113.7:40000") {
 		t.Fatalf("external %v", got)
 	}
@@ -150,7 +206,7 @@ func TestPortMapPCPMapsAndDeletes(t *testing.T) {
 func TestPortMapNATPMPFallback(t *testing.T) {
 	f := newFakeRouter(t, false)
 	ctx, cancel := context.WithCancel(context.Background())
-	m := startPortMap(ctx, f.addr(), 5556, true, t.Logf)
+	m := startPortMap(ctx, f.addr(), 5556, false, true, t.Logf)
 	if got := waitExt(t, m); got != netip.MustParseAddrPort("203.0.113.7:40001") {
 		t.Fatalf("external %v", got)
 	}
@@ -265,7 +321,7 @@ func TestPortMapCandidateFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer p.close()
-	p.pm = startPortMap(ctx, f.addr(), uint16(p.conn.LocalAddr().(*net.UDPAddr).Port), true, t.Logf)
+	p.pm = startPortMap(ctx, f.addr(), uint16(p.conn.LocalAddr().(*net.UDPAddr).Port), false, true, t.Logf)
 	waitExt(t, p.pm)
 	c := p.candidates(ctx, nil, true)
 	if len(c) == 0 || c[0] != netip.MustParseAddrPort("203.0.113.7:40000") {

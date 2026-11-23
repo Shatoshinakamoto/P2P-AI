@@ -12,32 +12,66 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"io"
+	"math/big"
 	"net"
 	"net/netip"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 )
 
 // punchHarness is a relay with STUN on its port, a gateway agent with punching on, and an echo target.
-func punchHarness(t *testing.T, punch bool) (*harness, context.Context) {
+// tcpAndUDPOnOnePort binds one loopback port number on both TCP and UDP. Windows reserves blocks of about 100 ports
+// per protocol (excluded port ranges, e.g. Hyper-V) and hands out ephemeral ports in sequence, so taking the system's
+// pick for one protocol and retrying the next numbers can stay inside a block the other protocol may not use (PC runs
+// r8e to r8g). Random numbers below the dynamic range (20000-49151) step out of any block.
+func tcpAndUDPOnOnePort(t *testing.T) (net.Listener, net.PacketConn) {
 	t.Helper()
-	h := newHarness(t, func(c *RelayConfig) { c.AllowLoopback = true }, true)
+	var last error
+	for try := 0; try < 64; try++ {
+		n, err := rand.Int(rand.Reader, big.NewInt(49152-20000))
+		if err != nil {
+			t.Fatal(err)
+		}
+		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(20000+int(n.Int64())))
+		pc, err := net.ListenPacket("udp", addr)
+		if err != nil {
+			last = err
+			continue
+		}
+		ln, err := net.Listen("tcp", addr)
+		if err == nil {
+			return ln, pc
+		}
+		_ = pc.Close()
+		last = err
+	}
+	t.Fatal(last)
+	return nil, nil
+}
+
+func punchHarness(t *testing.T, punch bool, opts ...func(*TunnelConfig)) (*harness, context.Context) {
+	t.Helper()
+	// The STUN responder takes the relay's port number on UDP. On Windows a free TCP port can fall in a range the
+	// system reserves for UDP (excluded port ranges, e.g. Hyper-V; found by the PC runs r8e and r8f), so the UDP port
+	// is taken first, where the system picks only ports it allows, and the relay's TCP listener then takes the same
+	// number (test harness only).
+	ln, pc := tcpAndUDPOnOnePort(t)
+	t.Cleanup(func() { _ = pc.Close() })
+	h := newHarnessOn(t, func(c *RelayConfig) { c.AllowLoopback = true }, true, ln)
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	pc, err := net.ListenPacket("udp", h.relayAddr)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = pc.Close() })
 	go func() { _ = NewResponder(ResponderConfig{}).Serve(ctx, pc) }()
 	target := echoServer(t, ctx)
 	reg := make(chan struct{}, 4)
-	go func() {
-		_ = RunTunnel(ctx, TunnelConfig{RelayAddr: h.relayAddr, RelayName: testRelayName, RootCAs: h.pool, Key: h.key,
-			Forward: map[int]string{h.echoPort: target}, Logf: h.logs.logf, Punch: punch, PunchBind: "127.0.0.1:0",
-			AllowLoopback: true, OnRegistered: func() { reg <- struct{}{} }})
-	}()
+	cfg := TunnelConfig{RelayAddr: h.relayAddr, RelayName: testRelayName, RootCAs: h.pool, Key: h.key,
+		Forward: map[int]string{h.echoPort: target}, Logf: h.logs.logf, Punch: punch, PunchBind: "127.0.0.1:0",
+		AllowLoopback: true, OnRegistered: func() { reg <- struct{}{} }}
+	for _, o := range opts {
+		o(&cfg)
+	}
+	go func() { _ = RunTunnel(ctx, cfg) }()
 	select {
 	case <-reg:
 	case <-time.After(5 * time.Second):

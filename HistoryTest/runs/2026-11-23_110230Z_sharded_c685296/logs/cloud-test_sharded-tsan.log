@@ -1,0 +1,87 @@
+==================
+WARNING: ThreadSanitizer: data race (pid=1918)
+  Read of size 8 at 0x721800003088 by thread T21:
+    #0 p2pgpu::CreditWindow::grant(unsigned long) runtime/include/p2pgpu/tcp_channel.hpp:173 (test_sharded+0xd97e8) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #1 p2pgpu::Channel::recv_frame(int) runtime/src/tcp_channel.cpp:369 (test_sharded+0xd97e8)
+    #2 Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}::operator()() const::{lambda(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool)#1}::operator()(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool) const <null> (test_sharded+0x2b2e5) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #3 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}::operator()() const::{lambda(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool)#1}, std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool> > >::_M_run() <null> (test_sharded+0x2bb75) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #4 <null> <null> (libstdc++.so.6+0xecdb3) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+
+  Previous write of size 8 at 0x721800003088 by thread T20:
+    #0 Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}::operator()() const::{lambda(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool)#1}::operator()(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool) const <null> (test_sharded+0x2b6ab) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #1 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}::operator()() const::{lambda(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool)#1}, std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool> > >::_M_run() <null> (test_sharded+0x2bb75) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #2 <null> <null> (libstdc++.so.6+0xecdb3) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+
+  Location is heap block of size 88 at 0x721800003060 allocated by thread T19:
+    #0 operator new(unsigned long) ../../../../src/libsanitizer/tsan/tsan_new_delete.cpp:64 (libtsan.so.2+0xa6fae) (BuildId: 2a13a7710e361d06f7babbea53065ca2be93f738)
+    #1 std::__allocated_ptr<std::allocator<std::_Sp_counted_ptr_inplace<p2pgpu::Channel, std::allocator<void>, (__gnu_cxx::_Lock_policy)2> > > std::__allocate_guarded<std::allocator<std::_Sp_counted_ptr_inplace<p2pgpu::Channel, std::allocator<void>, (__gnu_cxx::_Lock_policy)2> > >(std::allocator<std::_Sp_counted_ptr_inplace<p2pgpu::Channel, std::allocator<void>, (__gnu_cxx::_Lock_policy)2> >&) <null> (test_sharded+0x3558e) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #2 Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}::operator()() const <null> (test_sharded+0x35c32) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #3 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}> > >::_M_run() <null> (test_sharded+0x363e4) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #4 <null> <null> (libstdc++.so.6+0xecdb3) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+
+  Thread T21 (tid=1940, running) created by thread T19 at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1022 (libtsan.so.2+0x5ac1a) (BuildId: 2a13a7710e361d06f7babbea53065ca2be93f738)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xeceb0) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+    #2 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}> > >::_M_run() <null> (test_sharded+0x363e4) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #3 <null> <null> (libstdc++.so.6+0xecdb3) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+
+  Thread T20 (tid=1939, running) created by thread T19 at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1022 (libtsan.so.2+0x5ac1a) (BuildId: 2a13a7710e361d06f7babbea53065ca2be93f738)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xeceb0) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+    #2 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}> > >::_M_run() <null> (test_sharded+0x363e4) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #3 <null> <null> (libstdc++.so.6+0xecdb3) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+
+  Thread T19 (tid=1938, running) created by main thread at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1022 (libtsan.so.2+0x5ac1a) (BuildId: 2a13a7710e361d06f7babbea53065ca2be93f738)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xeceb0) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+    #2 operator() runtime/tests/test_sharded.cpp:421 (test_sharded+0x12160) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #3 operator() runtime/tests/test_sharded.cpp:428 (test_sharded+0x1239f) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #4 main runtime/tests/test_sharded.cpp:458 (test_sharded+0x18e48) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+
+SUMMARY: ThreadSanitizer: data race runtime/include/p2pgpu/tcp_channel.hpp:173 in p2pgpu::CreditWindow::grant(unsigned long)
+==================
+==================
+WARNING: ThreadSanitizer: data race (pid=1918)
+  Write of size 8 at 0x721800003088 by thread T49:
+    #0 p2pgpu::CreditWindow::grant(unsigned long) runtime/include/p2pgpu/tcp_channel.hpp:174 (test_sharded+0xd9804) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #1 p2pgpu::Channel::recv_frame(int) runtime/src/tcp_channel.cpp:369 (test_sharded+0xd9804)
+    #2 Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}::operator()() const::{lambda(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool)#1}::operator()(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool) const <null> (test_sharded+0x2b2e5) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #3 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}::operator()() const::{lambda(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool)#1}, std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool> > >::_M_run() <null> (test_sharded+0x2bb75) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #4 <null> <null> (libstdc++.so.6+0xecdb3) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+
+  Previous write of size 8 at 0x721800003088 by thread T48:
+    #0 Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}::operator()() const::{lambda(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool)#1}::operator()(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool) const <null> (test_sharded+0x2b6ab) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #1 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}::operator()() const::{lambda(std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool)#1}, std::shared_ptr<p2pgpu::Channel>, std::shared_ptr<p2pgpu::Channel>, bool> > >::_M_run() <null> (test_sharded+0x2bb75) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #2 <null> <null> (libstdc++.so.6+0xecdb3) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+
+  Location is heap block of size 88 at 0x721800003060 allocated by thread T47:
+    #0 operator new(unsigned long) ../../../../src/libsanitizer/tsan/tsan_new_delete.cpp:64 (libtsan.so.2+0xa6fae) (BuildId: 2a13a7710e361d06f7babbea53065ca2be93f738)
+    #1 std::__allocated_ptr<std::allocator<std::_Sp_counted_ptr_inplace<p2pgpu::Channel, std::allocator<void>, (__gnu_cxx::_Lock_policy)2> > > std::__allocate_guarded<std::allocator<std::_Sp_counted_ptr_inplace<p2pgpu::Channel, std::allocator<void>, (__gnu_cxx::_Lock_policy)2> > >(std::allocator<std::_Sp_counted_ptr_inplace<p2pgpu::Channel, std::allocator<void>, (__gnu_cxx::_Lock_policy)2> >&) <null> (test_sharded+0x3558e) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #2 Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}::operator()() const <null> (test_sharded+0x35c32) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #3 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}> > >::_M_run() <null> (test_sharded+0x363e4) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #4 <null> <null> (libstdc++.so.6+0xecdb3) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+
+  Thread T49 (tid=1973, running) created by thread T47 at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1022 (libtsan.so.2+0x5ac1a) (BuildId: 2a13a7710e361d06f7babbea53065ca2be93f738)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xeceb0) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+    #2 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}> > >::_M_run() <null> (test_sharded+0x363e4) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #3 <null> <null> (libstdc++.so.6+0xecdb3) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+
+  Thread T48 (tid=1972, running) created by thread T47 at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1022 (libtsan.so.2+0x5ac1a) (BuildId: 2a13a7710e361d06f7babbea53065ca2be93f738)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xeceb0) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+    #2 std::thread::_State_impl<std::thread::_Invoker<std::tuple<Mitm::Mitm(unsigned short, unsigned long, std::function<std::vector<p2pgpu::Frame, std::allocator<p2pgpu::Frame> > (bool, unsigned long, p2pgpu::Frame)>, p2pgpu::StageLimits const&)::{lambda()#1}> > >::_M_run() <null> (test_sharded+0x363e4) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #3 <null> <null> (libstdc++.so.6+0xecdb3) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+
+  Thread T47 (tid=1971, running) created by main thread at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1022 (libtsan.so.2+0x5ac1a) (BuildId: 2a13a7710e361d06f7babbea53065ca2be93f738)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xeceb0) (BuildId: 753c6c8608b61d4e67be8f0c890e03e0aa046b8b)
+    #2 operator() runtime/tests/test_sharded.cpp:421 (test_sharded+0x12160) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #3 operator() runtime/tests/test_sharded.cpp:428 (test_sharded+0x1239f) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+    #4 main runtime/tests/test_sharded.cpp:465 (test_sharded+0x18fd3) (BuildId: ddeb50489496ec5938151e0b5bb896626770ccba)
+
+SUMMARY: ThreadSanitizer: data race runtime/include/p2pgpu/tcp_channel.hpp:174 in p2pgpu::CreditWindow::grant(unsigned long)
+==================
+SKIPPED real sharded model test: built without llama.cpp
+test_sharded: 99 passed, 0 failed
+ThreadSanitizer: reported 2 warnings

@@ -704,8 +704,75 @@ int main() {
           }
         }
         // Free the first pair before loading a second: on GPUs a 32B stage pair does not fit twice (S2 PC run).
+        const uint64_t kv_one = tail.value()->kv_bytes();
         head.value().reset();
         tail.value().reset();
+        // Rank 10: session slots. One tail executor with 2 slots shares its weights; two sessions interleaved
+        // step by step on slots 0 and 1 must each give exactly the tokens a lone session gives (the slots' KV
+        // caches are isolated), and a reset slot must start clean (CWE-226, CWE-362).
+        {
+          GgmlStageConfig hc2 = hc; hc2.sessions = 2;
+          GgmlStageConfig tc2 = tc; tc2.sessions = 2;
+          {  // SECURITY: slot count is bounded (CWE-770)
+            GgmlStageConfig bad = tc; bad.sessions = 0;
+            CHECK(!GgmlStageExecutor::load(bad).ok());
+            bad.sessions = kMaxStageSessions + 1;
+            CHECK(!GgmlStageExecutor::load(bad).ok());
+          }
+          auto h2 = GgmlStageExecutor::load(hc2);
+          auto t2 = GgmlStageExecutor::load(tc2);
+          CHECK(h2.ok() && t2.ok());
+          if (h2.ok() && t2.ok() && pt.ok()) {
+            CHECK(t2.value()->sessions() == 2 && t2.value()->session(2) == nullptr);
+            CHECK(t2.value()->kv_bytes() == 2 * kv_one);  // one KV cache per slot, weights once
+            // A minimal local driver over (head slot, tail slot): prefill the prompt, then one token per step.
+            struct Gen {
+              StageCompute *h, *t;
+              std::vector<int32_t> prompt, out;
+              uint32_t pos = 0;
+              bool ok = true;
+              Gen(StageCompute* hh, StageCompute* tt, std::vector<int32_t> p) : h(hh), t(tt), prompt(std::move(p)) {}
+              void step() {
+                StageInput hi;
+                hi.n_past = pos;
+                hi.tokens = out.empty() ? prompt : std::vector<int32_t>{out.back()};
+                hi.n_tokens = static_cast<uint32_t>(hi.tokens.size());
+                auto ho = h->run(hi);
+                if (!ho.ok()) { ok = false; return; }
+                StageInput ti; ti.n_past = pos; ti.n_tokens = hi.n_tokens; ti.hidden = std::move(ho.value().hidden);
+                auto to = t->run(ti);
+                if (!to.ok()) { ok = false; return; }
+                pos += hi.n_tokens;
+                out.push_back(to.value().token);
+              }
+            };
+            const uint32_t steps = 6;
+            std::vector<int32_t> p_b = pt.value();
+            p_b.insert(p_b.begin(), p_b.back());  // a different prompt for the second session
+            auto lone = [&](const std::vector<int32_t>& prompt) {
+              Gen g{h2.value()->session(0), t2.value()->session(0), prompt};
+              (void)g.h->reset(); (void)g.t->reset();
+              for (uint32_t i = 0; i < steps; ++i) g.step();
+              CHECK(g.ok);
+              return g.out;
+            };
+            const auto ref_a = lone(pt.value());
+            const auto ref_b = lone(p_b);
+            Gen a{h2.value()->session(0), t2.value()->session(0), pt.value()};
+            Gen b{h2.value()->session(1), t2.value()->session(1), p_b};
+            for (StageCompute* c : {a.h, a.t, b.h, b.t}) CHECK(c->reset().ok());
+            for (uint32_t i = 0; i < steps; ++i) { a.step(); b.step(); }
+            CHECK(a.ok && b.ok);
+            CHECK(a.out == ref_a);
+            CHECK(b.out == ref_b);
+            // A slot's position is its own: slot 1 at another position refuses slot 0's continuity.
+            StageInput wrong; wrong.n_past = 0; wrong.n_tokens = 1; wrong.hidden.assign(t2.value()->n_embd(), 0.f);
+            auto r1 = t2.value()->session(1)->run(wrong);
+            CHECK(!r1.ok() && r1.error().code == ErrorCode::SequenceReplay);
+            std::printf("session slots: 2 interleaved sessions match lone runs (%u steps each), tail kv %llu bytes for 2 slots\n",
+                        steps, (unsigned long long)t2.value()->kv_bytes());
+          }
+        }
         // tamper on the real model path: signature rejects, node B computes nothing past the tampered frame
         {
           GgmlStageConfig tc2 = tc;

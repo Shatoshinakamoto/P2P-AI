@@ -1,0 +1,6 @@
+=== RUN   TestFormatCheckWithRealTools
+    format_tools_test.go:197: program map[checker:rust cwd:r]: exit status 1
+--- FAIL: TestFormatCheckWithRealTools (0.91s)
+FAIL
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	1.020s
+FAIL

@@ -179,6 +179,16 @@ to reach (the hash of the key). The dialer's own offer is not signed (the node m
 relay instead passes on only candidates from the address the offer came from. A `/v1/reach/*` rendezvous on
 directories and hubs, for gateways that hold no relay tunnel, moves to phase 3 with hubs behind NAT.
 
+**IPv6 direct path (rank 8, built 2026-11-23):** a host's own global IPv6 addresses (up to 2) are candidates on both
+sides, next to the STUN and LAN ones, so two IPv6 hosts punch through their routers' stateful firewalls without NAT
+(`interfaceCands` in `punch.go`). R4 is unchanged: the relay and the rendezvous still pass on only the dialer's public
+candidate that its own connection came from, so the dialer's IPv6 address reaches the gateway only when it signals
+over IPv6 (Go dials the first address of a dual-stack name first, usually IPv6). The gateway accepts at most one public
+address per family, and "the same NAT" (which unlocks LAN candidates) looks at IPv4 only. Proof: the `ipv6` scenario
+of the two-NAT test ([commands/punch-nat-e2e.md](../commands/punch-nat-e2e.md)). Limits: a dialer that reaches the
+relay over IPv4 offers only IPv4 (its IPv6 address is dropped by R4); router mapping stays IPv4 (PCP over IPv6
+pinholes is a possible follow-up).
+
 **As built (phase 3b, 2026-11-17):** both paths exist, as Pheonix chose ("Both so there is fallbacks here"). The relay
 still signals first; an HTTPS rendezvous is tried next, or alone when no relay is set. It runs as `p2preach
 rendezvous`, on the Go gateway and hub (`GATEWAY_REACH_RENDEZVOUS=on`) and on the TypeScript directory
@@ -279,8 +289,10 @@ over QUIC.
 
 **Built 2026-11-17 (v1):** the "Can others reach me?" check (with public STUN opt-in and the address on click), the
 setup's relays and rendezvous, and each agent's relay, rendezvous, punch and path state read from its log. See
-[desktop-app.md](desktop-app.md) and [desktop-app-core.md](desktop-app-core.md). Per-link round trips and bytes,
-operator statistics and the settings below are still planned.
+[desktop-app.md](desktop-app.md) and [desktop-app-core.md](desktop-app-core.md). **Built 2026-11-23 (5b):** per
+link (each gateway the node reached) the path, round trip, bytes, since when and last upgrade attempt, from the
+dialer's `p2preach dial ... rtt_ms=<n> ... gateway=<id>` lines. "LAN" is not told apart from "direct" yet. Operator
+statistics and the settings below are still planned.
 
 A **Connectivity** panel in both views of the desktop app (ties into the "what is going on in the background" ideas):
 
@@ -305,7 +317,7 @@ A **Connectivity** panel in both views of the desktop app (ties into the "what i
 | R6 | Relay or rendezvous exhausted (DoS) | Per-gateway and per-address quotas, total caps, bounded queues and long-poll counts, idle timeouts; QUIC Retry for address validation | CWE-400, CWE-770; NIST SC-5 |
 | R7 | A lying STUN server | At most a failed or slower connection: candidates go only into signed messages and every path still ends in the pinned TLS check; two servers must agree; our own STUN responders preferred | CWE-345 |
 | R8 | Privacy: home IP addresses exposed | Candidates go only to the rendezvous and the one peer that asked, never into advertisements or logs; public STUN servers see the IP (operators can use only project-run ones, Q2); relays hide the gateway's IP from nodes | NIST AC-21, AU-9; CWE-200, CWE-532 |
-| R9 | Router mapping opens the home network | PCP or NAT-PMP only for the agent's own port, short leases renewed and deleted on exit, opt-in; UPnP-IGD off unless chosen (many router UPnP stacks have had security flaws) | NIST CM-7, SC-7 |
+| R9 | Router mapping opens the home network | PCP or NAT-PMP only for the agent's own ports (the UDP punch socket and, with phase 4b `--punch-tcp`, the agent's own TLS-over-TCP listener on the same number; never a gateway port), short leases renewed and deleted on exit, opt-in; UPnP-IGD off unless chosen (many router UPnP stacks have had security flaws) | NIST CM-7, SC-7 |
 | R10 | Attacks on the QUIC and STUN parsers | quic-go pinned and kept current (several past DoS and panic advisories, section 7); STUN codec bounded and fuzzed; the agent runs as its own UID with no capabilities, read-only root, memory and PID limits like `gateway-relay` today | CWE-20, CWE-120, CWE-400; CIS Docker 5.x; NIST SI-2, SI-10 |
 | R11 | Sybil relays or rendezvous collect metadata | Operators choose relays (advertised list plus local allow-list); diallers prefer the gateway's own listed relays; metadata exposure documented | NIST SA-9 |
 | R12 | Downgrade to a weaker path to strip protection | No path skips TLS; insecure HTTP stays refused off loopback (`GATEWAY_ALLOW_INSECURE_HTTP` is not honoured by the agent) | CWE-757, CWE-319 |
@@ -332,7 +344,7 @@ Each phase is a small PR series with tests archived in `HistoryTest/`. Nothing s
 | **1** Relay | `p2preach` with `dial` (relay and direct TCP) and `serve` (relay tunnel); relay role; `.reach.p2p-ai.invalid` names in the local CA; volunteer and peer-node Compose use it instead of `gateway-relay` | via agent | via agent | **via agent, no code change** | **via agent, no code change** | via agent |
 | **2** Rendezvous and hole punching (**built 2026-11-17**, signaling over the relay; the directory and hub endpoint moved to phase 3) | rendezvous endpoint on directory and hub; STUN responder; QUIC punching in the agent (adds quic-go) | via agent | via agent | via agent | via agent | rendezvous host |
 | **3** Federation (**3a hubs behind NAT and 3b the rendezvous built 2026-11-17**: hub-link proxy settings, the two-NAT federation test, `/v1/reach/*` on `p2preach`, the Go hub and the directory, the no-relay two-NAT test) | the `/v1/reach/*` rendezvous on directories and hubs (from phase 2); member to hub over the ladder; hubs behind NAT; nested hubs use parent rendezvous; Compose test with two NATed gateways (Docker networks with masquerade) | yes | - | - | - | yes |
-| **4** Router mapping (opt-in) (**built 2026-11-17**: `p2preach serve --portmap`, [reach-portmap.md](reach-portmap.md); the volunteer Docker setup waits for the native agent) | PCP and NAT-PMP in the agent; UPnP-IGD only if Q4 says so (Q4a: not built) | via agent | - | - | via agent | via agent |
+| **4** Router mapping (opt-in) (**built 2026-11-17**: `p2preach serve --portmap`, [reach-portmap.md](reach-portmap.md); the volunteer Docker setup waits for the native agent. **4b built 2026-11-23**: `--punch-tcp`, a TLS-over-TCP direct path on the agent's own port, mapped on the router too, for dialers whose network blocks UDP; it maps the agent's listener rather than the gateway's node port, so R9 holds and the dialer can verify the gateway key before forwarding, [reach-portmap.md section 2.1](reach-portmap.md#21-the-tcp-direct-path-phase-4b---punch-tcp)) | PCP and NAT-PMP in the agent; UPnP-IGD only if Q4 says so (Q4a: not built) | via agent | - | - | via agent | via agent |
 | **5** Desktop app (**v1 built 2026-11-17**: the Connectivity page with the NAT check, this setup's relays and rendezvous, and the agents' state, [desktop-app.md](desktop-app.md); per-link stats, operator stats and the settings switch wait for the native agent) | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
 | **2b** Native Python dial (**built 2026-11-17**: the relay path in the Python node, `reach.relays`, and the direct QUIC path with aioquic, `reach.punch`, interop with the Go agent through two real NATs; [python-node-reach.md](python-node-reach.md)) | wanted by the TandemForge interop thread (Pheonix, D8 "both", 2026-11-16): a Python `dial` side in the Python node, reusing TandemForge's `rooms/stun.py` punching, with TLS over QUIC through aioquic; TandemForge ships `p2preach` until then | - | - | Python: yes | - | - |
 | **6** Native (optional) | link the agent package into the Go gateway and Go node to save a hop; other languages only if a measured need appears (Rust: quinn; Python: aioquic; C++: msquic or ngtcp2; TS: when `node:quic` is stable) | in-process | in-process | optional | optional | in-process |

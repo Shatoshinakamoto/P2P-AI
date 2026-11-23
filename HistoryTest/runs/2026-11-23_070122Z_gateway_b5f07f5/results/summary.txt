@@ -1,0 +1,11 @@
+id: 2026-11-23_070122Z_gateway_b5f07f5
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b5f07f52
+machine: pc

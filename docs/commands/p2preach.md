@@ -14,7 +14,7 @@ p2preach natcheck [--stun host:port,...] [--use-public-stun] [--ip both|4|6] [--
 p2preach stun-serve [--listen :3478] [--per-source 10] [--global 2000]
 p2preach relay --name HOST --cert FILE --key FILE [--listen :8443] [--allow-ids FILE] [--max-gateways 256]
                [--dials-per-min 120] [--stun=true|false]
-p2preach serve [--relay URL] [--rendezvous URL[,...]] [--stun HOST:PORT[,...]] [--portmap off|auto|ROUTER] --key-file FILE
+p2preach serve [--relay URL] [--rendezvous URL[,...]] [--stun HOST:PORT[,...]] [--portmap off|auto|ROUTER] [--punch-tcp] --key-file FILE
                --forward PORT=HOST:PORT[,...] [--ca FILE] [--max-conns 64] [--allow-private-relay]
                [--connect HOST:PORT] [--punch=true|false] [--punch-bind :0]
 p2preach dial [--relay URL[,...]] [--rendezvous URL[,...]] [--stun HOST:PORT[,...]]
@@ -131,7 +131,8 @@ and byte counts, never addresses (CWE-532).
 | `--allow-private-relay` | bool | off | | Allows a relay on a private or loopback address (LAN, tests) |
 | `--connect` | `HOST:PORT` | the URL's own | a host and port, same private-address rule as `--relay` | (0.2.2) Where to connect, when the relay's name does not resolve here (split DNS, tests). Only the address changes: the certificate is still checked for the URL's name and the signed registration still names it, so a wrong address fails closed (CWE-295, CWE-918) |
 | `--punch` | bool | `true` | `--punch=false` to turn off | (0.3.0) Answers punch requests and accepts direct QUIC connections (phase 2, below). Off: dialers keep the relay path |
-| `--punch-bind` | UDP address | `:0` | `host:port` | The one UDP socket for STUN, probes and QUIC. A fixed port helps only if you also forward it; it is not needed |
+| `--punch-bind` | UDP address | `:0` | `host:port` | The one UDP socket for STUN, probes and QUIC. A fixed port helps only if you also forward it; it is not needed. With `--punch-tcp` the TCP listener uses the same host and port number |
+| `--punch-tcp` | bool | off | `--punch-tcp` to turn on | (phase 4b, 2026-11-23) Also offers the direct path as TLS 1.3 over TCP on the punch socket's port number, for dialers whose network blocks UDP; with `--portmap` that TCP port is mapped on the router too. Needs `--punch`. See [features/reach-portmap.md](../features/reach-portmap.md#21-the-tcp-direct-path-phase-4b---punch-tcp) | Opt-in: one more listener (NIST CM-7). The same pinned certificate and `--forward` map as QUIC, a distinct ALPN `p2preach-tcp/1`, a 5 s handshake deadline and at most 64 TCP connections at once (CWE-295, CWE-400, CWE-770) |
 
 It pings every 20 s, redials with backoff from 1 s up to 60 s with jitter, and waits 60 s after an allow-list refusal.
 
@@ -146,9 +147,22 @@ Nodes in the volunteer stack do not need it: p2pegress in mode gateway carries r
 | `--to` | address | none, **required** | `<40 hex>.reach.p2p-ai.invalid:<port>` | The gateway and port |
 | `--listen` | address | `127.0.0.1:18090` | a loopback address and port | Local connections are carried to the gateway. Loopback only, so it is not a relay for the LAN (CWE-441) |
 | `--ca`, `--allow-private-relay` | | | | As for `serve` |
-| `--punch` | bool | `true` | `--punch=false` to turn off | (0.3.0) After the first relayed connection, tries a direct QUIC path in the background; new connections use it once it is up. Each connection's log line says `path=relay` or `path=quic` |
+| `--punch` | bool | `true` | `--punch=false` to turn off | (0.3.0) After the first relayed connection, tries a direct QUIC path in the background; new connections use it once it is up. Since phase 4b it tries TLS over TCP to the same signed candidates at the same time, so a gateway agent with `--punch-tcp` is reached directly even when UDP is blocked here. Each connection's log line says `path=relay`, `path=quic` or `path=tcp` |
 
 The client must still run TLS to the gateway with the relay name as the server name (or a pin).
+
+Each local connection ends with one log line (phase 5b, 2026-11-23; read by the desktop Connectivity page's per-link
+table):
+
+```
+p2preach dial outcome=ok path=quic|tcp|relay rtt_ms=<n> bytes_up=<n> bytes_down=<n> ms=<n> gateway=<40 hex>
+p2preach dial outcome=failed err="<reason>" gateway=<40 hex>
+```
+
+`rtt_ms` is the direct path's round trip when the connection ends: QUIC's smoothed RTT, or for `path=tcp` the TCP
+connect time (about one round trip); `-1` for a relayed connection. `gateway=` is the id from `--to` (a hash of the
+gateway's public key, never an address, CWE-532). The new fields come after `path=`, so readers of the older line
+still match. The Python node's in-process dialer logs the same line without `rtt_ms`.
 
 ## Hole punching: a direct path through both NATs (phase 2, 0.3.0)
 
@@ -178,12 +192,14 @@ sequenceDiagram
   "Rendezvous" below). The relay is not trusted with it: the answer is signed by the gateway key over the dialer's nonce, the
   gateway id, both candidate lists and the hash of the QUIC certificate, and the QUIC handshake proves the same key
   again.
-* **Candidates** (at most 8): the STUN-mapped address and up to 3 private interface addresses. Never unspecified,
-  multicast, link-local (cloud metadata) or loopback. Private (LAN) candidates are used only when both sides have
-  the same public address (the same NAT).
+* **Candidates** (at most 8): the router-mapped and STUN-mapped addresses, up to 2 of the host's global IPv6 addresses
+  (since 2026-11-23, when the UDP socket is dual-stack, as with the default `--punch-bind :0`), and up to 3 private
+  IPv4 interface addresses. Never unspecified, multicast, link-local (cloud metadata), unique-local or loopback.
+  Private (LAN) candidates are used only when both sides have the same public IPv4 address (the same NAT); IPv6 has
+  no NAT, so its addresses are public candidates.
 * **Against reflection** (design R4, CWE-406): the relay passes on only the dialer's public candidates whose address is
   the one its TLS connection came from; the gateway answers at most 30 punch requests a minute and only requests with
-  one public address; probes are 1 byte, at most 12 per candidate over 3 s; QUIC's anti-amplification limit applies.
+  at most one public address per family (IPv4, IPv6); probes are 1 byte, at most 12 per candidate over 3 s; QUIC's anti-amplification limit applies.
 * **Limits**: 64 QUIC connections at once per gateway agent, 64 streams per connection, the shared `--max-conns`
   stream cap, a 10 s deadline for a stream's 2-byte port, the `--forward` map for every stream (CWE-441, CWE-770).
 
@@ -227,13 +243,19 @@ Log lines: gateway agent `reach rendezvous kind=register n=<i> outcome=ok gatewa
 |---|---|---|---|---|---|
 | `--portmap` | text | `off` | `off`, `auto`, or the router's private IPv4 address (canonical text, RFC 1918 or 100.64.0.0/10) | Maps the punch socket's UDP port on the home router with PCP (RFC 6887), falling back to NAT-PMP (RFC 6886), and offers the mapped address as the first punch candidate. `auto` reads the IPv4 default route from `/proc/net/route` (Linux). Lease 600 s, renewed at half-life, deleted on stop. | Opt-in (decision Q4a). Only the punch socket's own UDP port is ever mapped; never a public router; replies checked (nonce, sizes, port) on a connected socket (CWE-918, CWE-345). Needs the host's own network: inside a Docker bridge the mapping would point at the Docker host. |
 
-Rules (exit 2 otherwise): `--portmap` other than `off` needs `--punch=true`; a public, loopback, IPv6 or
-non-canonical address is refused. Log lines: `reach portmap kind=map outcome=ok proto=pcp|natpmp lifetime=<s>s`,
-`kind=map outcome=failed had_lease=<bool> err=...`, `kind=delete outcome=ok|failed` (never an address). Details and
+Rules (exit 2 otherwise): `--portmap` other than `off` needs `--punch=true`; `--punch-tcp` needs `--punch=true`; a
+public, loopback, IPv6 or non-canonical address is refused. With `--punch-tcp` the TCP listener's own port is mapped
+as a second lease (PCP protocol 6 or NAT-PMP opcode 2). Log lines: `reach portmap kind=map transport=udp|tcp
+outcome=ok proto=pcp|natpmp lifetime=<s>s`, `kind=map transport=... outcome=failed had_lease=<bool> err=...`,
+`kind=delete transport=... outcome=ok|failed`, `reach tcp kind=listen outcome=ok|failed port=<n> mapped=<bool>`,
+`reach tcp kind=stream port=<n> outcome=...` (never an address). Details and
 threat model: [features/reach-portmap.md](../features/reach-portmap.md).
 
 ```bash
 p2preach serve --relay https://relay.example.org/ --key-file /data/discovery-key --forward 8090=127.0.0.1:8090 --portmap auto
+# Phase 4b: also a direct TCP path (mapped on the router) for dialers whose network blocks UDP.
+p2preach serve --relay https://relay.example.org/ --key-file /data/discovery-key --forward 8090=127.0.0.1:8090 \
+  --portmap auto --punch-tcp
 ```
 
 ### `rendezvous`: a standalone rendezvous service

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "079734d986ee9dd17e64734c12aaabbc727b3d8421efe47f2a3974659b8c23d3",
+   "size": 2396
+  },
+  "command.txt": {
+   "sha256": "ddb6c217e8a33bafaf6ff5e943885aa07472289c206b6dabc955b2dfe18c3b99",
+   "size": 28
+  },
+  "environment.md": {
+   "sha256": "c45fe533132e7765236c69549771759c40a192c0bd7bc6fd543fc4d80672d0dc",
+   "size": 126
+  },
+  "logs/cloud-test_mtls.log": {
+   "sha256": "afe9b83a4f002b839a725c0a0740dd1f228069a518f09b7afe5614d56d1374e3",
+   "size": 27
+  },
+  "logs/cloud-test_sharded-tsan.log": {
+   "sha256": "93852671948e2e0f79b5a358eeff8c3b9c652b47fd30f503b01ad7aec37a3783",
+   "size": 13953
+  },
+  "results/summary.txt": {
+   "sha256": "95d34ce3299baa4132e9d8e48bd85f101a90f5aeb25c23ae27dd2e76b48ffc2f",
+   "size": 278
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e06722523a05e826e269a9ef319ca7654e816f3706b63c1e148efe3b11b24096",
+  "run_id": "2026-11-23_083000Z_split-sessions_0b11c66"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T11:02:30Z",
+  "commit": "c6852960",
+  "count_unit": "",
+  "date_utc": "2026-11-23T11:02:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_110230Z_sharded_c685296",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 482,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "rank 10 session slots",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud sanity: session slots in the stage worker under ThreadSanitizer (no llama.cpp)",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed; TSan clean for the new concurrent code."
+ },
+ "schema": 1
+}

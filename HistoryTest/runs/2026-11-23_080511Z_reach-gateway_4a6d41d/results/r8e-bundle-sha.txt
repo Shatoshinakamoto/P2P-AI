@@ -1,0 +1,3 @@
+SHA256 hash of r8e.bundle:
+52104ce76ff1594540a277c151afedf0ae380951cedd1d41b1aae8d4c112f553
+CertUtil: -hashfile command completed successfully.

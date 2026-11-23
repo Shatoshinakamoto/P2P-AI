@@ -1,0 +1,18 @@
+UTC start: 2026-11-23T11:03:48Z
+program: test_sharded
+P2PGPU_TEST_MODEL=C:\Users\[REDACTED:username]\.ollama\models\blobs\sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+P2PGPU_TEST_MODEL_SHA256=5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6
+P2PGPU_TEST_STAGE_BACKEND=vulkan
+P2PGPU_TEST_HEAD_GPU=0
+P2PGPU_TEST_TAIL_GPU=0
+---
+baseline (single-node llama.cpp): " Paris. The capital of Germany is Berlin. The capital of" (12 tokens)
+stage devices: head Vulkan0 (vulkan, 0 of 1089730560 weight bytes in host memory), tail Vulkan0 (vulkan, 0 of 1089468416)
+layers=36 split=18 | node A loaded 1089730560 bytes (layers [0,18) + embeddings), node B loaded 1089468416 bytes (layers [18,36) + output) of a 1929903008-byte file
+split generation: 12 tokens in 2.65 s (4.52 tokens/s, prompt 5 tokens, includes prefill)
+sharded  (A:[0,18) -> B:[18,36)):   " Paris. The capital of Germany is Berlin. The capital of" (12 tokens, 12 activation round-trips to node B)
+session slots: 2 interleaved sessions match lone runs (6 steps each), tail kv 18874368 bytes for 2 slots
+test_sharded: 156 passed, 0 failed
+---
+exit code: 0
+UTC end: 2026-11-23T11:05:24Z

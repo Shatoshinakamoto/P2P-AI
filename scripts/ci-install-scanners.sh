@@ -18,6 +18,17 @@
 #              PATH itself (CIS, CLAUDE.md section 3).
 #            * Only the named binary is extracted, so a hostile archive member cannot
 #              write elsewhere (path traversal, CWE-22).
+#            * trivy (since 2026-11-23): besides the pinned hash, the archive's Sigstore
+#              bundle must verify with cosign against trivy's own release workflow
+#              identity for exactly this tag (keyless signature, Fulcio certificate,
+#              Rekor entry). This proves who built the archive, not only that it is
+#              unchanged since the hash was pinned (SLSA build provenance, NIST SP
+#              800-218 PS.2, PW.4.4; CWE-345, CWE-494). cosign itself is a pinned
+#              release checked by SHA-256 (trust on first use, same version as
+#              scripts/release.py).
+#            * gitleaks publishes no signature or Sigstore bundle for its releases
+#              (checked 2026-11-23), so it stays hash-pinned only; see
+#              docs/features/ci-security-scanning.md "Limitations".
 # Platform:  Linux x86_64 (GitHub-hosted ubuntu runners). Other platforms exit 2.
 # Updating:  bump *_VERSION, copy the matching line from the release's checksums
 #            file into *_SHA256, and note the change in docs/SECURITY-LOG.md.
@@ -30,6 +41,15 @@ readonly GITLEAKS_VERSION="8.30.1"
 readonly GITLEAKS_SHA256="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
 readonly TRIVY_VERSION="0.76.1"
 readonly TRIVY_SHA256="c7cbe3137fb8a48a17574bede3dd6beb16742d1e9772929940fc90082c39d9c0"
+# cosign verifies trivy's Sigstore bundle. Hash from cosign_checksums.txt of v3.1.3
+# (copied 2026-11-23; the same release as the cosign image pinned in scripts/release.py).
+readonly COSIGN_VERSION="3.1.3"
+readonly COSIGN_SHA256="4629c757b7618056f8ddd7e2625ae9fdd94c0372a65049520bc7d9df9efc7f71"
+# SECURITY: the exact signer allowed for trivy archives: trivy's release workflow, at the
+# pinned tag only, with GitHub Actions as the OIDC issuer (no regular expression, so no
+# other repository, workflow or tag can match; CWE-345).
+readonly TRIVY_SIGNER="https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v${TRIVY_VERSION}"
+readonly SIGSTORE_ISSUER="https://token.actions.githubusercontent.com"
 
 usage() {
   echo "usage: $0 DEST_DIR {gitleaks|trivy}..." >&2
@@ -75,6 +95,40 @@ fetch_verified() {
   printf '%s  %s\n' "$sha" "$file" | sha256sum -c --quiet -
 }
 
+# cosign_tool: sets cosign_bin to a hash-checked cosign, downloaded once into the scratch
+# directory. Called directly (not in $(...)), so the variable survives.
+cosign_bin=""
+cosign_tool() {
+  if [[ -z "$cosign_bin" ]]; then
+    fetch_verified \
+      "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64" \
+      "$COSIGN_SHA256" "$work/cosign"
+    chmod 0700 -- "$work/cosign"
+    cosign_bin="$work/cosign"
+  fi
+}
+
+# verify_bundle FILE BUNDLE_URL SIGNER: require FILE to carry a valid Sigstore signature
+# by SIGNER (the certificate's exact identity) from SIGSTORE_ISSUER.
+verify_bundle() {
+  local file=$1 url=$2 signer=$3 bundle
+  bundle="$work/$(basename -- "$file").sigstore.json"
+  curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 \
+    -o "$bundle" -- "$url"
+  # SECURITY: signature gate. cosign checks the certificate chain to the Sigstore root,
+  # the signer identity and issuer, the signature over FILE and the transparency-log
+  # inclusion; any failure exits non-zero and set -e stops before unpacking (CWE-345).
+  cosign_tool
+  "$cosign_bin" verify-blob --bundle "$bundle" \
+    --certificate-identity "$signer" --certificate-oidc-issuer "$SIGSTORE_ISSUER" \
+    -- "$file" >/dev/null 2>"$work/cosign.log" || {
+      echo "error: signature check failed for $(basename -- "$file")" >&2
+      cat -- "$work/cosign.log" >&2
+      exit 1
+    }
+  echo "signature verified: $(basename -- "$file") signed by $signer"
+}
+
 for tool in "$@"; do
   case "$tool" in
     gitleaks)
@@ -90,6 +144,9 @@ for tool in "$@"; do
       fetch_verified \
         "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
         "$TRIVY_SHA256" "$archive"
+      verify_bundle "$archive" \
+        "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz.sigstore.json" \
+        "$TRIVY_SIGNER"
       tar -xzf "$archive" -C "$work" trivy
       ;;
     *)

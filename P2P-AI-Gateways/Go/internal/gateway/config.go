@@ -76,6 +76,47 @@ type Config struct {
 	// public trust level, at most NodeOpenMax (GATEWAY_NODE_OPEN_MAX, default 20) at a time.
 	NodeOpenEnrollment bool
 	NodeOpenMax        int
+	// NodeOpenPerAddressDay (GATEWAY_NODE_OPEN_PER_ADDRESS_DAY, default 3, 1..1000) and NodeOpenPerRangeDay
+	// (GATEWAY_NODE_OPEN_PER_RANGE_DAY, default 10, 1..10000) bound the NEW open-enrolled node keys a day from one
+	// address (IPv4 /32, IPv6 /64) and one range (IPv4 /24, IPv6 /56) (enroll_limits.go, rank 9c).
+	NodeOpenPerAddressDay, NodeOpenPerRangeDay int
+	// Reputation (reputation.go, rank 9a; docs/features/node-reputation.md): Reputation (GATEWAY_REPUTATION,
+	// default false) scores public nodes, gives new ones little traffic and quarantines a bad record;
+	// ReputationHalfLifeDays (GATEWAY_REPUTATION_HALF_LIFE_DAYS, default 7, 0.01..365) is how fast old behaviour
+	// fades; ReputationQuarantine (GATEWAY_REPUTATION_QUARANTINE, default 0.25, 0.01..0.9) the score below which a
+	// node with enough record is quarantined; ReputationFile (GATEWAY_REPUTATION_FILE, optional) keeps the records
+	// owner-only across restarts.
+	Reputation             bool
+	ReputationHalfLifeDays float64
+	ReputationQuarantine   float64
+	ReputationFile         string
+	// Output checks of public nodes (output_checks.go, rank 9b; docs/features/node-output-checks.md), all need
+	// Reputation: CanaryFile (GATEWAY_CANARY_FILE, optional) is the operator's pool of known-answer prompts;
+	// CanaryEvery (GATEWAY_CANARY_EVERY, default 50, 2..10000) the chance 1 in N of a canary after a completed public
+	// request; DuplicateShare (GATEWAY_DUPLICATE_SHARE, default 0 = off, 0..0.5) the share of temperature-0 requests
+	// re-run on a trusted node; DuplicateMinSimilarity (GATEWAY_DUPLICATE_MIN_SIMILARITY, default 0.5, 0.05..1) the
+	// word overlap below which a duplicate is a mismatch.
+	CanaryFile             string
+	CanaryEvery            int
+	DuplicateShare         float64
+	DuplicateMinSimilarity float64
+	// Contributor credits (credits.go, rank 9c; docs/features/contributor-credits.md), no money: Credits
+	// (GATEWAY_CREDITS, default false) books tokens that approved nodes serve to the contributor key named in their
+	// approval; CreditsHoldDays (GATEWAY_CREDITS_HOLD_DAYS, default 7, 0.01..90) is how long they wait before they can
+	// be spent (a strike voids them); CreditsFile (GATEWAY_CREDITS_FILE, optional) keeps the ledger owner-only across
+	// restarts. Needs GATEWAY_REPUTATION and GATEWAY_NODE_REQUIRE_APPROVAL; refused with GATEWAY_REDIS_URL.
+	Credits         bool
+	CreditsHoldDays float64
+	CreditsFile     string
+	// ContributorTermsVersion (GATEWAY_CONTRIBUTOR_TERMS_VERSION, optional, 1..32 of A-Z a-z 0-9 . _ -) is the
+	// version of the contributor terms in force: an approval must record it, and an approval that records another
+	// version no longer counts (the node gets no work until it is approved again). Needs node approval.
+	ContributorTermsVersion string
+	// ReplicaRelay (GATEWAY_REPLICA_RELAY, default false) is gateway replicas phase 2 (shared_relay.go): every
+	// replica sharing GATEWAY_REDIS_URL routes the nodes attached to the other replicas, relaying the jobs through
+	// Redis. Needs GATEWAY_REDIS_URL and GATEWAY_NODE_KEY_FILE (the deployment's shared node key, also on
+	// replicas without GATEWAY_NODE_LISTEN, where the file must already exist).
+	ReplicaRelay bool
 	// Host runners (ADR-028, docs/features/tandemforge-interop.md section 2.2). A sandbox record's
 	// "isolation" says where a peer runs code: "container" (p2psandbox, the default when the field
 	// is absent), "host-os" (on the host inside an OS sandbox) or "policy-only" (on the host with
@@ -561,7 +602,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 	}
 }
 
@@ -781,10 +822,34 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.NodeRequireApproval = true
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
+	switch strings.ToLower(g("REPLICA_RELAY", "false")) {
+	case "1", "true", "yes", "on":
+		c.ReplicaRelay = true
+	}
 	switch strings.ToLower(g("NODE_OPEN_ENROLLMENT", "false")) {
 	case "1", "true", "yes", "on":
 		c.NodeOpenEnrollment = true
 	}
+	switch strings.ToLower(g("REPUTATION", "false")) {
+	case "1", "true", "yes", "on":
+		c.Reputation = true
+	}
+	c.ReputationHalfLifeDays = num("REPUTATION_HALF_LIFE_DAYS", c.ReputationHalfLifeDays)
+	c.ReputationQuarantine = num("REPUTATION_QUARANTINE", c.ReputationQuarantine)
+	c.ReputationFile = g("REPUTATION_FILE", "")
+	c.CanaryFile = g("CANARY_FILE", "")
+	c.CanaryEvery = int(num("CANARY_EVERY", float64(c.CanaryEvery)))
+	c.DuplicateShare = num("DUPLICATE_SHARE", c.DuplicateShare)
+	c.DuplicateMinSimilarity = num("DUPLICATE_MIN_SIMILARITY", c.DuplicateMinSimilarity)
+	// SECURITY: credits are off unless set to a true word (fail closed).
+	switch strings.ToLower(g("CREDITS", "false")) {
+	case "1", "true", "yes", "on":
+		c.Credits = true
+	}
+	c.CreditsHoldDays = num("CREDITS_HOLD_DAYS", c.CreditsHoldDays)
+	c.CreditsFile = g("CREDITS_FILE", "")
+	// SECURITY: read verbatim and allow-listed in Validate (CWE-20).
+	c.ContributorTermsVersion = g("CONTRIBUTOR_TERMS_VERSION", "")
 	// SECURITY: the three host runner switches are off unless set to a true word (fail closed).
 	switch strings.ToLower(g("ACCEPT_HOST_RUNNERS", "false")) {
 	case "1", "true", "yes", "on":
@@ -799,6 +864,8 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.PublicHostCode = true
 	}
 	c.NodeOpenMax = int(num("NODE_OPEN_MAX", float64(c.NodeOpenMax)))
+	c.NodeOpenPerAddressDay = int(num("NODE_OPEN_PER_ADDRESS_DAY", float64(c.NodeOpenPerAddressDay)))
+	c.NodeOpenPerRangeDay = int(num("NODE_OPEN_PER_RANGE_DAY", float64(c.NodeOpenPerRangeDay)))
 	// SECURITY: read verbatim (no trimming or case folding) and allow-listed in validateRules,
 	// so "Public " is a start-up error rather than some level (CWE-20).
 	c.NodeTrust, c.DefaultMinTrust = g("NODE_TRUST", "trusted"), g("DEFAULT_MIN_TRUST", "trusted")
@@ -1166,6 +1233,34 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_MODEL_IDLE_TTL_SEC must be 0..604800")
 	case c.NodeQuarantineSec < 1 || c.NodeQuarantineSec > 86400:
 		return errors.New("GATEWAY_NODE_QUARANTINE_SEC must be 1..86400")
+	// SECURITY: bounded knobs (CWE-20); the comparisons also refuse NaN.
+	case !(c.ReputationHalfLifeDays >= 0.01 && c.ReputationHalfLifeDays <= 365):
+		return errors.New("GATEWAY_REPUTATION_HALF_LIFE_DAYS must be 0.01..365")
+	case !(c.ReputationQuarantine >= 0.01 && c.ReputationQuarantine <= 0.9):
+		return errors.New("GATEWAY_REPUTATION_QUARANTINE must be 0.01..0.9")
+	case c.CanaryEvery < 2 || c.CanaryEvery > 10000:
+		return errors.New("GATEWAY_CANARY_EVERY must be 2..10000")
+	case !(c.DuplicateShare >= 0 && c.DuplicateShare <= 0.5):
+		return errors.New("GATEWAY_DUPLICATE_SHARE must be 0..0.5")
+	case !(c.DuplicateMinSimilarity >= 0.05 && c.DuplicateMinSimilarity <= 1):
+		return errors.New("GATEWAY_DUPLICATE_MIN_SIMILARITY must be 0.05..1")
+	// The checks only act through reputation: without it a failed check would change nothing.
+	case (c.CanaryFile != "" || c.DuplicateShare > 0) && !c.Reputation:
+		return errors.New("GATEWAY_CANARY_FILE and GATEWAY_DUPLICATE_SHARE need GATEWAY_REPUTATION=on")
+	case !(c.CreditsHoldDays >= 0.01 && c.CreditsHoldDays <= 90):
+		return errors.New("GATEWAY_CREDITS_HOLD_DAYS must be 0.01..90")
+	// SECURITY: credits reward only audited work from nodes an admin approved for a named contributor (design 5).
+	case c.Credits && (!c.Reputation || !c.NodeRequireApproval):
+		return errors.New("GATEWAY_CREDITS needs GATEWAY_REPUTATION=on and GATEWAY_NODE_REQUIRE_APPROVAL=true")
+	// SECURITY: the ledger is per process; with replicas a balance could be spent once per replica (CWE-362).
+	case c.Credits && c.RedisURL != "":
+		return errors.New("GATEWAY_CREDITS cannot be combined with GATEWAY_REDIS_URL yet (the ledger is not shared)")
+	case c.CreditsFile != "" && !c.Credits:
+		return errors.New("GATEWAY_CREDITS_FILE needs GATEWAY_CREDITS=on")
+	case c.ContributorTermsVersion != "" && !termsVersionRe.MatchString(c.ContributorTermsVersion):
+		return errors.New("GATEWAY_CONTRIBUTOR_TERMS_VERSION must be 1..32 of A-Z a-z 0-9 . _ -")
+	case c.ContributorTermsVersion != "" && !c.NodeRequireApproval:
+		return errors.New("GATEWAY_CONTRIBUTOR_TERMS_VERSION needs GATEWAY_NODE_REQUIRE_APPROVAL=true")
 	case !(c.NodeAckTimeoutSec >= 1 && c.NodeAckTimeoutSec <= 3600): // also refuses NaN
 		return errors.New("GATEWAY_NODE_ACK_TIMEOUT_SEC must be 1..3600")
 	case c.NodeMaxInflight < 0 || c.NodeMaxInflight > 100000:
@@ -1213,6 +1308,10 @@ func (c *Config) validateRules() error {
 			return errors.New("GATEWAY_NODE_OPEN_ENROLLMENT cannot be combined with GATEWAY_NODE_ALLOWED_PEERS")
 		case c.NodeOpenMax < 1 || c.NodeOpenMax > 1000:
 			return errors.New("GATEWAY_NODE_OPEN_MAX must be 1..1000")
+		case c.NodeOpenPerAddressDay < 1 || c.NodeOpenPerAddressDay > 1000:
+			return errors.New("GATEWAY_NODE_OPEN_PER_ADDRESS_DAY must be 1..1000")
+		case c.NodeOpenPerRangeDay < c.NodeOpenPerAddressDay || c.NodeOpenPerRangeDay > 10000:
+			return errors.New("GATEWAY_NODE_OPEN_PER_RANGE_DAY must be GATEWAY_NODE_OPEN_PER_ADDRESS_DAY..10000")
 		}
 	}
 	// SECURITY: the narrower host runner switches only widen the first one; set alone they would
@@ -1222,6 +1321,14 @@ func (c *Config) validateRules() error {
 	}
 	if c.PublicHostCode && !c.AcceptHostRunners {
 		return errors.New("GATEWAY_PUBLIC_HOST_CODE needs GATEWAY_ACCEPT_HOST_RUNNERS")
+	}
+	// SECURITY: the relay authenticates every record with a key derived from the shared node key, and runs only
+	// through the shared Redis: refuse it without either rather than relay unauthenticated (fail closed, CWE-636).
+	if c.ReplicaRelay && c.RedisURL == "" {
+		return errors.New("GATEWAY_REPLICA_RELAY needs GATEWAY_REDIS_URL")
+	}
+	if c.ReplicaRelay && c.NodeKeyFile == "" {
+		return errors.New("GATEWAY_REPLICA_RELAY needs GATEWAY_NODE_KEY_FILE (the deployment's shared node key)")
 	}
 	if c.NodeApprovalsFile != "" && !c.NodeRequireApproval {
 		return errors.New("GATEWAY_NODE_APPROVALS_FILE is set but GATEWAY_NODE_REQUIRE_APPROVAL is not true")

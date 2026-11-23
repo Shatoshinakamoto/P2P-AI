@@ -343,6 +343,8 @@ type nodeAttach struct {
 	peerLimit *RateLimiter
 	// infoCache holds sanitized model_info answers by digest (node_model_info.go).
 	infoCache modelInfoCache
+	// enroll bounds new open-enrolled keys per address and range a day (enroll_limits.go, rank 9c). Guarded by mu.
+	enroll *enrollLimiter
 }
 
 // peerRateFactor sets an attached peer's own request rate and burst: this many times the per-IP
@@ -353,7 +355,7 @@ const peerRateFactor = 10
 func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
 	a := &nodeAttach{g: g, ident: ident, pending: map[string]*attachPending{}, peers: map[string]*attachedPeer{},
 		sessions: map[string]*attachedPeer{}, now: time.Now, probeSem: make(chan struct{}, probeMaxInFlight),
-		syncPoll: syncPollInterval,
+		syncPoll: syncPollInterval, enroll: newEnrollLimiter(g.Cfg.NodeOpenPerAddressDay, g.Cfg.NodeOpenPerRangeDay),
 		peerLimit: NewRateLimiter(g.Cfg.IPRateRPS*peerRateFactor, g.Cfg.IPRateBurst*peerRateFactor, MonoClock,
 			2*maxAttachedPeers)}
 	if len(g.Cfg.NodeAllowedPeers) > 0 {
@@ -524,6 +526,17 @@ func (a *nodeAttach) hello(w http.ResponseWriter, r *http.Request, ip string) *a
 			e := newErr(503, "open enrollment is full", "registry_full")
 			e.retry = 60
 			return e
+		}
+		// SECURITY: new keys per address and per range a day are bounded (Sybil cost, design 5; CWE-770). A known
+		// open peer re-attaching keeps its slot and is not counted again.
+		if !known {
+			if ok, why := a.enroll.admit(ip, pid, now); !ok {
+				// NIST AU-2: the address is logged as the attach log already does; the reason is a fixed word.
+				log.Printf("node attach: open enrollment limit (%s) for a new key from %s", why, ip)
+				e := newErr(429, "too many new nodes from this address today", "rate_limited")
+				e.retry = 3600
+				return e
+			}
 		}
 	}
 	if (!known && len(a.peers) >= maxAttachedPeers) || (!waiting && len(a.pending) >= maxPendingHellos) {
@@ -1031,7 +1044,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	}
 	appr, isApproved := nodeApproval{}, true
 	if a.approvals != nil {
-		appr, isApproved = a.approvals.get(peerID)
+		appr, isApproved = a.approvalOf(peerID) // stored and under the terms in force
 	}
 	if !isApproved {
 		// SECURITY: deny by default (CWE-284, NIST AC-3): an unapproved node gets no work.

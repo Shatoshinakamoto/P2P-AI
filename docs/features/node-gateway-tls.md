@@ -38,7 +38,7 @@ Both nodes do the same four things:
 * It installs a session verifier that checks only the pin. That verifier returns `NoDecisionMade` (or
   `CertificateRejected` on a pin mismatch), so httplib's built-in chain and host-name/IP verification always run as
   well (cpp-httplib 0.62 semantics).
-* CMake option `P2PNODE_TLS` (default ON, OFF on Windows) compiles this in with `CPPHTTPLIB_OPENSSL_SUPPORT`.
+* CMake option `P2PNODE_TLS` compiles this in with `CPPHTTPLIB_OPENSSL_SUPPORT`. Default ON on Linux and macOS. On Windows/MinGW (since 2026-11-23) it is ON when CMake finds OpenSSL >= 3.0's static libraries (MSYS2 `mingw-w64-x86_64-openssl`) and OFF with a message when not; the binary links OpenSSL statically, so no libssl DLL is ever loaded from `PATH` (CWE-427). Without `tls.ca_file` the Windows build also checks the chain through the Windows certificate store (Schannel); with a `ca_file`, OpenSSL alone checks it against that file.
 
 ### Rust
 * `src/config.rs` parses `tls` into `tls::TlsSettings`. `config::load` resolves the paths.
@@ -76,6 +76,14 @@ sudo apt-get install -y libssl-dev            # or: dnf install openssl-devel
 cmake -S P2P-AI-Nodes/CPP -B build -G Ninja   # -DP2PNODE_TLS=OFF for a plain-HTTP build
 cmake --build build && ctest --test-dir build --output-on-failure
 ```
+On Windows, in an MSYS2 MINGW64 shell (since 2026-11-23):
+```
+pacman -S --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-openssl
+cmake -S P2P-AI-Nodes/CPP -B build -G Ninja   # prints "p2pnode: TLS enabled (OpenSSL 3.x)"
+cmake --build build && ctest --test-dir build --output-on-failure
+```
+Keep MSYS2's OpenSSL patched (`pacman -Syu`) and rebuild the node after an OpenSSL update, because it is linked in.
+
 The Rust node needs nothing extra: `cargo build --release` in `P2P-AI-Nodes/Rust` (rustls is pure Rust plus ring).
 
 Config (`node.json`, see `P2P-AI-Nodes/spec/NODE-SPEC.md` section 10). The same block works for every node:
@@ -155,14 +163,15 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 | Name | Version | Purpose | CVE status |
 |---|---|---|---|
 | cpp-httplib (C++) | 0.62.0 (2026-10-18), single `httplib.h` pinned by SHA-256 in CMakeLists.txt | HTTP(S) client, loopback status server, test server | Upgraded from 0.18.3 on 2026-11-02. Upstream commits since 0.18.3 include fixes for HTTP response splitting, request smuggling, CRLF injection, and stack and arithmetic overflows. No live OSV or NVD lookup was possible from the sandbox. Verify with `osv-scanner` or the GitHub advisory database. |
-| OpenSSL (C++) | system, >= 3.0 | TLS, X.509 | OS-managed. Keep it patched via RHSA or USN. |
+| OpenSSL (C++) | system, >= 3.0; on Windows MSYS2 `mingw-w64-x86_64-openssl`, linked statically | TLS, X.509 | OS-managed. Keep it patched via RHSA or USN, or `pacman -Syu` on MSYS2 (then rebuild). The PC run records the exact version. |
 | rustls (Rust) | 0.23.46 (`Cargo.lock`), features `ring`, `std`, `tls12`, `logging` | TLS client and verifier. It was already in the build through ureq; it is now a direct dependency with the same features, so there is still one TLS stack | `cargo audit` 0.22.2 on 2026-11-08, RustSec database commit 309392b (2026-11-06), 1422 advisories: no findings for the 139 crates in `Cargo.lock`. |
 | webpki-roots (Rust) | 1.0.11 | Mozilla root certificates when `ca_file` is not set (the same data ureq already used) | Same `cargo audit` run: no findings. |
 | rcgen (Rust, dev only) | 0.14.10, `ring` backend | Generates the throwaway CA, server and client certificates in `tests/tls.rs` | Same `cargo audit` run: no findings. Not part of the release binary. |
 
 ## 6. Limitations and known risks
-* Windows/MinGW C++ builds default to `P2PNODE_TLS=OFF` (no static MinGW OpenSSL on the runners), so use a TLS sidecar
-  there. The Rust node has TLS on every platform.
+* Windows/MinGW C++ builds have TLS only when built with a static OpenSSL (MSYS2 `mingw-w64-x86_64-openssl`); a build
+  without it prints "building without TLS" and rejects `https` and `tls.*` at config load. OpenSSL is linked in, so
+  an OpenSSL security update needs a rebuild of the node. The Rust node has TLS on every platform.
 * No CRL or OCSP checking for the gateway certificate in any node, by decision (accepted risk, see
   [Why nodes do not check CRL or OCSP](#why-nodes-do-not-check-crl-or-ocsp)). Use short-lived certificates or the pin.
   A revoked certificate stays accepted by a node that pins it until its pin is removed from the node's list, and by an
@@ -189,3 +198,6 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 | `SSL server verification failed` at register (C++), or `invalid peer certificate: UnknownIssuer` / `certificate not valid for name` (Rust) | The CA does not issue the gateway certificate, the host name or IP is not in its SAN, or the certificate has expired. |
 | `certificate pin mismatch` (Rust) | The gateway certificate changed. Update the pin together with the new certificate. |
 | `received fatal alert: CertificateRequired` or `UnknownCA` (Rust) | The gateway requires mTLS. Set `client_cert_file` to a certificate from the client CA the gateway trusts. |
+
+## 8. Test evidence
+* 2026-11-23, C++ node with TLS on Windows (MSYS2 g++ 16.2.0, OpenSSL 3.6.5 linked statically): configure printed "p2pnode: TLS enabled (OpenSSL 3.6.5)" and `ctest` passed in [run 1](../../HistoryTest/runs/2026-11-23_050728Z_security_2f057d8/RUN.md); the test binary run directly passed 158 of 158 tests, including the 8 TLS tests (trusted CA, untrusted CA and wrong host rejected, pin, backup pins, client certificate, missing file, config rules), and `p2pnode.exe` imports only Windows system DLLs, no libssl: [run 2](../../HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0/RUN.md). Earlier runs for Linux, macOS and the Rust node are in the CHANGELOG entries of 2026-11-02 and 2026-11-12.

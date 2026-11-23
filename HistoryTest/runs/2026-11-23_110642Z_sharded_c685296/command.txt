@@ -1,0 +1,1 @@
+r10.sh: cmake + ninja; test_mtls; test_sharded (P2PGPU_TEST_* as in logs/r10-sharded.log)

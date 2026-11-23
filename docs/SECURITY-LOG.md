@@ -1,3 +1,102 @@
+## 2026-11-23 — Sharded inference session slots (rank 10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-226, CWE-294, CWE-362, CWE-400, CWE-770; NIST SC-5, SC-4
+- **Severity:** n/a (new feature, default off: `--sessions` defaults to 1)
+- **Affected:** `P2P-AI-Distributed/CPP/runtime/src/ggml_stage.cpp` and `ggml_stage.hpp`, `stage_protocol.cpp` and `stage_protocol.hpp` (StageServer), `stage_worker.cpp` and `stage_worker.hpp`, `stage_worker_main.cpp`
+- **What changed:** a tail worker can serve up to 16 sessions at once on one copy of the weights, each with its own KV cache.
+- **Why it is secure now:** every slot has its own KV buffer, zeroed before and after each session, so a session cannot read another's cached keys and values (CWE-226, CWE-200, NIST SC-4); a slot cannot be listed twice (CWE-362). Graph runs on the shared ggml scheduler are serialized (CWE-362). The replay check, plan authorization and ledger record are atomic, so one plan opened by two heads at once yields one session (CWE-294, CWE-362). The slot count is bounded to 16, the device memory check counts every slot's KV cache before allocating (CWE-770), and no connection is accepted while all slots are busy (CWE-400, NIST SC-5). The audit log is written under a lock so lines cannot interleave.
+- **Verification:** cloud sanity under ThreadSanitizer: HistoryTest/runs/2026-11-23_110230Z_sharded_c685296 (test_mtls 383/0, test_sharded 99/0); PC (Windows, RX 7900 XT, qwen2.5:3b): HistoryTest/runs/2026-11-23_110642Z_sharded_c685296 (test_sharded 156/0 with 2 interleaved slots matching lone runs, test_mtls 378/0)
+
+## 2026-11-23 — Gateway enrollment limits and contributor credits (rank 9c)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-359, CWE-362, CWE-367, CWE-400, CWE-476, CWE-636, CWE-732, CWE-770; NIST AC-3, AC-6, AU-2, SC-5
+- **Severity:** n/a (new controls and an opt-in feature)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/enroll_limits.go`, `credits.go`, `node_attach.go` (hello, sync), `node_approval.go` (contributor key, terms version), `reputation.go` (strike hook), `server.go` (cap check, usage reports, hooks), `config.go`, `admin_ui.go`
+- **What changed:** daily limits on new open-enrolled node keys per address and per range; a contribution ledger whose credits (no money) mature after a holding period and are voided by strikes; a contributor terms version that approvals must match (design docs/public-network.md sections 5 and 6).
+- **Why it is secure now:** fake identities cost addresses (design 5, NIST SC-5, CWE-770); the limiter is bounded and fails closed when full (CWE-400), and an unparsable address is refused (CWE-20). Credits reward only audited work after a holding period, and a failed check voids them (design 5). Node token counts are capped by the request's own bounds (CWE-20). Contributors must be existing non-admin keys (NIST AC-6). Credits are refused with replicas so one balance cannot be spent per replica (CWE-362). The ledger is bounded (CWE-770), its file fails closed and is written atomically, owner-only (CWE-636, CWE-367, CWE-732); a null record in it is refused before use (CWE-476, found by the new test). A key sees only its own credits (CWE-359). An approval under outdated terms gives no work (NIST AC-3). Approvals log the contributor key id and terms version (NIST AU-2). Accepted risk: within the bounds, a node's token counts are claims, not proof.
+- **Verification:** cloud sanity: `go test ./internal/gateway/` (new `credits_test.go`, `TestOpenEnrollmentPerAddressLimit`, `TestEnrollLimiterRanges`), `-race` on the credit, approval and enrollment tests; PC: HistoryTest/runs/2026-11-23_080511Z_reach-gateway_4a6d41d (gateway package and the 23 selected tests pass).
+
+## 2026-11-23 — Gateway output checks of public nodes (rank 9b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-330, CWE-400, CWE-532, CWE-636, CWE-770; NIST SI-7, SI-10
+- **Severity:** n/a (new control)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/output_checks.go`, `server.go` (hooks after a completed request), `config.go`, `admin_ui.go`, `scheduler.go` (metrics)
+- **What changed:** known-answer canaries and duplicate checks of public nodes' output, with strikes into the reputation record (design docs/public-network.md section 3).
+- **Why it is secure now:** wrong output costs a public node its record and then its traffic (NIST SI-7, SI-10). Duplicates run only on trusted or private nodes and never for requests with files, a workspace, tools or a format, so no prompt reaches a party it was not already allowed to reach (CWE-200). crypto/rand picks what is checked (CWE-330). Bounded concurrency and time (CWE-400, CWE-770). An invalid canary pool stops start-up (CWE-636). Logs carry no prompt or answer (CWE-532). Accepted risk: no proof of correct inference (design 3.4).
+- **Verification:** cloud sanity: `go test ./internal/gateway/` (new `output_checks_test.go`); PC: HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d (gateway package passed).
+
+## 2026-11-23 — Gateway reputation of public nodes (rank 9a)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-359, CWE-367, CWE-400, CWE-636, CWE-732, CWE-770, CWE-807; NIST SI-4, SI-17
+- **Severity:** n/a (new control)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/reputation.go`, `scheduler.go`, `shared_sched.go`, `config.go`, `server.go`, `admin_ui.go`
+- **What changed:** an opt-in record per public node with slow start and quarantine of a bad record (design docs/public-network.md section 4).
+- **Why it is secure now:** a public node with a bad record gets no prompts until an admin clears it, and the quarantine uses the shared admin override (NIST SI-17). A new identity starts low (design 5). Only the gateway's own view of requests counts (CWE-807). Records are bounded (CWE-770); the state file fails closed and is written atomically and owner-only (CWE-636, CWE-367, CWE-732); scores are admin-only (CWE-359); strike reasons and weights are allow-listed (CWE-20, CWE-117). Trusted and private nodes are untouched.
+- **Verification:** cloud sanity: `go test ./internal/gateway/` (new `reputation_test.go`); PC: HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d (gateway package passed).
+
+## 2026-11-23 — Reach 5b: per-link stats name gateways by id only, bounded
+- **Type:** hardening (new log fields and page data, with their controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117, CWE-400, CWE-532
+- **Severity:** n/a (new feature)
+- **Affected:** `P2P-AI-Nodes/Go/cmd/p2preach/relaycmds.go`, `P2P-AI-Nodes/Go/internal/reach/punch.go` (`RTT()`), `P2P-AI-Nodes/Python/p2pnode/reach.py`, `P2P-AI-Desktop/core/src/connectivity.rs`, `P2P-AI-Desktop/app/src/pages/Connectivity.tsx`
+- **What changed:** the dialer's connection lines carry the gateway id and the direct path's round trip; the desktop sums them per gateway.
+- **Why it is secure now:** the new fields are a number and the gateway id that `--to` already validated as 40 hex (a public-key hash, never an address), so logs still hold no address (CWE-532) and no free text (CWE-117). The desktop makes a link only from an exact 40-lowercase-hex id (CWE-20), lists at most 32 links and saturates byte counts (CWE-400), caps a round trip at 10 minutes, and the page renders every value as React text (CWE-79; the UI smoke test puts `<img src=x onerror=...>` in an upgrade detail).
+- **Verification:** cloud sanity: `go test ./internal/reach/ ./cmd/p2preach/`, `cargo test --lib connectivity` (new `per_link_stats`, `link_ids_are_checked_and_bounded`), `npm run ui-smoke` 72/72, Python reach tests; PC: HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d (desktop 9/9, e2e 131/131 with the 5b check; Go `TestPunchTCPPathWhenUDPBlocked` failed on Windows because a loopback connect measured 0 on the coarse clock: fixed with a 1 microsecond floor in `dialTCPPath`; PC re-run HistoryTest/runs/2026-11-23_081225Z_reach_4cbc3cc passes 65/65 after the test harnesses also stopped tripping over Windows reserved port ranges, r8e to r8g).
+
+## 2026-11-23 — Reach: IPv6 direct path keeps the reflection rules (R4)
+- **Type:** hardening (new candidates, with the rules that bound them)
+- **CVE / CWE / advisory:** none; CWE-406, CWE-918, CWE-200, CWE-532; design risks R4, R8
+- **Severity:** n/a (new path)
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/punch.go` (`interfaceCands`, `socketTakesIPv6`, `publicPerFamily`, `punchTargets`, `punchServer.answer`); test files `deploy/compose.punch-ipv6.yml`, `scripts/punch_nat_e2e.py`
+- **What changed:** a host's global IPv6 addresses (at most 2) are punch candidates; the gateway accepts one public address per family; the same-NAT rule looks at IPv4 only.
+- **Why it is secure now:** the relay and rendezvous rule is unchanged: a dialer's public candidate is passed on only when the dialer's own connection came from it, so the dialer cannot make a gateway probe a third party over IPv6 either (R4, CWE-406). Only global unicast IPv6 is offered (never link-local, unique-local, multicast or loopback, CWE-918), an IPv4-only socket offers none, and at most one public address per family is accepted. IPv6 candidates never unlock LAN candidates. Like other candidates they go only into the offer or the signed answer, never into adverts or logs (R8, CWE-200, CWE-532).
+- **Verification:** cloud sanity: `go vet`, `go test ./internal/reach/` (new `punch_ipv6_test.go`); PC: `scripts/punch_nat_e2e.py --scenario ipv6` (HistoryTest run linked in docs/commands/punch-nat-e2e.md).
+
+## 2026-11-23 — Reach phase 4b: TLS-over-TCP direct path and TCP router mapping
+- **Type:** hardening (new opt-in path, with its controls)
+- **CVE / CWE / advisory:** none; CWE-295, CWE-400, CWE-770, CWE-441, CWE-918, CWE-20, CWE-532; design risks R1, R4, R9 of docs/features/nat-traversal-design.md
+- **Severity:** n/a (new feature, off by default)
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/punch.go`, `portmap.go`, `tunnel.go`, `dial.go`; `cmd/p2preach/relaycmds.go`; `P2P-AI-Desktop/core/src/connectivity.rs`, `app/src/pages/Connectivity.tsx`; test files `scripts/punch_nat_e2e.py`, `deploy/compose.punch-portmap-tcp.yml`
+- **What changed:** `p2preach serve --punch-tcp` opens a TLS 1.3 listener on the punch port number and, with `--portmap`, maps that TCP port on the router; the dialer races TLS over TCP against QUIC to the gateway's signed candidates.
+- **Why it is secure now:** the listener is off by default (NIST CM-7) and exposes nothing new beyond the QUIC listener: the same self-signed certificate holding the gateway key, verified by the dialer with that certificate as the only root before any node byte is sent (R1, CWE-295); a distinct ALPN so a QUIC or other client is refused; a 5 s handshake deadline, a 10 s port-header deadline and at most 64 TCP connections at once (CWE-400, CWE-770, NIST SC-5); only the operator's `--forward` ports (CWE-441). Risk R9 is kept: only the agent's own ports are ever mapped (UDP punch socket, its own TCP listener on the same number), never a gateway port or a range, with short leases deleted on stop (NIST SC-7, AC-6). The router's answers must match the requested protocol (PCP protocol number, NAT-PMP opcode, CWE-20). The dialer connects only to candidates the gateway signed and `punchTargets` allows (R4, CWE-918). The desktop page shows only known path names (CWE-20). Logs hold ports and protocols, never addresses (CWE-532).
+- **Verification:** cloud: `go vet`, `go test ./...` and `go test -race ./internal/reach/` in P2P-AI-Nodes/Go pass, desktop core `cargo test --lib connectivity` 7/7 and `tsc --noEmit` clean (sanity only); the PC run with `scripts/punch_nat_e2e.py --scenario all` is the recorded evidence (HistoryTest run linked in docs/features/reach-portmap.md section 8).
+
+## 2026-11-23 — C++ node: TLS to the gateway on Windows (static OpenSSL)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-319, CWE-295, CWE-297, CWE-427; closes the open MASTER-TODO item "C++ node: TLS on Windows/MinGW"
+- **Severity:** n/a (a Windows C++ node could only talk plain HTTP to its gateway; commands were still Ed25519-signed)
+- **Affected:** `P2P-AI-Nodes/CPP/CMakeLists.txt`; docs `features/node-gateway-tls.md`, `P2P-AI-Nodes/CPP/README.md`
+- **What changed:** on Windows, CMake looks for OpenSSL >= 3.0's static libraries (MSYS2 `mingw-w64-x86_64-openssl`, `OPENSSL_USE_STATIC_LIBS`) and turns `P2PNODE_TLS` on when found; `crypt32` and `ws2_32` are linked for httplib's Windows certificate store and Schannel check. The node code is unchanged: the same chain, host-name, pin and mTLS checks as on Linux.
+- **Why it is secure now:** a Windows C++ node can use https with chain and host-name verification, pins and client certificates (CWE-319, CWE-295, CWE-297; NIST SC-8). OpenSSL is linked into the binary, so no libssl DLL can be picked up from `PATH` or the working folder (CWE-427). Accepted consequence: an OpenSSL security update needs a rebuild of the node (documented).
+- **Verification:** PC run HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0: 158 of 158 C++ tests on Windows including the 8 TLS tests; `objdump -p` shows only Windows system DLLs.
+
+## 2026-11-23 — CI scanner downloads: trivy's Sigstore signature checked; gitleaks hash-only accepted
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-494, CWE-345; closes the `TODO(security)` in features/ci-security-scanning.md (REQUIREMENTS R-056)
+- **Severity:** n/a (supply-chain hardening; no known compromise of either release)
+- **Affected:** `scripts/ci-install-scanners.sh`; docs `commands/ci-install-scanners.md`, `features/ci-security-scanning.md`
+- **What changed:** after the pinned SHA-256 matches, the trivy 0.76.1 archive must verify with `cosign verify-blob --bundle` (its published `.sigstore.json`) against the exact identity `https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v0.76.1` and issuer `https://token.actions.githubusercontent.com`. cosign 3.1.3 is downloaded and checked by a pinned SHA-256 (from `cosign_checksums.txt`, the same release as the cosign image in `scripts/release.py`). Accepted risk: gitleaks 8.30.1 publishes no signature, certificate or Sigstore bundle, so it stays hash-pinned only.
+- **Why it is secure now:** the hash proves the trivy archive has not changed since it was pinned; the signature now also proves it was built by trivy's own release workflow for that tag and logged in Rekor (SLSA build provenance, NIST SP 800-218 PS.2 and PW.4.4, SP 800-161). The identity is an exact string, so no other repository, workflow or tag can satisfy it. Live checks 2026-11-23: OSV has no advisories for `github.com/aquasecurity/trivy` 0.76.1 or `github.com/sigstore/cosign/v3` 3.1.3.
+- **Verification:** the script run in a Linux container on the PC (no GitHub Actions run, by the maintainer's rule), including a run with a wrong signer identity that must fail. Run: HistoryTest/runs/2026-11-23_050728Z_security_2f057d8 (scanner step passed: good install, wrong signer refused with exit 1).
+
+## 2026-11-23 — Tracing follow-ups: federation trace links, website trace context, bounded trace viewer
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-400, CWE-770, CWE-20, CWE-113, CWE-330, CWE-215; closes the `TODO(security)` on the viewer's `max_traces` (features/request-tracing.md)
+- **Severity:** n/a (opt-in tracing, default off; the viewer bound fixes a possible out-of-memory restart of the local viewer, no data exposure)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{tracing.go,federation_member.go,federation_hub.go,federation_nested.go}`; `P2P-AI-Web/TypeScript/src/lib/{tracecontext.ts (new),gateway.ts,config.ts}`; `deploy/volunteer/{compose.tracing.yml,tracing/jaeger.yaml (new)}`; `scripts/tracing_e2e.py`
+- **What changed:** (1) A federation member records its own `federation.request` trace for a hub's `fed_infer`, with the hub's `node.attempt` only as an OTLP span link; the hub sends `traceparent` only to members that announced `trace_context` after the hub's `trace_v1`. (2) The web app sends a fresh `traceparent` with each chat completion. (3) The volunteer Jaeger runs with its own cut-down configuration: `max_traces` from `TRACES_MAX_TRACES` (default 20000) and only OTLP/HTTP and the viewer listening.
+- **Why it is secure now:** a hub cannot pick a member's trace ids, force it to sample or write spans into its traces, because the member never continues the hub's context (CWE-345, CWE-400); `traceparent` in `fed_infer` and `trace_context` in a record are checked strictly and refuse the command or record otherwise (CWE-20); the web app's header is built only from CSPRNG ids, never from browser input (CWE-330, CWE-113); the viewer drops its oldest traces instead of growing past its memory limit (CWE-770, NIST SC-5) and no longer opens zPages, expvar, self-metrics, remote sampling, AI/MCP or the unused receivers (CWE-215, NIST CM-7). The gateway still ignores a client's `traceparent` unless `GATEWAY_TRACING_TRUST_PARENT=true` (unchanged).
+- **Verification:** `federation_trace_test.go` (hub and member both tracing: separate traces, the link, the member's attempts under its root, no prompt or answer in either collector; traceparent only to members that take it; malformed traceparent and trace_context refused; a sampled hub context does not make a ratio-0 member record), `tests/unit/tracecontext.test.ts`, and `scripts/tracing_e2e.py` (listeners and bound). PC runs HistoryTest/runs/2026-11-23_050728Z_security_2f057d8 (fail, test-harness faults) and HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0 (pass: 28 Go tests, tracing_e2e.py 16/16).
+
+## 2026-11-23 — Gateway replicas phase 2: jobs relayed between replicas through Redis, signed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-294, CWE-20, CWE-770, CWE-636, CWE-532
+- **Severity:** n/a (new opt-in feature, `GATEWAY_REPLICA_RELAY`, default off)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/shared_relay.go` (new), `server.go`, `config.go`, `core.go`, `scheduler.go`, `models_catalog.go`, `api_embeddings.go`, `tracing.go`
+- **What changed:** replicas publish signed adverts of their routed attached nodes and exchange jobs and answers through Redis lists and streams. Every record carries an HMAC-SHA256 with a key derived from the shared node signing seed (fixed label, the seed itself is never a MAC key), bound to its purpose, destination replica, peer or job id and sequence number. Forward requests run once (`SET NX`) and only within 30 s; answer records must arrive in order without gaps. Adverts are size-capped, strictly decoded and range-checked. The home replica runs a relayed job with its normal checks (approval, digest pinning, origin). Queues, streams, index, request size and jobs in flight are capped, every key expires, and without Redis relayed nodes leave routing after 10 s. An API-only replica never creates a node key.
+- **Why it is secure now:** a party that can write to Redis but does not hold the node key file cannot add a node, command a node or change an answer (CWE-345, NIST SC-8, SI-7); replay is refused (CWE-294); authorization stays with the home replica on every job (NIST AC-3); bounded resources (CWE-770, NIST SC-5); fail closed (CWE-636). Accepted risk: a party holding the node key file can do all of this, as it already could sign node commands; keep the file owner-only and from a secrets manager.
+- **Verification:** `shared_relay_test.go` (tampered, copied and expired adverts; forged, misdirected, stale and replayed forward requests; forged answer record; stopped home replica; key checks); HistoryTest/runs/2026-11-23_043900Z_gateway_53fa5d8 (fail, settings list; fixed) and HistoryTest/runs/2026-11-23_044400Z_gateway_9a5fc47 (pass, PC full module and real Redis).
+
 ## 2026-11-23 — Desktop app writes its embedded setup files; Windows VM preselected; deprecated nodes refused
 - **Type:** hardening, accepted risk
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-73, CWE-200, CWE-494, CWE-538, CWE-732, CWE-78, CWE-250

@@ -38,12 +38,24 @@ struct GgmlStageConfig {
   // enumeration order (e.g. kVulkan + 1 = "Vulkan1"). SECURITY: the stage refuses to start rather than fall back.
   BackendKind backend = BackendKind::kCpu;
   uint32_t gpu_device_index = 0;
+  // Session slots (rank 10): how many sessions this stage can hold at once. Each slot has its own KV cache and
+  // position; all slots share the one copy of the weights. 1..16 (kMaxStageSessions). SECURITY: bounded, and the
+  // device memory check counts every slot's KV cache before anything is allocated (CWE-400/CWE-770).
+  uint32_t sessions = 1;
 };
+
+inline constexpr uint32_t kMaxStageSessions = 16;
 
 // Total transformer blocks of a qwen2/qwen3 GGUF (for building plans). Validates like load().
 Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path& model, const std::string& expected_sha256 = {},
                                         uint64_t max_model_bytes = 8ull << 30);
 
+class GgmlStageSession;
+
+// The executor itself is session slot 0 (reset()/run() use slot 0). session(i) returns a StageCompute for slot i
+// that shares this executor's weights and has its own KV cache and position. Graph runs of all slots are
+// serialized on one mutex (the ggml scheduler is not thread-safe), so slots may be used from different threads;
+// one slot must still be used by one session at a time. The returned pointers live as long as the executor.
 class GgmlStageExecutor final : public StageCompute {
  public:
   ~GgmlStageExecutor() override;
@@ -58,11 +70,16 @@ class GgmlStageExecutor final : public StageCompute {
   Result<StageOutput> run(const StageInput& in) override;
   uint64_t weight_bytes() const;  // bytes of tensors this stage actually loaded
   uint64_t host_weight_bytes() const;  // of weight_bytes(), the part kept in host memory (0 on CPU stages)
-  uint64_t kv_bytes() const;      // bytes of this stage's KV cache (allocated on the compute device)
+  uint64_t kv_bytes() const;      // bytes of this stage's KV caches, all slots (allocated on the compute device)
+  uint32_t sessions() const;      // number of session slots (GgmlStageConfig::sessions)
+  StageCompute* session(uint32_t i);  // slot i < sessions(), else nullptr
   std::string backend_name() const;  // "cpu", "vulkan", ... (backend_kind_name of the config)
   std::string device_name() const;   // ggml device name actually used, e.g. "CPU" or "Vulkan0"
 
  private:
+  friend class GgmlStageSession;
+  Status reset_slot(uint32_t slot);
+  Result<StageOutput> run_slot(uint32_t slot, const StageInput& in);
   struct Impl;
   GgmlStageExecutor();
   std::unique_ptr<Impl> impl_;

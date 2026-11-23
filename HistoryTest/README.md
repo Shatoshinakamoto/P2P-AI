@@ -155,6 +155,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-23 11:43:06 | desktop-bundle | `c0fee8e` | pass | [Pre-merge checks of PR 632 on top of main with PR 625](runs/2026-11-23_114306Z_desktop-bundle_c0fee8e/RUN.md) |
 | 2026-11-23 11:39:39 | volunteer-options | `bb86b6e` | pass | [Peer-node and bundle checks after renumbering to ADR-034](runs/2026-11-23_113939Z_volunteer-options_bb86b6e/RUN.md) |
 | 2026-11-23 11:15:02 | container-engine | `8450e14` | pass | [W4: volunteer stack on the rootless Hyper-V podman machine (PC, runs 3 and 4): pass](runs/2026-11-23_111502Z_container-engine_8450e14/RUN.md) |
+| 2026-11-23 11:06:42 | sharded | `c685296` | pass | [PC: session slots (2 sessions per tail worker) on the RX 7900 XT with qwen2.5:3b, plus test_mtls on Windows](runs/2026-11-23_110642Z_sharded_c685296/RUN.md) |
+| 2026-11-23 11:02:30 | sharded | `c685296` | pass | [Cloud sanity: session slots in the stage worker under ThreadSanitizer (no llama.cpp)](runs/2026-11-23_110230Z_sharded_c685296/RUN.md) |
 | 2026-11-23 10:51:07 | desktop-bundle | `794fcd7` | pass | [Core tests and bundle list check after merging main](runs/2026-11-23_105107Z_desktop-bundle_794fcd7/RUN.md) |
 | 2026-11-23 10:38:17 | desktop-bundle-pc | `0d57332` | pass | [PC: Tauri shell checks and Windows release build with the embedded setup files](runs/2026-11-23_103817Z_desktop-bundle-pc_0d57332/RUN.md) |
 | 2026-11-23 10:30:00 | desktop-bundle-pc | `0d57332` | partial | [PC re-run after the Windows fixes: core tests and bundled setup live test](runs/2026-11-23_103000Z_desktop-bundle-pc_0d57332/RUN.md) |
@@ -172,10 +174,19 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-23 08:23:54 | split-sessions | `4e1fb82` | pass | [Gateway-path split session e2e with the default resident head (lazy load), 0.5B on CPU](runs/2026-11-23_082354Z_split-sessions_4e1fb82/RUN.md) |
 | 2026-11-23 08:23:54 | split-helper | `4e1fb82` | pass | [Helper e2e with the resident head, native, Qwen2.5-0.5B on CPU](runs/2026-11-23_082354Z_split-helper_4e1fb82/RUN.md) |
 | 2026-11-23 08:23:54 | sharded | `4e1fb82` | pass | [Unit tests for the resident head: C++ serve protocol and flags, Go resident runner](runs/2026-11-23_082354Z_sharded_4e1fb82/RUN.md) |
+| 2026-11-23 08:12:25 | reach | `4cbc3cc` | pass | [PC r8h: Go reach and p2preach tests pass on Windows (TCP path RTT fix and port harness fixes)](runs/2026-11-23_081225Z_reach_4cbc3cc/RUN.md) |
+| 2026-11-23 08:10:59 | reach | `7a7b171` | fail | [PC r8g: reach harness still hits Windows reserved ports (TCP this time); p2preach relay test too](runs/2026-11-23_081059Z_reach_7a7b171/RUN.md) |
+| 2026-11-23 08:08:07 | reach | `f9fbc5a` | partial | [PC r8f: reach TCP path RTT fix confirmed; 2 punch tests still hit Windows reserved UDP ports](runs/2026-11-23_080807Z_reach_f9fbc5a/RUN.md) |
+| 2026-11-23 08:05:11 | reach-gateway | `4a6d41d` | fail | [PC r8e: gateway 9c credits and terms pass; reach punch tests blocked by Windows reserved UDP ports](runs/2026-11-23_080511Z_reach-gateway_4a6d41d/RUN.md) |
+| 2026-11-23 07:52:05 | reach-gateway | `d22563d` | partial | [PC r8d: reach 5b, gateway 9a/9b/9c-limits, desktop connectivity, NAT e2e all scenarios](runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md) |
 | 2026-11-23 07:35:00 | split-helper | `ad50b30` | pass | [Maintainer PC, Docker Desktop + both GPUs: desktop split helper path, 0.5B and 32B, 6/6 each](runs/2026-11-23_073500Z_split-helper_ad50b30/RUN.md) |
 | 2026-11-23 07:29:16 | container-engine | `e8e3aa2` | partial | [W4 fix: Dockerfiles with the apt-installer stage build on Docker 29.10 and Podman 4.9.3](runs/2026-11-23_072916Z_container-engine_e8e3aa2/RUN.md) |
 | 2026-11-23 07:29:14 | container-engine | `671afd5` | fail | [W4: volunteer setup on the rootless Hyper-V podman machine (PC, 2 runs)](runs/2026-11-23_072914Z_container-engine_671afd5/RUN.md) |
+| 2026-11-23 07:14:39 | node-go | `d04654a` | partial | [PC run 2 of reach 4b + IPv6: Go and desktop tests pass; punch NAT e2e not run (Docker Desktop engine down)](runs/2026-11-23_071439Z_node-go_d04654a/RUN.md) |
 | 2026-11-23 07:05:13 | desktop | `c89214f` | pass | [Desktop UI smoke with the split model panel, light and dark](runs/2026-11-23_070513Z_desktop_c89214f/RUN.md) |
+| 2026-11-23 07:01:22 | gateway | `b5f07f5` | fail | [PC before-fix run: format_check rust checker fails on Windows at PR 626 head](runs/2026-11-23_070122Z_gateway_b5f07f5/RUN.md) |
+| 2026-11-23 07:01:22 | gateway | `3f1621c` | pass | [PC after-fix run: format_check tests pass on Windows with the rustfmt path fix](runs/2026-11-23_070122Z_gateway_3f1621c/RUN.md) |
+| 2026-11-23 07:01:09 | node-go | `0c8451e` | fail | [PC run 1 of reach phase 4b (TLS-over-TCP direct path): Go tests, desktop connectivity tests, punch NAT e2e](runs/2026-11-23_070109Z_node-go_0c8451e/RUN.md) |
 | 2026-11-23 07:00:00 | split-sessions | `1a085e5` | partial | [Maintainer PC, Windows Vulkan, fixed head: 0.5B and 32B split sessions 11/11 each; compose step blocked by Docker](runs/2026-11-23_070000Z_split-sessions_1a085e5/RUN.md) |
 | 2026-11-23 06:59:13 | split-sessions | `d6d61cd` | partial | [Maintainer PC, Windows Vulkan: split sessions through the gateway, 0.5B pass with a workaround, 32B refused by the 8 GiB](runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md) |
 | 2026-11-23 06:59:01 | split-helper | `73f55e5` | pass | [Go unit tests: splitlocal and shard, plus Windows and macOS vet and build](runs/2026-11-23_065901Z_split-helper_73f55e5/RUN.md) |
@@ -185,13 +196,17 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-23 05:35:08 | tandemforge-python-win | `86ee9fe` | fail | [TandemForge Python suite on Windows, round 3](runs/2026-11-23_053508Z_tandemforge-python-win_86ee9fe/RUN.md) |
 | 2026-11-23 05:32:26 | tandemforge-check-sandbox-win | `86ee9fe` | pass | [Windows check sandbox tests, round 3](runs/2026-11-23_053226Z_tandemforge-check-sandbox-win_86ee9fe/RUN.md) |
 | 2026-11-23 05:28:16 | tandemforge-model-bench | `71c73b3` | pass | [Model speed qwen2.5-coder:7b, round 2](runs/2026-11-23_052816Z_tandemforge-model-bench_71c73b3/RUN.md) |
+| 2026-11-23 05:17:32 | security | `3a1e4e0` | pass | [PC run 2 of the rank 7 security leftovers: fixed federation trace test, tracing e2e with Jaeger, C++ node TLS tests on W](runs/2026-11-23_051732Z_security_3a1e4e0/RUN.md) |
 | 2026-11-23 05:12:08 | tandemforge-python-win | `71c73b3` | fail | [TandemForge Python suite on Windows, round 2](runs/2026-11-23_051208Z_tandemforge-python-win_71c73b3/RUN.md) |
 | 2026-11-23 05:08:38 | tandemforge-check-sandbox-win | `71c73b3` | pass | [Windows check sandbox tests, round 2](runs/2026-11-23_050838Z_tandemforge-check-sandbox-win_71c73b3/RUN.md) |
+| 2026-11-23 05:07:28 | security | `2f057d8` | fail | [PC run 1 of the rank 7 security leftovers: Go gateway, web unit tests, C++ node with TLS on Windows, tracing with Jaeger](runs/2026-11-23_050728Z_security_2f057d8/RUN.md) |
 | 2026-11-23 05:02:09 | tandemforge-model-bench | `ee29473` | invalid | [Model speed qwen2.5-coder:7b, round 1](runs/2026-11-23_050209Z_tandemforge-model-bench_ee29473/RUN.md) |
+| 2026-11-23 04:44:00 | gateway | `9a5fc47` | pass | [PC Go gateway suite with the replica relay, run 2, plus real Redis tests](runs/2026-11-23_044400Z_gateway_9a5fc47/RUN.md) |
 | 2026-11-23 04:42:52 | split-sessions | `d6d61cd` | pass | [Go unit tests: p2pshard (16) and gateway pipelines (6), plus the full gateway suite](runs/2026-11-23_044252Z_split-sessions_d6d61cd-2/RUN.md) |
 | 2026-11-23 04:42:52 | split-sessions | `d6d61cd` | pass | [Split session end to end on Linux CPU: gateway, p2pshard, head and tail, Qwen2.5-0.5B 12:24](runs/2026-11-23_044252Z_split-sessions_d6d61cd/RUN.md) |
 | 2026-11-23 04:42:52 | sharded | `d6d61cd` | pass | [Windows cross-build of the whole C++ runtime with mTLS (MinGW-w64 13, OpenSSL 4.1.0): all 17 programs link](runs/2026-11-23_044252Z_sharded_d6d61cd-2/RUN.md) |
 | 2026-11-23 04:42:52 | sharded | `d6d61cd` | pass | [C++ runtime on Linux after the Windows port and ChatML prompts: test_mtls 317/0, test_sharded 141/0 (real 0.5B), ctest 1](runs/2026-11-23_044252Z_sharded_d6d61cd/RUN.md) |
+| 2026-11-23 04:39:00 | gateway | `53fa5d8` | fail | [PC Go gateway suite with the replica relay (replicas phase 2), run 1](runs/2026-11-23_043900Z_gateway_53fa5d8/RUN.md) |
 | 2026-11-23 04:32:54 | tandemforge-python-win | `ee29473` | fail | [TandemForge Python suite on Windows, round 1](runs/2026-11-23_043254Z_tandemforge-python-win_ee29473/RUN.md) |
 | 2026-11-23 04:29:04 | tandemforge-check-sandbox-win | `ee29473` | fail | [Windows check sandbox tests, round 1](runs/2026-11-23_042904Z_tandemforge-check-sandbox-win_ee29473/RUN.md) |
 | 2026-11-23 04:21:19 | desktop | `c662931` | pass | [PC desktop account sign-in live test against the real p2p-accounts: pass (7 steps)](runs/2026-11-23_042119Z_desktop_c662931/RUN.md) |

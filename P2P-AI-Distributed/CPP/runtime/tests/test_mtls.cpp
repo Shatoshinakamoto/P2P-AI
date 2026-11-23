@@ -57,6 +57,11 @@
 //      as plan_b64 against run_stage_worker over mTLS matches the reference; the
 //      same plan again is refused by the tail's ledger (CWE-294); a plan that
 //      names another tail fails the handshake (CWE-287)
+//  32. session slots (rank 10): a worker with 2 slots serves two heads at the
+//      same time (each tail slot waits for the other before its first step, so a
+//      serial worker would fail), both match the reference; two heads opening
+//      the SAME plan at once: exactly one is served (CWE-362, CWE-294); slot
+//      config guards (none, null, duplicate, 17 slots); --sessions 1-16
 //
 // Dependencies: OpenSSL >= 3.0 (EVP_EC_gen), already required by the runtime
 // for mTLS; libsodium (via the runtime) for the stage-protocol keys. Built
@@ -727,6 +732,106 @@ int main() {
     auto plain = r.server_cfg(&tail, 0);  // the rig allows plaintext for its plaintext tests
     CHECK(!run_stage_worker(l, plain, 1, 100, stop, nullptr).ok());
   }
+  {  // 32. session slots: concurrent sessions, one plan opened twice at once, slot guards, --sessions
+    using namespace p2pgpu_test;
+    // A tail slot whose first step after reset waits (up to 5 s) until every slot has started a session: it only
+    // passes when the worker really serves the sessions at the same time.
+    struct Rendezvous : MockStage {
+      std::atomic<int>& arrived;
+      bool met = false, waited = false;
+      Rendezvous(std::atomic<int>& a) : MockStage(2, 4), arrived(a) {}
+      Status reset() override { waited = false; return MockStage::reset(); }
+      Result<StageOutput> run(const StageInput& in) override {
+        if (!waited) {
+          waited = true;
+          ++arrived;
+          const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+          while (arrived.load() < 2 && std::chrono::steady_clock::now() < end)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+          met = met || arrived.load() >= 2;
+        }
+        return MockStage::run(in);
+      }
+    };
+    Rig r;
+    {
+      std::atomic<int> arrived{0};
+      Rendezvous s0(arrived), s1(arrived);
+      auto scfg = r.server_cfg(nullptr, 0);
+      scfg.allow_plaintext_dev_only = false;
+      scfg.recv_timeout_ms = 8000;
+      scfg.ledger_path = p.dir + "/plan-ledger-slots";
+      MtlsListener l;
+      CHECK(l.listen(cfg(p.ca, p.server, ""), "127.0.0.1", 0).ok());
+      std::atomic<bool> stop{false};
+      std::mutex mu;
+      std::vector<std::string> log;
+      Result<StageWorkerStats> stats = Err(ErrorCode::InvalidArgument, "not run");
+      std::thread worker([&] {
+        stats = run_stage_worker(l, scfg, {&s0, &s1}, 2, 200, stop, [&](const std::string& line) {
+          std::lock_guard<std::mutex> g(mu);
+          log.push_back(line);
+        });
+      });
+      Result<StageGeneration> ga = Err(ErrorCode::InvalidArgument, "not run"), gb = ga;
+      std::thread ha([&] { ga = head_session(p, r, l.port(), p.client, r.plan(700, 9200, 4, 2, Rig::digest())); });
+      std::thread hb([&] { gb = head_session(p, r, l.port(), p.client, r.plan(701, 9201, 4, 2, Rig::digest())); });
+      ha.join();
+      hb.join();
+      worker.join();
+      CHECK(ga.ok() && ga.value().tokens == local_reference({5, 9, 2}, 6));
+      CHECK(gb.ok() && gb.value().tokens == local_reference({5, 9, 2}, 6));
+      CHECK(s0.met && s1.met);  // both sessions were in progress at the same time
+      CHECK(stats.ok() && stats.value().sessions_ok == 2 && stats.value().steps == 12);
+      std::string all;
+      for (const auto& line : log) all += line + "\n";
+      CHECK(all.find("event=listening port=") != std::string::npos && all.find(" slots=2") != std::string::npos);
+      CHECK(all.find("session=9200 steps=6 slot=") != std::string::npos);
+      CHECK(all.find("session=9201 steps=6 slot=") != std::string::npos);
+      CHECK(all.find(" slot=0") != std::string::npos && all.find(" slot=1") != std::string::npos);
+      if (!ga.ok()) std::printf("  slots head a: %s\n", ga.error().detail.c_str());
+      if (!gb.ok()) std::printf("  slots head b: %s\n", gb.error().detail.c_str());
+    }
+    {  // SECURITY: the same plan opened by two heads at once is served once (CWE-362, CWE-294)
+      MockStage s0(2, 4), s1(2, 4);
+      auto scfg = r.server_cfg(nullptr, 0);
+      scfg.allow_plaintext_dev_only = false;
+      scfg.recv_timeout_ms = 3000;
+      scfg.ledger_path = p.dir + "/plan-ledger-race";
+      MtlsListener l;
+      CHECK(l.listen(cfg(p.ca, p.server, ""), "127.0.0.1", 0).ok());
+      std::atomic<bool> stop{false};
+      Result<StageWorkerStats> stats = Err(ErrorCode::InvalidArgument, "not run");
+      std::thread worker([&] { stats = run_stage_worker(l, scfg, {&s0, &s1}, 2, 200, stop, nullptr); });
+      const auto plan = r.plan(710, 9210, 4, 2, Rig::digest());
+      Result<StageGeneration> ga = Err(ErrorCode::InvalidArgument, "not run"), gb = ga;
+      std::thread ha([&] { ga = head_session(p, r, l.port(), p.client, plan); });
+      std::thread hb([&] { gb = head_session(p, r, l.port(), p.client, plan); });
+      ha.join();
+      hb.join();
+      worker.join();
+      CHECK(ga.ok() != gb.ok());  // exactly one
+      CHECK(stats.ok() && stats.value().sessions_ok == 1 && stats.value().sessions_failed == 1);
+    }
+    {  // slot config guards (checked before anything is accepted)
+      MockStage a(2, 4), b(2, 4), head(0, 2);
+      MtlsListener l;
+      std::atomic<bool> stop{true};
+      auto scfg = r.server_cfg(nullptr, 0);
+      scfg.allow_plaintext_dev_only = false;
+      CHECK(!run_stage_worker(l, scfg, std::vector<StageCompute*>{}, 1, 100, stop, nullptr).ok());
+      CHECK(!run_stage_worker(l, scfg, {&a, nullptr}, 1, 100, stop, nullptr).ok());
+      CHECK(!run_stage_worker(l, scfg, {&a, &a}, 1, 100, stop, nullptr).ok());   // one KV cache for two sessions
+      CHECK(!run_stage_worker(l, scfg, {&a, &head}, 1, 100, stop, nullptr).ok());  // not a tail
+      std::vector<StageCompute*> many;
+      std::vector<std::unique_ptr<MockStage>> own;
+      for (int i = 0; i < 17; ++i) { own.push_back(std::make_unique<MockStage>(2, 4)); many.push_back(own.back().get()); }
+      CHECK(!run_stage_worker(l, scfg, many, 1, 100, stop, nullptr).ok());
+      many.pop_back();
+      CHECK(run_stage_worker(l, scfg, many, 1, 100, stop, nullptr).ok());  // 16 is allowed (stop is already set)
+      CHECK(run_stage_worker(l, scfg, {&a, &b}, 1, 100, stop, nullptr).ok());
+    }
+  }
   {  // 17. argument parsing
     const std::vector<std::string> base = {
         "--listen", "0.0.0.0:7400", "--ca", "ca.pem", "--cert", "n.pem", "--key", "n.key",
@@ -781,6 +886,13 @@ int main() {
     CHECK(!with("--backend", "Vulkan").ok());
     CHECK(!with("--gpu-device", "64").ok());
     CHECK(!with("--gpu-device", "-1").ok());
+    // --sessions: KV-cache slots, default 1, bounded 1-16 (CWE-770)
+    CHECK(ok.ok() && ok.value().sessions == 1);
+    { auto v = with("--sessions", "4"); CHECK(v.ok() && v.value().sessions == 4); }
+    { auto v = with("--sessions", "16"); CHECK(v.ok() && v.value().sessions == 16); }
+    CHECK(!with("--sessions", "0").ok());
+    CHECK(!with("--sessions", "17").ok());
+    CHECK(!with("--sessions", "x").ok());
     auto missing = base;
     missing.erase(missing.begin() + 18, missing.begin() + 20);  // drop --ledger
     auto m = parse_stage_worker_args(missing);

@@ -1,5 +1,7 @@
 # Changelog (Keep a Changelog)
 ## [Unreleased]
+### Added (2026-11-23, session slots, rank 10)
+- `GgmlStageConfig::sessions` (1-16) and `GgmlStageExecutor::session(i)`: one KV cache per slot, weights once, graph runs serialized. Thread-safe `StageServer::serve_session(ch, compute, &steps)`. `run_stage_worker` with a slot list and `p2p_stage_worker --sessions`. Tests: `mtls_loopback` case 32, real-model slot interleaving in `sharded_inference`. Root docs/CHANGELOG.md, 2026-11-23.
 ### Added (2026-11-17, Qwen3 MoE stages)
 - Stage executor runs `qwen3moe`: softmax router, top-k experts, renormalised weights, `mul_mat_id` SwiGLU experts (the graph of llama.cpp's `build_moe_ffn`). Expert hyperparameters bounded; expert stacks probed with `mul_mat_id` before GPU placement; graph size grows with the active experts. `tools/make_tiny_qwen3moe.py` writes a tiny random MoE fixture. Tests: root docs/CHANGELOG.md, 2026-11-17.
 ### Added (2026-11-17, GPU stages)

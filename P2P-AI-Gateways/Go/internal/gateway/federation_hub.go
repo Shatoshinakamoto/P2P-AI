@@ -201,6 +201,8 @@ type hubCapacity struct {
 	nested          bool
 	// audience is the member's GATEWAY_ID for account tokens (phase A2b), or "".
 	audience string
+	// trace: the member takes the hub's traceparent in fed_infer (fedTraceFeature).
+	trace bool
 }
 
 // hubWait is one command whose result the hub waits for.
@@ -634,7 +636,8 @@ func (h *fedHub) hello(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	}
 	h.pending[mid] = &hubPending{cn: cn, sn: sn, pub: pub, tokenID: t.ID, software: sw, at: now}
 	// features: this hub takes the nested record fields (slice 7g); older members ignore it.
-	features := []string{fedNestedFeature}
+	// trace_v1: this hub sends its trace context with fed_infer to members that take it.
+	features := []string{fedNestedFeature, fedTraceFeature}
 	if h.acct != nil {
 		features = append(features, fedAccountsFeature) // phase A2b: this hub announces an account service
 	}
@@ -899,7 +902,8 @@ func parseHubCapacity(v any) (*hubCapacity, bool) {
 	allowed := map[string]bool{"version": true, "models": true, "free_slots": true, "max_concurrent": true,
 		"quota_remaining_tokens": true, "min_node_trust": true, "usage_unavailable": true,
 		"gateways": true, "depth": true, "kind": true, // these three: slice 7g, optional
-		"accounts_audience": true} // phase A2b, optional
+		"accounts_audience": true, // phase A2b, optional
+		"trace_context":     true} // tracing, optional: the member takes a traceparent in fed_infer
 	for k := range m {
 		if !allowed[k] {
 			return nil, false
@@ -933,6 +937,13 @@ func parseHubCapacity(v any) (*hubCapacity, bool) {
 			return nil, false
 		}
 		c.gateways, c.depth, c.kind, c.nested = int(g), int(d), k, true
+	}
+	if t, has := m["trace_context"]; has {
+		// SECURITY: a boolean true only (CWE-20); it only turns on two ids in fed_infer.
+		if t != true {
+			return nil, false
+		}
+		c.trace = true
 	}
 	if a, has := m["accounts_audience"]; has {
 		// SECURITY: the same format the account service accepts as an audience (CWE-20).
@@ -1300,6 +1311,13 @@ func (h *fedHub) dispatch(ctx context.Context, n *Node, body Map, j *job) (*http
 	}
 	if l.capacity.nested {
 		infer["hub_path"] = path // only a nested-aware member takes the field
+	}
+	if l.capacity.trace {
+		// Only to a member that takes the field. SECURITY: the hub's own context, formatted here
+		// from binary ids (CWE-113); it holds no request data, only two ids and a flag.
+		if c, ok := spanFrom(ctx); ok && c.sc.valid() {
+			infer["traceparent"] = c.sc.traceparent()
+		}
 	}
 	cid, wt, queued := h.enqueueLocked(l, "fed_infer", infer, true)
 	if !queued {

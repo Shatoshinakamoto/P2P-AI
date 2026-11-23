@@ -1,0 +1,21 @@
+# deploy/compose.punch-portmap-tcp.yml -- TEST ONLY overlay on deploy/compose.punch-test.yml plus
+# deploy/compose.punch-portmap.yml: the phase 4b direct path, TLS over TCP to the gateway agent's own listener
+# (ADR-026, docs/features/nat-traversal-design.md risk R9; docs/features/reach-portmap.md section 2.1). Driven by
+# scripts/punch_nat_e2e.py --scenario portmap-tcp (docs/commands/punch-nat-e2e.md).
+#
+# router-b drops every UDP datagram from lan-b to the test internet, standing in for a network that blocks UDP: the
+# dialer's STUN and QUIC cannot leave, so no punch or QUIC path is possible. The gateway agent runs --punch-tcp with
+# --portmap auto, so router-a (miniupnpd from the portmap overlay) maps the agent's UDP punch port and its TCP
+# listener on the same port number. The dialer reaches that TCP mapping with TLS pinned to the gateway key; new
+# connections then take path=tcp. When the agent stops, both mappings must be gone.
+#
+# Security (TEST ONLY): only drop rules are added; the base file's NAT and firewall rules are kept (unsolicited
+# packets from the wan side are still dropped), and nothing is published on the host.
+services:
+  router-b:
+    entrypoint: ["sh", "-c", "iptables -t nat -A POSTROUTING -s 10.81.2.0/24 -d 198.18.0.0/24 -j MASQUERADE && iptables -A FORWARD -s 10.81.2.0/24 -p udp -j DROP && iptables -A INPUT -s 198.18.0.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && iptables -A FORWARD -s 198.18.0.0/24 -d 10.81.2.0/24 -m conntrack --ctstate NEW,INVALID -j DROP && exec sleep 2147483647"]
+
+  # The gateway agent maps both of its own ports (UDP punch socket, TCP listener) and offers the TCP path.
+  agent-a:
+    command: ["serve", "--relay", "https://relay.test:8443/", "--key-file", "/key/gw.key", "--ca", "/t/relay.pem",
+              "--forward", "8090=127.0.0.1:9000", "--portmap", "auto", "--punch-tcp"]

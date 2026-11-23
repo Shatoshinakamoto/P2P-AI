@@ -1,0 +1,62 @@
+   Compiling find-msvc-tools v0.1.15
+   Compiling shlex v2.0.1
+   Compiling version_check v0.9.5
+   Compiling cfg-if v1.0.5
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling zeroize v1.9.1
+   Compiling typenum v1.20.1
+   Compiling unicode-ident v1.0.27
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling httparse v1.10.1
+   Compiling untrusted v0.9.0
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling log v0.4.35
+   Compiling bytes v1.12.1
+   Compiling rustls v0.23.46
+   Compiling regex-syntax v0.8.11
+   Compiling once_cell v1.21.4
+   Compiling serde_json v1.0.154
+   Compiling base64 v0.23.1
+   Compiling subtle v2.6.1
+   Compiling serde v1.0.229
+   Compiling getrandom v0.2.17
+   Compiling rustls-pki-types v1.16.0
+   Compiling percent-encoding v2.3.2
+   Compiling cpufeatures v0.2.17
+   Compiling utf8-zero v0.8.1
+   Compiling generic-array v0.14.7
+   Compiling cc v1.11.2
+   Compiling webpki-roots v1.0.12
+   Compiling aho-corasick v1.1.5
+   Compiling http v1.5.0
+   Compiling ring v0.17.14
+   Compiling ureq-proto v0.7.1
+   Compiling regex-automata v0.4.18
+   Compiling syn v3.0.10
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling regex v1.13.1
+   Compiling serde_derive v1.0.229
+   Compiling rustls-webpki v0.103.17
+   Compiling ureq v3.5.2
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\r8c\P2P-AI-Desktop\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.12s
+     Running unittests src\lib.rs (target\debug\deps\p2p_desktop_core-15f3251c19a52eed.exe)
+
+running 7 tests
+test connectivity::tests::natcheck_args_are_fixed_and_opt_in ... ok
+test connectivity::tests::setup_reads_only_allowed_values ... ok
+test connectivity::tests::named_stun_servers_alone_allow_the_check ... ok
+test connectivity::tests::node_side_log_gives_the_path ... ok
+test connectivity::tests::tcp_direct_path_lines ... ok
+test connectivity::tests::natcheck_json_is_read_and_bounded ... ok
+test connectivity::tests::gateway_agent_log_becomes_state ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 64 filtered out; finished in 0.01s
+
+rc=0 

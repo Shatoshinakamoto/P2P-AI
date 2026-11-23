@@ -1,0 +1,11 @@
+id: 2026-11-23_043900Z_gateway_53fa5d8
+verdict: fail
+verdict_reason: not recorded
+passed: 11
+failed: 1
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 53fa5d8d
+machine: pc

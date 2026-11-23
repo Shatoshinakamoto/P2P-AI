@@ -460,6 +460,7 @@ type fedMember struct {
 	lastHeartbeat time.Time
 	lastCapacity  Map
 	hubNested     bool // the hub said it takes gateways, depth and kind in the record (slice 7g)
+	hubTrace      bool // the hub sends its trace context with fed_infer (fedTraceFeature, tracing.go)
 	hubAccounts   bool // the hub announces an account service (phase A2b, federation_hub_accounts.go)
 	leftAt        time.Time
 	running       map[string]*fedJob
@@ -713,6 +714,7 @@ func (m *fedMember) connect(ctx context.Context) error {
 	}
 	m.hubID, m.session, m.state, m.lastErr = hello.HubID, auth.Token, "connected", ""
 	m.hubNested = slices.Contains(hello.Features, fedNestedFeature)
+	m.hubTrace = slices.Contains(hello.Features, fedTraceFeature)
 	m.hubAccounts = slices.Contains(hello.Features, fedAccountsFeature)
 	m.mu.Unlock()
 	m.audit("joined", "", "", Map{"hub_id": hello.HubID, "member_id": m.memberID})
@@ -835,10 +837,14 @@ type fedInferReq struct {
 	opts            Map
 	minTrust        Trust
 	hubPath         []string // slice 7g: the hubs the request crossed, root first (nil from an older hub)
+	// hubSpan is the hub's node.attempt span context ("traceparent"), recorded only as a span
+	// link on this member's own trace (tracer.startLinked); zero when the hub sent none.
+	hubSpan spanContext
 }
 
 // fedInferFields are the only fields a fed_infer body may carry.
-var fedInferFields = []string{"request_id", "model", "messages", "options", "stream", "min_trust", "user", "hub_path"}
+var fedInferFields = []string{"request_id", "model", "messages", "options", "stream", "min_trust", "user", "hub_path",
+	"traceparent"}
 
 // parseFedInfer validates a fed_infer body. It returns the request or an error code and message
 // for the hub.
@@ -873,6 +879,14 @@ func parseFedInfer(v any, maxBytes int64) (*fedInferReq, string, string) {
 		r.user, _ = u.(string)
 		if !fedIDRe.MatchString(r.user) {
 			return nil, "invalid_request", "user must be 1-64 of [A-Za-z0-9._:-]"
+		}
+	}
+	if tp, has := b["traceparent"]; has {
+		// SECURITY: the hub's trace context is parsed strictly (W3C version 00, CWE-20) and only
+		// ever becomes a span link, never this member's trace (tracer.startLinked, CWE-345).
+		ts, _ := tp.(string)
+		if r.hubSpan, ok = parseTraceparent(ts); !ok {
+			return nil, "invalid_request", "traceparent must be a W3C trace context (version 00)"
 		}
 	}
 	hp, hasPath := b["hub_path"]
@@ -987,6 +1001,12 @@ func (m *fedMember) runInfer(ctx context.Context, cid string, req *fedInferReq, 
 		}
 		m.mu.Unlock()
 	}()
+	// Tracing (tracing.go): this member's own trace of the federated request, linked to the
+	// hub's node.attempt span. Nil (records nothing) when tracing is off or not sampled.
+	ctx, sp := m.g.tracer.startLinked(ctx, "federation.request", req.hubSpan)
+	sp.setStr("p2p.route", "federation")
+	sp.setStr("p2p.request_id", req.id)
+	sp.setStr("gen_ai.request.model", req.model)
 	fields := Map{"model": cutModel(req.model), "trust": need.String()}
 	if req.user != "" {
 		fields["user"] = req.user
@@ -1000,6 +1020,23 @@ func (m *fedMember) runInfer(ctx context.Context, cid string, req *fedInferReq, 
 			fields[k] = v
 		}
 		m.audit("fed_infer", cid, req.id, fields)
+		// The span gets fixed words only: the outcome, the gateway's own error code, the job id.
+		if outcome == "ok" {
+			sp.setStr("p2p.outcome", "ok")
+			sp.setStatus(spanStatusOK)
+		} else {
+			if outcome == "cancelled" {
+				sp.setStr("p2p.outcome", "canceled")
+			} else {
+				sp.setStr("p2p.outcome", "error")
+				sp.setStr("p2p.error_code", outcome)
+			}
+			sp.setStatus(spanStatusError)
+		}
+		if jid, _ := extra["job_id"].(string); jid != "" {
+			sp.setStr("p2p.job_id", jid)
+		}
+		sp.finish()
 		out["command_id"], out["request_id"] = cid, req.id
 		m.report(out)
 	}
@@ -1171,6 +1208,14 @@ func (m *fedMember) capacity() Map {
 		// Phase A2b: only to a hub that announced the field, and only when this gateway accepts
 		// sign-ins: the id account tokens name, so the hub can list it and pass on revocations.
 		rec["accounts_audience"] = m.g.Cfg.GatewayID
+	}
+	m.mu.Lock()
+	trace := m.hubTrace
+	m.mu.Unlock()
+	if trace {
+		// Only to a hub that announced the feature (an older hub refuses unknown fields): this
+		// member takes a traceparent in fed_infer.
+		rec["trace_context"] = true
 	}
 	if nested {
 		// Slice 7g: only to a hub that announced the fields; an older hub refuses unknown fields.

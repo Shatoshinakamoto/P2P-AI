@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4f6757232902be32badb05a92ec99769434c73a24905502659df86904abe76d0",
+   "size": 2797
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4c3dd491ae207b3c0c01b07486bb3919f39f13dbcec827b27b2ed5af0b44ab48",
+   "size": 128
+  },
+  "logs/r8a-bundle-sha.txt": {
+   "sha256": "7c22e8d81d2cce05c8806d292c212854f0dd2aaf2604367bf01281b20ebf2fa5",
+   "size": 147
+  },
+  "logs/r8a-desktop.log": {
+   "sha256": "08dda32f0ec46acaa6f1de151cbeee4314c2d31e2371b719472276bc646e0e06",
+   "size": 5229
+  },
+  "logs/r8a-go.log": {
+   "sha256": "3870191583f7e09d28830655ba0b94c3aef8560354fa95b0bdd598179d1ea941",
+   "size": 5883
+  },
+  "logs/r8a-punch.log": {
+   "sha256": "7abc6ab84879511f8c9dea0909b00fb0d681afbd3ef371a4462e725cbb0a3b3d",
+   "size": 7621
+  },
+  "logs/r8a-sha.txt": {
+   "sha256": "9038b8f308dab8dfc23dc95f883cf420be6685b3fa176007f637232a3befac79",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "bd36c6f95ee4e89afa227547e5e9a3e4c986ee1024bbc5b0b00961b88bf01ec6",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "97dd87a1e2dcea682772b4c96339e38779438447b0ef39caa5be11aee754fb23",
+  "run_id": "2026-11-23_051732Z_security_3a1e4e0"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T07:01:09Z",
+  "commit": "0c8451e0",
+  "count_unit": "",
+  "date_utc": "2026-11-23T07:01:09Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_070109Z_node-go_0c8451e",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 167,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap rank 8 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC run 1 of reach phase 4b (TLS-over-TCP direct path): Go tests, desktop connectivity tests, punch NAT e2e",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

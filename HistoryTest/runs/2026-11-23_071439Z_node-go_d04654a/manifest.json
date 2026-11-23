@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0ce92cdeada3b0c11ebd98cd32d845f7f5472314d0d7898f03063fbeb27bbe09",
+   "size": 2626
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e224f9d5f545ac860d6802c070456237136f82fe7592d871ca3add51fdd7b47c",
+   "size": 128
+  },
+  "logs/r8c-bundle-sha.txt": {
+   "sha256": "a4a694d0c4a819a7538857bf45affd6038cf98ed40cc7f081e381ee35a6628e9",
+   "size": 147
+  },
+  "logs/r8c-desktop.log": {
+   "sha256": "4813234b265cc4caf73d369ea0306014928a53d1022484fdf4af6fd5bca82cca",
+   "size": 2215
+  },
+  "logs/r8c-go.log": {
+   "sha256": "e22bfd04e031098601a6a25ee2fae94b8f3ca0fbd39e8f820ecbb02b421a02ea",
+   "size": 6351
+  },
+  "logs/r8c-punch.log": {
+   "sha256": "db860c592b2a65d19094191542977ddd0a76e2e729b58304aee1f33699c8e129",
+   "size": 5348
+  },
+  "logs/r8c-sha.txt": {
+   "sha256": "deaaed9a3279af5785ebe2ccd00fcfcd2d046985e81870ef7fa764280d398130",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "0d81ce15737298ddd0c0a830529a6f0f770bc0a275a6bee903f800f84f146371",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3551597a13ade90a4692a7a8bc5e9915fce1621246cdf1ac2c4c6948eefd4c70",
+  "run_id": "2026-11-23_070122Z_gateway_b5f07f5"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T07:14:39Z",
+  "commit": "d04654aa",
+  "count_unit": "",
+  "date_utc": "2026-11-23T07:14:39Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_071439Z_node-go_d04654a",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 69,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap rank 8 thread",
+  "shortened_logs": [],
+  "skipped": 9,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC run 2 of reach 4b + IPv6: Go and desktop tests pass; punch NAT e2e not run (Docker Desktop engine down)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

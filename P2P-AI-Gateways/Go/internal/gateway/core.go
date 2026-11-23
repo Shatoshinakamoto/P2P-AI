@@ -1074,6 +1074,11 @@ type Node struct {
 	// in-process through attachPeer instead of over HTTP at Endpoint.
 	Attached   bool
 	attachPeer string
+	// relayHome is set on an attached node whose session lives on another gateway replica (shared_relay.go):
+	// that replica's relay id. Such an entry is reached through Redis (replicaRelay.dispatch), takes plain chat
+	// only (no embeddings, model info, provisioning or unload commands), and is never written to the shared
+	// registry. Empty for a node attached to this replica.
+	relayHome string
 	// fedMember is set on a federation hub's entry for a member gateway (federation_hub.go):
 	// the member id. Such entries are called in-process through the hub (never over HTTP), do
 	// their own memory placement, take plain chat only, and are replica-local (the hub runs
@@ -1135,8 +1140,16 @@ type Registry struct {
 	// sched holds the scheduling knobs; admin holds operator state overrides by node name
 	// (draining, quarantined); onUnload is called (without the lock) for every model the
 	// scheduler releases, so the gateway can tell an attached node to unload it. See scheduler.go.
-	sched    SchedulerConfig
-	admin    map[string]string
+	sched SchedulerConfig
+	admin map[string]string
+	// rep holds the reputation records of public nodes by node name, repCfg its knobs, repQuarantines how many
+	// nodes it quarantined (reputation.go, rank 9a). Guarded by mu.
+	rep            map[string]*repEntry
+	repCfg         ReputationConfig
+	repQuarantines int
+	// onStrike, when set, is called with a node's name on every strike and reputation quarantine (credits.go
+	// voids its pending credits). Called with mu held: it must not take mu.
+	onStrike func(name string)
 	onUnload func(n *Node, m resident)
 	// nodeTrust (GATEWAY_NODE_TRUST) is the level of a shared (Redis) node record written by
 	// a gateway version without trust levels. Records with a level keep theirs.

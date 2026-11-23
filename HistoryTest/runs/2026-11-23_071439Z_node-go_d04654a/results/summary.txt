@@ -1,0 +1,11 @@
+id: 2026-11-23_071439Z_node-go_d04654a
+verdict: partial
+verdict_reason: not recorded
+passed: 69
+failed: 0
+skipped: 9
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d04654aa
+machine: pc

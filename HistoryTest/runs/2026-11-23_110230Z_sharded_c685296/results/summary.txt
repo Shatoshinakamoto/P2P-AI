@@ -1,0 +1,11 @@
+id: 2026-11-23_110230Z_sharded_c685296
+verdict: pass
+verdict_reason: All checks passed; TSan clean for the new concurrent code.
+passed: 482
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c6852960
+machine: cloud

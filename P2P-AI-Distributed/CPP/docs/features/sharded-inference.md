@@ -58,7 +58,7 @@ sequenceDiagram
   end to end by `mtls_loopback` case 12, POSIX only). The tail runs as `p2p_stage_worker` (root
   `docs/commands/p2p-stage-worker.md`), which only speaks mTLS. The head runs as `p2p_stage_head` (root
   `docs/commands/p2p-stage-head.md`) with a gateway-signed plan; it is not called by the gateway's routing yet.
-- Exactly 2 stages, qwen2, qwen3 and qwen3moe only, greedy only. GPU stages (one device each) since 2026-11-17, see GPU stages; run on two real AMD GPUs in one PC on 2026-11-23, not yet on two machines.
+- Exactly 2 stages, qwen2, qwen3 and qwen3moe only, greedy only. Up to 16 sessions per worker (session slots, 2026-11-23), taking turns on one device. GPU stages (one device each) since 2026-11-17, see GPU stages; run on two real AMD GPUs in one PC on 2026-11-23, not yet on two machines.
 - Both nodes need the model file. No mid-session migration. Not integrated with the gateway/web. Not production-ready.
 - Tail compute is trusted for result correctness (a malicious tail can return wrong tokens; no verification).
 - Numerics: f32 KV cache vs llama.cpp's f16 cache; output matched baseline for the tested prompt only. On a model with nearly tied logits (the random Q8_0 MoE fixture) the two can pick a different token after a few steps.
@@ -180,7 +180,7 @@ the real Vulkan code path on the CPU: it proves the code, not GPU speed.
 Test evidence: CPU build [run](../../../../HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md), Vulkan build with both stages on Mesa llvmpipe [run](../../../../HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md) (both 2026-11-17, cloud, single host).
 
 ## Long-running tail worker (`p2p_stage_worker`)
-`run_stage_worker()` (`stage_worker.hpp`) accepts mTLS connections one at a time and serves each with ONE `StageServer`
+`run_stage_worker()` (`stage_worker.hpp`) accepts mTLS connections and serves each with ONE `StageServer`
 that lives for the whole process, so the in-memory replay cache spans every session. Worker mode
 (`expected_session_id = 0`) takes the session id from the gateway-signed plan: the channel starts unbound and is bound
 to the plan's session (`Channel::bind_session`, one-shot) only after the gateway signature, TTL, allow-list, replay
@@ -188,6 +188,51 @@ checks, this node's layer range and the head's Open signature have all been veri
 The ledger drops expired entries as it adds new ones, so a worker that runs for days never fills it up. Failed
 handshakes and rejected sessions are logged (sanitized, UTC timestamps) and never stop the loop. Tested by
 `mtls_loopback` cases 15-20 and `sharded_inference` (worker mode, ledger bounds).
+
+### Session slots: several sessions per worker (rank 10, 2026-11-23)
+The KV cache per stage already existed (`GgmlStageExecutor` keeps each stage's keys and values and its position, so a
+decode step sends one token's activations, not the whole context). What was missing is serving more than one session
+at a time without loading the weights twice.
+
+* **Executor.** `GgmlStageConfig::sessions` (1 to 16, `kMaxStageSessions`) gives the stage that many *slots*. Each slot
+  has its own KV-cache context and device buffer (per local layer two f32 tensors `[kv_dim, n_ctx]`) and its own
+  position; the weights and the one ggml scheduler are shared. `session(i)` returns a `StageCompute` view of slot `i`
+  (`GgmlStageSession`); the executor itself is slot 0. Every graph run and every reset takes one mutex, because the
+  scheduler and its compute buffers are not thread-safe, so slots take turns on the device. The device memory check at
+  load counts the KV caches of all slots.
+* **Server.** `StageServer::serve_session(ch, compute, &steps)` serves one session on a given slot and may run on several
+  threads. The shared replay cache and plan ledger are behind one mutex, and the replay check, `authorize_plan` and the
+  ledger record of a plan are one step under it, so two heads that open the same plan at the same moment get one
+  session between them.
+* **Worker.** `run_stage_worker(listener, cfg, slots, ...)` takes 1 to 16 distinct tail slots of the same stage. It waits
+  for a free slot before it accepts a connection, then serves the session on its own thread. While every slot is busy
+  nothing is accepted. One slot keeps the old behaviour exactly (served inline, one at a time). The binary's flag is
+  `--sessions` (default 1). Log lines name the slot.
+
+```mermaid
+flowchart LR
+  A[head 1] -- mTLS --> W
+  B[head 2] -- mTLS --> W
+  subgraph W[p2p_stage_worker --sessions 2]
+    S[StageServer: replay cache + ledger, one lock]
+    S --> V0[slot 0: KV cache 0]
+    S --> V1[slot 1: KV cache 1]
+    V0 --> E[weights once + scheduler, one lock]
+    V1 --> E
+  end
+```
+
+Security: slots are distinct and zeroed before and after each session, so a session never reads another's cached keys
+and values (CWE-226, CWE-200); a slot listed twice is refused (CWE-362). The slot count is bounded and the memory check
+includes every slot (CWE-770). The worker never holds more connections than slots (CWE-400). Shared replay state and
+the audit log are behind locks (CWE-362, CWE-294).
+
+Limits: slots share one device and run one graph at a time, so they raise throughput when sessions wait on the network
+or on the head's layers, not raw compute. Batching several sessions into one graph is not built. Tests: `mtls_loopback`
+case 32 (two heads served at the same time, checked with a rendezvous; the same plan opened twice at once; slot guards;
+`--sessions`), and the real-model part of `sharded_inference` (two sessions interleaved step by step on slots 0 and 1
+give exactly the tokens of lone runs; a slot's position is its own).
+Evidence: PC run [2026-11-23_110642Z_sharded_c685296](../../../../HistoryTest/runs/2026-11-23_110642Z_sharded_c685296/RUN.md) (Windows, RX 7900 XT, qwen2.5:3b: test_sharded 156/0, test_mtls 378/0); cloud ThreadSanitizer sanity [2026-11-23_110230Z_sharded_c685296](../../../../HistoryTest/runs/2026-11-23_110230Z_sharded_c685296/RUN.md).
 
 ## Head driver (`p2p_stage_head`)
 `stage_head.hpp` holds the head side: strict decoding of the gateway's `plan_b64` (`decode_plan_b64`), the head's own

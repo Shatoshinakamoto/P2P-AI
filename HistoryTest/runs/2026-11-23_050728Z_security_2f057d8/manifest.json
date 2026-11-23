@@ -1,0 +1,118 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ce10b07b5378557b85e6ec0b6a5045091d92882158c9af5ac13dc10d71555e9a",
+   "size": 4817
+  },
+  "artifacts/r7a-bundle-sha.txt": {
+   "sha256": "a848e746fbbf4954de287f4917e3d1d8aa05ebad73be5304506cc9a0200c555d",
+   "size": 147
+  },
+  "artifacts/r7a-env.log": {
+   "sha256": "cc2c92540c0e1e663b098976c19509f67572d454217736e53696556b0289daed",
+   "size": 378
+  },
+  "artifacts/r7a-scanners.sh": {
+   "sha256": "0ea6430d0c9091205d0d772d9675c7ef1d685f934f0981a92fea0f0ffa88a59a",
+   "size": 927
+  },
+  "artifacts/r7a-sha.txt": {
+   "sha256": "61cbfa47460178e04ad95cef4a2a461d4fcbd8c44409008ffbd39dc71a2ab5fd",
+   "size": 41
+  },
+  "artifacts/run-r7a.cmd": {
+   "sha256": "9da01c3544e6fed68139ab28ad0509387363278a5e2d3e5608abc82689592bce",
+   "size": 4059
+  },
+  "command.txt": {
+   "sha256": "b23a5799ddee9169a953f917e9486be9eee351c65114ebcd1fb4839f930bf8d1",
+   "size": 179
+  },
+  "environment.md": {
+   "sha256": "f403a612aa8a653ce7170e2bddd7d6bb8ac70fd7a23d295995546c8d17e76c30",
+   "size": 275
+  },
+  "logs/r7a-cpp-build.log": {
+   "sha256": "43a4beea0b408cf1c71e39d84df9c72c907843a7ff6542975873dd8e3a0b05e6",
+   "size": 12131
+  },
+  "logs/r7a-cpp-configure.log": {
+   "sha256": "742e39538c1f9f7978d9d2f6777ed13eceff4c90080648cc6e4ed80603adcc53",
+   "size": 1541
+  },
+  "logs/r7a-cpp-test.log": {
+   "sha256": "36a52b9cd360f324263874d03ba7b33a3275f63d821c1815b107b94b125fc990",
+   "size": 202
+  },
+  "logs/r7a-go-all.log": {
+   "sha256": "c61f9cdf6d38f42699bf13cf48d396f554d4130c3b8460ab413247ec084aa814",
+   "size": 2352306
+  },
+  "logs/r7a-go-trace.log": {
+   "sha256": "ec26bb651f072fd37f9adcceb89dae6eeaeb0e6af48ab49ed8dfe78049d05356",
+   "size": 22120
+  },
+  "logs/r7a-scanners.log": {
+   "sha256": "6ec57a52ca4d5ce5d9174b854954025de7d78c3ddf3c53d9bf74cab69d504f9c",
+   "size": 1793
+  },
+  "logs/r7a-tracing-e2e.log": {
+   "sha256": "91c2479a7b3ea098a10c2ad28414d7549ece0bd41cd05a8a56a8abe734438397",
+   "size": 625
+  },
+  "logs/r7a-web-npm.log": {
+   "sha256": "5f3ffc518481a6ab8468caf8c1a71cdb7903f130da79100f5d42bbf8b001de74",
+   "size": 480
+  },
+  "logs/r7a-web-tsc.log": {
+   "sha256": "a25437850d8ee74abb9ab6b7f09ea0c91939a11e8c7253c98a13ddaff97b47f1",
+   "size": 7
+  },
+  "logs/r7a-web-unit.log": {
+   "sha256": "d48734b6e2ecf95922a9bdbcc2427cec3a8ba9250cbcc7e9850c2bbb32795bb4",
+   "size": 3625
+  },
+  "results/summary.txt": {
+   "sha256": "22656e92da8ae0e0bfdb6000818c396d52038787015d4ea287706df0c1b2a9c7",
+   "size": 314
+  }
+ },
+ "previous": {
+  "manifest_sha256": "349a7719a512e5e5bd827b1c311026e2aae6e74221d6d20e60e36303e4abd4ca",
+  "run_id": "2026-11-23_044400Z_gateway_9a5fc47"
+ },
+ "run": {
+  "area": "security",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T05:18:17Z",
+  "commit": "2f057d80",
+  "count_unit": "",
+  "date_utc": "2026-11-23T05:07:28Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_050728Z_security_2f057d8",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 165,
+  "record": "imported",
+  "redactions": {
+   "logs/r7a-go-all.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "roadmap rank 7 thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC run 1 of the rank 7 security leftovers: Go gateway, web unit tests, C++ node with TLS on Windows, tracing with Jaeger",
+  "verdict": "fail",
+  "verdict_reason": "One Go test and the tracing e2e failed; all three causes are test-harness faults, fixed and re-run in run 2"
+ },
+ "schema": 1
+}

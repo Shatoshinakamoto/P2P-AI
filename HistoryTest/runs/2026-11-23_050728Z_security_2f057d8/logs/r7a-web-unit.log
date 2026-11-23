@@ -1,0 +1,41 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/p2p-ai-ci/r7a/P2P-AI-Web/TypeScript[39m
+
+ [32m✓[39m tests/unit/csp.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m tests/unit/proposals-md.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/unit/tracecontext.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/unit/config-secret-file.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/unit/experimental.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m tests/unit/artifacts.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+ [32m✓[39m tests/unit/core.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 128[2mms[22m[39m
+ [32m✓[39m tests/unit/universal-accounts.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 239[2mms[22m[39m
+ [32m✓[39m tests/unit/network-view.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 152[2mms[22m[39m
+[90mstderr[2m | tests/unit/gateway-credentials.test.ts[2m > [22m[2mper-user gateway keys[2m > [22m[2mauto mode is on only with an admin key and a data key; unknown values mean required
+[22m[39m[gateway-credentials] GATEWAY_PER_USER_KEYS=true needs GATEWAY_KEY_ISSUER_KEY (or GATEWAY_ADMIN_KEY) and a valid WEB_DATA_KEY / WEB_DATA_KEY_FILE
+
+[90mstderr[2m | tests/unit/gateway-credentials.test.ts[2m > [22m[2mper-user gateway keys[2m > [22m[2mfails closed when a key cannot be issued, without leaking the gateway's error and without the shared key
+[22m[39m[gateway-credentials] key issue failed with status 500
+
+[90mstderr[2m | tests/unit/gateway-credentials.test.ts[2m > [22m[2mper-user gateway keys[2m > [22m[2mrequired mode without a data key refuses chat
+[22m[39m[gateway-credentials] GATEWAY_PER_USER_KEYS=true needs GATEWAY_KEY_ISSUER_KEY (or GATEWAY_ADMIN_KEY) and a valid WEB_DATA_KEY / WEB_DATA_KEY_FILE
+
+ [32m✓[39m tests/unit/projects-onboarding.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 604[2mms[22m[39m
+ [32m✓[39m tests/unit/gateway-credentials.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 685[2mms[22m[39m
+ [32m✓[39m tests/unit/mfa.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 1239[2mms[22m[39m
+[90mstderr[2m | tests/unit/security.test.ts[2m > [22m[2mbootstrap admin[2m > [22m[2mrejects short and documented placeholder passwords
+[22m[39m[bootstrap] ADMIN_PASSWORD is too short or a documented placeholder; bootstrap admin NOT created.
+[bootstrap] ADMIN_PASSWORD is too short or a documented placeholder; bootstrap admin NOT created.
+
+ [32m✓[39m tests/unit/security.test.ts [2m([22m[2m38 tests[22m[2m)[22m[33m 4211[2mms[22m[39m
+   [32m✓[39m password hash migration (docs/features/password-hashing.md) [2m(3)[22m
+     [33m[2m✓[22m[39m verifies every supported scheme, including the original scrypt format, and flags old ones for rehash[33m 1515[2mms[22m[39m
+     [33m[2m✓[22m[39m login upgrades an original-format scrypt hash to the current scheme[33m 334[2mms[22m[39m
+   [32m✓[39m login [2m(5)[22m
+     [33m[2m✓[22m[39m throttles brute force per account even when the right password follows, and success resets the counter[33m 795[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+[2m      Tests [22m [1m[32m156 passed[39m[22m[90m (156)[39m
+[2m   Start at [22m 00:12:35
+[2m   Duration [22m 6.72s[2m (transform 57%, tests 31%, import 11%, worker 1%)[22m
+
+rc=0 

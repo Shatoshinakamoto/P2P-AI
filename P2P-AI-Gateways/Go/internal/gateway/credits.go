@@ -1,0 +1,388 @@
+package gateway
+
+// credits.go -- the contribution ledger and in-network credits (rank 9c of the roadmap; design
+// docs/public-network.md section 6; feature page docs/features/contributor-credits.md).
+//
+// Purpose: people who run nodes for a public network should be able to use it. The owner decided (2026-11-23):
+// credits with no money. A node's approval names its contributor's API key; tokens the node serves for users are
+// counted in the ledger and become credits after a holding period, and only if the node passed the gateway's checks
+// in that time. Credits are spendable only on tokens of this gateway: they let the contributor's key go past its
+// monthly cap.
+//
+//	request served by an approved node with contributor_key K   pending += tokens (bounded, see creditTokens)
+//	GATEWAY_CREDITS_HOLD_DAYS later (default 7)                  pending -> balance of K
+//	a strike or reputation quarantine of that node meanwhile    its pending credits are voided
+//	K's request beyond its monthly cap                          the tokens over the cap are taken from the balance;
+//	                                                            with no balance left the cap applies (429)
+//
+// Inputs / trust boundaries: the token counts come from the node's answer (untrusted), so they are capped by what
+// the gateway itself knows of the request (creditTokens, CWE-20). The contributor key is an admin's choice in the
+// approval. The ledger file (GATEWAY_CREDITS_FILE) is operator-controlled local state.
+//
+// Security controls:
+//   - "No reward without a record" (design 5): credits wait out a holding period and are voided by a failed check,
+//     so a short-lived fake node earns nothing; credits need reputation (config check), so work is audited.
+//   - CWE-20: credited tokens per request are bounded by the request's own output budget and prompt size; numbers
+//     from a node never become credits unchecked.
+//   - CWE-400 / CWE-770: at most maxContributors records and maxPendingCredits pending entries each (the newest
+//     entry absorbs the excess, which only delays it); file read capped at maxCreditsFileBytes.
+//   - CWE-636: an unreadable or invalid ledger file stops start-up; written atomically and owner-only (CWE-367,
+//     CWE-732). With GATEWAY_REDIS_URL credits are refused at start (the ledger is not shared across replicas yet,
+//     so a balance could be spent once per replica).
+//   - CWE-359: a key sees only its own credits (/v1/usage); admins see all (/v1/admin/usage).
+//   - No money: there is no payout path, so no payment data is handled (design 6).
+//
+// Dependencies: Go standard library only.
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"math"
+	"os"
+	"regexp"
+	"sort"
+	"sync"
+	"time"
+)
+
+const (
+	maxContributors     = 10000
+	maxPendingCredits   = 1000
+	maxCreditsFileBytes = 16 << 20
+	// defaultCreditOutput is the output budget assumed when a request sets no num_predict (the gateway's own default
+	// for streams is 512; this is generous on purpose, it only bounds a node's claim).
+	defaultCreditOutput = 2048
+	maxCreditOutput     = 32768
+	// maxChargedMonths is how many months of charged overage a record keeps.
+	maxChargedMonths = 3
+)
+
+// contributorKeyRe is the allow-list for a contributor key id in an approval (CWE-20).
+var contributorKeyRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+// termsVersionRe is the allow-list for a contributor terms version (GATEWAY_CONTRIBUTOR_TERMS_VERSION, approvals).
+var termsVersionRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,32}$`)
+
+// pendingCredit is tokens a node served that are waiting out the holding period.
+type pendingCredit struct {
+	Node   string `json:"node"`
+	Tokens int64  `json:"tokens"`
+	At     int64  `json:"at"` // Unix seconds of the newest work in this entry
+}
+
+// contribRecord is one contributor key's ledger.
+type contribRecord struct {
+	Months  map[string]*contribMonth `json:"months"` // served work by month (MonthKey)
+	Pending []pendingCredit          `json:"pending"`
+	Balance int64                    `json:"balance"` // earned and not spent
+	Earned  int64                    `json:"earned"`  // all time
+	Spent   int64                    `json:"spent"`   // all time
+	Voided  int64                    `json:"voided"`  // all time
+	Charged map[string]int64         `json:"charged"` // overage already taken from the balance, by month
+}
+
+type contribMonth struct {
+	Tokens   int64 `json:"tokens"`
+	Requests int64 `json:"requests"`
+}
+
+// creditLedger holds every contributor's record.
+type creditLedger struct {
+	mu      sync.Mutex
+	holdSec int64
+	file    string
+	recs    map[string]*contribRecord
+	dirty   bool
+	now     func() time.Time
+}
+
+func newCreditLedger(holdDays float64, file string) *creditLedger {
+	return &creditLedger{holdSec: int64(holdDays * 86400), file: file, recs: map[string]*contribRecord{}, now: time.Now}
+}
+
+// recLocked returns key's record, adding one when there is room. Caller holds l.mu.
+func (l *creditLedger) recLocked(key string) *contribRecord {
+	if r := l.recs[key]; r != nil {
+		return r
+	}
+	if len(l.recs) >= maxContributors {
+		return nil
+	}
+	r := &contribRecord{Months: map[string]*contribMonth{}, Charged: map[string]int64{}}
+	l.recs[key] = r
+	return r
+}
+
+// matureLocked moves r's pending credits older than the holding period into its balance. Caller holds l.mu.
+func (l *creditLedger) matureLocked(r *contribRecord, now int64) {
+	keep := r.Pending[:0]
+	for _, p := range r.Pending {
+		if now-p.At >= l.holdSec {
+			r.Balance += p.Tokens
+			r.Earned += p.Tokens
+			l.dirty = true
+		} else {
+			keep = append(keep, p)
+		}
+	}
+	r.Pending = keep
+}
+
+// served records tokens node served for contributor key.
+func (l *creditLedger) served(key, node string, tokens int64) {
+	if tokens <= 0 || !contributorKeyRe.MatchString(key) {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	r := l.recLocked(key)
+	if r == nil {
+		return
+	}
+	now := l.now().Unix()
+	l.matureLocked(r, now)
+	mk := MonthKey()
+	m := r.Months[mk]
+	if m == nil {
+		m = &contribMonth{}
+		r.Months[mk] = m
+		for len(r.Months) > 12 { // a year of served work per record (CWE-770)
+			delete(r.Months, oldestKey(r.Months))
+		}
+	}
+	m.Tokens += tokens
+	m.Requests++
+	// SECURITY: bounded pending list (CWE-770). When full, the newest entry of the same node takes the tokens and
+	// its time moves forward: the whole entry then waits the full holding period again (never sooner).
+	if n := len(r.Pending); n > 0 && (n >= maxPendingCredits || (r.Pending[n-1].Node == node && now-r.Pending[n-1].At < 3600)) {
+		r.Pending[n-1].Tokens += tokens
+		r.Pending[n-1].At = now
+		if r.Pending[n-1].Node != node {
+			r.Pending[n-1].Node = "" // several nodes: a strike of any of them voids it
+		}
+	} else {
+		r.Pending = append(r.Pending, pendingCredit{Node: node, Tokens: tokens, At: now})
+	}
+	l.dirty = true
+}
+
+func oldestKey[V any](m map[string]V) string {
+	ks := make([]string, 0, len(m))
+	for k := range m {
+		ks = append(ks, k)
+	}
+	sort.Strings(ks)
+	return ks[0]
+}
+
+// void drops the pending credits node earned for anyone (a strike or quarantine of that node, design 5).
+func (l *creditLedger) void(node string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now().Unix()
+	for _, r := range l.recs {
+		l.matureLocked(r, now)
+		keep := r.Pending[:0]
+		for _, p := range r.Pending {
+			if p.Node == node || p.Node == "" {
+				r.Voided += p.Tokens
+				l.dirty = true
+				continue
+			}
+			keep = append(keep, p)
+		}
+		r.Pending = keep
+	}
+}
+
+// cover takes key's overage (tokens used this month above its cap) from its balance, as far as not taken already,
+// and reports whether the whole overage is covered with some balance left for the next request.
+func (l *creditLedger) cover(key string, overage int64) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	r := l.recs[key]
+	if r == nil {
+		return false
+	}
+	l.matureLocked(r, l.now().Unix())
+	mk := MonthKey()
+	if delta := overage - r.Charged[mk]; delta > 0 {
+		take := min(delta, r.Balance)
+		if take > 0 {
+			r.Balance -= take
+			r.Spent += take
+			r.Charged[mk] += take
+			l.dirty = true
+			for len(r.Charged) > maxChargedMonths {
+				delete(r.Charged, oldestKey(r.Charged))
+			}
+		}
+	}
+	return r.Charged[mk] >= overage && r.Balance > 0
+}
+
+// view is key's credits for /v1/usage, or nil when it has none.
+func (l *creditLedger) view(key string) Map {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	r := l.recs[key]
+	if r == nil {
+		return nil
+	}
+	l.matureLocked(r, l.now().Unix())
+	pending := int64(0)
+	for _, p := range r.Pending {
+		pending += p.Tokens
+	}
+	served := Map{}
+	if m := r.Months[MonthKey()]; m != nil {
+		served = Map{"tokens": m.Tokens, "requests": m.Requests}
+	}
+	return Map{"balance": r.Balance, "pending": pending, "earned": r.Earned, "spent": r.Spent, "voided": r.Voided,
+		"served_this_month": served, "hold_days": round2(float64(l.holdSec) / 86400)}
+}
+
+// creditTokens is how many tokens of one answer may become credits: the node's own counts (untrusted), each capped
+// by what the gateway knows of the request (CWE-20): output by the request's num_predict (default
+// defaultCreditOutput, at most maxCreditOutput), prompt by twice the gateway's own estimate of the messages.
+func creditTokens(body, res Map) int64 {
+	if res == nil {
+		return 0
+	}
+	outCap := float64(defaultCreditOutput)
+	if o, ok := body["options"].(Map); ok {
+		if np, ok := o["num_predict"].(float64); ok && np > 0 {
+			outCap = math.Min(np, maxCreditOutput)
+		}
+	}
+	msgs, _ := body["messages"].([]Map)
+	promptCap := float64(2*EstimateTokens(msgText(msgs)) + 64)
+	out := math.Min(countOf(res["eval_count"]), outCap)
+	in := math.Min(countOf(res["prompt_eval_count"]), promptCap)
+	return int64(out + in)
+}
+
+// countOf reads a token count: a JSON number (float64, from an HTTP node) or an int (attached nodes' answers are
+// built in-process, node_attach.go chatChunk). Anything else, negative, NaN or infinite is 0 (CWE-20).
+func countOf(v any) float64 {
+	var f float64
+	switch x := v.(type) {
+	case float64:
+		f = x
+	case int:
+		f = float64(x)
+	case int64:
+		f = float64(x)
+	}
+	if math.IsNaN(f) || math.IsInf(f, 0) || f < 0 {
+		return 0
+	}
+	return f
+}
+
+// creditServed books the answer res that node n gave for body to n's contributor, when credits are on and n's
+// approval names one. Checks (canaries, duplicates) earn nothing.
+func (g *Gateway) creditServed(n *Node, body, res Map, isCheck bool) {
+	if g.credits == nil || isCheck || g.attach == nil || g.attach.approvals == nil || !n.Attached || n.relayHome != "" {
+		return
+	}
+	appr, ok := g.attach.approvalOf(n.attachPeer)
+	if !ok || appr.ContributorKey == "" {
+		return
+	}
+	g.credits.served(appr.ContributorKey, n.Name, creditTokens(body, res))
+}
+
+// creditsView is key id's credits for the usage reports, or nil when credits are off or it has none.
+func (g *Gateway) creditsView(id string) Map {
+	if g.credits == nil {
+		return nil
+	}
+	return g.credits.view(id)
+}
+
+// ledgerFile is GATEWAY_CREDITS_FILE.
+type ledgerFile struct {
+	Version int                       `json:"version"`
+	Records map[string]*contribRecord `json:"records"`
+}
+
+// load reads the ledger file. Missing = empty; anything else wrong stops start-up (CWE-636).
+func (l *creditLedger) load() error {
+	if l.file == "" {
+		return nil
+	}
+	f, err := os.Open(l.file)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("cannot open the credits file: %w", err)
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, maxCreditsFileBytes+1))
+	if err != nil {
+		return fmt.Errorf("cannot read the credits file: %w", err)
+	}
+	if len(b) > maxCreditsFileBytes {
+		return errors.New("the credits file is larger than 16 MiB")
+	}
+	var lf ledgerFile
+	if err := json.Unmarshal(b, &lf); err != nil || lf.Version != 1 || len(lf.Records) > maxContributors {
+		return errors.New("the credits file is not a valid version 1 ledger")
+	}
+	for k, r := range lf.Records {
+		// SECURITY: every record is checked as the live path would build it (CWE-20).
+		if r == nil {
+			return errors.New("the credits file holds an invalid record") // checked first: a null record (CWE-476)
+		}
+		ok := contributorKeyRe.MatchString(k) && r.Balance >= 0 && r.Earned >= 0 && r.Spent >= 0 &&
+			r.Voided >= 0 && len(r.Pending) <= maxPendingCredits && len(r.Months) <= 12 && len(r.Charged) <= maxChargedMonths
+		for _, p := range r.Pending {
+			ok = ok && p.Tokens >= 0 && len(p.Node) <= 64
+		}
+		if !ok {
+			return errors.New("the credits file holds an invalid record")
+		}
+		if r.Months == nil {
+			r.Months = map[string]*contribMonth{}
+		}
+		if r.Charged == nil {
+			r.Charged = map[string]int64{}
+		}
+	}
+	l.mu.Lock()
+	l.recs = lf.Records
+	if l.recs == nil {
+		l.recs = map[string]*contribRecord{}
+	}
+	l.mu.Unlock()
+	return nil
+}
+
+// save writes the ledger when it changed (the maintenance loop calls it); errors are logged.
+func (l *creditLedger) save() {
+	if l.file == "" {
+		return
+	}
+	l.mu.Lock()
+	if !l.dirty {
+		l.mu.Unlock()
+		return
+	}
+	b, err := json.Marshal(ledgerFile{Version: 1, Records: l.recs})
+	l.dirty = false
+	l.mu.Unlock()
+	if err == nil {
+		err = writeFileAtomic(l.file, b) // SECURITY: atomic, owner-only (CWE-367, CWE-732)
+	}
+	if err != nil {
+		log.Printf("gateway: cannot save the credits file: %v", err)
+		l.mu.Lock()
+		l.dirty = true
+		l.mu.Unlock()
+	}
+}

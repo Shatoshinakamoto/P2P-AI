@@ -374,7 +374,7 @@ func (g *Gateway) embedCapable(n *Node) bool {
 		return false
 	}
 	if n.Attached {
-		return n.Embeds && g.attach != nil
+		return n.Embeds && g.attach != nil && n.relayHome == "" // relayed nodes take chat only
 	}
 	return true
 }

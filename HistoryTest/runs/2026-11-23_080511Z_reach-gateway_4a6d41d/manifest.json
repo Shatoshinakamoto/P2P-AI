@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2dc1588a48dde2a2be64f1df8cf349fd29ea5b2089d80352b6cace37c03d6224",
+   "size": 2831
+  },
+  "artifacts/run-r8e.cmd": {
+   "sha256": "a3d4de931e7438c1b3b7df3fcf97e862859ae04b31e6a83fd92f4e580da38f37",
+   "size": 1759
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "00f7917efd8c2d91ac154dd72ebe3ba86cbc35172bc0a4a6bd060faed7c12c4c",
+   "size": 134
+  },
+  "logs/r8e-credits.log": {
+   "sha256": "f396445fc3d715627f6c1af2f594d06c8fc78e24eebf7a4d7e8883339cfcb5f9",
+   "size": 28955
+  },
+  "logs/r8e-gateway.log": {
+   "sha256": "9e6640887f926fae909056951ff7e5ce15adbe6e7d50e9530f7cef3be37e55cf",
+   "size": 80
+  },
+  "logs/r8e-go.log": {
+   "sha256": "f90b002b403a9df0802dcfbfd93c33cd986ccf28f73fdc0560eff2b316f45afd",
+   "size": 7071
+  },
+  "results/r8e-bundle-sha.txt": {
+   "sha256": "b010b02f1978ace8ba22f3b22af2d1eeb01999b30e3bb4584e9ecc5cba68c055",
+   "size": 147
+  },
+  "results/r8e-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "results/r8e-sha.txt": {
+   "sha256": "09be3bc06389f4da553d4fa74296faa37141a5a4b56f0cf6ab91078eee4ae8ee",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "b4f46eeb94806095885f1cad55dc1345e0134b53e7abbd136a0573f24d703eee",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bc49b1756babab1026804d19025ea77e8f595ad3ac4aea666969529a05c8d19f",
+  "run_id": "2026-11-23_075205Z_reach-gateway_d22563d"
+ },
+ "run": {
+  "area": "reach-gateway",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T08:05:11Z",
+  "commit": "4a6d41d001f5ed3f5652c8a21710658ef6dacb4d",
+  "count_unit": "",
+  "date_utc": "2026-11-23T08:05:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_080511Z_reach-gateway_4a6d41d",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 84,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap rank 4+ thread (r8e)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC r8e: gateway 9c credits and terms pass; reach punch tests blocked by Windows reserved UDP ports",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

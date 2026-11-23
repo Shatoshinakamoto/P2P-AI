@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e1c6456fc8866787ab0e87517bf5ee6849ee90684adb3c1abd325d5ccbdde74a",
+   "size": 2358
+  },
+  "artifacts/run-r8f.cmd": {
+   "sha256": "8a8759118844e5e71571cc7eec66befa71597ace9d1099546fe1916656aae84d",
+   "size": 1239
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7226cdc882f895304defdcc6b1fb45b096e8384f0974589949c6ae5fc9a4d3a1",
+   "size": 126
+  },
+  "logs/r8f-go.log": {
+   "sha256": "761edf3adbf0fb6fe0b1242b51c5d9869267498a150321b7afb5fb6313ff1124",
+   "size": 6640
+  },
+  "results/r8f-bundle-sha.txt": {
+   "sha256": "96dc85a84f9de04f8febed06ecdf38a97519a323a55288a2e3363b2c4f5a362c",
+   "size": 147
+  },
+  "results/r8f-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "results/r8f-excluded-udp.txt": {
+   "sha256": "e8f0a1aa6e508e66b8bfb46c0fa73af2f3d4b5c1252c84520248a6cbbace9b7d",
+   "size": 589
+  },
+  "results/r8f-sha.txt": {
+   "sha256": "eb9cbd95d48bd1653040a603bcea40a9df3573a97dfa48f919cb1f8e9c248891",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "a73db03c0003d20b496ef27306ff47dbbbc6d896b7ca9030b5452e0101897edd",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "740253140e7103b4c36ee2b57fa76d177aeb34ad39650cebab906eb2b17d6607",
+  "run_id": "2026-11-23_080511Z_reach-gateway_4a6d41d"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T08:08:07Z",
+  "commit": "f9fbc5a4f315ea26d7679c118642b2e9006e18ac",
+  "count_unit": "",
+  "date_utc": "2026-11-23T08:08:07Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_080807Z_reach_f9fbc5a",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 63,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap rank 4+ thread (r8f)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC r8f: reach TCP path RTT fix confirmed; 2 punch tests still hit Windows reserved UDP ports",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

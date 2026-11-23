@@ -1,0 +1,11 @@
+id: 2026-11-23_070109Z_node-go_0c8451e
+verdict: fail
+verdict_reason: not recorded
+passed: 167
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0c8451e0
+machine: pc

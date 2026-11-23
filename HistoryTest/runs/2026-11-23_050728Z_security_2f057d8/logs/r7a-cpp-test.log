@@ -1,0 +1,8 @@
+Test project D:/p2p-ai-ci/r7a-cpp
+    Start 1: p2pnode_tests
+1/1 Test #1: p2pnode_tests ....................   Passed   70.38 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =  70.89 sec
+rc=0 

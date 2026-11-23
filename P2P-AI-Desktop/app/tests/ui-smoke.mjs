@@ -139,7 +139,15 @@ function mock(optionsText) {
           { time: 1794800100, command: "run_inference", tool: "", path: "", workspace: "", model: "", outcome: "failed", code: "internal", ms: 920 },
           { time: 1794800000, command: "run_job", tool: "", path: "", workspace: "", model: "", outcome: "forwarded", code: "", ms: 0 }] };
         case "reach_status": return { setup: { gateway_relay: "https://relay.example.org:8443/", gateway_rendezvous: ["https://rv.example.org/"], reach_name: "ab12.reach.p2p-ai.invalid", node_relays: [], node_rendezvous: [], image: "p2p-ai/reach:dev", stun: ["stun.cloudflare.com:3478"] },
-          stun: ["relay.example.org:8443"], node: null, gateway: { lines: 6, relay: { at: "2026-11-17T08:29:58Z", ok: true, detail: "connected to the relay" },
+          stun: ["relay.example.org:8443"],
+          // Phase 5b: the node side with two gateway links; one upgrade detail carries markup, which must stay text.
+          node: { lines: 5, relay: null, rendezvous: [], punch_ok: 1, punch_failed: 0, last_punch: { at: "2026-11-23T09:00:01Z", ok: true, detail: "direct path up" },
+            direct: 1, relayed: 2, portmap: null, path: "quic", links: [
+              { gateway: "0123456789abcdef0123456789abcdef01234567", path: "quic", direct: 1, relayed: 1, failed: 0, bytes_up: 110, bytes_down: 4020, rtt_ms: 12,
+                since: "2026-11-23T09:00:00Z", last_upgrade: { at: "2026-11-23T09:00:01Z", ok: true, detail: "direct path up" } },
+              { gateway: "fedcba9876543210fedcba9876543210fedcba98", path: "relay", direct: 0, relayed: 1, failed: 1, bytes_up: 1, bytes_down: 2, rtt_ms: null,
+                since: "2026-11-23T09:00:03Z", last_upgrade: { at: "2026-11-23T09:00:04Z", ok: false, detail: "<img src=x onerror=alert(5)>" } }] },
+          gateway: { lines: 6, relay: { at: "2026-11-17T08:29:58Z", ok: true, detail: "connected to the relay" },
             rendezvous: [{ n: 1, last: { at: "2026-11-17T08:29:58Z", ok: true, detail: "registered" } }], punch_ok: 2, punch_failed: 1,
             last_punch: { at: "2026-11-17T08:30:00Z", ok: true, detail: "answered" }, direct: 3, relayed: 1, portmap: null, path: "" } };
         // ADR-032 phase 5: the master's list, already verified in Rust; one hostile-looking host must stay text.
@@ -906,6 +914,13 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("connected to the relay").waitFor();
     await page.getByText("2 worked, 1 did not").waitFor();
     await page.getByText("3 direct, 1 through the relay").waitFor();
+    // Phase 5b per-link stats: one row per gateway, id shortened (whole on hover), round trip, bytes, connections.
+    await page.getByTitle("0123456789abcdef0123456789abcdef01234567").waitFor();
+    await page.getByText("12 ms", { exact: true }).waitFor();
+    await page.getByText("110 B / 3.9 KiB").waitFor();
+    await page.getByText("0 direct, 1 relayed, 1 failed").waitFor();
+    // SECURITY: an upgrade detail is text, not markup (CWE-79).
+    await page.getByText("<img src=x onerror=alert(5)>").waitFor();
     await page.getByRole("button", { name: "Check now" }).click();
     await page.getByText("Cone NAT: punching works").waitFor();
     let nc = (await calls()).filter((x) => x.cmd === "nat_check").at(-1);

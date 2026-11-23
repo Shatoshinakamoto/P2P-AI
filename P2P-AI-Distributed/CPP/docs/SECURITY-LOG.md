@@ -1,4 +1,7 @@
 # Security Log
+## 2026-11-23 -- Session slots: several sessions per tail worker
+- See the root docs/SECURITY-LOG.md entry "Sharded inference session slots (rank 10)" (KV isolation per slot, CWE-226/CWE-200; atomic plan replay check, CWE-294/CWE-362; bounded slots and memory check, CWE-770; no accept while busy, CWE-400).
+
 ## 2026-11-08 -- Peer identity from the certificate's SPIFFE ID, not its common name
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (project code). CWE-295 (improper certificate validation), CWE-290 (spoofing), CWE-170 (improper NUL termination), RFC 9525 (CN-ID no longer used for identity).

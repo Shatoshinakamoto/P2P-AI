@@ -1,0 +1,105 @@
+FAIL: [cone] images build (reach from this checkout, helper)
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/reach:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+
+
+FAIL: [symmetric] images build (reach from this checkout, helper)
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/reach:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+
+
+FAIL: [rendezvous] images build (reach from this checkout, helper)
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/reach:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/directory:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+
+
+FAIL: [rendezvous-dir] images build (reach from this checkout, helper)
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/directory:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/reach:dev Building 
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+
+
+FAIL: [portmap] images build (reach from this checkout, helper)
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/reach:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+
+
+FAIL: [portmap-tcp] images build (reach from this checkout, helper)
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/reach:dev Building 
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+
+
+FAIL: [ipv6] images build (reach from this checkout, helper)
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/reach:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+
+
+FAIL: [python-cone] images build (reach from this checkout, helper)
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/reach:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-python:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+
+
+FAIL: [python-symmetric] images build (reach from this checkout, helper)
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/reach:dev Building 
+ Image p2p-ai/punch-python:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+ Image p2p-ai/punch-test:dev Building 
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+
+
+punch-nat-e2e: 0 passed, 9 failed
+rc=1 

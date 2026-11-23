@@ -1,0 +1,11 @@
+id: 2026-11-23_080511Z_reach-gateway_4a6d41d
+verdict: fail
+verdict_reason: not recorded
+passed: 84
+failed: 5
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4a6d41d001f5ed3f5652c8a21710658ef6dacb4d
+machine: pc

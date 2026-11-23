@@ -9,6 +9,7 @@ import { config } from "./config";
 import { forgetRejectedKey, perUserKeysEnabled, processRevocations, userGatewayKey } from "./gateway-credentials";
 import { accountGatewayToken, forgetAccountToken, isAccountUser } from "./universal-accounts";
 import { ApiError } from "./errors";
+import { newTraceContext } from "./tracecontext";
 import { estimatePromptTokens, estimateTokens, makeUsage } from "./tokens";
 import type { PipelineStage, PipelineStats, StreamEvent, ToolCall, Usage } from "./types";
 import type { RunInput } from "./engine";
@@ -88,8 +89,11 @@ type Chunk = { choices?: { delta?: { content?: string; tool_calls?: { index?: nu
 export async function* gatewayRun(input: RunInput): AsyncGenerator<StreamEvent> {
   const started = Date.now();
   const promptTokens = estimatePromptTokens(input.messages);
+  // Request tracing: one trace context per completion, shown in the job's logs (a retry below is the same request, so the same trace).
+  // SECURITY: built from CSPRNG ids only; nothing from the browser is copied into it (CWE-113, CWE-345).
+  const trace = newTraceContext(config.tracingSample);
   yield { type: "job", jobId: "pending", mode: "gateway" };
-  yield { type: "status", stage: "validate", progress: 0, message: "Submitting to gateway", etaMs: 0, logs: [`model ${input.model}, ~${promptTokens} prompt tokens`] };
+  yield { type: "status", stage: "validate", progress: 0, message: "Submitting to gateway", etaMs: 0, logs: [`model ${input.model}, ~${promptTokens} prompt tokens`, `trace ${trace.traceId}`] };
   const body = JSON.stringify({
     model: input.model, stream: true, stream_options: { include_usage: true },
     messages: input.messages.map((m) => ({ role: m.role, content: m.content, ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}), ...((m as { tool_call_id?: string }).tool_call_id ? { tool_call_id: (m as { tool_call_id?: string }).tool_call_id } : {}) })),
@@ -98,7 +102,7 @@ export async function* gatewayRun(input: RunInput): AsyncGenerator<StreamEvent> 
     ...(input.maxTokens ? { max_tokens: input.maxTokens } : {}),
   });
   const send = async (key: string): Promise<Response | null> => {
-    const headers: Record<string, string> = { Authorization: `Bearer ${key}`, "content-type": "application/json" };
+    const headers: Record<string, string> = { Authorization: `Bearer ${key}`, "content-type": "application/json", traceparent: trace.traceparent };
     if (config.gatewayRoutingMode) headers["X-P2P-Mode"] = config.gatewayRoutingMode;
     try {
       return await fetch(`${config.gatewayUrl}/v1/chat/completions`, { method: "POST", headers, signal: input.signal, body });

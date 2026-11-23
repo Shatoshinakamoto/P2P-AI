@@ -2,7 +2,8 @@
 //
 // Purpose: the building blocks of the `p2p_stage_worker` binary (runtime/src/stage_worker_main.cpp), which
 //   loads the tail layers of a model once and then serves two-stage sessions (stage_protocol.hpp) from head
-//   nodes, one session at a time, over mutually authenticated TLS 1.3. Kept as a library so the accept loop,
+//   nodes over mutually authenticated TLS 1.3: one session at a time by default, or up to --sessions (1-16) at
+//   once, each on its own KV-cache slot of the one loaded copy of the weights (rank 10). Kept as a library so the accept loop,
 //   argument parsing and key/trust loading are unit-tested (runtime/tests/test_mtls.cpp) without a model.
 //
 // Inputs and trust boundaries:
@@ -17,8 +18,9 @@
 // Security controls: CWE-287/CWE-295 (mTLS with mandatory client certificates), CWE-290 (the certificate's SPIFFE
 //   peer id bound to the plan), CWE-294 (one StageServer for the worker's lifetime, so the in-memory replay cache spans
 //   sessions; a persistent ledger file is required so restarts do not reset it), CWE-319 (plaintext is never
-//   offered: this worker has no plaintext mode), CWE-400 (accept, handshake, send and receive deadlines; one
-//   session at a time), CWE-522/CWE-732 (secret seed file permissions checked, seed buffer wiped), CWE-117
+//   offered: this worker has no plaintext mode), CWE-400 (accept, handshake, send and receive deadlines; at most
+//   one session per slot, and no connection is accepted while every slot is busy), CWE-362 (shared replay state
+//   and log output behind locks; a slot is never given to two sessions), CWE-522/CWE-732 (secret seed file permissions checked, seed buffer wiped), CWE-117
 //   (peer-supplied strings sanitized before logging), NIST SP 800-53 SC-8, IA-3, AU-2/AU-3 (security events
 //   logged with UTC timestamps). This is not a compliance claim.
 //
@@ -71,6 +73,9 @@ struct StageWorkerOptions {
   uint32_t gpu_device = 0;  // index among devices of `backend`, 0-63
   // Limits and deadlines.
   uint32_t max_sessions = 0;  // 0 = serve until stopped
+  // --sessions: sessions served at once, each on its own KV-cache slot (1-16, default 1). The weights are loaded
+  // once; every slot adds one KV cache of n_ctx positions to the device memory the stage needs.
+  uint32_t sessions = 1;
   int accept_timeout_ms = 1000;  // accept poll + handshake deadline
   int recv_timeout_ms = 10000;
   int send_timeout_ms = kDefaultSendTimeoutMs;
@@ -101,13 +106,23 @@ struct StageWorkerStats {
   uint64_t steps = 0;               // tail compute steps served
 };
 
-// Accept loop. Serves one session at a time with a single StageServer (shared replay state) until `stop` is
-// set or max_sessions authenticated connections have been handled (0 = no limit). A failed handshake or
-// session is logged and the loop continues; it never ends the worker. `server_cfg.expected_session_id` must be
-// 0 (sessions are taken from each signed plan). `log` receives one line per security-relevant event.
+// Accept loop. Serves sessions with a single StageServer (shared replay state) until `stop` is set or
+// max_sessions authenticated connections have been handled (0 = no limit). A failed handshake or session is
+// logged and the loop continues; it never ends the worker. `server_cfg.expected_session_id` must be 0
+// (sessions are taken from each signed plan). `log` receives one line per security-relevant event; it is
+// called under a lock, never from two threads at once.
+// This form serves one session at a time on server_cfg.compute.
 Result<StageWorkerStats> run_stage_worker(MtlsListener& listener, const StageServerConfig& server_cfg,
                                           uint32_t max_sessions, int accept_timeout_ms,
                                           const std::atomic<bool>& stop,
+                                          const std::function<void(const std::string&)>& log);
+// This form serves up to slots.size() sessions at once (1-16), session i on its own thread with a free slot. Each
+// slot is a tail stage with the same layers (e.g. GgmlStageExecutor::session(i)); server_cfg.compute may be null
+// or one of them. While every slot is busy no connection is accepted (heads wait in the listen backlog or time
+// out), so the worker never holds more sessions than slots (CWE-400). Returns after every session has ended.
+Result<StageWorkerStats> run_stage_worker(MtlsListener& listener, const StageServerConfig& server_cfg,
+                                          const std::vector<StageCompute*>& slots, uint32_t max_sessions,
+                                          int accept_timeout_ms, const std::atomic<bool>& stop,
                                           const std::function<void(const std::string&)>& log);
 
 }  // namespace p2pgpu

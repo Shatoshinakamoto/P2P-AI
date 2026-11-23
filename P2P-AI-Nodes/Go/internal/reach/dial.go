@@ -82,6 +82,9 @@ type Dialer struct {
 	// STUN lists extra STUN servers (host:port, UDP); the relays are always STUN servers too.
 	STUN []string
 	ps   punchState
+	// noQUIC (tests only) skips the QUIC side of the direct dial, standing in for a network that blocks UDP, so the
+	// phase 4b TCP path is what a punch finds.
+	noQUIC bool
 }
 
 // ErrRelayRefused wraps the relay's error code (no_gateway, rate_limited, busy, timeout, bad_request).

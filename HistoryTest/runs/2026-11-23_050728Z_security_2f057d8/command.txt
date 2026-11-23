@@ -1,0 +1,1 @@
+run-r7a.cmd: go test ./... ; npx vitest run tests/unit ; cmake+ninja+ctest (P2P-AI-Nodes/CPP, TLS) ; python scripts/tracing_e2e.py ; bash r7a-scanners.sh (ci-install-scanners.sh)

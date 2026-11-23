@@ -100,6 +100,12 @@ func echoServer(t *testing.T, ctx context.Context) string {
 // newHarness starts a relay and (unless noTunnel) a tunnel forwarding port 7443 to an echo server.
 func newHarness(t *testing.T, mod func(*RelayConfig), noTunnel bool) *harness {
 	t.Helper()
+	return newHarnessOn(t, mod, noTunnel, nil)
+}
+
+// newHarnessOn is newHarness with the relay on ln (nil: a new loopback port).
+func newHarnessOn(t *testing.T, mod func(*RelayConfig), noTunnel bool, ln net.Listener) *harness {
+	t.Helper()
 	cert, pool := testCert(t)
 	logs := &logSink{}
 	cfg := RelayConfig{Name: testRelayName, TLS: &tls.Config{Certificates: []tls.Certificate{cert}},
@@ -111,9 +117,10 @@ func newHarness(t *testing.T, mod func(*RelayConfig), noTunnel bool) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	if ln == nil {
+		if ln, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
+			t.Fatal(err)
+		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)

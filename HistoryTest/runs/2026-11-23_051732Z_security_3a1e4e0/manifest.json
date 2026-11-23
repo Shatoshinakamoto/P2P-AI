@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dc3068f814e6ba3ea6e5e36b5801bb89ab7258a5c11043ee74fb406008e135f4",
+   "size": 3217
+  },
+  "artifacts/r7b-bundle-sha.txt": {
+   "sha256": "0574c29a2c08064728bba04ab27789dd5fac2cc96fa182bf332aaa0660f1e886",
+   "size": 147
+  },
+  "artifacts/r7b-sha.txt": {
+   "sha256": "b1982af25309c26af8877738919cfa1a157a591a129c73377ee3675ae4b54e67",
+   "size": 41
+  },
+  "artifacts/run-r7b.cmd": {
+   "sha256": "c047614d50cbfbb083871ee08ed61179a4a29e77f53381b057cd989699eb16e7",
+   "size": 1940
+  },
+  "command.txt": {
+   "sha256": "ae26f8e7760cc9eed4b49ec64b9ff4c6043489cfde51d4590aed9781d039a4bb",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "a181c2ed655fe407365b55f551a9b229bda8ec5ff430594896e6f6bc4237b939",
+   "size": 254
+  },
+  "logs/r7b-cpp-dlls.log": {
+   "sha256": "4a9d61d4d613595104f3ce4af5646b5434459a0b57b258085453eb8d63fab4ff",
+   "size": 159
+  },
+  "logs/r7b-cpp-tests.log": {
+   "sha256": "60173c90ee372d9913900de0b94aded6e75f8cc908b453abac7db83339d2c712",
+   "size": 10497
+  },
+  "logs/r7b-go-trace.log": {
+   "sha256": "390367fcec456e761ab70fc5a90070279d68f302c6cae81df2d38c4f410e911b",
+   "size": 22054
+  },
+  "logs/r7b-tracing-e2e.log": {
+   "sha256": "d28060d0c8917dcf6d1a22fa76d1ad57ffae99e2b475235394cd94607e84d4bb",
+   "size": 865
+  },
+  "results/summary.txt": {
+   "sha256": "3e31a3a720c794fd8007ae34c8d34b11f8be14624e0c2bfe2357a7b8cdcaa461",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c2e3e99936fbc542fed3044bdfdb21a1b1e408fb4b486b97ceba734e9c3715df",
+  "run_id": "2026-11-23_050728Z_security_2f057d8"
+ },
+ "run": {
+  "area": "security",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T05:19:52Z",
+  "commit": "3a1e4e0d",
+  "count_unit": "",
+  "date_utc": "2026-11-23T05:17:32Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_051732Z_security_3a1e4e0",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 202,
+  "record": "imported",
+  "redactions": {
+   "logs/r7b-cpp-tests.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "roadmap rank 7 thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC run 2 of the rank 7 security leftovers: fixed federation trace test, tracing e2e with Jaeger, C++ node TLS tests on W",
+  "verdict": "pass",
+  "verdict_reason": "Every re-run check passed"
+ },
+ "schema": 1
+}

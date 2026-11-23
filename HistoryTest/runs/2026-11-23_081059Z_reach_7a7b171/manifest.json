@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0a75d5e69e201ef5d09c5de46fe1dc579abfdfc85836880b874227ffccc71f66",
+   "size": 2301
+  },
+  "artifacts/run-r8g.cmd": {
+   "sha256": "f02d75dc1067a35de9c70ad43db948b45362c4f312c8ff24a186a5d7d7429fe5",
+   "size": 1219
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ec95d4177e96bc9b6b8d0e384249221dff41c6134e5e8feceef57454fb17efe0",
+   "size": 126
+  },
+  "logs/r8g-go.log": {
+   "sha256": "f3a2153107e9e09e82c76eea73d27964638d6b0c8b6bd136067aafbecafe9423",
+   "size": 6762
+  },
+  "results/r8g-bundle-sha.txt": {
+   "sha256": "7d7a8d49979ae307cd6d812158b7195e7611afbd427224d328981f6163450347",
+   "size": 147
+  },
+  "results/r8g-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "results/r8g-excluded-udp.txt": {
+   "sha256": "e8f0a1aa6e508e66b8bfb46c0fa73af2f3d4b5c1252c84520248a6cbbace9b7d",
+   "size": 589
+  },
+  "results/r8g-sha.txt": {
+   "sha256": "7dcb5b5f7190a5b4ec8d06fb271b4852e10051d6599ee9e50481c95f57a64cd5",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "8db50a9679db59a3374dfed44aefef3fbca0ed53da893b649792a76201cfbc4f",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba0c5831c337acc2c72faf6810572667d28c6515be800bb40f8ef80983569f3b",
+  "run_id": "2026-11-23_080807Z_reach_f9fbc5a"
+ },
+ "run": {
+  "area": "reach",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T08:10:59Z",
+  "commit": "7a7b17129a75ab917c622bae2b320cf0bd76db90",
+  "count_unit": "",
+  "date_utc": "2026-11-23T08:10:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_081059Z_reach_7a7b171",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 62,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap rank 4+ thread (r8g)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC r8g: reach harness still hits Windows reserved ports (TCP this time); p2preach relay test too",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

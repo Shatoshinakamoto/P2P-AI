@@ -1,0 +1,3 @@
+SHA256 hash of r8g.bundle:
+ee460b7f7eac03ee0adc3e3da8f6081018853a5b0192de671e927f79a3915305
+CertUtil: -hashfile command completed successfully.

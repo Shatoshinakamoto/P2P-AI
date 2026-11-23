@@ -1,0 +1,149 @@
+[1/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/compress.c.obj
+[2/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzclose.c.obj
+[3/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/adler32.c.obj
+[4/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/uncompr.c.obj
+[5/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/zutil.c.obj
+[6/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzlib.c.obj
+[7/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzwrite.c.obj
+[8/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/crc32.c.obj
+[9/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inftrees.c.obj
+[10/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzread.c.obj
+[11/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inffast.c.obj
+[12/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/infback.c.obj
+[13/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/trees.c.obj
+[14/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/deflate.c.obj
+[15/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inflate.c.obj
+[16/71] Generating zlib1rc.obj
+[17/71] Linking C static library _deps\zlib-build\libzlibstatic.a
+[18/71] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/optional/monocypher-ed25519.c.obj
+[19/71] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/monocypher.c.obj
+[20/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/breaker.cpp.obj
+[21/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/lifecycle.cpp.obj
+[22/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/compression.cpp.obj
+[23/71] Linking C static library libmonocypher.a
+[24/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/pull_quota.cpp.obj
+[25/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/policy.cpp.obj
+[26/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/joblog.cpp.obj
+[27/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/embed.cpp.obj
+[28/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/activity.cpp.obj
+[29/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/compress.c.obj
+[30/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/adler32.c.obj
+[31/71] Building CXX object CMakeFiles/p2pnode.dir/src/main.cpp.obj
+[32/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/tool.cpp.obj
+[33/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/test_main.cpp.obj
+[34/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/netpolicy.cpp.obj
+[35/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzclose.c.obj
+[36/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/model_info.cpp.obj
+[37/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain_eval.cpp.obj
+[38/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzlib.c.obj
+[39/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/crc32.c.obj
+[40/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzread.c.obj
+[41/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzwrite.c.obj
+[42/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/ollama.cpp.obj
+[43/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/tool.cpp.obj
+[44/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inftrees.c.obj
+[45/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/uncompr.c.obj
+[46/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/deflate.c.obj
+[47/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/zutil.c.obj
+[48/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/infback.c.obj
+[49/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inffast.c.obj
+[50/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/trees.c.obj
+[51/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inflate.c.obj
+[52/71] Linking C shared library _deps\zlib-build\libzlib.dll
+[53/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/executor.cpp.obj
+[54/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/config.cpp.obj
+[55/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain.cpp.obj
+[56/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/models.cpp.obj
+[57/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/crypto.cpp.obj
+[58/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/netpolicy.cpp.obj
+[59/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/discovery.cpp.obj
+[60/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/selftrain.cpp.obj
+[61/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/unit.cpp.obj
+[62/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/http.cpp.obj
+In file included from D:/p2p-ai-ci/r7a/P2P-AI-Nodes/CPP/src/http.cpp:14:
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h: In function 'bool httplib::tls::load_system_certs(ctx_t)':
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:19911:40: warning: passing NULL to non-pointer argument 1 of 'void* CertOpenSystemStoreW(HCRYPTPROV_LEGACY, LPCWSTR)' [-Wconversion-null]
+19911 |     auto hStore = CertOpenSystemStoreW(NULL, store_name);
+      |                                        ^~~~
+In file included from C:/msys64/mingw64/include/windows.h:95,
+                 from C:/msys64/mingw64/include/winsock2.h:23,
+                 from D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:327:
+C:/msys64/mingw64/include/wincrypt.h:4751:69: note: declared here
+ 4751 |   WINIMPM HCERTSTORE WINAPI CertOpenSystemStoreW (HCRYPTPROV_LEGACY hProv, LPCWSTR szSubsystemProtocol);
+      |                                                   ~~~~~~~~~~~~~~~~~~^~~~~
+[63/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/status_timeout.cpp.obj
+In file included from D:/p2p-ai-ci/r7a/P2P-AI-Nodes/CPP/tests/status_timeout.cpp:9:
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h: In function 'bool httplib::tls::load_system_certs(ctx_t)':
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:19911:40: warning: passing NULL to non-pointer argument 1 of 'void* CertOpenSystemStoreW(HCRYPTPROV_LEGACY, LPCWSTR)' [-Wconversion-null]
+19911 |     auto hStore = CertOpenSystemStoreW(NULL, store_name);
+      |                                        ^~~~
+In file included from C:/msys64/mingw64/include/windows.h:95,
+                 from C:/msys64/mingw64/include/winsock2.h:23,
+                 from D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:327:
+C:/msys64/mingw64/include/wincrypt.h:4751:69: note: declared here
+ 4751 |   WINIMPM HCERTSTORE WINAPI CertOpenSystemStoreW (HCRYPTPROV_LEGACY hProv, LPCWSTR szSubsystemProtocol);
+      |                                                   ~~~~~~~~~~~~~~~~~~^~~~~
+[64/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/tls.cpp.obj
+In file included from D:/p2p-ai-ci/r7a/P2P-AI-Nodes/CPP/tests/tls.cpp:15:
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h: In function 'bool httplib::tls::load_system_certs(ctx_t)':
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:19911:40: warning: passing NULL to non-pointer argument 1 of 'void* CertOpenSystemStoreW(HCRYPTPROV_LEGACY, LPCWSTR)' [-Wconversion-null]
+19911 |     auto hStore = CertOpenSystemStoreW(NULL, store_name);
+      |                                        ^~~~
+In file included from C:/msys64/mingw64/include/windows.h:95,
+                 from C:/msys64/mingw64/include/winsock2.h:23,
+                 from D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:327:
+C:/msys64/mingw64/include/wincrypt.h:4751:69: note: declared here
+ 4751 |   WINIMPM HCERTSTORE WINAPI CertOpenSystemStoreW (HCRYPTPROV_LEGACY hProv, LPCWSTR szSubsystemProtocol);
+      |                                                   ~~~~~~~~~~~~~~~~~~^~~~~
+[65/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/sandbox.cpp.obj
+In file included from D:/p2p-ai-ci/r7a/P2P-AI-Nodes/CPP/src/sandbox.cpp:31:
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h: In function 'bool httplib::tls::load_system_certs(ctx_t)':
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:19911:40: warning: passing NULL to non-pointer argument 1 of 'void* CertOpenSystemStoreW(HCRYPTPROV_LEGACY, LPCWSTR)' [-Wconversion-null]
+19911 |     auto hStore = CertOpenSystemStoreW(NULL, store_name);
+      |                                        ^~~~
+In file included from C:/msys64/mingw64/include/windows.h:95,
+                 from C:/msys64/mingw64/include/winsock2.h:23,
+                 from D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:327:
+C:/msys64/mingw64/include/wincrypt.h:4751:69: note: declared here
+ 4751 |   WINIMPM HCERTSTORE WINAPI CertOpenSystemStoreW (HCRYPTPROV_LEGACY hProv, LPCWSTR szSubsystemProtocol);
+      |                                                   ~~~~~~~~~~~~~~~~~~^~~~~
+[66/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/discovery.cpp.obj
+In file included from D:/p2p-ai-ci/r7a/P2P-AI-Nodes/CPP/src/discovery.cpp:12:
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h: In function 'bool httplib::tls::load_system_certs(ctx_t)':
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:19911:40: warning: passing NULL to non-pointer argument 1 of 'void* CertOpenSystemStoreW(HCRYPTPROV_LEGACY, LPCWSTR)' [-Wconversion-null]
+19911 |     auto hStore = CertOpenSystemStoreW(NULL, store_name);
+      |                                        ^~~~
+In file included from C:/msys64/mingw64/include/windows.h:95,
+                 from C:/msys64/mingw64/include/winsock2.h:23,
+                 from D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:327:
+C:/msys64/mingw64/include/wincrypt.h:4751:69: note: declared here
+ 4751 |   WINIMPM HCERTSTORE WINAPI CertOpenSystemStoreW (HCRYPTPROV_LEGACY hProv, LPCWSTR szSubsystemProtocol);
+      |                                                   ~~~~~~~~~~~~~~~~~~^~~~~
+[67/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/node.cpp.obj
+In file included from D:/p2p-ai-ci/r7a/P2P-AI-Nodes/CPP/src/node.cpp:10:
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h: In function 'bool httplib::tls::load_system_certs(ctx_t)':
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:19911:40: warning: passing NULL to non-pointer argument 1 of 'void* CertOpenSystemStoreW(HCRYPTPROV_LEGACY, LPCWSTR)' [-Wconversion-null]
+19911 |     auto hStore = CertOpenSystemStoreW(NULL, store_name);
+      |                                        ^~~~
+In file included from C:/msys64/mingw64/include/windows.h:95,
+                 from C:/msys64/mingw64/include/winsock2.h:23,
+                 from D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:327:
+C:/msys64/mingw64/include/wincrypt.h:4751:69: note: declared here
+ 4751 |   WINIMPM HCERTSTORE WINAPI CertOpenSystemStoreW (HCRYPTPROV_LEGACY hProv, LPCWSTR szSubsystemProtocol);
+      |                                                   ~~~~~~~~~~~~~~~~~~^~~~~
+[68/71] Linking CXX static library libp2pnode_lib.a
+[69/71] Linking CXX executable p2pnode.exe
+[70/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/integration.cpp.obj
+In file included from D:/p2p-ai-ci/r7a/P2P-AI-Nodes/CPP/tests/integration.cpp:2:
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h: In function 'bool httplib::tls::load_system_certs(ctx_t)':
+D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:19911:40: warning: passing NULL to non-pointer argument 1 of 'void* CertOpenSystemStoreW(HCRYPTPROV_LEGACY, LPCWSTR)' [-Wconversion-null]
+19911 |     auto hStore = CertOpenSystemStoreW(NULL, store_name);
+      |                                        ^~~~
+In file included from C:/msys64/mingw64/include/windows.h:95,
+                 from C:/msys64/mingw64/include/winsock2.h:23,
+                 from D:/p2p-ai-ci/r7a-cpp/_deps/httplib-src/httplib.h:327:
+C:/msys64/mingw64/include/wincrypt.h:4751:69: note: declared here
+ 4751 |   WINIMPM HCERTSTORE WINAPI CertOpenSystemStoreW (HCRYPTPROV_LEGACY hProv, LPCWSTR szSubsystemProtocol);
+      |                                                   ~~~~~~~~~~~~~~~~~~^~~~~
+[71/71] Linking CXX executable p2pnode_tests.exe
+rc=0 

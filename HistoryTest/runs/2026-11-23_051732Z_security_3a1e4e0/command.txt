@@ -1,0 +1,1 @@
+run-r7b.cmd: go test -v -run <federation|tracing> ./internal/gateway/ ; python scripts/tracing_e2e.py ; p2pnode_tests.exe

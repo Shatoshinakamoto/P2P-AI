@@ -1,3 +1,129 @@
+## 2026-11-23 - Sharded inference: several sessions per tail worker (rank 10)
+
+### Added
+- Session slots in the stage runtime: `GgmlStageConfig::sessions` (1-16) gives a stage that many KV caches next to one loaded copy of the weights; `GgmlStageExecutor::session(i)` is slot `i`. `p2p_stage_worker --sessions N` serves up to N head sessions at the same time, one thread and one slot each, and accepts nothing while every slot is busy. Log lines name the slot. See [P2P-AI-Distributed/CPP/docs/features/sharded-inference.md](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md) "Session slots" and [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md).
+
+### Changed
+- `StageServer` can serve sessions on several threads (`serve_session(ch, compute, &steps)`); the replay check, plan authorization and ledger record are one step under a lock. `run_stage_worker` has a form that takes the slot list; the old form is one slot and behaves as before.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Sharded inference session slots).
+
+## 2026-11-23 - Gateway: enrollment limits and contributor credits (rank 9c)
+
+### Added
+- Enrollment limits for open enrollment: `GATEWAY_NODE_OPEN_PER_ADDRESS_DAY` (default 3 new node keys a day per IPv4 /32 or IPv6 /64) and `GATEWAY_NODE_OPEN_PER_RANGE_DAY` (default 10 per IPv4 /24 or IPv6 /56); past them hello answers 429. See [features/open-enrollment.md](features/open-enrollment.md) section 2.1.
+- Contributor credits, no money (`GATEWAY_CREDITS`, `GATEWAY_CREDITS_HOLD_DAYS`, `GATEWAY_CREDITS_FILE`): an approval may name a `contributor_key`; tokens the node serves become credits for that key after a holding period, voided by any strike or quarantine of the node, and carry the key past its monthly cap. `/v1/usage` and `/v1/admin/usage` show `credits`. Needs reputation and node approval; refused with Redis. See [features/contributor-credits.md](features/contributor-credits.md).
+- `GATEWAY_CONTRIBUTOR_TERMS_VERSION`: approvals must record the contributor terms in force (`terms_version`); after the version changes, nodes approved under the old one get no work until approved again (`terms_outdated` in the node list).
+
+### Fixed
+- Reach: the TCP direct path reported a round trip of 0 on Windows when the connect was faster than the clock's tick (found by the PC run [2026-11-23_075205Z_reach-gateway_d22563d](../HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md)); it is now at least 1 microsecond.
+- Reach and p2preach tests: the harnesses pick a port number free on both TCP and UDP, because Windows reserves blocks of ports per protocol (PC runs r8e to r8g); the PC re-run [2026-11-23_081225Z_reach_4cbc3cc](../HistoryTest/runs/2026-11-23_081225Z_reach_4cbc3cc/RUN.md) passes.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Gateway enrollment limits and contributor credits).
+
+## 2026-11-23 - Gateway: output checks of public nodes (rank 9b)
+
+### Added
+- Known-answer canaries (`GATEWAY_CANARY_FILE`, `GATEWAY_CANARY_EVERY`): after a request a public node completed, now and then the same node gets a prompt from the operator's pool; an answer without any expected text is a strike against its record.
+- Duplicate checks (`GATEWAY_DUPLICATE_SHARE`, `GATEWAY_DUPLICATE_MIN_SIMILARITY`): a share of temperature-0 answers from public nodes are re-run on a trusted or private node and compared; a low word overlap is a strike.
+- Metric `p2p_gateway_output_checks_total`. Both need `GATEWAY_REPUTATION=on`. See [features/node-output-checks.md](features/node-output-checks.md).
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Gateway output checks of public nodes).
+
+## 2026-11-23 - Gateway: reputation of public nodes (rank 9a)
+
+### Added
+- `GATEWAY_REPUTATION` (off by default): the Go gateway scores public-level nodes by their record (completed requests, failures, and strikes from its own checks), gives new nodes little traffic until they have one (slow start), and quarantines a node whose record falls below `GATEWAY_REPUTATION_QUARANTINE` until an admin clears it. Old behaviour fades with `GATEWAY_REPUTATION_HALF_LIFE_DAYS`; `GATEWAY_REPUTATION_FILE` keeps the records across restarts. Status and explain show the score; metric `p2p_gateway_reputation_quarantines_total`. See [features/node-reputation.md](features/node-reputation.md).
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Gateway reputation of public nodes).
+
+## 2026-11-23 - Reach 5b: per-link stats on the Connectivity page
+
+### Added
+- Desktop Connectivity page: a **Links** table under the node's panel, one row per gateway reached: path, round trip, bytes sent and received, direct, relayed and failed connections, since when, and the last upgrade attempt (`AgentStatus.links`, `LinkStats` in `P2P-AI-Desktop/core/src/connectivity.rs`).
+- Go direct-path connections report their round trip (`RTT()`): QUIC's smoothed RTT, or the TCP connect time for the phase 4b path.
+
+### Changed
+- `p2preach dial` connection lines end with `rtt_ms=<n>` (after `path=`) and `gateway=<id>`; failed lines end with `gateway=<id>`. The Python node's dialer adds `gateway=<id>` to its lines. Older readers of these lines still match.
+- `scripts/punch_nat_e2e.py` checks the new fields on the direct connection's line.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Reach 5b per-link stats).
+
+## 2026-11-23 - Reach: IPv6 direct path
+
+### Added
+- The punch candidates of both agents include up to 2 of the host's global IPv6 addresses when the UDP socket is dual-stack (the default `--punch-bind :0`), so two IPv6 hosts get a direct QUIC path through their routers' stateful firewalls, with no NAT and no relay (`interfaceCands` in `internal/reach/punch.go`).
+- `scripts/punch_nat_e2e.py --scenario ipv6` with the TEST ONLY overlay `deploy/compose.punch-ipv6.yml` (dual-stack test networks with RFC 3849 prefixes, IPv6 home-router firewalls, IPv4 UDP dropped at NAT B).
+
+### Changed
+- The gateway agent accepts a punch request with at most one public address per family (was: one in all), and the same-NAT rule for LAN candidates compares public IPv4 addresses only.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Reach IPv6 direct path).
+
+## 2026-11-23 - Reach phase 4b: direct path over TCP (router-mapped)
+
+### Added
+- `p2preach serve --punch-tcp` (opt-in, needs `--punch`): the gateway agent also listens for TLS 1.3 over TCP on its punch socket's port number, with the same pinned certificate, 2-byte port header and `--forward` map as QUIC (ALPN `p2preach-tcp/1`). With `--portmap` that TCP port is mapped on the router too (PCP protocol 6 or NAT-PMP opcode 2), as a second lease deleted on stop. When the router gives it its own external port, that address joins the signed candidates.
+- The Go dialer (`p2preach dial`, `reach.Dialer`) tries TLS over TCP to the signed candidates at the same time as QUIC and keeps the first verified handshake, so a dialer whose network blocks UDP gets a direct path (`path=tcp`) instead of the relay. No wire change: older relays, rendezvous services, agents and dialers work unchanged.
+- Desktop Connectivity page: the node side's path can be "Direct (TLS over TCP)"; TCP streams count as direct connections; the TCP mapping is shown; unknown `path=` values are ignored.
+- `scripts/punch_nat_e2e.py --scenario portmap-tcp` with the TEST ONLY overlay `deploy/compose.punch-portmap-tcp.yml` (router B drops all UDP).
+
+### Changed
+- `reach portmap` log lines carry `transport=udp|tcp`; `reach dial kind=punch ... outcome=ok` carries `path=quic|tcp`.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Reach phase 4b).
+
+## 2026-11-23 - C++ node: TLS on Windows
+
+### Added
+- The C++ node's Windows/MinGW build has https, mTLS and pins when CMake finds a static OpenSSL >= 3.0 (MSYS2 `mingw-w64-x86_64-openssl`); TLS is then on by default. OpenSSL is linked statically, and `crypt32` is linked for the Windows certificate store check.
+
+### Fixed
+- `scripts/tracing_e2e.py` on Windows: the gateway build is named `gateway.exe`, the gateway gets `SystemRoot`, `TEMP` and `TMP`, and dual-stack listener names (`:::port`) count as wildcard binds.
+
+### Tests
+- PC runs [2026-11-23_050728Z_security_2f057d8](../HistoryTest/runs/2026-11-23_050728Z_security_2f057d8/RUN.md) (fail: test-harness faults, fixed) and [2026-11-23_051732Z_security_3a1e4e0](../HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0/RUN.md) (pass): Go federation and tracing tests, `tracing_e2e.py` 16/16, C++ 158/158 with TLS on Windows, web unit 156/156, the scanner signature check.
+
+## 2026-11-23 - CI scanner downloads: trivy signature check
+
+### Changed
+- `scripts/ci-install-scanners.sh` checks trivy's Sigstore bundle with a hash-pinned cosign 3.1.3 (exact release-workflow identity for the pinned tag) after the SHA-256 check. gitleaks has no published signature and stays hash-pinned.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (CI scanner downloads).
+
+## 2026-11-23 - Tracing follow-ups: federation members, website trace context, viewer bound
+
+### Added
+- Federation (Go gateway): a hub announces `trace_v1`; a member that sees it sends `trace_context: true` in its record, and the hub adds its `node.attempt` span's `traceparent` to `fed_infer`. The member records its own `federation.request` trace (its own sampling) with a span link to the hub's attempt; its node attempts are children of it. OTLP export carries span links (`tracing.go`).
+- Website: every chat completion relayed to the gateway carries a fresh W3C `traceparent` (`src/lib/tracecontext.ts`, CSPRNG ids), and the job's logs show `trace <id>`. `WEB_TRACING_SAMPLE` (0..1, default 1) sets the sampled flag. A gateway uses it only with `GATEWAY_TRACING_TRUST_PARENT=true`.
+- Volunteer trace viewer: `deploy/volunteer/tracing/jaeger.yaml` (mounted read-only, `--config`) keeps at most `TRACES_MAX_TRACES` traces (default 20000) and opens only OTLP/HTTP and the viewer.
+
+### Changed
+- `scripts/tracing_e2e.py` starts Jaeger with that configuration and checks the listeners and the trace bound.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (tracing follow-ups).
+
+## 2026-11-23 - Gateway replicas phase 2: the replica relay
+
+### Added
+- `GATEWAY_REPLICA_RELAY` (Go gateway, `shared_relay.go`): with Redis shared by several replicas, every replica routes the nodes attached to the other replicas. Each replica advertises its routed nodes in Redis every 2 s; a job for another replica's node goes to that replica's Redis queue as a signed forward request, runs there as usual, and comes back as signed, numbered records on the caller's answer stream. Chat only; the node keeps one home replica ([features/gateway-replicas.md](features/gateway-replicas.md#31-phase-2-as-built-the-replica-relay-2026-11-23)).
+- An API-only replica (no `GATEWAY_NODE_LISTEN`) with the relay loads the deployment's existing node key file and checks it against the shared public key at start.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (replica relay).
+
+### Tests
+- `shared_relay_test.go`. PC runs [2026-11-23_043900Z_gateway_53fa5d8](../HistoryTest/runs/2026-11-23_043900Z_gateway_53fa5d8/RUN.md) (fail, admin settings list) and [2026-11-23_044400Z_gateway_9a5fc47](../HistoryTest/runs/2026-11-23_044400Z_gateway_9a5fc47/RUN.md) (pass, full module plus real Redis).
+
 ## 2026-11-23 - The desktop app carries its setup files; the all-in-one is the default; Go nodes only (ADR-034)
 
 Volunteers no longer find or type a `deploy/volunteer` folder: the app writes its own copy to `%APPDATA%\P2P-AI` or `~/.p2p-ai` (or a folder chosen with **Choose folder**) and keeps keys, certificates and settings there across updates. Guide: [features/bundled-setup.md](features/bundled-setup.md).
