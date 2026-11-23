@@ -20,7 +20,7 @@
 | `deploy/volunteer/` (all tracked files) | Compose files, `setup.sh`, `setup.ps1`, `options.json`, `images.lock`, probes, Windows VM files |
 | `deploy/Dockerfile.{node.go,gateway.go,egress,web,ollama-guard,compose-broker,ingress,windows-vm,sandbox,sandbox.*}` | every image the volunteer Compose files and setup.sh build |
 | `deploy/apt-install-pinned.sh`, `ollama_guard.py`, `probe-platform.sh`, `node-native-entrypoint.sh`, `deploy/ingress/`, `deploy/requirements/`, `deploy/desktop-commander/`, `deploy/toolkits/` | files those Dockerfiles copy |
-| `P2P-AI-Nodes/Go/`, `P2P-AI-Gateways/Go/` | the only node and gateway (ADR-031, ADR-033) |
+| `P2P-AI-Nodes/Go/`, `P2P-AI-Gateways/Go/` | the only node and gateway (ADR-031, ADR-034) |
 | `P2P-AI-Web/TypeScript/` | the optional website overlay (`compose.website.yml`) |
 
 **Left out on purpose:** `deploy/volunteer/compose.mock-ollama.yml` (test-only; its image needs the deprecated Python node), every untracked file, and anything matching the secret deny list.

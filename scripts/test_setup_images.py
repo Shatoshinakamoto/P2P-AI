@@ -76,14 +76,14 @@ class EverythingSetup(unittest.TestCase):
 
 
 class DeprecatedNodeLanguages(unittest.TestCase):
-    """ADR-033 (2026-11-23): setups offer the Go node only; the other languages are refused unless our own tests
+    """ADR-034 (2026-11-23): setups offer the Go node only; the other languages are refused unless our own tests
     opt in with P2P_ALLOW_DEPRECATED_NODE=1."""
 
     def test_non_go_language_is_refused_by_default(self):
         for lang in ("python", "rust", "typescript", "cpp"):
             r, env = PeerNodeSetup.run_peer(self, ["--lang", lang], allow_deprecated=False)
             self.assertEqual(r.returncode, 2, r.stderr)
-            self.assertIn("deprecated (ADR-033", r.stderr)
+            self.assertIn("deprecated (ADR-034", r.stderr)
             self.assertEqual(env, "")
 
 
@@ -107,7 +107,7 @@ class PeerNodeSetup(unittest.TestCase):
                 ["bash", "setup.sh", *args, "--gateway-url", "https://gw.example:8443", "--gateway-id", "g1",
                  "--pubkey-file", "pk", "--token-file", "tok", "--no-start", "--no-gateway-check", "-y", "--force"],
                 cwd=pn, capture_output=True, text=True,
-                # ADR-033: the deprecated node languages are still tested here, so they are allowed explicitly.
+                # ADR-034: the deprecated node languages are still tested here, so they are allowed explicitly.
                 env={**{k: v for k, v in os.environ.items() if k != "P2P_ALLOW_DEPRECATED_NODE"},
                      **({"P2P_ALLOW_DEPRECATED_NODE": "1"} if allow_deprecated else {})})
             if r.returncode == 3:  # the host check (docker and its Compose plugin) failed

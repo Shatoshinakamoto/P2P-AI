@@ -162,6 +162,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-23 09:59:30 | desktop-view | `14259fc` | pass | [Desktop view type check and tests](runs/2026-11-23_095930Z_desktop-view_14259fc/RUN.md) |
 | 2026-11-23 09:59:14 | desktop-shell | `14259fc` | pass | [Tauri shell clippy and tests](runs/2026-11-23_095914Z_desktop-shell_14259fc/RUN.md) |
 | 2026-11-23 09:59:09 | desktop-bundle | `14259fc` | pass | [Desktop core tests incl. bundle and virt](runs/2026-11-23_095909Z_desktop-bundle_14259fc/RUN.md) |
+| 2026-11-23 09:38:02 | docs | `1b683da` | pass | [Docs checks for the Nexus Engine integration design (ADR-033), third run](runs/2026-11-23_093802Z_docs_1b683da/RUN.md) |
+| 2026-11-23 09:37:51 | docs | `1b683da` | invalid | [INVALID (Harness bug: with pipefail the script still failed on check_api_docs' exit code (the known web routes), so it never reached the bundle and link checks. Superseded by the next docs run.): Docs](runs/2026-11-23_093751Z_docs_1b683da/RUN.md) |
+| 2026-11-23 09:37:25 | docs | `1b683da` | fail | [Docs checks for the Nexus Engine integration design (ADR-033)](runs/2026-11-23_093725Z_docs_1b683da/RUN.md) |
 | 2026-11-23 08:30:00 | split-sessions | `0b11c66` | pass | [Maintainer PC, both GPUs: resident head, 32B second answer 1.2 s (was about 55 s); all suites and both paths pass](runs/2026-11-23_083000Z_split-sessions_0b11c66/RUN.md) |
 | 2026-11-23 08:23:54 | split-sessions | `4e1fb82` | pass | [Gateway-path split session e2e with the default resident head (lazy load), 0.5B on CPU](runs/2026-11-23_082354Z_split-sessions_4e1fb82/RUN.md) |
 | 2026-11-23 08:23:54 | split-helper | `4e1fb82` | pass | [Helper e2e with the resident head, native, Qwen2.5-0.5B on CPU](runs/2026-11-23_082354Z_split-helper_4e1fb82/RUN.md) |

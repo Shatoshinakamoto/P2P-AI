@@ -750,7 +750,36 @@ Every public-network link is operator-chosen and off by default, so a new volunt
 
 Pinned master key and signed lists (CWE-295, CWE-347, NIST SC-8, SC-12, SC-23); a separate trust origin with a node-side switch (NIST AC-3, AC-6, CWE-862); rate limits, caps and expiry on the registry (CWE-400, NIST SC-5); public STUN only by the person's choice (CWE-359). Opt-out by default is a privacy trade-off the maintainer decides (M1). This record does not by itself make anything compliant with these standards.
 
-## ADR-033 — Go Nodes Only in Setups; Deprecate the Python, TypeScript, Rust and C++ Nodes, Keep Their Code
+## ADR-033 — Nexus Engine Models Join P2P-AI as a Node Backend, Tool Loops Stay on the Gateway, OS-Named Toolkits
+
+* **Status:** Accepted 2026-11-23. The maintainer chose: N1 both backends now with the native runtime experimental; N3/N4 the gateway runs tool loops with an own-machine opt-in; N5 all three sharing ways; N2 and N6-N8 the recommended answers ([features/nexus-engine-integration-design.md](features/nexus-engine-integration-design.md) section 9). Nothing is built yet.
+* **Deciders:** the maintainer; thread "Plan Nexus Engine support in P2P-AI".
+* **Sources:** maintainer request 2026-11-23; the `nexus-engine` repository at `be88fa4`; ADR-019 (toolkit registry), ADR-026 (NAT traversal), ADR-030 (universal accounts), ADR-031 (Go gateway only); MCP exec sessions (T4).
+
+### Context
+
+Nexus Engine is the project's own model framework: a Track 1 proxy in front of Ollama (ToolCards, Data Airlock, context packing) and a Track 2 native runtime for `.nexus` / `.nxm` files with about 40 developer routes. Its proxy and runtime have no authentication, keep caller-keyed memory and artifacts, and its native runtime fails most real-model parity checks today. The maintainer wants Nexus models served beside Ollama models with their capabilities and developer APIs, a P2P-AI compatibility layer inside Nexus Engine, volunteers' Docker sandbox toolkits usable by Nexus models with the OS of each call explicit (`linux:filesystem`), across networks, and a way to share one's own coding agent's MCP tools with another user's model.
+
+### Decision
+
+1. The Go node gets a **`backend` setting** (`ollama`, `nexus-proxy`, later `nexus-runtime`); both come now; `nexus-runtime` is off by default and labelled experimental until it passes a parity gate against Ollama (N1 answered, N2).
+2. Nexus Engine gets a **P2P-AI profile**: stateless per request, request tools compiled to ToolCards, tool calls returned not run, the Ollama routes the node uses, a bearer token, a version handshake and a copied conformance test.
+3. The **gateway runs the tool loop** for every model; the model host never holds the caller's rights, except a person's own Nexus on their own machine when they opt in (N3 answered). Tool calls reach volunteers **through the gateway** over the nodes' outbound links (N4).
+4. A project can hold **one copy per OS**; tools are listed per OS as `linux.filesystem.read_file` (shown as `linux:filesystem`) and routed strictly, with no fallback to another OS (N6).
+5. A **tool share connector** publishes chosen MCP tools of a person's coding agent into a project as toolkit kind `peer`, read-only by default, owner approval for the rest; direct pairing between two apps and plain model-as-provider use are planned too (N5 answered: all three).
+6. Nexus developer APIs: inference and read-only info through the gateway; control routes only on the owner's machine (N7). macOS copies run in a macOS VM on Mac volunteers (N8).
+
+### Consequences
+
+* Callers get Nexus's token savings without new routes; old gateways and nodes ignore the new optional fields.
+* A project with two OS copies doubles disk use on volunteers and the copies can drift until synced on purpose.
+* The tool share connector lets other project members trigger programs on the owner's computer under approvals.
+
+### Security notes
+
+Token on the Nexus profile (CWE-306, NIST IA-3); stateless profile and no stored-data routes through the gateway (CWE-639, CWE-359, NIST AC-4); control routes local only (CWE-862, NIST AC-3, AC-6); gateway-run tool loop against confused deputy (CWE-441); strict OS routing (CWE-706); owner approvals and read-only default for shared tools (CWE-250, NIST AC-6, CM-7); tool output stays untrusted (OWASP LLM01); audit of each tool call (NIST AU-2, AU-3, AU-12). This record does not by itself make anything compliant with these standards.
+
+## ADR-034 — Go Nodes Only in Setups; Deprecate the Python, TypeScript, Rust and C++ Nodes, Keep Their Code
 
 * **Status:** Accepted 2026-11-23 by the maintainer (decision card "Drop the other node languages how: deprecate or delete?", option "Deprecate, keep the code"). Changes point 3 of ADR-031 and the "keep all five selectable" answer of ADR-025.
 * **Deciders:** the maintainer; thread "Bundle compose files into the volunteer app".

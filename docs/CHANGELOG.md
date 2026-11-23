@@ -1,4 +1,4 @@
-## 2026-11-23 - The desktop app carries its setup files; the all-in-one is the default; Go nodes only (ADR-033)
+## 2026-11-23 - The desktop app carries its setup files; the all-in-one is the default; Go nodes only (ADR-034)
 
 Volunteers no longer find or type a `deploy/volunteer` folder: the app writes its own copy to `%APPDATA%\P2P-AI` or `~/.p2p-ai` (or a folder chosen with **Choose folder**) and keeps keys, certificates and settings there across updates. Guide: [features/bundled-setup.md](features/bundled-setup.md).
 
@@ -10,7 +10,7 @@ Volunteers no longer find or type a `deploy/volunteer` folder: the app writes it
 - `setup.sh --windows-auto`: the VM when this computer can run it, otherwise `setup: windows-skipped: <code>` and setup goes on; `P2P_WINDOWS_AUTO` in `.env` ([command](commands/volunteer-setup.md), [configuration](configuration/volunteer-compose.md)).
 - `setup.sh --images auto|pull|build` and `deploy/volunteer/images.lock` ([file](files/images-lock.md)): pull digest-pinned images, else build from the bundled sources. The lock is empty while releases are paused.
 - `options.json` key `recommended` ([format](files/volunteer-options.md)): the app preselects the Desktop Commander Linux image, docs-only web with the Playwright browser, and the Windows VM with Git, Python, Node.js and PowerShell.
-- [ADR-033](DECISIONS.md#adr-033--go-nodes-only-in-setups-deprecate-the-python-typescript-rust-and-c-nodes-keep-their-code) and `DEPRECATED.md` in the Python, TypeScript, Rust and C++ node folders.
+- [ADR-034](DECISIONS.md#adr-034--go-nodes-only-in-setups-deprecate-the-python-typescript-rust-and-c-nodes-keep-their-code) and `DEPRECATED.md` in the Python, TypeScript, Rust and C++ node folders.
 
 ### Changed
 - The `windows` option sends `--windows-auto` (`--windows` stays for scripts and still stops without KVM). Setup checks Docker's memory for the VM before building its image.
@@ -24,6 +24,14 @@ Volunteers no longer find or type a `deploy/volunteer` folder: the app writes it
 - Cloud live run of the extracted setup: [invalid, Docker Hub 429](../HistoryTest/runs/2026-11-23_095950Z_desktop-bundle-live_14259fc/RUN.md).
 - Windows PC: [first run, partial (found the two fixes above)](../HistoryTest/runs/2026-11-23_101253Z_desktop-bundle-pc_b043ee2/RUN.md), [core tests and the live setup with Docker Desktop pass, `windows-skipped: kvm-missing`](../HistoryTest/runs/2026-11-23_103000Z_desktop-bundle-pc_0d57332/RUN.md), [Tauri shell and Windows release build pass](../HistoryTest/runs/2026-11-23_103817Z_desktop-bundle-pc_0d57332/RUN.md).
 
+## 2026-11-23 - Plan: Nexus Engine models in P2P-AI (ADR-033, accepted)
+
+### Added
+- [features/nexus-engine-integration-design.md](features/nexus-engine-integration-design.md): design for serving Nexus Engine models beside Ollama models (a Go node `backend` setting, proxy first, native runtime after a parity gate), a P2P-AI profile inside Nexus Engine, which Nexus developer APIs may pass the gateway, gateway-run tool loops over volunteers' Docker toolkits across networks, OS-named tools (`linux.filesystem.read_file`, shown as `linux:filesystem`) with one copy per OS, a tool share connector for coding agents, threat model, phases N0-N10 and choices N1-N8. Nothing is built.
+- [DECISIONS.md ADR-033](DECISIONS.md#adr-033--nexus-engine-models-join-p2p-ai-as-a-node-backend-tool-loops-stay-on-the-gateway-os-named-toolkits) (accepted the same day: N1 both backends with the native runtime experimental, N3/N4 gateway loop with own-machine opt-in, N5 all three sharing ways, N2 and N6-N8 as recommended).
+
+### Tests
+- Docs checks: [first run fail](../HistoryTest/runs/2026-11-23_093725Z_docs_1b683da/RUN.md) (3 web routes already undocumented on main, not from this change), [second run invalid](../HistoryTest/runs/2026-11-23_093751Z_docs_1b683da/RUN.md) (harness bug), [third run pass](../HistoryTest/runs/2026-11-23_093802Z_docs_1b683da/RUN.md).
 ## 2026-11-23 - Resident split head: the first GPU keeps its layers loaded between requests
 
 Every answer of a split model used to reload the head's layers: about a minute per answer for a 32B model on the maintainer PC. The head now stays loaded. Guide: [features/split-sessions.md](features/split-sessions.md).

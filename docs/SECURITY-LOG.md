@@ -3,11 +3,19 @@
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-73, CWE-200, CWE-494, CWE-538, CWE-732, CWE-78, CWE-250
 - **Severity:** no vulnerability fixed; OSV query for the new crates rfd 0.15.4 and windows-sys 0.59.0 returned no advisories (2026-11-23); KEV not applicable
 - **Affected:** `P2P-AI-Desktop/core/{build.rs,setup-bundle.list,src/bundle.rs,src/virt.rs}`, `P2P-AI-Desktop/app/src-tauri/src/main.rs`, `deploy/volunteer/{setup.sh,options.json,images.lock}`, `deploy/peer-node/setup.{sh,ps1}`
-- **What changed:** the app embeds only git-tracked setup files (secret-shaped names refused twice) and writes them under `%APPDATA%\P2P-AI` / `~/.p2p-ai` (0700) or an empty chosen folder, refusing links and never touching files it did not write; images come from digest-pinned `images.lock` entries or local builds; four allow-listed virtualization fixes run fixed commands, elevating only through UAC or polkit; the deprecated node languages are refused by default (ADR-033).
+- **What changed:** the app embeds only git-tracked setup files (secret-shaped names refused twice) and writes them under `%APPDATA%\P2P-AI` / `~/.p2p-ai` (0700) or an empty chosen folder, refusing links and never touching files it did not write; images come from digest-pinned `images.lock` entries or local builds; four allow-listed virtualization fixes run fixed commands, elevating only through UAC or polkit; the deprecated node languages are refused by default (ADR-034).
 - **Accepted risk:** the Windows VM (3 extra rights, SECURITY-LOG 2026-11-12) is now preselected for new setups. It is still confirmed twice before Set up, and setup leaves it out where it cannot run. The "Do it for me" Windows feature step runs `dism` elevated after the UAC prompt; the WSL restart stops every WSL distribution (the app warns first).
 - **Why it is secure now:** least functionality and deny by default (NIST CM-7, AC-6), integrity of shipped and pulled content (NIST SI-7, SLSA), no path traversal or link following (CWE-22, CWE-59), owner-only storage of keys (CWE-732).
 - **Verification:** [../HistoryTest/runs/2026-11-23_095909Z_desktop-bundle_14259fc](../HistoryTest/runs/2026-11-23_095909Z_desktop-bundle_14259fc/RUN.md) (bundle tests incl. links, foreign folders, edited files), [../HistoryTest/runs/2026-11-23_095932Z_volunteer-options_14259fc](../HistoryTest/runs/2026-11-23_095932Z_volunteer-options_14259fc/RUN.md) (deprecated-node refusal, options checks), [../HistoryTest/runs/2026-11-23_095951Z_dependency-scan_14259fc](../HistoryTest/runs/2026-11-23_095951Z_dependency-scan_14259fc/RUN.md).
 
+## 2026-11-23 — Design only: security plan for Nexus Engine models and shared tools (ADR-033, proposed)
+- **Type:** hardening (design; no code changed)
+- **CVE / CWE / advisory:** none. Planned controls for CWE-306, CWE-639, CWE-359, CWE-862, CWE-441, CWE-706, CWE-250, CWE-400, CWE-494, OWASP LLM01.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:** docs/features/nexus-engine-integration-design.md, docs/DECISIONS.md (ADR-033).
+- **What changed:** recorded that Nexus Engine's proxy and runtime have no authentication and keep caller-keyed memories and artifacts, so P2P-AI may only use them through a token-protected, stateless "P2P-AI profile"; control routes never pass the gateway; the gateway (not the model host) runs tool loops; OS-prefixed tools route strictly; shared coding-agent tools are read-only by default with owner approvals.
+- **Why it is secure now:** nothing is exposed yet; the plan sets deny-by-default rules before any build (NIST SSDF PW.1, NIST AC-3, AC-6, IA-3).
+- **Verification:** docs checks, [HistoryTest run](../HistoryTest/runs/2026-11-23_093802Z_docs_1b683da/RUN.md).
 ## 2026-11-23 — Resident split head: per-request authorization kept, bounded stdin protocol
 - **Type:** hardening (new mode with its controls)
 - **CVE / CWE / advisory:** none. Controls for CWE-345, CWE-294, CWE-20, CWE-400, CWE-770, CWE-117, CWE-214, CWE-532, CWE-78, CWE-88, CWE-404.

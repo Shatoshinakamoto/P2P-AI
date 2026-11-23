@@ -1,6 +1,6 @@
 # Bundled setup: the desktop app carries its own setup files
 
-Added 2026-11-23 (thread "Bundle compose files into the volunteer app"). Decisions: [ADR-033](../DECISIONS.md#adr-033--go-nodes-only-in-setups-deprecate-the-python-typescript-rust-and-c-nodes-keep-their-code) (Go nodes only), and the maintainer's answers of 2026-11-23: the Windows VM is on by default "when this computer can run it", with steps and buttons to turn virtualization on; images are pulled when published, else built.
+Added 2026-11-23 (thread "Bundle compose files into the volunteer app"). Decisions: [ADR-034](../DECISIONS.md#adr-034--go-nodes-only-in-setups-deprecate-the-python-typescript-rust-and-c-nodes-keep-their-code) (Go nodes only), and the maintainer's answers of 2026-11-23: the Windows VM is on by default "when this computer can run it", with steps and buttons to turn virtualization on; images are pulled when published, else built.
 
 ## 1. Overview
 
@@ -53,7 +53,7 @@ Threat model (STRIDE): the embedded files are part of the app; the data folder i
 | The webview running programs or reading files | no dialog or file system plugin: the folder dialog runs in Rust (`rfd`), the answer is only a path that `prepare_setup` checks again | CWE-78, NIST AC-6 |
 | Virtualization fixes running arbitrary commands | four fixed actions mapped to fixed argument lists; elevation only through UAC or polkit, which ask the person; `.wslconfig` edited one key at a time with a backup | CWE-78, CWE-88, CWE-250, NIST AC-6 |
 | The Windows VM turned on without consent | preselected, but its `opens` note still needs the two confirmations before Set up | NIST CM-7 |
-| Deprecated nodes picked by mistake | `deploy/peer-node` refuses them unless `P2P_ALLOW_DEPRECATED_NODE=1` | NIST CM-7 (ADR-033) |
+| Deprecated nodes picked by mistake | `deploy/peer-node` refuses them unless `P2P_ALLOW_DEPRECATED_NODE=1` | NIST CM-7 (ADR-034) |
 
 This applies those controls; it does not by itself make the app compliant with any standard.
 
