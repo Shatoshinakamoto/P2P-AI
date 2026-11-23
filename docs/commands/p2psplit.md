@@ -68,7 +68,7 @@ It listens on one address, never `0.0.0.0`.
 | Path | Mode | Holds |
 |---|---|---|
 | `split/` | 0700; on Windows a protected DACL (this account, SYSTEM, Administrators) | `state.json`, `ca.pem`, `head.pem/key`, `tail.pem/key`, `https.pem/key`, `head.seed`, `tail.seed`. At run time also `head.trust`, `tail.trust`, `p2pshard.json`, copies of `enroll_token` and `signing_key`, `tail.ledger` and `logs/` (`helper.log`, `tail.log`, `p2pshard.log`). Every file is 0600 |
-| `split-gateway/` | 0755, files 0644 | `pipelines.json` and `ca/ca.pem`, mounted read-only into the gateway by `compose.split.yml`. Public data only |
+| `split-gateway/` | 0755, files 0644 | `pipelines.json` and `ca/ca.pem`, mounted read-only into the gateway by `compose.split.yml`. Public data only. Both stages list `device_index` 0 on purpose: each stage process sees only the one GPU it was started on (`head_gpu`, `tail_gpu` in `state.json`) |
 
 The helper's CA has critical name constraints. It can only vouch for `host.docker.internal`, `host.containers.internal`, `127.0.0.0/8` and URIs in the trust domain `p2p-split.local`. The gateway trusts it for calling nodes, and the constraints keep that trust from reaching any other site.
 

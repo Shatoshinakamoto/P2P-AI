@@ -309,6 +309,9 @@ func Init(o InitOptions) (*State, error) {
 	pipelines := map[string]any{"pipelines": []any{map[string]any{
 		"head_node": HeadNode, "ttl_s": 900,
 		"model": map[string]any{"name": name, "digest": digest, "layer_count": info.Layers},
+		// device_index is the device within each stage process, which sees one GPU only (the plan format's rule,
+		// docs/configuration/gateway-sharded-pipelines.md). The physical GPUs are chosen by --gpu-device when the
+		// stages start (HeadGPU and TailGPU in state.json), so 0 is right for both stages here.
 		"stages": []any{
 			map[string]any{"peer_id": HeadID, "device_index": 0, "layer_begin": 0, "layer_end": split},
 			map[string]any{"peer_id": TailID, "device_index": 0, "layer_begin": split, "layer_end": info.Layers},
