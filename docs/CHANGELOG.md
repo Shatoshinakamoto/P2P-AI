@@ -8,7 +8,7 @@
 - See SECURITY-LOG 2026-11-23 (replica relay).
 
 ### Tests
-- `shared_relay_test.go`; PC run see [features/gateway-replicas.md](features/gateway-replicas.md#7-tests).
+- `shared_relay_test.go`. PC runs [2026-11-23_043900Z_gateway_53fa5d8](../HistoryTest/runs/2026-11-23_043900Z_gateway_53fa5d8/RUN.md) (fail, admin settings list) and [2026-11-23_044400Z_gateway_9a5fc47](../HistoryTest/runs/2026-11-23_044400Z_gateway_9a5fc47/RUN.md) (pass, full module plus real Redis).
 
 ## 2026-11-23 - git_commit (checkpoint and patch) and gateway replicas phase 1
 

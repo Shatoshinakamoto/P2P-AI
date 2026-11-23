@@ -1,0 +1,11 @@
+id: 2026-11-23_044400Z_gateway_9a5fc47
+verdict: pass
+verdict_reason: not recorded
+passed: 11
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 9a5fc475
+machine: pc

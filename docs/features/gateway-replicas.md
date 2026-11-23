@@ -139,7 +139,7 @@ Check: `GET /v1/status` (admin key) on any replica lists the other replicas' nod
 
 ## 7. Tests
 
-Built (relay, `shared_relay_test.go`, two replicas on miniredis; `TestReplicaRelayRealRedis` on a real Redis when `P2P_TEST_REDIS_URL` is set): chat and streamed chat on B through A's node; busy answers fail over without a fault; tampered, copied and expired adverts are not routed; forged, misdirected, stale and replayed forward requests never reach the node; a forged answer record fails the job; a stopped home replica fails the request in about 5 s; config and key checks. PC run: [2026-11-23_rl1](../../HistoryTest/README.md) (see section 8).
+Built (relay, `shared_relay_test.go`, two replicas on miniredis; `TestReplicaRelayRealRedis` on a real Redis when `P2P_TEST_REDIS_URL` is set): chat and streamed chat on B through A's node; busy answers fail over without a fault; tampered, copied and expired adverts are not routed; forged, misdirected, stale and replayed forward requests never reach the node; a forged answer record fails the job; a stopped home replica fails the request in about 5 s; config and key checks. PC (Windows) runs: [2026-11-23_043900Z_gateway_53fa5d8](../../HistoryTest/runs/2026-11-23_043900Z_gateway_53fa5d8/RUN.md) (**fail**: the admin settings list missed the new switch; relay tests passed) and, after the fix, [2026-11-23_044400Z_gateway_9a5fc47](../../HistoryTest/runs/2026-11-23_044400Z_gateway_9a5fc47/RUN.md) (**pass**: full module, and 11 of 11 real-Redis tests including `TestReplicaRelayRealRedis` on Redis 7.4).
 
 Still to write for option C:
 

@@ -1225,7 +1225,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2pweb.md](docs/commands/p2pweb.md) | `p2pweb` and `p2pweb-probe`: every flag, variable, exit code, the socket API and the 26 checks |
 | [features/edit-toolkit.md](docs/features/edit-toolkit.md) | `edit` toolkit 0.3.1: `replace_in_file`, `apply_patch` (a unified diff over several files, whole or not at all, with a dry run) the lint gate (checker findings in the edit's own answer, `GATEWAY_EDIT_LINT`) and the write guard for `write_file` in agent runs (literal backslash-n line breaks fixed before approval, Python and Go text that cannot parse refused, `GATEWAY_AGENT_WRITE_GUARD`) |
 | [features/quality-toolkit.md](docs/features/quality-toolkit.md) | `quality` toolkit: `diagnostics` checks source files without running them (python, json, javascript, shell, c, cpp, go) and `format_check` lists the lines gofmt, rustfmt, clang-format or a whitespace check would change; findings as file, line, column, message |
-| [features/git-commit-tool.md](docs/features/git-commit-tool.md) | Design: `git_commit` saves an agent's work as a named checkpoint, a patch, or a commit in the person's own repository through the IDE or desktop app |
+| [features/git-commit-tool.md](docs/features/git-commit-tool.md) | `git_commit` (checkpoint and patch built; local commit designed) saves an agent's work as a named checkpoint, a patch, or a commit in the person's own repository through the IDE or desktop app |
 | [features/workspace-snapshots.md](docs/features/workspace-snapshots.md) | Workspace snapshots (`fs-workspace` 1.3.0): `workspace_snapshot`, `workspace_restore`, `workspace_snapshots`, `workspace_snapshot_drop` save the whole node copy and put it back; `workspace_diff` (1.4.0) shows what changed since a snapshot as unified diffs; store beside the copy, verified before a restore, limits, access, troubleshooting |
 | [features/tool-capability-plan.md](docs/features/tool-capability-plan.md) | Proposal (nothing built): which public MCP servers to adopt, rebuild or avoid, an adapter for third-party servers, and ranked ways to make small Ollama models call tools reliably |
 | [features/gpu-speedups.md](docs/features/gpu-speedups.md) | GPU speed-ups: settings bench on the RX 7900 XT (flash attention, q8_0 KV, tasks at once), a quick eval round on the GPU (5.4x faster than CPU), a labeled MoE test and draft hardware profiles including unified-memory (Strix Halo class) |
@@ -1384,7 +1384,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [testing/setup-ps1-pc-check-plan.md](docs/testing/setup-ps1-pc-check-plan.md) | Check plan for the Windows PC: `setup.ps1` single node and multi-OS (steps, pass criteria) |
 | [testing/two-host-tls-test-plan.md](docs/testing/two-host-tls-test-plan.md) | Test plan: node and gateway on two machines over TLS (stages, steps, pass criteria) |
 | [testing/discovery-test-plan.md](docs/testing/discovery-test-plan.md) | Test plan: node auto discovery and gateway re-selection on real hosts (setup, steps, pass criteria) |
-| [features/gateway-replicas.md](docs/features/gateway-replicas.md) | Several Go gateway replicas with attached nodes: design, phases; phase 1 (shared node approvals and signing key) built |
+| [features/gateway-replicas.md](docs/features/gateway-replicas.md) | Several Go gateway replicas with attached nodes: design, phases; phase 1 (shared node approvals and signing key) and phase 2 as the replica relay (`GATEWAY_REPLICA_RELAY`) built |
 | [features/decentralized-network-design.md](docs/features/decentralized-network-design.md) | Design: opt-in decentralized discovery (signed advertisements, node-measured latency), public network access, node opt-out, and the `decentralized/` project (TypeScript gateway, React app, admin view), threat model and phases (ADR-021) |
 | [features/nat-traversal-design.md](docs/features/nat-traversal-design.md) | Design (accepted 2026-11-16, ADR-026): auto-connect without port forwarding: connectivity ladder (LAN, port-forwarded, router mapping, STUN hole punching over QUIC, relay), one Go agent at the edge for every gateway and node language, rendezvous on directories and hubs, threat model, phases and the maintainer's open questions |
 | [features/master-gateway-design.md](docs/features/master-gateway-design.md) | Design (accepted 2026-11-21, ADR-032): private master gateway on a Cloudflare domain that gateways and P2P-AI-Stuns register with, signed STUN lists, opt-out for gateways and nodes, the setup STUN list with the "Use TandemForge template" preset (phase 1 built), the master on/off switch on gateways and `serve_master` on nodes (phase 2 built), phases and the answers M1-M7 |
@@ -18775,7 +18775,7 @@ not preset yet (the product Compose file does not pass them through).
 
 ## Design: several Go gateway replicas with attached nodes
 
-* **Status:** design 2026-11-08. **Phase 1 built 2026-11-23** (`shared_nodes.go`: shared approvals and signing-key check). Phase 2 not built: run **one** gateway replica for the node port.
+* **Status:** design 2026-11-08. **Phase 1 built 2026-11-23** (`shared_nodes.go`: shared approvals and signing-key check). **Phase 2 built 2026-11-23 as the replica relay** (`shared_relay.go`, `GATEWAY_REPLICA_RELAY`, section 3.1): users on any replica reach every attached node; each node still talks to one home replica. Stateless attachment (any replica answering any node call, option C below) is not built.
 * **Source:** `docs/MASTER-TODO.md` section 1 ("An attached node is held by one gateway replica only ... Design what happens with several gateway replicas", "Share node approvals across gateway replicas").
 
 ### 1. Overview
@@ -18814,7 +18814,37 @@ So with a load balancer in front of the node port, attachment breaks. With repli
 * Approvals in Redis (`P:nodeappr` hash, peer id to JSON limits), written by the admin API on any replica, read by every replica on each routing decision, same validation as the file today. Closes the "approvals per replica" accepted risk.
 * One command-signing key for all replicas, from a secrets manager (Vault, Kubernetes or OpenShift secret with encryption at rest), mounted read-only as `GATEWAY_NODE_KEY_FILE`. Replicas must refuse to start if a replica with another public key is registered in Redis (`P:nodekey`), so a misconfigured replica cannot sign jobs nodes reject.
 
-**Phase 2: option C, stateless attachment.**
+#### 3.1 Phase 2 as built: the replica relay (2026-11-23)
+
+Option C moves every part of a node's session into Redis. The node layer holds much more than the table in section 1 (sandbox runs and probes, web fetches, compose tests, workspace copies and their file grants, process sessions), so C would mean rewriting all of it. The relay gets the main benefit, **a user request on any replica reaching any attached node**, without moving the session: the node keeps one home replica, and jobs travel to that replica through Redis. Pheonix was asked to choose between the two on 2026-11-23; the relay was built first as the recommended option.
+
+```mermaid
+sequenceDiagram
+  participant N as Node
+  participant A as Replica A (home)
+  participant R as Redis
+  participant B as Replica B
+  participant U as User
+  N->>A: hello, auth, heartbeats (as before)
+  A->>R: every 2 s: signed advert P:relay:node:<peer> (PX 10 s)
+  B->>R: every 2 s: read adverts, route the node as a relayed entry
+  U->>B: POST /api/chat
+  B->>R: LPUSH P:relay:q:<A> signed forward request
+  A->>R: BRPOP, check MAC, age, run-once marker
+  A->>N: signed run_inference (as before)
+  N->>A: events
+  A->>R: XADD P:relay:out:<B> signed records acc, head, data..., end
+  R->>B: XREAD (one reader per replica)
+  B->>U: streamed answer
+```
+
+* **Adverts.** Each replica with the node listener publishes every routed, approved, live node (name, kind, hardware, models, loaded models with digests, devices, trust level, `serve_public_network`, `serve_master`, job limits) as `P:relay:node:<peer>` with a 10 s lifetime, plus the index set `P:relay:nodes` (at most 4,096). The others read them every 2 s and route the node as an attached entry with `relayHome` set. A node that is attached to the reading replica itself is routed directly (no relay hop). With approval on, the reading replica also checks the peer against the shared approvals.
+* **Forward requests.** A relayed job is pushed to the home replica's list `P:relay:q:<replica>` (at most 1,024 waiting, 60 s lifetime). The home replica takes it with `BRPOP`, checks it and runs it with its normal attached-node code (`dispatchOrigin`), so approval, digest pinning, origin checks and failover detection all happen exactly as for a local request.
+* **Answers.** The home replica writes numbered records to the caller's stream `P:relay:out:<caller>` (`acc` when it took the job, `head` with the status, `data` chunks of at most 16 KiB, `ka` keep-alives every 3 s, `end`). Each replica has one reader for its own stream and hands records to the waiting request.
+* **Failure handling.** No `acc` within 5 s: the home replica is gone or busy, and the request fails over to another node. No record within 20 s after that: the request fails (`the node's gateway replica stopped answering`). A user who leaves sets `P:relay:stop:<job>`; the home replica checks these once a second and cancels the job. A busy node or a full home replica answers as busy (`X-P2P-Node-Busy`), so the scheduler tries the next node without counting a fault.
+* **What a relayed node takes.** Chat (`/api/chat`, `/v1/chat/completions`, streamed or not). Embeddings, model info, model provisioning and unload commands, and the workspace tools stay with the home replica.
+
+**Phase 2 option C, stateless attachment (not built).**
 * `P:hello:<peer>`: pending hello nonces, 60 s TTL, deleted atomically on use (one-time, CWE-294).
 * `P:nodesess:<sha256(token)>`: peer id and expiry; only digests stored (CWE-256).
 * `P:nodepeer:<peer>`: capabilities, loaded models, last seen (Redis clock), like the HTTP registry.
@@ -18838,17 +18868,55 @@ So with a load balancer in front of the node port, attachment breaks. With repli
 | Redis down | Fail closed: node calls get 503 and nodes retry; no fallback to unsigned or local-only state | CWE-636 |
 | Replicas with different signing keys | Start-up check against `P:nodekey` | NIST SP 800-57 |
 
-### 5. How to use it today
+#### 4.1 How the relay stays secure
 
-* Run one gateway replica for nodes: `deploy/gateway/compose.yml` as shipped.
-* If you need more API capacity, add API replicas with `GATEWAY_NODE_LISTEN` empty behind a load balancer for port 8080 only. They do not reach attached nodes, so this only helps for HTTP-registered nodes and admin traffic until phase 2. Do not put a load balancer in front of port 8090.
+| Threat | Control | Reference |
+|---|---|---|
+| A Redis writer advertises a fake node, commands a node, or changes an answer | Every advert, forward request and answer record carries an HMAC-SHA256 with a key derived from the shared node signing seed (`HMAC(seed, "P2P-GATEWAY-RELAY-KEY-V1")`), bound to its purpose, destination replica, peer or job id and sequence number; checked in constant time. Without `GATEWAY_NODE_KEY_FILE` a Redis writer can do none of the three | CWE-345, NIST SC-8, SP 800-108 |
+| Replay of a forward request | Run once (`P:relay:seen:<job>` `SET NX`, 10 min) and only within 30 s of its creation | CWE-294 |
+| Dropped, repeated or reordered answer records | Records must arrive with sequence numbers 0, 1, 2, ... without gaps; anything else fails the job | CWE-345 |
+| Bad advert fields | Size cap 16 KiB, strict JSON (unknown fields refused), every number range-checked, names against the registry pattern, model names and digests against allow-lists | CWE-20 |
+| A revoked node used through another replica | The home replica checks the approval again before every job; it stops advertising at once and the advert expires within 10 s | NIST AC-3, CWE-284 |
+| Unbounded growth | Index, queue, stream (`MAXLEN ~ 100000`), request size (API body cap plus 64 KiB, at most 16 MiB) and relayed jobs in flight (256 served, 1,024 sent per replica) are capped; every key has a TTL | CWE-770, NIST SC-5 |
+| Redis down | Relayed entries leave routing after 10 s; a forward request that cannot be queued fails over; there is no unsigned fallback | CWE-636 |
+| A replica with another key | An API-only replica with the relay loads the existing key file (it never creates one) and checks it against `P:nodekey` at start | NIST SP 800-57 |
+| Prompts in logs | Only peer ids, replica ids and fixed words are logged | CWE-532 |
+
+### 5. How to use it
+
+**With the relay (2026-11-23):**
+1. Give every replica the same `GATEWAY_REDIS_URL`, `GATEWAY_REDIS_PREFIX` and the same `GATEWAY_NODE_KEY_FILE` (one key from a secrets manager, mounted read-only). Replicas without `GATEWAY_NODE_LISTEN` need the file too; it must already exist.
+2. Set `GATEWAY_REPLICA_RELAY=true` on every replica.
+3. Point each node at one replica's node port: either one address per replica, or a load balancer with **source-IP affinity** (L4) in front of port 8090, so a node's hello, auth and heartbeats reach the same replica. A node whose replica goes away gets 401 from the next one and attaches there on its own.
+4. Port 8080 can sit behind any load balancer: every replica routes every node.
+
+```bash
+export GATEWAY_REDIS_URL='rediss://gateway:<password>@redis.internal:6380/0'
+export GATEWAY_NODE_KEY_FILE=/run/secrets/gateway-node.key   # the same file on every replica
+export GATEWAY_REPLICA_RELAY=true
+```
+Check: `GET /v1/status` (admin key) on any replica lists the other replicas' nodes; their log says `replica relay: peer <id> routed as <name> through replica <id>`.
+
+| Setting | Type | Default | Allowed | Required | Description and security impact |
+|---|---|---|---|---|---|
+| `GATEWAY_REPLICA_RELAY` | boolean | `false` | `true`, `1`, `yes`, `on` (anything else is off) | no | Turns the relay on. Needs `GATEWAY_REDIS_URL` and `GATEWAY_NODE_KEY_FILE` (start-up error otherwise). Secure value: on only when replicas share Redis over TLS (`rediss://`) with an ACL user; the relay key is only as safe as the node key file (owner-only, from a secrets manager). |
+
+**Without the relay:** run one gateway replica for nodes (`deploy/gateway/compose.yml` as shipped). API replicas with `GATEWAY_NODE_LISTEN` empty reach only HTTP-registered nodes.
 
 ### 6. Limitations and known risks
 
-* Until phase 2, attached nodes serve only requests that land on their replica: one replica is a single point of failure for node traffic. Mitigation: restart policy, fast health checks, and nodes re-attach automatically when the gateway comes back.
+* Without the relay, attached nodes serve only requests that land on their replica.
+* With the relay, a node still needs to reach one replica for its whole session: a load balancer without source-IP affinity in front of port 8090 breaks attachment (hello on one replica, auth on another). Option C would remove this.
+* Relayed load is counted per replica: the calling replica counts its own relayed jobs, the home replica counts all jobs it runs, but the calling replica does not see the home replica's local load. A node that gets more than it takes refuses with `resource_exhausted`, which fails over as busy, not as a fault. Shared GPU memory reservations for attached nodes are still to do.
+* Relayed nodes take chat only (see section 3.1). Workspace tools, sandbox runs and web tools reach a node only from its home replica.
+* Each relayed token costs one Redis round trip on the home replica and one stream read on the caller.
 * Phase 2 adds Redis to the latency of every poll. The latency roadmap's stage 0 measurements (first-token time, per-hop latency) should be taken before and after.
 
-### 7. Tests to write with phase 1 and 2
+### 7. Tests
+
+Built (relay, `shared_relay_test.go`, two replicas on miniredis; `TestReplicaRelayRealRedis` on a real Redis when `P2P_TEST_REDIS_URL` is set): chat and streamed chat on B through A's node; busy answers fail over without a fault; tampered, copied and expired adverts are not routed; forged, misdirected, stale and replayed forward requests never reach the node; a forged answer record fails the job; a stopped home replica fails the request in about 5 s; config and key checks. PC (Windows) runs: [2026-11-23_043900Z_gateway_53fa5d8](HistoryTest/runs/2026-11-23_043900Z_gateway_53fa5d8/RUN.md) (**fail**: the admin settings list missed the new switch; relay tests passed) and, after the fix, [2026-11-23_044400Z_gateway_9a5fc47](HistoryTest/runs/2026-11-23_044400Z_gateway_9a5fc47/RUN.md) (**pass**: full module, and 11 of 11 real-Redis tests including `TestReplicaRelayRealRedis` on Redis 7.4).
+
+Still to write for option C:
 
 * Two replicas, one Redis: hello on A and auth on B; heartbeat alternating A/B; user request on B for a node polling A; events on A for a request on B.
 * Approve on A, route on B; revoke on B, dispatch refused on A within one sync interval.
@@ -19249,6 +19317,7 @@ flowchart LR
 | GPU memory reservations on shared nodes | `<prefix>:vram:<device>:<sha256(node id)>` sorted set: one member per running request, `<random 128-bit id>\|<sha256(model)>\|<model milli-GB>\|<context milli-GB>`, scored by its expiry on the Redis clock | Acquire is one Lua script: drop expired reservations, add up what live ones hold (a model counts once per device, context memory adds up), admit only if the total with this request fits the device. Same 30 s lifetime and 10 s renewal as the concurrency leases. At most 1,024 per device. Applies to HTTP-registered nodes only (attached nodes are replica-local) |
 | Node approvals (replicas phase 1, 2026-11-23) | `<prefix>:nodeappr` hash: peer id to one approval as JSON; `<prefix>:nodeappr:ver` counter raised by every change | Written by the approval admin API on any replica in one Lua script (with the 8,192 cap). Every replica keeps the last good copy and checks the counter at most every 2 s, reloading the hash only when it moved. The approvals file is imported once (Redis wins) and no longer written. Without Redis for 30 s no node counts as approved ([node-approval.md](docs/features/node-approval.md), `shared_nodes.go`) |
 | Node command-signing key (replicas phase 1, 2026-11-23) | `<prefix>:nodekey`: the **public** key (64 hex) | Written with `SET NX` by the first replica with the node listener; a replica with a different key refuses to start. Delete it once after a planned key change |
+| Replica relay (phase 2, 2026-11-23, `GATEWAY_REPLICA_RELAY`) | `<prefix>:relay:nodes` set (index), `<prefix>:relay:node:<peer>` signed advert (10 s), `<prefix>:relay:q:<replica>` forward requests (list, 60 s), `<prefix>:relay:out:<replica>` answer records (stream), `<prefix>:relay:stop:<job>` and `<prefix>:relay:seen:<job>` (10 min) | Users on any replica reach nodes attached to another replica; every record is HMAC-signed with a key from the node key file ([gateway-replicas.md](docs/features/gateway-replicas.md) section 3.1) |
 | Operator node states | `<prefix>:nodeadmin` hash: node name to `<draining\|quarantined\|ready>\|<Redis time, ms>` | Written by `POST /v1/admin/nodes/state` on any replica before it applies the change itself; read by every replica on each refresh. A `ready` mark clears the drain or quarantine everywhere and lifts the automatic quarantine on the replicas that see it; marks are pruned after 1 hour. At most 4,096 names |
 
 **Routing cache.** Each replica keeps its in-memory node registry as a routing cache, so choosing a node never waits on Redis. It refreshes the cache every 2 seconds (sooner if the heartbeat timeout is under 6 seconds) with one `MULTI` snapshot. Writes go to Redis first:
@@ -19375,7 +19444,7 @@ under the addresses in `CLUSTER SLOTS` (usually IP addresses, so the certificate
 * During a Redis outage, user keys stop working (fail closed) and rate limits are per replica. `admin-root` keeps working for recovery.
 * Usage recorded during an outage goes to the local replica only and is not merged back.
 * GPU memory reservations cover running requests. A model that another replica loaded and that is now idle is not counted (no replica holds a reservation for it); the node's Ollama evicts idle models itself, as it does with one replica.
-* Attached nodes keep their exact per-replica ledger and per-replica operator states until replicas phase 2 ([gateway-replicas.md](docs/features/gateway-replicas.md)); only the replica that holds the attachment can route to them.
+* Attached nodes keep their exact per-replica ledger and per-replica operator states. Without `GATEWAY_REPLICA_RELAY` only the replica that holds the attachment can route to them; with it every replica can, through that replica ([gateway-replicas.md](docs/features/gateway-replicas.md) section 3.1).
 * The automatic quarantine after repeated failures stays per replica. Use `POST /v1/admin/nodes/state` with `quarantined` to take a node out on every replica.
 * Cluster mode keeps all keys in one hash slot (see [Sentinel and Cluster](docs/features/gateway-shared-state.md#sentinel-and-cluster)), so it adds failover but no write scaling.
 * Sentinel and Cluster are tested against real local servers (`scripts/redis_modes_e2e.sh`, including a forced Sentinel failover), not yet against a managed service with TLS.
@@ -19947,10 +20016,11 @@ member at the hub; its id appears as `accounts_audience` in `GET /v1/admin/feder
 
 <!-- source: docs/features/git-commit-tool.md -->
 
-## `git_commit`: save an agent's work as a checkpoint, a patch or a commit on your computer (design)
+## `git_commit`: save an agent's work as a checkpoint, a patch or a commit on your computer
 
-Status: **design, 2026-11-23** (ADR-019 T4, roadmap rank 5). Pheonix chose to support all three ways (2026-11-23).
-Build order: checkpoint first, then patch, then the commit on the person's computer. Related:
+Status: **checkpoint and patch built 2026-11-23** (toolkit `commit` 0.2.0; ADR-019 T4, roadmap rank 5). The commit
+on the person's computer (`local`) is designed here and not built yet. Pheonix chose to support all three ways
+(2026-11-23). Related:
 [sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md), [node-workspace-sync.md](docs/features/node-workspace-sync.md),
 [projects-and-workspaces.md](docs/features/projects-and-workspaces.md).
 
@@ -20011,15 +20081,87 @@ sequenceDiagram
 | The app committing somewhere unexpected | Only in the folder the person opened, only after the person saw the diff, with the person's own git identity | NIST AC-3 |
 | Huge patches | Size caps on files, lines and the patch; beyond them the patch lists the file as changed without a diff | CWE-400, CWE-770 |
 
-### 4. Status of each part
+### 4. How to use it
+
+The toolkit is offered when the gateway attaches nodes and has workspace sync and uploads on
+(`GATEWAY_WORKSPACE_SYNC=true`, [configuration/docker-compose.md](docs/configuration/docker-compose.md)). The project
+needs a workspace copy on a node (`POST /v1/projects/{id}/workspace/sync`).
+
+1. An agent run (or an MCP exec session, or a direct call by an editor) calls the tool. In runs, the person approves
+   the call first.
+
+   ```bash
+   curl -sS -X POST "$GW/v1/projects/$PID/workspace/tools/git_commit" -H "Authorization: Bearer $KEY" \
+     -H 'Content-Type: application/json' \
+     -d '{"arguments": {"message": "Fix the parser\n\nHandle empty lines.", "mode": "patch"}}'
+   ```
+
+2. The answer's `structured` part:
+
+   | Field | Meaning |
+   |---|---|
+   | `committed` | `true` when a checkpoint was made |
+   | `checkpoint_id`, `version`, `prev` | the checkpoint, the project version it holds, the checkpoint before it |
+   | `added`, `modified`, `deleted`, `merged`, `base_version` | what the delta collection brought back |
+   | `subject` | the message's first line (at most 128 bytes) |
+   | `patch_url`, `patch_bytes`, `patch_skipped`, `patch` | mode `patch` only; `patch` is inline up to 32 KiB |
+   | `reason` (when `committed` is `false`, `is_error` true) | `nothing_to_commit`, `conflict` (with `conflicts`), `still_running`, `snapshot_limit`, `moved_on`, or why the collection failed |
+
+3. Apply the patch in your own repository, at the state of the previous checkpoint:
+
+   ```bash
+   curl -sS "$GW/v1/projects/$PID/checkpoints/$CID/patch" -H "Authorization: Bearer $KEY" -o change.patch
+   git am change.patch        # or: git apply --index change.patch
+   ```
+
+4. Checkpoints are ordinary snapshots: `GET /v1/projects/{id}/snapshots` lists them with `kind`, `message` and
+   `prev`; restore and export work as for every snapshot.
+
+The first `git_commit` of a project keeps the project as it was as a "Starting point" checkpoint. Its patch adds
+every file (like a root commit); the patches after it show only what changed.
+
+### 5. Dependencies
+
+Standard library only (Go). The tests use the `git` program when it is installed (skipped otherwise). No new
+module, so no new CVE check was needed; `govulncheck` covers the module as before.
+
+### 6. Limitations and known risks
+
+- Checkpoints count toward the 50 snapshots of a project. When the list is full, the version is still saved and
+  the answer says `snapshot_limit`; delete a snapshot to make checkpoints again.
+- Deleting a checkpoint breaks the patch of the one after it (answered 409); restore and export still work.
+- If another change lands between the starting point and the first commit, the first patch also holds it.
+- Files that are binary, over 1 MiB, over 20,000 lines or need more than 4,000 line edits are listed in the patch
+  message as "Not included" instead of diffed; take them from the checkpoint (export).
+- The patch's author is "P2P-AI checkpoint"; `git am` records you as the committer. Use `git am --reset-author` or
+  `git commit --amend --reset-author` to take authorship.
+- `local` (the commit made by the IDE or desktop app) is not built yet.
+
+### 7. Troubleshooting
+
+| Answer | Cause and fix |
+|---|---|
+| tool not offered | workspace sync or uploads off on this gateway; or the node does not offer the delta collection |
+| `nothing_to_commit` | the copy has no changes since the project's version |
+| `conflict` | the project changed the same files since the copy was made: copy again and redo the change |
+| `still_running` | the call's deadline ended first; check `GET .../workspace/sync` and call again |
+| `moved_on` | the project changed again before the checkpoint; the version is saved, call again for a checkpoint |
+| 409 on the patch | the previous checkpoint was deleted |
+| `git am` fails | your repository is not at the previous checkpoint's state; apply onto that state, or use `git apply -3` |
+
+### 8. Test evidence
+
+- PC (Windows) full Go gateway suite: [run 1](HistoryTest/runs/2026-11-23_040404Z_gateway_760fed0/RUN.md) fail (6, fixed), [run 2](HistoryTest/runs/2026-11-23_041124Z_gateway_fe4a607/RUN.md) fail (1, fixed), [run 3](HistoryTest/runs/2026-11-23_041714Z_gateway_8b023c9/RUN.md) **pass**: real `git am` of a patch with a hostile message body, 150 random diffs through real `git apply`, local-mode reports.
+- IDE side: see P2P-AI-IDE `docs/features/agent-commits.md`.
+
+### 9. Status of each part
+
 
 | Part | Status |
 |---|---|
-| Checkpoint | to build first |
-| Patch | after the checkpoint |
-| Local commit (IDE, desktop app) | after the patch; IDE and desktop changes |
-
-This page becomes the feature page when the first part is built.
+| Checkpoint | built 2026-11-23 (`commit` 0.1.0) |
+| Patch | built 2026-11-23 (`commit` 0.2.0) |
+| Local commit (IDE, desktop app) | next; gateway routes plus IDE and desktop changes |
 
 
 <!-- source: docs/features/gpu-speedups.md -->
@@ -49737,6 +49879,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | `web-search` | net | available (0.1.0, 2026-11-17) | `web_search`: the operator's search provider (`GATEWAY_NET_SEARCH_URL`), fetched like `web_fetch` through a node's web runner; class `net`, approval `new_host` ([features/web-search.md](docs/features/web-search.md)) | Housekeeping thread; Pheonix | 2026-11-17 |
 | `docs-lookup` | net | available (0.1.0, 2026-11-17) | `docs_lookup`: the operator's documentation service (`GATEWAY_NET_DOCS_URL`, e.g. Context7), fetched like `web_fetch`; class `net`, approval `new_host` ([features/web-search.md](docs/features/web-search.md)) | Housekeeping thread; Pheonix | 2026-11-17 |
 | `shell-session` | sandbox | experimental (0.1.0, 2026-11-12; off unless `GATEWAY_SHELL_SESSIONS`) | `process_start` and `process_write` exec (approval per call in runs); `process_read`, `process_stop`, `process_list`, `session_close` read class. Long-running processes (a web server and its client, a REPL, a watch build) in one sandbox session per project and run, inside the node's sandbox runner (no network, no host files, nothing left behind); Go node with runner 0.4.0 only ([features/shell-session-tools.md](docs/features/shell-session-tools.md), [features/sandbox-sessions.md](docs/features/sandbox-sessions.md)) | Pheonix | 2026-11-12 |
+| `commit` | gateway | available (0.2.0, 2026-11-23; 0.1.0 the same day; off unless workspace sync is on) | `git_commit` write: brings the workspace copy's changes back as the project's next version and keeps it as a named checkpoint with the commit message; mode `patch` also returns a `git format-patch` style patch for `git am` (ADR-019 T4, roadmap rank 5) ([features/git-commit-tool.md](docs/features/git-commit-tool.md)). Editor role, approval per call in runs | Pheonix (chose checkpoint, patch and local commit, 2026-11-23) | 2026-11-23 |
 | `quality` | sandbox | available (0.2.0, 2026-11-23; 0.1.1 2026-11-11; 0.1.0 was refused by real sandbox runners, see [features/quality-toolkit.md](docs/features/quality-toolkit.md) section 6) | `diagnostics`: code checks without running the code, with the checkers already in the dev images; findings as file, line, column, severity, message. 0.2.0 adds `format_check`: the lines gofmt, rustfmt, clang-format (project style only) or a whitespace check would change, without changing files (ADR-019 T4, roadmap rank 5) ([features/quality-toolkit.md](docs/features/quality-toolkit.md)). Fixed programs, class `read` | Pheonix; Autopilot thread | 2026-11-11 |
 | `orchestration` | gateway | available (0.1.0: `environments`; 0.2.0: `suggest_tools`; 0.3.0, 2026-11-11: `plan_step`, `time_now`) | Tells a model which OS environments, toolkits and languages the network offers ([features/toolkit-orchestration.md](docs/features/toolkit-orchestration.md)) | Pheonix | 2026-11-10 |
 | `web` | net | available (0.2.0, 2026-11-12; 0.1.0 2026-11-11) | `web_fetch` net: one public web page as plain text, fetched by a volunteer node's web runner behind its egress proxy, never by the gateway ([features/web-fetch.md](docs/features/web-fetch.md)). `web_browse` net (0.2.0): one public page in the runner's headless browser (Playwright MCP and Chromium, browser image), up to 8 allow-listed steps, an accessibility snapshot back ([features/web-browse.md](docs/features/web-browse.md)). Requested so that models on volunteer nodes can read documentation, public internet only, kept apart from the volunteer's LAN; `web_browse` for the Playwright container of the all-in-one stack (Pheonix, 2026-11-12). `web_search` and `docs_lookup` are planned | Pheonix | 2026-11-11 |
@@ -51212,6 +51355,7 @@ never calls them.
 | `STATE_FILE` | empty | JSON file persisting API keys (SHA-256 digests only) + usage (single replica; with `REDIS_URL` its keys are imported into Redis once). Written owner-only (0600) through a temporary file and rename; a failed save is logged and retried. If the file exists but cannot be read or parsed, the gateway refuses to start (Go gateway) |
 | `REDIS_URL` | empty | **Go gateway only.** Secret. `redis://` or `rediss://` URL; shares rate limits, monthly usage and API keys across replicas. `rediss://` (TLS) required for non-loopback Redis unless `ALLOW_INSECURE_HTTP=true`. Unreachable at start-up means the gateway exits. |
 | `REDIS_PREFIX` | `p2pgw` | **Go gateway only.** Key namespace, `[A-Za-z0-9_-]{1,32}` |
+| `REPLICA_RELAY` | `false` | **Go gateway only.** Replicas phase 2: route the nodes attached to the other replicas, with jobs relayed through Redis and signed with a key from `NODE_KEY_FILE`; needs `REDIS_URL` and `NODE_KEY_FILE` (docs/features/gateway-replicas.md section 3.1) |
 | `METRICS_TOKEN` | empty (no `/metrics`) | All four gateways (Python, TypeScript and Rust since 2026-11-08). Secret, at least 16 characters, different from `ADMIN_KEY` and `ENROLL_TOKEN`. Bearer token for `GET /metrics` (Prometheus text format). See docs/features/gateway-metrics.md |
 | `LOG_FORMAT` | `text` | All four gateways. `text` or `json` (one JSON object per log line). See `docs/features/gateway-structured-logs.md` in the repository root. |
 | `ACCESS_LOG` | `true` | All four gateways (the Python gateway logs no job, model or node fields yet). One log line per request: request id, method, route class, path (no query), status, duration, client IP, key id, error code, and for inference job id, model, node, tier and attempts. Never bodies, keys or tokens. Successful `/health` and `/metrics` are not logged. Any value other than true/false (1/0, yes/no, on/off) is a config error. |

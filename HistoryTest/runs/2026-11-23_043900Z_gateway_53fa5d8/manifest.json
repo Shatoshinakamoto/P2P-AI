@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1e2eb74074147a6c4b314debb3f15a4e44aebee4c821bd3c309a5919955ffc6f",
+   "size": 2632
+  },
+  "artifacts/rl1-bundle-sha.txt": {
+   "sha256": "834ccd3844f05e8ad1c3ae30ffa0e5847289ef3c6715e21f7e1675bd6a13a18c",
+   "size": 155
+  },
+  "artifacts/rl1-sha.txt": {
+   "sha256": "4f6071f0ff8c0f56a07e5ad90785d2c93dcef1f634b63ac5c598181d66efb5dc",
+   "size": 41
+  },
+  "artifacts/run-rl1.cmd": {
+   "sha256": "83a9e46152fda47de15d0a575d144e6f1d46fd5eeb1fbb09fd3fe530b4d7e0d5",
+   "size": 1403
+  },
+  "command.txt": {
+   "sha256": "7a52b3255af033acab47d9d4f27f7ae421d5a3c1d5116c0754842d2f583b5cd8",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "75931e1ae6df8009ae114c357a34233fcd267313ad52577e1649ab65fd8f63d0",
+   "size": 144
+  },
+  "logs/rl1-go-focus.log": {
+   "sha256": "6cad6c1ac40fe29760d0ac43360b54557bfeecd2817be43e29544bc8080658f0",
+   "size": 14923
+  },
+  "logs/rl1-go-test.log": {
+   "sha256": "caa827aa3c5845d3ca9289210a78496fb046720e353581cd1a3a5fc5ff82684b",
+   "size": 2348443
+  },
+  "results/summary.txt": {
+   "sha256": "6a57ac37ea21bf14a4032a98a82db3fcb4445a73e5e986bbb21ed4aadd1b7e73",
+   "size": 217
+  }
+ },
+ "previous": {
+  "manifest_sha256": "127ce5a577e1cc928d100a6b3d235f0c7888a7ddb426240a5cee8473a4951465",
+  "run_id": "2026-11-23_042119Z_desktop_c662931"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T04:44:49Z",
+  "commit": "53fa5d8d",
+  "count_unit": "",
+  "date_utc": "2026-11-23T04:39:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_043900Z_gateway_53fa5d8",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {
+   "logs/rl1-go-test.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "replicas phase 2 thread",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC Go gateway suite with the replica relay (replicas phase 2), run 1",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
