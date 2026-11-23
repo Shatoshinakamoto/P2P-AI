@@ -1,3 +1,12 @@
+## 2026-11-23 — CI scanner downloads: trivy's Sigstore signature checked; gitleaks hash-only accepted
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-494, CWE-345; closes the `TODO(security)` in features/ci-security-scanning.md (REQUIREMENTS R-056)
+- **Severity:** n/a (supply-chain hardening; no known compromise of either release)
+- **Affected:** `scripts/ci-install-scanners.sh`; docs `commands/ci-install-scanners.md`, `features/ci-security-scanning.md`
+- **What changed:** after the pinned SHA-256 matches, the trivy 0.76.1 archive must verify with `cosign verify-blob --bundle` (its published `.sigstore.json`) against the exact identity `https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v0.76.1` and issuer `https://token.actions.githubusercontent.com`. cosign 3.1.3 is downloaded and checked by a pinned SHA-256 (from `cosign_checksums.txt`, the same release as the cosign image in `scripts/release.py`). Accepted risk: gitleaks 8.30.1 publishes no signature, certificate or Sigstore bundle, so it stays hash-pinned only.
+- **Why it is secure now:** the hash proves the trivy archive has not changed since it was pinned; the signature now also proves it was built by trivy's own release workflow for that tag and logged in Rekor (SLSA build provenance, NIST SP 800-218 PS.2 and PW.4.4, SP 800-161). The identity is an exact string, so no other repository, workflow or tag can satisfy it. Live checks 2026-11-23: OSV has no advisories for `github.com/aquasecurity/trivy` 0.76.1 or `github.com/sigstore/cosign/v3` 3.1.3.
+- **Verification:** the script run in a Linux container on the PC (no GitHub Actions run, by the maintainer's rule), including a run with a wrong signer identity that must fail. Runs: see features/ci-security-scanning.md section 8.
+
 ## 2026-11-23 — Tracing follow-ups: federation trace links, website trace context, bounded trace viewer
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-345, CWE-400, CWE-770, CWE-20, CWE-113, CWE-330, CWE-215; closes the `TODO(security)` on the viewer's `max_traces` (features/request-tracing.md)

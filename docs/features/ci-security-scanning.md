@@ -84,7 +84,8 @@ Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
 | Name | Version | Purpose | CVE status |
 |---|---|---|---|
 | gitleaks | 8.30.1 (linux x64 archive, SHA-256 pinned) | secret scanning | Not checked live: OSV and NVD are unreachable from the authoring sandbox (2026-11-02). Runs only in CI on throw-away runners, against repo content. |
-| trivy | 0.76.1 (Linux-64bit archive, SHA-256 pinned) | image, filesystem and IaC scanning | Same: not checked live (2026-11-02). Its vulnerability database is downloaded at run time from the trivy default mirrors. |
+| trivy | 0.76.1 (Linux-64bit archive, SHA-256 pinned, Sigstore signature checked since 2026-11-23) | image, filesystem and IaC scanning | OSV query for `github.com/aquasecurity/trivy` 0.76.1 (Go): no advisories (2026-11-23). Its vulnerability database is downloaded at run time from the trivy default mirrors. |
+| cosign | 3.1.3 (`cosign-linux-amd64`, SHA-256 pinned) | checks trivy's Sigstore bundle in `ci-install-scanners.sh` | OSV query for `github.com/sigstore/cosign/v3` 3.1.3 (Go): no advisories (2026-11-23). |
 | govulncheck | v1.9.0 (`golang.org/x/vuln`) | Go vulnerability check | Module checksum verified by sum.golang.org at install. |
 | cargo-audit | 0.22.2 (`--locked`) | RustSec advisory check | Not checked live. |
 | pip-audit | 2.10.1 | PyPI advisory check | Not checked live. |
@@ -94,7 +95,7 @@ Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
 
 ## 6. Limitations and known risks
 * **Unfixed vulnerabilities do not fail the build** (`--ignore-unfixed`). They are listed in the JSON reports, which are reviewed by hand in [files/image-vulnerability-review.md](../files/image-vulnerability-review.md) (last review 2026-11-09, at every release after that). Accepted risk, recorded in SECURITY-LOG on 2026-11-02.
-* The scanner hashes were copied from each release's own checksums file, so they prove the archive has not changed since 2026-11-02 (trust on first use). They do not prove who built it. TODO(security): verify trivy's cosign signature and gitleaks' signed checksums as well.
+* The scanner hashes were copied from each release's own checksums file, so they prove the archive has not changed since 2026-11-02 (trust on first use). Since 2026-11-23 the trivy archive must also verify with cosign against trivy's release workflow for that exact tag, which proves who built it. gitleaks publishes no signature or Sigstore bundle for its releases (checked 2026-11-23: no `.sig`, `.pem` or `.sigstore.json` next to `gitleaks_8.30.1_checksums.txt`), so gitleaks stays hash-pinned only. That is an accepted risk (SECURITY-LOG 2026-11-23); re-check when gitleaks is bumped. cosign 3.1.3 itself is hash-pinned (trust on first use).
 * The trivy vulnerability database is fetched at run time and is not pinned. A database outage or rate limit makes the scan step fail (closed), and a re-run usually fixes it.
 * `scripts/ci-install-scanners.sh` supports Linux x86_64 only.
 * Digest pins freeze the base images' own OS packages at pin time. Security fixes arrive only when the digest is bumped (Dependabot monthly, or by hand when trivy reports a fixable finding).

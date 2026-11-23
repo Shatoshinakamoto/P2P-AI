@@ -138,7 +138,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 ## 5. Nodes
 
 - [x] Rust node: CA file, client certificate (mTLS) and pin. (P2P-AI-Nodes/README.md; NEXT_TODO P1.3) Done 2026-11-08: rustls, [features/node-gateway-tls.md](features/node-gateway-tls.md).
-- [ ] C++ node: TLS on Windows/MinGW, or a documented TLS sidecar. (P2P-AI-Nodes/CPP/README.md; features/node-gateway-tls.md)
+- [ ] C++ node: TLS on Windows/MinGW, or a documented TLS sidecar. (P2P-AI-Nodes/CPP/README.md; features/node-gateway-tls.md) Built 2026-11-23: static MSYS2 OpenSSL, TLS on by default when found; PC test run pending.
 - [x] C++ node: owner-only ACL on the identity key file on Windows. (P2P-AI-Nodes/docs/SECURITY-LOG.md) Done 2026-11-08: [features/node-windows-hardening.md](features/node-windows-hardening.md).
 - [x] Go, Rust, Python, TypeScript nodes: owner-only ACL on the identity key file on Windows. Done 2026-11-08 (NODE-SPEC 2.1, [features/node-key-file.md](features/node-key-file.md), PR #44); the Windows tests passed on the owner's Windows 11 PC in all four languages.
 - [x] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006) Done 2026-11-08 in all five nodes: NODE-SPEC 8.1.
@@ -189,7 +189,7 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 ## 9. Supply chain and release
 
-- [ ] Verify scanner downloads with cosign and signed checksums (SHA-256 pinned today). `TODO(security)` (features/ci-security-scanning.md; REQUIREMENTS R-056)
+- [x] Verify scanner downloads with cosign and signed checksums (SHA-256 pinned today). `TODO(security)` (features/ci-security-scanning.md; REQUIREMENTS R-056) Done 2026-11-23: trivy's Sigstore bundle is checked with a hash-pinned cosign 3.1.3 against its release workflow for the exact tag; gitleaks publishes no signature, so it stays hash-pinned (accepted risk).
 - [x] Per-dependency licence review (2026-11-17): `scripts/licence_review.py` checks 2 283 packages from every shipped lockfile against [files/licence-policy.md](files/licence-policy.md); one open finding (`buffers` 0.1.1 in the Desktop Commander image has no licence). (REQUIREMENTS R-017)
 - [ ] CLA or DCO policy for contributors; decide on `buffers` 0.1.1 (see the licence policy's open findings). (REQUIREMENTS R-017)
 - [x] Pin or otherwise control OS packages installed in Dockerfiles. Debian/Ubuntu packages come from a dated archive snapshot (`deploy/apt-install-pinned.sh`, `ARG APT_SNAPSHOT`); the Go node installs nothing; `scripts/check-dockerfile-pins.py` in CI (2026-11-08; files/os-package-pinning.md)

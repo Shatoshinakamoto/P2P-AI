@@ -5371,7 +5371,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 ### 5. Nodes
 
 - [x] Rust node: CA file, client certificate (mTLS) and pin. (P2P-AI-Nodes/README.md; NEXT_TODO P1.3) Done 2026-11-08: rustls, [features/node-gateway-tls.md](docs/features/node-gateway-tls.md).
-- [ ] C++ node: TLS on Windows/MinGW, or a documented TLS sidecar. (P2P-AI-Nodes/CPP/README.md; features/node-gateway-tls.md)
+- [ ] C++ node: TLS on Windows/MinGW, or a documented TLS sidecar. (P2P-AI-Nodes/CPP/README.md; features/node-gateway-tls.md) Built 2026-11-23: static MSYS2 OpenSSL, TLS on by default when found; PC test run pending.
 - [x] C++ node: owner-only ACL on the identity key file on Windows. (P2P-AI-Nodes/docs/SECURITY-LOG.md) Done 2026-11-08: [features/node-windows-hardening.md](docs/features/node-windows-hardening.md).
 - [x] Go, Rust, Python, TypeScript nodes: owner-only ACL on the identity key file on Windows. Done 2026-11-08 (NODE-SPEC 2.1, [features/node-key-file.md](docs/features/node-key-file.md), PR #44); the Windows tests passed on the owner's Windows 11 PC in all four languages.
 - [x] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006) Done 2026-11-08 in all five nodes: NODE-SPEC 8.1.
@@ -5422,7 +5422,7 @@ From [../NEXT_TODO.md](NEXT_TODO.md) section 4:
 
 ### 9. Supply chain and release
 
-- [ ] Verify scanner downloads with cosign and signed checksums (SHA-256 pinned today). `TODO(security)` (features/ci-security-scanning.md; REQUIREMENTS R-056)
+- [x] Verify scanner downloads with cosign and signed checksums (SHA-256 pinned today). `TODO(security)` (features/ci-security-scanning.md; REQUIREMENTS R-056) Done 2026-11-23: trivy's Sigstore bundle is checked with a hash-pinned cosign 3.1.3 against its release workflow for the exact tag; gitleaks publishes no signature, so it stays hash-pinned (accepted risk).
 - [x] Per-dependency licence review (2026-11-17): `scripts/licence_review.py` checks 2 283 packages from every shipped lockfile against [files/licence-policy.md](docs/files/licence-policy.md); one open finding (`buffers` 0.1.1 in the Desktop Commander image has no licence). (REQUIREMENTS R-017)
 - [ ] CLA or DCO policy for contributors; decide on `buffers` 0.1.1 (see the licence policy's open findings). (REQUIREMENTS R-017)
 - [x] Pin or otherwise control OS packages installed in Dockerfiles. Debian/Ubuntu packages come from a dated archive snapshot (`deploy/apt-install-pinned.sh`, `ARG APT_SNAPSHOT`); the Go node installs nothing; `scripts/check-dockerfile-pins.py` in CI (2026-11-08; files/os-package-pinning.md)
@@ -10769,7 +10769,8 @@ Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
 | Name | Version | Purpose | CVE status |
 |---|---|---|---|
 | gitleaks | 8.30.1 (linux x64 archive, SHA-256 pinned) | secret scanning | Not checked live: OSV and NVD are unreachable from the authoring sandbox (2026-11-02). Runs only in CI on throw-away runners, against repo content. |
-| trivy | 0.76.1 (Linux-64bit archive, SHA-256 pinned) | image, filesystem and IaC scanning | Same: not checked live (2026-11-02). Its vulnerability database is downloaded at run time from the trivy default mirrors. |
+| trivy | 0.76.1 (Linux-64bit archive, SHA-256 pinned, Sigstore signature checked since 2026-11-23) | image, filesystem and IaC scanning | OSV query for `github.com/aquasecurity/trivy` 0.76.1 (Go): no advisories (2026-11-23). Its vulnerability database is downloaded at run time from the trivy default mirrors. |
+| cosign | 3.1.3 (`cosign-linux-amd64`, SHA-256 pinned) | checks trivy's Sigstore bundle in `ci-install-scanners.sh` | OSV query for `github.com/sigstore/cosign/v3` 3.1.3 (Go): no advisories (2026-11-23). |
 | govulncheck | v1.9.0 (`golang.org/x/vuln`) | Go vulnerability check | Module checksum verified by sum.golang.org at install. |
 | cargo-audit | 0.22.2 (`--locked`) | RustSec advisory check | Not checked live. |
 | pip-audit | 2.10.1 | PyPI advisory check | Not checked live. |
@@ -10779,7 +10780,7 @@ Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
 
 ### 6. Limitations and known risks
 * **Unfixed vulnerabilities do not fail the build** (`--ignore-unfixed`). They are listed in the JSON reports, which are reviewed by hand in [files/image-vulnerability-review.md](docs/files/image-vulnerability-review.md) (last review 2026-11-09, at every release after that). Accepted risk, recorded in SECURITY-LOG on 2026-11-02.
-* The scanner hashes were copied from each release's own checksums file, so they prove the archive has not changed since 2026-11-02 (trust on first use). They do not prove who built it. TODO(security): verify trivy's cosign signature and gitleaks' signed checksums as well.
+* The scanner hashes were copied from each release's own checksums file, so they prove the archive has not changed since 2026-11-02 (trust on first use). Since 2026-11-23 the trivy archive must also verify with cosign against trivy's release workflow for that exact tag, which proves who built it. gitleaks publishes no signature or Sigstore bundle for its releases (checked 2026-11-23: no `.sig`, `.pem` or `.sigstore.json` next to `gitleaks_8.30.1_checksums.txt`), so gitleaks stays hash-pinned only. That is an accepted risk (SECURITY-LOG 2026-11-23); re-check when gitleaks is bumped. cosign 3.1.3 itself is hash-pinned (trust on first use).
 * The trivy vulnerability database is fetched at run time and is not pinned. A database outage or rate limit makes the scan step fail (closed), and a re-run usually fixes it.
 * `scripts/ci-install-scanners.sh` supports Linux x86_64 only.
 * Digest pins freeze the base images' own OS packages at pin time. Security fixes arrive only when the digest is bumped (Dependabot monthly, or by hand when trivy reports a fixable finding).
@@ -23163,7 +23164,7 @@ Both nodes do the same four things:
 * It installs a session verifier that checks only the pin. That verifier returns `NoDecisionMade` (or
   `CertificateRejected` on a pin mismatch), so httplib's built-in chain and host-name/IP verification always run as
   well (cpp-httplib 0.62 semantics).
-* CMake option `P2PNODE_TLS` (default ON, OFF on Windows) compiles this in with `CPPHTTPLIB_OPENSSL_SUPPORT`.
+* CMake option `P2PNODE_TLS` compiles this in with `CPPHTTPLIB_OPENSSL_SUPPORT`. Default ON on Linux and macOS. On Windows/MinGW (since 2026-11-23) it is ON when CMake finds OpenSSL >= 3.0's static libraries (MSYS2 `mingw-w64-x86_64-openssl`) and OFF with a message when not; the binary links OpenSSL statically, so no libssl DLL is ever loaded from `PATH` (CWE-427). Without `tls.ca_file` the Windows build also checks the chain through the Windows certificate store (Schannel); with a `ca_file`, OpenSSL alone checks it against that file.
 
 #### Rust
 * `src/config.rs` parses `tls` into `tls::TlsSettings`. `config::load` resolves the paths.
@@ -23201,6 +23202,14 @@ sudo apt-get install -y libssl-dev            # or: dnf install openssl-devel
 cmake -S P2P-AI-Nodes/CPP -B build -G Ninja   # -DP2PNODE_TLS=OFF for a plain-HTTP build
 cmake --build build && ctest --test-dir build --output-on-failure
 ```
+On Windows, in an MSYS2 MINGW64 shell (since 2026-11-23):
+```
+pacman -S --needed mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-openssl
+cmake -S P2P-AI-Nodes/CPP -B build -G Ninja   # prints "p2pnode: TLS enabled (OpenSSL 3.x)"
+cmake --build build && ctest --test-dir build --output-on-failure
+```
+Keep MSYS2's OpenSSL patched (`pacman -Syu`) and rebuild the node after an OpenSSL update, because it is linked in.
+
 The Rust node needs nothing extra: `cargo build --release` in `P2P-AI-Nodes/Rust` (rustls is pure Rust plus ring).
 
 Config (`node.json`, see `P2P-AI-Nodes/spec/NODE-SPEC.md` section 10). The same block works for every node:
@@ -23280,14 +23289,15 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 | Name | Version | Purpose | CVE status |
 |---|---|---|---|
 | cpp-httplib (C++) | 0.62.0 (2026-10-18), single `httplib.h` pinned by SHA-256 in CMakeLists.txt | HTTP(S) client, loopback status server, test server | Upgraded from 0.18.3 on 2026-11-02. Upstream commits since 0.18.3 include fixes for HTTP response splitting, request smuggling, CRLF injection, and stack and arithmetic overflows. No live OSV or NVD lookup was possible from the sandbox. Verify with `osv-scanner` or the GitHub advisory database. |
-| OpenSSL (C++) | system, >= 3.0 | TLS, X.509 | OS-managed. Keep it patched via RHSA or USN. |
+| OpenSSL (C++) | system, >= 3.0; on Windows MSYS2 `mingw-w64-x86_64-openssl`, linked statically | TLS, X.509 | OS-managed. Keep it patched via RHSA or USN, or `pacman -Syu` on MSYS2 (then rebuild). The PC run records the exact version. |
 | rustls (Rust) | 0.23.46 (`Cargo.lock`), features `ring`, `std`, `tls12`, `logging` | TLS client and verifier. It was already in the build through ureq; it is now a direct dependency with the same features, so there is still one TLS stack | `cargo audit` 0.22.2 on 2026-11-08, RustSec database commit 309392b (2026-11-06), 1422 advisories: no findings for the 139 crates in `Cargo.lock`. |
 | webpki-roots (Rust) | 1.0.11 | Mozilla root certificates when `ca_file` is not set (the same data ureq already used) | Same `cargo audit` run: no findings. |
 | rcgen (Rust, dev only) | 0.14.10, `ring` backend | Generates the throwaway CA, server and client certificates in `tests/tls.rs` | Same `cargo audit` run: no findings. Not part of the release binary. |
 
 ### 6. Limitations and known risks
-* Windows/MinGW C++ builds default to `P2PNODE_TLS=OFF` (no static MinGW OpenSSL on the runners), so use a TLS sidecar
-  there. The Rust node has TLS on every platform.
+* Windows/MinGW C++ builds have TLS only when built with a static OpenSSL (MSYS2 `mingw-w64-x86_64-openssl`); a build
+  without it prints "building without TLS" and rejects `https` and `tls.*` at config load. OpenSSL is linked in, so
+  an OpenSSL security update needs a rebuild of the node. The Rust node has TLS on every platform.
 * No CRL or OCSP checking for the gateway certificate in any node, by decision (accepted risk, see
   [Why nodes do not check CRL or OCSP](docs/features/node-gateway-tls.md#why-nodes-do-not-check-crl-or-ocsp)). Use short-lived certificates or the pin.
   A revoked certificate stays accepted by a node that pins it until its pin is removed from the node's list, and by an
@@ -36054,7 +36064,7 @@ python -I scripts\check-dockerfile-pins.py --bump-snapshot 20261201T000000Z
 ## `scripts/ci-install-scanners.sh`
 
 ### Purpose
-Installs the exact gitleaks and trivy releases used by CI. Each archive is checked against a SHA-256 hash pinned in the script before it is unpacked. Used by the `secret-scan`, `security-scans`, `component-stack` and `build-images` CI jobs. Developers can also run it.
+Installs the exact gitleaks and trivy releases used by CI. Each archive is checked against a SHA-256 hash pinned in the script before it is unpacked. Since 2026-11-23 the trivy archive must also carry a valid Sigstore signature from trivy's own release workflow for that exact tag (checked with a hash-pinned cosign). Used by the `secret-scan`, `security-scans`, `component-stack` and `build-images` CI jobs. Developers can also run it.
 
 ### Synopsis
 ```
@@ -36062,7 +36072,7 @@ scripts/ci-install-scanners.sh DEST_DIR {gitleaks|trivy}...
 ```
 
 ### Privileges
-Runs as an ordinary user. It needs write access to `DEST_DIR` and network access to `github.com` over HTTPS. It never uses `sudo`, never edits `PATH`, and never writes outside `DEST_DIR` and a private `mktemp -d` directory, which is removed on exit.
+Runs as an ordinary user. It needs write access to `DEST_DIR` and network access to `github.com` over HTTPS; for trivy, cosign also reads the Sigstore trust root (`tuf-repo-cdn.sigstore.dev`) over HTTPS. It never uses `sudo`, never edits `PATH`, and never writes outside `DEST_DIR` and a private `mktemp -d` directory, which is removed on exit.
 
 ### Arguments
 | Argument | Type | Default | Allowed values | Description |
@@ -36076,6 +36086,9 @@ The script has no flags. Versions and hashes are constants in the script, so the
 |---|---|---|
 | `GITLEAKS_VERSION` / `GITLEAKS_SHA256` | `8.30.1` / `551f6fc8…f2470eb` | `gitleaks_8.30.1_linux_x64.tar.gz` |
 | `TRIVY_VERSION` / `TRIVY_SHA256` | `0.76.1` / `c7cbe313…c39d9c0` | `trivy_0.76.1_Linux-64bit.tar.gz` |
+| `COSIGN_VERSION` / `COSIGN_SHA256` | `3.1.3` / `4629c757…efc7f71` | `cosign-linux-amd64`, used only to check trivy's signature (added 2026-11-23; the same release as the cosign image in `scripts/release.py`) |
+| `TRIVY_SIGNER` | `https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v${TRIVY_VERSION}` | the only certificate identity accepted on the trivy bundle (exact match, no regular expression) |
+| `SIGSTORE_ISSUER` | `https://token.actions.githubusercontent.com` | the OIDC issuer the signing certificate must name |
 
 ### Environment variables
 None are read. `RUNNER_TEMP` is used only by the CI steps that call the script, as `DEST_DIR`.
@@ -36084,15 +36097,16 @@ None are read. `RUNNER_TEMP` is used only by the CI steps that call the script, 
 | Code | Meaning |
 |---|---|
 | 0 | All requested tools installed. |
-| 1 | A download failed or a hash did not match. Nothing was installed for that tool. |
+| 1 | A download failed, a hash did not match, or trivy's signature did not verify. Nothing was installed for that tool. |
 | 2 | Usage error: missing arguments, an unknown tool name, or an unsupported platform (only Linux x86_64 is supported). |
 
 ### Output
-One `installed <tool> to <path>` line per tool on stdout. Errors go to stderr.
+One `installed <tool> to <path>` line per tool on stdout, and for trivy first a `signature verified: … signed by …` line. Errors go to stderr.
 
 ### Security notes
 * Integrity: a pinned SHA-256 for each archive (`sha256sum -c`) defends against re-tagged or tampered release assets (CWE-494, SLSA, NIST SP 800-161).
 * Transport: `curl --proto '=https' --proto-redir '=https' --tlsv1.2 -f` blocks any downgrade to HTTP, including on redirects (CWE-319, CWE-757). Never add `-k` or `--insecure`.
+* Provenance (trivy, 2026-11-23): `cosign verify-blob --bundle` checks the Fulcio certificate chain to the Sigstore root, the exact signer identity and issuer, the signature over the archive and its Rekor inclusion, before anything is unpacked (CWE-345, SLSA build provenance, NIST SP 800-218 PS.2). gitleaks publishes no signature, so it stays hash-pinned only.
 * Extraction: only the named binary member is extracted (CWE-22).
 * Fail closed: `set -euo pipefail`, and the script refuses platforms whose asset hash is not pinned.
 
@@ -36103,6 +36117,7 @@ One `installed <tool> to <path>` line per tool on stdout. Errors go to stderr.
 | `sha256sum` | `-c` (check), `--quiet` | https://man7.org/linux/man-pages/man1/sha256sum.1.html |
 | `tar` | `-x -z -f ARCHIVE -C DIR MEMBER` | Extracting a named member only. https://www.gnu.org/software/tar/manual/ |
 | `install` | `-m 0755` | https://man7.org/linux/man-pages/man1/install.1.html |
+| `cosign` | `verify-blob`, `--bundle FILE` (Sigstore bundle with certificate, signature and transparency-log entry), `--certificate-identity` (exact signer), `--certificate-oidc-issuer` | Do not replace `--certificate-identity` with `--certificate-identity-regexp`, and never add `--insecure-ignore-tlog` or `--insecure-ignore-sct`. Docs: https://docs.sigstore.dev/cosign/verifying/verify/ |
 
 ### Examples
 ```bash
@@ -54940,9 +54955,9 @@ build/p2pnode --config node.json [--once] [--print-capabilities] [--version]
 ```
 Exit codes: 0 ok, 1 runtime failure, 2 bad config. Config: [`../spec/node.example.json`](P2P-AI-Nodes/spec/node.example.json). Tested with g++ (MinGW-w64) + Ninja on Windows; MinGW builds link statically.
 
-TLS: with OpenSSL >= 3.0 (`libssl-dev`; CMake `-DP2PNODE_TLS=ON`, the default except on Windows) `gateway_url` may be `https://`, and `tls.ca_file`, `tls.client_cert_file`/`client_key_file` (mTLS) and `tls.pin_sha256` (SHA-256 of the leaf DER) work as in the Go/Python nodes. Chain and hostname verification are always on. See [docs/features/node-gateway-tls.md](docs/features/node-gateway-tls.md).
+TLS: with OpenSSL >= 3.0 (`libssl-dev`; CMake `-DP2PNODE_TLS=ON`, the default on Linux and macOS, and on Windows when a static OpenSSL such as MSYS2's `mingw-w64-x86_64-openssl` is found) `gateway_url` may be `https://`, and `tls.ca_file`, `tls.client_cert_file`/`client_key_file` (mTLS) and `tls.pin_sha256` (SHA-256 of the leaf DER) work as in the Go/Python nodes. Chain and hostname verification are always on. See [docs/features/node-gateway-tls.md](docs/features/node-gateway-tls.md).
 
-Limitations: Windows/MinGW builds are plain HTTP (`https`/`tls.*` rejected), so front the gateway link with a TLS-terminating sidecar there (commands are still Ed25519-signed). On Linux and macOS the identity key file (`identity_key_file`) is created with mode 0600 using `O_EXCL`, so a symlink planted at the path is never followed. On load it must be a regular file holding 64 hex characters; a file this user owns that group or others can access is tightened to 0600 with a warning, and one owned by another user is refused. On Windows the file is created with a protected owner-only ACL (the node's account and SYSTEM), links are never followed, and an unsafe ACL is tightened (if this account owns the file) or refused; see [docs/features/node-windows-hardening.md](docs/features/node-windows-hardening.md). `P2P_REAL_OLLAMA=1` enables the real-Ollama test.
+Limitations: a Windows/MinGW build without a static OpenSSL is plain HTTP (`https`/`tls.*` rejected); install `mingw-w64-x86_64-openssl` in MSYS2 and rebuild to get TLS (OpenSSL is linked in, so rebuild after OpenSSL updates). On Linux and macOS the identity key file (`identity_key_file`) is created with mode 0600 using `O_EXCL`, so a symlink planted at the path is never followed. On load it must be a regular file holding 64 hex characters; a file this user owns that group or others can access is tightened to 0600 with a warning, and one owned by another user is refused. On Windows the file is created with a protected owner-only ACL (the node's account and SYSTEM), links are never followed, and an unsafe ACL is tightened (if this account owns the file) or refused; see [docs/features/node-windows-hardening.md](docs/features/node-windows-hardening.md). `P2P_REAL_OLLAMA=1` enables the real-Ollama test.
 
 Offline build (a host that cannot download the pinned tarballs): put a copy of each dependency in a folder of its own, check it against the pin first (for a git checkout of the tagged release, `git archive --format=tar --prefix=<name>-<version>/ HEAD | gzip -n -6 | sha256sum` reproduces the pinned tarball hash for nlohmann/json and zlib; compare `httplib.h` and the Monocypher tarball directly), then configure with `-DFETCHCONTENT_FULLY_DISCONNECTED=ON -DFETCHCONTENT_SOURCE_DIR_JSON=<dir> -DFETCHCONTENT_SOURCE_DIR_ZLIB=<dir> -DFETCHCONTENT_SOURCE_DIR_HTTPLIB=<dir> -DFETCHCONTENT_SOURCE_DIR_MONOCYPHER=<dir>`. CMake does not check the hash of a source folder it is given, so that check is yours (SLSA, NIST SP 800-161).
 

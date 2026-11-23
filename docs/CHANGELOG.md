@@ -1,3 +1,11 @@
+## 2026-11-23 - CI scanner downloads: trivy signature check
+
+### Changed
+- `scripts/ci-install-scanners.sh` checks trivy's Sigstore bundle with a hash-pinned cosign 3.1.3 (exact release-workflow identity for the pinned tag) after the SHA-256 check. gitleaks has no published signature and stays hash-pinned.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (CI scanner downloads).
+
 ## 2026-11-23 - Tracing follow-ups: federation members, website trace context, viewer bound
 
 ### Added
