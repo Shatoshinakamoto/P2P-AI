@@ -1,0 +1,11 @@
+id: 2026-11-23_031548Z_desktop-stuns_fb48f8e
+verdict: pass
+verdict_reason: not recorded
+passed: 203
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: fb48f8e58e332410557239c36ddcfe324f8fcb25
+machine: cloud

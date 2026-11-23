@@ -10,8 +10,9 @@
  * on a click; the public STUN servers are asked only when the box is ticked, and the box says who then sees the
  * address (decision Q2, CWE-359). The public address is hidden until "Show" is clicked. Automatic refresh is opt-in,
  * every 10 seconds, and stops when the page closes (CWE-400). ADR-032 phase 1: the setup's own STUN servers (Setup page,
- * "Use TandemForge template") are listed and asked by the NAT check; the P2P-AI-Stuns panel says plainly that no list
- * is published yet: nothing is fetched from any master gateway until phase 5 verifies a signed list.
+ * "Use TandemForge template") are listed and asked by the NAT check. ADR-032 phase 5: the P2P-AI-Stuns row shows the
+ * master's signed list, fetched and verified under the pinned root key in Rust (ipc.masterStuns); nothing is fetched
+ * when the setup opted out or this release has no master address yet, and the row says which.
  * Dependencies: react 19.3.1, the app's ui components, ipc.ts.
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -139,6 +140,36 @@ function NatFamilyView({ name, f }: { name: string; f: ipc.NatFamily }) {
   );
 }
 
+/** The P2P-AI-Stuns row's text for a state other than "ok" (exported for the view tests). */
+export function stunsNote(m: ipc.MasterStuns | null): string {
+  if (!m) return "Checking...";
+  switch (m.state) {
+    case "opted_out": return "Not asked: this setup opted out of the P2P-AI master gateway (Setup page, Connectivity group), so it gets no P2P-AI-Stuns list.";
+    case "dormant": return "None published yet. When the P2P-AI master gateway is live, the P2P-AI-Stuns servers it lists (signed, checked to answer) appear here to pick from (ADR-032).";
+    case "error": return `Not shown: ${m.error}.`;
+    default: return m.servers.length === 0 ? "The master lists no P2P-AI-Stuns server right now." : "";
+  }
+}
+
+/** The P2P-AI-Stuns row: the verified servers, project-run ones marked, or why there are none. */
+function StunsRow({ m }: { m: ipc.MasterStuns | null }) {
+  const note = stunsNote(m);
+  if (note || !m) return <span className="text-muted">{note}</span>;
+  return (
+    <span className="flex flex-col gap-1">
+      <span className="flex flex-wrap gap-2">
+        {m.servers.map((x) => (
+          <span key={`${x.host}:${x.port}`} className="flex items-center gap-1">
+            <span className="font-mono text-xs">{x.host}:{x.port}</span>
+            <Badge round tone={x.operator === "project" ? "ok" : "info"}>{x.operator === "project" ? "Project" : "Volunteer"}</Badge>
+          </span>
+        ))}
+      </span>
+      <span className="text-xs text-muted">Signed by the master ({m.registry}), checked against the key built into this app. Add them on the Setup page with Use P2P-AI-Stuns.</span>
+    </span>
+  );
+}
+
 export function ConnectivityPage() {
   const app = useApp();
   const dir = app.dir.trim();
@@ -147,6 +178,7 @@ export function ConnectivityPage() {
   const [usePublic, setUsePublic] = useState(false);
   const [checking, setChecking] = useState(false);
   const [auto, setAuto] = useState(false);
+  const [stuns, setStuns] = useState<ipc.MasterStuns | null>(null);
 
   const load = useCallback(async () => {
     if (!dir) return;
@@ -156,6 +188,11 @@ export function ConnectivityPage() {
   }, [dir]);
 
   useEffect(() => { void load(); }, [load]);
+  // The master's list is read once per page visit (it is valid for an hour); errors stay in the row, not a toast.
+  useEffect(() => {
+    if (!dir) return;
+    void ipc.masterStuns(dir).then((r) => setStuns(r.ok ? r.value : { state: "error", registry: "", servers: [], expires_at: 0, error: "the check could not run", preset: "" }));
+  }, [dir]);
   // SECURITY: opt-in polling, 10 s apart, cleared when the page closes or the box is unticked (CWE-400).
   useEffect(() => {
     if (!auto) return;
@@ -218,9 +255,7 @@ export function ConnectivityPage() {
       >
         <div className="flex flex-col gap-2">
           <Row label="This setup's own"><List items={s.stun} none="none: relays only" /></Row>
-          <Row label="P2P-AI-Stuns">
-            <span className="text-muted">None published yet. When the P2P-AI master gateway is live, the P2P-AI-Stuns servers it lists (signed, checked to answer) appear here to pick from (ADR-032).</span>
-          </Row>
+          <Row label="P2P-AI-Stuns"><StunsRow m={stuns} /></Row>
         </div>
       </Panel>
 

@@ -157,6 +157,7 @@ dependencies = [
  "base64",
  "getrandom",
  "regex",
+ "ring",
  "serde",
  "serde_json",
  "sha2",

@@ -143,6 +143,9 @@ function mock(optionsText) {
           gateway: { lines: 6, relay: { at: "2026-11-17T08:29:58Z", ok: true, detail: "connected to the relay" },
             rendezvous: [{ n: 1, last: { at: "2026-11-17T08:29:58Z", ok: true, detail: "registered" } }], punch_ok: 2, punch_failed: 1,
             last_punch: { at: "2026-11-17T08:30:00Z", ok: true, detail: "answered" }, direct: 3, relayed: 1, portmap: null, path: "" } };
+        // ADR-032 phase 5: the master's list, already verified in Rust; one hostile-looking host must stay text.
+        case "master_stuns": return { state: "ok", registry: "registry.example.org", expires_at: 1794803600, error: "", preset: "stun1.example.org:3478,203.0.113.9:3479",
+          servers: [{ host: "stun1.example.org", port: 3478, operator: "project" }, { host: "203.0.113.9", port: 3479, operator: "volunteer" }, { host: "<img src=x>", port: 1, operator: "volunteer" }] };
         case "nat_check": return { ipv4: { nat: "cone", mapped: "203.0.113.7:41000", meaning: "Hole punching works: connections can go direct without a forwarded port.",
             servers: [{ server: "relay.example.org:8443", answered: true, rtt_ms: 21, error: "" }, { server: "<img src=x>", answered: false, rtt_ms: 0, error: "no answer" }] },
           ipv6: { nat: "no_udp", mapped: "", meaning: "No STUN server answered over UDP.", servers: [] } };
@@ -372,6 +375,17 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Clear" }).click();
     await page.waitForFunction(() => document.querySelector("input[value^='stun.l.google.com']") === null);
     assert.equal(await field.inputValue(), "");
+  });
+
+  await check(`${scheme}: STUN servers: Use P2P-AI-Stuns fills the field from the master's verified list (ADR-032 phase 5)`, async () => {
+    const field = page.getByLabel(/^STUN servers/);
+    await page.getByRole("button", { name: "Use P2P-AI-Stuns" }).click();
+    await page.waitForFunction(() => document.querySelector("input[value^='stun1.example.org']") !== null);
+    assert.equal(await field.inputValue(), "stun1.example.org:3478,203.0.113.9:3479");
+    const mc = (await calls()).filter((x) => x.cmd === "master_stuns").at(-1);
+    assert.deepEqual(mc.args, { dir: "D:\\P2P-AI\\deploy\\volunteer" });
+    await page.getByRole("button", { name: "Clear" }).click();
+    await page.waitForFunction(() => document.querySelector("input[value^='stun1.example.org']") === null);
   });
 
   await check(`${scheme}: master gateway opt-out shows its cost while Off is chosen (ADR-032 phase 2)`, async () => {
@@ -900,7 +914,11 @@ for (const scheme of ["light", "dark"]) {
     // ADR-032 phase 1: the setup's own STUN servers are listed; P2P-AI-Stuns says honestly that none are published.
     await page.getByRole("heading", { name: "STUN servers for this setup" }).waitFor();
     await page.getByText("stun.cloudflare.com:3478", { exact: true }).waitFor();
-    await page.getByText("None published yet.", { exact: false }).waitFor();
+    // ADR-032 phase 5: the master's verified P2P-AI-Stuns servers, project-run ones marked; hostile text stays text.
+    await page.getByText("stun1.example.org:3478", { exact: true }).waitFor();
+    await page.getByText("Signed by the master (registry.example.org)", { exact: false }).waitFor();
+    await page.getByText("<img src=x>:1", { exact: true }).waitFor();
+    assert.equal(await page.locator("main img").count(), 0, "a listed host is text, not markup");
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "connectivity-light.png"), fullPage: true });
   await check(`${scheme}: Account: sign in, profile as text, own password, sessions, gateway value and check, sign out (ADR-030 A3)`, async () => {

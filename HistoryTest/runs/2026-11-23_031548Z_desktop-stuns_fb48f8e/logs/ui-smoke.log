@@ -1,0 +1,74 @@
+pass  light: opens on Setup with the host line
+pass  light: the header shows the P2P-AI logo, loaded same-origin under the CSP
+pass  light: Open loads the options list and draws the groups
+pass  light: an option that opens something asks twice; Cancel stops Show command
+pass  light: STUN servers: Use TandemForge template fills the field, Clear empties it (ADR-032 phase 1)
+pass  light: STUN servers: Use P2P-AI-Stuns fills the field from the master's verified list (ADR-032 phase 5)
+pass  light: master gateway opt-out shows its cost while Off is chosen (ADR-032 phase 2)
+pass  light: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again
+pass  light: Set up streams the live log and shows the result
+pass  light: Start streams Docker's lines into the live log (R2)
+pass  light: Sign-ins and keys: values listed, secrets masked until Show, Copy, never-shown keys (2026-11-17)
+pass  light: Status with nothing running says so
+pass  light: role Node shows Join and hides the gateway pages
+pass  light: Node: Models shows served, loaded and in-memory models; hostile names stay text (R3)
+pass  light: Node: Activity lists commands with outcomes, filters, keeps hostile text as text (R3)
+pass  light: Node: Security runs the isolation check, lists outgoing requests and refused commands (R3)
+pass  light: Node: Network shows the gateway link, joined state and certificate check; no gateway map (R6)
+pass  light: Node: Files and history lists copies and a day-grouped timeline; filter; hostile paths stay text (R4)
+pass  light: Gateway: join file, nodes with confirm, hostile name as text
+pass  light: Load a model on nodes asks first, then shows each target (admin port step 2)
+pass  light: API keys: bad cap refused, make, delete with confirm
+pass  light: API keys: Edit limits asks before public, then saves cap and trust (R2)
+pass  light: Gateway overview, live jobs and audit log render; hostile text stays text (R2)
+pass  light: Rebalance and node Drain ask first, then call the gateway (R2b)
+pass  light: Toolkit calls and Model catalog render; hostile tool name stays text (R2)
+pass  light: Why this node?, Agent runs, Missions, Federation, Experimental and Gateway settings render; hostile text stays text (R2)
+pass  light: Federation changes ask first: approve, move, cluster, token file, leave (admin port step 3)
+pass  light: Missions and Experimental controls ask first: pause, resume, stop, dossier, both switches (admin port step 4)
+pass  light: Gateway: Activity points to Live jobs and the Audit log and asks no node
+pass  light: Gateway: Security points to the Audit log and asks no node
+pass  light: Gateway: Network map shows hub, this gateway, member gateways and nodes; hostile names stay text (R6)
+pass  light: Gateway: Files and history asks no node and points to Toolkit calls
+pass  light: Containers and logs: table, log filter, script text stays text (R2)
+pass  light: Connectivity: agent state, NAT check opt-in public STUN, address hidden until Show (phase 5)
+pass  light: Home and Settings render (no planned pages are left)
+pass  light: no CSP violations, page errors or remote requests
+pass  dark: opens on Setup with the host line
+pass  dark: the header shows the P2P-AI logo, loaded same-origin under the CSP
+pass  dark: Open loads the options list and draws the groups
+pass  dark: an option that opens something asks twice; Cancel stops Show command
+pass  dark: STUN servers: Use TandemForge template fills the field, Clear empties it (ADR-032 phase 1)
+pass  dark: STUN servers: Use P2P-AI-Stuns fills the field from the master's verified list (ADR-032 phase 5)
+pass  dark: master gateway opt-out shows its cost while Off is chosen (ADR-032 phase 2)
+pass  dark: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again
+pass  dark: Set up streams the live log and shows the result
+pass  dark: Start streams Docker's lines into the live log (R2)
+pass  dark: Sign-ins and keys: values listed, secrets masked until Show, Copy, never-shown keys (2026-11-17)
+pass  dark: Status with nothing running says so
+pass  dark: role Node shows Join and hides the gateway pages
+pass  dark: Node: Models shows served, loaded and in-memory models; hostile names stay text (R3)
+pass  dark: Node: Activity lists commands with outcomes, filters, keeps hostile text as text (R3)
+pass  dark: Node: Security runs the isolation check, lists outgoing requests and refused commands (R3)
+pass  dark: Node: Network shows the gateway link, joined state and certificate check; no gateway map (R6)
+pass  dark: Node: Files and history lists copies and a day-grouped timeline; filter; hostile paths stay text (R4)
+pass  dark: Gateway: join file, nodes with confirm, hostile name as text
+pass  dark: Load a model on nodes asks first, then shows each target (admin port step 2)
+pass  dark: API keys: bad cap refused, make, delete with confirm
+pass  dark: API keys: Edit limits asks before public, then saves cap and trust (R2)
+pass  dark: Gateway overview, live jobs and audit log render; hostile text stays text (R2)
+pass  dark: Rebalance and node Drain ask first, then call the gateway (R2b)
+pass  dark: Toolkit calls and Model catalog render; hostile tool name stays text (R2)
+pass  dark: Why this node?, Agent runs, Missions, Federation, Experimental and Gateway settings render; hostile text stays text (R2)
+pass  dark: Federation changes ask first: approve, move, cluster, token file, leave (admin port step 3)
+pass  dark: Missions and Experimental controls ask first: pause, resume, stop, dossier, both switches (admin port step 4)
+pass  dark: Gateway: Activity points to Live jobs and the Audit log and asks no node
+pass  dark: Gateway: Security points to the Audit log and asks no node
+pass  dark: Gateway: Network map shows hub, this gateway, member gateways and nodes; hostile names stay text (R6)
+pass  dark: Gateway: Files and history asks no node and points to Toolkit calls
+pass  dark: Containers and logs: table, log filter, script text stays text (R2)
+pass  dark: Connectivity: agent state, NAT check opt-in public STUN, address hidden until Show (phase 5)
+pass  dark: Home and Settings render (no planned pages are left)
+pass  dark: no CSP violations, page errors or remote requests
+
+72 passed, 0 failed
