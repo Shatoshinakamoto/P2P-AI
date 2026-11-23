@@ -407,5 +407,5 @@ Planned error codes, so later docs stay consistent:
 
 ## 14. Test evidence
 
-Design only: the docs checks for this change are archived in `HistoryTest/runs/` (see the CHANGELOG entry of
-2026-11-23 for the run folder). Each build phase adds its own runs.
+Design only. Docs checks: [2026-11-23_093802Z_docs_1b683da](../../HistoryTest/runs/2026-11-23_093802Z_docs_1b683da/RUN.md) (pass; two earlier runs of the same
+checks are kept, one fail from a gap already on main and one invalid). Each build phase adds its own runs.
