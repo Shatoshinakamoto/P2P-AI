@@ -36,8 +36,8 @@ compile_error!("release builds must use `npm run release` (tauri build); plain c
 
 use p2p_desktop_core::{
     build_args, connectivity, control, current, engine, experimental_control, federation,
-    gwsettings, host, insight, issue, keys, master_list, network, node_local, observe, security, setup_info,
-    Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
+    gwsettings, host, insight, issue, keys, master_list, network, node_local, observe, security,
+    setup_info, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
