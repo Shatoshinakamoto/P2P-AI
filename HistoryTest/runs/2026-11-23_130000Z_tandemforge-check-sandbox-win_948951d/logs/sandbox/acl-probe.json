@@ -1,0 +1,93 @@
+{
+  "self_test_ok": true,
+  "self_test_reason": "",
+  "python": "3.14.10",
+  "cases": {
+    "i_mkdir_default": {
+      "argv_tail": [
+        "-c",
+        "import os; os.mkdir('a'); open('a/x','w').write('1'); print('ok a')"
+      ],
+      "exit": 0,
+      "seconds": 0.7,
+      "stdout": "ok a\n",
+      "stderr": "",
+      "created_in_project": [
+        "a"
+      ],
+      "dirs_in_private_tmp": [],
+      "icacls": {
+        "<project root>": "D:\\p2p-ai-ci\\acl-r3\\proj-i_mkdir_default S-1-15-2-1186996076-1522880185-4261290841-2692957883-4196387591-652672061-3218867789:(OI)(CI)(M)\n                                         Everyone:(I)(OI)(CI)(F)\n                                         NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                         BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "a": "D:\\p2p-ai-ci\\acl-r3\\proj-i_mkdir_default\\a S-1-15-2-1186996076-1522880185-4261290841-2692957883-4196387591-652672061-3218867789:(I)(OI)(CI)(M)\n                                           Everyone:(I)(OI)(CI)(F)\n                                           NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                           BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                           Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp root>": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-06kzxur4 S-1-15-2-1186996076-1522880185-4261290841-2692957883-4196387591-652672061-3218867789:(OI)(CI)(R,W,D)\n                                                    NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                                    BUILTIN\\Administrators:(OI)(CI)(F)\n                                                    OWNER RIGHTS:(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+      },
+      "icacls_project_after_finish": "D:\\p2p-ai-ci\\acl-r3\\proj-i_mkdir_default Everyone:(I)(OI)(CI)(F)\n                                         NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                         BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+    },
+    "ii_mkdir_0o700": {
+      "argv_tail": [
+        "-c",
+        "import os; os.mkdir('b', 0o700); open('b/x','w').write('1'); print('ok b')"
+      ],
+      "exit": 1,
+      "seconds": 0.9,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    import os; os.mkdir('b', 0o700); open('b/x','w').write('1'); print('ok b')\n                                     ~~~~^^^^^^^^^^^\nPermissionError: [Errno 13] Permission denied: 'b/x'\n",
+      "created_in_project": [
+        "b"
+      ],
+      "dirs_in_private_tmp": [],
+      "icacls": {
+        "<project root>": "D:\\p2p-ai-ci\\acl-r3\\proj-ii_mkdir_0o700 S-1-15-2-1186996076-1522880185-4261290841-2692957883-4196387591-652672061-3218867789:(OI)(CI)(M)\n                                        Everyone:(I)(OI)(CI)(F)\n                                        NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                        BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "b": "D:\\p2p-ai-ci\\acl-r3\\proj-ii_mkdir_0o700\\b NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                          BUILTIN\\Administrators:(OI)(CI)(F)\n                                          OWNER RIGHTS:(OI)(CI)(F)\n                                          Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp root>": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-d54_gcbf S-1-15-2-1186996076-1522880185-4261290841-2692957883-4196387591-652672061-3218867789:(OI)(CI)(R,W,D)\n                                                    NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                                    BUILTIN\\Administrators:(OI)(CI)(F)\n                                                    OWNER RIGHTS:(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+      },
+      "icacls_project_after_finish": "D:\\p2p-ai-ci\\acl-r3\\proj-ii_mkdir_0o700 Everyone:(I)(OI)(CI)(F)\n                                        NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                        BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+    },
+    "iii_mkdtemp": {
+      "argv_tail": [
+        "-c",
+        "import tempfile; d=tempfile.mkdtemp(dir='.'); print('made', d); open(d+'/x','w').write('1'); print('ok', d)"
+      ],
+      "exit": 1,
+      "seconds": 1.1,
+      "stdout": "made D:\\p2p-ai-ci\\acl-r3\\proj-iii_mkdtemp\\tmp8btuwtwk\n",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    import tempfile; d=tempfile.mkdtemp(dir='.'); print('made', d); open(d+'/x','w').write('1'); print('ok', d)\n                                                                    ~~~~^^^^^^^^^^^^\nPermissionError: [Errno 13] Permission denied: 'D:\\\\p2p-ai-ci\\\\acl-r3\\\\proj-iii_mkdtemp\\\\tmp8btuwtwk/x'\n",
+      "created_in_project": [
+        "tmp8btuwtwk"
+      ],
+      "dirs_in_private_tmp": [],
+      "icacls": {
+        "<project root>": "D:\\p2p-ai-ci\\acl-r3\\proj-iii_mkdtemp S-1-15-2-1186996076-1522880185-4261290841-2692957883-4196387591-652672061-3218867789:(OI)(CI)(M)\n                                     Everyone:(I)(OI)(CI)(F)\n                                     NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                     BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "tmp8btuwtwk": "D:\\p2p-ai-ci\\acl-r3\\proj-iii_mkdtemp\\tmp8btuwtwk NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                                 BUILTIN\\Administrators:(OI)(CI)(F)\n                                                 OWNER RIGHTS:(OI)(CI)(F)\n                                                 Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp root>": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-d89yh_g0 S-1-15-2-1186996076-1522880185-4261290841-2692957883-4196387591-652672061-3218867789:(OI)(CI)(R,W,D)\n                                                    NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                                    BUILTIN\\Administrators:(OI)(CI)(F)\n                                                    OWNER RIGHTS:(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+      },
+      "icacls_project_after_finish": "D:\\p2p-ai-ci\\acl-r3\\proj-iii_mkdtemp Everyone:(I)(OI)(CI)(F)\n                                     NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                     BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+    },
+    "iv_pytest_tmp_path": {
+      "argv_tail": [
+        "-m",
+        "pytest",
+        "-q",
+        "test_tmp.py"
+      ],
+      "exit": 1,
+      "seconds": 3.5,
+      "stdout": "E                                                                        [100%]\n=================================== ERRORS ====================================\n_______________________ ERROR at setup of test_tmp_path _______________________\n\nfixturedef = <FixtureDef argname='tmp_path' scope='function' baseid=''>\nrequest = <SubRequest 'tmp_path' for <Function test_tmp_path>>\n\n    @pytest.hookimpl(wrapper=True)\n    def pytest_fixture_setup(fixturedef: FixtureDef, request) -> object | None:\n        if (\n            fixturedef.argname == \"event_loop_policy\"\n            and fixturedef.func.__module__ != __name__\n        ):\n            warnings.warn(\n                PytestDeprecationWarning(_EVENT_LOOP_POLICY_FIXTURE_DEPRECATION_WARNING),\n            )\n        asyncio_mode = _get_asyncio_mode(request.config)\n        if not _is_asyncio_fixture_function(fixturedef.func):\n            if asyncio_mode == Mode.STRICT:\n                # Ignore async fixtures without explicit asyncio mark in strict mode\n                # This applies to pytest_trio fixtures, for example\n>               return (yield)\n                        ^^^^^\nE               PermissionError: [WinError 5] Access is denied: 'C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Packages\\\\tandemforge.hostrun.4a4db96ffac3fe84f7c6b77e\\\\AC\\\\Temp\\\\pytest-of-unknown'\n\n..\\..\\tf-ws-venv\\Lib\\site-packages\\pytest_asyncio\\plugin.py:934: PermissionError\n============================== warnings summary ===============================\n..\\..\\tf-ws-venv\\Lib\\site-packages\\_pytest\\cacheprovider.py:487\n  D:\\p2p-ai-ci\\tf-ws-venv\\Lib\\site-packages\\_pytest\\cacheprovider.py:487: PytestCacheWarning: could not create cache path D:\\p2p-ai-ci\\acl-r3\\proj-iv_pytest_tmp_path\\.pytest_cache\\v\\cache\\nodeids: [WinError 5] Access is denied: 'D:\\\\p2p-ai-ci\\\\acl-r3\\\\proj-iv_pytest_tmp_path\\\\pytest-cache-files-zwfw1ndn'\n    config.cache.set(\"cache/nodeids\", sorted(str(n) for n in self.cached_nodeids))\n\n..\\..\\tf-ws-venv\\Lib\\site-packages\\_pytest\\cacheprovider.py:439\n  D:\\p2p-ai-ci\\tf-ws-venv\\Lib\\site-packages\\_pytest\\cacheprovider.py:439: PytestCacheWarning: could not create cache path D:\\p2p-ai-ci\\acl-r3\\proj-iv_pytest_tmp_path\\.pytest_cache\\v\\cache\\lastfailed: [WinError 5] Access is denied: 'D:\\\\p2p-ai-ci\\\\acl-r3\\\\proj-iv_pytest_tmp_path\\\\pytest-cache-files-ru12hyxl'\n    config.cache.set(\"cache/lastfailed\", current_lastfailed)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ===========================\nERROR test_tmp.py::test_tmp_path - PermissionError: [WinError 5] Access is denied: 'C:\\\\Users\\\\<user>\\\\AppData\\\\Local\\\\Packages\\\\tandemforge.hostrun.4a4db96ffac3fe84f7c6b77e\\\\AC\\\\Temp\\\\pytest-of-unknown'\n2 warnings, 1 error in 0.75s\n",
+      "stderr": "D:\\p2p-ai-ci\\tf-ws-venv\\Lib\\site-packages\\pytest_asyncio\\plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "created_in_project": [
+        "__pycache__",
+        "pytest-cache-files-ru12hyxl",
+        "pytest-cache-files-zwfw1ndn"
+      ],
+      "dirs_in_private_tmp": [],
+      "icacls": {
+        "<project root>": "D:\\p2p-ai-ci\\acl-r3\\proj-iv_pytest_tmp_path S-1-15-2-1186996076-1522880185-4261290841-2692957883-4196387591-652672061-3218867789:(OI)(CI)(M)\n                                            Everyone:(I)(OI)(CI)(F)\n                                            NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                            BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "__pycache__": "D:\\p2p-ai-ci\\acl-r3\\proj-iv_pytest_tmp_path\\__pycache__ S-1-15-2-1186996076-1522880185-4261290841-2692957883-4196387591-652672061-3218867789:(I)(OI)(CI)(M)\n                                                        Everyone:(I)(OI)(CI)(F)\n                                                        NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                        BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                        Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "pytest-cache-files-ru12hyxl": "D:\\p2p-ai-ci\\acl-r3\\proj-iv_pytest_tmp_path\\pytest-cache-files-ru12hyxl NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                                                        BUILTIN\\Administrators:(OI)(CI)(F)\n                                                                        OWNER RIGHTS:(OI)(CI)(F)\n                                                                        Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "pytest-cache-files-zwfw1ndn": "D:\\p2p-ai-ci\\acl-r3\\proj-iv_pytest_tmp_path\\pytest-cache-files-zwfw1ndn NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                                                        BUILTIN\\Administrators:(OI)(CI)(F)\n                                                                        OWNER RIGHTS:(OI)(CI)(F)\n                                                                        Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp root>": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-awxgpeeh S-1-15-2-1186996076-1522880185-4261290841-2692957883-4196387591-652672061-3218867789:(OI)(CI)(R,W,D)\n                                                    NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                                    BUILTIN\\Administrators:(OI)(CI)(F)\n                                                    OWNER RIGHTS:(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+      },
+      "icacls_project_after_finish": "D:\\p2p-ai-ci\\acl-r3\\proj-iv_pytest_tmp_path Everyone:(I)(OI)(CI)(F)\n                                            NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                            BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+    }
+  }
+}

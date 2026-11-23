@@ -1,0 +1,118 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2771f6618b898ff4505a3c4cd9744d3b2285eb192f54c537918d0f7efd4830ba",
+   "size": 3166
+  },
+  "artifacts/click-out-binaries.txt": {
+   "sha256": "a9cb45a672f5632c3f14284fa400d85e07353296393b7f022cbef905b3c54aa2",
+   "size": 8131
+  },
+  "artifacts/commands.txt": {
+   "sha256": "6231d2ce3ffc17b2d411e996ea78bd5e0ae513e481a81bb53d9c88101c7546f4",
+   "size": 2964
+  },
+  "artifacts/times.txt": {
+   "sha256": "a135ad1e94e8e67e0e1be617683538c43688dc744cc67d942740356c450e9261",
+   "size": 523
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "461feb3ae50b00d33a336fd6642e4ed9b43edc70f3ee119ec71472c3a669868a",
+   "size": 138
+  },
+  "logs/tf/app-stderr.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/tf/backend.log": {
+   "sha256": "7bcc3afbc90d5b085a215212876a22ae4c9818024b3d2520bb7da06627244c69",
+   "size": 29940
+  },
+  "logs/tf/build-localfix.log": {
+   "sha256": "26985d4c219e0cc6cfdfffdf4d3423f021c7a3d264def6148d587d4e7f18c3ce",
+   "size": 11113
+  },
+  "logs/tf/build-release-localfix.log": {
+   "sha256": "81805c256d4d8edef67d4304c8c75b7917a57cca509ae2fe9d0e64a83b6c11a8",
+   "size": 10656
+  },
+  "logs/tf/build.log": {
+   "sha256": "500b19b04473a991de529ca42dd643c9130b8516880ff45de3a9eabddd1e14ea",
+   "size": 2617
+  },
+  "logs/tf/console-debug-exe.log": {
+   "sha256": "49719bb0a79e749cf68567cb57c9b3e0839d3465f3c88736dee5e121f56e3e95",
+   "size": 187
+  },
+  "logs/tf/console.log": {
+   "sha256": "14225de0d80ce6374051ca7129d27b5669edea0a14e6280e4b107c75b068d4be",
+   "size": 43
+  },
+  "logs/tf/local-fix-api-ts.diff": {
+   "sha256": "5d391f3f60c9852380348b45e2d6ede08226e91bd25bd4f6fc9118faef0e21ce",
+   "size": 2901
+  },
+  "logs/tf/npm-ci.log": {
+   "sha256": "1927ee3684556bf1f66e467b0bbd4f3e1bfd842a0145ae88d8bce8dc39be8bea",
+   "size": 1374
+  },
+  "logs/tf/pr172-api-ts-missing.patch": {
+   "sha256": "0044b604f2dca08fb0585e0c7a577f2de5d6fea05f5de17b19bdf82e3f82cc16",
+   "size": 3150
+  },
+  "logs/tf/steps.md": {
+   "sha256": "ee87304e1ed8e9feec07c4907aa67772b009e6fa33257c7adba82d2f506bf9f8",
+   "size": 7561
+  },
+  "logs/tf/tandemforge.log": {
+   "sha256": "99d9a4072c9f4ed5cd7e6e7f0ff0eec3a495d8601e09de281a319c47968b8a54",
+   "size": 1978
+  },
+  "results/summary.txt": {
+   "sha256": "9fae9bebc10893b7179248bcb1f869924179be776b791bf95ed6e10987ab5fc5",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d0f89f6abbf46bf81f19dba54b60a90a5a393da63c912a589609df896b6961fa",
+  "run_id": "2026-11-23_114306Z_desktop-bundle_c0fee8e"
+ },
+ "run": {
+  "area": "tandemforge-click",
+  "branch_or_pr": "TandemForge main",
+  "collected_utc": "2026-11-23T13:23:38Z",
+  "commit": "e4b85f6",
+  "count_unit": "",
+  "date_utc": "2026-11-23T12:31:08Z",
+  "dirty": false,
+  "duration_s": 1140.0,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "e4b85f6",
+  "id": "2026-11-23_123108Z_tandemforge-click_e4b85f6",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {
+   "logs/tf/npm-ci.log": {
+    "email": 1
+   }
+  },
+  "requested_by": "ide-tf-finish-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge desktop click-through on main (e4b85f6, includes PR #172)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

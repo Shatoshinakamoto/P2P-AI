@@ -1447,3 +1447,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_111502Z_container-engine_8450e14,2026-11-23T11:15:02Z,container-engine,8450e14,#625,user PC (Windows),pass,1,1,,"W4: volunteer stack on the rootless Hyper-V podman machine (PC, runs 3 and 4): pass"
 2026-11-23_113939Z_volunteer-options_bb86b6e,2026-11-23T11:39:39Z,volunteer-options,bb86b6e,632,cloud container,pass,16,0,0,Peer-node and bundle checks after renumbering to ADR-034
 2026-11-23_114306Z_desktop-bundle_c0fee8e,2026-11-23T11:43:06Z,desktop-bundle,c0fee8e,632,cloud container,pass,16,0,0,Pre-merge checks of PR 632 on top of main with PR 625
+2026-11-23_123108Z_tandemforge-click_e4b85f6,2026-11-23T12:31:08Z,tandemforge-click,e4b85f6,TandemForge main,user PC (Windows),fail,9,3,,"TandemForge desktop click-through on main (e4b85f6, includes PR #172)"
+2026-11-23_125600Z_tandemforge-pr174_948951d,2026-11-23T12:56:00Z,tandemforge-pr174,948951d,TandemForge #174,user PC (Windows),pass,75,,6,"TandemForge PR #174 on the PC: desktop tsc, check tests, Find checks recheck"
+2026-11-23_130000Z_tandemforge-check-sandbox-win_948951d,2026-11-23T13:00:00Z,tandemforge-check-sandbox-win,948951d,TandemForge #174,user PC (Windows),fail,,,,Diagnosis: Python 3.13+ owner-only folders in the Windows check sandbox

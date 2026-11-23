@@ -1,0 +1,3 @@
+start 2026-11-23T12:59:22.3701003Z
+{"i_mkdir_default": [0, ["a"]], "ii_mkdir_0o700": [1, ["b"]], "iii_mkdtemp": [1, ["tmp8btuwtwk"]], "iv_pytest_tmp_path": [1, ["__pycache__", "pytest-cache-files-ru12hyxl", "pytest-cache-files-zwfw1ndn"]]}
+exit 0 end 2026-11-23T12:59:45.7999992Z

@@ -1,0 +1,11 @@
+id: 2026-11-23_125600Z_tandemforge-pr174_948951d
+verdict: pass
+verdict_reason: not recorded
+passed: 75
+failed: not recorded
+skipped: 6
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1200.0
+commit: 948951d
+machine: pc
