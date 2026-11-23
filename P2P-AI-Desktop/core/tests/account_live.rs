@@ -54,7 +54,11 @@ impl Drop for Svc {
 }
 
 fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+    TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
 }
 
 fn agent() -> ureq::Agent {
@@ -81,7 +85,13 @@ fn start_service() -> (Svc, String, String) {
         Err(_) => {
             let out = work.join("p2p-accounts");
             let go = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../P2P-AI-Gateways/Go");
-            let st = Command::new("go").args(["build", "-trimpath", "-o"]).arg(&out).arg("./cmd/p2p-accounts").current_dir(go).status().expect("go runs");
+            let st = Command::new("go")
+                .args(["build", "-trimpath", "-o"])
+                .arg(&out)
+                .arg("./cmd/p2p-accounts")
+                .current_dir(go)
+                .status()
+                .expect("go runs");
             assert!(st.success(), "go build cmd/p2p-accounts");
             out
         }
@@ -109,7 +119,12 @@ fn start_service() -> (Svc, String, String) {
         .expect("p2p-accounts starts");
     let svc = Svc { child, work };
     for _ in 0..100 {
-        if agent().get(&format!("{url}/healthz")).call().map(|r| r.status() == 200).unwrap_or(false) {
+        if agent()
+            .get(&format!("{url}/healthz"))
+            .call()
+            .map(|r| r.status() == 200)
+            .unwrap_or(false)
+        {
             return (svc, url, key);
         }
         std::thread::sleep(Duration::from_millis(100));
@@ -130,31 +145,58 @@ fn browser(url: &str, home: &str, email: &str, password: &str) {
         .map(|v| v.split(';').next().unwrap().to_string())
         .expect("csrf cookie");
     let html = page.body_mut().read_to_string().unwrap();
-    let csrf = html.split("name=\"csrf\" value=\"").nth(1).and_then(|r| r.split('"').next()).expect("csrf field").to_string();
+    let csrf = html
+        .split("name=\"csrf\" value=\"")
+        .nth(1)
+        .and_then(|r| r.split('"').next())
+        .expect("csrf field")
+        .to_string();
     let query = url.split_once('?').unwrap().1;
     let mut form = query.to_string();
-    form.push_str(&format!("&csrf={}&email={}&password={}", account::enc(&csrf), account::enc(email), account::enc(password)));
+    form.push_str(&format!(
+        "&csrf={}&email={}&password={}",
+        account::enc(&csrf),
+        account::enc(email),
+        account::enc(password)
+    ));
     let res = a
         .post(&format!("{home}/authorize"))
         .header("Cookie", &cookie)
         .header("Content-Type", "application/x-www-form-urlencoded")
         .send(form)
         .unwrap();
-    let loc = res.headers().get("location").and_then(|v| v.to_str().ok()).expect("redirect to the app").to_string();
-    assert!(loc.starts_with("http://127.0.0.1:") && loc.contains("/callback?"), "redirect goes to the loopback listener");
+    let loc = res
+        .headers()
+        .get("location")
+        .and_then(|v| v.to_str().ok())
+        .expect("redirect to the app")
+        .to_string();
+    assert!(
+        loc.starts_with("http://127.0.0.1:") && loc.contains("/callback?"),
+        "redirect goes to the loopback listener"
+    );
     let mut done = a.get(&loc).call().unwrap();
     assert_eq!(done.status(), 200);
-    assert!(done.body_mut().read_to_string().unwrap().contains("You are signed in"));
+    assert!(done
+        .body_mut()
+        .read_to_string()
+        .unwrap()
+        .contains("You are signed in"));
 }
 
 fn sign_in(home: &str, email: &str, password: &str) -> Signed {
     let pending = account::start(home).unwrap();
-    assert!(pending.url.contains("code_challenge_method=S256") && pending.url.contains("client_id=p2p-desktop"));
+    assert!(
+        pending.url.contains("code_challenge_method=S256")
+            && pending.url.contains("client_id=p2p-desktop")
+    );
     let url = pending.url.clone();
     let (h, e, p) = (home.to_string(), email.to_string(), password.to_string());
     let b = std::thread::spawn(move || browser(&url, &h, &e, &p));
     let cancel = AtomicBool::new(false);
-    let signed = pending.finish(&cancel, Duration::from_secs(30)).expect("sign-in finishes");
+    let signed = pending
+        .finish(&cancel, Duration::from_secs(30))
+        .expect("sign-in finishes");
     b.join().unwrap();
     signed
 }
@@ -175,28 +217,46 @@ fn native_sign_in_against_the_real_account_service() {
         .send(format!("{{\"email\":\"{email}\",\"name\":\"Desk Top\"}}"))
         .unwrap();
     assert_eq!(res.status(), 201, "account created");
-    let created: serde_json::Value = serde_json::from_str(&res.body_mut().read_to_string().unwrap()).unwrap();
+    let created: serde_json::Value =
+        serde_json::from_str(&res.body_mut().read_to_string().unwrap()).unwrap();
     let otp = created["one_time_password"].as_str().unwrap().to_string();
 
     let store = Mem::default();
     let mut s = sign_in(&home, email, &otp);
     s.persist(&store).unwrap();
-    assert!(s.must_change(), "one-time password: the home asks for a new one");
+    assert!(
+        s.must_change(),
+        "one-time password: the home asks for a new one"
+    );
     let p = s.profile(&store).unwrap();
     assert_eq!(p.email, email);
     assert!(p.must_change);
-    assert_eq!(s.token(&store, "gw-desktop-live", Some("chat")), Err(AccountError::MustChange));
+    assert_eq!(
+        s.token(&store, "gw-desktop-live", Some("chat")),
+        Err(AccountError::MustChange)
+    );
     eprintln!("PASS sign-in with a one-time password, profile, gateway token refused until the password changes");
 
     let new_pw = "desktop live passphrase";
-    assert!(matches!(s.change_password(&store, "wrong one", new_pw), Err(AccountError::Refused(_))));
+    assert!(matches!(
+        s.change_password(&store, "wrong one", new_pw),
+        Err(AccountError::Refused(_))
+    ));
     s.change_password(&store, &otp, new_pw).unwrap();
     assert!(!s.must_change());
     let before = store.load().unwrap();
     let gw = s.token(&store, "gw-desktop-live", Some("chat")).unwrap();
     assert_eq!(gw.matches('.').count(), 2, "a JWS");
-    assert_ne!(store.load().unwrap(), before, "the rotated refresh token is stored");
-    assert_eq!(s.token(&store, "gw-desktop-live", Some("chat")).unwrap(), gw, "cached");
+    assert_ne!(
+        store.load().unwrap(),
+        before,
+        "the rotated refresh token is stored"
+    );
+    assert_eq!(
+        s.token(&store, "gw-desktop-live", Some("chat")).unwrap(),
+        gw,
+        "cached"
+    );
     eprintln!("PASS password change, gateway token, refresh rotation stored, cache");
 
     let value = account::gateway_homes_value(&home).unwrap();
@@ -217,21 +277,51 @@ fn native_sign_in_against_the_real_account_service() {
     assert!(rows.iter().all(|r| r.client == "p2p-desktop"));
     let theirs = rows.iter().find(|r| !r.current).unwrap().id.clone();
     again.end_session(&store, &theirs).unwrap();
-    assert_eq!(other.token(&other_store, "gw-x-1", Some("chat")), Err(AccountError::Ended), "ended elsewhere = signed out");
-    assert!(matches!(again.end_session(&store, "../x"), Err(AccountError::Input(_))));
-    eprintln!("PASS sessions list, ending another session signs that install out, session id allow-list");
+    assert_eq!(
+        other.token(&other_store, "gw-x-1", Some("chat")),
+        Err(AccountError::Ended),
+        "ended elsewhere = signed out"
+    );
+    assert!(matches!(
+        again.end_session(&store, "../x"),
+        Err(AccountError::Input(_))
+    ));
+    eprintln!(
+        "PASS sessions list, ending another session signs that install out, session id allow-list"
+    );
 
     // Stray requests to the listener are ignored; Cancel stops the wait.
     let pending = account::start(&home).unwrap();
-    let port: u16 = pending.url.split("127.0.0.1%3A").nth(1).unwrap().split("%2F").next().unwrap().parse().unwrap();
+    let port: u16 = pending
+        .url
+        .split("127.0.0.1%3A")
+        .nth(1)
+        .unwrap()
+        .split("%2F")
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
     let cancel = std::sync::Arc::new(AtomicBool::new(false));
     let c2 = cancel.clone();
     let forger = std::thread::spawn(move || {
-        let st = agent().get(&format!("http://127.0.0.1:{port}/callback?code=abcdefghijk&state=forged")).call().unwrap().status();
+        let st = agent()
+            .get(&format!(
+                "http://127.0.0.1:{port}/callback?code=abcdefghijk&state=forged"
+            ))
+            .call()
+            .unwrap()
+            .status();
         c2.store(true, std::sync::atomic::Ordering::SeqCst);
         st
     });
-    assert_eq!(pending.finish(&cancel, Duration::from_secs(20)).unwrap_err(), AccountError::Cancelled, "the forged callback did not sign in");
+    assert_eq!(
+        pending
+            .finish(&cancel, Duration::from_secs(20))
+            .unwrap_err(),
+        AccountError::Cancelled,
+        "the forged callback did not sign in"
+    );
     assert_eq!(forger.join().unwrap(), 404);
     eprintln!("PASS forged callback ignored, Cancel stops the sign-in");
 
@@ -242,6 +332,10 @@ fn native_sign_in_against_the_real_account_service() {
     again.sign_out(&store).unwrap();
     assert_eq!(store.load().unwrap(), None);
     let mut copy = Signed::restore(&latest).unwrap().unwrap();
-    assert_eq!(copy.token(&latest, "gw-y-1", Some("chat")), Err(AccountError::Ended), "the latest token was revoked at the home");
+    assert_eq!(
+        copy.token(&latest, "gw-y-1", Some("chat")),
+        Err(AccountError::Ended),
+        "the latest token was revoked at the home"
+    );
     eprintln!("PASS sign-out revokes at the home and forgets the sign-in");
 }

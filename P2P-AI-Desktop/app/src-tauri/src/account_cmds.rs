@@ -14,7 +14,9 @@
 //!
 //! Dependencies: keyring 4.2.0 (the same OS stores and version as the IDE), tauri, p2p-desktop-core.
 
-use p2p_desktop_core::account::{self, AccountError, GatewayCheck, Pending, Profile, SessionRow, Signed, TokenStore};
+use p2p_desktop_core::account::{
+    self, AccountError, GatewayCheck, Pending, Profile, SessionRow, Signed, TokenStore,
+};
 use serde::Serialize;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -43,7 +45,9 @@ impl TokenStore for Keychain {
         }
     }
     fn save(&self, value: &str) -> Result<(), AccountError> {
-        Self::entry()?.set_password(value).map_err(|_| AccountError::Keychain)
+        Self::entry()?
+            .set_password(value)
+            .map_err(|_| AccountError::Keychain)
     }
     fn delete(&self) -> Result<(), AccountError> {
         match Self::entry()?.delete_credential() {
@@ -78,13 +82,21 @@ pub struct AccountView {
 }
 
 /// Runs `f` with the signed-in account, reading the keychain on first use. An ended session is forgotten.
-fn with_signed<T>(st: &AccountState, f: impl FnOnce(&mut Signed) -> Result<T, AccountError>) -> Result<T, String> {
-    let mut g = st.signed.lock().map_err(|_| "the account state is unusable; restart the app".to_string())?;
+fn with_signed<T>(
+    st: &AccountState,
+    f: impl FnOnce(&mut Signed) -> Result<T, AccountError>,
+) -> Result<T, String> {
+    let mut g = st
+        .signed
+        .lock()
+        .map_err(|_| "the account state is unusable; restart the app".to_string())?;
     if !g.0 {
         g.1 = Signed::restore(&Keychain).map_err(|e| e.to_string())?;
         g.0 = true;
     }
-    let Some(s) = g.1.as_mut() else { return Err(AccountError::NotSignedIn.to_string()) };
+    let Some(s) = g.1.as_mut() else {
+        return Err(AccountError::NotSignedIn.to_string());
+    };
     match f(s) {
         Err(AccountError::Ended) => {
             // SECURITY: the home ended this session; forget it everywhere (CWE-613).
@@ -105,7 +117,10 @@ fn suggested(dir: &str) -> String {
     let p = d.join(".env");
     match std::fs::symlink_metadata(&p) {
         // SECURITY: a regular, small file only (CWE-59, CWE-400).
-        Ok(m) if m.is_file() && m.len() < 256 * 1024 => std::fs::read_to_string(&p).ok().and_then(|e| account::home_from_env(&e)).unwrap_or_default(),
+        Ok(m) if m.is_file() && m.len() < 256 * 1024 => std::fs::read_to_string(&p)
+            .ok()
+            .and_then(|e| account::home_from_env(&e))
+            .unwrap_or_default(),
         _ => String::new(),
     }
 }
@@ -135,15 +150,24 @@ fn view(st: &AccountState, dir: &str) -> Result<AccountView, String> {
             suggested_home,
             warning,
         }),
-        Err(e) if e == AccountError::NotSignedIn.to_string() || e == AccountError::Ended.to_string() => Ok(AccountView {
-            signed_in: false,
-            home: String::new(),
-            host: String::new(),
-            profile: None,
-            must_change: false,
-            suggested_home,
-            warning: if e == AccountError::Ended.to_string() { e } else { String::new() },
-        }),
+        Err(e)
+            if e == AccountError::NotSignedIn.to_string()
+                || e == AccountError::Ended.to_string() =>
+        {
+            Ok(AccountView {
+                signed_in: false,
+                home: String::new(),
+                host: String::new(),
+                profile: None,
+                must_change: false,
+                suggested_home,
+                warning: if e == AccountError::Ended.to_string() {
+                    e
+                } else {
+                    String::new()
+                },
+            })
+        }
         Err(e) => Err(e),
     }
 }
@@ -164,11 +188,16 @@ async fn blocking<T: Send + 'static>(
 /// url.dll,FileProtocolHandler` is used instead of `cmd /c start`, which would parse `&` in the URL as a command
 /// separator. The URL starts with the checked home address (core `account::start`).
 fn open_browser(url: &str) -> bool {
-    if !(url.starts_with("https://") || url.starts_with("http://127.0.0.1:") || url.starts_with("http://[::1]:")) {
+    if !(url.starts_with("https://")
+        || url.starts_with("http://127.0.0.1:")
+        || url.starts_with("http://[::1]:"))
+    {
         return false;
     }
     #[cfg(target_os = "windows")]
-    let r = Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn();
+    let r = Command::new("rundll32")
+        .args(["url.dll,FileProtocolHandler", url])
+        .spawn();
     #[cfg(target_os = "macos")]
     let r = Command::new("open").arg(url).spawn();
     #[cfg(all(unix, not(target_os = "macos")))]
@@ -198,8 +227,15 @@ pub fn account_begin(state: tauri::State<'_, AccountState>, home: String) -> Res
     if let Ok(c) = state.cancel.lock() {
         c.store(true, Ordering::SeqCst);
     }
-    *state.cancel.lock().map_err(|_| "the account state is unusable; restart the app")? = Arc::new(AtomicBool::new(false));
-    *state.pending.lock().map_err(|_| "the account state is unusable; restart the app")? = Some(p);
+    *state
+        .cancel
+        .lock()
+        .map_err(|_| "the account state is unusable; restart the app")? =
+        Arc::new(AtomicBool::new(false));
+    *state
+        .pending
+        .lock()
+        .map_err(|_| "the account state is unusable; restart the app")? = Some(p);
     let opened = open_browser(&url);
     Ok(Begun { url, opened })
 }
@@ -214,16 +250,24 @@ pub async fn account_wait(app: tauri::AppHandle, dir: String) -> Result<AccountV
         .map_err(|_| "the account state is unusable; restart the app")?
         .take()
         .ok_or("no sign-in is waiting; press Sign in again")?;
-    let cancel = state.cancel.lock().map_err(|_| "the account state is unusable; restart the app")?.clone();
-    let signed = tauri::async_runtime::spawn_blocking(move || p.finish(&cancel, account::SIGN_IN_WAIT))
-        .await
-        .map_err(|_| "the sign-in stopped unexpectedly".to_string())?
-        .map_err(|e| e.to_string())?;
+    let cancel = state
+        .cancel
+        .lock()
+        .map_err(|_| "the account state is unusable; restart the app")?
+        .clone();
+    let signed =
+        tauri::async_runtime::spawn_blocking(move || p.finish(&cancel, account::SIGN_IN_WAIT))
+            .await
+            .map_err(|_| "the sign-in stopped unexpectedly".to_string())?
+            .map_err(|e| e.to_string())?;
     let app2 = app.clone();
     blocking(app2, move |st| {
         signed.persist(&Keychain).map_err(|e| e.to_string())?;
         let old = {
-            let mut g = st.signed.lock().map_err(|_| "the account state is unusable; restart the app")?;
+            let mut g = st
+                .signed
+                .lock()
+                .map_err(|_| "the account state is unusable; restart the app")?;
             let old = g.1.take();
             *g = (true, Some(signed));
             old
@@ -266,7 +310,10 @@ pub async fn account_sign_out(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 fn sign_out(state: &AccountState) -> Result<(), String> {
-    let mut g = state.signed.lock().map_err(|_| "the account state is unusable; restart the app")?;
+    let mut g = state
+        .signed
+        .lock()
+        .map_err(|_| "the account state is unusable; restart the app")?;
     if !g.0 {
         g.1 = Signed::restore(&Keychain).map_err(|e| e.to_string())?;
     }
@@ -287,26 +334,45 @@ pub async fn account_sessions(app: tauri::AppHandle) -> Result<Vec<SessionRow>, 
 /// Ends one session (another device, or this one: then this app is signed out too).
 #[tauri::command]
 pub async fn account_end_session(app: tauri::AppHandle, id: String) -> Result<(), String> {
-    blocking(app, move |st| with_signed(st, |s| s.end_session(&Keychain, &id))).await
+    blocking(app, move |st| {
+        with_signed(st, |s| s.end_session(&Keychain, &id))
+    })
+    .await
 }
 
 /// Picks a new password (the operator's one-time password, or a normal change).
 ///
 /// Security: the passwords are moved into this call and dropped after the request; they are never stored or logged.
 #[tauri::command]
-pub async fn account_change_password(app: tauri::AppHandle, current: String, new: String) -> Result<(), String> {
-    blocking(app, move |st| with_signed(st, |s| s.change_password(&Keychain, &current, &new))).await
+pub async fn account_change_password(
+    app: tauri::AppHandle,
+    current: String,
+    new: String,
+) -> Result<(), String> {
+    blocking(app, move |st| {
+        with_signed(st, |s| s.change_password(&Keychain, &current, &new))
+    })
+    .await
 }
 
 /// The value for Setup's "Account sign-in (universal P2P-AI accounts)" option: `<home>|<key>`.
 #[tauri::command]
 pub async fn account_gateway_value(app: tauri::AppHandle) -> Result<String, String> {
-    blocking(app, |st| with_signed(st, |s| account::gateway_homes_value(s.home()))).await
+    blocking(app, |st| {
+        with_signed(st, |s| account::gateway_homes_value(s.home()))
+    })
+    .await
 }
 
 /// Checks that this computer's gateway accepts the signed-in account.
 #[tauri::command]
-pub async fn account_check_gateway(app: tauri::AppHandle, dir: String) -> Result<GatewayCheck, String> {
+pub async fn account_check_gateway(
+    app: tauri::AppHandle,
+    dir: String,
+) -> Result<GatewayCheck, String> {
     let d = crate::setup_dir(&dir)?;
-    blocking(app, move |st| with_signed(st, |s| account::check_gateway(s, &Keychain, &d))).await
+    blocking(app, move |st| {
+        with_signed(st, |s| account::check_gateway(s, &Keychain, &d))
+    })
+    .await
 }

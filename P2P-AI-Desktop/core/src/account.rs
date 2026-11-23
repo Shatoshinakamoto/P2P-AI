@@ -85,12 +85,16 @@ impl fmt::Display for AccountError {
             AccountError::Unreachable => "the account service could not be reached",
             AccountError::Busy => "the account service is busy; try again in a minute",
             AccountError::Ended => "your account sign-in has ended; sign in again",
-            AccountError::MustChange => "pick your own password first (the operator gave you a one-time password)",
+            AccountError::MustChange => {
+                "pick your own password first (the operator gave you a one-time password)"
+            }
             AccountError::Refused(s) => s,
             AccountError::Answer => "the account service sent an unexpected answer",
             AccountError::Keychain => "the system keychain could not be used to keep the sign-in",
             AccountError::Cancelled => "the sign-in was cancelled",
-            AccountError::TimedOut => "the sign-in was not finished in the browser within 5 minutes",
+            AccountError::TimedOut => {
+                "the sign-in was not finished in the browser within 5 minutes"
+            }
             AccountError::NotSignedIn => "not signed in with a P2P-AI account",
         };
         f.write_str(s)
@@ -196,7 +200,8 @@ pub fn home_host(home: &str) -> String {
 /// 32 bytes from the OS CSPRNG as base64url (43 characters). SECURITY: CWE-330, CWE-338.
 pub fn random_token() -> Result<String, AccountError> {
     let mut b = [0u8; 32];
-    getrandom::getrandom(&mut b).map_err(|_| AccountError::Input("the system random source failed"))?;
+    getrandom::getrandom(&mut b)
+        .map_err(|_| AccountError::Input("the system random source failed"))?;
     Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(b))
 }
 
@@ -248,7 +253,10 @@ fn same(a: &str, b: &str) -> bool {
     if a.len() != b.len() {
         return false;
     }
-    a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+    a.bytes()
+        .zip(b.bytes())
+        .fold(0u8, |acc, (x, y)| acc | (x ^ y))
+        == 0
 }
 
 /// One browser sign-in in progress: the listener, the PKCE pair and the URL to open.
@@ -264,7 +272,10 @@ pub struct Pending {
 
 impl fmt::Debug for Pending {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Pending").field("redirect", &self.redirect).field("state", &"<redacted>").finish()
+        f.debug_struct("Pending")
+            .field("redirect", &self.redirect)
+            .field("state", &"<redacted>")
+            .finish()
     }
 }
 
@@ -273,8 +284,12 @@ impl fmt::Debug for Pending {
 /// Security: 127.0.0.1 only, random port (RFC 8252 7.3); fresh state and verifier from the CSPRNG.
 pub fn start(home: &str) -> Result<Pending, AccountError> {
     let home = home_url(home)?;
-    let listener = TcpListener::bind("127.0.0.1:0").map_err(|_| AccountError::Input("could not open a local port for the sign-in"))?;
-    let port = listener.local_addr().map_err(|_| AccountError::Input("could not open a local port for the sign-in"))?.port();
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .map_err(|_| AccountError::Input("could not open a local port for the sign-in"))?;
+    let port = listener
+        .local_addr()
+        .map_err(|_| AccountError::Input("could not open a local port for the sign-in"))?
+        .port();
     let redirect = format!("http://127.0.0.1:{port}/callback");
     let state = random_token()?;
     let verifier = random_token()?;
@@ -286,7 +301,14 @@ pub fn start(home: &str) -> Result<Pending, AccountError> {
         enc(&challenge(&verifier)),
         enc(SCOPES)
     );
-    Ok(Pending { listener, state, verifier, redirect, home, url })
+    Ok(Pending {
+        listener,
+        state,
+        verifier,
+        redirect,
+        home,
+        url,
+    })
 }
 
 /// The page the browser shows after the redirect. Fixed text only.
@@ -347,7 +369,9 @@ fn parse_callback(head: &str, want_state: &str) -> Callback {
     }
     match code {
         // SECURITY: bounded, printable code (CWE-20).
-        Some(c) if (8..=512).contains(&c.len()) && c.bytes().all(|b| b.is_ascii_graphic()) => Callback::Code(c),
+        Some(c) if (8..=512).contains(&c.len()) && c.bytes().all(|b| b.is_ascii_graphic()) => {
+            Callback::Code(c)
+        }
         _ => Callback::Other,
     }
 }
@@ -359,7 +383,9 @@ impl Pending {
     /// Security: one connection at a time, 5 s read timeout, 8 KiB request cap (CWE-400); requests with another path
     /// or state are answered and ignored, so a stray local request cannot end or hijack the attempt.
     pub fn finish(self, cancel: &AtomicBool, wait: Duration) -> Result<Signed, AccountError> {
-        self.listener.set_nonblocking(true).map_err(|_| AccountError::Input("could not use the local port"))?;
+        self.listener
+            .set_nonblocking(true)
+            .map_err(|_| AccountError::Input("could not use the local port"))?;
         let deadline = Instant::now() + wait;
         let code = loop {
             if cancel.load(Ordering::SeqCst) {
@@ -391,11 +417,19 @@ impl Pending {
             }
             match parse_callback(&String::from_utf8_lossy(&buf), &self.state) {
                 Callback::Code(c) => {
-                    reply(&mut s, "200 OK", "You are signed in. You can close this tab and go back to the P2P-AI app.");
+                    reply(
+                        &mut s,
+                        "200 OK",
+                        "You are signed in. You can close this tab and go back to the P2P-AI app.",
+                    );
                     break c;
                 }
                 Callback::Denied => {
-                    reply(&mut s, "200 OK", "The sign-in was cancelled. You can close this tab.");
+                    reply(
+                        &mut s,
+                        "200 OK",
+                        "The sign-in was cancelled. You can close this tab.",
+                    );
                     return Err(AccountError::Cancelled);
                 }
                 Callback::Other => reply(&mut s, "404 Not Found", "Nothing here."),
@@ -417,9 +451,15 @@ impl Pending {
         let tok: TokenAnswer = match t {
             (200, body) => serde_json::from_str(&body).map_err(|_| AccountError::Answer)?,
             (429, _) => return Err(AccountError::Busy),
-            _ => return Err(AccountError::Refused("the account service refused the sign-in")),
+            _ => {
+                return Err(AccountError::Refused(
+                    "the account service refused the sign-in",
+                ))
+            }
         };
-        let (Some(refresh), Some(access), Some(account_id)) = (tok.refresh_token, tok.access_token, tok.account_id) else {
+        let (Some(refresh), Some(access), Some(account_id)) =
+            (tok.refresh_token, tok.access_token, tok.account_id)
+        else {
             return Err(AccountError::Answer);
         };
         let mut signed = Signed {
@@ -474,7 +514,9 @@ impl Home {
     }
 
     /// Reads a 2xx..5xx answer's status and body (capped). Transport errors become [`AccountError::Unreachable`].
-    fn read(res: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Result<(u16, String), AccountError> {
+    fn read(
+        res: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
+    ) -> Result<(u16, String), AccountError> {
         let mut res = res.map_err(|_| AccountError::Unreachable)?;
         let status = res.status().as_u16();
         let body = res
@@ -487,7 +529,11 @@ impl Home {
     }
 
     fn form(&self, path: &str, fields: &[(&str, &str)]) -> Result<(u16, String), AccountError> {
-        let body = fields.iter().map(|(k, v)| format!("{}={}", enc(k), enc(v))).collect::<Vec<_>>().join("&");
+        let body = fields
+            .iter()
+            .map(|(k, v)| format!("{}={}", enc(k), enc(v)))
+            .collect::<Vec<_>>()
+            .join("&");
         Self::read(
             self.agent
                 .post(&format!("{}{}", self.base, path))
@@ -504,12 +550,27 @@ impl Home {
         Self::read(r.call())
     }
 
-    fn send_json(&self, method: &str, path: &str, bearer: &str, body: Option<String>) -> Result<(u16, String), AccountError> {
+    fn send_json(
+        &self,
+        method: &str,
+        path: &str,
+        bearer: &str,
+        body: Option<String>,
+    ) -> Result<(u16, String), AccountError> {
         let url = format!("{}{}", self.base, path);
         let auth = format!("Bearer {bearer}");
         let res = match (method, body) {
-            ("DELETE", _) => self.agent.delete(&url).header("Authorization", &auth).call(),
-            (_, Some(b)) => self.agent.post(&url).header("Authorization", &auth).header("Content-Type", "application/json").send(b),
+            ("DELETE", _) => self
+                .agent
+                .delete(&url)
+                .header("Authorization", &auth)
+                .call(),
+            (_, Some(b)) => self
+                .agent
+                .post(&url)
+                .header("Authorization", &auth)
+                .header("Content-Type", "application/json")
+                .send(b),
             _ => return Err(AccountError::Answer),
         };
         Self::read(res)
@@ -572,7 +633,10 @@ pub struct Signed {
 
 impl fmt::Debug for Signed {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Signed").field("home", &self.home).field("refresh", &"<redacted>").finish()
+        f.debug_struct("Signed")
+            .field("home", &self.home)
+            .field("refresh", &"<redacted>")
+            .finish()
     }
 }
 
@@ -589,13 +653,19 @@ impl Signed {
 
     /// Writes this sign-in to the store (after sign-in and after each rotation).
     pub fn persist(&self, store: &dyn TokenStore) -> Result<(), AccountError> {
-        let s = Stored { home: self.home.clone(), refresh: self.refresh.clone(), account_id: self.account_id.clone() };
+        let s = Stored {
+            home: self.home.clone(),
+            refresh: self.refresh.clone(),
+            account_id: self.account_id.clone(),
+        };
         store.save(&serde_json::to_string(&s).map_err(|_| AccountError::Answer)?)
     }
 
     /// Reads a sign-in back from the store (None when there is none or it is damaged; a damaged one is deleted).
     pub fn restore(store: &dyn TokenStore) -> Result<Option<Signed>, AccountError> {
-        let Some(raw) = store.load()? else { return Ok(None) };
+        let Some(raw) = store.load()? else {
+            return Ok(None);
+        };
         match serde_json::from_str::<Stored>(&raw) {
             Ok(s) if home_url(&s.home).is_ok() && !s.refresh.is_empty() => Ok(Some(Signed {
                 home: home_url(&s.home)?,
@@ -614,14 +684,20 @@ impl Signed {
     fn remember(&mut self, resource: &str, token: String, expires_in: Option<u64>) {
         let ttl = Duration::from_secs(expires_in.filter(|s| (1..=3600).contains(s)).unwrap_or(300));
         self.cache.retain(|(r, _, _)| r != resource);
-        self.cache.push((resource.to_string(), token, Instant::now() + ttl));
+        self.cache
+            .push((resource.to_string(), token, Instant::now() + ttl));
     }
 
     /// An access token for `resource` (the home URL for the account API, a gateway id for a gateway), refreshing
     /// when the cached one is about to expire. Stores the rotated refresh token before returning.
     ///
     /// Errors: [`AccountError::Ended`] means the sign-in is over (the caller forgets it); Busy and MustChange keep it.
-    pub fn token(&mut self, store: &dyn TokenStore, resource: &str, scope: Option<&str>) -> Result<String, AccountError> {
+    pub fn token(
+        &mut self,
+        store: &dyn TokenStore,
+        resource: &str,
+        scope: Option<&str>,
+    ) -> Result<String, AccountError> {
         let now = Instant::now();
         if let Some((_, t, until)) = self.cache.iter().find(|(r, _, _)| r == resource) {
             if *until > now + EARLY {
@@ -642,7 +718,11 @@ impl Signed {
         match status {
             200 => {}
             429 => return Err(AccountError::Busy),
-            403 if serde_json::from_str::<ErrAnswer>(&body).unwrap_or_default().error == "password_change_required" => {
+            403 if serde_json::from_str::<ErrAnswer>(&body)
+                .unwrap_or_default()
+                .error
+                == "password_change_required" =>
+            {
                 self.must_change = true;
                 return Err(AccountError::MustChange);
             }
@@ -686,7 +766,9 @@ impl Signed {
         let home = self.home.clone();
         let t = self.token(store, &home, None)?;
         match Home::new(&home)?.get("/v1/me/sessions", Some(&t))? {
-            (200, b) => Ok(serde_json::from_str::<Sessions>(&b).map_err(|_| AccountError::Answer)?.sessions),
+            (200, b) => Ok(serde_json::from_str::<Sessions>(&b)
+                .map_err(|_| AccountError::Answer)?
+                .sessions),
             (429, _) => Err(AccountError::Busy),
             _ => Err(AccountError::Answer),
         }
@@ -696,7 +778,12 @@ impl Signed {
     ///
     /// Security: the id is allow-listed before it goes into the path (CWE-20, CWE-22).
     pub fn end_session(&mut self, store: &dyn TokenStore, id: &str) -> Result<(), AccountError> {
-        if id.is_empty() || id.len() > 80 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
+        if id.is_empty()
+            || id.len() > 80
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+        {
             return Err(AccountError::Input("that session id is not valid"));
         }
         let home = self.home.clone();
@@ -712,9 +799,16 @@ impl Signed {
     /// Changes the password (other sessions of the account end; this one stays).
     ///
     /// Security: the passwords go only in the request body to the home over TLS; the home applies the SP 800-63B rules.
-    pub fn change_password(&mut self, store: &dyn TokenStore, current: &str, new: &str) -> Result<(), AccountError> {
+    pub fn change_password(
+        &mut self,
+        store: &dyn TokenStore,
+        current: &str,
+        new: &str,
+    ) -> Result<(), AccountError> {
         if current.is_empty() || new.is_empty() || current.len() > 256 || new.len() > 256 {
-            return Err(AccountError::Input("type the current password and a new one (up to 256 characters)"));
+            return Err(AccountError::Input(
+                "type the current password and a new one (up to 256 characters)",
+            ));
         }
         let home = self.home.clone();
         let t = self.token(store, &home, None)?;
@@ -737,7 +831,10 @@ impl Signed {
     /// Signs out: revokes the refresh token at the home (best effort) and forgets it here.
     pub fn sign_out(self, store: &dyn TokenStore) -> Result<(), AccountError> {
         if let Ok(h) = Home::new(&self.home) {
-            let _ = h.form("/revoke", &[("token", &self.refresh), ("client_id", CLIENT_ID)]);
+            let _ = h.form(
+                "/revoke",
+                &[("token", &self.refresh), ("client_id", CLIENT_ID)],
+            );
         }
         store.delete()
     }
@@ -765,7 +862,11 @@ pub fn gateway_homes_value(home: &str) -> Result<String, AccountError> {
     }
     let k: Keys = serde_json::from_str(&body).map_err(|_| AccountError::Answer)?;
     let x = k.keys.into_iter().next().map(|k| k.x).unwrap_or_default();
-    if x.len() != 43 || !x.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+    if x.len() != 43
+        || !x
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
         return Err(AccountError::Answer);
     }
     Ok(format!("{}|{x}", h.base))
@@ -789,32 +890,70 @@ pub struct GatewayCheck {
 ///
 /// Security: the token goes only to the stack's gateway over TLS to its own CA (NIST SC-8, CWE-295); the gateway id
 /// comes from the operator's own `.env` and is allow-listed (CWE-20); the answer body is not read into the result.
-pub fn check_gateway(signed: &mut Signed, store: &dyn TokenStore, dir: &std::path::Path) -> Result<GatewayCheck, AccountError> {
-    let env = crate::admin::read_env(dir).map_err(|_| AccountError::Input("this folder has no gateway setup yet"))?;
+pub fn check_gateway(
+    signed: &mut Signed,
+    store: &dyn TokenStore,
+    dir: &std::path::Path,
+) -> Result<GatewayCheck, AccountError> {
+    let env = crate::admin::read_env(dir)
+        .map_err(|_| AccountError::Input("this folder has no gateway setup yet"))?;
     let id = env
         .lines()
         .filter_map(|l| l.strip_prefix("P2P_GATEWAY_ID="))
         .next_back()
         .map(|v| v.trim().trim_matches('"').to_string())
         .unwrap_or_default();
-    if id.len() < 3 || id.len() > 128 || !id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._:-".contains(&b)) {
-        return Err(AccountError::Input("P2P_GATEWAY_ID in .env is missing or not a plain name"));
+    if id.len() < 3
+        || id.len() > 128
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._:-".contains(&b))
+    {
+        return Err(AccountError::Input(
+            "P2P_GATEWAY_ID in .env is missing or not a plain name",
+        ));
     }
-    let mk = |accepted: bool, status: u16, message: &str| GatewayCheck { gateway_id: id.clone(), accepted, status, message: message.to_string() };
+    let mk = |accepted: bool, status: u16, message: &str| GatewayCheck {
+        gateway_id: id.clone(),
+        accepted,
+        status,
+        message: message.to_string(),
+    };
     if id == "volunteer-gw" {
         return Ok(mk(false, 0, "This gateway uses the shared id volunteer-gw. Set a unique gateway id in Setup before it accepts accounts."));
     }
     let token = match signed.token(store, &id, Some("chat")) {
         Ok(t) => t,
-        Err(AccountError::MustChange) => return Ok(mk(false, 0, "Pick your own password first; until then the account service gives no gateway tokens.")),
-        Err(AccountError::Refused(_)) => return Ok(mk(false, 0, "The account service would not give a token for this gateway.")),
+        Err(AccountError::MustChange) => return Ok(mk(
+            false,
+            0,
+            "Pick your own password first; until then the account service gives no gateway tokens.",
+        )),
+        Err(AccountError::Refused(_)) => {
+            return Ok(mk(
+                false,
+                0,
+                "The account service would not give a token for this gateway.",
+            ))
+        }
         Err(e) => return Err(e),
     };
-    let (base, agent) = crate::admin::stack_client(dir, &env).map_err(|_| AccountError::Input("this setup's CA certificate (tls/ca/ca.pem) is missing or not valid"))?;
-    let res = agent.get(&format!("{base}/v1/models")).header("Authorization", &format!("Bearer {token}")).call();
+    let (base, agent) = crate::admin::stack_client(dir, &env).map_err(|_| {
+        AccountError::Input("this setup's CA certificate (tls/ca/ca.pem) is missing or not valid")
+    })?;
+    let res = agent
+        .get(&format!("{base}/v1/models"))
+        .header("Authorization", &format!("Bearer {token}"))
+        .call();
     let status = match res {
         Ok(r) => r.status().as_u16(),
-        Err(_) => return Ok(mk(false, 0, "The gateway on this computer did not answer. Is the stack started?")),
+        Err(_) => {
+            return Ok(mk(
+                false,
+                0,
+                "The gateway on this computer did not answer. Is the stack started?",
+            ))
+        }
     };
     Ok(match status {
         200 => mk(true, status, "Your gateway accepts this account."),
@@ -826,7 +965,9 @@ pub fn check_gateway(signed: &mut Signed, store: &dyn TokenStore, dir: &std::pat
 
 /// The first home in a setup's `P2P_ACCOUNTS_HOMES` (`.env`), to prefill the sign-in box.
 pub fn home_from_env(env: &str) -> Option<String> {
-    let v = env.lines().find_map(|l| l.trim().strip_prefix("P2P_ACCOUNTS_HOMES="))?;
+    let v = env
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("P2P_ACCOUNTS_HOMES="))?;
     let first = v.trim().trim_matches('"').split(',').next()?;
     home_url(first.split('|').next()?).ok()
 }
@@ -837,15 +978,30 @@ mod tests {
 
     #[test]
     fn home_url_allow_list() {
-        assert_eq!(home_url("https://accounts.example.org/").unwrap(), "https://accounts.example.org");
+        assert_eq!(
+            home_url("https://accounts.example.org/").unwrap(),
+            "https://accounts.example.org"
+        );
         assert!(home_url("https://accounts.example.org:8443/p2p").is_ok());
         assert!(home_url("http://127.0.0.1:8095").is_ok());
         assert!(home_url("http://[::1]:8095").is_ok());
         for bad in [
-            "", "accounts.example.org", "http://accounts.example.org", "http://localhost:8095", "http://127.0.0.1",
-            "http://10.0.0.5:80", "https://u:p@a.example.org", "https://a.example.org/?x=1", "https://a.example.org/#f",
-            "https://a.example.org/../x", "https://a b.example.org", "ftp://a.example.org", "https://a.example.org:0",
-            "https://a.example.org:99999", "https://a.example.org/a%2f", "javascript:alert(1)",
+            "",
+            "accounts.example.org",
+            "http://accounts.example.org",
+            "http://localhost:8095",
+            "http://127.0.0.1",
+            "http://10.0.0.5:80",
+            "https://u:p@a.example.org",
+            "https://a.example.org/?x=1",
+            "https://a.example.org/#f",
+            "https://a.example.org/../x",
+            "https://a b.example.org",
+            "ftp://a.example.org",
+            "https://a.example.org:0",
+            "https://a.example.org:99999",
+            "https://a.example.org/a%2f",
+            "javascript:alert(1)",
         ] {
             assert!(home_url(bad).is_err(), "{bad}");
         }
@@ -857,7 +1013,10 @@ mod tests {
         assert_eq!(a.len(), 43);
         assert_ne!(a, random_token().unwrap());
         // RFC 7636 appendix B
-        assert_eq!(challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+        assert_eq!(
+            challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
+            "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+        );
         assert_eq!(enc("a b/c|d"), "a%20b%2Fc%7Cd");
         assert_eq!(dec("a%20b+c").unwrap(), "a b c");
         assert!(dec("%zz").is_none());
@@ -867,14 +1026,41 @@ mod tests {
     fn callback_parsing() {
         let st = "S".repeat(43);
         let ok = format!("GET /callback?code=abcdefgh123&state={st} HTTP/1.1\r\nHost: x\r\n\r\n");
-        assert_eq!(parse_callback(&ok, &st), Callback::Code("abcdefgh123".into()));
-        assert_eq!(parse_callback(&format!("GET /callback?error=access_denied&state={st} HTTP/1.1\r\n"), &st), Callback::Denied);
+        assert_eq!(
+            parse_callback(&ok, &st),
+            Callback::Code("abcdefgh123".into())
+        );
+        assert_eq!(
+            parse_callback(
+                &format!("GET /callback?error=access_denied&state={st} HTTP/1.1\r\n"),
+                &st
+            ),
+            Callback::Denied
+        );
         // SECURITY: another state, path or method is ignored (CWE-352).
-        assert_eq!(parse_callback(&ok.replace(&st, &"T".repeat(43)), &st), Callback::Other);
-        assert_eq!(parse_callback("GET /callback?error=x&state=nope HTTP/1.1\r\n", &st), Callback::Other);
-        assert_eq!(parse_callback(&ok.replace("/callback", "/favicon.ico"), &st), Callback::Other);
-        assert_eq!(parse_callback(&ok.replace("GET", "POST"), &st), Callback::Other);
-        assert_eq!(parse_callback(&format!("GET /callback?code=short&state={st} HTTP/1.1\r\n"), &st), Callback::Other);
+        assert_eq!(
+            parse_callback(&ok.replace(&st, &"T".repeat(43)), &st),
+            Callback::Other
+        );
+        assert_eq!(
+            parse_callback("GET /callback?error=x&state=nope HTTP/1.1\r\n", &st),
+            Callback::Other
+        );
+        assert_eq!(
+            parse_callback(&ok.replace("/callback", "/favicon.ico"), &st),
+            Callback::Other
+        );
+        assert_eq!(
+            parse_callback(&ok.replace("GET", "POST"), &st),
+            Callback::Other
+        );
+        assert_eq!(
+            parse_callback(
+                &format!("GET /callback?code=short&state={st} HTTP/1.1\r\n"),
+                &st
+            ),
+            Callback::Other
+        );
         assert_eq!(parse_callback("garbage", &st), Callback::Other);
     }
 
@@ -882,16 +1068,26 @@ mod tests {
     fn env_prefill() {
         let key = "A".repeat(43);
         assert_eq!(
-            home_from_env(&format!("X=1\nP2P_ACCOUNTS_HOMES=https://a.example.org|{key},https://b.example.org|{key}\n")),
+            home_from_env(&format!(
+                "X=1\nP2P_ACCOUNTS_HOMES=https://a.example.org|{key},https://b.example.org|{key}\n"
+            )),
             Some("https://a.example.org".into())
         );
         assert_eq!(home_from_env("P2P_ACCOUNTS_HOMES=\n"), None);
-        assert_eq!(home_from_env("P2P_ACCOUNTS_HOMES=http://evil.example|k\n"), None);
+        assert_eq!(
+            home_from_env("P2P_ACCOUNTS_HOMES=http://evil.example|k\n"),
+            None
+        );
     }
 
     #[test]
     fn errors_name_no_secrets() {
-        for e in [AccountError::Ended, AccountError::Busy, AccountError::MustChange, AccountError::Answer] {
+        for e in [
+            AccountError::Ended,
+            AccountError::Busy,
+            AccountError::MustChange,
+            AccountError::Answer,
+        ] {
             let t = e.to_string();
             assert!(!t.contains("token=") && !t.is_empty());
         }
