@@ -403,3 +403,17 @@ export const accountChangePassword = (current: string, next: string) => call<nul
 /** The value for Setup's "Account sign-in (universal P2P-AI accounts)" option. */
 export const accountGatewayValue = () => call<string>("account_gateway_value", {});
 export const accountCheckGateway = (dir: string) => call<GatewayCheck>("account_check_gateway", { dir });
+
+/** The split model of this setup (setup.sh --split-model) and whether this app runs its helper now. */
+export interface SplitStatus {
+  running: boolean; configured: boolean; helper_found: boolean;
+  model_name: string; arch: string; layers: number; split: number; backend: string;
+  head_gpu: number; tail_gpu: number; model_bytes: number;
+  helper_log: string[]; tail_log: string[]; head_log: string[];
+}
+/** Reads the split model's state and logs (read-only). */
+export const splitStatus = (dir: string) => call<SplitStatus>("split_status", { dir });
+/** Starts the split helper: the two stages on this computer's GPUs, until Stop or the app closes. */
+export const splitStart = (dir: string) => call<null>("split_start", { dir });
+/** Stops the split helper and both stages. */
+export const splitStop = () => call<null>("split_stop", {});

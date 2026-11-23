@@ -1,0 +1,11 @@
+id: 2026-11-23_050838Z_tandemforge-check-sandbox-win_71c73b3
+verdict: pass
+verdict_reason: all Windows tests pass
+passed: 67
+failed: 0
+skipped: 6
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 192.0
+commit: 71c73b3
+machine: pc

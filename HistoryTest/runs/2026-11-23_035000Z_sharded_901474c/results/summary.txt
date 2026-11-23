@@ -1,0 +1,11 @@
+id: 2026-11-23_035000Z_sharded_901474c
+verdict: pass
+verdict_reason: not recorded
+passed: 137
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 901474c0
+machine: pc

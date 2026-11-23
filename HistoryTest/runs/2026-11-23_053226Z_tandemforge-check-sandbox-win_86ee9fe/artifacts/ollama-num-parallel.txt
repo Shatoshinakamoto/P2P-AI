@@ -1,0 +1,1 @@
+OLLAMA_NUM_PARALLEL User=(not set) Machine=6 Process=6

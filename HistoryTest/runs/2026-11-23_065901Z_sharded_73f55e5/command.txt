@@ -1,0 +1,1 @@
+test_mtls; ctest; ninja -t clean && ninja (MinGW cross-build)

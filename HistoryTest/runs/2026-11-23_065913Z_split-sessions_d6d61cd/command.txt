@@ -1,0 +1,1 @@
+build (MSYS2); test_mtls; ctest; test_sharded; go test ./internal/shard/; scripts/split_session_e2e.py (0.5B split 12, 32B split 46), Vulkan GPU0/GPU1

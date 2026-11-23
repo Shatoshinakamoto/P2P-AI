@@ -1,0 +1,10 @@
+check-sandbox-win folders under pytest temp: 10; check-* left under them: 0
+grant records (json with an S-1-15-2 SID) left: 0
+icacls C:\Users\[REDACTED:user]\AppData\Local\Programs\Python\Python314: no S-1-15-2 entry
+icacls C:\Users\[REDACTED:user]\AppData\Local\Programs\Python\Python314\Scripts: no S-1-15-2 entry
+icacls D:\p2p-ai-ci\tf-ws-venv: no S-1-15-2 entry
+icacls D:\p2p-ai-ci\tf-ws-venv\Scripts: no S-1-15-2 entry
+icacls C:\Users\[REDACTED:user]\AppData\Local\Programs\Python\Python312: no S-1-15-2 entry
+icacls C:\Users\[REDACTED:user]\AppData\Roaming\npm: no S-1-15-2 entry
+icacls C:\Users\[REDACTED:user]\.cargo\bin: no S-1-15-2 entry
+icacls C:\Users\[REDACTED:user]\AppData\Local\Programs\Ollama: no S-1-15-2 entry

@@ -43,6 +43,51 @@
 - **Why it is acceptable:** no known vulnerability; the crates only encode D-Bus messages to the local Secret Service. Revisit when keyring moves to zbus 6.
 - **Verification:** OSV.dev querybatch of all 512 locked crates on 2026-11-23: HistoryTest/runs/2026-11-23_031200Z_desktop_32f7a22.
 
+## 2026-11-23 — Split helper p2psplit: name-constrained local CA, owner-only state, Windows OWNER RIGHTS, model size cap
+- **Type:** hardening (new feature with its controls), plus two accepted risks
+- **CVE / CWE / advisory:** none. Controls for CWE-295, CWE-732, CWE-426, CWE-78, CWE-88, CWE-20, CWE-400, CWE-117, CWE-250.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:**
+  - `P2P-AI-Nodes/Go/internal/splitlocal/*`, `cmd/p2psplit`, `internal/shard/perms_windows.go`, `internal/shard/runner.go`
+  - `P2P-AI-Distributed/CPP/runtime/src/secure_file.cpp`, `stage_worker.cpp`, `stage_head.cpp`
+  - `deploy/volunteer/compose.split.yml`, `setup.sh`, `options.json`
+  - `P2P-AI-Desktop/core/src/split.rs`, `app/src-tauri/src/main.rs`, `app/src/pages/Split.tsx`
+- **What changed:**
+  - The helper's CA is name-constrained (critical) to host.docker.internal, host.containers.internal, 127.0.0.0/8 and the stages' SPIFFE trust domain. Its private key is used once in memory and never stored. The gateway trusts it through `SSL_CERT_DIR`, so trusting it cannot let anyone impersonate another site (RFC 5280 4.2.1.10).
+  - `split/` is owner-only (0700/0600 on POSIX; a protected DACL for this account, SYSTEM and Administrators on Windows). It holds the stage keys, seeds and 0600 copies of the volunteer secrets. Only `split-gateway/` (pipelines file and CA certificate) is mounted, read-only.
+  - `p2psplit run` fetches the gateway's plan key over TLS pinned to the stack's own CA and refuses a gateway whose id differs from `.env`.
+  - The desktop app starts only `<setup>/split-bin/p2psplit[.exe]` with a fixed argument list (no PATH lookup, no webview-supplied values), hidden and at below-normal priority. It stops it on exit. Log and state text is bounded and stripped of control characters before the view shows it. The view renders text only.
+  - The helper refuses to run as root. The children die with it: Pdeathsig on Linux, a kill-on-close job object on Windows.
+  - Windows: OWNER RIGHTS (S-1-3-4) on a secret file is accepted only when the owner is this account, SYSTEM or Administrators, the same set already allowed access.
+  - `--max-model-bytes` replaces the fixed 8 GiB model cap with a bounded option (1 MiB to 4 TiB). p2pshard sets it to the actual file size.
+- **Why it is secure now:** trust is scoped by name constraints (CWE-295, NIST SC-8, IA-3). Secrets stay owner-only and are never mounted (CWE-732, NIST AC-6). Program and arguments are fixed (CWE-426, CWE-78, CWE-88). Untrusted file text is bounded and cleaned (CWE-20, CWE-117, CWE-400).
+- **Accepted risks:**
+  - On Windows the helper is stopped with TerminateProcess when the app exits, so p2pshard does not deregister. The gateway marks it offline after missed heartbeats.
+  - On Linux the head listens on the docker0 address, which other containers on the default bridge can also reach. Every request still needs a valid HMAC signature and a fresh signed plan.
+- **Verification:** HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5 (helper e2e 9/9, including folder modes, no private key in the gateway folder and the CA constraints), `2026-11-23_065901Z_split-helper_73f55e5` (Go 24/24), `2026-11-23_065901Z_sharded_73f55e5` (C++ 326/0, ctest 19/19, Windows build). The maintainer PC run at d6d61cd2 (`2026-11-23_065913Z_split-sessions_d6d61cd`) found the OWNER RIGHTS and model-cap faults. PC re-runs passed: `2026-11-23_070000Z_split-sessions_1a085e5` (0.5B and 32B 11/11 each, no workaround) and `2026-11-23_073500Z_split-helper_ad50b30` (Docker Desktop path 6/6 for both models).
+
+## 2026-11-23 — Split sessions: signed per-request plans, p2pshard request authentication, Windows file permission checks
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-294, CWE-345, CWE-208, CWE-74, CWE-78, CWE-214, CWE-532, CWE-377, CWE-400, CWE-770, CWE-732, CWE-601, CWE-605, CWE-787.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:**
+  - `P2P-AI-Gateways/Go/internal/gateway/sharded_pipelines.go`, `server.go`, `config.go`
+  - `P2P-AI-Nodes/Go/internal/shard/*` and `cmd/p2pshard`
+  - `P2P-AI-Distributed/CPP/runtime/src/secure_file.cpp`, `mtls_transport.cpp`, `stage_worker.cpp`, `stage_head.cpp`, `ggml_stage.cpp`
+- **What changed:**
+  - The gateway signs plans only from the admin's pipelines file, and sends them only to the configured head node. Each attempt gets a fresh plan, and each plan is audit-logged (NIST AC-3, AU-2).
+  - p2pshard accepts a request only with a valid HMAC-SHA256 signature from the gateway (constant-time compare), a timestamp within ±300 s and an unused nonce. The nonce cache is bounded and refuses new nonces when full. The body is bounded and validated before anything runs.
+  - The head runs with a fixed argument vector and no shell. The prompt and plan go to 0600 O_EXCL files in a 0700 directory that is removed after the run. Output and run time are bounded, and only one run happens at a time (others get 429).
+  - Chat content cannot forge ChatML turns: it travels as base64, and the markers are inserted by token id.
+  - On Windows, the stage seed, the trust file and p2pshard's secrets are checked against their DACLs: only this account, SYSTEM and Administrators may hold access to a secret, and nobody else may write a trust file. Sockets are not inheritable. The listener uses `SO_EXCLUSIVEADDRUSE`, because Windows' `SO_REUSEADDR` would allow port hijacking (CWE-605).
+  - `connect` waits with `poll` instead of `select`: `FD_SET` is out of bounds for descriptors at or above `FD_SETSIZE` (CWE-787).
+- **Why it is secure now:** deny by default at every hop (NIST AC-3, IA-3). Replay protection works at two layers: the request nonce and the tail's plan ledger (CWE-294). Secrets are owner-only on both platforms (CWE-732, NIST AC-6). Bounds apply to every input (CWE-400, CWE-770).
+- **Accepted risks:**
+  - p2pshard on Windows checks the secret file's DACL by path, then reads it by path (a narrow TOCTOU window on operator-owned files).
+  - The plan header is public by design: it is an authorization bound to its peers and digest.
+  - The plain-HTTP gateway-to-p2pshard link is for loopback and tests only; use `tls_cert`/`tls_key` across machines.
+- **Verification:** HistoryTest/runs/2026-11-23_044252Z_split-sessions_d6d61cd (e2e 11/11), `..._d6d61cd-2` (unit tests, including replay, forged signature, malicious bodies and redirect refusal), `2026-11-23_044252Z_sharded_d6d61cd` (C++ 317/0, 141/0, ctest 19/19), `..._d6d61cd-2` (Windows build). gitleaks: no leaks in the new runs.
+
 ## 2026-11-23 — Desktop app verifies the master's P2P-AI-Stuns list (ADR-032 phase 5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-345, CWE-347, CWE-294, CWE-694, CWE-20, CWE-400, CWE-79, CWE-209

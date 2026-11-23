@@ -3,15 +3,14 @@
 // Purpose: argument parsing, identity-seed and trust-file loading, and the accept loop that serves two-stage
 //   sessions over MtlsListener with one long-lived StageServer. See stage_worker.hpp for the trust boundaries
 //   and the full list of controls; the SECURITY comments below mark where each one is applied.
-// Dependencies: OpenSSL (OPENSSL_cleanse for wiping the seed), POSIX open()/fstat()/read() for the seed file.
+// Dependencies: OpenSSL (OPENSSL_cleanse for wiping the seed), secure_file.hpp for the seed and trust files (POSIX and
+//   Windows).
 #include "p2pgpu/stage_worker.hpp"
 #include "p2pgpu/cli_args.hpp"
+#include "p2pgpu/secure_file.hpp"
 #include "p2pgpu/spiffe_id.hpp"
 
-#include <fcntl.h>
 #include <openssl/crypto.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 #include <array>
 #include <cctype>
@@ -40,7 +39,11 @@ using cli::valid_ipv4;
 std::string utc_now() {
   const std::time_t t = std::time(nullptr);
   std::tm tm{};
+#ifdef _WIN32
+  gmtime_s(&tm, &t);  // the Windows CRT's thread-safe form (arguments reversed)
+#else
   gmtime_r(&t, &tm);
+#endif
   char buf[32];
   std::strftime(buf, sizeof buf, "%Y-%m-%dT%H:%M:%SZ", &tm);
   return buf;
@@ -117,6 +120,11 @@ Result<StageWorkerOptions> parse_stage_worker_args(const std::vector<std::string
     } else if (flag == "--n-ctx") {
       if (!parse_uint(v, 16, 32768, n)) return bad(flag, "must be 16-32768");
       o.n_ctx = static_cast<uint32_t>(n);
+    } else if (flag == "--max-model-bytes") {
+      // SECURITY: the cap on the GGUF file size stays (CWE-770); this only lets the operator raise it for a big
+      // model. 1 MiB to 4 TiB.
+      if (!parse_uint(v, 1ull << 20, 1ull << 42, n)) return bad(flag, "must be 1048576-4398046511104 (bytes)");
+      o.max_model_bytes = n;
     } else if (flag == "--threads") {
       if (!parse_uint(v, 0, 1024, n)) return bad(flag, "must be 0-1024 (0 = all cores)");
       o.threads = static_cast<int32_t>(n);
@@ -164,31 +172,24 @@ Result<StageWorkerOptions> parse_stage_worker_args(const std::vector<std::string
 }
 
 Result<NodeIdentity> load_identity_seed(const std::string& path) {
-  // SECURITY: open first, then check the opened file with fstat(), so the file that is checked is the file that
-  // is read (no stat-then-open race, CWE-367). A symlink is followed, as Kubernetes and most secret stores mount
-  // secrets through symlinks, and the type, size and permission checks apply to the file it resolves to.
-  // O_NONBLOCK keeps a FIFO at the path from blocking the open before the regular-file check.
-  const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
-  if (fd < 0) return Err(ErrorCode::InvalidArgument, "identity seed file not found or unreadable");
-  struct FdCloser { int fd; ~FdCloser() { ::close(fd); } } closer{fd};
-  struct stat st{};
-  if (::fstat(fd, &st) != 0) return Err(ErrorCode::InvalidArgument, "identity seed file unreadable");
-  if (!S_ISREG(st.st_mode)) return Err(ErrorCode::InvalidArgument, "identity seed is not a regular file");
-  // SECURITY: like ssh, refuse a secret key that group or others can read or write (CWE-732, NIST AC-6).
-  if ((st.st_mode & (S_IRWXG | S_IRWXO)) != 0)
-    return Err(ErrorCode::InvalidArgument, "identity seed file must not be accessible by group or others (chmod 600)");
-  if (st.st_size > 256) return Err(ErrorCode::InvalidArgument, "identity seed file too large");
-
-  // SECURITY: read() straight into a buffer we wipe; a std::ifstream would keep its own unwiped copy (CWE-226).
-  std::array<char, 257> buf{};
-  size_t len = 0;
-  while (len < 256) {
-    const ssize_t r = ::read(fd, buf.data() + len, 256 - len);
-    if (r < 0 && errno == EINTR) continue;
-    if (r < 0) { OPENSSL_cleanse(buf.data(), buf.size()); return Err(ErrorCode::InvalidArgument, "identity seed file unreadable"); }
-    if (r == 0) break;
-    len += static_cast<size_t>(r);
+  // SECURITY: one handle for the type, size, permission checks and the read (no stat-then-open race, CWE-367),
+  // on POSIX and Windows alike (secure_file.hpp). A symlink is followed, as Kubernetes and most secret stores
+  // mount secrets through symlinks, and the checks apply to the file it resolves to. Like ssh, a secret key that
+  // anyone else can read or write is refused (CWE-732, NIST AC-6): POSIX group/other bits, Windows DACL entries.
+  std::string buf;
+  // SECURITY: the bytes are read straight into buf, which is wiped on every path below (CWE-226).
+  struct Wipe { std::string& b; ~Wipe() { OPENSSL_cleanse(&b[0], b.capacity()); } } wipe{buf};
+  switch (read_checked_file(path, 256, FileRule::OwnerOnly, buf)) {
+    case FileReadError::None: break;
+    case FileReadError::Open: return Err(ErrorCode::InvalidArgument, "identity seed file not found or unreadable");
+    case FileReadError::NotRegular: return Err(ErrorCode::InvalidArgument, "identity seed is not a regular file");
+    case FileReadError::Permissions:
+      return Err(ErrorCode::InvalidArgument,
+                 std::string("identity seed file ") + permission_fix(FileRule::OwnerOnly));
+    case FileReadError::TooLarge: return Err(ErrorCode::InvalidArgument, "identity seed file too large");
+    case FileReadError::Read: return Err(ErrorCode::InvalidArgument, "identity seed file unreadable");
   }
+  const size_t len = buf.size();
   std::array<uint8_t, 32> seed{};
   // Accept exactly 64 hex characters, optionally followed by one "\n" or "\r\n".
   size_t hex_len = len;
@@ -211,35 +212,25 @@ Result<NodeIdentity> load_identity_seed(const std::string& path) {
                                                           "identity seed must be 64 hex characters"));
   // SECURITY: wipe both copies of the secret seed (CWE-226). OPENSSL_cleanse is not optimized away.
   OPENSSL_cleanse(seed.data(), seed.size());
-  OPENSSL_cleanse(buf.data(), buf.size());
-  return id;
+  return id;  // buf is wiped by its guard
 }
 
 Result<size_t> load_trust_file(const std::string& path, Ed25519Verifier& v) {
   // SECURITY: the trust file decides who may sign plans, so its integrity matters as much as the seed's secrecy.
-  // Same open-then-fstat pattern as load_identity_seed (CWE-367): a regular file, at most 1 MiB (bounded
-  // memory, CWE-770), and not writable by group or others, or anyone with that write access could add their own
-  // gateway key (CWE-732). Reading it is fine: it holds public keys only.
-  const int fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK);
-  if (fd < 0) return Err(ErrorCode::InvalidArgument, "trust file not found or unreadable");
-  struct FdCloser { int fd; ~FdCloser() { ::close(fd); } } closer{fd};
-  struct stat st{};
-  if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) return Err(ErrorCode::InvalidArgument, "trust file is not a regular file");
-  if ((st.st_mode & (S_IWGRP | S_IWOTH)) != 0)
-    return Err(ErrorCode::InvalidArgument, "trust file must not be writable by group or others (chmod 644 or stricter)");
-  constexpr off_t kMaxTrustBytes = 1 << 20;
-  if (st.st_size > kMaxTrustBytes) return Err(ErrorCode::ResourceExhausted, "trust file larger than 1 MiB");
+  // Same one-handle pattern as load_identity_seed (CWE-367): a regular file, at most 1 MiB (bounded memory,
+  // CWE-770), and not writable by anyone else (POSIX group/other bits, Windows DACL write rights), or anyone with
+  // that write access could add their own gateway key (CWE-732). Reading it is fine: it holds public keys only.
   std::string content;
-  content.resize(static_cast<size_t>(st.st_size));
-  size_t got = 0;
-  while (got < content.size()) {
-    const ssize_t r = ::read(fd, content.data() + got, content.size() - got);
-    if (r < 0 && errno == EINTR) continue;
-    if (r < 0) return Err(ErrorCode::InvalidArgument, "trust file unreadable");
-    if (r == 0) break;
-    got += static_cast<size_t>(r);
+  switch (read_checked_file(path, 1u << 20, FileRule::NotWritableByOthers, content)) {
+    case FileReadError::None: break;
+    case FileReadError::Open: return Err(ErrorCode::InvalidArgument, "trust file not found or unreadable");
+    case FileReadError::NotRegular: return Err(ErrorCode::InvalidArgument, "trust file is not a regular file");
+    case FileReadError::Permissions:
+      return Err(ErrorCode::InvalidArgument,
+                 std::string("trust file ") + permission_fix(FileRule::NotWritableByOthers));
+    case FileReadError::TooLarge: return Err(ErrorCode::ResourceExhausted, "trust file larger than 1 MiB");
+    case FileReadError::Read: return Err(ErrorCode::InvalidArgument, "trust file unreadable");
   }
-  content.resize(got);
   std::istringstream in(content);
   std::set<std::string> seen;
   std::string line;

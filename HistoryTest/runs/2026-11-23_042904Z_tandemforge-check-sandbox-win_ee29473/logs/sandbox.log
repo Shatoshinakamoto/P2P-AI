@@ -1,0 +1,284 @@
+D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0 -- D:\p2p-ai-ci\tf-ws-venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\p2p-ai-ci\tf-ws\packages\python
+configfile: pyproject.toml
+plugins: anyio-4.16.0, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 71 items
+
+tests/test_check_sandbox.py::test_status_without_a_passing_self_test_uses_process_limits PASSED [  1%]
+tests/test_check_sandbox.py::test_switching_off_is_saved_and_reported PASSED [  2%]
+tests/test_check_sandbox.py::test_tool_folders_skip_system_and_broad_folders PASSED [  4%]
+tests/test_check_sandbox.py::test_wrap_fails_closed_for_a_missing_program_or_protected_project PASSED [  5%]
+tests/test_check_sandbox.py::test_wrap_builds_a_confined_command FAILED  [  7%]
+tests/test_check_sandbox.py::test_a_check_runs_confined_and_cannot_escape SKIPPED [  8%]
+tests/test_check_sandbox.py::test_real_test_runners_work_in_the_sandbox SKIPPED [  9%]
+tests/test_check_sandbox.py::test_node_runs_in_the_sandbox SKIPPED (...) [ 11%]
+tests/test_check_sandbox.py::test_switched_off_runs_with_process_limits SKIPPED [ 12%]
+tests/test_check_sandbox.py::test_api_reports_and_switches PASSED        [ 14%]
+tests/test_check_sandbox.py::test_windows_program_runs_exe_and_maps_npm PASSED [ 15%]
+tests/test_check_sandbox.py::test_windows_tool_folders PASSED            [ 16%]
+tests/test_check_sandbox.py::test_finish_removes_the_temp_folder PASSED  [ 18%]
+tests/test_check_sandbox.py::test_win_state_root_is_beside_the_database PASSED [ 19%]
+tests/test_check_sandbox.py::test_windows_check_runs_confined_and_cannot_escape FAILED [ 21%]
+tests/test_check_sandbox.py::test_windows_pytest_and_a_failing_check FAILED [ 22%]
+tests/test_check_sandbox.py::test_windows_node_and_npm_test FAILED       [ 23%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[IO_COUNTERS-48] PASSED [ 25%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[JOBOBJECT_BASIC_LIMIT_INFORMATION-64] PASSED [ 26%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[JOBOBJECT_EXTENDED_LIMIT_INFORMATION-144] PASSED [ 28%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[SID_AND_ATTRIBUTES-16] PASSED [ 29%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[SECURITY_CAPABILITIES-24] PASSED [ 30%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[STARTUPINFOW-104] PASSED [ 32%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[STARTUPINFOEXW-112] PASSED [ 33%]
+tests/test_hostrun_windows.py::test_struct_sizes_match_windows_x64[PROCESS_INFORMATION-24] PASSED [ 35%]
+tests/test_hostrun_windows.py::test_struct_offsets_match_windows_x64 PASSED [ 36%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv0-C:\\p\\a.exe x] PASSED [ 38%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv1-a.exe "two words"] PASSED [ 39%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv2-a.exe "say \\"hi\\""] PASSED [ 40%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv3-a.exe end\\] PASSED [ 42%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv4-a.exe "sp ace\\\\"] PASSED [ 43%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv5-a.exe ""] PASSED [ 45%]
+tests/test_hostrun_windows.py::test_command_line_uses_msvcrt_quoting[argv6-a.exe "& calc"] PASSED [ 46%]
+tests/test_hostrun_windows.py::test_command_line_refuses_bad_argv[argv0] PASSED [ 47%]
+tests/test_hostrun_windows.py::test_command_line_refuses_bad_argv[argv1] PASSED [ 49%]
+tests/test_hostrun_windows.py::test_command_line_refuses_bad_argv[argv2] PASSED [ 50%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\tool.exe-True] PASSED [ 52%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\TOOL.EXE-True] PASSED [ 53%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\run.bat-False] PASSED [ 54%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\run.cmd-False] PASSED [ 56%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\old.com-False] PASSED [ 57%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\script.ps1-False] PASSED [ 59%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[D:\\p2p-ai-ci\\tf-ws\\packages\\python\\noext-False] PASSED [ 60%]
+tests/test_hostrun_windows.py::test_check_target_only_exe[tool.exe-False] PASSED [ 61%]
+tests/test_hostrun_windows.py::test_env_block_sorted_and_terminated PASSED [ 63%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env0] PASSED [ 64%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env1] PASSED [ 66%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env2] PASSED [ 67%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env3] PASSED [ 69%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env4] PASSED [ 70%]
+tests/test_hostrun_windows.py::test_env_block_refuses_bad_entries[env5] PASSED [ 71%]
+tests/test_hostrun_windows.py::test_appcontainer_env_adds_localappdata_only_when_missing PASSED [ 73%]
+tests/test_hostrun_windows.py::test_job_starts_detached_not_with_a_hidden_console PASSED [ 74%]
+tests/test_hostrun_windows.py::test_child_processes_only_by_an_explicit_true PASSED [ 76%]
+tests/test_hostrun_windows.py::test_job_limits_always_confine PASSED     [ 77%]
+tests/test_hostrun_windows.py::test_job_limits_for_mission_checks_cap_processes PASSED [ 78%]
+tests/test_hostrun_windows.py::test_job_limits_defaults PASSED           [ 80%]
+tests/test_hostrun_windows.py::test_plan_grants_rights_and_dedupe PASSED [ 81%]
+tests/test_hostrun_windows.py::test_plan_grants_for_a_mission_check PASSED [ 83%]
+tests/test_hostrun_windows.py::test_plan_grants_never_touches_system_roots PASSED [ 84%]
+tests/test_hostrun_windows.py::test_icacls_args_are_argv_with_sid PASSED [ 85%]
+tests/test_hostrun_windows.py::test_grants_recorded_before_each_call_and_revoked PASSED [ 87%]
+tests/test_hostrun_windows.py::test_grants_failure_raises_and_stays_recorded PASSED [ 88%]
+tests/test_hostrun_windows.py::test_revoke_stale_ignores_non_container_sids PASSED [ 90%]
+tests/test_hostrun_windows.py::test_profile_name_stable_and_short PASSED [ 91%]
+tests/test_hostrun_windows.py::test_probe_checks_list_is_complete PASSED [ 92%]
+tests/test_hostrun_windows.py::test_is_path_sees_both_separators PASSED  [ 94%]
+tests/test_hostrun_windows.py::test_within_is_case_insensitive_on_windows PASSED [ 95%]
+tests/test_hostrun_windows.py::test_non_exe_command_refused_on_windows PASSED [ 97%]
+tests/test_hostrun_windows.py::test_clear_tree_contents_keeps_folders_and_never_follows_links PASSED [ 98%]
+tests/test_hostrun_windows.py::test_clear_tree_contents_on_a_missing_folder_is_true PASSED [100%]
+
+================================== FAILURES ===================================
+_____________________ test_wrap_builds_a_confined_command _____________________
+
+home = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-283/test_wrap_builds_a_confined_co0/home')
+report = <function report.<locals>.set_report at 0x000001567AC2B8A0>
+tmp_path = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-283/test_wrap_builds_a_confined_co0')
+
+    def test_wrap_builds_a_confined_command(home, report, tmp_path):
+        report(runner.SandboxReport(ok=True, landlock_abi=5, namespaces=True))
+        proj = tmp_path / "proj"
+        proj.mkdir()
+>       cmd, temp = check_sandbox.wrap([sys.executable, "-V"], str(proj), str(proj), 30)
+        ^^^^^^^^^
+E       ValueError: too many values to unpack (expected 2)
+
+tests\test_check_sandbox.py:114: ValueError
+------------------------------ Captured log call ------------------------------
+WARNING  tandemforge.check_sandbox:check_sandbox.py:458 check sandbox: sharing folders failed: SandboxError
+_____________ test_windows_check_runs_confined_and_cannot_escape ______________
+
+win_sandboxed = SandboxReport(ok=True, namespaces=False, landlock_abi=0, checks={'write_workspace': True, 'read_workspace': True, 'wri...ild_runs': True, 'signal_runner': True, 'app_container': True, 'memory_limit': True, 'kill_on_close': True}, reason='')
+home = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-283/test_windows_check_runs_confin0/home')
+tmp_path = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-283/test_windows_check_runs_confin0')
+
+    def test_windows_check_runs_confined_and_cannot_escape(win_sandboxed, home, tmp_path):
+        proj = tmp_path / "proj"
+        proj.mkdir()
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        srv = socket.socket()
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(1)
+        (proj / "paths.json").write_text(
+            json.dumps(
+                {
+                    "secret": [REDACTED:secret] / ".ssh" / "id_test"),
+                    "home": str(home),
+                    "outside": str(outside),
+                    "port": srv.getsockname()[1],
+                }
+            )
+        )
+        (proj / "escape.py").write_text(WIN_ESCAPE)
+        try:
+            res = _run(proj, [sys.executable, "escape.py"])
+        finally:
+            srv.close()
+        assert res["sandbox"] == "os-sandbox"
+>       assert res["passed"], res["output_tail"]
+E       AssertionError: 
+E       assert False
+
+tests\test_check_sandbox.py:631: AssertionError
+----------------------------- Captured log setup ------------------------------
+INFO     tandemforge.check_sandbox:check_sandbox.py:134 mission checks: OS sandbox
+------------------------------ Captured log call ------------------------------
+WARNING  tandemforge.check_sandbox:check_sandbox.py:458 check sandbox: sharing folders failed: SandboxError
+___________________ test_windows_pytest_and_a_failing_check ___________________
+
+win_sandboxed = SandboxReport(ok=True, namespaces=False, landlock_abi=0, checks={'write_workspace': True, 'read_workspace': True, 'wri...ild_runs': True, 'signal_runner': True, 'app_container': True, 'memory_limit': True, 'kill_on_close': True}, reason='')
+tmp_path = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-283/test_windows_pytest_and_a_fail0')
+
+    def test_windows_pytest_and_a_failing_check(win_sandboxed, tmp_path):
+        proj = tmp_path / "proj"
+        (proj / "tests").mkdir(parents=True)
+        (proj / "calc.py").write_text("def add(a, b):\n    return a + b\n")
+        (proj / "tests" / "test_calc.py").write_text(
+            "import calc\n\ndef test_add():\n    assert calc.add(2, 2) == 4\n"
+        )
+        res = _run(
+            proj,
+            [
+                sys.executable,
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "--rootdir",
+                ".",
+                "-o",
+                "pythonpath=.",
+            ],
+        )
+>       assert res["sandbox"] == "os-sandbox" and res["passed"], res["output_tail"]
+E       AssertionError: 
+E       assert ('os-sandbox' == 'os-sandbox'
+E         
+E           os-sandbox and False)
+
+tests\test_check_sandbox.py:662: AssertionError
+----------------------------- Captured log setup ------------------------------
+INFO     tandemforge.check_sandbox:check_sandbox.py:134 mission checks: OS sandbox
+------------------------------ Captured log call ------------------------------
+WARNING  tandemforge.check_sandbox:check_sandbox.py:458 check sandbox: sharing folders failed: SandboxError
+_______________________ test_windows_node_and_npm_test ________________________
+
+win_sandboxed = SandboxReport(ok=True, namespaces=False, landlock_abi=0, checks={'write_workspace': True, 'read_workspace': True, 'wri...ild_runs': True, 'signal_runner': True, 'app_container': True, 'memory_limit': True, 'kill_on_close': True}, reason='')
+tmp_path = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-283/test_windows_node_and_npm_test0')
+
+    def test_windows_node_and_npm_test(win_sandboxed, tmp_path):
+        import shutil
+    
+        if not shutil.which("node") or not shutil.which("npm"):
+            pytest.skip("node and npm are not installed")
+        proj = tmp_path / "proj"
+        proj.mkdir()
+        (proj / "package.json").write_text(
+            json.dumps({"name": "p", "version": "1.0.0", "scripts": {"test": "node t.js"}})
+        )
+        (proj / "t.js").write_text("require('fs').writeFileSync('n.txt', 'ok');\n")
+        res = _run(proj, ["npm", "test"])
+        if not res["passed"] and "could not start" in (res["error"] or ""):
+            pytest.skip(
+                "node is installed where app containers cannot read it (see the docs): "
+                + res["output_tail"][-200:]
+            )
+>       assert res["sandbox"] == "os-sandbox" and res["passed"], res["output_tail"]
+E       AssertionError: 
+E       assert ('os-sandbox' == 'os-sandbox'
+E         
+E           os-sandbox and False)
+
+tests\test_check_sandbox.py:686: AssertionError
+----------------------------- Captured log setup ------------------------------
+INFO     tandemforge.check_sandbox:check_sandbox.py:134 mission checks: OS sandbox
+------------------------------ Captured log call ------------------------------
+WARNING  tandemforge.check_sandbox:check_sandbox.py:458 check sandbox: sharing folders failed: SandboxError
+============================== warnings summary ===============================
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1970: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+tests/test_check_sandbox.py::test_api_reports_and_switches
+tests/test_check_sandbox.py::test_api_reports_and_switches
+tests/test_check_sandbox.py::test_api_reports_and_switches
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1977: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2000: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2007: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+tests/test_check_sandbox.py::test_api_reports_and_switches
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2013: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+-------- generated xml file: D:\p2p-ai-ci\tf-ws-out\sandbox-junit.xml ---------
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_check_sandbox.py:175: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:205: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:237: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:478: the sandbox runs only as an ordinary user on Linux or macOS
+====== 4 failed, 63 passed, 4 skipped, 11 warnings in 156.80s (0:02:36) =======

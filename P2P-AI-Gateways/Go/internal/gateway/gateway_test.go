@@ -40,6 +40,8 @@ type mockNode struct {
 	lastRequestID string
 	// lastTraceparent is the traceparent header the gateway sent with the last request (tracing.go).
 	lastTraceparent string
+	// lastPlan is the X-P2P-Plan header of the last request (sharded_pipelines.go).
+	lastPlan string
 	// block, when set, holds every request until it is closed; arrived (buffered) gets one
 	// value per request that reached the node. Used to keep requests in flight on purpose.
 	block   chan struct{}
@@ -82,6 +84,7 @@ func newMock(t *testing.T) *mockNode {
 		m.hits++
 		m.lastRequestID = r.Header.Get("X-Request-Id")
 		m.lastTraceparent = r.Header.Get("traceparent")
+		m.lastPlan = r.Header.Get("X-P2P-Plan")
 		m.lastGzip = r.Header.Get("Content-Encoding") == "gzip"
 		if m.lastGzip {
 			zr, err := gzip.NewReader(bytes.NewReader(raw))

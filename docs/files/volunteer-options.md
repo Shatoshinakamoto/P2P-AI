@@ -96,6 +96,7 @@ All entries were added on 2026-11-15 by the restructure thread at Pheonix's requ
 | `web`, `browser` | Internet tools behind the egress proxy | `browser` yes | `web` yes |
 | `accounts-homes` | Universal account sign-in on the own gateway (ADR-030 A3, added 2026-11-22 by the roadmap thread after Pheonix asked for rank 4, accounts A3). Its own pattern `accounts_homes`; adds `compose.accounts.yml` | yes | yes (anyone with an account at the listed services can use this gateway) |
 | `windows` and its five settings | The "with Windows" release | yes | `windows` yes |
+| `split-model`, `split-model-file`, `split-at`, `split-gpus`, `split-backend` | Split one big model across this computer's GPUs (split sessions, added 2026-11-23 by the sharded GPU thread after Pheonix chose the native helper). Group `split`, patterns `split_at` and `gpu_pair`; `split-model` adds `compose.split.yml` | yes | `split-model` yes (the helper listens on this computer for the own gateway and uses both GPUs) |
 
 `internal_flags`: `--host-ollama` (alias), `--token` and `--enroll-token` (always refused), `--no-start`,
 `--no-build`, `--force` (app plumbing), `--no-probe` (never offered: probes always run), `--mock-ollama` (test only),

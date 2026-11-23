@@ -436,6 +436,7 @@ var configSchema = []configSetting{
 	{"TRACING_SERVICE_NAME", "logging", "string", "p2p-ai-gateway", nil, nil, nil, "service.name of this gateway's spans."},
 	{"TRACING_HEADERS", "logging", "secret", "", nil, nil, nil, "Name=value pairs sent to the collector (a hosted backend's credential). Use TRACING_HEADERS_FILE."},
 	{"PLAN_KEY_FILE", "agents", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},
+	{"SHARDED_PIPELINES_FILE", "agents", "string", "", nil, nil, nil, "JSON file of split (sharded) models: head node, model digest and stage layers. The gateway signs a one-time plan for each request to the head. Needs PLAN_KEY_FILE. Empty = off."},
 	// SECURITY: runs execute code on volunteer peers; off by default (docs/features/sandbox-runner.md).
 	{"EXEC", "agents", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "POST /v1/runs: jobs in an attached peer's sandbox runner. off = 404, admin = admin key only, all = any key. Needs NODE_LISTEN."},
 	{"RUN_MAX_REQUEST_BYTES", "agents", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},

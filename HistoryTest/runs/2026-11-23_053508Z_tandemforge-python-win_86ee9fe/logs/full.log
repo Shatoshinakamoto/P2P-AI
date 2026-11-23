@@ -1,0 +1,218 @@
+D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  6%]
+...sssss........s.F..................................................... [ 13%]
+............................sssssssssssssssssssssss..................... [ 20%]
+.....................................s.................................. [ 27%]
+...ssss.......................................ssssssssssssssssssssssssss [ 34%]
+sssssssssssssssss....................................................... [ 41%]
+.....................sss............sss.......................s......... [ 48%]
+........................................................................ [ 55%]
+........................................................................ [ 62%]
+.............................................s.......................... [ 68%]
+............................s............................ss............. [ 75%]
+.......s................................................................ [ 82%]
+........................................................................ [ 89%]
+..........................s............................................. [ 96%]
+.....................................                                    [100%]
+================================== FAILURES ===================================
+____________________________ test_plan_then_trial _____________________________
+
+tmp_path = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-298/test_plan_then_trial0')
+
+    def test_plan_then_trial(tmp_path):
+        client, pid = _project(tmp_path)
+        plan = client.post(
+            f"/api/projects/{pid}/checks/plan", json={"checks": CHECKS}
+        ).json()
+        assert [p["id"] for p in plan["plan"]] == ["ok", "fails", "missing", "in-sub"]
+        assert plan["plan"][3]["cwd"] == "sub" and len(plan["digest"]) == 64
+        assert "no-such-tool-xyz was not found" in plan["plan"][2]["error"]
+    
+        # No approval, or an approval for a different list, runs nothing.
+        assert (
+            client.post(
+                f"/api/projects/{pid}/checks/trial", json={"checks": CHECKS}
+            ).status_code
+            == 403
+        )
+        other = _grant(client, pid, "0" * 64)
+        assert client.post(
+            f"/api/projects/{pid}/checks/trial",
+            json={"checks": CHECKS, "approval_grant": other},
+        ).status_code in (403, 409)
+    
+        r = client.post(
+            f"/api/projects/{pid}/checks/trial",
+            json={"checks": CHECKS, "approval_grant": _grant(client, pid, plan["digest"])},
+        )
+        assert r.status_code == 202, r.text
+>       trial = _wait(client, pid, r.json()["id"])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_check_trial.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x000001AE1114B8A0>
+pid = '5e28f8d7-0e7f-492a-a58b-95a5f20482fe'
+trial_id = '88a7e812-cf69-4275-8c9c-f0be585f1506'
+
+    def _wait(client, pid, trial_id):
+        for _ in range(200):
+            trial = client.get(f"/api/projects/{pid}/checks/trial/{trial_id}").json()
+            if trial["state"] == "done":
+                return trial
+            time.sleep(0.05)
+>       raise AssertionError("trial did not finish")
+E       AssertionError: trial did not finish
+
+tests\test_check_trial.py:58: AssertionError
+------------------------------ Captured log call ------------------------------
+WARNING  tandemforge.http:server.py:315 POST /api/projects/5e28f8d7-0e7f-492a-a58b-95a5f20482fe/checks/trial -> 403: This action needs the owner's approval first.
+WARNING  tandemforge.http:server.py:301 POST /api/projects/5e28f8d7-0e7f-492a-a58b-95a5f20482fe/checks/trial -> 403 in 27 ms
+WARNING  tandemforge.http:server.py:315 POST /api/projects/5e28f8d7-0e7f-492a-a58b-95a5f20482fe/checks/trial -> 409: The approval does not match this action. Approve the action again.
+WARNING  tandemforge.http:server.py:301 POST /api/projects/5e28f8d7-0e7f-492a-a58b-95a5f20482fe/checks/trial -> 409 in 29 ms
+INFO     tandemforge.checks:checks_routes.py:153 Trying 4 check(s) for trial
+============================== warnings summary ===============================
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+server.py:1970
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1970: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+server.py:1977
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1977: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:2000
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2000: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:2007
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2007: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+server.py:2013
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2013: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_check_sandbox.py:109: the Linux/macOS spec; Windows has its own tests
+SKIPPED [1] tests\test_check_sandbox.py:177: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:207: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:239: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:258: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:490: app containers cannot read npm's files under C:\Program Files\nodejs (one admin icacls)
+SKIPPED [1] tests\test_hostrun_macos.py:75: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:88: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:96: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:108: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:121: the macOS sandbox profile uses POSIX paths
+SKIPPED [3] tests\test_hostrun_macos.py:129: the macOS sandbox profile uses POSIX paths
+SKIPPED [4] tests\test_hostrun_macos.py:143: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:149: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:153: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:162: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:172: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:177: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:190: the macOS sandbox profile uses POSIX paths
+SKIPPED [4] tests\test_hostrun_macos.py:195: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_macos.py:200: the macOS sandbox profile uses POSIX paths
+SKIPPED [1] tests\test_hostrun_policy.py:133: POSIX mode-bit executables
+SKIPPED [1] tests\test_hostrun_policy.py:325: POSIX mode-bit executables
+SKIPPED [1] tests\test_hostrun_policy.py:365: POSIX mode-bit executables
+SKIPPED [1] tests\test_hostrun_policy.py:388: POSIX mode-bit executables
+SKIPPED [1] tests\test_hostrun_policy.py:397: POSIX mode-bit executables
+SKIPPED [1] tests\test_hostrun_runner.py:159: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:185: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:192: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:214: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:235: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:261: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:303: the host runner is Linux only in this version
+SKIPPED [6] tests\test_hostrun_runner.py:320: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:341: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:374: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:387: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:433: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:454: the host runner is Linux only in this version
+SKIPPED [2] tests\test_hostrun_runner.py:485: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:499: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:507: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:513: the host runner is Linux only in this version
+SKIPPED [2] tests\test_hostrun_runner.py:560: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:635: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:706: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:716: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:737: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:748: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:765: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:773: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_runner.py:807: the host runner is Linux only in this version
+SKIPPED [1] tests\test_hostrun_sessions.py:101: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:114: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:121: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:182: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:206: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:234: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:277: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:297: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:329: Linux runner tests
+SKIPPED [1] tests\test_hostrun_sessions.py:345: Linux runner tests
+SKIPPED [1] tests\test_hostrun_workspace.py:189: Linux runner tests
+SKIPPED [1] tests\test_hostrun_workspace.py:212: Linux runner tests
+SKIPPED [1] tests\test_hostrun_workspace.py:237: Linux runner tests
+SKIPPED [1] tests\test_hostrun_workspace.py:372: the host runner needs Unix domain sockets
+SKIPPED [1] tests\test_hostrun_workspace.py:383: the host runner needs Unix domain sockets
+SKIPPED [1] tests\test_hostrun_workspace.py:392: the host runner needs Unix domain sockets
+SKIPPED [1] tests\test_live_mission.py:27: set TANDEMFORGE_LIVE_MODEL to run a live mission
+SKIPPED [1] tests\test_p2pai_connections.py:178: symlink check needs POSIX
+SKIPPED [1] tests\test_p2pai_node.py:137: POSIX links
+SKIPPED [1] tests\test_p2pai_node_reach.py:122: POSIX modes
+SKIPPED [1] tests\test_p2pai_node_reach.py:144: POSIX script as the agent
+SKIPPED [1] tests\test_p2pai_provider.py:167: POSIX file modes
+SKIPPED [1] tests\test_server.py:107: POSIX watchdog; Windows uses a job object
+1 failed, 954 passed, 90 skipped, 11 warnings in 407.26s (0:06:47)

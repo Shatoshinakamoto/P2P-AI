@@ -1,0 +1,12 @@
+PASS p2psplit init succeeds
+p2psplit: ready to serve qwen2.5-0.5b-instruct-q4_0:split: qwen2, 24 layers, head [0,12) on cpu GPU 0, tail [12,24) on GPU 0
+PASS p2psplit run becomes ready (tail loaded, head registered)
+PASS non-streamed /api/chat through the gateway answers 200 with text
+PASS streamed /api/chat answers 200 with a done line and the same greedy text
+PASS the gateway logged a signed plan per request
+PASS the helper's state folder is 0700 and every file in it 0600
+PASS no private key in the gateway-facing folder
+PASS the helper CA is name-constrained to host.docker.internal and its trust domain
+PASS stopping p2psplit stops the tail and the head node
+answer: 'Paris, the capital of France, is a city located in'
+split helper e2e: 9 passed, 0 failed

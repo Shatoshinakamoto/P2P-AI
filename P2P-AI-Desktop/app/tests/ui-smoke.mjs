@@ -116,6 +116,13 @@ function mock(optionsText) {
         }
         // This computer's node and its Ollama (redesign R3, Models page): one served model on disk and in memory, one
         // model on disk that is not served, one served model not downloaded yet, and a hostile name.
+        // Split model (split sessions): configured, stopped until Start; a hostile log line.
+        case "split_status": return { running: !!globalThis.__splitRunning, configured: true, helper_found: true,
+          model_name: "qwen2.5-32b-q4_k_m:split", arch: "qwen2", layers: 64, split: 46, backend: "vulkan", head_gpu: 0,
+          tail_gpu: 1, model_bytes: 19851335232, helper_log: ["p2psplit: ready; the gateway serves the split model"],
+          tail_log: ["stage layers 46:64 on Vulkan1 <b>x</b>", "event=listening"], head_log: [] };
+        case "split_start": globalThis.__splitRunning = true; return null;
+        case "split_stop": globalThis.__splitRunning = false; return null;
         case "local_node": return {
           node: { peer_id: "p-9f21c0", mode: "inference", registered: true, version: "0.9.0", cpu_cores: 16, ram_gb: 8,
             gpus: [{ vendor: "nvidia", model: "RTX <b>4090</b>", vram_gb: 24, vram_free_gb: 18.5, util_pct: 37, temp_c: 61 }],
@@ -301,7 +308,11 @@ function mock(optionsText) {
 const browser = await chromium.launch();
 const results = [];
 const check = async (name, fn) => {
+  // Each result is also printed as it happens, so a slow or killed run still shows how far it got.
+  const t0 = Date.now();
   try { await fn(); results.push(["pass", name]); } catch (e) { results.push(["FAIL", `${name}: ${e.message.split("\n")[0]}`]); }
+  const [verdict, text] = results[results.length - 1];
+  console.error(`[${((Date.now() - t0) / 1000).toFixed(1)} s] ${verdict} ${text}`);
 };
 
 for (const scheme of ["light", "dark"]) {
@@ -461,6 +472,19 @@ for (const scheme of ["light", "dark"]) {
     assert.equal(await page.locator("main script, main b").count(), 0);
     assert.equal((await calls()).filter((c) => c.cmd === "local_node").at(-1).args.dir, "D:\\P2P-AI\\deploy\\volunteer");
     if (scheme === "light") await page.screenshot({ path: join(shots, "models-light.png"), fullPage: true });
+  });
+  await check(`${scheme}: Node: Models shows the split model; Start asks first, then Stop (split sessions)`, async () => {
+    await page.getByRole("button", { name: "Models" }).click();
+    await page.getByText("qwen2.5-32b-q4_k_m:split").waitFor();
+    await page.getByText("layers 46-63").waitFor();
+    await page.getByText("stage layers 46:64 on Vulkan1 <b>x</b>", { exact: false }).waitFor();
+    await page.getByRole("button", { name: "Start split model" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Start", exact: true }).click();
+    await page.getByText("running", { exact: true }).waitFor();
+    assert.ok((await calls()).some((c) => c.cmd === "split_start"));
+    await page.getByRole("button", { name: "Stop split model" }).click();
+    await page.getByText("stopped", { exact: true }).waitFor();
+    assert.equal(await page.locator("main b").count(), 0);
   });
   await check(`${scheme}: Node: Activity lists commands with outcomes, filters, keeps hostile text as text (R3)`, async () => {
     await page.getByRole("button", { name: "Activity" }).click();

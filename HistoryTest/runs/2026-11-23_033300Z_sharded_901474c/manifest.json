@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "44ee66bb1f8d7542e24b7044ab11fa15757e25c96b7cfd0669b3f9afaa9a8faf",
+   "size": 2620
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4979d239b8e34c2cfd9c4f46680fff51d94ea7b333a7ddbf65ff71e9caa8ab1d",
+   "size": 128
+  },
+  "results/summary.txt": {
+   "sha256": "ab7e2e08982cf8d350394a2d4866d04a045a847a286dbf45684aabfe75e31171",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "926046aa9b8edb337129115ded6c36421dceb0d08344a022ac39dfa4be957dad",
+  "run_id": "2026-11-23_032033Z_desktop_901474c"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-23T03:59:32Z",
+  "commit": "901474c0",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:33:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_033300Z_sharded_901474c",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 54,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread: split models across machines with GPU backends (S2, S3 real MoE)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "PC Vulkan build of the stage runtime (7900 XT + RX 580) and test_inference",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-23_053226Z_tandemforge-check-sandbox-win_86ee9fe
+verdict: pass
+verdict_reason: all Windows tests pass
+passed: 68
+failed: 0
+skipped: 6
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 162.0
+commit: 86ee9fe
+machine: pc

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cc8665c35b17c6b1e50ed7130f0e26d773253f73a56c8e02e79b068db856b30f",
+   "size": 1666
+  },
+  "command.txt": {
+   "sha256": "6584060a8f1b3d2a581ec141e312af8652749e6cab32141702640874d19d4dc0",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "11c30667bd93764d3d9f6ff5a13cfc2b3ecd9f44dbf811f078625a75803057b9",
+   "size": 131
+  },
+  "logs/go-split-shard.log": {
+   "sha256": "96535a7477b24dcd80c1f194ef534705a28bc2f749bcea8c2088b936e232137d",
+   "size": 2187
+  },
+  "logs/go-windows-vet.log": {
+   "sha256": "ec8ff5b5f6864520c1d87bc8fcf2ebbb29738030ca8ef6bda390ead68f420c50",
+   "size": 72
+  },
+  "results/summary.txt": {
+   "sha256": "1f54dd1f66e2287c7d54aae5af6be043dd2591b72baa3bf1c8b82ebd29211987",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6abb520433b86e89fc41ea729a7f0a19230a87e813f12189635960445fc879fc",
+  "run_id": "2026-11-23_065859Z_split-helper_73f55e5"
+ },
+ "run": {
+  "area": "split-helper",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T06:59:01Z",
+  "commit": "73f55e5a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T06:59:01Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_065901Z_split-helper_73f55e5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "split sessions S5 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go unit tests: splitlocal and shard, plus Windows and macOS vet and build",
+  "verdict": "pass",
+  "verdict_reason": "All passed."
+ },
+ "schema": 1
+}

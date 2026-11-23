@@ -18,7 +18,7 @@ p2p_stage_worker --help
 ```
 
 ## Build
-The binary is built when OpenSSL is found on a POSIX host (`P2PGPU_ENABLE_MTLS=ON`, the default). Real compute needs `-DP2PGPU_WITH_LLAMA=ON`. Without it the binary still builds, and exits 1 with `built without llama.cpp/ggml` when it tries to load the model.
+The binary is built when OpenSSL is found (`P2PGPU_ENABLE_MTLS=ON`, the default), on POSIX and, since 2026-11-23, natively on Windows (MinGW-w64/MSYS2 with `mingw-w64-x86_64-openssl`). On Windows the permission rules for the seed and trust files are checked on the file's DACL ([stage-worker-files.md](../files/stage-worker-files.md#windows)), and the listener uses `SO_EXCLUSIVEADDRUSE` so no other process can bind the same port. Real compute needs `-DP2PGPU_WITH_LLAMA=ON`. Without it the binary still builds, and exits 1 with `built without llama.cpp/ggml` when it tries to load the model.
 ```
 cmake -S P2P-AI-Distributed/CPP -B build -DP2PGPU_WITH_LLAMA=ON
 cmake --build build --target p2p_stage_worker
@@ -52,6 +52,7 @@ Every flag takes exactly one value (`--flag value`). Flags marked "repeatable" c
 | `--model-sha256` | hex | none | 64 hex characters, case-insensitive | yes | SHA-256 of the model file. The file is hashed at start and the load fails if it differs, so a swapped file is never served (CWE-494). It is also the only model digest plans may name. Hashing takes a few seconds per GB at start. Get it with `sha256sum MODEL.gguf`. |
 | `--layers` | `BEGIN:END` | none | `1 <= BEGIN < END <= 4096` | yes | Half-open layer range `[BEGIN, END)`. `END` must equal the model's layer count, because this is the tail stage (otherwise exit 2). |
 | `--n-ctx` | integer | 512 | 16-32768 | no | Context length for the KV cache. Bounds memory per session (CWE-770). |
+| `--max-model-bytes` | integer | 8589934592 (8 GiB) | 1048576-4398046511104 | no | Largest GGUF file this stage loads (added 2026-11-23). Raise it for a big model, for example to the file's exact size; p2pshard and `p2psplit` do that for files over 8 GiB. Bounds what an unexpected file can make the stage map (CWE-770). |
 | `--threads` | integer | 0 | 0-1024 | no | Compute threads. 0 uses every hardware thread. |
 | `--backend` | name | `cpu` | `cpu`, `vulkan`, `rocm` (or `hip`), `cuda`, `metal` | no | Compute device kind for this stage. A GPU kind puts the stage's weights and KV cache in that GPU's memory. The kind must be compiled in (`-DP2PGPU_LLAMA_VULKAN=ON` and so on) and a device of that kind must be present, otherwise the binary exits 1 (`DeviceInvalid`). It never falls back to the CPU or to another GPU kind, so a node cannot report GPU capacity it is not using. `auto` and lists are refused (exit 2). |
 | `--gpu-device` | integer | 0 | 0-63 | no | Which device of `--backend` to use, counted from 0 in the driver's order (`Vulkan0`, `Vulkan1`, ...). Ignored for `cpu`. A number past the last device is refused (`DeviceInvalid`). The startup line names the device that was picked. |
@@ -149,7 +150,7 @@ A systemd unit should add the usual sandboxing: `User=p2p-worker`, `NoNewPrivile
 * **Not a compliance claim.** These controls follow NIST SP 800-53 (SC-8, SC-13, IA-3, AC-3, AU-2, AU-3) and OWASP ASVS V9, but formal compliance needs an assessment.
 
 ## Limitations
-* POSIX only. IPv4 only. One session at a time per process; run several workers on different ports for more throughput.
+* POSIX and Windows. IPv4 only. One session at a time per process; run several workers on different ports for more throughput.
 * Tail stage only, two stages, Qwen2, Qwen3 or Qwen3 MoE (`qwen3moe`) GGUF, greedy decoding (see sharded-inference.md). One device per stage.
 * The tail's output is trusted: a malicious tail can return wrong tokens.
 * No live reload. Restart to pick up a new CRL, trust file or certificate.

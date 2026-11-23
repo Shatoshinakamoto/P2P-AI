@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d1b6c9f6b9bcb8e267f7a7f80dfc1fb11749b55c29f20eef5d05f67f8e7ad825",
+   "size": 2509
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "091bb6373a580a3c8c0ded6a6fc56d75079766f179d5892c7ced36c16b1a1c57",
+   "size": 128
+  },
+  "results/summary.txt": {
+   "sha256": "cbd684e859a0b418e18d1420bc1459d96e861f4bfd9fbfd060908e1b69b5dc05",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1572f896223fbb57aeac3fe823bb511730fd166cdc1923c35a89f5cb7cb6f949",
+  "run_id": "2026-11-23_033300Z_sharded_901474c"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-23T03:59:32Z",
+  "commit": "901474c0",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:46:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_034600Z_sharded_901474c",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 139,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread: split models across machines with GPU backends (S2, S3 real MoE)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "PC smoke: Qwen2.5-0.5B split 12:12, head on RX 7900 XT, tail on RX 580 (Vulkan)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
