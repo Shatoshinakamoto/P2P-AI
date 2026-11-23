@@ -5457,7 +5457,7 @@ Phases are in [platform-roadmap.md](docs/platform-roadmap.md) section 8:
 - [x] Phase 3: signed job command, sandbox runner, full execution evidence (commands, exit codes, output, files); artifact upload and download through the API (2026-11-08, [features/sandbox-runner.md](docs/features/sandbox-runner.md)).
 - [ ] Phase 3 follow-ups: ~~a download button in the web app~~ (done 2026-11-10, [features/web-results.md](docs/features/web-results.md)); ~~`run_job` in the Python, TypeScript, Rust and C++ nodes~~ (done 2026-11-11, with inputs by reference in every node 2026-11-12) and ~~`/v1/runs` in their gateways~~ (moot: removed, ADR-031); ~~cancelling a run~~ (done 2026-11-08: `cancel_run`, [features/sandbox-runner.md](docs/features/sandbox-runner.md#cancel)); ~~the sandbox service in `deploy/peer-node/compose.yml`~~ (done 2026-11-08: profile `sandbox`, `setup.sh --sandbox`) and ~~the root `docker-compose.yml`~~ (done 2026-11-12: profile `sandbox`, [configuration/docker-compose.md](docs/configuration/docker-compose.md)); ~~run inputs by reference~~ (done 2026-11-08: the caller's own records, [features/sandbox-runner.md](docs/features/sandbox-runner.md#inputs-by-reference)), ~~project files as inputs~~ (done 2026-11-10: `{project_id, path}`, [features/sandbox-runner.md](docs/features/sandbox-runner.md#files-of-a-project)); ~~a separate UID per job (or gVisor) so a job cannot touch the runner~~ (done 2026-11-12 another way: Landlock job confinement, writes only inside the job's workspace with no capability needed, `P2P_SANDBOX_CONFINE`, [features/sandbox-runner.md](docs/features/sandbox-runner.md#job-confinement); `/dev/shm` emptied after each job since 2026-11-12; open: a PC check that Docker Desktop's kernel has Landlock).
 - [~] Phase 4: bundled developer images (`dev-core` first, Debian and UBI) with SBOM and signatures. `dev-core` images for Debian 12 and UBI 9 written 2026-11-08 and added to the release images ([features/dev-images.md](docs/features/dev-images.md)); toolchain probe jobs built 2026-11-08 ([features/probe-jobs.md](docs/features/probe-jobs.md)); both built unmodified and tested on the maintainer's PC 2026-11-09 (sandbox smoke 48/48 each, docker-p2p python and go 233/0); signed toolchain manifests: built 2026-11-10 with the `release.py manifest` step ([features/toolchain-manifests.md](docs/features/toolchain-manifests.md)), the PC check with a real cosign is open; still to do: the `dev-web`, `dev-systems` and `dev-data` presets.
-- [~] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first). Design: ADR-019 and ADR-020 (2026-11-09). Slice T1 done 2026-11-09: toolkit registry `deploy/toolkits/`, `mcp_toolkits` in the capability record, `GET /v1/toolkits`, the `gateway` tool kind ([files/mcp-toolkits.md](docs/files/mcp-toolkits.md)). T2 done 2026-11-09 (platform thread): `exec-sandbox` (`run_command`, `run_tests`) and read-only `git` (`git_status`, `git_diff`, `git_log`) as sandbox tools on a project's node copy ([features/sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md)), manifests `deploy/toolkits/exec-sandbox.json` and `git.json` set to available. Context pool slice 1 (lexical search, outline, chunks; [features/context-pool.md](docs/features/context-pool.md)) done 2026-11-09. Pool summaries (`context_summary`) done 2026-11-09. The `context.pool=auto` run option done 2026-11-09. T3 inline tool use in chat completions done 2026-11-09 ([features/agent-runs.md](docs/features/agent-runs.md)). Pool embeddings with hybrid search done 2026-11-09. Models call sandbox-kind tools in agent runs (2026-11-10) and, since 2026-11-17, in MCP exec sessions (`GATEWAY_MCP_EXEC`, `?access=exec`, per-call approvals through `/v1/projects/{id}/mcp/approvals`; [features/remote-mcp-endpoint.md](docs/features/remote-mcp-endpoint.md#exec-sessions-sandbox-tools-with-approvals)). `run_tests` already gives the structured test report and `diagnostics` the lint/type checks. Still to do: `rerun_failures`, `format_check`, and `git_commit` (needs a design: sandbox jobs run on a snapshot that is thrown away, so a commit made there never reaches the copy; the project version made by the delta is today's commit).
+- [~] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first). Design: ADR-019 and ADR-020 (2026-11-09). Slice T1 done 2026-11-09: toolkit registry `deploy/toolkits/`, `mcp_toolkits` in the capability record, `GET /v1/toolkits`, the `gateway` tool kind ([files/mcp-toolkits.md](docs/files/mcp-toolkits.md)). T2 done 2026-11-09 (platform thread): `exec-sandbox` (`run_command`, `run_tests`) and read-only `git` (`git_status`, `git_diff`, `git_log`) as sandbox tools on a project's node copy ([features/sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md)), manifests `deploy/toolkits/exec-sandbox.json` and `git.json` set to available. Context pool slice 1 (lexical search, outline, chunks; [features/context-pool.md](docs/features/context-pool.md)) done 2026-11-09. Pool summaries (`context_summary`) done 2026-11-09. The `context.pool=auto` run option done 2026-11-09. T3 inline tool use in chat completions done 2026-11-09 ([features/agent-runs.md](docs/features/agent-runs.md)). Pool embeddings with hybrid search done 2026-11-09. Models call sandbox-kind tools in agent runs (2026-11-10) and, since 2026-11-17, in MCP exec sessions (`GATEWAY_MCP_EXEC`, `?access=exec`, per-call approvals through `/v1/projects/{id}/mcp/approvals`; [features/remote-mcp-endpoint.md](docs/features/remote-mcp-endpoint.md#exec-sessions-sandbox-tools-with-approvals)). `run_tests` already gives the structured test report and `diagnostics` the lint/type checks. `rerun_failures` (exec-sandbox 0.4.0) and `format_check` (quality 0.2.0) done 2026-11-23 (cloud; real-stack smoke still to run). Still to do: `git_commit` (needs a design: sandbox jobs run on a snapshot that is thrown away, so a commit made there never reaches the copy; the project version made by the delta is today's commit; choice asked 2026-11-23).
 - [~] Phase 6: peer-node and peer-gateway release packages and installers. Done: the peer-node setup scripts and public gateway Compose file (PR #54), signed release images and SBOMs (`scripts/release.py`), the Windows node installer (PR #65), and one signed, digest-pinned archive per product (`release.py products`, 2026-11-09, [features/release-products.md](docs/features/release-products.md)). Done since: `setup.sh`/`setup.ps1` read `RELEASE-IMAGES.env` and the peer-node archive lists the sandbox runner images (#336), the peer-gateway archive lists the web app images (#337), the Linux node package (2026-11-12). Open: the first macOS build and install on a real Mac (scripts written 2026-11-12).
 - [ ] Phase 7: gateway of gateways (opt-in, scoped role, not admin) and the private operator website. Design written 2026-11-09 ([features/federation-design.md](docs/features/federation-design.md)); the maintainer answered its four questions on 2026-11-12 (section 8; ADR-024): the decentralized web frontend becomes the Federation Hub, with nested hubs, clusters and project placement designed in section 9 and the whole network drawn in [features/network-map.md](docs/features/network-map.md). Slices 7a (the member client, [features/federation-member.md](docs/features/federation-member.md)) and 7b (the hub and the `federation-hub` command, [features/federation-hub.md](docs/features/federation-hub.md)) are built in the Go gateway. The Compose test 7c (a hub and two members, `scripts/p2p.py docker-federation`, [commands/p2p-docker-federation.md](docs/commands/p2p-docker-federation.md)) passes in the cloud with the Python and the Go node (2026-11-09). The hub admin pages (7d) are the Federation tab of the admin GUI ([features/gateway-admin-gui.md](docs/features/gateway-admin-gui.md), 2026-11-09). The tab passed a browser check against a real hub and member (2026-11-09, 19/19). Quota exhaustion and hub key rotation are covered by end-to-end Go tests with a real hub and member over TLS (`TestFederationHubQuotaExhaustion`, `TestFederationHubKeyRotation`, 2026-11-09), not by extra Compose phases. Open: the PC real-model run.
 - [ ] Federation Hub (ADR-024, [features/federation-design.md](docs/features/federation-design.md) section 9.6): 7e hub monitor role, clusters and extended member list (done 2026-11-12, `federation_hub_clusters.go`); 7f project placement (done 2026-11-12, `federation_hub_place.go`: pure function, shared vectors in `decentralized/protocol/vectors/placement.json`, `X-P2P-Project` routing preference, placement view); 7g nested hubs with the loop check (done 2026-11-12, `federation_nested.go`: hub plus member on one gateway, `gateways`/`depth`/`kind` in the record, `hub_path`, depth limit 3, and the `X-P2P-Project-Cluster` pin); 7j hub mode Compose stack (done 2026-11-12 in cloud Docker, `deploy/compose.hub-site.yml` and `scripts/p2p.py docker-hub-site`, 55/55 checks with the discovery directory in the stack; a PC run with images built from the Dockerfiles is still to do); 7h Federation Hub tab and 7i site-to-hub links (decentralized site thread).
@@ -10279,8 +10279,8 @@ All are registry manifests plus a runner plus tests, as ADR-019 requires. Order 
 
 | Toolkit | Kind | Tools (class) | Notes |
 |---|---|---|---|
-| `test-runner` (T4) | sandbox | `run_tests` (exec) with a structured report; `rerun_failures` (exec) with tracebacks | the "debugging" tool: parses pytest, `go test -json`, `node --test`, `cargo test` output into `{passed, failed, errors, failures[{name, message, trace}]}` |
-| `lang-tools` (T4) | sandbox | `lint`, `format_check`, `type_check` (exec, fixed program list per language) | read-only; no auto-fix without a `write_file` through approval |
+| `test-runner` (T4) | sandbox | `run_tests` (exec) with a structured report; `rerun_failures` (exec) with tracebacks (both built; `rerun_failures` 2026-11-23 in `exec-sandbox` 0.4.0) | the "debugging" tool: parses pytest, `go test -json`, `node --test`, `cargo test` output into `{passed, failed, errors, failures[{name, message, trace}]}` |
+| `lang-tools` (T4) | sandbox | `lint`, `format_check`, `type_check` (exec, fixed program list per language; built as `diagnostics` and, 2026-11-23, `format_check` in toolkit `quality`, read class) | read-only; no auto-fix without a `write_file` through approval |
 | `git` (T4) | sandbox | `git_commit` (exec) in the project copy; no remote, no credentials | commits only paths the run wrote |
 | `repo-map` | gateway | `symbols`, `references`, `dependency_graph` (read) | extends the context pool with a symbol index from the pool's chunks (regex per language, no code execution); lets a model navigate a big project cheaply |
 | `task-board` | gateway | `task_list`, `task_get` (read); `task_update` (write class, project data, no node) | the plan of a mission lives here; humans edit it in both web apps; only the gateway-kind rule "no write tools" needs an ADR-019 change, see ADR-022 |
@@ -27699,9 +27699,9 @@ Hash-pinned lock: `deploy/requirements/node-punch.txt` ([deploy-requirements.md]
 
 <!-- source: docs/features/quality-toolkit.md -->
 
-## The `quality` toolkit: code diagnostics without running the code
+## The `quality` toolkit: code diagnostics and format checks without running the code
 
-Status: **available since 2026-11-11** (toolkit `quality` 0.1.1, Go gateway, sandbox kind). Requested by Pheonix
+Status: **available since 2026-11-11** (toolkit `quality` 0.2.0 since 2026-11-23, adding `format_check`; Go gateway, sandbox kind). Requested by Pheonix
 (more tool capability for small models) and by the Autopilot thread ("diagnostics"). Proposed in
 [tool-capability-plan.md](docs/features/tool-capability-plan.md).
 
@@ -27727,6 +27727,23 @@ Since 2026-11-11 the edit tools call it on their own: after `replace_in_file` or
 checker for its type runs and the findings come back in the edit's answer (the lint gate,
 [edit-toolkit.md](docs/features/edit-toolkit.md)).
 
+#### `format_check` (0.2.0, 2026-11-23, ADR-019 T4 "lang-tools")
+
+`format_check {checker, cwd?, path?}` lists the lines a code formatter would change, as the same findings. It only
+checks: no file is changed (the sandbox copy is thrown away anyway, and a fix must come through the workspace edit
+tools so the person sees it). A model runs it before it finishes, so a project's CI does not fail on formatting.
+
+| `checker` | Files | What runs | Finds |
+|---|---|---|---|
+| `go` | `.go` | `gofmt -d` | one finding per changed block, at its first changed line; parse errors as errors |
+| `rust` | `.rs` | `rustfmt --check --edition 2021` (reads the project's `rustfmt.toml`) | one finding per changed block; "rustfmt could not parse this file" as an error |
+| `c`, `cpp` | `.c`, `.h` / `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh` | `clang-format --dry-run --style=file --fallback-style=none` | one finding per line to change; **only with the project's own `.clang-format`** (none: one note, nothing checked, so a project is never judged by a style it did not choose) |
+| `whitespace` | every text file (binary files skipped) | the program itself | trailing spaces or tabs (not in `.md`, `.diff`, `.patch`), tabs and spaces mixed in an indent, mixed CRLF and LF line endings, no newline at the end; at most 20 findings per file plus a count of the rest |
+
+The answer is `structured.format`, the same shape as `structured.diagnostics`. Every finding is a `warning`, except a
+file the formatter could not parse (`error`). Python and JavaScript formatters (`black`, `prettier`) are not in the
+sandbox images, so they are not offered (section 6).
+
 ### 2. How it works
 
 ```mermaid
@@ -27750,14 +27767,20 @@ Without a summary line (the script did not finish) there is no `diagnostics` obj
 
 Findings are data, not a failure: the call's `is_error` stays false when the checker found problems.
 
+`format_check` works the same way (`format_tools.go`, `buildFormatCheck`, `formatProgram`): the same shared start and
+helpers, its own parts, the same summary line and parser. Its programs are 2,923 to 3,113 bytes
+(`TestFormatProgramsFitTheRunner`).
+
 ### 3. How it is secure
 
 | Threat | Control | Reference |
 |---|---|---|
-| The caller picks the program or its flags | `checker` is one of seven names; the program and flags are fixed in the gateway; the tool is `ExecFixed` (read class, no approval, exec policy and role still apply) | CWE-78, CWE-88, NIST AC-3 |
+| The caller picks the program or its flags | `checker` is one of seven names (`format_check`: five); the program and flags are fixed in the gateway; the tool is `ExecFixed` (read class, no approval, exec policy and role still apply) | CWE-78, CWE-88, NIST AC-3 |
 | Reading outside the project | `cwd` and `path` are clean workspace paths, `path` inside `cwd`, passed as separate arguments; links are not followed | CWE-22, CWE-59 |
 | A checker that runs project code | none does: they parse or type-check. Python files are compiled, never imported; the script itself runs in isolated mode (`python3 -I`). Rust is left out on purpose because `cargo check` runs build scripts | CWE-94, NIST CM-7 |
 | Downloads | the sandbox has no network; Go also runs with `GOPROXY=off`, `GOTOOLCHAIN=local`, `GOFLAGS` cleared | NIST SC-7 |
+| A file named like an option (`-w.go` would make `gofmt` rewrite files) | since 2026-11-23 the shared file walk passes a name that starts with `-` as `./-w.go`, for both tools | CWE-88 |
+| `format_check` changing files | `gofmt -d`, `rustfmt --check`, `clang-format --dry-run` only print; a test checks that no program holds a write flag or opens a file for writing, and that the files are unchanged after a real run | NIST SI-7 |
 | Huge projects or output | 2000 files, 1 MiB per file, 200 findings, 300 bytes per message, 20 s per external checker call, plus the runner's limits; vendored and build folders are skipped | CWE-400, CWE-770 |
 | Findings used as instructions | file names and messages are project text: cut to one line, returned inside a result marked `untrusted` | OWASP LLM01 |
 
@@ -27784,10 +27807,27 @@ curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
 In an agent run: `"tools": ["read_file", "replace_in_file", "diagnostics", "run_tests"]`. Small models see the example
 `{"checker": "python", "path": "src"}`.
 
+`format_check` the same way, with its own name:
+
+```
+curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d '{"arguments": {"checker": "go", "path": "cmd"}}' \
+  "$GW/v1/projects/$PID/workspace/tools/format_check"
+```
+
+```json
+{"tool": "format_check", "is_error": false, "untrusted": true,
+ "structured": {"exit_code": 0, "format": {"checker": "go", "files_checked": 12, "errors": 0, "warnings": 1, "truncated": false,
+   "findings": [{"file": "cmd/main.go", "line": 14, "column": 0, "severity": "warning", "message": "not formatted with gofmt: gofmt would change this block"}]}}}
+```
+
+The `review` bundle (0.2.0) includes it. The example small models see is `{"checker": "go", "path": "cmd"}`.
+
 ### 5. Dependencies
 
 None new. `python3` (in every sandbox image) runs the script with its standard library; `node`, `sh`, `gcc`, `g++`,
-`go` and `gofmt` are used when the image has them. Their versions and CVE status are those of the sandbox images
+`go` and `gofmt` are used when the image has them; `format_check` uses `gofmt`, `rustfmt` and `clang-format` the same
+way (`dev-systems-ubi9` has the Rust toolchain and clang; `dev-core` has `gofmt` only where Go is installed). Their versions and CVE status are those of the sandbox images
 ([dev-images.md](docs/features/dev-images.md), `docs/files/image-vulnerability-review.md`).
 
 ### 6. Limitations and known risks
@@ -27801,6 +27841,12 @@ None new. `python3` (in every sandbox image) runs the script with its standard l
   passed it through a runner, so they did not see it; the PC run of 2026-11-11 did. Fixed in 0.1.1. The lint gate of
   the edit tools and the checks after a write in agent runs use this tool, so with 0.1.0 their `diagnostics` field
   was always missing on a real node.
+- `format_check` offers no Python or JavaScript formatter: `black`, `ruff format` and `prettier` are not in the
+  images. TODO: add them (pinned, scanned) in an image update, then a `python` and `javascript` checker.
+- `format_check` for C and C++ needs `clang-format`, which only some images have (`checker_missing` says so), and the
+  project's own `.clang-format`.
+- `rustfmt` follows `mod` declarations, so a file can be reported through its parent too; findings are deduplicated
+  per file and line.
 - A new checker, or a longer one, must stay under 4096 bytes: `TestDiagnosticsProgramsFitTheRunner` fails otherwise.
 - Tested in the cloud with the real `python3`, `node`, `sh`, `gcc` and `go` and through the node module's real runner
   code; not yet run inside the sandbox images on a real stack (section 8).
@@ -27814,7 +27860,9 @@ None new. `python3` (in every sandbox image) runs the script with its standard l
 | no `diagnostics` object in the result | the script did not finish (timeout); narrow `path` |
 | `400` / `invalid_argument` from the node for every `diagnostics` call | gateway with toolkit `quality` 0.1.0 (see section 6); update the gateway |
 | `500` / `internal`, "this tool's command does not fit a sandbox runner" | a gateway bug: a tool built a step over the runner's limits. Report it; the gateway log names the tool |
-| `invalid_arguments` with `field: checker` | use one of `c`, `cpp`, `go`, `javascript`, `json`, `python`, `shell` |
+| `invalid_arguments` with `field: checker` | use one of `c`, `cpp`, `go`, `javascript`, `json`, `python`, `shell` (`format_check`: `c`, `cpp`, `go`, `rust`, `whitespace`) |
+| `format_check` `c`: "no .clang-format file" | the project has no C/C++ style; add a `.clang-format` (for example `BasedOnStyle: LLVM`) to check against it |
+| `format_check` `checker_missing: "rustfmt"` (or `clang-format`, `gofmt`) | the image has no such program; use a dev image that has it (`dev-systems-ubi9`) |
 
 ### 8. Test evidence
 
@@ -27826,9 +27874,13 @@ None new. `python3` (in every sandbox image) runs the script with its standard l
 | [2026-11-11_191138Z_gateway_85c53d7](HistoryTest/runs/2026-11-11_191138Z_gateway_85c53d7/RUN.md) | Cloud: the size test of every checker program, the step check, builder, parser, the programs with the real `python3`, `node`, `sh`, `gcc`, `go`, `run_python`, the lint gate | pass, 12 tests |
 | [2026-11-11_191146Z_node-go_85c53d7](HistoryTest/runs/2026-11-11_191146Z_node-go_85c53d7/RUN.md) | Cloud: Go node module, vet for three operating systems, all tests with the race detector, the pinned argument limit of the runner | pass |
 | [2026-11-11_191232Z_gateway_85c53d7](HistoryTest/runs/2026-11-11_191232Z_gateway_85c53d7/RUN.md) | Cloud: whole Go gateway suite with the race detector, vet for Linux and Windows | pass |
+| [2026-11-23_032941Z_gateway_856530f](HistoryTest/runs/2026-11-23_032941Z_gateway_856530f/RUN.md) | Cloud: whole Go gateway suite with the race detector after `format_check` (0.2.0) and `rerun_failures` | **fail**, 1 test: `TestToolBundleRuns` still counted 14 tools in the `review` bundle, which gained `format_check`; the test was updated |
+| [2026-11-23_033343Z_gateway_06b9c7f](HistoryTest/runs/2026-11-23_033343Z_gateway_06b9c7f/RUN.md) | Cloud: re-run of that test with the new tool tests (real `python3`, `pytest`, `gofmt`, `rustfmt`, `clang-format`), registry and bundle tests, race detector | pass, 32 tests |
+| [2026-11-23_033522Z_toolkits_06b9c7f](HistoryTest/runs/2026-11-23_033522Z_toolkits_06b9c7f/RUN.md) | Cloud: the steps the gateway builds for the five `format_check` checkers and `rerun_failures` (pytest, unittest), given to the node module's real runner code | pass: all seven accepted and run; `c`, `cpp`, `whitespace` report the badly formatted file, `go` and `rust` report the missing program (not on the runner's fixed PATH there) |
 
 Not yet shown: `diagnostics` 0.1.1 inside a sandbox image on a real stack, and the two Windows tests on Windows.
-`deploy/smoke_toolkits.py` now runs every checker through the real runner; the PC run is requested.
+`deploy/smoke_toolkits.py` now runs every checker of both tools through the real runner; the PC run is requested.
+Not yet shown either: `format_check` and `rerun_failures` on a real stack (same smoke script).
 
 
 <!-- source: docs/features/reach-portmap.md -->
@@ -29938,6 +29990,7 @@ to run the project's tests, try a command, and see what it changed. These tools 
 |---|---|---|---|
 | `exec-sandbox` | `run_command` | `argv` (list of 1-64 strings, required), `cwd`? | `argv` as given, through `execve` (no shell) |
 | `exec-sandbox` | `run_tests` | `framework` (required), `cwd`? | `pytest`: `python3 -m pytest -q -p no:cacheprovider`; `unittest`: `python3 -m unittest discover -q`; `go`: `go test ./...`; `npm`: `npm test --silent`; `cargo`: `cargo test --offline --quiet`; `make`: `make test` |
+| `exec-sandbox` | `rerun_failures` (0.4.0) | `framework` (`pytest`, `unittest`, `go` or `cargo`, required), `tests` (1-50 names from `run_tests`' `tests.failures`, required), `cwd`? | only those tests, verbosely: `pytest`: `python3 -m pytest -q -p no:cacheprovider --tb=long -rA -- NAMES`; `unittest`: `python3 -m unittest -v NAMES`; `go`: `go test -count=1 -v -run=^(?:A\|B)$ ./...`; `cargo`: `cargo test --offline --quiet -- --exact --nocapture NAMES` (section "rerun_failures") |
 | `dc-upstream` | `dc_read_file`, `dc_list_directory`, `dc_get_file_info`, `dc_search` (0.1.0, opt-in) | `path`, see the feature page | the real Desktop Commander server, read only, only on runners of the `desktop-commander-debian12` image ([desktop-commander-upstream.md](docs/features/desktop-commander-upstream.md)) |
 | `exec-sandbox` | `test_matrix` (0.3.0) | `framework` (required), `cwd`? | `run_tests`' step on the copy, then the same step on one runner of every other Linux distribution the network offers, with the project's version as inputs by reference; one result per environment ([test-matrix.md](docs/features/test-matrix.md)) |
 | `exec-sandbox` | `run_python` (0.2.0) | `code` (the program, 1-4000 bytes, required), `cwd`? | `python3 -B -X utf8 -c CODE`: the program is one argument, never a shell string; it can import the project's modules and must print what the caller wants to see |
@@ -30182,6 +30235,46 @@ How they are secure, on top of the fixed prefix and environment of the toolkit:
 Example: `curl ... -d '{"arguments": {"pattern": "def add", "path": "src"}}' "$GW/v1/projects/$PID/workspace/tools/git_grep"`.
 Dependencies: none new (git is the pinned package of the sandbox images). Troubleshooting: `rev must be a commit hash`
 means a branch or tag name was given; use `git_log` first.
+
+### exec-sandbox 0.4.0: `rerun_failures` (2026-11-23, ADR-019 T4)
+
+`run_tests` answers `structured.tests.failures[].name`. A model that is fixing one failure wants that test again,
+quickly and with its whole traceback, not the whole suite. `rerun_failures` (`rerun_failures_tool.go`) takes the names
+back and runs only those, verbosely; the answer has the same `structured.tests` as `run_tests`.
+
+It is **stateless**: the gateway keeps no "last failures" list. The caller sends the names, and they are checked like
+any other argument, so a stale or forged list can only pick tests of the project's own suite, which `run_tests` could
+run anyway. `npm` and `make` have no portable way to pick single tests: use `run_tests` for them.
+
+| Framework | Accepted name | Turned into |
+|---|---|---|
+| `pytest` | a node id: relative `path.py`, `::Class::test`, optional `[parameters]` (printable, no `]`) | the same, after `--` |
+| `unittest` | `pkg.mod.Class.test`, or unittest's own `test (pkg.mod.Class)` / `test (pkg.mod.Class.test)` | the dotted id |
+| `go` | `TestX`, `ExampleX`, `FuzzX`; a subtest `TestX/case` reruns its parent `TestX` | one `-run=^(?:TestX\|TestY)$` argument, names quoted with `regexp.QuoteMeta` |
+| `cargo` | `module::path::test` | the names after `-- --exact` |
+
+How it is secure:
+
+| Threat | Control | Reference |
+|---|---|---|
+| Running project code | exec class with a per-call approval, exactly like `run_tests` (not `ExecFixed`) | NIST AC-3, OWASP LLM06 |
+| A name read as an option or widening the selection | per-framework allow-list patterns; no name may start with `-`; pytest names after `--`, cargo names after `--exact`; go names quoted into one anchored pattern | CWE-88, CWE-20 |
+| A path out of the project | pytest paths are relative, without `..`, `/` or `\` at the start | CWE-22 |
+| Echoing hostile text | a refused name is named by its position (`tests[3]`), never by its text | CWE-117 |
+| Huge lists | 1-50 names of at most 300 bytes, deduplicated; the runner's time and output limits apply | CWE-400, CWE-770 |
+
+Example: `curl ... -d '{"arguments": {"framework": "pytest", "tests": ["tests/test_calc.py::test_add"]}}'
+"$GW/v1/projects/$PID/workspace/tools/rerun_failures"`. Small models see the same example. Troubleshooting:
+`tests[N] is not a pytest test name` means the name is not in the shape `run_tests` reports (copy it from
+`tests.failures`); `cannot select single tests for npm` means use `run_tests`.
+
+Tests: `rerun_failures_tool_test.go` (hostile names for every framework, exact go pattern, the names `run_tests`
+parses are accepted, the real `python3` and `pytest` run only the named tests). Evidence:
+[2026-11-23_033343Z_gateway_06b9c7f](HistoryTest/runs/2026-11-23_033343Z_gateway_06b9c7f/RUN.md) (pass) after
+[2026-11-23_032941Z_gateway_856530f](HistoryTest/runs/2026-11-23_032941Z_gateway_856530f/RUN.md) (fail, one bundle
+count test), and the steps in the node module's real runner code,
+[2026-11-23_033522Z_toolkits_06b9c7f](HistoryTest/runs/2026-11-23_033522Z_toolkits_06b9c7f/RUN.md) (pass). Not yet
+run on a real stack.
 
 
 <!-- source: docs/features/shell-session-tools.md -->
@@ -49547,7 +49640,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 |---|---|---|---|---|---|
 | `fs-workspace` | host | available | Workspace file tools for models: list, read, search, extract text, write with approval. Version 1.3.0 (2026-11-11) adds the snapshot tools `workspace_snapshot`, `workspace_restore`, `workspace_snapshot_drop` (write) and `workspace_snapshots` (read), requested by Pheonix and the Autopilot thread ([../features/workspace-snapshots.md](docs/features/workspace-snapshots.md)). Version 1.4.0 (2026-11-12) adds `workspace_diff` (read): what changed since a snapshot, as unified diffs, requested by the Autopilot thread | Pheonix (files and MCP slice) | 2026-11-09 |
 | `context-pool` | gateway | available (0.6.0: `context_search`, `context_outline`, `context_chunk`, `context_summary`, `context_symbols`, `context_imports`, `context_tasks`, `context_deps`) | Search and outline over a project's whole content across many context windows (ADR-020, [features/context-pool.md](docs/features/context-pool.md)) | Pheonix | 2026-11-09 |
-| `exec-sandbox` | sandbox | available | `run_command` and `run_tests` in the dev images (platform roadmap, slice T2); built 2026-11-09, access class `exec`. Version 0.2.0 (2026-11-11) adds `run_python`, a scratch interpreter that takes the program as one string (easier for small models than an argv list), same class and approval, requested by Pheonix and the Autopilot thread. Version 0.3.0 (2026-11-12) adds `test_matrix`, the tests on every Linux environment of the network, one result each ([test-matrix.md](docs/features/test-matrix.md)), same class and approval, from the all-in-one volunteer request (Pheonix) | Pheonix | 2026-11-09 |
+| `exec-sandbox` | sandbox | available | `run_command` and `run_tests` in the dev images (platform roadmap, slice T2); built 2026-11-09, access class `exec`. Version 0.2.0 (2026-11-11) adds `run_python`, a scratch interpreter that takes the program as one string (easier for small models than an argv list), same class and approval, requested by Pheonix and the Autopilot thread. Version 0.3.0 (2026-11-12) adds `test_matrix`, the tests on every Linux environment of the network, one result each ([test-matrix.md](docs/features/test-matrix.md)), same class and approval, from the all-in-one volunteer request (Pheonix). Version 0.4.0 (2026-11-23) adds `rerun_failures`, only the tests `run_tests` reported as failed, verbosely, same class and approval (ADR-019 T4, roadmap rank 5) | Pheonix | 2026-11-09 |
 | `dc-upstream` | sandbox | available, opt-in (0.1.0, 2026-11-14) | `dc_read_file`, `dc_list_directory`, `dc_get_file_info`, `dc_search` read: the real Desktop Commander server (0.3.1) through the fixed client of the `desktop-commander-debian12` runner image, which pins the server's tool list; sent only to runners whose probe lists `desktop-commander` ([features/desktop-commander-upstream.md](docs/features/desktop-commander-upstream.md)) | Pheonix (decision card, upstream opt-in) | 2026-11-14 |
 | `git` | sandbox | available | `git_status`, `git_diff`, `git_log` read tools in the dev images (slice T2); built 2026-11-09. Version 0.2.0 (2026-11-11) adds `git_show`, `git_blame`, `git_grep` (fixed-text). They run under the exec policy but only one fixed read-only program, so the class is `read` | Pheonix | 2026-11-09 |
 | `task-board` | gateway | available | `task_list` read; `task_add`, `task_update` write (editor role, approval per call in runs); built 2026-11-10 | Pheonix | 2026-11-10 |
@@ -49559,7 +49652,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | `web-search` | net | available (0.1.0, 2026-11-17) | `web_search`: the operator's search provider (`GATEWAY_NET_SEARCH_URL`), fetched like `web_fetch` through a node's web runner; class `net`, approval `new_host` ([features/web-search.md](docs/features/web-search.md)) | Housekeeping thread; Pheonix | 2026-11-17 |
 | `docs-lookup` | net | available (0.1.0, 2026-11-17) | `docs_lookup`: the operator's documentation service (`GATEWAY_NET_DOCS_URL`, e.g. Context7), fetched like `web_fetch`; class `net`, approval `new_host` ([features/web-search.md](docs/features/web-search.md)) | Housekeeping thread; Pheonix | 2026-11-17 |
 | `shell-session` | sandbox | experimental (0.1.0, 2026-11-12; off unless `GATEWAY_SHELL_SESSIONS`) | `process_start` and `process_write` exec (approval per call in runs); `process_read`, `process_stop`, `process_list`, `session_close` read class. Long-running processes (a web server and its client, a REPL, a watch build) in one sandbox session per project and run, inside the node's sandbox runner (no network, no host files, nothing left behind); Go node with runner 0.4.0 only ([features/shell-session-tools.md](docs/features/shell-session-tools.md), [features/sandbox-sessions.md](docs/features/sandbox-sessions.md)) | Pheonix | 2026-11-12 |
-| `quality` | sandbox | available (0.1.1, 2026-11-11; 0.1.0 was refused by real sandbox runners, see [features/quality-toolkit.md](docs/features/quality-toolkit.md) section 6) | `diagnostics`: code checks without running the code, with the checkers already in the dev images; findings as file, line, column, severity, message ([features/quality-toolkit.md](docs/features/quality-toolkit.md)). Fixed program, class `read` | Pheonix; Autopilot thread | 2026-11-11 |
+| `quality` | sandbox | available (0.2.0, 2026-11-23; 0.1.1 2026-11-11; 0.1.0 was refused by real sandbox runners, see [features/quality-toolkit.md](docs/features/quality-toolkit.md) section 6) | `diagnostics`: code checks without running the code, with the checkers already in the dev images; findings as file, line, column, severity, message. 0.2.0 adds `format_check`: the lines gofmt, rustfmt, clang-format (project style only) or a whitespace check would change, without changing files (ADR-019 T4, roadmap rank 5) ([features/quality-toolkit.md](docs/features/quality-toolkit.md)). Fixed programs, class `read` | Pheonix; Autopilot thread | 2026-11-11 |
 | `orchestration` | gateway | available (0.1.0: `environments`; 0.2.0: `suggest_tools`; 0.3.0, 2026-11-11: `plan_step`, `time_now`) | Tells a model which OS environments, toolkits and languages the network offers ([features/toolkit-orchestration.md](docs/features/toolkit-orchestration.md)) | Pheonix | 2026-11-10 |
 | `web` | net | available (0.2.0, 2026-11-12; 0.1.0 2026-11-11) | `web_fetch` net: one public web page as plain text, fetched by a volunteer node's web runner behind its egress proxy, never by the gateway ([features/web-fetch.md](docs/features/web-fetch.md)). `web_browse` net (0.2.0): one public page in the runner's headless browser (Playwright MCP and Chromium, browser image), up to 8 allow-listed steps, an accessibility snapshot back ([features/web-browse.md](docs/features/web-browse.md)). Requested so that models on volunteer nodes can read documentation, public internet only, kept apart from the volunteer's LAN; `web_browse` for the Playwright container of the all-in-one stack (Pheonix, 2026-11-12). `web_search` and `docs_lookup` are planned | Pheonix | 2026-11-11 |
 | `os-linux` | sandbox | available (0.2.0, 2026-11-12; 0.1.0 2026-11-10) | Read-only OS inspection (`os_info`, `packages_list`, `disk_usage`, `processes`, `toolchains`) in the Linux sandbox images (Debian 12, Ubuntu 26.04, UBI 9); fixed scripts, no approval. No services/journal tools: the images have no init system. Version 0.2.0 gives each tool a Windows build, one fixed Windows PowerShell script sent instead of `sh -c` when the project's copy is on the Windows VM's runner; same names, so `dev-multi-os` works on both systems; `packages_list`'s filter travels in the job environment, never in the script ([features/volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md), part 3d). The manifest's `os` lists `linux` and `windows` | Pheonix (OS-specific toolkits with each OS environment, 2026-11-10; the Windows environment, 2026-11-12) | 2026-11-10 |
@@ -57232,13 +57325,13 @@ Format and every entry: [mcp-toolkits](docs/files/mcp-toolkits.md). Real-run che
 | `compose-test.json` | Run a safe Compose file on a volunteer's Docker behind its compose broker (`compose_up_test`) |
 | `context-pool.json` | Search the chunks of a project's context pool on the gateway |
 | `edit.json` | Edits for agent runs, such as `replace_in_file` |
-| `exec-sandbox.json` | Run one command (an argument list, never a shell string), a short program or the tests, in the sandbox |
+| `exec-sandbox.json` | Run one command (an argument list, never a shell string), a short program, the tests or only the failed tests again, in the sandbox |
 | `fs-workspace.json` | File tools confined to one workspace folder on the node |
 | `git.json` | Read-only git views of the project copy: status, diff, log |
 | `offline-docs.json` | Reference documentation without the internet (`lookup_docs`) |
 | `orchestration.json` | Helps a model plan its tool use and pick an environment |
 | `os-linux.json`, `os-windows.json` | Read-only OS tools for the Linux and Windows sandbox environments |
-| `quality.json` | Code diagnostics without running the code |
+| `quality.json` | Code diagnostics and format checks without running the code |
 | `shell-session.json` | Long-running processes in the sandbox runner |
 | `task-board.json` | A small shared task board per project |
 | `web.json` | `web_fetch` through the node's web runner and egress proxy |

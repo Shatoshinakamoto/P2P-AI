@@ -1,3 +1,19 @@
+## 2026-11-23 - Agent tools: rerun_failures and format_check (ADR-019 T4)
+
+### Added
+- `rerun_failures` (toolkit `exec-sandbox` 0.4.0): runs only the tests `run_tests` reported as failed, verbosely, for pytest, unittest, go and cargo; same `structured.tests` answer, same approval as `run_tests` ([features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md#exec-sandbox-040-rerun_failures-2026-11-23-adr-019-t4)).
+- `format_check` (toolkit `quality` 0.2.0): which lines `gofmt`, `rustfmt`, `clang-format` (with the project's own `.clang-format` only) or a whitespace check would change, as file and line findings; changes no file; read class like `diagnostics` ([features/quality-toolkit.md](features/quality-toolkit.md)).
+- `deploy/smoke_toolkits.py` runs every `format_check` checker through the real runner and checks that `rerun_failures` refuses an option as a name.
+
+### Changed
+- Bundle `review` 0.2.0 includes `format_check`. Small models get an example call for both tools.
+
+### Security
+- The shared file walk of `diagnostics` and `format_check` passes a file name that starts with `-` as `./name`, so no checker program reads it as an option (CWE-88). See SECURITY-LOG 2026-11-23.
+
+### Tests
+- Gateway suite with `-race` [2026-11-23_032941Z_gateway_856530f](../HistoryTest/runs/2026-11-23_032941Z_gateway_856530f/RUN.md) (fail, one bundle count test), re-run [2026-11-23_033343Z_gateway_06b9c7f](../HistoryTest/runs/2026-11-23_033343Z_gateway_06b9c7f/RUN.md) (pass); real runner code [2026-11-23_033522Z_toolkits_06b9c7f](../HistoryTest/runs/2026-11-23_033522Z_toolkits_06b9c7f/RUN.md) (pass).
+
 ## 2026-11-23 - Universal accounts A3: desktop app sign-in
 
 ### Added

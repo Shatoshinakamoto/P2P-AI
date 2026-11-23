@@ -1367,3 +1367,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_031721Z_desktop_32f7a22,2026-11-23T03:17:21Z,desktop,32f7a22,claude/project-thread-2jylpu,cloud container,pass,,,,"Desktop account sign-in live test against the real p2p-accounts (re-run, variable set)"
 2026-11-23_031734Z_desktop_32f7a22,2026-11-23T03:17:34Z,desktop,32f7a22,claude/project-thread-2jylpu,cloud container,pass,,,,"Desktop view tests, typecheck, build and UI smoke with the Account page"
 2026-11-23_032941Z_gateway_856530f,2026-11-23T03:29:41Z,gateway,856530f,claude/project-thread-2jylpu,cloud container,fail,0,1,0,Go gateway: full unit tests with -race after rerun_failures and format_check
+2026-11-23_033343Z_gateway_06b9c7f,2026-11-23T03:33:43Z,gateway,06b9c7f,claude/project-thread-2jylpu,cloud container,pass,32,0,0,"Go gateway: re-run of the one failed test plus the new tool tests, with -race"
+2026-11-23_033522Z_toolkits_06b9c7f,2026-11-23T03:35:22Z,toolkits,06b9c7f,claude/project-thread-2jylpu,cloud container,pass,2,0,0,format_check and rerun_failures steps in the node module's real runner code

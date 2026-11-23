@@ -78,8 +78,8 @@ All are registry manifests plus a runner plus tests, as ADR-019 requires. Order 
 
 | Toolkit | Kind | Tools (class) | Notes |
 |---|---|---|---|
-| `test-runner` (T4) | sandbox | `run_tests` (exec) with a structured report; `rerun_failures` (exec) with tracebacks | the "debugging" tool: parses pytest, `go test -json`, `node --test`, `cargo test` output into `{passed, failed, errors, failures[{name, message, trace}]}` |
-| `lang-tools` (T4) | sandbox | `lint`, `format_check`, `type_check` (exec, fixed program list per language) | read-only; no auto-fix without a `write_file` through approval |
+| `test-runner` (T4) | sandbox | `run_tests` (exec) with a structured report; `rerun_failures` (exec) with tracebacks (both built; `rerun_failures` 2026-11-23 in `exec-sandbox` 0.4.0) | the "debugging" tool: parses pytest, `go test -json`, `node --test`, `cargo test` output into `{passed, failed, errors, failures[{name, message, trace}]}` |
+| `lang-tools` (T4) | sandbox | `lint`, `format_check`, `type_check` (exec, fixed program list per language; built as `diagnostics` and, 2026-11-23, `format_check` in toolkit `quality`, read class) | read-only; no auto-fix without a `write_file` through approval |
 | `git` (T4) | sandbox | `git_commit` (exec) in the project copy; no remote, no credentials | commits only paths the run wrote |
 | `repo-map` | gateway | `symbols`, `references`, `dependency_graph` (read) | extends the context pool with a symbol index from the pool's chunks (regex per language, no code execution); lets a model navigate a big project cheaply |
 | `task-board` | gateway | `task_list`, `task_get` (read); `task_update` (write class, project data, no node) | the plan of a mission lives here; humans edit it in both web apps; only the gateway-kind rule "no write tools" needs an ADR-019 change, see ADR-022 |

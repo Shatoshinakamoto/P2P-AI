@@ -1,0 +1,11 @@
+id: 2026-11-23_033522Z_toolkits_06b9c7f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2.1
+commit: 06b9c7fc274685934ef5ee2895554d9ac3505170
+machine: cloud

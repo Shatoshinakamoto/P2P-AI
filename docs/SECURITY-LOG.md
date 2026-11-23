@@ -1,3 +1,12 @@
+## 2026-11-23 — Agent tools rerun_failures and format_check; option-like file names in the checker programs
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-88, CWE-20, CWE-22, CWE-117, CWE-400, CWE-94
+- **Severity:** n/a (the option-like file name issue was found while building `format_check`; no report or known use. A project file named `-w.go` could have been read by `gofmt -l` in `diagnostics` as a flag; in the sandbox, on a throw-away snapshot)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool.go`, `format_tools.go`, `quality_tools.go` (shared head), `node_workspace_sandbox.go`
+- **What changed:** `rerun_failures` takes the failed test names back from the caller and checks each against a per-framework allow-list; none may start with `-`; pytest names go after `--`, cargo names after `--exact`, go names are quoted into one anchored `-run` pattern; exec class with per-call approval. `format_check` runs fixed, read-only programs (`gofmt -d`, `rustfmt --check`, `clang-format --dry-run`, a whitespace scan), chosen from an allow-list, each under the runner's 4096-byte argument limit. The shared file walk now passes names starting with `-` as `./name`.
+- **Why it is secure now:** no caller text becomes an option or program text (CWE-88, CWE-94; ASVS V5.3.8); project code only runs with an approval (NIST AC-3, OWASP LLM06); bounded input and output (CWE-400).
+- **Verification:** hostile-name tests for every framework, a real `gofmt` run on a file named `-w.go` (left unchanged), a test that no format program holds a write flag; HistoryTest/runs/2026-11-23_033343Z_gateway_06b9c7f (pass), 2026-11-23_033522Z_toolkits_06b9c7f (pass); the earlier full run 2026-11-23_032941Z_gateway_856530f failed one bundle count test, fixed.
+
 ## 2026-11-23 — Desktop app sign-in with universal accounts (ADR-030 A3)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new feature); controls for CWE-352, CWE-208, CWE-330, CWE-522, CWE-532, CWE-362, CWE-613, CWE-295, CWE-319, CWE-78, CWE-88, CWE-400
