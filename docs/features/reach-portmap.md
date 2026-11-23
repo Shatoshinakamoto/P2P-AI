@@ -1,4 +1,4 @@
-# Router port mapping with PCP and NAT-PMP (ADR-026 phase 4)
+# Router port mapping with PCP and NAT-PMP (ADR-026 phase 4, and the TCP direct path of phase 4b)
 
 ## 1. Overview
 
@@ -13,6 +13,12 @@ this phase such pairs always fell back to the relay.
 
 It is **opt-in** and **off by default** (Pheonix's decision Q4a: PCP and NAT-PMP, opt-in, no UPnP-IGD). It is rank 3 of
 the connectivity ladder in [nat-traversal-design.md](nat-traversal-design.md#3-the-connectivity-ladder).
+
+**Phase 4b (2026-11-23): a direct path over TCP.** Some networks block UDP (offices, hotels, some mobile carriers), so
+QUIC cannot start there and the dialer used to stay on the relay. With `--punch-tcp` the gateway agent also listens
+for **TLS over TCP** on its punch port number, and with `--portmap` it maps that TCP port on the router too. The
+dialer then reaches the gateway directly over TCP (`path=tcp`), with the same pinned gateway key as the QUIC path.
+Off by default. See section 2.1.
 
 ## 2. How it works
 
@@ -51,19 +57,57 @@ sequenceDiagram
 * **Candidates.** The mapped address comes first, then the STUN-mapped address (when different), then up to 3 LAN
   addresses. The list is signed in the answer as before.
 
+### 2.1 The TCP direct path (phase 4b, `--punch-tcp`)
+
+```mermaid
+sequenceDiagram
+  participant A as gateway agent (serve --punch-tcp --portmap auto)
+  participant R as home router
+  participant B as dialer (UDP blocked)
+  A->>R: map UDP <punch port> and TCP <same number> (PCP protocol 17 / 6, or NAT-PMP opcode 1 / 2)
+  B->>A: punch offer and signed answer, through the relay or a rendezvous (unchanged)
+  B->>R: TCP + TLS 1.3 to each signed candidate (ALPN p2preach-tcp/1), at the same time as QUIC
+  R->>A: forwarded by the TCP mapping
+  A-->>B: TLS handshake proves the gateway key (the certificate signed into the answer)
+  Note over B: first verified handshake wins: path=tcp (or path=quic when UDP works)
+  B->>A: per node connection: a new TLS session, 2-byte port, then the node's own TLS inside
+```
+
+* **No protocol change.** The punch offer and the signed answer are the same messages as before. The agent opens its
+  TCP listener on the **same port number** as its UDP punch socket, so every signed `ip:port` candidate is also a TCP
+  candidate. When the router gives the TCP mapping a different external port than the UDP one, that address is added
+  to the signed candidate list (an older dialer just tries QUIC there, which fails harmlessly). Older relays,
+  rendezvous services and dialers therefore work unchanged, in both directions.
+* **The dialer races both.** After the answer is verified, the dialer opens QUIC and TLS-over-TCP to the same targets
+  (`punchTargets`, risk R4) at once and keeps the first handshake that proves the gateway key. Against an agent
+  without `--punch-tcp` the TCP side simply fails. A TCP path has no connection of its own: each node connection is
+  a new TLS session (TLS 1.3, one round trip) that starts with the same 2-byte port header as a QUIC stream. If one
+  of them fails, the path is dropped, new connections use the relay, and a new punch is tried later.
+* **The listener.** `startTCP` in `punch.go`: TLS 1.3 only, the agent's self-signed QUIC certificate (the gateway's
+  Ed25519 key), ALPN `p2preach-tcp/1` only, a 5 s handshake deadline, at most 64 TCP connections at once, then the
+  2-byte port header (10 s deadline) and the operator's `--forward` map, exactly as a QUIC stream. If the port number
+  cannot be bound for TCP, the TCP path is off (logged) and QUIC and the relay work as before.
+* **Mapping.** With `--portmap`, a second lease maps the TCP listener's own port. It is renewed and deleted exactly
+  like the UDP lease. Both appear in the log with `transport=udp` or `transport=tcp`.
+* **Without a router mapping.** `--punch-tcp` alone still helps when the gateway host has a public address or a
+  forwarded port (rank 2 of the ladder), or when both sides sit behind the same NAT (a LAN candidate).
+
 ## 3. How it is secure
 
 Threat model (risk R9 of the design, "router mapping opens the home network"):
 
 | Threat | Control | Standard |
 |---|---|---|
-| A mapping exposes a service of the home network | Only the punch socket's own UDP port is ever mapped. That socket speaks only QUIC with TLS 1.3, verified against the gateway key, and forwards only the operator's `--forward` ports. No TCP port, no range, no other host | NIST SC-7, AC-6; CWE-441 |
+| A mapping exposes a service of the home network | Only the agent's own ports are ever mapped: the punch socket's UDP port, and with `--punch-tcp` the agent's own TCP listener on the same number. Both speak only TLS 1.3 verified against the gateway key and forward only the operator's `--forward` ports. Never a gateway or other service port, never a range, never another host | NIST SC-7, AC-6; CWE-441 |
+| The TCP listener (phase 4b) is attacked from the internet | Off by default (`--punch-tcp`); TLS 1.3 only; a distinct ALPN (`p2preach-tcp/1`), so a QUIC or other client is refused; 5 s handshake deadline, 10 s for the port header, at most 64 TCP connections at once, forwarded connections share the agent's `--max-conns` cap | CWE-400, CWE-770, NIST SC-5, CM-7 |
+| A forged TCP candidate steers the dialer (phase 4b) | The dialer connects only to candidates the gateway signed in its answer, filtered by `punchTargets` (R4); it sends nothing of the node's own traffic until the TLS handshake proved the gateway key from the signed answer, with full verification (the certificate is the only root) | R1, CWE-295, CWE-918 |
+| A UDP answer stands for a TCP request | The PCP protocol number and the NAT-PMP opcode of each answer must match the request | CWE-20 |
 | A hole stays open after the agent is gone | Short lease (600 s, clamped), renewed by the running agent only, deleted on a clean stop | NIST SC-7, CM-7 |
 | Requests leave the LAN, or go to an attacker-chosen host | The router must be a private (RFC 1918) or CGNAT IPv4 address; the `auto` result is checked the same way | CWE-918 |
 | Forged or stray router replies | A connected UDP socket (the kernel drops anything not from the router's address and port); exact sizes, version, opcode, result code, the PCP nonce, protocol and internal port are checked | CWE-345, CWE-20 |
 | A bad mapped address becomes a candidate | It must pass the usual candidate rules (no unspecified, multicast, link-local, loopback); a private or CGNAT answer means a second NAT and is dropped | CWE-918 |
 | Flooding the router | At most 3 tries per protocol per attempt, then backoff | CWE-400 |
-| Address leaks in logs | Logs carry the protocol and lifetime, never an address | CWE-532 |
+| Address leaks in logs | Logs carry the protocol, transport, port number and lifetime, never an address | CWE-532 |
 | Router UPnP stacks' history of flaws | UPnP-IGD is not implemented (decision Q4a) | NIST CM-7 |
 
 The PCP nonce comes from `crypto/rand` (NIST SP 800-90A CSPRNG). The router is still trusted to forward honestly; a
@@ -83,8 +127,20 @@ p2preach serve --relay https://relay.example.org/ --key-file /data/discovery-key
   --forward 8090=127.0.0.1:8090 --portmap 192.168.1.1
 ```
 
-Look for `reach portmap kind=map outcome=ok proto=pcp lifetime=600s` in the log. Flag details:
+Look for `reach portmap kind=map transport=udp outcome=ok proto=pcp lifetime=600s` in the log. Flag details:
 [commands/p2preach.md](../commands/p2preach.md#serve-router-port-mapping---portmap-phase-4).
+
+The TCP direct path for dialers whose network blocks UDP (phase 4b):
+
+```bash
+p2preach serve --relay https://relay.example.org/ --key-file /data/discovery-key \
+  --forward 8090=127.0.0.1:8090 --portmap auto --punch-tcp
+```
+
+The agent logs `reach tcp kind=listen outcome=ok port=<n> mapped=true` and a second lease,
+`reach portmap kind=map transport=tcp outcome=ok ...`. A dialer that found it logs
+`reach dial kind=punch gateway=<id> outcome=ok path=tcp`, and its connections `p2preach dial outcome=ok path=tcp`.
+The desktop app's Connectivity page shows the node side's path as "Direct (TLS over TCP)".
 
 **Not in a Docker bridge.** In the volunteer Compose setup the agent sits behind Docker's own NAT, so a mapping on the
 home router would point at the Docker host, not the agent. The volunteer setup therefore does not offer `--portmap`
@@ -103,6 +159,13 @@ No new Go module.
 ## 6. Limitations and known risks
 
 * IPv4 only. An IPv6 host usually needs no mapping; PCP over IPv6 can be added if a need shows up.
+* Phase 4b: each node connection over the TCP path costs a new TLS handshake (one round trip) to the agent; the QUIC
+  path multiplexes and is preferred whenever its handshake completes first. A router that maps the TCP port to a
+  different external port than the UDP one still works (the extra candidate), but a router that maps neither leaves
+  the TCP path only for public, forwarded or same-LAN gateways. The Python node's dialer (phase 2b) does not try the
+  TCP path yet; it keeps QUIC and the relay.
+* Phase 4b: the TCP listener binds the punch socket's port number on the same address as `--punch-bind`. With the
+  default `:0` that is all interfaces, like the UDP socket.
 * Only the gateway agent maps. The dialer does not, which is enough: a mapped gateway accepts the dialer from any port.
 * Two symmetric NATs, or a router without PCP and NAT-PMP, still use the relay.
 * A double NAT (the router's own public address is private or CGNAT) is detected and the mapping is skipped.
@@ -118,11 +181,20 @@ No new Go module.
 | `the default router is not a private address` | the host has a public default gateway | no mapping is needed or possible; `--portmap off` |
 | `router granted only Ns` | the router's minimum lease is very short | raise the router's minimum lifetime |
 | `the router is behind another NAT` | double NAT (for example a provider router in front) | use the outer router's mapping, or the relay |
+| `reach tcp kind=listen outcome=failed ... (QUIC and relay only)` | another program holds that TCP port number | set `--punch-bind` to a fixed free port, or leave `--punch-tcp` off |
+| the dialer never shows `path=tcp` although UDP is blocked | the agent runs without `--punch-tcp`, the router has no TCP mapping, or a firewall on the gateway host drops the TCP port | check the agent's `reach tcp kind=listen` and `transport=tcp` lines; allow the port in the host firewall |
 
 ## 8. Test evidence
 
 * Unit tests (fake PCP and NAT-PMP router on loopback): map, fallback to NAT-PMP, nonce and size checks, lease clamp,
   refusal of short leases, fail-closed without a router, delete on stop, `/proc/net/route` parsing, candidate order.
+* Phase 4b unit tests (`portmap_test.go` TestPortMapTCP, `punch_tcp_test.go`): TCP mappings with PCP protocol 6 and
+  NAT-PMP opcode 2, deleted on stop; a UDP answer refused for a TCP request; a dialer with QUIC off gets `path=tcp`
+  and forwards connections over it; a disallowed port refused; a server with another key refused; the QUIC ALPN
+  refused on the TCP listener; a silent client cut at the handshake deadline; an agent without `--punch-tcp` opens no
+  listener and the dialer stays on QUIC; the TCP-mapped address joins the signed candidates; no address logged.
+* Phase 4b e2e: `scripts/punch_nat_e2e.py --scenario portmap-tcp` (router B drops all UDP, real miniupnpd on router A).
+  PC run records: see [docs/CHANGELOG.md](../CHANGELOG.md) (2026-11-23, phase 4b) until the run folder is linked here.
 * [HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f](../../HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f/RUN.md): PC, Docker Desktop, `--scenario all` including
   `portmap` (real miniupnpd on router A, NAT B symmetric), 66 of 66.
 * [HistoryTest/runs/2026-11-17_082900Z_reach_8691cfd](../../HistoryTest/runs/2026-11-17_082900Z_reach_8691cfd/RUN.md): the first PC try (fail): the mapping and the delete

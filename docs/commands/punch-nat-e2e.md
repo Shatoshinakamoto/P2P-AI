@@ -12,18 +12,19 @@ per scenario:
 | `rendezvous-dir` (phase 3b) | `MASQUERADE` | the same with the TypeScript discovery directory (`DIRECTORY_REACH_RENDEZVOUS=on`) as the rendezvous, which proves the Go agents and the TypeScript server interoperate |
 | `python-cone`, `python-symmetric` (phase 2b) | as `cone`, `symmetric` | agent-b is the Python node's own dialer (`p2pnode/reach.py` + `reach_quic.py`, aioquic) instead of `p2preach dial` ([overlay](../configuration/compose-punch-python.md)); the relay and the gateway agent stay Go; the same checks as `cone` and `symmetric`, so this proves interop through two real NATs |
 | `portmap` (phase 4) | `MASQUERADE --random-fully` (symmetric) | router A runs miniupnpd ([overlay](../configuration/compose-punch-portmap.md)) and the gateway agent runs `--portmap auto`: it maps its punch port (PCP or NAT-PMP); router A holds exactly one UDP mapping to the agent; the punch succeeds although NAT B is symmetric and the second download goes over QUIC; after `docker compose stop agent-a` the agent logs the delete and router A holds no mapping |
+| `portmap-tcp` (phase 4b) | `MASQUERADE`, and **all UDP from LAN B dropped** | router A runs miniupnpd and the gateway agent runs `--portmap auto --punch-tcp` ([overlay](../configuration/compose-punch-portmap-tcp.md)): it opens its TCP listener and maps both its UDP and TCP port; router A holds exactly those two mappings; the punch succeeds with `path=tcp` although the dialer cannot send UDP; the second download goes over TLS over TCP; the gateway agent serves a TCP stream; no QUIC path is used; after the stop both mappings are deleted and router A holds none |
 
 Every scenario also checks that no address appears in the agents' or the relay's logs (CWE-532).
 
 ## Synopsis
 
 ```
-python3 scripts/punch_nat_e2e.py [--scenario cone|symmetric|both|rendezvous|rendezvous-dir|portmap|all] [--no-build] [--out DIR] [--keep] [--capture]
+python3 scripts/punch_nat_e2e.py [--scenario cone|symmetric|both|rendezvous|rendezvous-dir|portmap|portmap-tcp|python-cone|python-symmetric|python|all] [--no-build] [--out DIR] [--keep] [--capture]
 ```
 
 | Flag | Default | Allowed | What it does | Security |
 |---|---|---|---|---|
-| `--scenario` | `both` | `cone`, `symmetric`, `both` (the two relay scenarios), `rendezvous`, `rendezvous-dir`, `portmap`, `python-cone`, `python-symmetric`, `python` (the two Python scenarios), `all` (all seven) | Which scenarios run, each from a clean stack | none |
+| `--scenario` | `both` | `cone`, `symmetric`, `both` (the two relay scenarios), `rendezvous`, `rendezvous-dir`, `portmap`, `portmap-tcp`, `python-cone`, `python-symmetric`, `python` (the two Python scenarios), `all` (all eight) | Which scenarios run, each from a clean stack | none |
 | `--no-build` | off | | Uses `p2p-ai/reach:dev` and `p2p-ai/punch-test:dev` as they are | Make sure they are from this checkout |
 | `--out` | none | a folder | Writes each scenario's container logs, the routers' NAT rules, packet counters and UDP connection-tracking entries, and `summary.json` | Only the test networks' documentation-range addresses appear; no key is ever logged |
 | `--keep` | off | | Leaves the last stack running (`docker compose -p p2p-punch-test -f deploy/compose.punch-test.yml down -v` to remove it) | throw-away keys stay in its volumes until then |

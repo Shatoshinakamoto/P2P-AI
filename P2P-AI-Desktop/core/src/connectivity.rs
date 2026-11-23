@@ -366,13 +366,24 @@ pub struct AgentStatus {
     pub punch_ok: u32,
     pub punch_failed: u32,
     pub last_punch: Option<Event>,
-    /// Connections carried: over the direct QUIC path, and through the relay.
+    /// Connections carried: over a direct path (QUIC, or TLS over TCP from phase 4b), and through the relay.
     pub direct: u32,
     pub relayed: u32,
     /// Router mapping (phase 4), when the agent uses it.
     pub portmap: Option<Event>,
-    /// Node side: the path new connections take now, `quic` or `relay` (empty: unknown).
+    /// Node side: the path new connections take now, `quic`, `tcp` (phase 4b) or `relay` (empty: unknown).
     pub path: String,
+}
+
+/// The path names the agents log (`path=`), as fixed strings: anything else in a log line is ignored, so the page
+/// shows only known values (CWE-20).
+fn known_path(v: Option<String>) -> Option<&'static str> {
+    match v.as_deref() {
+        Some("quic") => Some("quic"),
+        Some("tcp") => Some("tcp"),
+        Some("relay") => Some("relay"),
+        _ => None,
+    }
 }
 
 /// The value of `key=` in a log line: a bare word, or a Go-quoted string (`err="..."`), at most 200 characters.
@@ -444,7 +455,7 @@ pub fn agent_status(log: &str) -> AgentStatus {
                 });
             }
             ("tunnel", "connect") if ok => st.relayed += 1,
-            ("quic", "stream") if ok => st.direct += 1,
+            ("quic", "stream") | ("tcp", "stream") if ok => st.direct += 1,
             ("punch", "answer") => {
                 if ok {
                     st.punch_ok += 1
@@ -467,7 +478,12 @@ pub fn agent_status(log: &str) -> AgentStatus {
             ("dial", "punch") => {
                 if ok {
                     st.punch_ok += 1;
-                    st.path = "quic".into()
+                    // Older agents log no path= on a punch: their direct path is always QUIC.
+                    st.path = match known_path(field(body, "path")) {
+                        Some("tcp") => "tcp",
+                        _ => "quic",
+                    }
+                    .into()
                 } else {
                     st.punch_failed += 1
                 }
@@ -477,7 +493,9 @@ pub fn agent_status(log: &str) -> AgentStatus {
                     field(body, "err").unwrap_or(outcome.clone())
                 }));
             }
-            ("dial", "path") => st.path = field(body, "path").unwrap_or_default(),
+            ("dial", "path") => {
+                st.path = known_path(field(body, "path")).unwrap_or_default().into()
+            }
             ("rendezvous", "register") => {
                 let n: u32 = field(body, "n")
                     .and_then(|x| x.parse().ok())
@@ -496,8 +514,19 @@ pub fn agent_status(log: &str) -> AgentStatus {
                 }
             }
             ("portmap", "map") => {
+                // transport=tcp (phase 4b): the agent's TLS-over-TCP listener; no transport (older agents) is UDP.
+                let tcp = field(body, "transport").as_deref() == Some("tcp");
                 st.portmap = Some(ev(if ok {
-                    format!("mapped with {}", field(body, "proto").unwrap_or_default())
+                    let proto = match field(body, "proto").as_deref() {
+                        Some("pcp") => "pcp",
+                        Some("natpmp") => "natpmp",
+                        _ => "",
+                    };
+                    if tcp {
+                        format!("TCP port mapped with {proto}")
+                    } else {
+                        format!("mapped with {proto}")
+                    }
                 } else {
                     field(body, "err").unwrap_or(outcome.clone())
                 }))
@@ -512,10 +541,10 @@ pub fn agent_status(log: &str) -> AgentStatus {
             _ => {
                 // "p2preach dial outcome=ok path=quic" (the standalone dialer): count the path of each connection.
                 if what.first() == Some(&"p2preach") && ok {
-                    match field(body, "path").as_deref() {
-                        Some("quic") => {
+                    match known_path(field(body, "path")) {
+                        Some(p @ ("quic" | "tcp")) => {
                             st.direct += 1;
-                            st.path = "quic".into()
+                            st.path = p.into()
                         }
                         Some("relay") => st.relayed += 1,
                         _ => {}
@@ -688,5 +717,21 @@ gateway-relay-1  | 2026-11-17T08:31:04.0Z 2026/11/17 08:31:04 reach dial kind=pu
         let s2 = agent_status(&(log.to_string() + "gateway-relay-1  | 2026-11-17T08:40:00.0Z x reach dial kind=path gateway=abc path=relay reason=quic_closed\n"));
         assert_eq!(s2.path, "relay");
         assert_eq!(agent_status("nothing here\n").lines, 0);
+    }
+
+    #[test]
+    fn tcp_direct_path_lines() {
+        // Phase 4b: a punch that found the TLS-over-TCP path, its connections, the TCP mapping, and a bad path value.
+        let log = "gateway-relay-1  | 2026-11-23T08:31:04.0Z x reach dial kind=punch gateway=abc outcome=ok path=tcp ms=40\n\
+gateway-relay-1  | 2026-11-23T08:31:05.0Z x p2preach dial outcome=ok path=tcp bytes_up=1 bytes_down=2 ms=3\n\
+reach-agent-1  | 2026-11-23T08:31:06.0Z x reach tcp kind=stream port=8090 outcome=ok bytes_in=1 bytes_out=2 ms=3\n\
+reach-agent-1  | 2026-11-23T08:31:07.0Z x reach portmap kind=map transport=tcp outcome=ok proto=natpmp lifetime=600s\n";
+        let s = agent_status(log);
+        assert_eq!(s.path, "tcp");
+        assert_eq!((s.punch_ok, s.direct), (1, 2));
+        assert_eq!(s.portmap.unwrap().detail, "TCP port mapped with natpmp");
+        // SECURITY: an unknown path value never reaches the page (CWE-20).
+        let s = agent_status("gateway-relay-1  | 2026-11-23T08:40:00.0Z x reach dial kind=path gateway=abc path=<b>x</b> reason=y\n");
+        assert_eq!(s.path, "");
     }
 }

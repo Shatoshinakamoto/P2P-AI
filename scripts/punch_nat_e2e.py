@@ -15,6 +15,12 @@ Scenarios (each from a clean stack):
                     first connection must already go over the punched QUIC path.
     rendezvous-dir  the same with the TypeScript discovery directory as the rendezvous (DIRECTORY_REACH_RENDEZVOUS=on),
                     which proves the Go agents and the TypeScript server speak the same protocol.
+    portmap    ADR-026 phase 4, overlay deploy/compose.punch-portmap.yml: router A runs miniupnpd (PCP, NAT-PMP), NAT B
+               is symmetric; the gateway agent maps its UDP punch port and the punch succeeds; the mapping is deleted
+               when the agent stops.
+    portmap-tcp  phase 4b, overlays compose.punch-portmap.yml and compose.punch-portmap-tcp.yml: router B drops all
+               UDP from its LAN; the gateway agent runs --punch-tcp, maps its UDP and TCP ports, and the dialer's
+               direct path is TLS over TCP (path=tcp); both mappings are deleted when the agent stops.
     python-cone, python-symmetric  ADR-026 phase 2b, overlay deploy/compose.punch-python.yml: agent-b is the Python
                     node's own dialer (p2pnode/reach.py + reach_quic.py with aioquic) instead of `p2preach dial`; the
                     relay and the gateway agent stay Go. The same checks as cone and symmetric (interop through two
@@ -46,6 +52,7 @@ COMPOSE = ROOT / "deploy" / "compose.punch-test.yml"
 RV_COMPOSE = ROOT / "deploy" / "compose.punch-rendezvous.yml"
 PM_COMPOSE = ROOT / "deploy" / "compose.punch-portmap.yml"
 PY_COMPOSE = ROOT / "deploy" / "compose.punch-python.yml"
+PMT_COMPOSE = ROOT / "deploy" / "compose.punch-portmap-tcp.yml"  # phase 4b: UDP blocked at NAT B, --punch-tcp
 # Rendezvous scenarios: (service, URL). Fixed values (no user input reaches Compose, CWE-78).
 RV_SCENARIOS = {"rendezvous": ("rendezvous", "https://rv.test:8444/"), "rendezvous-dir": ("directory", "https://dir.test:8787/")}
 PROJECT = "p2p-punch-test"
@@ -63,7 +70,8 @@ class Run:
                     "PUNCH_TEST_NAT_B_FLAGS": "--random-fully" if self.base in ("symmetric", "portmap") else "",
                     "PUNCH_TEST_RV": RV_SCENARIOS.get(scenario, ("", "https://rv.test:8444/"))[1]}
         self.files = ["-f", str(COMPOSE)] + (["-f", str(RV_COMPOSE)] if scenario in RV_SCENARIOS else []) + \
-            (["-f", str(PM_COMPOSE)] if scenario == "portmap" else []) + \
+            (["-f", str(PM_COMPOSE)] if scenario in ("portmap", "portmap-tcp") else []) + \
+            (["-f", str(PMT_COMPOSE)] if scenario == "portmap-tcp" else []) + \
             (["-f", str(PY_COMPOSE)] if scenario.startswith("python-") else [])
         self.passed, self.failed, self.checks = 0, 0, []
 
@@ -134,9 +142,18 @@ def scenario(name: str, args) -> Run:
                 run.dc("exec", "-d", svc, "sh", "-c", "tcpdump -n -l -i any -c 400 udp > /run/udp.txt 2>&1", timeout=60)
             time.sleep(2)
         if name == "portmap":
-            run.check(run.wait_log("agent-a", r"reach portmap kind=map outcome=ok proto=(pcp|natpmp)", 20),
+            run.check(run.wait_log("agent-a", r"reach portmap kind=map transport=udp outcome=ok proto=(pcp|natpmp)", 20),
                       "the gateway agent mapped its punch port on router A (PCP or NAT-PMP)")
             run.check(portmap_rules(run) == ["udp"], "router A holds exactly one mapping, UDP, to the agent (R9)")
+        if name == "portmap-tcp":
+            run.check(run.wait_log("agent-a", r"reach tcp kind=listen outcome=ok port=\d+ mapped=true", 20),
+                      "the gateway agent opened its TLS-over-TCP listener on the punch port number")
+            run.check(run.wait_log("agent-a", r"reach portmap kind=map transport=udp outcome=ok", 20) and
+                      run.wait_log("agent-a", r"reach portmap kind=map transport=tcp outcome=ok", 20),
+                      "the gateway agent mapped its UDP punch port and its TCP listener on router A")
+            rules = portmap_rules(run)
+            run.check(rules is not None and sorted(rules) == ["tcp", "udp"],
+                      f"router A holds exactly two mappings, the agent's own UDP and TCP port (R9): {rules}")
         # The dialer must listen before the first download: the Go agent does at once, the Python dialer (phase 2b)
         # after its interpreter has started. Both log one line when their loopback listener is up.
         run.check(run.wait_log("agent-b", r"reaches .* \(connect with TLS server name|in-process", 30),
@@ -144,20 +161,31 @@ def scenario(name: str, args) -> Run:
         ok, took = run.fetch()
         run.check(ok, f"first download (4 MiB) through the relay ({took:.1f} s)")
         run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=relay", 10), "the first connection used the relay")
-        if run.base in ("cone", "portmap"):
-            run.check(run.wait_log("agent-b", rf"kind=punch gateway={gid} outcome=ok", 20),
-                      "the punch through both NATs succeeded" + (" (NAT B symmetric)" if name == "portmap" else ""))
+        if run.base in ("cone", "portmap", "portmap-tcp"):
+            # phase 4b (portmap-tcp): UDP is blocked at NAT B, so the direct path found is TLS over TCP, not QUIC.
+            path = "tcp" if name == "portmap-tcp" else "quic"
+            note = {"portmap": " (NAT B symmetric)", "portmap-tcp": " (UDP blocked at NAT B: the TCP path)"}.get(name, "")
+            # The Python dialer's punch line has no path= (QUIC only); the Go dialer's names it.
+            punch_re = rf"kind=punch gateway={gid} outcome=ok" + (" path=tcp" if path == "tcp" else "")
+            run.check(run.wait_log("agent-b", punch_re, 20),
+                      "the punch through both NATs succeeded" + note)
             ok, took = run.fetch()
             run.check(ok, f"second download (4 MiB) after the punch ({took:.1f} s)")
-            run.check(run.wait_log("agent-b", r"p2preach dial outcome=ok path=quic", 10), "the second connection used QUIC")
-            run.check(run.wait_log("agent-a", r"reach quic kind=stream port=8090 outcome=ok", 10),
-                      "the gateway agent served a QUIC stream to its forwarded port")
+            run.check(run.wait_log("agent-b", rf"p2preach dial outcome=ok path={path}", 10),
+                      f"the second connection used {'TLS over TCP' if path == 'tcp' else 'QUIC'}")
+            run.check(run.wait_log("agent-a", rf"reach {path} kind=stream port=8090 outcome=ok", 10),
+                      f"the gateway agent served a {path.upper()} stream to its forwarded port")
             run.check(bool(re.search(rf"kind=punch gateway={gid} outcome=ok", run.logs("relay"))),
                       "the relay carried the signed offer and answer")
-            if name == "portmap":
+            if name == "portmap-tcp":
+                run.check(not re.search(r"path=quic", run.logs("agent-b")),
+                          "no QUIC path was used (UDP really was blocked)")
+            if name in ("portmap", "portmap-tcp"):
+                want = 2 if name == "portmap-tcp" else 1
                 run.dc("stop", "-t", "10", "agent-a", timeout=120)
-                run.check(bool(re.search(r"reach portmap kind=delete outcome=ok", run.logs("agent-a"))),
-                          "the gateway agent deleted its mapping when it stopped")
+                run.check(len(re.findall(r"reach portmap kind=delete transport=(?:udp|tcp) outcome=ok",
+                                         run.logs("agent-a"))) == want,
+                          f"the gateway agent deleted its {want} mapping(s) when it stopped")
                 run.check(portmap_rules(run) == [], "router A holds no mapping after the agent stopped (R9)")
         else:
             run.check(run.wait_log("agent-b", rf"kind=punch gateway={gid} outcome=failed", 25),
@@ -238,7 +266,8 @@ def rendezvous_checks(run: Run, name: str, gid: str) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--scenario", choices=("cone", "symmetric", "both", "rendezvous", "rendezvous-dir", "portmap",
-                                                 "python-cone", "python-symmetric", "python", "all"), default="both")
+                                                 "portmap-tcp", "python-cone", "python-symmetric", "python", "all"),
+                    default="both")
     ap.add_argument("--no-build", action="store_true", help="use p2p-ai/reach:dev and p2p-ai/punch-test:dev as built")
     ap.add_argument("--out", type=Path, default=None, help="write logs and summary.json here")
     ap.add_argument("--keep", action="store_true", help="leave the last stack running")
@@ -248,7 +277,8 @@ def main() -> int:
         print("docker compose is required", file=sys.stderr)
         return 2
     sets = {"both": ("cone", "symmetric"), "python": ("python-cone", "python-symmetric"),
-            "all": ("cone", "symmetric", "rendezvous", "rendezvous-dir", "portmap", "python-cone", "python-symmetric")}
+            "all": ("cone", "symmetric", "rendezvous", "rendezvous-dir", "portmap", "portmap-tcp", "python-cone",
+                    "python-symmetric")}
     runs = [scenario(s, args) for s in sets.get(args.scenario, (args.scenario,))]
     passed, failed = sum(r.passed for r in runs), sum(r.failed for r in runs)
     print(f"punch-nat-e2e: {passed} passed, {failed} failed")

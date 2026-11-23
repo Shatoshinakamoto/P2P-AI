@@ -1,3 +1,17 @@
+## 2026-11-23 - Reach phase 4b: direct path over TCP (router-mapped)
+
+### Added
+- `p2preach serve --punch-tcp` (opt-in, needs `--punch`): the gateway agent also listens for TLS 1.3 over TCP on its punch socket's port number, with the same pinned certificate, 2-byte port header and `--forward` map as QUIC (ALPN `p2preach-tcp/1`). With `--portmap` that TCP port is mapped on the router too (PCP protocol 6 or NAT-PMP opcode 2), as a second lease deleted on stop. When the router gives it its own external port, that address joins the signed candidates.
+- The Go dialer (`p2preach dial`, `reach.Dialer`) tries TLS over TCP to the signed candidates at the same time as QUIC and keeps the first verified handshake, so a dialer whose network blocks UDP gets a direct path (`path=tcp`) instead of the relay. No wire change: older relays, rendezvous services, agents and dialers work unchanged.
+- Desktop Connectivity page: the node side's path can be "Direct (TLS over TCP)"; TCP streams count as direct connections; the TCP mapping is shown; unknown `path=` values are ignored.
+- `scripts/punch_nat_e2e.py --scenario portmap-tcp` with the TEST ONLY overlay `deploy/compose.punch-portmap-tcp.yml` (router B drops all UDP).
+
+### Changed
+- `reach portmap` log lines carry `transport=udp|tcp`; `reach dial kind=punch ... outcome=ok` carries `path=quic|tcp`.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Reach phase 4b).
+
 ## 2026-11-23 - C++ node: TLS on Windows
 
 ### Added

@@ -68,6 +68,10 @@ type TunnelConfig struct {
 	// PortMap (phase 4, portmap.go) is the LAN router's PCP/NAT-PMP address (from ParsePortMap); the zero value is
 	// off. When set, the punch socket's UDP port is mapped on the router and offered as the first candidate. Needs Punch.
 	PortMap netip.AddrPort
+	// PunchTCP (phase 4b, punch.go startTCP) also opens a TLS-over-TCP listener on the punch socket's port number,
+	// with the same pinned certificate and forward map as QUIC, for dialers whose network blocks UDP. With PortMap
+	// it is mapped on the router too (TCP). Needs Punch. Off by default (one more listener, NIST CM-7).
+	PunchTCP bool
 }
 
 // tunnelDefaults checks cfg and fills in defaults.
@@ -80,6 +84,9 @@ func tunnelDefaults(cfg TunnelConfig) (TunnelConfig, error) {
 	}
 	if cfg.PortMap.IsValid() && !cfg.Punch {
 		return cfg, errors.New("reach: router port mapping maps the punch socket, so it needs Punch")
+	}
+	if cfg.PunchTCP && !cfg.Punch {
+		return cfg, errors.New("reach: the TCP direct path shares the punch socket's port and answer, so it needs Punch")
 	}
 	if len(cfg.Rendezvous) > 0 && !cfg.Punch {
 		return cfg, errors.New("reach: a rendezvous carries punch signaling only, so it needs Punch")
@@ -154,7 +161,7 @@ func RunTunnel(ctx context.Context, cfg TunnelConfig) error {
 			ps = nil
 		} else {
 			// The router lease is deleted after ctx ends; wait for that (bounded) so no mapping outlives a clean stop.
-			defer ps.peer.pm.wait()
+			defer ps.wait()
 		}
 	}
 	if len(cfg.Rendezvous) > 0 {

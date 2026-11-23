@@ -1,3 +1,12 @@
+## 2026-11-23 — Reach phase 4b: TLS-over-TCP direct path and TCP router mapping
+- **Type:** hardening (new opt-in path, with its controls)
+- **CVE / CWE / advisory:** none; CWE-295, CWE-400, CWE-770, CWE-441, CWE-918, CWE-20, CWE-532; design risks R1, R4, R9 of docs/features/nat-traversal-design.md
+- **Severity:** n/a (new feature, off by default)
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/punch.go`, `portmap.go`, `tunnel.go`, `dial.go`; `cmd/p2preach/relaycmds.go`; `P2P-AI-Desktop/core/src/connectivity.rs`, `app/src/pages/Connectivity.tsx`; test files `scripts/punch_nat_e2e.py`, `deploy/compose.punch-portmap-tcp.yml`
+- **What changed:** `p2preach serve --punch-tcp` opens a TLS 1.3 listener on the punch port number and, with `--portmap`, maps that TCP port on the router; the dialer races TLS over TCP against QUIC to the gateway's signed candidates.
+- **Why it is secure now:** the listener is off by default (NIST CM-7) and exposes nothing new beyond the QUIC listener: the same self-signed certificate holding the gateway key, verified by the dialer with that certificate as the only root before any node byte is sent (R1, CWE-295); a distinct ALPN so a QUIC or other client is refused; a 5 s handshake deadline, a 10 s port-header deadline and at most 64 TCP connections at once (CWE-400, CWE-770, NIST SC-5); only the operator's `--forward` ports (CWE-441). Risk R9 is kept: only the agent's own ports are ever mapped (UDP punch socket, its own TCP listener on the same number), never a gateway port or a range, with short leases deleted on stop (NIST SC-7, AC-6). The router's answers must match the requested protocol (PCP protocol number, NAT-PMP opcode, CWE-20). The dialer connects only to candidates the gateway signed and `punchTargets` allows (R4, CWE-918). The desktop page shows only known path names (CWE-20). Logs hold ports and protocols, never addresses (CWE-532).
+- **Verification:** cloud: `go vet`, `go test ./...` and `go test -race ./internal/reach/` in P2P-AI-Nodes/Go pass, desktop core `cargo test --lib connectivity` 7/7 and `tsc --noEmit` clean (sanity only); the PC run with `scripts/punch_nat_e2e.py --scenario all` is the recorded evidence (HistoryTest run linked in docs/features/reach-portmap.md section 8).
+
 ## 2026-11-23 — C++ node: TLS to the gateway on Windows (static OpenSSL)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-319, CWE-295, CWE-297, CWE-427; closes the open MASTER-TODO item "C++ node: TLS on Windows/MinGW"

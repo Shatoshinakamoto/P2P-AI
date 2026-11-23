@@ -15,9 +15,10 @@
 //	and port are read (a connected UDP socket), sizes, version, opcode, result, the PCP nonce and the internal port are
 //	checked, and the mapped address must pass the same candidate rules as any other (CWE-918).
 //
-// Security controls (risk R9 of docs/features/nat-traversal-design.md): only the punch socket's own UDP port is ever
+// Security controls (risk R9 of docs/features/nat-traversal-design.md): only the agent's own ports are ever mapped:
 //
-//	mapped (never a TCP service port, never a range); a short lease (10 minutes, capped at the requested lifetime) so
+//	the punch socket's UDP port and, with --punch-tcp (phase 4b), the agent's TLS-over-TCP listener on the same port
+//	number (never a gateway or other service port, never a range); a short lease (10 minutes, capped at the requested lifetime) so
 //	a crashed agent leaves no lasting hole; the lease is deleted on a clean stop; requests go only to a private-range
 //	router (never across the internet); a bounded retry schedule (RFC 6887 section 8.1.1 style, 3 tries) (CWE-400).
 //	NIST SP 800-53 SC-7 (boundary protection: the opening is narrow and short-lived), AC-6 (least privilege).
@@ -51,11 +52,13 @@ const (
 	pcpVersion  = 2
 	pcpOpMap    = 1
 	pcpProtoUDP = 17
+	pcpProtoTCP = 6  // phase 4b: the agent's own TLS-over-TCP listener (punch.go startTCP)
 	pcpReqLen   = 60 // 24-byte header + 36-byte MAP body
 	pcpUnsupp   = 1  // UNSUPP_VERSION: a NAT-PMP-only router answers a PCP request with this (RFC 6887 section 9)
 
 	natpmpOpAddr = 0
 	natpmpOpUDP  = 1
+	natpmpOpTCP  = 2 // RFC 6886 section 3.3: opcode 2 maps a TCP port
 )
 
 // ErrPortMapUnsupported means the router answered neither PCP nor NAT-PMP (most often: UPnP only, or turned off).
@@ -118,10 +121,11 @@ func defaultRouter(path string) (netip.Addr, error) {
 	return netip.Addr{}, errors.New("reach: no IPv4 default route for --portmap auto")
 }
 
-// portMapper keeps one UDP mapping alive on the router.
+// portMapper keeps one mapping (UDP, or TCP for phase 4b) alive on the router.
 type portMapper struct {
 	router   netip.AddrPort
-	internal uint16 // the punch socket's port: the only port ever mapped (R9)
+	internal uint16 // the agent's own port (punch socket, or its TCP listener on the same number): nothing else (R9)
+	tcp      bool   // false = UDP (the punch socket), true = TCP (the agent's TLS-over-TCP listener, phase 4b)
 	logf     func(format string, args ...any)
 	allowLB  bool // loopback router and mapped address (tests only)
 	lifetime time.Duration
@@ -134,10 +138,13 @@ type portMapper struct {
 }
 
 // startPortMap maps internal on the router and keeps the lease alive until ctx ends, then deletes it. It returns at
-// once; the first mapping is made in the background and shows up in external() when it succeeds.
-func startPortMap(ctx context.Context, router netip.AddrPort, internal uint16, allowLoopback bool,
+// once; the first mapping is made in the background and shows up in external() when it succeeds. tcp picks the
+// protocol: false maps the UDP punch socket, true the agent's own TLS-over-TCP listener (phase 4b).
+//
+// Security: callers pass only the agent's own socket port; there is no way to name another host or a range (R9).
+func startPortMap(ctx context.Context, router netip.AddrPort, internal uint16, tcp, allowLoopback bool,
 	logf func(string, ...any)) *portMapper {
-	m := &portMapper{router: router, internal: internal, logf: logf, allowLB: allowLoopback,
+	m := &portMapper{router: router, internal: internal, tcp: tcp, logf: logf, allowLB: allowLoopback,
 		lifetime: portMapLifetime, done: make(chan struct{})}
 	// SECURITY: one random nonce for the agent's life ties renewals and the delete to this mapping (RFC 6887 11.1).
 	if _, err := rand.Read(m.nonce[:]); err != nil {
@@ -179,7 +186,8 @@ func (m *portMapper) run(ctx context.Context) {
 			if first {
 				// The mapped address is the agent's own public address, which the relay and rendezvous see anyway;
 				// it is not logged, so logs carry no addresses (CWE-532).
-				m.logf("reach portmap kind=map outcome=ok proto=%s lifetime=%ds", proto, int(life.Seconds()))
+				m.logf("reach portmap kind=map transport=%s outcome=ok proto=%s lifetime=%ds", m.transport(), proto,
+					int(life.Seconds()))
 			}
 			next, retry = life/2, 30*time.Second
 		} else if ctx.Err() == nil {
@@ -187,7 +195,8 @@ func (m *portMapper) run(ctx context.Context) {
 			had := m.ext.IsValid()
 			m.ext, m.proto = netip.AddrPort{}, "" // try both protocols again next time
 			m.mu.Unlock()
-			m.logf("reach portmap kind=map outcome=failed had_lease=%t err=%q", had, err.Error())
+			m.logf("reach portmap kind=map transport=%s outcome=failed had_lease=%t err=%q", m.transport(), had,
+				err.Error())
 			if errors.Is(err, ErrPortMapUnsupported) && !had {
 				next = 10 * time.Minute // the router does not speak it: ask again rarely
 			} else if retry < 5*time.Minute {
@@ -215,7 +224,32 @@ func (m *portMapper) release() {
 	ctx, cancel := context.WithTimeout(context.Background(), portMapDelWait)
 	defer cancel()
 	_, _, _, err := m.request(ctx, 0)
-	m.logf("reach portmap kind=delete outcome=%s", map[bool]string{true: "ok", false: "failed"}[err == nil])
+	m.logf("reach portmap kind=delete transport=%s outcome=%s", m.transport(),
+		map[bool]string{true: "ok", false: "failed"}[err == nil])
+}
+
+// transport names the mapped protocol in log lines: "udp" or "tcp".
+func (m *portMapper) transport() string {
+	if m.tcp {
+		return "tcp"
+	}
+	return "udp"
+}
+
+// pcpProto is the PCP protocol number of this mapping (IANA: 17 UDP, 6 TCP).
+func (m *portMapper) pcpProto() byte {
+	if m.tcp {
+		return pcpProtoTCP
+	}
+	return pcpProtoUDP
+}
+
+// natpmpOp is the NAT-PMP mapping opcode of this mapping (RFC 6886: 1 UDP, 2 TCP).
+func (m *portMapper) natpmpOp() byte {
+	if m.tcp {
+		return natpmpOpTCP
+	}
+	return natpmpOpUDP
 }
 
 // request maps (lifetime > 0) or deletes (lifetime 0) with the protocol that worked last, else PCP then NAT-PMP.
@@ -295,7 +329,7 @@ func grantedLife(got uint32, asked time.Duration) (time.Duration, error) {
 	return life, nil
 }
 
-// pcp runs one PCP MAP exchange (RFC 6887 section 11) for the UDP port m.internal.
+// pcp runs one PCP MAP exchange (RFC 6887 section 11) for the port m.internal (UDP, or TCP for phase 4b).
 func (m *portMapper) pcp(ctx context.Context, c *net.UDPConn, lifetime time.Duration) (netip.AddrPort, time.Duration, error) {
 	local, ok := c.LocalAddr().(*net.UDPAddr)
 	if !ok {
@@ -308,7 +342,7 @@ func (m *portMapper) pcp(ctx context.Context, c *net.UDPConn, lifetime time.Dura
 	cl16 := netip.AddrFrom16(client.As16()).As16() // IPv4-mapped IPv6 (RFC 6887 section 5)
 	copy(req[8:24], cl16[:])
 	copy(req[24:36], m.nonce[:])
-	req[36] = pcpProtoUDP
+	req[36] = m.pcpProto()
 	binary.BigEndian.PutUint16(req[40:42], m.internal)
 	// Suggest the same external port as the internal one (a hint only); external IP ::ffff:0.0.0.0 = any IPv4.
 	if lifetime > 0 {
@@ -323,7 +357,7 @@ func (m *portMapper) pcp(ctx context.Context, c *net.UDPConn, lifetime time.Dura
 		}
 		// SECURITY: exact size, version, response bit + MAP, our nonce, protocol and port (CWE-20, CWE-345).
 		if len(r) != pcpReqLen || r[1] != 0x80|pcpOpMap || string(r[24:36]) != string(m.nonce[:]) ||
-			r[36] != pcpProtoUDP || binary.BigEndian.Uint16(r[40:42]) != m.internal {
+			r[36] != m.pcpProto() || binary.BigEndian.Uint16(r[40:42]) != m.internal {
 			if len(r) >= 4 && r[1] == 0x80|pcpOpMap && r[3] == pcpUnsupp {
 				return true, ErrPortMapUnsupported
 			}
@@ -347,7 +381,7 @@ func (m *portMapper) pcp(ctx context.Context, c *net.UDPConn, lifetime time.Dura
 	return ext, life, err
 }
 
-// natpmp runs the NAT-PMP external-address query and one UDP mapping request (RFC 6886 sections 3.2 and 3.3).
+// natpmp runs the NAT-PMP external-address query and one mapping request, UDP or TCP (RFC 6886 sections 3.2, 3.3).
 func (m *portMapper) natpmp(ctx context.Context, c *net.UDPConn, lifetime time.Duration) (netip.AddrPort, time.Duration, error) {
 	var ip netip.Addr
 	if lifetime > 0 {
@@ -366,7 +400,7 @@ func (m *portMapper) natpmp(ctx context.Context, c *net.UDPConn, lifetime time.D
 		}
 	}
 	req := make([]byte, 12)
-	req[1] = natpmpOpUDP
+	req[1] = m.natpmpOp()
 	binary.BigEndian.PutUint16(req[4:6], m.internal)
 	if lifetime > 0 {
 		binary.BigEndian.PutUint16(req[6:8], m.internal)
@@ -375,8 +409,8 @@ func (m *portMapper) natpmp(ctx context.Context, c *net.UDPConn, lifetime time.D
 	var ext netip.AddrPort
 	var life time.Duration
 	err := exchange(ctx, c, req, func(r []byte) (bool, error) {
-		// SECURITY: exact size, opcode and our internal port (CWE-20).
-		if len(r) != 16 || r[0] != 0 || r[1] != 128+natpmpOpUDP || binary.BigEndian.Uint16(r[8:10]) != m.internal {
+		// SECURITY: exact size, opcode (so a UDP answer never stands for a TCP request) and our internal port (CWE-20).
+		if len(r) != 16 || r[0] != 0 || r[1] != 128+m.natpmpOp() || binary.BigEndian.Uint16(r[8:10]) != m.internal {
 			return false, nil
 		}
 		if rc := binary.BigEndian.Uint16(r[2:4]); rc != 0 {

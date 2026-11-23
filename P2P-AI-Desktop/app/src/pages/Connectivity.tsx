@@ -63,7 +63,7 @@ function AgentPanel({ title, note, st, gateway }: { title: string; note: string;
         <div className="flex flex-col gap-2">
           {gateway && <EventLine label="Relay tunnel" ev={st.relay} none="No relay registration seen yet." />}
           {st.rendezvous.map((r) => <EventLine key={r.n} label={`Rendezvous ${r.n}`} ev={r.last} none="" />)}
-          {!gateway && <Row label="Path now">{st.path === "quic" ? <Badge round tone="ok">Direct (punched QUIC)</Badge> : st.path === "relay" ? <Badge round tone="info">Through the relay</Badge> : <span className="text-muted">Not known yet</span>}</Row>}
+          {!gateway && <Row label="Path now">{st.path === "quic" ? <Badge round tone="ok">Direct (punched QUIC)</Badge> : st.path === "tcp" ? <Badge round tone="ok">Direct (TLS over TCP)</Badge> : st.path === "relay" ? <Badge round tone="info">Through the relay</Badge> : <span className="text-muted">Not known yet</span>}</Row>}
           <Row label={gateway ? "Punch answers" : "Punches"}>{st.punch_ok} worked, {st.punch_failed} did not</Row>
           <EventLine label="Last punch" ev={st.last_punch} none="None yet." />
           <Row label="Connections">{st.direct} direct, {st.relayed} through the relay</Row>

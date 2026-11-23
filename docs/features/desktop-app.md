@@ -132,7 +132,8 @@ Read-only, in every role:
   gateway relays and rendezvous, all read from `.env`. Settings stay on the Setup page.
 * **Gateway's connectivity agent** (`reach-agent`) and **Node's way to its gateway** (`gateway-relay`): the relay
   tunnel, each rendezvous registration, punches that worked and did not, the last punch, direct and relayed
-  connections, the path in use now and router mapping, read from the last 2000 lines of the container's log.
+  connections, the path in use now (relay, punched QUIC, or since phase 4b TLS over TCP) and router mapping, read
+  from the last 2000 lines of the container's log.
   **Refresh every 10 s** is opt-in.
 
 Not in this version: per-link round trips and bytes, operator statistics for relays, and the reach settings switch

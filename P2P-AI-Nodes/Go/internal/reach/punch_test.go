@@ -20,7 +20,7 @@ import (
 )
 
 // punchHarness is a relay with STUN on its port, a gateway agent with punching on, and an echo target.
-func punchHarness(t *testing.T, punch bool) (*harness, context.Context) {
+func punchHarness(t *testing.T, punch bool, opts ...func(*TunnelConfig)) (*harness, context.Context) {
 	t.Helper()
 	h := newHarness(t, func(c *RelayConfig) { c.AllowLoopback = true }, true)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -33,11 +33,13 @@ func punchHarness(t *testing.T, punch bool) (*harness, context.Context) {
 	go func() { _ = NewResponder(ResponderConfig{}).Serve(ctx, pc) }()
 	target := echoServer(t, ctx)
 	reg := make(chan struct{}, 4)
-	go func() {
-		_ = RunTunnel(ctx, TunnelConfig{RelayAddr: h.relayAddr, RelayName: testRelayName, RootCAs: h.pool, Key: h.key,
-			Forward: map[int]string{h.echoPort: target}, Logf: h.logs.logf, Punch: punch, PunchBind: "127.0.0.1:0",
-			AllowLoopback: true, OnRegistered: func() { reg <- struct{}{} }})
-	}()
+	cfg := TunnelConfig{RelayAddr: h.relayAddr, RelayName: testRelayName, RootCAs: h.pool, Key: h.key,
+		Forward: map[int]string{h.echoPort: target}, Logf: h.logs.logf, Punch: punch, PunchBind: "127.0.0.1:0",
+		AllowLoopback: true, OnRegistered: func() { reg <- struct{}{} }}
+	for _, o := range opts {
+		o(&cfg)
+	}
+	go func() { _ = RunTunnel(ctx, cfg) }()
 	select {
 	case <-reg:
 	case <-time.After(5 * time.Second):
