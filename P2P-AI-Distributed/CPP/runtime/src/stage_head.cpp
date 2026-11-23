@@ -105,6 +105,11 @@ Result<StageHeadOptions> parse_stage_head_args(const std::vector<std::string>& a
     } else if (flag == "--n-ctx") {
       if (!parse_uint(v, 16, 32768, n)) return bad(flag, "must be 16-32768");
       o.n_ctx = static_cast<uint32_t>(n);
+    } else if (flag == "--max-model-bytes") {
+      // SECURITY: the cap on the GGUF file size stays (CWE-770); this only lets the operator raise it for a big
+      // model. 1 MiB to 4 TiB.
+      if (!parse_uint(v, 1ull << 20, 1ull << 42, n)) return bad(flag, "must be 1048576-4398046511104 (bytes)");
+      o.max_model_bytes = n;
     } else if (flag == "--threads") {
       if (!parse_uint(v, 0, 1024, n)) return bad(flag, "must be 0-1024 (0 = all cores)");
       o.threads = static_cast<int32_t>(n);

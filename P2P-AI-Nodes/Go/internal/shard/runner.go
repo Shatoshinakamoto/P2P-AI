@@ -92,8 +92,17 @@ func (h *HeadRunner) Args(planPath, promptPath string, maxNew int) []string {
 	if c.Head.Threads > 0 {
 		a = append(a, "--threads", strconv.Itoa(c.Head.Threads))
 	}
+	// The stage programs refuse model files over 8 GiB unless told otherwise (CWE-770). The file here is the
+	// operator's own, pinned by model.sha256 and hashed by the head on every run, so the cap is raised to exactly
+	// its size: a 32B model (about 20 GB) loads, and nothing larger than the pinned file can.
+	if st, err := os.Stat(c.Model.Path); err == nil && st.Mode().IsRegular() && st.Size() > DefaultMaxModelBytes {
+		a = append(a, "--max-model-bytes", strconv.FormatInt(st.Size(), 10))
+	}
 	return a
 }
+
+// DefaultMaxModelBytes is the stage programs' own --max-model-bytes default (8 GiB).
+const DefaultMaxModelBytes = 8 << 30
 
 // ChatPromptFile renders turns in p2p_stage_head's --prompt-format chatml file format: one "ROLE<TAB>BASE64" line
 // per turn. SECURITY: content is base64, so no text in it can start a new turn or a ChatML marker (CWE-74).

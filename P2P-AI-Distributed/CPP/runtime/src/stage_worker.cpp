@@ -120,6 +120,11 @@ Result<StageWorkerOptions> parse_stage_worker_args(const std::vector<std::string
     } else if (flag == "--n-ctx") {
       if (!parse_uint(v, 16, 32768, n)) return bad(flag, "must be 16-32768");
       o.n_ctx = static_cast<uint32_t>(n);
+    } else if (flag == "--max-model-bytes") {
+      // SECURITY: the cap on the GGUF file size stays (CWE-770); this only lets the operator raise it for a big
+      // model. 1 MiB to 4 TiB.
+      if (!parse_uint(v, 1ull << 20, 1ull << 42, n)) return bad(flag, "must be 1048576-4398046511104 (bytes)");
+      o.max_model_bytes = n;
     } else if (flag == "--threads") {
       if (!parse_uint(v, 0, 1024, n)) return bad(flag, "must be 0-1024 (0 = all cores)");
       o.threads = static_cast<int32_t>(n);
@@ -179,7 +184,8 @@ Result<NodeIdentity> load_identity_seed(const std::string& path) {
     case FileReadError::Open: return Err(ErrorCode::InvalidArgument, "identity seed file not found or unreadable");
     case FileReadError::NotRegular: return Err(ErrorCode::InvalidArgument, "identity seed is not a regular file");
     case FileReadError::Permissions:
-      return Err(ErrorCode::InvalidArgument, "identity seed file must not be accessible by group or others (chmod 600)");
+      return Err(ErrorCode::InvalidArgument,
+                 std::string("identity seed file ") + permission_fix(FileRule::OwnerOnly));
     case FileReadError::TooLarge: return Err(ErrorCode::InvalidArgument, "identity seed file too large");
     case FileReadError::Read: return Err(ErrorCode::InvalidArgument, "identity seed file unreadable");
   }
@@ -220,7 +226,8 @@ Result<size_t> load_trust_file(const std::string& path, Ed25519Verifier& v) {
     case FileReadError::Open: return Err(ErrorCode::InvalidArgument, "trust file not found or unreadable");
     case FileReadError::NotRegular: return Err(ErrorCode::InvalidArgument, "trust file is not a regular file");
     case FileReadError::Permissions:
-      return Err(ErrorCode::InvalidArgument, "trust file must not be writable by group or others (chmod 644 or stricter)");
+      return Err(ErrorCode::InvalidArgument,
+                 std::string("trust file ") + permission_fix(FileRule::NotWritableByOthers));
     case FileReadError::TooLarge: return Err(ErrorCode::ResourceExhausted, "trust file larger than 1 MiB");
     case FileReadError::Read: return Err(ErrorCode::InvalidArgument, "trust file unreadable");
   }

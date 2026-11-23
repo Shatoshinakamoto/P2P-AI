@@ -237,6 +237,10 @@ def main() -> int:
         for node, other in ((HEAD_ID, TAIL_ID), (TAIL_ID, HEAD_ID)):
             write_private(work / f"{node}.trust", f"{GATEWAY_ID} {key['public_key_hex']}\n{other} {pubs[other]}\n", 0o644)
 
+        # The stages refuse files over 8 GiB unless told otherwise (CWE-770); raise the cap to exactly this file's
+        # size, the way p2pshard does for the head (internal/shard/runner.go).
+        size = a.model.stat().st_size
+        big_model = ["--max-model-bytes", str(size)] if size > (8 << 30) else []
         common = ["--ca", str(work / "ca.pem"), "--trust-domain", TRUST_DOMAIN, "--trusted-gateway", GATEWAY_ID]
         t0 = time.monotonic()
         tail = start("tail", [str(a.worker), "--listen", f"127.0.0.1:{tail_port}", *common,
@@ -245,7 +249,7 @@ def main() -> int:
                               "--trust", str(work / f"{TAIL_ID}.trust"), "--model", str(a.model), "--model-sha256", digest,
                               "--layers", f"{a.split}:{a.layers}", "--ledger", str(work / "ledger"),
                               "--n-ctx", str(a.n_ctx), "--backend", a.backend, "--gpu-device", str(a.tail_gpu),
-                              "--recv-timeout-ms", "600000"])
+                              "--recv-timeout-ms", "600000", *big_model])
 
         def tail_up() -> bool:
             # The tail logs event=listening after it hashed the file and loaded its layers.

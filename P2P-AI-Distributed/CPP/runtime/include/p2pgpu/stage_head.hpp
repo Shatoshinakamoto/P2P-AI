@@ -62,6 +62,8 @@ struct StageHeadOptions {
   bool chat_prompt = false;
   uint32_t max_new_tokens = 64;        // 1-4096
   uint32_t n_ctx = 512;                // 16-32768
+  // --max-model-bytes: the largest GGUF file this stage loads (CWE-770). Default 8 GiB; 1 MiB to 4 TiB.
+  uint64_t max_model_bytes = 8ull << 30;
   int32_t threads = 0;                 // 0 = hardware concurrency
   // Compute device for this stage (--backend, --gpu-device). Default CPU; a GPU kind is used exactly or the
   // binary refuses to start (ggml_stage.hpp).

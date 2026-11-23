@@ -45,4 +45,8 @@ enum class FileReadError {
 // way Kubernetes and most secret stores mount secrets).
 FileReadError read_checked_file(const std::string& path, size_t max_bytes, FileRule rule, std::string& out);
 
+// The fix to show when a file fails `rule` (FileReadError::Permissions), for this platform: "must not be
+// accessible by group or others (chmod 600)" on POSIX, the icacls form on Windows. Static text, no path.
+const char* permission_fix(FileRule rule);
+
 }  // namespace p2pgpu

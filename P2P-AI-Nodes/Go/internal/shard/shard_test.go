@@ -562,3 +562,31 @@ func TestRegistrarRefusesRedirect(t *testing.T) {
 		t.Fatalf("err=%v leaked=%v", err, leaked.Load())
 	}
 }
+
+// A model file larger than the stages' 8 GiB default gets --max-model-bytes of exactly its size; a smaller one
+// keeps the default (no flag). The big file is sparse, so the test writes almost nothing to disk.
+func TestHeadArgsRaiseModelCapToFileSize(t *testing.T) {
+	h := &HeadRunner{Cfg: mustCfg(t, validConfigJSON())}
+	big := filepath.Join(t.TempDir(), "big.gguf")
+	f, err := os.Create(big)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const size = DefaultMaxModelBytes + 4096
+	if err := f.Truncate(size); err != nil {
+		f.Close()
+		t.Skip("sparse files not supported here")
+	}
+	f.Close()
+	h.Cfg.Model.Path = big
+	a := strings.Join(h.Args("/tmp/p", "/tmp/q", 32), " ")
+	if !strings.Contains(a, "--max-model-bytes "+strconv.FormatInt(size, 10)) {
+		t.Fatalf("big model: args lack --max-model-bytes: %s", a)
+	}
+	if err := os.Truncate(big, 1<<20); err != nil {
+		t.Fatal(err)
+	}
+	if a := strings.Join(h.Args("/tmp/p", "/tmp/q", 32), " "); strings.Contains(a, "--max-model-bytes") {
+		t.Fatalf("small model: unexpected --max-model-bytes: %s", a)
+	}
+}

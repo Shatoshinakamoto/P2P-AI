@@ -764,6 +764,12 @@ int main() {
     CHECK(!with("--peer-id", "node b").ok());
     CHECK(!with("--n-ctx", "8").ok());
     CHECK(!with("--threads", "99999999999999999999999").ok());  // overflow
+    // --max-model-bytes: default 8 GiB, raised for a big model, bounded 1 MiB to 4 TiB (CWE-770)
+    CHECK(ok.ok() && ok.value().max_model_bytes == (8ull << 30));
+    { auto v = with("--max-model-bytes", "21474836480"); CHECK(v.ok() && v.value().max_model_bytes == 21474836480ull); }
+    CHECK(!with("--max-model-bytes", "1048575").ok());
+    CHECK(!with("--max-model-bytes", "4398046511105").ok());
+    CHECK(!with("--max-model-bytes", "-1").ok());
     CHECK(!with("--bogus", "1").ok());
     // --backend / --gpu-device (GPU stages): exact names only, no "auto", no lists, bounded index
     CHECK(ok.ok() && ok.value().backend == BackendKind::kCpu && ok.value().gpu_device == 0);  // default CPU
@@ -811,6 +817,32 @@ int main() {
     CHECK(via_link.ok() && via_link.value().public_key_hex() == want);
     CHECK(::chmod(path.c_str(), 0640) == 0);
     CHECK(!load_identity_seed(link).ok());
+#endif
+#ifdef _WIN32
+    {  // OWNER RIGHTS (S-1-3-4) with SYSTEM and Administrators, as Python 3.13+ mkdtemp() makes them: the file's
+       // owner is this account, so it is owner-only and loads; Everyone added next to it is still refused.
+      CHECK(write_file(path, hex + "\n", 0600));
+      auto sddl_set = [&](const char* sddl) {
+        PSECURITY_DESCRIPTOR sd = nullptr;
+        if (!ConvertStringSecurityDescriptorToSecurityDescriptorA(sddl, SDDL_REVISION_1, &sd, nullptr)) return false;
+        const bool ok = SetFileSecurityA(path.c_str(), DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, sd) != FALSE;
+        LocalFree(sd);
+        return ok;
+      };
+      CHECK(sddl_set("D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;OW)"));
+      auto ow = load_identity_seed(path);
+      CHECK(ow.ok() && ow.value().public_key_hex() == want);
+      CHECK(sddl_set("D:P(A;;FA;;;SY)(A;;FA;;;OW)(A;;FR;;;WD)"));
+      auto wd = load_identity_seed(path);
+      CHECK(!wd.ok() && wd.error().detail.find("icacls") != std::string::npos);  // the Windows fix is named
+      CHECK(set_mode_acl(path, 0600));
+    }
+#else
+    {
+      CHECK(write_file(path, hex + "\n", 0644));
+      auto r = load_identity_seed(path);
+      CHECK(!r.ok() && r.error().detail.find("chmod 600") != std::string::npos);
+    }
 #endif
     CHECK(write_file(path, "", 0600) && !load_identity_seed(path).ok());  // empty
 #ifndef _WIN32
@@ -897,6 +929,8 @@ int main() {
     CHECK(!with({"--model-sha256", "abc"}).ok());
     CHECK(!with({"--n-ctx", "8"}).ok());
     CHECK(!with({"--recv-timeout-ms", "99"}).ok());
+    { auto v = with({"--max-model-bytes", "21474836480"}); CHECK(v.ok() && v.value().max_model_bytes == 21474836480ull); }
+    CHECK(!with({"--max-model-bytes", "1024"}).ok());
     CHECK(!with({"--connect-timeout-ms", "60001"}).ok());
     CHECK(!with({"--prompt-file", ""}).ok());
     CHECK(!with({"--bogus", "1"}).ok());

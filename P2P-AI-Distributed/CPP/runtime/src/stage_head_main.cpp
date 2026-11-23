@@ -34,7 +34,7 @@ void usage() {
                "         [--trust-domain DOMAIN]\n"
                "         --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...\n"
                "         --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|- [--prompt-format raw|chatml]\n"
-               "         [--max-new-tokens N] [--n-ctx N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N]\n"
+               "         [--max-new-tokens N] [--n-ctx N] [--max-model-bytes N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N]\n"
                "         [--connect-timeout-ms N] [--recv-timeout-ms N] [--send-timeout-ms N]\n"
                "See docs/commands/p2p-stage-head.md.\n");
 }
@@ -97,6 +97,7 @@ int main(int argc, char** argv) {
   gcfg.backend = o.backend;
   gcfg.gpu_device_index = o.gpu_device;
   gcfg.expected_sha256 = o.model_sha256;
+  gcfg.max_model_bytes = o.max_model_bytes;  // SECURITY: bounded file size (CWE-770)
   auto compute = GgmlStageExecutor::load(gcfg);
   if (!compute.ok()) {
     std::fprintf(stderr, "error: model load failed [%s]: %s\n", to_string(compute.error().code),

@@ -62,6 +62,8 @@ struct StageWorkerOptions {
   std::string model_sha256;  // required: SHA-256 of the GGUF file, verified at load; plans must name this digest
   uint32_t layer_begin = 0, layer_end = 0;
   uint32_t n_ctx = 512;
+  // --max-model-bytes: the largest GGUF file this stage loads (CWE-770). Default 8 GiB; 1 MiB to 4 TiB.
+  uint64_t max_model_bytes = 8ull << 30;
   int32_t threads = 0;  // 0 = hardware concurrency
   // Compute device for this stage (--backend, --gpu-device). Default CPU; a GPU kind is used exactly or the
   // binary refuses to start (ggml_stage.hpp).
