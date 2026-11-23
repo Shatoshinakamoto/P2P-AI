@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="4" tests="54" time="337.031" timestamp="2026-11-22T23:55:46.422033-05:00" hostname="[REDACTED:host]"><testcase classname="tests.test_check_sandbox" name="test_status_without_a_passing_self_test_uses_process_limits" time="0.001" /><testcase classname="tests.test_check_sandbox" name="test_switching_off_is_saved_and_reported" time="0.022" /><testcase classname="tests.test_check_sandbox" name="test_tool_folders_skip_system_and_broad_folders" time="0.007" /><testcase classname="tests.test_check_sandbox" name="test_wrap_fails_closed_for_a_missing_program_or_protected_project" time="0.028" /><testcase classname="tests.test_check_sandbox" name="test_a_check_runs_confined_and_cannot_escape" time="0.003"><skipped type="pytest.skip" message="the sandbox runs only as an ordinary user on Linux or macOS">D:\p2p-ai-ci\tf-ws\packages\python\tests\test_check_sandbox.py:175: the sandbox runs only as an ordinary user on Linux or macOS</skipped></testcase><testcase classname="tests.test_check_sandbox" name="test_real_test_runners_work_in_the_sandbox" time="0.002"><skipped type="pytest.skip" message="the sandbox runs only as an ordinary user on Linux or macOS">D:\p2p-ai-ci\tf-ws\packages\python\tests\test_check_sandbox.py:205: the sandbox runs only as an ordinary user on Linux or macOS</skipped></testcase><testcase classname="tests.test_check_sandbox" name="test_node_runs_in_the_sandbox" time="0.002"><skipped type="pytest.skip" message="the sandbox runs only as an ordinary user on Linux or macOS">D:\p2p-ai-ci\tf-ws\packages\python\tests\test_check_sandbox.py:237: the sandbox runs only as an ordinary user on Linux or macOS</skipped></testcase><testcase classname="tests.test_check_sandbox" name="test_switched_off_runs_with_process_limits" time="0.002"><skipped type="pytest.skip" message="the sandbox runs only as an ordinary user on Linux or macOS">D:\p2p-ai-ci\tf-ws\packages\python\tests\test_check_sandbox.py:478: the sandbox runs only as an ordinary user on Linux or macOS</skipped></testcase><testcase classname="tests.test_check_sandbox" name="test_api_reports_and_switches" time="0.097" /><testcase classname="tests.test_check_sandbox" name="test_windows_program_runs_exe_and_maps_npm" time="0.005" /><testcase classname="tests.test_check_sandbox" name="test_windows_tool_folders" time="0.014" /><testcase classname="tests.test_check_sandbox" name="test_finish_removes_the_temp_folder" time="0.003" /><testcase classname="tests.test_check_sandbox" name="test_win_state_root_is_beside_the_database" time="0.002" /><testcase classname="tests.test_check_sandbox" name="test_windows_check_runs_confined_and_cannot_escape" time="43.545" /><testcase classname="tests.test_check_sandbox" name="test_windows_pytest_and_a_failing_check" time="71.100" /><testcase classname="tests.test_check_sandbox" name="test_windows_node_and_npm_test" time="39.613"><failure message="AssertionError: &#10;  [stderr]&#10;  node:internal/modules/cjs/loader:1568&#10;    throw err;&#10;    ^&#10;  &#10;  Error: Cannot find module 'C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js'&#10;      at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)&#10;      at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)&#10;      at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)&#10;      at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)&#10;[+13 more lines; full report in element text]">win_sandboxed = SandboxReport(ok=True, namespaces=False, landlock_abi=0, checks={'write_workspace': True, 'read_workspace': True, 'wri...ild_runs': True, 'signal_runner': True, 'app_container': True, 'memory_limit': True, 'kill_on_close': True}, reason='')
+tmp_path = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-288/test_windows_node_and_npm_test0')
+
+    def test_windows_node_and_npm_test(win_sandboxed, tmp_path):
+        import shutil
+    
+        if not shutil.which("node") or not shutil.which("npm"):
+            pytest.skip("node and npm are not installed")
+        proj = tmp_path / "proj"
+        proj.mkdir()
+        (proj / "package.json").write_text(
+            json.dumps({"name": "p", "version": "1.0.0", "scripts": {"test": "node t.js"}})
+        )
+        (proj / "t.js").write_text("require('fs').writeFileSync('n.txt', 'ok');\n")
+        res = _run(proj, ["npm", "test"])
+        if not res["passed"] and "could not start" in (res["error"] or ""):
+            pytest.skip(
+                "node is installed where app containers cannot read it (see the docs): "
+                + res["output_tail"][-200:]
+            )
+&gt;       assert res["sandbox"] == "os-sandbox" and res["passed"], res["output_tail"]
+E       AssertionError: 
+E         [stderr]
+E         node:internal/modules/cjs/loader:1568
+E           throw err;
+E           ^
+E         
+E         Error: Cannot find module 'C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js'
+E             at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+E             at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+E             at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+E             at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+E             at Module._load (node:internal/modules/cjs/loader:1341:5)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+E             at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+E             at node:internal/main/run_main_module:33:47 {
+E           code: 'MODULE_NOT_FOUND',
+E           requireStack: []
+E         }
+E         
+E         Node.js v24.21.0
+E         
+E       assert ('os-sandbox' == 'os-sandbox'
+E         
+E           os-sandbox and False)
+
+tests\test_check_sandbox.py:686: AssertionError</failure></testcase><testcase classname="tests.test_mission_runner" name="test_runs_to_completion_on_its_own" time="20.287"><failure message="AssertionError: timed out; last mission state: running {'active': True, 'phase': 'checks', 'detail': 'Running the acceptance checks', 'waiting_for': None, 'since': 1795409902.86742}">project = (&lt;starlette.testclient.TestClient object at 0x000001913AB7FD90&gt;, &lt;tests.test_model_router.FakeModels object at 0x00000...09dcb69c', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-288/test_runs_to_completion_on_its0'))
+
+    @needs_git
+    def test_runs_to_completion_on_its_own(project):
+        client, _fake, pid, root = project
+        mid = _create(client, pid, auto_approve=True, auto_apply=True)
+&gt;       mission = _wait(client, mid, _settled)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_mission_runner.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = &lt;starlette.testclient.TestClient object at 0x000001913AB7FD90&gt;
+mid = '5499261b-f94b-458d-97b4-02fa2194a5d1'
+until = &lt;function _settled at 0x000001913A83CA90&gt;, timeout = 20.0
+
+    def _wait(client, mid, until, timeout=20.0):
+        deadline = time.time() + timeout
+        while time.time() &lt; deadline:
+            mission = client.get(f"/api/autopilot/missions/{mid}").json()
+            if until(mission):
+                return mission
+            time.sleep(0.05)
+&gt;       raise AssertionError(
+            f"timed out; last mission state: {mission['state']} {mission.get('runner')}"
+        )
+E       AssertionError: timed out; last mission state: running {'active': True, 'phase': 'checks', 'detail': 'Running the acceptance checks', 'waiting_for': None, 'since': 1795409902.86742}
+
+tests\test_mission_runner.py:108: AssertionError</failure></testcase><testcase classname="tests.test_mission_runner" name="test_waits_for_review_then_carries_on" time="20.329"><failure message="AssertionError: timed out; last mission state: running {'active': True, 'phase': 'checks', 'detail': 'Running the acceptance checks', 'waiting_for': None, 'since': 1795409923.1715858}">project = (&lt;starlette.testclient.TestClient object at 0x000001913AB228B0&gt;, &lt;tests.test_model_router.FakeModels object at 0x00000...6d747fdd', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-288/test_waits_for_review_then_car0'))
+
+    @needs_git
+    def test_waits_for_review_then_carries_on(project):
+        client, _fake, pid, root = project
+        mid = _create(client, pid, auto_approve=True)  # edits need review
+&gt;       mission = _wait(
+            client,
+            mid,
+            lambda m: (m.get("runner") or {}).get("waiting_for") == "review_edits",
+        )
+
+tests\test_mission_runner.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = &lt;starlette.testclient.TestClient object at 0x000001913AB228B0&gt;
+mid = '397e9b51-f26c-4b67-a858-acf3ceca90cc'
+until = &lt;function test_waits_for_review_then_carries_on.&lt;locals&gt;.&lt;lambda&gt; at 0x000001913A69D0C0&gt;
+timeout = 20.0
+
+    def _wait(client, mid, until, timeout=20.0):
+        deadline = time.time() + timeout
+        while time.time() &lt; deadline:
+            mission = client.get(f"/api/autopilot/missions/{mid}").json()
+            if until(mission):
+                return mission
+            time.sleep(0.05)
+&gt;       raise AssertionError(
+            f"timed out; last mission state: {mission['state']} {mission.get('runner')}"
+        )
+E       AssertionError: timed out; last mission state: running {'active': True, 'phase': 'checks', 'detail': 'Running the acceptance checks', 'waiting_for': None, 'since': 1795409923.1715858}
+
+tests\test_mission_runner.py:108: AssertionError</failure></testcase><testcase classname="tests.test_mission_runner" name="test_auto_apply_needs_a_git_branch" time="14.267" /><testcase classname="tests.test_mission_runner" name="test_waits_for_check_approval_and_late_approval_still_counts" time="0.332" /><testcase classname="tests.test_mission_runner" name="test_pauses_after_three_rounds_without_usable_edits" time="8.361" /><testcase classname="tests.test_mission_runner" name="test_checks_approved_at_start_run_without_asking" time="19.998" /><testcase classname="tests.test_mission_work" name="test_checks_passing_does_not_complete_while_plan_steps_remain" time="3.600" /><testcase classname="tests.test_mission_work" name="test_work_proposes_validated_edits_and_apply_needs_a_grant" time="3.696" /><testcase classname="tests.test_mission_work" name="test_work_with_nothing_to_do_says_so" time="0.032" /><testcase classname="tests.test_mission_work" name="test_candidate_files_come_from_scope_and_failing_output" time="0.000" /><testcase classname="tests.test_mission_work" name="test_empty_search_is_treated_as_an_append" time="0.019" /><testcase classname="tests.test_mission_work" name="test_append_works_on_a_file_with_mixed_line_endings" time="0.020" /><testcase classname="tests.test_mission_work" name="test_run_the_tests_steps_are_check_steps" time="0.000" /><testcase classname="tests.test_mission_work" name="test_check_steps_are_settled_by_a_passing_cycle" time="3.678" /><testcase classname="tests.test_mission_work" name="test_a_mission_can_create_a_new_file_and_undo_deletes_it" time="0.141" /><testcase classname="tests.test_mission_work" name="test_parse_new_file_refuses_paths_outside_or_existing" time="0.000" /><testcase classname="tests.test_mission_work" name="test_edits_land_on_a_mission_branch_with_a_commit" time="1.247" /><testcase classname="tests.test_mission_work" name="test_opting_out_of_the_branch_leaves_git_alone" time="0.077" /><testcase classname="tests.test_mission_work" name="test_one_step_can_change_several_files_applied_together" time="0.282" /><testcase classname="tests.test_mission_work" name="test_a_group_writes_nothing_if_any_file_changed" time="0.055" /><testcase classname="tests.test_mission_work" name="test_a_failed_write_puts_back_the_files_already_written" time="0.082" /><testcase classname="tests.test_mission_work" name="test_dismissing_one_edit_dismisses_its_group" time="0.042" /><testcase classname="tests.test_mission_work" name="test_a_group_is_one_commit_on_the_mission_branch" time="3.183" /><testcase classname="tests.test_mission_work" name="test_parse_file_choices_caps_and_validates" time="0.000" /><testcase classname="tests.test_mission_work" name="test_owner_can_pick_several_files" time="0.037" /><testcase classname="tests.test_trusted_checks" name="test_remembered_commands_run_without_asking" time="4.088" /><testcase classname="tests.test_trusted_checks" name="test_approval_without_remember_trusts_nothing" time="0.284" /><testcase classname="tests.test_check_trial" name="test_plan_then_trial" time="11.216" /><testcase classname="tests.test_check_trial" name="test_trial_errors" time="0.023" /><testcase classname="tests.test_autopilot_checks" name="test_cycle_waits_for_approval_then_runs_real_checks" time="4.749" /><testcase classname="tests.test_autopilot_checks" name="test_failing_check_is_reported_as_failed" time="10.284" /><testcase classname="tests.test_autopilot_checks" name="test_rejecting_stops_the_mission_and_command_cwd_is_contained" time="0.046" /><testcase classname="tests.test_mission_schedule" name="test_quiet_hours_parse_and_wrap_past_midnight" time="0.000" /><testcase classname="tests.test_mission_schedule" name="test_queue_waits_for_the_oldest_running_mission" time="0.001" /><testcase classname="tests.test_mission_schedule" name="test_bad_quiet_hours_are_refused" time="0.262" /><testcase classname="tests.test_mission_schedule" name="test_scheduled_mission_waits_then_starts" time="12.530" /><testcase classname="tests.test_mission_schedule" name="test_quiet_hours_hold_the_mission" time="17.194" /><testcase classname="tests.test_mission_schedule" name="test_second_mission_waits_its_turn" time="20.355"><failure message="AssertionError: timed out; last mission state: running {'active': True, 'phase': 'checks', 'detail': 'Running the acceptance checks', 'waiting_for': None, 'since': 1795410078.9137955}">project = (&lt;starlette.testclient.TestClient object at 0x000001913A700AF0&gt;, &lt;tests.test_model_router.FakeModels object at 0x00000...f0e5d9bb', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-288/test_second_mission_waits_its_0'))
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019137E7F540&gt;
+
+    @needs_git
+    def test_second_mission_waits_its_turn(project, monkeypatch):  # noqa: F811
+        client, _fake, pid, _root = project
+        monkeypatch.setattr(mission_runner, "SCHEDULE_POLL_S", 0.05)
+        first = _create(
+            client, pid
+        )  # its check commands wait for approval, so it holds the queue
+        _wait(
+            client,
+            first,
+            lambda m: (m.get("runner") or {}).get("waiting_for") == "approve_checks",
+        )
+        second = _create(client, pid, auto_approve=True, auto_apply=True)
+        mission = _wait(
+            client, second, lambda m: (m.get("runner") or {}).get("waiting_for") == "queue"
+        )
+        assert "Make add() add" in mission["runner"]["detail"]
+        assert client.post(f"/api/autopilot/missions/{first}/pause").status_code == 200
+&gt;       mission = _wait(client, second, _settled)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_mission_schedule.py:162: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = &lt;starlette.testclient.TestClient object at 0x000001913A700AF0&gt;
+mid = '39561719-3231-45d8-b1a0-948619559e49'
+until = &lt;function _settled at 0x000001913A83FAB0&gt;, timeout = 20.0
+
+    def _wait(client, mid, until, timeout=20.0):
+        deadline = time.time() + timeout
+        while time.time() &lt; deadline:
+            mission = client.get(f"/api/autopilot/missions/{mid}").json()
+            if until(mission):
+                return mission
+            time.sleep(0.05)
+&gt;       raise AssertionError(
+            f"timed out; last mission state: {mission['state']} {mission.get('runner')}"
+        )
+E       AssertionError: timed out; last mission state: running {'active': True, 'phase': 'checks', 'detail': 'Running the acceptance checks', 'waiting_for': None, 'since': 1795410078.9137955}
+
+tests\test_mission_runner.py:108: AssertionError</failure></testcase></testsuite></testsuites>

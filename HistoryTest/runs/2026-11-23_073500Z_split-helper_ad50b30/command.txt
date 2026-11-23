@@ -1,0 +1,1 @@
+ctest -R stage_worker_print_public_key; bash setup.sh --split-model --split-model-file <gguf> --split-gpus 0,1 --linux off --models llama3.2:1b (COMPOSE_PROJECT_NAME=p2p-split-s7, own image tags); python scripts/split_helper_e2e.py compose; docker compose down

@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+/tmp/claude-0/sp/tf-a3-static.sh

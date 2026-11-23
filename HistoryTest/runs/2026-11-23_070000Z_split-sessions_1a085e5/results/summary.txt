@@ -1,0 +1,11 @@
+id: 2026-11-23_070000Z_split-sessions_1a085e5
+verdict: partial
+verdict_reason: Both GPU split sessions passed; one test-script failure (fixed) and the Docker compose step still to run.
+passed: 381
+failed: 1
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1a085e5f
+machine: pc

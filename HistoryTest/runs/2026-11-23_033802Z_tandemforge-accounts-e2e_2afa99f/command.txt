@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+node scripts/tandemforge_accounts_e2e.mjs --bin-dir /tmp/claude-0/a3bin --tf /home/user/TandemForge --python /tmp/claude-0/tfvenv/bin/python

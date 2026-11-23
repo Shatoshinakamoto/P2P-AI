@@ -1,0 +1,1 @@
+MSYS2 Vulkan build; test_mtls; ctest; go test ./internal/shard/ ./internal/splitlocal/; scripts/split_session_e2e.py (0.5B split 12, 32B split 46, head Vulkan0, tail Vulkan1); split-bin folder; setup.sh --split-model + split_helper_e2e.py compose

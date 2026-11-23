@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "90cf76c27567e456a4eab3309db39436fc8fdd4020912fc7eb05c2328557ccf8",
+   "size": 1824
+  },
+  "command.txt": {
+   "sha256": "72214dc43ac0836bcd45046587a62feca4598998ee0ec0adabacf97499adb4b3",
+   "size": 53
+  },
+  "environment.md": {
+   "sha256": "d2e4418a0f6b80132ef35daf14795968614ad0647c6efce2d070cf74156b20ee",
+   "size": 126
+  },
+  "logs/ui-smoke.log": {
+   "sha256": "15bb07fabc322e85e33c893d0283a4e32931f571ba6ac91ae05227dab4325f92",
+   "size": 13497
+  },
+  "logs/vite-build.log": {
+   "sha256": "5e473d136a11710d16f62d17cb0562c91b3406693235143db6d0975ff56f01e0",
+   "size": 8272
+  },
+  "results/summary.txt": {
+   "sha256": "0f952bab34d45a821362c2b887727565071e6404dbb091693f82f41e875afc65",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8ebbf786a5f9ee5920c54a8fcb0957532be238a880adae428a099ba3a86d7928",
+  "run_id": "2026-11-23_065913Z_split-sessions_d6d61cd"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T07:05:13Z",
+  "commit": "c89214f1",
+  "count_unit": "",
+  "date_utc": "2026-11-23T07:05:13Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_070513Z_desktop_c89214f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 74,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "split sessions S5 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop UI smoke with the split model panel, light and dark",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}

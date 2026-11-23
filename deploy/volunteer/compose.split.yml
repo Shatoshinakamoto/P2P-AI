@@ -1,0 +1,37 @@
+# deploy/volunteer/compose.split.yml -- overlay: split one big model across this computer's GPUs (split sessions).
+#
+# Purpose: the desktop app's "Split a big model across my GPUs" checkbox (setup.sh --split-model). The gateway
+# serves the split model like any other: for each request it signs a single-use plan and sends the request to the
+# head node. The two stages run natively on this computer, outside the containers, because Docker on Windows
+# cannot reach AMD GPUs: the split helper `p2psplit run` starts the tail stage and the p2pshard head node, which
+# listens on 127.0.0.1:11500 (Docker Desktop) or the docker0 address (Linux) and registers with this gateway.
+# Feature page: docs/features/split-sessions.md ("From the desktop app"); helper: docs/commands/p2psplit.md.
+#
+# What this overlay changes, gateway only:
+#   - GATEWAY_PLAN_KEY_FILE: the gateway's plan-signing key, created 0600 on its own data volume at first start.
+#   - GATEWAY_SHARDED_PIPELINES_FILE: split-gateway/pipelines.json, written by `p2psplit init` (no secrets).
+#   - SSL_CERT_DIR: adds split-gateway/ca (the helper's CA certificate) to the trust store the gateway uses to call
+#     nodes, so it can verify https://host.docker.internal:11500. Go reads the image's normal CA bundle as well.
+#   - extra_hosts host.docker.internal:host-gateway, so the name exists on a native Linux engine too.
+#
+# Security:
+#   - The helper's CA is name-constrained (critical) to host.docker.internal, host.containers.internal, loopback
+#     addresses and the stages' own SPIFFE trust domain, and its private key was never stored. Trusting it cannot
+#     let anyone impersonate another site to the gateway (CWE-295, RFC 5280 4.2.1.10).
+#   - The folder is mounted read-only and holds public data only: the pipelines file and a CA certificate. Every
+#     key, seed and secret copy stays in split/, which is owner-only and never mounted (CWE-732, NIST AC-6).
+#   - The head node is called over HTTPS with every request HMAC-signed and carrying a fresh plan; only the node
+#     named head_node in the pipelines file gets the model's requests (NIST AC-3, IA-3).
+#   - No port is published and no network is added: the gateway already has gateway_public, the one bridge that
+#     reaches the host (NIST SC-7). GATEWAY_ALLOW_PRIVATE_NODES stays false: the endpoint is a host name.
+# Every setting: docs/configuration/volunteer-compose.md ("Split model overlay").
+services:
+  gateway:
+    environment:
+      GATEWAY_PLAN_KEY_FILE: /data/gateway-plan.key
+      GATEWAY_SHARDED_PIPELINES_FILE: /split/pipelines.json
+      SSL_CERT_DIR: /split/ca
+    volumes:
+      # SECURITY: public files only, read-only (pipelines.json and the helper's CA certificate).
+      - ./split-gateway:/split:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]

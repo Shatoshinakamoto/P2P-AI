@@ -34,7 +34,7 @@ void usage() {
                "         [--trust-domain DOMAIN]\n"
                "         --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...\n"
                "         --model MODEL.gguf --model-sha256 HEX --layers BEGIN:END --ledger PATH\n"
-               "         [--allow-digest HEX] [--n-ctx N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N] [--max-sessions N]\n"
+               "         [--allow-digest HEX] [--n-ctx N] [--max-model-bytes N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N] [--max-sessions N]\n"
                "         [--recv-timeout-ms N] [--send-timeout-ms N] [--accept-timeout-ms N]\n"
                "See docs/commands/p2p-stage-worker.md.\n");
 }
@@ -88,6 +88,7 @@ int main(int argc, char** argv) {
   gcfg.backend = o.backend;
   gcfg.gpu_device_index = o.gpu_device;
   gcfg.expected_sha256 = o.model_sha256;
+  gcfg.max_model_bytes = o.max_model_bytes;  // SECURITY: bounded file size (CWE-770)
   auto compute = GgmlStageExecutor::load(gcfg);
   if (!compute.ok()) {
     std::fprintf(stderr, "error: model load failed [%s]: %s\n", to_string(compute.error().code),
@@ -136,7 +137,9 @@ int main(int argc, char** argv) {
 
   std::signal(SIGINT, on_signal);
   std::signal(SIGTERM, on_signal);
+#ifdef SIGPIPE  // POSIX only; Windows has no SIGPIPE (a write to a closed socket just fails)
   std::signal(SIGPIPE, SIG_IGN);  // a peer closing mid-write must not kill the worker
+#endif
 
   auto stats = run_stage_worker(listener, scfg, o.max_sessions, o.accept_timeout_ms, g_stop,
                                 [](const std::string& line) { std::fprintf(stderr, "%s\n", line.c_str()); });

@@ -26,8 +26,15 @@ set(seed "${WORK}/seed.hex")
 
 # Case 1: owner-only seed -> the expected public key on stdout, exit 0.
 file(WRITE "${seed}" "${seed_hex}\n")
-# SECURITY: owner read/write only, the mode the loader requires for a secret seed.
+# SECURITY: owner read/write only, the mode the loader requires for a secret seed. On Windows the loader checks
+# the DACL instead, so the file gets a protected owner-only DACL (inheritance removed, this account full control).
 file(CHMOD "${seed}" PERMISSIONS OWNER_READ OWNER_WRITE)
+if(WIN32)
+  execute_process(COMMAND icacls "${seed}" /inheritance:r /grant:r "$ENV{USERNAME}:F" RESULT_VARIABLE acl_rc OUTPUT_QUIET)
+  if(NOT acl_rc EQUAL 0)
+    message(FATAL_ERROR "icacls could not make the test seed owner-only")
+  endif()
+endif()
 execute_process(COMMAND "${WORKER}" --print-public-key "${seed}"
   RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 30)
 string(STRIP "${out}" out)
@@ -42,9 +49,19 @@ endif()
 
 # Case 2: group/other-readable seed -> refused, nothing on stdout.
 file(CHMOD "${seed}" PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ)
+if(WIN32)
+  # Windows: Everyone (S-1-1-0) may read the file, the counterpart of mode 0644.
+  execute_process(COMMAND icacls "${seed}" /grant "*S-1-1-0:R" RESULT_VARIABLE acl_rc OUTPUT_QUIET)
+endif()
 execute_process(COMMAND "${WORKER}" --print-public-key "${seed}"
   RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err TIMEOUT 30)
-if(NOT rc EQUAL 2 OR NOT out STREQUAL "" OR NOT err MATCHES "must not be accessible by group or others")
+# The refusal text differs by OS: POSIX names the mode bits, Windows names the accounts its DACL rule allows.
+if(WIN32)
+  set(want_err "must be accessible only by this account, SYSTEM and Administrators")
+else()
+  set(want_err "must not be accessible by group or others")
+endif()
+if(NOT rc EQUAL 2 OR NOT out STREQUAL "" OR NOT err MATCHES "${want_err}")
   message(SEND_ERROR "case 2: expected exit 2 and a permission error, got exit ${rc}, stdout '${out}', stderr '${err}'")
   math(EXPR failures "${failures} + 1")
 endif()

@@ -1,0 +1,21 @@
+[219/221] Linking CXX executable p2p_stage_head.exe
+[220/221] Linking CXX executable fuzz_decompress.exe
+[221/221] Linking CXX executable fuzz_text.exe
+exe count: 17
+fuzz_decompress.exe
+fuzz_frame.exe
+fuzz_gguf.exe
+fuzz_messages.exe
+fuzz_plan.exe
+fuzz_text.exe
+infer_cli.exe
+interop_tool.exe
+p2p_stage_head.exe
+p2p_stage_worker.exe
+smoke.exe
+test_backend.exe
+test_inference.exe
+test_integration.exe
+test_mtls.exe
+test_runtime.exe
+test_sharded.exe

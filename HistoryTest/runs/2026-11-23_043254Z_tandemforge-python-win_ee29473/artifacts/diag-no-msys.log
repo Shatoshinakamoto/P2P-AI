@@ -1,0 +1,280 @@
+D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+....ssss.......FFF...................................F                   [100%]
+================================== FAILURES ===================================
+_______________________ test_windows_node_and_npm_test ________________________
+
+win_sandboxed = SandboxReport(ok=True, namespaces=False, landlock_abi=0, checks={'write_workspace': True, 'read_workspace': True, 'wri...ild_runs': True, 'signal_runner': True, 'app_container': True, 'memory_limit': True, 'kill_on_close': True}, reason='')
+tmp_path = WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-288/test_windows_node_and_npm_test0')
+
+    def test_windows_node_and_npm_test(win_sandboxed, tmp_path):
+        import shutil
+    
+        if not shutil.which("node") or not shutil.which("npm"):
+            pytest.skip("node and npm are not installed")
+        proj = tmp_path / "proj"
+        proj.mkdir()
+        (proj / "package.json").write_text(
+            json.dumps({"name": "p", "version": "1.0.0", "scripts": {"test": "node t.js"}})
+        )
+        (proj / "t.js").write_text("require('fs').writeFileSync('n.txt', 'ok');\n")
+        res = _run(proj, ["npm", "test"])
+        if not res["passed"] and "could not start" in (res["error"] or ""):
+            pytest.skip(
+                "node is installed where app containers cannot read it (see the docs): "
+                + res["output_tail"][-200:]
+            )
+>       assert res["sandbox"] == "os-sandbox" and res["passed"], res["output_tail"]
+E       AssertionError: 
+E         [stderr]
+E         node:internal/modules/cjs/loader:1568
+E           throw err;
+E           ^
+E         
+E         Error: Cannot find module 'C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js'
+E             at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+E             at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+E             at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+E             at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+E             at Module._load (node:internal/modules/cjs/loader:1341:5)
+E             at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+E             at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+E             at node:internal/main/run_main_module:33:47 {
+E           code: 'MODULE_NOT_FOUND',
+E           requireStack: []
+E         }
+E         
+E         Node.js v24.21.0
+E         
+E       assert ('os-sandbox' == 'os-sandbox'
+E         
+E           os-sandbox and False)
+
+tests\test_check_sandbox.py:686: AssertionError
+----------------------------- Captured log setup ------------------------------
+INFO     tandemforge.check_sandbox:check_sandbox.py:134 mission checks: OS sandbox
+_____________________ test_runs_to_completion_on_its_own ______________________
+
+project = (<starlette.testclient.TestClient object at 0x000001913AB7FD90>, <tests.test_model_router.FakeModels object at 0x00000...09dcb69c', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-288/test_runs_to_completion_on_its0'))
+
+    @needs_git
+    def test_runs_to_completion_on_its_own(project):
+        client, _fake, pid, root = project
+        mid = _create(client, pid, auto_approve=True, auto_apply=True)
+>       mission = _wait(client, mid, _settled)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_mission_runner.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x000001913AB7FD90>
+mid = '5499261b-f94b-458d-97b4-02fa2194a5d1'
+until = <function _settled at 0x000001913A83CA90>, timeout = 20.0
+
+    def _wait(client, mid, until, timeout=20.0):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            mission = client.get(f"/api/autopilot/missions/{mid}").json()
+            if until(mission):
+                return mission
+            time.sleep(0.05)
+>       raise AssertionError(
+            f"timed out; last mission state: {mission['state']} {mission.get('runner')}"
+        )
+E       AssertionError: timed out; last mission state: running {'active': True, 'phase': 'checks', 'detail': 'Running the acceptance checks', 'waiting_for': None, 'since': 1795409902.86742}
+
+tests\test_mission_runner.py:108: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 5499261b-f94b-458d-97b4-02fa2194a5d1 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission 5499261b-f94b-458d-97b4-02fa2194a5d1
+INFO     tandemforge.check_sandbox:check_sandbox.py:134 mission checks: OS sandbox
+____________________ test_waits_for_review_then_carries_on ____________________
+
+project = (<starlette.testclient.TestClient object at 0x000001913AB228B0>, <tests.test_model_router.FakeModels object at 0x00000...6d747fdd', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-288/test_waits_for_review_then_car0'))
+
+    @needs_git
+    def test_waits_for_review_then_carries_on(project):
+        client, _fake, pid, root = project
+        mid = _create(client, pid, auto_approve=True)  # edits need review
+>       mission = _wait(
+            client,
+            mid,
+            lambda m: (m.get("runner") or {}).get("waiting_for") == "review_edits",
+        )
+
+tests\test_mission_runner.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x000001913AB228B0>
+mid = '397e9b51-f26c-4b67-a858-acf3ceca90cc'
+until = <function test_waits_for_review_then_carries_on.<locals>.<lambda> at 0x000001913A69D0C0>
+timeout = 20.0
+
+    def _wait(client, mid, until, timeout=20.0):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            mission = client.get(f"/api/autopilot/missions/{mid}").json()
+            if until(mission):
+                return mission
+            time.sleep(0.05)
+>       raise AssertionError(
+            f"timed out; last mission state: {mission['state']} {mission.get('runner')}"
+        )
+E       AssertionError: timed out; last mission state: running {'active': True, 'phase': 'checks', 'detail': 'Running the acceptance checks', 'waiting_for': None, 'since': 1795409923.1715858}
+
+tests\test_mission_runner.py:108: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 397e9b51-f26c-4b67-a858-acf3ceca90cc runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission 397e9b51-f26c-4b67-a858-acf3ceca90cc
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 5499261b-f94b-458d-97b4-02fa2194a5d1 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 5499261b-f94b-458d-97b4-02fa2194a5d1 autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 5499261b-f94b-458d-97b4-02fa2194a5d1 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 5499261b-f94b-458d-97b4-02fa2194a5d1 autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 5499261b-f94b-458d-97b4-02fa2194a5d1 runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 5499261b-f94b-458d-97b4-02fa2194a5d1 autopilot_branch_created: Working on a new branch: tandemforge/mission-5499261b
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 5499261b-f94b-458d-97b4-02fa2194a5d1 autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 5499261b-f94b-458d-97b4-02fa2194a5d1 runner checks: Running the acceptance checks
+_____________________ test_second_mission_waits_its_turn ______________________
+
+project = (<starlette.testclient.TestClient object at 0x000001913A700AF0>, <tests.test_model_router.FakeModels object at 0x00000...f0e5d9bb', WindowsPath('C:/Users/[REDACTED:user]/AppData/Local/Temp/pytest-of-[REDACTED:user]/pytest-288/test_second_mission_waits_its_0'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019137E7F540>
+
+    @needs_git
+    def test_second_mission_waits_its_turn(project, monkeypatch):  # noqa: F811
+        client, _fake, pid, _root = project
+        monkeypatch.setattr(mission_runner, "SCHEDULE_POLL_S", 0.05)
+        first = _create(
+            client, pid
+        )  # its check commands wait for approval, so it holds the queue
+        _wait(
+            client,
+            first,
+            lambda m: (m.get("runner") or {}).get("waiting_for") == "approve_checks",
+        )
+        second = _create(client, pid, auto_approve=True, auto_apply=True)
+        mission = _wait(
+            client, second, lambda m: (m.get("runner") or {}).get("waiting_for") == "queue"
+        )
+        assert "Make add() add" in mission["runner"]["detail"]
+        assert client.post(f"/api/autopilot/missions/{first}/pause").status_code == 200
+>       mission = _wait(client, second, _settled)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_mission_schedule.py:162: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+client = <starlette.testclient.TestClient object at 0x000001913A700AF0>
+mid = '39561719-3231-45d8-b1a0-948619559e49'
+until = <function _settled at 0x000001913A83FAB0>, timeout = 20.0
+
+    def _wait(client, mid, until, timeout=20.0):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            mission = client.get(f"/api/autopilot/missions/{mid}").json()
+            if until(mission):
+                return mission
+            time.sleep(0.05)
+>       raise AssertionError(
+            f"timed out; last mission state: {mission['state']} {mission.get('runner')}"
+        )
+E       AssertionError: timed out; last mission state: running {'active': True, 'phase': 'checks', 'detail': 'Running the acceptance checks', 'waiting_for': None, 'since': 1795410078.9137955}
+
+tests\test_mission_runner.py:108: AssertionError
+------------------------------ Captured log call ------------------------------
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission 0731826a-5152-4ea0-8d9b-bce0b6999d84
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 0731826a-5152-4ea0-8d9b-bce0b6999d84 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 0731826a-5152-4ea0-8d9b-bce0b6999d84 runner waiting: Waiting for you to approve the check commands
+INFO     tandemforge.autopilot.runner:mission_runner.py:122 Runner started for mission 39561719-3231-45d8-b1a0-948619559e49
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 39561719-3231-45d8-b1a0-948619559e49 runner held: Queued: waits for the mission "Make add() add" in this project to finish
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 0731826a-5152-4ea0-8d9b-bce0b6999d84 runner stopped: Mission paused
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 39561719-3231-45d8-b1a0-948619559e49 runner checks: Running the acceptance checks
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 39561719-3231-45d8-b1a0-948619559e49 runner edits: Asking qwen2.5-coder:7b for edits
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 39561719-3231-45d8-b1a0-948619559e49 autopilot_work_started: Working on: Fix add in calc.py
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 39561719-3231-45d8-b1a0-948619559e49 autopilot_work_file: Asking qwen2.5-coder:7b for edits to src/calc.py
+INFO     tandemforge.models:model_router.py:474 loading model qwen2.5-coder:7b into memory (num_ctx=8192, keep_alive=30m)
+INFO     tandemforge.models:model_router.py:512 model qwen2.5-coder:7b loaded in 0 ms
+INFO     tandemforge.models:model_router.py:909 autopilot: qwen2.5-coder:7b replied in 0 ms (125 chars, 0 tool calls)
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 39561719-3231-45d8-b1a0-948619559e49 autopilot_edits_proposed: 1 edit(s) proposed for src/calc.py
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 39561719-3231-45d8-b1a0-948619559e49 runner applying: Applying 1 edit(s) on the mission branch
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 39561719-3231-45d8-b1a0-948619559e49 autopilot_branch_created: Working on a new branch: tandemforge/mission-39561719
+INFO     tandemforge.autopilot:autopilot_routes.py:1560 mission 39561719-3231-45d8-b1a0-948619559e49 autopilot_edit_applied: Applied: Add, not subtract (src/calc.py)
+INFO     tandemforge.autopilot.runner:mission_runner.py:160 mission 39561719-3231-45d8-b1a0-948619559e49 runner checks: Running the acceptance checks
+============================== warnings summary ===============================
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+server.py:1970
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1970: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+..\..\..\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039
+  D:\p2p-ai-ci\tf-ws-venv\Lib\site-packages\fastapi\applications.py:5039: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+server.py:1977
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:1977: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:2000
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2000: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+server.py:2007
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2007: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+server.py:2013
+  D:\p2p-ai-ci\tf-ws\packages\python\server.py:2013: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_check_sandbox.py::test_windows_node_and_npm_test - Assertio...
+FAILED tests/test_mission_runner.py::test_runs_to_completion_on_its_own - Ass...
+FAILED tests/test_mission_runner.py::test_waits_for_review_then_carries_on - ...
+FAILED tests/test_mission_schedule.py::test_second_mission_waits_its_turn - A...
+SKIPPED [1] tests\test_check_sandbox.py:175: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:205: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:237: the sandbox runs only as an ordinary user on Linux or macOS
+SKIPPED [1] tests\test_check_sandbox.py:478: the sandbox runs only as an ordinary user on Linux or macOS
+4 failed, 46 passed, 4 skipped, 1 deselected, 11 warnings in 340.39s (0:05:40)

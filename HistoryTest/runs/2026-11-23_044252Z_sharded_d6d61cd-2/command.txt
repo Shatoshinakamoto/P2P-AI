@@ -1,0 +1,1 @@
+cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE=mingw.cmake -DP2PGPU_WITH_LLAMA=OFF -DOPENSSL_ROOT_DIR=<msys mingw64> ... && ninja

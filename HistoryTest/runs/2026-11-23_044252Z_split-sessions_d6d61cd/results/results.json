@@ -1,0 +1,25 @@
+{
+  "passed": 11,
+  "failed": 0,
+  "checks": [
+    "PASS non-streamed /api/chat through the gateway answers 200",
+    "PASS the answer has text",
+    "PASS the answer reports eval_count",
+    "PASS streamed /api/chat answers 200 with a done line",
+    "PASS greedy text is the same for both requests (two fresh plans)",
+    "PASS the gateway logged a signed plan per request, each with its own id",
+    "PASS the tail served two sessions",
+    "PASS p2pshard refuses an unsigned request (401)",
+    "PASS a forged plan is refused by the head (502, no session)",
+    "PASS p2pshard logged the head's refusal with exit code 2",
+    "PASS no prompt text in the p2pshard log"
+  ],
+  "timings": {
+    "tail_load_s": 2.0,
+    "first_answer_s": 2.0,
+    "second_answer_s": 2.2
+  },
+  "model_sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+  "split": "12:24",
+  "backend": "cpu"
+}

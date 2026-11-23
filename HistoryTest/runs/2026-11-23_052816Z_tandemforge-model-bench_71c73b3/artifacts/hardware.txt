@@ -1,0 +1,11 @@
+Collected 2026-11-23T04:33:33.8104595Z UTC
+OS: Microsoft Windows 11 Pro build 26300
+CPU: AMD Ryzen 9 5900X 12-Core Processor             (12 cores / 24 threads)
+RAM: 95.9 GB
+GPUs:
+Name                     DriverVersion   AdapterRAM_MB
+----                     -------------   -------------
+AMD Radeon RX 580 2048SP 31.0.21925.1001       4095.00
+AMD Radeon RX 7900 XT    32.0.32029.2010       4095.00
+
+

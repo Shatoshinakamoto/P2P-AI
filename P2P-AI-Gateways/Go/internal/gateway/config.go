@@ -356,6 +356,10 @@ type Config struct {
 	// if missing, that must differ from GATEWAY_NODE_KEY_FILE (key separation). The plans'
 	// gateway_id is GatewayID. Empty = plan signing is off and its endpoints answer 404.
 	PlanKeyFile string
+	// ShardedPipelinesFile (GATEWAY_SHARDED_PIPELINES_FILE, optional) lists the split models: for each, the
+	// registered "distributed" head node and the plan template (sharded_pipelines.go). The gateway then signs a
+	// fresh single-use plan for every request it sends to that head. Needs PlanKeyFile. Empty = off.
+	ShardedPipelinesFile string
 	// Exec (GATEWAY_EXEC: "off" default, "admin" or "all") turns on POST /v1/runs (runs.go):
 	// a job runs in the sandbox runner of an attached peer. "off" answers 404. Needs
 	// GATEWAY_NODE_LISTEN. RunMaxRequestBytes (GATEWAY_RUN_MAX_REQUEST_BYTES, 12 MiB) bounds the
@@ -993,6 +997,7 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.MCPExec = true
 	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
+	c.ShardedPipelinesFile = strings.TrimSpace(g("SHARDED_PIPELINES_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
 	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
 	c.RunMaxResultBytes = int64(num("RUN_MAX_RESULT_BYTES", float64(c.RunMaxResultBytes)))
@@ -1411,6 +1416,9 @@ func (c *Config) validateRules() error {
 		}
 	}
 	if err := validPlanConfig(c); err != nil {
+		return err
+	}
+	if err := validPipelinesConfig(c); err != nil {
 		return err
 	}
 	if err := validRunConfig(c); err != nil {

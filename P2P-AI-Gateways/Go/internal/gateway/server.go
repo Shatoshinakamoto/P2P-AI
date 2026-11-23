@@ -135,6 +135,8 @@ type Gateway struct {
 	credits *creditLedger
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
 	plans *planSigner
+	// pipelines are the split models (GATEWAY_SHARDED_PIPELINES_FILE, sharded_pipelines.go); nil when off.
+	pipelines map[string]*shardedPipeline
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
 	agents *agentStore
 	// missions holds experimental missions and proposals when GATEWAY_AUTO_IMPROVE or GATEWAY_AUTOPILOT is on (missions.go).
@@ -354,6 +356,23 @@ func New(cfg Config) *Gateway {
 		} else {
 			g.plans = ps
 			log.Printf("plan signing on (gateway_id=%s plan_public_key_hex=%s)", cfg.GatewayID, ps.publicHex())
+		}
+	}
+	if cfg.ShardedPipelinesFile != "" {
+		// SECURITY: operator-written pipelines, validated as plans; a bad file stops the start (fail closed, CM-6).
+		pl, err := loadPipelines(cfg.ShardedPipelinesFile)
+		if err != nil {
+			if g.initErr == nil {
+				g.initErr = fmt.Errorf("sharded pipelines (GATEWAY_SHARDED_PIPELINES_FILE): %w", err)
+			}
+		} else {
+			g.pipelines = pl
+			names := make([]string, 0, len(pl))
+			for m, p := range pl {
+				names = append(names, m+"@"+p.HeadNode)
+			}
+			sort.Strings(names)
+			log.Printf("sharded pipelines on: %s", strings.Join(names, ", "))
 		}
 	}
 	// ADR-032: say at start which master mode runs, so an operator can see the opt-out holds (NIST AU-2, CM-7).
@@ -2139,7 +2158,7 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 		// network's own nodes (federation_hub.go, NIST AC-4).
 		cands = withoutMembers(cands)
 	}
-	useDist := clusterHdr == "distributed"
+	useDist := clusterHdr == "distributed" || g.pipelineFor(c.Model) != nil
 	for _, m := range g.Cfg.DistributedModels {
 		useDist = useDist || m == c.Model
 	}
@@ -2147,7 +2166,8 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 		useDist = true
 	}
 	if useDist {
-		return meetsAll(g.Reg.Distributed(c.Model, trust), c.Requirements), nil
+		// A split model goes only to its pipeline's head node (sharded_pipelines.go).
+		return g.pipelineHeads(c.Model, meetsAll(g.Reg.Distributed(c.Model, trust), c.Requirements)), nil
 	}
 	finals = cands
 	if mode == "tiered" && len(cands) > 0 {
@@ -2225,6 +2245,11 @@ func (g *Gateway) postNodeOnce(ctx context.Context, n *Node, body Map, j *job) (
 		g.mu.Unlock()
 		return g.attach.dispatchOrigin(ctx, n, body, j.Origin)
 	}
+	// A split model's head node gets a fresh signed plan with every attempt (sharded_pipelines.go).
+	planB64, perr := g.planForRequest(n, body, j)
+	if perr != nil {
+		return nil, perr
+	}
 	raw, _ := json.Marshal(body)
 	data, gz := raw, false
 	if n.AcceptsGzip {
@@ -2242,6 +2267,9 @@ func (g *Gateway) postNodeOnce(ctx context.Context, n *Node, body Map, j *job) (
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-P2P-Job-Id", j.ID)
+	if planB64 != "" {
+		req.Header.Set(planHeader, planB64) // SECURITY: gateway-signed, single-use, short-lived (CWE-294)
+	}
 	if id := requestID(ctx); id != "" {
 		req.Header.Set("X-Request-Id", id) // gateway-generated, so safe to forward (CWE-113)
 	}

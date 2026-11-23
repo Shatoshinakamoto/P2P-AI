@@ -1,0 +1,11 @@
+id: 2026-11-23_051208Z_tandemforge-python-win_71c73b3
+verdict: fail
+verdict_reason: 18 failures, one cause
+passed: 936
+failed: 18
+skipped: 90
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 433.0
+commit: 71c73b3
+machine: pc

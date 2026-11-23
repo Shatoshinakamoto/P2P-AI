@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7fb74a420d6850fc7d77a11a641b7e79c9379be036da44338b190279f264caf2",
+   "size": 2983
+  },
+  "command.txt": {
+   "sha256": "b1a7ce78d7efe1d59b985a9f968e66a941f12aad5621b3e063d72f5d19dbb90e",
+   "size": 247
+  },
+  "environment.md": {
+   "sha256": "bc1bb8ba57cbe70532ddb19ea8591e0b4fd4042b45a927143d457e0917dba140",
+   "size": 155
+  },
+  "results/summary.txt": {
+   "sha256": "8cc51b69ecffb104df979933cb122dd2215d9c8d88915dd453d16fb704b14b84",
+   "size": 321
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8bf63c22ee6938ffae7fbee40b9cc18b74ab400bfb172cb45aa330c540231559",
+  "run_id": "2026-11-23_070513Z_desktop_c89214f"
+ },
+ "run": {
+  "area": "split-sessions",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T07:12:40Z",
+  "commit": "1a085e5f",
+  "count_unit": "",
+  "date_utc": "2026-11-23T07:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_070000Z_split-sessions_1a085e5",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 381,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "split sessions S5 thread",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Maintainer PC, Windows Vulkan, fixed head: 0.5B and 32B split sessions 11/11 each; compose step blocked by Docker",
+  "verdict": "partial",
+  "verdict_reason": "Both GPU split sessions passed; one test-script failure (fixed) and the Docker compose step still to run."
+ },
+ "schema": 1
+}

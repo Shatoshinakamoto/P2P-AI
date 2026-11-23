@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e003670975f5cdc4b6b9160d9455ad5d4ca984605c17332207731db33016661e",
+   "size": 1673
+  },
+  "command.txt": {
+   "sha256": "e457799bb50a86d970a7bd2c2e00453685daa917fe8b1a0538cbdbbd817536a9",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "6cfbc685a3e717ea1141c83c8ab763ad3714aa4fad5c6feccbb0ae48a6cdf141",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "857bf050d05a69de330f1badcf49fda02cee056f48a1ea01d8cc4408182a583c",
+   "size": 4985
+  },
+  "results/summary.txt": {
+   "sha256": "369095755e8a4c9ab9fede16a5c6c64975fb2b4045e26085a74e49e51aa10b50",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "22b0d9617113cde25af9ec1a8ac5ea1c7dffdbbe3b9f939fb524f93394903dee",
+  "run_id": "2026-11-23_033802Z_tandemforge-accounts-e2e_2afa99f"
+ },
+ "run": {
+  "area": "tandemforge-python",
+  "branch_or_pr": "TandemForge PR 172",
+  "collected_utc": "",
+  "commit": "261eb38",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:43:30Z",
+  "dirty": false,
+  "duration_s": 124.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_034330Z_tandemforge-python_261eb38",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish TandemForge and IDE thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Python tests after the p2pnode sync to c78b9fd and the serve_master switch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
