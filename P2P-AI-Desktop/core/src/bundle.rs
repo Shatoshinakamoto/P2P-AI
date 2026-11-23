@@ -191,6 +191,8 @@ fn no_link(p: &Path, shown: &str) -> Result<bool, BundleError> {
 
 /// Creates `dir` (one level) owner-only on Unix.
 fn make_dir(dir: &Path, shown: &str) -> Result<(), BundleError> {
+    // `mut` is needed only for the Unix mode below; Windows builds would warn (unused_mut) without the allow.
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut b = std::fs::DirBuilder::new();
     #[cfg(unix)]
     {
@@ -349,7 +351,12 @@ fn install_files(root: &Path, files: &[(&str, u32, &[u8])]) -> Result<InstallRep
     };
     let mut report = InstallReport {
         root: root.to_string_lossy().to_string(),
-        setup_dir: root.join(SETUP_SUBDIR).to_string_lossy().to_string(),
+        // Joined one component at a time so Windows shows `deploy\volunteer`, not a mixed `deploy/volunteer`.
+        setup_dir: SETUP_SUBDIR
+            .split('/')
+            .fold(root.to_path_buf(), |p, c| p.join(c))
+            .to_string_lossy()
+            .to_string(),
         bundle_id: String::new(),
         first_run,
         written: 0,
