@@ -133,7 +133,8 @@ module, so no new CVE check was needed; `govulncheck` covers the module as befor
 
 ## 8. Test evidence
 
-PC_RUN_PLACEHOLDER
+- PC (Windows) full Go gateway suite: [run 1](../../HistoryTest/runs/2026-11-23_040404Z_gateway_760fed0/RUN.md) fail (6, fixed), [run 2](../../HistoryTest/runs/2026-11-23_041124Z_gateway_fe4a607/RUN.md) fail (1, fixed), [run 3](../../HistoryTest/runs/2026-11-23_041714Z_gateway_8b023c9/RUN.md) **pass**: real `git am` of a patch with a hostile message body, 150 random diffs through real `git apply`, local-mode reports.
+- IDE side: see P2P-AI-IDE `docs/features/agent-commits.md`.
 
 ## 9. Status of each part
 
