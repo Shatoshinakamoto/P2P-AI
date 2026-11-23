@@ -1,0 +1,3 @@
+SHA256 hash of r8d.bundle:
+55dcd33196426fa66472e5da1274320513bf9030c1ca0bb502c9978b88ae568a
+CertUtil: -hashfile command completed successfully.

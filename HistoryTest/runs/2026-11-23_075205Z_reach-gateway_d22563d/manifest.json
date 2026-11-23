@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b2889aeebf235c47f5c10ff26bbb57a440c9caf63e54f117861b70f43d7c76bd",
+   "size": 3102
+  },
+  "artifacts/run-r8d.cmd": {
+   "sha256": "c00e7ca40740668cfd3f102cd169a0a529c846d29c7ed1128c2e60f0d98bdab4",
+   "size": 2291
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "36669e21e03793188ebdb401eaab368ccdc6d1e95c2427e89d678d3f0d095d07",
+   "size": 134
+  },
+  "logs/r8d-desktop.log": {
+   "sha256": "d513fb1a52ee21e725fc915a7baa41c1d5e379122b7b6d109751831180f38cdc",
+   "size": 2329
+  },
+  "logs/r8d-gateway.log": {
+   "sha256": "596cf54e366999476ff6792c736c2fd3bb08a01c94231ceef38a9ef4f467ecc0",
+   "size": 80
+  },
+  "logs/r8d-go.log": {
+   "sha256": "cdfb8d489d1c05ef48fe0e68616d1fc8516fd0c8a09af2c4abd8f5ca55cdc1ef",
+   "size": 6437
+  },
+  "logs/r8d-punch.log": {
+   "sha256": "3cd7ca8b97c73bbba15164de6ea3ae5eee2c04d14a7221b857aef3c417f2a98d",
+   "size": 8932
+  },
+  "logs/r8d-reputation.log": {
+   "sha256": "fea89fcf9e786138aeba5572672a228fd84f559a8756604ae156c53b9e4b5ae5",
+   "size": 1166
+  },
+  "results/r8d-bundle-sha.txt": {
+   "sha256": "ff55a30d5c0bfd83c59fa85697214e3abd08f02ec6cb20a48df0b29ca8abf350",
+   "size": 147
+  },
+  "results/r8d-docker.txt": {
+   "sha256": "3795a4b1e2c6937a65f1be5ac40e8c7998963c6077c5cb1d19874a2d2474db02",
+   "size": 7
+  },
+  "results/r8d-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "results/r8d-sha.txt": {
+   "sha256": "e72cbd0297e61aeb7ffe0212b64c5354ecdb4b51db3323a4009a0f1ab86b1ada",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "f2ce1b39491e4391f9215045cd535e5890554036b8c6472823e93b31d25c5f88",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "18a4a921c2252d981c2593d41817094ca7298c7c40a497657753419cd3e1965c",
+  "run_id": "2026-11-23_071439Z_node-go_d04654a"
+ },
+ "run": {
+  "area": "reach-gateway",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T07:52:05Z",
+  "commit": "d22563db959e46a21f81f0ed6d78f01324e2aa0e",
+  "count_unit": "",
+  "date_utc": "2026-11-23T07:52:05Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_075205Z_reach-gateway_d22563d",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 212,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap rank 4+ thread (r8d)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC r8d: reach 5b, gateway 9a/9b/9c-limits, desktop connectivity, NAT e2e all scenarios",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

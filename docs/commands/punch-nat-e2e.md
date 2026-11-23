@@ -73,6 +73,9 @@ Nothing is published on the host. See the Compose page for each container's priv
   Windows PC, Docker Desktop, both scenarios, 22 of 22.
 - [HistoryTest/runs/2026-11-17_054517Z_reach_a52477f](../../HistoryTest/runs/2026-11-17_054517Z_reach_a52477f/RUN.md):
   the diagnostic `--capture` run (fail) that found the test routers' missing firewall.
+- [HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d](../../HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md):
+  PC, Docker Desktop 29.9.2, 2026-11-23, `--scenario all`: 131 passed, 0 failed, including `ipv6` and the phase 5b
+  log check (the run is partial because of one Windows Go unit test, fixed after it).
 - [HistoryTest/runs/2026-11-17_080321Z_reach_a773b6e](../../HistoryTest/runs/2026-11-17_080321Z_reach_a773b6e/RUN.md):
   Windows PC, phase 3b, all four scenarios (two with no relay), 50 of 50.
 - [HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f](../../HistoryTest/runs/2026-11-17_084400Z_reach_b73cc5f/RUN.md):

@@ -1122,7 +1122,9 @@ func dialTCPPath(ctx context.Context, ap netip.AddrPort, tc *tls.Config) (*tcpPa
 	if err != nil {
 		return nil, err
 	}
-	connect := time.Since(start)
+	// A connect faster than the clock's tick (Windows reads a coarse clock; loopback in tests) measures 0, which
+	// would read as "no sample". The connect did succeed, so the floor is 1 microsecond (found by the PC run r8d).
+	connect := max(time.Since(start), time.Microsecond)
 	c := tls.Client(raw, tc.Clone())
 	if err := c.HandshakeContext(dctx); err != nil {
 		_ = raw.Close()

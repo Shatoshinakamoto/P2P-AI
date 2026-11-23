@@ -1,0 +1,11 @@
+id: 2026-11-23_075205Z_reach-gateway_d22563d
+verdict: partial
+verdict_reason: not recorded
+passed: 212
+failed: 1
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d22563db959e46a21f81f0ed6d78f01324e2aa0e
+machine: pc
