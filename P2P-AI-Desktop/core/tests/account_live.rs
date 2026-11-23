@@ -83,7 +83,8 @@ fn start_service() -> (Svc, String, String) {
     let bin = match std::env::var("ACCOUNTS_BIN") {
         Ok(b) => PathBuf::from(b),
         Err(_) => {
-            let out = work.join("p2p-accounts");
+            // Windows needs the .exe name: `go build -o` writes exactly the name it is given.
+            let out = work.join(format!("p2p-accounts{}", std::env::consts::EXE_SUFFIX));
             let go = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../P2P-AI-Gateways/Go");
             let st = Command::new("go")
                 .args(["build", "-trimpath", "-o"])
@@ -106,19 +107,41 @@ fn start_service() -> (Svc, String, String) {
     }
     let port = free_port();
     let url = format!("http://127.0.0.1:{port}");
-    let child = Command::new(bin)
-        .env_clear()
+    // The service's own log, shown if it does not start (it never prints the admin key).
+    let log_path = work.join("service.log");
+    let log = std::fs::File::create(&log_path).unwrap();
+    let mut cmd = Command::new(bin);
+    cmd.env_clear()
         .env("ACCOUNTS_LISTEN", format!("127.0.0.1:{port}"))
         .env("ACCOUNTS_ISSUER", &url)
         .env("ACCOUNTS_DATA_DIR", work.join("data"))
         .env("ACCOUNTS_ADMIN_KEY_FILE", &key_file)
-        .env("ACCOUNTS_ALLOW_INSECURE_HTTP", "on")
+        .env("ACCOUNTS_ALLOW_INSECURE_HTTP", "on");
+    // On Windows a program started without SystemRoot cannot open sockets (Winsock loads its providers from it),
+    // so keep the few system variables Windows programs need; nothing else from the test's environment.
+    #[cfg(windows)]
+    for k in [
+        "SystemRoot",
+        "SYSTEMROOT",
+        "windir",
+        "TEMP",
+        "TMP",
+        "USERPROFILE",
+        "LOCALAPPDATA",
+        "APPDATA",
+    ] {
+        if let Some(v) = std::env::var_os(k) {
+            cmd.env(k, v);
+        }
+    }
+    let child = cmd
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(log)
         .spawn()
         .expect("p2p-accounts starts");
     let svc = Svc { child, work };
-    for _ in 0..100 {
+    // Up to 30 s: on Windows the first start of a freshly built program can wait for the virus scanner.
+    for _ in 0..300 {
         if agent()
             .get(&format!("{url}/healthz"))
             .call()
@@ -129,7 +152,13 @@ fn start_service() -> (Svc, String, String) {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    panic!("the account service did not start");
+    let tail = std::fs::read_to_string(&log_path).unwrap_or_default();
+    let tail: Vec<&str> = tail.lines().rev().take(40).collect();
+    let tail: Vec<&str> = tail.into_iter().rev().collect();
+    panic!(
+        "the account service did not start; its log:\n{}",
+        tail.join("\n")
+    );
 }
 
 /// Plays the browser for one sign-in: page, form post, redirect to the app's listener.
