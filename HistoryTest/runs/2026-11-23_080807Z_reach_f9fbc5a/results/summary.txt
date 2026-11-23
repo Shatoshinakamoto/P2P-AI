@@ -1,0 +1,11 @@
+id: 2026-11-23_080807Z_reach_f9fbc5a
+verdict: partial
+verdict_reason: not recorded
+passed: 63
+failed: 2
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f9fbc5a4f315ea26d7679c118642b2e9006e18ac
+machine: pc

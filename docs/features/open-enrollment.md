@@ -73,4 +73,4 @@ None new. CVE check: not applicable (no new package).
 - Start-up error about allow-list: remove `GATEWAY_NODE_ALLOWED_PEERS` or turn open enrollment off.
 
 ## 8. Test evidence
-- Enrollment limits (2026-11-23): cloud sanity only so far, `go test ./internal/gateway/` (`TestOpenEnrollmentPerAddressLimit`, `TestEnrollLimiterRanges`). PC, Windows: [HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d](../../HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md): the whole gateway package passed, these tests included.
+- Enrollment limits (2026-11-23): PC, Windows: [HistoryTest/runs/2026-11-23_080511Z_reach-gateway_4a6d41d](../../HistoryTest/runs/2026-11-23_080511Z_reach-gateway_4a6d41d/RUN.md) (both tests pass). Cloud sanity: `go test ./internal/gateway/` (`TestOpenEnrollmentPerAddressLimit`, `TestEnrollLimiterRanges`). PC, Windows: [HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d](../../HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md): the whole gateway package passed, these tests included.

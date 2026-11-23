@@ -1,0 +1,3 @@
+SHA256 hash of r8f.bundle:
+c6a3db2149813890009b4ffbcaf77668a14d6b65db226078200972c24ca0df84
+CertUtil: -hashfile command completed successfully.

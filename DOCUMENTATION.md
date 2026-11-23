@@ -12846,8 +12846,11 @@ None new: Go standard library only.
 
 ### 8. Test evidence
 
-Cloud sanity only so far: `go test ./internal/gateway/` (`credits_test.go`). The PC run will be linked here when
-archived.
+* Cloud sanity: `go test ./internal/gateway/` (`credits_test.go`), and `-race` on the credit, approval and enrollment
+  tests.
+* PC, Windows: [HistoryTest/runs/2026-11-23_080511Z_reach-gateway_4a6d41d](HistoryTest/runs/2026-11-23_080511Z_reach-gateway_4a6d41d/RUN.md): the whole gateway package passed and the selected tests 23 of 23, all 7 credits and terms
+  tests included. (The run's verdict is fail only because of reach harness failures on reserved Windows UDP ports,
+  unrelated to this feature.)
 
 
 <!-- source: docs/features/cpu-speedups.md -->
@@ -26910,7 +26913,7 @@ None new. CVE check: not applicable (no new package).
 - Start-up error about allow-list: remove `GATEWAY_NODE_ALLOWED_PEERS` or turn open enrollment off.
 
 ### 8. Test evidence
-- Enrollment limits (2026-11-23): cloud sanity only so far, `go test ./internal/gateway/` (`TestOpenEnrollmentPerAddressLimit`, `TestEnrollLimiterRanges`). PC, Windows: [HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d](HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md): the whole gateway package passed, these tests included.
+- Enrollment limits (2026-11-23): PC, Windows: [HistoryTest/runs/2026-11-23_080511Z_reach-gateway_4a6d41d](HistoryTest/runs/2026-11-23_080511Z_reach-gateway_4a6d41d/RUN.md) (both tests pass). Cloud sanity: `go test ./internal/gateway/` (`TestOpenEnrollmentPerAddressLimit`, `TestEnrollLimiterRanges`). PC, Windows: [HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d](HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md): the whole gateway package passed, these tests included.
 
 
 <!-- source: docs/features/p2p-ai-stuns.md -->

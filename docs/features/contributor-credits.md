@@ -138,5 +138,8 @@ None new: Go standard library only.
 
 ## 8. Test evidence
 
-Cloud sanity only so far: `go test ./internal/gateway/` (`credits_test.go`). The PC run will be linked here when
-archived.
+* Cloud sanity: `go test ./internal/gateway/` (`credits_test.go`), and `-race` on the credit, approval and enrollment
+  tests.
+* PC, Windows: [HistoryTest/runs/2026-11-23_080511Z_reach-gateway_4a6d41d](../../HistoryTest/runs/2026-11-23_080511Z_reach-gateway_4a6d41d/RUN.md): the whole gateway package passed and the selected tests 23 of 23, all 7 credits and terms
+  tests included. (The run's verdict is fail only because of reach harness failures on reserved Windows UDP ports,
+  unrelated to this feature.)

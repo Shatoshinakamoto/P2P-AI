@@ -20,26 +20,37 @@ import (
 )
 
 // punchHarness is a relay with STUN on its port, a gateway agent with punching on, and an echo target.
+// tcpAndUDPOnOnePort binds a loopback UDP port the system chose, then TCP on the same number (a few tries).
+func tcpAndUDPOnOnePort(t *testing.T) (net.Listener, net.PacketConn) {
+	t.Helper()
+	var last error
+	for try := 0; try < 20; try++ {
+		pc, err := net.ListenPacket("udp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ln, err := net.Listen("tcp", pc.LocalAddr().String())
+		if err == nil {
+			return ln, pc
+		}
+		_ = pc.Close()
+		last = err
+	}
+	t.Fatal(last)
+	return nil, nil
+}
+
 func punchHarness(t *testing.T, punch bool, opts ...func(*TunnelConfig)) (*harness, context.Context) {
 	t.Helper()
 	// The STUN responder takes the relay's port number on UDP. On Windows a free TCP port can fall in a range the
-	// system reserves for UDP (excluded port ranges, e.g. Hyper-V), so bind fails with an access error: try a new
-	// relay port a few times (found by the PC run r8e; test harness only).
-	var h *harness
-	var pc net.PacketConn
-	var err error
-	for try := 0; try < 8; try++ {
-		h = newHarness(t, func(c *RelayConfig) { c.AllowLoopback = true }, true)
-		if pc, err = net.ListenPacket("udp", h.relayAddr); err == nil {
-			break
-		}
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
+	// system reserves for UDP (excluded port ranges, e.g. Hyper-V; found by the PC runs r8e and r8f), so the UDP port
+	// is taken first, where the system picks only ports it allows, and the relay's TCP listener then takes the same
+	// number (test harness only).
+	ln, pc := tcpAndUDPOnOnePort(t)
+	t.Cleanup(func() { _ = pc.Close() })
+	h := newHarnessOn(t, func(c *RelayConfig) { c.AllowLoopback = true }, true, ln)
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	t.Cleanup(func() { _ = pc.Close() })
 	go func() { _ = NewResponder(ResponderConfig{}).Serve(ctx, pc) }()
 	target := echoServer(t, ctx)
 	reg := make(chan struct{}, 4)
