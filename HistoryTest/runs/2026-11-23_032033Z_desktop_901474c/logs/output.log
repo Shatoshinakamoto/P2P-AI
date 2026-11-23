@@ -1,0 +1,17 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/file_history_live.rs (target/debug/deps/file_history_live-f85433d2de36a67d)
+
+running 1 test
+copy prj-d165fbe889b6442b5d1ddd8c98db5d24 last_time=1795403416 bytes=1311
+1795403416 deleted  scratch.txt              from=             dir=false lines=true +0 -1 bytes 10->0 files=0 version=0 source=tool tool=delete_path
+1795403413 created  scratch.txt              from=             dir=false lines=true +1 -0 bytes 0->10 files=0 version=0 source=tool tool=write_file
+1795403411 moved    src/main.py              from=src/app.py   dir=false lines=false +0 -0 bytes 64->64 files=0 version=0 source=tool tool=move_path
+1795403393 created  src/util.py              from=             dir=false lines=true +2 -0 bytes 0->31 files=0 version=0 source=tool tool=write_file
+1795403384 created  docs/README.md           from=             dir=false lines=true +2 -0 bytes 0->62 files=0 version=0 source=tool tool=write_file
+1795403375 mkdir    docs                     from=             dir=true lines=false +0 -0 bytes 0->0 files=0 version=0 source=tool tool=make_directory
+1795403366 changed  notes.md                 from=             dir=false lines=true +1 -2 bytes 34->36 files=0 version=0 source=tool tool=write_file
+1795403346 synced                            from=             dir=false lines=false +0 -0 bytes 0->0 files=2 version=1 source=sync tool=
+test real_node_history_parses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,20 @@
+p2p-node-1  | node-native-entrypoint: starting go node volunteer-node
+p2p-node-1  | 2026/11/23 03:08:46 workspace tools: network isolation unavailable here; running the toolkit without it (network_isolation auto)
+p2p-node-1  | 2026/11/23 03:08:46 workspace tools: fs-workspace 1.4.0 ready (Node.js v22.23.5, 16 tools, read-only false, network isolated false)
+p2p-node-1  | 2026/11/23 03:08:49 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+p2p-node-1  | auto-loaded qwen2.5-coder:7b
+p2p-node-1  | auto-loaded embeddinggemma:latest
+p2p-node-1  | 2026/11/23 03:09:06 workspace sync: workspace prj-d165fbe889b6442b5d1ddd8c98db5d24 version 1 ready (2 file(s), 2 fetched, 0 reused)
+p2p-node-1  | 2026/11/23 03:09:14 job 4f65658f55ef5856 accepted (gateway request -)
+p2p-node-1  | 2026/11/23 03:09:17 job 4f65658f55ef5856 ended: completed
+p2p-node-1  | 2026/11/23 03:09:17 workspace tool: read_file in prj-d165fbe889b6442b5d1ddd8c98db5d24: ok in 6 ms
+p2p-node-1  | 2026/11/23 03:09:26 workspace tool: write_file in prj-d165fbe889b6442b5d1ddd8c98db5d24: ok in 6 ms
+p2p-node-1  | 2026/11/23 03:09:35 workspace tool: make_directory in prj-d165fbe889b6442b5d1ddd8c98db5d24: ok in 1 ms
+p2p-node-1  | 2026/11/23 03:09:44 workspace tool: write_file in prj-d165fbe889b6442b5d1ddd8c98db5d24: ok in 3 ms
+p2p-node-1  | 2026/11/23 03:09:53 workspace tool: write_file in prj-d165fbe889b6442b5d1ddd8c98db5d24: ok in 4 ms
+p2p-node-1  | 2026/11/23 03:10:02 workspace tool: write_file in prj-d165fbe889b6442b5d1ddd8c98db5d24: tool error in 1 ms
+p2p-node-1  | 2026/11/23 03:10:04 job 40c066e0c58c46f2 accepted (gateway request -)
+p2p-node-1  | 2026/11/23 03:10:05 job 40c066e0c58c46f2 ended: completed
+p2p-node-1  | 2026/11/23 03:10:11 workspace tool: move_path in prj-d165fbe889b6442b5d1ddd8c98db5d24: ok in 2 ms
+p2p-node-1  | 2026/11/23 03:10:13 workspace tool: write_file in prj-d165fbe889b6442b5d1ddd8c98db5d24: ok in 3 ms
+p2p-node-1  | 2026/11/23 03:10:16 workspace tool: delete_path in prj-d165fbe889b6442b5d1ddd8c98db5d24: ok in 1 ms

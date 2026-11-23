@@ -1366,3 +1366,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_031541Z_desktop_32f7a22-2,2026-11-23T03:15:41Z,desktop,32f7a22,claude/project-thread-2jylpu,cloud container,pass,,,,Desktop Tauri shell tests and clippy with the account commands
 2026-11-23_031721Z_desktop_32f7a22,2026-11-23T03:17:21Z,desktop,32f7a22,claude/project-thread-2jylpu,cloud container,pass,,,,"Desktop account sign-in live test against the real p2p-accounts (re-run, variable set)"
 2026-11-23_031734Z_desktop_32f7a22,2026-11-23T03:17:34Z,desktop,32f7a22,claude/project-thread-2jylpu,cloud container,pass,,,,"Desktop view tests, typecheck, build and UI smoke with the Account page"
+2026-11-23_032033Z_desktop_901474c,2026-11-23T03:20:33Z,desktop,901474c,,user PC (Windows),pass,11,0,,"Files and history: real agent run on the PC, node history read the way the app reads it"
