@@ -88,6 +88,9 @@ readonly https_list_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[
 # https://host[:port][/path]|<Ed25519 public key, 43 base64url characters>, comma separated (the gateway checks the
 # key length and the rest again; CWE-20, CWE-345).
 readonly accounts_homes_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}){0,7}$'
+# Split model (--split-at, --split-gpus): the first tail layer or auto, and the head and tail GPU indexes.
+readonly split_at_re='^(auto|[1-9][0-9]{0,3})$'
+readonly gpu_pair_re='^[0-9]{1,2},[0-9]{1,2}$'
 readonly stun_list_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}(,[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}){0,3}$'
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
@@ -95,6 +98,7 @@ node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" li
 serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
 docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" master="on" accounts_homes=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
+split_model=0 split_file="" split_at="auto" split_gpus="0,1" split_backend="vulkan"
 windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 # Container engine (docs/features/container-engines.md): auto | docker | podman; --engine wins over the variable.
 engine_choice="${P2P_CONTAINER_ENGINE:-auto}" ctr_cmd=""
@@ -165,6 +169,14 @@ Own gateway (roles both and gateway):
   --tracing            record where each request's time goes (gateway, node attempts, model stages) in a local
                        trace viewer at http://localhost:16686, this computer only; about 512 MB of memory.
                        Never records prompts, answers, keys or tokens (docs/features/request-tracing.md)
+  --split-model        split one big model across this computer's GPUs (EXPERIMENTAL; docs/features/split-sessions.md):
+                       the gateway serves it as a split session, and the split helper (p2psplit run, started by the
+                       desktop app) runs the two stages natively. Needs --split-model-file and the helper programs in
+                       split-bin/ (or the folder in P2P_SPLIT_BIN): p2psplit, p2pshard, p2p_stage_head, p2p_stage_worker
+  --split-model-file FILE  the GGUF file to split (it stays where it is; setup hashes it once)
+  --split-at N         first layer of the second GPU (1-9999), or auto (default: about 70% on the first GPU)
+  --split-gpus H,T     GPU indexes of the first and second stage (default 0,1; vulkaninfo lists them)
+  --split-backend B    vulkan (default), cuda, rocm, hip, metal or cpu
   --accounts-homes LIST  let people sign in to this gateway with a universal P2P-AI account (ADR-030): 1-8
                        account services as https://host|KEY, comma separated, where KEY is the x value of the
                        service's /v1/keys. Pin only services you trust: each can sign anyone in here. Needs a
@@ -242,6 +254,11 @@ while [ $# -gt 0 ]; do
         --public-host) need "$@"; public_host="$2"; shift 2 ;;
         --website) website=1; shift ;;
         --tracing) tracing=1; shift ;;
+        --split-model) split_model=1; shift ;;
+        --split-model-file) need "$@"; split_file="$2"; shift 2 ;;
+        --split-at) need "$@"; split_at="$2"; shift 2 ;;
+        --split-gpus) need "$@"; split_gpus="$2"; shift 2 ;;
+        --split-backend) need "$@"; split_backend="$2"; shift 2 ;;
         --website-admin-email) need "$@"; website_email="$2"; shift 2 ;;
         --serve-nodes) serve_nodes=1; shift ;;
         --relay) need "$@"; relay="$2"; shift 2 ;;
@@ -290,6 +307,19 @@ fi
 # Request tracing (opt-in, this computer only): the trace viewer sits next to this machine's own gateway.
 if [ "$tracing" = 1 ]; then
     [ "$mode" = local ] || die 1 "--tracing is for roles both and gateway (it traces this machine's own gateway)"
+fi
+# Split model (opt-in, EXPERIMENTAL): this machine's own gateway serves it; the stages run natively here.
+# SECURITY: every value is allow-listed before it reaches .env or an argument (CWE-20, CWE-88).
+if [ "$split_model" = 1 ]; then
+    [ "$mode" = local ] || die 1 "--split-model is for roles both and gateway (it is served by this machine's own gateway)"
+    [ -n "$split_file" ] || die 1 "--split-model needs --split-model-file (the GGUF file to split)"
+    case "$split_file" in -*) die 2 "--split-model-file: not a file" ;; esac
+    [ -f "$split_file" ] || die 2 "--split-model-file: not a file"
+    match "$split_at" "$split_at_re" || die 2 "--split-at: auto or a layer number 1-9999"
+    match "$split_gpus" "$gpu_pair_re" || die 2 "--split-gpus: two GPU indexes such as 0,1"
+    case "$split_backend" in vulkan|cuda|rocm|hip|metal|cpu) ;; *) die 2 "--split-backend: vulkan, cuda, rocm, hip, metal or cpu" ;; esac
+elif [ -n "$split_file" ] || [ "$split_at" != auto ] || [ "$split_gpus" != 0,1 ] || [ "$split_backend" != vulkan ]; then
+    die 1 "--split-model-file, --split-at, --split-gpus and --split-backend go with --split-model"
 fi
 # Universal account sign-in (ADR-030 A3, opt-in): only for this machine's own gateway.
 if [ -n "$accounts_homes" ]; then
@@ -936,6 +966,7 @@ if [ "$web" != off ]; then add_profile web; web_socket="/run/p2p-web/web.sock"; 
 [ "$browser" = 1 ] && files="$files:compose.browser.yml"
 [ "$website" = 1 ] && files="$files:compose.website.yml"
 [ "$tracing" = 1 ] && files="$files:compose.tracing.yml"
+[ "$split_model" = 1 ] && files="$files:compose.split.yml"
 [ -n "$accounts_homes" ] && files="$files:compose.accounts.yml"
 broker_lines=""
 if [ "$docker_tests" = 1 ]; then
@@ -1114,6 +1145,12 @@ WEBSITE_ADMIN_EMAIL=$website_email
 $gw_tools
 $relay_lines
 $reach_lines
+# Split model (setup.sh --split-model): not read by any container. The desktop app reads them back; the split
+# helper's own state is in split/state.json and the gateway's pipeline in split-gateway/pipelines.json.
+P2P_SPLIT_MODEL_FILE=$split_file
+P2P_SPLIT_AT=$( [ "$split_model" = 1 ] && printf '%s' "$split_at" )
+P2P_SPLIT_GPUS=$( [ "$split_model" = 1 ] && printf '%s' "$split_gpus" )
+P2P_SPLIT_BACKEND=$( [ "$split_model" = 1 ] && printf '%s' "$split_backend" )
 # STUN servers (setup.sh --stun-servers, ADR-032 phase 1): asked by the connectivity agent and the desktop app's NAT
 # check beside the relays; their operators see this computer's public address. Empty = relays only.
 P2P_REACH_STUN_SERVERS=$stun_servers
@@ -1178,6 +1215,22 @@ if [ "$master" = off ]; then
 fi
 echo "setup: role $role; mode $mode; Ollama $ollama${overlay_gpu:+ ($gpu)}; profiles $profiles; files written in $here"
 [ "$website" = 1 ] && echo "setup: website admin $website_email; its password is in secrets/website_admin_password (never printed)"
+
+# ---- Split model: the split helper prepares its keys and the gateway's pipeline (setup.sh --split-model) --------
+# p2psplit init (docs/commands/p2psplit.md) reads the model's layer count, hashes it, makes a name-constrained CA
+# with the stages' certificates and seeds in split/ (owner-only) and writes split-gateway/ (public: pipelines.json
+# and the CA certificate) for compose.split.yml. It runs before the stack starts, because the gateway refuses to
+# start without its pipelines file. SECURITY: an argument list with allow-listed values only (CWE-78, CWE-88).
+split_bin="${P2P_SPLIT_BIN:-$here/split-bin}"
+split_exe="$split_bin/p2psplit"; [ "$win" = 1 ] && split_exe="$split_exe.exe"
+if [ "$split_model" = 1 ]; then
+    [ -f "$split_exe" ] || die 3 "--split-model: the split helper is missing: build it into $split_bin (docs/commands/p2psplit.md, Build)"
+    split_args=(init --setup "$(hostpath "$here")" --model "$(hostpath "$split_file")" --backend "$split_backend"
+                --head-gpu "${split_gpus%,*}" --tail-gpu "${split_gpus#*,}")
+    [ "$split_at" = auto ] || split_args+=(--split "$split_at")
+    echo "setup: split model: preparing the split helper (hashing the model once can take a minute)"
+    "$split_exe" "${split_args[@]}" || die 4 "--split-model: p2psplit init failed (see its message above)"
+fi
 
 # ---- Your own Ollama's settings (setup.sh --apply-ollama-settings; Pheonix, 2026-11-15) -------------------------
 # With the flag, setup sets OLLAMA_NUM_PARALLEL, OLLAMA_FLASH_ATTENTION and OLLAMA_KV_CACHE_TYPE of the host's own
@@ -1423,6 +1476,10 @@ MSG
     if [ "$tracing" = 1 ]; then
         echo "Request traces: http://localhost:16686 (this computer only; kept in memory until the viewer restarts)."
     fi
+    if [ "$split_model" = 1 ]; then
+        echo "Split model: start the two stages with the desktop app's Start split model, or run:"
+        echo "  $(hostpath "$split_exe") run --setup $(hostpath "$here")"
+    fi
 elif [ "$mode" = local ]; then
     # Git Bash's curl on Windows uses Schannel, which refuses a certificate whose revocation status it cannot
     # look up (curl exit 60, "the revocation status is unknown"); the stack's own CA has no revocation list.
@@ -1443,6 +1500,10 @@ MSG
     fi
     if [ "$tracing" = 1 ]; then
         echo "Request traces: http://localhost:16686 (this computer only; kept in memory until the viewer restarts)."
+    fi
+    if [ "$split_model" = 1 ]; then
+        echo "Split model: start the two stages with the desktop app's Start split model, or run:"
+        echo "  $(hostpath "$split_exe") run --setup $(hostpath "$here")"
     fi
     if [ "$windows" = 1 ]; then
         echo "Windows VM: running on its own internal network with no way out (jobs reach it in the next release)."

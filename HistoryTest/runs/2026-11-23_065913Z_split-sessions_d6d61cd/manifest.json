@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "967d1624e54233688c927bce9abb06ea6bee3407c91b2fef17c68650f4b4340b",
+   "size": 2515
+  },
+  "command.txt": {
+   "sha256": "2ff80ba1dc124ec4776158d0522c2fb1247a9478106920e28dffda49a632a47e",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "820bdef53d1b986214c4b1d7dc938acb6ab7b9ea1607b643b5549891c9c6639a",
+   "size": 155
+  },
+  "results/summary.txt": {
+   "sha256": "cf725f86107779a939c25a9ca411ec2c8b5a3057a0dfc879dad254c0de2ab291",
+   "size": 312
+  }
+ },
+ "previous": {
+  "manifest_sha256": "af9dc16ad9c41191dec88c89b3ca13cc7894e16d17e3f8a249b85c98f47b7ea8",
+  "run_id": "2026-11-23_065901Z_split-helper_73f55e5"
+ },
+ "run": {
+  "area": "split-sessions",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T06:59:13Z",
+  "commit": "d6d61cd2",
+  "count_unit": "",
+  "date_utc": "2026-11-23T06:59:13Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_065913Z_split-sessions_d6d61cd",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 1450,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "split sessions S5 thread",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Maintainer PC, Windows Vulkan: split sessions through the gateway, 0.5B pass with a workaround, 32B refused by the 8 GiB",
+  "verdict": "partial",
+  "verdict_reason": "Unit suites and the 0.5B path passed, but only with a test workaround, and the 32B path failed."
+ },
+ "schema": 1
+}

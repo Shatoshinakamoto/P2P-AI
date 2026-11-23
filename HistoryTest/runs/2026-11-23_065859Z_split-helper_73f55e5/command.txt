@@ -1,0 +1,1 @@
+python3 scripts/split_helper_e2e.py native --bin <stage bin dir> --model <gguf> --out <dir>

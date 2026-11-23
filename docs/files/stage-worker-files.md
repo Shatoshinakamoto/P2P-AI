@@ -88,3 +88,24 @@ gateway-1/600/5f1c0e...b2 1793612345
 **Change it.** Do not edit it by hand. Deleting it re-opens a replay window for every plan that has not expired yet (up to the maximum plan lifetime, one hour by default). If you must reset it, stop the worker and wait for the maximum plan lifetime before starting it with an empty ledger.
 
 **Risk if misconfigured.** A ledger on a shared or world-writable directory lets another local user erase entries and replay plans. A ledger on `tmpfs` is lost at reboot, which has the same effect. Keep it on persistent storage in a `0700` directory owned by the service user. Two workers must never share one ledger file.
+
+## Windows
+
+Added 2026-11-23 with the native Windows stage programs (`runtime/src/secure_file.cpp`). Windows has no mode bits, so the same rules are checked on the file's DACL, through the handle that is then read (CWE-367):
+
+| File | Rule on Windows |
+|---|---|
+| Identity seed | Every allow entry must name the account the stage runs as, SYSTEM or Administrators. A NULL DACL, any other allowed account (even read-only) and any ACE type other than plain allow/deny are refused (the OpenSSH private-key rule, CWE-732). |
+| Trust file | Other accounts may hold read rights only. Write data, append, write attributes, write DAC/owner, delete, generic write/all, or a NULL DACL are refused. |
+
+**OWNER RIGHTS** (`S-1-3-4`, added 2026-11-23): this entry stands for whoever owns the file. It counts as allowed only when the file's owner is the stage's account, SYSTEM or Administrators. Python 3.13 and later give temporary folders exactly that ACL (SYSTEM, Administrators, OWNER RIGHTS), which is owner-only. The maintainer PC found the earlier refusal. When a file is refused, the message names the `icacls` fix on Windows and the `chmod` fix on POSIX.
+
+Files under your profile (for example `%USERPROFILE%` or `%TEMP%`) inherit an owner-only DACL. Files on another drive often inherit "Authenticated Users: Modify" and "Users: Read" and are refused. To make a seed owner-only:
+```
+icacls D:\p2p\node-b.seed /inheritance:r /grant:r "%USERNAME%:F"
+```
+To keep a trust file readable but writable only by you:
+```
+icacls D:\p2p\trust.txt /inheritance:r /grant:r "%USERNAME%:F" /grant "*S-1-5-32-545:R"
+```
+(`S-1-5-32-545` is the built-in Users group.) Symlinks are followed like on POSIX; FIFOs do not exist on Windows. The plan ledger's owner-only mode is applied with `std::filesystem` permissions, which on Windows only clears the read-only flag. Keep the ledger directory under the stage account's profile, or give it an owner-only DACL.

@@ -19,6 +19,10 @@
       "label": "Extra containers"
     },
     {
+      "id": "split",
+      "label": "Split a big model across GPUs"
+    },
+    {
       "id": "join",
       "label": "Join someone else's gateway"
     },
@@ -55,7 +59,9 @@
     "https_list": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,3}$",
     "email": "^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\\.[A-Za-z0-9-]{1,63}){0,8}\\.[A-Za-z]{2,24}$",
     "stun_list": "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}(,[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}){0,3}$",
-    "accounts_homes": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}){0,7}$"
+    "accounts_homes": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}){0,7}$",
+    "split_at": "^(auto|[1-9][0-9]{0,3})$",
+    "gpu_pair": "^[0-9]{1,2},[0-9]{1,2}$"
   },
   "options": [
     {
@@ -529,6 +535,147 @@
       ],
       "needs": [],
       "cost": "about 512 MB of memory"
+    },
+    {
+      "id": "split-model",
+      "flag": "--split-model",
+      "type": "bool",
+      "group": "split",
+      "default": false,
+      "label": "Split a big model across my GPUs",
+      "hint": "Runs one model too big for one card on two GPUs of this computer: the first layers on one, the rest on the other. Your gateway serves it like any model. The desktop app starts and stops the two parts (the split helper).",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "The split helper listens on this computer only (127.0.0.1:11500, or the Docker bridge on Linux) for your own gateway's signed requests, and uses both GPUs while it runs.",
+      "profiles": [],
+      "overlays": [
+        "compose.split.yml"
+      ],
+      "needs": [],
+      "cost": "the model's size in GPU memory, shared by the two GPUs"
+    },
+    {
+      "id": "split-model-file",
+      "flag": "--split-model-file",
+      "type": "file",
+      "group": "split",
+      "default": "",
+      "label": "Model file to split",
+      "hint": "The GGUF file, for example a 32B model of about 20 GB. It stays where it is; setup reads its layer count and hashes it once.",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "split-model",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "split-at",
+      "flag": "--split-at",
+      "type": "text",
+      "group": "split",
+      "default": "auto",
+      "label": "First layer on the second GPU",
+      "hint": "auto puts about 70 percent of the layers on the first GPU (give the first GPU the card with more memory). Or a layer number, for example 46 of 64.",
+      "pattern": "split_at",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "split-model",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "split-gpus",
+      "flag": "--split-gpus",
+      "type": "text",
+      "group": "split",
+      "default": "0,1",
+      "label": "GPUs (first,second)",
+      "hint": "The GPU indexes of the two parts, first then second, as vulkaninfo or nvidia-smi number them. 0,1 uses the first two cards.",
+      "pattern": "gpu_pair",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "split-model",
+          "is": true
+        }
+      ]
+    },
+    {
+      "id": "split-backend",
+      "flag": "--split-backend",
+      "type": "choice",
+      "group": "split",
+      "default": "vulkan",
+      "label": "GPU backend",
+      "hint": "Vulkan works with AMD, NVIDIA and Intel cards on Windows and Linux. The others need the matching build of the split helper.",
+      "choices": [
+        {
+          "value": "vulkan",
+          "label": "Vulkan (AMD, NVIDIA, Intel)"
+        },
+        {
+          "value": "cuda",
+          "label": "CUDA (NVIDIA)"
+        },
+        {
+          "value": "rocm",
+          "label": "ROCm (AMD, Linux)"
+        },
+        {
+          "value": "hip",
+          "label": "HIP (AMD)"
+        },
+        {
+          "value": "metal",
+          "label": "Metal (Apple)"
+        },
+        {
+          "value": "cpu",
+          "label": "CPU only (testing)"
+        }
+      ],
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "split-model",
+          "is": true
+        }
+      ]
     },
     {
       "id": "gateway-url",

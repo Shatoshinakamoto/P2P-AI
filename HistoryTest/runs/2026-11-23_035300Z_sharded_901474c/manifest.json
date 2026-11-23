@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5ad27757495da36d64cb905a3d61dff23b8d561e68e8562b47d23c30839d7726",
+   "size": 2774
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bd49caf437d34cf6d7c796c77647b1c6670f6123fb2377974dfbfda306cdf0b4",
+   "size": 128
+  },
+  "results/summary.txt": {
+   "sha256": "96207f49ba7deb3d2201c21aecc1504aec726e5a499e179c3e4eb626543221ef",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c1b62ff1bdcff8c650e75831e4bbf5be09889165a158a318ffbc401f442c0da3",
+  "run_id": "2026-11-23_035000Z_sharded_901474c"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-23T03:59:32Z",
+  "commit": "901474c0",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:53:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_035300Z_sharded_901474c",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 140,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread: split models across machines with GPU backends (S2, S3 real MoE)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "PC S3: real qwen3-coder:30b MoE split 36:12 on RX 7900 XT + RX 580 equals single-node llama.cpp",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

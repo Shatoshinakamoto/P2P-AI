@@ -33,8 +33,8 @@ void usage() {
                "usage: p2p_stage_head --connect IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]\n"
                "         [--trust-domain DOMAIN]\n"
                "         --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...\n"
-               "         --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|-\n"
-               "         [--max-new-tokens N] [--n-ctx N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N]\n"
+               "         --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|- [--prompt-format raw|chatml]\n"
+               "         [--max-new-tokens N] [--n-ctx N] [--max-model-bytes N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N]\n"
                "         [--connect-timeout-ms N] [--recv-timeout-ms N] [--send-timeout-ms N]\n"
                "See docs/commands/p2p-stage-head.md.\n");
 }
@@ -97,6 +97,7 @@ int main(int argc, char** argv) {
   gcfg.backend = o.backend;
   gcfg.gpu_device_index = o.gpu_device;
   gcfg.expected_sha256 = o.model_sha256;
+  gcfg.max_model_bytes = o.max_model_bytes;  // SECURITY: bounded file size (CWE-770)
   auto compute = GgmlStageExecutor::load(gcfg);
   if (!compute.ok()) {
     std::fprintf(stderr, "error: model load failed [%s]: %s\n", to_string(compute.error().code),
@@ -123,13 +124,26 @@ int main(int argc, char** argv) {
                  P.model.layer_count);
     return 2;
   }
-  auto prompt = tok.value()->tokenize(prompt_text.value());
+  // Raw text, or chat turns rendered as ChatML with the markers inserted by token id (ggml_stage.hpp).
+  Result<std::vector<int32_t>> prompt = Err(ErrorCode::InvalidArgument, "prompt");
+  if (o.chat_prompt) {
+    auto turns = parse_chat_prompt(prompt_text.value());
+    if (!turns.ok()) { std::fprintf(stderr, "error: %s\n", turns.error().detail.c_str()); return 2; }
+    std::vector<ChatTurn> chat;
+    for (auto& t : turns.value()) chat.push_back({t.role, t.content});
+    prompt = tok.value()->tokenize_chatml(chat);
+    if (!prompt.ok()) { std::fprintf(stderr, "error: %s\n", prompt.error().detail.c_str()); return 2; }
+  } else {
+    prompt = tok.value()->tokenize(prompt_text.value());
+  }
   if (!prompt.ok() || prompt.value().empty()) {
     std::fprintf(stderr, "error: the prompt could not be tokenized\n");
     return 2;
   }
 
+#ifdef SIGPIPE  // POSIX only; Windows has no SIGPIPE (a write to a closed socket just fails)
   std::signal(SIGPIPE, SIG_IGN);  // a tail closing mid-write must end the session with an error, not kill us
+#endif
   std::fprintf(stderr, "stage head: plan_id=%llu session_id=%llu layers=%u:%u tail=%s prompt_tokens=%zu\n",
                static_cast<unsigned long long>(P.plan_id), static_cast<unsigned long long>(P.session_id),
                mine.value().layer_begin, mine.value().layer_end, sanitize_for_log(P.stages[1].peer_id).c_str(),

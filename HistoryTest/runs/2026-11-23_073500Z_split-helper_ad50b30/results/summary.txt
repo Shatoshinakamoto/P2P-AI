@@ -1,0 +1,11 @@
+id: 2026-11-23_073500Z_split-helper_ad50b30
+verdict: pass
+verdict_reason: All checks passed on real hardware for both models.
+passed: 33
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ad50b30f
+machine: pc

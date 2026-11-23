@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <thread>
 #include "p2pgpu/gguf_inference.hpp"
@@ -47,6 +48,9 @@ Result<std::unique_ptr<LlamaTokenizer>> LlamaTokenizer::load(const std::filesyst
   return Err(ErrorCode::InvalidTransition, "built without llama.cpp");
 }
 Result<std::vector<int32_t>> LlamaTokenizer::tokenize(const std::string&) const {
+  return Err(ErrorCode::InvalidTransition, "disabled");
+}
+Result<std::vector<int32_t>> LlamaTokenizer::tokenize_chatml(const std::vector<ChatTurn>&) const {
   return Err(ErrorCode::InvalidTransition, "disabled");
 }
 bool LlamaTokenizer::is_eog(int32_t) const { return false; }
@@ -676,6 +680,57 @@ Result<std::vector<int32_t>> LlamaTokenizer::tokenize(const std::string& s) cons
     return Err(ErrorCode::InvalidArgument, "tokenize");
   return std::vector<int32_t>(toks.begin(), toks.end());
 }
+namespace {
+// Text to tokens without BOS and without special-token parsing (the safe form for untrusted message text).
+bool tokenize_plain(const llama_vocab* v, const std::string& s, std::vector<int32_t>& out) {
+  if (s.empty()) return true;
+  const int32_t need = -llama_tokenize(v, s.data(), static_cast<int32_t>(s.size()), nullptr, 0, false, false);
+  if (need <= 0) return false;
+  std::vector<llama_token> t(static_cast<size_t>(need));
+  if (llama_tokenize(v, s.data(), static_cast<int32_t>(s.size()), t.data(), need, false, false) != need) return false;
+  out.insert(out.end(), t.begin(), t.end());
+  return true;
+}
+// The id of a fixed control-token literal written in this file (never user text): it must parse to exactly one
+// token that the vocabulary marks as a control token.
+bool control_token(const llama_vocab* v, const char* literal, int32_t& id) {
+  llama_token t[4];
+  const int32_t n = llama_tokenize(v, literal, static_cast<int32_t>(std::strlen(literal)), t, 4, false, true);
+  if (n != 1) return false;
+  if ((llama_vocab_get_attr(v, t[0]) & LLAMA_TOKEN_ATTR_CONTROL) == 0) return false;
+  id = t[0];
+  return true;
+}
+}  // namespace
+
+Result<std::vector<int32_t>> LlamaTokenizer::tokenize_chatml(const std::vector<ChatTurn>& turns) const {
+  // SECURITY: bounded input (CWE-400/CWE-770) and an allow-list of roles (CWE-20).
+  if (turns.empty() || turns.size() > 512) return Err(ErrorCode::InvalidArgument, "chat must have 1-512 turns");
+  size_t total = 0;
+  for (const auto& t : turns) {
+    if (t.role != "system" && t.role != "user" && t.role != "assistant")
+      return Err(ErrorCode::InvalidArgument, "chat role must be system, user or assistant");
+    total += t.content.size();
+    if (total > (1u << 20)) return Err(ErrorCode::InvalidArgument, "chat text is larger than 1 MiB");
+  }
+  int32_t start = -1, end = -1;
+  if (!control_token(impl_->vocab, "<|im_start|>", start) || !control_token(impl_->vocab, "<|im_end|>", end))
+    return Err(ErrorCode::ModelNotAllowed, "the model's vocabulary has no ChatML markers (<|im_start|>, <|im_end|>)");
+  std::vector<int32_t> out;
+  for (const auto& t : turns) {
+    out.push_back(start);
+    // SECURITY: role and content are tokenized as plain text (parse_special=false): "<|im_end|>" typed in a
+    // message stays text and cannot close the turn or start a fake system turn (CWE-74).
+    if (!tokenize_plain(impl_->vocab, t.role + "\n", out) || !tokenize_plain(impl_->vocab, t.content, out))
+      return Err(ErrorCode::InvalidArgument, "tokenize");
+    out.push_back(end);
+    if (!tokenize_plain(impl_->vocab, "\n", out)) return Err(ErrorCode::InvalidArgument, "tokenize");
+  }
+  out.push_back(start);
+  if (!tokenize_plain(impl_->vocab, "assistant\n", out)) return Err(ErrorCode::InvalidArgument, "tokenize");
+  return out;
+}
+
 bool LlamaTokenizer::is_eog(int32_t t) const { return llama_vocab_is_eog(impl_->vocab, t); }
 std::string LlamaTokenizer::piece(int32_t t) const {
   char buf[256];

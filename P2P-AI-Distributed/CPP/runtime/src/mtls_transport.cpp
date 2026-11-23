@@ -13,7 +13,11 @@
 //     (RFC 9525; CWE-295, CWE-290).
 //   - All OpenSSL errors mapped to explicit Result<> taxonomy.
 //
-// Build: link with -lssl -lcrypto
+// Portability: POSIX sockets, or Winsock 2 on Windows (2026-11-23, for native Windows stage programs). The
+//   socket calls go through the small wrappers below (non-blocking mode, poll, close, timeouts, inheritance);
+//   the TLS code is the same on both. Windows has no SIGPIPE, so the guard is a no-op there.
+//
+// Build: link with -lssl -lcrypto (and ws2_32 on Windows)
 // Built via CMake (see BUILD.md).
 #include "p2pgpu/mtls_transport.hpp"
 #include "p2pgpu/spiffe_id.hpp"
@@ -24,10 +28,15 @@
 // X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS (hostname-match flags) is declared here.
 #include <openssl/x509v3.h>
 
-#include <arpa/inet.h>
 #include <cerrno>
 #include <ctime>
 #include <cstring>
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#else
+#include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
@@ -38,6 +47,7 @@
 #include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <climits>
@@ -61,24 +71,84 @@ std::string openssl_error_string() {
   return std::string(buf);
 }
 
-// Set a socket to non-blocking mode.
-Status set_nonblocking(int fd) {
+// ---- Socket portability --------------------------------------------------------------
+// Sockets are kept as int, as OpenSSL's own BIO_new_socket/SSL_set_fd take them. A Winsock SOCKET is a kernel
+// handle value, which fits in an int in practice (OpenSSL relies on the same); INVALID_SOCKET converts to -1.
+#ifdef _WIN32
+using sock_len_t = int;
+SOCKET to_sock(int fd) { return static_cast<SOCKET>(static_cast<unsigned int>(fd)); }
+int from_sock(SOCKET s) { return s == INVALID_SOCKET ? -1 : static_cast<int>(s); }
+// WSAStartup once per process; OpenSSL needs it before any socket call too.
+bool ensure_net() {
+  static const bool ok = [] { WSADATA d; return WSAStartup(MAKEWORD(2, 2), &d) == 0; }();
+  return ok;
+}
+int last_net_error() { return WSAGetLastError(); }
+bool connect_pending() { const int e = WSAGetLastError(); return e == WSAEWOULDBLOCK || e == WSAEINPROGRESS; }
+void close_socket(int fd) { ::closesocket(to_sock(fd)); }
+int poll_one(int fd, short events, int timeout_ms) {
+  WSAPOLLFD p{};
+  p.fd = to_sock(fd);
+  p.events = events;
+  return ::WSAPoll(&p, 1, timeout_ms);
+}
+int new_tcp_socket() {
+  // SECURITY: WSA_FLAG_NO_HANDLE_INHERIT keeps the socket out of child processes (CWE-403), the Windows
+  // counterpart of FD_CLOEXEC.
+  return from_sock(::WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, nullptr, 0,
+                                WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT));
+}
+void no_inherit(int fd) { (void)SetHandleInformation(reinterpret_cast<HANDLE>(to_sock(fd)), HANDLE_FLAG_INHERIT, 0); }
+Status set_blocking_mode(int fd, bool nonblocking) {
+  u_long mode = nonblocking ? 1 : 0;
+  if (::ioctlsocket(to_sock(fd), FIONBIO, &mode) != 0)
+    return Err(ErrorCode::InvalidArgument, "ioctlsocket FIONBIO failed");
+  return Ok();
+}
+#else
+using sock_len_t = socklen_t;
+int to_sock(int fd) { return fd; }
+bool ensure_net() { return true; }
+int last_net_error() { return errno; }
+bool connect_pending() { return errno == EINPROGRESS; }
+void close_socket(int fd) { ::close(fd); }
+int poll_one(int fd, short events, int timeout_ms) {
+  pollfd p{};
+  p.fd = fd;
+  p.events = events;
+  int pr = 0;
+  do {
+    pr = ::poll(&p, 1, timeout_ms);
+  } while (pr < 0 && errno == EINTR);
+  return pr;
+}
+int new_tcp_socket() { return ::socket(AF_INET, SOCK_STREAM, 0); }
+// SECURITY: FD_CLOEXEC so the socket never leaks into child processes (CWE-403).
+void no_inherit(int fd) { (void)fcntl(fd, F_SETFD, FD_CLOEXEC); }
+Status set_blocking_mode(int fd, bool nonblocking) {
   int flags = fcntl(fd, F_GETFL, 0);
   if (flags < 0) return Err(ErrorCode::InvalidArgument, "fcntl GETFL failed");
-  if (fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0)
+  flags = nonblocking ? (flags | O_NONBLOCK) : (flags & ~O_NONBLOCK);
+  if (fcntl(fd, F_SETFL, flags) < 0)
     return Err(ErrorCode::InvalidArgument, "fcntl SETFL failed");
   return Ok();
 }
+#endif
+
+// Set a socket to non-blocking mode.
+Status set_nonblocking(int fd) { return set_blocking_mode(fd, true); }
+
+// setsockopt with the int option every caller here uses (Winsock takes const char*, POSIX const void*).
+int set_int_opt(int fd, int level, int name, int value) {
+  return setsockopt(to_sock(fd), level, name, reinterpret_cast<const char*>(&value), sizeof(value));
+}
 
 Status tune_socket(int fd) {
-  int one = 1;
-  if (setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one)) < 0)
+  if (set_int_opt(fd, IPPROTO_TCP, TCP_NODELAY, 1) < 0)
     return Err(ErrorCode::InvalidArgument, "TCP_NODELAY failed");
-  if (setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &kSocketSendBuf,
-                 sizeof(kSocketSendBuf)) < 0)
+  if (set_int_opt(fd, SOL_SOCKET, SO_SNDBUF, kSocketSendBuf) < 0)
     return Err(ErrorCode::InvalidArgument, "SO_SNDBUF failed");
-  if (setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &kSocketRecvBuf,
-                 sizeof(kSocketRecvBuf)) < 0)
+  if (set_int_opt(fd, SOL_SOCKET, SO_RCVBUF, kSocketRecvBuf) < 0)
     return Err(ErrorCode::InvalidArgument, "SO_RCVBUF failed");
   return Ok();
 }
@@ -93,6 +163,16 @@ Status tune_socket(int fd) {
 // pattern (no process-wide signal() change that would surprise the embedding
 // application): block, perform the I/O, consume a SIGPIPE that this thread
 // raised, restore the previous mask. The I/O call then simply returns EPIPE.
+// Windows has no SIGPIPE (a write to a closed socket fails with WSAECONNRESET), so the guard does nothing there.
+#ifdef _WIN32
+class SigpipeGuard {
+ public:
+  SigpipeGuard() {}
+  ~SigpipeGuard() {}  // user-provided, so a scoped guard is not an "unused variable"
+  SigpipeGuard(const SigpipeGuard&) = delete;
+  SigpipeGuard& operator=(const SigpipeGuard&) = delete;
+};
+#else
 class SigpipeGuard {
  public:
   SigpipeGuard() {
@@ -128,6 +208,7 @@ class SigpipeGuard {
   bool was_pending_ = false;
   bool blocked_ = false;
 };
+#endif
 
 }  // namespace
 
@@ -169,6 +250,16 @@ Status MtlsTransport::initialize(const Config& config) {
 
   initialized_ = true;
   return Ok();
+}
+
+// OpenSSL 4.1 renamed the ASN.1 string length getter (the old one is deprecated there).
+static size_t p2p_asn1_len(const ASN1_STRING* s) {
+#if OPENSSL_VERSION_MAJOR > 4 || (OPENSSL_VERSION_MAJOR == 4 && OPENSSL_VERSION_MINOR >= 1)
+  return ASN1_STRING_get_length(s);
+#else
+  const int n = ASN1_STRING_length(s);
+  return n > 0 ? static_cast<size_t>(n) : 0;
+#endif
 }
 
 // OpenSSL 3 renamed the ref-counted getter; both callers free with X509_free.
@@ -242,6 +333,12 @@ Result<SSL_CTX*> build_ctx(const MtlsTransport::Config& config, bool server) {
 // timeout_ms <= 0 clears the timeout (blocking, used after the handshake;
 // recv() applies its own poll deadline).
 void set_io_timeout(int fd, int timeout_ms) {
+#ifdef _WIN32
+  // Winsock takes the timeout as a DWORD of milliseconds; 0 means no timeout.
+  const DWORD ms = timeout_ms > 0 ? static_cast<DWORD>(timeout_ms) : 0;
+  (void)setsockopt(to_sock(fd), SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&ms), sizeof(ms));
+  (void)setsockopt(to_sock(fd), SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char*>(&ms), sizeof(ms));
+#else
   timeval tv{};
   if (timeout_ms > 0) {
     tv.tv_sec = timeout_ms / 1000;
@@ -249,6 +346,7 @@ void set_io_timeout(int fd, int timeout_ms) {
   }
   (void)setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
   (void)setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+#endif
 }
 
 }  // namespace
@@ -271,10 +369,12 @@ Result<Unit> MtlsTransport::connect(const std::string& host, uint16_t port,
 
   if (auto s = setup_client_ctx(); !s.ok()) return s;
 
-  sockfd_ = socket(AF_INET, SOCK_STREAM, 0);
+  if (!ensure_net()) return Err(ErrorCode::InvalidArgument, "WSAStartup failed");
+  sockfd_ = new_tcp_socket();
   if (sockfd_ < 0) {
     return Err(ErrorCode::InvalidArgument, "socket() failed");
   }
+  no_inherit(sockfd_);
 
   if (auto s = set_nonblocking(sockfd_); !s.ok()) {
     close();
@@ -291,27 +391,23 @@ Result<Unit> MtlsTransport::connect(const std::string& host, uint16_t port,
 
   remote_addr_ = host + ":" + std::to_string(port);
 
-  int rc = ::connect(sockfd_, reinterpret_cast<sockaddr*>(&addr), sizeof(addr));
-  if (rc < 0 && errno != EINPROGRESS) {
+  int rc = ::connect(to_sock(sockfd_), reinterpret_cast<sockaddr*>(&addr), sizeof(addr));
+  if (rc < 0 && !connect_pending()) {
     close();
     return Err(ErrorCode::InvalidArgument, "connect() failed");
   }
 
   if (rc < 0) {
-    fd_set wfds;
-    FD_ZERO(&wfds);
-    FD_SET(sockfd_, &wfds);
-    timeval tv;
-    tv.tv_sec = connect_timeout_ms / 1000;
-    tv.tv_usec = (connect_timeout_ms % 1000) * 1000;
-    rc = select(sockfd_ + 1, nullptr, &wfds, nullptr, &tv);
+    // SECURITY: bounded connect (CWE-400). poll replaces select, which cannot watch a descriptor at or above
+    // FD_SETSIZE (an out-of-bounds FD_SET, CWE-787) and needs no fd arithmetic on Windows.
+    rc = poll_one(sockfd_, POLLOUT, connect_timeout_ms > 0 ? connect_timeout_ms : 1);
     if (rc <= 0) {
       close();
       return Err(ErrorCode::InvalidArgument, "connect() timed out");
     }
     int so_error = 0;
-    socklen_t len = sizeof(so_error);
-    if (getsockopt(sockfd_, SOL_SOCKET, SO_ERROR, &so_error, &len) < 0 ||
+    sock_len_t len = sizeof(so_error);
+    if (getsockopt(to_sock(sockfd_), SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&so_error), &len) < 0 ||
         so_error != 0) {
       close();
       return Err(ErrorCode::InvalidArgument, "connect() failed (SO_ERROR)");
@@ -319,8 +415,7 @@ Result<Unit> MtlsTransport::connect(const std::string& host, uint16_t port,
   }
 
   // Tuning and blocking mode.
-  int flags = fcntl(sockfd_, F_GETFL, 0);
-  if (flags >= 0) fcntl(sockfd_, F_SETFL, flags & ~O_NONBLOCK);
+  (void)set_blocking_mode(sockfd_, false);
   if (auto s = tune_socket(sockfd_); !s.ok()) {
     close();
     return s;
@@ -346,7 +441,13 @@ Result<Unit> MtlsTransport::connect(const std::string& host, uint16_t port,
 
   // SECURITY: bind the certificate to the dialed host (SAN match) and send SNI (CWE-297).
   if (config_.verify_peer) {
+    // The host is always an IPv4 literal here (inet_pton above), so the match is against an IP SAN. OpenSSL 4
+    // deprecates SSL_set1_host for SSL_set1_ipaddr / SSL_set1_dnsname, which state the kind explicitly.
+#if OPENSSL_VERSION_MAJOR >= 4
+    if (SSL_set1_ipaddr(ssl_.get(), host.c_str()) != 1)
+#else
     if (SSL_set1_host(ssl_.get(), host.c_str()) != 1)
+#endif
       { close(); return Err(ErrorCode::InvalidArgument, "SSL_set1_host failed"); }
     SSL_set_hostflags(ssl_.get(), X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS);
   }
@@ -425,13 +526,7 @@ Status MtlsTransport::send(const uint8_t* data, size_t n, int send_timeout_ms) {
           }
           wait_ms = static_cast<int>(std::min<long long>(left, 1000));
         }
-        pollfd p{};
-        p.fd = sockfd_;
-        p.events = ssl_err == SSL_ERROR_WANT_READ ? POLLIN : POLLOUT;
-        int pr = 0;
-        do {
-          pr = ::poll(&p, 1, wait_ms);
-        } while (pr < 0 && errno == EINTR);
+        const int pr = poll_one(sockfd_, ssl_err == SSL_ERROR_WANT_READ ? POLLIN : POLLOUT, wait_ms);
         if (pr < 0) {
           close();
           return Err(ErrorCode::InvalidArgument, "poll() failed");
@@ -478,13 +573,7 @@ Result<size_t> MtlsTransport::recv(uint8_t* buf, size_t capacity,
         if (left <= 0) return Err(ErrorCode::Truncated, "SSL_read timed out");
         wait_ms = static_cast<int>(std::min<long long>(left, INT_MAX));
       }
-      pollfd p{};
-      p.fd = sockfd_;
-      p.events = wait_events;
-      int pr = 0;
-      do {
-        pr = ::poll(&p, 1, wait_ms);
-      } while (pr < 0 && errno == EINTR);
+      const int pr = poll_one(sockfd_, wait_events, wait_ms);
       if (pr == 0) return Err(ErrorCode::Truncated, "SSL_read timed out");
       if (pr < 0) return Err(ErrorCode::InvalidArgument, "poll() failed");
     }
@@ -517,7 +606,7 @@ void MtlsTransport::close() {
   }
   if (ctx_) ctx_.reset();
   if (sockfd_ >= 0) {
-    ::close(sockfd_);
+    close_socket(sockfd_);
     sockfd_ = -1;
   }
   remote_addr_.clear();
@@ -584,7 +673,7 @@ Result<std::string> MtlsTransport::extract_peer_identity(SSL* ssl) const {
     ++uris;
     const ASN1_IA5STRING* s = gn->d.uniformResourceIdentifier;
     // SECURITY: copy by ASN.1 length, so an embedded NUL reaches the parser and is refused (CWE-170).
-    uri.assign(reinterpret_cast<const char*>(ASN1_STRING_get0_data(s)), static_cast<size_t>(ASN1_STRING_length(s)));
+    uri.assign(reinterpret_cast<const char*>(ASN1_STRING_get0_data(s)), p2p_asn1_len(s));
   }
   GENERAL_NAMES_free(names);
   if (uris == 0) return Err(ErrorCode::InvalidArgument, "no URI SAN (expected spiffe://<trust-domain>/peer/<id>)");
@@ -652,7 +741,7 @@ MtlsListener::~MtlsListener() { close(); }
 
 void MtlsListener::close() {
   if (listen_fd_ >= 0) {
-    ::close(listen_fd_);
+    close_socket(listen_fd_);
     listen_fd_ = -1;
   }
   ctx_.reset();
@@ -696,24 +785,34 @@ Status MtlsListener::listen(const MtlsTransport::Config& config, const std::stri
     return Err(ErrorCode::InvalidArgument, "bind_host must be an IPv4 literal");
   }
 
-  listen_fd_ = socket(AF_INET, SOCK_STREAM, 0);
+  if (!ensure_net()) return Err(ErrorCode::InvalidArgument, "WSAStartup failed");
+  listen_fd_ = new_tcp_socket();
   if (listen_fd_ < 0) {
     close();
     return Err(ErrorCode::InvalidArgument, "socket() failed");
   }
-  // SECURITY: FD_CLOEXEC so the listening socket never leaks into child processes (CWE-403).
-  (void)fcntl(listen_fd_, F_SETFD, FD_CLOEXEC);
-  int one = 1;
-  (void)setsockopt(listen_fd_, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
-  if (::bind(listen_fd_, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 ||
-      ::listen(listen_fd_, backlog) != 0) {
-    const std::string why = std::strerror(errno);
+  // SECURITY: the listening socket never leaks into child processes (CWE-403).
+  no_inherit(listen_fd_);
+#ifdef _WIN32
+  // SECURITY: on Windows SO_REUSEADDR would let another process bind the same port and steal connections
+  // (CWE-605); SO_EXCLUSIVEADDRUSE is the safe equivalent of the POSIX behaviour.
+  (void)set_int_opt(listen_fd_, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, 1);
+#else
+  (void)set_int_opt(listen_fd_, SOL_SOCKET, SO_REUSEADDR, 1);
+#endif
+  if (::bind(to_sock(listen_fd_), reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 ||
+      ::listen(to_sock(listen_fd_), backlog) != 0) {
+#ifdef _WIN32
+    const std::string why = "socket error " + std::to_string(last_net_error());
+#else
+    const std::string why = std::strerror(last_net_error());
+#endif
     close();
     return Err(ErrorCode::InvalidArgument, "bind/listen failed: " + why);
   }
   sockaddr_in bound{};
-  socklen_t len = sizeof(bound);
-  if (getsockname(listen_fd_, reinterpret_cast<sockaddr*>(&bound), &len) != 0) {
+  sock_len_t len = sizeof(bound);
+  if (getsockname(to_sock(listen_fd_), reinterpret_cast<sockaddr*>(&bound), &len) != 0) {
     close();
     return Err(ErrorCode::InvalidArgument, "getsockname failed");
   }
@@ -725,21 +824,24 @@ Result<std::unique_ptr<MtlsTransport>> MtlsListener::accept(int timeout_ms) {
   if (listen_fd_ < 0 || !ctx_) return Err(ErrorCode::InvalidArgument, "not listening");
   if (timeout_ms <= 0) return Err(ErrorCode::InvalidArgument, "timeout_ms must be > 0");
 
-  pollfd p{};
-  p.fd = listen_fd_;
-  p.events = POLLIN;
-  int pr = 0;
-  do {
-    pr = ::poll(&p, 1, timeout_ms);
-  } while (pr < 0 && errno == EINTR);
+  const int pr = poll_one(listen_fd_, POLLIN, timeout_ms);
   if (pr == 0) return Err(ErrorCode::Truncated, "accept timed out");
   if (pr < 0) return Err(ErrorCode::InvalidArgument, "poll() failed");
 
   sockaddr_in peer{};
-  socklen_t len = sizeof(peer);
+  sock_len_t len = sizeof(peer);
+#ifdef _WIN32
+  const int fd = from_sock(::accept(to_sock(listen_fd_), reinterpret_cast<sockaddr*>(&peer), &len));
+#else
   const int fd = ::accept(listen_fd_, reinterpret_cast<sockaddr*>(&peer), &len);
+#endif
   if (fd < 0) return Err(ErrorCode::InvalidArgument, "accept() failed");
-  (void)fcntl(fd, F_SETFD, FD_CLOEXEC);
+  no_inherit(fd);
+#ifdef _WIN32
+  // A socket accepted from a listener inherits nothing from WSASocket's flags but its blocking mode; make sure
+  // the handshake runs in blocking mode with its SO_RCVTIMEO deadline, as on POSIX.
+  (void)set_blocking_mode(fd, false);
+#endif
 
   char ip[INET_ADDRSTRLEN] = {0};
   (void)inet_ntop(AF_INET, &peer.sin_addr, ip, sizeof(ip));

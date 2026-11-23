@@ -1,0 +1,4 @@
+{"time":"2026-11-23T05:42:16.845194689Z","level":"INFO","msg":"p2pshard serving","version":"0.1.0","listen":"127.0.0.1:35575","model":"qwen2.5-0.5b-instruct-q4_0:split","tls":true}
+{"time":"2026-11-23T05:42:16.847685553Z","level":"INFO","msg":"registered with the gateway","node_id":"fe982b3233dddd82","model":"qwen2.5-0.5b-instruct-q4_0:split","heartbeat_s":10}
+{"time":"2026-11-23T05:42:20.478026507Z","level":"INFO","msg":"head run done","job_id":"job-c4a40e1ecab42362","turns":1,"seconds":2.14070315,"eval_tokens":12}
+{"time":"2026-11-23T05:42:22.513702967Z","level":"INFO","msg":"head run done","job_id":"job-83ad69ce6b341453","turns":1,"seconds":2.029807235,"eval_tokens":12}

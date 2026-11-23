@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "93d064003a984cf02044ae01e835b221e2a8503822445b2dcb33ac9b8768a95a",
+   "size": 1908
+  },
+  "command.txt": {
+   "sha256": "8774bc42c1d929f45f025490dfc211cc804112d77e781a5182deb22d0efac4bd",
+   "size": 77
+  },
+  "environment.md": {
+   "sha256": "f3aa8ce9cbd5db4a80ab7078423ceafc3b00c2045d4aae69438cac2b3e94ac5d",
+   "size": 126
+  },
+  "logs/ctest.log": {
+   "sha256": "e1a3436e03da3da63f441f8dc65f0a1a3eb1cd0d294bb8f7836563d9591d9e3f",
+   "size": 2107
+  },
+  "logs/test_mtls.log": {
+   "sha256": "be5fc3cd4461e3b5f741e713b20a7d1f6824206ac9e75b59486055fa6d0bddbb",
+   "size": 27
+  },
+  "logs/test_sharded.log": {
+   "sha256": "cccf9329fd270b8ebcad1c5abbf106f12064ad64e26e733d3f1c606567e41f51",
+   "size": 622
+  },
+  "results/summary.txt": {
+   "sha256": "b453a3b96481b55a7917be0d23465634b50211dd28b7b109c9e8e7044b2a87d0",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "250d2db9ae0535c0d5ba736312a60f34f5977294d12c6055353c4380516de9f3",
+  "run_id": "2026-11-23_044252Z_split-sessions_d6d61cd-2"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T04:42:52Z",
+  "commit": "d6d61cd2",
+  "count_unit": "",
+  "date_utc": "2026-11-23T04:42:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_044252Z_sharded_d6d61cd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 477,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "split-sessions-S5",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ runtime on Linux after the Windows port and ChatML prompts: test_mtls 317/0, test_sharded 141/0 (real 0.5B), ctest 1",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

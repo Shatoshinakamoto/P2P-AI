@@ -1,3 +1,63 @@
+## 2026-11-23 - Split a big model across this computer's GPUs from the desktop app (S5)
+
+The desktop app's "Split a big model across my GPUs" checkbox (`setup.sh --split-model`) now works end to end: setup prepares a split helper once, and while the app is open it keeps the two native stages running on this computer's GPUs. The gateway in Docker serves the split model like any other. Guide: [features/split-sessions.md, From the desktop app](features/split-sessions.md).
+
+### Added
+- `p2psplit` ([command](commands/p2psplit.md)), a new Go program in `P2P-AI-Nodes/Go`. `init` reads the GGUF, picks the split (70 % head by default), issues a name-constrained CA and the stage certificates, and writes the owner-only `split/` folder and the public `split-gateway/` folder. `run` checks the gateway's plan key and id, then starts and supervises the tail stage and the p2pshard head node. `check` validates the state.
+- `deploy/volunteer/compose.split.yml` ([configuration](configuration/volunteer-compose.md)): the gateway's plan key, the pipelines file and the helper's CA.
+- `setup.sh --split-model`, `--split-model-file`, `--split-at`, `--split-gpus`, `--split-backend` ([command](commands/volunteer-setup.md)); a `split` group in `options.json`.
+- Desktop app: a split model panel on the Models page with Start (asks first), Stop, the model's numbers and the last log lines. The app stops the helper when it exits.
+- `scripts/split_helper_e2e.py` ([command](commands/split-helper-e2e.md)), native and compose modes.
+- `p2p_stage_worker` and `p2p_stage_head --max-model-bytes` (1 MiB to 4 TiB, default 8 GiB). p2pshard and `split_session_e2e.py` pass the file size for models over 8 GiB.
+
+### Fixed
+- Windows: the stage programs and p2pshard refused owner-only files whose DACL also holds OWNER RIGHTS (S-1-3-4), which Windows adds in user folders. It is accepted now when the file's owner is this account, SYSTEM or Administrators ([stage-worker-files.md](files/stage-worker-files.md#windows)). Permission errors now print the icacls or chmod command that fixes them.
+- A 32B model (19 GB) was refused by the fixed 8 GiB model-file cap.
+- `stage_worker_pubkey.cmake` expects the Windows refusal wording on Windows.
+
+### Tests
+- Helper end to end, native, Qwen2.5-0.5B: 9 of 9 ([run](../HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5/RUN.md)).
+- Go splitlocal and shard: 24 of 24, Windows and macOS vet ([run](../HistoryTest/runs/2026-11-23_065901Z_split-helper_73f55e5/RUN.md)).
+- C++: test_mtls 326/0, ctest 19/19, clean Windows cross-build of 17 programs ([run](../HistoryTest/runs/2026-11-23_065901Z_sharded_73f55e5/RUN.md)).
+- Desktop UI smoke, light and dark, with the split panel: 74 of 74 ([run](../HistoryTest/runs/2026-11-23_070513Z_desktop_c89214f/RUN.md)).
+- Maintainer PC at d6d61cd2, which found the two faults fixed above: partial ([run](../HistoryTest/runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md)).
+- Maintainer PC at 1a085e5f, both GPUs: 0.5B split 12 and 32B split 46 each 11 of 11 with no workaround, test_mtls 321/0, Go 22 pass. The one ctest failure was the test expecting the POSIX wording on Windows (fixed). ([run](../HistoryTest/runs/2026-11-23_070000Z_split-sessions_1a085e5/RUN.md)).
+- Maintainer PC at ad50b30f, the whole desktop path in Docker Desktop on both GPUs: setup.sh --split-model plus the helper e2e in compose mode, 6 of 6 for 0.5B and 6 of 6 for 32B ([run](../HistoryTest/runs/2026-11-23_073500Z_split-helper_ad50b30/RUN.md)).
+
+## 2026-11-23 - Split sessions started by the gateway (S5), and native Windows stage programs
+
+A split model can now be used like any other model: a client asks the gateway, the gateway signs a fresh single-use plan for each request and sends it to the head node, and the head runs the first layers while the tail runs the rest. Guide: [features/split-sessions.md](features/split-sessions.md).
+
+### Added
+- Go gateway: `GATEWAY_SHARDED_PIPELINES_FILE` ([configuration](configuration/gateway-sharded-pipelines.md)). The file lists split models: head node, digest, layer count, stages and plan lifetime. A request for one of those models goes only to its head node, with a signed plan in the `X-P2P-Plan` header. Every issued plan is audit-logged. The setting is also in the admin config schema and in `SPEC.md`.
+- `p2pshard` ([command](commands/p2pshard.md), [configuration](configuration/p2pshard.md)), a new Go program in `P2P-AI-Nodes/Go`. It registers as a `distributed` node, verifies the gateway's signed requests, runs `p2p_stage_head` once per request and answers in Ollama format, streamed or not.
+- `p2p_stage_head --prompt-format chatml`: chat turns as `ROLE<TAB>BASE64` lines. The ChatML markers are inserted by token id.
+- `scripts/split_session_e2e.py` ([command](commands/split-session-e2e.md)): the whole path on one host with real binaries and a real model, on Linux or Windows.
+- C++ `secure_file` module: one place that reads the seed, trust, plan and prompt files on POSIX and Windows.
+
+### Changed
+- The C++ mTLS transport, `p2p_stage_worker`, `p2p_stage_head`, `test_mtls` and `fuzz_text` now build and run on Windows (Winsock; DACL checks instead of mode bits, [stage-worker-files.md](files/stage-worker-files.md#windows)). They also compile against OpenSSL 4.x: `SSL_set1_ipaddr` and `ASN1_STRING_get_length` are used where the old calls are deprecated.
+- `MtlsTransport::connect` waits with `poll` instead of `select`.
+
+### Tests
+- Cloud, Linux CPU, Qwen2.5-0.5B split 12:24 through the real gateway: 11 of 11 checks ([run](../HistoryTest/runs/2026-11-23_044252Z_split-sessions_d6d61cd/RUN.md)).
+- p2pshard 16 and gateway pipeline/schema 6 unit tests, plus the full gateway suite ([run](../HistoryTest/runs/2026-11-23_044252Z_split-sessions_d6d61cd-2/RUN.md)).
+- C++ on Linux: test_mtls 317/0, test_sharded 141/0, ctest 19/19 ([run](../HistoryTest/runs/2026-11-23_044252Z_sharded_d6d61cd/RUN.md)). Windows cross-build of all 17 programs ([run](../HistoryTest/runs/2026-11-23_044252Z_sharded_d6d61cd-2/RUN.md)).
+
+## 2026-11-23 - Sharded runtime on two real GPUs: 32B split and Qwen3 MoE
+
+The PC runs from the sharded GPU plan (S2 and the real MoE check), single host as Pheonix chose. Guide: [sharded-inference.md, GPU stages](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#gpu-stages).
+
+### Tests
+- Windows Vulkan build on the PC (MSYS2), test_inference 54 of 54 ([run](../HistoryTest/runs/2026-11-23_033300Z_sharded_901474c/RUN.md)).
+- Qwen2.5-0.5B split 12:12, head on the RX 7900 XT, tail on the RX 580: equals single-node llama.cpp ([run](../HistoryTest/runs/2026-11-23_034600Z_sharded_901474c/RUN.md)).
+- Qwen2.5-32B Q4_K_M (fits on neither card): split 42:22 refused by the free-memory check before allocating ([run](../HistoryTest/runs/2026-11-23_034800Z_sharded_901474c/RUN.md)); split 46:18 runs at 4.92 tokens/s with every weight on the GPUs ([run](../HistoryTest/runs/2026-11-23_035000Z_sharded_901474c/RUN.md)).
+- qwen3-coder:30b (Qwen3 MoE, Ollama's own file) split 36:12: the same 12 tokens as single-node llama.cpp, 3.80 tokens/s ([run](../HistoryTest/runs/2026-11-23_035300Z_sharded_901474c/RUN.md)). This closes the open item about the quantized MoE fixtures' drift.
+
+### Changed
+- CPP TODO: GPU stages done on real GPUs; the MoE drift item closed; open items now the 1-vs-2-GPU benchmark, two machines and ROCm/CUDA stage builds.
+- PC build notes: the MSYS2 package list also needs `mingw-w64-x86_64-spirv-headers`.
+
 ## 2026-11-23 - Desktop app: the master's signed P2P-AI-Stuns list (ADR-032 phase 5)
 
 ### Added

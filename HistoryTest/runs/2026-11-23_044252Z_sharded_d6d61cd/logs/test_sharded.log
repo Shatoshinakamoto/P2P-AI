@@ -1,0 +1,6 @@
+baseline (single-node llama.cpp): " Paris, and it is the capital of Europe. It is" (12 tokens)
+stage devices: head CPU (cpu, 0 of 177355776 weight bytes in host memory), tail CPU (cpu, 0 of 245426688)
+layers=24 split=12 | node A loaded 177355776 bytes (layers [0,12) + embeddings), node B loaded 245426688 bytes (layers [12,24) + output) of a 428730208-byte file
+split generation: 12 tokens in 0.29 s (40.77 tokens/s, prompt 5 tokens, includes prefill)
+sharded  (A:[0,12) -> B:[12,24)):   " Paris, and it is the capital of Europe. It is" (12 tokens, 12 activation round-trips to node B)
+test_sharded: 141 passed, 0 failed

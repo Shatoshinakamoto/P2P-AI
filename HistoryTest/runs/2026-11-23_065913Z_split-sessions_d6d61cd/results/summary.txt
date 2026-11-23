@@ -1,0 +1,11 @@
+id: 2026-11-23_065913Z_split-sessions_d6d61cd
+verdict: partial
+verdict_reason: Unit suites and the 0.5B path passed, but only with a test workaround, and the 32B path failed.
+passed: 1450
+failed: 1
+skipped: 2
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d6d61cd2
+machine: pc

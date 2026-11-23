@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "92eaa0be2a31c6f96e3e31817707b7299b2d66a38c5320ead2f68ef58814a57f",
+   "size": 1685
+  },
+  "command.txt": {
+   "sha256": "8bbdb10e212b85794b791f4224d28eef6991568c92bcdf6c849230210a569244",
+   "size": 62
+  },
+  "environment.md": {
+   "sha256": "576801ba0cb560715e86df36c38655c54a8aa5c2cdb5afdee7310ce7d66390bc",
+   "size": 126
+  },
+  "logs/ctest.log": {
+   "sha256": "6f5dbb5dfdea69210b57ff844156a118759cbfd5a6bcdf8589805acd4bc518d3",
+   "size": 2107
+  },
+  "logs/test_mtls.log": {
+   "sha256": "f1918bcc19d26375b70eb0bfafc236dc00f758936bcec2405e4235c173372963",
+   "size": 27
+  },
+  "logs/windows-cross-build.log": {
+   "sha256": "b8bb0142d4eebbec6a2516b3108cd25e64c1ee485425727a03569340ed51364b",
+   "size": 447
+  },
+  "results/summary.txt": {
+   "sha256": "bfbe82bc07e9ab4b9e4dc1ee36a5051e231f280819deaa869473f4397397c9c2",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "af9dc16ad9c41191dec88c89b3ca13cc7894e16d17e3f8a249b85c98f47b7ea8",
+  "run_id": "2026-11-23_065901Z_split-helper_73f55e5"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T06:59:01Z",
+  "commit": "73f55e5a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T06:59:01Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_065901Z_sharded_73f55e5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 345,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "split sessions S5 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ stage programs: test_mtls and ctest on Linux, clean Windows cross-build",
+  "verdict": "pass",
+  "verdict_reason": "All passed."
+ },
+ "schema": 1
+}

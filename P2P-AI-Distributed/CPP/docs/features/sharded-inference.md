@@ -58,7 +58,7 @@ sequenceDiagram
   end to end by `mtls_loopback` case 12, POSIX only). The tail runs as `p2p_stage_worker` (root
   `docs/commands/p2p-stage-worker.md`), which only speaks mTLS. The head runs as `p2p_stage_head` (root
   `docs/commands/p2p-stage-head.md`) with a gateway-signed plan; it is not called by the gateway's routing yet.
-- Exactly 2 stages, qwen2, qwen3 and qwen3moe only, greedy only. GPU stages (one device each) since 2026-11-17, see GPU stages; real-GPU results pending.
+- Exactly 2 stages, qwen2, qwen3 and qwen3moe only, greedy only. GPU stages (one device each) since 2026-11-17, see GPU stages; run on two real AMD GPUs in one PC on 2026-11-23, not yet on two machines.
 - Both nodes need the model file. No mid-session migration. Not integrated with the gateway/web. Not production-ready.
 - Tail compute is trusted for result correctness (a malicious tail can return wrong tokens; no verification).
 - Numerics: f32 KV cache vs llama.cpp's f16 cache; output matched baseline for the tested prompt only. On a model with nearly tied logits (the random Q8_0 MoE fixture) the two can pick a different token after a few steps.
@@ -107,8 +107,8 @@ How it is secure:
   header that must be accepted.
 
 Test fixture: `tools/make_tiny_qwen3moe.py` writes a tiny random qwen3moe GGUF (4 layers, 8 experts top-2, 128-wide,
-fixed seed, tokenizer copied from a real Qwen3 GGUF) in f32 or Q8_0. The real 30B model has not been run yet; that
-is part of the PC run.
+fixed seed, tokenizer copied from a real Qwen3 GGUF) in f32 or Q8_0. The real qwen3-coder:30b model was run on 2026-11-23 on
+two GPUs and matches single-node llama.cpp (see Results on real GPUs).
 
 ```bash
 python3 -I tools/make_tiny_qwen3moe.py --tokenizer-from Qwen3-0.6B-Q8_0.gguf \
@@ -161,8 +161,20 @@ How it is secure:
 - The device name reported in logs comes from the driver and is cut to printable ASCII (CWE-117).
 - Nothing else changes: plans, signatures, replay checks and mTLS are the same for CPU and GPU stages.
 
-Limitations: one device per stage; f32 KV cache; Qwen2 and Qwen3 dense only (no MoE yet); numbers on real GPUs are pending the PC runs
-(two-cards-in-one-PC plan, single host). The cloud check uses Mesa's software Vulkan driver (llvmpipe), which runs
+Results on real GPUs (2026-11-23, one PC, Vulkan, head on an RX 7900 XT with 20 GB, tail on an RX 580 with 8 GB; every
+weight on the GPUs, none in host memory):
+
+| Model | Split | Check | Speed (12 tokens, incl. prefill) | Run |
+|---|---|---|---|---|
+| Qwen2.5-0.5B Q4_0 | 12:12 | equals single-node llama.cpp | 1.99 tokens/s | [run](../../../../HistoryTest/runs/2026-11-23_034600Z_sharded_901474c/RUN.md) |
+| Qwen2.5-32B Q4_K_M (19.9 GB, fits neither card) | 42:22 | refused before allocating: tail needs 7478 MiB, 7402 free | - | [run](../../../../HistoryTest/runs/2026-11-23_034800Z_sharded_901474c/RUN.md) |
+| Qwen2.5-32B Q4_K_M | 46:18 | runs, coherent text (no CPU baseline) | 4.92 tokens/s | [run](../../../../HistoryTest/runs/2026-11-23_035000Z_sharded_901474c/RUN.md) |
+| qwen3-coder:30b (MoE, Ollama's blob in place) | 36:12 | equals single-node llama.cpp | 3.80 tokens/s | [run](../../../../HistoryTest/runs/2026-11-23_035300Z_sharded_901474c/RUN.md) |
+
+Build on Windows: [run](../../../../HistoryTest/runs/2026-11-23_033300Z_sharded_901474c/RUN.md). Choose the split so the smaller card gets fewer layers: the free-memory
+check refuses a stage that does not fit, with the numbers, before anything is allocated.
+
+Limitations: one device per stage; f32 KV cache; one PC so far (two machines not yet run). The cloud check uses Mesa's software Vulkan driver (llvmpipe), which runs
 the real Vulkan code path on the CPU: it proves the code, not GPU speed.
 
 Test evidence: CPU build [run](../../../../HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md), Vulkan build with both stages on Mesa llvmpipe [run](../../../../HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md) (both 2026-11-17, cloud, single host).
