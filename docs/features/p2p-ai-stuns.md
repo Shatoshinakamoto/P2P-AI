@@ -120,6 +120,8 @@ govulncheck was not run in this change. The module's dependencies are unchanged 
 
 ## 8. Test evidence
 
+* 2026-11-23, cloud, phase 5 (desktop app): [HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e](../../HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md): desktop core 111 passed (registry-signed vectors), live test against a running registry with a self-registered `p2preach stuns`, UI smoke 72/72.
+
 * 2026-11-21, cloud: [HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82](../../HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82/RUN.md):
   Go node module tests (the new `stunscmds_test.go`: format, refusals, verified TLS, no redirect, safe answer
   codes, retry loop), cross builds for Windows, macOS and Linux arm64, `release.py` tests, Dockerfile pin and

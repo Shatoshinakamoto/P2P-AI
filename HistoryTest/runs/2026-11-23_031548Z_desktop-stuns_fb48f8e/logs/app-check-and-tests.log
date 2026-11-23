@@ -1,0 +1,132 @@
+
+> p2p-ai-desktop@0.1.0 check
+> tsc --noEmit
+
+
+> p2p-ai-desktop@0.1.0 test
+> node --test tests/model.test.ts tests/view.test.ts
+
+TAP version 13
+# Subtest: another schema is refused
+ok 1 - another schema is refused
+  ---
+  duration_ms: 1.597224
+  type: 'test'
+  ...
+# Subtest: layout shows only the role's options, without the role switch
+ok 2 - layout shows only the role's options, without the role switch
+  ---
+  duration_ms: 0.97699
+  type: 'test'
+  ...
+# Subtest: a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings
+ok 3 - a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings
+  ---
+  duration_ms: 0.26822
+  type: 'test'
+  ...
+# Subtest: requires switches options off and toRequest drops them
+ok 4 - requires switches options off and toRequest drops them
+  ---
+  duration_ms: 4.36382
+  type: 'test'
+  ...
+# Subtest: hidden, default and unknown values never reach the request
+ok 5 - hidden, default and unknown values never reach the request
+  ---
+  duration_ms: 0.231008
+  type: 'test'
+  ...
+# Subtest: opens options must be confirmed
+ok 6 - opens options must be confirmed
+  ---
+  duration_ms: 0.345286
+  type: 'test'
+  ...
+# Subtest: form input becomes the option's type
+ok 7 - form input becomes the option's type
+  ---
+  duration_ms: 0.259708
+  type: 'test'
+  ...
+# Subtest: API key cap box: empty is the default, only whole numbers pass
+ok 8 - API key cap box: empty is the default, only whole numbers pass
+  ---
+  duration_ms: 0.227282
+  type: 'test'
+  ...
+# Subtest: live setup log keeps only the newest lines
+ok 9 - live setup log keeps only the newest lines
+  ---
+  duration_ms: 0.366497
+  type: 'test'
+  ...
+# Subtest: host line says what is missing
+ok 10 - host line says what is missing
+  ---
+  duration_ms: 0.587383
+  type: 'test'
+  ...
+# Subtest: Select all ticks the Windows VM and its four toolkits, and nothing in groups without the mark
+ok 11 - Select all ticks the Windows VM and its four toolkits, and nothing in groups without the mark
+  ---
+  duration_ms: 0.490742
+  type: 'test'
+  ...
+# Subtest: ADR-032: the STUN servers option offers the TandemForge template, and only valid presets
+ok 12 - ADR-032: the STUN servers option offers the TandemForge template, and only valid presets
+  ---
+  duration_ms: 0.45855
+  type: 'test'
+  ...
+# Subtest: ADR-032: the master switch is on by default and warns only when off
+ok 13 - ADR-032: the master switch is on by default and warns only when off
+  ---
+  duration_ms: 0.215622
+  type: 'test'
+  ...
+# Subtest: a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway
+ok 14 - a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway
+  ---
+  duration_ms: 0.951059
+  type: 'test'
+  ...
+# Subtest: the Connectivity page is built and offered in every role (ADR-026 phase 5)
+ok 15 - the Connectivity page is built and offered in every role (ADR-026 phase 5)
+  ---
+  duration_ms: 0.169832
+  type: 'test'
+  ...
+# Subtest: theme preference is allow-listed
+ok 16 - theme preference is allow-listed
+  ---
+  duration_ms: 0.142387
+  type: 'test'
+  ...
+# Subtest: container tone follows state and health
+ok 17 - container tone follows state and health
+  ---
+  duration_ms: 0.108775
+  type: 'test'
+  ...
+# Subtest: durations and compact numbers read well
+ok 18 - durations and compact numbers read well
+  ---
+  duration_ms: 0.223365
+  type: 'test'
+  ...
+# Subtest: the log filter is a plain, case-insensitive substring test with a line cap
+ok 19 - the log filter is a plain, case-insensitive substring test with a line cap
+  ---
+  duration_ms: 0.682994
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 151.739375

@@ -200,6 +200,8 @@ Answered 2026-11-21: **all recommended answers** (the maintainer chose "Go with 
 
 ## 10. Test evidence
 
+Phase 5: [cloud run 2026-11-23](../../HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md): 203 passed, 0 failed (desktop core with registry-signed vectors, live registry test, UI smoke 72/72).
+
 Phase 1: [cloud run 2026-11-21](../../HistoryTest/runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md): 187 passed, 0 failed (setup refusals, preset checks in Python, Rust and the view, Connectivity and Setup pages in headless Chromium, Compose render, Go agents).
 
 Phase 2: [cloud run 2026-11-21](../../HistoryTest/runs/2026-11-21_151330Z_master_9ef70b0/RUN.md): all suites passed, 0 failed (Go gateway and Go node full suites; Python 985, TypeScript 324, Rust 84, C++ 165 node tests; desktop core 98, app 19, ui-smoke 70; setup and entrypoint script tests).

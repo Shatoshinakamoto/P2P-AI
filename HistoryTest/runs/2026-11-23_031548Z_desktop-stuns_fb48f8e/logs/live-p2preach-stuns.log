@@ -1,0 +1,5 @@
+p2preach: --allow-http: INSECURE — DEV ONLY, registering over plain http
+p2preach 0.4.0: P2P-AI-Stuns responder on 127.0.0.1:34780
+p2preach: registering 127.0.0.1:34780 with 127.0.0.1:18787 every 60 s, key <public key redacted>
+p2preach: stuns-register: listed
+p2preach: stopped; answered 1, dropped 0, rate-limited 0

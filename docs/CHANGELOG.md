@@ -3,7 +3,7 @@
 ### Added
 - Desktop core `master_list`: fetches the master registry's `GET /v1/stuns` and verifies it the way the registry's `verifyMasterList` does: a root-signed online key certificate, the online key's signature over the list, its kind and its one-hour window, with a strict JSON parse and canonical JSON identical to the protocol's. Entries are shape-checked. Nothing is fetched when the setup opted out (`P2P_MASTER=off`) or when neither the release nor `.env` (`P2P_MASTER_REGISTRY_URL`, `P2P_MASTER_ROOT_KEYS`) names a registry and a root key, which is the default until the master is live.
 - Shell command `master_stuns(dir)`. Connectivity page: the P2P-AI-Stuns row lists the verified servers (Project or Volunteer), or why there are none. Setup page: **Use P2P-AI-Stuns** beside **Use TandemForge template** fills in up to four listed servers.
-- Tests: vectors signed by the registry's own code (`core/tests/master_list_vectors.rs`, `tests/data/master/`), a live test against a running registry (`core/tests/master_stuns_live.rs`, ignored by default) and UI smoke checks. [run](../HistoryTest/runs/RUNDIR/RUN.md) (cloud, 0 failed).
+- Tests: vectors signed by the registry's own code (`core/tests/master_list_vectors.rs`, `tests/data/master/`), a live test against a running registry (`core/tests/master_stuns_live.rs`, ignored by default) and UI smoke checks. [run](../HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md) (cloud, 0 failed).
 
 ## 2026-11-22 - Podman on Windows (PC run): two fixes, and setup refuses a rootless Podman that cannot set resource limits
 
