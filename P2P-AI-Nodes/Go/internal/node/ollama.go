@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"time"
@@ -30,68 +31,149 @@ type Ollama struct {
 	status statusCache
 }
 
-// StatusTimeout bounds one /api/tags or /api/ps read. They run on the heartbeat loop (workerStatus) and before a job
-// is acknowledged (policy), so a slow backend must not hold either up: the first real-model load runs of
-// 2026-11-17 saw heartbeats come about 20 s late while a model was busy, and the gateway then failed the node's jobs.
-// StatusStale is how old a cached answer may be when a read times out; older, the error is returned. For StatusRetry
-// after a timeout the cached answer is used without asking the backend again, so one job's policy check (tags, then
-// ps) never waits more than one timeout. StatusColdTimeout bounds a read when there is no usable cached answer to fall
-// back on (first read, or the cache is older than StatusStale): cutting that read at StatusTimeout would leave the node
-// with nothing at all. The PC re-run of 2026-11-21 showed it: Ollama with 54 installed models took about 2.3 s for
-// every /api/tags, so no read ever finished, the node never loaded or advertised a model and every request was
-// refused. Variables so tests can shorten them.
+// Status reads (/api/tags, /api/ps) run on the heartbeat loop (workerStatus, Capabilities) and before a job is
+// acknowledged (policy), so a slow backend must not hold either up. History of the rules below:
+//   - 2026-11-17 (busy keep-alive): heartbeats came about 20 s late while a model was busy, so a read waits at most
+//     StatusTimeout when a usable answer (at most StatusStale old) can stand in for it.
+//   - 2026-11-21: Ollama with 54 installed models took about 2.3 s for every /api/tags, so with nothing cached a read
+//     waits up to StatusColdTimeout instead; cutting it short left the node with no reading at all.
+//   - 2026-11-21: the two Go nodes sent /api/ps in bursts above ollama-guard's 20 requests a second, so an answer
+//     younger than StatusFresh is reused and callers share one read.
+//   - 2026-11-22: ollama-guard then refused status reads for "too many requests in flight" (its limit of 8 is shared
+//     by both nodes' reads and chats). A read the node gave up on after StatusTimeout kept running at the guard and
+//     at Ollama, and every few seconds another one was started, so given-up reads piled up there. Now each path has
+//     at most ONE read in flight: a caller that stops waiting leaves it running (bounded by StatusColdTimeout) and the
+//     next callers join it, and its answer fills the cache when it arrives. A refusal by the backend (429, 503) is
+//     treated like a timeout: the last good reading is used.
 //
-// StatusFresh: an answer younger than this is reused without a new read, and callers that arrive while a read of the
-// same path is running wait for it instead of sending their own. The heartbeat, the policy check of every job,
-// AutoLoad, Reconcile and the /status endpoint all read /api/ps, and on the PC (2026-11-21, host Ollama behind
-// ollama-guard) the two Go nodes sent those reads in bursts above the guard's 20 requests a second: the guard refused
-// reads and then chat calls with 429, and the gateway answered 502. With StatusFresh a node sends at most about two
-// reads of each path a second, however many callers ask.
+// Variables so tests can shorten them.
 var (
 	StatusFresh       = 500 * time.Millisecond
 	StatusTimeout     = 2 * time.Second
 	StatusColdTimeout = 30 * time.Second
 	StatusStale       = 60 * time.Second
-	StatusRetry       = 2 * time.Second
 )
 
-// statusCache keeps the last good tags and ps answers with their time. Guarded by mu.
+// statusSlot is the cached answer and the one running read of one status path. Guarded by mu.
+type statusSlot[T any] struct {
+	mu      sync.Mutex
+	val     T
+	at      time.Time     // time of the last good answer (zero: none yet)
+	fresh   time.Time     // until when val is reused without a read (StatusFresh); invalidate clears it
+	gen     uint64        // bumped by invalidate; a read started before the bump does not satisfy a later caller
+	running chan struct{} // closed when the running read ends; nil when no read runs
+	runGen  uint64        // gen when the running read started
+	started time.Time     // when the running read started
+	lastErr error         // result of the last finished read (nil after a good one)
+}
+
+// statusCache holds both status paths.
 type statusCache struct {
-	mu           sync.Mutex
-	tags         []Tag
-	running      []Running
-	tagsAt, psAt time.Time
-	tagsOK, psOK bool
-	// tagsSlow, psSlow: when the last read of each timed out (zero after a good read).
-	tagsSlow, psSlow time.Time
-	// tagsRead, psRead: held while a read of that path runs, so concurrent callers share it (StatusFresh). Never
-	// taken while mu is held.
-	tagsRead, psRead sync.Mutex
-	// tagsFresh, psFresh: until when the cached answer is reused without a read (StatusFresh). invalidate clears
-	// them after the node itself changed what is installed or loaded, so it never acts on its own old reading.
-	tagsFresh, psFresh time.Time
+	tags statusSlot[[]Tag]
+	ps   statusSlot[[]Running]
 }
 
-// invalidate drops the StatusFresh reuse of both answers (the stale fallback stays). Called after a load, an
-// unload, a pull or a delete.
+// invalidate drops the StatusFresh reuse of both answers and makes callers wait for a read started after this call
+// (the stale fallback stays). Called after a load, an unload, a pull or a delete, so the node never acts on its own
+// old reading.
 func (o *Ollama) invalidate() {
-	o.status.mu.Lock()
-	o.status.tagsFresh, o.status.psFresh = time.Time{}, time.Time{}
-	o.status.mu.Unlock()
+	for _, f := range []func(){o.status.tags.invalidate, o.status.ps.invalidate} {
+		f()
+	}
 }
 
-// statusRead does one bounded GET of path: StatusTimeout when a usable cached answer can stand in for a slow read,
-// StatusColdTimeout when there is none.
-// SECURITY: both waits are bounded (CWE-400); the longer one only applies while the node has no reading at all, so it
-// never holds up a node that is already serving.
-func (o *Ollama) statusRead(path string, cached bool) (map[string]any, error) {
-	limit := StatusColdTimeout
-	if cached {
-		limit = StatusTimeout
+func (s *statusSlot[T]) invalidate() {
+	s.mu.Lock()
+	s.fresh, s.gen = time.Time{}, s.gen+1
+	s.mu.Unlock()
+}
+
+// softStatusErr reports errors after which the last good reading may stand in: a read that took too long, or the
+// backend (or ollama-guard in front of it) refusing for load (429, 503). A refused connection, an open breaker or any
+// other status is not soft, so a dead or misbehaving backend still fails fast.
+func softStatusErr(err error) bool {
+	var he *HTTPError
+	return errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &he) && (he.Status == 429 || he.Status == 503))
+}
+
+// statusGet returns the answer of slot s for path, read with parse. See the variable block above for the rules.
+// SECURITY: at most one backend read per path at a time and a reused fresh answer, so callers cannot multiply the load
+// on a shared, rate-limited backend (CWE-770); every wait and every read is bounded (CWE-400); a stand-in answer is
+// the node's own reading, never older than StatusStale, and the policy still checks every job against it (NIST AC-3).
+func statusGet[T any](o *Ollama, s *statusSlot[T], path string, parse func(map[string]any) T, clone func(T) T) (T, error) {
+	var zero T
+	for attempt := 0; attempt < 2; attempt++ {
+		s.mu.Lock()
+		now := time.Now()
+		if !s.at.IsZero() && now.Before(s.fresh) {
+			v := clone(s.val)
+			s.mu.Unlock()
+			return v, nil
+		}
+		usable := !s.at.IsZero() && now.Sub(s.at) <= StatusStale
+		if s.running != nil && usable && now.Sub(s.started) >= StatusTimeout {
+			// The running read is already slower than we would wait: use the reading now.
+			v := clone(s.val)
+			s.mu.Unlock()
+			return v, nil
+		}
+		if s.running == nil {
+			ch := make(chan struct{})
+			s.running, s.runGen, s.started = ch, s.gen, now
+			// The limits are read here, not in the goroutine, which may outlive the caller.
+			limit, fresh := StatusColdTimeout, StatusFresh
+			go func() {
+				ctx, cancel := context.WithTimeout(context.Background(), limit)
+				defer cancel()
+				r, err := o.c.JSONCtx(ctx, "GET", path, nil, nil)
+				s.mu.Lock()
+				if err == nil {
+					s.val, s.at = parse(r), time.Now()
+					if s.runGen == s.gen {
+						s.fresh = s.at.Add(fresh)
+					}
+				}
+				s.lastErr, s.running = err, nil
+				s.mu.Unlock()
+				close(ch)
+			}()
+		}
+		ch, stale := s.running, s.runGen != s.gen
+		s.mu.Unlock()
+		wait := StatusColdTimeout
+		if usable {
+			wait = StatusTimeout
+		}
+		timer := time.NewTimer(wait)
+		select {
+		case <-ch:
+			timer.Stop()
+			if stale {
+				continue // that read started before a model change: read once more
+			}
+			s.mu.Lock()
+			err, v, ok := s.lastErr, clone(s.val), !s.at.IsZero() && time.Since(s.at) <= StatusStale
+			s.mu.Unlock()
+			if err == nil || (ok && softStatusErr(err)) {
+				return v, nil
+			}
+			return zero, err
+		case <-timer.C:
+			if usable {
+				s.mu.Lock()
+				v := clone(s.val)
+				s.mu.Unlock()
+				return v, nil
+			}
+			return zero, fmt.Errorf("%s: %w", path, context.DeadlineExceeded)
+		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), limit)
-	defer cancel()
-	return o.c.JSONCtx(ctx, "GET", path, nil, nil)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.at.IsZero() && time.Since(s.at) <= StatusStale {
+		return clone(s.val), nil
+	}
+	return zero, fmt.Errorf("%s: %w", path, context.DeadlineExceeded)
 }
 
 // PullIdle is how long a pull may go without a progress line before the node gives up (NODE-SPEC 4.1).
@@ -155,88 +237,28 @@ func firstStr(m map[string]any, ks ...string) string {
 	return ""
 }
 
-// Tags lists the installed models (/api/tags). The read is bounded by StatusTimeout (StatusColdTimeout while nothing
-// usable is cached); when it times out, the last good
-// answer is returned if it is at most StatusStale old (and, for StatusRetry, without a new read), so the heartbeat and the job acknowledgement go on while the
-// backend is slow (busy keep-alive, 2026-11-17). Any other error (backend down, breaker open) is returned at once, as
-// before, so a dead backend still fails fast.
-// SECURITY: bounded wait (CWE-400); a stale answer is the node's own earlier reading, never older than StatusStale,
-// and the policy still checks every job against it, so nothing outside the allow-list becomes servable (NIST AC-3).
+// Tags lists the installed models (/api/tags), bounded, shared and cached (statusGet). Any error that is not soft
+// (backend down, breaker open) is returned at once, so a dead backend still fails fast.
 func (o *Ollama) Tags() ([]Tag, error) {
-	// SECURITY: one read at a time per path, and a fresh answer is reused, so callers cannot multiply the load on a
-	// shared, rate-limited backend (CWE-770); the wait is bounded by the running read's own timeout (CWE-400).
-	o.status.tagsRead.Lock()
-	defer o.status.tagsRead.Unlock()
-	o.status.mu.Lock()
-	if o.status.tagsOK && time.Now().Before(o.status.tagsFresh) {
-		defer o.status.mu.Unlock()
-		return append([]Tag(nil), o.status.tags...), nil
-	}
-	usable := o.status.tagsOK && time.Since(o.status.tagsAt) <= StatusStale
-	if usable && !o.status.tagsSlow.IsZero() && time.Since(o.status.tagsSlow) < StatusRetry {
-		defer o.status.mu.Unlock()
-		return append([]Tag(nil), o.status.tags...), nil // too slow a moment ago: do not wait again yet
-	}
-	o.status.mu.Unlock()
-	r, err := o.statusRead("/api/tags", usable)
-	o.status.mu.Lock()
-	defer o.status.mu.Unlock()
-	if err != nil {
-		if errors.Is(err, context.DeadlineExceeded) {
-			o.status.tagsSlow = time.Now()
-			if usable {
-				return append([]Tag(nil), o.status.tags...), nil
-			}
+	return statusGet(o, &o.status.tags, "/api/tags", func(r map[string]any) []Tag {
+		var out []Tag
+		for _, m := range asList(r["models"]) {
+			// SECURITY: capSize keeps a hostile or broken size in 0..2^51 before the int64 conversion (CWE-190).
+			out = append(out, Tag{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), capSize(num(m, "size"))})
 		}
-		return nil, err
-	}
-	o.status.tagsSlow = time.Time{}
-	var out []Tag
-	for _, m := range asList(r["models"]) {
-		// SECURITY: capSize keeps a hostile or broken size in 0..2^51 before the int64 conversion (CWE-190).
-		out = append(out, Tag{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), capSize(num(m, "size"))})
-	}
-	o.status.tags, o.status.tagsAt, o.status.tagsOK = append([]Tag(nil), out...), time.Now(), true
-	o.status.tagsFresh = o.status.tagsAt.Add(StatusFresh)
-	return out, nil
+		return out
+	}, func(v []Tag) []Tag { return append([]Tag(nil), v...) })
 }
 
 // Ps lists the loaded models (/api/ps), bounded, shared and cached like Tags.
 func (o *Ollama) Ps() ([]Running, error) {
-	// SECURITY: shared and reused like Tags (CWE-770, CWE-400).
-	o.status.psRead.Lock()
-	defer o.status.psRead.Unlock()
-	o.status.mu.Lock()
-	if o.status.psOK && time.Now().Before(o.status.psFresh) {
-		defer o.status.mu.Unlock()
-		return append([]Running(nil), o.status.running...), nil
-	}
-	usable := o.status.psOK && time.Since(o.status.psAt) <= StatusStale
-	if usable && !o.status.psSlow.IsZero() && time.Since(o.status.psSlow) < StatusRetry {
-		defer o.status.mu.Unlock()
-		return append([]Running(nil), o.status.running...), nil // too slow a moment ago: do not wait again yet
-	}
-	o.status.mu.Unlock()
-	r, err := o.statusRead("/api/ps", usable)
-	o.status.mu.Lock()
-	defer o.status.mu.Unlock()
-	if err != nil {
-		if errors.Is(err, context.DeadlineExceeded) {
-			o.status.psSlow = time.Now()
-			if usable {
-				return append([]Running(nil), o.status.running...), nil
-			}
+	return statusGet(o, &o.status.ps, "/api/ps", func(r map[string]any) []Running {
+		var out []Running
+		for _, m := range asList(r["models"]) {
+			out = append(out, Running{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), int64(num(m, "size_vram")), int64(num(m, "size"))})
 		}
-		return nil, err
-	}
-	o.status.psSlow = time.Time{}
-	var out []Running
-	for _, m := range asList(r["models"]) {
-		out = append(out, Running{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), int64(num(m, "size_vram")), int64(num(m, "size"))})
-	}
-	o.status.running, o.status.psAt, o.status.psOK = append([]Running(nil), out...), time.Now(), true
-	o.status.psFresh = o.status.psAt.Add(StatusFresh)
-	return out, nil
+		return out
+	}, func(v []Running) []Running { return append([]Running(nil), v...) })
 }
 
 // keep loads (ka -1: kept until unloaded) or unloads (ka 0) name. An empty /api/generate is Ollama's own way to do
