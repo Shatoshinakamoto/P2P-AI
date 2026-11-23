@@ -12,24 +12,35 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"io"
+	"math/big"
 	"net"
 	"net/netip"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 )
 
 // punchHarness is a relay with STUN on its port, a gateway agent with punching on, and an echo target.
-// tcpAndUDPOnOnePort binds a loopback UDP port the system chose, then TCP on the same number (a few tries).
+// tcpAndUDPOnOnePort binds one loopback port number on both TCP and UDP. Windows reserves blocks of about 100 ports
+// per protocol (excluded port ranges, e.g. Hyper-V) and hands out ephemeral ports in sequence, so taking the system's
+// pick for one protocol and retrying the next numbers can stay inside a block the other protocol may not use (PC runs
+// r8e to r8g). Random numbers below the dynamic range (20000-49151) step out of any block.
 func tcpAndUDPOnOnePort(t *testing.T) (net.Listener, net.PacketConn) {
 	t.Helper()
 	var last error
-	for try := 0; try < 20; try++ {
-		pc, err := net.ListenPacket("udp", "127.0.0.1:0")
+	for try := 0; try < 64; try++ {
+		n, err := rand.Int(rand.Reader, big.NewInt(49152-20000))
 		if err != nil {
 			t.Fatal(err)
 		}
-		ln, err := net.Listen("tcp", pc.LocalAddr().String())
+		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(20000+int(n.Int64())))
+		pc, err := net.ListenPacket("udp", addr)
+		if err != nil {
+			last = err
+			continue
+		}
+		ln, err := net.Listen("tcp", addr)
 		if err == nil {
 			return ln, pc
 		}

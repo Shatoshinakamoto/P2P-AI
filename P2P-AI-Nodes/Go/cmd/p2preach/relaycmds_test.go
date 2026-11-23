@@ -30,12 +30,33 @@ import (
 )
 
 func freePort(t *testing.T) int {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	// The relay command also takes its port on UDP (STUN). Windows reserves blocks of about 100 ports per protocol
+	// (excluded port ranges, e.g. Hyper-V) and hands out ephemeral ports in sequence, so a free TCP port may be refused
+	// for UDP (PC run r8g). A random number below the dynamic range (20000-49151) that binds on both is used instead.
+	t.Helper()
+	var last error
+	for try := 0; try < 64; try++ {
+		n, err := rand.Int(rand.Reader, big.NewInt(49152-20000))
+		if err != nil {
+			t.Fatal(err)
+		}
+		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(20000+int(n.Int64())))
+		ln, err := net.Listen("tcp", addr)
+		if err != nil {
+			last = err
+			continue
+		}
+		pc, err := net.ListenPacket("udp", addr)
+		_ = ln.Close()
+		if err != nil {
+			last = err
+			continue
+		}
+		_ = pc.Close()
+		return 20000 + int(n.Int64())
 	}
-	defer ln.Close()
-	return ln.Addr().(*net.TCPAddr).Port
+	t.Fatal(last)
+	return 0
 }
 
 // writeCert writes a self-signed certificate for 127.0.0.1 and its key; it returns the cert and key paths (the cert is also the CA).
