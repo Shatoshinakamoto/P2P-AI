@@ -1383,3 +1383,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_082354Z_sharded_4e1fb82,2026-11-23T08:23:54Z,sharded,4e1fb82,claude/project-thread-6ls8ie,cloud container,pass,409,0,,"Unit tests for the resident head: C++ serve protocol and flags, Go resident runner"
 2026-11-23_082354Z_split-helper_4e1fb82,2026-11-23T08:23:54Z,split-helper,4e1fb82,claude/project-thread-6ls8ie,cloud container,pass,10,0,,"Helper e2e with the resident head, native, Qwen2.5-0.5B on CPU"
 2026-11-23_082354Z_split-sessions_4e1fb82,2026-11-23T08:23:54Z,split-sessions,4e1fb82,claude/project-thread-6ls8ie,cloud container,pass,11,0,,"Gateway-path split session e2e with the default resident head (lazy load), 0.5B on CPU"
+2026-11-23_083000Z_split-sessions_0b11c66,2026-11-23T08:30:00Z,split-sessions,0b11c66,#630,user PC (Windows),pass,438,0,2,"Maintainer PC, both GPUs: resident head, 32B second answer 1.2 s (was about 55 s); all suites and both paths pass"

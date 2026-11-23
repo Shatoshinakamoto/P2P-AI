@@ -14,6 +14,10 @@ Every answer of a split model used to reload the head's layers: about a minute p
 - Helper e2e, native, 0.5B on CPU: 10 of 10, answers 0.4 s instead of about 2 s ([run](../HistoryTest/runs/2026-11-23_082354Z_split-helper_4e1fb82/RUN.md)).
 - Gateway-path e2e with the default resident head: 11 of 11, second answer 0.3 s ([run](../HistoryTest/runs/2026-11-23_082354Z_split-sessions_4e1fb82/RUN.md)).
 - C++ test_mtls 358/0, ctest 19/19, Windows cross-build; Go 31 pass with race checks; Windows and macOS vet ([run](../HistoryTest/runs/2026-11-23_082354Z_sharded_4e1fb82/RUN.md)).
+- Maintainer PC, both GPUs: 32B second answer 1.2 s instead of about 55 s through the gateway, and 2.5 s through the Docker Desktop helper path. 0.5B and 32B pass on both paths, test_mtls 353/0, Go 29 pass on Windows ([run](../HistoryTest/runs/2026-11-23_083000Z_split-sessions_0b11c66/RUN.md)).
+
+### Fixed
+- p2pshard's lazy-mode start line no longer shows layers `0:0` as if they were loaded.
 
 ## 2026-11-23 - Split a big model across this computer's GPUs from the desktop app (S5)
 
