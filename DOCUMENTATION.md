@@ -5371,7 +5371,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 ### 5. Nodes
 
 - [x] Rust node: CA file, client certificate (mTLS) and pin. (P2P-AI-Nodes/README.md; NEXT_TODO P1.3) Done 2026-11-08: rustls, [features/node-gateway-tls.md](docs/features/node-gateway-tls.md).
-- [ ] C++ node: TLS on Windows/MinGW, or a documented TLS sidecar. (P2P-AI-Nodes/CPP/README.md; features/node-gateway-tls.md) Built 2026-11-23: static MSYS2 OpenSSL, TLS on by default when found; PC test run pending.
+- [x] C++ node: TLS on Windows/MinGW, or a documented TLS sidecar. (P2P-AI-Nodes/CPP/README.md; features/node-gateway-tls.md) Done 2026-11-23: static MSYS2 OpenSSL, TLS on by default when found; PC: 158/158 tests incl. 8 TLS tests ([run](HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0/RUN.md)).
 - [x] C++ node: owner-only ACL on the identity key file on Windows. (P2P-AI-Nodes/docs/SECURITY-LOG.md) Done 2026-11-08: [features/node-windows-hardening.md](docs/features/node-windows-hardening.md).
 - [x] Go, Rust, Python, TypeScript nodes: owner-only ACL on the identity key file on Windows. Done 2026-11-08 (NODE-SPEC 2.1, [features/node-key-file.md](docs/features/node-key-file.md), PR #44); the Windows tests passed on the owner's Windows 11 PC in all four languages.
 - [x] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006) Done 2026-11-08 in all five nodes: NODE-SPEC 8.1.
@@ -10797,6 +10797,9 @@ Rebuild, let CI run trivy, and note the bump in `docs/CHANGELOG.md`.
 | trivy `TOOMANYREQUESTS` or a DB download error | Registry rate limit. Re-run the job. |
 | gitleaks finds a test placeholder | Prefer an obviously fake value (for example `example-not-a-secret`). Otherwise add a path or regex allowlist entry with a reason and date in `.gitleaks.toml` and [files/gitleaks-config.md](docs/files/gitleaks-config.md). |
 | `toolchain` input missing for rust-toolchain | Keep `with: toolchain: stable`. A SHA pin removes the toolchain name the action would read from `@stable`. |
+
+### 8. Test evidence
+* 2026-11-23, trivy signature check: `ci-install-scanners.sh` in a throwaway `buildpack-deps:trixie-curl` container on the PC (no GitHub Actions run) installed gitleaks 8.30.1 and trivy 0.76.1 with "signature verified ... reusable-release.yaml@refs/tags/v0.76.1", and a copy whose allowed signer named another tag exited 1 ("no matching CertificateIdentity") and installed nothing: [run](HistoryTest/runs/2026-11-23_050728Z_security_2f057d8/RUN.md) (the run's overall verdict is fail for unrelated Go and tracing test faults; the scanner step passed).
 
 
 <!-- source: docs/features/client-sdk-go.md -->
@@ -23325,6 +23328,9 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 | `certificate pin mismatch` (Rust) | The gateway certificate changed. Update the pin together with the new certificate. |
 | `received fatal alert: CertificateRequired` or `UnknownCA` (Rust) | The gateway requires mTLS. Set `client_cert_file` to a certificate from the client CA the gateway trusts. |
 
+### 8. Test evidence
+* 2026-11-23, C++ node with TLS on Windows (MSYS2 g++ 16.2.0, OpenSSL 3.6.5 linked statically): configure printed "p2pnode: TLS enabled (OpenSSL 3.6.5)" and `ctest` passed in [run 1](HistoryTest/runs/2026-11-23_050728Z_security_2f057d8/RUN.md); the test binary run directly passed 158 of 158 tests, including the 8 TLS tests (trusted CA, untrusted CA and wrong host rejected, pin, backup pins, client certificate, missing file, config rules), and `p2pnode.exe` imports only Windows system DLLs, no libssl: [run 2](HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0/RUN.md). Earlier runs for Linux, macOS and the Rust node are in the CHANGELOG entries of 2026-11-02 and 2026-11-12.
+
 
 <!-- source: docs/features/node-key-file.md -->
 
@@ -29292,6 +29298,7 @@ The OpenTelemetry Go SDK was deliberately not added: the OTLP/HTTP JSON encoding
 | `p2p_gateway_trace_spans_dropped_total` rising | collector too slow or refusing | lower the sample or scale the collector |
 
 ### 8. Test evidence
+* 2026-11-23 follow-ups (federation trace links, website traceparent, viewer bound), on the PC: run 1 [fail](HistoryTest/runs/2026-11-23_050728Z_security_2f057d8/RUN.md) (a new test checked a Go-typed record instead of a JSON-decoded one, and two Windows faults in `tracing_e2e.py`; all test-harness faults), run 2 [pass](HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0/RUN.md): 28 federation and tracing tests, and `tracing_e2e.py` 16 of 16 with the overlay's configuration (listeners and the trace bound checked). Web unit tests 156 of 156 and the full Go module (apart from that one test) passed in run 1.
 * Gateway: `go vet`, the full Go gateway suite (4 packages ok) and the 15 tracing tests passed: [run](HistoryTest/runs/2026-11-17_085503Z_tracing_25c2313/RUN.md). Its verdict is fail only because its last step, a pinned old `govulncheck`, could not load a Go 1.26 module (test-setup fault, see its NOTES.md); the scan with the current release found no vulnerabilities: [run](HistoryTest/runs/2026-11-17_085725Z_tracing_25c2313/RUN.md).
 * After a data-race fix in the exporter's start (found with `go test -race` while looking into the PC's `local-ci/test-all` failure): tracing tests 30 times with `-race` and the full gateway module passed: [run](HistoryTest/runs/2026-11-17_124915Z_tracing_644074c/RUN.md).
 * Real Jaeger 2.23.0, a streamed and a non-streamed chat and a refused request, 14 of 14 checks, no prompt, answer or secret in any span: [run](HistoryTest/runs/2026-11-17_085728Z_tracing_25c2313/RUN.md).

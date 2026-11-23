@@ -1,0 +1,19 @@
+PASS jaeger starts with read-only root, no capabilities, non-root
+PASS jaeger listens only on the overlay's ports
+PASS jaeger applies the trace bound from TRACES_MAX_TRACES
+PASS chat requests answered
+PASS refused request answered 401
+PASS two inference traces in Jaeger
+PASS trace f2e46a81: one node.attempt child of gateway.request
+PASS trace f2e46a81: attempt names the local Ollama over http
+PASS trace f2e46a81: request span has status 200 and the model
+PASS trace 62bd0d20: one node.attempt child of gateway.request
+PASS trace 62bd0d20: attempt names the local Ollama over http
+PASS trace 62bd0d20: request span has status 200 and the model
+PASS refused request traced with its error code
+PASS no prompt, answer or secret in any trace
+PASS access log lines carry trace_id
+PASS no export errors in the gateway log
+
+16 passed, 0 failed
+rc=0 

@@ -198,3 +198,6 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 | `SSL server verification failed` at register (C++), or `invalid peer certificate: UnknownIssuer` / `certificate not valid for name` (Rust) | The CA does not issue the gateway certificate, the host name or IP is not in its SAN, or the certificate has expired. |
 | `certificate pin mismatch` (Rust) | The gateway certificate changed. Update the pin together with the new certificate. |
 | `received fatal alert: CertificateRequired` or `UnknownCA` (Rust) | The gateway requires mTLS. Set `client_cert_file` to a certificate from the client CA the gateway trusts. |
+
+## 8. Test evidence
+* 2026-11-23, C++ node with TLS on Windows (MSYS2 g++ 16.2.0, OpenSSL 3.6.5 linked statically): configure printed "p2pnode: TLS enabled (OpenSSL 3.6.5)" and `ctest` passed in [run 1](../../HistoryTest/runs/2026-11-23_050728Z_security_2f057d8/RUN.md); the test binary run directly passed 158 of 158 tests, including the 8 TLS tests (trusted CA, untrusted CA and wrong host rejected, pin, backup pins, client certificate, missing file, config rules), and `p2pnode.exe` imports only Windows system DLLs, no libssl: [run 2](../../HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0/RUN.md). Earlier runs for Linux, macOS and the Rust node are in the CHANGELOG entries of 2026-11-02 and 2026-11-12.

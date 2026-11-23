@@ -1,0 +1,8 @@
+PASS jaeger starts with read-only root, no capabilities, non-root
+FAIL jaeger listens only on the overlay's ports -- ['127.0.0.1:16685', ':::16686', ':::4318']
+PASS jaeger applies the trace bound from TRACES_MAX_TRACES
+gateway did not start: {"time":"2026-11-23T00:15:25.6268577-05:00","level":"INFO","msg":"master gateway sharing on but dormant: no master address is published yet"}
+{"time":"2026-11-23T00:15:25.6273582-05:00","level":"INFO","msg":"p2p-gateway listening on 127.0.0.1:53170"}
+server error: listen tcp 127.0.0.1:53170: socket: The requested service provider could not be loaded or initialized.
+
+rc=2 

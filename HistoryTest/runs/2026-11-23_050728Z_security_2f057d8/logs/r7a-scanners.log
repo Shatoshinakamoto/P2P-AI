@@ -1,0 +1,26 @@
+Unable to find image 'buildpack-deps:trixie-curl@sha256:9e486725325568707dbd794ca9b53cffb7ddee2b8ac1b94941ca4d3d8c6e9df9' locally
+docker.io/library/buildpack-deps@sha256:9e486725325568707dbd794ca9b53cffb7ddee2b8ac1b94941ca4d3d8c6e9df9: Pulling from library/buildpack-deps
+e8a88afca2bd: Pulling fs layer
+a6dd1c05fbba: Pulling fs layer
+ae4f66aa6c5b: Download complete
+e8a88afca2bd: Download complete
+a54479ce3d13: Download complete
+a6dd1c05fbba: Download complete
+a6dd1c05fbba: Pull complete
+e8a88afca2bd: Pull complete
+Digest: sha256:9e486725325568707dbd794ca9b53cffb7ddee2b8ac1b94941ca4d3d8c6e9df9
+Status: Downloaded newer image for buildpack-deps@sha256:9e486725325568707dbd794ca9b53cffb7ddee2b8ac1b94941ca4d3d8c6e9df9
+== good run
+installed gitleaks to /tmp/tmp.YLQUS8SQe8/good/gitleaks
+signature verified: trivy.tar.gz signed by https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v0.76.1
+installed trivy to /tmp/tmp.YLQUS8SQe8/good/trivy
+Version: 0.76.1
+8.30.1
+== wrong signer
+1
+error: signature check failed for trivy.tar.gz
+Error: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v0.0.1", got "https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v0.76.1"
+error during command execution: failed to verify certificate identity: no matching CertificateIdentity found, last error: expected SAN value "https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v0.0.1", got "https://github.com/aquasecurity/trivy/.github/workflows/reusable-release.yaml@refs/tags/v0.76.1"
+wrong-signer rc=1
+PASS: wrong signer refused, nothing installed
+rc=0 

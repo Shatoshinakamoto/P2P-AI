@@ -1,3 +1,14 @@
+## 2026-11-23 - C++ node: TLS on Windows
+
+### Added
+- The C++ node's Windows/MinGW build has https, mTLS and pins when CMake finds a static OpenSSL >= 3.0 (MSYS2 `mingw-w64-x86_64-openssl`); TLS is then on by default. OpenSSL is linked statically, and `crypt32` is linked for the Windows certificate store check.
+
+### Fixed
+- `scripts/tracing_e2e.py` on Windows: the gateway build is named `gateway.exe`, the gateway gets `SystemRoot`, `TEMP` and `TMP`, and dual-stack listener names (`:::port`) count as wildcard binds.
+
+### Tests
+- PC runs [2026-11-23_050728Z_security_2f057d8](../HistoryTest/runs/2026-11-23_050728Z_security_2f057d8/RUN.md) (fail: test-harness faults, fixed) and [2026-11-23_051732Z_security_3a1e4e0](../HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0/RUN.md) (pass): Go federation and tracing tests, `tracing_e2e.py` 16/16, C++ 158/158 with TLS on Windows, web unit 156/156, the scanner signature check.
+
 ## 2026-11-23 - CI scanner downloads: trivy signature check
 
 ### Changed

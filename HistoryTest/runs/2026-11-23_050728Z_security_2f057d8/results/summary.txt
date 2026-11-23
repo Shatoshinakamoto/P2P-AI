@@ -1,0 +1,11 @@
+id: 2026-11-23_050728Z_security_2f057d8
+verdict: fail
+verdict_reason: One Go test and the tracing e2e failed; all three causes are test-harness faults, fixed and re-run in run 2
+passed: 165
+failed: 2
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2f057d80
+machine: pc

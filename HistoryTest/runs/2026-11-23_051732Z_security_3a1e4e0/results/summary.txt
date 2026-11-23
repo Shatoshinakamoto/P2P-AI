@@ -1,0 +1,11 @@
+id: 2026-11-23_051732Z_security_3a1e4e0
+verdict: pass
+verdict_reason: Every re-run check passed
+passed: 202
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3a1e4e0d
+machine: pc
