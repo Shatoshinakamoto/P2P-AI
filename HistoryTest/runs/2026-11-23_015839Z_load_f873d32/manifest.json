@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4495672bf8b7b9cdbf9c3017c20d89ff93ca2831d69d5d73a8809d0a4050c38d",
+   "size": 2654
+  },
+  "command.txt": {
+   "sha256": "af3f944d41f6938dd9edfdb59c2a490b54c7502722e5776c87524bb7a5ff0423",
+   "size": 196
+  },
+  "environment.md": {
+   "sha256": "ee88d54ea52bf9926ec9c5e177085807eceee1f722e71551d809d4184dd728b5",
+   "size": 180
+  },
+  "results/summary.txt": {
+   "sha256": "913faaac4318e9938f48b67761f3ccc34898cb915b15a3844089851f6ec4000c",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89c7490201ed0b80d3d64dbd466058e8a27c6c211a70286f8ba01aac0b0e0cc6",
+  "run_id": "2026-11-22_232000Z_load_445c8c1"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "PR 622",
+  "collected_utc": "2026-11-23T02:05:23Z",
+  "commit": "f873d326",
+  "count_unit": "",
+  "date_utc": "2026-11-23T01:58:39Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_015839Z_load_f873d32",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 150,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread:fix-gateway-heartbeat-timeout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC real-model load, Go nodes, PR 622 (one status read in flight, guard GET pool): 150/150 answered, 0 guard refusals",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

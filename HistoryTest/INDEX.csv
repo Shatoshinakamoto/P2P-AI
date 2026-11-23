@@ -1359,3 +1359,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-22_231316Z_load_445c8c1,2026-11-22T23:13:16Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos gateway, Go nodes, 180 s"
 2026-11-22_231636Z_load_445c8c1,2026-11-22T23:16:36Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos partition, Go nodes, 180 s"
 2026-11-22_232000Z_load_445c8c1,2026-11-22T23:20:00Z,load,445c8c1,#620,user PC (Windows),pass,1,0,,"Chaos run on the Windows PC: --chaos delay, Go nodes, 180 s"
+2026-11-23_015839Z_load_f873d32,2026-11-23T01:58:39Z,load,f873d32,PR 622,user PC (Windows),pass,150,0,,"PC real-model load, Go nodes, PR 622 (one status read in flight, guard GET pool): 150/150 answered, 0 guard refusals"
