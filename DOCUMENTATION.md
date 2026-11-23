@@ -5270,6 +5270,20 @@ test covers it and the test was run on a named machine (the NEXT_TODO truth rule
 - Still open and needing the maintainer: a 24 h soak that is not cut short (the 2026-11-17 attempt stopped at 14 h 43 min on
   a Windows Update restart and is recorded `invalid`), a Linux host and a second machine (two-host TLS, two-machine
   sharded inference), a Mac, real AMD/Intel/Apple GPU runs, and later the first signed release to GHCR.
+- 2026-11-23: ranks 1 to 9 of the ranked plan are built (rank 9, the public-network defences, in
+  [features/node-reputation.md](docs/features/node-reputation.md), [node-output-checks.md](docs/features/node-output-checks.md),
+  [contributor-credits.md](docs/features/contributor-credits.md)). What ranks 10 to 13 still need:
+  - **10, sharded inference next steps:** the KV cache per stage and several sessions per worker can be built in the
+    cloud (owner being settled with the split-models thread); the S2 run needs **two machines** on one network with a
+    real 30B MoE GGUF.
+  - **11, real-hardware proof runs:** a **Linux host with Docker Engine** (two-host TLS with Dockerfile-built images,
+    multi-node real models), the maintainer **away from the PC** for the window-driving checks (Admin GUI checklist
+    batch 5, desktop Files-and-history live check, volunteer `setup.ps1`), and a **Windows VM under KVM** for the real
+    Windows VM check.
+  - **12, blocked on hardware:** a **Mac** (macOS app), **Intel and Apple GPUs** (AMD runs can use the PC's RX 7900 XT; see the GPU
+    pass notes), a **64 GB+ fleet** for the apex tier, and hardware with **attestation** support.
+  - **13, deferred:** the **release pause** (removing deprecated stacks and Node Manager, GHCR publish, SLSA,
+    multi-arch, cosign manifest check, the one-shot release script) waits for the maintainer to lift it.
 - The ranked plan for finishing the roadmap (2026-11-21) starts with this refresh, then node parity across the five node
   languages (section 5), then the missing end-to-end tests (sections 2 and 13).
 
