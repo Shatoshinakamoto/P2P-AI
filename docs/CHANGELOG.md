@@ -1,3 +1,15 @@
+## 2026-11-23 - Design: universal sandbox, per-OS copies and the `P2P-AI.md` flow file (ADR-035, proposed)
+
+### Added
+- `docs/features/universal-sandbox-and-flows-design.md`: a universal sandbox container on by default with OS-neutral
+  toolkits, one project copy per kind (`universal`, `linux`, `windows`, `macos`) synced through gateway draft lines,
+  the `P2P-AI.md` flow file (Markdown body, strict YAML header, presets), new containers, threat model, phases U0-U9
+  and choices S1-S6. Nothing is built.
+- `docs/features/network-capabilities-brainstorm.md`: further network capabilities with and without Nexus Engine.
+- ADR-035 (proposed) in `docs/DECISIONS.md`.
+### Tests
+- Docs checks: see the HistoryTest run linked from SECURITY-LOG (2026-11-23, universal sandbox design).
+
 ## 2026-11-23 - volunteer_stack_e2e.sh on a Windows podman machine
 
 ### Fixed
