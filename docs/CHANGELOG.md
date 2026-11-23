@@ -18,6 +18,7 @@ The desktop app's "Split a big model across my GPUs" checkbox (`setup.sh --split
 - Helper end to end, native, Qwen2.5-0.5B: 9 of 9 ([run](../HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5/RUN.md)).
 - Go splitlocal and shard: 24 of 24, Windows and macOS vet ([run](../HistoryTest/runs/2026-11-23_065901Z_split-helper_73f55e5/RUN.md)).
 - C++: test_mtls 326/0, ctest 19/19, clean Windows cross-build of 17 programs ([run](../HistoryTest/runs/2026-11-23_065901Z_sharded_73f55e5/RUN.md)).
+- Desktop UI smoke, light and dark, with the split panel: 74 of 74 ([run](../HistoryTest/runs/2026-11-23_070513Z_desktop_c89214f/RUN.md)).
 - Maintainer PC at d6d61cd2, which found the two faults fixed above: partial ([run](../HistoryTest/runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md)). A PC re-run on the fixed head is pending.
 
 ## 2026-11-23 - Split sessions started by the gateway (S5), and native Windows stage programs
