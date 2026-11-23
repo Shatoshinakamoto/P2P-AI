@@ -1,0 +1,32 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.38kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#2 DONE 0.7s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [1/2] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#4 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.0s done
+#4 DONE 0.0s
+
+#5 [2/2] RUN apk add --no-cache iproute2-tc=7.0.0-r0
+#5 CACHED
+
+#6 exporting to image
+#6 exporting layers done
+#6 exporting manifest sha256:a74a09ec649a723f9f0cc98be69abd180ddee8ddfb6f079d598780918e19afbf done
+#6 exporting config sha256:04ff292b839e65626a5c270fe2ccf5e8d3f46f74c1314a706336fe61352c6181 done
+#6 exporting attestation manifest sha256:d10934a9bea5dea07f3bf203100e174c1af4ac17d2f3a89a043f6a6b8a809a49 0.0s done
+#6 exporting manifest list sha256:761c1d025f10a61316755a5e1ca0f384c078fb65899b8cc0bc38712a8ed7e24a 0.0s done
+#6 naming to docker.io/p2p-load/netem:local
+#6 naming to docker.io/p2p-load/netem:local done
+#6 unpacking to docker.io/p2p-load/netem:local 0.0s done
+#6 DONE 0.1s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/pkmtwieak0737szwolbqlzept

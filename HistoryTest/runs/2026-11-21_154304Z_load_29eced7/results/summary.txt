@@ -1,0 +1,11 @@
+id: 2026-11-21_154304Z_load_29eced7
+verdict: invalid
+verdict_reason: host crashed (bugcheck 0x1A) at 13 h 37 min; no load report was written
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 49016.0
+commit: 29eced7
+machine: pc

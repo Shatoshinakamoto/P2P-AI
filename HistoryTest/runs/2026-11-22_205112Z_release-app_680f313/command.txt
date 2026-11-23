@@ -1,0 +1,1 @@
+python -u scripts\release_app.py build --app desktop --version v0.1.0 --platform linux --allow-dirty

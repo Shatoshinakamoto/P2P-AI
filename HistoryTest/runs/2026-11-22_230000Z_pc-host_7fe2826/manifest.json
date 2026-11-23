@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "95f304503ec761da6016d7e1d78c5c40b367722a33576ac6539d21976111b034",
+   "size": 3123
+  },
+  "artifacts/crashdiag.ps1": {
+   "sha256": "aa8db48f759b1953cee3a4e6de071327a808fe3ba4eb698a91acd733c47bbd0a",
+   "size": 6534
+  },
+  "command.txt": {
+   "sha256": "800e8ad3fc7702a0ad43c8746b58557989f42314c3f9ed51328d50addbcdd24f",
+   "size": 78
+  },
+  "environment.md": {
+   "sha256": "a6e84ada2769fc110822c36b3fc4a0dbead5d611d8669c19cde06c8806b8a85d",
+   "size": 128
+  },
+  "logs/crash-diag.txt": {
+   "sha256": "352c625cc21039f2cedab31d862415c0a47a33c7ded23c08d297dc61780f4482",
+   "size": 15813
+  },
+  "logs/power-settings.txt": {
+   "sha256": "3a22a72c194e2eb4bd37ff587512472671c7315b1cf88947cfb0f0a9cb8e0622",
+   "size": 3087
+  },
+  "results/summary.txt": {
+   "sha256": "af55fc2a933503632ad68998d92fc2010cd525a604fe91a52fc71822e43136f9",
+   "size": 316
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3d2782f38867283ad45d580a279a3c809a0fc56d63d498b2dee510d9767ab22a",
+  "run_id": "2026-11-22_230307Z_load_7fe2826"
+ },
+ "run": {
+  "area": "pc-host",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-22T23:03:29Z",
+  "commit": "7fe2826b68a7a59a0e8b59b622a0d7914402e1e6",
+  "count_unit": "",
+  "date_utc": "2026-11-22T23:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_230000Z_pc-host_7fe2826",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/crash-diag.txt": {
+    "private-ip": 3
+   }
+  },
+  "requested_by": "admin checks, soak and real-model tests thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Crash diagnosis of the soak host (25 unexpected shutdowns in 60 days)",
+  "verdict": "partial",
+  "verdict_reason": "diagnosis only; minidumps need admin to read"
+ },
+ "schema": 1
+}

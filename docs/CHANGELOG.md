@@ -1,3 +1,64 @@
+## 2026-11-22 - Podman on Windows (PC run): two fixes, and setup refuses a rootless Podman that cannot set resource limits
+
+### Fixed
+- `deploy/volunteer/setup.sh` on a podman machine (Windows, macOS): the certificate helpers no longer pass `--user` with this computer's uid. Git Bash's uid (such as 197609) cannot be mapped by the VM ("doesn't map UID 197609"); the helpers keep the image's own non-root user there.
+- Same: the shared host drive has no Linux modes (every file reads 0777, `chmod` is refused), so the step that opens the gateway key to the gateway accepts a key that is already readable instead of stopping.
+
+- `P2P-AI-Desktop/app/src-tauri/THIRD-PARTY-NOTICES.txt` regenerated: `Cargo.lock` on `main` had moved to `url` 2.5.9 and `form_urlencoded` 1.2.3 without it, so `release_app.py build` stopped at its licence gate (PC build 2026-11-22, [run](../HistoryTest/runs/2026-11-22_205112Z_release-app_680f313/RUN.md); with it regenerated, the real Linux build passed in 2 min 9 s with cargo in a Docker volume). Same 379 packages, all licences allowed.
+
+### Security
+- Setup now stops (exit 3, before building) when rootless Podman cannot set the stack's memory, pids and cpu limits (no delegated cgroup controllers). This is the case for Podman's WSL machine on Windows (the PC run failed with `crun: open memory.max`) and for cgroup v1 hosts. On Windows use Docker Desktop for now; a Hyper-V podman machine is plan item W4.
+- Correction: the 2026-11-21 cloud rootless Podman run was on cgroup v1 without controllers, so its containers ran without those limits. A dated note is on that run.
+
+### Tests
+- PC, Podman 5.8.10 WSL machine (rootless): 3 setup runs; the first two found the two problems above, the third built every image and stopped at container start on the missing memory controller. Run: [PC Podman](../HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md).
+
+## 2026-11-22 - Load test keeps its figures when a run is cut short; chaos round on the PC
+
+### Added
+- `scripts/load_test.py`: prints one line per finished window and, with `--out FILE`, rewrites `FILE.partial` (the report so far, `"partial": true`, no verdict) after every window, through a temp file and `os.replace`. The final report replaces it. A run cut short by a host crash keeps its figures up to the last window. On Windows it also asks the OS not to idle-sleep while it runs (`SetThreadExecutionState`, no privilege, ends with the process). `scripts/test_load_test.py` (new, 6 tests): partial report during a run against a fake gateway, final report replaces it, admin key never in any output, atomic write, option and target refusals.
+
+### Verified
+- Five chaos runs on the PC with Go nodes (node crash, backend crash, gateway restart, partition, slow link), 180 s each with the 2026-11-14/15 settings: all **pass** ([node](../HistoryTest/runs/2026-11-22_230600Z_load_445c8c1/RUN.md), [backend](../HistoryTest/runs/2026-11-22_230943Z_load_445c8c1/RUN.md), [gateway](../HistoryTest/runs/2026-11-22_231316Z_load_445c8c1/RUN.md), [partition](../HistoryTest/runs/2026-11-22_231636Z_load_445c8c1/RUN.md), [delay](../HistoryTest/runs/2026-11-22_232000Z_load_445c8c1/RUN.md)). The per-window lines and the partial report worked on Windows. Host crash diagnosis: [run](../HistoryTest/runs/2026-11-22_230000Z_pc-host_7fe2826/RUN.md).
+
+## 2026-11-22 - Second 24 h soak attempt recorded (host crash at 13 h 37 min)
+
+### Changed
+- `docs/commands/load-test.md`, `docs/MASTER-TODO.md`: the 24 h soak rerun (started 2026-11-21 15:43 UTC from main 29eced7, Windows Update paused) ended when the PC crashed (bugcheck 0x1A) after 13 h 37 min, before the load report; recorded **invalid** ([run](../HistoryTest/runs/2026-11-21_154304Z_load_29eced7/RUN.md)). Memory until then had the same shape as the first attempt.
+
+### Fixed
+- The first attempt ([run](../HistoryTest/runs/2026-11-17_131853Z_load_119d06e/RUN.md)) was recorded as stopped by a Windows Update restart. The event log shows an unexpected shutdown instead (Kernel-Power 41, no planned restart); a dated correction note is added to the run and the docs now say so.
+
+## 2026-11-22 - Status reads no longer crowd out chats at ollama-guard
+
+Found by the PC re-run with two Go nodes on main 680f313 ([run](../HistoryTest/runs/2026-11-22_194838Z_load_680f313/RUN.md), recorded **partial**). The fixes of 2026-11-21 held: the run passed, the Go nodes loaded the model themselves, and no busy node was dropped. But the guard refused 564 requests, all "too many requests in flight" (none for the rate limit), and 1,362 of 1,452 requests got `503` "no capacity". Status reads and chats shared the guard's 8 in-flight slots. Reads the Go nodes had stopped waiting for kept their slots while new ones were started. A refused read then made a node report no model, or fail a job's policy check.
+
+### Fixed
+- Go node (`ollama.go`): each status path has at most one read in flight. A caller that stops waiting leaves the read running (bounded by `StatusColdTimeout`), later callers join it, and its answer fills the cache. A `429` or `503` answer to a status read uses the last good reading, as a timeout does. `StatusRetry` is gone; the single running read replaces it.
+- `deploy/ollama_guard.py`: the status reads (`GET /api/tags`, `/api/ps`, `/api/version`) have their own in-flight pool of `GUARD_MAX_CONCURRENT` slots, so they and chat calls can no longer refuse each other.
+
+### Tests
+- Go node package with `-race`: pass, including two new tests, one showing that given-up reads do not pile up (one read in flight) and one showing that a `429` or `503` uses the last reading ([run](../HistoryTest/runs/2026-11-22_200325Z_node-go_e986e7a/RUN.md)). The run's only failure is a data race in `internal/reach`, a package this change does not touch; two re-runs of that package passed (see the run's note).
+- Guard: 11 of 11, including a new test that serves a status read while a chat holds the only chat slot. That test fails on the old guard ([run](../HistoryTest/runs/2026-11-22_200424Z_ollama-guard_e986e7a/RUN.md)).
+- A mock with a 6 s `/api/tags` through the guard, 8 clients and 40 requests: 0 refusals with Go nodes ([run](../HistoryTest/runs/2026-11-22_200433Z_busy-heartbeat_e986e7a/RUN.md)) and with Python nodes ([run](../HistoryTest/runs/2026-11-22_200518Z_busy-heartbeat_e986e7a/RUN.md)). The busy-model mock still passes with Go nodes ([run](../HistoryTest/runs/2026-11-22_200619Z_busy-heartbeat_e986e7a/RUN.md)). The cloud runs did not reproduce the PC's in-flight refusals, so the PC re-run is the real check.
+- PC re-run after the merge (2026-11-23, f873d32, two Go nodes, qwen2.5-coder:7b, 300 s): **pass**, 150 of 150 answered outside the first minute's model load (30 `503` while the 7b model auto-loaded), 0 errors, 0 guard refusals, 0 heartbeat drops, p95 3.2 s ([run](../HistoryTest/runs/2026-11-23_015839Z_load_f873d32/RUN.md)). The 11-22 run had 73 answered and 564 refusals.
+
+## 2026-11-22 - PC local CI covers the IDE's VS Code extension
+
+### Changed
+- `scripts/local-ci.json`: new P2P-AI-IDE check `vscode-extension` (`npm ci --ignore-scripts`, `npm run check`, `npm test`) and an npm audit gate step for `vscode-extension` in `supply-chain`. Each step has `if_file: vscode-extension/package.json`, so older IDE commits skip it. The display-needing integration test is not run on the PC, because it would open a window. See [features/local-ci.md](features/local-ci.md).
+
+### Tests
+- The new steps pass on IDE PR #24 (14/14 unit tests, audit gate passed): [HistoryTest/runs/2026-11-22_112639Z_local-ci_5f9558f](../HistoryTest/runs/2026-11-22_112639Z_local-ci_5f9558f/RUN.md). `test_local_ci.py` 24/24 and `local_ci.py check-config` pass.
+
+## 2026-11-22 - url 2.5.9 in the Rust lockfiles (RUSTSEC-2026-0592)
+
+### Security
+- `P2P-AI-Nodes/Rust/Cargo.lock` and `P2P-AI-Desktop/app/src-tauri/Cargo.lock`: `url` 2.5.8 -> 2.5.9 (with `form_urlencoded` 1.2.2 -> 1.2.3) for RUSTSEC-2026-0592. See SECURITY-LOG 2026-11-22.
+
+### Tests
+- Rust node tests pass on the bumped lockfile ([HistoryTest/runs/2026-11-22_103459Z_node-rust_69136f1](../HistoryTest/runs/2026-11-22_103459Z_node-rust_69136f1/RUN.md)).
+
 ## 2026-11-22 - Universal accounts A3: website sign-in and the volunteer gateway overlay
 
 ### Added

@@ -1,0 +1,23 @@
+2026-11-22T09:59:57 1 Microsoft-Windows-Kernel-General The system time has changed to ?2026?-?11?-?22T09:59:57.632630300Z from ?2026?-?11?-?22T09:59:57.632148500Z. Time Delta: 0 ms Change Reason: An application or system component changed the time. Proces
+2026-11-22T09:59:57 1 Microsoft-Windows-Kernel-General The system time has changed to ?2026?-?11?-?22T09:59:57.631532400Z from ?2026?-?11?-?22T09:59:56.507595000Z. Time Delta: 1123 ms Change Reason: An application or system component changed the time. Pro
+2026-11-22T05:24:28 1 Microsoft-Windows-IsolatedUserMode Secure Trustlet \??\C:\WINDOWS\System32\NgcIso.exe Id 6 and Pid 6980 started with status STATUS_SUCCESS.
+2026-11-22T05:24:26 1 Microsoft-Windows-FilterManager File System Filter 'CldFlt' (Version 10.0, ?1984?-?12?-?06T13:04:43.000000000Z) unloaded successfully.
+2026-11-22T05:24:25 1 Microsoft-Windows-IsolatedUserMode Secure Trustlet \??\C:\WINDOWS\system32\lsaiso.exe Id 1 and Pid 2204 started with status STATUS_SUCCESS.
+2026-11-22T05:23:37 41 Microsoft-Windows-Kernel-Power The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+2026-11-22T05:23:34 1 Microsoft-Windows-Hyper-V-Hypervisor Hypervisor successfully started.
+2026-11-22T05:24:28 6005 EventLog The Event log service was started.
+2026-11-22T05:24:28 6008 EventLog The previous system shutdown at 12:19:57 AM on ?11/?22/?2026 was unexpected.
+2026-11-21T10:37:25 1 Microsoft-Windows-Configuration-Change-Monitor 
+2026-11-21T10:37:25 1 Microsoft-Windows-Configuration-Change-Monitor 
+2026-11-21T10:37:25 1 Microsoft-Windows-Configuration-Change-Monitor 
+2026-11-21T10:37:25 1 Microsoft-Windows-Configuration-Change-Monitor 
+2026-11-21T10:37:25 1 Microsoft-Windows-Configuration-Change-Monitor 
+2026-11-21T10:37:25 1 Microsoft-Windows-Configuration-Change-Monitor 
+kp-vm Up 5 hours
+p2p-load-node-1 Exited (255) 5 hours ago
+p2p-load-node-b-1 Exited (255) 5 hours ago
+p2p-load-mock-ollama-1 Exited (255) 5 hours ago
+p2p-load-mock-ollama-b-1 Exited (255) 5 hours ago
+p2p-load-gateway-1 Exited (255) 5 hours ago
+buildx_buildkit_p2p-ai-release0 Up 5 hours
+

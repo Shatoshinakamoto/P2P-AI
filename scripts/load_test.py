@@ -11,6 +11,12 @@ request at a time; this script is the concurrent step after it (latency roadmap 
 3. records, per request, the status class, the client-side total time and, for streams, the time to the
    first chunk; groups them per ``--window`` seconds so a soak run shows drift over time;
 4. deletes the keys in a ``finally`` block and writes a JSON report (``--out``) and a text summary.
+5. (added 2026-11-22) while running, rewrites ``<--out>.partial`` after every ``--window`` and prints one
+   line per finished window, so a run cut short by a host crash or power loss still leaves its figures
+   up to the last window (two 24 h soaks on the owner's PC lost everything to host crashes);
+6. (added 2026-11-22) on Windows, asks the OS not to go to idle sleep while it runs
+   (``SetThreadExecutionState``; no privilege needed, released when the process ends), because a load
+   or soak run sends no keyboard or mouse input and the default power plan sleeps after 10 minutes.
 
 It can run in two modes, chosen by the gateway's configuration rather than by this script:
 - capacity (``deploy/compose.load.yml`` raises the per-key and per-IP limits): measures throughput and
@@ -34,7 +40,12 @@ Exit codes: 0 when the error rate is at or under ``--max-error-rate`` and, when 
 under ``--max-p95-ms`` and the rate of successful requests at or over ``--min-ok-rps``; 1 when a threshold failed; 2 for a bad option, a refused URL, a missing
 environment variable or when no key could be created.
 
-Dependencies: Python standard library only (no new package, CLAUDE.md section 2).
+The partial report has the same fields as the final one plus ``"partial": true`` and no verdict. It is
+written to a temporary file in the same folder and renamed over the old one (``os.replace``), so a crash
+mid-write never leaves a torn file. It holds no secrets (same content rules as the final report, CWE-532).
+
+Dependencies: Python standard library only (no new package, CLAUDE.md section 2); ``ctypes`` for the
+Windows sleep request.
 """
 from __future__ import annotations
 
@@ -45,6 +56,7 @@ import math
 import os
 import random
 import sys
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -191,6 +203,86 @@ class Client:
         return status, (time.monotonic() - t0) * 1000, (ttfb if stream else None)
 
 
+def keep_awake() -> None:
+    """Ask Windows not to enter idle sleep while this process runs; a no-op on other systems.
+
+    Uses ``SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)``: no privilege is needed, the
+    display may still turn off, and the request ends with the process (so a crashed run cannot leave the
+    machine awake for good). Failures are ignored: sleeping is a lost run, not a security problem.
+
+    Security: calls one documented kernel32 function with constant flags; no input reaches it.
+    """
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        es_continuous, es_system_required = 0x80000000, 0x00000001
+        ctypes.windll.kernel32.SetThreadExecutionState(es_continuous | es_system_required)
+    except (AttributeError, OSError):
+        pass
+
+
+def build_report(a: argparse.Namespace, t: Target, allowed: set[int], samples: list, elapsed: float) -> dict:
+    """Return the report dict (no verdict) for ``samples`` collected over ``elapsed`` seconds.
+
+    Used for the final report and for the partial one written after every window. Only counts, status
+    codes and times go in: no key, prompt or answer text (CWE-532, CWE-200).
+    """
+    by_status: dict[str, int] = {}
+    for _, s, _, _ in samples:
+        by_status[str(s)] = by_status.get(str(s), 0) + 1
+    ok = [x for x in samples if 200 <= x[1] < 300]
+    expected = [x for x in samples if x[1] in allowed]
+    errors = [x for x in samples if not (200 <= x[1] < 300) and x[1] not in allowed]
+    total = len(samples)
+    error_rate = (len(errors) / total) if total else 1.0
+    windows = []
+    nwin = max(1, math.ceil(elapsed / a.window))
+    for w in range(nwin):
+        ws = [x for x in samples if w * a.window <= x[0] < (w + 1) * a.window]
+        wok = [x[2] for x in ws if 200 <= x[1] < 300]
+        werr = sum(1 for x in ws if not (200 <= x[1] < 300) and x[1] not in allowed)
+        windows.append({"window": w, "start_s": w * a.window, "requests": len(ws), "errors": werr,
+                        "rps": round(len(ws) / a.window, 2), "latency_ok": stats(wok)})
+    return {
+        "config": {"concurrency": a.concurrency, "duration_s": a.duration, "rate": a.rate, "keys": a.keys,
+                   "stream": a.stream, "max_tokens": a.max_tokens, "model": a.model, "allow_status": sorted(allowed),
+                   "max_error_rate": a.max_error_rate, "max_p95_ms": a.max_p95_ms, "min_ok_rps": a.min_ok_rps,
+                   "require_recovery": a.require_recovery,
+                   "gateway": f"{t.scheme}://{t.host}:{t.port}"},
+        "elapsed_s": round(elapsed, 1),
+        "requests": total, "ok": len(ok), "expected_refusals": len(expected), "errors": len(errors),
+        "error_rate": round(error_rate, 5), "throughput_rps": round(total / elapsed, 2) if elapsed else 0,
+        "ok_rps": round(len(ok) / elapsed, 2) if elapsed else 0,
+        "by_status": by_status,
+        "latency_ok_total": stats([x[2] for x in ok]),
+        "latency_ok_first_chunk": stats([x[3] for x in ok if x[3] is not None]),
+        "windows": windows,
+    }
+
+
+def write_json_atomic(path: str, data: dict) -> None:
+    """Write ``data`` as JSON to ``path`` through a temp file in the same folder and ``os.replace``.
+
+    A crash or power loss mid-write leaves either the old file or the new one, never a torn one.
+    Security: the temp file is made by ``tempfile.mkstemp`` (private, unpredictable name, CWE-377).
+    """
+    folder = os.path.dirname(os.path.abspath(path))
+    fd, tmp = tempfile.mkstemp(prefix=".load-report-", suffix=".tmp", dir=folder)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Concurrent load / soak test against a test gateway.")
     ap.add_argument("--gateway", default="http://127.0.0.1:8080")
@@ -272,10 +364,40 @@ def main() -> int:
             finally:
                 cl.close()
 
+        done = threading.Event()
+
+        def progress() -> None:
+            # One line per finished window on stdout (load.log) and, with --out, a partial report, so a host
+            # crash keeps the figures up to the last window instead of losing the whole run.
+            w = 0
+            while not done.wait(max(0.0, start + (w + 1) * a.window - time.monotonic())):
+                with rec.lock:
+                    snap = list(rec.samples)
+                ws = [x for x in snap if w * a.window <= x[0] < (w + 1) * a.window]
+                wok = sorted(x[2] for x in ws if 200 <= x[1] < 300)
+                werr = sum(1 for x in ws if not (200 <= x[1] < 300) and x[1] not in allowed)
+                print(f"window {w} +{w * a.window}s: {len(ws)} req, {werr} err, p95 {None if not wok else round(percentile(wok, 0.95), 1)} ms",
+                      flush=True)
+                if a.out:
+                    rep = build_report(a, t, allowed, snap, time.monotonic() - start)
+                    rep["partial"] = True
+                    try:
+                        write_json_atomic(a.out + ".partial", rep)
+                    except OSError as e:
+                        print(f"warning: could not write the partial report ({e.__class__.__name__})", file=sys.stderr)
+                w += 1
+
         print(f"load: {a.concurrency} clients, {a.keys} keys, {a.duration}s, stream={a.stream}, model={a.model}", flush=True)
-        with ThreadPoolExecutor(max_workers=a.concurrency) as pool:
-            for n in range(a.concurrency):
-                pool.submit(worker, n)
+        keep_awake()
+        mon = threading.Thread(target=progress, name="progress", daemon=True)
+        mon.start()
+        try:
+            with ThreadPoolExecutor(max_workers=a.concurrency) as pool:
+                for n in range(a.concurrency):
+                    pool.submit(worker, n)
+        finally:
+            done.set()
+            mon.join(timeout=10)
         elapsed = time.monotonic() - start
     finally:
         for kid, _ in keys:
@@ -285,37 +407,13 @@ def main() -> int:
                 print(f"warning: could not delete throwaway key {kid}", file=sys.stderr)
 
     samples = rec.samples
-    by_status: dict[str, int] = {}
-    for _, s, _, _ in samples:
-        by_status[str(s)] = by_status.get(str(s), 0) + 1
+    report = build_report(a, t, allowed, samples, elapsed)
     ok = [x for x in samples if 200 <= x[1] < 300]
     expected = [x for x in samples if x[1] in allowed]
     errors = [x for x in samples if not (200 <= x[1] < 300) and x[1] not in allowed]
-    total = len(samples)
-    error_rate = (len(errors) / total) if total else 1.0
-    windows = []
-    nwin = max(1, math.ceil(elapsed / a.window))
-    for w in range(nwin):
-        ws = [x for x in samples if w * a.window <= x[0] < (w + 1) * a.window]
-        wok = [x[2] for x in ws if 200 <= x[1] < 300]
-        werr = sum(1 for x in ws if not (200 <= x[1] < 300) and x[1] not in allowed)
-        windows.append({"window": w, "start_s": w * a.window, "requests": len(ws), "errors": werr,
-                        "rps": round(len(ws) / a.window, 2), "latency_ok": stats(wok)})
-    report = {
-        "config": {"concurrency": a.concurrency, "duration_s": a.duration, "rate": a.rate, "keys": a.keys,
-                   "stream": a.stream, "max_tokens": a.max_tokens, "model": a.model, "allow_status": sorted(allowed),
-                   "max_error_rate": a.max_error_rate, "max_p95_ms": a.max_p95_ms, "min_ok_rps": a.min_ok_rps,
-                   "require_recovery": a.require_recovery,
-                   "gateway": f"{t.scheme}://{t.host}:{t.port}"},
-        "elapsed_s": round(elapsed, 1),
-        "requests": total, "ok": len(ok), "expected_refusals": len(expected), "errors": len(errors),
-        "error_rate": round(error_rate, 5), "throughput_rps": round(total / elapsed, 2) if elapsed else 0,
-        "ok_rps": round(len(ok) / elapsed, 2) if elapsed else 0,
-        "by_status": by_status,
-        "latency_ok_total": stats([x[2] for x in ok]),
-        "latency_ok_first_chunk": stats([x[3] for x in ok if x[3] is not None]),
-        "windows": windows,
-    }
+    total, error_rate, by_status, windows = len(samples), report["error_rate"], report["by_status"], report["windows"]
+    if not total:
+        error_rate = 1.0
     failed = []
     if error_rate > a.max_error_rate:
         failed.append(f"error rate {error_rate:.4f} > {a.max_error_rate}")
@@ -349,8 +447,11 @@ def main() -> int:
               f"p95 {w['latency_ok'].get('p95_ms')} ms")
     print("VERDICT " + report["verdict"] + ("" if not failed else ": " + "; ".join(failed)))
     if a.out:
-        with open(a.out, "w", encoding="utf-8") as f:
-            json.dump(report, f, indent=2)
+        write_json_atomic(a.out, report)
+        try:
+            os.unlink(a.out + ".partial")  # the final report supersedes it
+        except OSError:
+            pass
     return 1 if failed else 0
 
 

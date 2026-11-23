@@ -1,0 +1,111 @@
+npm warn deprecated @secretlint/secretlint-rule-preset-recommend@10.2.2: Built into secretlint v14 and later. Remove this package; the rule id still works. https://github.com/secretlint/secretlint/blob/HEAD/docs/rules/preset-recommend.md
+
+added 154 packages, and audited 155 packages in 6s
+
+51 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+> p2p-ai@0.1.0 check
+> tsc -p . --noEmit
+
+
+> p2p-ai@0.1.0 test
+> node --test tests/*.test.ts
+
+TAP version 13
+# Subtest: models: key only in Authorization, sorted ids
+ok 1 - models: key only in Authorization, sorted ids
+  ---
+  duration_ms: 17.896111
+  type: 'test'
+  ...
+# Subtest: chat streams text and sends only checked fields
+ok 2 - chat streams text and sends only checked fields
+  ---
+  duration_ms: 5.608319
+  type: 'test'
+  ...
+# Subtest: stop aborts a turn
+ok 3 - stop aborts a turn
+  ---
+  duration_ms: 4.305717
+  type: 'test'
+  ...
+# Subtest: a redirect is not followed and the key goes nowhere else
+ok 4 - a redirect is not followed and the key goes nowhere else
+  ---
+  duration_ms: 4.132714
+  type: 'test'
+  ...
+# Subtest: status codes map to fixed errors without the key or address
+ok 5 - status codes map to fixed errors without the key or address
+  ---
+  duration_ms: 5.795795
+  type: 'test'
+  ...
+# Subtest: caps: a huge model list and an endless stream are cut off
+ok 6 - caps: a huge model list and an endless stream are cut off
+  ---
+  duration_ms: 54.879062
+  type: 'test'
+  ...
+# Subtest: bad inputs are refused before any request
+ok 7 - bad inputs are refused before any request
+  ---
+  duration_ms: 0.529578
+  type: 'test'
+  ...
+# Subtest: an unreachable gateway is a fixed connect error
+ok 8 - an unreachable gateway is a fixed connect error
+  ---
+  duration_ms: 1.415951
+  type: 'test'
+  ...
+# Subtest: webview messages are allow-listed and capped
+ok 9 - webview messages are allow-listed and capped
+  ---
+  duration_ms: 1.571258
+  type: 'test'
+  ...
+# Subtest: a pinned CA is trusted; no pin or another CA is refused
+ok 10 - a pinned CA is trusted; no pin or another CA is refused
+  ---
+  duration_ms: 120.480093
+  type: 'test'
+  ...
+# Subtest: SSE lines
+ok 11 - SSE lines
+  ---
+  duration_ms: 2.292949
+  type: 'test'
+  ...
+# Subtest: model lists and ids
+ok 12 - model lists and ids
+  ---
+  duration_ms: 0.359888
+  type: 'test'
+  ...
+# Subtest: HTTP status
+ok 13 - HTTP status
+  ---
+  duration_ms: 0.216464
+  type: 'test'
+  ...
+# Subtest: URLs, names and keys
+ok 14 - URLs, names and keys
+  ---
+  duration_ms: 0.619742
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 317.395796
+npm audit gate: passed

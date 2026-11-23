@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ed2683604457187ed1f365643522235b7c236c47e081c52a1c9fa6ea39a7870",
+   "size": 2820
+  },
+  "command.txt": {
+   "sha256": "05123b7e25ea58daa263bf35d97cfaee36c38fd2d390010dc5c7597a28d30855",
+   "size": 75
+  },
+  "environment.md": {
+   "sha256": "5da3cada29882438bb9c1c7908ce26f895967a5da49a7d0cfb9c15f27c91c192",
+   "size": 137
+  },
+  "results/pc-podman-runs.md": {
+   "sha256": "21e3ea18661a5ac1dcbce73cfbac864b09bb33ad35ac7629f264119475ba244c",
+   "size": 2878
+  },
+  "results/summary.txt": {
+   "sha256": "7bd07650c364eb090af332a736202f0b265e1c8810693ffe2c3c19f5b3bdde26",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4de82b05721a82049b94646d27a624960e4e58d9aea3199dc69a459d90aa6927",
+  "run_id": "2026-11-22_112639Z_local-ci_5f9558f"
+ },
+ "run": {
+  "area": "container-engine",
+  "branch_or_pr": "claude/project-thread-0fo2r5",
+  "collected_utc": "2026-11-22T20:06:44Z",
+  "commit": "78d5d2e0fc0dcfb222e5c0cefee1fed21241c9d9",
+  "count_unit": "",
+  "date_utc": "2026-11-22T19:58:00Z",
+  "dirty": false,
+  "duration_s": 330.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-22_195800Z_container-engine_78d5d2e",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 0,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread: Docker/Podman instead of WSL (E3 PC test)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer setup on Podman's Windows WSL machine (Podman 5.8.10, rootless): two fixes found, stops at missing cgroup cont",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-22_195800Z_container-engine_78d5d2e
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 330.0
+commit: 78d5d2e0fc0dcfb222e5c0cefee1fed21241c9d9
+machine: pc

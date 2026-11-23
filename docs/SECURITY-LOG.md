@@ -1,3 +1,40 @@
+## 2026-11-22 — Podman: no stack without its resource limits; correction to the 2026-11-21 rootless result
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-732 (modes on a shared drive)
+- **Severity:** not scored; Podman support is new and experimental, no release affected. KEV no.
+- **Affected:** `deploy/volunteer/setup.sh` (Podman preflight, certificate helpers on podman machine)
+- **What changed:** rootless Podman must report the `memory`, `pids` and `cpu` cgroup controllers in `podman info`, or setup stops with exit 3 before building. On a podman machine the certificate helpers run as the image's non-root user (the host uid cannot be mapped), and the gateway-key modes step accepts a key that the shared drive already makes readable; setup says that `tls/` is then protected by the folder's host permissions. The CA key is still never mounted.
+- **Why it is secure now:** the memory, CPU and process limits are never silently dropped (fail closed, NIST SC-6, CWE-400); helpers never run as root (NIST AC-6).
+- **Correction:** the 2026-11-21 entry said rootless Podman passed. Its isolation probes did pass, but that run was on cgroup v1 without controllers, so the containers had no resource limits. That configuration is refused now.
+- **Verification:** [HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e](../HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md) (PC, Podman 5.8.10 WSL machine); volunteer suites pass (92 passed, 6 skipped).
+
+## 2026-11-22 — One status read in flight per path (Go node); separate in-flight pool for status reads (ollama-guard)
+- **Type:** hardening (availability)
+- **CVE / CWE / advisory:** none. CWE-770 (requests that were given up on still held the guard's in-flight slots), CWE-400; NIST SC-5.
+- **Severity:** no CVSS (not a vulnerability). Behind a shared guard, status reads and chats refused each other, so most requests got "no capacity".
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/ollama.go`; `deploy/ollama_guard.py`.
+- **What changed:** a Go node keeps at most one read per status path in flight and never starts a second while one runs; a `429` or `503` on a status read uses the last good reading. The guard gives status GETs a second pool the size of `GUARD_MAX_CONCURRENT`.
+- **Why it is secure now:** both guard pools stay bounded; the in-flight total is at most twice the setting, and only the read-only status GETs use the second pool. Inference calls keep their own limit unchanged (CWE-770). Every node read is still bounded by `StatusColdTimeout` (CWE-400). A stand-in reading is the node's own, at most 60 s old, and the policy still checks every job against it (NIST AC-3). A refused connection, an open breaker or any other status still fails at once. Writing to these rules does not by itself make the system compliant; formal compliance needs an assessment.
+- **Verification:** see the CHANGELOG entry of the same date. gitleaks is not installed in this environment; the recorder's built-in secret scan ran instead. PC confirmation 2026-11-23: 150/150 answered, 0 guard refusals ([run](../HistoryTest/runs/2026-11-23_015839Z_load_f873d32/RUN.md)).
+
+## 2026-11-22 — PC CI: npm audit gate for the IDE's VS Code extension
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-1395 (dependency on a vulnerable third-party component)
+- **Severity:** n/a
+- **Affected:** `scripts/local-ci.json` (P2P-AI-IDE checks)
+- **What changed:** the PC runner now runs `scripts/npm_audit_gate.py vscode-extension` and the extension's type check and unit tests on every IDE commit that has `vscode-extension/package.json`. `npm ci --ignore-scripts` keeps install scripts from running.
+- **Why it is secure now:** new npm dependencies in the extension are scanned the same way as the app's (SSDF RV.1, NIST RA-5, SI-2).
+- **Verification:** HistoryTest/runs/2026-11-22_112639Z_local-ci_5f9558f (14/14, gate passed).
+
+## 2026-11-22 — url crate 2.5.9 (RUSTSEC-2026-0592)
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** RUSTSEC-2026-0592 (`url` < 2.5.9). It was found by `cargo audit` on the PC run of P2P-AI-IDE PR #23 on 2026-11-22. Its CVE alias, CVSS, EPSS and KEV status were not looked up here; check them with `cargo audit`.
+- **Severity:** not recorded (see above)
+- **Affected:** `P2P-AI-Nodes/Rust/Cargo.lock`, `P2P-AI-Desktop/app/src-tauri/Cargo.lock` (`url` 2.5.8)
+- **What changed:** `cargo update -p url --precise 2.5.9` in both, which also moves `form_urlencoded` 1.2.2 -> 1.2.3. No source changes.
+- **Why it is secure now:** the fixed upstream release is in use (NIST SI-2, SSDF RV.2).
+- **Verification:** Rust node `cargo test --locked` passes: HistoryTest/runs/2026-11-22_103459Z_node-rust_69136f1. The desktop shell can't be built in the cloud (no gtk), so the PC local-ci desktop check covers it.
+
 ## 2026-11-22 — Website sign-in with universal accounts (ADR-030 A3)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (new feature); controls for CWE-352, CWE-294, CWE-287, CWE-269, CWE-312, CWE-362, CWE-613, CWE-918, CWE-601, CWE-319
