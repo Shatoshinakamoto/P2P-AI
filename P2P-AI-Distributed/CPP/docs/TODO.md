@@ -44,8 +44,9 @@
 - [ ] Enumerate model tensors/layers (done structurally; verify with real GGUF files)
 - [ ] Map layers to runtime stages (llama_adapter::collect_stage_tensors)
 - [ ] Load stage-specific model tensors (llama_adapter::load_stage)
-- [~] GPU backends for the stage executor: one device per stage through ggml (`--backend`, `--gpu-device`), 2026-11-17. Vulkan built and run on Mesa's software driver in the cloud (output equals the CPU baseline); real GPUs (7900 XT + RX 580 on the maintainer's PC), ROCm and CUDA builds pending. Qwen3 dense and Qwen3 MoE (`qwen3moe`) stages since 2026-11-17, checked on Qwen3-0.6B and a tiny random MoE fixture; the real Qwen3 30B MoE is pending (PC run).
-- [ ] Qwen3 MoE quantized check: the tiny random Q8_0 MoE fixtures drift from llama.cpp after a few tokens (runs 2026-11-17_131828Z and 2026-11-17_132529Z, both recorded as fail). The f32-KV diagnostic (run 2026-11-17_132313Z) matches, so the cause is likely llama.cpp's f16 KV cache on near-tied logits. Close this with the real quantized qwen3-coder:30b split on the PC matching single-node llama.cpp, or with a test baseline option for an f32 KV cache. Open: first real distributed model; benchmark 1 GPU vs 2 GPU
+- [x] GPU backends for the stage executor: one device per stage through ggml (`--backend`, `--gpu-device`), 2026-11-17. Vulkan on real GPUs 2026-11-23 (RX 7900 XT head + RX 580 tail in one PC): Qwen2.5-0.5B and qwen3-coder:30b (MoE) splits equal single-node llama.cpp, Qwen2.5-32B Q4_K_M runs split 46:18 at 4.92 tokens/s. ROCm and CUDA builds not run. Qwen3 dense and Qwen3 MoE (`qwen3moe`) stages since 2026-11-17.
+- [x] Qwen3 MoE quantized check: the tiny random Q8_0 MoE fixtures drift from llama.cpp after a few tokens (runs 2026-11-17_131828Z and 2026-11-17_132529Z, both recorded as fail). The f32-KV diagnostic (run 2026-11-17_132313Z) matches, so the cause is likely llama.cpp's f16 KV cache on near-tied logits. Closed 2026-11-23: the real quantized qwen3-coder:30b split on two GPUs equals single-node llama.cpp for all 12 tokens (run 2026-11-23_035300Z).
+- [ ] Open: benchmark 1 GPU vs 2 GPU; the two-machine run (S4, deferred by the maintainer); ROCm/CUDA stage builds
 
 ## Security
 - [x] Threat model doc, key lifecycle, certificate/trust model (ed25519_verifier + mtls_transport written, THREAT-MODEL.md)

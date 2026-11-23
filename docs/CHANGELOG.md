@@ -1,3 +1,17 @@
+## 2026-11-23 - Sharded runtime on two real GPUs: 32B split and Qwen3 MoE
+
+The PC runs from the sharded GPU plan (S2 and the real MoE check), single host as Pheonix chose. Guide: [sharded-inference.md, GPU stages](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#gpu-stages).
+
+### Tests
+- Windows Vulkan build on the PC (MSYS2), test_inference 54 of 54 ([run](../HistoryTest/runs/2026-11-23_033300Z_sharded_901474c/RUN.md)).
+- Qwen2.5-0.5B split 12:12, head on the RX 7900 XT, tail on the RX 580: equals single-node llama.cpp ([run](../HistoryTest/runs/2026-11-23_034600Z_sharded_901474c/RUN.md)).
+- Qwen2.5-32B Q4_K_M (fits on neither card): split 42:22 refused by the free-memory check before allocating ([run](../HistoryTest/runs/2026-11-23_034800Z_sharded_901474c/RUN.md)); split 46:18 runs at 4.92 tokens/s with every weight on the GPUs ([run](../HistoryTest/runs/2026-11-23_035000Z_sharded_901474c/RUN.md)).
+- qwen3-coder:30b (Qwen3 MoE, Ollama's own file) split 36:12: the same 12 tokens as single-node llama.cpp, 3.80 tokens/s ([run](../HistoryTest/runs/2026-11-23_035300Z_sharded_901474c/RUN.md)). This closes the open item about the quantized MoE fixtures' drift.
+
+### Changed
+- CPP TODO: GPU stages done on real GPUs; the MoE drift item closed; open items now the 1-vs-2-GPU benchmark, two machines and ROCm/CUDA stage builds.
+- PC build notes: the MSYS2 package list also needs `mingw-w64-x86_64-spirv-headers`.
+
 ## 2026-11-23 - Files and history page checked on the PC with a real agent run
 
 ### Added

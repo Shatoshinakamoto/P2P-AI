@@ -98,7 +98,7 @@ build-llama\infer_cli.exe --list | <model> <cpu|cuda|rocm|vulkan|metal> "<prompt
 | Backend | Option | Configure-time check | Runtime check | Status |
 |---|---|---|---|---|
 | CPU | always with `WITH_LLAMA` | — | — | **built, ran real Qwen2.5-0.5B inference (Windows, MinGW)** |
-| Vulkan | `P2PGPU_LLAMA_VULKAN` | Vulkan headers+loader+`glslc` else `FATAL_ERROR` | built + Vulkan device enumerated by ggml, else `DeviceInvalid` | **not built/run** (no Vulkan SDK/glslc on test host; host has AMD GPUs with Vulkan drivers) |
+| Vulkan | `P2PGPU_LLAMA_VULKAN` | Vulkan headers+loader+`glslc` else `FATAL_ERROR` | built + Vulkan device enumerated by ggml, else `DeviceInvalid` | built and run 2026-11-23 on Windows with MSYS2 mingw64 (packages gcc, cmake, ninja, vulkan-headers, vulkan-loader, shaderc, spirv-headers): RX 7900 XT + RX 580, stage splits equal llama.cpp (HistoryTest/runs/2026-11-23_035300Z_sharded_901474c) |
 | CUDA | `P2PGPU_LLAMA_CUDA` (+ optional `P2PGPU_CUDA_ARCHITECTURES`) | CUDA Toolkit with `nvcc` and cuBLAS else `FATAL_ERROR` | as above (ggml registry name "CUDA") | **not built/run** (no NVIDIA SDK/GPU on this host) |
 | HIP/ROCm | `P2PGPU_LLAMA_HIP` (+ optional `P2PGPU_HIP_ARCHITECTURES`) | `hip`, `hipblas`, `rocblas` >= 6.1 (honours `ROCM_PATH`, `/opt/rocm`) else `FATAL_ERROR` | as above (ggml registry name "ROCm") | **not built/run** (no ROCm SDK on this host) |
 | Metal | `P2PGPU_LLAMA_METAL` | Apple only else `FATAL_ERROR` | as above | **not built/run** (no Apple host) |

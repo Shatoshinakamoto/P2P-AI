@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6f39d5e4efb62592c009ed91627e570e58eb9e9515e64574df0c9a24bd2a3a32",
+   "size": 2710
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ade0cc30be2ee59ab5bd8031460d27f614de62e8e99702e0ca4af462f977c8d1",
+   "size": 128
+  },
+  "results/summary.txt": {
+   "sha256": "8e080a363b8020f8123cbfc3d135f0c180276f3eded46ee297d95491278942b6",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "58e571e2ea05bc194a84cbbf68377b9d35306fcab9d1b394d707bad72550a58f",
+  "run_id": "2026-11-23_034800Z_sharded_901474c"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-23T03:59:32Z",
+  "commit": "901474c0",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:50:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_035000Z_sharded_901474c",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 137,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread: split models across machines with GPU backends (S2, S3 real MoE)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "PC S2: Qwen2.5-32B split 46:18 across RX 7900 XT and RX 580 (Vulkan), 4.92 tokens/s",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
