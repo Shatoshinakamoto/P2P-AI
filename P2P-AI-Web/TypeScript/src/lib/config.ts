@@ -2,6 +2,7 @@
 // SECURITY: secrets are never given insecure production defaults (ASVS V2/V14, NIST CM-6).
 
 import { readFileSync, statSync } from "node:fs";
+import { sampleRatio } from "./tracecontext";
 
 export const isProd = process.env.NODE_ENV === "production";
 
@@ -91,6 +92,9 @@ export const config = {
   // can be left out of the web server entirely (least privilege, NIST AC-6). GATEWAY_KEY_ISSUER_KEY_FILE works too.
   gatewayKeyIssuerKey: secretFromEnv("GATEWAY_KEY_ISSUER_KEY"),
   gatewayRoutingMode: process.env.GATEWAY_ROUTING_MODE || "", // "", "climb" or "tiered" (sent as X-P2P-Mode)
+  // Request tracing (tracecontext.ts): the share of completions sent to the gateway marked "sampled" in their
+  // traceparent, 0..1 (default 1). Used only by a gateway with GATEWAY_TRACING_TRUST_PARENT=true.
+  tracingSample: sampleRatio(process.env.WEB_TRACING_SAMPLE),
   // Per-user gateway keys (gateway-credentials.ts): "auto" (default: on when GATEWAY_ADMIN_KEY and WEB_DATA_KEY
   // are set), "true" (required, fail closed) or "false" (shared GATEWAY_API_KEY). Unknown values mean "true".
   // SECURITY: a typo must not silently weaken isolation, so anything unrecognised is treated as required.

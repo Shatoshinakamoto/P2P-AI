@@ -44,6 +44,9 @@ const (
 	hubMaxGateways = 100000
 	// fedNestedFeature is the hello answer feature of a hub that takes the nested record fields.
 	fedNestedFeature = "nested_v1"
+	// fedTraceFeature is the hello answer feature of a hub that sends its trace context
+	// ("traceparent") in fed_infer to members whose record carries trace_context (tracing.go).
+	fedTraceFeature = "trace_v1"
 	// fedLoopCode is the refusal code of a request that would loop between hubs.
 	fedLoopCode = "federation_loop"
 )

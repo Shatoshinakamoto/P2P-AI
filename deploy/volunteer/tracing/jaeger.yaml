@@ -1,0 +1,66 @@
+# deploy/volunteer/tracing/jaeger.yaml -- configuration of the local trace viewer (Jaeger 2.23.0) in compose.tracing.yml.
+#
+# Purpose: replaces Jaeger's built-in all-in-one configuration so that the viewer (1) keeps a bounded number of traces
+# in memory (TRACES_MAX_TRACES, default 20000) and (2) opens only the two ports this stack uses: OTLP/HTTP on 4318
+# (spans from the gateway, on the internal network) and the viewer on 16686 (published on 127.0.0.1 by Compose).
+# Feature page: docs/features/request-tracing.md; every key: docs/configuration/volunteer-compose.md
+# ("Request tracing overlay").
+#
+# Based on cmd/jaeger/internal/all-in-one.yaml of Jaeger v2.23.0 (Apache-2.0), with these parts removed on purpose:
+#   - the Jaeger and Zipkin receivers and OTLP/gRPC (nothing here sends them; fewer listeners, NIST CM-7);
+#   - remote sampling, expvar, zPages and the Prometheus self-metrics (debug and admin endpoints, CWE-215, NIST CM-7);
+#   - the query service's AI/MCP endpoint (not needed to look at traces; less surface, CM-7).
+#
+# Security:
+#   - SECURITY: max_traces bounds memory use inside the container's 512 MB limit, so a busy gateway makes the viewer
+#     drop its oldest traces instead of running out of memory and restarting (CWE-400, CWE-770, NIST SC-5).
+#   - SECURITY: the file holds no secrets; it is mounted read-only (:ro) and the container's root stays read-only.
+#   - Traces stay in memory only (no trace data on disk); they are gone when the viewer restarts (NIST AU-11 is the
+#     operator's choice).
+
+service:
+  extensions: [jaeger_storage, jaeger_query]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [jaeger_storage_exporter]
+  telemetry:
+    # SECURITY: Jaeger's own metrics endpoint is off (it would be another listener, NIST CM-7).
+    metrics:
+      level: none
+    logs:
+      level: info
+
+extensions:
+  jaeger_query:
+    storage:
+      traces: some_storage
+    # The viewer and its API; Compose publishes this port on 127.0.0.1 only (CIS Docker 5.13).
+    http:
+      endpoint: "0.0.0.0:16686"
+    # SECURITY: the gRPC query API is not used by this stack; bound to the container's loopback so it is not reachable
+    # from the networks (CWE-1327, NIST SC-7).
+    grpc:
+      endpoint: "127.0.0.1:16685"
+
+  jaeger_storage:
+    backends:
+      some_storage:
+        memory:
+          # SECURITY: the bound on stored traces (CWE-770). Jaeger's own default is 100000, too many for 512 MB.
+          max_traces: ${env:TRACES_MAX_TRACES:-20000}
+
+receivers:
+  otlp:
+    protocols:
+      # OTLP/HTTP only, on the internal network trace_internal (the port is not published).
+      http:
+        endpoint: "0.0.0.0:4318"
+
+processors:
+  batch:
+
+exporters:
+  jaeger_storage_exporter:
+    trace_storage: some_storage

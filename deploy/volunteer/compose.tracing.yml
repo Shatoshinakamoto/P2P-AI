@@ -18,7 +18,8 @@
 #     NIST SC-7); the gateway refuses plain HTTP to any collector that is not local or private (CWE-319).
 #   - Container: Jaeger's own non-root user (10001), no capabilities, no-new-privileges, read-only root with a small
 #     noexec tmpfs, memory, CPU and process limits (CIS Docker 5.3, 5.10, 5.12, 5.25, 5.28; NIST AC-6, CM-7).
-#   - Image pinned by digest (SLSA, NIST SP 800-161); traces are kept in memory only and are gone when the viewer
+#   - Image pinned by digest (SLSA, NIST SP 800-161); traces are kept in memory only, at most TRACES_MAX_TRACES
+#     (default 20000, oldest dropped first, CWE-770), and are gone when the viewer
 #     restarts (no trace data on disk, NIST AU-11 retention is the operator's choice).
 #   - The gateway's other settings are unchanged; it only joins trace_internal and gets the GATEWAY_TRACING_* keys.
 # Every setting: docs/configuration/volunteer-compose.md ("Request tracing overlay").
@@ -40,6 +41,16 @@ services:
     profiles: [gateway]
     # Jaeger 2.23.0 (all-in-one: OTLP receiver, in-memory store, viewer), multi-arch index digest.
     image: docker.io/jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
+    # Our own configuration instead of Jaeger's built-in one: a bound on stored traces and only the two ports this
+    # stack uses (tracing/jaeger.yaml explains every part).
+    command: ["--config", "/etc/jaeger/jaeger.yaml"]
+    environment:
+      # SECURITY: most traces kept in memory; the oldest are dropped first, so memory stays inside mem_limit
+      # (CWE-770, NIST SC-5). About 20 KB per typical trace; 20000 fits the 512 MB limit with room to spare.
+      TRACES_MAX_TRACES: ${TRACES_MAX_TRACES:-20000}
+    volumes:
+      # SECURITY: read-only; the file holds no secrets.
+      - ./tracing/jaeger.yaml:/etc/jaeger/jaeger.yaml:ro
     ports:
       # SECURITY: the viewer on this computer only (CIS Docker 5.13); OTLP (4318) is reachable only on trace_internal.
       - "127.0.0.1:${TRACES_PORT:-16686}:16686"

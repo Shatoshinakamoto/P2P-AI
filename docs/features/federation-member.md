@@ -92,6 +92,10 @@ hub sends `"hub"`, `gateways` = itself plus the sum over its approved, routed me
 1-100 000, a negative or fractional `depth` or another `kind`, and does not route a member whose `depth` is above 3.
 An older hub never sees these fields.
 
+**Trace context (2026-11-23).** When the hub's hello answer lists `trace_v1`, the record also carries
+`"trace_context": true`: this member takes a `traceparent` in `fed_infer`. A hub refuses any other value of the
+field, and sends `traceparent` only to members whose record carried it. An older hub never sees the field.
+
 ### 2.3 Commands
 
 `fed_infer` body (unknown fields are refused):
@@ -106,6 +110,7 @@ An older hub never sees these fields.
 | `stream` | no | `false` only in this slice (`true` answers `unsupported`) |
 | `user` | no | an opaque per-hub-user pseudonym, `[A-Za-z0-9._:-]{1,64}`; one user holds at most half of the federation slots |
 | `hub_path` | no | slice 7g: the ids of the hubs the request crossed, root first; 1-4 distinct hub ids. Sent only to a member whose record carried the nested fields. A member that is also a hub refuses the request (`federation_loop`) when the list holds its own hub id or already has 4 entries |
+| `traceparent` | no | 2026-11-23: the hub's `node.attempt` span as a W3C trace context (version `00`, lower-case hex, non-zero ids); anything else is refused (`invalid_request`). Sent only to a member whose record carried `trace_context`. The member never continues the hub's trace: with tracing on it starts its own `federation.request` trace with its own sampling and records the hub's span only as a span link ([request-tracing.md](request-tracing.md)) |
 
 `fed_cancel` body: exactly `{request_id}`. The answer says whether the request was running (`cancelled: true`).
 

@@ -31,6 +31,10 @@ package gateway
 //     clamped into the window the gateway measured, so a node cannot draw spans outside its
 //     own attempt or make the trace claim the gateway was slow.
 //   - The collector endpoint is operator configuration (validated in config, CWE-918).
+//   - A federation hub's trace context (fed_infer "traceparent", federation_member.go) is
+//     untrusted too: the member never continues the hub's trace. It starts its own trace with
+//     its own sampling decision and records the hub's attempt only as an OTLP span link, so a
+//     hub cannot pick the member's trace ids, force it to sample or write into its traces.
 //
 // Security controls:
 //   - CWE-532 / CWE-359 / CWE-200: a span never holds a prompt, an answer, a tool argument, a
@@ -197,6 +201,9 @@ type span struct {
 	name   string
 	kind   int
 	start  time.Time
+	// link is a related span in another trace (OTLP span link), or the zero value. Only ids,
+	// never attributes: set by startLinked for federated work (the hub's node.attempt span).
+	link spanContext
 
 	mu     sync.Mutex
 	end    time.Time
@@ -423,6 +430,30 @@ func (t *tracer) startRequest(r *http.Request, route string) (*http.Request, *sp
 	return r.WithContext(context.WithValue(r.Context(), spanKey{}, carrier)), carrier.s
 }
 
+// startLinked starts the SERVER span of work that did not come in as an HTTP request to this
+// gateway (a federation hub's fed_infer, federation_member.go) and returns ctx with it. The span
+// is the root of a new trace with this gateway's own sampling decision; link, when valid, is
+// recorded as an OTLP span link only. With tracing off it returns ctx and nil.
+//
+// SECURITY: the linked context is never continued: its trace id, parent and sampled flag do not
+// become this trace's (CWE-345, NIST AU-10), so the caller cannot force sampling here (CWE-400)
+// or attach this gateway's spans to a trace it chose.
+func (t *tracer) startLinked(ctx context.Context, name string, link spanContext) (context.Context, *span) {
+	if t == nil {
+		return ctx, nil
+	}
+	sc := spanContext{trace: newTraceID(), span: newSpanID()}
+	sc.sampled = sampledByRatio(sc.trace, t.ratio)
+	carrier := spanCarrier{sc: sc}
+	if sc.sampled {
+		carrier.s = &span{t: t, sc: sc, name: name, kind: spanKindServer, start: time.Now()}
+		if link.valid() {
+			carrier.s.link = link
+		}
+	}
+	return context.WithValue(ctx, spanKey{}, carrier), carrier.s
+}
+
 // cutMethod keeps standard method names and maps anything else to "_OTHER" (the semantic
 // convention), so a client cannot put arbitrary text into the span.
 func cutMethod(m string) string {
@@ -598,7 +629,14 @@ type otlpSpan struct {
 	Start        string     `json:"startTimeUnixNano"`
 	End          string     `json:"endTimeUnixNano"`
 	Attributes   []otlpKV   `json:"attributes,omitempty"`
+	Links        []otlpLink `json:"links,omitempty"`
 	Status       otlpStatus `json:"status"`
+}
+
+// otlpLink is an OTLP span link: ids only (no attributes, no trace state).
+type otlpLink struct {
+	TraceID string `json:"traceId"`
+	SpanID  string `json:"spanId"`
 }
 type otlpStatus struct {
 	Code int `json:"code,omitempty"`
@@ -650,6 +688,9 @@ func (t *tracer) encode(batch []*span) otlpTraces {
 		}
 		if s.parent != (spanID{}) {
 			os.ParentSpanID = hex.EncodeToString(s.parent[:])
+		}
+		if s.link.valid() {
+			os.Links = []otlpLink{{TraceID: hex.EncodeToString(s.link.trace[:]), SpanID: hex.EncodeToString(s.link.span[:])}}
 		}
 		s.mu.Unlock()
 		ss.Spans = append(ss.Spans, os)

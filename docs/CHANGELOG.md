@@ -1,3 +1,16 @@
+## 2026-11-23 - Tracing follow-ups: federation members, website trace context, viewer bound
+
+### Added
+- Federation (Go gateway): a hub announces `trace_v1`; a member that sees it sends `trace_context: true` in its record, and the hub adds its `node.attempt` span's `traceparent` to `fed_infer`. The member records its own `federation.request` trace (its own sampling) with a span link to the hub's attempt; its node attempts are children of it. OTLP export carries span links (`tracing.go`).
+- Website: every chat completion relayed to the gateway carries a fresh W3C `traceparent` (`src/lib/tracecontext.ts`, CSPRNG ids), and the job's logs show `trace <id>`. `WEB_TRACING_SAMPLE` (0..1, default 1) sets the sampled flag. A gateway uses it only with `GATEWAY_TRACING_TRUST_PARENT=true`.
+- Volunteer trace viewer: `deploy/volunteer/tracing/jaeger.yaml` (mounted read-only, `--config`) keeps at most `TRACES_MAX_TRACES` traces (default 20000) and opens only OTLP/HTTP and the viewer.
+
+### Changed
+- `scripts/tracing_e2e.py` starts Jaeger with that configuration and checks the listeners and the trace bound.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (tracing follow-ups).
+
 ## 2026-11-23 - Gateway replicas phase 2: the replica relay
 
 ### Added

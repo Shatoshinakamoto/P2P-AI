@@ -8,8 +8,10 @@ Purpose:
     fake collector; this script uses the same Jaeger image as deploy/volunteer/compose.tracing.yml.
 
 How it works:
-    1. Starts Jaeger (pinned by digest) with the hardening of the compose overlay: non-root, no capabilities,
-       no-new-privileges, read-only root, memory and process limits, ports on 127.0.0.1 only.
+    1. Starts Jaeger (pinned by digest) with the hardening and the configuration file of the compose overlay
+       (deploy/volunteer/tracing/jaeger.yaml, mounted read-only): non-root, no capabilities, no-new-privileges,
+       read-only root, memory and process limits, ports on 127.0.0.1 only. Checks that only the overlay's ports
+       listen and that the trace bound (TRACES_MAX_TRACES) is applied.
     2. Builds the Go gateway into a temporary folder and starts deploy/mock_ollama.py (fixed answers) as the
        gateway's local Ollama on 127.0.0.1.
     3. Starts the gateway with GATEWAY_TRACING=otlp pointed at Jaeger, sends a non-streamed and a streamed chat
@@ -51,6 +53,10 @@ ROOT = Path(__file__).resolve().parent.parent
 GATEWAY_DIR = ROOT / "P2P-AI-Gateways" / "Go"
 # Same image and digest as deploy/volunteer/compose.tracing.yml (keep them in step).
 JAEGER_IMAGE = "docker.io/jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e"
+# The viewer's own configuration from the overlay (bounded memory store, only the ports the stack uses).
+JAEGER_CONFIG = ROOT / "deploy" / "volunteer" / "tracing" / "jaeger.yaml"
+# A small bound for this run, so the check below can see that the file's max_traces setting is applied.
+E2E_MAX_TRACES = 100
 PROMPT = "tracing-e2e-private-prompt-" + secrets.token_hex(4)
 
 results: list[tuple[str, bool, str]] = []
@@ -107,7 +113,10 @@ def main() -> int:
             ["docker", "run", "-d", "--rm", "--name", name,
              "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", "--read-only",
              "--tmpfs", "/tmp:size=64m,noexec,nosuid,nodev", "--memory", "512m", "--pids-limit", "256",
-             "-p", f"127.0.0.1:{otlp_port}:4318", "-p", f"127.0.0.1:{ui_port}:16686", JAEGER_IMAGE],
+             # SECURITY: the overlay's configuration, read-only, with a small trace bound for this run (CWE-770).
+             "-v", f"{JAEGER_CONFIG}:/etc/jaeger/jaeger.yaml:ro", "-e", f"TRACES_MAX_TRACES={E2E_MAX_TRACES}",
+             "-p", f"127.0.0.1:{otlp_port}:4318", "-p", f"127.0.0.1:{ui_port}:16686", JAEGER_IMAGE,
+             "--config", "/etc/jaeger/jaeger.yaml"],
             capture_output=True, text=True, check=False)
         if run.returncode != 0:
             print("docker run failed:", run.stderr.strip(), file=sys.stderr)
@@ -116,6 +125,23 @@ def main() -> int:
             print("Jaeger did not start", file=sys.stderr)
             return 2
         check("jaeger starts with read-only root, no capabilities, non-root", True)
+        # SECURITY (NIST CM-7): only OTLP/HTTP and the viewer listen on the container's networks; the unused gRPC
+        # query port is on its loopback. Anything else (zPages, expvar, Zipkin, remote sampling) means the
+        # overlay's configuration file was not used.
+        ns = subprocess.run(["docker", "exec", name, "netstat", "-lnt"], capture_output=True, text=True, check=False)
+        listen = sorted({ln.split()[3] for ln in ns.stdout.splitlines() if ln.startswith("tcp")})
+        check("jaeger listens only on the overlay's ports", listen == ["0.0.0.0:16686", "0.0.0.0:4318",
+                                                                      "127.0.0.1:16685"], str(listen))
+        # SECURITY (CWE-770): Jaeger refuses a search deeper than its max_traces, so this shows the bound applies.
+        now0 = time.time()
+        q0 = urllib.parse.urlencode({
+            "query.service_name": "none",
+            "query.start_time_min": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now0 - 60)),
+            "query.start_time_max": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now0 + 60)),
+            "query.search_depth": str(E2E_MAX_TRACES + 1)})
+        st0, txt0 = http("GET", f"http://127.0.0.1:{ui_port}/api/v3/traces?{q0}")
+        check("jaeger applies the trace bound from TRACES_MAX_TRACES", st0 == 500 and "max traces" in txt0,
+              f"{st0} {txt0[:120]}")
 
         # 2. Gateway binary and mock Ollama.
         gw_bin = tmp / "gateway"

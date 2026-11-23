@@ -183,7 +183,7 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 - [~] Structured JSON logs with request, job, node and model ids; never prompts, keys or seeds. Done for the Go gateway (`GATEWAY_LOG_FORMAT=json`, access log, `X-Request-Id`; features/gateway-structured-logs.md, 2026-11-08). Python gateway done 2026-11-10, TypeScript and Rust gateways done 2026-11-11. The nodes log the request id they receive since 2026-11-21 (free text, NODE-SPEC 12). Open: JSON node logs and the web app. (NEXT_TODO 0.4, section 6; gateway-metrics.md)
 - [x] OpenTelemetry tracing from gateway to node to Ollama, opt-in (Go gateway, 2026-11-17, [features/request-tracing.md](features/request-tracing.md)). (NEXT_TODO section 6)
-- [ ] Tracing follow-ups: website `traceparent`, the other three gateways, federation members, viewer `max_traces`.
+- [x] Tracing follow-ups: ~~website `traceparent`~~, ~~federation members~~, ~~viewer `max_traces`~~ (done 2026-11-23, [features/request-tracing.md](features/request-tracing.md)); ~~the other three gateways~~ (moot: removed, ADR-031). Left: the replica relay does not join the home replica's spans, and a trivy scan of the Jaeger image on the PC.
 - [x] Automated backup and restore of gateway state, node identity and web database. Done 2026-11-08: `scripts/backup.py` ([commands/backup.md](commands/backup.md)), restore tested on Docker Desktop. (production-readiness Ops)
 - [x] Container checks: seccomp/AppArmor where supported, resource limits on every service. Done 2026-11-08: limits on every service of the three Compose files, `scripts/compose-hardening-check.py` (static and running). (NEXT_TODO section 6)
 
