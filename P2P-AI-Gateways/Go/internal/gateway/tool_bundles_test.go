@@ -73,10 +73,11 @@ func TestToolBundleRuns(t *testing.T) {
 	f, _ := newToolNode(t, ae, toolCaps(false))
 	owner, viewer, pid := copiedProject(t, ae)
 
-	// The owner names review and one more tool: the bundle's usable tools first, then the extra one.
+	// The owner names review and one more tool: the bundle's usable tools first, then the extra one (review 0.2.0:
+	// 16 tools, the two context pool tools are off here, plus stat_file).
 	run, note := bundleRun(t, ae, f, owner, pid, Map{"bundle": "review", "tools": []string{"stat_file", "read_file"}})
 	tools := run["tools"].([]any)
-	if tools[0] != "read_file" || tools[len(tools)-1] != "stat_file" || len(tools) != 14 {
+	if tools[0] != "read_file" || tools[len(tools)-1] != "stat_file" || len(tools) != 15 {
 		t.Fatalf("tools: %v", tools)
 	}
 	bundle := run["bundle"].(map[string]any)
