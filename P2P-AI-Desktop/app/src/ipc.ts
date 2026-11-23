@@ -374,3 +374,17 @@ export interface ChangeRow {
 export interface FileHistory { copies: CopyRow[]; workspace: string; changes: ChangeRow[]; error: string }
 /** The node's copies with a history (no workspace), or one copy's changes, newest first. Read-only. */
 export const fileHistory = (dir: string, workspace = "") => call<FileHistory>("file_history", { dir, workspace: workspace || null });
+
+/** The split model of this setup (setup.sh --split-model) and whether this app runs its helper now. */
+export interface SplitStatus {
+  running: boolean; configured: boolean; helper_found: boolean;
+  model_name: string; arch: string; layers: number; split: number; backend: string;
+  head_gpu: number; tail_gpu: number; model_bytes: number;
+  helper_log: string[]; tail_log: string[]; head_log: string[];
+}
+/** Reads the split model's state and logs (read-only). */
+export const splitStatus = (dir: string) => call<SplitStatus>("split_status", { dir });
+/** Starts the split helper: the two stages on this computer's GPUs, until Stop or the app closes. */
+export const splitStart = (dir: string) => call<null>("split_start", { dir });
+/** Stops the split helper and both stages. */
+export const splitStop = () => call<null>("split_stop", {});

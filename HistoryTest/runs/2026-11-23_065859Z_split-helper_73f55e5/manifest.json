@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8d3e1ba1d02d7fb1d78436f5c1d31e1aaa911e130da7da7225d9e213d22fec98",
+   "size": 2081
+  },
+  "command.txt": {
+   "sha256": "92b81834efe2fed5d922012b18b1a8ebf5b1eda84bdd38a6167dd821230646e3",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "5511905771e5ce3ca3b191d136bccb0c3f6b61cb32e852ef39794e9cdb9c3f7a",
+   "size": 148
+  },
+  "logs/helper-out2.log": {
+   "sha256": "83328121467bf664eda5880e550b2eeec0da2a6c751758950a02645b8456e753",
+   "size": 766
+  },
+  "logs/helper-out2/gateway.log": {
+   "sha256": "89945562a6436cd17107285adb3d937e141c7aca3a62d6e25847f14e8cc282c1",
+   "size": 2987
+  },
+  "logs/helper-out2/p2pshard.log": {
+   "sha256": "439bf676b8e51dbf287395ba6efd9cdee29919fd3bf9f3f7393a7fac2e3b125a",
+   "size": 682
+  },
+  "logs/helper-out2/p2psplit.log": {
+   "sha256": "f56b0f44abe8aa81317a4e16a68c95a343af57d3b43bbab9f9b8fc2de0b5cea6",
+   "size": 237
+  },
+  "logs/helper-out2/results.json": {
+   "sha256": "3b9402aa0473d7e61865fd438a7480af0b70b39f1e522c2cf5f4ae5b861e0ae0",
+   "size": 957
+  },
+  "logs/helper-out2/tail.log": {
+   "sha256": "507e4b123f62c9a9b6351f531c0b089b2617d32757db8709ed703d6030b4c7ee",
+   "size": 547
+  },
+  "results/results.json": {
+   "sha256": "3b9402aa0473d7e61865fd438a7480af0b70b39f1e522c2cf5f4ae5b861e0ae0",
+   "size": 957
+  },
+  "results/summary.txt": {
+   "sha256": "8d75b4d7c09a60134b91dee652ca97d7a3e5b89c9ea0e978d7e01c2bf407ad91",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "250d2db9ae0535c0d5ba736312a60f34f5977294d12c6055353c4380516de9f3",
+  "run_id": "2026-11-23_044252Z_split-sessions_d6d61cd-2"
+ },
+ "run": {
+  "area": "split-helper",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T06:58:59Z",
+  "commit": "73f55e5a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T06:58:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_065859Z_split-helper_73f55e5",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "split sessions S5 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "p2psplit helper end to end, native mode, Qwen2.5-0.5B split 12:24 on CPU",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}

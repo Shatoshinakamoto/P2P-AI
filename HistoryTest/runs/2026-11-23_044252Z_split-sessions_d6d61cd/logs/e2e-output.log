@@ -1,0 +1,13 @@
+PASS non-streamed /api/chat through the gateway answers 200
+PASS the answer has text
+PASS the answer reports eval_count
+PASS streamed /api/chat answers 200 with a done line
+PASS greedy text is the same for both requests (two fresh plans)
+PASS the gateway logged a signed plan per request, each with its own id
+PASS the tail served two sessions
+PASS p2pshard refuses an unsigned request (401)
+PASS a forged plan is refused by the head (502, no session)
+PASS p2pshard logged the head's refusal with exit code 2
+PASS no prompt text in the p2pshard log
+answer: 'Paris, the capital of France, is a city located in'
+split session e2e: 11 passed, 0 failed

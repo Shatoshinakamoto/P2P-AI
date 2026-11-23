@@ -190,3 +190,29 @@ fn master_opt_out_and_stun_servers_come_back() {
     let c = from_env(&cat, bad).unwrap();
     assert!(!c.values.contains_key("master") && !c.values.contains_key("stun-servers"));
 }
+
+#[test]
+fn split_model_choices_come_back() {
+    let cat = catalog();
+    let env = "COMPOSE_FILE=compose.yml:compose.split.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\n\
+               P2P_SPLIT_MODEL_FILE=D:/models/qwen2.5-32b.gguf\nP2P_SPLIT_AT=46\nP2P_SPLIT_GPUS=0,1\nP2P_SPLIT_BACKEND=vulkan\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.values["split-model"], json!(true));
+    assert_eq!(
+        c.values["split-model-file"],
+        json!("D:/models/qwen2.5-32b.gguf")
+    );
+    assert_eq!(c.values["split-at"], json!("46"));
+    assert_eq!(c.values["split-gpus"], json!("0,1"));
+    // Without the overlay the settings are dropped (they need split-model), and bad values never come back.
+    let off =
+        "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_SPLIT_AT=46\n";
+    assert!(!from_env(&cat, off).unwrap().values.contains_key("split-at"));
+    let bad =
+        "COMPOSE_FILE=compose.yml:compose.split.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\n\
+               P2P_SPLIT_AT=0\nP2P_SPLIT_GPUS=0;1\nP2P_SPLIT_BACKEND=--x\n";
+    let c = from_env(&cat, bad).unwrap();
+    assert!(["split-at", "split-gpus", "split-backend"]
+        .iter()
+        .all(|k| !c.values.contains_key(*k)));
+}

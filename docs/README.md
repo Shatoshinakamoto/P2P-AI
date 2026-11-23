@@ -179,6 +179,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/gateway-conformance.md](features/gateway-conformance.md) | Conformance suite: the same requests against the Go, Python, TypeScript and Rust gateways with a mock node; what it covers and how it is secure |
 | [features/gateway-trust-levels.md](features/gateway-trust-levels.md) | All four gateways: `private`/`trusted`/`public` node levels, key `min_trust`, `X-P2P-Trust`, no fallback to lower levels; in Go also approval levels, Redis and workspace copies |
 | [features/gateway-plan-signing.md](features/gateway-plan-signing.md) | Go gateway: signed execution plans for the distributed runtime, the plan key, and the shared Go/C++ test vector |
+| [features/split-sessions.md](features/split-sessions.md) | Split (sharded) model sessions started by the gateway: pipelines file, signed per-request plans, the p2pshard head node, native Windows stages, and the desktop app's split helper |
 | [features/gateway-structured-logs.md](features/gateway-structured-logs.md) | Go gateway: per-request access log, request ids (`X-Request-Id`) and JSON log format |
 | [features/request-tracing.md](features/request-tracing.md) | Go gateway: opt-in OpenTelemetry request tracing (OTLP/HTTP JSON), the span tree, node-reported model stages, the local trace viewer of the volunteer setup; no prompts or secrets in spans |
 | [features/node-output-token-cap.md](features/node-output-token-cap.md) | Nodes: `max_output_tokens` cap on generated tokens per job (NODE-SPEC 7) in all five languages |
@@ -249,6 +250,10 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/ci-security-scanning.md](features/ci-security-scanning.md) | CI gitleaks, trivy image and config scans, SHA-pinned Actions and scanners |
 | [features/fuzz-testing.md](features/fuzz-testing.md) | Fuzz tests: the Go gateway's JSON inputs (chat requests, plan requests, node-port messages, node results, Redis records) and a map to the C++ runtime's fuzz targets |
 | [commands/p2p-stage-head.md](commands/p2p-stage-head.md) | `p2p_stage_head`: run the head stage of a sharded model with a gateway-signed plan against a stage worker over mTLS |
+| [commands/p2pshard.md](commands/p2pshard.md) | `p2pshard`: head node of a split model; registers with the gateway, verifies signed requests and runs `p2p_stage_head` per request |
+| [commands/split-session-e2e.md](commands/split-session-e2e.md) | `scripts/split_session_e2e.py`: whole split-session path on one host (gateway, p2pshard, head, tail) with a real model |
+| [commands/p2psplit.md](commands/p2psplit.md) | `p2psplit`: the split helper behind the desktop app's "Split a big model across my GPUs"; prepares keys and the gateway pipeline, runs both stages on this computer's GPUs |
+| [commands/split-helper-e2e.md](commands/split-helper-e2e.md) | `scripts/split_helper_e2e.py`: end-to-end test of the split helper, native or with the real volunteer gateway |
 | [commands/cpu-bench.md](commands/cpu-bench.md) | `scripts/cpu_bench.py`: times a loopback Ollama on fixed agent-sized prompts (prefill and decode separately, prefix reuse, parallel slots) |
 | [commands/ollama-replay.md](commands/ollama-replay.md) | `deploy/ollama_replay.py` and `deploy/compose.replay.yml`: record and replay model answers between node and Ollama, so engine-only eval rounds take minutes (test only) |
 | [commands/latency-baseline.md](commands/latency-baseline.md) | `scripts/latency_baseline.py` and `docker-p2p --latency-baseline N`: latency stage 0 baseline; fixed requests, then count, mean, p50 and p95 of the gateway's latency histograms |
@@ -273,6 +278,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [configuration/gateway-tracing.md](configuration/gateway-tracing.md) | `GATEWAY_TRACING_*`: every request-tracing key of the Go gateway with its security impact |
 | [configuration/peer-node-compose.md](configuration/peer-node-compose.md) | `deploy/peer-node/compose.yml`: a compute supplier's node + Ollama attached to a remote gateway |
 | [configuration/sharded-compose.md](configuration/sharded-compose.md) | `deploy/sharded/compose.yml` and `deploy/Dockerfile.stage`: the two-container sharded inference test harness |
+| [configuration/gateway-sharded-pipelines.md](configuration/gateway-sharded-pipelines.md) | `GATEWAY_SHARDED_PIPELINES_FILE`: the split models the gateway signs plans for, every key |
+| [configuration/p2pshard.md](configuration/p2pshard.md) | p2pshard's JSON config: every key, secrets, complete example |
 | [configuration/compose-multi.md](configuration/compose-multi.md) | `deploy/compose.multi.yml`: the two-node test overlay on `deploy/compose.yml`, every key and its security effect |
 | [configuration/compose-hub-site.md](configuration/compose-hub-site.md) | `deploy/compose.hub-site.yml`: the hub mode test overlay (site, site keys, site smoke), every key and its security effect |
 | [configuration/compose-federation.md](configuration/compose-federation.md) | `deploy/compose.federation.yml`: the federation test overlay (hub, two members, test PKI and token services, smoke), every key and its security effect |

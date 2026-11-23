@@ -1,0 +1,11 @@
+id: 2026-11-23_070513Z_desktop_c89214f
+verdict: pass
+verdict_reason: All checks passed.
+passed: 74
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c89214f1
+machine: cloud

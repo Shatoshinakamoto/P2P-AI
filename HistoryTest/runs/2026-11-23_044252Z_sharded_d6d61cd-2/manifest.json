@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eb3cfe7986d10a004fe335cea00acbfc03b8c88542bb0f40ac55125214c0e62a",
+   "size": 1789
+  },
+  "command.txt": {
+   "sha256": "f6844b709162cb956d934fd82cffee1e1250d65e032f93339f3fca2c7bcf2dc7",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "a1e86b9029ef21094b244ad5b2627862588c8e00d8effcb1c4e9a80d92f17478",
+   "size": 128
+  },
+  "logs/windows-cross-build.log": {
+   "sha256": "a7fa354f41f812a7ef153f2771b104c9d6c228c232519282bb634469b602124c",
+   "size": 33881
+  },
+  "results/summary.txt": {
+   "sha256": "2320fdbc84b40ba4d0ca1cb82431016a560148d7e797f76d0390117e04069d2f",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "250d2db9ae0535c0d5ba736312a60f34f5977294d12c6055353c4380516de9f3",
+  "run_id": "2026-11-23_044252Z_split-sessions_d6d61cd-2"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T04:42:52Z",
+  "commit": "d6d61cd2",
+  "count_unit": "",
+  "date_utc": "2026-11-23T04:42:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_044252Z_sharded_d6d61cd-2",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "split-sessions-S5",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows cross-build of the whole C++ runtime with mTLS (MinGW-w64 13, OpenSSL 4.1.0): all 17 programs link",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

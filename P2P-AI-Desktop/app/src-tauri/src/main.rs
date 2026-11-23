@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these fifty-two commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these fifty-six commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -37,7 +37,7 @@ compile_error!("release builds must use `npm run release` (tauri build); plain c
 use p2p_desktop_core::{
     build_args, connectivity, control, current, engine, experimental_control, federation,
     gwsettings, host, insight, issue, keys, master_list, network, node_local, observe, security,
-    setup_info, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
+    setup_info, split, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -1180,6 +1180,106 @@ async fn container_logs(dir: String, service: String, lines: u32) -> Result<Stri
     .map_err(|_| "reading the log stopped unexpectedly".to_string())?
 }
 
+/// The split helper (`p2psplit run`) this app started, with the setup folder it serves. One at a time.
+/// SECURITY: owned by the app and stopped on exit, so the stages never keep the GPUs busy after the window closes
+/// (CWE-404). On Windows the helper's job object then ends both stages; on Linux they get SIGTERM from the kernel.
+static SPLIT: std::sync::Mutex<Option<(PathBuf, std::process::Child)>> =
+    std::sync::Mutex::new(None);
+
+/// Stops the split helper, if this app started one.
+fn stop_split() {
+    let mut slot = SPLIT.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some((_, mut child)) = slot.take() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+/// What the Models page shows about the split model: whether this app runs its helper now, and the state and logs.
+#[derive(Serialize)]
+struct SplitStatus {
+    running: bool,
+    #[serde(flatten)]
+    info: split::SplitInfo,
+}
+
+/// The split model of this setup (setup.sh --split-model) and whether its helper runs. Read-only.
+#[tauri::command]
+async fn split_status(dir: String) -> Result<SplitStatus, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let running = {
+            let mut slot = SPLIT.lock().unwrap_or_else(|p| p.into_inner());
+            // A helper that ended by itself (a stage failed) is cleared, so the page shows Start again.
+            if let Some((_, child)) = slot.as_mut() {
+                if !matches!(child.try_wait(), Ok(None)) {
+                    *slot = None;
+                }
+            }
+            slot.as_ref().is_some_and(|(p, _)| *p == d)
+        };
+        Ok(SplitStatus {
+            running,
+            info: split::info(&d),
+        })
+    })
+    .await
+    .map_err(|_| "the split status check stopped unexpectedly".to_string())?
+}
+
+/// Starts `p2psplit run` for this setup: the tail stage and the head node on this computer's GPUs. It keeps running
+/// until Stop, the app closing, or a stage failing; its output goes to split/logs/helper.log (owner-only folder).
+///
+/// Security: the program is only `<setup>/split-bin/p2psplit[.exe]` (CWE-426) with fixed arguments (CWE-78,
+/// CWE-88); no console window and below-normal CPU priority on Windows, so games and other work keep the CPU first.
+#[tauri::command]
+async fn split_start(dir: String) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let info = split::info(&d);
+        if !info.configured {
+            return Err("this setup has no split model: tick Split a big model across my GPUs and Set up again".into());
+        }
+        if !info.helper_found {
+            return Err("the split helper is missing: build it into split-bin (docs/commands/p2psplit.md)".into());
+        }
+        let mut slot = SPLIT.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((_, child)) = slot.as_mut() {
+            if matches!(child.try_wait(), Ok(None)) {
+                return Err("the split model is already running".into());
+            }
+        }
+        let log = std::fs::File::create(split::helper_log(&d))
+            .map_err(|_| "cannot write the split helper's log (split/logs)".to_string())?;
+        let err = log.try_clone().map_err(|_| "cannot write the split helper's log".to_string())?;
+        let mut cmd = Command::new(split::helper(&d));
+        cmd.args(split::run_args(&d))
+            .current_dir(&d)
+            .stdin(std::process::Stdio::null())
+            .stdout(log)
+            .stderr(err);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS
+            cmd.creation_flags(0x0800_0000 | 0x0000_4000);
+        }
+        let child = cmd.spawn().map_err(|_| "the split helper could not start".to_string())?;
+        *slot = Some((d, child));
+        Ok(())
+    })
+    .await
+    .map_err(|_| "starting the split model stopped unexpectedly".to_string())?
+}
+
+/// Stops the split helper and, with it, both stages.
+#[tauri::command]
+async fn split_stop() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(stop_split)
+        .await
+        .map_err(|_| "stopping the split model stopped unexpectedly".to_string())
+}
+
 /// The one log stream that may run at a time: its id and the `docker compose logs --follow` process.
 /// SECURITY: one at a time, replaced or stopped by the view, and stopped after [`FOLLOW_MAX`] in any case, so a page
 /// left open cannot pile up Docker processes (CWE-400, CWE-404).
@@ -1631,7 +1731,10 @@ fn main() {
             reveal_secret,
             gateway_settings,
             gateway_explain,
-            check_settings
+            check_settings,
+            split_status,
+            split_start,
+            split_stop
         ])
         .build(tauri::generate_context!())
         .expect("the P2P-AI window could not start")
@@ -1639,6 +1742,7 @@ fn main() {
         .run(|_, event| {
             if let tauri::RunEvent::Exit = event {
                 stop_stream(None);
+                stop_split();
             }
         });
 }

@@ -1,0 +1,234 @@
+package gateway
+
+// sharded_pipelines.go -- split ("sharded") model sessions started by the gateway (S5 of the sharded GPU plan).
+//
+// Purpose: the C++ stage runtime (P2P-AI-Distributed/CPP) runs one model across two machines: a head stage
+// (p2p_stage_head, driven per request by the node program p2pshard) and a tail stage (p2p_stage_worker). Every
+// session needs an execution plan the gateway signed (plan_sign.go). Until now an admin had to call
+// POST /v1/admin/plans by hand for each prompt. With GATEWAY_SHARDED_PIPELINES_FILE the admin describes each split
+// model once, and the gateway signs a fresh single-use plan for every chat request it sends to that model's head
+// node, in the X-P2P-Plan header next to the usual signed body.
+//
+// Inputs / trust boundaries:
+//   - The pipelines file is operator configuration (owner-controlled file, read once at start). It is still
+//     parsed strictly and every pipeline is validated with the same rules as a signed plan, so a typo fails the
+//     start instead of producing plans the workers refuse.
+//   - The head node is a registered "distributed" node (POST /v1/nodes/register with kind "distributed"). Only the
+//     node named as a pipeline's head_node receives that model's requests and plans.
+//   - The plan header is public: a plan is an authorization bound to its peers, model digest, session id, nonce
+//     and a short lifetime; the tail keeps a replay ledger, so a copied plan cannot be used twice.
+//
+// Security controls:
+//   - NIST AC-3 / AC-6 (least privilege): plans are signed only for admin-configured pipelines; a client cannot
+//     choose peers, layers, model digest or lifetime. Requests for a pipeline model go only to its head node.
+//   - CWE-294 (replay): one plan per node attempt, each with fresh random plan id, session id and nonce
+//     (planSigner.sign), lifetime default 120 s (30-3600).
+//   - CWE-20: unknown JSON fields refused; names, peers and layer ranges allow-listed; file size capped (CWE-400).
+//   - NIST AU-2 / AU-12: every plan issued for a request is logged with the job id, plan id, model digest and peers.
+//
+// Dependencies: standard library only.
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+)
+
+const (
+	// planHeader carries the base64 plan (the same bytes as POST /v1/admin/plans' plan_b64) to a head node.
+	planHeader = "X-P2P-Plan"
+	// pipelinesMaxBytes bounds the pipelines file (CWE-400); a pipeline is a few hundred bytes.
+	pipelinesMaxBytes = 256 * 1024
+	// pipelinesMax bounds how many split models one gateway describes.
+	pipelinesMax = 64
+	// pipelineDefaultTTL is a plan's lifetime: long enough for one answer on a slow tail, short for replay.
+	pipelineDefaultTTL = 120
+)
+
+// shardedPipeline is one split model: which registered node runs the head stage and the plan template.
+type shardedPipeline struct {
+	HeadNode string      `json:"head_node"`
+	Model    PlanModel   `json:"model"`
+	Stages   []PlanStage `json:"stages"`
+	TTL      int64       `json:"ttl_s"`
+}
+
+// pipelinesFile is the JSON shape of GATEWAY_SHARDED_PIPELINES_FILE (docs/configuration/gateway-sharded-pipelines.md).
+type pipelinesFile struct {
+	Pipelines []struct {
+		HeadNode string    `json:"head_node"`
+		Model    PlanModel `json:"model"`
+		Stages   []struct {
+			PeerID      string `json:"peer_id"`
+			DeviceIndex uint32 `json:"device_index"`
+			LayerBegin  uint32 `json:"layer_begin"`
+			LayerEnd    uint32 `json:"layer_end"`
+		} `json:"stages"`
+		TTLSeconds *int64 `json:"ttl_s"`
+	} `json:"pipelines"`
+}
+
+// loadPipelines reads and checks the pipelines file at path, keyed by model name.
+//
+// Security: size-capped, strict JSON (unknown fields and trailing data refused), each pipeline validated as a plan
+// (layer tiling, peer ids, digest, lifetime) and its head node name allow-listed; any problem fails the start
+// (fail closed, CWE-20, NIST CM-6).
+func loadPipelines(path string) (map[string]*shardedPipeline, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, errors.New("cannot open the pipelines file")
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() {
+		return nil, errors.New("the pipelines file must be a regular file")
+	}
+	if st.Size() > pipelinesMaxBytes {
+		return nil, fmt.Errorf("the pipelines file is larger than %d bytes", pipelinesMaxBytes)
+	}
+	var buf bytes.Buffer
+	if _, err := buf.ReadFrom(f); err != nil {
+		return nil, errors.New("cannot read the pipelines file")
+	}
+	return parsePipelines(buf.Bytes())
+}
+
+// parsePipelines decodes and validates the pipelines JSON (see loadPipelines).
+func parsePipelines(raw []byte) (map[string]*shardedPipeline, error) {
+	if len(raw) > pipelinesMaxBytes {
+		return nil, fmt.Errorf("the pipelines file is larger than %d bytes", pipelinesMaxBytes)
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	var pf pipelinesFile
+	if err := dec.Decode(&pf); err != nil {
+		return nil, errors.New("the pipelines file is not valid: expected {pipelines:[{head_node, model:{name,digest,layer_count}, stages:[{peer_id,device_index,layer_begin,layer_end}], ttl_s}]}")
+	}
+	if dec.More() {
+		return nil, errors.New("the pipelines file has data after the JSON object")
+	}
+	if len(pf.Pipelines) == 0 || len(pf.Pipelines) > pipelinesMax {
+		return nil, fmt.Errorf("the pipelines file must list 1-%d pipelines", pipelinesMax)
+	}
+	out := map[string]*shardedPipeline{}
+	for i, p := range pf.Pipelines {
+		where := "pipelines[" + strconv.Itoa(i) + "]"
+		pl := &shardedPipeline{HeadNode: strings.TrimSpace(p.HeadNode), Model: p.Model, TTL: pipelineDefaultTTL}
+		pl.Model.Name = strings.TrimSpace(pl.Model.Name)
+		pl.Model.Digest = strings.ToLower(strings.TrimSpace(pl.Model.Digest))
+		if p.TTLSeconds != nil {
+			pl.TTL = *p.TTLSeconds
+		}
+		// SECURITY: the head node name has the registration name's shape (nameRe), so it can only match a node
+		// registered under exactly that name (CWE-20).
+		if !nameRe.MatchString(pl.HeadNode) {
+			return nil, errors.New(where + ".head_node must be the registered name of the head node")
+		}
+		if pl.TTL < planMinTTL || pl.TTL > planMaxTTL {
+			return nil, fmt.Errorf("%s.ttl_s must be %d-%d", where, planMinTTL, planMaxTTL)
+		}
+		if len(p.Stages) > planMaxStages {
+			return nil, fmt.Errorf("%s.stages must list %d-%d stages", where, planMinStages, planMaxStages)
+		}
+		for j, s := range p.Stages {
+			pl.Stages = append(pl.Stages, PlanStage{Index: uint16(j), PeerID: s.PeerID, DeviceIndex: s.DeviceIndex,
+				LayerBegin: s.LayerBegin, LayerEnd: s.LayerEnd})
+		}
+		// Validate with the plan rules (a stand-in window and id; sign() re-validates every real plan).
+		probe := &ExecutionPlan{Model: pl.Model, Stages: pl.Stages, GatewayID: "check", IssuedAt: 1, ExpiresAt: 1 + pl.TTL}
+		if err := probe.validate(); err != nil {
+			return nil, fmt.Errorf("%s: %v", where, err)
+		}
+		if _, dup := out[pl.Model.Name]; dup {
+			return nil, fmt.Errorf("%s: model %s is listed twice", where, pl.Model.Name)
+		}
+		out[pl.Model.Name] = pl
+	}
+	return out, nil
+}
+
+// pipelineFor returns the pipeline of model, or nil when the model is not split.
+func (g *Gateway) pipelineFor(model string) *shardedPipeline {
+	if g.pipelines == nil {
+		return nil
+	}
+	return g.pipelines[model]
+}
+
+// pipelineHeads keeps only the nodes that are model's pipeline head (all of ns when the model is not split).
+//
+// SECURITY: a split model's requests, and so its signed plans, only ever go to the configured head node (NIST AC-3).
+func (g *Gateway) pipelineHeads(model string, ns []*Node) []*Node {
+	pl := g.pipelineFor(model)
+	if pl == nil {
+		return ns
+	}
+	out := []*Node{}
+	for _, n := range ns {
+		if n.Cluster == "distributed" && n.Name == pl.HeadNode {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// planForRequest signs a fresh plan for one attempt of job j on node n, or returns "" when no plan is needed
+// (the model is not split). It refuses (error) a split model on a node that is not its head, or when signing fails.
+func (g *Gateway) planForRequest(n *Node, body Map, j *job) (string, error) {
+	model, _ := body["model"].(string)
+	pl := g.pipelineFor(model)
+	if pl == nil {
+		return "", nil
+	}
+	if g.plans == nil {
+		return "", errors.New("plan signing is off")
+	}
+	if n.Cluster != "distributed" || n.Name != pl.HeadNode {
+		return "", errors.New("this node is not the head of the model's pipeline")
+	}
+	req := &planRequest{Model: pl.Model}
+	ttl := pl.TTL
+	req.TTLSeconds = &ttl
+	for _, s := range pl.Stages {
+		req.Stages = append(req.Stages, struct {
+			PeerID      string `json:"peer_id"`
+			DeviceIndex uint32 `json:"device_index"`
+			LayerBegin  uint32 `json:"layer_begin"`
+			LayerEnd    uint32 `json:"layer_end"`
+		}{s.PeerID, s.DeviceIndex, s.LayerBegin, s.LayerEnd})
+	}
+	p, err := g.plans.sign(req)
+	if err != nil {
+		return "", errors.New("the plan could not be signed")
+	}
+	peers := make([]string, len(p.Stages))
+	for i, s := range p.Stages {
+		peers[i] = s.PeerID
+	}
+	jobID := ""
+	if j != nil {
+		jobID = j.ID
+	}
+	// SECURITY: audit record of the authorization issued for this request (NIST AU-2, AU-12); all values are
+	// allow-listed or gateway-generated (CWE-117), no key material.
+	g.log.Info("plan signed for request", "job_id", jobID, "node", n.Name, "plan_id", strconv.FormatUint(p.PlanID, 10),
+		"session_id", strconv.FormatUint(p.SessionID, 10), "model", p.Model.Name, "model_digest", p.Model.Digest,
+		"peers", strings.Join(peers, ","), "expires_at_s", p.ExpiresAt)
+	return base64.StdEncoding.EncodeToString(p.encode()), nil
+}
+
+// validPipelinesConfig checks the pipeline settings (called from Config.Validate).
+func validPipelinesConfig(c *Config) error {
+	if c.ShardedPipelinesFile == "" {
+		return nil
+	}
+	if c.PlanKeyFile == "" {
+		return errors.New("GATEWAY_SHARDED_PIPELINES_FILE needs GATEWAY_PLAN_KEY_FILE (the gateway signs each split session's plan)")
+	}
+	return nil
+}

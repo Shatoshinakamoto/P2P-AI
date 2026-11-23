@@ -1,0 +1,5 @@
+windows vet ok
+p2pshard.exe
+p2psplit.exe
+windows build ok
+darwin vet ok

@@ -52,6 +52,16 @@ cd deploy/volunteer
 | Website admin e-mail | `--website-admin-email` | none | text | **Experimental.** The website's first admin account. Its password is made for you in secrets/website_admin_password in the setup folder. Roles: both, gateway. |
 | Request tracing | `--tracing` | off | on or off | **Experimental.** Shows where each request's time goes: the gateway, every node it tried, and the model's loading, reading and writing. Opens at http://localhost:16686 on this computer only. Never records prompts, answers, keys or tokens. About 512 MB of memory. **Cost:** about 512 MB of memory. Roles: both, gateway. |
 
+## Split a big model across GPUs
+
+| Choice | Flag | Default | Values | What it does |
+|---|---|---|---|---|
+| Split a big model across my GPUs | `--split-model` | off | on or off | **Experimental.** Runs one model too big for one card on two GPUs of this computer: the first layers on one, the rest on the other. Your gateway serves it like any model. The desktop app starts and stops the two parts (the split helper). **Opens:** The split helper listens on this computer only (127.0.0.1:11500, or the Docker bridge on Linux) for your own gateway's signed requests, and uses both GPUs while it runs. **Cost:** the model's size in GPU memory, shared by the two GPUs. Roles: both, gateway. |
+| Model file to split | `--split-model-file` | none | file | **Experimental.** The GGUF file, for example a 32B model of about 20 GB. It stays where it is; setup reads its layer count and hashes it once. Roles: both, gateway. |
+| First layer on the second GPU | `--split-at` | `auto` | text | **Experimental.** auto puts about 70 percent of the layers on the first GPU (give the first GPU the card with more memory). Or a layer number, for example 46 of 64. Roles: both, gateway. |
+| GPUs (first,second) | `--split-gpus` | `0,1` | text | **Experimental.** The GPU indexes of the two parts, first then second, as vulkaninfo or nvidia-smi number them. 0,1 uses the first two cards. Roles: both, gateway. |
+| GPU backend | `--split-backend` | `vulkan` | `vulkan`, `cuda`, `rocm`, `hip`, `metal`, `cpu` | **Experimental.** Vulkan works with AMD, NVIDIA and Intel cards on Windows and Linux. The others need the matching build of the split helper. Roles: both, gateway. |
+
 ## Join someone else's gateway
 
 | Choice | Flag | Default | Values | What it does |

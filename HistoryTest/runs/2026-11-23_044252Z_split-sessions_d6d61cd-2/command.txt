@@ -1,0 +1,1 @@
+go test -count=1 -v ./internal/shard/ ./cmd/p2pshard/ && go test -count=1 ./... (gateway)

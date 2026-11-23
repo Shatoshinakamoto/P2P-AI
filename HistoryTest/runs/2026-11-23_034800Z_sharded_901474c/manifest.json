@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "38096cf9db6ca00859c16d02241c9c9e5a10c9f2cb7f2da9eb74e2714b6a003d",
+   "size": 2622
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6710de696d3481ad1edab8776b2d7a2f6c3a60a9f5c6a1f6e1ca1aa9a1497129",
+   "size": 128
+  },
+  "results/summary.txt": {
+   "sha256": "f0cd590ecbfcaf79a2440c650d71b647755f8e503f9391985e6367ba336281a8",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07abeb15051a1c8737bf730e69b732df863529634eeeb61334af819de3ec97b2",
+  "run_id": "2026-11-23_034600Z_sharded_901474c"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-23T03:59:32Z",
+  "commit": "901474c0",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:48:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_034800Z_sharded_901474c",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 123,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread: split models across machines with GPU backends (S2, S3 real MoE)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "PC S2: Qwen2.5-32B split 42:22 refused, RX 580 tail short of memory",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
