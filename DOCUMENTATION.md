@@ -5329,7 +5329,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [ ] Host matrix: 4 gateways × 5 nodes against real Ollama (last run 2026-11-01, before the P2P-only changes); then the same in Docker. (NEXT_TODO P1.2, A10)
 - [~] Multi-node test: two or more nodes with different models; scheduler picks the right one and fails over. (NEXT_TODO 0.4, G6) `scripts/p2p.py docker-multi` added 2026-11-08: two nodes with their own mock Ollamas; a model goes only to a node that offers it, the gateway fails over when a node's Ollama fails and fails closed when no other node offers the model, a stopped node leaves routing, and a restarted node keeps its identity. Docker in the cloud container with Python nodes: all four phases pass; 4 gateway and harness mutants and 5 runner mutants caught ([commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). All five node languages in Docker on the PC, 26/26 each (2026-11-14, [commands/p2p-docker-multi.md](docs/commands/p2p-docker-multi.md)). Open: overload (a node at its in-flight limit; the load test covers a node at its own job limit), more than two nodes.
 - [~] Runner options `--logs`, `--backend cpu|gpu`, `--no-pull`, `--report`; `doctor` checks; Docker Desktop WSL2 detection. `--report`, `--logs`, the doctor's Docker daemon check and the WSL 2 / Hyper-V detection done 2026-11-08 ([commands/p2p-test-report.md](docs/commands/p2p-test-report.md)). `--no-pull` done 2026-11-21 (copies the model from a local Ollama folder, checked by SHA-256). Open: `--backend gpu` (needs GPU reservations in the Compose files). (NEXT_TODO P0.4)
-- [~] Load, soak (24 h) and chaos tests. (NEXT_TODO section 6; production-readiness) Load test and a one-hour soak done 2026-11-12 on the PC ([commands/load-test.md](docs/commands/load-test.md)); the load test found and fixed the quarantine of full nodes. Chaos runs done 2026-11-14 with Go nodes: a node crash, a backend crash and a gateway restart, each recovered (`load-soak.sh --chaos`). The 10 to 30 s stall after a backend crash is fixed in all five nodes (backend breaker, a short failover wait in the gateway and a DNS bound in the integration stack, 2026-11-15; worst request 1.4 to 2.4 s). A network partition of a node is covered too (`--chaos partition`, 2026-11-15; given up on in about 6 s). A slow, lossy link to a node is covered too (`--chaos delay`, 2026-11-15). A first run with a real model (2026-11-17, qwen2.5-coder:7b on the host Ollama, `load-soak.sh --real-model`) failed on Python and Go nodes: after taking a real job a node heartbeats again only about 20 s later, past the gateway's silent-answer grace, so jobs fail with 502 and nodes flap (HistoryTest runs 2026-11-17_124415Z_load_119d06e, 2026-11-17_130730Z_load_119d06e). The 24 h soak started on the PC 2026-11-17 13:19 UTC was stopped by a Windows Update restart after 14 h 43 min, before its report (HistoryTest run 2026-11-17_131853Z_load_119d06e, invalid; until then nodes were flat in memory and the gateway grew 15 to 35 MiB). Open: a full 24 h soak with Windows Update restarts paused, a fix and a passing real-model run, and the 4 to 8 s that direct-gateway volunteer nodes (Rust, C++, TypeScript, Python) still wait after their Ollama container dies (the Go layouts got the DNS bound, 2026-11-16; a full network keeps answering 503 at once, decided the same day).
+- [~] Load, soak (24 h) and chaos tests. (NEXT_TODO section 6; production-readiness) Load test and a one-hour soak done 2026-11-12 on the PC ([commands/load-test.md](docs/commands/load-test.md)); the load test found and fixed the quarantine of full nodes. Chaos runs done 2026-11-14 with Go nodes: a node crash, a backend crash and a gateway restart, each recovered (`load-soak.sh --chaos`). The 10 to 30 s stall after a backend crash is fixed in all five nodes (backend breaker, a short failover wait in the gateway and a DNS bound in the integration stack, 2026-11-15; worst request 1.4 to 2.4 s). A network partition of a node is covered too (`--chaos partition`, 2026-11-15; given up on in about 6 s). A slow, lossy link to a node is covered too (`--chaos delay`, 2026-11-15). A first run with a real model (2026-11-17, qwen2.5-coder:7b on the host Ollama, `load-soak.sh --real-model`) failed on Python and Go nodes: after taking a real job a node heartbeats again only about 20 s later, past the gateway's silent-answer grace, so jobs fail with 502 and nodes flap (HistoryTest runs 2026-11-17_124415Z_load_119d06e, 2026-11-17_130730Z_load_119d06e). Two 24 h soak attempts on the PC (2026-11-17, 2026-11-21) both ended in a host crash at 13 to 15 h, before the report (HistoryTest runs 2026-11-17_131853Z_load_119d06e and 2026-11-21_154304Z_load_29eced7, invalid; until then nodes were flat in memory and the gateway grew 15 to 35 MiB). Open: a full 24 h soak on a stable host, a fix and a passing real-model run, and the 4 to 8 s that direct-gateway volunteer nodes (Rust, C++, TypeScript, Python) still wait after their Ollama container dies (the Go layouts got the DNS bound, 2026-11-16; a full network keeps answering 503 at once, decided the same day).
 - [~] Fuzz the JSON, frame, GGUF and compression decoders. Done for the C++ runtime on 2026-11-08: six fuzz targets cover plans, frames, message bodies, GGUF, decompression, plan and trust files and command lines, as ctest replays plus libFuzzer with ASan and UBSan ([commands/runtime-fuzz-targets.md](docs/commands/runtime-fuzz-targets.md)). They found a GGUF over-allocation, now fixed. Go gateway also done on 2026-11-08: five fuzz tests for chat requests, plan requests, node-port messages, node results and Redis records ([features/fuzz-testing.md](docs/features/fuzz-testing.md)). Open: the Python, TypeScript and Rust gateways, the five nodes, and a CI job for coverage-guided runs once Actions is back. (NEXT_TODO section 6)
 - [~] Cap generated tokens per request: neither the gateways nor the nodes bound `max_tokens` / `num_predict` (Ollama's -1 means no limit); only the job timeout does. Gateway side done in the Go and Python gateways by PR #45 (`GATEWAY_MAX_OUTPUT_TOKENS`, option ranges) and checked by `FuzzParseChatRequest`; TypeScript and Rust in PR #71; node side handed to section 5. (found by the Go fuzz work, 2026-11-08)
 
@@ -12244,6 +12244,10 @@ Podman differences handled:
     (the same listener was reachable when host access was mapped on purpose, so the test could see it).
     Setup allows rootless Podman. `podman machine` is rootless by default.
   * Anything other than a clear `Rootless=true` from `podman info` counts as rootful.
+* **Resource limits stay on** (CWE-400, NIST SC-6; added 2026-11-22). Rootless Podman without delegated `memory`,
+  `pids` and `cpu` controllers is refused (exit 3), so the stack never starts without its limits. Correction: the
+  2026-11-21 cloud rootless run was on cgroup v1 with no controllers, so its containers ran without those limits;
+  its isolation probes still passed, but that setup is refused now (dated note on that run).
 * **Least privilege** (NIST AC-6): rootless Podman needs no root daemon; build outputs keep the caller's uid.
 * **Supply chain** (CWE-1357, SLSA): fully qualified, digest-pinned images; the registry host is part of the
   name, so a short-name alias or search registry can never pick another source.
@@ -12283,11 +12287,22 @@ No new third-party packages were added.
 ### 6. Limitations and known risks
 
 * Rootful Podman is refused by the internal-network check (by design). Use rootless Podman or Docker.
+* **Rootless Podman must be able to set resource limits** (added 2026-11-22). The stack's memory, CPU and process
+  limits are part of its isolation (CWE-400), and rootless Podman can set them only with the `memory`, `pids` and
+  `cpu` cgroup controllers delegated (cgroup v2 with systemd user delegation). Setup checks `podman info`
+  (`Host.CgroupControllers`) and stops with exit 3 otherwise. This rules out:
+  * **Podman's WSL machine on Windows** (the default of Podman Desktop): its processes sit in a `non-systemd`
+    cgroup with no controllers (`cgroupfs`, controllers `[]`); containers failed with `crun: open memory.max`
+    (PC run 2026-11-22). On Windows use Docker Desktop for now; a Hyper-V podman machine is plan item W4.
+  * cgroup v1 hosts, where rootless Podman drops the limits with only a warning.
 * `--docker-tests` and `release.py publish` are Docker-only.
 * TandemForge and the IDE already had Podman support; the desktop app follows the engine since W3 (2026-11-21),
   checked by unit tests and a compile check only, not yet clicked through on Podman.
 * Health checks need systemd timers on Linux Podman (normal on a desktop; containers without systemd have none).
-* Not yet run on Windows or macOS `podman machine`; planned on the PC after the soak (E3).
+* Windows `podman machine` (WSL, Podman 5.8.10) was run on the PC on 2026-11-22: setup now gets through the
+  certificates and image builds there, then stops at the resource-limit check above. macOS is not tested.
+* On a podman machine the setup folder is a host drive shared into the VM without Linux modes (every file reads
+  0777, chmod is refused). The folder's own host permissions protect `tls/`; the CA key is never mounted.
 * Other compose stacks outside `deploy/volunteer/` (older stacks) still have healthchecks with spaces (W5).
 
 ### 7. Troubleshooting
@@ -12299,6 +12314,8 @@ No new third-party packages were added.
 | `SyntaxError: Expected one or more names after 'import'` in a health log | a `CMD` healthcheck with spaces; write it without spaces |
 | `internal network ... gives the host an address on rootful Podman` (exit 5) | run Podman rootless, or use `--engine docker` |
 | `Cgroups v1 not supported` | Podman 6 needs cgroup v2; upgrade the host or use Podman 5 |
+| `cannot set the stack's resource limits (cgroup controller ... is not delegated)` (exit 3) | Windows: use `--engine docker` (Docker Desktop). Linux: cgroup v2 with systemd user delegation (`loginctl enable-linger`, a user session); check `podman info --format '{{.Host.CgroupControllers}}'` lists memory, pids, cpu |
+| `doesn't map UID 197609` / `chmod: Operation not permitted` on Windows | fixed 2026-11-22: update to the current setup.sh |
 | `podman compose` cannot connect | start the API socket (`systemctl --user start podman.socket` or `podman machine start`) |
 
 ### 8. Test evidence
@@ -12308,6 +12325,7 @@ No new third-party packages were added.
 * [Unit tests](HistoryTest/runs/2026-11-21_173627Z_container-engine_003c9ed/RUN.md): 206 passed, 6 skipped, 1 failed (the 2 Dockerfile violations
   already on `main`, not from this change).
 * [Desktop app W3](HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96/RUN.md): core, shell (check, clippy, tests) and webview tests pass.
+* [PC, Podman WSL machine](HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md) (2026-11-22): verdict fail; found the uid and drive-mode problems (fixed) and the missing cgroup controllers (setup now refuses).
 
 
 <!-- source: docs/features/content-security-policy.md -->
@@ -14392,7 +14410,7 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 
 ### 8. Test evidence
 
-* Files and history page (2026-11-17): core `file_history.rs` tests, shell, UI smoke 66 of 66 with two new checks ([run](HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)); the Go node side ([run](HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)). Not yet run against a live node with a project copy.
+* Files and history page (2026-11-17): core `file_history.rs` tests, shell, UI smoke 66 of 66 with two new checks ([run](HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)); the Go node side ([run](HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)). Live PC check (2026-11-23): a real agent run (qwen2.5-coder:7b on the host Ollama) changed project files through the node's write tools, and the node's real `/changes` answers parsed with every kind (synced, changed, mkdir, created, moved, deleted), newest first, lines counted; a bad copy id was refused with 400 ([run](HistoryTest/runs/2026-11-23_032033Z_desktop_901474c/RUN.md)). Repeat it with `core/tests/file_history_live.rs`.
 
 * Network page (2026-11-17): core `network.rs` tests, shell, UI smoke 62 of 62 with two new checks ([run](HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md)); the node link read from the `.env` setup.sh wrote on the Windows PC, nothing dropped ([run](HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)). The map was checked with mocked gateway answers only.
 
@@ -19982,9 +20000,9 @@ See [../tutorials/host-ollama-amd.md](docs/tutorials/host-ollama-amd.md). Settin
 `P2P_HOST_OLLAMA_URL`, default `http://host.docker.internal:11434`), `GUARD_HOST_ONLY` (from `P2P_HOST_OLLAMA_HOST_ONLY`, default `1`: only
 `host.docker.internal` is accepted; `0` lets you name this PC's own LAN address on purpose), `GUARD_MODELS` (from `P2P_NODE_MODELS` in the peer node; `P2P_HOST_OLLAMA_MODELS`
 in the dev stack), `GUARD_ALLOW_CLOUD`, `GUARD_MAX_BODY` (8 MiB), `GUARD_MAX_RESPONSE` (64 MiB), `GUARD_RATE` (20/s), `GUARD_BURST` (40),
-`GUARD_MAX_CONCURRENT` (8), `GUARD_MAX_NUM_PREDICT` (8192), `GUARD_MAX_NUM_CTX` (131072), `GUARD_TIMEOUT_S` (600).
+`GUARD_MAX_CONCURRENT` (8 chat, generate and embed calls in flight, and since 2026-11-22 a separate pool of the same size for the status reads `GET /api/tags`, `/api/ps` and `/api/version`), `GUARD_MAX_NUM_PREDICT` (8192), `GUARD_MAX_NUM_CTX` (131072), `GUARD_TIMEOUT_S` (600).
 
-The rate, burst and in-flight limits are shared by every node behind one guard. A refusal is logged as `ollama-guard: refused GET 429 (rate limit)` or `(too many requests in flight)`; the reason was added on 2026-11-21. That day the PC run with two Go nodes showed `/api/ps` bursts above 20 a second that used up the limits, so chat calls were refused too and the gateway answered `502`. The Go node now shares its status reads (NODE-SPEC section 4, "Heartbeats while busy"). If you see these refusals, first check which kind of request is refused.
+The rate, burst and in-flight limits are shared by every node behind one guard. A refusal is logged as `ollama-guard: refused GET 429 (rate limit)` or `(too many requests in flight)`; the reason was added on 2026-11-21. That day the PC run with two Go nodes showed `/api/ps` bursts above 20 a second that used up the limits, so chat calls were refused too and the gateway answered `502`. The Go node now shares its status reads (NODE-SPEC section 4, "Heartbeats while busy"). The PC re-run on 2026-11-22 then showed 564 refusals, all "too many requests in flight": status reads and chats shared the 8 slots, and reads the Go nodes had stopped waiting for kept their slots. Status reads now have their own pool, and a Go node keeps at most one read of each path in flight. If you see these refusals, first check which kind of request is refused.
 
 Operator placement (added 2026-11-15, [cpu-speedups.md](docs/features/cpu-speedups.md)): `GUARD_NUM_GPU` (from `P2P_HOST_OLLAMA_NUM_GPU`, 0 to 999, empty = Ollama decides) and `GUARD_NUM_THREAD` (from `P2P_HOST_OLLAMA_NUM_THREAD`, 1 to 256, empty = Ollama decides) are written into every chat, generate and embed call. CPU eval rounds on the host set `P2P_HOST_OLLAMA_NUM_GPU=0` and `P2P_HOST_OLLAMA_NUM_THREAD=24` on the test PC. The node cannot send these options itself (the guard drops them), so only the operator chooses host resources; a malformed value stops the guard at start-up. Changing either value makes Ollama reload the model. Point `P2P_HOST_OLLAMA_URL` at a second Ollama (for example `http://host.docker.internal:11600`, started with `OLLAMA_HOST=127.0.0.1:11600`) to keep your everyday Ollama untouched.
 
@@ -20162,7 +20180,7 @@ Checks per repository (from the old workflows):
 | Repository | Checks |
 |---|---|
 | P2P-AI | `test-all` (Windows: `scripts/test-all.ps1`; Linux/macOS: `test-all-linux`), `desktop` (view + Tauri shell), `volunteer-setup-ps1` (Windows), `scripts` |
-| P2P-AI-IDE | `core`, `shell`, `webview`, `supply-chain` |
+| P2P-AI-IDE | `core`, `shell`, `webview`, `vscode-extension` (added 2026-11-22: `npm ci --ignore-scripts`, `npm run check`, `npm test`; skipped on commits without `vscode-extension/package.json`; the integration test opens a VS Code window, so it stays a cloud run), `supply-chain` (also runs the npm audit gate on `vscode-extension`) |
 | TandemForge | `rust`, `frontend`, `python` |
 
 Not carried over: jobs that need Linux-only system packages on a Windows host (WebKitGTK clippy, the
@@ -37243,6 +37261,15 @@ flowchart LR
 5. Samples are grouped per `--window` seconds. The report has the totals, the status mix, latency (mean, p50, p95,
    p99, max) of successful requests, and the same per window.
 6. The keys are deleted in a `finally` block. The verdict is `fail` when a threshold is missed.
+7. (2026-11-22) After every window the tool prints one line (`window N +Ss: R req, E err, p95 P ms`) and, with
+   `--out FILE`, rewrites `FILE.partial`: the same report so far, with `"partial": true` and no verdict. It is written
+   to a temp file and renamed into place, so it is never half-written. The final report replaces it at the end. A run
+   cut short by a host crash or power loss keeps its figures up to the last window; before this, two 24 h soaks on
+   the owner's PC lost everything because the report was only written at the end.
+8. (2026-11-22) On Windows the tool asks the OS not to go to idle sleep while it runs (`SetThreadExecutionState`,
+   `ES_CONTINUOUS | ES_SYSTEM_REQUIRED`). No privilege is needed, the screen can still turn off, and the request ends
+   with the process. The default power plan sleeps after 10 idle minutes, and a load run sends no keyboard or mouse
+   input.
 
 `--allow-status 429,503` counts load shedding (the gateway or every node is full) as expected, not as an error. A
 `502`, any other `5xx`, a timeout or a dropped connection is always an error.
@@ -37267,7 +37294,7 @@ flowchart LR
 | `--max-p95-ms` | ms, 0 | 0 = no check | Highest p95 of successful requests that passes. |
 | `--require-recovery` | flag | | Fail unless the last full window has successful requests and no errors. For chaos runs: the error budget alone passes a run that is never served again. |
 | `--min-ok-rps` | requests a second, 0 | 0 = no check | Lowest rate of successful requests that passes. |
-| `--out` | file | | JSON report. |
+| `--out` | file | | JSON report. While the run goes, `FILE.partial` holds the report so far (rewritten every window, removed at the end). |
 
 **Security of the options.** The hard caps (512 clients, 26 hours, 64 keys) keep it a test tool. Pointing it at a
 gateway you do not run is a denial-of-service attempt; it only accepts https or your own loopback. `--keys` above the
@@ -37281,7 +37308,7 @@ gateway's key limits only spreads load; it never raises a key's rights (each key
 | `--lang` | `python` (default) | `python`, `go`, `rust`, `typescript`, `cpp` | Node implementation of both nodes. |
 | `--duration`, `--concurrency`, `--rate`, `--keys`, `--window` | as above; defaults 300, 4, 0, 2, 60 | whole numbers (rate: a number) | Passed to `load_test.py`. |
 | `--sample` | seconds, 30 | whole number | Time between `docker stats` samples. |
-| `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`. |
+| `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`; `report.json.partial` while running (kept if the run is cut short). |
 | `--keep` | | | Leave the stack running; prints the env file path. |
 | `--chaos` | `node`, `backend`, `gateway`, `partition`, none (default) | | Fault injection during the load: `node` kills `node-b` with SIGKILL at a third of `--duration` and starts it at two thirds; `backend` does the same to its mock Ollama; `gateway` restarts the gateway at half time; `partition` (2026-11-15) disconnects `node-b` from the stack's network at a third and connects it again at two thirds (a pulled cable; plain `docker network disconnect/connect` on the project's own network only); `delay` (2026-11-15) gives `node-b`'s link 200 ms ±50 ms of delay and 5 % packet loss for the middle third with `tc netem`, from a short-lived TEST ONLY sidecar in node-b's network namespace with only NET_ADMIN, whose image (`deploy/Dockerfile.netem`, the pinned Ubuntu base plus `iproute2`) is built for the run and removed after it. Each step goes to `chaos.log` with its time. Only services of the throwaway `p2p-load` project are touched. Give an error budget with `--max-error-rate` after `--`. |
 | `--real-model` | Ollama model name, none (default) | letters, digits, `._:-/`, an optional `:tag` | (2026-11-17) Both nodes serve this model from the **host's** Ollama through `ollama-guard` (`deploy/compose.host-ollama.yml` + `deploy/compose.load-real.yml`, [configuration](docs/configuration/compose-load.md#real-model-overlay)) instead of the mocks, and `load_test.py --model` asks for it. Since 2026-11-21 such a run also passes `--min-ok-rps 0.01` to `load_test.py` (a `--min-ok-rps` after `--` wins), so a run in which no request was answered fails instead of passing on allowed `503`s alone. The model must already be pulled on the host; nothing is downloaded. Not with `--chaos backend` (that kills a mock). **Security:** the name is allow-listed before it reaches a command line or the env file (CWE-20, CWE-78); the nodes reach the host only through the guard's allow-listed endpoints. |
@@ -37311,6 +37338,7 @@ gateway's key limits only spreads load; it never raises a key's rights (each key
 * Bounded reads (1 MiB a body, CWE-400), bounded concurrency and duration (NIST SC-5), and no answer text in the
   report, only status codes, sizes and times (CWE-200).
 * Keys limited to one model with a token cap, deleted in `finally` (NIST AC-2, AC-6).
+* The partial report has the same content rules as the final one (no key, prompt or answer text) and is written through a private `mkstemp` file and `os.replace` (CWE-377, CWE-532). The Windows sleep request uses constant flags only and cannot outlive the process.
 * The test stack keeps the hardening of `deploy/compose.yml`; the gateway API is on loopback only (CIS Docker 5.13).
 
 ### Examples
@@ -37365,7 +37393,13 @@ scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status
 | 2026-11-15 | [2026-11-15_202308Z_load_23c9807](HistoryTest/runs/2026-11-15_202308Z_load_23c9807/RUN.md) | `--chaos backend`, C++ nodes, failover re-plan from 5 ms | **pass**: 272 of 272, 0 errors; worst request 2.4 s; p95 28 ms in the outage windows |
 | 2026-11-17 | [2026-11-17_124415Z_load_119d06e](HistoryTest/runs/2026-11-17_124415Z_load_119d06e/RUN.md) | `--real-model qwen2.5-coder:7b`, two Python nodes, host Ollama on the PC, 2 clients, 900 s | **fail**: 9 answered, 94 `502`, 3,814 `503`; nodes miss the gateway's silent-answer grace after taking a real job and flap out of routing (open finding) |
 | 2026-11-17 | [2026-11-17_130730Z_load_119d06e](HistoryTest/runs/2026-11-17_130730Z_load_119d06e/RUN.md) | the same with two Go nodes, 300 s | **fail**: 2 answered, 48 `502`; same cycle, so not specific to one node implementation |
-| 2026-11-17 | [2026-11-17_131853Z_load_119d06e](HistoryTest/runs/2026-11-17_131853Z_load_119d06e/RUN.md) | 24 h soak, mock backends, 4 clients at 1.5 req/s | **invalid**: a Windows Update restart stopped it after 14 h 43 min, before the report was written. docker stats until then: nodes flat, gateway 15 to 35 MiB, each mock backend grew about 3.7 MiB/h (toward its 128 MiB limit) |
+| 2026-11-17 | [2026-11-17_131853Z_load_119d06e](HistoryTest/runs/2026-11-17_131853Z_load_119d06e/RUN.md) | 24 h soak, mock backends, 4 clients at 1.5 req/s | **invalid**: the PC shut down unexpectedly after 14 h 43 min (first read as a Windows Update restart; corrected 2026-11-22), before the report was written. docker stats until then: nodes flat, gateway 15 to 35 MiB, each mock backend grew about 3.7 MiB/h (toward its 128 MiB limit) |
+| 2026-11-21 | [2026-11-21_154304Z_load_29eced7](HistoryTest/runs/2026-11-21_154304Z_load_29eced7/RUN.md) | 24 h soak rerun, same settings, Windows Update paused | **invalid**: the PC crashed (bugcheck 0x1A) after 13 h 37 min, before the report. Until then: nodes flat, gateway 16 to 34 MiB, mock backends 51 to 104 and 23 to 82 MiB |
+| 2026-11-22 | [2026-11-22_230600Z_load_445c8c1](HistoryTest/runs/2026-11-22_230600Z_load_445c8c1/RUN.md) | `--chaos node`, Go nodes, after the host crash diagnosis | **pass**: 272 answered, 2 expected `503` while node-b was down, 0 errors; worst 11 ms |
+| 2026-11-22 | [2026-11-22_230943Z_load_445c8c1](HistoryTest/runs/2026-11-22_230943Z_load_445c8c1/RUN.md) | `--chaos backend`, Go nodes | **pass**: 268 of 268, 0 errors; worst request 7.4 s in the crash window (was 4.4 s on 2026-11-15), then normal |
+| 2026-11-22 | [2026-11-22_231316Z_load_445c8c1](HistoryTest/runs/2026-11-22_231316Z_load_445c8c1/RUN.md) | `--chaos gateway`, Go nodes | **pass**: 272 answered, 18 `503` while the nodes re-attached, 4 dropped connections during the restart; served again in the next window |
+| 2026-11-22 | [2026-11-22_231636Z_load_445c8c1](HistoryTest/runs/2026-11-22_231636Z_load_445c8c1/RUN.md) | `--chaos partition`, Go nodes | **pass**: 270 of 270, 0 errors; worst 5.0 s (the request in flight to node-b) |
+| 2026-11-22 | [2026-11-22_232000Z_load_445c8c1](HistoryTest/runs/2026-11-22_232000Z_load_445c8c1/RUN.md) | `--chaos delay`, Go nodes, Alpine netem image (#613) | **pass**: 271 of 271, 0 errors; window p95 2.6 s, worst 4.0 s during the slow third |
 | 2026-11-15 | [2026-11-15_213020Z_load_ab99d2e](HistoryTest/runs/2026-11-15_213020Z_load_ab99d2e/RUN.md) | `--chaos backend`, C++ nodes, attached node with nothing loaded not planned | **pass**: 272 of 274, 0 errors, 2 retryable `503` at the crash moment; p95 14 ms in the outage windows; failover waits 1 (was 45) |
 | 2026-11-15 | [2026-11-15_203513Z_load_f8ad853](HistoryTest/runs/2026-11-15_203513Z_load_f8ad853/RUN.md) | `--chaos partition`, Go nodes | **pass** (harness): 252 of 252, 0 errors; 2 requests waited 30 s, dip window 22 requests |
 | 2026-11-15 | [2026-11-15_203846Z_load_f8ad853](HistoryTest/runs/2026-11-15_203846Z_load_f8ad853/RUN.md) | `--chaos partition`, Python nodes | **pass** (harness): 252 of 252, 0 errors; 2 requests waited 30 s |
@@ -37406,7 +37440,7 @@ on their heartbeat (1 s in the test stack). Since 2026-11-15 every node language
   nodes advertise them and the gateway skips a full node; a request that met a node fault waits up to 2 s for a full
   node to free a slot, then gets a retryable 503.
 * One gateway replica. Load across replicas needs Redis and the replicas work ([features/gateway-replicas.md](docs/features/gateway-replicas.md)).
-* No soak has finished 24 h yet: the 2026-11-17 attempt was stopped by a Windows Update restart at 14 h 43 min. Pause Windows Update restarts before a long run on a Windows host. `--chaos` covers a node crash, a backend crash, a gateway restart, a network partition of a node and a slow, lossy link to a node (one setting: 200 ms ±50 ms, 5 % loss); other delay and loss profiles, and faults between gateway and clients, are not run.
+* No soak has finished 24 h yet: both attempts on the PC (2026-11-17 and 2026-11-21) ended at 13 to 15 h in a host crash (unexpected shutdowns, bugchecks 0x50 and 0x1A), before the report was written. Run long soaks on a stable host, and pause Windows Update restarts on a Windows host. Since 2026-11-22 `report.json.partial` keeps the figures up to the last window when a run is cut short. `--chaos` covers a node crash, a backend crash, a gateway restart, a network partition of a node and a slow, lossy link to a node (one setting: 200 ms ±50 ms, 5 % loss); other delay and loss profiles, and faults between gateway and clients, are not run.
 
 ### Troubleshooting
 
@@ -37416,6 +37450,7 @@ on their heartbeat (1 s in the test stack). Since 2026-11-15 every node language
 | Many status `0` answers | Connections refused or dropped: the gateway or the host's port range is exhausted. Lower `--concurrency`. |
 | `502 upstream_error` | A node failed a job. Read the gateway log line with that `request_id`. |
 | `503 no_capacity` with `Retry-After: 1` | Every node is full. Expected above the nodes' capacity; count it with `--allow-status 503`. |
+| A run stopped early (host crash, power loss) | `report.json.partial` in `--out` has the figures up to the last finished window; `load.log` has one line per window. On Windows, check the System event log for Kernel-Power 41 and bugcheck 1001 events. |
 | `up.log` shows a build error | Build the images once with `docker compose -f deploy/compose.yml build`. |
 
 
@@ -51179,7 +51214,10 @@ than 60 s) the read gets a longer bound (30 s), since there is nothing to fall b
 models can take over 2 s to list them (seen on the PC, 2026-11-21). A node SHOULD also share status reads: callers
 that ask while a read of the same path runs wait for it, and an answer younger than 500 ms is reused (the Go node),
 because a shared backend may be rate-limited (ollama-guard: 20 requests a second for every node behind it). After the
-node itself loads, unloads, pulls or deletes a model it reads again at once. A failed `/api/ps` read means "unknown",
+node itself loads, unloads, pulls or deletes a model it reads again at once. A node SHOULD keep at most one read of
+each status path in flight: a caller that stops waiting leaves the read running, and later callers join it, because a
+read the node gave up on still holds a slot at a guard or proxy in front of the backend (PC run, 2026-11-22). A `429`
+or `503` answer to a status read is load, not an outage: the last good reading is used, as for a timeout. A failed `/api/ps` read means "unknown",
 not "nothing loaded": auto-load skips that round. Any other backend error is reported at once as before. A status read
 that times out after the backend took the connection means "busy", not "gone": a node that fails fast on a backend it
 cannot reach (a refused connect or a failed lookup) MUST NOT treat such a time-out as unreachable, and MUST NOT answer
@@ -58857,7 +58895,7 @@ added to `p2p-desktop-core` with the same allow-list checks as today.
 | R1 | **Port only**: React shell, sidebar, themes; today's features moved one to one into Setup, Nodes, Users and keys; no new features | Every PC check that passes today still passes (dk6-style run); `model.test.ts` unchanged and green. **Built 2026-11-16** ([feature page](docs/features/desktop-app.md)): cloud checks, the UI smoke test, the PC build and the real PC window all pass ([PC run](HistoryTest/runs/2026-11-16_164000Z_desktop_93ba9bd/RUN.md)). **R1 done** |
 | R2 | **Pages on data that exists**: Home, Containers and logs (Engine API), the gateway pages G-1 to G-16 that need no gap, the audit log page and key limit edits (open follow-ups), live log for Start | PC run per page; Playwright on the mocked IPC. **Started 2026-11-16**: Containers and logs, Gateway overview (G-1), Live jobs (G-2), Audit log (G-11), Toolkit calls (G-6), Model catalog (G-9), live Start log and the Home fix are built and pass in the cloud ([run](HistoryTest/runs/2026-11-16_225735Z_desktop_cfaf0c2-2/RUN.md)). Key limit edits (G-10) done 2026-11-17 with a new Go gateway route `PATCH /v1/admin/keys/{id}`. Slice 3 done 2026-11-17: Why this node? (G-4), Missions (G-8), Federation (G-13, hub, member link and discovery; no map yet), Gateway settings (G-14, reference and check; saving later) and Experimental (G-16, state only) ([run](HistoryTest/runs/2026-11-17_004454Z_desktop_32443b5/RUN.md)). G-5 Agent runs done 2026-11-17 with a new Go route `GET /v1/admin/agents/runs`, and G-14 saves checked settings to the setup's `gateway-settings.env` ([run](HistoryTest/runs/2026-11-17_020224Z_desktop_c226d6f/RUN.md)). Open: replaying a run's event log, a federation map |
 | R3 | **Node gaps**: G1, G3 in NODE-SPEC and the Go node, then V2 to V6 and V9 pages; the other four nodes follow with conformance tests | Go node PC run; spec vectors for the new fields. **Started 2026-11-17**: G1 in NODE-SPEC 9.1 and the Go node (`GET /activity`, metadata only; tool calls are workspace_tool rows, so V4 comes from the same list), the Models page (V8, no gap needed) and the Activity page (V2/V3) are built and pass in the cloud ([Go run](HistoryTest/runs/2026-11-17_071021Z_node-go_b9edb73/RUN.md), [desktop run](HistoryTest/runs/2026-11-17_071131Z_desktop_b9edb73/RUN.md)). Live node-stack check on the PC passed 2026-11-17 ([run](HistoryTest/runs/2026-11-17_085719Z_desktop_4a3de49-2/RUN.md)). Security page (V10 isolation check on request, V7 outgoing and refused requests) built 2026-11-17 ([run](HistoryTest/runs/2026-11-17_090854Z_desktop_412d9d9/RUN.md)); its probe and egress parsing checked on real PC output ([run](HistoryTest/runs/2026-11-17_124343Z_desktop_2c13468/RUN.md)). Open: G3 readings, V5/V6, the other four nodes |
-| R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files. **Files and history page built 2026-11-17** on the node's file history (G2, NODE-SPEC 9.2) ([run](HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)); G5 and the PC run are open |
+| R4 | **History**: G5 on the Go gateway, the git-style Files and history page | PC run with a real agent run changing files. **Files and history page built 2026-11-17** on the node's file history (G2, NODE-SPEC 9.2) ([run](HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)); PC run with a real agent run changing files passed 2026-11-23 ([run](HistoryTest/runs/2026-11-23_032033Z_desktop_901474c/RUN.md)); G5 is open |
 | R5 | Timeline, notifications, global search, G4, G6, G7 | |
 | R6 | Network page with the STUN / relay path once that thread lands | **Built 2026-11-17**: the node's gateway link and joined state, and the gateway map (hub, this gateway, member gateways, nodes by cluster); the relay and direct paths are on the Connectivity page (ADR-026 phase 5), linked from it ([run](HistoryTest/runs/2026-11-17_125123Z_desktop_f6b2b81/RUN.md), [real .env](HistoryTest/runs/2026-11-17_125247Z_desktop_f6b2b81/RUN.md)) |
 

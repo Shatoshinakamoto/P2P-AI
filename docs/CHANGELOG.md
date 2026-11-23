@@ -5,6 +5,14 @@
 - Shell command `master_stuns(dir)`. Connectivity page: the P2P-AI-Stuns row lists the verified servers (Project or Volunteer), or why there are none. Setup page: **Use P2P-AI-Stuns** beside **Use TandemForge template** fills in up to four listed servers.
 - Tests: vectors signed by the registry's own code (`core/tests/master_list_vectors.rs`, `tests/data/master/`), a live test against a running registry (`core/tests/master_stuns_live.rs`, ignored by default) and UI smoke checks. [run](../HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md) (cloud, 0 failed).
 
+## 2026-11-23 - Files and history page checked on the PC with a real agent run
+
+### Added
+- `P2P-AI-Desktop/core/tests/file_history_live.rs` (ignored by default): reads a real node's `/changes` answers from `P2P_LIVE_FILES_DIR` with the app's own parsers and checks that every kind is read, newest first, with lines counted.
+
+### Tests
+- PC, Docker Desktop, main 901474c0, `setup.sh --role both --ollama host --models qwen2.5-coder:7b --dev-tools`: a real agent run edited `notes.md`, made `docs/`, wrote `docs/README.md` and `src/util.py` (each write approved by the throw-away test driver), then direct calls moved, created and deleted files. The node recorded 8 entries, read the way the app reads them; a bad copy id answered 400; the live test passed. Run: [PC Files and history](../HistoryTest/runs/2026-11-23_032033Z_desktop_901474c/RUN.md).
+
 ## 2026-11-22 - Podman on Windows (PC run): two fixes, and setup refuses a rootless Podman that cannot set resource limits
 
 ### Fixed
