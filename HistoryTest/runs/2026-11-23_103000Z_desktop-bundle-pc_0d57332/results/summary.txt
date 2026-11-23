@@ -1,0 +1,11 @@
+id: 2026-11-23_103000Z_desktop-bundle-pc_0d57332
+verdict: partial
+verdict_reason: not recorded
+passed: 5
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0d57332b
+machine: pc

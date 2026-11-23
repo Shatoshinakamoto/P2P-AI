@@ -16,9 +16,13 @@ Volunteers no longer find or type a `deploy/volunteer` folder: the app writes it
 - The `windows` option sends `--windows-auto` (`--windows` stays for scripts and still stops without KVM). Setup checks Docker's memory for the VM before building its image.
 - `deploy/peer-node/setup.sh --lang` / `setup.ps1 -Lang`: only `go` unless `P2P_ALLOW_DEPRECATED_NODE=1` ([command](commands/peer-node-setup.md)).
 
+### Fixed
+- Windows: no `unused_mut` warning in `bundle.rs`, and the setup folder is shown as `deploy\volunteer` instead of a mixed `deploy/volunteer` (found by the PC run).
+
 ### Tests
 - Cloud: [core 129 passed, 12 ignored (live tests)](../HistoryTest/runs/2026-11-23_095909Z_desktop-bundle_14259fc/RUN.md), [Tauri shell fmt, clippy, tests](../HistoryTest/runs/2026-11-23_095914Z_desktop-shell_14259fc/RUN.md), [view 20 passed and build](../HistoryTest/runs/2026-11-23_095930Z_desktop-view_14259fc/RUN.md), [options list, bundle list, peer-node 26 passed](../HistoryTest/runs/2026-11-23_095932Z_volunteer-options_14259fc/RUN.md), [OSV for rfd and windows-sys: no advisories](../HistoryTest/runs/2026-11-23_095951Z_dependency-scan_14259fc/RUN.md).
-- Cloud live run of the extracted setup: [invalid, Docker Hub 429](../HistoryTest/runs/2026-11-23_095950Z_desktop-bundle-live_14259fc/RUN.md). The PC run follows.
+- Cloud live run of the extracted setup: [invalid, Docker Hub 429](../HistoryTest/runs/2026-11-23_095950Z_desktop-bundle-live_14259fc/RUN.md).
+- Windows PC: [first run, partial (found the two fixes above)](../HistoryTest/runs/2026-11-23_101253Z_desktop-bundle-pc_b043ee2/RUN.md), [core tests and the live setup with Docker Desktop pass, `windows-skipped: kvm-missing`](../HistoryTest/runs/2026-11-23_103000Z_desktop-bundle-pc_0d57332/RUN.md), [Tauri shell and Windows release build pass](../HistoryTest/runs/2026-11-23_103817Z_desktop-bundle-pc_0d57332/RUN.md).
 ## 2026-11-23 - TandemForge signs in with a P2P-AI account (ADR-030 A3): end-to-end check
 
 ### Added

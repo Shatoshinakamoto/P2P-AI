@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e5bc0352b88f9890a7f560f5bb2876ede359a816bbd11427ef0e8a561927f3a9",
+   "size": 2961
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "71437e93a8b22cf792e646b716caf757ef9fa7b378e73382d7e96169f03c4ee8",
+   "size": 138
+  },
+  "logs/bs1/bs1-app.txt": {
+   "sha256": "b5bf1f1257fee61c87fb0ebf89048714db89673088b824c890c2525a46dd1336",
+   "size": 35666
+  },
+  "logs/bs1/bs1-core.txt": {
+   "sha256": "bd9124285136aca71a9b74cffce747938a1e260579debc0c180e6cce63f7c1b1",
+   "size": 19794
+  },
+  "logs/bs1/bs1-run.cmd": {
+   "sha256": "3a60b6dd0c494b6e878f38505787bb551352585249a4689eb23cdf85c57364b5",
+   "size": 2598
+  },
+  "results/summary.txt": {
+   "sha256": "064d32e84b1056caf9a24c2475a08b8fb419a1741f13b0d32fd95204643d5a45",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e4cc722ae767d8ee130b7650d25262292bd4ca94065a3e5f334fbf8c16219766",
+  "run_id": "2026-11-23_095951Z_dependency-scan_14259fc"
+ },
+ "run": {
+  "area": "desktop-bundle-pc",
+  "branch_or_pr": "632",
+  "collected_utc": "2026-11-23T10:23:39Z",
+  "commit": "b043ee2c",
+  "count_unit": "",
+  "date_utc": "2026-11-23T10:12:53Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_101253Z_desktop-bundle-pc_b043ee2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Bundle compose files into the volunteer app",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs\\bs1-*.txt",
+  "title": "PC: core tests, bundled setup extracted and run with Docker Desktop, Windows app build",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1400,3 +1400,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_095932Z_volunteer-options_14259fc,2026-11-23T09:59:32Z,volunteer-options,14259fc,claude/project-thread-owmik4,cloud container,pass,19,0,0,"Options list, setup bundle list and peer-node deprecation tests"
 2026-11-23_095950Z_desktop-bundle-live_14259fc,2026-11-23T09:59:50Z,desktop-bundle-live,14259fc,claude/project-thread-owmik4,cloud container,invalid,,,,Extracted setup runs setup.sh --no-start (cloud)
 2026-11-23_095951Z_dependency-scan_14259fc,2026-11-23T09:59:51Z,dependency-scan,14259fc,claude/project-thread-owmik4,cloud container,pass,,,,OSV lookup for rfd 0.15.4 and windows-sys 0.59.0
+2026-11-23_101253Z_desktop-bundle-pc_b043ee2,2026-11-23T10:12:53Z,desktop-bundle-pc,b043ee2,632,user PC (Windows),partial,2,3,,"PC: core tests, bundled setup extracted and run with Docker Desktop, Windows app build"
+2026-11-23_103000Z_desktop-bundle-pc_0d57332,2026-11-23T10:30:00Z,desktop-bundle-pc,0d57332,632,user PC (Windows),partial,5,3,,PC re-run after the Windows fixes: core tests and bundled setup live test
+2026-11-23_103817Z_desktop-bundle-pc_0d57332,2026-11-23T10:38:17Z,desktop-bundle-pc,0d57332,632,user PC (Windows),pass,4,0,,PC: Tauri shell checks and Windows release build with the embedded setup files

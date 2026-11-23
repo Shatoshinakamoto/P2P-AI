@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ee0c00a93ea77be2ac43ddd3c7ef1f5bd3fdaf8a2040461f1505804e98e5cc9",
+   "size": 2000
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9243741720636f9b019d053841663c44784779e5e21fbb4626cf920f5884dfa2",
+   "size": 138
+  },
+  "logs/bs3/bs3-app.txt": {
+   "sha256": "ac4bc83536ff0af5a6c57bcf2ad2aa43c403521a510cd11918be7f00677bbcdf",
+   "size": 10759
+  },
+  "logs/bs3/bs3-run.cmd": {
+   "sha256": "b90770263717680b1dbe56615288d712bfc2af8893374830084cdd4c92c9c6a4",
+   "size": 1008
+  },
+  "results/summary.txt": {
+   "sha256": "1da4f777c96c2ce19abbf3a055930f48e1d50e43a840dca44b9ec33ff8b214d0",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0ac731da2d7c142f75ad2106d7767c2144f914fb6a58f9b7b697f0a13e36f31c",
+  "run_id": "2026-11-23_103000Z_desktop-bundle-pc_0d57332"
+ },
+ "run": {
+  "area": "desktop-bundle-pc",
+  "branch_or_pr": "632",
+  "collected_utc": "2026-11-23T10:46:01Z",
+  "commit": "0d57332b",
+  "count_unit": "",
+  "date_utc": "2026-11-23T10:38:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_103817Z_desktop-bundle-pc_0d57332",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Bundle compose files into the volunteer app",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs\\bs3-app.txt",
+  "title": "PC: Tauri shell checks and Windows release build with the embedded setup files",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

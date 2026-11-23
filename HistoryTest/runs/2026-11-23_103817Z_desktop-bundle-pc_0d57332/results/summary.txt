@@ -1,0 +1,11 @@
+id: 2026-11-23_103817Z_desktop-bundle-pc_0d57332
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0d57332b
+machine: pc
