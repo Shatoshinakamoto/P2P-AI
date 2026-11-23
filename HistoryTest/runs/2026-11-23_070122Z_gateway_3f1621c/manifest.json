@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "63b7448c2760fa26b2869712858d455773ed0ea0c4fb6973e46d623000671ba8",
+   "size": 1765
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1abe45a79c30e748ec7a5804663c708d8b6212c36c55e40c49fc6025b3a6938d",
+   "size": 128
+  },
+  "logs/f626-go.log": {
+   "sha256": "d300cc54d3062c793c376343686fa548043cd361eb564ee502e158d32a920878",
+   "size": 635
+  },
+  "results/summary.txt": {
+   "sha256": "f66f132b20b50d26c97aecad427572990dc54f365eb158dcbeb3c4046dc6071e",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3551597a13ade90a4692a7a8bc5e9915fce1621246cdf1ac2c4c6948eefd4c70",
+  "run_id": "2026-11-23_070122Z_gateway_b5f07f5"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "626",
+  "collected_utc": "2026-11-23T07:01:22Z",
+  "commit": "3f1621cf",
+  "count_unit": "",
+  "date_utc": "2026-11-23T07:01:22Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_070122Z_gateway_3f1621c",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap rank 8 thread (cleanup PR 626 check)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC after-fix run: format_check tests pass on Windows with the rustfmt path fix",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

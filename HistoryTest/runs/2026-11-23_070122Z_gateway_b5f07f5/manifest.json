@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bf24b859afec153a2a2e3b46224b23fd7695c53d29b5548dd10a7b55a09f98d8",
+   "size": 1850
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "24ff08c432301476827537d4e5bcb00295c5c59e5bc17a9975b2514816e293b1",
+   "size": 128
+  },
+  "logs/f626-before.log": {
+   "sha256": "c937773389f9e042edf979bc9059f741d6c37524eddbb81f4887cbb1340dae26",
+   "size": 250
+  },
+  "results/summary.txt": {
+   "sha256": "e664b3e8f0deeef30341ece779f186f59e6ec729801b9be25622bf1d0f16767b",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e1b4579b3a3ba5386a808aa14a40c521b675e0b76c07546d10ed79205e8437c7",
+  "run_id": "2026-11-23_070109Z_node-go_0c8451e"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "626",
+  "collected_utc": "2026-11-23T07:01:22Z",
+  "commit": "b5f07f52",
+  "count_unit": "",
+  "date_utc": "2026-11-23T07:01:22Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_070122Z_gateway_b5f07f5",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap rank 8 thread (cleanup PR 626 check)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC before-fix run: format_check rust checker fails on Windows at PR 626 head",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

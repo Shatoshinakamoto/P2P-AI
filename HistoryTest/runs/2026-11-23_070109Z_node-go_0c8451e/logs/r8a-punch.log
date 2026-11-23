@@ -1,0 +1,114 @@
+PASS: [cone] images build (reach from this checkout, helper)
+PASS: [cone] keygen made the gateway key (id printed)
+PASS: [cone] stack up (relay, two NATs, two agents)
+PASS: [cone] the gateway agent behind NAT A registered at the relay
+PASS: [cone] the dialer behind NAT B is listening
+PASS: [cone] first download (4 MiB) through the relay (0.2 s)
+PASS: [cone] the first connection used the relay
+PASS: [cone] the punch through both NATs succeeded
+PASS: [cone] second download (4 MiB) after the punch (0.2 s)
+PASS: [cone] the second connection used QUIC
+PASS: [cone] the gateway agent served a QUIC stream to its forwarded port
+PASS: [cone] the relay carried the signed offer and answer
+PASS: [cone] no address in the agents' or relay's logs
+PASS: [symmetric] images build (reach from this checkout, helper)
+PASS: [symmetric] keygen made the gateway key (id printed)
+PASS: [symmetric] stack up (relay, two NATs, two agents)
+PASS: [symmetric] the gateway agent behind NAT A registered at the relay
+PASS: [symmetric] the dialer behind NAT B is listening
+PASS: [symmetric] first download (4 MiB) through the relay (0.3 s)
+PASS: [symmetric] the first connection used the relay
+PASS: [symmetric] the punch through a symmetric NAT failed cleanly
+PASS: [symmetric] second download (4 MiB) still works (0.3 s)
+PASS: [symmetric] the second connection used the relay again
+FAIL: [symmetric] no address in the agents' or relay's logs
+PASS: [rendezvous] images build (reach from this checkout, helper)
+PASS: [rendezvous] keygen made the gateway key (id printed)
+PASS: [rendezvous] stack up (no relay; rendezvous and a STUN server, two NATs, two agents)
+PASS: [rendezvous] the gateway agent behind NAT A registered at the rendezvous (signed registration)
+PASS: [rendezvous] the gateway agent reports its registration
+PASS: [rendezvous] neither agent uses a relay
+PASS: [rendezvous] first download (4 MiB) with no relay (0.2 s)
+PASS: [rendezvous] the punch through both NATs succeeded on the first connection
+PASS: [rendezvous] the first connection used QUIC
+PASS: [rendezvous] the rendezvous carried the offer and the signed answer
+PASS: [rendezvous] the gateway agent served a QUIC stream to its forwarded port
+PASS: [rendezvous] second download (4 MiB) (0.4 s)
+PASS: [rendezvous] the second connection used QUIC too
+PASS: [rendezvous] no address in the agents' or rendezvous's logs
+PASS: [rendezvous-dir] images build (reach from this checkout, helper)
+PASS: [rendezvous-dir] keygen made the gateway key (id printed)
+PASS: [rendezvous-dir] stack up (no relay; directory and a STUN server, two NATs, two agents)
+PASS: [rendezvous-dir] the gateway agent behind NAT A registered at the directory (signed registration)
+PASS: [rendezvous-dir] the gateway agent reports its registration
+PASS: [rendezvous-dir] neither agent uses a relay
+PASS: [rendezvous-dir] first download (4 MiB) with no relay (0.2 s)
+PASS: [rendezvous-dir] the punch through both NATs succeeded on the first connection
+PASS: [rendezvous-dir] the first connection used QUIC
+PASS: [rendezvous-dir] the directory carried the offer and the signed answer
+PASS: [rendezvous-dir] the gateway agent served a QUIC stream to its forwarded port
+PASS: [rendezvous-dir] second download (4 MiB) (0.2 s)
+PASS: [rendezvous-dir] the second connection used QUIC too
+PASS: [rendezvous-dir] no address in the agents' or directory's logs
+PASS: [portmap] images build (reach from this checkout, helper)
+PASS: [portmap] keygen made the gateway key (id printed)
+PASS: [portmap] stack up (relay, two NATs, two agents)
+PASS: [portmap] the gateway agent behind NAT A registered at the relay
+PASS: [portmap] the gateway agent mapped its punch port on router A (PCP or NAT-PMP)
+PASS: [portmap] router A holds exactly one mapping, UDP, to the agent (R9)
+PASS: [portmap] the dialer behind NAT B is listening
+PASS: [portmap] first download (4 MiB) through the relay (0.2 s)
+PASS: [portmap] the first connection used the relay
+PASS: [portmap] the punch through both NATs succeeded (NAT B symmetric)
+PASS: [portmap] second download (4 MiB) after the punch (0.2 s)
+PASS: [portmap] the second connection used QUIC
+PASS: [portmap] the gateway agent served a QUIC stream to its forwarded port
+PASS: [portmap] the relay carried the signed offer and answer
+PASS: [portmap] the gateway agent deleted its 1 mapping(s) when it stopped
+PASS: [portmap] router A holds no mapping after the agent stopped (R9)
+PASS: [portmap] no address in the agents' or relay's logs
+PASS: [portmap-tcp] images build (reach from this checkout, helper)
+PASS: [portmap-tcp] keygen made the gateway key (id printed)
+PASS: [portmap-tcp] stack up (relay, two NATs, two agents)
+PASS: [portmap-tcp] the gateway agent behind NAT A registered at the relay
+PASS: [portmap-tcp] the gateway agent opened its TLS-over-TCP listener on the punch port number
+PASS: [portmap-tcp] the gateway agent mapped its UDP punch port and its TCP listener on router A
+PASS: [portmap-tcp] router A holds exactly two mappings, the agent's own UDP and TCP port (R9): ['udp', 'tcp']
+PASS: [portmap-tcp] the dialer behind NAT B is listening
+PASS: [portmap-tcp] first download (4 MiB) through the relay (0.2 s)
+PASS: [portmap-tcp] the first connection used the relay
+PASS: [portmap-tcp] the punch through both NATs succeeded (UDP blocked at NAT B: the TCP path)
+PASS: [portmap-tcp] second download (4 MiB) after the punch (0.2 s)
+FAIL: [portmap-tcp] the second connection used TLS over TCP
+PASS: [portmap-tcp] the gateway agent served a TCP stream to its forwarded port
+PASS: [portmap-tcp] the relay carried the signed offer and answer
+PASS: [portmap-tcp] no QUIC path was used (UDP really was blocked)
+PASS: [portmap-tcp] the gateway agent deleted its 2 mapping(s) when it stopped
+PASS: [portmap-tcp] router A holds no mapping after the agent stopped (R9)
+PASS: [portmap-tcp] no address in the agents' or relay's logs
+PASS: [python-cone] images build (reach from this checkout, helper)
+PASS: [python-cone] keygen made the gateway key (id printed)
+PASS: [python-cone] stack up (relay, two NATs, two agents)
+PASS: [python-cone] the gateway agent behind NAT A registered at the relay
+PASS: [python-cone] the dialer behind NAT B is listening
+PASS: [python-cone] first download (4 MiB) through the relay (0.3 s)
+PASS: [python-cone] the first connection used the relay
+PASS: [python-cone] the punch through both NATs succeeded
+PASS: [python-cone] second download (4 MiB) after the punch (0.4 s)
+PASS: [python-cone] the second connection used QUIC
+PASS: [python-cone] the gateway agent served a QUIC stream to its forwarded port
+PASS: [python-cone] the relay carried the signed offer and answer
+PASS: [python-cone] no address in the agents' or relay's logs
+PASS: [python-symmetric] images build (reach from this checkout, helper)
+PASS: [python-symmetric] keygen made the gateway key (id printed)
+PASS: [python-symmetric] stack up (relay, two NATs, two agents)
+PASS: [python-symmetric] the gateway agent behind NAT A registered at the relay
+PASS: [python-symmetric] the dialer behind NAT B is listening
+PASS: [python-symmetric] first download (4 MiB) through the relay (0.3 s)
+PASS: [python-symmetric] the first connection used the relay
+PASS: [python-symmetric] the punch through a symmetric NAT failed cleanly
+PASS: [python-symmetric] second download (4 MiB) still works (0.3 s)
+PASS: [python-symmetric] the second connection used the relay again
+PASS: [python-symmetric] no address in the agents' or relay's logs
+punch-nat-e2e: 110 passed, 2 failed
+rc=1 

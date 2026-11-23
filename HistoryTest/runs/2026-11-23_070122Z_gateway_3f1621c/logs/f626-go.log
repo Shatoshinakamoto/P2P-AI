@@ -1,0 +1,15 @@
+=== RUN   TestBuildFormatCheck
+--- PASS: TestBuildFormatCheck (0.00s)
+=== RUN   TestFormatProgramsFitTheRunner
+    format_tools_test.go:68: c: 3113 bytes
+    format_tools_test.go:68: cpp: 3113 bytes
+    format_tools_test.go:68: go: 3063 bytes
+    format_tools_test.go:68: rust: 3441 bytes
+    format_tools_test.go:68: whitespace: 2923 bytes
+--- PASS: TestFormatProgramsFitTheRunner (0.68s)
+=== RUN   TestFormatCheckWithRealTools
+    format_tools_test.go:213: clang-format not installed: c checker not run
+--- PASS: TestFormatCheckWithRealTools (1.63s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	2.453s
+rc=0 
