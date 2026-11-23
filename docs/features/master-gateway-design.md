@@ -112,12 +112,13 @@ the setup.
 
 Writing this design does not make anything compliant with these standards; that needs an assessment.
 
-## 4. How to use it (phase 5 parts are still to come)
+## 4. How to use it
 
 1. Desktop app, Setup page, "Connectivity" group: leave **Share with the P2P-AI master gateway** on, or choose
    **Off (opt out)** and read the warning that appears under it.
-2. Same group, **STUN servers**: click **Use TandemForge template** (phase 1, works today) or pick from **P2P-AI-Stuns
-   found through the master** (phase 5).
+2. Same group, **STUN servers**: click **Use TandemForge template** (phase 1), or **Use P2P-AI-Stuns** (phase 5). That
+   button fills in servers from the master's signed list, verified by the app, and appears once the master is live and
+   lists servers. The Connectivity page shows that list, or why there is none.
 3. Press Set up. With sharing off, the setup's node also gets `serve_master: false`, so it refuses master work even if
    a hub sends some.
 
@@ -164,7 +165,7 @@ hosting service, not a library.
 | 2 | Origin `master`, node `serve_master` (5 nodes), gateway `GATEWAY_MASTER` on/off + pinned key, desktop checkbox with the warning | P2P-AI | built (this PR); the master URL and key stay empty until phase 6 |
 | 3 | Master registry service + root hub deploy, copy of decentralized code | P2P-AI-Private | registry, Compose deploy and local test runs built and merged 2026-11-21 (P2P-AI-Private #1, tested locally first, per the maintainer); the Cloudflare tunnel profiles are tested in phase 6 |
 | 4 | P2P-AI-Stuns image and binaries, `stuns-register` heartbeat | P2P-AI | built 2026-11-21 ([p2p-ai-stuns.md](p2p-ai-stuns.md)) |
-| 5 | Desktop reads and verifies the signed Stuns list, shows it beside the TandemForge preset | P2P-AI | after 3, 4 |
+| 5 | Desktop reads and verifies the signed Stuns list, shows it beside the TandemForge preset | P2P-AI | built 2026-11-23 (desktop core `master_list`, Connectivity page, Setup **Use P2P-AI-Stuns**; dormant until phase 6 ships the registry address and root key) |
 | 6 | Cloudflare domain, first live master + 2 Stuns servers | P2P-AI-Private, Pheonix | needs Pheonix's domain and server |
 
 Releases stay paused (2026-11-21): binaries for P2P-AI-Stuns are built and tested, not released.
@@ -198,6 +199,8 @@ Answered 2026-11-21: **all recommended answers** (the maintainer chose "Go with 
   `P2P_REACH_STUN_SERVERS`.
 
 ## 10. Test evidence
+
+Phase 5: [cloud run 2026-11-23](../../HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md): 203 passed, 0 failed (desktop core with registry-signed vectors, live registry test, UI smoke 72/72).
 
 Phase 1: [cloud run 2026-11-21](../../HistoryTest/runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md): 187 passed, 0 failed (setup refusals, preset checks in Python, Rust and the view, Connectivity and Setup pages in headless Chromium, Compose render, Go agents).
 

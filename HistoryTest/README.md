@@ -166,7 +166,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-23 03:38:02 | tandemforge-accounts-e2e | `2afa99f` | pass | [TandemForge P2P-AI account sign-in through the real UI, account service and Go gateway](runs/2026-11-23_033802Z_tandemforge-accounts-e2e_2afa99f/RUN.md) |
 | 2026-11-23 03:37:36 | tandemforge-static | `2afa99f` | pass | [TandemForge static checks for P2P-AI account sign-in (A3)](runs/2026-11-23_033736Z_tandemforge-static_2afa99f/RUN.md) |
 | 2026-11-23 03:35:04 | tandemforge-python | `2afa99f` | pass | [TandemForge Python tests with P2P-AI account sign-in (A3)](runs/2026-11-23_033504Z_tandemforge-python_2afa99f/RUN.md) |
+| 2026-11-23 03:39:10 | tandemforge-smoke | `1b72ce1` | pass | [TandemForge desktop build and 16-page browser smoke with the Serve the P2P-AI master toggle](runs/2026-11-23_033910Z_tandemforge-smoke_1b72ce1/RUN.md) |
+| 2026-11-23 03:37:59 | tandemforge-python | `1b72ce1` | pass | [TandemForge Python tests after the serve_master opt-out and the master origin rule](runs/2026-11-23_033759Z_tandemforge-python_1b72ce1/RUN.md) |
 | 2026-11-23 03:20:33 | desktop | `901474c` | pass | [Files and history: real agent run on the PC, node history read the way the app reads it](runs/2026-11-23_032033Z_desktop_901474c/RUN.md) |
+| 2026-11-23 03:15:48 | desktop-stuns | `fb48f8e` | pass | [Desktop app: master's signed P2P-AI-Stuns list (ADR-032 phase 5)](runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md) |
 | 2026-11-23 01:58:39 | load | `f873d32` | pass | [PC real-model load, Go nodes, PR 622 (one status read in flight, guard GET pool): 150/150 answered, 0 guard refusals](runs/2026-11-23_015839Z_load_f873d32/RUN.md) |
 | 2026-11-22 23:20:00 | load | `445c8c1` | pass | [Chaos run on the Windows PC: --chaos delay, Go nodes, 180 s](runs/2026-11-22_232000Z_load_445c8c1/RUN.md) |
 | 2026-11-22 23:16:36 | load | `445c8c1` | pass | [Chaos run on the Windows PC: --chaos partition, Go nodes, 180 s](runs/2026-11-22_231636Z_load_445c8c1/RUN.md) |

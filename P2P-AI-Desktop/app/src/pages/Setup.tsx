@@ -51,6 +51,24 @@ function OptionText({ o, value, disabled, onCommit }: { o: OptionDef; value: str
   );
 }
 
+/**
+ * ADR-032 phase 5: "Use P2P-AI-Stuns" beside the TandemForge preset. The value is up to four servers from the master's
+ * signed list, verified in Rust (ipc.masterStuns); the button appears only when that list is verified and not empty,
+ * and the value then goes through the same pattern, confirmation and Rust checks as a typed one (CWE-20).
+ */
+function StunsPreset({ disabled, onPick }: { disabled: boolean; onPick: (v: string) => void }) {
+  const { dir, list } = useApp();
+  const [preset, setPreset] = useState("");
+  useEffect(() => {
+    const d = dir.trim();
+    if (!d) return;
+    void ipc.masterStuns(d).then((r) => setPreset(r.ok && r.value.state === "ok" ? r.value.preset : ""));
+  }, [dir]);
+  const re = list?.patterns.stun_list ? new RegExp(list.patterns.stun_list) : null;
+  if (!preset || !re || !re.test(preset)) return null;
+  return <Button className="min-h-7 px-2" disabled={disabled} title={`Servers listed by the P2P-AI master: ${preset}`} onClick={() => onPick(preset)}>Use P2P-AI-Stuns</Button>;
+}
+
 function OptionControl({ o }: { o: OptionDef }) {
   const { list, values, setValue } = useApp();
   if (!list) return null;
@@ -88,6 +106,7 @@ function OptionControl({ o }: { o: OptionDef }) {
           {presetsOf(list, o).map((p) => (
             <Button key={p.label} className="min-h-7 px-2" disabled={off} title={p.hint} onClick={() => set(p.value)}>{p.label}</Button>
           ))}
+          {o.id === "stun-servers" && <StunsPreset disabled={off} onPick={(v) => set(v)} />}
           {current !== o.default && <Button className="min-h-7 px-2" disabled={off} onClick={() => set(String(o.default))}>Clear</Button>}
         </div>
       )}

@@ -35,6 +35,19 @@ flowchart LR
   `deploy/stuns/`, and `p2preach` in the release binaries (`scripts/release.py binaries`) for Linux, Windows and
   macOS on amd64 and arm64.
 
+### In the desktop app (phase 5)
+
+The app's Rust core fetches `GET /v1/stuns` from the master registry and verifies the list under the root keys built
+into the app. It then shows the servers on the Connectivity page and offers **Use P2P-AI-Stuns** on the Setup page.
+The core is `master_list` ([desktop-app-core.md](desktop-app-core.md)). Nothing is fetched when the setup opted out
+(`P2P_MASTER=off`), or when neither the release nor `.env` names a registry and a root key. For a test, add these to
+the setup's `.env`:
+
+```
+P2P_MASTER_REGISTRY_URL=https://registry.example.org     # or http://127.0.0.1:<port> for a local test (DEV ONLY)
+P2P_MASTER_ROOT_KEYS=<base64 root public key>[,<second key during a rotation>]
+```
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -88,7 +101,6 @@ govulncheck was not run in this change. The module's dependencies are unchanged 
 
 * The master is not live yet (phase 6), so there is no default registry and nothing is registered unless an
   operator sets `STUNS_REGISTRY_URL`.
-* The desktop app does not read the signed list yet (phase 5).
 * The registry probes the first address the host name resolves to. A name with several addresses must have a
   server on the first one.
 * A server behind its own NAT or firewall without UDP 3478 open fails the probe (`422 probe_failed`) and is not
@@ -107,6 +119,8 @@ govulncheck was not run in this change. The module's dependencies are unchanged 
 | `key file: ... must not be readable by group or others` | `chmod 600` the key file |
 
 ## 8. Test evidence
+
+* 2026-11-23, cloud, phase 5 (desktop app): [HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e](../../HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md): desktop core 111 passed (registry-signed vectors), live test against a running registry with a self-registered `p2preach stuns`, UI smoke 72/72.
 
 * 2026-11-21, cloud: [HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82](../../HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82/RUN.md):
   Go node module tests (the new `stunscmds_test.go`: format, refusals, verified TLS, no redirect, safe answer

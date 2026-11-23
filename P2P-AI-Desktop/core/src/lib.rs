@@ -48,6 +48,7 @@ pub mod insight;
 pub mod issue;
 pub mod join;
 pub mod keys;
+pub mod master_list;
 pub mod network;
 pub mod node_local;
 pub mod observe;

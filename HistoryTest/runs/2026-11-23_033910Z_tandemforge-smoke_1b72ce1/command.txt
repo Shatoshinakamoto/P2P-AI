@@ -1,0 +1,1 @@
+cd apps/desktop && npm ci && npm run build && node scripts/smoke.mjs
