@@ -127,5 +127,6 @@ None new: Go standard library only.
 
 ## 8. Test evidence
 
-Cloud sanity only so far: `go test ./internal/gateway/` (`output_checks_test.go`). The PC run will be linked here
-when archived.
+* Cloud sanity: `go test ./internal/gateway/` (`output_checks_test.go`).
+* PC, Windows: [HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d](../../HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md): the whole gateway package passed, output checks included (partial only because of an
+  unrelated reach unit test).

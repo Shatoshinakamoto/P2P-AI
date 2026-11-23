@@ -1147,7 +1147,10 @@ type Registry struct {
 	rep            map[string]*repEntry
 	repCfg         ReputationConfig
 	repQuarantines int
-	onUnload       func(n *Node, m resident)
+	// onStrike, when set, is called with a node's name on every strike and reputation quarantine (credits.go
+	// voids its pending credits). Called with mu held: it must not take mu.
+	onStrike func(name string)
+	onUnload func(n *Node, m resident)
 	// nodeTrust (GATEWAY_NODE_TRUST) is the level of a shared (Redis) node record written by
 	// a gateway version without trust levels. Records with a level keep theirs.
 	nodeTrust Trust

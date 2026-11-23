@@ -100,6 +100,18 @@ type Config struct {
 	CanaryEvery            int
 	DuplicateShare         float64
 	DuplicateMinSimilarity float64
+	// Contributor credits (credits.go, rank 9c; docs/features/contributor-credits.md), no money: Credits
+	// (GATEWAY_CREDITS, default false) books tokens that approved nodes serve to the contributor key named in their
+	// approval; CreditsHoldDays (GATEWAY_CREDITS_HOLD_DAYS, default 7, 0.01..90) is how long they wait before they can
+	// be spent (a strike voids them); CreditsFile (GATEWAY_CREDITS_FILE, optional) keeps the ledger owner-only across
+	// restarts. Needs GATEWAY_REPUTATION and GATEWAY_NODE_REQUIRE_APPROVAL; refused with GATEWAY_REDIS_URL.
+	Credits         bool
+	CreditsHoldDays float64
+	CreditsFile     string
+	// ContributorTermsVersion (GATEWAY_CONTRIBUTOR_TERMS_VERSION, optional, 1..32 of A-Z a-z 0-9 . _ -) is the
+	// version of the contributor terms in force: an approval must record it, and an approval that records another
+	// version no longer counts (the node gets no work until it is approved again). Needs node approval.
+	ContributorTermsVersion string
 	// ReplicaRelay (GATEWAY_REPLICA_RELAY, default false) is gateway replicas phase 2 (shared_relay.go): every
 	// replica sharing GATEWAY_REDIS_URL routes the nodes attached to the other replicas, relaying the jobs through
 	// Redis. Needs GATEWAY_REDIS_URL and GATEWAY_NODE_KEY_FILE (the deployment's shared node key, also on
@@ -586,7 +598,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 	}
 }
 
@@ -825,6 +837,15 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.CanaryEvery = int(num("CANARY_EVERY", float64(c.CanaryEvery)))
 	c.DuplicateShare = num("DUPLICATE_SHARE", c.DuplicateShare)
 	c.DuplicateMinSimilarity = num("DUPLICATE_MIN_SIMILARITY", c.DuplicateMinSimilarity)
+	// SECURITY: credits are off unless set to a true word (fail closed).
+	switch strings.ToLower(g("CREDITS", "false")) {
+	case "1", "true", "yes", "on":
+		c.Credits = true
+	}
+	c.CreditsHoldDays = num("CREDITS_HOLD_DAYS", c.CreditsHoldDays)
+	c.CreditsFile = g("CREDITS_FILE", "")
+	// SECURITY: read verbatim and allow-listed in Validate (CWE-20).
+	c.ContributorTermsVersion = g("CONTRIBUTOR_TERMS_VERSION", "")
 	// SECURITY: the three host runner switches are off unless set to a true word (fail closed).
 	switch strings.ToLower(g("ACCEPT_HOST_RUNNERS", "false")) {
 	case "1", "true", "yes", "on":
@@ -1221,6 +1242,20 @@ func (c *Config) validateRules() error {
 	// The checks only act through reputation: without it a failed check would change nothing.
 	case (c.CanaryFile != "" || c.DuplicateShare > 0) && !c.Reputation:
 		return errors.New("GATEWAY_CANARY_FILE and GATEWAY_DUPLICATE_SHARE need GATEWAY_REPUTATION=on")
+	case !(c.CreditsHoldDays >= 0.01 && c.CreditsHoldDays <= 90):
+		return errors.New("GATEWAY_CREDITS_HOLD_DAYS must be 0.01..90")
+	// SECURITY: credits reward only audited work from nodes an admin approved for a named contributor (design 5).
+	case c.Credits && (!c.Reputation || !c.NodeRequireApproval):
+		return errors.New("GATEWAY_CREDITS needs GATEWAY_REPUTATION=on and GATEWAY_NODE_REQUIRE_APPROVAL=true")
+	// SECURITY: the ledger is per process; with replicas a balance could be spent once per replica (CWE-362).
+	case c.Credits && c.RedisURL != "":
+		return errors.New("GATEWAY_CREDITS cannot be combined with GATEWAY_REDIS_URL yet (the ledger is not shared)")
+	case c.CreditsFile != "" && !c.Credits:
+		return errors.New("GATEWAY_CREDITS_FILE needs GATEWAY_CREDITS=on")
+	case c.ContributorTermsVersion != "" && !termsVersionRe.MatchString(c.ContributorTermsVersion):
+		return errors.New("GATEWAY_CONTRIBUTOR_TERMS_VERSION must be 1..32 of A-Z a-z 0-9 . _ -")
+	case c.ContributorTermsVersion != "" && !c.NodeRequireApproval:
+		return errors.New("GATEWAY_CONTRIBUTOR_TERMS_VERSION needs GATEWAY_NODE_REQUIRE_APPROVAL=true")
 	case !(c.NodeAckTimeoutSec >= 1 && c.NodeAckTimeoutSec <= 3600): // also refuses NaN
 		return errors.New("GATEWAY_NODE_ACK_TIMEOUT_SEC must be 1..3600")
 	case c.NodeMaxInflight < 0 || c.NodeMaxInflight > 100000:

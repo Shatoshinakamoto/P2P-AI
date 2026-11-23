@@ -131,6 +131,8 @@ type Gateway struct {
 	provisioner *provisioner
 	// checks runs the canary and duplicate checks of public nodes' output (output_checks.go, rank 9b); nil = off.
 	checks *outputChecks
+	// credits is the contribution ledger (GATEWAY_CREDITS, credits.go, rank 9c); nil = off.
+	credits *creditLedger
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
 	plans *planSigner
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
@@ -254,6 +256,15 @@ func New(cfg Config) *Gateway {
 			oc.pool = pool
 		}
 		g.checks = oc
+	}
+	// Contributor credits (rank 9c). Config.Validate made sure reputation and approval are on and Redis is off.
+	if cfg.Credits {
+		g.credits = newCreditLedger(cfg.CreditsHoldDays, cfg.CreditsFile)
+		// SECURITY: an unreadable or invalid ledger stops start-up (CWE-636).
+		if err := g.credits.load(); err != nil && g.initErr == nil {
+			g.initErr = fmt.Errorf("credits (GATEWAY_CREDITS_FILE): %w", err)
+		}
+		g.Reg.onStrike = g.credits.void // a strike or quarantine voids the node's pending credits
 	}
 	// Models the scheduler releases (idle TTL or eviction) are unloaded on attached nodes with a
 	// signed unload_model command; HTTP nodes' Ollama evicts idle models by itself.
@@ -688,6 +699,9 @@ func (g *Gateway) maintainLoop() {
 			g.Reg.Rebalance()
 			g.Reg.SweepIdle()      // idle-TTL unload policy (scheduler.go)
 			g.Reg.SaveReputation() // reputation records, when changed (reputation.go)
+			if g.credits != nil {
+				g.credits.save() // credits ledger, when changed (credits.go)
+			}
 			g.Keys.Save()
 			g.saveAdminHistory()
 			g.flushUsageHistory()
@@ -939,7 +953,8 @@ func (g *Gateway) enforce(k *APIKey) *apiErr {
 			e.retry = 5
 			return e
 		}
-		if p+c >= *k.MonthlyCap {
+		// Credits (rank 9c) may carry a contributor's key past its cap: the overage is taken from its balance.
+		if p+c >= *k.MonthlyCap && !(g.credits != nil && g.credits.cover(k.ID, p+c-*k.MonthlyCap)) {
 			e := newErr(429, "monthly token quota exceeded", "quota_exceeded")
 			e.retry = 3600
 			return e
@@ -1479,7 +1494,11 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		rep := []Map{}
 		for _, id := range g.Keys.IDs() {
-			rep = append(rep, g.Keys.Report(id))
+			r := g.Keys.Report(id)
+			if c := g.creditsView(id); c != nil {
+				r["credits"] = c
+			}
+			rep = append(rep, r)
 		}
 		return ok(w, Map{"usage": rep})
 	case m == "GET" && p == "/v1/usage":
@@ -1487,7 +1506,12 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if e != nil {
 			return e
 		}
-		return ok(w, g.Keys.Report(k.ID))
+		r := g.Keys.Report(k.ID)
+		// SECURITY: a key sees only its own credits (CWE-359).
+		if c := g.creditsView(k.ID); c != nil {
+			r["credits"] = c
+		}
+		return ok(w, r)
 	case m == "GET" && p == "/v1/toolkits/stats":
 		// Tool-call counters since start (tool_stats.go): counts and timings only, admin keys only.
 		if _, e := g.auth(ip, r, true); e != nil {
@@ -2422,7 +2446,8 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 		g.Reg.Release(l, genStats(out))
 		g.observeNodeStats(n, out)
 		g.served(j, l)
-		g.afterPublicAnswer(ctx, n, body, out) // canary and duplicate checks (rank 9b)
+		g.afterPublicAnswer(ctx, n, body, out)                        // canary and duplicate checks (rank 9b)
+		g.creditServed(n, body, out, ctx.Value(noChecksKey{}) != nil) // contributor credits (rank 9c)
 		return out, nil
 	}
 	if tried == 0 {
@@ -2527,7 +2552,8 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			o.StartSeconds = firstChunk // measured here, so the scheduler can rank nodes by how soon they start
 			g.Reg.Release(l, o)
 			g.observeNodeStats(n, final)
-			g.afterPublicAnswer(ctx, n, body, nil) // canary check (rank 9b); streams are not duplicated
+			g.afterPublicAnswer(ctx, n, body, nil)                          // canary check (rank 9b); streams are not duplicated
+			g.creditServed(n, body, final, ctx.Value(noChecksKey{}) != nil) // contributor credits (rank 9c)
 			return nil
 		}
 		if serr.status == 499 {

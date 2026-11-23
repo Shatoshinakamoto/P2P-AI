@@ -1,3 +1,16 @@
+## 2026-11-23 - Gateway: enrollment limits and contributor credits (rank 9c)
+
+### Added
+- Enrollment limits for open enrollment: `GATEWAY_NODE_OPEN_PER_ADDRESS_DAY` (default 3 new node keys a day per IPv4 /32 or IPv6 /64) and `GATEWAY_NODE_OPEN_PER_RANGE_DAY` (default 10 per IPv4 /24 or IPv6 /56); past them hello answers 429. See [features/open-enrollment.md](features/open-enrollment.md) section 2.1.
+- Contributor credits, no money (`GATEWAY_CREDITS`, `GATEWAY_CREDITS_HOLD_DAYS`, `GATEWAY_CREDITS_FILE`): an approval may name a `contributor_key`; tokens the node serves become credits for that key after a holding period, voided by any strike or quarantine of the node, and carry the key past its monthly cap. `/v1/usage` and `/v1/admin/usage` show `credits`. Needs reputation and node approval; refused with Redis. See [features/contributor-credits.md](features/contributor-credits.md).
+- `GATEWAY_CONTRIBUTOR_TERMS_VERSION`: approvals must record the contributor terms in force (`terms_version`); after the version changes, nodes approved under the old one get no work until approved again (`terms_outdated` in the node list).
+
+### Fixed
+- Reach: the TCP direct path reported a round trip of 0 on Windows when the connect was faster than the clock's tick (found by the PC run [2026-11-23_075205Z_reach-gateway_d22563d](../HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md)); it is now at least 1 microsecond.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Gateway enrollment limits and contributor credits).
+
 ## 2026-11-23 - Gateway: output checks of public nodes (rank 9b)
 
 ### Added

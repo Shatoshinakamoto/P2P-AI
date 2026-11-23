@@ -185,6 +185,9 @@ func (r *Registry) repEventLocked(n *Node, good, bad float64, why string, immedi
 	}
 	e.QuarantinedAt, e.LastWhy = now, reason
 	r.repQuarantines++
+	if r.onStrike != nil {
+		r.onStrike(n.Name) // SECURITY: a quarantined node's pending credits are voided (credits.go, design 5)
+	}
 	// NIST AU-2: an automatic quarantine is a security-relevant event. The name passed registration's checks; the
 	// reason is a fixed word.
 	log.Printf("gateway: reputation quarantined node %s (score %.2f, reason %s); clear with POST /v1/admin/nodes/state",
@@ -233,6 +236,9 @@ func (r *Registry) Strike(name string, weight float64, why string, immediate boo
 				e.Strikes++
 			}
 			r.repEventLocked(n, 0, weight, why, immediate, now)
+			if r.onStrike != nil {
+				r.onStrike(name) // SECURITY: a failed check voids the node's pending credits (credits.go, design 5)
+			}
 			return true
 		}
 	}

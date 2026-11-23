@@ -364,6 +364,11 @@ var configSchema = []configSetting{
 	{"CANARY_EVERY", "trust", "integer", "50", fp(2), fp(10000), nil, "Chance 1 in this many that a request a public node completed is followed by a known-answer check."},
 	{"DUPLICATE_SHARE", "trust", "number", "0", fp(0), fp(0.5), nil, "Share of temperature-0 answers from public nodes that are re-run on a trusted or private node and compared; 0 = off. Uses capacity on your trusted nodes. Needs REPUTATION."},
 	{"DUPLICATE_MIN_SIMILARITY", "trust", "number", "0.5", fp(0.05), fp(1), nil, "Word overlap (0 to 1) below which the two answers count as a mismatch."},
+	// Contributor credits, no money (credits.go, rank 9c); they need REPUTATION and NODE_REQUIRE_APPROVAL.
+	{"CREDITS", "trust", "bool", "false", nil, nil, nil, "Tokens an approved node serves become credits for the contributor key named in its approval, after a holding period, if the node passes its checks. Credits only let that key go past its monthly cap; there is no money. Needs REPUTATION and NODE_REQUIRE_APPROVAL; not with REDIS_URL."},
+	{"CREDITS_HOLD_DAYS", "trust", "number", "7", fp(0.01), fp(90), nil, "How long served tokens wait before they become credits. A strike against the node in that time voids them."},
+	{"CREDITS_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps the credits ledger across restarts. Empty = in memory only."},
+	{"CONTRIBUTOR_TERMS_VERSION", "trust", "string", "", nil, nil, nil, "Version of your contributor terms. Approvals must record it; after you change it, nodes approved under the old terms get no work until approved again. Needs NODE_REQUIRE_APPROVAL."},
 	{"NODE_APPROVALS_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
 	{"NODE_TRUST", "trust", "enum", "trusted", nil, nil, []string{"trusted", "public"}, "Trust level of enrolled nodes; public for an open network."},
 	{"DEFAULT_MIN_TRUST", "trust", "enum", "trusted", nil, nil, []string{"private", "trusted", "public"}, "Lowest node level for keys without min_trust."},

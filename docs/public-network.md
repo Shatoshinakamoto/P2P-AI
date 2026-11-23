@@ -164,21 +164,27 @@ There is no way to prove that two nodes belong to two different people. The desi
 than they win:
 
 - **Enrollment limits:** a cap on new enrollments per source IP and per /24 (IPv4) or /56 (IPv6) per day, and a global
-  cap on unapproved public nodes.
+  cap on unapproved public nodes. Built 2026-11-23 (rank 9c, [open-enrollment.md](features/open-enrollment.md)
+  section 2.1).
 - **Contributor accounts:** public contribution requires a web-app account with a verified email and two-factor
   authentication. Each node's identity key (Ed25519, NODE-SPEC) is bound to one account, and reputation and any future
   credits belong to the account.
 - **Slow start:** new nodes get little traffic (section 4), so many new nodes do not win much.
 - **Hardware claims are claims:** approval caps (`max_vram_gb`, `max_ram_gb`, `max_cpu_cores`) already limit what a node
   can claim; there is no hardware attestation.
-- **No reward without a record:** if credits are ever introduced, they are paid only for audited work and only after a
-  holding period, so a short-lived fake node earns nothing.
+- **No reward without a record:** credits are earned only for audited work and only after a holding period, so a
+  short-lived fake node earns nothing. Built 2026-11-23 ([contributor-credits.md](features/contributor-credits.md)).
 
 ## 6. Quotas and accounting
 
 Already built: per-key monthly token cap, per-key and per-IP rate limits, per-key and global concurrency limits.
 
-Still to do:
+Built 2026-11-23 (rank 9c, [contributor-credits.md](features/contributor-credits.md)): the contribution ledger per
+contributor key (tokens and requests served per month), credits after a holding period voided by strikes, credits
+that carry a contributor's key past its cap, and the contributor terms version in approvals. Uptime per node is not
+in the ledger yet; contributor web accounts with MFA bound to node keys are still to do.
+
+The original plan:
 
 - **Contribution ledger:** tokens served, requests served and uptime per node and per contributor, per month, stored
   next to the usage records. It is the basis for fair-use rules ("contributors may use as many tokens as they served")

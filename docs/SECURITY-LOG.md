@@ -1,3 +1,12 @@
+## 2026-11-23 — Gateway enrollment limits and contributor credits (rank 9c)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-359, CWE-362, CWE-367, CWE-400, CWE-476, CWE-636, CWE-732, CWE-770; NIST AC-3, AC-6, AU-2, SC-5
+- **Severity:** n/a (new controls and an opt-in feature)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/enroll_limits.go`, `credits.go`, `node_attach.go` (hello, sync), `node_approval.go` (contributor key, terms version), `reputation.go` (strike hook), `server.go` (cap check, usage reports, hooks), `config.go`, `admin_ui.go`
+- **What changed:** daily limits on new open-enrolled node keys per address and per range; a contribution ledger whose credits (no money) mature after a holding period and are voided by strikes; a contributor terms version that approvals must match (design docs/public-network.md sections 5 and 6).
+- **Why it is secure now:** fake identities cost addresses (design 5, NIST SC-5, CWE-770); the limiter is bounded and fails closed when full (CWE-400), and an unparsable address is refused (CWE-20). Credits reward only audited work after a holding period, and a failed check voids them (design 5). Node token counts are capped by the request's own bounds (CWE-20). Contributors must be existing non-admin keys (NIST AC-6). Credits are refused with replicas so one balance cannot be spent per replica (CWE-362). The ledger is bounded (CWE-770), its file fails closed and is written atomically, owner-only (CWE-636, CWE-367, CWE-732); a null record in it is refused before use (CWE-476, found by the new test). A key sees only its own credits (CWE-359). An approval under outdated terms gives no work (NIST AC-3). Approvals log the contributor key id and terms version (NIST AU-2). Accepted risk: within the bounds, a node's token counts are claims, not proof.
+- **Verification:** cloud sanity: `go test ./internal/gateway/` (new `credits_test.go`, `TestOpenEnrollmentPerAddressLimit`, `TestEnrollLimiterRanges`), `-race` on the credit, approval and enrollment tests; PC run to follow (HistoryTest link in docs/features/contributor-credits.md section 8).
+
 ## 2026-11-23 — Gateway output checks of public nodes (rank 9b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-330, CWE-400, CWE-532, CWE-636, CWE-770; NIST SI-7, SI-10
@@ -5,7 +14,7 @@
 - **Affected:** `P2P-AI-Gateways/Go/internal/gateway/output_checks.go`, `server.go` (hooks after a completed request), `config.go`, `admin_ui.go`, `scheduler.go` (metrics)
 - **What changed:** known-answer canaries and duplicate checks of public nodes' output, with strikes into the reputation record (design docs/public-network.md section 3).
 - **Why it is secure now:** wrong output costs a public node its record and then its traffic (NIST SI-7, SI-10). Duplicates run only on trusted or private nodes and never for requests with files, a workspace, tools or a format, so no prompt reaches a party it was not already allowed to reach (CWE-200). crypto/rand picks what is checked (CWE-330). Bounded concurrency and time (CWE-400, CWE-770). An invalid canary pool stops start-up (CWE-636). Logs carry no prompt or answer (CWE-532). Accepted risk: no proof of correct inference (design 3.4).
-- **Verification:** cloud sanity: `go test ./internal/gateway/` (new `output_checks_test.go`); PC run to follow (HistoryTest link in docs/features/node-output-checks.md section 8).
+- **Verification:** cloud sanity: `go test ./internal/gateway/` (new `output_checks_test.go`); PC: HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d (gateway package passed).
 
 ## 2026-11-23 — Gateway reputation of public nodes (rank 9a)
 - **Type:** hardening
@@ -14,7 +23,7 @@
 - **Affected:** `P2P-AI-Gateways/Go/internal/gateway/reputation.go`, `scheduler.go`, `shared_sched.go`, `config.go`, `server.go`, `admin_ui.go`
 - **What changed:** an opt-in record per public node with slow start and quarantine of a bad record (design docs/public-network.md section 4).
 - **Why it is secure now:** a public node with a bad record gets no prompts until an admin clears it, and the quarantine uses the shared admin override (NIST SI-17). A new identity starts low (design 5). Only the gateway's own view of requests counts (CWE-807). Records are bounded (CWE-770); the state file fails closed and is written atomically and owner-only (CWE-636, CWE-367, CWE-732); scores are admin-only (CWE-359); strike reasons and weights are allow-listed (CWE-20, CWE-117). Trusted and private nodes are untouched.
-- **Verification:** cloud sanity: `go test ./internal/gateway/` (new `reputation_test.go`); PC run to follow (HistoryTest link in docs/features/node-reputation.md section 8).
+- **Verification:** cloud sanity: `go test ./internal/gateway/` (new `reputation_test.go`); PC: HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d (gateway package passed).
 
 ## 2026-11-23 — Reach 5b: per-link stats name gateways by id only, bounded
 - **Type:** hardening (new log fields and page data, with their controls)
@@ -23,7 +32,7 @@
 - **Affected:** `P2P-AI-Nodes/Go/cmd/p2preach/relaycmds.go`, `P2P-AI-Nodes/Go/internal/reach/punch.go` (`RTT()`), `P2P-AI-Nodes/Python/p2pnode/reach.py`, `P2P-AI-Desktop/core/src/connectivity.rs`, `P2P-AI-Desktop/app/src/pages/Connectivity.tsx`
 - **What changed:** the dialer's connection lines carry the gateway id and the direct path's round trip; the desktop sums them per gateway.
 - **Why it is secure now:** the new fields are a number and the gateway id that `--to` already validated as 40 hex (a public-key hash, never an address), so logs still hold no address (CWE-532) and no free text (CWE-117). The desktop makes a link only from an exact 40-lowercase-hex id (CWE-20), lists at most 32 links and saturates byte counts (CWE-400), caps a round trip at 10 minutes, and the page renders every value as React text (CWE-79; the UI smoke test puts `<img src=x onerror=...>` in an upgrade detail).
-- **Verification:** cloud sanity: `go test ./internal/reach/ ./cmd/p2preach/`, `cargo test --lib connectivity` (new `per_link_stats`, `link_ids_are_checked_and_bounded`), `npm run ui-smoke` 72/72, Python reach tests; PC: next PC run (HistoryTest link added when archived).
+- **Verification:** cloud sanity: `go test ./internal/reach/ ./cmd/p2preach/`, `cargo test --lib connectivity` (new `per_link_stats`, `link_ids_are_checked_and_bounded`), `npm run ui-smoke` 72/72, Python reach tests; PC: HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d (desktop 9/9, e2e 131/131 with the 5b check; Go `TestPunchTCPPathWhenUDPBlocked` failed on Windows because a loopback connect measured 0 on the coarse clock: fixed with a 1 microsecond floor in `dialTCPPath`, PC re-run to follow).
 
 ## 2026-11-23 — Reach: IPv6 direct path keeps the reflection rules (R4)
 - **Type:** hardening (new candidates, with the rules that bound them)

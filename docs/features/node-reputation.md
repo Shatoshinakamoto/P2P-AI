@@ -97,5 +97,6 @@ None new: Go standard library only.
 
 ## 8. Test evidence
 
-Cloud sanity only so far: `go test ./internal/gateway/ -run Reputation` (`reputation_test.go`). The PC run will be
-linked here when archived.
+* Cloud sanity: `go test ./internal/gateway/ -run Reputation` (`reputation_test.go`).
+* PC, Windows: [HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d](../../HistoryTest/runs/2026-11-23_075205Z_reach-gateway_d22563d/RUN.md): the reputation tests 7 of 7 and the whole gateway package passed (the run is partial only
+  because of an unrelated reach unit test).

@@ -86,6 +86,11 @@ type nodeApproval struct {
 	// Trust is the node's trust level ("private", "trusted" or "public"; trust.go). Empty
 	// means GATEWAY_NODE_TRUST. Approvals written before trust levels have none.
 	Trust string `json:"trust,omitempty"`
+	// ContributorKey is the id of the API key that earns credits for this node's work (credits.go, rank 9c), or
+	// empty. An admin chooses it; it must name an existing non-admin key at approval time.
+	ContributorKey string `json:"contributor_key,omitempty"`
+	// TermsVersion is the contributor terms version (GATEWAY_CONTRIBUTOR_TERMS_VERSION) the approval was made under.
+	TermsVersion string `json:"terms_version,omitempty"`
 }
 
 // approvalStore holds approvals in memory and, when path is set, in an owner-only JSON file.
@@ -114,7 +119,27 @@ func validApproval(a nodeApproval) bool {
 	return peerIDRe.MatchString(a.PeerID) && finite(a.MaxVRAMGB, maxApprovedVRAMGB) &&
 		finite(a.MaxRAMGB, maxApprovedRAMGB) && a.MaxCPUCores >= 0 && a.MaxCPUCores <= maxApprovedCores &&
 		len(a.NodeName) <= 64 && len(a.ApprovedBy) <= 64 &&
-		(a.Trust == "" || validTrustName(a.Trust)) // SECURITY: exact level allow-list (CWE-20)
+		(a.Trust == "" || validTrustName(a.Trust)) && // SECURITY: exact level allow-list (CWE-20)
+		(a.ContributorKey == "" || contributorKeyRe.MatchString(a.ContributorKey)) &&
+		(a.TermsVersion == "" || termsVersionRe.MatchString(a.TermsVersion))
+}
+
+// approvalOf returns peerID's approval when it counts: stored, and made under the contributor terms in force
+// (GATEWAY_CONTRIBUTOR_TERMS_VERSION). Caller made sure approval is on.
+func (a *nodeAttach) approvalOf(peerID string) (nodeApproval, bool) {
+	appr, ok := a.approvals.get(peerID)
+	// SECURITY: after the terms change, an approval under the old terms no longer gives work (deny by default,
+	// NIST AC-3): the contributor has not accepted what is in force now.
+	if ok && !a.termsCurrent(appr) {
+		return nodeApproval{}, false
+	}
+	return appr, ok
+}
+
+// termsCurrent reports whether appr was made under the terms in force (always true when none are set).
+func (a *nodeAttach) termsCurrent(appr nodeApproval) bool {
+	t := a.g.Cfg.ContributorTermsVersion
+	return t == "" || appr.TermsVersion == t
 }
 
 // trustFor is the level an attached node gets: its approval's level when approval is on and
@@ -441,7 +466,7 @@ func (a *nodeAttach) approved(peerID string) bool {
 	if a.approvals == nil {
 		return true
 	}
-	_, ok := a.approvals.get(peerID)
+	_, ok := a.approvalOf(peerID)
 	return ok
 }
 
@@ -471,8 +496,11 @@ func (a *nodeAttach) adminNodes() Map {
 	out := Map{"approval_required": a.approvals != nil, "nodes": nodes}
 	if a.approvals != nil {
 		for _, n := range nodes {
-			_, ok := a.approvals.get(n["peer_id"].(string))
-			n["approved"] = ok
+			appr, stored := a.approvals.get(n["peer_id"].(string))
+			n["approved"] = stored && a.termsCurrent(appr)
+			if stored && !a.termsCurrent(appr) {
+				n["terms_outdated"] = true // approve again under the current terms
+			}
 		}
 		out["approvals"] = a.approvals.list()
 	}
@@ -533,8 +561,29 @@ func (a *nodeAttach) approve(b Map, adminID string) (Map, *apiErr) {
 		}
 		trust = str
 	}
+	contributor := ""
+	if v, has := b["contributor_key"]; has && v != nil {
+		str, _ := v.(string)
+		// SECURITY: allow-listed id of an existing non-admin key (CWE-20, NIST AC-6): credits must not raise an admin
+		// key's reach, and a typo must not book credits to nobody.
+		k := (*APIKey)(nil)
+		if contributorKeyRe.MatchString(str) {
+			k = a.g.Keys.lookup(str)
+		}
+		if k == nil || k.Role == "admin" {
+			return nil, newErr(400, "contributor_key must be the id of an existing non-admin key", "invalid_request")
+		}
+		contributor = str
+	}
+	terms := a.g.Cfg.ContributorTermsVersion
+	if terms != "" {
+		// SECURITY: the admin confirms which terms the contributor accepted; only the version in force is taken.
+		if v, _ := b["terms_version"].(string); v != terms {
+			return nil, newErr(400, "terms_version must be the contributor terms in force ("+terms+")", "invalid_request")
+		}
+	}
 	rec := nodeApproval{PeerID: pid, NodeName: name, MaxVRAMGB: vram, MaxRAMGB: ram, MaxCPUCores: int(cores),
-		ApprovedAt: a.now().Unix(), ApprovedBy: adminID, Trust: trust}
+		ApprovedAt: a.now().Unix(), ApprovedBy: adminID, Trust: trust, ContributorKey: contributor, TermsVersion: terms}
 	if !validApproval(rec) {
 		return nil, newErr(400, "invalid approval", "invalid_request")
 	}
@@ -543,8 +592,8 @@ func (a *nodeAttach) approve(b Map, adminID string) (Map, *apiErr) {
 		return nil, newErr(503, "approval could not be stored", "unavailable")
 	}
 	// SECURITY: audit record (NIST AU-2): who approved which node with which limits.
-	log.Printf("node approval: peer %s approved by key %s (max_vram_gb=%g max_ram_gb=%g max_cpu_cores=%d trust=%s)",
-		pid, adminID, rec.MaxVRAMGB, rec.MaxRAMGB, rec.MaxCPUCores, a.trustFor(rec))
+	log.Printf("node approval: peer %s approved by key %s (max_vram_gb=%g max_ram_gb=%g max_cpu_cores=%d trust=%s contributor=%s terms=%s)",
+		pid, adminID, rec.MaxVRAMGB, rec.MaxRAMGB, rec.MaxCPUCores, a.trustFor(rec), rec.ContributorKey, rec.TermsVersion)
 	a.mu.Lock()
 	p := a.peers[pid]
 	a.mu.Unlock()

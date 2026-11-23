@@ -1044,7 +1044,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	}
 	appr, isApproved := nodeApproval{}, true
 	if a.approvals != nil {
-		appr, isApproved = a.approvals.get(peerID)
+		appr, isApproved = a.approvalOf(peerID) // stored and under the terms in force
 	}
 	if !isApproved {
 		// SECURITY: deny by default (CWE-284, NIST AC-3): an unapproved node gets no work.
