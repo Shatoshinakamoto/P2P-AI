@@ -1,14 +1,15 @@
-## 2026-11-23 - Image builds work on Podman with SELinux; Hyper-V podman machine findings (container engines W4)
+## 2026-11-23 - The volunteer stack runs on a Hyper-V podman machine (container engines W4)
 
 ### Fixed
 - 20 Dockerfiles: the APT snapshot installer is bind-mounted from a one-file `scratch` stage (`apt-installer`) instead of from the build context. Podman machines with SELinux enforcing (the Windows Hyper-V machine) refused the old mount (`cannot open /tmp/apt-install-pinned.sh: Permission denied`). Works on Docker and Podman; the script is still never part of an image ([files/os-package-pinning.md](files/os-package-pinning.md)).
 - `deploy/Dockerfile.stuns`: the Go image names its registry (`docker.io/library/golang`, rule D9).
+- `deploy/volunteer/compose*.yml`: every mount of the socket volumes carries `z` (shared SELinux label). With SELinux enforcing, the tmpfs took the first container's private label and the sandbox runner failed with `bind: permission denied`. Ignored where SELinux is off.
 
 ### Changed
 - [features/container-engines.md](features/container-engines.md): Hyper-V podman machine on Windows: what works (rootless, cgroup v2 with all controllers), admin needed for machine start/stop, only the user folder shared into the VM, Docker Desktop blocked while it runs; troubleshooting rows.
 
 ### Tests
-- [PC, Hyper-V machine](../HistoryTest/runs/2026-11-23_072914Z_container-engine_671afd5/RUN.md): fail, 2 runs; found the drive-sharing and SELinux blockers. [Stage mount on both engines](../HistoryTest/runs/2026-11-23_072916Z_container-engine_e8e3aa2/RUN.md): partial, the changed step passes on Docker and Podman; PC re-run still needed.
+- [PC, Hyper-V machine](../HistoryTest/runs/2026-11-23_072914Z_container-engine_671afd5/RUN.md): fail, 2 runs; found the drive-sharing and SELinux blockers. [Stage mount on both engines](../HistoryTest/runs/2026-11-23_072916Z_container-engine_e8e3aa2/RUN.md): partial, the changed step passes on Docker and Podman; [PC, Hyper-V machine, runs 3-4](../HistoryTest/runs/2026-11-23_111502Z_container-engine_8450e14/RUN.md): **pass**, setup rc 0, all services healthy, both isolation probes 26/26, limits enforced.
 
 ## 2026-11-23 - Test scripts run on Docker or Podman (container engines W5)
 

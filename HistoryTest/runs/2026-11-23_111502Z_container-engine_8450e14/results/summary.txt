@@ -1,0 +1,11 @@
+id: 2026-11-23_111502Z_container-engine_8450e14
+verdict: pass
+verdict_reason: Run 4 at the final commit: setup finished, all services healthy, both isolation probes isolated, limits enforced.
+passed: 1
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8450e149
+machine: pc

@@ -3,9 +3,9 @@
 Added 2026-11-21 (owner's request: "include docker/podman alternative instead of using wsl ourselves").
 Plan and decisions E1-E4: [plan doc](https://claude.ai/artifact/5FbLL4pMEML7jmanzduUnj).
 Status: W1 (engine setting), W2 (volunteer stack on Podman) and W3 (desktop app) built; W5 (test scripts follow
-the setting) built 2026-11-23; W4 (Windows Hyper-V podman machine) under way:
-the machine has the resource limits the stack needs; two PC runs on 2026-11-23 found two blockers (section 6), one
-fixed in the Dockerfiles, not yet re-run; a local CI job on Podman to follow.
+the setting) built 2026-11-23; W4 (Windows Hyper-V podman machine) works since
+2026-11-23: the volunteer stack runs there with its limits and passes both isolation probes (section 8); a local CI
+job on Podman to follow.
 
 ## 1. Overview
 
@@ -129,7 +129,7 @@ No new third-party packages were added.
   (`Host.CgroupControllers`) and stops with exit 3 otherwise. This rules out:
   * **Podman's WSL machine on Windows** (the default of Podman Desktop): its processes sit in a `non-systemd`
     cgroup with no controllers (`cgroupfs`, controllers `[]`); containers failed with `crun: open memory.max`
-    (PC run 2026-11-22). On Windows use Docker Desktop for now; a Hyper-V podman machine is plan item W4.
+    (PC run 2026-11-22). On Windows use Docker Desktop or a Hyper-V podman machine (below).
   * cgroup v1 hosts, where rootless Podman drops the limits with only a warning.
 * **Hyper-V podman machine on Windows** (W4, PC runs 2026-11-23, Podman 5.8.10, Fedora CoreOS kernel 7.2):
   * Good: rootless, cgroup v2 with systemd and the `cpu io memory pids` controllers, so the limits hold.
@@ -139,9 +139,14 @@ No new third-party packages were added.
   * Only `C:\Users\<you>` is shared into the VM by default (9p at `/mnt/c/...`); a setup folder on another drive fails
     with `statfs /mnt/d/...: no such file or directory`. Keep the setup folder under your user folder, or create the
     machine with `-v D:\folder:/mnt/d/folder`.
-  * SELinux is enforcing in the VM: bind mounts of build-context files in `RUN --mount` are refused. Fixed
-    2026-11-23: the Dockerfiles mount the APT installer from a one-file `scratch` stage instead
-    ([os-package-pinning](../files/os-package-pinning.md)). Not yet re-run on the PC.
+  * SELinux is enforcing in the VM, and stays on. Two fixes (2026-11-23):
+    * bind mounts of build-context files in `RUN --mount` are refused, so the Dockerfiles mount the APT installer
+      from a one-file `scratch` stage ([os-package-pinning](../files/os-package-pinning.md));
+    * a tmpfs socket volume takes the private label of the first container that mounts it, so the runner could not
+      create its socket (`bind: permission denied`); every mount of the socket volumes (`sandbox_sock`, `web_sock`,
+      `windows_sock`, `compose_sock`) carries `z` (shared label). Only containers that mount the volume reach it.
+  * Result: setup finishes, all services healthy, both isolation probes isolated (26/26 each), memory/pids/cpu limits
+    in force (PC run 4).
   * Hyper-V dynamic memory: `podman info` reported 8.3 GB once and 0.9 GB later for the same 8 GiB machine.
   * While this machine runs it holds `\\.\pipe\docker_engine`, so Docker Desktop cannot start; stop it (admin) first.
 * `--docker-tests` and `release.py publish` are Docker-only.
@@ -172,6 +177,7 @@ No new third-party packages were added.
 | `doesn't map UID 197609` / `chmod: Operation not permitted` on Windows | fixed 2026-11-22: update to the current setup.sh |
 | `statfs /mnt/d/...: no such file or directory` (Hyper-V machine) | the drive is not shared into the VM: keep the setup under `C:\Users\<you>`, or recreate the machine with `-v` |
 | `cannot open /tmp/apt-install-pinned.sh: Permission denied` | SELinux in the machine refuses a build-context bind mount: update to Dockerfiles with the `apt-installer` stage (2026-11-23). Do not disable SELinux |
+| `listen unix /run/p2p-sandbox/sandbox.sock: bind: permission denied` (SELinux) | update to the compose files with `:z` on the socket volumes (2026-11-23), then `podman volume rm p2p-volunteer_sandbox_sock` and run setup again |
 | `hyperv machines require admin authority` | run `podman machine start/stop` for Hyper-V machines from an admin PowerShell |
 | Docker Desktop will not start while a Hyper-V podman machine runs | the machine holds `\\.\pipe\docker_engine`; stop it first (admin) |
 | `podman compose` cannot connect | start the API socket (`systemctl --user start podman.socket` or `podman machine start`) |
@@ -185,4 +191,5 @@ No new third-party packages were added.
 * [Desktop app W3](../../HistoryTest/runs/2026-11-21_174859Z_desktop_7548d96/RUN.md): core, shell (check, clippy, tests) and webview tests pass.
 * [W5 unit tests](../../HistoryTest/runs/2026-11-23_031605Z_container-engine_82ee42d/RUN.md) (2026-11-23): 121 passed, 1 skipped.
 * [W5 scripts on Podman and Docker](../../HistoryTest/runs/2026-11-23_031636Z_container-engine_82ee42d/RUN.md) (2026-11-23): partial; site 10/10, directory 7/7, sandbox session, shell-session 16/16 and the compose config check pass on both engines; one Docker flake.
+* [PC, Hyper-V machine, runs 3-4](../../HistoryTest/runs/2026-11-23_111502Z_container-engine_8450e14/RUN.md) (2026-11-23): **pass**; setup rc 0, 4 services healthy, probes 26/26 and 26/26 isolated, limits in each container's cgroup.
 * [PC, Podman WSL machine](../../HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md) (2026-11-22): verdict fail; found the uid and drive-mode problems (fixed) and the missing cgroup controllers (setup now refuses).
