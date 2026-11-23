@@ -125,7 +125,14 @@ Hash-pinned lock: `deploy/requirements/node-punch.txt` ([deploy-requirements.md]
 ## 6. Limitations and known risks
 
 * IPv4 only on the direct path (the UDP socket is IPv4); IPv6 gateway candidates are skipped, and the relay still works.
-* Router port mapping (phase 4, `--portmap`) is not in the Python dialer; the gateway side's mapping still helps it.
+* Router port mapping (phase 4, `--portmap`) is not in the Python dialer, and on purpose not in the Go dialer either
+  (decided 2026-11-23). The gateway side's mapping already gives a dialer behind a symmetric NAT a direct path
+  (`punch_nat_e2e.py --scenario portmap` and `python-symmetric`). A dialer-side mapping would only add the rare case
+  where both sides are symmetric and only the dialer's router speaks PCP or NAT-PMP. Nodes also mostly run in Docker,
+  where a mapping would point at the Docker host, not the dialer (the reason the volunteer setup does not offer
+  `--portmap` on the gateway either). It would also mean a PCP and NAT-PMP client in Python, which is more code that
+  talks to the router. The relay fallback covers that rare case. Revisit with the native agent (phase 6), which runs
+  on the host.
 * aioquic does not limit how much a stream writer queues; the dialer pauses reading the local side above 1 MiB, using
   an aioquic internal (`_streams[...].sender._buffer`). If a later aioquic renames it, the pause stops working (it
   never blocks), so re-check this on every aioquic update. `TODO(security)`: replace with a public API when aioquic has one.

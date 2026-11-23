@@ -5507,7 +5507,7 @@ Found in the scan. Each one states something the code no longer matches:
 Open items of the design records written after this list was first made. Each design page holds the detail.
 
 - [~] Volunteer setup and desktop app (ADR-025, ADR-027; [restructure/README.md](docs/restructure/README.md)). Built: `deploy/volunteer`, `options.json` and its generated reference, roles, the desktop app's pages and node tabs. Open: node parity and per-language comparison runs (non-Go nodes need the same instant pickup and served-models-only rule), gateway project versions (G5) and current readings (G3), the other nodes' file history (NODE-SPEC 9.2: TypeScript, Rust, C++ have no project copies; activity in all five and file history in Go and Python since 2026-11-21), the Admin GUI PC check list (`batch5`, never run), `setup.ps1` volunteer support, the deprecated stacks' removal after the next release.
-- [~] NAT traversal (ADR-026; [features/nat-traversal-design.md](docs/features/nat-traversal-design.md)). Built: phases 0 to 5 v1, 4b (the TLS-over-TCP direct path with TCP router mapping), the IPv6 direct path and 5b per-link Connectivity stats (all 2026-11-23). Open: the reach settings switch and relay operator stats (with the native agent), portmap in the Python dialer, TURN and mDNS, the native agent.
+- [~] NAT traversal (ADR-026; [features/nat-traversal-design.md](docs/features/nat-traversal-design.md)). Built: phases 0 to 5 v1, 4b (the TLS-over-TCP direct path with TCP router mapping), the IPv6 direct path and 5b per-link Connectivity stats (all 2026-11-23). Open: the reach settings switch and relay operator stats (with the native agent), TURN and mDNS, the native agent. Dialer-side router mapping (Python or Go) is not planned: the gateway's mapping covers symmetric dialers and nodes run in Docker (decided 2026-11-23, [features/python-node-reach.md](docs/features/python-node-reach.md#6-limitations-and-known-risks)).
 - [x] TandemForge as a node and as a client (ADR-028): all P2P-AI-side phases merged. TandemForge-side follow-ups live in that repository.
 - [~] Agentic IDE (ADR-029): phases I0 to I5 merged in P2P-AI-IDE. Open: I6 extensions, I7 TandemForge engine, the VS Code extension side track.
 - [~] Universal accounts (ADR-030; [features/universal-accounts-design.md](docs/features/universal-accounts-design.md)). Built: A1 account service (PR #565), A2a gateway sign-in (#570), A2b hub-carried accounts and revocation (#582), passkey sign-in on the account service (#595). A3 so far (2026-11-22): website sign-in ([features/web-account-sign-in.md](docs/features/web-account-sign-in.md)) and `setup.sh --accounts-homes`. Desktop app sign-in 2026-11-23 ([features/desktop-account-sign-in.md](docs/features/desktop-account-sign-in.md)). Open: A3 IDE and TandemForge sign-in, one session's end revoking its tokens, push revocation for pinned-home gateways outside a hub.
@@ -27933,7 +27933,14 @@ Hash-pinned lock: `deploy/requirements/node-punch.txt` ([deploy-requirements.md]
 ### 6. Limitations and known risks
 
 * IPv4 only on the direct path (the UDP socket is IPv4); IPv6 gateway candidates are skipped, and the relay still works.
-* Router port mapping (phase 4, `--portmap`) is not in the Python dialer; the gateway side's mapping still helps it.
+* Router port mapping (phase 4, `--portmap`) is not in the Python dialer, and on purpose not in the Go dialer either
+  (decided 2026-11-23). The gateway side's mapping already gives a dialer behind a symmetric NAT a direct path
+  (`punch_nat_e2e.py --scenario portmap` and `python-symmetric`). A dialer-side mapping would only add the rare case
+  where both sides are symmetric and only the dialer's router speaks PCP or NAT-PMP. Nodes also mostly run in Docker,
+  where a mapping would point at the Docker host, not the dialer (the reason the volunteer setup does not offer
+  `--portmap` on the gateway either). It would also mean a PCP and NAT-PMP client in Python, which is more code that
+  talks to the router. The relay fallback covers that rare case. Revisit with the native agent (phase 6), which runs
+  on the host.
 * aioquic does not limit how much a stream writer queues; the dialer pauses reading the local side above 1 MiB, using
   an aioquic internal (`_streams[...].sender._buffer`). If a later aioquic renames it, the pause stops working (it
   never blocks), so re-check this on every aioquic update. `TODO(security)`: replace with a public API when aioquic has one.
