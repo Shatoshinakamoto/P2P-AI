@@ -2722,7 +2722,7 @@ Pinned master key and signed lists (CWE-295, CWE-347, NIST SC-8, SC-12, SC-23); 
 
 ### ADR-033 — Nexus Engine Models Join P2P-AI as a Node Backend, Tool Loops Stay on the Gateway, OS-Named Toolkits
 
-* **Status:** Proposed 2026-11-23. N1 answered 2026-11-23: both backends now, the native runtime off by default and labelled experimental. Waiting on N2-N8 ([features/nexus-engine-integration-design.md](docs/features/nexus-engine-integration-design.md) section 9). Nothing is built.
+* **Status:** Proposed 2026-11-23. N1 answered 2026-11-23: both backends now, the native runtime off by default and labelled experimental. N3/N4 answered 2026-11-23: the gateway runs tool loops, with an own-machine opt-in for a person's own Nexus. Waiting on N2 and N5-N8 ([features/nexus-engine-integration-design.md](docs/features/nexus-engine-integration-design.md) section 9). Nothing is built.
 * **Deciders:** the maintainer; thread "Plan Nexus Engine support in P2P-AI".
 * **Sources:** maintainer request 2026-11-23; the `nexus-engine` repository at `be88fa4`; ADR-019 (toolkit registry), ADR-026 (NAT traversal), ADR-030 (universal accounts), ADR-031 (Go gateway only); MCP exec sessions (T4).
 
@@ -2734,7 +2734,7 @@ Nexus Engine is the project's own model framework: a Track 1 proxy in front of O
 
 1. The Go node gets a **`backend` setting** (`ollama`, `nexus-proxy`, later `nexus-runtime`); both come now; `nexus-runtime` is off by default and labelled experimental until it passes a parity gate against Ollama (N1 answered, N2).
 2. Nexus Engine gets a **P2P-AI profile**: stateless per request, request tools compiled to ToolCards, tool calls returned not run, the Ollama routes the node uses, a bearer token, a version handshake and a copied conformance test.
-3. The **gateway runs the tool loop** for every model; the model host never holds the caller's rights (N3). Tool calls reach volunteers **through the gateway** over the nodes' outbound links (N4).
+3. The **gateway runs the tool loop** for every model; the model host never holds the caller's rights, except a person's own Nexus on their own machine when they opt in (N3 answered). Tool calls reach volunteers **through the gateway** over the nodes' outbound links (N4).
 4. A project can hold **one copy per OS**; tools are listed per OS as `linux.filesystem.read_file` (shown as `linux:filesystem`) and routed strictly, with no fallback to another OS (N6).
 5. A **tool share connector** publishes chosen MCP tools of a person's coding agent into a project as toolkit kind `peer`, read-only by default, owner approval for the rest (N5).
 6. Nexus developer APIs: inference and read-only info through the gateway; control routes only on the owner's machine (N7). macOS copies run in a macOS VM on Mac volunteers (N8).
@@ -22488,7 +22488,7 @@ up to mid-2026 and were not re-fetched.
 ## Nexus Engine models in P2P-AI (design)
 
 Status: **proposed 2026-11-23, nothing built**. This page is a plan and a set of choices for the maintainer
-(section 9). N1 is answered (2026-11-23: "Both now, native experimental"); the rest are open. Nothing is built until
+(section 9). N1 is answered (2026-11-23: "Both now, native experimental") and N3/N4 (2026-11-23: "Gateway, own-machine opt-in"); the rest are open. Nothing is built until
 those choices are made. Decision record:
 [ADR-033](docs/DECISIONS.md#adr-033--nexus-engine-models-join-p2p-ai-as-a-node-backend-tool-loops-stay-on-the-gateway-os-named-toolkits).
 
@@ -22684,7 +22684,7 @@ The alternative (N3 option B) lets the Nexus host run the loop itself through it
 P2P-AI gateway's MCP endpoint by a small stdio bridge (`p2p-mcp-bridge`, because Nexus's gateway speaks stdio and SSE
 only) with a short-lived, project-scoped account token (ADR-030). It gives Nexus's full workflow and cache features,
 but the model host then holds a token that can act for the caller until it expires (confused deputy, section 7 T4).
-The plan keeps it for one case only: a person running Nexus **on their own machine** with their own token.
+Chosen 2026-11-23 for one case only: a person running Nexus **on their own machine** with their own token (opt-in switch, phase N7). Volunteer and other people's model hosts always go through the gateway loop.
 
 #### 5.2 The path across networks (choice N4)
 
@@ -22835,7 +22835,7 @@ GitHub Actions runs), with HistoryTest evidence. Releases stay paused.
 | N4 | Gateway tool loop with Nexus models end to end (T3 inline tools and agent runs on a `nexus-proxy` node, approvals unchanged); token savings measured against plain Ollama on the same model (short CPU rounds, same model as earlier rounds) | P2P-AI | N2 |
 | N5 | Multiple copies per project (one per OS), OS-named tools, strict routing, alias table, `os_prefix_required` | P2P-AI | can start in parallel with N1 |
 | N6 | Tool share connector (Mode 2): `peer` toolkit kind on the gateway, connector in the desktop app core (Rust), then IDE and VS Code extension | P2P-AI, P2P-AI-IDE | N5 naming, N5 decision |
-| N7 | `p2p-mcp-bridge` (stdio to Streamable HTTP, Go) for a person's own Nexus host (N3 option B) | P2P-AI | only if chosen |
+| N7 | `p2p-mcp-bridge` (stdio to Streamable HTTP, Go) for a person's own Nexus host (N3 own-machine opt-in, chosen 2026-11-23); a desktop switch "Let my own Nexus call project tools directly" (off), token from the person's account, never shared with other nodes | P2P-AI | N2 |
 | N8 | `nexus-runtime` tool-call templates, parity gate against Ollama on the same source model (tokens, answers, tool calls); passing it lifts the experimental label and lets the runtime take public-network and master work | nexus-engine, P2P-AI | Nexus Track 2 progress |
 | N9 | Research: map Nexus's distributed swarm onto P2P-AI split sessions (S5) instead of its in-process scheduler | both | N8 |
 | N10 | macOS copies on Mac volunteers (N8 choice); optional direct model-host to volunteer link if the gateway hop is measured as too slow | P2P-AI | N5 |
@@ -22848,8 +22848,8 @@ Asked 2026-11-23 on decision cards in the planning thread. Nothing is built befo
 |---|---|---|---|
 | N1 | Which Nexus part comes first | Recommended: `nexus-proxy` first, `nexus-runtime` later. **Answered 2026-11-23: both now, native runtime experimental** (off by default, labelled, refused for public-network and master work until the parity gate passes) | Runtime only |
 | N2 | How a node uses Nexus | **The existing Go node with a `backend` setting; Nexus gets the P2P-AI profile** | Nexus becomes its own node that speaks the node protocol |
-| N3 | Who runs the tool loop | **The gateway** (model host never holds the caller's rights) | The Nexus host through its MCP gateway with a delegated token; both (gateway default, own-machine opt-in) |
-| N4 | Path from a Nexus model to volunteer toolkits | **Through the gateway** (outbound node links, works across networks) | Direct peer link; gateway now, direct link later |
+| N3 | Who runs the tool loop | Recommended: the gateway. **Answered 2026-11-23: the gateway by default; a person running Nexus on their own machine may opt in to let it call tools itself** (phase N7, `p2p-mcp-bridge`, their own 5-minute project token, approvals still at the gateway) | The Nexus host for everyone |
+| N4 | Path from a Nexus model to volunteer toolkits | **Through the gateway** (outbound node links, works across networks); answered with N3 on the same card | Direct peer link; gateway now, direct link later |
 | N5 | Sharing a coding agent's tools | **Tool share connector into a project, owner approvals** | Mode 1 only for now; direct pairing between two apps |
 | N6 | OS naming on the wire | **`linux.filesystem.read_file`, shown as `linux:filesystem`** | Literal `linux:filesystem:read_file` (breaks some clients); one tool with an `os` argument |
 | N7 | Nexus developer APIs through the gateway | **Inference + read-only info for callers; control only on the owner's machine** | Also a remote owner panel through the signed admin path; inference only |
