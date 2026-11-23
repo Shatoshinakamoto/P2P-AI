@@ -49,6 +49,10 @@ func TestPunchTCPPathWhenUDPBlocked(t *testing.T) {
 			t.Fatalf("a connection after the upgrade should use the TCP path, got %T", c)
 		}
 		echoOnce(t, c, strings.Repeat("direct tcp ", 2000))
+		// Phase 5b: the TCP path reports its connect time as the link's round trip (positive, under the deadline).
+		if r, ok := c.(interface{ RTT() time.Duration }); !ok || r.RTT() <= 0 || r.RTT() > tcpHandshake {
+			t.Fatalf("the TCP path reports no round trip: %T", c)
+		}
 	}
 	// SECURITY: a port the gateway did not allow is closed without data (CWE-441).
 	if s := d.directConn(ctx, h.id, 1); s != nil {
@@ -96,6 +100,10 @@ func TestPunchTCPOffStaysQUIC(t *testing.T) {
 		t.Fatalf("a QUIC connection does not name its path: %T", c)
 	} else {
 		echoOnce(t, c, "quic")
+		// Phase 5b: after the echo the QUIC path has a smoothed round trip sample.
+		if r, ok := c.(interface{ RTT() time.Duration }); !ok || r.RTT() <= 0 {
+			t.Fatalf("the QUIC path reports no round trip: %T", c)
+		}
 	}
 	// SECURITY: the punch's error and log lines name no address, also from the TCP side (CWE-532).
 	if strings.Contains(dl.all(), "127.0.0.1") {

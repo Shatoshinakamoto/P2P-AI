@@ -474,11 +474,21 @@ type streamConn struct {
 // connection has no such method.
 func (s *streamConn) DirectPath() string { return "quic" }
 
+// RTT is the QUIC connection's smoothed round trip (phase 5b per-link stats); 0 before the first sample.
+func (s *streamConn) RTT() time.Duration { return s.c.ConnectionStats().SmoothedRTT }
+
 // tcpPathConn is a phase 4b connection to a gateway agent: TLS over TCP, verified against the gateway key.
-type tcpPathConn struct{ net.Conn }
+type tcpPathConn struct {
+	net.Conn
+	// connect is how long the TCP connect took: about one round trip (phase 5b), measured without a platform call.
+	connect time.Duration
+}
 
 // DirectPath names the path: "tcp".
 func (c *tcpPathConn) DirectPath() string { return "tcp" }
+
+// RTT is the TCP connect time of this connection, about one round trip.
+func (c *tcpPathConn) RTT() time.Duration { return c.connect }
 
 func (s *streamConn) LocalAddr() net.Addr  { return s.c.LocalAddr() }
 func (s *streamConn) RemoteAddr() net.Addr { return s.c.RemoteAddr() }
@@ -792,7 +802,7 @@ func (d *Dialer) directConn(ctx context.Context, id string, port int) net.Conn {
 			d.logf("reach dial kind=path gateway=%s path=relay reason=tcp_failed", id)
 			return nil
 		}
-		return &tcpPathConn{c}
+		return c
 	}
 	sctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -1104,13 +1114,15 @@ func tcpFirst(ctx context.Context, targets []netip.AddrPort, tc *tls.Config) (ne
 //
 // Security: tc pins the certificate from the signed answer as the only root, with the relay name as server name and
 // ALPN tcpALPN; a server that does not prove the gateway key, or does not speak tcpALPN, is refused (R1, CWE-295).
-func dialTCPPath(ctx context.Context, ap netip.AddrPort, tc *tls.Config) (net.Conn, error) {
+func dialTCPPath(ctx context.Context, ap netip.AddrPort, tc *tls.Config) (*tcpPathConn, error) {
 	dctx, cancel := context.WithTimeout(ctx, tcpHandshake)
 	defer cancel()
+	start := time.Now()
 	raw, err := (&net.Dialer{}).DialContext(dctx, "tcp", ap.String())
 	if err != nil {
 		return nil, err
 	}
+	connect := time.Since(start)
 	c := tls.Client(raw, tc.Clone())
 	if err := c.HandshakeContext(dctx); err != nil {
 		_ = raw.Close()
@@ -1120,7 +1132,7 @@ func dialTCPPath(ctx context.Context, ap netip.AddrPort, tc *tls.Config) (net.Co
 		_ = c.Close()
 		return nil, errors.New("reach: the TCP direct path did not agree on its protocol")
 	}
-	return c, nil
+	return &tcpPathConn{Conn: c, connect: connect}, nil
 }
 
 // writePortHdr sends the 2-byte port that starts every direct stream (QUIC stream or phase 4b TCP connection).

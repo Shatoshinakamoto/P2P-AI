@@ -151,6 +151,19 @@ Nodes in the volunteer stack do not need it: p2pegress in mode gateway carries r
 
 The client must still run TLS to the gateway with the relay name as the server name (or a pin).
 
+Each local connection ends with one log line (phase 5b, 2026-11-23; read by the desktop Connectivity page's per-link
+table):
+
+```
+p2preach dial outcome=ok path=quic|tcp|relay rtt_ms=<n> bytes_up=<n> bytes_down=<n> ms=<n> gateway=<40 hex>
+p2preach dial outcome=failed err="<reason>" gateway=<40 hex>
+```
+
+`rtt_ms` is the direct path's round trip when the connection ends: QUIC's smoothed RTT, or for `path=tcp` the TCP
+connect time (about one round trip); `-1` for a relayed connection. `gateway=` is the id from `--to` (a hash of the
+gateway's public key, never an address, CWE-532). The new fields come after `path=`, so readers of the older line
+still match. The Python node's in-process dialer logs the same line without `rtt_ms`.
+
 ## Hole punching: a direct path through both NATs (phase 2, 0.3.0)
 
 ```mermaid

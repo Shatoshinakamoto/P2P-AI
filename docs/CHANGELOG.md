@@ -1,3 +1,16 @@
+## 2026-11-23 - Reach 5b: per-link stats on the Connectivity page
+
+### Added
+- Desktop Connectivity page: a **Links** table under the node's panel, one row per gateway reached: path, round trip, bytes sent and received, direct, relayed and failed connections, since when, and the last upgrade attempt (`AgentStatus.links`, `LinkStats` in `P2P-AI-Desktop/core/src/connectivity.rs`).
+- Go direct-path connections report their round trip (`RTT()`): QUIC's smoothed RTT, or the TCP connect time for the phase 4b path.
+
+### Changed
+- `p2preach dial` connection lines end with `rtt_ms=<n>` (after `path=`) and `gateway=<id>`; failed lines end with `gateway=<id>`. The Python node's dialer adds `gateway=<id>` to its lines. Older readers of these lines still match.
+- `scripts/punch_nat_e2e.py` checks the new fields on the direct connection's line.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Reach 5b per-link stats).
+
 ## 2026-11-23 - Reach: IPv6 direct path
 
 ### Added

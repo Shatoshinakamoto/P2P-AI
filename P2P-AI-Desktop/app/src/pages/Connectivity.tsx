@@ -1,7 +1,8 @@
 /**
  * pages/Connectivity.tsx -- the Connectivity page (ADR-026 phase 5, docs/features/nat-traversal-design.md 4.9):
  * "Can others reach me?" (the NAT check), this setup's relays and rendezvous services, and what its connectivity
- * agents report: the relay tunnel, rendezvous registrations, punches, direct and relayed connections, router mapping.
+ * agents report: the relay tunnel, rendezvous registrations, punches, direct and relayed connections, router mapping,
+ * and (phase 5b) one row per gateway link: path, round trip, bytes, since when, last upgrade attempt.
  *
  * Trust boundary: everything comes from Rust (ipc.ts): `.env` values passed allow-lists there, log lines and NAT
  * answers are parsed, cut and address-masked there. All of it is rendered as React text only (CWE-79).
@@ -55,6 +56,50 @@ function List({ items, none }: { items: string[]; none: string }) {
   return items.length === 0 ? <span className="text-muted">{none}</span> : <span className="font-mono text-xs">{items.join(", ")}</span>;
 }
 
+/** The badge for a path name; anything but the three known names (checked in Rust too) reads "Not known yet". */
+function PathBadge({ path }: { path: string }) {
+  switch (path) {
+    case "quic": return <Badge round tone="ok">Direct (punched QUIC)</Badge>;
+    case "tcp": return <Badge round tone="ok">Direct (TLS over TCP)</Badge>;
+    case "relay": return <Badge round tone="info">Through the relay</Badge>;
+    default: return <span className="text-muted">Not known yet</span>;
+  }
+}
+
+/** A byte count in B, KiB, MiB or GiB. */
+export function bytes(n: number): string {
+  const units = ["B", "KiB", "MiB", "GiB"];
+  let v = n, i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return i === 0 ? `${v} B` : `${v.toFixed(1)} ${units[i]}`;
+}
+
+/** Phase 5b: one row per gateway this node reached. The id is shortened for the eye and shown whole on hover. */
+function Links({ links }: { links: ipc.ReachLink[] }) {
+  if (links.length === 0) return null;
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-[13px]">
+        <thead className="text-muted">
+          <tr><th className="pr-3 font-normal">Gateway</th><th className="pr-3 font-normal">Path</th><th className="pr-3 font-normal">Round trip</th><th className="pr-3 font-normal">Sent / received</th><th className="pr-3 font-normal">Connections</th><th className="font-normal">Last upgrade</th></tr>
+        </thead>
+        <tbody>
+          {links.map((l) => (
+            <tr key={l.gateway} className="align-top">
+              <td className="pr-3 font-mono text-xs" title={l.gateway}>{l.gateway.slice(0, 12)}…<When at={l.since} /></td>
+              <td className="pr-3"><PathBadge path={l.path} /></td>
+              <td className="pr-3">{l.rtt_ms === null ? <span className="text-muted">-</span> : `${l.rtt_ms} ms`}</td>
+              <td className="pr-3">{bytes(l.bytes_up)} / {bytes(l.bytes_down)}</td>
+              <td className="pr-3">{l.direct} direct, {l.relayed} relayed{l.failed > 0 ? `, ${l.failed} failed` : ""}</td>
+              <td>{l.last_upgrade ? <><Badge round tone={l.last_upgrade.ok ? "ok" : "warn"}>{l.last_upgrade.ok ? "OK" : "Not now"}</Badge> {l.last_upgrade.detail}<When at={l.last_upgrade.at} /></> : <span className="text-muted">None yet</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** One agent's state: the gateway's reach-agent or the node's gateway relay. */
 function AgentPanel({ title, note, st, gateway }: { title: string; note: string; st: ipc.AgentStatus; gateway: boolean }) {
   return (
@@ -63,11 +108,12 @@ function AgentPanel({ title, note, st, gateway }: { title: string; note: string;
         <div className="flex flex-col gap-2">
           {gateway && <EventLine label="Relay tunnel" ev={st.relay} none="No relay registration seen yet." />}
           {st.rendezvous.map((r) => <EventLine key={r.n} label={`Rendezvous ${r.n}`} ev={r.last} none="" />)}
-          {!gateway && <Row label="Path now">{st.path === "quic" ? <Badge round tone="ok">Direct (punched QUIC)</Badge> : st.path === "tcp" ? <Badge round tone="ok">Direct (TLS over TCP)</Badge> : st.path === "relay" ? <Badge round tone="info">Through the relay</Badge> : <span className="text-muted">Not known yet</span>}</Row>}
+          {!gateway && <Row label="Path now"><PathBadge path={st.path} /></Row>}
           <Row label={gateway ? "Punch answers" : "Punches"}>{st.punch_ok} worked, {st.punch_failed} did not</Row>
           <EventLine label="Last punch" ev={st.last_punch} none="None yet." />
           <Row label="Connections">{st.direct} direct, {st.relayed} through the relay</Row>
           {st.portmap && <EventLine label="Router mapping" ev={st.portmap} none="" />}
+          {!gateway && <Links links={st.links ?? []} />}
         </div>
       )}
     </Panel>

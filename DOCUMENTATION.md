@@ -5507,7 +5507,7 @@ Found in the scan. Each one states something the code no longer matches:
 Open items of the design records written after this list was first made. Each design page holds the detail.
 
 - [~] Volunteer setup and desktop app (ADR-025, ADR-027; [restructure/README.md](docs/restructure/README.md)). Built: `deploy/volunteer`, `options.json` and its generated reference, roles, the desktop app's pages and node tabs. Open: node parity and per-language comparison runs (non-Go nodes need the same instant pickup and served-models-only rule), gateway project versions (G5) and current readings (G3), the other nodes' file history (NODE-SPEC 9.2: TypeScript, Rust, C++ have no project copies; activity in all five and file history in Go and Python since 2026-11-21), the Admin GUI PC check list (`batch5`, never run), `setup.ps1` volunteer support, the deprecated stacks' removal after the next release.
-- [~] NAT traversal (ADR-026; [features/nat-traversal-design.md](docs/features/nat-traversal-design.md)). Built: phases 0 to 5 v1, the Python dialer 4b (the TLS-over-TCP direct path with TCP router mapping) and the IPv6 direct path (both 2026-11-23). Open: 5b per-link Connectivity stats and reach settings, portmap in the Python dialer, TURN and mDNS, the native agent.
+- [~] NAT traversal (ADR-026; [features/nat-traversal-design.md](docs/features/nat-traversal-design.md)). Built: phases 0 to 5 v1, 4b (the TLS-over-TCP direct path with TCP router mapping), the IPv6 direct path and 5b per-link Connectivity stats (all 2026-11-23). Open: the reach settings switch and relay operator stats (with the native agent), portmap in the Python dialer, TURN and mDNS, the native agent.
 - [x] TandemForge as a node and as a client (ADR-028): all P2P-AI-side phases merged. TandemForge-side follow-ups live in that repository.
 - [~] Agentic IDE (ADR-029): phases I0 to I5 merged in P2P-AI-IDE. Open: I6 extensions, I7 TandemForge engine, the VS Code extension side track.
 - [~] Universal accounts (ADR-030; [features/universal-accounts-design.md](docs/features/universal-accounts-design.md)). Built: A1 account service (PR #565), A2a gateway sign-in (#570), A2b hub-carried accounts and revocation (#582), passkey sign-in on the account service (#595). A3 so far (2026-11-22): website sign-in ([features/web-account-sign-in.md](docs/features/web-account-sign-in.md)) and `setup.sh --accounts-homes`. Desktop app sign-in 2026-11-23 ([features/desktop-account-sign-in.md](docs/features/desktop-account-sign-in.md)). Open: A3 IDE and TandemForge sign-in, one session's end revoking its tokens, push revocation for pinned-home gateways outside a hub.
@@ -14070,7 +14070,9 @@ For the Connectivity page (ADR-026 phase 5). Nothing here changes the setup.
   `NatReport { ipv4, ipv6 }`: the NAT type (unknown types become `unknown`, a missing family `no_udp`), the public
   address, each server's answer and a sentence saying what it means.
 * `agent_status(log)` reads `reach ...` and `p2preach dial` lines of a `reach-agent` or `gateway-relay` log into
-  counts and last events (relay tunnel, rendezvous, punch, dial path, router mapping). `mask_addrs` replaces every IPv4
+  counts and last events (relay tunnel, rendezvous, punch, dial path, router mapping), and since phase 5b `links`: per
+  gateway id (exactly 40 lowercase hex, at most `MAX_LINKS` = 32) the path, direct/relayed/failed connections,
+  saturating byte counts, the latest `rtt_ms` (capped at 10 minutes), the first timestamp and the last punch. `mask_addrs` replaces every IPv4
   address (with its port) and bracketed IPv6 address with `<address>` before any text leaves the crate.
 
 The shell's `reach_status(dir)` reads `.env` (shared `read_env`: a regular file, not a link, at most 64 KB) and the last 2000 log lines of the agent containers;
@@ -14355,9 +14357,16 @@ Read-only, in every role:
   connections, the path in use now (relay, punched QUIC, or since phase 4b TLS over TCP) and router mapping, read
   from the last 2000 lines of the container's log.
   **Refresh every 10 s** is opt-in.
+* **Links** (phase 5b, 2026-11-23), under the node's panel: one row per gateway this node reached, with the path of
+  the latest connection, the round trip of the direct path (QUIC smoothed RTT, or the TCP connect time), bytes sent and
+  received, direct, relayed and failed connections, since when, and the last upgrade attempt (punch). The gateway id is
+  shortened to 12 characters and shown whole on hover. Read from the dialer's `p2preach dial ... gateway=<id>` and
+  `reach dial ... gateway=<id>` lines; only 40-hex ids make a row (CWE-20), at most 32 rows (CWE-400), byte counts
+  saturate instead of wrapping. A dialer older than phase 5b logs no `gateway=` on its connection lines: its links
+  then show only the punch state, while the totals above still count every connection.
 
-Not in this version: per-link round trips and bytes, operator statistics for relays, and the reach settings switch
-(planned with the native agent, phase 6).
+Not in this version: operator statistics for relays, and the reach settings switch (planned with the native agent,
+phase 6).
 
 ### 2. How it works
 
@@ -21484,8 +21493,10 @@ over QUIC.
 
 **Built 2026-11-17 (v1):** the "Can others reach me?" check (with public STUN opt-in and the address on click), the
 setup's relays and rendezvous, and each agent's relay, rendezvous, punch and path state read from its log. See
-[desktop-app.md](docs/features/desktop-app.md) and [desktop-app-core.md](docs/features/desktop-app-core.md). Per-link round trips and bytes,
-operator statistics and the settings below are still planned.
+[desktop-app.md](docs/features/desktop-app.md) and [desktop-app-core.md](docs/features/desktop-app-core.md). **Built 2026-11-23 (5b):** per
+link (each gateway the node reached) the path, round trip, bytes, since when and last upgrade attempt, from the
+dialer's `p2preach dial ... rtt_ms=<n> ... gateway=<id>` lines. "LAN" is not told apart from "direct" yet. Operator
+statistics and the settings below are still planned.
 
 A **Connectivity** panel in both views of the desktop app (ties into the "what is going on in the background" ideas):
 
@@ -41198,6 +41209,19 @@ Nodes in the volunteer stack do not need it: p2pegress in mode gateway carries r
 | `--punch` | bool | `true` | `--punch=false` to turn off | (0.3.0) After the first relayed connection, tries a direct QUIC path in the background; new connections use it once it is up. Since phase 4b it tries TLS over TCP to the same signed candidates at the same time, so a gateway agent with `--punch-tcp` is reached directly even when UDP is blocked here. Each connection's log line says `path=relay`, `path=quic` or `path=tcp` |
 
 The client must still run TLS to the gateway with the relay name as the server name (or a pin).
+
+Each local connection ends with one log line (phase 5b, 2026-11-23; read by the desktop Connectivity page's per-link
+table):
+
+```
+p2preach dial outcome=ok path=quic|tcp|relay rtt_ms=<n> bytes_up=<n> bytes_down=<n> ms=<n> gateway=<40 hex>
+p2preach dial outcome=failed err="<reason>" gateway=<40 hex>
+```
+
+`rtt_ms` is the direct path's round trip when the connection ends: QUIC's smoothed RTT, or for `path=tcp` the TCP
+connect time (about one round trip); `-1` for a relayed connection. `gateway=` is the id from `--to` (a hash of the
+gateway's public key, never an address, CWE-532). The new fields come after `path=`, so readers of the older line
+still match. The Python node's in-process dialer logs the same line without `rtt_ms`.
 
 ### Hole punching: a direct path through both NATs (phase 2, 0.3.0)
 

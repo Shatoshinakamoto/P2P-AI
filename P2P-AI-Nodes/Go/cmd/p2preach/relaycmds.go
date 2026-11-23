@@ -388,7 +388,7 @@ func dialCmd(args []string, stderr io.Writer) int {
 		d.Relays = append(d.Relays, ep)
 	}
 	host, portText, err := net.SplitHostPort(*to)
-	_, isReach := reach.ParseRelayName(host)
+	gwID, isReach := reach.ParseRelayName(host)
 	if port, perr := strconv.Atoi(portText); err != nil || !isReach || perr != nil || port < 1 || port > 65535 {
 		fmt.Fprintln(stderr, "p2preach: --to must be <gateway id>.reach.p2p-ai.invalid:<port>")
 		return 2
@@ -435,7 +435,7 @@ func dialCmd(args []string, stderr io.Writer) int {
 			start := time.Now()
 			rc, err := d.DialContext(ctx, *to)
 			if err != nil {
-				log.Printf("p2preach dial outcome=failed err=%q", err.Error())
+				log.Printf("p2preach dial outcome=failed err=%q gateway=%s", err.Error(), gwID)
 				return
 			}
 			defer rc.Close()
@@ -445,7 +445,15 @@ func dialCmd(args []string, stderr io.Writer) int {
 				path = p.DirectPath()
 			}
 			up, down := reach.Splice(c, rc, 5*time.Minute)
-			log.Printf("p2preach dial outcome=ok path=%s bytes_up=%d bytes_down=%d ms=%d", path, up, down, time.Since(start).Milliseconds())
+			// Phase 5b per-link stats (new fields after path=, so older readers still match): the gateway id (a public key hash, already in --to, never an address) and the
+			// direct path's round trip at the end (QUIC smoothed RTT, or the TCP connect time); -1 when relayed.
+			// SECURITY: only fixed words and numbers besides the validated 40-hex id (CWE-117, CWE-532).
+			rtt := int64(-1)
+			if r, ok := rc.(interface{ RTT() time.Duration }); ok {
+				rtt = r.RTT().Milliseconds()
+			}
+			log.Printf("p2preach dial outcome=ok path=%s rtt_ms=%d bytes_up=%d bytes_down=%d ms=%d gateway=%s",
+				path, rtt, up, down, time.Since(start).Milliseconds(), gwID)
 		}()
 	}
 }

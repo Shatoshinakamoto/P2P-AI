@@ -1,3 +1,12 @@
+## 2026-11-23 — Reach 5b: per-link stats name gateways by id only, bounded
+- **Type:** hardening (new log fields and page data, with their controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117, CWE-400, CWE-532
+- **Severity:** n/a (new feature)
+- **Affected:** `P2P-AI-Nodes/Go/cmd/p2preach/relaycmds.go`, `P2P-AI-Nodes/Go/internal/reach/punch.go` (`RTT()`), `P2P-AI-Nodes/Python/p2pnode/reach.py`, `P2P-AI-Desktop/core/src/connectivity.rs`, `P2P-AI-Desktop/app/src/pages/Connectivity.tsx`
+- **What changed:** the dialer's connection lines carry the gateway id and the direct path's round trip; the desktop sums them per gateway.
+- **Why it is secure now:** the new fields are a number and the gateway id that `--to` already validated as 40 hex (a public-key hash, never an address), so logs still hold no address (CWE-532) and no free text (CWE-117). The desktop makes a link only from an exact 40-lowercase-hex id (CWE-20), lists at most 32 links and saturates byte counts (CWE-400), caps a round trip at 10 minutes, and the page renders every value as React text (CWE-79; the UI smoke test puts `<img src=x onerror=...>` in an upgrade detail).
+- **Verification:** cloud sanity: `go test ./internal/reach/ ./cmd/p2preach/`, `cargo test --lib connectivity` (new `per_link_stats`, `link_ids_are_checked_and_bounded`), `npm run ui-smoke` 72/72, Python reach tests; PC: next PC run (HistoryTest link added when archived).
+
 ## 2026-11-23 — Reach: IPv6 direct path keeps the reflection rules (R4)
 - **Type:** hardening (new candidates, with the rules that bound them)
 - **CVE / CWE / advisory:** none; CWE-406, CWE-918, CWE-200, CWE-532; design risks R4, R8

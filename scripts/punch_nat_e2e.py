@@ -179,6 +179,11 @@ def scenario(name: str, args) -> Run:
             run.check(ok, f"second download (4 MiB) after the punch ({took:.1f} s)")
             run.check(run.wait_log("agent-b", rf"p2preach dial outcome=ok path={path}", 10),
                       f"the second connection used {'TLS over TCP' if path == 'tcp' else 'QUIC'}")
+            # Phase 5b per-link stats: the dialer's line names the gateway (its id, no address) and the direct path's
+            # round trip; the Python dialer logs gateway= but no rtt_ms= yet.
+            run.check(run.wait_log("agent-b", rf"p2preach dial outcome=ok path={path} (rtt_ms=\d+ )?bytes_up=\d+ bytes_down=\d+ "
+                                              rf"ms=\d+ gateway={gid}", 10),
+                      "the dialer logged the link's gateway id and round trip (phase 5b)")
             run.check(run.wait_log("agent-a", rf"reach {path} kind=stream port=8090 outcome=ok", 10),
                       f"the gateway agent served a {path.upper()} stream to its forwarded port")
             run.check(bool(re.search(rf"kind=punch gateway={gid} outcome=ok", run.logs("relay"))),

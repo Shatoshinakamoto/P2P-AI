@@ -289,8 +289,10 @@ over QUIC.
 
 **Built 2026-11-17 (v1):** the "Can others reach me?" check (with public STUN opt-in and the address on click), the
 setup's relays and rendezvous, and each agent's relay, rendezvous, punch and path state read from its log. See
-[desktop-app.md](desktop-app.md) and [desktop-app-core.md](desktop-app-core.md). Per-link round trips and bytes,
-operator statistics and the settings below are still planned.
+[desktop-app.md](desktop-app.md) and [desktop-app-core.md](desktop-app-core.md). **Built 2026-11-23 (5b):** per
+link (each gateway the node reached) the path, round trip, bytes, since when and last upgrade attempt, from the
+dialer's `p2preach dial ... rtt_ms=<n> ... gateway=<id>` lines. "LAN" is not told apart from "direct" yet. Operator
+statistics and the settings below are still planned.
 
 A **Connectivity** panel in both views of the desktop app (ties into the "what is going on in the background" ideas):
 

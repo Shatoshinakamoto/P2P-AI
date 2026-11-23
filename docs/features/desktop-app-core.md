@@ -280,7 +280,9 @@ For the Connectivity page (ADR-026 phase 5). Nothing here changes the setup.
   `NatReport { ipv4, ipv6 }`: the NAT type (unknown types become `unknown`, a missing family `no_udp`), the public
   address, each server's answer and a sentence saying what it means.
 * `agent_status(log)` reads `reach ...` and `p2preach dial` lines of a `reach-agent` or `gateway-relay` log into
-  counts and last events (relay tunnel, rendezvous, punch, dial path, router mapping). `mask_addrs` replaces every IPv4
+  counts and last events (relay tunnel, rendezvous, punch, dial path, router mapping), and since phase 5b `links`: per
+  gateway id (exactly 40 lowercase hex, at most `MAX_LINKS` = 32) the path, direct/relayed/failed connections,
+  saturating byte counts, the latest `rtt_ms` (capped at 10 minutes), the first timestamp and the last punch. `mask_addrs` replaces every IPv4
   address (with its port) and bracketed IPv6 address with `<address>` before any text leaves the crate.
 
 The shell's `reach_status(dir)` reads `.env` (shared `read_env`: a regular file, not a link, at most 64 KB) and the last 2000 log lines of the agent containers;

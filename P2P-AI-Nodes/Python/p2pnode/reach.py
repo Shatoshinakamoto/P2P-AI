@@ -445,12 +445,13 @@ class RelayForwarder:
                 got = p.splice(c, self.port)
                 if got is not None:
                     self.stats["ok"] += 1
-                    log.info("p2preach dial outcome=ok path=quic bytes_up=%d bytes_down=%d ms=%d", got[0], got[1],
-                             int((time.monotonic() - start) * 1000))
+                    # Phase 5b: gateway= (the validated 40-hex id, never an address) last, like the Go dialer.
+                    log.info("p2preach dial outcome=ok path=quic bytes_up=%d bytes_down=%d ms=%d gateway=%s", got[0],
+                             got[1], int((time.monotonic() - start) * 1000), self.gateway_id)
                     return
                 if not self.relays:
                     self.stats["failed"] += 1
-                    log.warning("p2preach dial outcome=failed err=no_direct_path")
+                    log.warning("p2preach dial outcome=failed err=no_direct_path gateway=%s", self.gateway_id)
                     c.close()
                     return
             try:
@@ -459,14 +460,14 @@ class RelayForwarder:
                 self.stats["failed"] += 1
                 # SECURITY: the error class and an allow-listed code only, never the relay's address (CWE-532).
                 why = e.code if isinstance(e, RelayRefused) else type(e).__name__
-                log.warning("p2preach dial outcome=failed err=%s", why)
+                log.warning("p2preach dial outcome=failed err=%s gateway=%s", why, self.gateway_id)
                 c.close()
                 return
             self.stats["ok"] += 1
             if p is not None:
                 p.maybe_punch()  # relay first, upgrade in the background (design 4.4)
             up, down = splice(c, rc)
-            log.info("p2preach dial outcome=ok path=relay bytes_up=%d bytes_down=%d ms=%d", up, down,
-                     int((time.monotonic() - start) * 1000))
+            log.info("p2preach dial outcome=ok path=relay bytes_up=%d bytes_down=%d ms=%d gateway=%s", up, down,
+                     int((time.monotonic() - start) * 1000), self.gateway_id)
         finally:
             self._sem.release()

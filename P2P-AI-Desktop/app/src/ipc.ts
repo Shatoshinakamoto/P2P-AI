@@ -92,6 +92,13 @@ export interface AgentStatus {
   lines: number; relay: ReachEvent | null; rendezvous: { n: number; last: ReachEvent }[];
   punch_ok: number; punch_failed: number; last_punch: ReachEvent | null; direct: number; relayed: number;
   portmap: ReachEvent | null; path: string;
+  /** Node side, per gateway reached (phase 5b), at most 32; ids checked as 40-hex in Rust. */
+  links: ReachLink[];
+}
+/** One link from this node to a gateway (phase 5b): path, round trip, bytes, since when, last upgrade attempt. */
+export interface ReachLink {
+  gateway: string; path: string; direct: number; relayed: number; failed: number; bytes_up: number; bytes_down: number;
+  rtt_ms: number | null; since: string; last_upgrade: ReachEvent | null;
 }
 export interface ReachSetup {
   gateway_relay: string; gateway_rendezvous: string[]; reach_name: string; node_relays: string[]; node_rendezvous: string[]; image: string;
