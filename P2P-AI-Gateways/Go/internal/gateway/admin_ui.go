@@ -352,6 +352,11 @@ var configSchema = []configSetting{
 	{"ACCEPT_POLICY_ONLY_RUNNERS", "trust", "bool", "false", nil, nil, nil, "INSECURE: also send code to host peers that only check command lists (isolation policy-only, no OS sandbox). Needs ACCEPT_HOST_RUNNERS."},
 	{"PUBLIC_HOST_CODE", "trust", "bool", "false", nil, nil, nil, "Let code that came from the public network reach host peers. Needs ACCEPT_HOST_RUNNERS."},
 	{"NODE_OPEN_MAX", "trust", "integer", "20", fp(1), fp(1000), nil, "Most open-enrolled nodes at one time."},
+	// Reputation of public nodes (reputation.go, rank 9a); the ranges match Config.Validate.
+	{"REPUTATION", "trust", "bool", "false", nil, nil, nil, "Score public nodes by their record: new ones get little traffic until they have one, and a bad record is quarantined until an admin clears it. For gateways that take strangers' nodes."},
+	{"REPUTATION_HALF_LIFE_DAYS", "trust", "number", "7", fp(0.01), fp(365), nil, "How fast a node's old behaviour fades from its record (its good and bad tallies halve this often)."},
+	{"REPUTATION_QUARANTINE", "trust", "number", "0.25", fp(0.01), fp(0.9), nil, "Score (0 to 1, a new node is 0.2) below which a public node with enough record is quarantined."},
+	{"REPUTATION_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps reputation records across restarts. Empty = in memory only."},
 	{"NODE_APPROVALS_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
 	{"NODE_TRUST", "trust", "enum", "trusted", nil, nil, []string{"trusted", "public"}, "Trust level of enrolled nodes; public for an open network."},
 	{"DEFAULT_MIN_TRUST", "trust", "enum", "trusted", nil, nil, []string{"private", "trusted", "public"}, "Lowest node level for keys without min_trust."},

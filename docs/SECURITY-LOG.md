@@ -1,3 +1,12 @@
+## 2026-11-23 — Gateway reputation of public nodes (rank 9a)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-359, CWE-367, CWE-400, CWE-636, CWE-732, CWE-770, CWE-807; NIST SI-4, SI-17
+- **Severity:** n/a (new control)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/reputation.go`, `scheduler.go`, `shared_sched.go`, `config.go`, `server.go`, `admin_ui.go`
+- **What changed:** an opt-in record per public node with slow start and quarantine of a bad record (design docs/public-network.md section 4).
+- **Why it is secure now:** a public node with a bad record gets no prompts until an admin clears it, and the quarantine uses the shared admin override (NIST SI-17). A new identity starts low (design 5). Only the gateway's own view of requests counts (CWE-807). Records are bounded (CWE-770); the state file fails closed and is written atomically and owner-only (CWE-636, CWE-367, CWE-732); scores are admin-only (CWE-359); strike reasons and weights are allow-listed (CWE-20, CWE-117). Trusted and private nodes are untouched.
+- **Verification:** cloud sanity: `go test ./internal/gateway/` (new `reputation_test.go`); PC run to follow (HistoryTest link in docs/features/node-reputation.md section 8).
+
 ## 2026-11-23 — Reach 5b: per-link stats name gateways by id only, bounded
 - **Type:** hardening (new log fields and page data, with their controls)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117, CWE-400, CWE-532

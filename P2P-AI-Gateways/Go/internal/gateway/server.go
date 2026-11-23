@@ -234,6 +234,12 @@ func New(cfg Config) *Gateway {
 	g.Reg.sched = SchedulerConfig{IdleTTLSec: cfg.ModelIdleTTLSec, QuarantineSec: cfg.NodeQuarantineSec, MaxInflight: cfg.NodeMaxInflight,
 		KVRatio: cfg.KVCacheRatio, DefaultCtx: cfg.DefaultContextTokens}
 	g.Reg.nodeTrust = cfg.nodeTrustLevel() // level of Redis node records written before trust levels
+	g.Reg.repCfg = ReputationConfig{On: cfg.Reputation, HalfLifeSec: cfg.ReputationHalfLifeDays * 86400,
+		Threshold: cfg.ReputationQuarantine, File: cfg.ReputationFile}
+	// SECURITY: an unreadable or invalid reputation file stops start-up (CWE-636), like the approvals file.
+	if err := g.Reg.LoadReputation(); err != nil && g.initErr == nil {
+		g.initErr = fmt.Errorf("reputation (GATEWAY_REPUTATION_FILE): %w", err)
+	}
 	// Models the scheduler releases (idle TTL or eviction) are unloaded on attached nodes with a
 	// signed unload_model command; HTTP nodes' Ollama evicts idle models by itself.
 	g.provisioner = newProvisioner()
@@ -665,7 +671,8 @@ func (g *Gateway) maintainLoop() {
 		case <-t.C:
 			g.RefreshLocal()
 			g.Reg.Rebalance()
-			g.Reg.SweepIdle() // idle-TTL unload policy (scheduler.go)
+			g.Reg.SweepIdle()      // idle-TTL unload policy (scheduler.go)
+			g.Reg.SaveReputation() // reputation records, when changed (reputation.go)
 			g.Keys.Save()
 			g.saveAdminHistory()
 			g.flushUsageHistory()

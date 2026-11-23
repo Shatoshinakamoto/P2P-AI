@@ -1,3 +1,11 @@
+## 2026-11-23 - Gateway: reputation of public nodes (rank 9a)
+
+### Added
+- `GATEWAY_REPUTATION` (off by default): the Go gateway scores public-level nodes by their record (completed requests, failures, and strikes from its own checks), gives new nodes little traffic until they have one (slow start), and quarantines a node whose record falls below `GATEWAY_REPUTATION_QUARANTINE` until an admin clears it. Old behaviour fades with `GATEWAY_REPUTATION_HALF_LIFE_DAYS`; `GATEWAY_REPUTATION_FILE` keeps the records across restarts. Status and explain show the score; metric `p2p_gateway_reputation_quarantines_total`. See [features/node-reputation.md](features/node-reputation.md).
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Gateway reputation of public nodes).
+
 ## 2026-11-23 - Reach 5b: per-link stats on the Connectivity page
 
 ### Added

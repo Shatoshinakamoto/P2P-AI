@@ -76,6 +76,16 @@ type Config struct {
 	// public trust level, at most NodeOpenMax (GATEWAY_NODE_OPEN_MAX, default 20) at a time.
 	NodeOpenEnrollment bool
 	NodeOpenMax        int
+	// Reputation (reputation.go, rank 9a; docs/features/node-reputation.md): Reputation (GATEWAY_REPUTATION,
+	// default false) scores public nodes, gives new ones little traffic and quarantines a bad record;
+	// ReputationHalfLifeDays (GATEWAY_REPUTATION_HALF_LIFE_DAYS, default 7, 0.01..365) is how fast old behaviour
+	// fades; ReputationQuarantine (GATEWAY_REPUTATION_QUARANTINE, default 0.25, 0.01..0.9) the score below which a
+	// node with enough record is quarantined; ReputationFile (GATEWAY_REPUTATION_FILE, optional) keeps the records
+	// owner-only across restarts.
+	Reputation             bool
+	ReputationHalfLifeDays float64
+	ReputationQuarantine   float64
+	ReputationFile         string
 	// ReplicaRelay (GATEWAY_REPLICA_RELAY, default false) is gateway replicas phase 2 (shared_relay.go): every
 	// replica sharing GATEWAY_REDIS_URL routes the nodes attached to the other replicas, relaying the jobs through
 	// Redis. Needs GATEWAY_REDIS_URL and GATEWAY_NODE_KEY_FILE (the deployment's shared node key, also on
@@ -562,7 +572,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 	}
 }
 
@@ -790,6 +800,13 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.NodeOpenEnrollment = true
 	}
+	switch strings.ToLower(g("REPUTATION", "false")) {
+	case "1", "true", "yes", "on":
+		c.Reputation = true
+	}
+	c.ReputationHalfLifeDays = num("REPUTATION_HALF_LIFE_DAYS", c.ReputationHalfLifeDays)
+	c.ReputationQuarantine = num("REPUTATION_QUARANTINE", c.ReputationQuarantine)
+	c.ReputationFile = g("REPUTATION_FILE", "")
 	// SECURITY: the three host runner switches are off unless set to a true word (fail closed).
 	switch strings.ToLower(g("ACCEPT_HOST_RUNNERS", "false")) {
 	case "1", "true", "yes", "on":
@@ -1170,6 +1187,11 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_MODEL_IDLE_TTL_SEC must be 0..604800")
 	case c.NodeQuarantineSec < 1 || c.NodeQuarantineSec > 86400:
 		return errors.New("GATEWAY_NODE_QUARANTINE_SEC must be 1..86400")
+	// SECURITY: bounded knobs (CWE-20); the comparisons also refuse NaN.
+	case !(c.ReputationHalfLifeDays >= 0.01 && c.ReputationHalfLifeDays <= 365):
+		return errors.New("GATEWAY_REPUTATION_HALF_LIFE_DAYS must be 0.01..365")
+	case !(c.ReputationQuarantine >= 0.01 && c.ReputationQuarantine <= 0.9):
+		return errors.New("GATEWAY_REPUTATION_QUARANTINE must be 0.01..0.9")
 	case !(c.NodeAckTimeoutSec >= 1 && c.NodeAckTimeoutSec <= 3600): // also refuses NaN
 		return errors.New("GATEWAY_NODE_ACK_TIMEOUT_SEC must be 1..3600")
 	case c.NodeMaxInflight < 0 || c.NodeMaxInflight > 100000:

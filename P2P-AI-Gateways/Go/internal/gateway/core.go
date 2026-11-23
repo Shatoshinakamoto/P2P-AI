@@ -1140,9 +1140,14 @@ type Registry struct {
 	// sched holds the scheduling knobs; admin holds operator state overrides by node name
 	// (draining, quarantined); onUnload is called (without the lock) for every model the
 	// scheduler releases, so the gateway can tell an attached node to unload it. See scheduler.go.
-	sched    SchedulerConfig
-	admin    map[string]string
-	onUnload func(n *Node, m resident)
+	sched SchedulerConfig
+	admin map[string]string
+	// rep holds the reputation records of public nodes by node name, repCfg its knobs, repQuarantines how many
+	// nodes it quarantined (reputation.go, rank 9a). Guarded by mu.
+	rep            map[string]*repEntry
+	repCfg         ReputationConfig
+	repQuarantines int
+	onUnload       func(n *Node, m resident)
 	// nodeTrust (GATEWAY_NODE_TRUST) is the level of a shared (Redis) node record written by
 	// a gateway version without trust levels. Records with a level keep theirs.
 	nodeTrust Trust

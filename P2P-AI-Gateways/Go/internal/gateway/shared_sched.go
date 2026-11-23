@@ -297,6 +297,7 @@ func (r *Registry) applyAdminLocked(marks map[string]adminMark) {
 						n.sched.quarantinedUntil, n.Failures = 0, 0
 					}
 				}
+				r.repClearLocked(name) // an admin cleared it on another replica: its record starts again (rank 9a)
 			}
 			r.adminCleared[name] = max(r.adminCleared[name], m.at)
 		}

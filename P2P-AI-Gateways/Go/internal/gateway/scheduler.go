@@ -319,7 +319,7 @@ func (r *Registry) stateLocked(n *Node, now float64) string {
 	switch {
 	case !r.online(n):
 		return StateOffline
-	case r.admin[n.Name] == StateQuarantined || n.sched.quarantinedUntil > now:
+	case r.admin[n.Name] == StateQuarantined || n.sched.quarantinedUntil > now || r.repQuarantinedLocked(n):
 		return StateQuarantined
 	case r.admin[n.Name] == StateDraining:
 		return StateDraining
@@ -508,10 +508,17 @@ func (r *Registry) scoreLocked(n *Node, f fit, maxTPS, minStart float64, now flo
 		latency = wLatency * math.Max(minStart, startFloor) / math.Max(start, startFloor)
 	}
 	total := affinity + headroom + queue + speed + health + latency
+	// Reputation (rank 9a, GATEWAY_REPUTATION=on): public nodes are ordered by their record, so a new one gets
+	// little traffic until it has one (slow start). Other levels get the full weight: it never reorders them.
+	reputation := 0.0
+	if r.repCfg.On {
+		reputation = wReputation * r.repScoreLocked(n, now)
+		total += reputation
+	}
 	why := Map{
 		"node": n.Name, "cluster": n.Cluster, "state": r.stateLocked(n, now), "score": round2(total),
 		"components": Map{"affinity": round2(affinity), "headroom": round2(headroom), "queue": round2(queue),
-			"speed": round2(speed), "health": round2(health), "latency": round2(latency)},
+			"speed": round2(speed), "health": round2(health), "latency": round2(latency), "reputation": round2(reputation)},
 		"resident": f.resident != nil, "device": f.device, "device_gb": round2(f.total), "free_after_gb": round2(f.free),
 		"inflight": n.Inflight, "tokens_per_s": round2(n.sched.tps), "failure_rate": round2(n.sched.failRate),
 		"start_s": round3(n.sched.startS), "start_s_effective": round3(start),
@@ -860,6 +867,8 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 	n.sched.failRate *= 1 - ewmaAlpha
 	n.sched.served++
 	n.Failures = 0 // quarantine counts failures in a row
+	// Reputation (rank 9a): a completed request.
+	r.repEventLocked(n, 1, 0, "", false, now)
 	secs := o.GenSeconds
 	if secs <= 0 {
 		secs = now - l.start
@@ -926,6 +935,7 @@ const maxStartSeconds = 600.0
 
 // faultLocked records a node failure; failureThreshold in a row quarantine it. Caller holds r.mu.
 func (r *Registry) faultLocked(n *Node, now float64) {
+	r.repEventLocked(n, 0, repFault, "", false, now) // reputation (rank 9a): a failed request
 	n.Failures++
 	n.sched.failRate = (1-ewmaAlpha)*n.sched.failRate + ewmaAlpha
 	if n.Failures >= failureThreshold {
@@ -1137,6 +1147,7 @@ func (r *Registry) setAdminLocked(name, state string, at int64) bool {
 				n.sched.quarantinedUntil, n.Failures = 0, 0
 			}
 		}
+		r.repClearLocked(name) // reputation (rank 9a): the node starts again from the prior
 		delete(r.admin, name)
 		if r.adminCleared != nil && at > 0 {
 			r.adminCleared[name] = max(r.adminCleared[name], at)
@@ -1188,6 +1199,10 @@ func (r *Registry) schedStatusLocked(n *Node) Map {
 	if a := r.admin[n.Name]; a != "" {
 		out["admin_state"] = a
 	}
+	// SECURITY: /v1/status needs the admin key, so scores are seen by admins only (CWE-359).
+	if rs := r.repStatusLocked(n, now); rs != nil {
+		out["reputation"] = rs
+	}
 	if n.sched.quarantinedUntil > now {
 		out["quarantined_for_s"] = math.Ceil(n.sched.quarantinedUntil - now)
 	}
@@ -1214,7 +1229,7 @@ func (g *Gateway) writeSchedulerMetrics(b *strings.Builder, family func(name, ty
 			reserved += math.Min(size, r.usedOn(n, d))
 		}
 	}
-	quarantines, unloads, busy := r.quarantines, r.unloads, r.busyRefusals
+	quarantines, unloads, busy, repQ := r.quarantines, r.unloads, r.busyRefusals, r.repQuarantines
 	noRoom, unavailable, sharedMode := r.sharedNoRoom, r.sharedUnavailable, r.shared != nil
 	r.mu.Unlock()
 	family("p2p_gateway_scheduler_nodes", "gauge", "Nodes known to this replica, by scheduler state.")
@@ -1226,6 +1241,8 @@ func (g *Gateway) writeSchedulerMetrics(b *strings.Builder, family func(name, ty
 	fmt.Fprintf(b, "p2p_gateway_scheduler_device_memory_gb{kind=\"reserved\"} %s\n", formatFloat(round2(reserved)))
 	family("p2p_gateway_scheduler_quarantines_total", "counter", "Times a node was quarantined after repeated failures.")
 	fmt.Fprintf(b, "p2p_gateway_scheduler_quarantines_total %d\n", quarantines)
+	family("p2p_gateway_reputation_quarantines_total", "counter", "Public nodes quarantined by reputation (GATEWAY_REPUTATION, low score or a failed check).")
+	fmt.Fprintf(b, "p2p_gateway_reputation_quarantines_total %d\n", repQ)
 	family("p2p_gateway_scheduler_busy_refusals_total", "counter", "Jobs a node refused because it was full (queue, concurrency or rate limit); never a fault.")
 	fmt.Fprintf(b, "p2p_gateway_scheduler_busy_refusals_total %d\n", busy)
 	family("p2p_gateway_scheduler_idle_unloads_total", "counter", "Models released by the idle-TTL policy (attached nodes were sent unload_model).")

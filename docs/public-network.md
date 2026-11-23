@@ -129,6 +129,9 @@ or `private`.
 
 ## 4. Reputation and quarantine
 
+**Built 2026-11-23 (rank 9a)** in the Go gateway, opt-in with `GATEWAY_REPUTATION`:
+[features/node-reputation.md](features/node-reputation.md). Not built yet: the contributor's combined score.
+
 Each node and each contributor (operator account) has a score built from:
 
 | Signal | Effect |
@@ -178,8 +181,9 @@ Still to do:
   next to the usage records. It is the basis for fair-use rules ("contributors may use as many tokens as they served")
   and for any future credits.
 - **Per-contributor caps:** a contributor's own keys can get a higher monthly cap tied to their ledger.
-- **Credits or payment:** not designed. This is a product decision for the project owner. Payment would add legal,
-  tax and fraud work.
+- **Credits or payment:** decided 2026-11-23 by the owner: in-network **credits, no money**. Credits are earned only
+  for audited work (requests that passed the output checks) after a holding period, and are spendable only on tokens
+  of this network. No payment, so no legal, tax or payout work.
 
 ## 7. Confidentiality options
 
