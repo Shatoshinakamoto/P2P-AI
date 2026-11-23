@@ -38,7 +38,7 @@ import (
 )
 
 const (
-	commitToolkitVersion   = "0.2.0"
+	commitToolkitVersion   = "0.3.0"
 	snapshotKindCheckpoint = "checkpoint"
 	commitMaxMessageBytes  = 4000
 	// commitInlinePatchBytes: a patch up to this size is put in the answer itself (mode patch); a bigger one is
@@ -113,8 +113,8 @@ func commitTool(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 	mode := "checkpoint"
 	if v, has := c.args["mode"]; has && v != nil {
 		// SECURITY: allow-list of modes (CWE-20).
-		if v != "checkpoint" && v != "patch" {
-			return nil, false, badToolArg("mode must be checkpoint or patch")
+		if v != "checkpoint" && v != "patch" && v != "local" {
+			return nil, false, badToolArg("mode must be checkpoint, patch or local")
 		}
 		mode = v.(string)
 	}
@@ -155,7 +155,11 @@ func commitTool(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		}
 		return commitRefusal(pid, reason, "the changes could not be collected ("+reason+"); nothing was saved", counts)
 	}
-	meta, err := g.saveSnapshot(c.keyID, pid, SnapshotMeta{Kind: snapshotKindCheckpoint, Label: subject, Message: msg}, version)
+	base := SnapshotMeta{Kind: snapshotKindCheckpoint, Label: subject, Message: msg}
+	if mode == "local" {
+		base.Local = localPending // the person's app lists it, commit_local.go
+	}
+	meta, err := g.saveSnapshot(c.keyID, pid, base, version)
 	switch {
 	case errors.Is(err, errProjectLimit):
 		counts["version"] = version
@@ -178,7 +182,11 @@ func commitTool(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 	if meta.Prev != "" {
 		out["prev"] = meta.Prev
 	}
-	if mode == "patch" {
+	if mode == "local" {
+		out["local"] = localPending
+		out["note"] = "the user's IDE or desktop app shows this commit; it is made in their repository only after they approve"
+	}
+	if mode == "patch" || mode == "local" {
 		out["patch_url"] = "/v1/projects/" + pid + "/checkpoints/" + meta.ID + "/patch"
 		if pr, _, err := g.projects.Get(c.keyID, pid); err == nil {
 			if b, skipped, pe := g.checkpointPatchFor(pr, meta.ID); pe == nil {

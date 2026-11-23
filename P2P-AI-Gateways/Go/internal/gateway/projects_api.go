@@ -27,7 +27,9 @@
 //	POST   /v1/projects/{id}/snapshots                  {label?}                             (editor)
 //	GET    /v1/projects/{id}/snapshots                  list                                 (viewer)
 //	DELETE /v1/projects/{id}/snapshots/{snapshot id}    delete snapshot                      (editor)
+//	GET    /v1/projects/{id}/checkpoints[?local=pending] checkpoints (commit_local.go)        (viewer)
 //	GET    /v1/projects/{id}/checkpoints/{cid}/patch    a checkpoint's patch (commit_patch.go) (viewer)
+//	POST   /v1/projects/{id}/checkpoints/{cid}/local    {state, commit?, note?} app's outcome  (editor)
 //	POST   /v1/projects/{id}/restore                    {snapshot_id, base_version}          (editor)
 //	POST   /v1/projects/{id}/exports                    {snapshot_id?, filename?} -> ZIP      (viewer)
 //	POST   /v1/projects/{id}/sessions                   {title?}                             (editor)
@@ -157,6 +159,10 @@ func (g *Gateway) handleProjects(w http.ResponseWriter, r *http.Request, ip stri
 			data = append(data, snapshotResponse(pr.Snapshots[i]))
 		}
 		return ok(w, Map{"object": "list", "data": data})
+	case sub == "/checkpoints" && m == http.MethodGet:
+		return g.listCheckpoints(w, r, k, id)
+	case checkpointLocalRe.MatchString(sub) && m == http.MethodPost:
+		return g.reportLocalCommit(w, r, k, id, checkpointLocalRe.FindStringSubmatch(sub)[1])
 	case checkpointPatchRe.MatchString(sub) && m == http.MethodGet:
 		return g.checkpointPatch(w, k, id, checkpointPatchRe.FindStringSubmatch(sub)[1])
 	case snapshotSubRe.MatchString(sub) && m == http.MethodDelete:
@@ -904,6 +910,9 @@ func snapshotResponse(s SnapshotMeta) Map {
 		m["kind"], m["message"] = s.Kind, s.Message
 		if s.Prev != "" {
 			m["prev"] = s.Prev
+		}
+		if s.Local != "" {
+			m["local"] = Map{"state": s.Local, "commit": s.LocalCommit, "note": s.LocalNote, "at": s.LocalAt, "by": s.LocalBy}
 		}
 	}
 	return m

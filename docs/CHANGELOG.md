@@ -1,3 +1,18 @@
+## 2026-11-23 - git_commit (checkpoint and patch) and gateway replicas phase 1
+
+### Added
+- `git_commit` (new toolkit `commit` 0.2.0, gateway kind, write class): saves the agent's work with a commit message. The workspace copy's changes come back as the project's next version (the delta collection) and that version is kept as a named **checkpoint** (a snapshot with `kind: checkpoint`, the message and the previous checkpoint). Mode `patch` also returns a `git format-patch` style patch of the change, which `git am` takes; it can be downloaded again at `GET /v1/projects/{id}/checkpoints/{checkpoint id}/patch` (viewer). The first `git_commit` of a project first keeps the project as it was as a "Starting point" checkpoint. Offered only where workspace sync is on ([features/git-commit-tool.md](features/git-commit-tool.md)).
+- Gateway replicas phase 1 (`shared_nodes.go`): with `GATEWAY_REDIS_URL`, node approvals live in Redis, so an approval or revocation on one replica holds on every replica within about 2 s; all replicas must use the same node signing key (checked at start). Phase 2 (any replica serving the node port) is not built ([features/gateway-replicas.md](features/gateway-replicas.md)).
+
+### Changed
+- Snapshots carry `kind`, `message` and `prev` (empty for ordinary snapshots). The delta collection signals when it ends, so `git_commit` can wait for it.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (git_commit; shared node approvals).
+
+### Tests
+- PC (Windows) full Go gateway suite: see [features/git-commit-tool.md](features/git-commit-tool.md#8-test-evidence). Cloud full run with a real Redis for phase 1: [2026-11-23_034334Z_gateway_11b3f9b](../HistoryTest/runs/2026-11-23_034334Z_gateway_11b3f9b/RUN.md).
+
 ## 2026-11-23 - Agent tools: rerun_failures and format_check (ADR-019 T4)
 
 ### Added

@@ -1,3 +1,21 @@
+## 2026-11-23 — git_commit: checkpoints and patches made by an agent
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-77, CWE-93, CWE-150, CWE-362, CWE-367, CWE-400, CWE-639
+- **Severity:** n/a (new code)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/commit_tools.go`, `commit_patch.go`, `projects_api.go` (`saveSnapshotIf`, the patch route), `node_workspace_delta.go`
+- **What changed:** `git_commit` is write class: the editor role, and a per-call approval in agent runs and MCP exec sessions. Unknown arguments and modes are refused. The message is checked (UTF-8, at most 4,000 bytes), carriage returns become line feeds and other control characters are removed; it is stored as text and never reaches a command line. What becomes the version is decided by the existing delta checks (hashes, scan, conflicts). The checkpoint is saved only at the version the delta made; if the project moved on, no checkpoint is made. The starting point is added under the project lock, so two first calls cannot both add one. The patch is built from validated manifests only (relative paths, no `..`); body lines git would read as the end of the message or a diff start are indented; binary, oversized or too-different files are listed instead of inlined; the patch stops at 8 MiB; it is served as `text/plain` attachment with `nosniff` and `no-store`, to viewers of the project only.
+- **Why it is secure now:** no model text becomes a command or a header (CWE-77, CWE-93; ASVS V5.3); changes need a person's approval (NIST AC-3, OWASP LLM06); integrity of the version comes from the existing delta checks (NIST SI-7); bounded work (CWE-400).
+- **Verification:** `commit_tools_test.go` (viewer 403, bad arguments 400, control characters removed, one starting point, a real `git am` of the patch with a hostile message body, 150 random edits applied by real `git apply`, a deleted previous checkpoint gives 409); PC run linked from docs/features/git-commit-tool.md section 8.
+
+## 2026-11-23 — Gateway replicas: node approvals and the node signing key shared through Redis
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-362, CWE-400, CWE-636
+- **Severity:** n/a (before, an approval or revocation on one replica was unknown to the others: a revoked node could still be used through another replica)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/shared_nodes.go`, `node_approval.go`, `server.go`
+- **What changed:** with `GATEWAY_REDIS_URL`, approvals are a Redis hash changed only by Lua scripts (cap check and version bump in one step); each replica reloads within 2 s; every record is validated before use, and a replica refuses to start on a damaged table. When Redis cannot be read the last good copy is used for at most 30 s, then dispatch fails closed and approving answers 503. A replica whose node signing key differs from the stored one refuses to start.
+- **Why it is secure now:** one source of truth for which nodes may work (NIST AC-3, AC-2(3) for revocation), failing closed when it is unreachable (CWE-636, NIST SC-24); bounded table (CWE-400).
+- **Verification:** `shared_nodes_test.go` incl. `TestSharedApprovalsRealRedis`; HistoryTest/runs/2026-11-23_034334Z_gateway_11b3f9b (pass, real Redis, `-race`).
+
 ## 2026-11-23 — Agent tools rerun_failures and format_check; option-like file names in the checker programs
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; controls for CWE-88, CWE-20, CWE-22, CWE-117, CWE-400, CWE-94

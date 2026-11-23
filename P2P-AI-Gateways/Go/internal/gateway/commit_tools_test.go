@@ -275,3 +275,68 @@ func TestPatchHunksApplyWithGit(t *testing.T) {
 		t.Fatal("edit bound not enforced")
 	}
 }
+
+// The local mode: the checkpoint waits for the person's app; only an editor reports, once, with checked fields.
+func TestGitCommitLocal(t *testing.T) {
+	ae := syncEnv(t, func(c *Config) { c.WorkspaceTools = true })
+	owner, _, pid, _, m := deltaProject(t, ae)
+	viewer, viewerID := projectKey(t, ae.env)
+	outsider, _ := projectKey(t, ae.env)
+	mustStatus(t, ae.call("PATCH", "/v1/projects/"+pid, owner, Map{"members": Map{viewerID: "viewer"}}), 200, "members")
+
+	m.setTree(func(tree map[string]string) { tree["a.txt"] = "ALPHA\n" })
+	r := mustStatus(t, commitCall(t, ae, owner, pid, Map{"message": "Local one", "mode": "local"}), 200, "local")
+	st := r.json["structured"].(Map)
+	cid, _ := st["checkpoint_id"].(string)
+	if st["committed"] != true || st["local"] != "pending" || st["patch"] == nil {
+		t.Fatalf("local answer: %v", r.json)
+	}
+	base := "/v1/projects/" + pid + "/checkpoints"
+	// The app's list: pending only, with the patch link; the starting point is not pending.
+	l := mustStatus(t, ae.call("GET", base+"?local=pending", viewer, nil), 200, "pending")
+	data := l.json["data"].([]any)
+	if len(data) != 1 || data[0].(Map)["id"] != cid || data[0].(Map)["patch_url"] != base+"/"+cid+"/patch" ||
+		data[0].(Map)["local"].(Map)["state"] != "pending" {
+		t.Fatalf("pending list: %v", l.json)
+	}
+	if all := mustStatus(t, ae.call("GET", base, viewer, nil), 200, "all"); len(all.json["data"].([]any)) != 2 {
+		t.Fatalf("all checkpoints: %v", all.json)
+	}
+	mustStatus(t, ae.call("GET", base+"?local=bogus", viewer, nil), 400, "bad filter")
+	mustStatus(t, ae.call("GET", base, outsider, nil), 404, "outsider list")
+
+	sha := strings.Repeat("ab", 20)
+	report := base + "/" + cid + "/local"
+	// SECURITY: viewers and outsiders cannot report; bad fields are refused (CWE-20).
+	mustStatus(t, ae.call("POST", report, viewer, Map{"state": "committed", "commit": sha}), 403, "viewer report")
+	mustStatus(t, ae.call("POST", report, outsider, Map{"state": "committed", "commit": sha}), 404, "outsider report")
+	for name, body := range map[string]Map{
+		"no state":       {},
+		"bad state":      {"state": "pending"},
+		"no commit":      {"state": "committed"},
+		"short commit":   {"state": "committed", "commit": "abc123"},
+		"upper commit":   {"state": "committed", "commit": strings.ToUpper(sha)},
+		"commit on fail": {"state": "failed", "commit": sha},
+		"long note":      {"state": "failed", "note": strings.Repeat("x", localMaxNote+1)},
+		"unknown field":  {"state": "rejected", "run": "rm -rf /"},
+	} {
+		if r := ae.call("POST", report, owner, body); r.status != 400 {
+			t.Errorf("%s: %d %s", name, r.status, r.text)
+		}
+	}
+	mustStatus(t, ae.call("POST", base+"/"+strings.Repeat("0", 32)+"/local", owner, Map{"state": "rejected"}), 404, "unknown")
+	// The starting point never waited for a local commit.
+	all := mustStatus(t, ae.call("GET", base, viewer, nil), 200, "all").json["data"].([]any)
+	start := all[1].(Map)["id"].(string)
+	mustStatus(t, ae.call("POST", base+"/"+start+"/local", owner, Map{"state": "rejected"}), 409, "not pending")
+
+	ok := mustStatus(t, ae.call("POST", report, owner, Map{"state": "committed", "commit": sha, "note": "main\x1b[2J ok"}), 200, "report")
+	if loc := ok.json["local"].(Map); loc["state"] != "committed" || loc["commit"] != sha || loc["note"] != "main [2J ok" {
+		t.Fatalf("report answer: %v", ok.json)
+	}
+	// Once only: a recorded outcome is not rewritten.
+	mustStatus(t, ae.call("POST", report, owner, Map{"state": "rejected"}), 409, "second report")
+	if l := mustStatus(t, ae.call("GET", base+"?local=pending", viewer, nil), 200, "pending after"); len(l.json["data"].([]any)) != 0 {
+		t.Fatalf("still pending: %v", l.json)
+	}
+}
