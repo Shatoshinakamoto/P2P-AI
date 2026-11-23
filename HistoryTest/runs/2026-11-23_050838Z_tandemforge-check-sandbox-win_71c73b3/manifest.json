@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7bdd2efe4cdde158fb02fa3d2405dcd0549fc2d4945fba98c5341ffd0e459c0f",
+   "size": 2023
+  },
+  "artifacts/commands.txt": {
+   "sha256": "573d9569caa4465c199f90ba9412fdcded042e2cf6741430a24fa6bd64cec73c",
+   "size": 2028
+  },
+  "artifacts/leftover-check.txt": {
+   "sha256": "834ecb19d64a270745e515bf78d1e63baf8b5f8e9671c0b4ce1e61fe26c77a42",
+   "size": 739
+  },
+  "artifacts/times.txt": {
+   "sha256": "ffcbe68a24f595772dfb34567e84332c1f983f3a71347fc805bf2c16a6d8d0a7",
+   "size": 938
+  },
+  "command.txt": {
+   "sha256": "bfe49185de49c50255f5c614ac8d18f98b08f7e3a15bea892a9834c9c38da19f",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "277d053ac9040d1139afb3b464d638592b0eede700cff837cf9b4ea84c22573f",
+   "size": 181
+  },
+  "logs/sandbox.log": {
+   "sha256": "577803aaccc59faf21366e58490696644244fa1597fd62b7a5ea0c310463247b",
+   "size": 11490
+  },
+  "logs/sandbox.stderr.log": {
+   "sha256": "0f16eae4f0736e8c22a9b61f75617fa6fb6df56dfedaa55d198dfca2353a6c56",
+   "size": 682
+  },
+  "results/sandbox-junit.xml": {
+   "sha256": "14e8f497d8b86d1d4c3944a45ceea2da096b4a61127452cd9a375ca94b5bc51a",
+   "size": 10611
+  },
+  "results/summary.txt": {
+   "sha256": "14571df3dd6c197cdd10398f104c8f0995f9512d3692b31ff7726acc549e8f13",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba6e0e253f42874d4490918fbdf3057245a0165914abbb70636a2854b4d51f03",
+  "run_id": "2026-11-23_050209Z_tandemforge-model-bench_ee29473"
+ },
+ "run": {
+  "area": "tandemforge-check-sandbox-win",
+  "branch_or_pr": "TandemForge#172",
+  "collected_utc": "2026-11-23T06:54:36Z",
+  "commit": "71c73b3",
+  "count_unit": "",
+  "date_utc": "2026-11-23T05:08:38Z",
+  "dirty": false,
+  "duration_s": 192.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_050838Z_tandemforge-check-sandbox-win_71c73b3",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 67,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "finish-tf-ide-thread",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "D:/p2p-ai-ci/tf-ws-out*",
+  "title": "Windows check sandbox tests, round 2",
+  "verdict": "pass",
+  "verdict_reason": "all Windows tests pass"
+ },
+ "schema": 1
+}

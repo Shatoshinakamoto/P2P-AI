@@ -1,0 +1,1 @@
+python -m pytest tests/test_check_sandbox.py tests/test_hostrun_windows.py -v -rs --junitxml sandbox-junit.xml

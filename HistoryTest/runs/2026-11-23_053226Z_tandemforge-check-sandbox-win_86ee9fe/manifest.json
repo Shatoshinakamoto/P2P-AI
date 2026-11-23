@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "31e9a7358cd5ba5f2ce97660241a072bc7b2766e698a92488692c1733a79ad2c",
+   "size": 1929
+  },
+  "artifacts/commands.txt": {
+   "sha256": "16098a3f2c63f594cd5338718075af0774308ff4eab427a7ccc7920358e6a1fe",
+   "size": 936
+  },
+  "artifacts/leftover-check.txt": {
+   "sha256": "534b3ae6f30ba139596f4aad7adce86e6006e4aa61c89c2bb0e890f63eebbb9e",
+   "size": 827
+  },
+  "artifacts/ollama-num-parallel.txt": {
+   "sha256": "b884486de34714469b947a72db33849e0ba86ce89c4d11b842ef0e2d89ef0823",
+   "size": 56
+  },
+  "artifacts/times.txt": {
+   "sha256": "211b532e3c258e5cce8586a7d46f06abba10dbca8c73a9b46bf4212aa58e769d",
+   "size": 528
+  },
+  "command.txt": {
+   "sha256": "bfe49185de49c50255f5c614ac8d18f98b08f7e3a15bea892a9834c9c38da19f",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "48fade022ec37aa06cc67d9e944f3b1bf81b6887624923a891f7e343b3741348",
+   "size": 181
+  },
+  "logs/sandbox.log": {
+   "sha256": "746d5cd3310af2b2553ad54a3f9188df9ff4f5654cd1e5ab00d42123206c9430",
+   "size": 11589
+  },
+  "logs/sandbox.stderr.log": {
+   "sha256": "0f16eae4f0736e8c22a9b61f75617fa6fb6df56dfedaa55d198dfca2353a6c56",
+   "size": 682
+  },
+  "results/sandbox-junit.xml": {
+   "sha256": "ee88ad841645187e8b84136f0c8279ba2e368abffe87827fea1af4677258d1c5",
+   "size": 10735
+  },
+  "results/summary.txt": {
+   "sha256": "ace5a2f5745b454e8ab8c43ae307beeebbc5b692bef55fdc4eb5b9a242391451",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "625852cedfa8d47111ac71baae2985799fcd8006ef0b22ed7a27f22e3f90efb8",
+  "run_id": "2026-11-23_052816Z_tandemforge-model-bench_71c73b3"
+ },
+ "run": {
+  "area": "tandemforge-check-sandbox-win",
+  "branch_or_pr": "TandemForge#172",
+  "collected_utc": "2026-11-23T06:54:37Z",
+  "commit": "86ee9fe",
+  "count_unit": "",
+  "date_utc": "2026-11-23T05:32:26Z",
+  "dirty": false,
+  "duration_s": 162.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_053226Z_tandemforge-check-sandbox-win_86ee9fe",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 68,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "finish-tf-ide-thread",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "D:/p2p-ai-ci/tf-ws-out*",
+  "title": "Windows check sandbox tests, round 3",
+  "verdict": "pass",
+  "verdict_reason": "all Windows tests pass"
+ },
+ "schema": 1
+}

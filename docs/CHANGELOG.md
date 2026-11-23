@@ -19,6 +19,15 @@ Every answer of a split model used to reload the head's layers: about a minute p
 ### Fixed
 - p2pshard's lazy-mode start line no longer shows layers `0:0` as if they were loaded.
 
+## 2026-11-23 - TandemForge signs in with a P2P-AI account (ADR-030 A3): end-to-end check
+
+### Added
+- `scripts/tandemforge_accounts_e2e.mjs` ([commands/tandemforge-accounts-e2e.md](commands/tandemforge-accounts-e2e.md)): TandemForge's new account sign-in, checked through its UI with the real account service and Go gateway in Chromium (23 checks).
+
+### Tests
+- TandemForge 2afa99f (branch `claude/project-thread-w0i40c`): [Python tests 1020 passed](../HistoryTest/runs/2026-11-23_033504Z_tandemforge-python_2afa99f/RUN.md), [static checks](../HistoryTest/runs/2026-11-23_033736Z_tandemforge-static_2afa99f/RUN.md), [real end to end 23 of 23](../HistoryTest/runs/2026-11-23_033802Z_tandemforge-accounts-e2e_2afa99f/RUN.md). The IDE's sign-in is in P2P-AI-IDE PR 27, with its own HistoryTest runs.
+- TandemForge 261eb38 (same PR): embedded node synced to c78b9fd with the master gateway opt-out switch: [Python tests 1022 passed](../HistoryTest/runs/2026-11-23_034330Z_tandemforge-python_261eb38/RUN.md), [node page switch 4 of 4](../HistoryTest/runs/2026-11-23_034534Z_tandemforge-node-ui_261eb38/RUN.md).
+- TandemForge Windows mission-check sandbox and model-speed benchmark (same PR), four rounds on the Windows PC: check sandbox [round 1 fail](../HistoryTest/runs/2026-11-23_042904Z_tandemforge-check-sandbox-win_ee29473/RUN.md), [round 2 pass 67](../HistoryTest/runs/2026-11-23_050838Z_tandemforge-check-sandbox-win_71c73b3/RUN.md), [round 3 pass 68](../HistoryTest/runs/2026-11-23_053226Z_tandemforge-check-sandbox-win_86ee9fe/RUN.md); whole Python suite [931/23 fail](../HistoryTest/runs/2026-11-23_043254Z_tandemforge-python-win_ee29473/RUN.md), [936/18 fail](../HistoryTest/runs/2026-11-23_051208Z_tandemforge-python-win_71c73b3/RUN.md), [954/1 fail](../HistoryTest/runs/2026-11-23_053508Z_tandemforge-python-win_86ee9fe/RUN.md), [the last one re-run 2/2](../HistoryTest/runs/2026-11-23_054339Z_tandemforge-python-win_005c455/RUN.md); model speed [round 1 invalid (prompt cache)](../HistoryTest/runs/2026-11-23_050209Z_tandemforge-model-bench_ee29473/RUN.md), [round 2](../HistoryTest/runs/2026-11-23_052816Z_tandemforge-model-bench_71c73b3/RUN.md).
 ## 2026-11-23 - Split a big model across this computer's GPUs from the desktop app (S5)
 
 The desktop app's "Split a big model across my GPUs" checkbox (`setup.sh --split-model`) now works end to end: setup prepares a split helper once, and while the app is open it keeps the two native stages running on this computer's GPUs. The gateway in Docker serves the split model like any other. Guide: [features/split-sessions.md, From the desktop app](features/split-sessions.md).

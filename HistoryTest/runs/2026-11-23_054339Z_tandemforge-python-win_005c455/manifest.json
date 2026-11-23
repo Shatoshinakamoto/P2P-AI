@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d5a4905a447430520fda9c050758e007d5758dc5567e96759175668e4225e979",
+   "size": 1754
+  },
+  "artifacts/commands.txt": {
+   "sha256": "99537331fbfad3905c67a2d1a5d6424135b85e6ca97039c514353d864256b310",
+   "size": 628
+  },
+  "artifacts/times.txt": {
+   "sha256": "462a7635753b50fe459aae7b9c5c4932ffc67745a423af33445ca612695a98a2",
+   "size": 244
+  },
+  "command.txt": {
+   "sha256": "88eee9f3fac1dec0c33412bf4581b5427e83e6ff0d7082f469a6e21047199b11",
+   "size": 77
+  },
+  "environment.md": {
+   "sha256": "31217ac357495d3cd5a7ae24a80ecd7ad03871cdbe07a070590163cf4add8b74",
+   "size": 174
+  },
+  "logs/trial.log": {
+   "sha256": "d4b66ceb9a314481b5a5edefd155de334d7f5bae575e034bfdfa68d4927945b3",
+   "size": 4404
+  },
+  "results/summary.txt": {
+   "sha256": "62ee512b0ffafcf94f74c9c2e2243623cad109bc97fda999b305fc355a24d81f",
+   "size": 233
+  },
+  "results/trial-junit.xml": {
+   "sha256": "071bc781fe8c8ba86b40a987dcafddf9c41d6d2c8ce5bb5df5ed1eb4815de200",
+   "size": 424
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5658c75a9d6492e6ce09fc7c4ae553c5c1dbcc995b7184342b476b061823ec98",
+  "run_id": "2026-11-23_053508Z_tandemforge-python-win_86ee9fe"
+ },
+ "run": {
+  "area": "tandemforge-python-win",
+  "branch_or_pr": "TandemForge#172",
+  "collected_utc": "2026-11-23T06:54:37Z",
+  "commit": "005c455",
+  "count_unit": "",
+  "date_utc": "2026-11-23T05:43:39Z",
+  "dirty": false,
+  "duration_s": 13.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_054339Z_tandemforge-python-win_005c455",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "finish-tf-ide-thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "D:/p2p-ai-ci/tf-ws-out*",
+  "title": "Check trial tests on Windows, round 4",
+  "verdict": "pass",
+  "verdict_reason": "the failing test passes"
+ },
+ "schema": 1
+}

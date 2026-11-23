@@ -1,0 +1,4 @@
+api/ps before gpu bench 2026-11-23T05:01:59.8210851Z: 0 models []
+api/ps after gpu bench 2026-11-23T05:02:30.5492655Z: 1 models [qwen2.5-coder:7b]
+api/ps before cpu bench 2026-11-23T05:02:40.7567267Z: 1 models [qwen2.5-coder:7b]
+api/ps after cpu bench 2026-11-23T05:04:31.4811149Z: 1 models [qwen2.5-coder:7b]

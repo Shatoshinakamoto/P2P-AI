@@ -1,0 +1,64 @@
+{
+  "label": "cpu",
+  "when": "2026-11-23T05:02:40Z",
+  "model": "qwen2.5-coder:7b",
+  "ollama": "0.40.17",
+  "os": "Windows 11",
+  "cpu": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+  "options": {
+    "num_ctx": 8192,
+    "max_tokens": 128,
+    "cpu_only": true
+  },
+  "cold": {
+    "load_s": 6.0140572,
+    "ttft_s": 6.606685999999172
+  },
+  "memory": {
+    "total_mb": 7769,
+    "vram_mb": 0,
+    "ram_mb": 7769
+  },
+  "short": {
+    "runs": 2,
+    "ttft_s": {
+      "median": 0.1963650499965297,
+      "p95": 0.21663889999035746
+    },
+    "prompt_tps": {
+      "median": 280.8121694999205,
+      "p95": 317.1801307333756
+    },
+    "gen_tps": {
+      "median": 6.758177890562688,
+      "p95": 6.792041719437058
+    },
+    "wall_s": {
+      "median": 11.293992350001645,
+      "p95": 11.329505000001518
+    },
+    "prompt_tokens": 46,
+    "gen_tokens_median": 75.0
+  },
+  "long": {
+    "runs": 2,
+    "ttft_s": {
+      "median": 12.914766999994754,
+      "p95": 25.61035119999724
+    },
+    "prompt_tps": {
+      "median": 6793.933538667776,
+      "p95": 13499.53666337847
+    },
+    "gen_tps": {
+      "median": 6.068054922814898,
+      "p95": 6.236211213263173
+    },
+    "wall_s": {
+      "median": 34.02530475000094,
+      "p95": 46.1361035000009
+    },
+    "prompt_tokens": 2258,
+    "gen_tokens_median": 128.0
+  }
+}
