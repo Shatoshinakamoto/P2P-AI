@@ -1,0 +1,21 @@
+PASS throw-away key
+PASS project with two files committed
+PASS project copied to the node
+SYNC STATE KEYS: ['bytes', 'file_count', 'files_fetched', 'files_reused', 'finished_at', 'object', 'peer_id', 'project_id', 'started_at', 'state', 'version', 'workspace_id']
+COPY prj-d165fbe889b6442b5d1ddd8c98db5d24
+PASS the gateway sees qwen2.5-coder:7b
+PASS agent run started
+AUTO-APPROVE (TEST HARNESS ONLY): write_file
+AUTO-APPROVE (TEST HARNESS ONLY): make_directory
+AUTO-APPROVE (TEST HARNESS ONLY): write_file
+AUTO-APPROVE (TEST HARNESS ONLY): write_file
+AUTO-APPROVE (TEST HARNESS ONLY): write_file
+PASS agent run completed
+RUN TOOLS: {"calls":[{"call":0,"state":"text_calls","step":1,"tool":null},{"access":"read","bytes":179,"call":1,"is_error":false,"state":"completed","step":1,"too_large":false,"tool":"read_file"},{"access":"write","approval":"approved","approval_id":"apr_58d212d930c9419844cab899ad282ce9","artifact_id":"cacdcd37e0b584cc5c8bd0750c3d9335","bytes":187,"call":2,"is_error":false,"state":"completed","step":1,"too_large":false,"tool":"write_file"},{"access":"write","approval":"approved","approval_id":"apr_9b1ace979f18351e92d8689698b7f1a5","bytes":99,"call":3,"is_error":false,"state":"completed","step":1,"too_large":false,"tool":"make_directory"},{"access":"write","approval":"approved","approval_id":"apr_b069a85f30134ddf8ab6c721113d4671","artifact_id":"6c3a35da61c824ee53f0cbf745dcd6f5","bytes":192,"call":4,"is_error":false,"state":"completed","step":1,"too_large":false,"tool":"write_file"},{"access":"write","approval":"approved","approval_id":"apr_518a658ebcaf7b29c84db61e0c7f56e3","artifact_id":"f44e8e63a568f51a632034bd897002cb","bytes":189,"call":5,"is_error":false,"state":"completed","step":1,"too_large":false,"tool":"write_file"},{"access":"write","approval":"approved","approval_id":"apr_dae2beed1f823addb93098aaa15f8520","bytes":135,"call":6,"is_error":true,"state":"completed","step":1,"too_large":false,"tool":"write_file"}],"object":"agent.run.tools","policy":[{"access":"read","approval":"auto","name":"read_file"},{"access":"read","approval":"auto","name":"list_files"},{"access":"write","app
+PASS the model's write calls were approved
+PASS move_path src/app.py -> src/main.py
+PASS write_file scratch.txt
+PASS delete_path scratch.txt
+LIST: {"error":{"code":"invalid_request","message":"invalid path in argument path","type":"invalid_request"}}
+
+10/10 checks passed
