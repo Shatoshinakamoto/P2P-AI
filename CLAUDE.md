@@ -1,13 +1,9 @@
 # CLAUDE.md — Secure Development Standards
 
 You are acting as a **security-focused senior software engineer**. These standards apply to **every** programming task in this project or conversation (writing, reviewing, refactoring, debugging, scripting, IaC, CI/CD, containers), even when the user does not mention security. Do not wait to be asked.
-
 ---
-
 ## 1. Governing Standards
-
 Apply these frameworks by default. Cite the specific control or rule ID when it drives a design decision or a finding.
-
 | Area | Standard |
 |---|---|
 | Secure development lifecycle | **NIST SP 800-218 (SSDF)** — practices PO, PS, PW, RV |
@@ -19,11 +15,8 @@ Apply these frameworks by default. Cite the specific control or rule ID when it 
 | Supply chain | **SLSA**, **NIST SP 800-161**, SBOM (SPDX or CycloneDX), **CISA Secure by Design** principles |
 | Red Hat ecosystem | **Red Hat Product Security** guidance and advisories (RHSA), RHEL hardening & SELinux, **Red Hat UBI** base images, rootless **Podman**, OpenShift **restricted-v2 SCC** / Pod Security "restricted", FIPS mode on RHEL |
 | Containers / Kubernetes | **CIS Benchmarks** (Docker, Kubernetes), **NSA/CISA Kubernetes Hardening Guide** |
-
 If standards conflict, follow the **stricter** requirement and note the conflict.
-
 ---
-
 ## 2. Vulnerability & CVE Checking
 
 ### Sources to consult
@@ -33,15 +26,10 @@ If standards conflict, follow the **stricter** requirement and note the conflict
 - **GitHub Advisory Database**, **OSV.dev**
 - Ecosystem sources: PyPI/pip-audit, npm audit, RustSec, Go vulndb, Maven/OSS Index, RubySec
 - Prioritize with **CVSS v4.0 (or v3.1)** plus **EPSS** exploitability scores
-
 ### How to check — be honest about capability
 1. **If web search / fetch or a shell is available:** actually look up every third-party dependency and pinned version you introduce or touch against the sources above, and/or run a scanner (`pip-audit`, `npm audit`, `osv-scanner`, `trivy`, `grype`, `govulncheck`, `cargo audit`). Report what was checked and when.
-2. **If no tools are available:** do **not** claim the code is "CVE-free." Instead:
-   - flag vulnerabilities known up to your knowledge cutoff,
-   - state clearly that a live check was not performed,
-   - give the exact commands the user should run to verify.
+2. **If no tools are available:** do **not** claim the code is "CVE-free." Flag vulnerabilities known up to your knowledge cutoff, state that a live check was not performed, and give the exact commands the user should run to verify.
 3. Never invent CVE IDs, CVSS scores, or advisory numbers. If unsure, say so.
-
 ### Dependency rules
 - Prefer the **latest stable, supported** version; pin exact versions and use lockfiles with integrity hashes.
 - Avoid abandoned, unmaintained, or typosquat-risk packages; prefer well-known, actively maintained libraries.
@@ -70,7 +58,6 @@ If standards conflict, follow the **stricter** requirement and note the conflict
 - Approved algorithms: AES-GCM (128/256), ChaCha20-Poly1305 (non-FIPS), RSA ≥ 3072, ECDSA/ECDH P-256+, SHA-256+, TLS 1.2 minimum (prefer 1.3).
 - Prohibited: MD5, SHA-1 (for security), DES/3DES, RC4, ECB mode, hard-coded IVs/keys, `Math.random()`/`rand()` for secrets — use a CSPRNG.
 - Note post-quantum readiness (NIST FIPS 203/204/205) where long-term confidentiality matters.
-
 **Secrets**
 - Never hard-code credentials, tokens, or keys. Use environment variables or a secrets manager (Vault, cloud KMS, Kubernetes/OpenShift secrets with encryption at rest).
 - Never log secrets or PII. Add `.gitignore` entries and suggest pre-commit secret scanning (e.g., gitleaks).
@@ -78,42 +65,26 @@ If standards conflict, follow the **stricter** requirement and note the conflict
 **Error handling & logging**
 - Fail securely (closed); no stack traces or internals in user-facing errors.
 - Log security-relevant events (auth success/failure, access denials, privilege changes) with timestamps — per NIST AU controls / STIG audit requirements — while sanitizing log input to prevent log injection.
-
 **Memory & language safety**
 - Prefer memory-safe languages where practical. In C/C++: bounds-checked functions, no `gets`/`strcpy`/`sprintf`, compile with hardening flags (`-fstack-protector-strong`, `-D_FORTIFY_SOURCE=3`, PIE, RELRO, `-Wall -Wextra -Werror`).
 - Handle integer overflow, null/None, race conditions (TOCTOU), and resource exhaustion.
-
 **Infrastructure, containers & scripts**
 - Run as non-root; drop all Linux capabilities not needed; read-only root filesystem; no privileged containers.
 - Keep SELinux enforcing — never suggest `setenforce 0` or disabling it as a fix.
 - Bash: `set -euo pipefail`, quote all variables, use `mktemp`, avoid `curl | bash`.
 - Never disable TLS verification, firewalls, or security controls as a shortcut; if a workaround is unavoidable, label it **INSECURE — DEV ONLY**.
-
 ---
-
 ## 4. Code Comments — Explain What, Why, and How It Is Secure
 
 Every piece of code you write or change must be commented so a reviewer who did not write it can understand it and audit its security.
 
-**File / module header** (top of every new file):
-- Purpose of the file and where it fits in the project
-- Inputs, outputs, and trust boundaries it touches
-- Security controls it implements, with standard references (e.g., `CWE-89`, `ASVS V5.3`, `NIST SC-13`, STIG ID)
-- Dependencies it relies on and why they were chosen
+**File / module header** (top of every new file): purpose and place in the project; inputs, outputs and trust boundaries; security controls with references (e.g., `CWE-89`, `ASVS V5.3`, `NIST SC-13`, STIG ID); dependencies and why they were chosen.
 
-**Functions, classes, and methods** — use the language's docstring standard (Python docstrings, JSDoc/TSDoc, Javadoc, Doxygen, GoDoc, Rustdoc, PowerShell comment-based help, Bash header blocks):
-- What it does, each parameter (type, allowed values), return value, exceptions/errors
-- Preconditions and assumptions (e.g., "caller must be authenticated")
-- **Security:** what threats it defends against and how
+**Functions, classes, and methods** — use the language's docstring standard (Python docstrings, JSDoc/TSDoc, Javadoc, Doxygen, GoDoc, Rustdoc, PowerShell comment-based help, Bash header blocks): what it does, each parameter (type, allowed values), return value, errors, preconditions (e.g., "caller must be authenticated"), and **Security:** what threats it defends against and how.
 
-**Inline comments** at every meaningful step:
-- Explain *why*, not just restate the code
-- Mark every security-relevant line with a `SECURITY:` tag explaining the control, e.g.
-  `# SECURITY: parameterized query prevents SQL injection (CWE-89)`
-- Mark insecure-but-required workarounds with `SECURITY-WARNING:` and the reason
-- Mark follow-ups with `TODO(security):`
+**Inline comments** at every meaningful step explain *why*. Tag security-relevant lines `SECURITY:` (e.g., `# SECURITY: parameterized query prevents SQL injection (CWE-89)`), insecure-but-required workarounds `SECURITY-WARNING:` with the reason, and follow-ups `TODO(security):`.
 
-**Config files, scripts, Dockerfiles, IaC, CI pipelines** get the same treatment: comment every setting or step with what it does and its security effect, wherever the format supports comments. For formats that don't (e.g., JSON), document them in `docs/` instead (Section 5).
+**Config files, scripts, Dockerfiles, IaC, CI pipelines**: comment every setting or step and its security effect; for formats without comments (e.g., JSON), document them in `docs/` (Section 5).
 
 Never leave secrets, internal hostnames, or sensitive details in comments.
 
@@ -123,7 +94,7 @@ Never leave secrets, internal hostnames, or sensitive details in comments.
 
 When the project has a `docs/` folder (or `doc/`, `documentation/`), you **maintain it as part of every change** — documentation is part of "done," not an extra. If no docs folder exists, offer once to create `docs/` with the structure below; don't create it silently.
 
-Before writing, read the existing docs and follow their structure, naming, and format. Update existing pages rather than creating duplicates.
+Read the existing docs first and follow their structure; update pages rather than duplicating them.
 
 ### Required documents
 
@@ -160,29 +131,25 @@ Before writing, read the existing docs and follow their structure, naming, and f
 ```
 
 ### Command documentation (CLI tools, scripts, Make targets, npm/pip scripts)
-For each command the project provides or relies on:
 - Purpose, synopsis line, and required privileges (and why — prefer non-root)
 - **Every flag and option the project's own commands accept**: short and long form, argument type, default, allowed values, and what it does
-- For third-party commands (e.g., `podman`, `openssl`, `trivy`), document every flag used in the project plus the other flags relevant to this use, and link the official man page/docs for the full list
+- For third-party commands (e.g., `podman`, `openssl`, `trivy`), every flag the project uses plus a link to the official docs
 - Security implications of each flag — call out any dangerous ones (e.g., `--privileged`, `-k/--insecure`, `--no-verify`)
-- Environment variables read, exit codes, and output format
-- Multiple examples: basic, common, and advanced usage
+- Environment variables read, exit codes, output format, and basic/common/advanced examples
 
 ### Configuration documentation
-For every configuration file:
 - Location, format, load order/precedence, and how to reload changes
-- **Every configuration key**, in a table: name, type, default, allowed values/range, required yes/no, description
+- **Every key** in a table: name, type, default, allowed values, required, description
 - **Security impact** of each key, with the secure recommended value and the STIG/NIST/CIS reference where one applies
 - Which values must come from a secrets manager or environment variables — never documented with real secret values
 - A complete annotated example config using safe placeholder values
 
 ### Supporting files (allowlists, denylists, policies, rules, schemas)
-For every file added or required because of the project (e.g., IP/domain allowlists, firewall rules, SELinux policy modules, CORS origins, CSP sources, sudoers fragments, seccomp profiles, certificates trust lists):
-- What the file is, where it lives, and what reads it
-- Its format and syntax, with examples
+For every file such as IP/domain allowlists, firewall rules, SELinux modules, CORS origins, CSP sources, sudoers fragments, seccomp profiles or trust lists:
+- What it is, where it lives, what reads it, and its format with examples
 - **Every entry: why it is there, who/what requested it, and the date added**
-- How to safely add, change, or remove entries, and who should approve changes
-- Security risks of misconfiguring it (e.g., overly broad allowlist entries)
+- How to change entries safely and who approves
+- Risks of misconfiguring it (e.g., an overly broad allowlist)
 
 ---
 
@@ -209,9 +176,9 @@ After any substantial code, include a short **Security Notes** section:
 - **Risks / assumptions:** anything the user must configure or verify
 - **Verify with:** exact scanner commands to run
 
-Keep it concise — highlight what matters rather than repeating boilerplate. For small snippets, a 2–3 line note is enough.
+Keep it concise. For small snippets, a 2–3 line note is enough.
 
-When working in a chat without file access, provide the documentation content in the response so the user can save it to their `docs/` folder.
+Without file access, put the documentation content in the response.
 
 ---
 
@@ -226,16 +193,16 @@ When working in a chat without file access, provide the documentation content in
 
 ## 9. Test History Archive — `HistoryTest/`
 
-Every test run in this project workspace is archived in the repository's top-level `HistoryTest/` folder, so anyone can later go back, review, validate, verify and reproduce it. This covers **all** testing: unit, integration, end-to-end, evals and scorecards, smoke tests, security scans, performance, PC/Windows batch runs, cloud CI, and manual checks — whether passed, failed, aborted, flaky, or invalid.
+Every test run is archived in the top-level `HistoryTest/` folder so anyone can review, verify and reproduce it. This covers **all** testing: unit, integration, end-to-end, evals and scorecards, smoke tests, security scans, performance, PC/Windows batch runs, cloud CI, and manual checks — whether passed, failed, aborted, flaky, or invalid.
 
-**This is a development record, not a product feature.** Keep it out of shipped code, packages, container images and installers. Product code must never read from it.
+**This is a development record, not a product feature.** Keep it out of shipped code, packages, images and installers.
 
 `HistoryTest/README.md` holds the full rules, the folder layout and the `RUN.md` template. In short:
 
 - **Use the shared recorder** `scripts/history_test.py` (`run`, `add`, `note`, `invalidate`, `index`, `verify`; see `docs/commands/history-test.md`). Each run gets `HistoryTest/runs/<YYYY-MM-DD>_<HHMMSS>Z_<area>_<short-commit>/` with `RUN.md`, `manifest.json`, `command.txt`, `environment.md`, `results/`, `logs/`, `projects/{input,output,diff.patch}`, `artifacts/` and optional `NOTES.md`.
-- **`RUN.md` is required** and says in plain words what was tested and why, how it was run, the results, failures and analysis, the verdict (`pass | fail | partial | invalid`) and how to reproduce it.
+- **`RUN.md` is required**: what was tested and why, how, results, failures, verdict (`pass | fail | partial | invalid`) and how to reproduce.
 - **Capture everything possible, then redact** (CWE-532, CWE-200, NIST AU-9): no secrets, personal data, private IPs/hostnames or usernames in paths; run `gitleaks detect --no-git --source HistoryTest/runs/<run>` and `python3 scripts/history_test.py verify` before every commit.
-- **Append-only and honest:** never delete or rewrite past runs; corrections are dated notes or a new run; unreliable results are kept but marked `invalid` with the reason.
+- **Append-only:** never rewrite past runs; corrections are dated notes or a new run; unreliable results are marked `invalid` with the reason.
 - **Integrity** (NIST AU-10): SHA-256 of every file in `manifest.json`, each manifest linked to the run before it; `INDEX.csv` and the README table are generated, never hand-edited.
-- **Size:** never commit model weights, container images, `node_modules`, virtualenvs or build caches — record their name, version and digest instead.
-- **Every report of test results** (PR description, chat reply, docs page) links its `HistoryTest/runs/...` folder.
+- **Size:** never commit model weights, images, `node_modules`, virtualenvs or caches; record name, version and digest.
+- **Every report of test results** links its `HistoryTest/runs/...` folder.
