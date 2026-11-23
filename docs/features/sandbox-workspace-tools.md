@@ -18,6 +18,7 @@ to run the project's tests, try a command, and see what it changed. These tools 
 |---|---|---|---|
 | `exec-sandbox` | `run_command` | `argv` (list of 1-64 strings, required), `cwd`? | `argv` as given, through `execve` (no shell) |
 | `exec-sandbox` | `run_tests` | `framework` (required), `cwd`? | `pytest`: `python3 -m pytest -q -p no:cacheprovider`; `unittest`: `python3 -m unittest discover -q`; `go`: `go test ./...`; `npm`: `npm test --silent`; `cargo`: `cargo test --offline --quiet`; `make`: `make test` |
+| `exec-sandbox` | `rerun_failures` (0.4.0) | `framework` (`pytest`, `unittest`, `go` or `cargo`, required), `tests` (1-50 names from `run_tests`' `tests.failures`, required), `cwd`? | only those tests, verbosely: `pytest`: `python3 -m pytest -q -p no:cacheprovider --tb=long -rA -- NAMES`; `unittest`: `python3 -m unittest -v NAMES`; `go`: `go test -count=1 -v -run=^(?:A\|B)$ ./...`; `cargo`: `cargo test --offline --quiet -- --exact --nocapture NAMES` (section "rerun_failures") |
 | `dc-upstream` | `dc_read_file`, `dc_list_directory`, `dc_get_file_info`, `dc_search` (0.1.0, opt-in) | `path`, see the feature page | the real Desktop Commander server, read only, only on runners of the `desktop-commander-debian12` image ([desktop-commander-upstream.md](desktop-commander-upstream.md)) |
 | `exec-sandbox` | `test_matrix` (0.3.0) | `framework` (required), `cwd`? | `run_tests`' step on the copy, then the same step on one runner of every other Linux distribution the network offers, with the project's version as inputs by reference; one result per environment ([test-matrix.md](test-matrix.md)) |
 | `exec-sandbox` | `run_python` (0.2.0) | `code` (the program, 1-4000 bytes, required), `cwd`? | `python3 -B -X utf8 -c CODE`: the program is one argument, never a shell string; it can import the project's modules and must print what the caller wants to see |
@@ -262,3 +263,43 @@ How they are secure, on top of the fixed prefix and environment of the toolkit:
 Example: `curl ... -d '{"arguments": {"pattern": "def add", "path": "src"}}' "$GW/v1/projects/$PID/workspace/tools/git_grep"`.
 Dependencies: none new (git is the pinned package of the sandbox images). Troubleshooting: `rev must be a commit hash`
 means a branch or tag name was given; use `git_log` first.
+
+## exec-sandbox 0.4.0: `rerun_failures` (2026-11-23, ADR-019 T4)
+
+`run_tests` answers `structured.tests.failures[].name`. A model that is fixing one failure wants that test again,
+quickly and with its whole traceback, not the whole suite. `rerun_failures` (`rerun_failures_tool.go`) takes the names
+back and runs only those, verbosely; the answer has the same `structured.tests` as `run_tests`.
+
+It is **stateless**: the gateway keeps no "last failures" list. The caller sends the names, and they are checked like
+any other argument, so a stale or forged list can only pick tests of the project's own suite, which `run_tests` could
+run anyway. `npm` and `make` have no portable way to pick single tests: use `run_tests` for them.
+
+| Framework | Accepted name | Turned into |
+|---|---|---|
+| `pytest` | a node id: relative `path.py`, `::Class::test`, optional `[parameters]` (printable, no `]`) | the same, after `--` |
+| `unittest` | `pkg.mod.Class.test`, or unittest's own `test (pkg.mod.Class)` / `test (pkg.mod.Class.test)` | the dotted id |
+| `go` | `TestX`, `ExampleX`, `FuzzX`; a subtest `TestX/case` reruns its parent `TestX` | one `-run=^(?:TestX\|TestY)$` argument, names quoted with `regexp.QuoteMeta` |
+| `cargo` | `module::path::test` | the names after `-- --exact` |
+
+How it is secure:
+
+| Threat | Control | Reference |
+|---|---|---|
+| Running project code | exec class with a per-call approval, exactly like `run_tests` (not `ExecFixed`) | NIST AC-3, OWASP LLM06 |
+| A name read as an option or widening the selection | per-framework allow-list patterns; no name may start with `-`; pytest names after `--`, cargo names after `--exact`; go names quoted into one anchored pattern | CWE-88, CWE-20 |
+| A path out of the project | pytest paths are relative, without `..`, `/` or `\` at the start | CWE-22 |
+| Echoing hostile text | a refused name is named by its position (`tests[3]`), never by its text | CWE-117 |
+| Huge lists | 1-50 names of at most 300 bytes, deduplicated; the runner's time and output limits apply | CWE-400, CWE-770 |
+
+Example: `curl ... -d '{"arguments": {"framework": "pytest", "tests": ["tests/test_calc.py::test_add"]}}'
+"$GW/v1/projects/$PID/workspace/tools/rerun_failures"`. Small models see the same example. Troubleshooting:
+`tests[N] is not a pytest test name` means the name is not in the shape `run_tests` reports (copy it from
+`tests.failures`); `cannot select single tests for npm` means use `run_tests`.
+
+Tests: `rerun_failures_tool_test.go` (hostile names for every framework, exact go pattern, the names `run_tests`
+parses are accepted, the real `python3` and `pytest` run only the named tests). Evidence:
+[2026-11-23_033343Z_gateway_06b9c7f](../../HistoryTest/runs/2026-11-23_033343Z_gateway_06b9c7f/RUN.md) (pass) after
+[2026-11-23_032941Z_gateway_856530f](../../HistoryTest/runs/2026-11-23_032941Z_gateway_856530f/RUN.md) (fail, one bundle
+count test), and the steps in the node module's real runner code,
+[2026-11-23_033522Z_toolkits_06b9c7f](../../HistoryTest/runs/2026-11-23_033522Z_toolkits_06b9c7f/RUN.md) (pass). Not yet
+run on a real stack.

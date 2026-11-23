@@ -1,0 +1,11 @@
+id: 2026-11-23_041714Z_gateway_8b023c9
+verdict: pass
+verdict_reason: not recorded
+passed: 9
+failed: 0
+skipped: 3
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8b023c9f
+machine: pc

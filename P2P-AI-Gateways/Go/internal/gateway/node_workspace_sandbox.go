@@ -145,7 +145,8 @@ var sandboxTools = map[string]sandboxToolSpec{}
 func init() {
 	// The versions the registry manifests (deploy/toolkits/exec-sandbox.json, git.json) must carry; TestToolkitRegistryMatchesTable
 	// compares them, so the tool table and the registry cannot drift apart (ADR-019).
-	toolkitVersions["exec-sandbox"] = "0.3.0" // 0.2.0 adds run_python (scratch_tools.go), 0.3.0 test_matrix
+	// 0.2.0 adds run_python (scratch_tools.go), 0.3.0 test_matrix, 0.4.0 rerun_failures (rerun_failures_tool.go).
+	toolkitVersions["exec-sandbox"] = "0.4.0"
 	// toolkitVersions["git"] is set by git_read_tools.go, which adds git_show, git_blame and git_grep (0.2.0).
 	cwdOnly := map[string]bool{"cwd": true}
 	// Desc and Params describe each tool to a model in agent runs (workspaceTool, slice E1). They
@@ -640,8 +641,8 @@ func sandboxToolView(res Map, jobID, peerName string, cp *projectSync, c *toolCa
 			structured[k] = v
 		}
 	}
-	// run_tests: the numbers and failures read from the framework's output (test_results.go).
-	if c.tool.Name == "run_tests" {
+	// run_tests and rerun_failures: the numbers and failures read from the framework's output (test_results.go).
+	if c.tool.Name == "run_tests" || c.tool.Name == "rerun_failures" {
 		fw, _ := c.args["framework"].(string)
 		stdout, _ := s["stdout"].(string)
 		stderr, _ := s["stderr"].(string)
@@ -654,6 +655,13 @@ func sandboxToolView(res Map, jobID, peerName string, cp *projectSync, c *toolCa
 		stdout, _ := s["stdout"].(string)
 		if d := parseDiagnostics(stdout); d != nil {
 			structured["diagnostics"] = d
+		}
+	}
+	// format_check: the lines a formatter would change, read from the fixed program's output (format_tools.go).
+	if c.tool.Name == "format_check" {
+		stdout, _ := s["stdout"].(string)
+		if d := parseDiagnostics(stdout); d != nil {
+			structured["format"] = d
 		}
 	}
 	// lookup_docs: the documentation read from the fixed program's LOOKUP line (docs_tools.go).

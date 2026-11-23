@@ -1,0 +1,16 @@
+# D:\p2p-ai-ci\logs\acl1.txt (PC, Windows), compile lines left out
+c662931fd4028ced079bf7b67ab34559a4628756
+go version go1.27.3 windows/amd64
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.93s
+     Running tests\account_live.rs (...\target-acl1\debug\deps\account_live-d3e9c6f3fcb522fc.exe)
+running 1 test
+PASS sign-in with a one-time password, profile, gateway token refused until the password changes
+PASS password change, gateway token, refresh rotation stored, cache
+PASS --accounts-homes value from /v1/keys
+PASS sign-in restored from the store
+PASS sessions list, ending another session signs that install out, session id allow-list
+PASS forged callback ignored, Cancel stops the sign-in
+PASS sign-out revokes at the home and forgets the sign-in
+test native_sign_in_against_the_real_account_service ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.31s
+account-live-exit 0

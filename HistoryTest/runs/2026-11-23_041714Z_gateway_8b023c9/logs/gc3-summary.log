@@ -1,0 +1,22 @@
+# D:\p2p-ai-ci\logs\gc3-go-test.log (PC, Windows, go1.27.3, head 8b023c9f)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.124s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	1.157s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.354s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	185.659s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.693s
+rc=0
+# D:\p2p-ai-ci\logs\gc3-go-focus.log, result lines (go test -v -run "GitCommit|PatchHunks|SharedApprovals|RerunFailures|FormatCheck")
+--- PASS: TestGitCommitCheckpoint (0.31s)
+--- PASS: TestGitCommitOffWithoutWorkspaceSync (0.00s)
+--- PASS: TestGitCommitPatch (0.44s)
+--- PASS: TestPatchHunksApplyWithGit (48.96s)
+--- PASS: TestGitCommitLocal (0.10s)
+--- PASS: TestBuildFormatCheck (0.00s)
+--- SKIP: TestFormatCheckWithRealTools (0.00s)
+--- PASS: TestBuildRerunFailures (0.00s)
+--- PASS: TestRerunFailuresTakesRunTestsNames (0.00s)
+--- SKIP: TestRerunFailuresWithRealPython (0.00s)
+--- PASS: TestSharedApprovalsTableIsCapped (0.01s)
+--- SKIP: TestSharedApprovalsRealRedis (0.00s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	50.004s
+rc=0

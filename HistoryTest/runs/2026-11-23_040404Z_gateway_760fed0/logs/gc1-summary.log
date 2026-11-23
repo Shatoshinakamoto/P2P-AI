@@ -1,0 +1,19 @@
+# Lines matching ^(--- FAIL|FAIL|ok|panic)|_test.go:N from D:\p2p-ai-ci\logs\gc1-go-test.log (PC, Windows, go1.27.3)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.122s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	2.102s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.793s
+--- FAIL: TestGitCommitPatch (0.08s)
+    commit_tools_test.go:191: patch answer: ... structured:map[added:0 base_version:1 committed:false deleted:0 message:the changes could not be collected (file_type_not_all...
+--- FAIL: TestMCPEndpointFlow (0.86s)
+    mcp_endpoint_test.go:220: write session tools: got apply_patch,compose_check,delete_path,extract_text,file_info,find_definition,find_files,git_commit,list_files,...
+--- FAIL: TestWorkspaceToolsNodeCapabilities (0.05s)
+    node_workspace_tools_test.go:373: entry: map[access:write allowed:true available:true kind:gateway name:git_commit toolkit:commit]
+--- FAIL: TestWorkspaceToolsNodeRestart (0.05s)
+    node_workspace_tools_test.go:588: offered after restart: map[access:write allowed:true available:true kind:gateway name:git_commit toolkit:commit]
+--- FAIL: TestWorkspaceToolsRevokedNode (0.06s)
+    node_workspace_tools_test.go:643: offered by a revoked node: map[access:write allowed:true available:true kind:gateway name:git_commit toolkit:commit]
+--- FAIL: TestTrustWorkspaceTools (0.07s)
+    trust_test.go:584: offered by a node below the level: map[access:write allowed:true available:true kind:gateway name:git_commit toolkit:commit]
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	172.362s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.878s
+rc=1

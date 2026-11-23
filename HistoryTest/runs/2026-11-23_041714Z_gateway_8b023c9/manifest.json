@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bddb8ed77373a0c4d9c89c2aac5a6e2ab97d377a27ac25e38c393858d1a58d73",
+   "size": 1850
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "637ca94cd6ff0e760ed7f177aaac5b17f7cac4013d0cd726caf1435959b0892f",
+   "size": 128
+  },
+  "logs/gc3-summary.log": {
+   "sha256": "a431359490e873a772c7862231598644f3be01c1306e58937e2de6321ffccc3d",
+   "size": 1201
+  },
+  "results/summary.txt": {
+   "sha256": "d0762c961a625b382ce6a368894aa39bdd4a7b45290bf23647e152c63ff8512d",
+   "size": 216
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4112a0248e6448caa385abaebd327dbbfefe4fc3cef288728988093236524cdd",
+  "run_id": "2026-11-23_041124Z_gateway_fe4a607"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-2jylpu (PR 626)",
+  "collected_utc": "2026-11-23T04:17:14Z",
+  "commit": "8b023c9f",
+  "count_unit": "",
+  "date_utc": "2026-11-23T04:17:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_041714Z_gateway_8b023c9",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap rank 5/6 thread",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC full Go gateway suite, third run: pass (git_commit, replicas phase 1, rerun_failures, format_check)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

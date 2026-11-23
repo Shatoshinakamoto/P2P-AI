@@ -1,0 +1,9 @@
+# Lines matching ^(--- FAIL|FAIL|ok|panic|rc=)|_test.go:N from D:\p2p-ai-ci\logs\gc2-go-test.log (PC, Windows, go1.27.3, head fe4a6074)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.125s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	1.183s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.486s
+--- FAIL: TestWorkspaceToolsNodeCapabilities (0.11s)
+    node_workspace_tools_test.go:392: read-only entry: map[access:write allowed:true available:true kind:gateway name:git_commit toolkit:commit]
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	149.658s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.879s
+rc=1

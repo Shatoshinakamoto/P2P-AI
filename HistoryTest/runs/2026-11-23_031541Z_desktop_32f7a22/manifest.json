@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ae3554d106f68b879f9defafe5d4d5032bcd573e4c5f4eeba7dc1e03fbee1da9",
+   "size": 1914
+  },
+  "command.txt": {
+   "sha256": "cd8769b539cb42b70fe63984afba8dffbd8b08c66773ba48c6a86704848e8208",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "3066036dd51fb9f12a588b1260712065f45ef0300b2d67c29ec762d620eed0e3",
+   "size": 251
+  },
+  "logs/output.log": {
+   "sha256": "0ea0d7336c3b6c2f09d48f669d04d2907553a816ef2c2af0225d4887e62b8566",
+   "size": 361
+  },
+  "results/summary.txt": {
+   "sha256": "e1de144753c57e8039c56a3264671815f9ddd9332e5268a60ea544ec43673d68",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d8c02e43a7eab966f775e364eaa1df5ae6523a1b6a35cccd019c504f29ad8a47",
+  "run_id": "2026-11-23_031537Z_desktop_32f7a22"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "",
+  "commit": "32f7a22455f9962283a836495732aae33210846a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:15:41Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_031541Z_desktop_32f7a22",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "P2P-AI rank 4 A3 desktop sign-in",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop account sign-in live test against the real p2p-accounts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

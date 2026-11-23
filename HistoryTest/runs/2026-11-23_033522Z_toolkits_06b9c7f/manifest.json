@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "392e040669f5f075faa40796b02368b31cef5468ea13875c995ad9368d715e06",
+   "size": 2223
+  },
+  "command.txt": {
+   "sha256": "ed440abcef4bdce4a7699be1659b1879a9d6f9d5f45a466f8ebbba927c98808c",
+   "size": 254
+  },
+  "environment.md": {
+   "sha256": "95f27e0469d2b3510a2a86e48b7a339306745d77064b17bb1eaa7bf25a3e3ab6",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "525278199cf7254bf7a6efbf4a09ab0a4caaedd6a62423ba47f367e0be8dc3d3",
+   "size": 1529
+  },
+  "projects/input/run.sh": {
+   "sha256": "e16cb5b728be0cd06a4dd13272589193668454591ecb57bb4841600a1e3723a5",
+   "size": 1136
+  },
+  "projects/input/zz_export_steps_test.go": {
+   "sha256": "400cec135d40bcecf81b1981bafb9aea582cb64d240a4334a3d5dabe970c8e23",
+   "size": 1409
+  },
+  "projects/input/zz_run_steps_test.go": {
+   "sha256": "fecb302234f9cf4e125a856b52813c5d92cce4fe646a7a1006b1781be74a0001",
+   "size": 3728
+  },
+  "results/summary.txt": {
+   "sha256": "05425f855d67415c8f0df9b72bd946b6fa18293898b6c0900e0164fc55d4f66d",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9d4ff5424400ba092c303c07029d8a06c4ebb9f95424ae662cbb2674c3464582",
+  "run_id": "2026-11-23_033343Z_gateway_06b9c7f"
+ },
+ "run": {
+  "area": "toolkits",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "",
+  "commit": "06b9c7fc274685934ef5ee2895554d9ac3505170",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T03:35:22Z",
+  "dirty": true,
+  "duration_s": 2.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_033522Z_toolkits_06b9c7f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "roadmap rank 5 (T4 agent tools)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "format_check and rerun_failures steps in the node module's real runner code",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

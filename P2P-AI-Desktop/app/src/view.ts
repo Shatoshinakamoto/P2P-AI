@@ -16,7 +16,7 @@ export const ROLES: readonly Role[] = ["node", "both", "gateway"];
 /** Every page in the sidebar. `built` is false for pages the plan adds in later phases (R3 onwards). */
 export type PageId =
   | "home" | "overview" | "jobs" | "tools" | "catalog" | "explain" | "agents" | "missions" | "federation" | "experimental" | "gwsettings" | "activity" | "files" | "models" | "nodes" | "keys" | "audit"
-  | "network" | "connectivity" | "security" | "containers" | "setup" | "settings";
+  | "network" | "connectivity" | "security" | "containers" | "account" | "setup" | "settings";
 
 export interface PageDef {
   id: PageId;
@@ -53,6 +53,7 @@ export const PAGES: readonly PageDef[] = [
   { id: "connectivity", label: "Connectivity", gatewayOnly: false, bottom: false, built: true, sub: "Can others reach this computer without a forwarded port? The NAT check, this setup's relays and rendezvous services, and the direct or relayed paths its agents use." },
   { id: "security", label: "Security", gatewayOnly: false, bottom: false, built: true, sub: "Run the isolation check again, see every request web tools sent out and what was refused." },
   { id: "containers", label: "Containers and logs", gatewayOnly: false, bottom: false, built: true, sub: "Every container of this setup with its state, health and image, and each one's newest log lines." },
+  { id: "account", label: "Account", gatewayOnly: false, bottom: true, built: true, sub: "Sign in with your P2P-AI account: your profile, where you are signed in, your password, and whether your own gateway accepts the account." },
   { id: "setup", label: "Setup", gatewayOnly: false, bottom: true, built: true, sub: "Folder, join file, choices, Set up, Start, Stop, Status and the live log." },
   { id: "settings", label: "Settings", gatewayOnly: false, bottom: true, built: true, sub: "How the app looks." },
 ];
