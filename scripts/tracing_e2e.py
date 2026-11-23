@@ -144,7 +144,8 @@ def main() -> int:
               f"{st0} {txt0[:120]}")
 
         # 2. Gateway binary and mock Ollama.
-        gw_bin = tmp / "gateway"
+        # Windows runs only files with an executable extension, so name the build gateway.exe there.
+        gw_bin = tmp / ("gateway.exe" if os.name == "nt" else "gateway")
         b = subprocess.run(["go", "build", "-o", str(gw_bin), "./cmd/gateway"], cwd=GATEWAY_DIR,
                            capture_output=True, text=True, check=False)
         if b.returncode != 0:
