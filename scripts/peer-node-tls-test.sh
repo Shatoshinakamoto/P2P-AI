@@ -50,6 +50,9 @@
 #     bridge address, not on every interface.
 # shellcheck disable=SC2015 # pass/fail always return 0, so "A && pass || fail" is if-then-else here
 set -euo pipefail
+# Container engine: Docker or Podman from P2P_CONTAINER_ENGINE; on Podman `docker` runs podman (W5,
+# docs/features/container-engines.md). SECURITY: allow-listed, fixed command names only (CWE-78).
+. "$(dirname "${BASH_SOURCE[0]}")/container-engine.sh"
 export LC_ALL=C
 umask 077
 
@@ -109,7 +112,7 @@ rand() { openssl rand -hex 24; }
 
 # The host's address on the default Docker bridge: reachable from the host and from containers
 # on other networks, through the published port, the way a remote gateway address is.
-host_ip="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+host_ip="$(p2p_net_gateway "$(p2p_default_net)")"
 [[ "$host_ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "cannot find the Docker bridge address" >&2; exit 3; }
 api_port=18080 node_port=18090
 gw_url="https://$host_ip:$node_port"
@@ -260,8 +263,9 @@ for svc in $nodes; do
     fi
 done
 for n in backend relay_internal; do
-    v="$(docker network inspect -f '{{.Internal}} {{index .Options "com.docker.network.bridge.inhibit_ipv4"}}' "p2p-peer-node_$n" 2>/dev/null || true)"
-    [ "$v" = "true true" ] && pass "relay: $n is internal with no host address" || fail "relay: $n internal/inhibit_ipv4: $v"
+    # SECURITY: Docker: internal + inhibit_ipv4; Podman: internal on rootless Podman (p2p_net_isolated).
+    p2p_net_isolated "p2p-peer-node_$n" && pass "relay: $n is internal with no host address" ||
+        fail "relay: $n is not internal without a host address on $P2P_CTR"
 done
 ports="$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$(cd "$pn_dir" && docker compose ps -q gateway-relay)" 2>/dev/null || echo x)"
 [ "$ports" = "0" ] && pass "relay: the relay publishes no port" || fail "relay: the relay publishes ports ($ports)"

@@ -30,6 +30,9 @@
 # Output: PASS/FAIL/SKIP lines and a final "RESULT: pass" or "RESULT: fail". Exit codes: 0 pass, 1 a check
 # failed, 2 usage or a missing tool.
 set -euo pipefail
+# Container engine: Docker or Podman from P2P_CONTAINER_ENGINE; on Podman `docker` runs podman (W5,
+# docs/features/container-engines.md). SECURITY: allow-listed, fixed command names only (CWE-78).
+. "$(dirname "${BASH_SOURCE[0]}")/container-engine.sh"
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 vol="$repo/deploy/volunteer"
@@ -166,7 +169,7 @@ if [ "$canary" = 0 ]; then
     echo "SKIP host canary (--no-canary)"
 else
     docker network create --internal "$control" >/dev/null
-    gw="$(docker network inspect "$control" --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}')"
+    gw="$(p2p_net_gateway "$control")"
     port="$(python3 -c 'import random; print(random.randint(20000, 40000))')"
     # SECURITY: the listener binds to the control bridge's own address only, never 0.0.0.0. If this machine
     # does not hold that address (Docker Desktop: the engine runs in a VM), the canary cannot run here.
@@ -209,7 +212,8 @@ except OSError:
             echo "INFO control: the gap did not reproduce on this engine (the next checks still apply)"
         fi
         # The stack's networks: the same host service, and the host's other bridge address, must be unreachable.
-        bridge0="$(docker network inspect bridge --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}' 2>/dev/null || true)"
+        # The engine's default network: `bridge` on Docker, `podman` on Podman.
+        bridge0="$(p2p_net_gateway "$(p2p_default_net)" 2>/dev/null || true)"
         targets="$gw:$port${bridge0:+,$bridge0:22,$bridge0:$port}"
         for p in probe-backend probe-gateway probe-web; do
             if dcv --profile probe run --rm -e PROBE_MUST_FAIL="$targets" "$p" >"$work/$p.canary" 2>&1; then

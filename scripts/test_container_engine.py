@@ -102,5 +102,79 @@ class Flavor(unittest.TestCase):
             self.assertEqual(E.userns_args("docker"), [])
 
 
+class TmpfsOwner(unittest.TestCase):
+    def test_engine_specific_option(self):
+        with mock.patch.object(E, "flavor", return_value="docker"):
+            self.assertEqual(E.tmpfs_owner(10002, 10001, "docker"), "uid=10002,gid=10001")
+        with mock.patch.object(E, "flavor", return_value="podman"):
+            self.assertEqual(E.tmpfs_owner(10002, 10001, "podman"), "U")
+
+    def test_only_integers(self):
+        # SECURITY: option text must never reach the mount string (CWE-88).
+        for bad in (("1,exec", 1), (1, "1,suid"), (-1, 0), (True, 0), (1.5, 0)):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                E.tmpfs_owner(*bad, "docker")
+
+
+class ShellHelper(unittest.TestCase):
+    """scripts/container-engine.sh, the sourced helper for the shell test scripts (W5).
+
+    Fake `docker` / `podman` programs on a private PATH print their name and arguments, so the test sees which
+    engine ran without a real engine. SECURITY: values outside the allow-list must stop the caller with exit 2
+    and never be echoed (CWE-78, CWE-117).
+    """
+
+    HELPER = Path(__file__).resolve().parent / "container-engine.sh"
+
+    def run_helper(self, engines: dict, value: str | None, body: str = 'echo "ctr=$P2P_CTR"; docker run x "a b"'):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            for name, info_ok in engines.items():
+                f = Path(d) / name
+                f.write_text(f'#!/bin/sh\nif [ "$1" = info ]; then exit {0 if info_ok else 1}; fi\n'
+                             f'printf "{name}"; for a in "$@"; do printf " [%s]" "$a"; done; echo\n')
+                f.chmod(0o755)
+            for tool in ("bash", "tr", "timeout", "dirname", "printf", "cat"):
+                real = subprocess.run(["sh", "-c", f"command -v {tool}"], capture_output=True, text=True).stdout.strip()
+                if real.startswith("/") and not (Path(d) / tool).exists():
+                    (Path(d) / tool).symlink_to(real)
+            env = {"PATH": d}
+            if value is not None:
+                env["P2P_CONTAINER_ENGINE"] = value
+            script = f'set -euo pipefail; . "{self.HELPER}"; {body}'
+            return subprocess.run([str(Path(d) / "bash"), "-c", script], env=env, capture_output=True, text=True)
+
+    def test_auto_prefers_docker_then_podman(self):
+        r = self.run_helper({"docker": True, "podman": True}, None)
+        self.assertIn("ctr=docker", r.stdout)
+        self.assertIn("docker [run] [x] [a b]", r.stdout)
+        r = self.run_helper({"docker": False, "podman": True}, "auto")
+        self.assertIn("ctr=podman", r.stdout)
+        # The docker function runs podman with the same arguments, one word each.
+        self.assertIn("podman [run] [x] [a b]", r.stdout)
+
+    def test_auto_without_answers_takes_first_installed(self):
+        r = self.run_helper({"podman": False}, None)
+        self.assertIn("ctr=podman", r.stdout)
+        r = self.run_helper({}, None, body='echo "ctr=$P2P_CTR"')
+        self.assertIn("ctr=docker", r.stdout)
+
+    def test_explicit_choice_and_children_follow(self):
+        r = self.run_helper({"docker": True, "podman": True}, "PODMAN",
+                            body='echo "ctr=$P2P_CTR env=$P2P_CONTAINER_ENGINE logs=$PODMAN_COMPOSE_WARNING_LOGS"; '
+                                 'bash -c \'docker ps\'')
+        self.assertIn("ctr=podman env=podman logs=false", r.stdout)
+        self.assertIn("podman [ps]", r.stdout)
+
+    def test_bad_values_are_refused_and_not_echoed(self):
+        for bad in ("/usr/bin/docker", "docker --privileged", "podman;id", "nerdctl", "$(id)"):
+            with self.subTest(bad=bad):
+                r = self.run_helper({"docker": True, "podman": True}, bad, body="echo reached")
+                self.assertEqual(r.returncode, 2)
+                self.assertNotIn("reached", r.stdout)
+                self.assertNotIn(bad, r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

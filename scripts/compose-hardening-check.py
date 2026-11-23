@@ -59,6 +59,18 @@ import subprocess
 import sys
 from typing import Any
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 # SECURITY: capabilities a service may add back after dropping ALL. Empty today: every service
 # runs without capabilities. Adding one needs a reason in docs/commands/compose-hardening-check.md
 # and a SECURITY-LOG entry (NIST CM-3 change control).
@@ -265,7 +277,7 @@ def static_check(files: list[str], profiles: list[str], env_file: str | None, re
             env.setdefault(var, PLACEHOLDER_VALUE)
         for var, url in PLACEHOLDER_URLS.items():
             env.setdefault(var, url)
-    args = ["docker", "compose"]
+    args = [ctr(), "compose"]
     for f in files:
         args += ["-f", f]
     if env_file:
@@ -303,7 +315,7 @@ def proc_status(cid: str, pid: int, helper_image: str) -> dict[str, str]:
     Security: fixed argument lists (CWE-78); the helper gets no network and no privilege (CIS Docker 5.x).
     """
     try:
-        return parse_proc_status(run(["docker", "exec", cid, "cat", "/proc/1/status"], timeout=30))
+        return parse_proc_status(run([ctr(), "exec", cid, "cat", "/proc/1/status"], timeout=30))
     except RuntimeError as first:
         host = f"/proc/{pid}/status"
         if pid > 0 and os.path.isfile(host):
@@ -313,7 +325,7 @@ def proc_status(cid: str, pid: int, helper_image: str) -> dict[str, str]:
             except OSError:
                 pass
         if helper_image:
-            return parse_proc_status(run(["docker", "run", "--rm", "--pid", f"container:{cid}", "--network", "none",
+            return parse_proc_status(run([ctr(), "run", "--rm", "--pid", f"container:{cid}", "--network", "none",
                                           "--cap-drop", "ALL", "--read-only", "--security-opt",
                                           "no-new-privileges:true", "--entrypoint", "cat", helper_image,
                                           "/proc/1/status"], timeout=60))
@@ -327,13 +339,13 @@ def running_check(project: str, report: Report, helper_image: str = "") -> None:
         Confirms the effective settings rather than the file: HostConfig of each container, and
         `Seccomp: 2` (filter mode) plus `NoNewPrivs: 1` in /proc/1/status inside it.
     """
-    ids = run(["docker", "ps", "-q", "--filter", f"label=com.docker.compose.project={project}"]).split()
+    ids = run([ctr(), "ps", "-q", "--filter", f"label=com.docker.compose.project={project}"]).split()
     if not ids:
         raise RuntimeError(f"no running containers in project {project}")
     for cid in ids:
         if not re.fullmatch(r"[0-9a-f]{12,64}", cid):
             raise RuntimeError("unexpected container id from docker ps")
-        info = json.loads(run(["docker", "inspect", cid]))[0]
+        info = json.loads(run([ctr(), "inspect", cid]))[0]
         name = info.get("Config", {}).get("Labels", {}).get("com.docker.compose.service", cid[:12])
         host = info.get("HostConfig", {})
         caps = {str(c).upper().removeprefix("CAP_") for c in host.get("CapDrop") or []}

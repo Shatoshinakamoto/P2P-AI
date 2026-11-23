@@ -26,6 +26,18 @@ import shutil
 import subprocess
 import sys
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CANDIDATES = os.path.join(ROOT, "deploy", "ollama-models.json")
@@ -331,7 +343,7 @@ def main():
         print("ollama_models: nothing to pull", file=sys.stderr)
         return 3
     env = dict(os.environ, P2P_MODEL=",".join(tags))
-    argv = ["docker", "compose", "-f", "deploy/compose.yml", "-f", "deploy/compose.ollama.yml"] + (["-f", gf] if gf else []) + [
+    argv = [ctr(), "compose", "-f", "deploy/compose.yml", "-f", "deploy/compose.ollama.yml"] + (["-f", gf] if gf else []) + [
         "--env-file", "deploy/.env", "--profile", "init", "run", "--rm", "ollama-pull"]
     print("pulling:", ",".join(tags), flush=True)
     return 0 if subprocess.run(argv, cwd=ROOT, env=env, check=False).returncode == 0 else 3

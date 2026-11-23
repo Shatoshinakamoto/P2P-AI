@@ -66,6 +66,18 @@ import urllib.error
 import urllib.request
 from typing import Any
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 MAX_BODY = 1 << 20  # SECURITY: cap every response read (CWE-400)
 CHAT_PROMPT = "Reply with one short word."
 
@@ -188,7 +200,7 @@ def compose(args: list[str], compose_file: str | None, compose_env_file: str | N
     interpolation; output goes to this process's stdout, and compose does not print
     environment values.
     """
-    cmd = (["docker", "compose"] +
+    cmd = ([ctr(), "compose"] +
            (["-f", compose_file] if compose_file else []) +
            (["--env-file", compose_env_file] if compose_env_file else []) + args)
     env = dict(os.environ)

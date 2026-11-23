@@ -46,6 +46,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shell_session_stack_e2e import Checks, call, child_env, free_port, wait_for  # noqa: E402  (same folder)
 from test_matrix_stack_e2e import upload  # noqa: E402  (same folder)
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 ROOT = Path(__file__).resolve().parents[1]
 GATEWAY_ID = "dc-e2e"
 RUNNER_UID, RUNNER_GID = 10002, 10001  # the runner's user in deploy/peer-node/compose.yml
@@ -87,7 +99,7 @@ def main() -> int:
     if sys.platform != "linux":
         print("Linux only: the node shares a Unix socket with the runner container", file=sys.stderr)
         return 2
-    for tool in ("go", "docker"):
+    for tool in ("go", ctr()):
         if shutil.which(tool) is None:
             print(f"{tool} is required", file=sys.stderr)
             return 2
@@ -96,7 +108,7 @@ def main() -> int:
         print("Node.js 22.13+ is required (the node's workspace tool host)", file=sys.stderr)
         return 2
     for image in images:
-        if subprocess.run(["docker", "image", "inspect", image], capture_output=True).returncode != 0:
+        if subprocess.run([ctr(), "image", "inspect", image], capture_output=True).returncode != 0:
             print(f"runner image {image} is not on this host; build it first (docs/commands/desktop-commander-stack-e2e.md)",
                   file=sys.stderr)
             return 2
@@ -166,11 +178,11 @@ def main() -> int:
             if os.geteuid() == 0:
                 os.chown(sock_dir, uid, gid)
             r = subprocess.run([
-                "docker", "run", "-d", "--name", names[i], "--network", "none", "--cap-drop", "ALL",
+                ctr(), "run", "-d", "--name", names[i], "--network", "none", "--cap-drop", "ALL",
                 "--security-opt", "no-new-privileges:true", "--read-only", "--user", f"{uid}:{gid}", "--pids-limit", "256",
                 "--memory", "1g", "--memory-swap", "1g", "--cpus", "1", "--ulimit", "core=0",
-                "--tmpfs", f"/work:rw,exec,nosuid,nodev,size=512m,uid={uid},gid={gid},mode=0700",
-                "--tmpfs", f"/tmp:rw,nosuid,nodev,noexec,size=16m,uid={uid},gid={gid},mode=0700",
+                "--tmpfs", f"/work:rw,exec,nosuid,nodev,size=512m,{container_engine.tmpfs_owner(uid, gid)},mode=0700",
+                "--tmpfs", f"/tmp:rw,nosuid,nodev,noexec,size=16m,{container_engine.tmpfs_owner(uid, gid)},mode=0700",
                 "-e", f"P2P_SANDBOX_GATEWAY_ID={GATEWAY_ID}", "-e", "P2P_SANDBOX_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex",
                 "-v", f"{key_dir}:/gateway:ro", "-v", f"{sock_dir}:/run/p2p-sandbox", image], capture_output=True, text=True)
             if r.returncode != 0:
@@ -273,7 +285,7 @@ def main() -> int:
         for log in logs:
             log.close()
         for name in names:
-            r = subprocess.run(["docker", "logs", "--tail", "5", name], capture_output=True, text=True)
+            r = subprocess.run([ctr(), "logs", "--tail", "5", name], capture_output=True, text=True)
             if r.returncode == 0:
                 print(f"== runner {name.rsplit('-', 1)[1]} log (last 5 lines)")
                 for line in (r.stdout + r.stderr).splitlines():
@@ -282,7 +294,7 @@ def main() -> int:
             print(f"kept: work folder {work}, containers {' '.join(names)}")
         else:
             for name in names:
-                subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+                subprocess.run([ctr(), "rm", "-f", name], capture_output=True)
             shutil.rmtree(work, ignore_errors=True)
     print(f"\n{c.passed}/{c.passed + c.failed} checks passed")
     return 0 if c.failed == 0 else 1

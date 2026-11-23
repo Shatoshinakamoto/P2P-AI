@@ -8,6 +8,9 @@
 # Security: throw-away self-signed certificate in a mktemp folder, removed on exit (INSECURE - DEV ONLY, test only); the
 #   container listens on 127.0.0.1:18787 only. Exit 0 when every check passes, 1 otherwise.
 set -euo pipefail
+# Container engine: Docker or Podman from P2P_CONTAINER_ENGINE; on Podman `docker` runs podman (W5,
+# docs/features/container-engines.md). SECURITY: allow-listed, fixed command names only (CWE-78).
+. "$(dirname "${BASH_SOURCE[0]}")/container-engine.sh"
 image="${1:-p2p-ai/directory:dev}"
 work="$(mktemp -d)"
 name="directory-smoke-$$"
