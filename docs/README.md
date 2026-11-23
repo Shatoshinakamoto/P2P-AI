@@ -218,6 +218,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/account-service-smoke.md](commands/account-service-smoke.md) | `scripts/account_service_smoke.py`: builds and drives the real account service through sign-in, tokens, replay, restart and disable |
 | [commands/web-accounts-e2e.md](commands/web-accounts-e2e.md) | `scripts/web_accounts_e2e.py`: the website signs in with a real account service and chats through a real gateway (21 checks) |
 | [commands/gateway-accounts-e2e.md](commands/gateway-accounts-e2e.md) | `scripts/gateway_accounts_e2e.py`: a real Go gateway accepts tokens from the real account service (14 checks) |
+| [commands/tandemforge-accounts-e2e.md](commands/tandemforge-accounts-e2e.md) | `scripts/tandemforge_accounts_e2e.mjs`: TandemForge signs in with a real account service through its UI and reaches a real gateway with the account token (23 checks) |
 | [commands/hub-accounts-e2e.md](commands/hub-accounts-e2e.md) | `scripts/hub_accounts_e2e.py`: a federation hub announces its account service to a member and passes revocations on (13 checks) |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
 | [commands/volunteer-setup.md](commands/volunteer-setup.md) | `deploy/volunteer/setup.sh`: one-command setup of the all-in-one volunteer stack, every option and exit code |

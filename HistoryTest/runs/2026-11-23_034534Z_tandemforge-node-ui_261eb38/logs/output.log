@@ -1,0 +1,5 @@
+PASS backend default: serve_master on (no saved settings)
+PASS switch shown with its hint
+PASS switch is on by default
+PASS saved off through the UI and read back from the backend
+SUMMARY: 4 passed, 0 failed

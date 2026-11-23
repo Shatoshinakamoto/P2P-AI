@@ -1,0 +1,20 @@
+step1-clone start 2026-11-23T04:27:42.8663055Z
+step1-clone end 2026-11-23T04:27:45.6804785Z
+step2-venv start 2026-11-23T04:27:56.7068132Z
+step2-venv end 2026-11-23T04:28:52.5533072Z
+step3a-sandbox-tests start 2026-11-23T04:29:04.0778493Z
+step3a-sandbox-tests end 2026-11-23T04:31:42.4310095Z
+step3b-full-suite start 2026-11-23T04:32:54.2940570Z
+step3b-full-suite end 2026-11-23T04:43:43.2833378Z
+step3x-diag-no-msys start 2026-11-23T04:44:07.3473377Z
+step3c-leftover-check start 2026-11-23T04:54:19.0990694Z
+step3c-leftover-check end 2026-11-23T04:54:19.5072452Z
+step3x-diag-no-msys aborted (lock held after test_wrap_builds crash) 2026-11-23T04:54:58.2417773Z
+step3x-diag-no-msys-2 start 2026-11-23T04:55:45.7670079Z
+step3x-diag-no-msys-2 end 2026-11-23T05:01:28.2362834Z
+step4a-bench-gpu start 2026-11-23T05:02:09.5671523Z
+step4a-bench-gpu end 2026-11-23T05:02:30.4977970Z
+step4b-bench-cpu start 2026-11-23T05:02:40.7809636Z
+step4b-bench-cpu end 2026-11-23T05:04:31.4712230Z
+step5-redact start 2026-11-23T05:04:41.2013690Z
+step5-redact end 2026-11-23T05:04:41.3173009Z

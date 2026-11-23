@@ -1,0 +1,14 @@
+# cwd: D:\p2p-ai-ci\tf-ws ; python: D:\p2p-ai-ci\tf-ws-venv\Scripts\python.exe (venv from py -3.14; py -3 default 3.15 registration is broken)
+git clone -c core.autocrlf=false --branch claude/project-thread-w0i40c https://github.com/Shatoshinakamoto/TandemForge D:\p2p-ai-ci\tf-ws
+py -3.14 -m venv D:\p2p-ai-ci\tf-ws-venv
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pip install -e ".[dev,ollama]"
+# cwd: D:\p2p-ai-ci\tf-ws\packages\python
+python -m pytest tests/test_check_sandbox.py tests/test_hostrun_windows.py -v -rs --junitxml D:\p2p-ai-ci\tf-ws-out\sandbox-junit.xml > D:\p2p-ai-ci\tf-ws-out\sandbox.log 2>&1
+python -m pytest -q -rs --junitxml D:\p2p-ai-ci\tf-ws-out\full-junit.xml > D:\p2p-ai-ci\tf-ws-out\full.log 2>&1
+# cwd: D:\p2p-ai-ci\tf-ws\packages\python ; diagnostic rerun, PATH with C:\msys64\* removed for this process only
+python -m pytest tests/test_check_sandbox.py tests/test_mission_runner.py tests/test_mission_work.py tests/test_trusted_checks.py tests/test_check_trial.py tests/test_autopilot_checks.py tests/test_mission_schedule.py -q -rfs -k "not test_wrap_builds_a_confined_command" --junitxml D:\p2p-ai-ci\tf-ws-out\diag-no-msys-junit.xml > D:\p2p-ai-ci\tf-ws-out\diag-no-msys.log 2>&1
+# bench (outputs in D:\p2p-ai-ci\tf-ws-out\)
+python scripts/model_bench.py --model qwen2.5-coder:7b --runs 3 --parallel 4 --label gpu --json bench-gpu.json --markdown bench-gpu.md > bench-gpu.log 2>&1
+python scripts/model_bench.py --model qwen2.5-coder:7b --runs 2 --cpu --label cpu --json bench-cpu.json --markdown bench-cpu.md > bench-cpu.log 2>&1

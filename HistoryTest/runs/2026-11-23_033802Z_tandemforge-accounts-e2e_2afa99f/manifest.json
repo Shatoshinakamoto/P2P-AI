@@ -1,0 +1,67 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c510149dd1a84dd3788f489910f75c8ea2f1ca5eed1343f9c7f1d9b135852186",
+   "size": 2349
+  },
+  "artifacts/tandemforge_accounts_e2e.mjs": {
+   "sha256": "5b09bd99c2f0949c77871bd6103d1a9f626c461642a0a82c6e34f393f4c90ac5",
+   "size": 17964
+  },
+  "command.txt": {
+   "sha256": "7442a5a4e92eb7aba2b300c6fe662e5dbb94abe75bf8b6f3975cf658708f1af7",
+   "size": 204
+  },
+  "environment.md": {
+   "sha256": "28fa9c150fdde0de474b5f54dccac2b4d41c66acd93901944ba7567874558624",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "b7928647bf5eb08fd27af49aeb4423bf9aafee993bc3ccc0595f67af2ed8b4bf",
+   "size": 1216
+  },
+  "results/summary.txt": {
+   "sha256": "954463ae68cacb5c47430bc17e360ae22712f1758dde7503ff4d50de382a86a4",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2456f3aa9e1e3e018f2dafcb2f961f256dac44ebabfc1029efe4bef48ea38e78",
+  "run_id": "2026-11-23_033736Z_tandemforge-static_2afa99f"
+ },
+ "run": {
+  "area": "tandemforge-accounts-e2e",
+  "branch_or_pr": "TandemForge claude/project-thread-w0i40c",
+  "collected_utc": "",
+  "commit": "2afa99f",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:38:02Z",
+  "dirty": false,
+  "duration_s": 4.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "c78b9fd5",
+  "id": "2026-11-23_033802Z_tandemforge-accounts-e2e_2afa99f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/tandemforge_accounts_e2e.mjs": {
+    "email": 1,
+    "secret": 3
+   }
+  },
+  "requested_by": "Finish TandemForge and IDE thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge P2P-AI account sign-in through the real UI, account service and Go gateway",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

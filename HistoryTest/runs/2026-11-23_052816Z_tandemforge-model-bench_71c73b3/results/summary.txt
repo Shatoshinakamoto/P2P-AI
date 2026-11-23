@@ -1,0 +1,11 @@
+id: 2026-11-23_052816Z_tandemforge-model-bench_71c73b3
+verdict: pass
+verdict_reason: complete, no interference
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 135.0
+commit: 71c73b3
+machine: pc
