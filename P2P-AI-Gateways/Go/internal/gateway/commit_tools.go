@@ -41,6 +41,8 @@ const (
 	commitToolkitVersion   = "0.3.0"
 	snapshotKindCheckpoint = "checkpoint"
 	commitMaxMessageBytes  = 4000
+	// nodeFeatureDelta: the copy's node can send its changes back (nodeToolNames); git_commit needs it.
+	nodeFeatureDelta = "#workspace_delta"
 	// commitInlinePatchBytes: a patch up to this size is put in the answer itself (mode patch); a bigger one is
 	// only linked, so a tool result stays small for the model's context (CWE-400).
 	commitInlinePatchBytes = 32 << 10
@@ -58,6 +60,8 @@ func init() {
 				"description": "checkpoint (default): keep the version in the project with this message."},
 		}}}}
 	gatewayWriteToolkits["commit"] = true // reviewed write toolkit (tool_registry.go)
+	// Shown as available only where the copy's node (approved, at the caller's level) can send changes back.
+	gatewayToolNeeds["git_commit"] = []string{nodeFeatureDelta}
 	registerGatewayToolkit("commit", commitToolkitVersion, tools, map[string]gatewayToolHandler{"git_commit": commitTool})
 	// Offered only where copies can send their changes back (workspace sync and uploads on).
 	toolkitGates["commit"] = func(g *Gateway) bool { return g.attach != nil && g.Cfg.WorkspaceSync && g.uploads != nil }

@@ -178,7 +178,7 @@ func TestGitCommitPatch(t *testing.T) {
 	m.setTree(func(tree map[string]string) {
 		tree["a.txt"] = "ALPHA\n"
 		tree["n.txt"] = "no line break at the end"
-		tree["bin.dat"] = "\x00\x01binary"
+		tree["big.txt"] = strings.Repeat("0123456789abcde\n", (patchMaxFileBytes/16)+1) // over the inline size
 		delete(tree, "b.txt")
 	})
 	// SECURITY: body lines that git would read as the end of the message or a diff start stay message text (CWE-93).
@@ -190,7 +190,7 @@ func TestGitCommitPatch(t *testing.T) {
 	if st["committed"] != true || cid == "" || st["patch_url"] != "/v1/projects/"+pid+"/checkpoints/"+cid+"/patch" || patch == "" {
 		t.Fatalf("patch answer: %v", r.json)
 	}
-	if sk, _ := st["patch_skipped"].([]any); len(sk) != 1 || sk[0] != "bin.dat" {
+	if sk, _ := st["patch_skipped"].([]any); len(sk) != 1 || sk[0] != "big.txt" {
 		t.Fatalf("skipped: %v", st["patch_skipped"])
 	}
 	// The download: viewers may read it, outsiders not; text/plain with nosniff.
@@ -207,7 +207,7 @@ func TestGitCommitPatch(t *testing.T) {
 	runGit(t, git, dir, []byte(patch), "am", "-q")
 	if got := runGit(t, git, dir, nil, "log", "-1", "--format=%B"); strings.TrimSpace(got) != strings.TrimSpace(
 		"Update files\n\nWhy:\n ---\n diff --git a/x b/x\n From nobody\nend.\n\nP2P-AI checkpoint "+cid+", project version 2.\n"+
-			"Not included (binary, too large or too many changes; take them from the checkpoint):\n  bin.dat") {
+			"Not included (binary, too large or too many changes; take them from the checkpoint):\n  big.txt") {
 		t.Fatalf("commit message:\n%s", got)
 	}
 	for p, want := range map[string]string{"a.txt": "ALPHA\n", "n.txt": "no line break at the end", "c/d.txt": "delta\n"} {
