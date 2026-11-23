@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b82822dbdd39c6469bc8ac6caeb97014710153a54a99fa3e179400b0f4849d68",
+   "size": 1917
+  },
+  "command.txt": {
+   "sha256": "e7e7131ac9adb9cf2b242ba64eb425eebb4bd98fff1547f441bebd4cd03ed0f4",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "c0bc3610bfcdb6e9ebda80770c13fe109159f2160a3b31e4a96e0f9878991d71",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "01ea2d10fd5168fdfbb4873838b836ce7f56e1773eb2ecaa9a25f3dd0d7b52c9",
+   "size": 519
+  },
+  "results/summary.txt": {
+   "sha256": "6b5bd2427eae1d975b7b448166486da81523af1f13d35e979d011dc6e5e5da5a",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f7a84c1d3c33536ffda93343b53583547cffcc42673ee37ec7e890ffe22e2eb7",
+  "run_id": "2026-11-23_033522Z_toolkits_06b9c7f"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "",
+  "commit": "11b3f9b1557727ce32d585984f5ce582ccd1bab8",
+  "count_unit": "packages",
+  "date_utc": "2026-11-23T03:43:34Z",
+  "dirty": true,
+  "duration_s": 190.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_034334Z_gateway_11b3f9b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "roadmap rank 6 (gateway replicas phase 1)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: full suite with -race after replicas phase 1 and the new agent tools, plus real Redis",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

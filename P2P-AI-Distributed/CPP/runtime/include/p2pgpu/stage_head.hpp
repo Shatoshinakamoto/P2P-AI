@@ -69,6 +69,13 @@ struct StageHeadOptions {
   // binary refuses to start (ggml_stage.hpp).
   BackendKind backend = BackendKind::kCpu;
   uint32_t gpu_device = 0;  // index among devices of `backend`, 0-63
+  // --mode serve: resident mode. The layers stay loaded and requests (plan + prompt) arrive one at a time on stdin in
+  // the serve protocol below; --plan and --prompt-file are then refused. Each request's plan is authorized like
+  // a one-shot plan, and must give this node the loaded layer range.
+  bool serve = false;
+  // --layers B:E (--mode serve only): load these layers at start instead of with the first plan.
+  bool serve_preload = false;
+  uint32_t serve_layer_begin = 0, serve_layer_end = 0;
   int connect_timeout_ms = 5000;       // TCP connect + TLS handshake
   int recv_timeout_ms = 30000;         // per frame from the tail (prefill of a long prompt takes time)
   int send_timeout_ms = kDefaultSendTimeoutMs;
@@ -76,6 +83,34 @@ struct StageHeadOptions {
 
 constexpr size_t kMaxPlanFileBytes = 32 * 1024;     // base64 of a 16 KiB plan plus line breaks
 constexpr size_t kMaxPromptBytes = 1024 * 1024;     // 1 MiB of prompt text
+
+// ---- Serve protocol (--mode serve) ------------------------------------------------------------------------------
+// Between p2p_stage_head and the program that started it (p2pshard), over the child's stdin and stdout, in binary
+// mode. stdout carries only protocol lines and answer bytes; stderr carries the usual sanitized status lines.
+//   head  -> parent, once:      "P2PHEAD1 READY <layer_begin> <layer_end>\n" (0 0 until the first plan loads them)
+//   parent -> head, per request: "P2PHEAD1 RUN <plan_bytes> <prompt_bytes> <max_new_tokens>\n" + plan + prompt
+//   head  -> parent, per request: "P2PHEAD1 OK <text_bytes> <tokens> <hit_eos 0|1> <prompt_tokens>\n" + text
+//                              or "P2PHEAD1 ERR <1|2> <detail_bytes>\n" + detail  (1 runtime, 2 plan or request)
+// EOF on stdin ends the head with exit 0. A malformed request line is a desynchronized stream: the head answers
+// ERR 2 and exits 2. SECURITY: every length is bounded before anything is read (CWE-400, CWE-770); the plan is
+// verified per request (CWE-345); the parent is a local process, but its bytes are still treated as untrusted.
+constexpr size_t kMaxServeLineBytes = 128;
+
+struct ServeRequest {
+  size_t plan_bytes = 0;       // 1..kMaxPlanFileBytes
+  size_t prompt_bytes = 0;     // 1..kMaxPromptBytes
+  uint32_t max_new_tokens = 0; // 1..4096
+};
+
+// Parses a request line without its newline: "P2PHEAD1 RUN <plan> <prompt> <max_new>", decimal, no leading zeros
+// or signs, every value in range. Returns InvalidArgument on anything else.
+Result<ServeRequest> parse_serve_request(const std::string& line);
+
+// The answer lines (with the trailing newline); the payload bytes follow them on the stream.
+std::string serve_ready_line(uint32_t layer_begin, uint32_t layer_end);
+std::string serve_ok_line(size_t text_bytes, size_t tokens, bool hit_eos, size_t prompt_tokens);
+// detail is reduced to printable ASCII and 300 bytes first (CWE-117); the returned string holds line + detail.
+std::string serve_err_message(int code, const std::string& detail);
 
 // Parses `--flag value` arguments (see docs/commands/p2p-stage-head.md). Returns InvalidArgument naming the
 // offending flag; never echoes file contents.

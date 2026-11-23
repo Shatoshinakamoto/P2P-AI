@@ -288,6 +288,13 @@ def main() -> int:
         text2 = "".join(parts)
         c.check("streamed /api/chat answers 200 with a done line and the same greedy text",
                 st == 200 and done and text1 == text2, f"status {st}: {text1[:60]!r} vs {text2[:60]!r}")
+        # Resident head: p2pshard loaded the head's layers once, before it registered, and both answers used them.
+        slog_path = (a.setup or work / "setup") / "split" / "logs" / "p2pshard.log"
+        slog = slog_path.read_text(errors="replace") if slog_path.exists() else ""
+        reg_at, load_at = slog.find("registered with the gateway"), slog.find("loading the head's layers")
+        c.check("the head loaded its layers once, before registering, and stayed loaded for both answers",
+                slog.count("resident head ready") == 1 and 0 <= load_at < reg_at,
+                f"ready lines {slog.count('resident head ready')}")
         if a.mode == "native":
             glog = logs["gateway"].read_text(errors="replace")
             c.check("the gateway logged a signed plan per request", glog.count("plan signed for request") == 2)

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc4371ac3a80a94e244a6041a5e44b0a2f61578f48b4dbf87d678beab78055c8",
+   "size": 1801
+  },
+  "command.txt": {
+   "sha256": "5d10b1cc498e479efc1a9d3058e39cbe97b94e0805ece8c3827d1fc997c12f36",
+   "size": 218
+  },
+  "environment.md": {
+   "sha256": "10a340685198e1c95d6a7aac2c15c74c57550c3c0fe0c4f706ee1ca2abead132",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "85dec091966a16eabbdb1408b2cce3452ac7b690396e301f06a8881e42b74f1b",
+   "size": 56642
+  },
+  "results/summary.txt": {
+   "sha256": "10075030d5e90764a2591f2fc3894724e0bb1c01ec7b47ac701cdabf9ad8c97d",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0cfd7ad39451c257d22a5a86243daa16bf3a3f50a1e10397225dd4db826f3b0c",
+  "run_id": "2026-11-23_032941Z_gateway_856530f"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "",
+  "commit": "06b9c7fc274685934ef5ee2895554d9ac3505170",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T03:33:43Z",
+  "dirty": true,
+  "duration_s": 26.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_033343Z_gateway_06b9c7f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 32,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "roadmap rank 5 (T4 agent tools)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: re-run of the one failed test plus the new tool tests, with -race",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

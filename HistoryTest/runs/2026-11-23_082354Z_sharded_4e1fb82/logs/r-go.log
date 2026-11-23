@@ -1,0 +1,37 @@
+--- PASS: TestResidentReusesOneHead (0.01s)
+--- PASS: TestResidentStartsLazilyAndAfterRefusalKeepsTheHead (0.01s)
+--- PASS: TestResidentDeadlineKillsAndRestarts (0.51s)
+--- PASS: TestResidentCrashAndBadAnswerRestart (0.01s)
+--- PASS: TestResidentStartFailures (1.01s)
+--- PASS: TestResidentRefusesOversizeInputs (0.01s)
+--- PASS: TestResidentArgsAndConfig (0.00s)
+--- PASS: TestParseConfigDefaultsAndBadValues (0.00s)
+--- PASS: TestReadSecret (0.00s)
+--- PASS: TestChatAnswersAndPassesPlan (0.00s)
+--- PASS: TestChatStreamIsNDJSON (0.00s)
+--- PASS: TestChatRefusesUnsignedReplayedAndStale (0.00s)
+--- PASS: TestChatRefusesBadRequests (0.03s)
+--- PASS: TestChatBusyIs429 (0.01s)
+--- PASS: TestChatRunFailureHidesDetail (0.00s)
+--- PASS: TestHealthzAndUnknownPaths (0.00s)
+--- PASS: TestNonceCacheBounded (0.00s)
+--- PASS: TestChatPromptFileIsInjectionSafe (0.00s)
+--- PASS: TestHeadRunnerSuccessAndCleanup (0.01s)
+--- PASS: TestHeadRunnerFailures (5.38s)
+--- PASS: TestHeadArgsCarryNoRequestData (0.00s)
+--- PASS: TestRegistrarRegistersHeartbeatsAndReregisters (3.04s)
+--- PASS: TestRegistrarRefusesRedirect (0.00s)
+--- PASS: TestHeadArgsRaiseModelCapToFileSize (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/shard	10.028s
+--- PASS: TestReadModelInfo (0.01s)
+--- PASS: TestAutoSplitAndName (0.00s)
+--- PASS: TestInitWritesOwnerOnlyStateAndPublicGatewayFiles (0.01s)
+--- PASS: TestLoadStateIsStrict (0.01s)
+--- PASS: TestCAIsNameConstrained (0.00s)
+--- PASS: TestEnvValue (0.00s)
+--- PASS: TestPrepareWritesTrustAndConfig (0.02s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/splitlocal	0.052s
+windows vet+build ok
+darwin vet ok

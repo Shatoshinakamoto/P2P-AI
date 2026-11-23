@@ -8,6 +8,68 @@
 - **Why it is secure now:** least functionality and deny by default (NIST CM-7, AC-6), integrity of shipped and pulled content (NIST SI-7, SLSA), no path traversal or link following (CWE-22, CWE-59), owner-only storage of keys (CWE-732).
 - **Verification:** [../HistoryTest/runs/2026-11-23_095909Z_desktop-bundle_14259fc](../HistoryTest/runs/2026-11-23_095909Z_desktop-bundle_14259fc/RUN.md) (bundle tests incl. links, foreign folders, edited files), [../HistoryTest/runs/2026-11-23_095932Z_volunteer-options_14259fc](../HistoryTest/runs/2026-11-23_095932Z_volunteer-options_14259fc/RUN.md) (deprecated-node refusal, options checks), [../HistoryTest/runs/2026-11-23_095951Z_dependency-scan_14259fc](../HistoryTest/runs/2026-11-23_095951Z_dependency-scan_14259fc/RUN.md).
 
+## 2026-11-23 — Resident split head: per-request authorization kept, bounded stdin protocol
+- **Type:** hardening (new mode with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-345, CWE-294, CWE-20, CWE-400, CWE-770, CWE-117, CWE-214, CWE-532, CWE-78, CWE-88, CWE-404.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:**
+  - `P2P-AI-Distributed/CPP/runtime/src/stage_head.cpp`, `stage_head_main.cpp`, `include/p2pgpu/stage_head.hpp`
+  - `P2P-AI-Nodes/Go/internal/shard/resident.go`, `config.go`, `runner.go`, `prepare_*.go`, `cmd/p2pshard`
+  - `internal/splitlocal/run.go`
+- **What changed:**
+  - `p2p_stage_head --mode serve` keeps its layers loaded. Each request still has its plan verified on its own (pinned gateway key, lifetime, model digest, this node as stage 0). The plan must also assign exactly the loaded layer range, and the tail still enforces single use.
+  - Every protocol length is checked against the existing caps (plan 32 KiB, prompt 1 MiB, 4096 tokens) before a byte is read. Lines are capped at 128 bytes. A malformed line ends the head (fail closed). Error details are printable ASCII and at most 300 bytes. stdin and stdout are in binary mode on Windows.
+  - The KV cache is reset at the start of every session (StageHead::open), so no request's context reaches the next.
+  - p2pshard sends the plan and prompt only through a private pipe to its own child, never argv or a file. It bounds every answer length (output cap, 4 KiB details) before reading.
+  - On the run deadline p2pshard kills the head and starts a fresh one for the next request. On Linux the head gets Pdeathsig, so it never outlives p2pshard.
+- **Why it is secure now:** keeping the process alive changes no authorization (NIST AC-3, IA-3; CWE-345, CWE-294). Every input stays bounded (CWE-400, CWE-770). A stuck head cannot hold the node (NIST SC-5).
+- **Accepted risk:** the head's GPU memory and its identity seed stay in memory while p2pshard runs (before, only for one request). `head.mode` `per_request` restores the old lifetime.
+- **Verification:** HistoryTest/runs/2026-11-23_082354Z_sharded_4e1fb82 (serve protocol malformed-input tests; Go deadline, crash and oversize-answer tests with the race detector), `2026-11-23_082354Z_split-sessions_4e1fb82` (forged plan refused through a resident head), `2026-11-23_082354Z_split-helper_4e1fb82`. gitleaks: no leaks.
+## 2026-11-23 — git_commit: checkpoints and patches made by an agent
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-77, CWE-93, CWE-150, CWE-362, CWE-367, CWE-400, CWE-639
+- **Severity:** n/a (new code)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/commit_tools.go`, `commit_patch.go`, `projects_api.go` (`saveSnapshotIf`, the patch route), `node_workspace_delta.go`
+- **What changed:** `git_commit` is write class: the editor role, and a per-call approval in agent runs and MCP exec sessions. Unknown arguments and modes are refused. The message is checked (UTF-8, at most 4,000 bytes), carriage returns become line feeds and other control characters are removed; it is stored as text and never reaches a command line. What becomes the version is decided by the existing delta checks (hashes, scan, conflicts). The checkpoint is saved only at the version the delta made; if the project moved on, no checkpoint is made. The starting point is added under the project lock, so two first calls cannot both add one. The patch is built from validated manifests only (relative paths, no `..`); body lines git would read as the end of the message or a diff start are indented; binary, oversized or too-different files are listed instead of inlined; the patch stops at 8 MiB; it is served as `text/plain` attachment with `nosniff` and `no-store`, to viewers of the project only.
+- **Why it is secure now:** no model text becomes a command or a header (CWE-77, CWE-93; ASVS V5.3); changes need a person's approval (NIST AC-3, OWASP LLM06); integrity of the version comes from the existing delta checks (NIST SI-7); bounded work (CWE-400).
+- **Verification:** `commit_tools_test.go` (viewer 403, bad arguments 400, control characters removed, one starting point, a real `git am` of the patch with a hostile message body, 150 random edits applied by real `git apply`, a deleted previous checkpoint gives 409); PC run linked from docs/features/git-commit-tool.md section 8.
+
+## 2026-11-23 — Gateway replicas: node approvals and the node signing key shared through Redis
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-362, CWE-400, CWE-636
+- **Severity:** n/a (before, an approval or revocation on one replica was unknown to the others: a revoked node could still be used through another replica)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/shared_nodes.go`, `node_approval.go`, `server.go`
+- **What changed:** with `GATEWAY_REDIS_URL`, approvals are a Redis hash changed only by Lua scripts (cap check and version bump in one step); each replica reloads within 2 s; every record is validated before use, and a replica refuses to start on a damaged table. When Redis cannot be read the last good copy is used for at most 30 s, then dispatch fails closed and approving answers 503. A replica whose node signing key differs from the stored one refuses to start.
+- **Why it is secure now:** one source of truth for which nodes may work (NIST AC-3, AC-2(3) for revocation), failing closed when it is unreachable (CWE-636, NIST SC-24); bounded table (CWE-400).
+- **Verification:** `shared_nodes_test.go` incl. `TestSharedApprovalsRealRedis`; HistoryTest/runs/2026-11-23_034334Z_gateway_11b3f9b (pass, real Redis, `-race`).
+
+## 2026-11-23 — Agent tools rerun_failures and format_check; option-like file names in the checker programs
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-88, CWE-20, CWE-22, CWE-117, CWE-400, CWE-94
+- **Severity:** n/a (the option-like file name issue was found while building `format_check`; no report or known use. A project file named `-w.go` could have been read by `gofmt -l` in `diagnostics` as a flag; in the sandbox, on a throw-away snapshot)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool.go`, `format_tools.go`, `quality_tools.go` (shared head), `node_workspace_sandbox.go`
+- **What changed:** `rerun_failures` takes the failed test names back from the caller and checks each against a per-framework allow-list; none may start with `-`; pytest names go after `--`, cargo names after `--exact`, go names are quoted into one anchored `-run` pattern; exec class with per-call approval. `format_check` runs fixed, read-only programs (`gofmt -d`, `rustfmt --check`, `clang-format --dry-run`, a whitespace scan), chosen from an allow-list, each under the runner's 4096-byte argument limit. The shared file walk now passes names starting with `-` as `./name`.
+- **Why it is secure now:** no caller text becomes an option or program text (CWE-88, CWE-94; ASVS V5.3.8); project code only runs with an approval (NIST AC-3, OWASP LLM06); bounded input and output (CWE-400).
+- **Verification:** hostile-name tests for every framework, a real `gofmt` run on a file named `-w.go` (left unchanged), a test that no format program holds a write flag; HistoryTest/runs/2026-11-23_033343Z_gateway_06b9c7f (pass), 2026-11-23_033522Z_toolkits_06b9c7f (pass); the earlier full run 2026-11-23_032941Z_gateway_856530f failed one bundle count test, fixed.
+
+## 2026-11-23 — Desktop app sign-in with universal accounts (ADR-030 A3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (new feature); controls for CWE-352, CWE-208, CWE-330, CWE-522, CWE-532, CWE-362, CWE-613, CWE-295, CWE-319, CWE-78, CWE-88, CWE-400
+- **Severity:** n/a
+- **Affected:** `P2P-AI-Desktop/core/src/account.rs`, `core/src/admin.rs`, `app/src-tauri/src/account_cmds.rs`, `app/src/pages/Account.tsx`
+- **What changed:** native sign-in per RFC 8252: a listener on 127.0.0.1 with a random port, one matching callback, loopback peers only, 5 s reads, 8 KiB, closed after 5 minutes or Cancel. PKCE S256 and a 256-bit state from the OS CSPRNG, compared in constant time. The home must be `https://` (Mozilla roots, no redirects, no proxy, 15 s, 64 KiB); `http://` is allowed only on 127.0.0.1 or [::1] with a port (DEV ONLY). The refresh token lives only in the OS keychain and never crosses the IPC. Refreshes run under one lock, and the rotated token is stored first. A refused refresh forgets the sign-in; 429 keeps it. The browser starts without a shell (rundll32 on Windows). The gateway check sends the token only to this setup's gateway over TLS to the stack CA, and refuses the shared `volunteer-gw` id.
+- **Why it is secure now:** RFC 8252, RFC 7636, RFC 6749 10.12; NIST IA-2, IA-5, SC-8, AC-2; OWASP ASVS V3 and its OAuth and OIDC chapter.
+- **Verification:** core unit tests, live test against the real account service (7 steps incl. forged callback and revoke of the latest token), UI smoke 72/72: HistoryTest/runs/2026-11-23_031537Z_desktop_32f7a22, 2026-11-23_031721Z_desktop_32f7a22, 2026-11-23_031734Z_desktop_32f7a22.
+
+## 2026-11-23 — Accepted risk: keyring's Linux Secret Service crates are unmaintained (desktop app)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** RUSTSEC-2026-0370 (zvariant 5.15.1), RUSTSEC-2026-0371 (zbus_names 4.3.5), RUSTSEC-2026-0372 (zvariant_derive 5.15.1); informational "unmaintained", no vulnerability, no CVE
+- **Severity:** none scored (informational)
+- **Affected:** `P2P-AI-Desktop/app/src-tauri` Linux builds, through keyring 4.2.0 -> zbus-secret-service-keyring-store 1.0.1 -> zbus 5.19.0
+- **What changed:** nothing to fix: the crates moved into zbus 6, and keyring's store still uses zbus 5. The IDE carries the same accepted risk (its SECURITY-LOG). `cargo audit` reports these as warnings only, so CI is unaffected. `chrono` (RUSTSEC-2026-0543, unmaintained) was already in the lock.
+- **Why it is acceptable:** no known vulnerability; the crates only encode D-Bus messages to the local Secret Service. Revisit when keyring moves to zbus 6.
+- **Verification:** OSV.dev querybatch of all 512 locked crates on 2026-11-23: HistoryTest/runs/2026-11-23_031200Z_desktop_32f7a22.
+
 ## 2026-11-23 — Split helper p2psplit: name-constrained local CA, owner-only state, Windows OWNER RIGHTS, model size cap
 - **Type:** hardening (new feature with its controls), plus two accepted risks
 - **CVE / CWE / advisory:** none. Controls for CWE-295, CWE-732, CWE-426, CWE-78, CWE-88, CWE-20, CWE-400, CWE-117, CWE-250.

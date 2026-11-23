@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0032eb48937fc3e689b2af0786e8689a7b0a9e01874d21e9e839d61ee7cc5a1c",
+   "size": 1995
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c6a8e969723caa605acfd970a2426ca2c911f2f757cd370588bf861d5243105f",
+   "size": 128
+  },
+  "logs/acl1.log": {
+   "sha256": "6596a202ea0ea074b5dfa8655a92d33a171614f366b6c2438a604f2604fa702a",
+   "size": 949
+  },
+  "results/summary.txt": {
+   "sha256": "a6bdb69c543f7a923607a0f2601c90d74a83841118186e04a34300d9fa3d45dc",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cde941eb5b4b8037942608ec111e403cec03b88729e104081818a9b9d6f48b61",
+  "run_id": "2026-11-23_041714Z_gateway_8b023c9"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-2jylpu (PR 626)",
+  "collected_utc": "2026-11-23T04:21:19Z",
+  "commit": "c662931f",
+  "count_unit": "",
+  "date_utc": "2026-11-23T04:21:19Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_042119Z_desktop_c662931",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "roadmap rank 4 thread (desktop A3)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC desktop account sign-in live test against the real p2p-accounts: pass (7 steps)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

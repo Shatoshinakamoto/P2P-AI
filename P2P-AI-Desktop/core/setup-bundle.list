@@ -97,6 +97,10 @@
 644 P2P-AI-Gateways/Go/internal/gateway/client_ip_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/code_nav_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/code_nav_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/commit_local.go
+644 P2P-AI-Gateways/Go/internal/gateway/commit_patch.go
+644 P2P-AI-Gateways/Go/internal/gateway/commit_tools.go
+644 P2P-AI-Gateways/Go/internal/gateway/commit_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/compose_policy.go
 644 P2P-AI-Gateways/Go/internal/gateway/compose_policy_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/compose_test_tools.go
@@ -145,6 +149,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/federation_nested.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_nested_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_ops_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/format_tools.go
+644 P2P-AI-Gateways/Go/internal/gateway/format_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/gateway_close_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/gateway_test.go
@@ -255,6 +261,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/quality_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool.go
+644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/scheduler.go
@@ -273,6 +281,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/shared_admin.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_leases.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_modes_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_nodes.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_nodes_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_registry.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_sched.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_sched_redis_test.go
@@ -521,7 +531,11 @@
 644 P2P-AI-Nodes/Go/internal/shard/config.go
 644 P2P-AI-Nodes/Go/internal/shard/perms_unix.go
 644 P2P-AI-Nodes/Go/internal/shard/perms_windows.go
+644 P2P-AI-Nodes/Go/internal/shard/prepare_linux.go
+644 P2P-AI-Nodes/Go/internal/shard/prepare_other.go
 644 P2P-AI-Nodes/Go/internal/shard/register.go
+644 P2P-AI-Nodes/Go/internal/shard/resident.go
+644 P2P-AI-Nodes/Go/internal/shard/resident_test.go
 644 P2P-AI-Nodes/Go/internal/shard/runner.go
 644 P2P-AI-Nodes/Go/internal/shard/server.go
 644 P2P-AI-Nodes/Go/internal/shard/shard_test.go
@@ -737,6 +751,7 @@
 644 deploy/requirements/sandbox-dev-data.txt
 644 deploy/toolkits/README.md
 644 deploy/toolkits/code-nav.json
+644 deploy/toolkits/commit.json
 644 deploy/toolkits/compose-lab.json
 644 deploy/toolkits/compose-test.json
 644 deploy/toolkits/context-pool.json

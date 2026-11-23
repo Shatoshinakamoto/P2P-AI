@@ -121,6 +121,8 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
   refused**; a setup without web tools says nothing can leave. On a node, **Commands your node refused** counts the
   refused commands by reason and links to Activity; with a gateway, a pointer to the Audit log.
 
+**Account page (2026-11-23, ADR-030 A3, [desktop-account-sign-in.md](desktop-account-sign-in.md)).** Sign in with a P2P-AI account in the system browser (loopback PKCE, refresh token in the OS keychain): profile, own password, sessions with End, sign-out; on a gateway computer, Use for my gateway fills Setup's `accounts-homes` option and Check my gateway asks the running gateway. Every role; bottom group.
+
 **P2P-AI-Stuns (2026-11-23, ADR-032 phase 5).** The Connectivity page's **STUN servers for this setup** panel lists
 the P2P-AI-Stuns servers from the master's signed list, verified in Rust and marked **Project** or **Volunteer**. If
 there is no list, it says why: no master address in this release yet, opted out, or the list failed its checks. The
@@ -319,6 +321,7 @@ digest the gateway uses its catalog's pin or the digest a node already reports; 
 | lucide-react | 1.66.0 | icons as inline SVG | `npm audit` 2026-11-16: 0; 1.66.0 (2026-10-31) chosen over the newest 1.73.0 (2 days old) |
 | tailwindcss, @tailwindcss/vite | 4.3.4 | styles, built into one CSS file (dev) | `npm audit` 2026-11-16: 0; 4.3.4 (2026-11-02) chosen over 4.3.5 (10 days old) |
 | @types/react, @types/react-dom | 19.3.0 | types (dev) | `npm audit` 2026-11-16: 0 |
+| keyring (Rust, shell) | 4.2.0 | Account page: refresh token in the OS keychain (2026-11-23) | OSV.dev 2026-11-23: no vulnerability; three informational "unmaintained" notices on Linux (zvariant, zbus_names, zvariant_derive), see below and [desktop-account-sign-in.md](desktop-account-sign-in.md) |
 
 JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not used (one dependency fewer; no Fast Refresh in dev).
 
@@ -326,6 +329,9 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 (RUSTSEC-2024-0429, an unsound `VariantStrIter` iterator, fixed in glib 0.20, which the GTK 3 bindings cannot use) and
 `proc-macro-error` 1.0.4 (RUSTSEC-2024-0370, unmaintained, used at build time). The app never calls
 `VariantStrIter`. CI's `cargo audit` ignores exactly these two, and [SECURITY-LOG](../SECURITY-LOG.md) records it.
+Since 2026-11-23 `keyring`'s Linux Secret Service store adds `zvariant`, `zbus_names` and `zvariant_derive` 5.x
+(RUSTSEC-2026-0370, -0371, -0372: unmaintained, merged into zbus 6; warnings only, no vulnerability), the same accepted
+risk as the IDE. `chrono` (RUSTSEC-2026-0543, unmaintained) was already in the lock.
 
 ## 6. Limitations and known risks
 
@@ -362,6 +368,8 @@ JSX is compiled by Vite's own Oxc transform, so `@vitejs/plugin-react` is not us
 | The window shows "Hmmm... can't reach this page, 127.0.0.1 refused to connect" | The binary was built with plain `cargo build --release`, so it looks for the dev server. Build it with `npm run release` instead ([commands](../commands/desktop-app.md)); newer shells refuse to compile that way |
 
 ## 8. Test evidence
+
+* Account page (2026-11-23): core, live sign-in against the real account service, shell and UI smoke 72 of 72; see [desktop-account-sign-in.md](desktop-account-sign-in.md#8-test-evidence) ([UI run](../../HistoryTest/runs/2026-11-23_031734Z_desktop_32f7a22/RUN.md), [live run](../../HistoryTest/runs/2026-11-23_031721Z_desktop_32f7a22/RUN.md)).
 
 * Files and history page (2026-11-17): core `file_history.rs` tests, shell, UI smoke 66 of 66 with two new checks ([run](../../HistoryTest/runs/2026-11-17_130550Z_desktop_ac6eb53/RUN.md)); the Go node side ([run](../../HistoryTest/runs/2026-11-17_130005Z_node-go_b21c1a0/RUN.md)). Live PC check (2026-11-23): a real agent run (qwen2.5-coder:7b on the host Ollama) changed project files through the node's write tools, and the node's real `/changes` answers parsed with every kind (synced, changed, mkdir, created, moved, deleted), newest first, lines counted; a bad copy id was refused with 400 ([run](../../HistoryTest/runs/2026-11-23_032033Z_desktop_901474c/RUN.md)). Repeat it with `core/tests/file_history_live.rs`.
 

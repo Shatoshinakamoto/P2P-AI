@@ -299,6 +299,11 @@ func nodeToolNames(p *attachedPeer) map[string]bool {
 			}
 		}
 	}
+	if hasWorkspaceFeature(p, workspaceDeltaFeature) {
+		// Not a tool: marks that the node can send the copy's changes back, for gateway tools built on it
+		// (git_commit, gatewayToolNeeds). "#" never starts a tool name, so it cannot collide with one.
+		out[nodeFeatureDelta] = true
+	}
 	if !hasWorkspaceFeature(p, workspaceToolsFeature) {
 		return out
 	}

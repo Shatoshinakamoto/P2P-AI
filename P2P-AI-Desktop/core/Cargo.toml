@@ -26,6 +26,9 @@ base64 = "0.23.1"
 # Node approval (src/admin.rs): a small blocking HTTPS client to the gateway's admin API on 127.0.0.1. rustls with
 # its ring provider; the default features are off so no gzip; roots are set to the stack's own CA in code.
 ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
+# Account sign-in (src/account.rs): the OS CSPRNG for the PKCE verifier and state. 0.2.17 is already in the lock
+# (through ring), so the app gains no new crate.
+getrandom = "0.2.17"
 # The master's signed P2P-AI-Stuns list (src/master_list.rs, ADR-032 phase 5): Ed25519 verification. ring 0.17.14 is
 # already locked as ureq's rustls provider, so this adds no new crate; it is used only through its verify API.
 ring = "0.17.14"

@@ -101,7 +101,7 @@ Go standard library only (`encoding/json`, `os`, `sync`, `math`). No new third-p
 
 ## 6. Limitations and known risks
 * **Not attestation.** Approval caps what a node can claim; it does not prove the node has that hardware. A node that has less than it claims will be slow or fail jobs, which the existing failure counting handles. Real attestation (signed GPU reports, TPM) is still on the roadmap.
-* **Per replica.** Approvals live in each gateway process, like attachment itself. Several replicas each need the approval (their own file). Sharing approvals through Redis is a to-do.
+* **Replicas.** Since 2026-11-23, with `GATEWAY_REDIS_URL` every replica shares the approvals (replicas phase 1, [gateway-replicas.md](gateway-replicas.md)): Redis is the source, `GATEWAY_NODE_APPROVALS_FILE` is imported once at the first start with Redis (Redis wins on conflict) and is then neither read nor written, and a change on one replica reaches the others within about 2 s. If Redis does not answer for 30 s, no node counts as approved until it does (fail closed). Attachment itself is still per replica (phase 2).
 * **Peer id is the identity.** If a node loses its identity key (for example `docker compose down -v`), it gets a new peer id and needs a new approval. A stolen node key plus the enrollment token lets someone else use that node's approval; keep both secret and revoke on loss.
 * **Models are still claims.** Approval limits hardware, not the model list. A node can only receive work for models it advertises, but the gateway cannot check what the model really is.
 * On Windows (native gateway, not containers) the file mode check is skipped; protect the file with an ACL.
@@ -115,6 +115,8 @@ Go standard library only (`encoding/json`, `os`, `sync`, `math`). No new third-p
 | Node attached but gets no work, `routed: false` | It is awaiting approval. Approve it (step 3). |
 | `POST /v1/admin/nodes/approve` answers 409 | Approval is off on this gateway. |
 | Answers 400 `node is not attached: give max_vram_gb, max_ram_gb and max_cpu_cores` | Pre-approval needs all three limits. |
-| Answers 503 `approval could not be stored` | The approvals file's directory is not writable (read-only volume, disk full). Nothing was changed. |
+| Answers 503 `approval could not be stored` | The approvals file's directory is not writable (read-only volume, disk full), or with Redis: Redis did not answer or the shared table is full. Nothing was changed. |
+| Gateway exits: `shared state ... loading the shared node approvals: shared approvals: an invalid record` | A record in `<prefix>:nodeappr` fails validation (edited by hand or tampered). Fix or delete it with `redis-cli HDEL`, then `INCR <prefix>:nodeappr:ver`. |
+| Approved on one replica, another still shows `routed: false` | Wait about 2 s (the next check) and the node's next heartbeat. |
 | Log line `claims more hardware than approved` | The node claims more than its limits. Expected if you approved lower limits on purpose; otherwise ask its operator. |
 | Smoke: `approval is off unless configured` fails | The gateway runs with approval on but the smoke was not told; set `GATEWAY_NODE_REQUIRE_APPROVAL` for both (deploy/compose.yml does), or leave it off for `scripts/p2p.py docker-p2p`, whose later steps expect the node to stay routed. |

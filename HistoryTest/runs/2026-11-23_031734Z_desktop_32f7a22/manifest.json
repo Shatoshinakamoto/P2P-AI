@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1dc088562d7b4fe0ce1b29d32372c7ba39f9f9fd2f3df840e0c66e81d38e4aba",
+   "size": 1834
+  },
+  "command.txt": {
+   "sha256": "2e809bf721b6e1e8cb0148f0c959733b4664a16e645770986bbe714be5d14843",
+   "size": 230
+  },
+  "environment.md": {
+   "sha256": "cc188720a718b36109b676fb1f0f47e38e3f9e2fb632ca17f4319efa36c959fb",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "576fb4d4af9be1d44e44fd7819e07d63299757f9ae27b1bff2aef2cb29075f62",
+   "size": 6326
+  },
+  "results/summary.txt": {
+   "sha256": "a545f3f805d4e9e4fad12225acaca1c2f7b4e314fffb77323692469c5de7262a",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2617dfa8caf8f34dab7e138fcabd4d450bb8390681065b422e41b82e26507305",
+  "run_id": "2026-11-23_031721Z_desktop_32f7a22"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "",
+  "commit": "32f7a22455f9962283a836495732aae33210846a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:17:34Z",
+  "dirty": false,
+  "duration_s": 21.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_031734Z_desktop_32f7a22",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "P2P-AI rank 4 A3 desktop sign-in",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop view tests, typecheck, build and UI smoke with the Account page",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

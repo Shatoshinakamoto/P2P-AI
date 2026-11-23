@@ -223,6 +223,8 @@ func Prepare(ctx context.Context, o RunOptions) (tail, shard *exec.Cmd, logs [2]
 			"peer_id": HeadID, "identity_seed": p("head.seed"), "trust": p("head.trust"),
 			"trusted_gateways": []string{gwID}, "backend": s.Backend, "gpu_device": s.HeadGPU, "n_ctx": s.NCtx,
 			"recv_timeout_ms": 600000,
+			// Resident head: its layers load once, before p2pshard registers, instead of on every request.
+			"mode": "resident", "layers": "0:" + strconv.Itoa(s.Split), "load_timeout_s": 1800,
 		},
 		"max_new_tokens": s.MaxTokens, "run_timeout_s": 1800,
 	}

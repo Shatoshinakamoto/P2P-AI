@@ -39,6 +39,7 @@
 //!
 //! Dependencies: serde and serde_json (parsing), regex (the list's patterns); see Cargo.toml.
 
+pub mod account;
 pub mod admin;
 pub mod args;
 pub mod bundle;

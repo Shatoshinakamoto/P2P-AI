@@ -1,0 +1,3 @@
+[21/22] Building CXX object CMakeFiles/test_mtls.dir/runtime/tests/test_mtls.cpp.obj
+[22/22] Linking CXX executable test_mtls.exe
+exe count: 17

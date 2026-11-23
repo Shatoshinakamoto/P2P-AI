@@ -1,0 +1,4 @@
+p2psplit: starting the tail stage (hashing the model and loading its layers)
+p2psplit: tail ready; starting the head node (p2pshard)
+p2psplit: ready; the gateway serves the split model qwen2.5-0.5b-instruct-q4_0:split
+p2psplit: stopping

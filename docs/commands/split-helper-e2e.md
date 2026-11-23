@@ -14,11 +14,12 @@ Checks:
 2. `run` becomes ready.
 3. A non-streamed answer comes back through the gateway.
 4. A streamed answer comes back with the same greedy text.
-5. The gateway logs one audit line per plan (native mode).
-6. On POSIX, the state folder is 0700 and its files are 0600.
-7. The gateway-facing folder holds no private key.
-8. The helper's CA has its name constraints.
-9. Stopping the helper closes both stages' ports.
+5. The head stayed resident (added 2026-11-23): p2pshard loaded its layers once, before it registered, and both answers used that one head (`resident head ready` appears once in `p2pshard.log`).
+6. The gateway logs one audit line per plan (native mode).
+7. On POSIX, the state folder is 0700 and its files are 0600.
+8. The gateway-facing folder holds no private key.
+9. The helper's CA has its name constraints.
+10. Stopping the helper closes both stages' ports.
 
 ## Synopsis
 ```
