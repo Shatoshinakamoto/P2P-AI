@@ -47,6 +47,8 @@ var agentToolExamples = map[string]Map{
 	"run_python":              {"code": "import glob\nprint(len(glob.glob('**/*.py', recursive=True)))"},
 	"run_tests":               {"framework": "pytest"},
 	"test_matrix":             {"framework": "pytest"},
+	"rerun_failures":          {"framework": "pytest", "tests": []any{"tests/test_calc.py::test_add"}},
+	"format_check":            {"checker": "go", "path": "cmd"},
 	"dc_read_file":            {"path": "docs/report.pdf"},
 	"dc_get_file_info":        {"path": "data/sales.xlsx"},
 	"dc_search":               {"pattern": "TODO", "file_pattern": "*.py"},

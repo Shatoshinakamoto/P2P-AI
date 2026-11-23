@@ -98,11 +98,12 @@ var toolBundles = []toolBundle{
 			"process_list", "session_close"},
 	},
 	{
-		Name: "review", Version: "0.1.0", Title: "Read and review a project without changing it",
+		// 0.2.0 (2026-11-23): format_check (format_tools.go), read only like diagnostics.
+		Name: "review", Version: "0.2.0", Title: "Read and review a project without changing it",
 		Note: "Bundle review: nothing in this run changes the project. Name the files and lines your findings are about.",
 		Tools: []string{"read_file", "list_files", "find_files", "search_text", "find_definition", "context_search",
 			"context_outline", "workspace_diff", "git_status", "git_diff", "git_log", "git_show", "git_blame",
-			"diagnostics", "lookup_docs"},
+			"diagnostics", "format_check", "lookup_docs"},
 	},
 }
 

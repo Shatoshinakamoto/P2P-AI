@@ -82,7 +82,7 @@ func TestToolBundleRuns(t *testing.T) {
 	bundle := run["bundle"].(map[string]any)
 	sk := skippedOf(run)
 	// The context pool is off in this gateway, so its two tools are left out (its gate).
-	if bundle["name"] != "review" || bundle["version"] != "0.1.0" || len(sk) != 2 ||
+	if bundle["name"] != "review" || bundle["version"] != "0.2.0" || len(sk) != 2 ||
 		sk["context_search"] != "off_on_gateway" || sk["context_outline"] != "off_on_gateway" {
 		t.Fatalf("bundle view: %v", bundle)
 	}
