@@ -4,7 +4,7 @@
 The head node of a split model session started by the gateway ([features/split-sessions.md](../features/split-sessions.md)). It does four things:
 - registers with the gateway as a `distributed` node for one model;
 - accepts the gateway's HMAC-signed `/api/chat` requests;
-- runs [`p2p_stage_head`](p2p-stage-head.md) once per request, with the single-use plan the gateway signed for that request (`X-P2P-Plan` header);
+- passes each request to [`p2p_stage_head`](p2p-stage-head.md) with the single-use plan the gateway signed for it (`X-P2P-Plan` header). By default one head stays running with its layers loaded (`head.mode` `resident`, `p2p_stage_head --mode serve`), so answers do not pay the model load. With `head.layers` set, it loads them before registering. `head.mode` `per_request` starts a head for each request instead;
 - answers in Ollama format.
 
 The tail stage, [`p2p_stage_worker`](p2p-stage-worker.md), runs separately. Source: `P2P-AI-Nodes/Go/cmd/p2pshard`, `internal/shard`.
@@ -63,6 +63,7 @@ The head process inherits p2pshard's environment, for example `GGML_VK_VISIBLE_D
 JSON lines on stderr. They contain:
 - `p2pshard serving`, `registered with the gateway` (node id, model, heartbeat interval);
 - `request refused` (reason, remote address);
+- `loading the head's layers` (layers) and `resident head ready` (layers), once per head start in resident mode with `head.layers`; without it, `resident head started; its layers load with the first request`;
 - `head run done` (job id, turns, seconds, tokens);
 - `head run failed` (job id, exit code, the head's sanitized last status line).
 

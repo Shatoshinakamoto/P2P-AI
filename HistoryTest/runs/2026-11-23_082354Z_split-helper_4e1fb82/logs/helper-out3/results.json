@@ -1,0 +1,28 @@
+{
+  "mode": "native",
+  "passed": 10,
+  "failed": 0,
+  "checks": [
+    "PASS p2psplit init succeeds",
+    "PASS p2psplit run becomes ready (tail loaded, head registered)",
+    "PASS non-streamed /api/chat through the gateway answers 200 with text",
+    "PASS streamed /api/chat answers 200 with a done line and the same greedy text",
+    "PASS the head loaded its layers once, before registering, and stayed loaded for both answers",
+    "PASS the gateway logged a signed plan per request",
+    "PASS the helper's state folder is 0700 and every file in it 0600",
+    "PASS no private key in the gateway-facing folder",
+    "PASS the helper CA is name-constrained to host.docker.internal and its trust domain",
+    "PASS stopping p2psplit stops the tail and the head node"
+  ],
+  "timings": {
+    "init_s": 10.6,
+    "helper_ready_s": 5.0,
+    "first_answer_s": 0.4,
+    "second_answer_s": 0.4
+  },
+  "model_sha256": "7671c0c304e6ce5a7fc577bcb12aba01e2c155cc2efd29b2213c95b18edaf6ed",
+  "split": "17:24",
+  "backend": "cpu",
+  "head_gpu": 0,
+  "tail_gpu": 0
+}

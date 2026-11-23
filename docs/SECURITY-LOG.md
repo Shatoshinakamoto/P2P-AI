@@ -88,6 +88,23 @@
 - **Why it is secure now:** a party that can write to Redis but does not hold the node key file cannot add a node, command a node or change an answer (CWE-345, NIST SC-8, SI-7); replay is refused (CWE-294); authorization stays with the home replica on every job (NIST AC-3); bounded resources (CWE-770, NIST SC-5); fail closed (CWE-636). Accepted risk: a party holding the node key file can do all of this, as it already could sign node commands; keep the file owner-only and from a secrets manager.
 - **Verification:** `shared_relay_test.go` (tampered, copied and expired adverts; forged, misdirected, stale and replayed forward requests; forged answer record; stopped home replica; key checks); HistoryTest/runs/2026-11-23_043900Z_gateway_53fa5d8 (fail, settings list; fixed) and HistoryTest/runs/2026-11-23_044400Z_gateway_9a5fc47 (pass, PC full module and real Redis).
 
+## 2026-11-23 — Resident split head: per-request authorization kept, bounded stdin protocol
+- **Type:** hardening (new mode with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-345, CWE-294, CWE-20, CWE-400, CWE-770, CWE-117, CWE-214, CWE-532, CWE-78, CWE-88, CWE-404.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:**
+  - `P2P-AI-Distributed/CPP/runtime/src/stage_head.cpp`, `stage_head_main.cpp`, `include/p2pgpu/stage_head.hpp`
+  - `P2P-AI-Nodes/Go/internal/shard/resident.go`, `config.go`, `runner.go`, `prepare_*.go`, `cmd/p2pshard`
+  - `internal/splitlocal/run.go`
+- **What changed:**
+  - `p2p_stage_head --mode serve` keeps its layers loaded. Each request still has its plan verified on its own (pinned gateway key, lifetime, model digest, this node as stage 0). The plan must also assign exactly the loaded layer range, and the tail still enforces single use.
+  - Every protocol length is checked against the existing caps (plan 32 KiB, prompt 1 MiB, 4096 tokens) before a byte is read. Lines are capped at 128 bytes. A malformed line ends the head (fail closed). Error details are printable ASCII and at most 300 bytes. stdin and stdout are in binary mode on Windows.
+  - The KV cache is reset at the start of every session (StageHead::open), so no request's context reaches the next.
+  - p2pshard sends the plan and prompt only through a private pipe to its own child, never argv or a file. It bounds every answer length (output cap, 4 KiB details) before reading.
+  - On the run deadline p2pshard kills the head and starts a fresh one for the next request. On Linux the head gets Pdeathsig, so it never outlives p2pshard.
+- **Why it is secure now:** keeping the process alive changes no authorization (NIST AC-3, IA-3; CWE-345, CWE-294). Every input stays bounded (CWE-400, CWE-770). A stuck head cannot hold the node (NIST SC-5).
+- **Accepted risk:** the head's GPU memory and its identity seed stay in memory while p2pshard runs (before, only for one request). `head.mode` `per_request` restores the old lifetime.
+- **Verification:** HistoryTest/runs/2026-11-23_082354Z_sharded_4e1fb82 (serve protocol malformed-input tests; Go deadline, crash and oversize-answer tests with the race detector), `2026-11-23_082354Z_split-sessions_4e1fb82` (forged plan refused through a resident head), `2026-11-23_082354Z_split-helper_4e1fb82`. gitleaks: no leaks.
 ## 2026-11-23 — git_commit: checkpoints and patches made by an agent
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-77, CWE-93, CWE-150, CWE-362, CWE-367, CWE-400, CWE-639

@@ -31417,7 +31417,7 @@ flowchart LR
   H --> T[p2p_stage_worker, layers K..N, GPU T]
   H --> S[p2pshard, 127.0.0.1:11500 or docker0]
   G[gateway container + compose.split.yml] -- HTTPS host.docker.internal, HMAC + plan --> S
-  S -- runs per request --> P[p2p_stage_head, layers 0..K, GPU H]
+  S -- keeps running, one request at a time on stdin --> P[p2p_stage_head --mode serve, layers 0..K, GPU H]
   P -- mTLS --> T
 ```
 
@@ -31440,7 +31440,7 @@ Security of this path:
 No new third-party dependencies. The gateway, p2pshard and `p2psplit` use the Go standard library; `p2psplit` uses `golang.org/x/sys/windows` (already in the module) for its owner-only folder DACL and job object. p2pshard's Windows file check uses `golang.org/x/sys` v0.50.0, which is already a module dependency. The stages use OpenSSL 3.x or 4.x (system or MSYS2 package), libsodium, zstd, lz4 and llama.cpp at the versions pinned in `P2P-AI-Distributed/CPP/CMakeLists.txt`. No dependency version changed in this step. A live CVE lookup was not repeated for this change. Run `govulncheck ./...` in both Go modules and `osv-scanner` over the C++ lockfiles before a release.
 
 ### 6. Limitations and known risks
-- **The head reloads its layers for every request.** `p2p_stage_head` is one process per prompt, so each answer pays the model load: seconds for small models, longer for 32B. A long-running head mode would remove this.
+- **The head's GPU memory stays in use while p2pshard runs.** Since 2026-11-23 the head is resident by default (`head.mode` `resident`): its layers load once and every answer reuses them. Before, every answer reloaded them, which was about a minute per answer for 32B on the maintainer PC. The price is that both GPUs stay busy until Stop. `head.mode` `per_request` brings back the old behaviour when memory matters more than speed.
 - **Streaming arrives in one chunk.** The head prints the answer at the end, so a streamed request gets the whole text in one chunk followed by the done line.
 - **No tools, images, files or JSON formats.** These requests get 400; the head would silently drop them.
 - **Greedy sampling only**, as in the stage runtime. `options.num_predict` can lower the operator's `max_new_tokens`, never raise it.
@@ -31468,6 +31468,7 @@ No new third-party dependencies. The gateway, p2pshard and `p2psplit` use the Go
 | Split helper: the gateway answers 503 for the split model | The helper is not running or is still loading. See the Models page panel or `split/logs/` |
 
 ### 8. Test evidence
+- Resident head (2026-11-23), cloud CPU: helper e2e 10/10 with answers in 0.4 s ([run](HistoryTest/runs/2026-11-23_082354Z_split-helper_4e1fb82/RUN.md)), gateway path 11/11 ([run](HistoryTest/runs/2026-11-23_082354Z_split-sessions_4e1fb82/RUN.md)), unit tests ([run](HistoryTest/runs/2026-11-23_082354Z_sharded_4e1fb82/RUN.md)). Maintainer PC, both GPUs: 32B second answer 1.2 s (was about 55 s), Docker Desktop helper path 7/7 for 0.5B and 32B ([run](HistoryTest/runs/2026-11-23_083000Z_split-sessions_0b11c66/RUN.md)).
 - Cloud, Linux CPU, Qwen2.5-0.5B split 12:24, whole path through the real gateway: 11 of 11 checks passed. Gateway Go suite passed, p2pshard unit tests passed, `test_mtls` 317/0, ctest 19/19. Records: `HistoryTest/runs/` (see the "sharded" and "split-sessions" rows in [HistoryTest/README.md](HistoryTest/README.md)).
 - Split helper (desktop path), cloud, native mode: 9 of 9 ([run](HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5/RUN.md)); Go splitlocal and shard 24/24 ([run](HistoryTest/runs/2026-11-23_065901Z_split-helper_73f55e5/RUN.md)); C++ 326/0 and 19/19 with a clean Windows cross-build ([run](HistoryTest/runs/2026-11-23_065901Z_sharded_73f55e5/RUN.md)).
 - Windows, the maintainer PC, both GPUs, at d6d61cd2: partial. The 0.5B path passed only with an OWNER RIGHTS workaround and the 32B model hit the 8 GiB cap; both fixed since ([run](HistoryTest/runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md)).
@@ -40636,14 +40637,20 @@ Never substitute another project's env file or use a broad docker volume prune f
 ### Purpose
 Runs the **head stage** of a two-node layer-sharded model: the first layers of a pinned GGUF file on this machine, the rest on a [`p2p_stage_worker`](docs/commands/p2p-stage-worker.md) tail. It takes an execution plan signed by a gateway (the `plan_b64` value from the Go gateway's `POST /v1/admin/plans`, see [features/gateway-plan-signing.md](docs/features/gateway-plan-signing.md)), checks the plan itself, loads only its own layers and the tokenizer, connects to the tail over mutually authenticated TLS 1.3, generates greedily, and prints the text. This is the head-side driver of distributed inference (REQUIREMENTS R-007). The protocol is described in [`sharded-inference.md`](P2P-AI-Distributed/CPP/docs/features/sharded-inference.md).
 
-One run serves one prompt with one plan. Plans are single-use: the tail refuses a plan it has already served, so sign a new plan for every run.
+It has two modes:
+- **One request** (the default, `--mode once`): one run serves one prompt with one plan, then exits.
+- **Resident** (`--mode serve`, added 2026-11-23): the head loads its layers once, then answers one request after another from stdin in the [serve protocol](docs/commands/p2p-stage-head.md#serve-protocol---mode-serve). [p2pshard](docs/commands/p2pshard.md) uses this by default, so a big model is not reloaded for every answer. On the maintainer PC that reload was about a minute per answer for a 32B model.
+
+Plans are single-use in both modes: the tail refuses a plan it has already served, so every request needs a new plan.
 
 ### Synopsis
 ```
 p2p_stage_head --connect IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]
                [--trust-domain DOMAIN]
                --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
-               --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|- [--prompt-format raw|chatml]
+               --model MODEL.gguf --model-sha256 HEX [--prompt-format raw|chatml]
+               --plan PLAN.b64 --prompt-file PATH|-          (one request, the default)
+             | --mode serve [--layers BEGIN:END]              (resident: requests on stdin)
                [--max-new-tokens N] [--n-ctx N] [--threads N] [--backend NAME] [--gpu-device N]
                [--connect-timeout-ms N] [--recv-timeout-ms N] [--send-timeout-ms N]
 p2p_stage_head --help
@@ -40674,13 +40681,15 @@ Every flag takes exactly one value. `--trusted-gateway` is repeatable. Unknown f
 | `--identity-seed` | path | none | 64 hex characters, mode 0600 | yes | This node's Ed25519 signing key seed; it signs every frame sent to the tail. Secret. Same checks as the worker's ([stage-worker-files.md](docs/files/stage-worker-files.md#identity-seed)). |
 | `--trust` | path | none | trust file | yes | Pinned keys: the gateways that sign plans and the **tail** (its frames are verified with its key). Format: [stage-worker-files.md](docs/files/stage-worker-files.md#trust-file). |
 | `--trusted-gateway` | string, repeatable | none | `[A-Za-z0-9._:-]{1,128}`, must have a key in `--trust` | yes | Gateways whose plans this head accepts (deny by default, NIST AC-3). |
-| `--plan` | path | none | regular file, at most 32 KiB | yes | The plan as standard base64 (the gateway's `plan_b64` value). Line breaks are allowed; anything else, or the whole JSON answer, is refused. Plans are public, so the file needs no special mode. |
+| `--mode` | `once` or `serve` | `once` | | no | `once`: one plan and one prompt from files, then exit. `serve`: resident head; see [Serve protocol](docs/commands/p2p-stage-head.md#serve-protocol---mode-serve). With `serve`, `--plan` and `--prompt-file` are refused, because every request carries its own. |
+| `--layers` | `BEGIN:END` | none (load with the first plan) | `0 <= BEGIN < END <= 100000`, decimal | no, `serve` only | Loads these layers at start, before the `READY` line, so the first answer is as fast as the others. Every plan must then give this node exactly this range, or it is refused with `NotAssigned`. Without it, the first authorized plan decides the range and later plans must match it. |
+| `--plan` | path | none | regular file, at most 32 KiB | yes (`once`) | The plan as standard base64 (the gateway's `plan_b64` value). Line breaks are allowed; anything else, or the whole JSON answer, is refused. Plans are public, so the file needs no special mode. |
 | `--model` | path | none | GGUF file (qwen2, qwen3 or qwen3moe) | yes | Model file. Only the plan's stage-0 layers are loaded, plus the tokenizer vocabulary. |
 | `--model-sha256` | hex | none | 64 hex characters | yes | SHA-256 of the model file. The plan must name this digest, and the file is hashed and must match before anything parses it (CWE-494). |
-| `--prompt-file` | path or `-` | none | regular file or stdin, 1 byte to 1 MiB | yes | The prompt. `-` reads stdin. The prompt is never logged. |
+| `--prompt-file` | path or `-` | none | regular file or stdin, 1 byte to 1 MiB | yes (`once`) | The prompt. `-` reads stdin. The prompt is never logged. |
 | `--prompt-format` | `raw` or `chatml` | `raw` | | no | `raw`: the file is plain text, tokenized as is. `chatml` (added 2026-11-23, used by [p2pshard](docs/commands/p2pshard.md)): one chat turn per line, `ROLE<TAB>BASE64(content)`, roles `system`, `user`, `assistant`, 1-512 turns, CRLF accepted, blank lines skipped, strict base64. The head renders `<\|im_start\|>role\ncontent<\|im_end\|>` per turn and ends with the assistant start, inserting the markers **by token id**, while the content is tokenized with special-token parsing off. SECURITY: text in a message can never open or close a turn (CWE-74); a model without the ChatML control tokens is refused (`ModelNotAllowed`). |
 | `--prompt` | | | | | Refused on purpose: a prompt on the command line is visible to every local user in the process list (CWE-214). |
-| `--max-new-tokens` | integer | 64 | 1-4096 | no | Most tokens to generate. Generation also stops at the model's end-of-generation token. |
+| `--max-new-tokens` | integer | 64 | 1-4096 | no | Most tokens to generate (`once`; in `serve` each request names its own, 1-4096). Generation also stops at the model's end-of-generation token. |
 | `--n-ctx` | integer | 512 | 16-32768 | no | Context length for this stage's KV cache. The tail's `--n-ctx` must be at least prompt plus generated tokens too. |
 | `--max-model-bytes` | integer | 8589934592 (8 GiB) | 1048576-4398046511104 | no | Largest GGUF file this stage loads (added 2026-11-23). Raise it for a big model, for example to the file's exact size; p2pshard and `p2psplit` do that for files over 8 GiB. Bounds what an unexpected file can make the stage map (CWE-770). |
 | `--threads` | integer | 0 | 0-1024 | no | Compute threads; 0 uses every hardware thread. |
@@ -40700,13 +40709,27 @@ Every flag takes exactly one value. `--trusted-gateway` is repeatable. Unknown f
 6. The model: hashed against `--model-sha256`, validated, and only stage 0's layers loaded; then the tokenizer; the model's layer count must equal the plan's.
 7. The connection: mTLS, and the peer id in the tail's certificate (its SPIFFE ID, in `--trust-domain` when set) must equal the plan's stage-1 peer id. Every frame from the tail must be signed by that peer's key.
 
+### Serve protocol (`--mode serve`)
+Between the head and the program that started it, over the head's stdin and stdout, in binary mode (also on Windows). stdout carries only these lines and the answer bytes. stderr keeps the usual status lines.
+
+| Direction | Line | Then |
+|---|---|---|
+| head to parent, once | `P2PHEAD1 READY <layer_begin> <layer_end>` (`0 0` until the first plan loads the layers) | |
+| parent to head, per request | `P2PHEAD1 RUN <plan_bytes> <prompt_bytes> <max_new_tokens>` | the plan (`plan_b64` text), then the prompt in `--prompt-format` |
+| head to parent | `P2PHEAD1 OK <text_bytes> <tokens> <hit_eos 0\|1> <prompt_tokens>` | the generated text (control characters removed) |
+| head to parent | `P2PHEAD1 ERR <1\|2> <detail_bytes>` | a short status text (1 runtime, 2 plan or request), printable ASCII, at most 300 bytes |
+
+Every line ends with `\n` and is at most 128 bytes. Request fields are decimal with no sign or leading zero: plan 1 to 32768 bytes, prompt 1 to 1048576 bytes, max_new_tokens 1-4096. A malformed request line means the stream is out of step: the head answers `ERR 2` and exits 2. EOF on stdin ends the head with exit 0. A refused plan or a failed session is only an `ERR` answer; the head keeps its layers and waits for the next request. If the layers cannot be loaded on the first plan, the head answers `ERR 1` and exits 1.
+
+Each request's plan goes through the same checks as a one-shot plan (steps 3 and 4 below), plus a check that it assigns the loaded layer range. The tail still enforces single use. So a resident head authorizes exactly what a one-shot head does.
+
 ### Environment variables
 None are read.
 
 ### Exit codes
 | Code | Meaning |
 |---|---|
-| 0 | Text generated, or `--help`. |
+| 0 | Text generated, or `--help`. In `serve` mode: stdin closed. |
 | 1 | Runtime error: the model or tokenizer failed to load (wrong file, built without llama.cpp), the connection failed, or the session failed (for example the tail refused the plan as already used: `session failed [PlanReplay]`). |
 | 2 | Usage, configuration or plan error: bad flags, unusable seed or trust file, the plan was refused (with its error code), an empty or oversized prompt, or a model whose layer count differs from the plan. |
 
@@ -40759,7 +40782,8 @@ node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 * **Authentication:** mTLS with the tail's SPIFFE peer id bound to the plan, and every protocol frame signed both ways (CWE-287, CWE-290, NIST IA-3, SC-8).
 * **Replay:** plans are single-use at the tail (its ledger); the head never retries a plan (CWE-294).
 * **Prompt confidentiality:** the prompt never appears on the command line or in logs (CWE-214, CWE-532). It does travel to the tail as activations, inside TLS. The tail sees enough to reconstruct the generated text; join only tails you trust.
-* **Bounds:** plan file 32 KiB, prompt 1 MiB, at most 4096 new tokens, deadlines on connect, send and receive (CWE-400, CWE-770).
+* **Bounds:** plan file 32 KiB, prompt 1 MiB, at most 4096 new tokens, deadlines on connect, send and receive (CWE-400, CWE-770). In `serve` mode every length on stdin is checked before a byte of it is read, and protocol lines are capped at 128 bytes.
+* **Resident mode** changes no authorization: each request's plan is verified on its own, the prompt arrives on a private pipe from the parent (never argv or a file), and the KV cache is reset at the start of every session, so one request's context never reaches the next.
 * **Not a compliance claim.** Formal compliance needs an assessment.
 
 ### Limitations
@@ -42365,7 +42389,7 @@ builds them: `GOOS=windows go vet ./cmd/p2psandbox/ ./internal/sandbox/ && GOOS=
 The head node of a split model session started by the gateway ([features/split-sessions.md](docs/features/split-sessions.md)). It does four things:
 - registers with the gateway as a `distributed` node for one model;
 - accepts the gateway's HMAC-signed `/api/chat` requests;
-- runs [`p2p_stage_head`](docs/commands/p2p-stage-head.md) once per request, with the single-use plan the gateway signed for that request (`X-P2P-Plan` header);
+- passes each request to [`p2p_stage_head`](docs/commands/p2p-stage-head.md) with the single-use plan the gateway signed for it (`X-P2P-Plan` header). By default one head stays running with its layers loaded (`head.mode` `resident`, `p2p_stage_head --mode serve`), so answers do not pay the model load. With `head.layers` set, it loads them before registering. `head.mode` `per_request` starts a head for each request instead;
 - answers in Ollama format.
 
 The tail stage, [`p2p_stage_worker`](docs/commands/p2p-stage-worker.md), runs separately. Source: `P2P-AI-Nodes/Go/cmd/p2pshard`, `internal/shard`.
@@ -42424,6 +42448,7 @@ The head process inherits p2pshard's environment, for example `GGML_VK_VISIBLE_D
 JSON lines on stderr. They contain:
 - `p2pshard serving`, `registered with the gateway` (node id, model, heartbeat interval);
 - `request refused` (reason, remote address);
+- `loading the head's layers` (layers) and `resident head ready` (layers), once per head start in resident mode with `head.layers`; without it, `resident head started; its layers load with the first request`;
 - `head run done` (job id, turns, seconds, tokens);
 - `head run failed` (job id, exit code, the head's sanitized last status line).
 
@@ -42449,7 +42474,7 @@ The whole path on one machine, with a disposable CA and keys: [split-session-e2e
 `p2psplit` runs one big model across two GPUs of this computer as a [split session](docs/features/split-sessions.md) of the volunteer gateway in the same setup folder. It is what the desktop app's **Split a big model across my GPUs** checkbox uses.
 
 - `init` prepares everything once. It reads the model's layer count from the GGUF file, hashes the file, makes a small name-constrained CA with the stage certificates, makes the two identity seeds, and writes the gateway's pipelines file.
-- `run` starts the tail stage (`p2p_stage_worker`) and the head node (`p2pshard`) and keeps them running until it is stopped.
+- `run` starts the tail stage (`p2p_stage_worker`) and the head node (`p2pshard`) and keeps them running until it is stopped. p2pshard keeps the head resident: the head loads its layers once, before the node registers, and every answer reuses them.
 
 `setup.sh --split-model` runs `init` itself. The desktop app runs `run` while it is open (Models page, **Split model**).
 
@@ -45317,11 +45342,12 @@ Checks:
 2. `run` becomes ready.
 3. A non-streamed answer comes back through the gateway.
 4. A streamed answer comes back with the same greedy text.
-5. The gateway logs one audit line per plan (native mode).
-6. On POSIX, the state folder is 0700 and its files are 0600.
-7. The gateway-facing folder holds no private key.
-8. The helper's CA has its name constraints.
-9. Stopping the helper closes both stages' ports.
+5. The head stayed resident (added 2026-11-23): p2pshard loaded its layers once, before it registered, and both answers used that one head (`resident head ready` appears once in `p2pshard.log`).
+6. The gateway logs one audit line per plan (native mode).
+7. On POSIX, the state folder is 0700 and its files are 0600.
+8. The gateway-facing folder holds no private key.
+9. The helper's CA has its name constraints.
+10. Stopping the helper closes both stages' ports.
 
 ### Synopsis
 ```
@@ -48754,10 +48780,10 @@ deliberate `git pull` in the runner's checkout.
 | `enroll_token_file` | path | none | secret file | yes | Holds the gateway's `GATEWAY_ENROLL_TOKEN` |
 | `signing_key_file` | path | none | secret file, ≥ 32 characters | yes | Holds the gateway's `GATEWAY_SIGNING_KEY`, which verifies every request (HMAC-SHA256) |
 | `model.name` | string | none | `[A-Za-z0-9._:/@+-]{1,256}` | yes | The model name, equal to the pipeline's `model.name` |
-| `model.path` | path | none | GGUF file | yes | The model file. The head hashes it on every run |
+| `model.path` | path | none | GGUF file | yes | The model file. The head hashes it each time it loads its layers (once in resident mode, every run in `per_request` mode) |
 | `model.sha256` | string | none | 64 hex | yes | The pinned digest, equal to the pipeline's `model.digest` (CWE-494) |
 | `max_new_tokens` | integer | 512 | 1-4096 | no | Upper bound per answer. A request's `options.num_predict` can only lower it (CWE-770) |
-| `run_timeout_s` | integer | 900 | 10-3600 | no | Hard limit for one head run. When it passes, the head is killed |
+| `run_timeout_s` | integer | 900 | 10-3600 | no | Hard limit for one request. When it passes, the head is killed; in resident mode the next request starts a new one (NIST SC-5) |
 | `vram_gb`, `ram_gb` | number | 0 | 0-4096, 0-65536 | no | Reported to the gateway at registration |
 
 ### `head` keys (flags passed to `p2p_stage_head`, see [p2p-stage-head.md](docs/commands/p2p-stage-head.md))
@@ -48777,6 +48803,9 @@ deliberate `git pull` in the runner's checkout.
 | `n_ctx` | integer | 4096 | 16-32768 | no | Context size |
 | `threads` | integer | 0 (automatic) | 0-1024 | no | CPU threads |
 | `recv_timeout_ms` | integer | 120000 | 100-600000 | no | Deadline for each tail answer |
+| `mode` | string | `resident` | `resident`, `per_request` | no | Added 2026-11-23. `resident`: one `p2p_stage_head --mode serve` stays running with its layers loaded, and each request goes to it over a private pipe. `per_request`: a new head for every request, which reloads the layers each time (the old behaviour). Both verify every plan the same way. A resident head that fails, hangs past `run_timeout_s` or answers out of protocol is stopped, and the next request starts a fresh one (fail closed). Resident mode keeps the head's GPU memory in use while p2pshard runs |
+| `layers` | string | empty | `BEGIN:END`, `0 <= BEGIN < END <= 100000`, `resident` only | no | Added 2026-11-23. The head's layer range (stage 0 of the pipeline, for example `0:46`). When set, p2pshard loads the layers before it registers, so the gateway only sends requests to a head that can answer at once. Empty: the layers load with the first request. A plan with another range is refused (`NotAssigned`) |
+| `load_timeout_s` | integer | 900 | 10-3600 | no | Added 2026-11-23. Limit for starting the resident head and loading `layers`. When it passes, p2pshard exits 1 instead of registering |
 
 ### Complete example (placeholders)
 ```json
@@ -48801,7 +48830,8 @@ deliberate `git pull` in the runner's checkout.
     "identity_seed": "/etc/p2p/pc-head.seed",
     "trust": "/etc/p2p/trust.txt",
     "trusted_gateways": ["gw-main"],
-    "backend": "vulkan", "gpu_device": 0, "n_ctx": 4096
+    "backend": "vulkan", "gpu_device": 0, "n_ctx": 4096,
+    "mode": "resident", "layers": "0:46", "load_timeout_s": 900
   },
   "max_new_tokens": 512,
   "run_timeout_s": 900,
@@ -55953,7 +55983,7 @@ Ed25519 (libsodium) are built and tested now.
 - [ ] Local KV-cache ownership per stage
 - [ ] Token streaming, cancellation over network
 - [x] Tail-stage worker binary `p2p_stage_worker` (StageServer behind MtlsListener, 2026-11-02)
-- [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`) and the head binary `p2p_stage_head` (2026-11-08, tested with mock stages over loopback mTLS). Gateway integration done 2026-11-23: the gateway signs a plan per request for split models and the `p2pshard` node runs the head (docs/features/split-sessions.md). Open: a real-model run on two machines, and a long-running head mode so the head does not reload its layers per request
+- [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`) and the head binary `p2p_stage_head` (2026-11-08, tested with mock stages over loopback mTLS). Gateway integration done 2026-11-23: the gateway signs a plan per request for split models and the `p2pshard` node runs the head (docs/features/split-sessions.md). Long-running head done 2026-11-23 (`p2p_stage_head --mode serve`, p2pshard `head.mode` resident by default). Open: a real-model run on two machines
 - [ ] Several concurrent sessions per worker (today one at a time; run more processes)
 
 ### Native backend
