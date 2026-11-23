@@ -1,0 +1,12 @@
+2026-11-23T07:03:58Z
+671afd54 Merge the old branch (already merged in #621) without its content
+podman version 5.8.10
+(connection list: p2p-hyperv ssh://core@127.0.0.1:<port>/run/user/1000/podman/podman.sock, plus the WSL machine as default)
+rootless=true remote=true cgroup=v2 manager=systemd controllers=[cpu io memory pids] kernel=7.2.11-200.fc44.x86_64 mem=8311693312
+Docker Compose version v5.6.1
+setup: container engine: podman (podman)
+Error: statfs /mnt/d/p2p-ai-ci/podman/repo-hv/deploy/volunteer/tls: no such file or directory
+setup: creating the gateway certificate failed
+setup rc=4
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+2026-11-23T07:05:07Z

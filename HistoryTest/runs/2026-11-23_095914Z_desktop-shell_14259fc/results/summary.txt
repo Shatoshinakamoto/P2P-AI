@@ -1,0 +1,11 @@
+id: 2026-11-23_095914Z_desktop-shell_14259fc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 8.2
+commit: 14259fc8c38b839c95d1f5d180576789a83ef198
+machine: cloud

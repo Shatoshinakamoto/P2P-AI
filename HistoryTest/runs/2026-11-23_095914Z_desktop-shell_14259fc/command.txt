@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/app/src-tauri`, as an argument list (no shell)
+bash -c cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test

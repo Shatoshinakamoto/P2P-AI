@@ -1,0 +1,6 @@
+(read-only look at the VM's /mnt from a rootless container, label=disable for this listing only)
+/m
+/m/c
+---
+/dev/sda4 /m xfs ro,seclabel,relatime,inode64,logbufs=8,logbsize=32k,prjquota 0 0
+9p /m/c 9p rw,relatime,access=client,trans=fd,rfd=3,wfd=3 0 0

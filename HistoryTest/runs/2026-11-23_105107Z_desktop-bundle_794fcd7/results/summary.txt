@@ -1,0 +1,11 @@
+id: 2026-11-23_105107Z_desktop-bundle_794fcd7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.9
+commit: 794fcd746ff9080ecb3c10215fd64f227fdded51
+machine: cloud

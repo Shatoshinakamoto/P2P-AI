@@ -122,3 +122,23 @@ def userns_args(cmd: str) -> list[str]:
     if flavor(cmd) == "podman" and hasattr(os, "getuid") and os.getuid() != 0:
         return ["--userns=keep-id"]
     return []
+
+
+def tmpfs_owner(uid: int, gid: int, cmd: str | None = None) -> str:
+    """The tmpfs mount option that makes a tmpfs belong to the container's user.
+
+    Docker takes ``uid=<uid>,gid=<gid>``; Podman refuses those and uses ``U`` (chown to the ``--user`` of the
+    container), as deploy/volunteer/compose.podman.yml does. Callers must also pass ``--user uid:gid`` so both
+    engines give the mount to the same non-root user.
+
+    Args:
+        uid, gid: non-negative integers (the container user). Anything else raises ValueError.
+        cmd: the engine command; None runs choose().
+    Security: integers only, so no option text can be injected into the mount string (CWE-88); the mount never
+        belongs to root (NIST AC-6).
+    """
+    if not (isinstance(uid, int) and isinstance(gid, int)) or isinstance(uid, bool) or uid < 0 or gid < 0:
+        raise ValueError("uid and gid must be non-negative integers")
+    if flavor(cmd or choose()) == "podman":
+        return "U"
+    return f"uid={uid},gid={gid}"

@@ -1,0 +1,395 @@
+== date Mon 11/23/2026  5:12:53.47
+SHA256 hash of D:\p2p-ai-ci\bs1\bs1-src-b043ee2c.tar.gz:
+61e079b534dbe12f4c647898c2d18cab35b27b21386b913f08362965538770c4
+CertUtil: -hashfile command completed successfully.
+extracted
+git version 2.56.0.windows.4
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+client 29.9.2 server 29.9.2
+mem 50513899520 cpus 20 os Docker Desktop
+== bundle list check
+Traceback (most recent call last):
+  File "D:\p2p-ai-ci\bs1\src\scripts\setup_bundle.py", line 158, in <module>
+    sys.exit(main(sys.argv))
+             ~~~~^^^^^^^^^^
+  File "D:\p2p-ai-ci\bs1\src\scripts\setup_bundle.py", line 144, in main
+    text = build_list()
+  File "D:\p2p-ai-ci\bs1\src\scripts\setup_bundle.py", line 109, in build_list
+    out = subprocess.run(["git", "ls-files", "-s", "-z"], cwd=ROOT, check=True, capture_output=True).stdout
+          ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\<user>\AppData\Local\Programs\Python\Python314\Lib\subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['git', 'ls-files', '-s', '-z']' returned non-zero exit status 128.
+bundle-check-exit 1
+== core cargo test
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling version_check v0.9.5
+   Compiling proc-macro2 v1.0.107
+   Compiling cfg-if v1.0.5
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling zeroize v1.9.1
+   Compiling typenum v1.20.1
+   Compiling itoa v1.0.19
+   Compiling untrusted v0.9.0
+   Compiling httparse v1.10.1
+   Compiling memchr v2.8.3
+   Compiling serde_core v1.0.229
+   Compiling log v0.4.35
+   Compiling bytes v1.12.1
+   Compiling zmij v1.0.23
+   Compiling rustls v0.23.46
+   Compiling serde_json v1.0.154
+   Compiling regex-syntax v0.8.11
+   Compiling base64 v0.23.1
+   Compiling once_cell v1.21.4
+   Compiling serde v1.0.229
+   Compiling subtle v2.6.1
+   Compiling rustls-pki-types v1.16.0
+   Compiling getrandom v0.2.17
+   Compiling cpufeatures v0.2.17
+   Compiling utf8-zero v0.8.1
+   Compiling percent-encoding v2.3.2
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\bs1\src\P2P-AI-Desktop\core)
+   Compiling aho-corasick v1.1.5
+   Compiling cc v1.11.2
+   Compiling http v1.5.0
+   Compiling generic-array v0.14.7
+   Compiling webpki-roots v1.0.12
+   Compiling ureq-proto v0.7.1
+   Compiling regex-automata v0.4.18
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling ring v0.17.14
+   Compiling syn v3.0.10
+   Compiling sha2 v0.10.9
+   Compiling regex v1.13.1
+   Compiling serde_derive v1.0.229
+   Compiling rustls-webpki v0.103.17
+   Compiling ureq v3.5.2
+warning: variable does not need to be mutable
+   --> src\bundle.rs:194:9
+    |
+194 |     let mut b = std::fs::DirBuilder::new();
+    |         ----^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `p2p-desktop-core` (lib test) generated 1 warning (1 duplicate)
+warning: `p2p-desktop-core` (lib) generated 1 warning (run `cargo fix --lib -p p2p-desktop-core` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.91s
+     Running unittests src\lib.rs (D:\p2p-ai-ci\bs1\target\debug\deps\p2p_desktop_core-6076a278b625f623.exe)
+
+running 78 tests
+test bundle::tests::default_root_shape ... ok
+test engine::tests::fixed_commands ... ok
+test control::tests::node_names_follow_the_gateway ... ok
+test engine::tests::env_file_before_process_environment ... ok
+test control::tests::pull_inputs_follow_the_gateway ... ok
+test control::tests::node_state_body_allows_three_states_only ... ok
+test engine::tests::allow_list_only ... ok
+test engine::tests::env_file_last_line_wins_and_bad_values_fall_back ... ok
+test control::tests::pull_body_needs_a_target_and_valid_ids ... ok
+test experimental_control::tests::switch_answers_parse_and_fail_closed ... ok
+test experimental_control::tests::mission_ids_follow_the_gateway ... ok
+test control::tests::pull_answer_is_bounded_and_cleaned ... ok
+test experimental_control::tests::unknown_actions_are_refused_before_sending ... ok
+test federation::tests::bodies_are_allow_listed ... ok
+test federation::tests::names_follow_the_gateway ... ok
+test federation::tests::token_file_holds_only_the_token ... ok
+test federation::tests::lists_are_bounded_and_cleaned ... ok
+test file_history::tests::changes_are_allow_listed_cleaned_and_clamped ... ok
+test file_history::tests::copies_keep_only_copy_ids ... ok
+test file_history::tests::ids_and_arguments_are_fixed_or_pattern_checked ... ok
+test gwsettings::tests::merge_sets_removes_and_refuses ... ok
+test gwsettings::tests::managed_keys_reads_only_the_gateway_block ... ok
+test gwsettings::tests::render_and_parse_round_trip ... ok
+test gwsettings::tests::values_that_compose_would_read_differently_are_refused ... ok
+test insight::tests::explain_body_checks_values ... ok
+test insight::tests::experimental_with_and_without_self_training ... ok
+test insight::tests::agent_runs_parse_summaries ... ok
+test gwsettings::tests::managed_keys_covers_the_real_compose_security_settings ... ok
+test insight::tests::federation_parts_are_optional ... ok
+test insight::tests::model_and_setting_names_are_allow_listed ... ok
+test insight::tests::explain_parses_scores_and_reasons ... ok
+test insight::tests::off_maps_missing_features ... ok
+test keys::tests::update_body_is_allow_listed ... ok
+test insight::tests::missions_parse_and_sort_states ... ok
+test master_list::tests::strict_parse_refuses_duplicates_floats_and_big_integers ... ok
+test insight::tests::settings_and_checks ... ok
+test network::tests::gateway_only_has_no_node ... ok
+test network::tests::local_setup_with_a_pin ... ok
+test master_list::tests::canonical_sorts_keys_and_escapes_like_json_stringify ... ok
+test network::tests::malformed_values_are_dropped_with_a_note ... ok
+test network::tests::remote_gateway_with_a_ca_file ... ok
+test node_local::tests::exec_args_are_fixed ... ok
+test node_local::tests::only_the_two_setup_addresses_are_asked ... ok
+test node_local::tests::served_models_are_read_from_env ... ok
+test node_local::tests::status_parses_and_fails_closed ... ok
+test observe::tests::a_404_names_an_older_gateway ... ok
+test observe::tests::jobs_and_audit_parse_and_clamp ... ok
+test observe::tests::model_catalog_parses_and_fails_closed ... ok
+test observe::tests::ps_reads_lines_and_arrays_and_drops_bad_names ... ok
+test observe::tests::service_names_are_allow_listed ... ok
+test observe::tests::overview_is_bounded_and_fails_closed ... ok
+test observe::tests::tool_stats_newest_first_and_bounded ... ok
+test security::tests::egress_lines_are_read_newest_first ... ok
+test security::tests::probes_follow_the_setup ... ok
+test master_list::tests::servers_are_shape_checked ... ok
+test setup_info::tests::summary_lists_what_applies_and_never_a_secret_value ... ok
+test virt::tests::reasons_come_only_from_known_codes ... ok
+test virt::tests::nested_edit_keeps_other_lines ... ok
+test bundle::tests::refuses_foreign_folder_relative_path_and_bad_paths ... ok
+test control::tests::rebalance_answer_is_bounded_and_cleaned ... ok
+test connectivity::tests::natcheck_args_are_fixed_and_opt_in ... ok
+test master_list::tests::source_from_env ... ok
+test node_local::tests::activity_list_is_parsed_cleaned_and_bounded ... ok
+test connectivity::tests::setup_reads_only_allowed_values ... ok
+test connectivity::tests::named_stun_servers_alone_allow_the_check ... ok
+test security::tests::probe_output_is_read_and_fails_closed ... ok
+test connectivity::tests::node_side_log_gives_the_path ... ok
+test connectivity::tests::natcheck_json_is_read_and_bounded ... ok
+test connectivity::tests::gateway_agent_log_becomes_state ... ok
+test setup_info::tests::read_secret_takes_only_listed_names_and_plain_files ... ok
+test node_local::tests::ollama_answers_are_bounded_and_digests_checked ... ok
+test bundle::tests::folder_choice_round_trip ... ok
+test gwsettings::tests::read_and_write_in_a_folder ... ok
+test experimental_control::tests::dossiers_are_cleaned_and_bounded ... ok
+test bundle::tests::edited_file_an_old_bundle_dropped_is_kept ... ok
+test bundle::tests::first_install_then_update_keeps_generated_and_edited_files ... ok
+test bundle::tests::embedded_bundle_has_the_setup ... ok
+test virt::tests::unknown_and_foreign_actions_are_refused ... ok
+
+test result: ok. 78 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.44s
+
+     Running tests\bundle_live.rs (D:\p2p-ai-ci\bs1\target\debug\deps\bundle_live-c845131bbe100f27.exe)
+
+running 1 test
+test extracted_setup_runs_and_updates_keep_its_keys ... ignored, needs bash and Docker or Podman; set P2P_BUNDLE_LIVE_DIR
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\current_setup.rs (D:\p2p-ai-ci\bs1\target\debug\deps\current_setup-25e94bf6e9e85ab1.exe)
+
+running 7 tests
+test windows_auto_comes_back_even_when_the_vm_was_left_out ... ok
+test website_and_windows_choices_come_back ... ok
+test master_opt_out_and_stun_servers_come_back ... ok
+test engine_comes_back_and_bad_values_are_dropped ... ok
+test split_model_choices_come_back ... ok
+test roles_and_values_come_back ... ok
+test edited_or_foreign_files_fail_closed ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests\experimental_live.rs (D:\p2p-ai-ci\bs1\target\debug\deps\experimental_live-8d589062b2961b7f.exe)
+
+running 1 test
+test controls ... ignored, needs a live gateway (P2P_LIVE_GATEWAY_DIR, P2P_LIVE_MISSION)
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\federation_live.rs (D:\p2p-ai-ci\bs1\target\debug\deps\federation_live-cec2f1d868e85592.exe)
+
+running 2 tests
+test manage ... ignored, needs a live hub and member gateway (P2P_LIVE_HUB_DIR, P2P_LIVE_MEMBER_DIR)
+test setup ... ignored, needs a live hub gateway (P2P_LIVE_HUB_DIR, P2P_LIVE_TOKEN_PATH)
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\file_history_live.rs (D:\p2p-ai-ci\bs1\target\debug\deps\file_history_live-38f3061c46379dac.exe)
+
+running 1 test
+test real_node_history_parses ... ignored, needs answers captured from a real node: P2P_LIVE_FILES_DIR
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\gateway_admin.rs (D:\p2p-ai-ci\bs1\target\debug\deps\gateway_admin-7a2aa0e920ff500a.exe)
+
+running 4 tests
+test api_port_from_env ... ok
+test peer_ids_and_bodies ... ok
+test attached_answer_is_typed_and_bounded ... ok
+test setup_folder_checks_and_no_key_in_output ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s
+
+     Running tests\gateway_keys.rs (D:\p2p-ai-ci\bs1\target\debug\deps\gateway_keys-ccdecbe25a96e1ef.exe)
+
+running 3 tests
+test names_ids_and_bodies ... ok
+test keys_and_usage_are_joined_and_bounded ... ok
+test key_file_is_new_and_owner_only ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\host_check.rs (D:\p2p-ai-ci\bs1\target\debug\deps\host_check-96fe24ec5089521c.exe)
+
+running 2 tests
+test versions_are_plain_and_short ... ok
+test local_listener_answers_or_not ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+
+     Running tests\join_file.rs (D:\p2p-ai-ci\bs1\target\debug\deps\join_file-dd3ca2a7424bde42.exe)
+
+running 7 tests
+test utc_times ... ok
+test the_folder_must_be_absolute_and_exist ... ok
+test relay_fields_are_checked ... ok
+test bad_fields_are_refused_without_echoing_them ... ok
+test rendezvous_comes_with_relays_and_becomes_an_argument ... ok
+test relays_come_with_a_relay_name_and_become_an_argument ... ok
+test a_good_file_becomes_node_arguments_with_the_token_in_a_private_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests\join_issue.rs (D:\p2p-ai-ci\bs1\target\debug\deps\join_issue-e713eaf0f3b569ac.exe)
+
+running 5 tests
+test utc_round_trip ... ok
+test pin_matches_openssl ... ok
+test issues_a_file_the_importer_accepts ... ok
+test a_gateway_behind_nat_gets_its_relay_name_and_relay ... ok
+test refuses_what_a_volunteer_could_not_use ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests\master_list_vectors.rs (D:\p2p-ai-ci\bs1\target\debug\deps\master_list_vectors-87424dea96a4636c.exe)
+
+running 4 tests
+test time_windows_are_enforced ... ok
+test page_view_and_setup_preset ... ok
+test registry_signed_list_verifies ... ok
+test tampered_or_foreign_lists_are_refused ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\master_stuns_live.rs (D:\p2p-ai-ci\bs1\target\debug\deps\master_stuns_live-59bdf2fbf132d34a.exe)
+
+running 1 test
+test live_registry_list_is_fetched_and_verified ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\natcheck_live.rs (D:\p2p-ai-ci\bs1\target\debug\deps\natcheck_live-cf5305fb4d60203f.exe)
+
+running 1 test
+test natcheck_runs_with_the_app_options_and_is_read ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\network_live.rs (D:\p2p-ai-ci\bs1\target\debug\deps\network_live-0239b9d22de7b6c2.exe)
+
+running 1 test
+test real_env_gives_a_complete_link ... ignored, needs a .env written by setup.sh: P2P_LIVE_ENV
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\options_list.rs (D:\p2p-ai-ci\bs1\target\debug\deps\options_list-fd1c1c2945a68bed.exe)
+
+running 13 tests
+test injection_and_option_smuggling_are_refused ... ok
+test options_are_limited_to_their_roles ... ok
+test force_is_added_only_when_asked ... ok
+test bools_numbers_and_requires ... ok
+test the_token_is_passed_only_as_a_file_path ... ok
+test stun_servers_preset_and_refusals ... ok
+test shipped_list_loads_and_defaults_give_only_the_role ... ok
+test every_choice_value_becomes_its_flag ... ok
+test every_opens_option_needs_a_second_confirmation ... ok
+test recommended_values_are_the_all_in_one_layout ... ok
+test master_switch_and_its_warning ... ok
+test broken_presets_fail_closed ... ok
+test broken_lists_fail_closed ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests\pull_live.rs (D:\p2p-ai-ci\bs1\target\debug\deps\pull_live-6c2120c4efe87ee4.exe)
+
+running 3 tests
+test failed_pull_returns_each_target ... ignored, needs a live gateway (P2P_LIVE_GATEWAY_DIR)
+test second_pull_while_one_runs_gets_a_plain_message ... ignored, needs a live gateway (P2P_LIVE_GATEWAY_DIR)
+test slow_local_pull_outlasts_the_short_timeout ... ignored, needs a live gateway (P2P_LIVE_GATEWAY_DIR)
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\security_live.rs (D:\p2p-ai-ci\bs1\target\debug\deps\security_live-1d6aa8e9566a7143.exe)
+
+running 1 test
+test real_probes_and_egress_parse ... ignored, needs output captured from a real stack: P2P_LIVE_SECURITY_DIR
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\split_info.rs (D:\p2p-ai-ci\bs1\target\debug\deps\split_info-8822f7cdc93bbe21.exe)
+
+running 5 tests
+test helper_path_and_args_are_fixed ... ok
+test log_lines_keeps_the_end_and_bounds_each_line ... ok
+test no_state_is_not_configured ... ok
+test reads_state_and_cleans_logs ... ok
+test foreign_or_damaged_state_is_ignored ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests p2p_desktop_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+core-test-exit 0
+== bundle_live with --windows-auto
+warning: variable does not need to be mutable
+   --> src\bundle.rs:194:9
+    |
+194 |     let mut b = std::fs::DirBuilder::new();
+    |         ----^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `p2p-desktop-core` (lib) generated 1 warning (run `cargo fix --lib -p p2p-desktop-core` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running tests\bundle_live.rs (D:\p2p-ai-ci\bs1\target\debug\deps\bundle_live-c845131bbe100f27.exe)
+
+running 1 test
+installed: InstallReport { root: "D:\\p2p-ai-ci\\bs1\\data\\p2p-ai", setup_dir: "D:\\p2p-ai-ci\\bs1\\data\\p2p-ai\\deploy/volunteer", bundle_id: "198cc7313e24ea96d6300d19dd8ad991b45f8a4cb9b87b915b966a39ef2bf068", first_run: true, written: 782, unchanged: 0, removed: 0, kept_local: [] }
+test extracted_setup_runs_and_updates_keep_its_keys has been running for over 60 seconds
+setup.sh exit Some(0)
+setup: container engine: docker (docker)
+setup: an Ollama 0.40.17 answers on this host: using it through ollama-guard (--ollama bundled for the bundled one)
+setup: hardware profile gpu-large (picked by setup; GPU memory 20 GB, memory 96 GB): model llama3.2:1b,embeddinggemma:latest, context 16384 per task, 2 at once, flash attention, KV cache q8_0
+setup: your own Ollama keeps its settings. For this profile set: OLLAMA_NUM_PARALLEL=2 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0
+setup:   (or let setup do it with --apply-ollama-settings; the context per task is set through ollama-guard either way)
+setup: WARNING: the host Ollama listens on all addresses (OLLAMA_HOST=0.0.0.0), so your network can reach it. Bind it to 127.0.0.1 (Docker Desktop) or the Docker bridge address (Linux).
+setup: windows-skipped: kvm-missing
+setup: the Windows VM is left out on this computer: --windows needs KVM, and this Docker engine has none (/dev/kvm is missing). Turn on virtualization (Intel VT-x or AMD-V/SVM) in the firmware. Linux: load the kvm module (kvm_intel or kvm_amd) and let your user use /dev/kvm. Windows 11 with Docker Desktop: Docker's WSL 2 engine must expose /dev/kvm (nested virtualization; make sure 'nestedVirtualization' is not false in %UserProfile%\.wslconfig, then run 'wsl --shutdown' and restart Docker Desktop); not every Windows 11 machine does. Windows 10, macOS and Docker Desktop on Linux cannot give containers KVM: use the standard release or a Linux host with KVM. See docs/features/volunteer-windows-vm.md
+setup: role both; mode local; Ollama host; profiles gateway,host-ollama,linux,web; files written in /d/p2p-ai-ci/bs1/data/p2p-ai/deploy/volunteer
+setup: --no-start: run 'docker compose up -d --wait' in /d/p2p-ai-ci/bs1/data/p2p-ai/deploy/volunteer when ready
+2026/11/23 10:15:03 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+
+again: InstallReport { root: "D:\\p2p-ai-ci\\bs1\\data\\p2p-ai", setup_dir: "D:\\p2p-ai-ci\\bs1\\data\\p2p-ai\\deploy/volunteer", bundle_id: "198cc7313e24ea96d6300d19dd8ad991b45f8a4cb9b87b915b966a39ef2bf068", first_run: false, written: 0, unchanged: 782, removed: 0, kept_local: [] }
+test extracted_setup_runs_and_updates_keep_its_keys ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 74.15s
+
+live-exit 0
+.dockerignore
+.p2p-setup-bundle.json
+deploy
+P2P-AI-Gateways
+P2P-AI-Nodes
+P2P-AI-Web
+admin_key
+enroll_token
+signing_key
+P2P_WINDOWS_AUTO=1
+bs1-core-done

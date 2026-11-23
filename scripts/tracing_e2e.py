@@ -49,6 +49,18 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 ROOT = Path(__file__).resolve().parent.parent
 GATEWAY_DIR = ROOT / "P2P-AI-Gateways" / "Go"
 # Same image and digest as deploy/volunteer/compose.tracing.yml (keep them in step).
@@ -110,7 +122,7 @@ def main() -> int:
     try:
         # 1. Jaeger, hardened like the compose overlay.
         run = subprocess.run(
-            ["docker", "run", "-d", "--rm", "--name", name,
+            [ctr(), "run", "-d", "--rm", "--name", name,
              "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", "--read-only",
              "--tmpfs", "/tmp:size=64m,noexec,nosuid,nodev", "--memory", "512m", "--pids-limit", "256",
              # SECURITY: the overlay's configuration, read-only, with a small trace bound for this run (CWE-770).
@@ -255,7 +267,7 @@ def main() -> int:
                 p.wait(10)
             except subprocess.TimeoutExpired:
                 p.kill()
-        subprocess.run(["docker", "rm", "-f", name], capture_output=True, check=False)
+        subprocess.run([ctr(), "rm", "-f", name], capture_output=True, check=False)
     failed = [r for r in results if not r[1]]
     print(f"\n{len(results) - len(failed)} passed, {len(failed)} failed")
     return 1 if failed else 0

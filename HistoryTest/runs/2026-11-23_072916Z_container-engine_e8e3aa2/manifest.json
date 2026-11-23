@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fce336d4b23f117b2f3c0e8c8e957e9dfd557a8616e07ec0eca73e9ed5f692c6",
+   "size": 2355
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c441a1609f8ab217feb954f580e650ac0f37103963f11fcf7b979d0de8a7562f",
+   "size": 135
+  },
+  "logs/build-docker-node.python.log": {
+   "sha256": "82ea31264dbb1ea0a580530fb5223da21e1bb9936ce135da0f251f234d6dd79b",
+   "size": 9358
+  },
+  "logs/build-docker-sandbox.log": {
+   "sha256": "71e99019292772545dc9214aa6af12cad068d399f001101d352e79483e751165",
+   "size": 72
+  },
+  "logs/build-podman-node.python.log": {
+   "sha256": "6623d651d7dca3c58f439f1d951ceea010da7f74144d76251c3155aebd8998f5",
+   "size": 4944
+  },
+  "logs/build-podman-sandbox.log": {
+   "sha256": "4dc02cd60a3d792ece173bc840b1a751fa403dbdcdd418b516c897b8cc1d2a88",
+   "size": 5760
+  },
+  "results/summary.txt": {
+   "sha256": "07a65138ba336dd10360fc1bb613573f165e009f25f4aafb94b5d709f7742d6d",
+   "size": 366
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1ab8494302450d1835730e37d9a7061f128a50c9f9236f62264a5db76beebdc1",
+  "run_id": "2026-11-23_072914Z_container-engine_671afd5"
+ },
+ "run": {
+  "area": "container-engine",
+  "branch_or_pr": "#625",
+  "collected_utc": "2026-11-23T07:29:16Z",
+  "commit": "e8e3aa29",
+  "count_unit": "",
+  "date_utc": "2026-11-23T07:29:16Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_072916Z_container-engine_e8e3aa2",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W4 fix: Dockerfiles with the apt-installer stage build on Docker 29.10 and Podman 4.9.3",
+  "verdict": "partial",
+  "verdict_reason": "The changed step passes on both engines; one Docker build stopped later at an unrelated proxy-CA problem; SELinux path not covered here."
+ },
+ "schema": 1
+}

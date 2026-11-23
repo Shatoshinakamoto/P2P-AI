@@ -1,6 +1,6 @@
 /**
  * pages/Setup.tsx -- the first page of the app, moved into the new look without changing what it does (phase R1):
- * the setup folder and Open, the Docker and Ollama line, the join file import (Node), one control per options-list
+ * the setup folder (written from the files the app carries, or a chosen folder), the Docker and Ollama line, the join file import (Node), one control per options-list
  * entry, Replace, Show command, Set up, Start, Stop, Status and the live log.
  *
  * Trust boundary: option labels, hints and choices come from deploy/volunteer/options.json after the Rust core
@@ -12,13 +12,14 @@
  */
 import { useEffect, useRef, useState } from "react";
 import * as ipc from "../ipc.ts";
-import { effective, enabled, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, parseList, presetsOf, selectAllIds, warningsFor, toRequest, type OptionDef } from "../model.ts";
+import { effective, enabled, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, parseList, presetsOf, recommendedValues, selectAllIds, warningsFor, toRequest, type OptionDef } from "../model.ts";
 import { liveCompose } from "../live.ts";
 import { useApp } from "../state.tsx";
 import { ROLES, runText, type Role } from "../view.ts";
 import { Badge, Button, Checkbox, Field, Panel, Select, TextInput, cx } from "../components/ui/index.tsx";
 import { useConfirm } from "../components/ui/confirm.tsx";
 import { SetupDetails } from "../components/SetupDetails.tsx";
+import { skippedReason, VirtHelp } from "../components/VirtHelp.tsx";
 
 /** The container engine (Docker or Podman) and Ollama line, checked when the window opens and on every Open. */
 export function HostLine() {
@@ -130,7 +131,8 @@ export function SetupPage() {
     if (h.ok) app.setHost(h.value);
   };
 
-  const open = async () => {
+  const open = async (folder: string = dir) => {
+    const dir = folder.trim();
     const text = await ipc.loadOptions(dir);
     if (!text.ok) return app.fail(text.error);
     let list;
@@ -154,10 +156,48 @@ export function SetupPage() {
       app.say("This folder already has a setup; the form shows its current choices. Change what you need, tick Replace " +
         "the existing setup files and press Set up." + (r === "node" ? " For a node, import the join file again first." : ""));
     } else {
-      app.replaceValues({});
-      app.say("Options loaded. Hover over a setting to see what it does.");
+      // A new setup starts from the all-in-one layout; the person can untick anything.
+      app.replaceValues(recommendedValues(list));
+      app.say("Options loaded with the recommended all-in-one choices. Hover over a setting to see what it does.");
     }
   };
+
+  // The setup files the app carries (docs/features/bundled-setup.md): written to the data folder when the window
+  // opens, so a volunteer never has to find a deploy/volunteer folder. Keys, certificates and .env made by an earlier
+  // Set up stay as they are; an app update only refreshes the files it carries.
+  const [folder, setFolder] = useState<ipc.SetupFolderInfo | null>(null);
+  const [showManual, setShowManual] = useState(false);
+  // Why setup left the Windows VM out on its last run (setup.sh --windows-auto), or null.
+  const [winSkipped, setWinSkipped] = useState<string | null>(null);
+
+  /** Writes the carried files (root: null = folder in use; a path = the person's choice) and opens the result. */
+  const useFolder = async (root: string | null, useDefault = false) => {
+    const r = await ipc.prepareSetup(root, useDefault);
+    if (!r.ok) return app.fail(r.error);
+    const info = await ipc.setupFolderInfo();
+    if (info.ok) setFolder(info.value);
+    app.setDir(r.value.setup_dir);
+    await open(r.value.setup_dir);
+    const kept = r.value.kept_local.length > 0
+      ? ` Files you had edited were kept beside the new ones: ${r.value.kept_local.join(", ")}.`
+      : "";
+    app.say((r.value.first_run
+      ? `Setup files written to ${r.value.root}. Keys, certificates and settings from Set up will be saved there too.`
+      : r.value.written > 0
+        ? `Setup files in ${r.value.root} updated (${r.value.written} changed); your keys, certificates and settings were kept.`
+        : `Using the setup files in ${r.value.root}.`) + kept + " Hover over a setting to see what it does.");
+  };
+
+  const chooseFolder = async () => {
+    const picked = await ipc.pickFolder("Choose a folder for the P2P-AI setup files, keys and certificates");
+    if (!picked.ok) return app.fail(picked.error);
+    if (picked.value) await useFolder(picked.value);
+  };
+
+  useEffect(() => {
+    // Only on the first window open, and only when no folder was typed yet.
+    if (!app.dir.trim()) void useFolder(null);
+  }, []);
 
   const importJoin = async () => {
     const got = await ipc.importJoin(joinPath.trim());
@@ -203,12 +243,15 @@ export function SetupPage() {
     if (!done || !app.list) return;
     app.setLog("Setting up. This can take several minutes the first time.");
     const live = new LiveLog(LIVE_LINES);
+    let skipped: string | null = null;
     const r = await ipc.runSetup(dir, toRequest(app.list, app.role, app.values, done, app.force), (line) => {
+      skipped = skippedReason(line) ?? skipped; // read from every streamed line, since the final output is capped
       app.setLog(live.push(line));
       follow();
     });
     setInfoRev((n) => n + 1); // setup may have made new secrets, even when it failed later
     if (!r.ok) return app.fail(r.error);
+    setWinSkipped(skipped);
     app.setLog(runText(r.value));
   };
 
@@ -224,13 +267,23 @@ export function SetupPage() {
 
   return (
     <>
-      <Panel title="Setup folder">
+      <Panel title="Setup folder" note="The app carries its setup files and writes them here. Set up saves this computer's keys, certificates and settings in the same folder, so back it up.">
         <div className="flex flex-wrap items-end gap-2">
-          <Field label="Folder" hint="The deploy/volunteer folder of a release." className="min-w-[260px] flex-1">
-            <TextInput className="font-mono" value={app.dir} onChange={(e) => app.setDir(e.target.value)} placeholder="the deploy/volunteer folder of a release" />
+          <Field label="Folder" hint="Where the setup files, keys, certificates and settings live. Choose folder picks another one: it must be empty or one the app used before." className="min-w-[260px] flex-1">
+            <TextInput className="font-mono" value={folder?.root ?? ""} readOnly placeholder="writing the setup files..." />
           </Field>
-          <Button onClick={() => void open()}>Open</Button>
+          <Button onClick={() => void chooseFolder()}>Choose folder</Button>
+          {folder?.chosen && <Button onClick={() => void useFolder(null, true)} title={`Go back to ${folder.default_root}`}>Use default</Button>}
         </div>
+        {folder && <p className="m-0 text-xs text-muted">Setup files version {folder.bundle_id.slice(0, 12)} ({folder.files} files) · <button type="button" className="underline" onClick={() => setShowManual((s) => !s)}>{showManual ? "Hide" : "Use a deploy/volunteer folder from a source checkout instead"}</button></p>}
+        {showManual && (
+          <div className="flex flex-wrap items-end gap-2">
+            <Field label="Source checkout folder" hint="For developers: the deploy/volunteer folder of a P2P-AI checkout or release archive." className="min-w-[260px] flex-1">
+              <TextInput className="font-mono" value={app.dir} onChange={(e) => app.setDir(e.target.value)} placeholder="the deploy/volunteer folder of a checkout" />
+            </Field>
+            <Button onClick={() => void open()}>Open</Button>
+          </div>
+        )}
         <HostLine />
       </Panel>
 
@@ -246,7 +299,7 @@ export function SetupPage() {
       )}
 
       <Panel title="Choices for this computer" actions={app.list ? <span className="text-xs text-muted">Hover any choice for what it does</span> : null}>
-        {!app.list && <p className="m-0 text-[13px] text-muted">Type the setup folder above and press Open to see the choices.</p>}
+        {!app.list && <p className="m-0 text-[13px] text-muted">Writing the setup files and loading the choices...</p>}
         {groups.map((g) => (
           <fieldset key={g.id} className="m-0 flex flex-col gap-3 rounded-[10px] border border-line px-4 pb-4 pt-3.5">
             <legend className="px-1.5 text-[13px] font-semibold">{g.label}</legend>
@@ -278,6 +331,8 @@ export function SetupPage() {
           <pre ref={logBox} aria-live="polite" className="m-0 max-h-[280px] min-h-[140px] overflow-auto whitespace-pre-wrap rounded-lg bg-well p-3 font-mono text-xs leading-relaxed">{app.log}</pre>
         </div>
       </Panel>
+
+      {app.list && (winSkipped || app.values.windows === true) && <VirtHelp reason={winSkipped} />}
 
       {app.list && <SetupDetails rev={infoRev} />}
     </>

@@ -50,6 +50,18 @@ import sys
 import time
 from pathlib import Path
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 ROOT = Path(__file__).resolve().parent.parent
 COMPOSE = ROOT / "deploy" / "compose.punch-test.yml"
 RV_COMPOSE = ROOT / "deploy" / "compose.punch-rendezvous.yml"
@@ -81,7 +93,7 @@ class Run:
         self.passed, self.failed, self.checks = 0, 0, []
 
     def dc(self, *a: str, timeout: int = 600) -> subprocess.CompletedProcess:
-        return subprocess.run(["docker", "compose", "-p", PROJECT, *self.files, *a], env=self.env,
+        return subprocess.run([ctr(), "compose", "-p", PROJECT, *self.files, *a], env=self.env,
                               capture_output=True, text=True, timeout=timeout)
 
     def check(self, ok: bool, text: str) -> bool:
@@ -302,7 +314,7 @@ def main() -> int:
     ap.add_argument("--keep", action="store_true", help="leave the last stack running")
     ap.add_argument("--capture", action="store_true", help="record the routers' UDP packets (tcpdump) into --out")
     args = ap.parse_args()
-    if subprocess.run(["docker", "compose", "version"], capture_output=True).returncode != 0:
+    if subprocess.run([ctr(), "compose", "version"], capture_output=True).returncode != 0:
         print("docker compose is required", file=sys.stderr)
         return 2
     sets = {"both": ("cone", "symmetric"), "python": ("python-cone", "python-symmetric"),

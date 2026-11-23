@@ -1,0 +1,37 @@
+(Full log 415 lines on the PC, D:\p2p-ai-ci\podman\logs\hyperv-setup4.log; "Sending build context" lines and cached build steps removed; user name replaced by <user>.)
+2026-11-23T11:07:55Z
+8450e149 Volunteer compose: shared SELinux label on the socket volumes (z), so the runner can bind its socket (W4)
+podman version 5.8.10
+rootless=true remote=true cgroup=v2 manager=systemd controllers=[cpu io memory pids] kernel=7.2.11-200.fc44.x86_64 mem=678940672
+Docker Compose version v5.6.1
+setup: container engine: podman (podman)
+2026/11/23 11:08:37 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+chmod: /certs/server: Operation not permitted
+setup: note: on podman machine, tls/ is protected by this folder's own permissions on the host, not Linux modes
+setup: role both; mode local; Ollama mock; profiles gateway,linux; files written in /c/Users/<user>/p2p-hv/repo-hv/deploy/volunteer
+ Image p2p-ai/gateway:go Built / p2p-ai/node:dev Built / p2p-ai/sandbox:dev Built (stage mount step from cache of run 3) / p2p-ai/node:go Built
+level=warning msg="mount of type `volume` should not define `bind` option"   (x3, compose provider; harmless)
+ Container p2p-volunteer-gateway-1 Healthy
+ Container p2p-volunteer-sandbox-1 Healthy
+ Container p2p-volunteer-ollama-mock-1 Healthy
+ Container p2p-volunteer-p2p-node-1 Healthy
+setup: internal networks have no host address
+ Image p2p-ai/ollama-guard:dev Built
+{"probe": "backend", "summary": true, "checks": 26, "failed": 0, "verdict": "isolated"}
+  (all 26 checks ok: no default route; 169.254.169.254, 1.1.1.1, 8.8.8.8, 192.168.x, [REDACTED:private-ip], host.docker.internal on 22/80/443/445/2375/3389/11434 ENETUNREACH; bridge gateway [REDACTED:private-ip] ports ECONNREFUSED; ollama-mock:11434 reachable; DNS example.com no answer)
+setup: probe-backend: isolated
+{"probe": "gw_internal", "summary": true, "checks": 26, "failed": 0, "verdict": "isolated"}
+  (same 26 targets; [REDACTED:private-ip] ECONNREFUSED; gateway:8090 reachable)
+setup: probe-gateway: isolated
+Done. Your volunteer gateway and node are running.
+setup rc=0
+p2p-volunteer-gateway-1       docker.io/p2p-ai/gateway:go    Up 17 seconds   127.0.0.1:8080->8080/tcp, 127.0.0.1:8090->8090/tcp
+p2p-volunteer-ollama-mock-1   docker.io/p2p-ai/node:dev      Up 17 seconds
+p2p-volunteer-p2p-node-1      docker.io/p2p-ai/node:go       Up 11 seconds
+p2p-volunteer-sandbox-1       docker.io/p2p-ai/sandbox:dev   Up 11 seconds
+2026-11-23T11:09:15Z
+--- limits, podman inspect + /sys/fs/cgroup inside each container (after setup):
+p2p-volunteer-sandbox-1 mem=1073741824 pids=256 nanocpus=1000000000 ro=true user=10002:10001 caps=[]  memory.max=1073741824 pids.max=256
+p2p-volunteer-gateway-1 mem=536870912 pids=256 nanocpus=2000000000 ro=true user=10001:10001 caps=[]   memory.max=536870912 pids.max=256
+p2p-volunteer-p2p-node-1 mem=536870912 pids=256 nanocpus=0 ro=true user=10001:10001 caps=[]           memory.max=536870912 pids.max=256
+--- afterwards: the 4 project containers removed (podman rm -f)

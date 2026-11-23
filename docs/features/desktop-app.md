@@ -3,6 +3,9 @@
 **Added 2026-11-15** (restructure step 6; [plan](../restructure/desktop-app.md), [ADR-025](../DECISIONS.md)).
 Code: [`P2P-AI-Desktop/app`](../../P2P-AI-Desktop/app). Its rules live in the [core](desktop-app-core.md).
 
+
+> **Since 2026-11-23 the app carries its setup files** and writes them to `%APPDATA%\P2P-AI` or `~/.p2p-ai` (or a folder chosen with **Choose folder**); the volunteer no longer types a `deploy/volunteer` path. New setups start from the all-in-one choices. See [bundled-setup.md](bundled-setup.md).
+
 ## 1. Overview
 
 One window instead of setup commands. A volunteer picks the `deploy/volunteer` folder of a release, chooses Node,

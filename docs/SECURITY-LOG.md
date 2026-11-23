@@ -97,6 +97,42 @@
 - **Why it is secure now:** a party that can write to Redis but does not hold the node key file cannot add a node, command a node or change an answer (CWE-345, NIST SC-8, SI-7); replay is refused (CWE-294); authorization stays with the home replica on every job (NIST AC-3); bounded resources (CWE-770, NIST SC-5); fail closed (CWE-636). Accepted risk: a party holding the node key file can do all of this, as it already could sign node commands; keep the file owner-only and from a secrets manager.
 - **Verification:** `shared_relay_test.go` (tampered, copied and expired adverts; forged, misdirected, stale and replayed forward requests; forged answer record; stopped home replica; key checks); HistoryTest/runs/2026-11-23_043900Z_gateway_53fa5d8 (fail, settings list; fixed) and HistoryTest/runs/2026-11-23_044400Z_gateway_9a5fc47 (pass, PC full module and real Redis).
 
+## 2026-11-23 — Desktop app writes its embedded setup files; Windows VM preselected; deprecated nodes refused
+- **Type:** hardening, accepted risk
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-73, CWE-200, CWE-494, CWE-538, CWE-732, CWE-78, CWE-250
+- **Severity:** no vulnerability fixed; OSV query for the new crates rfd 0.15.4 and windows-sys 0.59.0 returned no advisories (2026-11-23); KEV not applicable
+- **Affected:** `P2P-AI-Desktop/core/{build.rs,setup-bundle.list,src/bundle.rs,src/virt.rs}`, `P2P-AI-Desktop/app/src-tauri/src/main.rs`, `deploy/volunteer/{setup.sh,options.json,images.lock}`, `deploy/peer-node/setup.{sh,ps1}`
+- **What changed:** the app embeds only git-tracked setup files (secret-shaped names refused twice) and writes them under `%APPDATA%\P2P-AI` / `~/.p2p-ai` (0700) or an empty chosen folder, refusing links and never touching files it did not write; images come from digest-pinned `images.lock` entries or local builds; four allow-listed virtualization fixes run fixed commands, elevating only through UAC or polkit; the deprecated node languages are refused by default (ADR-034).
+- **Accepted risk:** the Windows VM (3 extra rights, SECURITY-LOG 2026-11-12) is now preselected for new setups. It is still confirmed twice before Set up, and setup leaves it out where it cannot run. The "Do it for me" Windows feature step runs `dism` elevated after the UAC prompt; the WSL restart stops every WSL distribution (the app warns first).
+- **Why it is secure now:** least functionality and deny by default (NIST CM-7, AC-6), integrity of shipped and pulled content (NIST SI-7, SLSA), no path traversal or link following (CWE-22, CWE-59), owner-only storage of keys (CWE-732).
+- **Verification:** [../HistoryTest/runs/2026-11-23_095909Z_desktop-bundle_14259fc](../HistoryTest/runs/2026-11-23_095909Z_desktop-bundle_14259fc/RUN.md) (bundle tests incl. links, foreign folders, edited files), [../HistoryTest/runs/2026-11-23_095932Z_volunteer-options_14259fc](../HistoryTest/runs/2026-11-23_095932Z_volunteer-options_14259fc/RUN.md) (deprecated-node refusal, options checks), [../HistoryTest/runs/2026-11-23_095951Z_dependency-scan_14259fc](../HistoryTest/runs/2026-11-23_095951Z_dependency-scan_14259fc/RUN.md).
+
+## 2026-11-23 — Image builds keep working with SELinux enforcing (Podman machines)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none
+- **Severity:** none
+- **Affected:** 20 Dockerfiles under `deploy/` and `P2P-AI-Distributed/CPP/Dockerfile`; the socket-volume mounts in `deploy/volunteer/compose.yml`, `compose.windows.yml`, `compose.docker-tests.yml`
+- **What changed:** the APT snapshot installer is mounted from a one-file `scratch` build stage instead of from the build context. On a Podman machine with SELinux enforcing the old mount was refused, and the only other way round it would have been to disable SELinux labelling. The socket volumes get `z` (shared label) on every mount: the tmpfs otherwise took the private MCS label of the first container, and the runner could not create its socket. `z` only opens the volume to the containers that mount it.
+- **Why it is secure now:** SELinux stays enforcing on Podman machines (Red Hat guidance, CLAUDE.md section 3); the installer is still not left in any image layer, and the pinned snapshot, signature and hash checks are unchanged (CWE-494, NIST CM-2).
+- **Verification:** [stage mount on Docker and Podman](../HistoryTest/runs/2026-11-23_072916Z_container-engine_e8e3aa2/RUN.md); `scripts/check-dockerfile-pins.py`: 39 Dockerfiles, 0 violations. PC runs 1-2 found the problems ([run](../HistoryTest/runs/2026-11-23_072914Z_container-engine_671afd5/RUN.md)); run 4 on the Hyper-V machine passes with SELinux enforcing: both isolation probes 26/26, limits in force ([run](../HistoryTest/runs/2026-11-23_111502Z_container-engine_8450e14/RUN.md)).
+
+## 2026-11-23 — Test scripts: engine choice allow-listed; internal-network check fails closed on Podman
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-117
+- **Severity:** none (test tooling, not shipped)
+- **Affected:** `scripts/container-engine.sh` (new), `scripts/container_engine.py` (`tmpfs_owner`), 13 Python and 10 shell test scripts
+- **What changed:** the test scripts take the engine from `P2P_CONTAINER_ENGINE` through an allow-list (`auto`, `docker`, `podman`); any other value stops them with exit 2 and is not echoed. On Podman `docker` is a function that runs the fixed name `podman` with `"$@"`. The peer-node relay check counts a Podman network as isolated only when it is internal and Podman is rootless (rootful Podman fails, as in `setup.sh`). tmpfs owner options are built from integers only. `site-image-smoke.sh` allows only the engine's own bridge range for the admin routes.
+- **Why it is secure now:** no environment text can become a program or an option (CWE-78, CWE-88); the isolation check fails closed (NIST SC-7); runner mounts stay owned by the non-root runner user on both engines (NIST AC-6).
+- **Verification:** [unit tests](../HistoryTest/runs/2026-11-23_031605Z_container-engine_82ee42d/RUN.md) (bad values refused, not echoed); [scripts on both engines](../HistoryTest/runs/2026-11-23_031636Z_container-engine_82ee42d/RUN.md).
+
+## 2026-11-23 — Design only: security plan for Nexus Engine models and shared tools (ADR-033, proposed)
+- **Type:** hardening (design; no code changed)
+- **CVE / CWE / advisory:** none. Planned controls for CWE-306, CWE-639, CWE-359, CWE-862, CWE-441, CWE-706, CWE-250, CWE-400, CWE-494, OWASP LLM01.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:** docs/features/nexus-engine-integration-design.md, docs/DECISIONS.md (ADR-033).
+- **What changed:** recorded that Nexus Engine's proxy and runtime have no authentication and keep caller-keyed memories and artifacts, so P2P-AI may only use them through a token-protected, stateless "P2P-AI profile"; control routes never pass the gateway; the gateway (not the model host) runs tool loops; OS-prefixed tools route strictly; shared coding-agent tools are read-only by default with owner approvals.
+- **Why it is secure now:** nothing is exposed yet; the plan sets deny-by-default rules before any build (NIST SSDF PW.1, NIST AC-3, AC-6, IA-3).
+- **Verification:** docs checks, [HistoryTest run](../HistoryTest/runs/2026-11-23_093802Z_docs_1b683da/RUN.md).
 ## 2026-11-23 — Resident split head: per-request authorization kept, bounded stdin protocol
 - **Type:** hardening (new mode with its controls)
 - **CVE / CWE / advisory:** none. Controls for CWE-345, CWE-294, CWE-20, CWE-400, CWE-770, CWE-117, CWE-214, CWE-532, CWE-78, CWE-88, CWE-404.

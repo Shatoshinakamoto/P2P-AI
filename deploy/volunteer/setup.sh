@@ -95,11 +95,11 @@ readonly stun_list_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
-serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
+serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 images_mode=auto probe=1 force=0 gateway_on_lan=0 browser=0
 docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" master="on" accounts_homes=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 split_model=0 split_file="" split_at="auto" split_gpus="0,1" split_backend="vulkan"
-windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
+windows=0 windows_auto=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 # Container engine (docs/features/container-engines.md): auto | docker | podman; --engine wins over the variable.
 engine_choice="${P2P_CONTAINER_ENGINE:-auto}" ctr_cmd=""
 
@@ -125,6 +125,9 @@ What runs:
   --docker-tests       compose tests: a broker starts tested compose stacks on this machine's Docker with no
                        network and removes them afterwards (it holds the Docker socket; Linux engine, Docker 26+;
                        with --dev-tools the own gateway offers compose_up_test to admin keys)
+  --windows-auto       like --windows, but when this engine cannot run the VM (no KVM, too little memory, not a
+                       Linux engine) setup goes on without it and prints how to turn virtualization on
+                       (docs/features/volunteer-windows-vm.md, Turn on virtualization). The app's default.
   --windows            the "with Windows" release: an optional Windows 11 VM (needs KVM: Linux with KVM, or
                        Windows 11 with nested virtualization for Docker Desktop). Setup checks KVM first and
                        stops when it is missing. The first run downloads Windows from Microsoft and installs
@@ -213,6 +216,9 @@ Other:
                        also P2P_CONTAINER_ENGINE (docs/features/container-engines.md)
   --no-start           write the files only
   --no-build           use images that already exist (a release archive)
+  --images MODE        auto (default): pull each image named in images.lock (pinned by digest), build it from
+                       the sources next to this folder when the pull fails or no image is listed; pull: pull
+                       only, stop when one cannot be pulled; build: always build from the sources
   --no-probe           skip the isolation probes after start (not recommended)
   --force              overwrite existing .env, secrets/, gateway/ and tls/
   --mock-ollama        TEST-ONLY: a mock Ollama instead of a model (cloud checks, comparison runs)
@@ -231,6 +237,8 @@ while [ $# -gt 0 ]; do
         --browser) browser=1; shift ;;
         --docker-tests) docker_tests=1; shift ;;
         --windows) windows=1; shift ;;
+        # The app's default (2026-11-23): the VM when KVM works, else setup goes on without it and says how to fix it.
+        --windows-auto) windows=1; windows_auto=1; shift ;;
         --windows-version) need "$@"; windows_version="$2"; shift 2 ;;
         --windows-ram) need "$@"; windows_ram="$2"; shift 2 ;;
         --windows-cpus) need "$@"; windows_cpus="$2"; shift 2 ;;
@@ -279,6 +287,7 @@ while [ $# -gt 0 ]; do
         --gateway-on-lan) gateway_on_lan=1; shift ;;
         --no-start) start=0; shift ;;
         --no-build) build=0; shift ;;
+        --images) [ $# -ge 2 ] || die 1 "--images needs auto, pull or build"; images_mode="$2"; shift 2 ;;
         --no-probe) probe=0; shift ;;
         --force) force=1; shift ;;
         --mock-ollama) mock=1; shift ;;
@@ -287,6 +296,42 @@ while [ $# -gt 0 ]; do
         *) die 1 "unknown option (see --help)" ;;  # SECURITY: never echo the input (CWE-117)
     esac
 done
+
+# ---- Images: pull, else build (2026-11-23, bundled setup; docs/features/bundled-setup.md) --------------------------
+# images.lock names, per local image tag, a published image pinned by its SHA-256 digest. The lock ships inside the
+# signed desktop app (or a release archive), so the digest is the trust anchor: a registry can only serve exactly that
+# content (SLSA, NIST SI-7, CWE-494). An image the lock does not list, or one that cannot be pulled, is built from the
+# sources next to this folder (unless --images pull). Lines: "<local tag> <registry/repo@sha256:<64 hex>>", # comments.
+case "$images_mode" in auto | pull | build) ;; *) die 1 "--images must be auto, pull or build" ;; esac
+images_lock="$here/images.lock"
+if [ -f "$images_lock" ]; then
+    while read -r lock_tag lock_ref lock_rest; do
+        case "$lock_tag" in '' | '#'*) continue ;; esac
+        # SECURITY: both fields allow-listed before either reaches a command (CWE-20, CWE-88); digest form only, never a
+        # floating tag (CWE-494).
+        match "$lock_tag" '^p2p-ai/[a-z0-9][a-z0-9-]{0,40}:[a-z0-9][a-z0-9._-]{0,40}$' \
+            && match "$lock_ref" '^[a-z0-9][a-z0-9.-]{0,100}(:[0-9]{1,5})?/[a-z0-9][a-z0-9._/-]{0,200}@sha256:[0-9a-f]{64}$' \
+            && [ -z "$lock_rest" ] || die 2 "images.lock has a line that is not '<p2p-ai/name:tag> <registry/repo@sha256:digest>'"
+    done < "$images_lock"
+fi
+# need_build TAG: 0 when TAG must be built here, 1 when it already came from a pull (or --no-build).
+need_build() {
+    [ "$build" = 1 ] || return 1
+    [ "$images_mode" = build ] && return 0
+    local ref=""
+    [ -f "$images_lock" ] && ref="$(awk -v t="$1" '$1 == t { print $2; exit }' "$images_lock")"
+    if [ -n "$ref" ]; then
+        if ${ctr_cmd} pull -q "$ref" >/dev/null 2>&1 && ${ctr_cmd} tag "$ref" "$1" >/dev/null 2>&1; then
+            echo "setup: pulled $1 (pinned by digest)"
+            return 1
+        fi
+        [ "$images_mode" = pull ] && die 4 "--images pull: $1 could not be pulled"
+        echo "setup: $1 could not be pulled; building it from the bundled sources"
+    else
+        [ "$images_mode" = pull ] && die 4 "--images pull: images.lock lists no published image for $1"
+    fi
+    return 0
+}
 
 # ---- 1. Validate every value (CWE-20) ------------------------------------------------------------
 mode="local"; [ -n "$gateway_url" ] && mode="remote"
@@ -808,10 +853,21 @@ fi
 windows_image="p2p-ai/windows-vm:dev"
 kvm_image="p2p-ai/ollama-guard:dev"
 kvm_help="Turn on virtualization (Intel VT-x or AMD-V/SVM) in the firmware. Linux: load the kvm module (kvm_intel or kvm_amd) and let your user use /dev/kvm. Windows 11 with Docker Desktop: Docker's WSL 2 engine must expose /dev/kvm (nested virtualization; make sure 'nestedVirtualization' is not false in %UserProfile%\\.wslconfig, then run 'wsl --shutdown' and restart Docker Desktop); not every Windows 11 machine does. Windows 10, macOS and Docker Desktop on Linux cannot give containers KVM: use the standard release or a Linux host with KVM. See docs/features/volunteer-windows-vm.md"
+# --windows-auto: a reason the VM cannot run here ends the Windows part, not setup. SECURITY: only the VM is left out;
+# every other check still fails closed (NIST SI-10). The line "setup: windows-skipped: <code>" is read by the app to
+# show its "Turn on virtualization" steps; <code> is one of kvm-missing, kvm-unwritable, kvm-nocpu, engine, memory.
+windows_skip() {
+    [ "$windows_auto" = 1 ] || die 2 "$2"
+    echo "setup: windows-skipped: $1"
+    echo "setup: the Windows VM is left out on this computer: $2"
+    windows=0
+}
 if [ "$windows" = 1 ]; then
     engine_os="$(${ctr_cmd} version --format '{{.Server.Os}}' 2>/dev/null || true)"
-    [ "$engine_os" = linux ] || die 2 "--windows needs a Linux Docker engine (Docker Desktop in Linux containers mode counts)"
-    if [ "$build" = 1 ]; then
+    [ "$engine_os" = linux ] || windows_skip engine "--windows needs a Linux Docker engine (Docker Desktop in Linux containers mode counts)"
+fi
+if [ "$windows" = 1 ]; then
+    if need_build "$kvm_image"; then
         ${ctr_cmd} build -q -t "$kvm_image" -f "$(hostpath "$here/../Dockerfile.ollama-guard")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the probe image (p2p-ai/ollama-guard:dev) for the KVM check failed"
     fi
@@ -824,11 +880,22 @@ if [ "$windows" = 1 ]; then
         2>/dev/null || echo missing)"
     case "$kvm_state" in
         ok) echo "setup: KVM is available to containers: the Windows VM can run" ;;
-        unwritable) die 2 "--windows: /dev/kvm exists but containers cannot write it. $kvm_help" ;;
-        nocpu) die 2 "--windows: the CPU does not show VT-x or AMD-V to Docker (off in the firmware?). $kvm_help" ;;
-        *) die 2 "--windows needs KVM, and this Docker engine has none (/dev/kvm is missing). $kvm_help" ;;
+        unwritable) windows_skip kvm-unwritable "--windows: /dev/kvm exists but containers cannot write it. $kvm_help" ;;
+        nocpu) windows_skip kvm-nocpu "--windows: the CPU does not show VT-x or AMD-V to Docker (off in the firmware?). $kvm_help" ;;
+        *) windows_skip kvm-missing "--windows needs KVM, and this Docker engine has none (/dev/kvm is missing). $kvm_help" ;;
     esac
-    if [ "$build" = 1 ]; then
+fi
+# Memory before the 1 GB VM image is built: the VM's RAM plus 2 GB for QEMU, and 2 GB for the rest of the stack.
+if [ "$windows" = 1 ]; then
+    if [ "$engine_flavor" = podman ]; then mem_total="$(${ctr_cmd} info --format '{{.Host.MemTotal}}' 2>/dev/null || true)"
+    else mem_total="$(${ctr_cmd} info --format '{{.MemTotal}}' 2>/dev/null || true)"; fi
+    case "$mem_total" in '' | *[!0-9]*) mem_total=0 ;; esac
+    if [ "$mem_total" -gt 0 ] && [ "$(( mem_total / 1073741824 ))" -lt "$(( windows_ram + 4 ))" ]; then
+        windows_skip memory "--windows: Docker has $(( mem_total / 1073741824 )) GB of memory; a $windows_ram GB VM needs $(( windows_ram + 4 )) GB (lower --windows-ram, or give Docker more memory)"
+    fi
+fi
+if [ "$windows" = 1 ]; then
+    if need_build "$windows_image"; then
         echo "setup: building the Windows VM image (the first time this downloads dockur/windows, about 1 GB)"
         [ -z "$win_toolkits" ] || echo "setup: with the Windows toolkits $win_toolkits (downloaded now, each checked against its pinned SHA-256)"
         ${ctr_cmd} build -q -t "$windows_image" --build-arg "WINDOWS_TOOLKITS=$win_toolkits" \
@@ -837,13 +904,6 @@ if [ "$windows" = 1 ]; then
     fi
     [ "$build" = 1 ] || [ -z "$win_toolkits" ] || echo "setup: note: with --no-build the existing VM image is used as it is; the toolkits $win_toolkits are in it only if it was built with them"
     ${ctr_cmd} image inspect "$windows_image" >/dev/null 2>&1 || die 3 "--windows: the image p2p-ai/windows-vm:dev is missing (build it, or leave out --no-build)"
-    # Memory: the VM's RAM plus 2 GB for QEMU, and 2 GB for the rest of the stack.
-    if [ "$engine_flavor" = podman ]; then mem_total="$(${ctr_cmd} info --format '{{.Host.MemTotal}}' 2>/dev/null || true)"
-    else mem_total="$(${ctr_cmd} info --format '{{.MemTotal}}' 2>/dev/null || true)"; fi
-    case "$mem_total" in '' | *[!0-9]*) mem_total=0 ;; esac
-    if [ "$mem_total" -gt 0 ] && [ "$(( mem_total / 1073741824 ))" -lt "$(( windows_ram + 4 ))" ]; then
-        die 2 "--windows: Docker has $(( mem_total / 1073741824 )) GB of memory; a $windows_ram GB VM needs $(( windows_ram + 4 )) GB (lower --windows-ram, or give Docker more memory)"
-    fi
 fi
 
 # ---- 3. Files ------------------------------------------------------------------------------------
@@ -972,7 +1032,7 @@ broker_lines=""
 if [ "$docker_tests" = 1 ]; then
     files="$files:compose.docker-tests.yml"; add_profile docker-tests
     broker_image="p2p-ai/compose-broker:dev"
-    if [ "$build" = 1 ]; then
+    if need_build "$broker_image"; then
         ${ctr_cmd} build -q -t "$broker_image" -f "$(hostpath "$here/../Dockerfile.compose-broker")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the compose broker (p2p-ai/compose-broker:dev) failed"
     fi
@@ -1025,7 +1085,7 @@ reach_lines="" reach_name=""
 if [ -n "$relay" ]; then
     reach_volume="$keep_reach_volume"
     match "$reach_volume" "$reach_volume_re" || reach_volume="p2p-reach-key-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
-    if [ "$build" = 1 ]; then
+    if need_build p2p-ai/reach:dev; then
         ${ctr_cmd} build -q --target reach -t p2p-ai/reach:dev -f "$(hostpath "$here/../Dockerfile.egress")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the connectivity agent (p2p-ai/reach:dev) failed"
     fi
@@ -1108,6 +1168,9 @@ P2P_GATEWAY_ID=$gateway_id
 # The container engine setup used (--engine; docs/features/container-engines.md). Not read by any container: the
 # desktop app reads it so Start, Stop and Status run the same engine. Always docker or podman (allow-listed above).
 P2P_CONTAINER_ENGINE=$ctr_cmd
+# --windows-auto (the app's default): 1 = the Windows VM was asked for "when this computer can run it", whether or
+# not it was left out this time. Not read by any container: the desktop app reads it so Replace keeps the choice.
+P2P_WINDOWS_AUTO=$windows_auto
 # The name nodes reach this gateway by (--public-host; empty unless this machine serves nodes). Not read by any
 # container: the desktop app reads it to write join files (https://<this>:8090).
 P2P_PUBLIC_HOST=$public_host
@@ -1166,7 +1229,7 @@ EOF
 # ---- 5. Own gateway: a local CA and the gateway's certificate ------------------------------------
 if [ "$mode" = local ]; then
     names="gateway,localhost,127.0.0.1${public_host:+,$public_host}${reach_name:+,$reach_name}"
-    if [ "$build" = 1 ]; then
+    if need_build p2p-ai/ingress:dev; then
         ${ctr_cmd} build -q -t p2p-ai/ingress:dev -f "$(hostpath "$here/../Dockerfile.ingress")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the certificate tool (p2p-ai/ingress:dev) failed"
     fi
@@ -1325,7 +1388,18 @@ fi
 
 # ---- 6. Build, model, start, probe --------------------------------------------------------------
 dc() { ${ctr_cmd} compose --project-directory "$(hostpath "$here")" "$@"; }
-if [ "$build" = 1 ]; then dc build || die 4 "${ctr_cmd} compose build failed"; fi
+# Pull, else build, per service: a service whose image came from images.lock is not built again.
+if [ "$build" = 1 ]; then
+    to_build=""
+    for svc in $(dc config --services 2>/dev/null); do
+        match "$svc" '^[a-z0-9][a-z0-9_-]{0,62}$' || continue
+        img="$(dc config --images "$svc" 2>/dev/null | head -n 1)"
+        case "$img" in p2p-ai/*) ;; *) continue ;; esac  # third-party images (ollama) are pulled by Compose itself
+        if need_build "$img"; then to_build="$to_build $svc"; fi
+    done
+    # shellcheck disable=SC2086  # service names, allow-listed above
+    [ -z "$to_build" ] || dc build $to_build || die 4 "${ctr_cmd} compose build failed"
+fi
 if [ "$ollama" = bundled ]; then
     dc up -d --wait ollama || die 4 "Ollama did not start"
     dc --profile init run --rm model-init || die 4 "the model download failed"

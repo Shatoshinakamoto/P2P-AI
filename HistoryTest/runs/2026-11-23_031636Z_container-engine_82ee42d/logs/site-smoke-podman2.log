@@ -1,0 +1,11 @@
+PASS web app served
+PASS user id is 10001
+PASS API refuses no key
+PASS admin overview with key
+PASS hub view off by default
+PASS accounts config
+PASS project created in /data
+PASS root filesystem read-only
+PASS no npm in the image
+PASS plain HTTP refused
+passed 10, failed 0

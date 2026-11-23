@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7497664c2d095d59c48500a5c2729bb27e15aae53dfa8939638e95a51479b412",
+   "size": 1577
+  },
+  "command.txt": {
+   "sha256": "bcf6c2ae11b498de84246313bbfe532490061eb8fe32204c7b9f2f3b21cda409",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "ad81a4dd63d23c709420c038aba4598b77a457ee1cd89694c99e4d3c2ab88ad9",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "f948353422be309297d5dbb958949e3a15036a3dd7a45582f4f85567736a4661",
+   "size": 2365
+  },
+  "results/summary.txt": {
+   "sha256": "3da57380ee145f23aa93adeab88590f56bb1b92364a2ee864ff852d7d9dc1b89",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9dc792937818a6b4b828bdfa50d8c219d0862995561ca126c20276612db81e93",
+  "run_id": "2026-11-23_105107Z_desktop-bundle_794fcd7"
+ },
+ "run": {
+  "area": "volunteer-options",
+  "branch_or_pr": "632",
+  "collected_utc": "",
+  "commit": "bb86b6eaf1deabac537ca753e38c243611f280d7",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T11:39:39Z",
+  "dirty": false,
+  "duration_s": 3.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_113939Z_volunteer-options_bb86b6e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Bundle compose files into the volunteer app",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Peer-node and bundle checks after renumbering to ADR-034",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

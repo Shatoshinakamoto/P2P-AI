@@ -70,6 +70,7 @@ class PeerNode:
         if not start:
             cmd.append("--no-start")
         env = dict(os.environ)
+        env["P2P_ALLOW_DEPRECATED_NODE"] = "1"  # ADR-034: deprecated node languages are still tested here
         if path:
             env["PATH"] = path + os.pathsep + env["PATH"]
         return subprocess.run(cmd, cwd=self.dir, capture_output=True, text=True, env=env, timeout=120)

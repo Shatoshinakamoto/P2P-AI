@@ -1,0 +1,33 @@
+== building the e2e client
+== starting the runner (no network, read-only, no capabilities, non-root)
+== running the e2e client
+=== RUN   TestSessionE2E
+    session_e2e_test.go:147: PASS info: runner 0.4.0, network none, features [inputs_v1 workspace_v1 sessions_v1]
+    session_e2e_test.go:158: PASS a server and its client talk over loopback inside one session
+    session_e2e_test.go:165: PASS a session process cannot reach the network
+    session_e2e_test.go:172: PASS an interactive interpreter answers through stdin
+    session_e2e_test.go:184: processes after the session closed: [1, 98, 99]
+--- FAIL: TestSessionE2E (2.96s)
+=== RUN   TestConfineE2E
+    session_e2e_test.go:220: PASS the runner confines jobs with Landlock ABI 7
+    session_e2e_test.go:232: PASS a job cannot delete the runner's socket, write /tmp or the work root, and still works in its workspace
+    session_e2e_test.go:236: PASS the runner keeps serving after the attempt
+    session_e2e_test.go:244: PASS what a job leaves in /dev/shm is gone before the next job
+--- PASS: TestConfineE2E (0.04s)
+FAIL
+== runner log (last 30 lines)
+    2026/11/23 03:14:40 p2psandbox: jobs confined with Landlock ABI 7
+    2026/11/23 03:14:40 p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+    2026/11/23 03:14:41 sandbox: session ses-e2e-1 opened (wall 600 s, idle 120 s)
+    2026/11/23 03:14:41 sandbox: session ses-e2e-1 started p1
+    2026/11/23 03:14:41 sandbox: session ses-e2e-1 started p2
+    2026/11/23 03:14:41 sandbox: session ses-e2e-1 started p3
+    2026/11/23 03:14:41 sandbox: session ses-e2e-1 started p4
+    2026/11/23 03:14:42 sandbox: session ses-e2e-1 started p5
+    2026/11/23 03:14:44 sandbox: session ses-e2e-1 closed (closed, 5 processes)
+    2026/11/23 03:14:44 sandbox: job run-e2e-ps succeeded in 24 ms (1 steps)
+    2026/11/23 03:14:44 sandbox: job run-e2e-confine succeeded in 14 ms (1 steps)
+    2026/11/23 03:14:44 sandbox: job run-e2e-confine-after succeeded in 6 ms (1 steps)
+    2026/11/23 03:14:44 sandbox: job run-e2e-shm-write succeeded in 5 ms (1 steps)
+    2026/11/23 03:14:44 sandbox: job run-e2e-shm-read succeeded in 9 ms (1 steps)
+RESULT: fail (exit 1)

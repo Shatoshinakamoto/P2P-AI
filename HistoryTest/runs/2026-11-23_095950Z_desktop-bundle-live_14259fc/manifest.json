@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b45b6e34af6274c2547b4043af7b592e879c0f4422b4c3ff4a21c28bc057fda6",
+   "size": 1676
+  },
+  "command.txt": {
+   "sha256": "3130d042eb6039888625faf7c702ab3650f5edb176a8c17e347ef6f9a19b060a",
+   "size": 136
+  },
+  "environment.md": {
+   "sha256": "8ad813aeec11598445c4023d90d5436a514fe715f6e649fc8e53d7089911d0f1",
+   "size": 298
+  },
+  "logs/output.log": {
+   "sha256": "d292e4fcea6937cab274c673578684fd992d6f03a4b874c4aa845a45d2cfc6b8",
+   "size": 1959
+  },
+  "results/summary.txt": {
+   "sha256": "5b040c4fd702e2364df1fd19387a1d312dcbafc5ad97dd73cbbdf6b1b787a1f7",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "64608ccceca0c53ecb003376ba2b547a0b04585476323afb57797bbcf50232ce",
+  "run_id": "2026-11-23_095932Z_volunteer-options_14259fc"
+ },
+ "run": {
+  "area": "desktop-bundle-live",
+  "branch_or_pr": "claude/project-thread-owmik4",
+  "collected_utc": "",
+  "commit": "14259fc8c38b839c95d1f5d180576789a83ef198",
+  "count_unit": "",
+  "date_utc": "2026-11-23T09:59:50Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_095950Z_desktop-bundle-live_14259fc",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "bundle-setup-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Extracted setup runs setup.sh --no-start (cloud)",
+  "verdict": "invalid",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

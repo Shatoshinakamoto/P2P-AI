@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a55ffa9fd3cbddd06b09475321070372f7924a3b776d1d7235cd43cd3e3f8a92",
+   "size": 3736
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7775025be08f55b9135d605edd1f8fa1d9cd9af972a965cd5f577d4d6457ab36",
+   "size": 135
+  },
+  "logs/dir-smoke-podman.log": {
+   "sha256": "8e28c96d0f0284540f312038d54027f5525dd9cbd6388beed54643e5f6729a3f",
+   "size": 194
+  },
+  "logs/directory-image-smoke-docker.log": {
+   "sha256": "8e28c96d0f0284540f312038d54027f5525dd9cbd6388beed54643e5f6729a3f",
+   "size": 194
+  },
+  "logs/embed-podman.log": {
+   "sha256": "f7ac05cce256f46269a217a249c3025a4d5c2f13e8e03d7df4607988b5f70f6c",
+   "size": 288
+  },
+  "logs/sandbox-docker-1.log": {
+   "sha256": "afec3d1804db578d0e8f1ca8b389520d966f896118e284e60ec85894c219e407",
+   "size": 2668
+  },
+  "logs/sandbox-docker-2.log": {
+   "sha256": "881ff36cefb72b8df52dfc1be351e20684aed5fe3940cbc68e959b9f4c072290",
+   "size": 2667
+  },
+  "logs/sandbox-docker.log": {
+   "sha256": "56c105b20e4436252aaf9608afcf5906e9bac50a098dbdd0a3d5895e458f9893",
+   "size": 2169
+  },
+  "logs/sandbox-podman.log": {
+   "sha256": "8469dbc832ddae55edc67256993f6dfde3ad923a383c43a14a2d20f848ccda39",
+   "size": 2668
+  },
+  "logs/shell-session-docker.log": {
+   "sha256": "3c32feaa1c7f9ee410e6b108820e9a48ebef893117a1d74ee277b1ddb2cd08a6",
+   "size": 1703
+  },
+  "logs/shell-session-podman.log": {
+   "sha256": "ddf55e5685113dbc35ca415303dbb5d3fbf09a841ebb9234d24cb1105d333d08",
+   "size": 1703
+  },
+  "logs/site-image-smoke-docker.log": {
+   "sha256": "6e06e3ad2287320eabac6e05a435e7132e3b779c2eea540d2353989ec4a140b0",
+   "size": 275
+  },
+  "logs/site-smoke-podman.log": {
+   "sha256": "83447248fef7144ff45c69fc64d7cd84f9dbabe873f43d9f267e8e0c5e849014",
+   "size": 657
+  },
+  "logs/site-smoke-podman2.log": {
+   "sha256": "6e06e3ad2287320eabac6e05a435e7132e3b779c2eea540d2353989ec4a140b0",
+   "size": 275
+  },
+  "results/summary.txt": {
+   "sha256": "3df44749be22b7fbb6221adb3ed9c250e55e425b272cfd5945947d47f09af922",
+   "size": 342
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ad29f5d97a474e742492a7cc6ee224149687ca293ee0fa44e07da00dc3f35190",
+  "run_id": "2026-11-23_031605Z_container-engine_82ee42d"
+ },
+ "run": {
+  "area": "container-engine",
+  "branch_or_pr": "claude/project-thread-0fo2r5",
+  "collected_utc": "2026-11-23T03:16:36Z",
+  "commit": "82ee42d3",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:16:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_031636Z_container-engine_82ee42d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {
+   "logs/site-smoke-podman.log": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W5: smoke and e2e scripts on Podman 4.9.3 and Docker 29.10 (cloud)",
+  "verdict": "partial",
+  "verdict_reason": "All converted scripts that were run pass on both engines; one Docker flake and four scripts only syntax checked."
+ },
+ "schema": 1
+}

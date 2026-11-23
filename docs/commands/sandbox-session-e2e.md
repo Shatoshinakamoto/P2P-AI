@@ -77,6 +77,15 @@ Checks (each prints `PASS ...`):
 | 2 | bad option or a required tool missing |
 | other | Docker, the build or the client failed to start |
 
+## Container engine
+
+Runs on Docker or Podman, chosen by `P2P_CONTAINER_ENGINE` (`auto`, the default, takes Docker if it answers, else
+Podman; `docker`; `podman`). Any other value stops the script with exit 2. The choice goes through
+[`scripts/container-engine.sh`](container-engine-sh.md); see [container engines](../features/container-engines.md).
+
+On Podman the tmpfs mounts use Podman's `U` option (owned by the `--user` of the runner) instead of `uid=`/`gid=`, which Podman refuses.
+
+
 ## Examples
 
 ```bash

@@ -220,6 +220,7 @@ and context pooling".
 | Key | Type | Default | Allowed | Required | Description | Security |
 |---|---|---|---|---|---|---|
 | `P2P_WINDOWS_IMAGE` | image | `p2p-ai/windows-vm:dev` | an image name, best with `@sha256:` | no | the VM image (`deploy/Dockerfile.windows-vm`) | pin by digest in production (CIS Docker 4.2) |
+| `P2P_WINDOWS_AUTO` | `0` or `1` | `0` | `0`, `1` | yes (written by setup) | `1` when setup ran with `--windows-auto` (the desktop app's default), whether or not the VM was left out this time; read only by the desktop app so Replace keeps the choice (added 2026-11-23) | not read by any container; the app accepts only `1` as on (CWE-20) |
 | `P2P_WINDOWS_VERSION` | string | `11` | `11` (Windows 11 Pro), `11e`, `11l` (Enterprise, LTSC evaluation), `2025` (Server 2025 evaluation) | no | what the prepare step downloads (dockur's `VERSION`) | all four come from Microsoft with a known SHA-256; the entry wrapper refuses anything else, including URLs (CWE-20) |
 | `P2P_WINDOWS_RAM_GB` | integer | `8` | 4-256 | no | VM memory (`RAM_SIZE`) | the container's memory limit follows it |
 | `P2P_WINDOWS_CPUS` | integer | `4` | 1-64 | no | VM cores (`CPU_CORES`) and the container's `cpus` limit | CWE-400 |
@@ -496,6 +497,7 @@ COMPOSE_PROFILES=gateway,ollama,linux,web     # own gateway, bundled Ollama, san
 P2P_NODE_NAME=volunteer-node
 P2P_GATEWAY_ID=volunteer-gw
 P2P_CONTAINER_ENGINE=docker
+P2P_WINDOWS_AUTO=1
 P2P_PUBLIC_HOST=
 P2P_GATEWAY_NODE_URL=https://gateway:8090     # TLS to the stack's own gateway
 P2P_GATEWAY_PUBKEY_PATH=/keys/gateway_public_key_hex

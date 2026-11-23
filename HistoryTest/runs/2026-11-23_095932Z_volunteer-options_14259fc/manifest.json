@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0da9446d81240506478524c6ac3acce767c90365f1f520455d64c8c7966ce23",
+   "size": 1772
+  },
+  "command.txt": {
+   "sha256": "bb60ee35b47afc8eeb7e3aae83b907f571bc5b32fa8e2a3382d977fc358b732a",
+   "size": 426
+  },
+  "environment.md": {
+   "sha256": "71a9cdc25ea31afe679fec15ada2ee22e31938ac3c683f43ba7d80316573741c",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "bab9a1609546e81b5860223761597222ac54ac3c11b9ab037de64475cb06079d",
+   "size": 2200
+  },
+  "results/summary.txt": {
+   "sha256": "8fd7d84154197b9ca7c94c0cf70076fb600de039e7d6ffe58336de6a5d07bd5b",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60310bdb761c6638691ad02693ab103cf1a9d6852501c20a4bbc32baa81cf8c1",
+  "run_id": "2026-11-23_095930Z_desktop-view_14259fc"
+ },
+ "run": {
+  "area": "volunteer-options",
+  "branch_or_pr": "claude/project-thread-owmik4",
+  "collected_utc": "",
+  "commit": "14259fc8c38b839c95d1f5d180576789a83ef198",
+  "count_unit": "tests",
+  "date_utc": "2026-11-23T09:59:32Z",
+  "dirty": false,
+  "duration_s": 6.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_095932Z_volunteer-options_14259fc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "bundle-setup-thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Options list, setup bundle list and peer-node deprecation tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

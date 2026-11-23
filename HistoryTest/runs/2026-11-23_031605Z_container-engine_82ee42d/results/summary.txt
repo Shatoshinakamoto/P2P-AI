@@ -1,0 +1,11 @@
+id: 2026-11-23_031605Z_container-engine_82ee42d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.7
+commit: 82ee42d3
+machine: cloud

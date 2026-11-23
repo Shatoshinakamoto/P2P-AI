@@ -1,0 +1,10 @@
+== check_api_docs
+gateway-go: 154 routes, 0 missing  (docs/api/gateway.md, docs/api/node-port.md)
+web: 60 routes, 3 missing  (docs/api/web.md)
+  MISSING GET /api/auth/account/callback  [nextjs: P2P-AI-Web/TypeScript/src/app/api/auth/account/callback/route.ts]
+  MISSING GET /api/auth/account  [nextjs: P2P-AI-Web/TypeScript/src/app/api/auth/account/route.ts]
+  MISSING GET /api/auth/account/start  [nextjs: P2P-AI-Web/TypeScript/src/app/api/auth/account/start/route.ts]
+decentralized: 117 routes, 0 missing  (docs/api/decentralized.md, docs/api/node-port.md, docs/api/gateway.md)
+node-local: 36 routes, 0 missing  (docs/api/node-local.md, docs/api/node-port.md)
+deploy-services: 8 routes, 0 missing  (docs/api/node-local.md)
+total: 375 routes, 3 missing

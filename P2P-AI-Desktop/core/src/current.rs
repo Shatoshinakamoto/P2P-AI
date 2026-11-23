@@ -161,6 +161,14 @@ pub fn from_env(cat: &Catalog, env: &str) -> Option<Current> {
             }
         }
     }
+    // --windows-auto (the app's default, 2026-11-23): the VM was asked for "when this computer can run it". Setup may
+    // have left it out (no KVM), so COMPOSE_FILE has no compose.windows.yml; the choice still comes back as on, so
+    // Replace keeps asking for it once virtualization is turned on.
+    if p.get("P2P_WINDOWS_AUTO").copied() == Some("1")
+        && cat.get("windows").is_some_and(|o| o.offered_in(role))
+    {
+        values.insert("windows".to_string(), Value::Bool(true));
+    }
     // Settings that only mean something with their parent option on are dropped when it is off, so the form never
     // sends a choice setup would refuse (website-admin-email needs website; the Windows settings need windows).
     for o in &cat.options {

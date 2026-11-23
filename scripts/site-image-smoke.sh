@@ -8,6 +8,9 @@
 # Security: random throw-away admin key and self-signed certificate in a mktemp folder, removed on exit; the container
 #   listens on 127.0.0.1:18080 only; nothing secret is printed. Exit 0 when every check passes, 1 otherwise.
 set -euo pipefail
+# Container engine: Docker or Podman from P2P_CONTAINER_ENGINE; on Podman `docker` runs podman (W5,
+# docs/features/container-engines.md). SECURITY: allow-listed, fixed command names only (CWE-78).
+. "$(dirname "${BASH_SOURCE[0]}")/container-engine.sh"
 image="${1:-p2p-ai/site:dev}"
 work="$(mktemp -d)"
 name="site-smoke-$$"
@@ -20,11 +23,14 @@ mkdir "$work/data"; chown 10001:10001 "$work/data"; chmod 700 "$work/data"
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout "$work/tls.key" -out "$work/tls.pem" -days 1 \
   -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 >/dev/null 2>&1
 chmod 600 "$work/tls.key"; chown 10001:10001 "$work/tls.key"
+# The published port reaches the container from the engine's default bridge: Docker's 172.17.0.0/16 (inside
+# 172.16.0.0/12), Podman's 10.88.0.0/16. SECURITY: allow only that bridge for the admin routes, never 0.0.0.0/0.
+admin_allow=172.16.0.0/12; [ "$P2P_CTR" = podman ] && admin_allow=10.88.0.0/16
 docker run -d --name "$name" --read-only --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:18080:8080 \
   -v "$work/admin.key:/run/secrets/admin.key:ro" -v "$work/data:/data" \
   -v "$work/tls.pem:/run/secrets/tls.pem:ro" -v "$work/tls.key:/run/secrets/tls.key:ro" \
   -e GATEWAY_TLS_CERT=/run/secrets/tls.pem -e GATEWAY_TLS_KEY=/run/secrets/tls.key \
-  -e DGW_ADMIN_ALLOW=172.16.0.0/12 \
+  -e DGW_ADMIN_ALLOW="$admin_allow" \
   -e GATEWAY_ADMIN_KEY_FILE=/run/secrets/admin.key -e DGW_ACCOUNTS=on -e DGW_ACCOUNTS_FILE=/data/accounts.json \
   "$image" >/dev/null
 k="$(cat "$work/admin.key")"; base=https://127.0.0.1:18080

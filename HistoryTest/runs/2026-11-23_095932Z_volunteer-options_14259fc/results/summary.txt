@@ -1,0 +1,11 @@
+id: 2026-11-23_095932Z_volunteer-options_14259fc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 19
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 6.4
+commit: 14259fc8c38b839c95d1f5d180576789a83ef198
+machine: cloud
