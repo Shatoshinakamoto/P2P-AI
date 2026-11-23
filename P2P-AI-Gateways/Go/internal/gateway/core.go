@@ -1074,6 +1074,11 @@ type Node struct {
 	// in-process through attachPeer instead of over HTTP at Endpoint.
 	Attached   bool
 	attachPeer string
+	// relayHome is set on an attached node whose session lives on another gateway replica (shared_relay.go):
+	// that replica's relay id. Such an entry is reached through Redis (replicaRelay.dispatch), takes plain chat
+	// only (no embeddings, model info, provisioning or unload commands), and is never written to the shared
+	// registry. Empty for a node attached to this replica.
+	relayHome string
 	// fedMember is set on a federation hub's entry for a member gateway (federation_hub.go):
 	// the member id. Such entries are called in-process through the hub (never over HTTP), do
 	// their own memory placement, take plain chat only, and are replica-local (the hub runs

@@ -76,6 +76,11 @@ type Config struct {
 	// public trust level, at most NodeOpenMax (GATEWAY_NODE_OPEN_MAX, default 20) at a time.
 	NodeOpenEnrollment bool
 	NodeOpenMax        int
+	// ReplicaRelay (GATEWAY_REPLICA_RELAY, default false) is gateway replicas phase 2 (shared_relay.go): every
+	// replica sharing GATEWAY_REDIS_URL routes the nodes attached to the other replicas, relaying the jobs through
+	// Redis. Needs GATEWAY_REDIS_URL and GATEWAY_NODE_KEY_FILE (the deployment's shared node key, also on
+	// replicas without GATEWAY_NODE_LISTEN, where the file must already exist).
+	ReplicaRelay bool
 	// Host runners (ADR-028, docs/features/tandemforge-interop.md section 2.2). A sandbox record's
 	// "isolation" says where a peer runs code: "container" (p2psandbox, the default when the field
 	// is absent), "host-os" (on the host inside an OS sandbox) or "policy-only" (on the host with
@@ -777,6 +782,10 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.NodeRequireApproval = true
 	}
 	c.NodeApprovalsFile = g("NODE_APPROVALS_FILE", "")
+	switch strings.ToLower(g("REPLICA_RELAY", "false")) {
+	case "1", "true", "yes", "on":
+		c.ReplicaRelay = true
+	}
 	switch strings.ToLower(g("NODE_OPEN_ENROLLMENT", "false")) {
 	case "1", "true", "yes", "on":
 		c.NodeOpenEnrollment = true
@@ -1217,6 +1226,14 @@ func (c *Config) validateRules() error {
 	}
 	if c.PublicHostCode && !c.AcceptHostRunners {
 		return errors.New("GATEWAY_PUBLIC_HOST_CODE needs GATEWAY_ACCEPT_HOST_RUNNERS")
+	}
+	// SECURITY: the relay authenticates every record with a key derived from the shared node key, and runs only
+	// through the shared Redis: refuse it without either rather than relay unauthenticated (fail closed, CWE-636).
+	if c.ReplicaRelay && c.RedisURL == "" {
+		return errors.New("GATEWAY_REPLICA_RELAY needs GATEWAY_REDIS_URL")
+	}
+	if c.ReplicaRelay && c.NodeKeyFile == "" {
+		return errors.New("GATEWAY_REPLICA_RELAY needs GATEWAY_NODE_KEY_FILE (the deployment's shared node key)")
 	}
 	if c.NodeApprovalsFile != "" && !c.NodeRequireApproval {
 		return errors.New("GATEWAY_NODE_APPROVALS_FILE is set but GATEWAY_NODE_REQUIRE_APPROVAL is not true")

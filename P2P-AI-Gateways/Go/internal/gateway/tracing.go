@@ -803,6 +803,8 @@ func nodeTransport(n *Node) string {
 	switch {
 	case n.fedMember != "":
 		return "federation"
+	case n.Attached && n.relayHome != "":
+		return "relay"
 	case n.Attached:
 		return "attached"
 	}

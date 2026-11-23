@@ -1038,6 +1038,9 @@ func (r *Registry) SweepIdle() int {
 	now := r.clock()
 	grace := math.Max(r.timeout*2, 10)
 	for _, n := range r.Nodes {
+		if n.relayHome != "" {
+			continue // a relayed node's residents are its home replica's to unload (shared_relay.go)
+		}
 		// Oldest first, so on a node that keeps its last model, the most recently used one stays.
 		idle := append([]*resident{}, n.sched.residents...)
 		sort.SliceStable(idle, func(i, j int) bool { return idle[i].LastUsed < idle[j].LastUsed })

@@ -125,6 +125,8 @@ type Gateway struct {
 	certErr  error
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
 	attach *nodeAttach
+	// relay is the replica relay (shared_relay.go), nil unless GATEWAY_REPLICA_RELAY is on with Redis.
+	relay *replicaRelay
 	// provisioner tracks signed load_model commands sent for auto-provisioning (models_catalog.go).
 	provisioner *provisioner
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
@@ -254,7 +256,7 @@ func New(cfg Config) *Gateway {
 		}
 	}
 	g.Reg.onUnload = func(n *Node, m resident) {
-		if g.attach != nil && n.Attached {
+		if g.attach != nil && n.Attached && n.relayHome == "" { // a relayed node's home replica unloads it
 			g.attach.unloadModel(n.attachPeer, m.Name, m.Digest)
 		}
 	}
@@ -420,6 +422,31 @@ func (g *Gateway) UseSharedState(s *SharedState) error {
 			}
 		}
 	}
+	if g.Cfg.ReplicaRelay {
+		// Replicas phase 2 (shared_relay.go). A replica without the node listener still needs the deployment's
+		// node key: the relay's HMAC key comes from it, and it is checked against the shared public key.
+		ident := (*NodeIdentity)(nil)
+		if g.attach != nil {
+			ident = g.attach.ident
+		} else {
+			// SECURITY: never create a key here (a new key would not match the deployment's, NIST SP 800-57).
+			if _, err := os.Stat(g.Cfg.NodeKeyFile); err != nil {
+				return errors.New("GATEWAY_REPLICA_RELAY: GATEWAY_NODE_KEY_FILE must be the deployment's existing node key file")
+			}
+			id, err := LoadOrCreateNodeIdentity(g.Cfg.NodeKeyFile)
+			if err != nil {
+				return fmt.Errorf("GATEWAY_REPLICA_RELAY: node key: %w", err)
+			}
+			if err := s.ClaimNodeKey(id.PublicHex()); err != nil {
+				if errors.Is(err, errNodeKeyMismatch) {
+					return err
+				}
+				return fmt.Errorf("checking the shared node signing key: %v", sanitizeRedisErr(err))
+			}
+			ident = id
+		}
+		g.relay = newReplicaRelay(g, s, ident)
+	}
 	g.ipLimit = NewSharedLimiter(s, "ip", NewRateLimiter(g.Cfg.IPRateRPS, g.Cfg.IPRateBurst, MonoClock, 50000), g.Cfg.IPRateRPS, g.Cfg.IPRateBurst)
 	g.keyLimit = NewSharedLimiter(s, "key", NewRateLimiter(g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst, MonoClock, 50000), g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst)
 	g.shared = s
@@ -527,6 +554,9 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	go g.maintainLoop()
 	if g.shared != nil {
 		go g.syncLoop()
+	}
+	if g.relay != nil {
+		g.relay.start() // replicas phase 2: adverts, forward queue and answer stream (shared_relay.go)
 	}
 	if g.disc != nil {
 		g.disc.start() // outbound HTTPS POSTs to the listed directories only
@@ -2124,6 +2154,18 @@ func (g *Gateway) postNodeOnce(ctx context.Context, n *Node, body Map, j *job) (
 		j.BytesSent += len(raw)
 		g.mu.Unlock()
 		return g.hub.dispatch(ctx, n, body, j)
+	}
+	if n.Attached && n.relayHome != "" {
+		// Through Redis: the node is attached to another replica (shared_relay.go). SECURITY: never over HTTP.
+		if g.relay == nil {
+			return nil, errors.New("the replica relay is off")
+		}
+		raw, _ := json.Marshal(body)
+		g.mu.Lock()
+		j.BytesRaw += len(raw)
+		j.BytesSent += len(raw)
+		g.mu.Unlock()
+		return g.relay.dispatch(ctx, n, body, j.Origin)
 	}
 	if n.Attached {
 		// In-process: the node is attached to this replica's node listener (node_attach.go).

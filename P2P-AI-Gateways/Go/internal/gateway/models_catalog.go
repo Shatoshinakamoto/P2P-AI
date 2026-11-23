@@ -352,7 +352,7 @@ func (r *Registry) pickProvisionTarget(model string, need float64, minTrust Trus
 	var best *Node
 	bestScore := math.Inf(-1)
 	for _, n := range r.Nodes {
-		if !n.Attached || n.Cluster == "distributed" || !n.Trust().Meets(minTrust) || !r.routableLocked(n) || n.sched.provisioning > 0 || skip(n) {
+		if !n.Attached || n.relayHome != "" || n.Cluster == "distributed" || !n.Trust().Meets(minTrust) || !r.routableLocked(n) || n.sched.provisioning > 0 || skip(n) {
 			continue
 		}
 		f := r.fitLocked(n, model, need, 0, now) // placing a model: no request context yet
@@ -462,7 +462,7 @@ func (r *Registry) attachedNode(peerID string) *Node {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for _, n := range r.Nodes {
-		if n.Attached && n.attachPeer == peerID {
+		if n.Attached && n.relayHome == "" && n.attachPeer == peerID {
 			return n
 		}
 	}
