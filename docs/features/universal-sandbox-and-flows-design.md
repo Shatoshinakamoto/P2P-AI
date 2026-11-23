@@ -477,4 +477,4 @@ No dependency is added by this design PR.
 
 ## 16. Test evidence
 
-Design only. The docs checks for this PR are archived in `HistoryTest/runs/` (linked from the changelog entry).
+Design only. Docs checks: [HistoryTest run](../../HistoryTest/runs/2026-11-23_215032Z_docs_bab6845/RUN.md) (pass).

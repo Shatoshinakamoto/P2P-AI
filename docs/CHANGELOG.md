@@ -8,7 +8,7 @@
 - `docs/features/network-capabilities-brainstorm.md`: further network capabilities with and without Nexus Engine.
 - ADR-035 (proposed) in `docs/DECISIONS.md`.
 ### Tests
-- Docs checks: see the HistoryTest run linked from SECURITY-LOG (2026-11-23, universal sandbox design).
+- [Docs checks](../HistoryTest/runs/2026-11-23_215032Z_docs_bab6845/RUN.md): pass (api-docs gaps pre-existing on main).
 
 ## 2026-11-23 - volunteer_stack_e2e.sh on a Windows podman machine
 

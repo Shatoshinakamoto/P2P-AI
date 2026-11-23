@@ -1,0 +1,11 @@
+id: 2026-11-23_215032Z_docs_bab6845
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.5
+commit: bab6845bfd801b3d5ec938f36668c08c381d359e
+machine: cloud

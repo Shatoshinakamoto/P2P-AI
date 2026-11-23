@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ca38e13a261687a68bcf9752397f09f9b3867e33f001f6f7e27fdd4af82dabb",
+   "size": 1747
+  },
+  "command.txt": {
+   "sha256": "8dc36c4ebd5b072d259153b047e828bb8f056aef20ced19597ec489a57f63817",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "654537795b6e5914d2dee6e9f0adaa5cc802b76247d51362071217f3dd2bc069",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "9bf907c0652382789f9ba1c611cc4de9eba9675244e0a71b7d8b8aae697a5712",
+   "size": 1168
+  },
+  "results/summary.txt": {
+   "sha256": "9dbbcf3c8b2a22fe99c7d41cc66346b82a89f7f25ad748da5247b95e41964c27",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "42b85a7ec6277f866ff3a35441642f7a0e7bce3ab18830083c811526c11fa79f",
+  "run_id": "2026-11-23_170023Z_container-engine_579217d"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-d5ie8a",
+  "collected_utc": "",
+  "commit": "bab6845bfd801b3d5ec938f36668c08c381d359e",
+  "count_unit": "",
+  "date_utc": "2026-11-23T21:50:32Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_215032Z_docs_bab6845",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks for the universal sandbox and flow file design (ADR-035)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

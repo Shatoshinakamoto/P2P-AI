@@ -5,7 +5,7 @@
 - **Affected:** docs/features/universal-sandbox-and-flows-design.md, docs/features/network-capabilities-brainstorm.md, docs/DECISIONS.md (ADR-035).
 - **What changed:** recorded the rules before any build: the flow file is read from the project's main version only and can only narrow gateway and owner policy; its YAML header uses a strict subset with size limits; copies sync only through signed, digest-checked draft lines, never a shared writable folder; sync back refuses symlinks and hook files and needs approval for flow-file changes; the universal container keeps the sandbox runner's hardening (no network, no capabilities, non-root, read-only root); git runs without hooks, filters or remotes; package installs are opt-in behind the egress allow-list.
 - **Why it is secure now:** nothing is exposed yet; deny-by-default rules are set before building (NIST SSDF PW.1, NIST AC-3, AC-6, SI-7).
-- **Verification:** docs checks and an OSV lookup of `go.yaml.in/yaml/v3` v3.0.6, HistoryTest run RUNDIR.
+- **Verification:** docs checks and an OSV lookup of `go.yaml.in/yaml/v3` v3.0.6, [HistoryTest run](../HistoryTest/runs/2026-11-23_215032Z_docs_bab6845/RUN.md).
 
 ## 2026-11-23 — Windows podman machines do not enforce file modes on shared folders
 - **Type:** accepted risk
