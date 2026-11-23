@@ -455,8 +455,25 @@ if [ "$ctr_cmd" = podman ] || engine_is_podman "$ctr_cmd"; then engine_flavor="p
 # write into this user's folders. --userns=keep-id maps this user's uid to the same uid inside (NIST AC-6: the
 # helpers still run as this user, never as root). Docker and rootful Podman need nothing extra.
 engine_userns=""
+# podman machine (Windows, macOS): the engine runs in a VM and this folder is a host drive shared into it.
+engine_vm=0
 if [ "$engine_flavor" = podman ] && [ "$(${ctr_cmd} info --format '{{.Host.Security.Rootless}}' 2>/dev/null || true)" = true ]; then
     engine_userns="--userns=keep-id"
+fi
+if [ "$engine_flavor" = podman ] && [ "$(${ctr_cmd} info --format '{{.Host.ServiceIsRemote}}' 2>/dev/null || true)" = true ]; then
+    engine_vm=1
+fi
+# SECURITY: the stack's memory, CPU and process limits are part of its isolation (CWE-400, NIST SC-6). Rootless
+# Podman can set them only when the memory, pids and cpu cgroup controllers are delegated to it. Podman's WSL machine
+# on Windows has none (cgroupfs, controllers [], "crun: open memory.max", PC run 2026-11-22), and cgroup v1 drops
+# them with only a warning. Stop here, before anything is built, instead of starting a stack without its limits.
+if [ -n "$engine_userns" ]; then
+    controllers=" $(${ctr_cmd} info --format '{{range .Host.CgroupControllers}}{{.}} {{end}}' 2>/dev/null || true) "
+    for c in memory pids cpu; do
+        case "$controllers" in *" $c "*) ;; *)
+            die 3 "this rootless Podman cannot set the stack's resource limits (cgroup controller $c is not delegated). On Windows, Podman's WSL machine has none: use Docker Desktop (--engine docker). On Linux, use cgroup v2 with systemd's user delegation. See docs/features/container-engines.md" ;;
+        esac
+    done
 fi
 if [ "$engine_flavor" = podman ]; then
     # `podman compose` runs the Docker Compose v2 provider (owner's choice E2) against Podman's API socket; this
@@ -1119,8 +1136,15 @@ if [ "$mode" = local ]; then
     make_dir 700 tls
     # SECURITY: gencert runs with no network, no capabilities and a read-only root; only tls/ is mounted.
     uid="$(id -u)"; gid="$(id -g)"
-    ${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges ${engine_userns} \
-        --user "$uid:$gid" --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
+    # Who the helpers run as: this user's uid:gid (with --userns=keep-id on rootless Podman, the same uid inside).
+    # podman machine is the exception: this computer's uid means nothing in the VM (Git Bash on Windows reports one
+    # made from the Windows account, such as 197609, which the VM cannot map: "doesn't map UID 197609", PC run
+    # 2026-11-22), so the helper keeps the image's own non-root user; the shared drive gives every file to the VM's
+    # user anyway. SECURITY: never root (NIST AC-6).
+    helper_user="--user=$uid:$gid"
+    [ "$engine_vm" = 1 ] && helper_user=""
+    ${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges ${engine_userns} ${helper_user} \
+        --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
         --entrypoint /usr/local/bin/ingress p2p-ai/ingress:dev gencert --dir /certs --names "$names" --days 365 >/dev/null \
         || die 4 "creating the gateway certificate failed"
     # The gateway runs as UID 10001, not this user: it must read the server key. tls/ stays 0700 (only this
@@ -1131,10 +1155,19 @@ if [ "$mode" = local ]; then
     # (PC run rd14, 2026-11-12). On Linux this is the same as a host chmod.
     # SECURITY: same image and limits as gencert above (no network, no capabilities, read-only root, this
     # user); the command is a fixed string with no outside input (CWE-78); only tls/ is mounted.
-    ${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges ${engine_userns} \
-        --user "$uid:$gid" --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
+    ${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges ${engine_userns} ${helper_user} \
+        --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
         --entrypoint /bin/sh p2p-ai/ingress:dev -c 'chmod 755 /certs/server && chmod 644 /certs/server/tls.key' \
+        || { [ "$engine_vm" = 1 ] && ${ctr_cmd} run --rm --network none --read-only --cap-drop ALL \
+                --security-opt no-new-privileges ${engine_userns} \
+                --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs,readonly" --entrypoint /bin/sh \
+                p2p-ai/ingress:dev -c '[ "$(stat -c %A /certs/server/tls.key | cut -c8)" = r ]'; } \
         || die 4 "setting the modes of the gateway certificate files failed"
+    # SECURITY-WARNING: podman machine shares a host drive without Linux modes (every file reads 0777 in the VM and
+    # chmod is refused; PC run 2026-11-22). The gateway can then read its key without the chmod above, which is all
+    # that step is for; the check just before accepts that only when the key is already readable. On such a drive the
+    # folder's own Windows/macOS permissions protect tls/ (the CA key is still never mounted into any container).
+    [ "$engine_vm" = 1 ] && echo "setup: note: on podman machine, tls/ is protected by this folder's own permissions on the host, not Linux modes"
     write_file gateway/ca.pem 644 < tls/ca/ca.pem
 fi
 

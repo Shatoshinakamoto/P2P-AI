@@ -159,11 +159,13 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-22 23:06:00 | load | `445c8c1` | pass | [Chaos run on the Windows PC: --chaos node, Go nodes, 180 s](runs/2026-11-22_230600Z_load_445c8c1/RUN.md) |
 | 2026-11-22 23:03:07 | load | `7fe2826` | pass | [load_test.py unit tests (partial report, keep-awake, refusals)](runs/2026-11-22_230307Z_load_7fe2826/RUN.md) |
 | 2026-11-22 23:00:00 | pc-host | `7fe2826` | partial | [Crash diagnosis of the soak host (25 unexpected shutdowns in 60 days)](runs/2026-11-22_230000Z_pc-host_7fe2826/RUN.md) |
+| 2026-11-22 20:51:12 | release-app | `680f313` | pass | [Real Linux installer build on the PC with the PR 603 Docker volumes (cargo off the Windows drive)](runs/2026-11-22_205112Z_release-app_680f313/RUN.md) |
 | 2026-11-22 20:06:19 | busy-heartbeat | `e986e7a` | pass | [Busy-model mock (stalling status reads): go nodes](runs/2026-11-22_200619Z_busy-heartbeat_e986e7a/RUN.md) |
 | 2026-11-22 20:05:18 | busy-heartbeat | `e986e7a` | pass | [Slow-tags mock through ollama-guard: python nodes](runs/2026-11-22_200518Z_busy-heartbeat_e986e7a/RUN.md) |
 | 2026-11-22 20:04:33 | busy-heartbeat | `e986e7a` | pass | [Slow-tags mock through ollama-guard: go nodes](runs/2026-11-22_200433Z_busy-heartbeat_e986e7a/RUN.md) |
 | 2026-11-22 20:04:24 | ollama-guard | `e986e7a` | pass | [ollama-guard tests with the separate status-read pool](runs/2026-11-22_200424Z_ollama-guard_e986e7a/RUN.md) |
 | 2026-11-22 20:03:25 | node-go | `e986e7a` | fail | [Go node unit tests with one status read in flight per path (race)](runs/2026-11-22_200325Z_node-go_e986e7a/RUN.md) |
+| 2026-11-22 19:58:00 | container-engine | `78d5d2e` | fail | [Volunteer setup on Podman's Windows WSL machine (Podman 5.8.10, rootless): two fixes found, stops at missing cgroup cont](runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md) |
 | 2026-11-22 19:48:38 | load | `680f313` | partial | [PC real-model load, Go nodes, main 680f313 (PR 605): pass verdict, 73 answered, guard in-flight refusals remain](runs/2026-11-22_194838Z_load_680f313/RUN.md) |
 | 2026-11-22 11:26:39 | local-ci | `5f9558f` | pass | [New local-ci vscode-extension check steps on IDE PR #24 head](runs/2026-11-22_112639Z_local-ci_5f9558f/RUN.md) |
 | 2026-11-22 10:34:59 | node-rust | `69136f1` | pass | [Rust node tests after url 2.5.9 bump](runs/2026-11-22_103459Z_node-rust_69136f1/RUN.md) |
