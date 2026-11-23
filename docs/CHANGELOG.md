@@ -1,3 +1,15 @@
+## 2026-11-23 - Gateway replicas phase 2: the replica relay
+
+### Added
+- `GATEWAY_REPLICA_RELAY` (Go gateway, `shared_relay.go`): with Redis shared by several replicas, every replica routes the nodes attached to the other replicas. Each replica advertises its routed nodes in Redis every 2 s; a job for another replica's node goes to that replica's Redis queue as a signed forward request, runs there as usual, and comes back as signed, numbered records on the caller's answer stream. Chat only; the node keeps one home replica ([features/gateway-replicas.md](features/gateway-replicas.md#31-phase-2-as-built-the-replica-relay-2026-11-23)).
+- An API-only replica (no `GATEWAY_NODE_LISTEN`) with the relay loads the deployment's existing node key file and checks it against the shared public key at start.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (replica relay).
+
+### Tests
+- `shared_relay_test.go`; PC run see [features/gateway-replicas.md](features/gateway-replicas.md#7-tests).
+
 ## 2026-11-23 - git_commit (checkpoint and patch) and gateway replicas phase 1
 
 ### Added

@@ -1,6 +1,6 @@
 # Design: several Go gateway replicas with attached nodes
 
-* **Status:** design 2026-11-08. **Phase 1 built 2026-11-23** (`shared_nodes.go`: shared approvals and signing-key check). Phase 2 not built: run **one** gateway replica for the node port.
+* **Status:** design 2026-11-08. **Phase 1 built 2026-11-23** (`shared_nodes.go`: shared approvals and signing-key check). **Phase 2 built 2026-11-23 as the replica relay** (`shared_relay.go`, `GATEWAY_REPLICA_RELAY`, section 3.1): users on any replica reach every attached node; each node still talks to one home replica. Stateless attachment (any replica answering any node call, option C below) is not built.
 * **Source:** `docs/MASTER-TODO.md` section 1 ("An attached node is held by one gateway replica only ... Design what happens with several gateway replicas", "Share node approvals across gateway replicas").
 
 ## 1. Overview
@@ -39,7 +39,37 @@ So with a load balancer in front of the node port, attachment breaks. With repli
 * Approvals in Redis (`P:nodeappr` hash, peer id to JSON limits), written by the admin API on any replica, read by every replica on each routing decision, same validation as the file today. Closes the "approvals per replica" accepted risk.
 * One command-signing key for all replicas, from a secrets manager (Vault, Kubernetes or OpenShift secret with encryption at rest), mounted read-only as `GATEWAY_NODE_KEY_FILE`. Replicas must refuse to start if a replica with another public key is registered in Redis (`P:nodekey`), so a misconfigured replica cannot sign jobs nodes reject.
 
-**Phase 2: option C, stateless attachment.**
+### 3.1 Phase 2 as built: the replica relay (2026-11-23)
+
+Option C moves every part of a node's session into Redis. The node layer holds much more than the table in section 1 (sandbox runs and probes, web fetches, compose tests, workspace copies and their file grants, process sessions), so C would mean rewriting all of it. The relay gets the main benefit, **a user request on any replica reaching any attached node**, without moving the session: the node keeps one home replica, and jobs travel to that replica through Redis. Pheonix was asked to choose between the two on 2026-11-23; the relay was built first as the recommended option.
+
+```mermaid
+sequenceDiagram
+  participant N as Node
+  participant A as Replica A (home)
+  participant R as Redis
+  participant B as Replica B
+  participant U as User
+  N->>A: hello, auth, heartbeats (as before)
+  A->>R: every 2 s: signed advert P:relay:node:<peer> (PX 10 s)
+  B->>R: every 2 s: read adverts, route the node as a relayed entry
+  U->>B: POST /api/chat
+  B->>R: LPUSH P:relay:q:<A> signed forward request
+  A->>R: BRPOP, check MAC, age, run-once marker
+  A->>N: signed run_inference (as before)
+  N->>A: events
+  A->>R: XADD P:relay:out:<B> signed records acc, head, data..., end
+  R->>B: XREAD (one reader per replica)
+  B->>U: streamed answer
+```
+
+* **Adverts.** Each replica with the node listener publishes every routed, approved, live node (name, kind, hardware, models, loaded models with digests, devices, trust level, `serve_public_network`, `serve_master`, job limits) as `P:relay:node:<peer>` with a 10 s lifetime, plus the index set `P:relay:nodes` (at most 4,096). The others read them every 2 s and route the node as an attached entry with `relayHome` set. A node that is attached to the reading replica itself is routed directly (no relay hop). With approval on, the reading replica also checks the peer against the shared approvals.
+* **Forward requests.** A relayed job is pushed to the home replica's list `P:relay:q:<replica>` (at most 1,024 waiting, 60 s lifetime). The home replica takes it with `BRPOP`, checks it and runs it with its normal attached-node code (`dispatchOrigin`), so approval, digest pinning, origin checks and failover detection all happen exactly as for a local request.
+* **Answers.** The home replica writes numbered records to the caller's stream `P:relay:out:<caller>` (`acc` when it took the job, `head` with the status, `data` chunks of at most 16 KiB, `ka` keep-alives every 3 s, `end`). Each replica has one reader for its own stream and hands records to the waiting request.
+* **Failure handling.** No `acc` within 5 s: the home replica is gone or busy, and the request fails over to another node. No record within 20 s after that: the request fails (`the node's gateway replica stopped answering`). A user who leaves sets `P:relay:stop:<job>`; the home replica checks these once a second and cancels the job. A busy node or a full home replica answers as busy (`X-P2P-Node-Busy`), so the scheduler tries the next node without counting a fault.
+* **What a relayed node takes.** Chat (`/api/chat`, `/v1/chat/completions`, streamed or not). Embeddings, model info, model provisioning and unload commands, and the workspace tools stay with the home replica.
+
+**Phase 2 option C, stateless attachment (not built).**
 * `P:hello:<peer>`: pending hello nonces, 60 s TTL, deleted atomically on use (one-time, CWE-294).
 * `P:nodesess:<sha256(token)>`: peer id and expiry; only digests stored (CWE-256).
 * `P:nodepeer:<peer>`: capabilities, loaded models, last seen (Redis clock), like the HTTP registry.
@@ -63,17 +93,55 @@ So with a load balancer in front of the node port, attachment breaks. With repli
 | Redis down | Fail closed: node calls get 503 and nodes retry; no fallback to unsigned or local-only state | CWE-636 |
 | Replicas with different signing keys | Start-up check against `P:nodekey` | NIST SP 800-57 |
 
-## 5. How to use it today
+### 4.1 How the relay stays secure
 
-* Run one gateway replica for nodes: `deploy/gateway/compose.yml` as shipped.
-* If you need more API capacity, add API replicas with `GATEWAY_NODE_LISTEN` empty behind a load balancer for port 8080 only. They do not reach attached nodes, so this only helps for HTTP-registered nodes and admin traffic until phase 2. Do not put a load balancer in front of port 8090.
+| Threat | Control | Reference |
+|---|---|---|
+| A Redis writer advertises a fake node, commands a node, or changes an answer | Every advert, forward request and answer record carries an HMAC-SHA256 with a key derived from the shared node signing seed (`HMAC(seed, "P2P-GATEWAY-RELAY-KEY-V1")`), bound to its purpose, destination replica, peer or job id and sequence number; checked in constant time. Without `GATEWAY_NODE_KEY_FILE` a Redis writer can do none of the three | CWE-345, NIST SC-8, SP 800-108 |
+| Replay of a forward request | Run once (`P:relay:seen:<job>` `SET NX`, 10 min) and only within 30 s of its creation | CWE-294 |
+| Dropped, repeated or reordered answer records | Records must arrive with sequence numbers 0, 1, 2, ... without gaps; anything else fails the job | CWE-345 |
+| Bad advert fields | Size cap 16 KiB, strict JSON (unknown fields refused), every number range-checked, names against the registry pattern, model names and digests against allow-lists | CWE-20 |
+| A revoked node used through another replica | The home replica checks the approval again before every job; it stops advertising at once and the advert expires within 10 s | NIST AC-3, CWE-284 |
+| Unbounded growth | Index, queue, stream (`MAXLEN ~ 100000`), request size (API body cap plus 64 KiB, at most 16 MiB) and relayed jobs in flight (256 served, 1,024 sent per replica) are capped; every key has a TTL | CWE-770, NIST SC-5 |
+| Redis down | Relayed entries leave routing after 10 s; a forward request that cannot be queued fails over; there is no unsigned fallback | CWE-636 |
+| A replica with another key | An API-only replica with the relay loads the existing key file (it never creates one) and checks it against `P:nodekey` at start | NIST SP 800-57 |
+| Prompts in logs | Only peer ids, replica ids and fixed words are logged | CWE-532 |
+
+## 5. How to use it
+
+**With the relay (2026-11-23):**
+1. Give every replica the same `GATEWAY_REDIS_URL`, `GATEWAY_REDIS_PREFIX` and the same `GATEWAY_NODE_KEY_FILE` (one key from a secrets manager, mounted read-only). Replicas without `GATEWAY_NODE_LISTEN` need the file too; it must already exist.
+2. Set `GATEWAY_REPLICA_RELAY=true` on every replica.
+3. Point each node at one replica's node port: either one address per replica, or a load balancer with **source-IP affinity** (L4) in front of port 8090, so a node's hello, auth and heartbeats reach the same replica. A node whose replica goes away gets 401 from the next one and attaches there on its own.
+4. Port 8080 can sit behind any load balancer: every replica routes every node.
+
+```bash
+export GATEWAY_REDIS_URL='rediss://gateway:<password>@redis.internal:6380/0'
+export GATEWAY_NODE_KEY_FILE=/run/secrets/gateway-node.key   # the same file on every replica
+export GATEWAY_REPLICA_RELAY=true
+```
+Check: `GET /v1/status` (admin key) on any replica lists the other replicas' nodes; their log says `replica relay: peer <id> routed as <name> through replica <id>`.
+
+| Setting | Type | Default | Allowed | Required | Description and security impact |
+|---|---|---|---|---|---|
+| `GATEWAY_REPLICA_RELAY` | boolean | `false` | `true`, `1`, `yes`, `on` (anything else is off) | no | Turns the relay on. Needs `GATEWAY_REDIS_URL` and `GATEWAY_NODE_KEY_FILE` (start-up error otherwise). Secure value: on only when replicas share Redis over TLS (`rediss://`) with an ACL user; the relay key is only as safe as the node key file (owner-only, from a secrets manager). |
+
+**Without the relay:** run one gateway replica for nodes (`deploy/gateway/compose.yml` as shipped). API replicas with `GATEWAY_NODE_LISTEN` empty reach only HTTP-registered nodes.
 
 ## 6. Limitations and known risks
 
-* Until phase 2, attached nodes serve only requests that land on their replica: one replica is a single point of failure for node traffic. Mitigation: restart policy, fast health checks, and nodes re-attach automatically when the gateway comes back.
+* Without the relay, attached nodes serve only requests that land on their replica.
+* With the relay, a node still needs to reach one replica for its whole session: a load balancer without source-IP affinity in front of port 8090 breaks attachment (hello on one replica, auth on another). Option C would remove this.
+* Relayed load is counted per replica: the calling replica counts its own relayed jobs, the home replica counts all jobs it runs, but the calling replica does not see the home replica's local load. A node that gets more than it takes refuses with `resource_exhausted`, which fails over as busy, not as a fault. Shared GPU memory reservations for attached nodes are still to do.
+* Relayed nodes take chat only (see section 3.1). Workspace tools, sandbox runs and web tools reach a node only from its home replica.
+* Each relayed token costs one Redis round trip on the home replica and one stream read on the caller.
 * Phase 2 adds Redis to the latency of every poll. The latency roadmap's stage 0 measurements (first-token time, per-hop latency) should be taken before and after.
 
-## 7. Tests to write with phase 1 and 2
+## 7. Tests
+
+Built (relay, `shared_relay_test.go`, two replicas on miniredis; `TestReplicaRelayRealRedis` on a real Redis when `P2P_TEST_REDIS_URL` is set): chat and streamed chat on B through A's node; busy answers fail over without a fault; tampered, copied and expired adverts are not routed; forged, misdirected, stale and replayed forward requests never reach the node; a forged answer record fails the job; a stopped home replica fails the request in about 5 s; config and key checks. PC run: [2026-11-23_rl1](../../HistoryTest/README.md) (see section 8).
+
+Still to write for option C:
 
 * Two replicas, one Redis: hello on A and auth on B; heartbeat alternating A/B; user request on B for a node polling A; events on A for a request on B.
 * Approve on A, route on B; revoke on B, dispatch refused on A within one sync interval.
