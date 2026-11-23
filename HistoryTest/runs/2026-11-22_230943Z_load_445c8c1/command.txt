@@ -1,0 +1,1 @@
+bash scripts/load-soak.sh --out <run>/out --lang go --chaos backend --duration 180 --concurrency 4 --rate 1.5 --window 30 -- --allow-status 429,503 --max-error-rate 0.02 --require-recovery
