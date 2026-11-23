@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d5957c0b8735709b21cbf1f046ba42e3a994f9cb7fd3ba1680edafcec8e757e2",
+   "size": 2867
+  },
+  "artifacts/README.md": {
+   "sha256": "4f542e5612a6bd48863c19e5d3d2d0146cb74cb62a828f2be56e19b6d73bd143",
+   "size": 1007
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4f1179949f1b0c7fef049fc5de56fdb808b8f8546658f8210388aa0c84bb2a8f",
+   "size": 138
+  },
+  "logs/tf/01-checkout.log": {
+   "sha256": "3bc61f5cf979b45b2a1dba8f5005718f8adc82177ddfc4d14d91a191490489be",
+   "size": 348
+  },
+  "logs/tf/02-pytest-targeted.log": {
+   "sha256": "91bd8a17b176c5fb323c451067df59a780723696dcc90b4093cb9007564e5f05",
+   "size": 4729
+  },
+  "logs/tf/02b-pytest-new-tests-verbose.log": {
+   "sha256": "6e74c9944dc2887a759fa5186099d4b62824773f5c0d41efd6b4ce9cd6c1ef16",
+   "size": 4622
+  },
+  "logs/tf/04-pytest-full.log": {
+   "sha256": "91d89e4c41b0c1f5de13fe62d69f21f978d153d8657c7b151d1ab0d075ec915b",
+   "size": 8580
+  },
+  "logs/tf/04b-pytest-mission-scope-alone.log": {
+   "sha256": "4cfce7be622a7a8f1430ac44b91b6e3b3948c90c680dee9744b5f67610d8b279",
+   "size": 7482
+  },
+  "logs/tf/04c-pytest-mission-scope-at-140f4be.log": {
+   "sha256": "4cbd62a5d53ed7c50e8062f669ddfeb5482e93e60332cef8ddef8a260322f795",
+   "size": 4107
+  },
+  "logs/tf/04d-pytest-mission-scope-at-948951d.log": {
+   "sha256": "a44feffb9e1475a2e47a450a1c9bbebb120b51e0ccd42e418f477dbed474fb1a",
+   "size": 7752
+  },
+  "logs/tf/sandbox/03-acl-probe.log": {
+   "sha256": "71a6cc301667135337eface128382d413a604d87b273acef213bfb800b0694b7",
+   "size": 395
+  },
+  "logs/tf/sandbox/03b-cleanup-findsid.log": {
+   "sha256": "ac332fe26190afaabacae2d6cf9b9fd49c811803876a8adb323193a851b8ccc2",
+   "size": 1944
+  },
+  "logs/tf/sandbox/acl-probe.json": {
+   "sha256": "06858f4c398291ef8abc187145d581454e8b3b1374059f2d75cd44ec32c14a7b",
+   "size": 15965
+  },
+  "logs/tf/sandbox/acl-probe.py": {
+   "sha256": "72a3c0d665a770f977becfb58457b009a192efbc51838c5d4256b74607fd482d",
+   "size": 4042
+  },
+  "logs/tf/steps.md": {
+   "sha256": "fcddf75fec4521c424b4fd72f332ce9feb96aea6f12579497d4825fac33463f9",
+   "size": 4709
+  },
+  "results/summary.txt": {
+   "sha256": "e0a87e8141d973e95590fa3c245021b8a410743ccb434567a5424ab0253b7bf1",
+   "size": 221
+  }
+ },
+ "previous": {
+  "manifest_sha256": "233fa031a718a33b54104fc7bd3d8bfbf9ca1769351da597c53ebd2790f38298",
+  "run_id": "2026-11-23_130000Z_tandemforge-check-sandbox-win_948951d"
+ },
+ "run": {
+  "area": "tandemforge-pr174",
+  "branch_or_pr": "TandemForge #174",
+  "collected_utc": "2026-11-23T13:57:08Z",
+  "commit": "e646b00",
+  "count_unit": "",
+  "date_utc": "2026-11-23T13:26:16Z",
+  "dirty": false,
+  "duration_s": 840.0,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_132616Z_tandemforge-pr174_e646b00",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 957,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ide-tf-finish-thread",
+  "shortened_logs": [],
+  "skipped": 91,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge PR #174 at e646b00 on the PC: sandbox mkdir shim, acl probe, whole Python suite",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

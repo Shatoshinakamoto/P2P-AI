@@ -1,0 +1,33 @@
+# start: 2026-11-23T13:31:51Z
+# container SID: S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992
+# probe profile: TandemForge.HostRun.a9183f313b3a3a706817683a
+## contents of the profile's AC\Temp (where pytest put tmp_path):
+  \pytest-of-unknown
+  \pytest-of-unknown\pytest-0
+  \pytest-of-unknown\pytest-0\test_tmp_path0
+## icacls "D:\p2p-ai-ci\tf-ws-venv\*" /findsid <SID> /T /C /Q
+  No files with a matching SID was found
+  Successfully processed 0 files; Failed processing 0 files
+  exit 1332
+## icacls "D:\p2p-ai-ci\tf-ws\*" /findsid <SID> /T /C /Q
+  No files with a matching SID was found
+  Successfully processed 0 files; Failed processing 0 files
+  exit 1332
+## icacls "D:\p2p-ai-ci\acl-r4\*" /findsid <SID> /T /C /Q
+  No files with a matching SID was found
+  Successfully processed 0 files; Failed processing 0 files
+  exit 1332
+## icacls "C:\Users\<user>\AppData\Local\Programs\Python\Python314\*" /findsid <SID> /T /C /Q
+  No files with a matching SID was found
+  Successfully processed 0 files; Failed processing 0 files
+  exit 1332
+## icacls "C:\Users\<user>\AppData\Local\Temp\*" /findsid <SID> /T /C /Q
+  No files with a matching SID was found
+  Successfully processed 0 files; Failed processing 0 files
+  exit 1332
+## DeleteAppContainerProfile(TandemForge.HostRun.a9183f313b3a3a706817683a): folder existed before this call: True; HRESULT of a repeat call 0x00000000; folder exists after: True
+## scratch D:\p2p-ai-ci\acl-r4 deleted; exists after: False
+## TandemForge.HostRun.* profiles remaining: 59
+# end: 2026-11-23T13:31:51Z
+## profiles created since 13:26Z (by the 02 pytest runs): 16
+## note: after DeleteAppContainerProfile returned 0 the folder <home>\AppData\Local\Packages\tandemforge.hostrun.a9183f313b3a3a706817683a was still there (AC\INet*, AC\Temp\pytest-of-unknown\pytest-0\test_tmp_path0); removed with Remove-Item -Recurse -Force at 2026-11-23T13:32:26Z; exists after: False

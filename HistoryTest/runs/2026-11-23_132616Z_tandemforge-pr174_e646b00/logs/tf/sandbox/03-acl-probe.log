@@ -1,0 +1,6 @@
+# dir: D:\p2p-ai-ci\click-drv
+# cmd: D:\p2p-ai-ci\tf-ws-venv\Scripts\python.exe D:\p2p-ai-ci\click-drv\acl-probe.py D:\p2p-ai-ci\acl-r4 D:\p2p-ai-ci\round4\tf\sandbox
+# start: 2026-11-23T13:31:05Z
+{"i_mkdir_default": [0, ["a"]], "ii_mkdir_0o700": [0, ["b"]], "iii_mkdtemp": [0, ["tmpjyzew6ez"]], "iv_pytest_tmp_path": [0, [".pytest_cache", "__pycache__"]]}
+# end: 2026-11-23T13:31:17Z
+# exit: 0

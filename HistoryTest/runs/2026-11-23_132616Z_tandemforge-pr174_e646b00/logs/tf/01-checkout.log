@@ -1,0 +1,6 @@
+# dir: D:\p2p-ai-ci\tf-ws
+# cmd: git fetch origin claude/project-thread-w0i40c; git checkout --detach FETCH_HEAD; git log -1 --format="HEAD %H %s"; git status --short
+# start: 2026-11-23T13:26:16Z
+HEAD e646b000387d27f109fd1ae164975ca6777206b4 Windows check sandbox: make Python 3.13+ owner-only folders usable
+# end: 2026-11-23T13:26:19Z
+# exit: 0

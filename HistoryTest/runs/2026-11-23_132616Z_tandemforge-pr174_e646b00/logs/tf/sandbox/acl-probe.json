@@ -1,0 +1,111 @@
+{
+  "self_test_ok": true,
+  "self_test_reason": "",
+  "python": "3.14.10",
+  "cases": {
+    "i_mkdir_default": {
+      "argv_tail": [
+        "-c",
+        "import os; os.mkdir('a'); open('a/x','w').write('1'); print('ok a')"
+      ],
+      "exit": 0,
+      "seconds": 0.3,
+      "stdout": "ok a\n",
+      "stderr": "",
+      "created_in_project": [
+        "a"
+      ],
+      "dirs_in_private_tmp": [
+        "tf-pyshim",
+        "tf-pyshim\\__pycache__"
+      ],
+      "icacls": {
+        "<project root>": "D:\\p2p-ai-ci\\acl-r4\\proj-i_mkdir_default S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(OI)(CI)(M)\n                                         Everyone:(I)(OI)(CI)(F)\n                                         NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                         BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "a": "D:\\p2p-ai-ci\\acl-r4\\proj-i_mkdir_default\\a S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(M)\n                                           Everyone:(I)(OI)(CI)(F)\n                                           NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                           BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                           Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp>/tf-pyshim": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-ede78t85\\tf-pyshim S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(R,W,D)\n                                                              NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                              BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                              OWNER RIGHTS:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp>/tf-pyshim\\__pycache__": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-ede78t85\\tf-pyshim\\__pycache__ S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(R,W,D)\n                                                                          NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                                          BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                                          OWNER RIGHTS:(I)(OI)(CI)(F)\n                                                                          Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp root>": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-ede78t85 S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(OI)(CI)(R,W,D)\n                                                    NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                                    BUILTIN\\Administrators:(OI)(CI)(F)\n                                                    OWNER RIGHTS:(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+      },
+      "icacls_project_after_finish": "D:\\p2p-ai-ci\\acl-r4\\proj-i_mkdir_default Everyone:(I)(OI)(CI)(F)\n                                         NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                         BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+    },
+    "ii_mkdir_0o700": {
+      "argv_tail": [
+        "-c",
+        "import os; os.mkdir('b', 0o700); open('b/x','w').write('1'); print('ok b')"
+      ],
+      "exit": 0,
+      "seconds": 0.2,
+      "stdout": "ok b\n",
+      "stderr": "",
+      "created_in_project": [
+        "b"
+      ],
+      "dirs_in_private_tmp": [
+        "tf-pyshim",
+        "tf-pyshim\\__pycache__"
+      ],
+      "icacls": {
+        "<project root>": "D:\\p2p-ai-ci\\acl-r4\\proj-ii_mkdir_0o700 S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(OI)(CI)(M)\n                                        Everyone:(I)(OI)(CI)(F)\n                                        NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                        BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "b": "D:\\p2p-ai-ci\\acl-r4\\proj-ii_mkdir_0o700\\b S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(M)\n                                          Everyone:(I)(OI)(CI)(F)\n                                          NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                          BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                          Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp>/tf-pyshim": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-c35487ym\\tf-pyshim S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(R,W,D)\n                                                              NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                              BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                              OWNER RIGHTS:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp>/tf-pyshim\\__pycache__": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-c35487ym\\tf-pyshim\\__pycache__ S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(R,W,D)\n                                                                          NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                                          BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                                          OWNER RIGHTS:(I)(OI)(CI)(F)\n                                                                          Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp root>": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-c35487ym S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(OI)(CI)(R,W,D)\n                                                    NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                                    BUILTIN\\Administrators:(OI)(CI)(F)\n                                                    OWNER RIGHTS:(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+      },
+      "icacls_project_after_finish": "D:\\p2p-ai-ci\\acl-r4\\proj-ii_mkdir_0o700 Everyone:(I)(OI)(CI)(F)\n                                        NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                        BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+    },
+    "iii_mkdtemp": {
+      "argv_tail": [
+        "-c",
+        "import tempfile; d=tempfile.mkdtemp(dir='.'); print('made', d); open(d+'/x','w').write('1'); print('ok', d)"
+      ],
+      "exit": 0,
+      "seconds": 0.4,
+      "stdout": "made D:\\p2p-ai-ci\\acl-r4\\proj-iii_mkdtemp\\tmpjyzew6ez\nok D:\\p2p-ai-ci\\acl-r4\\proj-iii_mkdtemp\\tmpjyzew6ez\n",
+      "stderr": "",
+      "created_in_project": [
+        "tmpjyzew6ez"
+      ],
+      "dirs_in_private_tmp": [
+        "tf-pyshim",
+        "tf-pyshim\\__pycache__"
+      ],
+      "icacls": {
+        "<project root>": "D:\\p2p-ai-ci\\acl-r4\\proj-iii_mkdtemp S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(OI)(CI)(M)\n                                     Everyone:(I)(OI)(CI)(F)\n                                     NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                     BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "tmpjyzew6ez": "D:\\p2p-ai-ci\\acl-r4\\proj-iii_mkdtemp\\tmpjyzew6ez S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(M)\n                                                 Everyone:(I)(OI)(CI)(F)\n                                                 NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                 BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                 Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp>/tf-pyshim": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-enryroeu\\tf-pyshim S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(R,W,D)\n                                                              NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                              BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                              OWNER RIGHTS:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp>/tf-pyshim\\__pycache__": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-enryroeu\\tf-pyshim\\__pycache__ S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(R,W,D)\n                                                                          NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                                          BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                                          OWNER RIGHTS:(I)(OI)(CI)(F)\n                                                                          Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp root>": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-enryroeu S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(OI)(CI)(R,W,D)\n                                                    NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                                    BUILTIN\\Administrators:(OI)(CI)(F)\n                                                    OWNER RIGHTS:(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+      },
+      "icacls_project_after_finish": "D:\\p2p-ai-ci\\acl-r4\\proj-iii_mkdtemp Everyone:(I)(OI)(CI)(F)\n                                     NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                     BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+    },
+    "iv_pytest_tmp_path": {
+      "argv_tail": [
+        "-m",
+        "pytest",
+        "-q",
+        "test_tmp.py"
+      ],
+      "exit": 0,
+      "seconds": 0.9,
+      "stdout": ".                                                                        [100%]\n1 passed in 0.02s\n",
+      "stderr": "D:\\p2p-ai-ci\\tf-ws-venv\\Lib\\site-packages\\pytest_asyncio\\plugin.py:306: PytestDeprecationWarning: The configuration option \"asyncio_default_fixture_loop_scope\" is unset.\nThe event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to \"function\" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: \"function\", \"class\", \"module\", \"package\", \"session\". Set it to \"fixture-scope\" to keep the current behavior.\n\n  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))\n",
+      "created_in_project": [
+        ".pytest_cache",
+        "__pycache__"
+      ],
+      "dirs_in_private_tmp": [
+        "tf-pyshim",
+        "tf-pyshim\\__pycache__"
+      ],
+      "icacls": {
+        "<project root>": "D:\\p2p-ai-ci\\acl-r4\\proj-iv_pytest_tmp_path S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(OI)(CI)(M)\n                                            Everyone:(I)(OI)(CI)(F)\n                                            NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                            BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        ".pytest_cache": "D:\\p2p-ai-ci\\acl-r4\\proj-iv_pytest_tmp_path\\.pytest_cache S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(M)\n                                                          Everyone:(I)(OI)(CI)(F)\n                                                          NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                          BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                          Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "__pycache__": "D:\\p2p-ai-ci\\acl-r4\\proj-iv_pytest_tmp_path\\__pycache__ S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(M)\n                                                        Everyone:(I)(OI)(CI)(F)\n                                                        NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                        BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                        Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp>/tf-pyshim": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-165ylif_\\tf-pyshim S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(R,W,D)\n                                                              NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                              BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                              OWNER RIGHTS:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp>/tf-pyshim\\__pycache__": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-165ylif_\\tf-pyshim\\__pycache__ S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(I)(OI)(CI)(R,W,D)\n                                                                          NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                                                          BUILTIN\\Administrators:(I)(OI)(CI)(F)\n                                                                          OWNER RIGHTS:(I)(OI)(CI)(F)\n                                                                          Mandatory Label\\Low Mandatory Level:(NW)\n\nSuccessfully processed 1 files; Failed processing 0 files\n",
+        "<tmp root>": "C:\\Users\\<user>\\AppData\\Local\\Temp\\tf-check-165ylif_ S-1-15-2-3433132445-1043213530-3777208995-2834801154-2240544839-1769651350-3104592992:(OI)(CI)(R,W,D)\n                                                    NT AUTHORITY\\SYSTEM:(OI)(CI)(F)\n                                                    BUILTIN\\Administrators:(OI)(CI)(F)\n                                                    OWNER RIGHTS:(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+      },
+      "icacls_project_after_finish": "D:\\p2p-ai-ci\\acl-r4\\proj-iv_pytest_tmp_path Everyone:(I)(OI)(CI)(F)\n                                            NT AUTHORITY\\SYSTEM:(I)(OI)(CI)(F)\n                                            BUILTIN\\Administrators:(I)(OI)(CI)(F)\n\nSuccessfully processed 1 files; Failed processing 0 files\n"
+    }
+  }
+}
