@@ -369,8 +369,7 @@ func TestWorkspaceToolsNodeCapabilities(t *testing.T) {
 		t.Fatalf("no tools: %s", r.text)
 	}
 	for _, x := range mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools", owner, nil), 200, "list").json["data"].([]any) {
-		// git_commit needs only the node's delta collection (delta_v1), which this node has, not its tool host.
-		if e := x.(map[string]any); e["available"] != (e["name"] == "git_commit") {
+		if x.(map[string]any)["available"] != false {
 			t.Fatalf("entry: %v", x)
 		}
 	}

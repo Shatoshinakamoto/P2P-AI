@@ -178,6 +178,7 @@ func TestGitCommitPatch(t *testing.T) {
 	m.setTree(func(tree map[string]string) {
 		tree["a.txt"] = "ALPHA\n"
 		tree["n.txt"] = "no line break at the end"
+		tree["empty.txt"] = "" // an empty new file: mode line only
 		tree["big.txt"] = strings.Repeat("0123456789abcde\n", (patchMaxFileBytes/16)+1) // over the inline size
 		delete(tree, "b.txt")
 	})
@@ -210,7 +211,7 @@ func TestGitCommitPatch(t *testing.T) {
 			"Not included (binary, too large or too many changes; take them from the checkpoint):\n  big.txt") {
 		t.Fatalf("commit message:\n%s", got)
 	}
-	for p, want := range map[string]string{"a.txt": "ALPHA\n", "n.txt": "no line break at the end", "c/d.txt": "delta\n"} {
+	for p, want := range map[string]string{"a.txt": "ALPHA\n", "n.txt": "no line break at the end", "c/d.txt": "delta\n", "empty.txt": ""} {
 		if b, err := os.ReadFile(filepath.Join(dir, p)); err != nil || string(b) != want {
 			t.Fatalf("%s after am: %q %v", p, b, err)
 		}

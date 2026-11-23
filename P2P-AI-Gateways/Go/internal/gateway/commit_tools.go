@@ -60,8 +60,9 @@ func init() {
 				"description": "checkpoint (default): keep the version in the project with this message."},
 		}}}}
 	gatewayWriteToolkits["commit"] = true // reviewed write toolkit (tool_registry.go)
-	// Shown as available only where the copy's node (approved, at the caller's level) can send changes back.
-	gatewayToolNeeds["git_commit"] = []string{nodeFeatureDelta}
+	// Shown as available only where the copy's node (approved, at the caller's level) can send changes back and
+	// offers write tools: on a read-only node the copy never changes, so there is never anything to commit.
+	gatewayToolNeeds["git_commit"] = []string{nodeFeatureDelta, "write_file"}
 	registerGatewayToolkit("commit", commitToolkitVersion, tools, map[string]gatewayToolHandler{"git_commit": commitTool})
 	// Offered only where copies can send their changes back (workspace sync and uploads on).
 	toolkitGates["commit"] = func(g *Gateway) bool { return g.attach != nil && g.Cfg.WorkspaceSync && g.uploads != nil }

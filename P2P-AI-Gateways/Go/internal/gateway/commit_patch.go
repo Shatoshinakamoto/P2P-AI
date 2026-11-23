@@ -112,7 +112,7 @@ func diffOps(a, b []string, maxEdits int) []int8 {
 }
 
 func backtrack(trace [][]int, a, b []string, d, off int) []int8 {
-	var ops []int8
+	ops := []int8{} // never nil: nil means "too many edits" to the caller
 	x, y := len(a), len(b)
 	for ; d > 0; d-- {
 		v := trace[d]
@@ -300,6 +300,15 @@ func (g *Gateway) buildPatch(pr *Project, meta SnapshotMeta, old, cur map[string
 			continue
 		}
 		fmt.Fprintf(&diffs, "diff --git a/%s b/%s\n", p, p)
+		if len(ops) == 0 {
+			// An empty file added or deleted: git writes the mode line only, no ---/+++ lines and no hunk.
+			if o == nil {
+				diffs.WriteString("new file mode 100644\n")
+			} else {
+				diffs.WriteString("deleted file mode 100644\n")
+			}
+			continue
+		}
 		switch {
 		case o == nil:
 			fmt.Fprintf(&diffs, "new file mode 100644\n--- /dev/null\n+++ b/%s\n", p)
