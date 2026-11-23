@@ -93,6 +93,9 @@
 ### Changed
 - Bundle `review` 0.2.0 includes `format_check`. Small models get an example call for both tools.
 
+### Fixed
+- `format_check` rust checker on Windows: rustfmt names files as extended paths (`\\?\C:\...`), which made the checker program stop with a path error; the prefix is dropped and resolved paths are compared (found by the PC local-ci run of PR 626).
+
 ### Security
 - The shared file walk of `diagnostics` and `format_check` passes a file name that starts with `-` as `./name`, so no checker program reads it as an option (CWE-88). See SECURITY-LOG 2026-11-23.
 

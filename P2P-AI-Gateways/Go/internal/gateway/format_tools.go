@@ -115,7 +115,15 @@ if tool("rustfmt"):
             if not m:
                 continue
             f = m.group(1)
-            f = os.path.relpath(f) if os.path.isabs(f) else os.path.normpath(f)
+            # rustfmt on Windows names files as resolved extended paths (\\?\C:\...), which relpath cannot compare
+            # with the working folder's C:\... (ValueError, found by the PC local-ci run): drop the prefix and compare
+            # resolved paths on both sides; a path on another drive stays as given.
+            if f.startswith("\\\\?\\"):
+                f = f[4:]
+            try:
+                f = os.path.relpath(os.path.realpath(f), os.path.realpath(".")) if os.path.isabs(f) else os.path.normpath(f)
+            except ValueError:
+                f = os.path.normpath(f)
             if (f, m.group(2)) not in seen:
                 seen.add((f, m.group(2)))
                 bad = x.lstrip().startswith("-->")
