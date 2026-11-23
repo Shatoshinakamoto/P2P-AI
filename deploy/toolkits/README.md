@@ -19,6 +19,7 @@ Format and every entry: [mcp-toolkits](../../docs/files/mcp-toolkits.md). Real-r
 | `offline-docs.json` | Reference documentation without the internet (`lookup_docs`) |
 | `orchestration.json` | Helps a model plan its tool use and pick an environment |
 | `os-linux.json`, `os-windows.json` | Read-only OS tools for the Linux and Windows sandbox environments |
+| `commit.json` | Save an agent's work with a commit message as a named checkpoint |
 | `quality.json` | Code diagnostics and format checks without running the code |
 | `shell-session.json` | Long-running processes in the sandbox runner |
 | `task-board.json` | A small shared task board per project |

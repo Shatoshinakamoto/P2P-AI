@@ -49,6 +49,7 @@ var agentToolExamples = map[string]Map{
 	"test_matrix":             {"framework": "pytest"},
 	"rerun_failures":          {"framework": "pytest", "tests": []any{"tests/test_calc.py::test_add"}},
 	"format_check":            {"checker": "go", "path": "cmd"},
+	"git_commit":              {"message": "Fix add() to return the sum"},
 	"dc_read_file":            {"path": "docs/report.pdf"},
 	"dc_get_file_info":        {"path": "data/sales.xlsx"},
 	"dc_search":               {"pattern": "TODO", "file_pattern": "*.py"},

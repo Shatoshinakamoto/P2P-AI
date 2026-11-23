@@ -576,32 +576,55 @@ func (g *Gateway) createSnapshot(w http.ResponseWriter, r *http.Request, k *APIK
 	if e != nil {
 		return e
 	}
-	sid, err := newHexID()
+	meta, err := g.saveSnapshot(k.ID, id, SnapshotMeta{Label: label}, -1)
 	if err != nil {
 		return projectErr(err)
 	}
+	log.Printf("projects: key %s created snapshot %s of project %s (version %d)", k.ID, meta.ID, id, meta.Version)
+	send(w, 201, snapshotResponse(meta), nil)
+	return nil
+}
+
+// saveSnapshot keeps the project's current manifest as a snapshot described by base (Label, and for a checkpoint
+// Kind, Message, Prev), as key keyID with the editor role. When version >= 0 the project must still be at that
+// version (a checkpoint names the version it saves), else errProjectConflict. For a checkpoint without Prev, the
+// newest checkpoint so far is filled in.
+//
+// SECURITY: role and limits are checked under the store lock (NIST AC-3, CWE-770, CWE-362).
+func (g *Gateway) saveSnapshot(keyID, id string, base SnapshotMeta, version int64) (SnapshotMeta, error) {
+	sid, err := newHexID()
+	if err != nil {
+		return SnapshotMeta{}, err
+	}
 	var meta SnapshotMeta
-	_, err = g.projects.Update(k.ID, id, roleEditor, func(p *Project) error {
+	_, err = g.projects.Update(keyID, id, roleEditor, func(p *Project) error {
+		if version >= 0 && p.Version != version {
+			return errProjectConflict
+		}
 		if len(p.Snapshots) >= maxProjectSnapshots {
 			return errProjectLimit
 		}
 		if err := g.projects.writeSnapshot(p.ID, sid, p.Files); err != nil {
 			return err
 		}
-		meta = SnapshotMeta{ID: sid, Version: p.Version, Label: label, Files: len(p.Files), Bytes: p.bytes(),
-			CreatedAt: time.Now().Unix(), CreatedBy: k.ID}
+		meta = base
+		meta.ID, meta.Version, meta.Files, meta.Bytes = sid, p.Version, len(p.Files), p.bytes()
+		meta.CreatedAt, meta.CreatedBy = time.Now().Unix(), keyID
+		if meta.Kind == snapshotKindCheckpoint && meta.Prev == "" {
+			for i := len(p.Snapshots) - 1; i >= 0; i-- {
+				if p.Snapshots[i].Kind == snapshotKindCheckpoint {
+					meta.Prev = p.Snapshots[i].ID
+					break
+				}
+			}
+		}
 		p.Snapshots = append(p.Snapshots, meta)
 		for _, fe := range p.Files {
 			p.SnapRefs[fe.FileID]++
 		}
 		return nil
 	})
-	if err != nil {
-		return projectErr(err)
-	}
-	log.Printf("projects: key %s created snapshot %s of project %s (version %d)", k.ID, sid, id, meta.Version)
-	send(w, 201, snapshotResponse(meta), nil)
-	return nil
+	return meta, err
 }
 
 // loadSnapshot reads a snapshot listed in the project and re-validates it.
@@ -858,8 +881,15 @@ func workspaceEntryResponse(p string, e *WorkspaceEntry) Map {
 }
 
 func snapshotResponse(s SnapshotMeta) Map {
-	return Map{"id": s.ID, "object": "snapshot", "version": s.Version, "label": s.Label, "file_count": s.Files,
+	m := Map{"id": s.ID, "object": "snapshot", "version": s.Version, "label": s.Label, "file_count": s.Files,
 		"bytes": s.Bytes, "created_at": s.CreatedAt, "created_by": s.CreatedBy}
+	if s.Kind != "" {
+		m["kind"], m["message"] = s.Kind, s.Message
+		if s.Prev != "" {
+			m["prev"] = s.Prev
+		}
+	}
+	return m
 }
 
 func sessionResponse(s ProjectSession, projectID string) Map {

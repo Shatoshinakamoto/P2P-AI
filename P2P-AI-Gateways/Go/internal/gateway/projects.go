@@ -96,6 +96,11 @@ type SnapshotMeta struct {
 	Bytes     int64  `json:"bytes"`
 	CreatedAt int64  `json:"created_at"`
 	CreatedBy string `json:"created_by"`
+	// Checkpoints (git_commit, commit_tools.go): Kind "checkpoint", the full Message (the Label is its first line)
+	// and the previous checkpoint's id. Plain snapshots leave them empty; older files have none.
+	Kind    string `json:"kind,omitempty"`
+	Message string `json:"message,omitempty"`
+	Prev    string `json:"prev,omitempty"`
 }
 
 // ProjectSession is a conversation within a project (history arrives with agent runs).
