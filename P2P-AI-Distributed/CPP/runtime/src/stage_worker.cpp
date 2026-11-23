@@ -16,14 +16,17 @@
 #include <cctype>
 #include <cerrno>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
 #include <fstream>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <regex>
 #include <sstream>
+#include <thread>
 
 namespace p2pgpu {
 namespace {
@@ -133,6 +136,10 @@ Result<StageWorkerOptions> parse_stage_worker_args(const std::vector<std::string
     } else if (flag == "--gpu-device") {
       if (!parse_uint(v, 0, 63, n)) return bad(flag, "must be 0-63");
       o.gpu_device = static_cast<uint32_t>(n);
+    } else if (flag == "--sessions") {
+      // SECURITY: bounded (CWE-770): each slot is one more KV cache in device memory and one more thread.
+      if (!parse_uint(v, 1, 16, n)) return bad(flag, "must be 1-16");
+      o.sessions = static_cast<uint32_t>(n);
     } else if (flag == "--max-sessions") {
       if (!parse_uint(v, 0, 1000000000, n)) return bad(flag, "must be 0-1000000000 (0 = no limit)");
       o.max_sessions = static_cast<uint32_t>(n);
@@ -262,51 +269,108 @@ Result<StageWorkerStats> run_stage_worker(MtlsListener& listener, const StageSer
                                           uint32_t max_sessions, int accept_timeout_ms,
                                           const std::atomic<bool>& stop,
                                           const std::function<void(const std::string&)>& log) {
+  return run_stage_worker(listener, server_cfg, std::vector<StageCompute*>{server_cfg.compute}, max_sessions,
+                          accept_timeout_ms, stop, log);
+}
+
+Result<StageWorkerStats> run_stage_worker(MtlsListener& listener, const StageServerConfig& server_cfg,
+                                          const std::vector<StageCompute*>& slots, uint32_t max_sessions,
+                                          int accept_timeout_ms, const std::atomic<bool>& stop,
+                                          const std::function<void(const std::string&)>& log) {
   if (server_cfg.expected_session_id != 0)
     return Err(ErrorCode::InvalidArgument, "worker takes sessions from signed plans (expected_session_id must be 0)");
   if (server_cfg.allow_plaintext_dev_only)
     return Err(ErrorCode::InvalidArgument, "worker never allows plaintext sessions");  // CWE-319
-  auto emit = [&](const std::string& msg) {
+  // SECURITY: a bounded number of distinct, non-null tail slots of one stage (CWE-20, CWE-770). A slot listed
+  // twice would let two sessions share one KV cache and read each other's state (CWE-362, CWE-200).
+  if (slots.empty() || slots.size() > 16) return Err(ErrorCode::InvalidArgument, "worker needs 1-16 session slots");
+  for (size_t i = 0; i < slots.size(); ++i) {
+    if (!slots[i] || !slots[i]->is_tail() || slots[i]->is_head())
+      return Err(ErrorCode::InvalidArgument, "every session slot must be a tail stage");
+    if (slots[i]->layer_begin() != slots[0]->layer_begin() || slots[i]->n_layer() != slots[0]->n_layer())
+      return Err(ErrorCode::InvalidArgument, "session slots must be the same stage");
+    for (size_t k = 0; k < i; ++k)
+      if (slots[k] == slots[i]) return Err(ErrorCode::InvalidArgument, "session slot listed twice");
+  }
+  std::mutex mu;  // guards st, busy, live and calls of `log`
+  std::condition_variable freed;
+  auto emit = [&](const std::string& msg) {  // caller holds mu
     if (log) log(utc_now() + " " + msg);
   };
   StageWorkerStats st;
   // SECURITY: ONE server for the worker's lifetime, so its replay cache (and loaded ledger) spans every
   // session; a fresh server per connection would let a spent plan be replayed until the ledger is re-read.
-  StageServer server(server_cfg);
+  StageServerConfig cfg = server_cfg;
+  if (!cfg.compute) cfg.compute = slots[0];
+  StageServer server(cfg);
+  std::vector<bool> busy(slots.size(), false);
+  std::vector<std::thread> threads;
   uint64_t handled = 0;
-  emit("event=listening port=" + std::to_string(listener.port()));
+  {
+    std::lock_guard<std::mutex> lk(mu);
+    emit("event=listening port=" + std::to_string(listener.port()) + " slots=" + std::to_string(slots.size()));
+  }
+  // One session on slot `slot`; runs on its own thread when there are several slots.
+  auto serve = [&](std::unique_ptr<Transport> t, size_t slot) {
+    const std::string peer = sanitize_for_log(t->peer_identity());
+    // Unbound channel (session 0): StageServer binds it to the signed plan's session after verification.
+    Channel ch(std::move(t), 0, stage_max_payload(server_cfg.limits));
+    uint64_t steps = 0;
+    const Status s = server.serve_session(ch, slots[slot], &steps);
+    ch.close();
+    std::lock_guard<std::mutex> lk(mu);
+    if (s.ok()) {
+      ++st.sessions_ok;
+      emit("event=session_ok peer=" + peer + " session=" + std::to_string(ch.session_id()) +
+           " steps=" + std::to_string(steps) + " slot=" + std::to_string(slot));
+    } else {
+      ++st.sessions_failed;
+      // SECURITY: the error code is logged, not the detail text, which may echo peer-controlled values.
+      emit("event=session_rejected peer=" + peer + " code=" + to_string(s.error().code) +
+           " steps=" + std::to_string(steps) + " slot=" + std::to_string(slot));
+    }
+    busy[slot] = false;
+    freed.notify_all();
+  };
   while (!stop.load() && (max_sessions == 0 || handled < max_sessions)) {
+    // SECURITY: wait for a free slot BEFORE accepting, so a busy worker never holds more connections than it
+    // can serve (CWE-400). The wait is bounded so `stop` is still seen.
+    size_t slot = slots.size();
+    {
+      std::unique_lock<std::mutex> lk(mu);
+      for (size_t i = 0; i < busy.size(); ++i)
+        if (!busy[i]) { slot = i; break; }
+      if (slot == slots.size()) {
+        freed.wait_for(lk, std::chrono::milliseconds(accept_timeout_ms));
+        continue;
+      }
+    }
     auto conn = listener.accept(accept_timeout_ms);
     if (!conn.ok()) {
       // Truncated = no client within the poll window: not an event. Anything else is a failed handshake
       // (wrong CA, revoked, no certificate, slow client), which is logged and never ends the loop.
       if (conn.error().code != ErrorCode::Truncated) {
+        std::lock_guard<std::mutex> lk(mu);
         ++st.handshakes_failed;
         emit(std::string("event=handshake_failed code=") + to_string(conn.error().code));
       }
       continue;
     }
     ++handled;
-    const std::string peer = sanitize_for_log(conn.value()->peer_identity());
-    emit("event=connection_accepted peer=" + peer);
-    // Unbound channel (session 0): StageServer binds it to the signed plan's session after verification.
-    Channel ch(std::move(conn.value()), 0, stage_max_payload(server_cfg.limits));
-    const uint64_t before = server.steps_served();
-    const Status s = server.serve_session(ch);
-    const uint64_t steps = server.steps_served() - before;
-    st.steps += steps;
-    if (s.ok()) {
-      ++st.sessions_ok;
-      emit("event=session_ok peer=" + peer + " session=" + std::to_string(ch.session_id()) +
-           " steps=" + std::to_string(steps));
-    } else {
-      ++st.sessions_failed;
-      // SECURITY: the error code is logged, not the detail text, which may echo peer-controlled values.
-      emit("event=session_rejected peer=" + peer + " code=" + to_string(s.error().code) +
-           " steps=" + std::to_string(steps));
+    {
+      std::lock_guard<std::mutex> lk(mu);
+      busy[slot] = true;
+      emit("event=connection_accepted peer=" + sanitize_for_log(conn.value()->peer_identity()) +
+           " slot=" + std::to_string(slot));
     }
-    ch.close();
+    if (slots.size() == 1) {
+      serve(std::move(conn.value()), slot);  // one slot: serve inline, exactly one session at a time
+    } else {
+      threads.emplace_back(serve, std::move(conn.value()), slot);
+    }
   }
+  for (auto& t : threads) t.join();  // every session ends by its own deadlines (recv/send timeouts)
+  st.steps = server.steps_served();
   return st;
 }
 

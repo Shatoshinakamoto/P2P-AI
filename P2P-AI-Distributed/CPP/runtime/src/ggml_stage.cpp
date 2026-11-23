@@ -1,10 +1,14 @@
 // ggml_stage.cpp -- see ggml_stage.hpp for purpose, scope and trust boundary.
+// Session slots (rank 10): one executor holds the weights once and `sessions` KV caches. GgmlStageSession is the
+// StageCompute view of one slot; every graph run takes Impl::mu, because the one ggml scheduler (and its compute
+// buffers) is shared by all slots and is not thread-safe (CWE-362).
 #include "p2pgpu/ggml_stage.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <mutex>
 #include <thread>
 #include "p2pgpu/gguf_inference.hpp"
 #ifdef P2PGPU_WITH_LLAMA
@@ -17,6 +21,24 @@
 #endif
 
 namespace p2pgpu {
+
+// StageCompute view of one session slot of a GgmlStageExecutor: same layers and weights, its own KV cache and
+// position. Holds no resources; lives inside the executor (Impl::views).
+class GgmlStageSession final : public StageCompute {
+ public:
+  GgmlStageSession(GgmlStageExecutor& ex, uint32_t slot) : ex_(ex), slot_(slot) {}
+  uint32_t layer_begin() const override { return ex_.layer_begin(); }
+  uint32_t layer_end() const override { return ex_.layer_end(); }
+  uint32_t n_layer() const override { return ex_.n_layer(); }
+  uint32_t n_embd() const override { return ex_.n_embd(); }
+  uint32_t n_ctx() const override { return ex_.n_ctx(); }
+  uint32_t n_vocab() const override { return ex_.n_vocab(); }
+  Status reset() override { return ex_.reset_slot(slot_); }
+  Result<StageOutput> run(const StageInput& in) override { return ex_.run_slot(slot_, in); }
+ private:
+  GgmlStageExecutor& ex_;
+  const uint32_t slot_;
+};
 
 #ifndef P2PGPU_WITH_LLAMA
 struct GgmlStageExecutor::Impl {};
@@ -36,6 +58,10 @@ uint32_t GgmlStageExecutor::n_ctx() const { return 0; }
 uint32_t GgmlStageExecutor::n_vocab() const { return 0; }
 Status GgmlStageExecutor::reset() { return Err(ErrorCode::InvalidTransition, "disabled"); }
 Result<StageOutput> GgmlStageExecutor::run(const StageInput&) { return Err(ErrorCode::InvalidTransition, "disabled"); }
+Status GgmlStageExecutor::reset_slot(uint32_t) { return Err(ErrorCode::InvalidTransition, "disabled"); }
+Result<StageOutput> GgmlStageExecutor::run_slot(uint32_t, const StageInput&) { return Err(ErrorCode::InvalidTransition, "disabled"); }
+uint32_t GgmlStageExecutor::sessions() const { return 0; }
+StageCompute* GgmlStageExecutor::session(uint32_t) { return nullptr; }
 uint64_t GgmlStageExecutor::weight_bytes() const { return 0; }
 uint64_t GgmlStageExecutor::kv_bytes() const { return 0; }
 uint64_t GgmlStageExecutor::host_weight_bytes() const { return 0; }
@@ -176,29 +202,38 @@ struct GgmlStageExecutor::Impl {
   // storage buffer) stay in host memory; the scheduler then runs that op on the CPU.
   ggml_context* wctx_host = nullptr;
   ggml_backend_buffer_t wbuf_host = nullptr;
-  ggml_context* kctx = nullptr;
-  ggml_backend_buffer_t kbuf = nullptr;
+  // One KV cache per session slot, each in its own context and device buffer so a slot is cleared on its own:
+  // per local layer two f32 tensors [kv_dim, n_ctx] (row = position), and the slot's position.
+  struct KvSlot {
+    ggml_context* ctx = nullptr;
+    ggml_backend_buffer_t buf = nullptr;
+    std::vector<ggml_tensor*> kc, vc;  // index = local layer
+    uint32_t n_past = 0;
+  };
+  std::vector<KvSlot> slots;
+  std::vector<std::unique_ptr<GgmlStageSession>> views;  // views[i] = slot i
+  std::mutex mu;  // SECURITY: serializes reset and graph runs of all slots (shared scheduler, CWE-362)
   struct Layer {
     // bq/bk/bv: qwen2 only; qn/kn (per-head Q/K RMS norm weights): qwen3 and qwen3moe; wg/wu/wd: dense FFN;
     // gi (router [n_embd, n_expert]) and ge/ue/de (stacked expert matrices): qwen3moe only. Unused ones stay null.
     ggml_tensor *an = nullptr, *wq = nullptr, *bq = nullptr, *wk = nullptr, *bk = nullptr, *wv = nullptr,
                 *bv = nullptr, *wo = nullptr, *fn = nullptr, *wg = nullptr, *wu = nullptr, *wd = nullptr,
-                *qn = nullptr, *kn = nullptr, *gi = nullptr, *ge = nullptr, *ue = nullptr, *de = nullptr,
-                *kc = nullptr, *vc = nullptr;
+                *qn = nullptr, *kn = nullptr, *gi = nullptr, *ge = nullptr, *ue = nullptr, *de = nullptr;
   };
   std::vector<Layer> layers;
   ggml_tensor *tok_embd = nullptr, *out_norm = nullptr, *out_w = nullptr;
-  uint32_t n_past = 0;
   uint64_t wbytes = 0, kbytes = 0, host_wbytes = 0;
   ~Impl() {
     // The scheduler refers to the backends and the buffers to their devices: free in reverse order of creation.
     if (sched) ggml_backend_sched_free(sched);
     if (wbuf) ggml_backend_buffer_free(wbuf);
     if (wbuf_host) ggml_backend_buffer_free(wbuf_host);
-    if (kbuf) ggml_backend_buffer_free(kbuf);
+    for (auto& S : slots)
+      if (S.buf) ggml_backend_buffer_free(S.buf);
     if (wctx) ggml_free(wctx);
     if (wctx_host) ggml_free(wctx_host);
-    if (kctx) ggml_free(kctx);
+    for (auto& S : slots)
+      if (S.ctx) ggml_free(S.ctx);
     if (backend && backend != cpu) ggml_backend_free(backend);
     if (cpu) ggml_backend_free(cpu);
   }
@@ -218,9 +253,23 @@ uint64_t GgmlStageExecutor::host_weight_bytes() const { return impl_->backend ==
 std::string GgmlStageExecutor::backend_name() const { return impl_->backend_name; }
 std::string GgmlStageExecutor::device_name() const { return impl_->device_name; }
 
-Status GgmlStageExecutor::reset() {
-  impl_->n_past = 0;
-  if (impl_->kbuf) ggml_backend_buffer_clear(impl_->kbuf, 0);
+uint32_t GgmlStageExecutor::sessions() const { return static_cast<uint32_t>(impl_->slots.size()); }
+StageCompute* GgmlStageExecutor::session(uint32_t i) {
+  // SECURITY: an out-of-range slot is refused, never wrapped or clamped (CWE-129).
+  return i < impl_->views.size() ? impl_->views[i].get() : nullptr;
+}
+
+Status GgmlStageExecutor::reset() { return reset_slot(0); }
+Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) { return run_slot(0, in); }
+
+Status GgmlStageExecutor::reset_slot(uint32_t slot) {
+  if (slot >= impl_->slots.size()) return Err(ErrorCode::InvalidArgument, "session slot");
+  std::lock_guard<std::mutex> lk(impl_->mu);
+  auto& S = impl_->slots[slot];
+  S.n_past = 0;
+  // SECURITY: the slot's cached keys and values (derived from the previous session's prompt) are zeroed, so
+  // the next session on this slot starts clean and nothing of the last one can leak into it (CWE-226).
+  if (S.buf) ggml_backend_buffer_clear(S.buf, 0);
   return Ok();
 }
 
@@ -286,7 +335,7 @@ Result<uint32_t> ggml_stage_layer_count(const std::filesystem::path& model, cons
 
 Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlStageConfig& cfg) {
   if (cfg.n_ctx < 16 || cfg.n_ctx > 32768 || cfg.n_threads < 0 || cfg.n_threads > 1024 ||
-      cfg.layer_end <= cfg.layer_begin)
+      cfg.layer_end <= cfg.layer_begin || cfg.sessions < 1 || cfg.sessions > kMaxStageSessions)
     return Err(ErrorCode::InvalidArgument, "stage config");
   InferenceConfig ic;
   ic.expected_sha256 = cfg.expected_sha256;
@@ -418,7 +467,8 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
     uint64_t need_w = 0;
     for (const auto& w : wants)
       if (ggml_get_tensor(I.wctx, w.name.c_str())) need_w += ggml_nbytes(w.src);  // device-resident weights only
-    const uint64_t need_kv = 2ull * nl * kv_dim * cfg.n_ctx * sizeof(float);
+    // Every session slot has its own KV cache (sessions <= 16, so this cannot overflow).
+    const uint64_t need_kv = 2ull * nl * kv_dim * cfg.n_ctx * sizeof(float) * cfg.sessions;
     const uint64_t need = need_w + need_kv + (need_w + need_kv) / 20 + (256ull << 20);
     if (gpu_dev) {
       size_t free_b = 0, total_b = 0;
@@ -426,7 +476,7 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
       if (free_b > 0 && need > free_b)
         return Err(ErrorCode::ResourceExhausted,
                    "stage needs about " + std::to_string(need >> 20) + " MiB on " + devname + " but only " +
-                       std::to_string(static_cast<uint64_t>(free_b) >> 20) + " MiB are free (use fewer layers or a smaller n_ctx)");
+                       std::to_string(static_cast<uint64_t>(free_b) >> 20) + " MiB are free (use fewer layers, fewer sessions or a smaller n_ctx)");
     }
   }
   // ggml returns no buffer for a context without tensors, so allocate each context only when it holds some.
@@ -461,18 +511,22 @@ Result<std::unique_ptr<GgmlStageExecutor>> GgmlStageExecutor::load(const GgmlSta
     I.wbytes += n;
   }
 
-  // KV cache: per local layer two f32 tensors [kv_dim, n_ctx] (row = position).
-  ggml_init_params kp{ggml_tensor_overhead() * (static_cast<size_t>(nl) * 2 + 4), nullptr, true};
-  I.kctx = ggml_init(kp);
-  if (!I.kctx) return Err(ErrorCode::ResourceExhausted, "kv ctx");
-  for (auto& L : I.layers) {
-    L.kc = ggml_new_tensor_2d(I.kctx, GGML_TYPE_F32, kv_dim, cfg.n_ctx);
-    L.vc = ggml_new_tensor_2d(I.kctx, GGML_TYPE_F32, kv_dim, cfg.n_ctx);
+  // KV caches, one per session slot: per local layer two f32 tensors [kv_dim, n_ctx] (row = position).
+  I.slots.resize(cfg.sessions);
+  for (auto& S : I.slots) {
+    ggml_init_params kp{ggml_tensor_overhead() * (static_cast<size_t>(nl) * 2 + 4), nullptr, true};
+    S.ctx = ggml_init(kp);
+    if (!S.ctx) return Err(ErrorCode::ResourceExhausted, "kv ctx");
+    for (size_t li = 0; li < nl; ++li) {
+      S.kc.push_back(ggml_new_tensor_2d(S.ctx, GGML_TYPE_F32, kv_dim, cfg.n_ctx));
+      S.vc.push_back(ggml_new_tensor_2d(S.ctx, GGML_TYPE_F32, kv_dim, cfg.n_ctx));
+    }
+    S.buf = ggml_backend_alloc_ctx_tensors(S.ctx, I.backend);
+    if (!S.buf) return Err(ErrorCode::ResourceExhausted, "kv allocation");
+    ggml_backend_buffer_clear(S.buf, 0);
+    I.kbytes += ggml_backend_buffer_get_size(S.buf);
   }
-  I.kbuf = ggml_backend_alloc_ctx_tensors(I.kctx, I.backend);
-  if (!I.kbuf) return Err(ErrorCode::ResourceExhausted, "kv allocation");
-  ggml_backend_buffer_clear(I.kbuf, 0);
-  I.kbytes = ggml_backend_buffer_get_size(I.kbuf);
+  for (uint32_t i = 0; i < cfg.sessions; ++i) I.views.push_back(std::make_unique<GgmlStageSession>(*ex, i));
   // One scheduler for the stage's lifetime. Order = priority: the stage's device first, the CPU last (ggml
   // requires the CPU backend last). Ops whose inputs live in device memory run on the device; ops the device
   // backend does not support are copied to the CPU and back by the scheduler.
@@ -535,20 +589,25 @@ ggml_tensor* moe_ffn(ggml_context* ctx, ggml_cgraph* gf, const MoeWeights& L, gg
 
 }  // namespace
 
-Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
+Result<StageOutput> GgmlStageExecutor::run_slot(uint32_t slot, const StageInput& in) {
   Impl& I = *impl_;
+  if (slot >= I.slots.size()) return Err(ErrorCode::InvalidArgument, "session slot");
+  // SECURITY: one graph at a time on the shared scheduler and compute buffers (CWE-362). The slot's own KV
+  // tensors and position are only touched under this lock too.
+  std::lock_guard<std::mutex> lk(I.mu);
+  Impl::KvSlot& S = I.slots[slot];
   const Meta& m = I.m;
   const uint32_t nt = I.head ? static_cast<uint32_t>(in.tokens.size()) : in.n_tokens;
   if (nt == 0 || nt > 4096) return Err(ErrorCode::InvalidArgument, "n_tokens");
-  if (in.n_past != I.n_past) return Err(ErrorCode::SequenceReplay, "n_past does not match stage state");
-  if (nt > I.n_ctx || I.n_past > I.n_ctx - nt) return Err(ErrorCode::ResourceExhausted, "context full");
+  if (in.n_past != S.n_past) return Err(ErrorCode::SequenceReplay, "n_past does not match stage state");
+  if (nt > I.n_ctx || S.n_past > I.n_ctx - nt) return Err(ErrorCode::ResourceExhausted, "context full");
   if (I.head) {
     for (int32_t t : in.tokens)
       if (t < 0 || static_cast<uint32_t>(t) >= I.n_vocab) return Err(ErrorCode::InvalidArgument, "token id out of range");
   } else if (in.hidden.size() != static_cast<size_t>(nt) * m.n_embd) {
     return Err(ErrorCode::InvalidArgument, "hidden size");
   }
-  const uint32_t n_kv_tot = I.n_past + nt;
+  const uint32_t n_kv_tot = S.n_past + nt;
   const uint32_t hd = I.hd, nh = m.n_head, nkv = m.n_kv;
   const size_t row_bytes = static_cast<size_t>(nkv) * hd * sizeof(float);
 
@@ -568,7 +627,10 @@ Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
   ggml_tensor* pos = ggml_new_tensor_1d(ctx, GGML_TYPE_I32, nt); ggml_set_input(pos);
   ggml_tensor* mask = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_kv_tot, nt); ggml_set_input(mask);
 
-  for (auto& L : I.layers) {
+  for (size_t li = 0; li < nl; ++li) {
+    const auto& L = I.layers[li];
+    ggml_tensor* const kc = S.kc[li];  // this slot's cache of layer li
+    ggml_tensor* const vc = S.vc[li];
     ggml_tensor* inp = cur;
     cur = ggml_mul(ctx, ggml_rms_norm(ctx, cur, m.eps), L.an);
     ggml_tensor* q = ggml_mul_mat(ctx, L.wq, cur);
@@ -583,13 +645,13 @@ Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
     }
     q = ggml_rope_ext(ctx, q, pos, nullptr, static_cast<int>(hd), GGML_ROPE_TYPE_NEOX, static_cast<int>(m.n_ctx_train), m.freq_base, 1.f, 0.f, 1.f, 32.f, 1.f);
     k = ggml_rope_ext(ctx, k, pos, nullptr, static_cast<int>(hd), GGML_ROPE_TYPE_NEOX, static_cast<int>(m.n_ctx_train), m.freq_base, 1.f, 0.f, 1.f, 32.f, 1.f);
-    ggml_tensor* kdst = ggml_view_2d(ctx, L.kc, static_cast<int64_t>(nkv) * hd, nt, row_bytes, static_cast<size_t>(I.n_past) * row_bytes);
-    ggml_tensor* vdst = ggml_view_2d(ctx, L.vc, static_cast<int64_t>(nkv) * hd, nt, row_bytes, static_cast<size_t>(I.n_past) * row_bytes);
+    ggml_tensor* kdst = ggml_view_2d(ctx, kc, static_cast<int64_t>(nkv) * hd, nt, row_bytes, static_cast<size_t>(S.n_past) * row_bytes);
+    ggml_tensor* vdst = ggml_view_2d(ctx, vc, static_cast<int64_t>(nkv) * hd, nt, row_bytes, static_cast<size_t>(S.n_past) * row_bytes);
     ggml_build_forward_expand(gf, ggml_cpy(ctx, ggml_reshape_2d(ctx, k, static_cast<int64_t>(nkv) * hd, nt), kdst));
     ggml_build_forward_expand(gf, ggml_cpy(ctx, v, vdst));
     ggml_tensor* qp = ggml_permute(ctx, q, 0, 2, 1, 3);                                    // [hd, nt, nh]
-    ggml_tensor* K = ggml_view_3d(ctx, L.kc, hd, n_kv_tot, nkv, row_bytes, hd * sizeof(float), 0);  // [hd, n_kv, nkv]
-    ggml_tensor* V = ggml_view_3d(ctx, L.vc, hd, n_kv_tot, nkv, row_bytes, hd * sizeof(float), 0);
+    ggml_tensor* K = ggml_view_3d(ctx, kc, hd, n_kv_tot, nkv, row_bytes, hd * sizeof(float), 0);  // [hd, n_kv, nkv]
+    ggml_tensor* V = ggml_view_3d(ctx, vc, hd, n_kv_tot, nkv, row_bytes, hd * sizeof(float), 0);
     ggml_tensor* kq = ggml_soft_max_ext(ctx, ggml_mul_mat(ctx, K, qp), mask, 1.0f / std::sqrt(static_cast<float>(hd)), 0.f);
     ggml_tensor* Vt = ggml_cont(ctx, ggml_permute(ctx, V, 1, 0, 2, 3));                    // [n_kv, hd, nkv]
     ggml_tensor* kqv = ggml_mul_mat(ctx, Vt, kq);                                          // [hd, nt, nh]
@@ -625,16 +687,16 @@ Result<StageOutput> GgmlStageExecutor::run(const StageInput& in) {
   if (I.head) ggml_backend_tensor_set(tokens, in.tokens.data(), 0, static_cast<size_t>(nt) * sizeof(int32_t));
   else ggml_backend_tensor_set(hidden_in, in.hidden.data(), 0, in.hidden.size() * sizeof(float));
   std::vector<int32_t> p(nt);
-  for (uint32_t i = 0; i < nt; ++i) p[i] = static_cast<int32_t>(I.n_past + i);
+  for (uint32_t i = 0; i < nt; ++i) p[i] = static_cast<int32_t>(S.n_past + i);
   ggml_backend_tensor_set(pos, p.data(), 0, p.size() * sizeof(int32_t));
   std::vector<float> mk(static_cast<size_t>(n_kv_tot) * nt);
   for (uint32_t i = 0; i < nt; ++i)
-    for (uint32_t j = 0; j < n_kv_tot; ++j) mk[static_cast<size_t>(i) * n_kv_tot + j] = (j <= I.n_past + i) ? 0.f : -INFINITY;
+    for (uint32_t j = 0; j < n_kv_tot; ++j) mk[static_cast<size_t>(i) * n_kv_tot + j] = (j <= S.n_past + i) ? 0.f : -INFINITY;
   ggml_backend_tensor_set(mask, mk.data(), 0, mk.size() * sizeof(float));
 
   if (ggml_backend_sched_graph_compute(I.sched, gf) != GGML_STATUS_SUCCESS)
     return Err(ErrorCode::ResourceExhausted, "graph compute failed");
-  I.n_past += nt;
+  S.n_past += nt;
   StageOutput so;
   if (I.tail) {
     int32_t t = -1;

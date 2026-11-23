@@ -286,20 +286,31 @@ Status check_transport_peer(const Channel& ch, const std::string& expected_peer)
 }
 }  // namespace
 
-Status StageServer::serve_session(Channel& ch) {
-  if (!cfg_.verifier || !cfg_.identity || !cfg_.compute) return Err(ErrorCode::InvalidArgument, "config");
-  if (!cfg_.compute->is_tail() || cfg_.compute->is_head()) return Err(ErrorCode::InvalidArgument, "not a tail stage");
+Status StageServer::serve_session(Channel& ch) { return serve_session(ch, cfg_.compute); }
+
+Status StageServer::serve_session(Channel& ch, StageCompute* compute, uint64_t* steps_out) {
+  if (steps_out) *steps_out = 0;
+  if (!cfg_.verifier || !cfg_.identity || !compute) return Err(ErrorCode::InvalidArgument, "config");
+  if (!compute->is_tail() || compute->is_head()) return Err(ErrorCode::InvalidArgument, "not a tail stage");
+  // A session slot must be the same stage as the configured one (same layers of the same model).
+  if (cfg_.compute && cfg_.compute != compute &&
+      (compute->layer_begin() != cfg_.compute->layer_begin() || compute->layer_end() != cfg_.compute->layer_end() ||
+       compute->n_layer() != cfg_.compute->n_layer() || compute->n_embd() != cfg_.compute->n_embd()))
+    return Err(ErrorCode::InvalidArgument, "session slot is not the configured stage");
   if (!ch.transport_encrypted() && !cfg_.allow_plaintext_dev_only)
     return Err(ErrorCode::InvalidTransition, "plaintext transport refused");  // CWE-319
   // Worker mode (expected_session_id == 0) takes the session id from the signed plan; see stage_protocol.hpp.
   const bool session_from_plan = cfg_.expected_session_id == 0;
   if (ch.session_id() != cfg_.expected_session_id) return Err(ErrorCode::InvalidArgument, "session binding");
   const int64_t now = cfg_.now_s();
-  if (!ledger_loaded_) {
-    if (auto s = ledger_.load(now); !s.ok()) return s;
-    ledger_loaded_ = true;
+  {
+    std::lock_guard<std::mutex> lk(mu_);  // SECURITY: one load of the shared ledger (CWE-362)
+    if (!ledger_loaded_) {
+      if (auto s = ledger_.load(now); !s.ok()) return s;
+      ledger_loaded_ = true;
+    }
   }
-  struct Reset { StageCompute* c; ~Reset() { (void)c->reset(); } } reset_guard{cfg_.compute};
+  struct Reset { StageCompute* c; ~Reset() { (void)c->reset(); } } reset_guard{compute};
   // Set once the head's signed Open has verified: from then on refusals are signed (protocol-v0.2.md section 7)
   // and answer the sequence of the frame that caused them, so the head can act on the reason.
   bool head_authenticated = false;
@@ -344,15 +355,22 @@ Status StageServer::serve_session(Channel& ch) {
   head_authenticated = true;
   err_sid = sid;
   err_phash = plan_hash(P);
-  if (ledger_.contains(P)) return fail(Err(ErrorCode::PlanReplay, "ledger"));
-  auto mine = authorize_plan(P, cfg_.policy, *cfg_.verifier, cache_, now);
-  if (!mine.ok()) return fail(mine.error());
-  const auto& m = mine.value();
-  if (m.index != 1 || m.layer_begin != cfg_.compute->layer_begin() || m.layer_end != cfg_.compute->layer_end() ||
-      P.model.layer_count != cfg_.compute->n_layer() || P.stages[0].layer_end != m.layer_begin)
-    return fail(Err(ErrorCode::NotAssigned, "layer range does not match loaded stage"));
-  if (auto s = ledger_.add(P, now); !s.ok()) return fail(s.error());
-  if (auto s = cfg_.compute->reset(); !s.ok()) return fail(s.error());
+  {
+    // SECURITY: replay check, authorization and the ledger record are one step under the lock, so two sessions
+    // opening the same plan at the same time cannot both be accepted (CWE-362, CWE-294).
+    std::unique_lock<std::mutex> lk(mu_);
+    if (ledger_.contains(P)) { lk.unlock(); return fail(Err(ErrorCode::PlanReplay, "ledger")); }
+    auto mine = authorize_plan(P, cfg_.policy, *cfg_.verifier, cache_, now);
+    if (!mine.ok()) { lk.unlock(); return fail(mine.error()); }
+    const auto& m = mine.value();
+    if (m.index != 1 || m.layer_begin != compute->layer_begin() || m.layer_end != compute->layer_end() ||
+        P.model.layer_count != compute->n_layer() || P.stages[0].layer_end != m.layer_begin) {
+      lk.unlock();
+      return fail(Err(ErrorCode::NotAssigned, "layer range does not match loaded stage"));
+    }
+    if (auto s = ledger_.add(P, now); !s.ok()) { lk.unlock(); return fail(s.error()); }
+  }
+  if (auto s = compute->reset(); !s.ok()) return fail(s.error());
   // SECURITY: bind only now, after the plan (gateway signature, TTL, allow-list, replay checks, this node's
   // layer range) and the head's Open signature have been verified (CWE-345, CWE-294).
   if (session_from_plan) {
@@ -370,7 +388,7 @@ Status StageServer::serve_session(Channel& ch) {
   SequenceGuard guard(2);
   (void)guard.accept(sid, 0);
   uint32_t pos = 0;
-  const uint32_t ctx_cap = std::min(cfg_.limits.max_ctx, cfg_.compute->n_ctx());
+  const uint32_t ctx_cap = std::min(cfg_.limits.max_ctx, compute->n_ctx());
   const std::string head_id = P.stages[0].peer_id;
   for (;;) {
     auto fr = ch.recv_frame(cfg_.recv_timeout_ms);
@@ -392,15 +410,16 @@ Status StageServer::serve_session(Channel& ch) {
     auto act = decode_activation(body.value(), cfg_.limits);
     if (!act.ok()) return fail(act.error());
     ActivationMsg& a = act.value();
-    if (a.n_embd != cfg_.compute->n_embd()) return fail(Err(ErrorCode::InvalidArgument, "n_embd mismatch"));
+    if (a.n_embd != compute->n_embd()) return fail(Err(ErrorCode::InvalidArgument, "n_embd mismatch"));
     if (a.n_past != pos) return fail(Err(ErrorCode::SequenceReplay, "n_past continuity"));  // CWE-294
     if (a.n_tokens > ctx_cap - std::min(pos, ctx_cap) || pos > ctx_cap) return fail(Err(ErrorCode::ResourceExhausted, "context"));
     StageInput in;
     in.n_past = a.n_past; in.n_tokens = a.n_tokens; in.hidden = std::move(a.hidden);
-    auto out = cfg_.compute->run(in);
+    auto out = compute->run(in);
     if (!out.ok()) return fail(out.error());
     pos += a.n_tokens;
     ++steps_;
+    if (steps_out) ++*steps_out;
     std::vector<uint8_t> rb;
     put_u32(rb, pos);
     put_u32(rb, static_cast<uint32_t>(out.value().token));

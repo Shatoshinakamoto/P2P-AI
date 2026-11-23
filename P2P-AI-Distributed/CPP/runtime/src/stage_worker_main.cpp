@@ -2,7 +2,7 @@
 //
 // Purpose: a long-running process for the node that holds the LAST layers of a model in two-stage sharded
 //   inference (stage_protocol.hpp). It loads only its layer range of a pinned GGUF file once, listens with
-//   MtlsListener, and serves one head session at a time until SIGINT/SIGTERM (or --max-sessions).
+//   MtlsListener, and serves head sessions (one at a time, or up to --sessions at once) until SIGINT/SIGTERM (or --max-sessions).
 // Usage: see docs/commands/p2p-stage-worker.md for every flag. Exit codes: 0 clean stop, 2 usage or
 //   configuration error, 1 runtime error (model load, listen failure). `--print-public-key SEED` prints the
 //   node's Ed25519 public key (never the seed) and exits.
@@ -34,7 +34,7 @@ void usage() {
                "         [--trust-domain DOMAIN]\n"
                "         --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...\n"
                "         --model MODEL.gguf --model-sha256 HEX --layers BEGIN:END --ledger PATH\n"
-               "         [--allow-digest HEX] [--n-ctx N] [--max-model-bytes N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N] [--max-sessions N]\n"
+               "         [--allow-digest HEX] [--n-ctx N] [--max-model-bytes N] [--threads N] [--backend cpu|vulkan|rocm|cuda|metal] [--gpu-device N] [--sessions 1-16] [--max-sessions N]\n"
                "         [--recv-timeout-ms N] [--send-timeout-ms N] [--accept-timeout-ms N]\n"
                "See docs/commands/p2p-stage-worker.md.\n");
 }
@@ -89,6 +89,7 @@ int main(int argc, char** argv) {
   gcfg.gpu_device_index = o.gpu_device;
   gcfg.expected_sha256 = o.model_sha256;
   gcfg.max_model_bytes = o.max_model_bytes;  // SECURITY: bounded file size (CWE-770)
+  gcfg.sessions = o.sessions;                // SECURITY: 1-16 KV-cache slots, counted in the memory check (CWE-770)
   auto compute = GgmlStageExecutor::load(gcfg);
   if (!compute.ok()) {
     std::fprintf(stderr, "error: model load failed [%s]: %s\n", to_string(compute.error().code),
@@ -102,12 +103,12 @@ int main(int argc, char** argv) {
   }
 
   // Operator-facing record of where the stage runs (no paths or secrets; device names come from the driver).
-  std::fprintf(stderr, "stage layers %u:%u on %s (backend %s): weights %llu MiB (%llu MiB of them in host memory), kv cache %llu MiB\n",
+  std::fprintf(stderr, "stage layers %u:%u on %s (backend %s): weights %llu MiB (%llu MiB of them in host memory), kv cache %llu MiB for %u session(s)\n",
                compute.value()->layer_begin(), compute.value()->layer_end(), compute.value()->device_name().c_str(),
                compute.value()->backend_name().c_str(),
                static_cast<unsigned long long>(compute.value()->weight_bytes() >> 20),
                static_cast<unsigned long long>(compute.value()->host_weight_bytes() >> 20),
-               static_cast<unsigned long long>(compute.value()->kv_bytes() >> 20));
+               static_cast<unsigned long long>(compute.value()->kv_bytes() >> 20), compute.value()->sessions());
   StageServerConfig scfg;
   scfg.policy.local_peer_id = o.peer_id;
   scfg.policy.local_device_count = 1;
@@ -141,7 +142,10 @@ int main(int argc, char** argv) {
   std::signal(SIGPIPE, SIG_IGN);  // a peer closing mid-write must not kill the worker
 #endif
 
-  auto stats = run_stage_worker(listener, scfg, o.max_sessions, o.accept_timeout_ms, g_stop,
+  // One slot per --sessions: each shares the loaded weights and has its own KV cache (ggml_stage.hpp).
+  std::vector<StageCompute*> slots;
+  for (uint32_t i = 0; i < compute.value()->sessions(); ++i) slots.push_back(compute.value()->session(i));
+  auto stats = run_stage_worker(listener, scfg, slots, o.max_sessions, o.accept_timeout_ms, g_stop,
                                 [](const std::string& line) { std::fprintf(stderr, "%s\n", line.c_str()); });
   listener.close();
   if (!stats.ok()) {

@@ -20,9 +20,11 @@
 //   on both nodes (only the tensors of the assigned layers are loaded).
 #pragma once
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <mutex>
 #include <set>
 #include <string>
 #include <vector>
@@ -146,17 +148,28 @@ struct StageServerConfig {
 };
 
 // Tail node (stage 1). Handles one session per call; compute state is reset before and after.
+// Thread safety (rank 10, several sessions per worker): serve_session may run on several threads at once, each
+// with its OWN compute (a session slot of a GgmlStageExecutor that shares the weights, ggml_stage.hpp). The
+// replay cache and the plan ledger are shared and guarded by one mutex; the replay check, the authorization and
+// the ledger record of a plan happen under that lock as one step, so two concurrent Opens of the same plan
+// cannot both pass (CWE-362, CWE-294).
 class StageServer {
  public:
   explicit StageServer(StageServerConfig cfg);
+  // Serves one session on cfg.compute.
   Status serve_session(Channel& ch);
-  uint64_t steps_served() const { return steps_; }
+  // Serves one session on `compute` (must be a tail stage with cfg.compute's layer range when cfg.compute is
+  // set). The caller guarantees no other session uses the same `compute` at the same time. When `steps_out` is
+  // set, it receives the number of compute steps of this session.
+  Status serve_session(Channel& ch, StageCompute* compute, uint64_t* steps_out = nullptr);
+  uint64_t steps_served() const { return steps_.load(); }
  private:
   StageServerConfig cfg_;
+  std::mutex mu_;  // guards cache_, ledger_ and ledger_loaded_
   PlanReplayCache cache_;
   PlanLedger ledger_;
   bool ledger_loaded_ = false;
-  uint64_t steps_ = 0;
+  std::atomic<uint64_t> steps_{0};
 };
 
 struct StageHeadConfig {
