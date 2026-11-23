@@ -35,9 +35,8 @@ test covers it and the test was run on a named machine (the NEXT_TODO truth rule
 - 2026-11-23: ranks 1 to 9 of the ranked plan are built (rank 9, the public-network defences, in
   [features/node-reputation.md](features/node-reputation.md), [node-output-checks.md](features/node-output-checks.md),
   [contributor-credits.md](features/contributor-credits.md)). What ranks 10 to 13 still need:
-  - **10, sharded inference next steps:** the KV cache per stage and several sessions per worker can be built in the
-    cloud (owner being settled with the split-models thread); the S2 run needs **two machines** on one network with a
-    real 30B MoE GGUF.
+  - **10, sharded inference next steps:** the KV cache per stage and several sessions per worker are done (session
+    slots, 2026-11-23); the S2 run needs **two machines** on one network with a real 30B MoE GGUF.
   - **11, real-hardware proof runs:** a **Linux host with Docker Engine** (two-host TLS with Dockerfile-built images,
     multi-node real models), the maintainer **away from the PC** for the window-driving checks (Admin GUI checklist
     batch 5, desktop Files-and-history live check, volunteer `setup.ps1`), and a **Windows VM under KVM** for the real
@@ -221,7 +220,7 @@ From [../P2P-AI-Distributed/CPP/docs/TODO.md](../P2P-AI-Distributed/CPP/docs/TOD
 - [~] Head-side driver that runs the first stage and drives the tail-stage worker: `p2p_stage_head` takes a gateway-signed plan (`plan_b64` from `POST /v1/admin/plans`) and is tested with mock stages over loopback mTLS (2026-11-08; commands/p2p-stage-head.md). A two-container Docker test with the real model and a gateway-signed plan is written (`scripts/p2p.py docker-sharded`, commands/p2p-docker-sharded.md) and waits for its first run on the maintainer's PC. Open: that run, a real-model run on two machines, and the gateway starting it for the distributed tier. (REQUIREMENTS R-007, R-050)
 - [~] Gateway signs execution plans (Ed25519), with leases and a journal; the gateway never carries tensors. Signing done in the Go gateway (admin endpoint, separate plan key, shared Go/C++ vector, 2026-11-08). Open: the gateway choosing stages from attached and approved nodes (only peers at the request's trust level, public-network.md 2.4), leases, a journal of issued plans, KMS/HSM for the plan key `TODO(security)`. (NEXT_TODO P3.2; features/gateway-plan-signing.md)
 - [~] Protocol version negotiation (HELLO/CHALLENGE); token streaming and cancellation over the network; error frames on the wire. Error frames done 2026-11-08: the tail signs its refusal code once the head's Open has verified, and the head reports it ([protocol-v0.2.md](../P2P-AI-Distributed/CPP/protocol/protocol-v0.2.md) section 7). Open: version negotiation in the stage Open, streaming tokens to the caller, cancellation from the caller. (runtime TODO; protocol-v0.1.md; REQUIREMENTS R-053)
-- [ ] KV-cache per stage; several sessions per worker. (runtime TODO)
+- [x] KV-cache per stage; several sessions per worker. (runtime TODO) The KV cache per stage already existed; session slots built 2026-11-23: `p2p_stage_worker --sessions 1-16` serves that many sessions at once on one loaded copy of the weights ([P2P-AI-Distributed/CPP/docs/features/sharded-inference.md](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md) "Session slots"). Open: batching sessions into one graph.
 - [ ] Verify the GGUF loader and stage tensor loading with real model files; digest check on every worker. (runtime TODO; gguf-inference.md)
 - [~] mTLS on Windows; peer identity from SAN/URI (SPIFFE style) instead of the subject CN. Identity done 2026-11-08: the peer id is the `<id>` of the certificate's one URI SAN `spiffe://<trust-domain>/peer/<id>`, the CN is ignored, and both stage binaries take `--trust-domain`. Open: Windows. (features/mtls-transport.md)
 - [ ] Two-machine CPU test over a LAN, then two machines with one NVIDIA GPU each. (NEXT_TODO P3.3; runtime TODO definition of done)

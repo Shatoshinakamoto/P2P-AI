@@ -5281,9 +5281,8 @@ test covers it and the test was run on a named machine (the NEXT_TODO truth rule
 - 2026-11-23: ranks 1 to 9 of the ranked plan are built (rank 9, the public-network defences, in
   [features/node-reputation.md](docs/features/node-reputation.md), [node-output-checks.md](docs/features/node-output-checks.md),
   [contributor-credits.md](docs/features/contributor-credits.md)). What ranks 10 to 13 still need:
-  - **10, sharded inference next steps:** the KV cache per stage and several sessions per worker can be built in the
-    cloud (owner being settled with the split-models thread); the S2 run needs **two machines** on one network with a
-    real 30B MoE GGUF.
+  - **10, sharded inference next steps:** the KV cache per stage and several sessions per worker are done (session
+    slots, 2026-11-23); the S2 run needs **two machines** on one network with a real 30B MoE GGUF.
   - **11, real-hardware proof runs:** a **Linux host with Docker Engine** (two-host TLS with Dockerfile-built images,
     multi-node real models), the maintainer **away from the PC** for the window-driving checks (Admin GUI checklist
     batch 5, desktop Files-and-history live check, volunteer `setup.ps1`), and a **Windows VM under KVM** for the real
@@ -5467,7 +5466,7 @@ From [../P2P-AI-Distributed/CPP/docs/TODO.md](P2P-AI-Distributed/CPP/docs/TODO.m
 - [~] Head-side driver that runs the first stage and drives the tail-stage worker: `p2p_stage_head` takes a gateway-signed plan (`plan_b64` from `POST /v1/admin/plans`) and is tested with mock stages over loopback mTLS (2026-11-08; commands/p2p-stage-head.md). A two-container Docker test with the real model and a gateway-signed plan is written (`scripts/p2p.py docker-sharded`, commands/p2p-docker-sharded.md) and waits for its first run on the maintainer's PC. Open: that run, a real-model run on two machines, and the gateway starting it for the distributed tier. (REQUIREMENTS R-007, R-050)
 - [~] Gateway signs execution plans (Ed25519), with leases and a journal; the gateway never carries tensors. Signing done in the Go gateway (admin endpoint, separate plan key, shared Go/C++ vector, 2026-11-08). Open: the gateway choosing stages from attached and approved nodes (only peers at the request's trust level, public-network.md 2.4), leases, a journal of issued plans, KMS/HSM for the plan key `TODO(security)`. (NEXT_TODO P3.2; features/gateway-plan-signing.md)
 - [~] Protocol version negotiation (HELLO/CHALLENGE); token streaming and cancellation over the network; error frames on the wire. Error frames done 2026-11-08: the tail signs its refusal code once the head's Open has verified, and the head reports it ([protocol-v0.2.md](P2P-AI-Distributed/CPP/protocol/protocol-v0.2.md) section 7). Open: version negotiation in the stage Open, streaming tokens to the caller, cancellation from the caller. (runtime TODO; protocol-v0.1.md; REQUIREMENTS R-053)
-- [ ] KV-cache per stage; several sessions per worker. (runtime TODO)
+- [x] KV-cache per stage; several sessions per worker. (runtime TODO) The KV cache per stage already existed; session slots built 2026-11-23: `p2p_stage_worker --sessions 1-16` serves that many sessions at once on one loaded copy of the weights ([P2P-AI-Distributed/CPP/docs/features/sharded-inference.md](P2P-AI-Distributed/CPP/docs/features/sharded-inference.md) "Session slots"). Open: batching sessions into one graph.
 - [ ] Verify the GGUF loader and stage tensor loading with real model files; digest check on every worker. (runtime TODO; gguf-inference.md)
 - [~] mTLS on Windows; peer identity from SAN/URI (SPIFFE style) instead of the subject CN. Identity done 2026-11-08: the peer id is the `<id>` of the certificate's one URI SAN `spiffe://<trust-domain>/peer/<id>`, the CN is ignored, and both stage binaries take `--trust-domain`. Open: Windows. (features/mtls-transport.md)
 - [ ] Two-machine CPU test over a LAN, then two machines with one NVIDIA GPU each. (NEXT_TODO P3.3; runtime TODO definition of done)
@@ -40816,9 +40815,9 @@ node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 ## `p2p_stage_worker`
 
 ### Purpose
-Serves the **tail stage** of a two-node layer-sharded model over mutually authenticated TLS 1.3. It loads only its own layer range of a pinned GGUF file once, listens with `MtlsListener`, and serves one head node session at a time until it is stopped. Each session must carry an `ExecutionPlan` signed by a trusted gateway (the Go gateway signs them with `POST /v1/admin/plans`, see [features/gateway-plan-signing.md](docs/features/gateway-plan-signing.md)). The head side is [`p2p_stage_head`](docs/commands/p2p-stage-head.md). The protocol is described in [`P2P-AI-Distributed/CPP/docs/features/sharded-inference.md`](P2P-AI-Distributed/CPP/docs/features/sharded-inference.md), and the transport in [`mtls-transport.md`](P2P-AI-Distributed/CPP/docs/features/mtls-transport.md).
+Serves the **tail stage** of a two-node layer-sharded model over mutually authenticated TLS 1.3. It loads only its own layer range of a pinned GGUF file once, listens with `MtlsListener`, and serves head node sessions until it is stopped: one at a time by default, or up to `--sessions` (1-16) at the same time, each on its own KV cache next to the one loaded copy of the weights (added 2026-11-23, rank 10). Each session must carry an `ExecutionPlan` signed by a trusted gateway (the Go gateway signs them with `POST /v1/admin/plans`, see [features/gateway-plan-signing.md](docs/features/gateway-plan-signing.md)). The head side is [`p2p_stage_head`](docs/commands/p2p-stage-head.md). The protocol is described in [`P2P-AI-Distributed/CPP/docs/features/sharded-inference.md`](P2P-AI-Distributed/CPP/docs/features/sharded-inference.md), and the transport in [`mtls-transport.md`](P2P-AI-Distributed/CPP/docs/features/mtls-transport.md).
 
-Source: `P2P-AI-Distributed/CPP/runtime/src/stage_worker_main.cpp` (binary), `runtime/src/stage_worker.cpp` and `runtime/include/p2pgpu/stage_worker.hpp` (library code, unit-tested by `test_mtls` cases 15-20).
+Source: `P2P-AI-Distributed/CPP/runtime/src/stage_worker_main.cpp` (binary), `runtime/src/stage_worker.cpp` and `runtime/include/p2pgpu/stage_worker.hpp` (library code, unit-tested by `test_mtls` cases 15-20 and 32).
 
 ### Synopsis
 ```
@@ -40827,7 +40826,7 @@ p2p_stage_worker --listen IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [
                  [--trust-domain DOMAIN]
                  --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
                  --model MODEL.gguf --model-sha256 HEX --layers BEGIN:END --ledger PATH
-                 [--allow-digest HEX] [--n-ctx N] [--threads N] [--backend NAME] [--gpu-device N] [--max-sessions N]
+                 [--allow-digest HEX] [--n-ctx N] [--threads N] [--backend NAME] [--gpu-device N] [--sessions N] [--max-sessions N]
                  [--recv-timeout-ms N] [--send-timeout-ms N] [--accept-timeout-ms N]
 p2p_stage_worker --help
 ```
@@ -40871,6 +40870,7 @@ Every flag takes exactly one value (`--flag value`). Flags marked "repeatable" c
 | `--threads` | integer | 0 | 0-1024 | no | Compute threads. 0 uses every hardware thread. |
 | `--backend` | name | `cpu` | `cpu`, `vulkan`, `rocm` (or `hip`), `cuda`, `metal` | no | Compute device kind for this stage. A GPU kind puts the stage's weights and KV cache in that GPU's memory. The kind must be compiled in (`-DP2PGPU_LLAMA_VULKAN=ON` and so on) and a device of that kind must be present, otherwise the binary exits 1 (`DeviceInvalid`). It never falls back to the CPU or to another GPU kind, so a node cannot report GPU capacity it is not using. `auto` and lists are refused (exit 2). |
 | `--gpu-device` | integer | 0 | 0-63 | no | Which device of `--backend` to use, counted from 0 in the driver's order (`Vulkan0`, `Vulkan1`, ...). Ignored for `cpu`. A number past the last device is refused (`DeviceInvalid`). The startup line names the device that was picked. |
+| `--sessions` | integer | 1 | 1-16 | no | Sessions served at the same time (added 2026-11-23). The weights are loaded once; every session slot adds one KV cache of `--n-ctx` positions, and the device memory check at start counts all of them. Each session runs on its own thread; graph runs take turns on the one device, so slots add throughput when heads are waiting on the network or on their own layers, not raw compute. While every slot is busy no new connection is accepted (heads wait in the listen backlog and time out), so the worker never holds more sessions than slots (CWE-400, CWE-770). |
 | `--max-sessions` | integer | 0 | 0-1000000000 | no | Stop after this many authenticated connections. 0 serves until stopped. Useful for tests and one-shot jobs. |
 | `--recv-timeout-ms` | integer | 10000 | 100-600000 | no | Deadline for each frame from the head. A silent head is dropped after this (CWE-400). Raise it if long prompts take more than 10 s to prefill. |
 | `--send-timeout-ms` | integer | 10000 | 100-600000 | no | Deadline for each frame sent to the head. A head that stops reading is dropped (CWE-400). |
@@ -40897,23 +40897,23 @@ None are read. All configuration comes from flags, so it is visible in the servi
 | 2 | Usage or configuration error: a bad or missing flag, an unusable identity seed, a bad trust file, a trusted gateway without a key, or `--layers` that is not the model's tail. |
 
 ### Output
-After the model loads, one line says where the stage runs, for example `stage layers 12:24 on Vulkan0 (backend vulkan): weights 234 MiB, kv cache 6 MiB`. The device name comes from the driver and is cut to printable ASCII (CWE-117).
+After the model loads, one line says where the stage runs, for example `stage layers 12:24 on Vulkan0 (backend vulkan): weights 234 MiB (0 MiB of them in host memory), kv cache 6 MiB for 1 session(s)`. The KV figure is the total of all `--sessions` slots. The device name comes from the driver and is cut to printable ASCII (CWE-117).
 
 Everything else goes to stderr, one line per event, starting with a UTC timestamp (NIST AU-3). Peer-supplied text (the certificate's peer id, already limited to `[A-Za-z0-9._-]`) is sanitized as well: control characters and non-ASCII bytes become `?` and the value is capped at 128 characters, so a crafted certificate cannot forge log lines (CWE-117). Error details from the protocol are not logged, only the error code, because details can echo peer-controlled values.
 
 ```
-2026-11-02T09:00:00Z event=listening port=7443
-2026-11-02T09:00:05Z event=connection_accepted peer=node-a
-2026-11-02T09:00:09Z event=session_ok peer=node-a session=9100 steps=33
+2026-11-02T09:00:00Z event=listening port=7443 slots=1
+2026-11-02T09:00:05Z event=connection_accepted peer=node-a slot=0
+2026-11-02T09:00:09Z event=session_ok peer=node-a session=9100 steps=33 slot=0
 2026-11-02T09:01:12Z event=handshake_failed code=InvalidArgument
-2026-11-02T09:02:40Z event=connection_accepted peer=node-c
-2026-11-02T09:02:40Z event=session_rejected peer=node-c code=NotAssigned steps=0
+2026-11-02T09:02:40Z event=connection_accepted peer=node-c slot=0
+2026-11-02T09:02:40Z event=session_rejected peer=node-c code=NotAssigned steps=0 slot=0
 stage worker stopped: sessions_ok=1 sessions_rejected=1 handshakes_failed=1 steps=33
 ```
 
 | Event | Meaning |
 |---|---|
-| `listening` | The listener is up on `port`. |
+| `listening` | The listener is up on `port`; `slots` is `--sessions`. Every connection line also names the `slot` (KV cache) the session used. |
 | `handshake_failed` | A TCP client did not complete mTLS: wrong CA, revoked or missing certificate, or too slow. The connection never reached the protocol. The code is `InvalidArgument` for every TLS verification failure; the OpenSSL reason is not logged. |
 | `connection_accepted` | mTLS succeeded. `peer` is the peer id from the verified certificate's SPIFFE ID. The client is not authorized yet. |
 | `session_ok` | The plan verified and the session ended normally. `steps` is the number of tail compute steps. |
@@ -40959,13 +40959,14 @@ A systemd unit should add the usual sandboxing: `User=p2p-worker`, `NoNewPrivile
 ### Security notes
 * **Authentication:** TLS 1.3 with a mandatory client certificate from `--ca` (CWE-287, CWE-295, NIST IA-3), then a gateway-signed plan that must name this node, its layer range, an allowed model digest, a session id, and the head's peer id, which must equal the SPIFFE ID in the head's certificate (CWE-290, CWE-345).
 * **Replay:** one protocol server lives for the whole process, so its replay cache covers every session. The persistent ledger covers restarts (CWE-294). Expired entries are dropped, so the ledger stays bounded and never fills up on a long-running worker.
-* **Availability:** every accept, handshake, send and receive has a deadline, and only one session runs at a time (CWE-400, NIST SC-5). A failed handshake or session never stops the worker.
+* **Availability:** every accept, handshake, send and receive has a deadline, and at most `--sessions` sessions run at a time; nothing is accepted while every slot is busy (CWE-400, NIST SC-5). A failed handshake or session never stops the worker.
+* **Concurrent sessions:** each slot is its own KV cache, zeroed before and after every session, so one session never sees another's cached keys and values (CWE-226, CWE-200). Graph runs share one ggml scheduler and take one lock. The replay check, plan authorization and ledger record happen under one lock, so two heads that open the same plan at the same time get one session between them (CWE-362, CWE-294). The audit log is written under a lock, so lines never interleave.
 * **Secrets and trust:** the identity seed and the trust file are opened first and then checked with `fstat` on the opened file, so the checked file is the file that is read (no check-then-open race, CWE-367). The seed is refused when group or others can access it and is wiped after use (CWE-226). The trust file is refused when group or others can write it. The TLS key is read by OpenSSL from `--key`; keep it 0600.
 * **Model integrity:** the model file is hashed at start and must match `--model-sha256`, and plans may only name that digest, so a swapped file or a plan for another model is never served (CWE-494).
 * **Not a compliance claim.** These controls follow NIST SP 800-53 (SC-8, SC-13, IA-3, AC-3, AU-2, AU-3) and OWASP ASVS V9, but formal compliance needs an assessment.
 
 ### Limitations
-* POSIX and Windows. IPv4 only. One session at a time per process; run several workers on different ports for more throughput.
+* POSIX and Windows. IPv4 only. Up to 16 sessions per process (`--sessions`); their graph runs take turns on one device, so more slots do not add compute, and each slot costs one KV cache of memory.
 * Tail stage only, two stages, Qwen2, Qwen3 or Qwen3 MoE (`qwen3moe`) GGUF, greedy decoding (see sharded-inference.md). One device per stage.
 * The tail's output is trusted: a malicious tail can return wrong tokens.
 * No live reload. Restart to pick up a new CRL, trust file or certificate.
@@ -40980,7 +40981,7 @@ A systemd unit should add the usual sandboxing: `User=p2p-worker`, `NoNewPrivile
 | `error: model load failed [InvalidTransition]: built without llama.cpp/ggml` | Rebuild with `-DP2PGPU_WITH_LLAMA=ON`. |
 | `error: model load failed [DeviceInvalid]: vulkan backend was not built into this binary ...` | Rebuild with `-DP2PGPU_LLAMA_VULKAN=ON` (or the flag for your `--backend`). |
 | `error: model load failed [DeviceInvalid]: ... no vulkan device was found at runtime` | The GPU driver's Vulkan loader or driver is missing, or the container has no GPU device. Check with `vulkaninfo --summary`. |
-| `error: model load failed [ResourceExhausted]: stage needs about N MiB on Vulkan0 ...` | The GPU has too little free memory for these layers. Give this stage fewer layers, lower `--n-ctx`, or close what else uses the GPU. |
+| `error: model load failed [ResourceExhausted]: stage needs about N MiB on Vulkan0 ...` | The GPU has too little free memory for these layers. Give this stage fewer layers, lower `--n-ctx` or `--sessions`, or close what else uses the GPU. |
 | `error: --allow-digest: must equal --model-sha256` | Remove `--allow-digest`, or set it to the pinned digest. Run one worker per model. |
 | `error: model load failed [...]` with a SHA-256 message | The file on disk is not the pinned model. Re-download it or correct `--model-sha256`. |
 | `error: --layers A:B is not the tail of this model` | `B` must equal the model's layer count (the message shows it). |
@@ -54560,6 +54561,8 @@ osv-scanner --lockfile=CMakeLists.txt   # or: trivy fs . ; grype dir:.
 
 ## Changelog (Keep a Changelog)
 ### [Unreleased]
+#### Added (2026-11-23, session slots, rank 10)
+- `GgmlStageConfig::sessions` (1-16) and `GgmlStageExecutor::session(i)`: one KV cache per slot, weights once, graph runs serialized. Thread-safe `StageServer::serve_session(ch, compute, &steps)`. `run_stage_worker` with a slot list and `p2p_stage_worker --sessions`. Tests: `mtls_loopback` case 32, real-model slot interleaving in `sharded_inference`. Root docs/CHANGELOG.md, 2026-11-23.
 #### Added (2026-11-17, Qwen3 MoE stages)
 - Stage executor runs `qwen3moe`: softmax router, top-k experts, renormalised weights, `mul_mat_id` SwiGLU experts (the graph of llama.cpp's `build_moe_ffn`). Expert hyperparameters bounded; expert stacks probed with `mul_mat_id` before GPU placement; graph size grows with the active experts. `tools/make_tiny_qwen3moe.py` writes a tiny random MoE fixture. Tests: root docs/CHANGELOG.md, 2026-11-17.
 #### Added (2026-11-17, GPU stages)
@@ -55103,7 +55106,7 @@ sequenceDiagram
   end to end by `mtls_loopback` case 12, POSIX only). The tail runs as `p2p_stage_worker` (root
   `docs/commands/p2p-stage-worker.md`), which only speaks mTLS. The head runs as `p2p_stage_head` (root
   `docs/commands/p2p-stage-head.md`) with a gateway-signed plan; it is not called by the gateway's routing yet.
-- Exactly 2 stages, qwen2, qwen3 and qwen3moe only, greedy only. GPU stages (one device each) since 2026-11-17, see GPU stages; run on two real AMD GPUs in one PC on 2026-11-23, not yet on two machines.
+- Exactly 2 stages, qwen2, qwen3 and qwen3moe only, greedy only. Up to 16 sessions per worker (session slots, 2026-11-23), taking turns on one device. GPU stages (one device each) since 2026-11-17, see GPU stages; run on two real AMD GPUs in one PC on 2026-11-23, not yet on two machines.
 - Both nodes need the model file. No mid-session migration. Not integrated with the gateway/web. Not production-ready.
 - Tail compute is trusted for result correctness (a malicious tail can return wrong tokens; no verification).
 - Numerics: f32 KV cache vs llama.cpp's f16 cache; output matched baseline for the tested prompt only. On a model with nearly tied logits (the random Q8_0 MoE fixture) the two can pick a different token after a few steps.
@@ -55225,7 +55228,7 @@ the real Vulkan code path on the CPU: it proves the code, not GPU speed.
 Test evidence: CPU build [run](HistoryTest/runs/2026-11-17_091006Z_sharded_8639108/RUN.md), Vulkan build with both stages on Mesa llvmpipe [run](HistoryTest/runs/2026-11-17_091053Z_sharded_8639108/RUN.md) (both 2026-11-17, cloud, single host).
 
 ### Long-running tail worker (`p2p_stage_worker`)
-`run_stage_worker()` (`stage_worker.hpp`) accepts mTLS connections one at a time and serves each with ONE `StageServer`
+`run_stage_worker()` (`stage_worker.hpp`) accepts mTLS connections and serves each with ONE `StageServer`
 that lives for the whole process, so the in-memory replay cache spans every session. Worker mode
 (`expected_session_id = 0`) takes the session id from the gateway-signed plan: the channel starts unbound and is bound
 to the plan's session (`Channel::bind_session`, one-shot) only after the gateway signature, TTL, allow-list, replay
@@ -55233,6 +55236,51 @@ checks, this node's layer range and the head's Open signature have all been veri
 The ledger drops expired entries as it adds new ones, so a worker that runs for days never fills it up. Failed
 handshakes and rejected sessions are logged (sanitized, UTC timestamps) and never stop the loop. Tested by
 `mtls_loopback` cases 15-20 and `sharded_inference` (worker mode, ledger bounds).
+
+#### Session slots: several sessions per worker (rank 10, 2026-11-23)
+The KV cache per stage already existed (`GgmlStageExecutor` keeps each stage's keys and values and its position, so a
+decode step sends one token's activations, not the whole context). What was missing is serving more than one session
+at a time without loading the weights twice.
+
+* **Executor.** `GgmlStageConfig::sessions` (1 to 16, `kMaxStageSessions`) gives the stage that many *slots*. Each slot
+  has its own KV-cache context and device buffer (per local layer two f32 tensors `[kv_dim, n_ctx]`) and its own
+  position; the weights and the one ggml scheduler are shared. `session(i)` returns a `StageCompute` view of slot `i`
+  (`GgmlStageSession`); the executor itself is slot 0. Every graph run and every reset takes one mutex, because the
+  scheduler and its compute buffers are not thread-safe, so slots take turns on the device. The device memory check at
+  load counts the KV caches of all slots.
+* **Server.** `StageServer::serve_session(ch, compute, &steps)` serves one session on a given slot and may run on several
+  threads. The shared replay cache and plan ledger are behind one mutex, and the replay check, `authorize_plan` and the
+  ledger record of a plan are one step under it, so two heads that open the same plan at the same moment get one
+  session between them.
+* **Worker.** `run_stage_worker(listener, cfg, slots, ...)` takes 1 to 16 distinct tail slots of the same stage. It waits
+  for a free slot before it accepts a connection, then serves the session on its own thread. While every slot is busy
+  nothing is accepted. One slot keeps the old behaviour exactly (served inline, one at a time). The binary's flag is
+  `--sessions` (default 1). Log lines name the slot.
+
+```mermaid
+flowchart LR
+  A[head 1] -- mTLS --> W
+  B[head 2] -- mTLS --> W
+  subgraph W[p2p_stage_worker --sessions 2]
+    S[StageServer: replay cache + ledger, one lock]
+    S --> V0[slot 0: KV cache 0]
+    S --> V1[slot 1: KV cache 1]
+    V0 --> E[weights once + scheduler, one lock]
+    V1 --> E
+  end
+```
+
+Security: slots are distinct and zeroed before and after each session, so a session never reads another's cached keys
+and values (CWE-226, CWE-200); a slot listed twice is refused (CWE-362). The slot count is bounded and the memory check
+includes every slot (CWE-770). The worker never holds more connections than slots (CWE-400). Shared replay state and
+the audit log are behind locks (CWE-362, CWE-294).
+
+Limits: slots share one device and run one graph at a time, so they raise throughput when sessions wait on the network
+or on the head's layers, not raw compute. Batching several sessions into one graph is not built. Tests: `mtls_loopback`
+case 32 (two heads served at the same time, checked with a rendezvous; the same plan opened twice at once; slot guards;
+`--sessions`), and the real-model part of `sharded_inference` (two sessions interleaved step by step on slots 0 and 1
+give exactly the tokens of lone runs; a slot's position is its own).
+Evidence: PC run [2026-11-23_110642Z_sharded_c685296](HistoryTest/runs/2026-11-23_110642Z_sharded_c685296/RUN.md) (Windows, RX 7900 XT, qwen2.5:3b: test_sharded 156/0, test_mtls 378/0); cloud ThreadSanitizer sanity [2026-11-23_110230Z_sharded_c685296](HistoryTest/runs/2026-11-23_110230Z_sharded_c685296/RUN.md).
 
 ### Head driver (`p2p_stage_head`)
 `stage_head.hpp` holds the head side: strict decoding of the gateway's `plan_b64` (`decode_plan_b64`), the head's own
@@ -55563,6 +55611,9 @@ Deliverables:
 <!-- source: P2P-AI-Distributed/CPP/docs/SECURITY-LOG.md -->
 
 ## Security Log
+### 2026-11-23 -- Session slots: several sessions per tail worker
+- See the root docs/SECURITY-LOG.md entry "Sharded inference session slots (rank 10)" (KV isolation per slot, CWE-226/CWE-200; atomic plan replay check, CWE-294/CWE-362; bounded slots and memory check, CWE-770; no accept while busy, CWE-400).
+
 ### 2026-11-08 -- Peer identity from the certificate's SPIFFE ID, not its common name
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (project code). CWE-295 (improper certificate validation), CWE-290 (spoofing), CWE-170 (improper NUL termination), RFC 9525 (CN-ID no longer used for identity).
@@ -55984,7 +56035,7 @@ Ed25519 (libsodium) are built and tested now.
 - [ ] Token streaming, cancellation over network
 - [x] Tail-stage worker binary `p2p_stage_worker` (StageServer behind MtlsListener, 2026-11-02)
 - [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`) and the head binary `p2p_stage_head` (2026-11-08, tested with mock stages over loopback mTLS). Gateway integration done 2026-11-23: the gateway signs a plan per request for split models and the `p2pshard` node runs the head (docs/features/split-sessions.md). Long-running head done 2026-11-23 (`p2p_stage_head --mode serve`, p2pshard `head.mode` resident by default). Open: a real-model run on two machines
-- [ ] Several concurrent sessions per worker (today one at a time; run more processes)
+- [x] Several concurrent sessions per worker: session slots, `p2p_stage_worker --sessions 1-16`, weights loaded once, one KV cache per slot (2026-11-23, features/sharded-inference.md "Session slots"). Open: batching several sessions into one graph.
 
 ### Native backend
 - [x] Define backend interface (compute_backend.hpp + CpuBackend reference)

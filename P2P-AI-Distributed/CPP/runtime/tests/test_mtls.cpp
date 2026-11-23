@@ -57,7 +57,7 @@
 //      as plan_b64 against run_stage_worker over mTLS matches the reference; the
 //      same plan again is refused by the tail's ledger (CWE-294); a plan that
 //      names another tail fails the handshake (CWE-287)
-//  26. session slots (rank 10): a worker with 2 slots serves two heads at the
+//  32. session slots (rank 10): a worker with 2 slots serves two heads at the
 //      same time (each tail slot waits for the other before its first step, so a
 //      serial worker would fail), both match the reference; two heads opening
 //      the SAME plan at once: exactly one is served (CWE-362, CWE-294); slot
@@ -732,7 +732,7 @@ int main() {
     auto plain = r.server_cfg(&tail, 0);  // the rig allows plaintext for its plaintext tests
     CHECK(!run_stage_worker(l, plain, 1, 100, stop, nullptr).ok());
   }
-  {  // 26. session slots: concurrent sessions, one plan opened twice at once, slot guards, --sessions
+  {  // 32. session slots: concurrent sessions, one plan opened twice at once, slot guards, --sessions
     using namespace p2pgpu_test;
     // A tail slot whose first step after reset waits (up to 5 s) until every slot has started a session: it only
     // passes when the worker really serves the sessions at the same time.

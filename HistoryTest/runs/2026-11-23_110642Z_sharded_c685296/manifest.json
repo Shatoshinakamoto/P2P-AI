@@ -1,0 +1,77 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b6788c4f0f2dc72fd169bc142ae7ae4062958c70cef386c63d8fd9d0bfdbb6dd",
+   "size": 3243
+  },
+  "artifacts/r10.sh": {
+   "sha256": "4e6b544b52048b77fcfa7fe480d090451e8a6afe80ccf20bc35c81d0c3bd7ef7",
+   "size": 2627
+  },
+  "command.txt": {
+   "sha256": "ec7f11069a578cab60e0f16d3cd2e0e1cf93a518f8ff76d814cd49083092ca22",
+   "size": 90
+  },
+  "environment.md": {
+   "sha256": "07114433f6e2c9ef2eb801518f0c086600c66e0fec901adf5d1445d630f9a4ed",
+   "size": 171
+  },
+  "logs/r10-build.log": {
+   "sha256": "1864f04d04164a95ff370b71f0caf2ae84c04a85554fc71a6dea6bd71b2812d5",
+   "size": 108598
+  },
+  "logs/r10-mtls.log": {
+   "sha256": "ae2063ce7a52d0121eb757ccfd9dac0a68f41656f4e73e18e861434a222a6a18",
+   "size": 131
+  },
+  "logs/r10-sharded.log": {
+   "sha256": "ee34b69a39552da0825ed6342619d91f39705ed926c7a4d39928771bb12744a8",
+   "size": 1186
+  },
+  "results/summary.txt": {
+   "sha256": "611629514c690d3fc72e33849b51e4967f0a0e6697103d1f952826d936dbb380",
+   "size": 311
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0066e94d941a0c9624247a23c0779f87f03b72b4fcabb047ff18f8ba23f38562",
+  "run_id": "2026-11-23_110230Z_sharded_c685296"
+ },
+ "run": {
+  "area": "sharded",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T11:06:42Z",
+  "commit": "c6852960",
+  "count_unit": "",
+  "date_utc": "2026-11-23T11:06:42Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_110642Z_sharded_c685296",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 534,
+  "record": "imported",
+  "redactions": {
+   "logs/r10-build.log": {
+    "username": 1
+   },
+   "logs/r10-sharded.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "rank 10 session slots",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC: session slots (2 sessions per tail worker) on the RX 7900 XT with qwen2.5:3b, plus test_mtls on Windows",
+  "verdict": "pass",
+  "verdict_reason": "Both suites passed on the PC GPU with the real model; slot isolation verified token for token."
+ },
+ "schema": 1
+}

@@ -1,3 +1,12 @@
+## 2026-11-23 — Sharded inference session slots (rank 10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-226, CWE-294, CWE-362, CWE-400, CWE-770; NIST SC-5, SC-4
+- **Severity:** n/a (new feature, default off: `--sessions` defaults to 1)
+- **Affected:** `P2P-AI-Distributed/CPP/runtime/src/ggml_stage.cpp` and `ggml_stage.hpp`, `stage_protocol.cpp` and `stage_protocol.hpp` (StageServer), `stage_worker.cpp` and `stage_worker.hpp`, `stage_worker_main.cpp`
+- **What changed:** a tail worker can serve up to 16 sessions at once on one copy of the weights, each with its own KV cache.
+- **Why it is secure now:** every slot has its own KV buffer, zeroed before and after each session, so a session cannot read another's cached keys and values (CWE-226, CWE-200, NIST SC-4); a slot cannot be listed twice (CWE-362). Graph runs on the shared ggml scheduler are serialized (CWE-362). The replay check, plan authorization and ledger record are atomic, so one plan opened by two heads at once yields one session (CWE-294, CWE-362). The slot count is bounded to 16, the device memory check counts every slot's KV cache before allocating (CWE-770), and no connection is accepted while all slots are busy (CWE-400, NIST SC-5). The audit log is written under a lock so lines cannot interleave.
+- **Verification:** cloud sanity under ThreadSanitizer: HistoryTest/runs/2026-11-23_110230Z_sharded_c685296 (test_mtls 383/0, test_sharded 99/0); PC (Windows, RX 7900 XT, qwen2.5:3b): HistoryTest/runs/2026-11-23_110642Z_sharded_c685296 (test_sharded 156/0 with 2 interleaved slots matching lone runs, test_mtls 378/0)
+
 ## 2026-11-23 — Gateway enrollment limits and contributor credits (rank 9c)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-359, CWE-362, CWE-367, CWE-400, CWE-476, CWE-636, CWE-732, CWE-770; NIST AC-3, AC-6, AU-2, SC-5

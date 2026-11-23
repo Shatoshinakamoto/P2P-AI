@@ -1,3 +1,14 @@
+## 2026-11-23 - Sharded inference: several sessions per tail worker (rank 10)
+
+### Added
+- Session slots in the stage runtime: `GgmlStageConfig::sessions` (1-16) gives a stage that many KV caches next to one loaded copy of the weights; `GgmlStageExecutor::session(i)` is slot `i`. `p2p_stage_worker --sessions N` serves up to N head sessions at the same time, one thread and one slot each, and accepts nothing while every slot is busy. Log lines name the slot. See [P2P-AI-Distributed/CPP/docs/features/sharded-inference.md](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md) "Session slots" and [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md).
+
+### Changed
+- `StageServer` can serve sessions on several threads (`serve_session(ch, compute, &steps)`); the replay check, plan authorization and ledger record are one step under a lock. `run_stage_worker` has a form that takes the slot list; the old form is one slot and behaves as before.
+
+### Security
+- See SECURITY-LOG 2026-11-23 (Sharded inference session slots).
+
 ## 2026-11-23 - Gateway: enrollment limits and contributor credits (rank 9c)
 
 ### Added

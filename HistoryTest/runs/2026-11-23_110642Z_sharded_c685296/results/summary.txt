@@ -1,0 +1,11 @@
+id: 2026-11-23_110642Z_sharded_c685296
+verdict: pass
+verdict_reason: Both suites passed on the PC GPU with the real model; slot isolation verified token for token.
+passed: 534
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c6852960
+machine: pc
