@@ -156,6 +156,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "regex",
+ "ring",
  "serde",
  "serde_json",
  "sha2",
