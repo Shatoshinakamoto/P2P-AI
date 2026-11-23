@@ -1,0 +1,11 @@
+id: 2026-11-23_114306Z_desktop-bundle_c0fee8e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 120.1
+commit: c0fee8e7c3f7b705ee2a394f7f0c881a15e78f9e
+machine: cloud

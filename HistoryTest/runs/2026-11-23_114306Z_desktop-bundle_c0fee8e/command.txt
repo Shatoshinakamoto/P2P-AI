@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; python3 -I scripts/setup_bundle.py check; python3 -I scripts/volunteer_options.py check; python3 -m unittest scripts.test_setup_images 2>&1; (cd P2P-AI-Desktop/core && cargo test 2>&1); (cd P2P-AI-Desktop/app/src-tauri && cargo test 2>&1); (cd P2P-AI-Desktop/app && npm test 2>&1)

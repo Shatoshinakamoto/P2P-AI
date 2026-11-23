@@ -1431,3 +1431,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_105107Z_desktop-bundle_794fcd7,2026-11-23T10:51:07Z,desktop-bundle,794fcd7,632,cloud container,pass,,,,Core tests and bundle list check after merging main
 2026-11-23_111502Z_container-engine_8450e14,2026-11-23T11:15:02Z,container-engine,8450e14,#625,user PC (Windows),pass,1,1,,"W4: volunteer stack on the rootless Hyper-V podman machine (PC, runs 3 and 4): pass"
 2026-11-23_113939Z_volunteer-options_bb86b6e,2026-11-23T11:39:39Z,volunteer-options,bb86b6e,632,cloud container,pass,16,0,0,Peer-node and bundle checks after renumbering to ADR-034
+2026-11-23_114306Z_desktop-bundle_c0fee8e,2026-11-23T11:43:06Z,desktop-bundle,c0fee8e,632,cloud container,pass,16,0,0,Pre-merge checks of PR 632 on top of main with PR 625
