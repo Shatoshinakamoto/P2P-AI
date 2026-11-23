@@ -1,0 +1,1 @@
+python3 scripts/split_session_e2e.py --gateway <bin>/gateway --p2pshard <bin>/p2pshard --head <bin>/p2p_stage_head --worker <bin>/p2p_stage_worker --model <gguf> --layers 24 --split 12 --tokens 12 --out <dir>

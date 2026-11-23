@@ -1,0 +1,1 @@
+test_mtls; ctest; ninja (MinGW cross-build); go test -v ./internal/shard/ ./internal/splitlocal/ (+ -race -count=3 -run Resident); GOOS=windows go vet ./... && go build p2psplit p2pshard; GOOS=darwin go vet

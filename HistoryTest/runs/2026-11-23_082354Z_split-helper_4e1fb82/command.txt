@@ -1,0 +1,1 @@
+python3 scripts/split_helper_e2e.py native --p2psplit <bin>/p2psplit --bin <bin> --gateway <bin>/gateway --model <gguf> --out <dir>

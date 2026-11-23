@@ -1,3 +1,20 @@
+## 2026-11-23 - Resident split head: the first GPU keeps its layers loaded between requests
+
+Every answer of a split model used to reload the head's layers: about a minute per answer for a 32B model on the maintainer PC. The head now stays loaded. Guide: [features/split-sessions.md](features/split-sessions.md).
+
+### Added
+- `p2p_stage_head --mode serve [--layers BEGIN:END]` ([command](commands/p2p-stage-head.md#serve-protocol---mode-serve)): loads its layers once (at start with `--layers`), then answers one request after another from stdin in a bounded line protocol. Every request's plan is authorized like a one-shot plan and must assign the loaded layers.
+- p2pshard `head.mode` (`resident` by default, or `per_request`), `head.layers` and `head.load_timeout_s` ([configuration](configuration/p2pshard.md)). With `head.layers`, the layers load before the node registers. A head that fails, hangs past `run_timeout_s` or breaks the protocol is stopped, and the next request starts a fresh one.
+
+### Changed
+- `p2psplit run` writes `mode: resident` and the head's layer range, so the desktop app's split model loads both GPUs once at Start.
+- `split_helper_e2e.py` checks that the head stayed resident. `split_session_e2e.py` waits briefly for the tail's session line, because a resident head answers before the tail logs the closed connection.
+
+### Tests
+- Helper e2e, native, 0.5B on CPU: 10 of 10, answers 0.4 s instead of about 2 s ([run](../HistoryTest/runs/2026-11-23_082354Z_split-helper_4e1fb82/RUN.md)).
+- Gateway-path e2e with the default resident head: 11 of 11, second answer 0.3 s ([run](../HistoryTest/runs/2026-11-23_082354Z_split-sessions_4e1fb82/RUN.md)).
+- C++ test_mtls 358/0, ctest 19/19, Windows cross-build; Go 31 pass with race checks; Windows and macOS vet ([run](../HistoryTest/runs/2026-11-23_082354Z_sharded_4e1fb82/RUN.md)).
+
 ## 2026-11-23 - Split a big model across this computer's GPUs from the desktop app (S5)
 
 The desktop app's "Split a big model across my GPUs" checkbox (`setup.sh --split-model`) now works end to end: setup prepares a split helper once, and while the app is open it keeps the two native stages running on this computer's GPUs. The gateway in Docker serves the split model like any other. Guide: [features/split-sessions.md, From the desktop app](features/split-sessions.md).

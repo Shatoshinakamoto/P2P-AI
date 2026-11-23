@@ -1,3 +1,21 @@
+## 2026-11-23 — Resident split head: per-request authorization kept, bounded stdin protocol
+- **Type:** hardening (new mode with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-345, CWE-294, CWE-20, CWE-400, CWE-770, CWE-117, CWE-214, CWE-532, CWE-78, CWE-88, CWE-404.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:**
+  - `P2P-AI-Distributed/CPP/runtime/src/stage_head.cpp`, `stage_head_main.cpp`, `include/p2pgpu/stage_head.hpp`
+  - `P2P-AI-Nodes/Go/internal/shard/resident.go`, `config.go`, `runner.go`, `prepare_*.go`, `cmd/p2pshard`
+  - `internal/splitlocal/run.go`
+- **What changed:**
+  - `p2p_stage_head --mode serve` keeps its layers loaded. Each request still has its plan verified on its own (pinned gateway key, lifetime, model digest, this node as stage 0). The plan must also assign exactly the loaded layer range, and the tail still enforces single use.
+  - Every protocol length is checked against the existing caps (plan 32 KiB, prompt 1 MiB, 4096 tokens) before a byte is read. Lines are capped at 128 bytes. A malformed line ends the head (fail closed). Error details are printable ASCII and at most 300 bytes. stdin and stdout are in binary mode on Windows.
+  - The KV cache is reset at the start of every session (StageHead::open), so no request's context reaches the next.
+  - p2pshard sends the plan and prompt only through a private pipe to its own child, never argv or a file. It bounds every answer length (output cap, 4 KiB details) before reading.
+  - On the run deadline p2pshard kills the head and starts a fresh one for the next request. On Linux the head gets Pdeathsig, so it never outlives p2pshard.
+- **Why it is secure now:** keeping the process alive changes no authorization (NIST AC-3, IA-3; CWE-345, CWE-294). Every input stays bounded (CWE-400, CWE-770). A stuck head cannot hold the node (NIST SC-5).
+- **Accepted risk:** the head's GPU memory and its identity seed stay in memory while p2pshard runs (before, only for one request). `head.mode` `per_request` restores the old lifetime.
+- **Verification:** HistoryTest/runs/2026-11-23_082354Z_sharded_4e1fb82 (serve protocol malformed-input tests; Go deadline, crash and oversize-answer tests with the race detector), `2026-11-23_082354Z_split-sessions_4e1fb82` (forged plan refused through a resident head), `2026-11-23_082354Z_split-helper_4e1fb82`. gitleaks: no leaks.
+
 ## 2026-11-23 — Split helper p2psplit: name-constrained local CA, owner-only state, Windows OWNER RIGHTS, model size cap
 - **Type:** hardening (new feature with its controls), plus two accepted risks
 - **CVE / CWE / advisory:** none. Controls for CWE-295, CWE-732, CWE-426, CWE-78, CWE-88, CWE-20, CWE-400, CWE-117, CWE-250.
