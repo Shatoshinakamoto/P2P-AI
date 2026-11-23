@@ -1,0 +1,13 @@
+PASS web app served
+PASS user id is 10001
+PASS API refuses no key
+FAIL admin overview with key (got 404, want 200)
+FAIL hub view off by default (got {"error":{"message":"not found","type":"not_found","code":"not_found"}}, want {"configured":false})
+PASS accounts config
+PASS project created in /data
+PASS root filesystem read-only
+PASS no npm in the image
+PASS plain HTTP refused
+p2p-decentralized-gateway listening on 0.0.0.0:8080 (discovery off)
+2026-11-23T03:07:49Z WARN request request_id=req-c1bbcad6d3cec0e6 method=GET route=models path=/v1/models status=401 duration_ms=2 client_ip=[REDACTED:private-ip] error_code=unauthenticated
+passed 8, failed 2

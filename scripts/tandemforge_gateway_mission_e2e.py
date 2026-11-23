@@ -54,6 +54,18 @@ import tempfile
 import time
 from pathlib import Path
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from shell_session_stack_e2e import Checks, call, child_env, free_port, wait_for  # noqa: E402
@@ -276,7 +288,7 @@ def main() -> int:
     if not (tf_src / "tandemforge" / "p2pai_missions.py").is_file():
         print("--tandemforge must be a TandemForge checkout with p2pai_missions.py", file=sys.stderr)
         return 2
-    for tool in ("go", "docker", "git"):
+    for tool in ("go", ctr(), "git"):
         if shutil.which(tool) is None:
             print(f"{tool} is required", file=sys.stderr)
             return 2
@@ -302,7 +314,7 @@ def main() -> int:
                 print(r.stderr[-2000:], file=sys.stderr)
                 return 2
         if not args.no_build:
-            r = subprocess.run(["docker", "build", "-q", "-f", str(ROOT / "deploy" / "Dockerfile.sandbox"), "-t", args.image,
+            r = subprocess.run([ctr(), "build", "-q", "-f", str(ROOT / "deploy" / "Dockerfile.sandbox"), "-t", args.image,
                                 str(ROOT)], capture_output=True, text=True)
             if r.returncode != 0:
                 print(r.stderr[-2000:], file=sys.stderr)
@@ -353,11 +365,11 @@ def main() -> int:
         if os.geteuid() == 0:
             os.chown(sock_dir, uid, gid)
         r = subprocess.run([
-            "docker", "run", "-d", "--name", name, "--network", "none", "--cap-drop", "ALL",
+            ctr(), "run", "-d", "--name", name, "--network", "none", "--cap-drop", "ALL",
             "--security-opt", "no-new-privileges:true", "--read-only", "--user", f"{uid}:{gid}", "--pids-limit", "256",
             "--memory", "1g", "--memory-swap", "1g", "--cpus", "1", "--ulimit", "core=0",
-            "--tmpfs", f"/work:rw,exec,nosuid,nodev,size=512m,uid={uid},gid={gid},mode=0700",
-            "--tmpfs", f"/tmp:rw,nosuid,nodev,noexec,size=16m,uid={uid},gid={gid},mode=0700",
+            "--tmpfs", f"/work:rw,exec,nosuid,nodev,size=512m,{container_engine.tmpfs_owner(uid, gid)},mode=0700",
+            "--tmpfs", f"/tmp:rw,nosuid,nodev,noexec,size=16m,{container_engine.tmpfs_owner(uid, gid)},mode=0700",
             "-e", f"P2P_SANDBOX_GATEWAY_ID={GATEWAY_ID}", "-e", "P2P_SANDBOX_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex",
             "-v", f"{key_dir}:/gateway:ro", "-v", f"{sock_dir}:/run/p2p-sandbox", args.image], capture_output=True, text=True)
         if r.returncode != 0:
@@ -424,7 +436,7 @@ def main() -> int:
         for log in logs:
             log.close()
         if not args.keep:
-            subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+            subprocess.run([ctr(), "rm", "-f", name], capture_output=True)
             shutil.rmtree(work, ignore_errors=True)
         else:
             print(f"kept: {work} and container {name}", flush=True)

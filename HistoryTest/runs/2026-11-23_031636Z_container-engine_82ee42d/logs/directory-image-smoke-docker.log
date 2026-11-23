@@ -1,0 +1,8 @@
+PASS health over HTTPS
+PASS advert list
+PASS malformed advert refused
+PASS user id is 10001
+PASS root filesystem read-only
+PASS no npm in the image
+PASS plain HTTP not served
+passed 7, failed 0

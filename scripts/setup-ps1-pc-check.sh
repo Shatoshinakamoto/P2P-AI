@@ -37,6 +37,9 @@
 #   - The gateway image is built under its own tag (p2p-ai/gateway:pc-check) and the node image as
 #     p2p-ai/node:pc-check, so shared images other batches use (p2p-ai/gateway:go, p2p-ai/node:go) are not re-tagged.
 set -euo pipefail
+# Container engine: Docker or Podman from P2P_CONTAINER_ENGINE; on Podman `docker` runs podman (W5,
+# docs/features/container-engines.md). SECURITY: allow-listed, fixed command names only (CWE-78).
+. "$(dirname "${BASH_SOURCE[0]}")/container-engine.sh"
 export LC_ALL=C
 umask 077
 

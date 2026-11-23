@@ -90,6 +90,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/site-image-smoke.md](commands/site-image-smoke.md) | `scripts/site-image-smoke.sh`: hardened smoke test of the Federation Hub site image |
 | [commands/sast-gate.md](commands/sast-gate.md) | `scripts/sast_gate.py`: the SAST gate of the CI job `sast` (Bandit, gosec, Semgrep); new high-severity findings fail unless the reviewed baseline accepts them |
 | [files/directory-image.md](files/directory-image.md) | `deploy/Dockerfile.directory`: the discovery directory image, its settings and an example Compose service |
+| [commands/container-engine-sh.md](commands/container-engine-sh.md) | `scripts/container-engine.sh`: sourced helper that runs the shell test scripts on Docker or Podman (`P2P_CONTAINER_ENGINE`) |
 | [commands/directory-image-smoke.md](commands/directory-image-smoke.md) | `scripts/directory-image-smoke.sh`: hardened smoke test of the directory image |
 | [files/site-image.md](files/site-image.md) | `deploy/Dockerfile.site`: the Federation Hub site image, its defaults, the settings a Compose service sets, and an example service |
 | [files/sast-baseline.md](files/sast-baseline.md) | `.sast-baseline.json`: every reviewed and accepted high-severity SAST finding, with its reason |

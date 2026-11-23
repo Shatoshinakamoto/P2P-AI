@@ -51,6 +51,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from selftrain_e2e import EXE, ROOT, Checks, build, child_env, free_port, http, node_command, wait_for  # noqa: E402
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 MODEL = "mock-model:1b"
 PREFIX = "p2pci"
 # SECURITY: the same digest-pinned image as docker-compose.yml (supply chain, SLSA / NIST SP 800-161).
@@ -114,7 +126,7 @@ class Redis:
             # SECURITY: runs as the image's redis user (uid 999, gid 1000) from the start, so the entrypoint needs no
             # setuid step and every capability can be dropped (with --cap-drop ALL alone the entrypoint's setpriv
             # fails: PC run 2026-11-17). Published on 127.0.0.1 only (CIS Docker 5.13).
-            r = subprocess.run(["docker", "run", "-d", "--name", self.name, "-p", f"127.0.0.1:{self.port}:6379",
+            r = subprocess.run([ctr(), "run", "-d", "--name", self.name, "-p", f"127.0.0.1:{self.port}:6379",
                                 "--user", "999:1000", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", REDIS_IMAGE,
                                 "redis-server", "--save", "", "--appendonly", "no"],
                                capture_output=True, text=True)
@@ -123,11 +135,11 @@ class Redis:
                 return False
             self.made_container = True
         else:
-            subprocess.run(["docker", "start", self.name], capture_output=True)
+            subprocess.run([ctr(), "start", self.name], capture_output=True)
         ok = bool(wait_for("Redis PING", lambda: self.ping(), 60))
         if not ok and self.made_container:
             # Why it did not answer (the container's own log; no secret is in it).
-            r = subprocess.run(["docker", "logs", "--tail", "20", self.name], capture_output=True, text=True)
+            r = subprocess.run([ctr(), "logs", "--tail", "20", self.name], capture_output=True, text=True)
             print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
         return ok
 
@@ -146,13 +158,13 @@ class Redis:
                 self.proc.kill()
             self.proc = None
         elif self.made_container:
-            subprocess.run(["docker", "stop", "-t", "2", self.name], capture_output=True)
+            subprocess.run([ctr(), "stop", "-t", "2", self.name], capture_output=True)
 
     def remove(self) -> None:
         self.stop()
         if self.made_container:
             # SECURITY: removes only the container this run created, by its random name.
-            subprocess.run(["docker", "rm", "-f", self.name], capture_output=True)
+            subprocess.run([ctr(), "rm", "-f", self.name], capture_output=True)
 
 
 def pw_browsers() -> str:
@@ -178,7 +190,7 @@ def main() -> int:
     how = args.redis
     if how == "auto":
         how = "server" if shutil.which("redis-server") else "docker"
-    if how == "docker" and shutil.which("docker") is None or how == "server" and shutil.which("redis-server") is None:
+    if how == "docker" and shutil.which(ctr()) is None or how == "server" and shutil.which("redis-server") is None:
         print(f"--redis {how}: the tool is not on PATH", file=sys.stderr)
         return 2
 

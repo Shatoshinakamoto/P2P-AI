@@ -33,6 +33,9 @@
 # reports carry statuses, counts and times only, never a key (CWE-532).
 # Exit codes: 0 every layout measured, 1 a layout failed to start or measure, 2 usage or a missing tool.
 set -euo pipefail
+# Container engine: Docker or Podman from P2P_CONTAINER_ENGINE; on Podman `docker` runs podman (W5,
+# docs/features/container-engines.md). SECURITY: allow-listed, fixed command names only (CWE-78).
+. "$(dirname "${BASH_SOURCE[0]}")/container-engine.sh"
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 vol="$repo/deploy/volunteer"
@@ -93,7 +96,7 @@ for p in p2p-volunteer p2p-peer-node "$gw_project"; do remove_project "$p"; done
 rm -rf "$vol/secrets" "$vol/tls" "$vol/gateway" "$vol/.env"
 
 echo "== versions"
-docker version --format 'docker engine {{.Server.Version}}'
+docker version --format "$P2P_CTR engine {{.Server.Version}}" 2>/dev/null || docker version --format "$P2P_CTR {{.Client.Version}}"
 docker compose version --short | sed 's/^/compose /'
 git -C "$repo" rev-parse --short HEAD 2>/dev/null | sed 's/^/commit /' || true
 
@@ -104,7 +107,9 @@ resources() {
     for p in "$@"; do ids="$ids $(docker ps -q --filter "label=com.docker.compose.project=$p")"; done
     # shellcheck disable=SC2086
     python3 - "$layout" "$out/resources.json" $ids <<'PY'
-import json, subprocess, sys
+import json, os, subprocess, sys
+# SECURITY: P2P_CTR is set by container-engine.sh from an allow-list; anything else falls back to docker (CWE-78).
+ctr = os.environ.get("P2P_CTR") if os.environ.get("P2P_CTR") in ("docker", "podman") else "docker"
 layout, path, ids = sys.argv[1], sys.argv[2], sys.argv[3:]
 def mib(s):
     s = s.strip().split("/")[0].strip()
@@ -114,13 +119,13 @@ def mib(s):
     return 0.0
 mem, ports, names = 0.0, 0, []
 if ids:
-    for ln in subprocess.run(["docker", "stats", "--no-stream", "--format", "{{.Name}}\t{{.MemUsage}}"] + ids,
+    for ln in subprocess.run([ctr, "stats", "--no-stream", "--format", "{{.Name}}\t{{.MemUsage}}"] + ids,
                              capture_output=True, text=True, check=True).stdout.splitlines():
         name, use = ln.split("\t", 1)
         names.append(name)
         mem += mib(use)
     for i in ids:
-        pb = subprocess.run(["docker", "inspect", "-f", "{{json .HostConfig.PortBindings}}", i],
+        pb = subprocess.run([ctr, "inspect", "-f", "{{json .HostConfig.PortBindings}}", i],
                             capture_output=True, text=True, check=True).stdout.strip()
         ports += len(json.loads(pb) or {})
 try:
@@ -244,7 +249,7 @@ PY
 # ---- The separate gateway of A and B (deploy/gateway) --------------------------------------------
 need_gateway=0; case "$layouts" in *A* | *B*) need_gateway=1 ;; esac
 if [ "$need_gateway" = 1 ]; then
-    host_ip="$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')"
+    host_ip="$(p2p_net_gateway "$(p2p_default_net)")"
     [[ "$host_ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "cannot find the Docker bridge address (Linux Docker Engine needed)" >&2; exit 2; }
     api_port=18080 node_port=18090
     mkdir -p "$work/tls"

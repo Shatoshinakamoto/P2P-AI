@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-23 11:39:39 | volunteer-options | `bb86b6e` | pass | [Peer-node and bundle checks after renumbering to ADR-034](runs/2026-11-23_113939Z_volunteer-options_bb86b6e/RUN.md) |
+| 2026-11-23 11:15:02 | container-engine | `8450e14` | pass | [W4: volunteer stack on the rootless Hyper-V podman machine (PC, runs 3 and 4): pass](runs/2026-11-23_111502Z_container-engine_8450e14/RUN.md) |
 | 2026-11-23 10:51:07 | desktop-bundle | `794fcd7` | pass | [Core tests and bundle list check after merging main](runs/2026-11-23_105107Z_desktop-bundle_794fcd7/RUN.md) |
 | 2026-11-23 10:38:17 | desktop-bundle-pc | `0d57332` | pass | [PC: Tauri shell checks and Windows release build with the embedded setup files](runs/2026-11-23_103817Z_desktop-bundle-pc_0d57332/RUN.md) |
 | 2026-11-23 10:30:00 | desktop-bundle-pc | `0d57332` | partial | [PC re-run after the Windows fixes: core tests and bundled setup live test](runs/2026-11-23_103000Z_desktop-bundle-pc_0d57332/RUN.md) |
@@ -171,6 +172,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-23 08:23:54 | split-helper | `4e1fb82` | pass | [Helper e2e with the resident head, native, Qwen2.5-0.5B on CPU](runs/2026-11-23_082354Z_split-helper_4e1fb82/RUN.md) |
 | 2026-11-23 08:23:54 | sharded | `4e1fb82` | pass | [Unit tests for the resident head: C++ serve protocol and flags, Go resident runner](runs/2026-11-23_082354Z_sharded_4e1fb82/RUN.md) |
 | 2026-11-23 07:35:00 | split-helper | `ad50b30` | pass | [Maintainer PC, Docker Desktop + both GPUs: desktop split helper path, 0.5B and 32B, 6/6 each](runs/2026-11-23_073500Z_split-helper_ad50b30/RUN.md) |
+| 2026-11-23 07:29:16 | container-engine | `e8e3aa2` | partial | [W4 fix: Dockerfiles with the apt-installer stage build on Docker 29.10 and Podman 4.9.3](runs/2026-11-23_072916Z_container-engine_e8e3aa2/RUN.md) |
+| 2026-11-23 07:29:14 | container-engine | `671afd5` | fail | [W4: volunteer setup on the rootless Hyper-V podman machine (PC, 2 runs)](runs/2026-11-23_072914Z_container-engine_671afd5/RUN.md) |
 | 2026-11-23 07:05:13 | desktop | `c89214f` | pass | [Desktop UI smoke with the split model panel, light and dark](runs/2026-11-23_070513Z_desktop_c89214f/RUN.md) |
 | 2026-11-23 07:00:00 | split-sessions | `1a085e5` | partial | [Maintainer PC, Windows Vulkan, fixed head: 0.5B and 32B split sessions 11/11 each; compose step blocked by Docker](runs/2026-11-23_070000Z_split-sessions_1a085e5/RUN.md) |
 | 2026-11-23 06:59:13 | split-sessions | `d6d61cd` | partial | [Maintainer PC, Windows Vulkan: split sessions through the gateway, 0.5B pass with a workaround, 32B refused by the 8 GiB](runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md) |
@@ -213,6 +216,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-23 03:20:33 | desktop | `901474c` | pass | [Files and history: real agent run on the PC, node history read the way the app reads it](runs/2026-11-23_032033Z_desktop_901474c/RUN.md) |
 | 2026-11-23 03:17:34 | desktop | `32f7a22` | pass | [Desktop view tests, typecheck, build and UI smoke with the Account page](runs/2026-11-23_031734Z_desktop_32f7a22/RUN.md) |
 | 2026-11-23 03:17:21 | desktop | `32f7a22` | pass | [Desktop account sign-in live test against the real p2p-accounts (re-run, variable set)](runs/2026-11-23_031721Z_desktop_32f7a22/RUN.md) |
+| 2026-11-23 03:16:36 | container-engine | `82ee42d` | partial | [W5: smoke and e2e scripts on Podman 4.9.3 and Docker 29.10 (cloud)](runs/2026-11-23_031636Z_container-engine_82ee42d/RUN.md) |
+| 2026-11-23 03:16:05 | container-engine | `82ee42d` | pass | [W5: engine helpers (Python tmpfs_owner, shell container-engine.sh) and related script tests](runs/2026-11-23_031605Z_container-engine_82ee42d/RUN.md) |
 | 2026-11-23 03:15:48 | desktop-stuns | `fb48f8e` | pass | [Desktop app: master's signed P2P-AI-Stuns list (ADR-032 phase 5)](runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md) |
 | 2026-11-23 03:15:41 | desktop | `32f7a22` | pass | [Desktop Tauri shell tests and clippy with the account commands](runs/2026-11-23_031541Z_desktop_32f7a22-2/RUN.md) |
 | 2026-11-23 03:15:41 | desktop | `32f7a22` | invalid | [INVALID (Not a real run: --env only records the variable, it does not set it, so P2P_LIVE_ACCOUNTS was unset and the ignored test returned at once (1 passed in 0.00 s, no PASS lines). Re-run with the](runs/2026-11-23_031541Z_desktop_32f7a22/RUN.md) |

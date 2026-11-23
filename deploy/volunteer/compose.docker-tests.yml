@@ -32,7 +32,7 @@ services:
       P2P_NODE_COMPOSE_SOCKET: /run/p2p-compose/compose.sock
     volumes:
       # The broker's socket folder, read-only: the node connects, nothing more.
-      - compose_sock:/run/p2p-compose:ro
+      - compose_sock:/run/p2p-compose:ro,z
 
   compose-broker:
     image: ${P2P_COMPOSE_BROKER_IMAGE:-p2p-ai/compose-broker:dev}
@@ -76,7 +76,7 @@ services:
     volumes:
       - ./gateway:/gateway:ro
       - gateway_pub:/keys:ro
-      - compose_sock:/run/p2p-compose
+      - compose_sock:/run/p2p-compose:z
       # SECURITY-WARNING: the engine socket (see the header). Only this service may have it; the hardening check
       # (scripts/compose-hardening-check.py) allows it here only together with network_mode: none.
       - ${P2P_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock

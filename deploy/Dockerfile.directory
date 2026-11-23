@@ -13,6 +13,13 @@
 #   - TLS: give DIRECTORY_TLS_CERT and DIRECTORY_TLS_KEY (mounted files) to serve HTTPS directly (TLS 1.2+), or put a
 #     TLS-terminating proxy in front; gateways only accept https directory URLs.
 ARG APT_SNAPSHOT=20261109T000000Z
+# The snapshot installer as a build stage. RUN steps bind-mount it from here, not from the build context:
+# Podman machines with SELinux enforcing (the Windows Hyper-V machine, Fedora CoreOS) refuse bind mounts of
+# build-context files ("Permission denied"), while mounts from a stage work on Docker and Podman alike
+# (container engines W4, 2026-11-23). SECURITY: still never copied into an image; scratch holds only this file.
+FROM scratch AS apt-installer
+COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
+
 FROM docker.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 AS build
 WORKDIR /src
 # The directory compiles the protocol sources directly (rootDir ..), so both folders keep their relative layout.
@@ -30,7 +37,7 @@ RUN cd decentralized/directory && npm run build && \
 FROM docker.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64
 ARG APT_SNAPSHOT
 # SECURITY: no packages are added; only the base image's own packages are upgraded to the APT_SNAPSHOT date (NIST SI-2).
-RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+RUN --mount=type=bind,from=apt-installer,source=/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh
 # SECURITY: the runtime only runs `node`; the bundled package managers are removed (CIS Docker 4.3, NIST CM-7).
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \

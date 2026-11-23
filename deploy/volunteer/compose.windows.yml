@@ -217,7 +217,7 @@ services:
     user: "10008:10001"
     networks: [win_internal]
     volumes:
-      - windows_sock:/run/p2p-windows
+      - windows_sock:/run/p2p-windows:z
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
@@ -278,7 +278,7 @@ services:
       # The Windows node's own identity key, created owner-only on first start. Back it up.
       - node_windows_data:/data
       # The bridge's socket folder, read-only: the node connects, nothing more.
-      - windows_sock:/run/p2p-windows:ro
+      - windows_sock:/run/p2p-windows:ro,z
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true

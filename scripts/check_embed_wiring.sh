@@ -3,6 +3,9 @@
 # Cloud checks for the P2P_EMBED_MODEL wiring: compose interpolation with and without it, hardening, harness compile.
 # Also checks GATEWAY_CONTEXT_POOL_SIZE: "standard" by default, "large" passed through when set (unified profiles).
 set -euo pipefail
+# Container engine: Docker or Podman from P2P_CONTAINER_ENGINE; on Podman `docker` runs podman (W5,
+# docs/features/container-engines.md). SECURITY: allow-listed, fixed command names only (CWE-78).
+. "$(dirname "${BASH_SOURCE[0]}")/container-engine.sh"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 cp -r deploy "$T/"; (cd "$T/deploy" && python3 generate_env.py >/dev/null)
 cfg() { (cd "$T/deploy" && P2P_MODEL=qwen2.5-coder:7b GATEWAY_CONTEXT_POOL=true P2P_EMBED_MODEL="$1" docker compose -f compose.yml --env-file .env --profile autopilot config 2>&1); }

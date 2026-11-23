@@ -73,6 +73,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from selftrain_e2e import EXE, ROOT, Checks, child_env, free_port, wait_for  # noqa: E402
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 VOL = ROOT / "deploy" / "volunteer"
 MODEL = "mock-model:1b"  # the mock Ollama's model
 GATEWAY_ID = "remote-e2e-gw"
@@ -237,11 +249,11 @@ def main() -> int:
         print("no private LAN address found (10/8, 172.16/12, 192.168/16, 100.64/10); pass --lan-ip", file=sys.stderr)
         return 2
     bash = find_bash(args.bash)
-    for tool, ok in (("go", shutil.which("go")), ("docker", shutil.which("docker")), ("bash", bash)):
+    for tool, ok in (("go", shutil.which("go")), (ctr(), shutil.which(ctr())), ("bash", bash)):
         if not ok:
             print(f"{tool} is required (see docs/commands/remote-gateway-e2e.md)", file=sys.stderr)
             return 2
-    running = subprocess.run(["docker", "compose", "ls", "--format", "json"], capture_output=True, text=True)
+    running = subprocess.run([ctr(), "compose", "ls", "--format", "json"], capture_output=True, text=True)
     try:
         others = [p.get("Name") for p in json.loads(running.stdout or "[]") if p.get("Name") != PROJECT]
     except ValueError:
@@ -269,7 +281,7 @@ def main() -> int:
 
     def dc(*a: str, timeout: int = 300) -> subprocess.CompletedProcess:
         # The stack's own Compose project, from its folder (it reads the .env setup.sh wrote).
-        return subprocess.run(["docker", "compose", *a], cwd=VOL, capture_output=True, text=True, timeout=timeout,
+        return subprocess.run([ctr(), "compose", *a], cwd=VOL, capture_output=True, text=True, timeout=timeout,
                               env={**os.environ, **compose_env} if compose_env else None)
 
     try:
@@ -551,7 +563,7 @@ def main() -> int:
             refused_list += [f"{reach_name}:8091", "f" * 40 + ".reach.p2p-ai.invalid:8090",
                              f"{RELAY_HOST}:{relay_port}", f"{lan_ip}:{node_port}"]
         refused = ",".join(refused_list)
-        r = subprocess.run(["docker", "run", "--rm", "-i", "--network", f"{PROJECT}_relay_internal", "--read-only",
+        r = subprocess.run([ctr(), "run", "--rm", "-i", "--network", f"{PROJECT}_relay_internal", "--read-only",
                             "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--entrypoint", "python",
                             os.environ.get("P2P_OLLAMA_GUARD_IMAGE", "p2p-ai/ollama-guard:dev"), "-", target, refused],
                            input=RELAY_PROBE, capture_output=True, text=True, timeout=180)

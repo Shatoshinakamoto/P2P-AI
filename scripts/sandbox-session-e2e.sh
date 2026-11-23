@@ -21,6 +21,9 @@
 # both removed at the end unless --keep (CWE-377, CWE-459); nothing is published or mounted from
 # the host except the gateway public key (read-only) and the client binary (read-only).
 set -euo pipefail
+# Container engine: Docker or Podman from P2P_CONTAINER_ENGINE; on Podman `docker` runs podman (W5,
+# docs/features/container-engines.md). SECURITY: allow-listed, fixed command names only (CWE-78).
+. "$(dirname "${BASH_SOURCE[0]}")/container-engine.sh"
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 # hostpath turns a path of this shell into one Docker and Go understand. Under Git Bash (MSYS) on
@@ -96,10 +99,13 @@ chmod 0755 "$work/session.e2e"
 docker volume create --driver local --opt type=tmpfs --opt device=tmpfs \
     --opt o=size=1m,uid=10002,gid=10001,mode=0770 "$vol" >/dev/null
 echo "== starting the runner (no network, read-only, no capabilities, non-root)"
+# tmpfs owner: Docker takes uid=/gid=; Podman refuses them and uses U (chown to the --user below), as in
+# deploy/volunteer/compose.podman.yml. Either way the mounts belong to the runner's user, never root.
+own="uid=10002,gid=10001"; [ "$P2P_CTR" = podman ] && own="U"
 docker run -d --name "$name" --network none --cap-drop ALL --security-opt no-new-privileges:true \
     --read-only --user 10002:10001 --pids-limit 256 --memory 1g --memory-swap 1g --cpus 1 --ulimit core=0 \
-    --tmpfs /work:rw,exec,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700 \
-    --tmpfs /tmp:rw,nosuid,nodev,noexec,size=16m,uid=10002,gid=10001,mode=0700 \
+    --tmpfs /work:rw,exec,nosuid,nodev,size=512m,$own,mode=0700 \
+    --tmpfs /tmp:rw,nosuid,nodev,noexec,size=16m,$own,mode=0700 \
     -e P2P_SANDBOX_GATEWAY_ID="$gid" -e P2P_SANDBOX_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex \
     -v "$(hostpath "$work/gateway"):/gateway:ro" -v "$vol:/run/p2p-sandbox" "$image" >/dev/null
 for _ in $(seq 1 60); do
@@ -112,7 +118,7 @@ done
 echo "== running the e2e client"
 rc=0
 docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges:true --read-only \
-    --user 10002:10001 --tmpfs /tmp:rw,nosuid,nodev,size=16m,uid=10002,gid=10001,mode=0700 \
+    --user 10002:10001 --tmpfs /tmp:rw,nosuid,nodev,size=16m,$own,mode=0700 \
     -v "$vol:/run/p2p-sandbox" -v "$(hostpath "$work/session.e2e"):/e2e:ro" \
     -e P2P_SANDBOX_E2E_SOCKET=/run/p2p-sandbox/sandbox.sock -e P2P_SANDBOX_E2E_KEY="$seed" \
     -e P2P_SANDBOX_E2E_GATEWAY_ID="$gid" --entrypoint /e2e "$image" -test.run 'TestSessionE2E|TestConfineE2E' -test.v -test.count=1 || rc=$?

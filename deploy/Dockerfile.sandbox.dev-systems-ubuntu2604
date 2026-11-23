@@ -24,6 +24,13 @@
 ARG APT_SNAPSHOT=20261109T000000Z
 
 # Build stage: the same pinned Go toolchain image as deploy/Dockerfile.sandbox.
+# The snapshot installer as a build stage. RUN steps bind-mount it from here, not from the build context:
+# Podman machines with SELinux enforcing (the Windows Hyper-V machine, Fedora CoreOS) refuse bind mounts of
+# build-context files ("Permission denied"), while mounts from a stage work on Docker and Podman alike
+# (container engines W4, 2026-11-23). SECURITY: still never copied into an image; scratch holds only this file.
+FROM scratch AS apt-installer
+COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
+
 FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
 WORKDIR /src
 COPY P2P-AI-Nodes/Go/ ./
@@ -67,7 +74,7 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_
 # yet: the CA bundle of the digest-pinned Alpine image verifies TLS for this one step (TLS
 # verification stays on). The installer is bind-mounted, so it is not left in a layer, and it
 # restores the base image's apt sources afterwards.
-RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+RUN --mount=type=bind,from=apt-installer,source=/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
     --mount=type=bind,from=docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh git build-essential clang cmake python3 python3-pip ca-certificates
 COPY --from=node /usr/local/bin/node /usr/local/bin/node

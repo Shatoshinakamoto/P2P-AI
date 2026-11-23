@@ -50,6 +50,9 @@
 #     it is a test setting, never a production one (NIST SC-5).
 #   - The project name is fixed (p2p-load), and `down -v` removes only that project's volumes.
 set -euo pipefail
+# Container engine: Docker or Podman from P2P_CONTAINER_ENGINE; on Podman `docker` runs podman (W5,
+# docs/features/container-engines.md). SECURITY: allow-listed, fixed command names only (CWE-78).
+. "$(dirname "${BASH_SOURCE[0]}")/container-engine.sh"
 export LC_ALL=C
 umask 077
 

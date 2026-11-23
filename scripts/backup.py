@@ -68,6 +68,18 @@ import sys
 import tarfile
 from pathlib import Path
 
+# Container engine: docker or podman, from P2P_CONTAINER_ENGINE (docs/features/container-engines.md).
+# SECURITY: container_engine.choose() returns one of two fixed command names, never text from the environment
+# (CWE-78, CWE-88).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import container_engine  # noqa: E402
+
+
+def ctr() -> str:
+    """The container engine command to run ("docker" or "podman"); Docker when neither is installed."""
+    return container_engine.choose(fallback="docker")
+
+
 SCRIPT = Path(__file__).resolve()
 
 # SECURITY: the same digest-pinned Python base as deploy/Dockerfile.node (CWE-494); update both
@@ -94,7 +106,7 @@ class BackupError(Exception):
 def docker(args: list[str], *, timeout: int = 600) -> str:
     """Run `docker <args>` (argument list, no shell) and return stdout, or raise BackupError."""
     try:
-        proc = subprocess.run(["docker"] + args, capture_output=True, timeout=timeout, check=False)
+        proc = subprocess.run([ctr()] + args, capture_output=True, timeout=timeout, check=False)
     except FileNotFoundError:
         raise BackupError("docker not found on PATH") from None
     except subprocess.TimeoutExpired:
@@ -118,7 +130,7 @@ def helper_cmd(volume: str, target: str, read_only: bool, caps: list[str], inter
         inner: arguments for this script's internal subcommand.
     Security: see the module docstring (no network, read-only root, minimal capabilities).
     """
-    cmd = ["docker", "run", "--rm", "--network", "none", "--read-only", "--tmpfs", "/tmp",
+    cmd = [ctr(), "run", "--rm", "--network", "none", "--read-only", "--tmpfs", "/tmp",
            "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", "512m",
            "--pids-limit", "64", "--user", "0:0", "--entrypoint", "python"]
     for cap in caps:

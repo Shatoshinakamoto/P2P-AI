@@ -1,0 +1,17 @@
+(Full log 406 lines on the PC, D:\p2p-ai-ci\podman\logs\hyperv-setup3.log; build progress lines removed; user name replaced by <user>.)
+2026-11-23T10:53Z start, branch claude/project-thread-0fo2r5 at 93ca4eee (apt-installer stage fix)
+setup: container engine: podman (podman)
+gencert ok; images built: gateway:go, node:dev, sandbox:dev (RUN --mount=type=bind,from=apt-installer ... passed), node:go
+ Container p2p-volunteer-gateway-1 Healthy
+ Container p2p-volunteer-ollama-mock-1 Healthy
+ Container p2p-volunteer-sandbox-1 Skipped: optional dependency "sandbox" failed to start
+ Container p2p-volunteer-p2p-node-1 Healthy
+container p2p-volunteer-sandbox-1 exited (1)
+setup: the stack did not become healthy (podman compose ps; podman compose logs)
+setup rc=4
+2026-11-23T10:54:47Z
+--- podman logs p2p-volunteer-sandbox-1 (repeating):
+p2psandbox: jobs confined with Landlock ABI 10
+p2psandbox: listen: listen unix /run/p2p-sandbox/sandbox.sock: bind: permission denied
+--- podman volume inspect p2p-volunteer_sandbox_sock:
+{"GID":"10001","SIZE":"1m","UID":"10002","device":"tmpfs","o":"size=1m,uid=10002,gid=10001,mode=0750","type":"tmpfs"}
