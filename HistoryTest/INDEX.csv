@@ -1425,3 +1425,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_103000Z_desktop-bundle-pc_0d57332,2026-11-23T10:30:00Z,desktop-bundle-pc,0d57332,632,user PC (Windows),partial,5,3,,PC re-run after the Windows fixes: core tests and bundled setup live test
 2026-11-23_103817Z_desktop-bundle-pc_0d57332,2026-11-23T10:38:17Z,desktop-bundle-pc,0d57332,632,user PC (Windows),pass,4,0,,PC: Tauri shell checks and Windows release build with the embedded setup files
 2026-11-23_105107Z_desktop-bundle_794fcd7,2026-11-23T10:51:07Z,desktop-bundle,794fcd7,632,cloud container,pass,,,,Core tests and bundle list check after merging main
+2026-11-23_113939Z_volunteer-options_bb86b6e,2026-11-23T11:39:39Z,volunteer-options,bb86b6e,632,cloud container,pass,16,0,0,Peer-node and bundle checks after renumbering to ADR-034

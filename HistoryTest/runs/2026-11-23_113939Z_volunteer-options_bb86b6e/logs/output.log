@@ -1,0 +1,22 @@
+setup_bundle: list is current
+test_non_go_language_is_refused_by_default (scripts.test_setup_images.DeprecatedNodeLanguages.test_non_go_language_is_refused_by_default) ... ok
+test_release_images_are_used (scripts.test_setup_images.EverythingSetup.test_release_images_are_used) ... ok
+test_without_release_file_it_builds (scripts.test_setup_images.EverythingSetup.test_without_release_file_it_builds) ... ok
+test_digest_pinned_sandbox_image_sets_digest (scripts.test_setup_images.PeerNodeSetup.test_digest_pinned_sandbox_image_sets_digest) ... ok
+test_explicit_images_win_over_the_release (scripts.test_setup_images.PeerNodeSetup.test_explicit_images_win_over_the_release) ... ok
+test_extra_os_runners_get_their_own_image_and_digest (scripts.test_setup_images.PeerNodeSetup.test_extra_os_runners_get_their_own_image_and_digest) ... ok
+test_release_images_are_used_for_any_language (scripts.test_setup_images.PeerNodeSetup.test_release_images_are_used_for_any_language) ... ok
+test_release_without_the_runner_image_needs_sandbox_image (scripts.test_setup_images.PeerNodeSetup.test_release_without_the_runner_image_needs_sandbox_image) ... ok
+test_sandbox_alone_keeps_its_profile (scripts.test_setup_images.PeerNodeSetup.test_sandbox_alone_keeps_its_profile) ... ok
+test_tag_only_sandbox_image_sets_no_digest (scripts.test_setup_images.PeerNodeSetup.test_tag_only_sandbox_image_sets_no_digest) ... ok
+test_unpinned_or_hostile_release_values_are_ignored (scripts.test_setup_images.PeerNodeSetup.test_unpinned_or_hostile_release_values_are_ignored) ... ok
+test_web_and_sandbox_share_one_profiles_line (scripts.test_setup_images.PeerNodeSetup.test_web_and_sandbox_share_one_profiles_line) ... ok
+test_web_refuses_unknown_modes_and_other_node_languages (scripts.test_setup_images.PeerNodeSetup.test_web_refuses_unknown_modes_and_other_node_languages) ... ok
+test_web_writes_the_runner_settings_and_profile (scripts.test_setup_images.PeerNodeSetup.test_web_writes_the_runner_settings_and_profile) ... ok
+test_without_options_nothing_optional_is_on (scripts.test_setup_images.PeerNodeSetup.test_without_options_nothing_optional_is_on) ... ok
+test_without_release_file_nothing_changes (scripts.test_setup_images.PeerNodeSetup.test_without_release_file_nothing_changes) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 3.060s
+
+OK
