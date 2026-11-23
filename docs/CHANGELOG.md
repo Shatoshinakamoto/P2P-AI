@@ -13,13 +13,15 @@ The desktop app's "Split a big model across my GPUs" checkbox (`setup.sh --split
 ### Fixed
 - Windows: the stage programs and p2pshard refused owner-only files whose DACL also holds OWNER RIGHTS (S-1-3-4), which Windows adds in user folders. It is accepted now when the file's owner is this account, SYSTEM or Administrators ([stage-worker-files.md](files/stage-worker-files.md#windows)). Permission errors now print the icacls or chmod command that fixes them.
 - A 32B model (19 GB) was refused by the fixed 8 GiB model-file cap.
+- `stage_worker_pubkey.cmake` expects the Windows refusal wording on Windows.
 
 ### Tests
 - Helper end to end, native, Qwen2.5-0.5B: 9 of 9 ([run](../HistoryTest/runs/2026-11-23_065859Z_split-helper_73f55e5/RUN.md)).
 - Go splitlocal and shard: 24 of 24, Windows and macOS vet ([run](../HistoryTest/runs/2026-11-23_065901Z_split-helper_73f55e5/RUN.md)).
 - C++: test_mtls 326/0, ctest 19/19, clean Windows cross-build of 17 programs ([run](../HistoryTest/runs/2026-11-23_065901Z_sharded_73f55e5/RUN.md)).
 - Desktop UI smoke, light and dark, with the split panel: 74 of 74 ([run](../HistoryTest/runs/2026-11-23_070513Z_desktop_c89214f/RUN.md)).
-- Maintainer PC at d6d61cd2, which found the two faults fixed above: partial ([run](../HistoryTest/runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md)). A PC re-run on the fixed head is pending.
+- Maintainer PC at d6d61cd2, which found the two faults fixed above: partial ([run](../HistoryTest/runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md)).
+- Maintainer PC at 1a085e5f, both GPUs: 0.5B split 12 and 32B split 46 each 11 of 11 with no workaround, test_mtls 321/0, Go 22 pass. The one ctest failure was the test expecting the POSIX wording on Windows (fixed). The Docker compose step is still to run ([run](../HistoryTest/runs/2026-11-23_070000Z_split-sessions_1a085e5/RUN.md)).
 
 ## 2026-11-23 - Split sessions started by the gateway (S5), and native Windows stage programs
 

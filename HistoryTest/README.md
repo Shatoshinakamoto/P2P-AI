@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-23 07:05:13 | desktop | `c89214f` | pass | [Desktop UI smoke with the split model panel, light and dark](runs/2026-11-23_070513Z_desktop_c89214f/RUN.md) |
+| 2026-11-23 07:00:00 | split-sessions | `1a085e5` | partial | [Maintainer PC, Windows Vulkan, fixed head: 0.5B and 32B split sessions 11/11 each; compose step blocked by Docker](runs/2026-11-23_070000Z_split-sessions_1a085e5/RUN.md) |
 | 2026-11-23 06:59:13 | split-sessions | `d6d61cd` | partial | [Maintainer PC, Windows Vulkan: split sessions through the gateway, 0.5B pass with a workaround, 32B refused by the 8 GiB](runs/2026-11-23_065913Z_split-sessions_d6d61cd/RUN.md) |
 | 2026-11-23 06:59:01 | split-helper | `73f55e5` | pass | [Go unit tests: splitlocal and shard, plus Windows and macOS vet and build](runs/2026-11-23_065901Z_split-helper_73f55e5/RUN.md) |
 | 2026-11-23 06:59:01 | sharded | `73f55e5` | pass | [C++ stage programs: test_mtls and ctest on Linux, clean Windows cross-build](runs/2026-11-23_065901Z_sharded_73f55e5/RUN.md) |
