@@ -178,7 +178,7 @@ func TestGitCommitPatch(t *testing.T) {
 	m.setTree(func(tree map[string]string) {
 		tree["a.txt"] = "ALPHA\n"
 		tree["n.txt"] = "no line break at the end"
-		tree["empty.txt"] = "" // an empty new file: mode line only
+		tree["empty.txt"] = ""                                                          // an empty new file: mode line only
 		tree["big.txt"] = strings.Repeat("0123456789abcde\n", (patchMaxFileBytes/16)+1) // over the inline size
 		delete(tree, "b.txt")
 	})
