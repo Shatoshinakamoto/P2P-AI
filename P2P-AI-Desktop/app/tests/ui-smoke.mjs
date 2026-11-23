@@ -270,6 +270,25 @@ function mock(optionsText) {
         case "create_key": { const k = { id: "k-team-02", name: args.name, role: "user", monthly_cap: args.cap, min_trust: args.trust || "public", total_tokens: 0, requests: 0 }; state.keys = [...state.keys, k]; return k; }
         case "update_key": state.keys = state.keys.map((k) => k.id === args.id ? { ...k, monthly_cap: args.cap, min_trust: args.trust || "trusted" } : k); return null;
         case "delete_key": state.keys = state.keys.filter((k) => k.id !== args.id); return null;
+        // Account page (ADR-030 A3): a fake account service; the name carries markup that must stay text.
+        case "account_status": case "account_wait": {
+          const a = (window.__acct ??= { signed: false, mustChange: true, sessions: [
+            { id: "s_this", client: "p2p-desktop", device: "", created: 1763800000, last_used: 1763800500, current: true },
+            { id: "s_ide", client: "p2p-ai-ide", device: "laptop", created: 1763700000, last_used: 1763790000, current: false }] });
+          if (cmd === "account_wait") a.signed = true;
+          return a.signed
+            ? { signed_in: true, home: "https://accounts.example.org", host: "accounts.example.org", must_change: a.mustChange, suggested_home: "", warning: "",
+                profile: { id: "acct_ABC@accounts.example.org", email: "ada@example.org", name: "<b>Ada</b>", totp: false, must_change: a.mustChange, passkeys: 1 } }
+            : { signed_in: false, home: "", host: "", profile: null, must_change: false, suggested_home: "https://accounts.example.org", warning: "" };
+        }
+        case "account_begin": return { url: `${args.home}/authorize?response_type=code&client_id=p2p-desktop`, opened: true };
+        case "account_cancel": return null;
+        case "account_sign_out": window.__acct.signed = false; return null;
+        case "account_sessions": return window.__acct.sessions;
+        case "account_end_session": window.__acct.sessions = window.__acct.sessions.filter((x) => x.id !== args.id); return null;
+        case "account_change_password": window.__acct.mustChange = false; return null;
+        case "account_gateway_value": return `https://accounts.example.org|${"A".repeat(43)}`;
+        case "account_check_gateway": return { gateway_id: "gw-home-1", accepted: true, status: 200, message: "Your gateway accepts this account." };
         default: throw new Error(`unknown command ${cmd}`);
       }
     },
@@ -869,6 +888,41 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("None published yet.", { exact: false }).waitFor();
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "connectivity-light.png"), fullPage: true });
+  await check(`${scheme}: Account: sign in, profile as text, own password, sessions, gateway value and check, sign out (ADR-030 A3)`, async () => {
+    await page.getByRole("radio", { name: "Both" }).click();
+    await page.getByRole("button", { name: "Account", exact: true }).click();
+    const box = page.getByRole("textbox", { name: /Account service/ });
+    await box.waitFor();
+    assert.equal(await box.inputValue(), "https://accounts.example.org", "prefilled from the setup");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("heading", { name: "Your account" }).waitFor();
+    await page.getByText("<b>Ada</b>", { exact: true }).waitFor(); // SECURITY: markup stays text (CWE-79)
+    assert.equal(await page.locator("main b").count(), 0);
+    await page.getByRole("heading", { name: "Pick your own password" }).waitFor();
+    if (scheme === "light") await page.screenshot({ path: join(shots, "account-light.png"), fullPage: true });
+    await page.getByLabel("One-time password").fill("one-time-1");
+    await page.getByLabel("New password", { exact: true }).fill("a long new passphrase");
+    await page.getByLabel("New password again").fill("a long new passphrase");
+    await page.getByRole("button", { name: "Change password" }).click();
+    await page.getByRole("heading", { name: "Password", exact: true }).waitFor();
+    assert.equal(await page.getByLabel("Current password").inputValue(), "", "password fields cleared");
+    await page.getByRole("button", { name: "Show", exact: true }).click();
+    await page.getByText("P2P-AI IDE", { exact: true }).waitFor();
+    await page.getByRole("row", { name: /P2P-AI IDE/ }).getByRole("button", { name: "End" }).click();
+    await page.getByRole("button", { name: "End session" }).click();
+    await page.getByText("That session is ended.").waitFor();
+    assert.equal(await page.getByText("P2P-AI IDE", { exact: true }).count(), 0);
+    await page.getByRole("button", { name: "Use for my gateway" }).click();
+    await page.getByText(/Setup's "Account sign-in" option now names accounts\.example\.org/).waitFor();
+    await page.getByRole("button", { name: "Check my gateway" }).click();
+    await page.getByText("Your gateway accepts this account.", { exact: false }).waitFor();
+    await page.getByRole("button", { name: "Sign out" }).first().click();
+    await page.getByRole("dialog").getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("heading", { name: "Sign in with a P2P-AI account" }).waitFor();
+    const sent = (await calls()).filter((c) => c.cmd.startsWith("account_"));
+    assert.ok(sent.some((c) => c.cmd === "account_change_password" && c.args.new === "a long new passphrase"));
+    assert.ok(!JSON.stringify(sent).includes("refresh"), "no token crosses the IPC");
+  });
   await check(`${scheme}: Home and Settings render (no planned pages are left)`, async () => {
     await page.getByRole("button", { name: "Home" }).click();
     await page.getByRole("heading", { name: "Running now" }).waitFor();

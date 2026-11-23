@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these fifty-two commands exist; no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these sixty-two commands exist (ten are the Account page's, src/account_cmds.rs); no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -33,6 +33,8 @@
 // (CWE-829, NIST CM-14), so a release build in dev mode is refused at compile time.
 #[cfg(all(dev, not(debug_assertions)))]
 compile_error!("release builds must use `npm run release` (tauri build); plain cargo build --release loads the dev server");
+
+mod account_cmds;
 
 use p2p_desktop_core::{
     build_args, connectivity, control, current, engine, experimental_control, federation,
@@ -79,7 +81,7 @@ struct RunResult {
 }
 
 /// Checks the setup folder the person picked: absolute, a folder, with setup.sh and options.json in it.
-fn setup_dir(dir: &str) -> Result<PathBuf, String> {
+pub(crate) fn setup_dir(dir: &str) -> Result<PathBuf, String> {
     let p = PathBuf::from(dir);
     // SECURITY: an absolute, existing folder with our two files, so a relative or odd path cannot change what runs
     // (CWE-73). canonicalize resolves links once, before use.
@@ -1609,8 +1611,19 @@ fn main() {
             reveal_secret,
             gateway_settings,
             gateway_explain,
-            check_settings
+            check_settings,
+            account_cmds::account_status,
+            account_cmds::account_begin,
+            account_cmds::account_wait,
+            account_cmds::account_cancel,
+            account_cmds::account_sign_out,
+            account_cmds::account_sessions,
+            account_cmds::account_end_session,
+            account_cmds::account_change_password,
+            account_cmds::account_gateway_value,
+            account_cmds::account_check_gateway
         ])
+        .manage(account_cmds::AccountState::default())
         .build(tauri::generate_context!())
         .expect("the P2P-AI window could not start")
         // SECURITY: a log stream must not outlive the app as an orphan Docker process (CWE-404).

@@ -364,3 +364,32 @@ export interface ChangeRow {
 export interface FileHistory { copies: CopyRow[]; workspace: string; changes: ChangeRow[]; error: string }
 /** The node's copies with a history (no workspace), or one copy's changes, newest first. Read-only. */
 export const fileHistory = (dir: string, workspace = "") => call<FileHistory>("file_history", { dir, workspace: workspace || null });
+
+// ---- Account page: "Sign in with a P2P-AI account" (src-tauri/src/account_cmds.rs, ADR-030 A3) ----
+// SECURITY: no command returns a token; the refresh token stays in Rust and the OS keychain (CWE-522).
+
+/** The account as the home describes it (/v1/me). Shown as text only. */
+export interface AccountProfile { id: string; email: string; name: string; totp: boolean; must_change: boolean; passkeys: number }
+export interface AccountView {
+  signed_in: boolean; home: string; host: string; profile: AccountProfile | null; must_change: boolean;
+  /** From this setup's P2P_ACCOUNTS_HOMES, to prefill the box ("" when none). */
+  suggested_home: string;
+  /** A problem reaching the home while the sign-in is kept, or why it ended ("" when none). */
+  warning: string;
+}
+export interface AccountSession { id: string; client: string; device: string; created: number; last_used: number; current: boolean }
+export interface GatewayCheck { gateway_id: string; accepted: boolean; status: number; message: string }
+
+export const accountStatus = (dir: string) => call<AccountView>("account_status", { dir });
+/** Opens the local port and the system browser; returns the sign-in page's address to show as a fallback link. */
+export const accountBegin = (home: string) => call<{ url: string; opened: boolean }>("account_begin", { home });
+/** Waits (up to 5 minutes) for the browser to come back. */
+export const accountWait = (dir: string) => call<AccountView>("account_wait", { dir });
+export const accountCancel = () => call<null>("account_cancel", {});
+export const accountSignOut = () => call<null>("account_sign_out", {});
+export const accountSessions = () => call<AccountSession[]>("account_sessions", {});
+export const accountEndSession = (id: string) => call<null>("account_end_session", { id });
+export const accountChangePassword = (current: string, next: string) => call<null>("account_change_password", { current, new: next });
+/** The value for Setup's "Account sign-in (universal P2P-AI accounts)" option. */
+export const accountGatewayValue = () => call<string>("account_gateway_value", {});
+export const accountCheckGateway = (dir: string) => call<GatewayCheck>("account_check_gateway", { dir });
