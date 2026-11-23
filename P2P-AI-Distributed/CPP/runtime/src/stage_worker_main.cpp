@@ -136,7 +136,9 @@ int main(int argc, char** argv) {
 
   std::signal(SIGINT, on_signal);
   std::signal(SIGTERM, on_signal);
+#ifdef SIGPIPE  // POSIX only; Windows has no SIGPIPE (a write to a closed socket just fails)
   std::signal(SIGPIPE, SIG_IGN);  // a peer closing mid-write must not kill the worker
+#endif
 
   auto stats = run_stage_worker(listener, scfg, o.max_sessions, o.accept_timeout_ms, g_stop,
                                 [](const std::string& line) { std::fprintf(stderr, "%s\n", line.c_str()); });

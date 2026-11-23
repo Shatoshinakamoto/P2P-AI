@@ -58,6 +58,8 @@ struct StageHeadOptions {
   std::string model_path;
   std::string model_sha256;            // lowercase hex; must equal the plan's model digest
   std::string prompt_path;             // file with the prompt, or "-" for stdin
+  // --prompt-format: false = raw text (default); true = chat turns (parse_chat_prompt), sent as a ChatML prompt.
+  bool chat_prompt = false;
   uint32_t max_new_tokens = 64;        // 1-4096
   uint32_t n_ctx = 512;                // 16-32768
   int32_t threads = 0;                 // 0 = hardware concurrency
@@ -92,6 +94,18 @@ Result<StageAssignment> authorize_head_plan(const ExecutionPlan& plan, const Sta
 
 // Reads the prompt (file or "-" for stdin), at most kMaxPromptBytes, non-empty. Contents are never logged.
 Result<std::string> read_prompt(const std::string& path);
+
+// One chat turn read from a --prompt-format chatml prompt file.
+struct ChatPromptTurn {
+  std::string role;     // system | user | assistant
+  std::string content;  // UTF-8 text, may be empty
+};
+
+// Parses a chat prompt file: one turn per line, "ROLE<TAB>BASE64(content)", roles system|user|assistant, at most
+// 512 turns, standard base64 (padding required). Blank lines and a final newline are ignored; "\r\n" is accepted.
+// SECURITY: strict format (CWE-20); content is carried as base64 so newlines or tabs in a message cannot forge a
+// turn boundary; bounded by the prompt file's 1 MiB cap (CWE-400).
+Result<std::vector<ChatPromptTurn>> parse_chat_prompt(const std::string& text);
 
 // Makes model output safe for a terminal: drops C0 control characters except newline and tab, and DEL
 // (escape sequences cannot reach the terminal, CWE-150). Bytes >= 0x80 (UTF-8) pass unchanged.

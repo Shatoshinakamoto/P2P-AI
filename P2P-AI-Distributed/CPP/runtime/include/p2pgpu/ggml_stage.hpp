@@ -68,12 +68,24 @@ class GgmlStageExecutor final : public StageCompute {
   std::unique_ptr<Impl> impl_;
 };
 
+// One chat turn for LlamaTokenizer::tokenize_chatml. role is one of system, user, assistant (checked there).
+struct ChatTurn {
+  std::string role;
+  std::string content;
+};
+
 // Tokenizer/vocabulary only (llama.cpp vocab_only load; no weights). Used by the head node.
 class LlamaTokenizer {
  public:
   ~LlamaTokenizer();
   static Result<std::unique_ptr<LlamaTokenizer>> load(const std::filesystem::path& model);
   Result<std::vector<int32_t>> tokenize(const std::string& text) const;  // add_special=true, parse_special=false
+  // ChatML prompt (the Qwen chat format): for each turn <|im_start|>role\ncontent<|im_end|>\n, then
+  // <|im_start|>assistant\n. The two markers are inserted by token id; role and content are tokenized with
+  // parse_special=false, so text in a message can never produce a control token (CWE-74 prompt/template injection).
+  // Refuses (ModelNotAllowed) a vocabulary without both markers as single control tokens, and (InvalidArgument)
+  // an unknown role, no turns, more than 512 turns or more than 1 MiB of text in all.
+  Result<std::vector<int32_t>> tokenize_chatml(const std::vector<ChatTurn>& turns) const;
   bool is_eog(int32_t token) const;
   std::string piece(int32_t token) const;
  private:

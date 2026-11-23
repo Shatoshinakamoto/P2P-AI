@@ -1,0 +1,259 @@
+// Package shard is the head side of a split ("sharded") model session started by the gateway (S5 of the sharded
+// GPU plan, docs/features/split-sessions.md).
+//
+// Purpose: a model too big for one machine runs as two stages of the C++ runtime (P2P-AI-Distributed/CPP): the
+// tail (p2p_stage_worker, long-running) on one machine and the head (p2p_stage_head, one run per prompt) on
+// another. p2pshard runs next to the head: it registers with the gateway as a "distributed" node for one model,
+// answers the gateway's signed Ollama-style /api/chat requests, and for each one runs p2p_stage_head with the
+// single-use execution plan the gateway signed for that request (X-P2P-Plan header) and the chat turns as a
+// ChatML prompt file.
+//
+// Inputs / trust boundaries:
+//   - Config file (operator-owned JSON, this file): paths, the head's flags, the gateway address. Parsed strictly.
+//   - Requests from the network: accepted only with a valid gateway HMAC signature (X-P2P-Signature over
+//     timestamp, nonce and body, shared GATEWAY_SIGNING_KEY), a fresh timestamp and an unused nonce. Everything
+//     inside is still validated (model name, roles, sizes) before the head runs.
+//   - The plan header is only passed on: p2p_stage_head verifies its Ed25519 signature against the pinned gateway
+//     key, and the tail enforces single use.
+//   - p2p_stage_head's output is model text (untrusted, already filtered of control characters by the head).
+//
+// Security controls: deny by default (no signature, no work; NIST AC-3, IA-3); replay window and nonce cache
+// (CWE-294); bounded bodies, prompts, outputs and run time (CWE-400, CWE-770); no shell, fixed argument vector
+// (CWE-78); prompt and plan written to an owner-only temp dir and removed after (CWE-377, CWE-532); the prompt is
+// never on the command line (CWE-214) and never logged; one run at a time, others get 429 (NIST SC-5); internal
+// errors are not returned to the caller (CWE-209). Dependencies: Go standard library only.
+package shard
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+)
+
+// Limits. SECURITY: every input has a bound (CWE-400, CWE-770).
+const (
+	MaxConfigBytes   = 64 * 1024
+	MaxSecretBytes   = 4096
+	MaxBodyBytes     = 2 << 20  // one chat request from the gateway
+	MaxPromptBytes   = 1 << 20  // p2p_stage_head's prompt-file cap (kMaxPromptBytes)
+	MaxPlanB64Bytes  = 32 << 10 // p2p_stage_head's plan-file cap (kMaxPlanFileBytes)
+	MaxOutputBytes   = 4 << 20  // stdout of one head run
+	MaxStderrBytes   = 64 << 10 // kept for the log summary only
+	MaxTurns         = 512
+	SignatureWindowS = 300 // accepted clock difference to the gateway, seconds
+)
+
+var (
+	nameRe   = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+	modelRe  = regexp.MustCompile(`^[A-Za-z0-9._:/@+-]{1,256}$`)
+	hexRe    = regexp.MustCompile(`^[0-9a-fA-F]{64}$`)
+	peerRe   = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
+	gwIDRe   = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
+	domainRe = regexp.MustCompile(`^[a-z0-9._-]{1,255}$`)
+)
+
+// Head holds the p2p_stage_head flags p2pshard passes on every run (docs/commands/p2p-stage-head.md).
+type Head struct {
+	Binary          string   `json:"binary"`
+	Connect         string   `json:"connect"`
+	CA              string   `json:"ca"`
+	Cert            string   `json:"cert"`
+	Key             string   `json:"key"`
+	CRL             string   `json:"crl"`
+	TrustDomain     string   `json:"trust_domain"`
+	PeerID          string   `json:"peer_id"`
+	IdentitySeed    string   `json:"identity_seed"`
+	Trust           string   `json:"trust"`
+	TrustedGateways []string `json:"trusted_gateways"`
+	Backend         string   `json:"backend"`
+	GPUDevice       int      `json:"gpu_device"`
+	NCtx            int      `json:"n_ctx"`
+	Threads         int      `json:"threads"`
+	RecvTimeoutMS   int      `json:"recv_timeout_ms"`
+}
+
+// Model names the one model this head serves.
+type Model struct {
+	Name   string `json:"name"`
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+}
+
+// Config is the p2pshard configuration file (docs/configuration/p2pshard.md).
+type Config struct {
+	Name            string  `json:"name"`
+	Listen          string  `json:"listen"`
+	Endpoint        string  `json:"endpoint"`
+	TLSCert         string  `json:"tls_cert"`
+	TLSKey          string  `json:"tls_key"`
+	GatewayURL      string  `json:"gateway_url"`
+	GatewayCA       string  `json:"gateway_ca"`
+	EnrollTokenFile string  `json:"enroll_token_file"`
+	SigningKeyFile  string  `json:"signing_key_file"`
+	Model           Model   `json:"model"`
+	Head            Head    `json:"head"`
+	MaxNewTokens    int     `json:"max_new_tokens"`
+	RunTimeoutS     int     `json:"run_timeout_s"`
+	VRAMGB          float64 `json:"vram_gb"`
+	RAMGB           float64 `json:"ram_gb"`
+}
+
+// LoadConfig reads and validates the config file at path.
+func LoadConfig(path string) (*Config, error) {
+	raw, err := readBounded(path, MaxConfigBytes)
+	if err != nil {
+		return nil, fmt.Errorf("config: %w", err)
+	}
+	return ParseConfig(raw)
+}
+
+// ParseConfig decodes raw strictly (unknown fields, trailing data refused), fills defaults and validates every
+// field. SECURITY: fail closed on any problem (NIST CM-6, CWE-20).
+func ParseConfig(raw []byte) (*Config, error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	c := &Config{}
+	if err := dec.Decode(c); err != nil {
+		return nil, errors.New("config: not valid JSON of the expected shape (see docs/configuration/p2pshard.md)")
+	}
+	if dec.More() {
+		return nil, errors.New("config: data after the JSON object")
+	}
+	if c.Listen == "" {
+		c.Listen = "127.0.0.1:11500"
+	}
+	if c.Head.Binary == "" {
+		c.Head.Binary = "p2p_stage_head"
+	}
+	if c.Head.Backend == "" {
+		c.Head.Backend = "cpu"
+	}
+	if c.Head.NCtx == 0 {
+		c.Head.NCtx = 4096
+	}
+	if c.Head.RecvTimeoutMS == 0 {
+		c.Head.RecvTimeoutMS = 120000
+	}
+	if c.MaxNewTokens == 0 {
+		c.MaxNewTokens = 512
+	}
+	if c.RunTimeoutS == 0 {
+		c.RunTimeoutS = 900
+	}
+	return c, c.validate()
+}
+
+func (c *Config) validate() error {
+	bad := func(field, why string) error { return fmt.Errorf("config: %s %s", field, why) }
+	switch {
+	case !nameRe.MatchString(c.Name):
+		return bad("name", "must match [A-Za-z0-9._-]{1,64} (the gateway pipeline's head_node)")
+	case !modelRe.MatchString(c.Model.Name):
+		return bad("model.name", "must be the model name clients ask for")
+	case c.Model.Path == "":
+		return bad("model.path", "is required")
+	case !hexRe.MatchString(c.Model.SHA256):
+		return bad("model.sha256", "must be 64 hex characters")
+	case c.EnrollTokenFile == "" || c.SigningKeyFile == "":
+		return bad("enroll_token_file and signing_key_file", "are required")
+	case (c.TLSCert == "") != (c.TLSKey == ""):
+		return bad("tls_cert and tls_key", "must be set together")
+	case c.MaxNewTokens < 1 || c.MaxNewTokens > 4096:
+		return bad("max_new_tokens", "must be 1-4096")
+	case c.RunTimeoutS < 10 || c.RunTimeoutS > 3600:
+		return bad("run_timeout_s", "must be 10-3600")
+	case c.VRAMGB < 0 || c.VRAMGB > 4096 || c.RAMGB < 0 || c.RAMGB > 65536:
+		return bad("vram_gb/ram_gb", "out of range")
+	}
+	if _, _, err := net.SplitHostPort(c.Listen); err != nil {
+		return bad("listen", "must be HOST:PORT")
+	}
+	for _, u := range []struct{ field, v string }{{"gateway_url", c.GatewayURL}, {"endpoint", c.Endpoint}} {
+		p, err := url.Parse(u.v)
+		if err != nil || (p.Scheme != "http" && p.Scheme != "https") || p.Host == "" || p.User != nil ||
+			(p.Path != "" && p.Path != "/") || p.RawQuery != "" || p.Fragment != "" {
+			return bad(u.field, "must be an http(s)://host[:port] URL without user info, path or query")
+		}
+	}
+	h := c.Head
+	switch {
+	case h.Binary == "":
+		return bad("head.binary", "is required")
+	case h.Connect == "":
+		return bad("head.connect", "is required (the tail's IPV4:PORT)")
+	case h.CA == "" || h.Cert == "" || h.Key == "" || h.IdentitySeed == "" || h.Trust == "":
+		return bad("head.ca/cert/key/identity_seed/trust", "are required")
+	case !peerRe.MatchString(h.PeerID):
+		return bad("head.peer_id", "must match [A-Za-z0-9._-]{1,128} (stage 0 of the pipeline)")
+	case len(h.TrustedGateways) == 0 || len(h.TrustedGateways) > 16:
+		return bad("head.trusted_gateways", "must list 1-16 gateway ids")
+	case h.TrustDomain != "" && !domainRe.MatchString(h.TrustDomain):
+		return bad("head.trust_domain", "must match [a-z0-9._-]{1,255}")
+	case h.GPUDevice < 0 || h.GPUDevice > 63:
+		return bad("head.gpu_device", "must be 0-63")
+	case h.NCtx < 16 || h.NCtx > 32768:
+		return bad("head.n_ctx", "must be 16-32768")
+	case h.Threads < 0 || h.Threads > 1024:
+		return bad("head.threads", "must be 0-1024")
+	case h.RecvTimeoutMS < 100 || h.RecvTimeoutMS > 600000:
+		return bad("head.recv_timeout_ms", "must be 100-600000")
+	}
+	switch h.Backend {
+	case "cpu", "vulkan", "rocm", "hip", "cuda", "metal":
+	default:
+		return bad("head.backend", "must be cpu, vulkan, rocm, hip, cuda or metal")
+	}
+	for _, g := range h.TrustedGateways {
+		if !gwIDRe.MatchString(g) {
+			return bad("head.trusted_gateways", "entries must match [A-Za-z0-9._:-]{1,128}")
+		}
+	}
+	return nil
+}
+
+// readBounded reads a regular file of at most max bytes.
+func readBounded(path string, max int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, errors.New("cannot open " + path)
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() {
+		return nil, errors.New(path + " is not a regular file")
+	}
+	if st.Size() > max {
+		return nil, fmt.Errorf("%s is larger than %d bytes", path, max)
+	}
+	var b bytes.Buffer
+	if _, err := b.ReadFrom(f); err != nil {
+		return nil, errors.New("cannot read " + path)
+	}
+	if int64(b.Len()) > max {
+		return nil, fmt.Errorf("%s is larger than %d bytes", path, max)
+	}
+	return b.Bytes(), nil
+}
+
+// ReadSecret reads a secret file (one value, surrounding whitespace trimmed). SECURITY: bounded; on POSIX the file
+// must not be readable by group or others (CWE-732, secretPermsOK); the value is never logged (CWE-532).
+func ReadSecret(path string) (string, error) {
+	if err := secretPermsOK(path); err != nil {
+		return "", err
+	}
+	b, err := readBounded(path, MaxSecretBytes)
+	if err != nil {
+		return "", err
+	}
+	s := strings.TrimSpace(string(b))
+	if s == "" || strings.ContainsAny(s, "\r\n") {
+		return "", errors.New(path + " must hold exactly one value")
+	}
+	return s, nil
+}
