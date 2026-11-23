@@ -1,0 +1,48 @@
+# Key lines of D:\p2p-ai-ci\podman\logs\docker-e2e.log (577 lines; build output and probe JSON lines left out, each
+# probe ended "checks": 20, "failed": 0, "verdict": "isolated"). Copied by hand from the PC log on 2026-11-23.
+2026-11-23T17:00:23Z
+579217d9 volunteer_stack_e2e: Windows podman machines show shared files as 0666; check the read half only
+== versions
+docker engine 29.9.2
+compose 5.6.1
+Python 3.14.10
+commit 579217d9
+== 1. setup (own gateway, mock Ollama, Linux base sandbox, web docs, dev tools)
+PASS setup.sh exits 0 (files written, stack healthy, internal networks without host address, probes isolated)
+  | setup: container engine: docker (docker)
+  | setup: internal networks have no host address
+  | setup: probe-backend: isolated
+  | setup: probe-gateway: isolated
+  | setup: probe-web: isolated
+PASS probe-backend reports isolated
+PASS probe-gateway reports isolated
+PASS probe-web reports isolated
+PASS every internal network's bridge has no host address
+PASS setup wrote secrets/admin_key
+PASS setup wrote secrets/enroll_token
+PASS setup wrote secrets/signing_key
+PASS setup wrote tls/ca/ca.pem
+PASS setup wrote gateway/ca.pem
+PASS setup wrote .env
+SKIP secrets/ mode 700: NTFS has no POSIX modes; the folder keeps its inherited NTFS permissions
+PASS the CA key is not in a mounted folder
+PASS the gateway's user (UID 10001) reads the server key and cannot read the CA key
+PASS .env holds no secret value (secrets are files)
+== 2. API checks through the gateway (HTTPS on 127.0.0.1, verified against the stack's CA)
+PASS the node attached over the internal network and advertises the model
+PASS an API key can be created with the admin key
+PASS a chat completion comes back through the node (8 ms, attempt 1)
+PASS the throwaway key is deleted
+PASS a code job runs in the Linux environment
+PASS the job runs as the sandbox user, not root
+PASS the job reaches no network (internet, metadata, host)
+7/7 checks passed
+PASS volunteer_stack_check.py: every check passed
+== 3. host canary
+SKIP host canary (--no-canary)
+== 4. teardown
+PASS no container or network of the stack is left
+
+RESULT: pass
+e2e rc=0
+2026-11-23T17:01:41Z

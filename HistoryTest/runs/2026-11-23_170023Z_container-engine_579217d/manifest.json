@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2a53dd6c72d9fc1317fe4bea679250082d170adba079ae01bfd17758c4363f70",
+   "size": 2022
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "774be08759715f6f6a0f9256d6cc17fa7dfe45451bce041f486a6897eeb5c8eb",
+   "size": 213
+  },
+  "logs/docker-e2e-key-lines.log": {
+   "sha256": "f4865789371211dfa6d9c3ab551f9a0a7c2d1f1c11b10fa47dbcc6819398e6b0",
+   "size": 2147
+  },
+  "results/summary.txt": {
+   "sha256": "52e8ffea3360170a986e42fd0cb4963abbb185d68e3afb80767808f42ddaaa22",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6af3e7e715d99c8a3aa2de7b6fcd01e4419b21d28fdbe39a74d264e294d86c02",
+  "run_id": "2026-11-23_165600Z_container-engine_579217d"
+ },
+ "run": {
+  "area": "container-engine",
+  "branch_or_pr": "claude/project-thread-0fo2r5",
+  "collected_utc": "2026-11-23T17:02:13Z",
+  "commit": "579217d9",
+  "count_unit": "",
+  "date_utc": "2026-11-23T17:00:23Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_170023Z_container-engine_579217d",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 28,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Use Docker or Podman instead of WSL thread",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "volunteer_stack_e2e.sh on the PC's Docker Desktop with the Windows-podman mode test change",
+  "verdict": "pass",
+  "verdict_reason": "every check passed, including the full mode test"
+ },
+ "schema": 1
+}

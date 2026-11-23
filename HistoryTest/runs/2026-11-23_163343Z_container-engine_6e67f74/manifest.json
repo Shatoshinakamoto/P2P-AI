@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dffc89c7781923cac1fddd538c6bb8dd40f083fbd06518c922aeac190e4d1771",
+   "size": 2975
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ce69c97c1c78f42bbb96aeadcfa069fff466c00ab8f8670f06747bd61cf57545",
+   "size": 375
+  },
+  "logs/hv-e2e-run1-pathconv.log": {
+   "sha256": "e530d30f78796cc3cba64a9590a731f515f2cf55f4c9e5b8a8664ad4e4230633",
+   "size": 41994
+  },
+  "logs/hv-e2e-run2.log": {
+   "sha256": "0781139742fe7b5869ec8fece67d944c26725ca5757c15678baa826ceca334d9",
+   "size": 43656
+  },
+  "logs/hv-tls-modes-probe.log": {
+   "sha256": "67d933b33bae983313798bba038beb051b400dc4295af2f539c511ce353e6773",
+   "size": 469
+  },
+  "results/summary.txt": {
+   "sha256": "83dc7d6e5041308a2d9fe811a8285d461eae04e01be80b7d745186b7effd4992",
+   "size": 276
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9d2ad5b4ebde10dd511479d6dda949b586467e4e74f939edf3fd7d2ccac54b60",
+  "run_id": "2026-11-23_150331Z_supply-chain_618470f"
+ },
+ "run": {
+  "area": "container-engine",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-11-23T17:01:23Z",
+  "commit": "6e67f743",
+  "count_unit": "",
+  "date_utc": "2026-11-23T16:33:43Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_163343Z_container-engine_6e67f74",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 28,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Use Docker or Podman instead of WSL thread",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "volunteer_stack_e2e.sh on the PC's Hyper-V podman machine at main (runs 1-2) + file-mode probe",
+  "verdict": "fail",
+  "verdict_reason": "One check failed on both runs; everything else passed in run 2"
+ },
+ "schema": 1
+}

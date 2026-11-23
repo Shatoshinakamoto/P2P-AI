@@ -9,8 +9,10 @@
 - **Why it is secure now:** no stack container mounts `tls/ca` (the CA key) or the `secrets/` folder; the gateway
   mounts only `tls/server` read-only (NIST SC-12, CWE-522). On the Windows side the user folder keeps its NTFS
   permissions. Docker Desktop and Linux Podman still get the full test.
-- **Verification:** `volunteer_stack_e2e.sh --replace --no-canary` on the PC's Hyper-V machine, see
-  `features/container-engines.md` section 8.
+- **Verification:** `volunteer_stack_e2e.sh --replace --no-canary` on the PC: mode probe and first runs in
+  `HistoryTest/runs/2026-11-23_163343Z_container-engine_6e67f74`; Hyper-V pass in
+  `HistoryTest/runs/2026-11-23_165600Z_container-engine_579217d`; Docker Desktop pass (full test) in
+  `HistoryTest/runs/2026-11-23_170023Z_container-engine_579217d`.
 
 ## 2026-11-23 — Desktop app: cookie 0.18.2 → 0.18.3 (RUSTSEC-2026-0594)
 - **Type:** CVE remediation (RustSec advisory)

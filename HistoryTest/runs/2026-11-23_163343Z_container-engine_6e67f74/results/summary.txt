@@ -1,0 +1,11 @@
+id: 2026-11-23_163343Z_container-engine_6e67f74
+verdict: fail
+verdict_reason: One check failed on both runs; everything else passed in run 2
+passed: 28
+failed: 1
+skipped: 3
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 6e67f743
+machine: pc

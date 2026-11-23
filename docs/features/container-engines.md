@@ -157,7 +157,7 @@ No new third-party packages were added.
     `secrets/` as a folder, so this does not expose the CA key; `volunteer_stack_e2e.sh` checks only the read half
     of its `tls/` mode test there.
   * `volunteer_stack_e2e.sh --no-canary` (chat and code jobs through the gateway) passes on this machine except for
-    that mode test (PC run 2026-11-23 16:51Z, see test evidence).
+    that mode test, and fully after the fix (PC runs 2026-11-23, see test evidence).
 * `--docker-tests` and `release.py publish` are Docker-only.
 * TandemForge and the IDE already had Podman support; the desktop app follows the engine since W3 (2026-11-21),
   checked by unit tests and a compile check only, not yet clicked through on Podman.
@@ -201,4 +201,7 @@ No new third-party packages were added.
 * [W5 unit tests](../../HistoryTest/runs/2026-11-23_031605Z_container-engine_82ee42d/RUN.md) (2026-11-23): 121 passed, 1 skipped.
 * [W5 scripts on Podman and Docker](../../HistoryTest/runs/2026-11-23_031636Z_container-engine_82ee42d/RUN.md) (2026-11-23): partial; site 10/10, directory 7/7, sandbox session, shell-session 16/16 and the compose config check pass on both engines; one Docker flake.
 * [PC, Hyper-V machine, runs 3-4](../../HistoryTest/runs/2026-11-23_111502Z_container-engine_8450e14/RUN.md) (2026-11-23): **pass**; setup rc 0, 4 services healthy, probes 26/26 and 26/26 isolated, limits in each container's cgroup.
+* [PC, Hyper-V machine, `volunteer_stack_e2e.sh` runs 1-2](../../HistoryTest/runs/2026-11-23_163343Z_container-engine_6e67f74/RUN.md) (2026-11-23, main 6e67f743): fail; 28 pass, the old `tls/` mode test failed because shared files show as 0666 in the VM (mode probe log included).
+* [PC, Hyper-V machine, `volunteer_stack_e2e.sh` run 3](../../HistoryTest/runs/2026-11-23_165600Z_container-engine_579217d/RUN.md) (2026-11-23): **pass**, 29 pass, 0 fail; setup, probes, chat and code jobs through the gateway.
+* [PC, Docker Desktop, same test](../../HistoryTest/runs/2026-11-23_170023Z_container-engine_579217d/RUN.md) (2026-11-23): **pass**, 28 pass, 0 fail, with the full mode test.
 * [PC, Podman WSL machine](../../HistoryTest/runs/2026-11-22_195800Z_container-engine_78d5d2e/RUN.md) (2026-11-22): verdict fail; found the uid and drive-mode problems (fixed) and the missing cgroup controllers (setup now refuses).

@@ -5,8 +5,9 @@
   0666 inside the VM, the `tls/` mode test checks only that the gateway's user reads the server key and certificate,
   and prints `SKIP` for the CA-key half with the reason. Docker and Linux Podman keep the full test.
 ### Tests
-- PC, Hyper-V podman machine at main `6e67f743`: setup, probes, chat and code jobs pass; only the old mode test
-  failed (see the container engines page, test evidence).
+- [Hyper-V machine at main](../HistoryTest/runs/2026-11-23_163343Z_container-engine_6e67f74/RUN.md): fail, only the
+  old mode test; [after the fix](../HistoryTest/runs/2026-11-23_165600Z_container-engine_579217d/RUN.md): pass 29/29;
+  [Docker Desktop](../HistoryTest/runs/2026-11-23_170023Z_container-engine_579217d/RUN.md): pass 28/28 with the full test.
 
 ## 2026-11-23 - Desktop app: cookie 0.18.3
 

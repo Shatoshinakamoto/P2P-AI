@@ -1,0 +1,21 @@
+/c/Users/<user>/p2p-hv/modes/c:
+total 1
+-rw-r--r-- 1 <user> <uid> 5 Nov 23 11:54 ca.key
+
+/c/Users/<user>/p2p-hv/modes/s:
+total 1
+-rw-r--r-- 1 <user> <uid> 4 Nov 23 11:54 tls.key
+uid=10001(10001) gid=10001(10001) groups=10001(10001)
+/c:
+total 0
+-rw-rw-rw-    0 65534    65534            5 Nov 23 16:54 ca.key
+
+/s:
+total 0
+-rw-rw-rw-    0 65534    65534            4 Nov 23 16:54 tls.key
+s-readable
+c-readable
+pub
+priv
+rc=0
+Error: hyperv machines require admin authority
