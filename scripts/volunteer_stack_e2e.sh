@@ -140,11 +140,33 @@ esac
 # container has no network, no capabilities and a read-only root; tls/server and tls/ca are mounted read-only, each
 # on its own as the gateway mounts tls/server (tls/ itself stays owner-only).
 tls_host="$vol/tls"
-case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) tls_host="$(cygpath -m "$tls_host")" ;; esac
-if MSYS_NO_PATHCONV=1 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --user 10001:10001 --mount "type=bind,source=$tls_host/server,target=/s,readonly" \
-    --mount "type=bind,source=$tls_host/ca,target=/c,readonly" --entrypoint /bin/sh \
-    p2p-ai/ingress:dev -c 'test -r /s/tls.key && test -r /s/tls.crt && ! test -r /c/ca.key'; then
+win_podman=0
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+        tls_host="$(cygpath -m "$tls_host")"
+        # A Windows podman machine (Hyper-V or WSL) shares the user folder into its VM over 9p/drvfs, where every
+        # file shows as mode 0666 owned by nobody (PC run 2026-11-23): POSIX modes cannot be enforced, so a
+        # container that mounts tls/ca could read ca.key. Docker Desktop keeps its own modes and is checked fully.
+        [ "$P2P_CTR" = podman ] && win_podman=1 ;;
+esac
+probe_tls() {
+    # $1: the shell test the probe container runs. SECURITY: no network, no capabilities, read-only root and
+    # read-only mounts; the probe reads file permissions, never prints a key (CWE-532).
+    MSYS_NO_PATHCONV=1 docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+        --user 10001:10001 --mount "type=bind,source=$tls_host/server,target=/s,readonly" \
+        --mount "type=bind,source=$tls_host/ca,target=/c,readonly" --entrypoint /bin/sh \
+        p2p-ai/ingress:dev -c "$1"
+}
+if [ "$win_podman" = 1 ]; then
+    if probe_tls 'test -r /s/tls.key && test -r /s/tls.crt'; then
+        pass "the gateway's user (UID 10001) reads the server key and certificate"
+    else
+        fail "UID 10001 cannot read tls/server/tls.key or tls.crt"
+    fi
+    # SECURITY: the CA key's protection here is that no stack container mounts tls/ca (checked above: "the CA key
+    # is not in a mounted folder") plus the NTFS permissions of the user folder (SECURITY-LOG 2026-11-23).
+    echo "SKIP UID 10001 cannot read tls/ca/ca.key: a Windows podman machine shows shared files as mode 0666; no stack container mounts tls/ca"
+elif probe_tls 'test -r /s/tls.key && test -r /s/tls.crt && ! test -r /c/ca.key'; then
     pass "the gateway's user (UID 10001) reads the server key and cannot read the CA key"
 else
     fail "file modes in tls/: UID 10001 cannot read tls/server/tls.key, or can read tls/ca/ca.key"

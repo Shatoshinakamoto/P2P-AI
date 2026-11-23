@@ -148,7 +148,16 @@ No new third-party packages were added.
   * Result: setup finishes, all services healthy, both isolation probes isolated (26/26 each), memory/pids/cpu limits
     in force (PC run 4).
   * Hyper-V dynamic memory: `podman info` reported 8.3 GB once and 0.9 GB later for the same 8 GiB machine.
-  * While this machine runs it holds `\\.\pipe\docker_engine`, so Docker Desktop cannot start; stop it (admin) first.
+  * Whichever starts first holds `\\.\pipe\docker_engine`. If the machine starts first, Docker Desktop cannot start;
+    stop the machine (admin) first. If Docker Desktop is already running, the machine starts anyway without the
+    Docker API pipe (seen 2026-11-23 16:31Z) and both run side by side; Podman is reached through
+    `CONTAINER_CONNECTION`.
+  * Files shared from Windows show as mode 0666, owner `nobody`, inside containers (PC check 2026-11-23), so file
+    modes do not keep one container from reading a file another should not. The stack never mounts `tls/ca` or
+    `secrets/` as a folder, so this does not expose the CA key; `volunteer_stack_e2e.sh` checks only the read half
+    of its `tls/` mode test there.
+  * `volunteer_stack_e2e.sh --no-canary` (chat and code jobs through the gateway) passes on this machine except for
+    that mode test (PC run 2026-11-23 16:51Z, see test evidence).
 * `--docker-tests` and `release.py publish` are Docker-only.
 * TandemForge and the IDE already had Podman support; the desktop app follows the engine since W3 (2026-11-21),
   checked by unit tests and a compile check only, not yet clicked through on Podman.
@@ -159,8 +168,8 @@ No new third-party packages were added.
   0777, chmod is refused). The folder's own host permissions protect `tls/`; the CA key is never mounted.
 * Other compose stacks outside `deploy/volunteer/` (older stacks) still have healthchecks with spaces.
 * Test scripts (W5): five were run on both engines in the cloud (rootful Podman 4.9.3 on cgroup v1, so not a test
-  of rootless isolation or limits). `volunteer_stack_e2e.sh`, `peer-node-tls-test.sh`, `load-soak.sh` and
-  `volunteer_compare.sh` are converted but only syntax checked; they need rootless Podman on cgroup v2.
+  of rootless isolation or limits). `volunteer_stack_e2e.sh` ran on the PC's Hyper-V machine on 2026-11-23 (above);
+  `peer-node-tls-test.sh`, `load-soak.sh` and `volunteer_compare.sh` are converted but only syntax checked.
 * `sandbox-session-e2e.sh` on Docker failed 1 of 3 runs with an extra process visible right after a session closed
   (`[1, 98, 99]`); flaky, not engine related, follow-up open.
 

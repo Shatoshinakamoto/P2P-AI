@@ -1,3 +1,17 @@
+## 2026-11-23 — Windows podman machines do not enforce file modes on shared folders
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment) considered
+- **Severity:** not scored (no vulnerability in our code); KEV no
+- **Affected:** volunteer setups on a Windows podman machine (Hyper-V or WSL); `scripts/volunteer_stack_e2e.sh`
+- **What changed:** a PC check showed that files under `C:\Users\<you>` appear in containers as mode 0666, owner
+  `nobody`, so POSIX modes cannot stop a container from reading a file it mounts. The e2e test now checks only the
+  read half of its `tls/` mode test there and says `SKIP` for the CA-key half.
+- **Why it is secure now:** no stack container mounts `tls/ca` (the CA key) or the `secrets/` folder; the gateway
+  mounts only `tls/server` read-only (NIST SC-12, CWE-522). On the Windows side the user folder keeps its NTFS
+  permissions. Docker Desktop and Linux Podman still get the full test.
+- **Verification:** `volunteer_stack_e2e.sh --replace --no-canary` on the PC's Hyper-V machine, see
+  `features/container-engines.md` section 8.
+
 ## 2026-11-23 — Desktop app: cookie 0.18.2 → 0.18.3 (RUSTSEC-2026-0594)
 - **Type:** CVE remediation (RustSec advisory)
 - **CVE / CWE / advisory:** RUSTSEC-2026-0594 ("Private cookie nonces can repeat in processes that fork"), published 2026-11-23; CWE-323. No CVE id was shown by `cargo audit`.

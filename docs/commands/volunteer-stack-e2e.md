@@ -32,7 +32,9 @@ No environment variables are read.
    Windows, where NTFS has no POSIX modes; the output says `SKIP`), that no CA key is in a mounted folder, that a
    container running as the gateway's user (UID 10001) can read `tls/server/tls.key` and `tls.crt` but not
    `tls/ca/ca.key` (the modes as Docker sees them, so this check also runs on Windows), and that `.env` holds no
-   secret value.
+   secret value. On a Windows podman machine (Hyper-V or WSL) shared files show as mode 0666 inside the VM, so
+   only the read half is checked and the CA-key half prints `SKIP` (added 2026-11-23); there the CA key is protected
+   by never being mounted and by the user folder's NTFS permissions.
 2. Runs [`volunteer_stack_check.py`](volunteer-stack-check.md) `--sandbox`: models, key, chat, code jobs; with
    `--docker-tests` also `--compose` (compose tests through the gateway).
 3. **Host canary** (Linux engines): creates a plain internal network, binds a listener to that bridge's host address

@@ -1,3 +1,13 @@
+## 2026-11-23 - volunteer_stack_e2e.sh on a Windows podman machine
+
+### Fixed
+- `scripts/volunteer_stack_e2e.sh`: on a Windows podman machine (Hyper-V or WSL), where shared files show as mode
+  0666 inside the VM, the `tls/` mode test checks only that the gateway's user reads the server key and certificate,
+  and prints `SKIP` for the CA-key half with the reason. Docker and Linux Podman keep the full test.
+### Tests
+- PC, Hyper-V podman machine at main `6e67f743`: setup, probes, chat and code jobs pass; only the old mode test
+  failed (see the container engines page, test evidence).
+
 ## 2026-11-23 - Desktop app: cookie 0.18.3
 
 ### Security
