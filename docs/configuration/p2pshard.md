@@ -19,10 +19,10 @@
 | `enroll_token_file` | path | none | secret file | yes | Holds the gateway's `GATEWAY_ENROLL_TOKEN` |
 | `signing_key_file` | path | none | secret file, ≥ 32 characters | yes | Holds the gateway's `GATEWAY_SIGNING_KEY`, which verifies every request (HMAC-SHA256) |
 | `model.name` | string | none | `[A-Za-z0-9._:/@+-]{1,256}` | yes | The model name, equal to the pipeline's `model.name` |
-| `model.path` | path | none | GGUF file | yes | The model file. The head hashes it on every run |
+| `model.path` | path | none | GGUF file | yes | The model file. The head hashes it each time it loads its layers (once in resident mode, every run in `per_request` mode) |
 | `model.sha256` | string | none | 64 hex | yes | The pinned digest, equal to the pipeline's `model.digest` (CWE-494) |
 | `max_new_tokens` | integer | 512 | 1-4096 | no | Upper bound per answer. A request's `options.num_predict` can only lower it (CWE-770) |
-| `run_timeout_s` | integer | 900 | 10-3600 | no | Hard limit for one head run. When it passes, the head is killed |
+| `run_timeout_s` | integer | 900 | 10-3600 | no | Hard limit for one request. When it passes, the head is killed; in resident mode the next request starts a new one (NIST SC-5) |
 | `vram_gb`, `ram_gb` | number | 0 | 0-4096, 0-65536 | no | Reported to the gateway at registration |
 
 ## `head` keys (flags passed to `p2p_stage_head`, see [p2p-stage-head.md](../commands/p2p-stage-head.md))
@@ -42,6 +42,9 @@
 | `n_ctx` | integer | 4096 | 16-32768 | no | Context size |
 | `threads` | integer | 0 (automatic) | 0-1024 | no | CPU threads |
 | `recv_timeout_ms` | integer | 120000 | 100-600000 | no | Deadline for each tail answer |
+| `mode` | string | `resident` | `resident`, `per_request` | no | Added 2026-11-23. `resident`: one `p2p_stage_head --mode serve` stays running with its layers loaded, and each request goes to it over a private pipe. `per_request`: a new head for every request, which reloads the layers each time (the old behaviour). Both verify every plan the same way. A resident head that fails, hangs past `run_timeout_s` or answers out of protocol is stopped, and the next request starts a fresh one (fail closed). Resident mode keeps the head's GPU memory in use while p2pshard runs |
+| `layers` | string | empty | `BEGIN:END`, `0 <= BEGIN < END <= 100000`, `resident` only | no | Added 2026-11-23. The head's layer range (stage 0 of the pipeline, for example `0:46`). When set, p2pshard loads the layers before it registers, so the gateway only sends requests to a head that can answer at once. Empty: the layers load with the first request. A plan with another range is refused (`NotAssigned`) |
+| `load_timeout_s` | integer | 900 | 10-3600 | no | Added 2026-11-23. Limit for starting the resident head and loading `layers`. When it passes, p2pshard exits 1 instead of registering |
 
 ## Complete example (placeholders)
 ```json
@@ -66,7 +69,8 @@
     "identity_seed": "/etc/p2p/pc-head.seed",
     "trust": "/etc/p2p/trust.txt",
     "trusted_gateways": ["gw-main"],
-    "backend": "vulkan", "gpu_device": 0, "n_ctx": 4096
+    "backend": "vulkan", "gpu_device": 0, "n_ctx": 4096,
+    "mode": "resident", "layers": "0:46", "load_timeout_s": 900
   },
   "max_new_tokens": 512,
   "run_timeout_s": 900,

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8bd8ec34f06627138f3ff115699666187d68320e7b4b0649ff325496f1a95618",
+   "size": 2046
+  },
+  "artifacts/osv-results.json": {
+   "sha256": "2ff1c6c2d3f0e7bf301d07f432c24754abdb567b163cc3a5a8074607188576b6",
+   "size": 2081
+  },
+  "command.txt": {
+   "sha256": "496ee9d5ef55d9d677c8244a2e20be8535c5163520dc7443d72c0a1d534b28e4",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "a91265f7faaf32589bead866dbb2895dd27bdb6e4745098be8309f2929acc519",
+   "size": 126
+  },
+  "results/summary.txt": {
+   "sha256": "dc31f9bd2df3d04495bad1916a6015ae7c04deefa7bcfa9d86a02976ee61c63f",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6d599a84d2a3f1587f4accc9f6601406adffcd499d56f2eb294046f9927872e1",
+  "run_id": "2026-11-23_031734Z_desktop_32f7a22"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "2026-11-23T03:18:05Z",
+  "commit": "32f7a22455f9962283a836495732aae33210846a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:12:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_031200Z_desktop_32f7a22",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "P2P-AI rank 4 A3 desktop sign-in",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OSV check of the desktop shell's crates after adding keyring 4.2.0",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

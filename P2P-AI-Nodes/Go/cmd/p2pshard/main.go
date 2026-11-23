@@ -142,8 +142,27 @@ func serve(cfg *shard.Config, key []byte, enroll string, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "p2pshard:", err)
 		return 2
 	}
+	// The head runner: resident (default) keeps one p2p_stage_head with its layers loaded; per_request starts one
+	// for every request. With head.layers set, the layers load now, before the node registers, so the gateway
+	// only sends requests to a head that can answer at once.
+	var runner shard.Runner = &shard.HeadRunner{Cfg: cfg}
+	if cfg.Head.Mode == "resident" {
+		res := &shard.ResidentRunner{Cfg: cfg, Log: log}
+		defer res.Close()
+		if cfg.Head.Layers != "" {
+			log.Info("loading the head's layers", "layers", cfg.Head.Layers)
+			lctx, cancel := context.WithTimeout(context.Background(), time.Duration(cfg.Head.LoadTimeoutS)*time.Second)
+			err := res.Start(lctx)
+			cancel()
+			if err != nil {
+				fmt.Fprintln(stderr, "p2pshard: the head could not load its layers:", err)
+				return 1
+			}
+		}
+		runner = res
+	}
 	srv := &http.Server{
-		Handler: shard.NewServer(cfg, key, &shard.HeadRunner{Cfg: cfg}, log),
+		Handler: shard.NewServer(cfg, key, runner, log),
 		// SECURITY: header and idle timeouts against slow clients (CWE-400). No write timeout: one answer can take
 		// as long as run_timeout_s, which bounds the handler itself.
 		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second,

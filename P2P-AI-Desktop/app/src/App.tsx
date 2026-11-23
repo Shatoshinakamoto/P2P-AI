@@ -11,7 +11,7 @@
 import { useEffect, useState } from "react";
 import {
   Activity, Bot, Boxes, Cable, ClipboardList, FlaskConical, Network, Route, Settings2, Target, GitBranch, Globe, House, KeyRound, LayoutDashboard, ListChecks, Moon, Server, Settings,
-  ShieldCheck, SlidersHorizontal, SquareTerminal, Sun, Wrench, Library, type LucideIcon,
+  ShieldCheck, SlidersHorizontal, SquareTerminal, Sun, UserRound, Wrench, Library, type LucideIcon,
 } from "lucide-react";
 import * as ipc from "./ipc.ts";
 import { useApp } from "./state.tsx";
@@ -21,6 +21,7 @@ import { liveCompose } from "./live.ts";
 import { Button, HintProvider, Notice, cx } from "./components/ui/index.tsx";
 import { ConfirmProvider } from "./components/ui/confirm.tsx";
 import { SetupPage } from "./pages/Setup.tsx";
+import { AccountPage } from "./pages/Account.tsx";
 import { NodesPage } from "./pages/Nodes.tsx";
 import { KeysPage } from "./pages/Keys.tsx";
 import { HomePage, PlannedPage, SettingsPage } from "./pages/Other.tsx";
@@ -36,7 +37,7 @@ import { AgentRunsPage, ExperimentalPage, ExplainPage, FederationPage, GatewaySe
 
 const ICONS: Record<PageId, LucideIcon> = {
   home: House, overview: LayoutDashboard, jobs: ListChecks, audit: ClipboardList, tools: Wrench, catalog: Library, explain: Route, agents: Bot, missions: Target, federation: Network, experimental: FlaskConical, gwsettings: Settings2, activity: Activity, files: GitBranch, models: Boxes, nodes: Server, keys: KeyRound, network: Globe, connectivity: Cable,
-  security: ShieldCheck, containers: SquareTerminal, setup: SlidersHorizontal, settings: Settings,
+  security: ShieldCheck, containers: SquareTerminal, account: UserRound, setup: SlidersHorizontal, settings: Settings,
 };
 const ROLE_LABEL: Record<Role, [string, string]> = {
   node: ["Node", "Lend this computer to a gateway somewhere else."],
@@ -160,6 +161,7 @@ function Shell() {
         {shown === "keys" && <KeysPage />}
         {shown === "home" && <HomePage key={composeRuns} go={go} />}
         {shown === "settings" && <SettingsPage pref={pref} setPref={setPref} />}
+        {shown === "account" && <AccountPage go={go} />}
         {shown === "containers" && <ContainersPage />}
         {shown === "connectivity" && <ConnectivityPage />}
         {shown === "models" && <ModelsPage />}

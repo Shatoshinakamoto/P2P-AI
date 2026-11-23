@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b397ddede47c771b75c4bccaa6d61a4bd5284e78fd5b511edfadb3ff7ec58b05",
+   "size": 2176
+  },
+  "command.txt": {
+   "sha256": "f081c11fa930efccdb203d36fa0e01772c70da504ec58f47cf9ee15e65ab6650",
+   "size": 209
+  },
+  "environment.md": {
+   "sha256": "883fdf97fe9ab9870ceb7c67d48e916b87b022424c2dbb61c7bce5bc19f42683",
+   "size": 150
+  },
+  "logs/sess-out3.log": {
+   "sha256": "7b60cd04b36f4f8da9bd5356990152b914d7846607d3be751c04e7a38f118df9",
+   "size": 649
+  },
+  "logs/sess-out3/gateway.log": {
+   "sha256": "ebbc6ed57625498053d39a7311b97e2a46064ae53344fb2fc18da680a87b07d6",
+   "size": 2514
+  },
+  "logs/sess-out3/p2pshard.log": {
+   "sha256": "3d7a732d297132fc9dc34d6ce7c89a42e0414e6bfd7607c224f98f612b5b5b36",
+   "size": 1194
+  },
+  "logs/sess-out3/results.json": {
+   "sha256": "7de6e12a53d48c003f1fdef8b9a1d862cc80c5d7688aae883b8e2b61bb25699e",
+   "size": 902
+  },
+  "logs/sess-out3/tail.log": {
+   "sha256": "fd92718ed5348f7582bd017652c64d4a5eda763095012bd9b9af49ebf0d395b1",
+   "size": 547
+  },
+  "results/summary.txt": {
+   "sha256": "b1f47d99f607c0a38038f92dd83a650938191b831669f27e26b773e4ea8dc7ce",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "009c90f98931a6e5c6044a09f2bb130355b31c6083ada7c88cc4ebf91167f5a1",
+  "run_id": "2026-11-23_082354Z_split-helper_4e1fb82"
+ },
+ "run": {
+  "area": "split-sessions",
+  "branch_or_pr": "claude/project-thread-6ls8ie",
+  "collected_utc": "2026-11-23T08:23:54Z",
+  "commit": "4e1fb826",
+  "count_unit": "",
+  "date_utc": "2026-11-23T08:23:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_082354Z_split-sessions_4e1fb82",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "resident split head follow-up",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway-path split session e2e with the default resident head (lazy load), 0.5B on CPU",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed on the corrected script."
+ },
+ "schema": 1
+}

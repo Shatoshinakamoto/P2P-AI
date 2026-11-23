@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "31fce6a844b38a040da7e63427dbcdf5281e4bf37d262fa0983baba11d4613de",
+   "size": 1560
+  },
+  "command.txt": {
+   "sha256": "a8b6c27c92db97627caa4dc7c0a9eb054a27fb8d054ca1ff33677e55f78e6a81",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "4f659c3fbd791beea2cb387cc32aa345f08c6e4cc44cdbe8aa77766a9894358f",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "4b1124255f43dce0dcaa1418917690d34b404e7157497f6bb27c661ef5fcb926",
+   "size": 10407
+  },
+  "results/summary.txt": {
+   "sha256": "c48e30e62773eddda1b7efaaa902ffbbb8a2f8adc1a110253f6edcee73ff2c88",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "59b24ed138100dfa0409e817e3c08db7a2c2ef78581e64c184b713b819563c8e",
+  "run_id": "2026-11-23_015839Z_load_f873d32"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-2jylpu",
+  "collected_utc": "",
+  "commit": "32f7a22455f9962283a836495732aae33210846a",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:15:37Z",
+  "dirty": false,
+  "duration_s": 2.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_031537Z_desktop_32f7a22",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "P2P-AI rank 4 A3 desktop sign-in",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core cargo test incl. account module",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

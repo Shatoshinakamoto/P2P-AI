@@ -2,9 +2,10 @@
 // GPU plan, docs/features/split-sessions.md).
 //
 // Purpose: a model too big for one machine runs as two stages of the C++ runtime (P2P-AI-Distributed/CPP): the
-// tail (p2p_stage_worker, long-running) on one machine and the head (p2p_stage_head, one run per prompt) on
-// another. p2pshard runs next to the head: it registers with the gateway as a "distributed" node for one model,
-// answers the gateway's signed Ollama-style /api/chat requests, and for each one runs p2p_stage_head with the
+// tail (p2p_stage_worker, long-running) on one machine and the head (p2p_stage_head) on another. By default the
+// head is resident (head.mode "resident", resident.go): one p2p_stage_head --mode serve keeps its layers loaded and
+// gets each request on stdin; head.mode "per_request" runs one head per prompt (runner.go). p2pshard runs next to the head: it registers with the gateway as a "distributed" node for one model,
+// answers the gateway's signed Ollama-style /api/chat requests, and for each one hands p2p_stage_head the
 // single-use execution plan the gateway signed for that request (X-P2P-Plan header) and the chat turns as a
 // ChatML prompt file.
 //
@@ -33,6 +34,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -56,6 +58,7 @@ var (
 	peerRe   = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
 	gwIDRe   = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
 	domainRe = regexp.MustCompile(`^[a-z0-9._-]{1,255}$`)
+	layersRe = regexp.MustCompile(`^(0|[1-9][0-9]{0,5}):([1-9][0-9]{0,5})$`)
 )
 
 // Head holds the p2p_stage_head flags p2pshard passes on every run (docs/commands/p2p-stage-head.md).
@@ -76,6 +79,14 @@ type Head struct {
 	NCtx            int      `json:"n_ctx"`
 	Threads         int      `json:"threads"`
 	RecvTimeoutMS   int      `json:"recv_timeout_ms"`
+	// Mode: "resident" (default) keeps one head running with its layers loaded (p2p_stage_head --mode serve);
+	// "per_request" starts a new head for every request, which reloads the layers each time.
+	Mode string `json:"mode"`
+	// Layers "BEGIN:END" (resident only): the head's layer range, loaded at start so the first answer is fast.
+	// Must equal the head stage of the gateway's pipeline; empty = load with the first request.
+	Layers string `json:"layers"`
+	// LoadTimeoutS bounds the resident head's start and layer load, seconds (10-3600, default 900).
+	LoadTimeoutS int `json:"load_timeout_s"`
 }
 
 // Model names the one model this head serves.
@@ -140,6 +151,12 @@ func ParseConfig(raw []byte) (*Config, error) {
 	if c.Head.RecvTimeoutMS == 0 {
 		c.Head.RecvTimeoutMS = 120000
 	}
+	if c.Head.Mode == "" {
+		c.Head.Mode = "resident"
+	}
+	if c.Head.LoadTimeoutS == 0 {
+		c.Head.LoadTimeoutS = 900
+	}
 	if c.MaxNewTokens == 0 {
 		c.MaxNewTokens = 512
 	}
@@ -203,6 +220,12 @@ func (c *Config) validate() error {
 		return bad("head.threads", "must be 0-1024")
 	case h.RecvTimeoutMS < 100 || h.RecvTimeoutMS > 600000:
 		return bad("head.recv_timeout_ms", "must be 100-600000")
+	case h.Mode != "resident" && h.Mode != "per_request":
+		return bad("head.mode", "must be resident or per_request")
+	case h.Layers != "" && (h.Mode != "resident" || !validLayers(h.Layers)):
+		return bad("head.layers", "must be BEGIN:END with BEGIN < END, resident mode only")
+	case h.LoadTimeoutS < 10 || h.LoadTimeoutS > 3600:
+		return bad("head.load_timeout_s", "must be 10-3600")
 	}
 	switch h.Backend {
 	case "cpu", "vulkan", "rocm", "hip", "cuda", "metal":
@@ -215,6 +238,17 @@ func (c *Config) validate() error {
 		}
 	}
 	return nil
+}
+
+// validLayers accepts "BEGIN:END", decimal without leading zeros, 0 <= BEGIN < END <= 100000 (the head's rule).
+func validLayers(v string) bool {
+	m := layersRe.FindStringSubmatch(v)
+	if m == nil {
+		return false
+	}
+	b, err1 := strconv.Atoi(m[1])
+	e, err2 := strconv.Atoi(m[2])
+	return err1 == nil && err2 == nil && b < e && e <= 100000
 }
 
 // readBounded reads a regular file of at most max bytes.

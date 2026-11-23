@@ -67,3 +67,11 @@ test("the log filter is a plain, case-insensitive substring test with a line cap
   assert.deepEqual(filterLines(text, "(a+)+$", 10), ["d (a+)+$ literal"]);
   assert.deepEqual(filterLines(text, "", 2), ["c Error again", "d (a+)+$ literal"], "newest lines kept");
 });
+
+test("the Account page (ADR-030 A3) is built and offered in every role, in the bottom group", () => {
+  for (const role of ["node", "both", "gateway"] as const) {
+    const a = pagesFor(role).find((p) => p.id === "account");
+    assert.ok(a && a.built && a.bottom && !a.gatewayOnly, role);
+  }
+  assert.equal(resolvePage("node", "account"), "account");
+});

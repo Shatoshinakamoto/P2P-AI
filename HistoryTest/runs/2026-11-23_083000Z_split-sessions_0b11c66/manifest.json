@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f051e92a7b56df86c929ae29f8cc11cd34acfbd6bdc2108bfd3c34912071be46",
+   "size": 2668
+  },
+  "command.txt": {
+   "sha256": "2e60be4e9659552d675c873f9881d6c8359ada6f7826698093c7cc9f9f85cb49",
+   "size": 247
+  },
+  "environment.md": {
+   "sha256": "48169bb9b4f5da7177fc9d80755ed492b67d738e3e1d71ed6822b598d24d9309",
+   "size": 184
+  },
+  "results/summary.txt": {
+   "sha256": "037c5e9df88e906794ff10e597a5ea3a6fbf9daadaa73f23a04754510fc138ad",
+   "size": 279
+  }
+ },
+ "previous": {
+  "manifest_sha256": "11c5395d06fa6a216c0bd43f9ab354cc65c36dfcb280ccbb7e8880860c74e88f",
+  "run_id": "2026-11-23_082354Z_split-sessions_4e1fb82"
+ },
+ "run": {
+  "area": "split-sessions",
+  "branch_or_pr": "#630",
+  "collected_utc": "2026-11-23T08:37:45Z",
+  "commit": "0b11c664",
+  "count_unit": "",
+  "date_utc": "2026-11-23T08:30:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_083000Z_split-sessions_0b11c66",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 438,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "resident split head follow-up",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Maintainer PC, both GPUs: resident head, 32B second answer 1.2 s (was about 55 s); all suites and both paths pass",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed on real hardware for both models and both paths."
+ },
+ "schema": 1
+}

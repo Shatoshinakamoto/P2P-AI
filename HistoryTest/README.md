@@ -155,6 +155,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-23 09:38:02 | docs | `1b683da` | pass | [Docs checks for the Nexus Engine integration design (ADR-033), third run](runs/2026-11-23_093802Z_docs_1b683da/RUN.md) |
 | 2026-11-23 09:37:51 | docs | `1b683da` | invalid | [INVALID (Harness bug: with pipefail the script still failed on check_api_docs' exit code (the known web routes), so it never reached the bundle and link checks. Superseded by the next docs run.): Docs](runs/2026-11-23_093751Z_docs_1b683da/RUN.md) |
 | 2026-11-23 09:37:25 | docs | `1b683da` | fail | [Docs checks for the Nexus Engine integration design (ADR-033)](runs/2026-11-23_093725Z_docs_1b683da/RUN.md) |
+| 2026-11-23 08:30:00 | split-sessions | `0b11c66` | pass | [Maintainer PC, both GPUs: resident head, 32B second answer 1.2 s (was about 55 s); all suites and both paths pass](runs/2026-11-23_083000Z_split-sessions_0b11c66/RUN.md) |
+| 2026-11-23 08:23:54 | split-sessions | `4e1fb82` | pass | [Gateway-path split session e2e with the default resident head (lazy load), 0.5B on CPU](runs/2026-11-23_082354Z_split-sessions_4e1fb82/RUN.md) |
+| 2026-11-23 08:23:54 | split-helper | `4e1fb82` | pass | [Helper e2e with the resident head, native, Qwen2.5-0.5B on CPU](runs/2026-11-23_082354Z_split-helper_4e1fb82/RUN.md) |
+| 2026-11-23 08:23:54 | sharded | `4e1fb82` | pass | [Unit tests for the resident head: C++ serve protocol and flags, Go resident runner](runs/2026-11-23_082354Z_sharded_4e1fb82/RUN.md) |
 | 2026-11-23 07:35:00 | split-helper | `ad50b30` | pass | [Maintainer PC, Docker Desktop + both GPUs: desktop split helper path, 0.5B and 32B, 6/6 each](runs/2026-11-23_073500Z_split-helper_ad50b30/RUN.md) |
 | 2026-11-23 07:05:13 | desktop | `c89214f` | pass | [Desktop UI smoke with the split model panel, light and dark](runs/2026-11-23_070513Z_desktop_c89214f/RUN.md) |
 | 2026-11-23 07:00:00 | split-sessions | `1a085e5` | partial | [Maintainer PC, Windows Vulkan, fixed head: 0.5B and 32B split sessions 11/11 each; compose step blocked by Docker](runs/2026-11-23_070000Z_split-sessions_1a085e5/RUN.md) |
@@ -175,20 +179,34 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-23 04:42:52 | sharded | `d6d61cd` | pass | [C++ runtime on Linux after the Windows port and ChatML prompts: test_mtls 317/0, test_sharded 141/0 (real 0.5B), ctest 1](runs/2026-11-23_044252Z_sharded_d6d61cd/RUN.md) |
 | 2026-11-23 04:32:54 | tandemforge-python-win | `ee29473` | fail | [TandemForge Python suite on Windows, round 1](runs/2026-11-23_043254Z_tandemforge-python-win_ee29473/RUN.md) |
 | 2026-11-23 04:29:04 | tandemforge-check-sandbox-win | `ee29473` | fail | [Windows check sandbox tests, round 1](runs/2026-11-23_042904Z_tandemforge-check-sandbox-win_ee29473/RUN.md) |
+| 2026-11-23 04:21:19 | desktop | `c662931` | pass | [PC desktop account sign-in live test against the real p2p-accounts: pass (7 steps)](runs/2026-11-23_042119Z_desktop_c662931/RUN.md) |
+| 2026-11-23 04:17:14 | gateway | `8b023c9` | pass | [PC full Go gateway suite, third run: pass (git_commit, replicas phase 1, rerun_failures, format_check)](runs/2026-11-23_041714Z_gateway_8b023c9/RUN.md) |
+| 2026-11-23 04:11:24 | gateway | `fe4a607` | fail | [PC full Go gateway suite, second run: 1 failure (git_commit on a read-only node)](runs/2026-11-23_041124Z_gateway_fe4a607/RUN.md) |
+| 2026-11-23 04:04:04 | gateway | `760fed0` | fail | [PC full Go gateway suite: git_commit patch, replicas phase 1, rerun_failures, format_check (6 failures)](runs/2026-11-23_040404Z_gateway_760fed0/RUN.md) |
 | 2026-11-23 03:53:00 | sharded | `901474c` | pass | [PC S3: real qwen3-coder:30b MoE split 36:12 on RX 7900 XT + RX 580 equals single-node llama.cpp](runs/2026-11-23_035300Z_sharded_901474c/RUN.md) |
 | 2026-11-23 03:50:00 | sharded | `901474c` | pass | [PC S2: Qwen2.5-32B split 46:18 across RX 7900 XT and RX 580 (Vulkan), 4.92 tokens/s](runs/2026-11-23_035000Z_sharded_901474c/RUN.md) |
 | 2026-11-23 03:48:00 | sharded | `901474c` | fail | [PC S2: Qwen2.5-32B split 42:22 refused, RX 580 tail short of memory](runs/2026-11-23_034800Z_sharded_901474c/RUN.md) |
 | 2026-11-23 03:46:00 | sharded | `901474c` | pass | [PC smoke: Qwen2.5-0.5B split 12:12, head on RX 7900 XT, tail on RX 580 (Vulkan)](runs/2026-11-23_034600Z_sharded_901474c/RUN.md) |
 | 2026-11-23 03:45:34 | tandemforge-node-ui | `261eb38` | pass | [TandemForge P2P-AI node page: master gateway switch](runs/2026-11-23_034534Z_tandemforge-node-ui_261eb38/RUN.md) |
+| 2026-11-23 03:43:34 | gateway | `11b3f9b` | pass | [Go gateway: full suite with -race after replicas phase 1 and the new agent tools, plus real Redis](runs/2026-11-23_034334Z_gateway_11b3f9b/RUN.md) |
 | 2026-11-23 03:43:30 | tandemforge-python | `261eb38` | pass | [TandemForge Python tests after the p2pnode sync to c78b9fd and the serve_master switch](runs/2026-11-23_034330Z_tandemforge-python_261eb38/RUN.md) |
 | 2026-11-23 03:39:10 | tandemforge-smoke | `1b72ce1` | pass | [TandemForge desktop build and 16-page browser smoke with the Serve the P2P-AI master toggle](runs/2026-11-23_033910Z_tandemforge-smoke_1b72ce1/RUN.md) |
 | 2026-11-23 03:38:02 | tandemforge-accounts-e2e | `2afa99f` | pass | [TandemForge P2P-AI account sign-in through the real UI, account service and Go gateway](runs/2026-11-23_033802Z_tandemforge-accounts-e2e_2afa99f/RUN.md) |
 | 2026-11-23 03:37:59 | tandemforge-python | `1b72ce1` | pass | [TandemForge Python tests after the serve_master opt-out and the master origin rule](runs/2026-11-23_033759Z_tandemforge-python_1b72ce1/RUN.md) |
 | 2026-11-23 03:37:36 | tandemforge-static | `2afa99f` | pass | [TandemForge static checks for P2P-AI account sign-in (A3)](runs/2026-11-23_033736Z_tandemforge-static_2afa99f/RUN.md) |
+| 2026-11-23 03:35:22 | toolkits | `06b9c7f` | pass | [format_check and rerun_failures steps in the node module's real runner code](runs/2026-11-23_033522Z_toolkits_06b9c7f/RUN.md) |
 | 2026-11-23 03:35:04 | tandemforge-python | `2afa99f` | pass | [TandemForge Python tests with P2P-AI account sign-in (A3)](runs/2026-11-23_033504Z_tandemforge-python_2afa99f/RUN.md) |
+| 2026-11-23 03:33:43 | gateway | `06b9c7f` | pass | [Go gateway: re-run of the one failed test plus the new tool tests, with -race](runs/2026-11-23_033343Z_gateway_06b9c7f/RUN.md) |
 | 2026-11-23 03:33:00 | sharded | `901474c` | pass | [PC Vulkan build of the stage runtime (7900 XT + RX 580) and test_inference](runs/2026-11-23_033300Z_sharded_901474c/RUN.md) |
+| 2026-11-23 03:29:41 | gateway | `856530f` | fail | [Go gateway: full unit tests with -race after rerun_failures and format_check](runs/2026-11-23_032941Z_gateway_856530f/RUN.md) |
 | 2026-11-23 03:20:33 | desktop | `901474c` | pass | [Files and history: real agent run on the PC, node history read the way the app reads it](runs/2026-11-23_032033Z_desktop_901474c/RUN.md) |
+| 2026-11-23 03:17:34 | desktop | `32f7a22` | pass | [Desktop view tests, typecheck, build and UI smoke with the Account page](runs/2026-11-23_031734Z_desktop_32f7a22/RUN.md) |
+| 2026-11-23 03:17:21 | desktop | `32f7a22` | pass | [Desktop account sign-in live test against the real p2p-accounts (re-run, variable set)](runs/2026-11-23_031721Z_desktop_32f7a22/RUN.md) |
 | 2026-11-23 03:15:48 | desktop-stuns | `fb48f8e` | pass | [Desktop app: master's signed P2P-AI-Stuns list (ADR-032 phase 5)](runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md) |
+| 2026-11-23 03:15:41 | desktop | `32f7a22` | pass | [Desktop Tauri shell tests and clippy with the account commands](runs/2026-11-23_031541Z_desktop_32f7a22-2/RUN.md) |
+| 2026-11-23 03:15:41 | desktop | `32f7a22` | invalid | [INVALID (Not a real run: --env only records the variable, it does not set it, so P2P_LIVE_ACCOUNTS was unset and the ignored test returned at once (1 passed in 0.00 s, no PASS lines). Re-run with the](runs/2026-11-23_031541Z_desktop_32f7a22/RUN.md) |
+| 2026-11-23 03:15:37 | desktop | `32f7a22` | pass | [Desktop core cargo test incl. account module](runs/2026-11-23_031537Z_desktop_32f7a22/RUN.md) |
+| 2026-11-23 03:12:00 | desktop | `32f7a22` | pass | [OSV check of the desktop shell's crates after adding keyring 4.2.0](runs/2026-11-23_031200Z_desktop_32f7a22/RUN.md) |
 | 2026-11-23 01:58:39 | load | `f873d32` | pass | [PC real-model load, Go nodes, PR 622 (one status read in flight, guard GET pool): 150/150 answered, 0 guard refusals](runs/2026-11-23_015839Z_load_f873d32/RUN.md) |
 | 2026-11-22 23:20:00 | load | `445c8c1` | pass | [Chaos run on the Windows PC: --chaos delay, Go nodes, 180 s](runs/2026-11-22_232000Z_load_445c8c1/RUN.md) |
 | 2026-11-22 23:16:36 | load | `445c8c1` | pass | [Chaos run on the Windows PC: --chaos partition, Go nodes, 180 s](runs/2026-11-22_231636Z_load_445c8c1/RUN.md) |

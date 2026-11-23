@@ -409,7 +409,8 @@ func New(cfg Config) *Gateway {
 }
 
 // UseSharedState moves keys, usage, rate limits, the node registry and job status to s
-// (also used by tests with miniredis).
+// (also used by tests with miniredis). With node attachment on it also checks the node signing key against the
+// deployment's and moves node approvals to s (replicas phase 1, shared_nodes.go).
 func (g *Gateway) UseSharedState(s *SharedState) error {
 	if err := g.Keys.AttachShared(s); err != nil {
 		return err
@@ -418,6 +419,25 @@ func (g *Gateway) UseSharedState(s *SharedState) error {
 	// would route to a partial node set and reject valid node tokens (fail closed).
 	if err := g.Reg.AttachShared(s, g.Cfg.AllowPrivateNodes); err != nil {
 		return fmt.Errorf("loading shared node registry: %v", sanitizeRedisErr(err))
+	}
+	if g.attach != nil {
+		// Replicas phase 1 (shared_nodes.go): every replica with the node listener must sign with the same key...
+		if err := s.ClaimNodeKey(g.attach.ident.PublicHex()); err != nil {
+			if errors.Is(err, errNodeKeyMismatch) {
+				return err
+			}
+			return fmt.Errorf("checking the shared node signing key: %v", sanitizeRedisErr(err))
+		}
+		// ...and route the same approved nodes. SECURITY: a replica that cannot load them does not start (CWE-636).
+		if g.attach.approvals != nil {
+			n, err := g.attach.approvals.useShared(s)
+			if err != nil {
+				return fmt.Errorf("loading the shared node approvals: %v", sanitizeRedisErr(err))
+			}
+			if n > 0 {
+				log.Printf("node approval: %d approval(s) from GATEWAY_NODE_APPROVALS_FILE added to the shared approvals", n)
+			}
+		}
 	}
 	g.ipLimit = NewSharedLimiter(s, "ip", NewRateLimiter(g.Cfg.IPRateRPS, g.Cfg.IPRateBurst, MonoClock, 50000), g.Cfg.IPRateRPS, g.Cfg.IPRateBurst)
 	g.keyLimit = NewSharedLimiter(s, "key", NewRateLimiter(g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst, MonoClock, 50000), g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst)

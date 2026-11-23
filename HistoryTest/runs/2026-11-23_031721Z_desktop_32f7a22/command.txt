@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/core`, as an argument list (no shell)
+env P2P_LIVE_ACCOUNTS=1 GOTOOLCHAIN=go1.27.4 cargo test --offline --test account_live -- --ignored --nocapture

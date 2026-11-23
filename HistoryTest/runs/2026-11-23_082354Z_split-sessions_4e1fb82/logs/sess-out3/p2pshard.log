@@ -1,0 +1,8 @@
+{"time":"2026-11-23T07:49:53.708906821Z","level":"INFO","msg":"p2pshard serving","version":"0.1.0","listen":"127.0.0.1:42615","model":"split-e2e-model","tls":false}
+{"time":"2026-11-23T07:49:53.711555692Z","level":"INFO","msg":"registered with the gateway","node_id":"bd456f60ba91b4d6","model":"split-e2e-model","heartbeat_s":10}
+{"time":"2026-11-23T07:49:54.21009984Z","level":"INFO","msg":"resident head ready","layers":"0:0"}
+{"time":"2026-11-23T07:49:56.466508505Z","level":"INFO","msg":"head run done","job_id":"job-9e27e562f8d765fd","turns":1,"seconds":2.261198977,"eval_tokens":12}
+{"time":"2026-11-23T07:49:56.785726571Z","level":"INFO","msg":"head run done","job_id":"job-697c6242683c53c7","turns":1,"seconds":0.313617685,"eval_tokens":12}
+{"time":"2026-11-23T07:49:57.288669644Z","level":"WARN","msg":"request refused","reason":"missing or malformed gateway signature","remote":"127.0.0.1:56000"}
+{"time":"2026-11-23T07:49:57.290143888Z","level":"ERROR","msg":"head run failed","job_id":"","exit_code":2,"detail":"p2p_stage_head exit 2: plan refused [InvalidPlan]: tag"}
+{"time":"2026-11-23T07:49:57.293720211Z","level":"WARN","msg":"deregister failed","error":"gateway unreachable"}

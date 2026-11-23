@@ -1,6 +1,7 @@
 package gateway
 
-// quality_tools.go -- the `quality` sandbox toolkit (0.1.1): one tool, `diagnostics`, that checks the project's
+// quality_tools.go -- the `quality` sandbox toolkit (0.2.0): `diagnostics` (this file) and `format_check`
+// (format_tools.go). diagnostics checks the project's
 // source files with the checkers already in the sandbox images and returns a list of findings a model can act on.
 //
 // Purpose (docs/features/tool-capability-plan.md, section 2; asked for by the Autopilot thread as "diagnostics"):
@@ -43,7 +44,7 @@ import (
 )
 
 const (
-	qualityToolkitVersion = "0.1.1"
+	qualityToolkitVersion = "0.2.0" // 0.2.0 adds format_check (format_tools.go)
 	diagMaxFindings       = 200
 	diagMaxMessage        = 300
 )
@@ -64,6 +65,8 @@ var diagCheckers = []string{"c", "cpp", "go", "javascript", "json", "python", "s
 
 // diagHead: arguments, limits, the finding printer and the file walk. Paths are printed with "/" on every
 // operating system, so findings look the same on a Windows runner as on Linux.
+// SECURITY: a file name that starts with "-" (a project can hold "-w.go") is passed on as "./-w.go", so no checker
+// program (gcc, gofmt, rustfmt, clang-format) can read it as an option (CWE-88).
 const diagHead = `
 import json, os, re, shutil, subprocess, sys, warnings
 kind, root = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else ".")
@@ -85,12 +88,14 @@ def out(path, line, col, sev, msg):
 def files(exts):
     global truncated
     if os.path.isfile(root):
-        return [root] if root.endswith(exts) and not os.path.islink(root) else []
+        return [("./" + root) if root.startswith("-") else root] if root.endswith(exts) and not os.path.islink(root) else []
     got = []
     for d, dirs, names in os.walk(root, followlinks=False):
         dirs[:] = sorted(x for x in dirs if x not in SKIP and not os.path.islink(os.path.join(d, x)))
         for n in sorted(names):
             p = os.path.normpath(os.path.join(d, n))
+            if p.startswith("-"):
+                p = "./" + p
             if n.endswith(exts) and not os.path.islink(p):
                 if len(got) >= MAX_FILES:
                     truncated = True
