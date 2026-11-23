@@ -1,10 +1,10 @@
 {
   "registry_version": 1,
   "name": "commit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "gateway",
   "status": "available",
-  "description": "Save an agent's work with a commit message (needs workspace sync): `git_commit` brings the workspace copy's changes back as the project's next version and keeps it as a named checkpoint. Write class: the editor role and, in agent runs and MCP exec sessions, the user's approval for each call.",
+  "description": "Save an agent's work with a commit message (needs workspace sync): `git_commit` brings the workspace copy's changes back as the project's next version and keeps it as a named checkpoint; mode `patch` also returns a `git format-patch` style patch for `git am`. Write class: the editor role and, in agent runs and MCP exec sessions, the user's approval for each call.",
   "tools": [
     {
       "name": "git_commit",

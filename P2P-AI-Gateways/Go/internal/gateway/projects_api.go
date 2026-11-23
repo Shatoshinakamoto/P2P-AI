@@ -27,6 +27,7 @@
 //	POST   /v1/projects/{id}/snapshots                  {label?}                             (editor)
 //	GET    /v1/projects/{id}/snapshots                  list                                 (viewer)
 //	DELETE /v1/projects/{id}/snapshots/{snapshot id}    delete snapshot                      (editor)
+//	GET    /v1/projects/{id}/checkpoints/{cid}/patch    a checkpoint's patch (commit_patch.go) (viewer)
 //	POST   /v1/projects/{id}/restore                    {snapshot_id, base_version}          (editor)
 //	POST   /v1/projects/{id}/exports                    {snapshot_id?, filename?} -> ZIP      (viewer)
 //	POST   /v1/projects/{id}/sessions                   {title?}                             (editor)
@@ -59,8 +60,10 @@ import (
 var (
 	projectPathRe = regexp.MustCompile(`^/v1/projects/([0-9a-f]{32})(/.*)?$`)
 	snapshotSubRe = regexp.MustCompile(`^/snapshots/([0-9a-f]{32})$`)
-	sessionPathRe = regexp.MustCompile(`^/v1/sessions/([0-9a-f]{32})$`)
-	memberKeyIDRe = regexp.MustCompile(`^k[0-9a-f]{10}$`)
+	// checkpointPatchRe: GET /v1/projects/{id}/checkpoints/{checkpoint id}/patch (commit_patch.go).
+	checkpointPatchRe = regexp.MustCompile(`^/checkpoints/([0-9a-f]{32})/patch$`)
+	sessionPathRe     = regexp.MustCompile(`^/v1/sessions/([0-9a-f]{32})$`)
+	memberKeyIDRe     = regexp.MustCompile(`^k[0-9a-f]{10}$`)
 )
 
 // handleProjects dispatches /v1/projects and /v1/sessions/{id}.
@@ -154,6 +157,8 @@ func (g *Gateway) handleProjects(w http.ResponseWriter, r *http.Request, ip stri
 			data = append(data, snapshotResponse(pr.Snapshots[i]))
 		}
 		return ok(w, Map{"object": "list", "data": data})
+	case checkpointPatchRe.MatchString(sub) && m == http.MethodGet:
+		return g.checkpointPatch(w, k, id, checkpointPatchRe.FindStringSubmatch(sub)[1])
 	case snapshotSubRe.MatchString(sub) && m == http.MethodDelete:
 		return g.deleteSnapshot(w, k, id, snapshotSubRe.FindStringSubmatch(sub)[1])
 	case sub == "/restore" && m == http.MethodPost:
@@ -592,6 +597,15 @@ func (g *Gateway) createSnapshot(w http.ResponseWriter, r *http.Request, k *APIK
 //
 // SECURITY: role and limits are checked under the store lock (NIST AC-3, CWE-770, CWE-362).
 func (g *Gateway) saveSnapshot(keyID, id string, base SnapshotMeta, version int64) (SnapshotMeta, error) {
+	return g.saveSnapshotIf(keyID, id, base, version, nil)
+}
+
+// errSnapshotSkipped: saveSnapshotIf's condition said no; nothing was written.
+var errSnapshotSkipped = errors.New("snapshot not needed")
+
+// saveSnapshotIf is saveSnapshot that first asks cond (under the project's lock, so two callers cannot both pass a
+// check-then-act race, CWE-367); cond false returns errSnapshotSkipped.
+func (g *Gateway) saveSnapshotIf(keyID, id string, base SnapshotMeta, version int64, cond func(*Project) bool) (SnapshotMeta, error) {
 	sid, err := newHexID()
 	if err != nil {
 		return SnapshotMeta{}, err
@@ -600,6 +614,9 @@ func (g *Gateway) saveSnapshot(keyID, id string, base SnapshotMeta, version int6
 	_, err = g.projects.Update(keyID, id, roleEditor, func(p *Project) error {
 		if version >= 0 && p.Version != version {
 			return errProjectConflict
+		}
+		if cond != nil && !cond(p) {
+			return errSnapshotSkipped
 		}
 		if len(p.Snapshots) >= maxProjectSnapshots {
 			return errProjectLimit

@@ -10,6 +10,9 @@ package gateway
 // with Kind "checkpoint", the commit message and the previous checkpoint (projects_api.go, saveSnapshot). It can be
 // looked at, downloaded (export) and restored like every snapshot.
 //
+// The first git_commit of a project first keeps the project as it is as a "Starting point" checkpoint, so the
+// first real checkpoint has something to be compared with (its patch shows only the agent's change).
+//
 // Inputs: {message, mode?} from a caller or a model (untrusted). Output: the checkpoint id, the version, and how many
 // files were added, changed and deleted; or a refusal (nothing to commit, a conflict, the snapshot limit).
 //
@@ -35,9 +38,12 @@ import (
 )
 
 const (
-	commitToolkitVersion   = "0.1.0"
+	commitToolkitVersion   = "0.2.0"
 	snapshotKindCheckpoint = "checkpoint"
 	commitMaxMessageBytes  = 4000
+	// commitInlinePatchBytes: a patch up to this size is put in the answer itself (mode patch); a bigger one is
+	// only linked, so a tool result stays small for the model's context (CWE-400).
+	commitInlinePatchBytes = 32 << 10
 )
 
 func init() {
@@ -104,13 +110,21 @@ func commitTool(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 	if refusal != "" {
 		return nil, false, badToolArg(refusal)
 	}
-	if mode, has := c.args["mode"]; has && mode != nil && mode != "checkpoint" {
-		return nil, false, badToolArg("mode must be checkpoint")
+	mode := "checkpoint"
+	if v, has := c.args["mode"]; has && v != nil {
+		// SECURITY: allow-list of modes (CWE-20).
+		if v != "checkpoint" && v != "patch" {
+			return nil, false, badToolArg("mode must be checkpoint or patch")
+		}
+		mode = v.(string)
 	}
 	if c.key == nil || c.pr == nil {
 		return nil, false, newErr(500, "git_commit needs the caller's key", "internal")
 	}
 	pid := c.pr.ID
+	if e := g.commitStartingPoint(c.keyID, pid); e != nil {
+		return nil, false, e
+	}
 	ds, _, e := g.startDelta(c.key, pid)
 	if e != nil {
 		return nil, false, e
@@ -164,5 +178,42 @@ func commitTool(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 	if meta.Prev != "" {
 		out["prev"] = meta.Prev
 	}
+	if mode == "patch" {
+		out["patch_url"] = "/v1/projects/" + pid + "/checkpoints/" + meta.ID + "/patch"
+		if pr, _, err := g.projects.Get(c.keyID, pid); err == nil {
+			if b, skipped, pe := g.checkpointPatchFor(pr, meta.ID); pe == nil {
+				out["patch_bytes"] = len(b)
+				out["patch_skipped"] = append([]string{}, skipped...)
+				if len(b) <= commitInlinePatchBytes {
+					out["patch"] = string(b)
+				}
+			}
+		}
+	}
 	return out, false, nil
+}
+
+// commitStartingPoint keeps the project's current version as a "Starting point" checkpoint when the project has no
+// checkpoint yet. It must run before the delta: afterwards the old version's file records may already be gone.
+//
+// SECURITY: the check and the save happen under the project's lock (saveSnapshotIf), so two first commits cannot
+// both add one (CWE-367). A full snapshot list is not an error here: git_commit answers snapshot_limit later.
+func (g *Gateway) commitStartingPoint(keyID, pid string) *apiErr {
+	hasCheckpoint := func(p *Project) bool {
+		for _, s := range p.Snapshots {
+			if s.Kind == snapshotKindCheckpoint {
+				return true
+			}
+		}
+		return false
+	}
+	_, err := g.saveSnapshotIf(keyID, pid, SnapshotMeta{Kind: snapshotKindCheckpoint, Label: "Starting point",
+		Message: "Starting point\n\nThe project as it was before the first git_commit."}, -1,
+		func(p *Project) bool { return !hasCheckpoint(p) })
+	switch {
+	case err == nil, errors.Is(err, errSnapshotSkipped), errors.Is(err, errProjectLimit):
+		return nil
+	default:
+		return projectErr(err)
+	}
 }

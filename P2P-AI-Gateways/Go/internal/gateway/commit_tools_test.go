@@ -6,6 +6,11 @@ package gateway
 // are answered as results, not as silent no-ops; checkpoints chain to the previous one.
 
 import (
+	"bytes"
+	"math/rand"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -42,11 +47,22 @@ func TestGitCommitCheckpoint(t *testing.T) {
 		}
 	}
 
-	// Nothing changed yet: a result that says so.
+	// Nothing changed yet: a result that says so. The first call keeps the project as a "Starting point" checkpoint.
 	r := mustStatus(t, commitCall(t, ae, owner, pid, Map{"message": "nothing"}), 200, "unchanged")
 	st := r.json["structured"].(Map)
 	if r.json["is_error"] != true || st["committed"] != false || st["reason"] != "nothing_to_commit" {
 		t.Fatalf("nothing to commit: %v", r.json)
+	}
+	pr, _, _ := ae.gw.projects.Get(ownerID, pid)
+	if len(pr.Snapshots) != 1 || pr.Snapshots[0].Kind != snapshotKindCheckpoint || pr.Snapshots[0].Label != "Starting point" ||
+		pr.Snapshots[0].Version != 1 || pr.Snapshots[0].Prev != "" {
+		t.Fatalf("starting point: %+v", pr.Snapshots)
+	}
+	start := pr.Snapshots[0].ID
+	// Only one starting point, however often git_commit is called.
+	mustStatus(t, commitCall(t, ae, owner, pid, Map{"message": "nothing"}), 200, "unchanged again")
+	if pr, _, _ = ae.gw.projects.Get(ownerID, pid); len(pr.Snapshots) != 1 {
+		t.Fatalf("second starting point: %+v", pr.Snapshots)
 	}
 
 	m.setTree(func(tree map[string]string) { tree["a.txt"] = "ALPHA\n"; tree["n.txt"] = "new\n" })
@@ -54,11 +70,11 @@ func TestGitCommitCheckpoint(t *testing.T) {
 	r = mustStatus(t, commitCall(t, ae, owner, pid, Map{"message": msg}), 200, "commit")
 	st = r.json["structured"].(Map)
 	if r.json["is_error"] != false || st["committed"] != true || st["version"] != float64(2) || st["added"] != float64(1) ||
-		st["modified"] != float64(1) || st["subject"] != "Fix the parser[31m" || st["prev"] != nil {
+		st["modified"] != float64(1) || st["subject"] != "Fix the parser[31m" || st["prev"] != start || st["patch"] != nil {
 		t.Fatalf("checkpoint: %v", r.json)
 	}
 	first := st["checkpoint_id"].(string)
-	pr, _, _ := ae.gw.projects.Get(ownerID, pid)
+	pr, _, _ = ae.gw.projects.Get(ownerID, pid)
 	snap := pr.Snapshots[len(pr.Snapshots)-1]
 	// SECURITY: escape and bell characters and carriage returns are gone (CWE-93, CWE-150).
 	if snap.ID != first || snap.Kind != snapshotKindCheckpoint || snap.Version != 2 || snap.Message != "Fix the parser[31m\n\nLonger detail here." {
@@ -102,5 +118,160 @@ func TestGitCommitOffWithoutWorkspaceSync(t *testing.T) {
 	e := setup(t, nil)
 	if toolkitGates["commit"](e.gw) {
 		t.Fatal("the commit toolkit is offered without workspace sync")
+	}
+}
+
+// gitOrSkip returns the git program, or skips the test where git is not installed.
+func gitOrSkip(t *testing.T) string {
+	t.Helper()
+	git, err := exec.LookPath("git")
+	if err != nil {
+		t.Skip("git not installed")
+	}
+	return git
+}
+
+// runGit runs git with fixed arguments in dir (test helper; the arguments are the test's own, never input).
+func runGit(t *testing.T, git, dir string, stdin []byte, args ...string) string {
+	t.Helper()
+	cmd := exec.Command(git, args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null",
+		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.invalid", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.invalid")
+	if stdin != nil {
+		cmd.Stdin = bytes.NewReader(stdin)
+	}
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+	return string(out)
+}
+
+// gitRepo makes a repository holding tree, committed.
+func gitRepo(t *testing.T, git string, tree map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	runGit(t, git, dir, nil, "init", "-q")
+	for p, c := range tree {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, p)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, p), []byte(c), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runGit(t, git, dir, nil, "add", "-A")
+	runGit(t, git, dir, nil, "commit", "-q", "--allow-empty", "-m", "base")
+	return dir
+}
+
+// The patch mode: the patch is in the answer and at its URL, `git am` takes it, and the result is the checkpoint.
+func TestGitCommitPatch(t *testing.T) {
+	git := gitOrSkip(t)
+	ae := syncEnv(t, func(c *Config) { c.WorkspaceTools = true })
+	owner, _, pid, _, m := deltaProject(t, ae)
+	viewer, viewerID := projectKey(t, ae.env)
+	outsider, _ := projectKey(t, ae.env)
+	mustStatus(t, ae.call("PATCH", "/v1/projects/"+pid, owner, Map{"members": Map{viewerID: "viewer"}}), 200, "members")
+
+	m.setTree(func(tree map[string]string) {
+		tree["a.txt"] = "ALPHA\n"
+		tree["n.txt"] = "no line break at the end"
+		tree["bin.dat"] = "\x00\x01binary"
+		delete(tree, "b.txt")
+	})
+	// SECURITY: body lines that git would read as the end of the message or a diff start stay message text (CWE-93).
+	msg := "Update files\n\nWhy:\n---\ndiff --git a/x b/x\nFrom nobody\nend."
+	r := mustStatus(t, commitCall(t, ae, owner, pid, Map{"message": msg, "mode": "patch"}), 200, "patch")
+	st := r.json["structured"].(Map)
+	cid, _ := st["checkpoint_id"].(string)
+	patch, _ := st["patch"].(string)
+	if st["committed"] != true || cid == "" || st["patch_url"] != "/v1/projects/"+pid+"/checkpoints/"+cid+"/patch" || patch == "" {
+		t.Fatalf("patch answer: %v", r.json)
+	}
+	if sk, _ := st["patch_skipped"].([]any); len(sk) != 1 || sk[0] != "bin.dat" {
+		t.Fatalf("skipped: %v", st["patch_skipped"])
+	}
+	// The download: viewers may read it, outsiders not; text/plain with nosniff.
+	dl := ae.call("GET", "/v1/projects/"+pid+"/checkpoints/"+cid+"/patch", viewer, nil)
+	if dl.status != 200 || dl.text != patch || !strings.HasPrefix(dl.h.Get("Content-Type"), "text/plain") ||
+		dl.h.Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("download: %d %v %q", dl.status, dl.h, dl.text)
+	}
+	mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/checkpoints/"+cid+"/patch", outsider, nil), 404, "outsider")
+	mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/checkpoints/"+strings.Repeat("0", 32)+"/patch", owner, nil), 404, "unknown")
+
+	// git am applies it to a repository holding the starting point, with the message as the commit message.
+	dir := gitRepo(t, git, map[string]string{"a.txt": "alpha\n", "b.txt": "beta\n", "c/d.txt": "delta\n"})
+	runGit(t, git, dir, []byte(patch), "am", "-q")
+	if got := runGit(t, git, dir, nil, "log", "-1", "--format=%B"); strings.TrimSpace(got) != strings.TrimSpace(
+		"Update files\n\nWhy:\n ---\n diff --git a/x b/x\n From nobody\nend.\n\nP2P-AI checkpoint "+cid+", project version 2.\n"+
+			"Not included (binary, too large or too many changes; take them from the checkpoint):\n  bin.dat") {
+		t.Fatalf("commit message:\n%s", got)
+	}
+	for p, want := range map[string]string{"a.txt": "ALPHA\n", "n.txt": "no line break at the end", "c/d.txt": "delta\n"} {
+		if b, err := os.ReadFile(filepath.Join(dir, p)); err != nil || string(b) != want {
+			t.Fatalf("%s after am: %q %v", p, b, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "b.txt")); !os.IsNotExist(err) {
+		t.Fatalf("b.txt not deleted: %v", err)
+	}
+
+	// The previous checkpoint deleted: the patch would be wrong, so it is refused.
+	pr, _, _ := ae.gw.projects.Get(viewerID, pid)
+	mustStatus(t, ae.call("DELETE", "/v1/projects/"+pid+"/snapshots/"+pr.Snapshots[0].ID, owner, nil), 200, "delete start")
+	mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/checkpoints/"+cid+"/patch", owner, nil), 409, "no prev")
+}
+
+// The line diff against git itself: random edits, the hunks applied by `git apply`, give the new file exactly.
+func TestPatchHunksApplyWithGit(t *testing.T) {
+	git := gitOrSkip(t)
+	rng := rand.New(rand.NewSource(7))
+	words := []string{"a", "b", "c", "d", "", "e"}
+	gen := func(n int) string {
+		var sb strings.Builder
+		for i := 0; i < n; i++ {
+			sb.WriteString(words[rng.Intn(len(words))] + "\n")
+		}
+		s := sb.String()
+		if rng.Intn(4) == 0 && s != "" {
+			s = strings.TrimSuffix(s, "\n") // no line break at the end
+		}
+		return s
+	}
+	split := func(s string) []string {
+		if s == "" {
+			return []string{}
+		}
+		l := strings.Split(strings.TrimSuffix(s, "\n"), "\n")
+		if !strings.HasSuffix(s, "\n") {
+			l[len(l)-1] += noNewline
+		}
+		return l
+	}
+	for i := 0; i < 150; i++ {
+		before, after := gen(rng.Intn(25)), gen(rng.Intn(25))
+		if before == after || before == "" || after == "" {
+			continue
+		}
+		a, b := split(before), split(after)
+		ops := diffOps(a, b, patchMaxEdits)
+		if ops == nil {
+			t.Fatalf("case %d: no diff", i)
+		}
+		var sb strings.Builder
+		sb.WriteString("diff --git a/f b/f\n--- a/f\n+++ b/f\n")
+		unifiedHunks(&sb, a, b, ops)
+		dir := gitRepo(t, git, map[string]string{"f": before})
+		runGit(t, git, dir, []byte(sb.String()), "apply", "-")
+		if got, _ := os.ReadFile(filepath.Join(dir, "f")); string(got) != after {
+			t.Fatalf("case %d:\nbefore %q\nafter %q\ngot %q\npatch:\n%s", i, before, after, got, sb.String())
+		}
+	}
+	// More edits than allowed: no diff (the file is listed instead).
+	if diffOps([]string{"a", "b", "c"}, []string{"x", "y", "z"}, 2) != nil {
+		t.Fatal("edit bound not enforced")
 	}
 }
