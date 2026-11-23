@@ -14080,6 +14080,37 @@ profile, sessions, End, password change, sign-out with revoke), `gateway_homes_v
 `check_gateway` (token for the setup's `P2P_GATEWAY_ID`, `GET /v1/models` over the stack's TLS client from `admin.rs`)
 and `home_from_env`. The shell supplies the OS keychain as the `TokenStore`.
 
+#### The master's P2P-AI-Stuns list (`master_list`, added 2026-11-23, ADR-032 phase 5)
+
+For the Connectivity page's P2P-AI-Stuns row and the Setup page's **Use P2P-AI-Stuns** button
+([p2p-ai-stuns.md](docs/features/p2p-ai-stuns.md)).
+
+* `master_source(env)` reads `P2P_MASTER` (`off` = opted out), `P2P_MASTER_REGISTRY_URL` (else
+  `DEFAULT_REGISTRY_URL`) and `P2P_MASTER_ROOT_KEYS` (one or two base64 Ed25519 keys, else `DEFAULT_ROOT_KEYS`). The
+  URL must be `https://` with a plain host, or `http://127.0.0.1`/`http://localhost` for a local test (INSECURE, DEV
+  ONLY). One bad key voids the key setting. Both defaults are empty until the master is live (phase 6), so nothing is
+  fetched.
+* `fetch_master_stuns(env, now)` returns `MasterStuns { state, registry, servers, expires_at, error, preset }`:
+  `opted_out` and `dormant` send nothing. Otherwise it does `GET <registry>/v1/stuns` (no redirects, 10 s, at most
+  1 MiB) and verifies the answer.
+* `verify_master_list(text, root_keys, kind, now)` does what the registry's `verifyMasterList` does:
+  * a strict parse that refuses duplicate keys, floats and unsafe integers;
+  * the root key's signature over `P2PMASTER-CERT-V1\n` + the canonical certificate, inside its window (at most 120
+    days);
+  * the online key's signature over `P2PMASTER-LIST-V1\n` + the canonical list;
+  * the expected kind;
+  * not expired, not more than 300 s in the future, and at most one hour long.
+
+  `canonical` sorts object keys by their UTF-8 bytes and escapes strings exactly as `JSON.stringify` does. The tests in
+  `tests/master_list_vectors.rs` use lists signed by the registry's own code (`tests/data/master/make_vectors.mjs`).
+* `stuns_servers(items)` keeps entries of exactly `{host, port, operator}`: a lower-case host name or IPv4 address,
+  port 1-65535, and operator `project` or `volunteer`. It keeps at most 16 and drops bad ones. `preset` holds the
+  first four as `host:port,...`.
+* Errors reach the page as fixed sentences (signature, out of date, not a list, not reachable), never as the
+  registry's own words.
+
+The shell's `master_stuns(dir)` reads `.env` (shared `read_env`) and runs the fetch off the UI thread.
+
 #### Reading an existing setup back (added 2026-11-16)
 
 `current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None
@@ -14334,6 +14365,13 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
 
 **Account page (2026-11-23, ADR-030 A3, [desktop-account-sign-in.md](docs/features/desktop-account-sign-in.md)).** Sign in with a P2P-AI account in the system browser (loopback PKCE, refresh token in the OS keychain): profile, own password, sessions with End, sign-out; on a gateway computer, Use for my gateway fills Setup's `accounts-homes` option and Check my gateway asks the running gateway. Every role; bottom group.
 
+**P2P-AI-Stuns (2026-11-23, ADR-032 phase 5).** The Connectivity page's **STUN servers for this setup** panel lists
+the P2P-AI-Stuns servers from the master's signed list, verified in Rust and marked **Project** or **Volunteer**. If
+there is no list, it says why: no master address in this release yet, opted out, or the list failed its checks. The
+Setup page's STUN field gets a **Use P2P-AI-Stuns** button beside **Use TandemForge template** while a verified list
+is available. It fills in up to four of the listed servers, which then go through the same checks as a typed value.
+See [p2p-ai-stuns.md](docs/features/p2p-ai-stuns.md) and the core's `master_list` in [desktop-app-core.md](docs/features/desktop-app-core.md).
+
 **Connectivity page (2026-11-17, ADR-026 phase 5, [nat-traversal-design.md](docs/features/nat-traversal-design.md#49-what-users-and-operators-see-desktop-app)).**
 Read-only, in every role:
 
@@ -14444,6 +14482,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 | The NAT check leaks this computer's public address (Connectivity) | Only this setup's own relays are asked unless the operator ticks the public STUN box, which names who then sees the address; the address is hidden on the page until Show; log lines have every IPv4 and bracketed IPv6 address replaced by `<address>` in Rust | CWE-359, CWE-532, NIST AC-21 |
 | The NAT check container gets more than it needs (Connectivity) | `docker run --rm --pull never --read-only --cap-drop ALL --security-opt no-new-privileges:true --user 10008:10008 --memory 64m --pids-limit 32`, a 5 s STUN timeout; the image name and every relay URL must pass allow-lists from `.env`; at most 4 STUN servers; the answer is read up to 64 KiB | CWE-250, CWE-400, CWE-88, NIST AC-6, CM-7 |
 | Hostile text in agent logs or STUN answers (Connectivity) | Parsed into typed fields in Rust, details cut and stripped of control characters; the page renders text only (the UI smoke test names a server `<img src=x onerror=...>`) | CWE-79, CWE-117 |
+| A forged or replayed P2P-AI-Stuns list (Connectivity, Setup) | The Rust core verifies the master's two-level signature under root keys built into the app, the list kind and its one-hour window; it parses strictly and checks every entry's shape. Nothing is fetched when the setup opted out (`P2P_MASTER=off`) or the release has no master address. Plain http is allowed only to loopback (local test). The view shows hosts as text only (ADR-032 phase 5) | CWE-345, CWE-347, CWE-294, CWE-694, CWE-79, NIST SC-8 |
 | The Connectivity page polls too often | Refresh is a button; the 10 s refresh is opt-in and stops when the page closes | CWE-400 |
 | The dev server is reachable from the LAN | Vite listens on 127.0.0.1 only | NIST SC-7 |
 
@@ -20700,12 +20739,13 @@ the setup.
 
 Writing this design does not make anything compliant with these standards; that needs an assessment.
 
-### 4. How to use it (phase 5 parts are still to come)
+### 4. How to use it
 
 1. Desktop app, Setup page, "Connectivity" group: leave **Share with the P2P-AI master gateway** on, or choose
    **Off (opt out)** and read the warning that appears under it.
-2. Same group, **STUN servers**: click **Use TandemForge template** (phase 1, works today) or pick from **P2P-AI-Stuns
-   found through the master** (phase 5).
+2. Same group, **STUN servers**: click **Use TandemForge template** (phase 1), or **Use P2P-AI-Stuns** (phase 5). That
+   button fills in servers from the master's signed list, verified by the app, and appears once the master is live and
+   lists servers. The Connectivity page shows that list, or why there is none.
 3. Press Set up. With sharing off, the setup's node also gets `serve_master: false`, so it refuses master work even if
    a hub sends some.
 
@@ -20752,7 +20792,7 @@ hosting service, not a library.
 | 2 | Origin `master`, node `serve_master` (5 nodes), gateway `GATEWAY_MASTER` on/off + pinned key, desktop checkbox with the warning | P2P-AI | built (this PR); the master URL and key stay empty until phase 6 |
 | 3 | Master registry service + root hub deploy, copy of decentralized code | P2P-AI-Private | registry, Compose deploy and local test runs built and merged 2026-11-21 (P2P-AI-Private #1, tested locally first, per the maintainer); the Cloudflare tunnel profiles are tested in phase 6 |
 | 4 | P2P-AI-Stuns image and binaries, `stuns-register` heartbeat | P2P-AI | built 2026-11-21 ([p2p-ai-stuns.md](docs/features/p2p-ai-stuns.md)) |
-| 5 | Desktop reads and verifies the signed Stuns list, shows it beside the TandemForge preset | P2P-AI | after 3, 4 |
+| 5 | Desktop reads and verifies the signed Stuns list, shows it beside the TandemForge preset | P2P-AI | built 2026-11-23 (desktop core `master_list`, Connectivity page, Setup **Use P2P-AI-Stuns**; dormant until phase 6 ships the registry address and root key) |
 | 6 | Cloudflare domain, first live master + 2 Stuns servers | P2P-AI-Private, Pheonix | needs Pheonix's domain and server |
 
 Releases stay paused (2026-11-21): binaries for P2P-AI-Stuns are built and tested, not released.
@@ -20786,6 +20826,8 @@ Answered 2026-11-21: **all recommended answers** (the maintainer chose "Go with 
   `P2P_REACH_STUN_SERVERS`.
 
 ### 10. Test evidence
+
+Phase 5: [cloud run 2026-11-23](HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md): 203 passed, 0 failed (desktop core with registry-signed vectors, live registry test, UI smoke 72/72).
 
 Phase 1: [cloud run 2026-11-21](HistoryTest/runs/2026-11-21_121500Z_stun_e2b05f6/RUN.md): 187 passed, 0 failed (setup refusals, preset checks in Python, Rust and the view, Connectivity and Setup pages in headless Chromium, Compose render, Go agents).
 
@@ -26365,6 +26407,19 @@ flowchart LR
   `deploy/stuns/`, and `p2preach` in the release binaries (`scripts/release.py binaries`) for Linux, Windows and
   macOS on amd64 and arm64.
 
+#### In the desktop app (phase 5)
+
+The app's Rust core fetches `GET /v1/stuns` from the master registry and verifies the list under the root keys built
+into the app. It then shows the servers on the Connectivity page and offers **Use P2P-AI-Stuns** on the Setup page.
+The core is `master_list` ([desktop-app-core.md](docs/features/desktop-app-core.md)). Nothing is fetched when the setup opted out
+(`P2P_MASTER=off`), or when neither the release nor `.env` names a registry and a root key. For a test, add these to
+the setup's `.env`:
+
+```
+P2P_MASTER_REGISTRY_URL=https://registry.example.org     # or http://127.0.0.1:<port> for a local test (DEV ONLY)
+P2P_MASTER_ROOT_KEYS=<base64 root public key>[,<second key during a rotation>]
+```
+
 ### 3. How it is secure
 
 | Threat | Control | Reference |
@@ -26418,7 +26473,6 @@ govulncheck was not run in this change. The module's dependencies are unchanged 
 
 * The master is not live yet (phase 6), so there is no default registry and nothing is registered unless an
   operator sets `STUNS_REGISTRY_URL`.
-* The desktop app does not read the signed list yet (phase 5).
 * The registry probes the first address the host name resolves to. A name with several addresses must have a
   server on the first one.
 * A server behind its own NAT or firewall without UDP 3478 open fails the probe (`422 probe_failed`) and is not
@@ -26437,6 +26491,8 @@ govulncheck was not run in this change. The module's dependencies are unchanged 
 | `key file: ... must not be readable by group or others` | `chmod 600` the key file |
 
 ### 8. Test evidence
+
+* 2026-11-23, cloud, phase 5 (desktop app): [HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e](HistoryTest/runs/2026-11-23_031548Z_desktop-stuns_fb48f8e/RUN.md): desktop core 111 passed (registry-signed vectors), live test against a running registry with a self-registered `p2preach stuns`, UI smoke 72/72.
 
 * 2026-11-21, cloud: [HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82](HistoryTest/runs/2026-11-21_182017Z_stuns_e365c82/RUN.md):
   Go node module tests (the new `stunscmds_test.go`: format, refusals, verified TLS, no redirect, safe answer
@@ -48152,6 +48208,8 @@ set `P2P_EGRESS_REACH_PUNCH=0` for its `gateway-relay` service ([commands/p2pegr
 | `P2P_REACH_NAME` | relay name | written by setup | `<40 hex>.reach.p2p-ai.invalid` | no container reads it | the gateway's address for nodes; the desktop app reads it for join files when `P2P_PUBLIC_HOST` is empty | public value |
 | `P2P_MASTER` | `on`/`off` | `on` | `on`, `off` | no | sharing with the P2P-AI master gateway (`setup.sh --master`, ADR-032 phase 2); becomes the gateway's `GATEWAY_MASTER`. The compose also sets `GATEWAY_FEDERATION_KEY_FILE=/data/gateway-federation.key` (the member key, created 0600 in the gateway's data volume) | `off` sends nothing to the master (NIST CM-7). `on` is dormant until the master address ships |
 | `P2P_MASTER_NODE` | `1`/`0` | `1` | `1`, `0` | no | the node's `serve_master` (`P2P_NODE_SERVE_MASTER`, also in `compose.windows.yml`); `setup.sh` writes `0` with `--master off` | the node's own refusal of master work, independent of the gateway (CWE-636); the entrypoint refuses anything but `1` or `0` |
+| `P2P_MASTER_REGISTRY_URL` | URL | empty (the release's built-in address once the master is live) | `https://` plain host; `http://127.0.0.1` or `http://localhost` for a local test | no | read only by the desktop app (ADR-032 phase 5): where it fetches the signed P2P-AI-Stuns list; not passed to any container | an https registry with verified TLS; loopback http is INSECURE, DEV ONLY. Not fetched when `P2P_MASTER=off` |
+| `P2P_MASTER_ROOT_KEYS` | base64 list | empty (the release's built-in key) | one or two 32-byte Ed25519 public keys, comma-separated | no | read only by the desktop app: the master root keys the list must be signed under | a public key, not a secret; a wrong or extra key lets that key's holder vouch for lists, so take it only from the project. One malformed key voids the setting (fail closed) |
 | `P2P_REACH_STUN_SERVERS` | host:port list | empty | 0-4 `host:port`, commas | no | extra STUN servers (`setup.sh --stun-servers`, ADR-032 phase 1): passed to the gateway's `reach-agent` as `--stun` and to the node's `gateway-relay` as `P2P_EGRESS_REACH_STUN`; the desktop NAT check asks them too. Empty = relays only | Their operators see this computer's public address (CWE-359); keep empty unless chosen. Values pass setup.sh's allow-list and the agents' own HOST:PORT check (CWE-20) |
 | `P2P_REACH_RENDEZVOUS` | URL list | empty | 0-4 `https://host[:port]` URLs, commas | no | rendezvous services the agent also registers at (`--rendezvous`, phase 3b); passed as `--rendezvous`, where an empty value means none | TLS verified with the system roots; registrations are signed by the agent key for each host (CWE-290). Read by the desktop app for join files |
 | `P2P_REACH_IMAGE` | image | `p2p-ai/reach:dev` | an image reference | no | the agent's image (a release pins it by digest) | |

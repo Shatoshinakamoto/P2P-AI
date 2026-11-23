@@ -1,0 +1,11 @@
+id: 2026-11-23_033910Z_tandemforge-smoke_1b72ce1
+verdict: pass
+verdict_reason: Build exit 0, smoke: all 16 pages loaded with no errors.
+passed: 16
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1b72ce1
+machine: cloud

@@ -120,6 +120,13 @@ container (`docker compose -p p2p-volunteer exec -T p2p-node wget ...`) with fix
 
 **Account page (2026-11-23, ADR-030 A3, [desktop-account-sign-in.md](desktop-account-sign-in.md)).** Sign in with a P2P-AI account in the system browser (loopback PKCE, refresh token in the OS keychain): profile, own password, sessions with End, sign-out; on a gateway computer, Use for my gateway fills Setup's `accounts-homes` option and Check my gateway asks the running gateway. Every role; bottom group.
 
+**P2P-AI-Stuns (2026-11-23, ADR-032 phase 5).** The Connectivity page's **STUN servers for this setup** panel lists
+the P2P-AI-Stuns servers from the master's signed list, verified in Rust and marked **Project** or **Volunteer**. If
+there is no list, it says why: no master address in this release yet, opted out, or the list failed its checks. The
+Setup page's STUN field gets a **Use P2P-AI-Stuns** button beside **Use TandemForge template** while a verified list
+is available. It fills in up to four of the listed servers, which then go through the same checks as a typed value.
+See [p2p-ai-stuns.md](p2p-ai-stuns.md) and the core's `master_list` in [desktop-app-core.md](desktop-app-core.md).
+
 **Connectivity page (2026-11-17, ADR-026 phase 5, [nat-traversal-design.md](nat-traversal-design.md#49-what-users-and-operators-see-desktop-app)).**
 Read-only, in every role:
 
@@ -230,6 +237,7 @@ masks each line and sends it over a Tauri channel that belongs to that one call;
 | The NAT check leaks this computer's public address (Connectivity) | Only this setup's own relays are asked unless the operator ticks the public STUN box, which names who then sees the address; the address is hidden on the page until Show; log lines have every IPv4 and bracketed IPv6 address replaced by `<address>` in Rust | CWE-359, CWE-532, NIST AC-21 |
 | The NAT check container gets more than it needs (Connectivity) | `docker run --rm --pull never --read-only --cap-drop ALL --security-opt no-new-privileges:true --user 10008:10008 --memory 64m --pids-limit 32`, a 5 s STUN timeout; the image name and every relay URL must pass allow-lists from `.env`; at most 4 STUN servers; the answer is read up to 64 KiB | CWE-250, CWE-400, CWE-88, NIST AC-6, CM-7 |
 | Hostile text in agent logs or STUN answers (Connectivity) | Parsed into typed fields in Rust, details cut and stripped of control characters; the page renders text only (the UI smoke test names a server `<img src=x onerror=...>`) | CWE-79, CWE-117 |
+| A forged or replayed P2P-AI-Stuns list (Connectivity, Setup) | The Rust core verifies the master's two-level signature under root keys built into the app, the list kind and its one-hour window; it parses strictly and checks every entry's shape. Nothing is fetched when the setup opted out (`P2P_MASTER=off`) or the release has no master address. Plain http is allowed only to loopback (local test). The view shows hosts as text only (ADR-032 phase 5) | CWE-345, CWE-347, CWE-294, CWE-694, CWE-79, NIST SC-8 |
 | The Connectivity page polls too often | Refresh is a button; the 10 s refresh is opt-in and stops when the page closes | CWE-400 |
 | The dev server is reachable from the LAN | Vite listens on 127.0.0.1 only | NIST SC-7 |
 

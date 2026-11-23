@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0b0c6bd0264674a7e52c0c1f7f67e4aee279279910ada6c9b6932aaee4f9015",
+   "size": 1811
+  },
+  "command.txt": {
+   "sha256": "e64b44331f8bb6368ce98ef9f83863f61340993fb8e7355dcc947cfdc58f00de",
+   "size": 62
+  },
+  "environment.md": {
+   "sha256": "97e30156a6e1b018e286e3ce04dd4ece615e5fc3ea3ad8d14dda75521e6f39f0",
+   "size": 137
+  },
+  "logs/pytest.log": {
+   "sha256": "e7abf9283700492c24060d725bb79684b98ea500a71d5e55eaebd8fa553b90b1",
+   "size": 4822
+  },
+  "results/summary.txt": {
+   "sha256": "292cdf51d2a313608090f15a1ed32acb1b86251d7df0514a796fd4eceb38b4de",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3d7c1d1a0526709a6a3e614930b5298bb8836a8373e90e78065ed1590f37c36",
+  "run_id": "2026-11-23_031548Z_desktop-stuns_fb48f8e"
+ },
+ "run": {
+  "area": "tandemforge-python",
+  "branch_or_pr": "TandemForge claude/project-thread-o1gemy",
+  "collected_utc": "2026-11-23T03:37:59Z",
+  "commit": "1b72ce1",
+  "count_unit": "",
+  "date_utc": "2026-11-23T03:37:59Z",
+  "dirty": false,
+  "duration_s": 121.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-23_033759Z_tandemforge-python_1b72ce1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 999,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Master gateway plan, phase 5 follow-up",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TandemForge Python tests after the serve_master opt-out and the master origin rule",
+  "verdict": "pass",
+  "verdict_reason": "999 passed, 0 failed, 10 skipped; exit code 0."
+ },
+ "schema": 1
+}
