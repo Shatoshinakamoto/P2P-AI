@@ -149,7 +149,12 @@ func (r *ResidentRunner) startLocked(ctx context.Context) error {
 		return &RunError{ExitCode: -1, Detail: "the head answered an unexpected first line"}
 	}
 	if r.Log != nil {
-		r.Log.Info("resident head ready", "layers", f[2]+":"+f[3])
+		if f[2] == "0" && f[3] == "0" {
+			// No head.layers: the head loads its layers with the first request's plan.
+			r.Log.Info("resident head started; its layers load with the first request")
+		} else {
+			r.Log.Info("resident head ready", "layers", f[2]+":"+f[3])
+		}
 	}
 	return nil
 }

@@ -63,7 +63,7 @@ The head process inherits p2pshard's environment, for example `GGML_VK_VISIBLE_D
 JSON lines on stderr. They contain:
 - `p2pshard serving`, `registered with the gateway` (node id, model, heartbeat interval);
 - `request refused` (reason, remote address);
-- `loading the head's layers` (layers) and `resident head ready` (layers), once per head start in resident mode;
+- `loading the head's layers` (layers) and `resident head ready` (layers), once per head start in resident mode with `head.layers`; without it, `resident head started; its layers load with the first request`;
 - `head run done` (job id, turns, seconds, tokens);
 - `head run failed` (job id, exit code, the head's sanitized last status line).
 
