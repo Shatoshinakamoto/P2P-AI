@@ -1,3 +1,25 @@
+## 2026-11-23 — Split sessions: signed per-request plans, p2pshard request authentication, Windows file permission checks
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-294, CWE-345, CWE-208, CWE-74, CWE-78, CWE-214, CWE-532, CWE-377, CWE-400, CWE-770, CWE-732, CWE-601, CWE-605, CWE-787.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:**
+  - `P2P-AI-Gateways/Go/internal/gateway/sharded_pipelines.go`, `server.go`, `config.go`
+  - `P2P-AI-Nodes/Go/internal/shard/*` and `cmd/p2pshard`
+  - `P2P-AI-Distributed/CPP/runtime/src/secure_file.cpp`, `mtls_transport.cpp`, `stage_worker.cpp`, `stage_head.cpp`, `ggml_stage.cpp`
+- **What changed:**
+  - The gateway signs plans only from the admin's pipelines file, and sends them only to the configured head node. Each attempt gets a fresh plan, and each plan is audit-logged (NIST AC-3, AU-2).
+  - p2pshard accepts a request only with a valid HMAC-SHA256 signature from the gateway (constant-time compare), a timestamp within ±300 s and an unused nonce. The nonce cache is bounded and refuses new nonces when full. The body is bounded and validated before anything runs.
+  - The head runs with a fixed argument vector and no shell. The prompt and plan go to 0600 O_EXCL files in a 0700 directory that is removed after the run. Output and run time are bounded, and only one run happens at a time (others get 429).
+  - Chat content cannot forge ChatML turns: it travels as base64, and the markers are inserted by token id.
+  - On Windows, the stage seed, the trust file and p2pshard's secrets are checked against their DACLs: only this account, SYSTEM and Administrators may hold access to a secret, and nobody else may write a trust file. Sockets are not inheritable. The listener uses `SO_EXCLUSIVEADDRUSE`, because Windows' `SO_REUSEADDR` would allow port hijacking (CWE-605).
+  - `connect` waits with `poll` instead of `select`: `FD_SET` is out of bounds for descriptors at or above `FD_SETSIZE` (CWE-787).
+- **Why it is secure now:** deny by default at every hop (NIST AC-3, IA-3). Replay protection works at two layers: the request nonce and the tail's plan ledger (CWE-294). Secrets are owner-only on both platforms (CWE-732, NIST AC-6). Bounds apply to every input (CWE-400, CWE-770).
+- **Accepted risks:**
+  - p2pshard on Windows checks the secret file's DACL by path, then reads it by path (a narrow TOCTOU window on operator-owned files).
+  - The plan header is public by design: it is an authorization bound to its peers and digest.
+  - The plain-HTTP gateway-to-p2pshard link is for loopback and tests only; use `tls_cert`/`tls_key` across machines.
+- **Verification:** HistoryTest/runs/2026-11-23_044252Z_split-sessions_d6d61cd (e2e 11/11), `..._d6d61cd-2` (unit tests, including replay, forged signature, malicious bodies and redirect refusal), `2026-11-23_044252Z_sharded_d6d61cd` (C++ 317/0, 141/0, ctest 19/19), `..._d6d61cd-2` (Windows build). gitleaks: no leaks in the new runs.
+
 ## 2026-11-22 — Podman: no stack without its resource limits; correction to the 2026-11-21 rootless result
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-732 (modes on a shared drive)

@@ -1,3 +1,23 @@
+## 2026-11-23 - Split sessions started by the gateway (S5), and native Windows stage programs
+
+A split model can now be used like any other model: a client asks the gateway, the gateway signs a fresh single-use plan for each request and sends it to the head node, and the head runs the first layers while the tail runs the rest. Guide: [features/split-sessions.md](features/split-sessions.md).
+
+### Added
+- Go gateway: `GATEWAY_SHARDED_PIPELINES_FILE` ([configuration](configuration/gateway-sharded-pipelines.md)). The file lists split models: head node, digest, layer count, stages and plan lifetime. A request for one of those models goes only to its head node, with a signed plan in the `X-P2P-Plan` header. Every issued plan is audit-logged. The setting is also in the admin config schema and in `SPEC.md`.
+- `p2pshard` ([command](commands/p2pshard.md), [configuration](configuration/p2pshard.md)), a new Go program in `P2P-AI-Nodes/Go`. It registers as a `distributed` node, verifies the gateway's signed requests, runs `p2p_stage_head` once per request and answers in Ollama format, streamed or not.
+- `p2p_stage_head --prompt-format chatml`: chat turns as `ROLE<TAB>BASE64` lines. The ChatML markers are inserted by token id.
+- `scripts/split_session_e2e.py` ([command](commands/split-session-e2e.md)): the whole path on one host with real binaries and a real model, on Linux or Windows.
+- C++ `secure_file` module: one place that reads the seed, trust, plan and prompt files on POSIX and Windows.
+
+### Changed
+- The C++ mTLS transport, `p2p_stage_worker`, `p2p_stage_head`, `test_mtls` and `fuzz_text` now build and run on Windows (Winsock; DACL checks instead of mode bits, [stage-worker-files.md](files/stage-worker-files.md#windows)). They also compile against OpenSSL 4.x: `SSL_set1_ipaddr` and `ASN1_STRING_get_length` are used where the old calls are deprecated.
+- `MtlsTransport::connect` waits with `poll` instead of `select`.
+
+### Tests
+- Cloud, Linux CPU, Qwen2.5-0.5B split 12:24 through the real gateway: 11 of 11 checks ([run](../HistoryTest/runs/2026-11-23_044252Z_split-sessions_d6d61cd/RUN.md)).
+- p2pshard 16 and gateway pipeline/schema 6 unit tests, plus the full gateway suite ([run](../HistoryTest/runs/2026-11-23_044252Z_split-sessions_d6d61cd-2/RUN.md)).
+- C++ on Linux: test_mtls 317/0, test_sharded 141/0, ctest 19/19 ([run](../HistoryTest/runs/2026-11-23_044252Z_sharded_d6d61cd/RUN.md)). Windows cross-build of all 17 programs ([run](../HistoryTest/runs/2026-11-23_044252Z_sharded_d6d61cd-2/RUN.md)).
+
 ## 2026-11-23 - Sharded runtime on two real GPUs: 32B split and Qwen3 MoE
 
 The PC runs from the sharded GPU plan (S2 and the real MoE check), single host as Pheonix chose. Guide: [sharded-inference.md, GPU stages](../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md#gpu-stages).

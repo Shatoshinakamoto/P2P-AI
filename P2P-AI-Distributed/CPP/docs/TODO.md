@@ -30,7 +30,7 @@
 - [ ] Local KV-cache ownership per stage
 - [ ] Token streaming, cancellation over network
 - [x] Tail-stage worker binary `p2p_stage_worker` (StageServer behind MtlsListener, 2026-11-02)
-- [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`) and the head binary `p2p_stage_head` (2026-11-08, tested with mock stages over loopback mTLS). Open: a real-model run on two machines, and the gateway calling it for the distributed tier
+- [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`) and the head binary `p2p_stage_head` (2026-11-08, tested with mock stages over loopback mTLS). Gateway integration done 2026-11-23: the gateway signs a plan per request for split models and the `p2pshard` node runs the head (docs/features/split-sessions.md). Open: a real-model run on two machines, and a long-running head mode so the head does not reload its layers per request
 - [ ] Several concurrent sessions per worker (today one at a time; run more processes)
 
 ## Native backend
@@ -39,7 +39,7 @@
       layer mapping, stage-specific tensor loading
 - [~] GGUF parser (gguf.hpp/cpp): tensor enumeration, bounds-checked reads
 - [x] Ed25519 signatures (ed25519_verifier.hpp/cpp): libsodium-backed plan verification, checked against a Go-signed vector (2026-11-08)
-- [~] mTLS transport (mtls_transport.hpp/cpp): OpenSSL TLS 1.3 mutual authentication; `MtlsListener` server side + ctest `mtls_loopback` (2026-11-02). Two-stage protocol runs over it with certificate-to-plan identity binding, and send() has a deadline (2026-11-02). Remaining: a binary that runs a stage server, Windows
+- [~] mTLS transport (mtls_transport.hpp/cpp): OpenSSL TLS 1.3 mutual authentication; `MtlsListener` server side + ctest `mtls_loopback` (2026-11-02). Two-stage protocol runs over it with certificate-to-plan identity binding, and send() has a deadline (2026-11-02). Stage server binary done; Windows build done 2026-11-23 (Winsock, DACL file checks)
 - [ ] Load model metadata (done structurally; verify with real GGUF files)
 - [ ] Enumerate model tensors/layers (done structurally; verify with real GGUF files)
 - [ ] Map layers to runtime stages (llama_adapter::collect_stage_tensors)
@@ -51,7 +51,7 @@
 ## Security
 - [x] Threat model doc, key lifecycle, certificate/trust model (ed25519_verifier + mtls_transport written, THREAT-MODEL.md)
 - [x] Real signatures (Ed25519 via libsodium): linked and tested; plans, stage messages and stage Error frames are signed (2026-11-08)
-- [~] Real transport (mTLS 1.3 via OpenSSL): linked and tested (`test_mtls`). Peer identity from the certificate's SPIFFE ID (URI SAN) since 2026-11-08 (`spiffe_id.hpp`). Open: a Windows build
+- [~] Real transport (mTLS 1.3 via OpenSSL): linked and tested (`test_mtls`). Peer identity from the certificate's SPIFFE ID (URI SAN) since 2026-11-08 (`spiffe_id.hpp`). Windows build done 2026-11-23
 - [x] Replay protection for plans (bounded cache), negative test suite
 - [~] Model digest verification of on-disk weights, resource limits/cgroups: the whole file is hashed before load, and the Docker test's containers have memory and PID caps (2026-11-08). Open: hash and load the same open file (today llama.cpp reopens the path; THREAT-MODEL.md, Accepted Risks)
 - [x] Fuzzing of decoders: fuzz targets for plans, frames, message bodies, GGUF files, decompression, plan_b64 and trust files, and the stage binaries' command lines, run as ctest replays and with libFuzzer + ASan + UBSan (2026-11-08, features/fuzzing.md). It found a GGUF over-allocation, now fixed.

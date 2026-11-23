@@ -1,0 +1,272 @@
+[0/1] Re-running CMake...
+-- ZSTD VERSION: 1.5.7
+-- CMAKE_INSTALL_PREFIX: /usr/local
+-- CMAKE_INSTALL_LIBDIR: lib
+-- ZSTD_LEGACY_SUPPORT defined!
+-- ZSTD_MULTITHREAD_SUPPORT is enabled
+-- Creating build script for LZ4 version: 1.10.0
+-- GPU SDKs: Vulkan=FALSE CUDA=FALSE HIP=0 (device detection for telemetry; GPU compute comes from -DP2PGPU_LLAMA_<GPU>=ON)
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/claude-0/wincross/build
+[1/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/prompt_verifier.cpp.obj
+[2/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/compression.cpp.obj
+In file included from /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_uninitialized.h:63,
+                 from /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/memory:69,
+                 from /home/user/P2P-AI/P2P-AI-Distributed/CPP/runtime/include/p2pgpu/compression.hpp:28,
+                 from /home/user/P2P-AI/P2P-AI-Distributed/CPP/runtime/src/compression.cpp:10:
+In function 'constexpr typename __gnu_cxx::__enable_if<std::__is_byte<_Tp>::__value, void>::__type std::__fill_a1(_Tp*, _Tp*, const _Tp&) [with _Tp = unsigned char]',
+    inlined from 'constexpr void std::__fill_a(_FIte, _FIte, const _Tp&) [with _FIte = unsigned char*; _Tp = unsigned char]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_algobase.h:977:21,
+    inlined from 'constexpr _OutputIterator std::__fill_n_a(_OutputIterator, _Size, const _Tp&, random_access_iterator_tag) [with _OutputIterator = unsigned char*; _Size = long long unsigned int; _Tp = unsigned char]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_algobase.h:1128:20,
+    inlined from 'constexpr _OI std::fill_n(_OI, _Size, const _Tp&) [with _OI = unsigned char*; _Size = long long unsigned int; _Tp = unsigned char]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_algobase.h:1157:29,
+    inlined from 'static constexpr _ForwardIterator std::__uninitialized_default_n_1<true>::__uninit_default_n(_ForwardIterator, _Size) [with _ForwardIterator = unsigned char*; _Size = long long unsigned int]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_uninitialized.h:668:29,
+    inlined from 'static constexpr _ForwardIterator std::__uninitialized_default_n_1<true>::__uninit_default_n(_ForwardIterator, _Size) [with _ForwardIterator = unsigned char*; _Size = long long unsigned int]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_uninitialized.h:660:9,
+    inlined from 'constexpr _ForwardIterator std::__uninitialized_default_n(_ForwardIterator, _Size) [with _ForwardIterator = unsigned char*; _Size = long long unsigned int]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_uninitialized.h:712:20,
+    inlined from 'constexpr _ForwardIterator std::__uninitialized_default_n_a(_ForwardIterator, _Size, allocator<_Tp>&) [with _ForwardIterator = unsigned char*; _Size = long long unsigned int; _Tp = unsigned char]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_uninitialized.h:779:44,
+    inlined from 'constexpr void std::vector<_Tp, _Alloc>::_M_default_append(size_type) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/vector.tcc:650:35,
+    inlined from 'constexpr void std::vector<_Tp, _Alloc>::resize(size_type) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_vector.h:1013:21,
+    inlined from 'virtual p2pgpu::Result<p2pgpu::CompressedPayload> p2pgpu::Lz4Compression::compress(const uint8_t*, size_t, const p2pgpu::CompressionConfig&)' at /home/user/P2P-AI/P2P-AI-Distributed/CPP/runtime/src/compression.cpp:126:13:
+/usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_algobase.h:951:25: warning: 'void* __builtin_memset(void*, int, long long unsigned int)' writing between 1 and 2147483646 bytes into a region of size 0 overflows the destination [-Wstringop-overflow=]
+  951 |         __builtin_memset(__first, static_cast<unsigned char>(__tmp), __len);
+      |         ~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/x86_64-w64-mingw32/bits/c++allocator.h:33,
+                 from /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/allocator.h:46,
+                 from /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/memory:65:
+In member function '_Tp* std::__new_allocator<_Tp>::allocate(size_type, const void*) [with _Tp = unsigned char]',
+    inlined from 'constexpr _Tp* std::allocator< <template-parameter-1-1> >::allocate(std::size_t) [with _Tp = unsigned char]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/allocator.h:198:40,
+    inlined from 'static constexpr _Tp* std::allocator_traits<std::allocator<_Up> >::allocate(allocator_type&, size_type) [with _Tp = unsigned char]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/alloc_traits.h:482:28,
+    inlined from 'constexpr std::_Vector_base<_Tp, _Alloc>::pointer std::_Vector_base<_Tp, _Alloc>::_M_allocate(std::size_t) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_vector.h:378:33,
+    inlined from 'constexpr void std::vector<_Tp, _Alloc>::_M_realloc_insert(iterator, _Args&& ...) [with _Args = {unsigned char}; _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/vector.tcc:459:44,
+    inlined from 'constexpr std::vector<_Tp, _Alloc>::reference std::vector<_Tp, _Alloc>::emplace_back(_Args&& ...) [with _Args = {unsigned char}; _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/vector.tcc:123:21,
+    inlined from 'constexpr void std::vector<_Tp, _Alloc>::push_back(value_type&&) [with _Tp = unsigned char; _Alloc = std::allocator<unsigned char>]' at /usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/stl_vector.h:1296:21,
+    inlined from 'void p2pgpu::put_u32(std::vector<unsigned char>&, uint32_t)' at /home/user/P2P-AI/P2P-AI-Distributed/CPP/runtime/include/p2pgpu/bytes.hpp:18:47,
+    inlined from 'virtual p2pgpu::Result<p2pgpu::CompressedPayload> p2pgpu::Lz4Compression::compress(const uint8_t*, size_t, const p2pgpu::CompressionConfig&)' at /home/user/P2P-AI/P2P-AI-Distributed/CPP/runtime/src/compression.cpp:124:10:
+/usr/lib/gcc/x86_64-w64-mingw32/13-posix/include/c++/bits/new_allocator.h:147:55: note: at offset 5 into destination object of size 4 allocated by 'operator new'
+  147 |         return static_cast<_Tp*>(_GLIBCXX_OPERATOR_NEW(__n * sizeof(_Tp)));
+      |                                                       ^
+[3/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/cluster_planner.cpp.obj
+[4/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/llama_adapter.cpp.obj
+[5/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/ed25519_verifier.cpp.obj
+[6/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/gguf.cpp.obj
+[7/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/gguf_cpu_backend.cpp.obj
+[8/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/control_plane.cpp.obj
+[9/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/tcp_channel.cpp.obj
+[10/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/gguf_inference.cpp.obj
+[11/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/ggml_stage.cpp.obj
+[12/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/backend_registry.cpp.obj
+[13/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/secure_file.cpp.obj
+[14/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/mtls_transport.cpp.obj
+[15/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/stage_protocol.cpp.obj
+[16/221] Building CXX object CMakeFiles/test_backend.dir/runtime/tests/test_backend.cpp.obj
+[17/221] Building CXX object CMakeFiles/interop_tool.dir/runtime/src/interop_tool.cpp.obj
+[18/221] Building CXX object CMakeFiles/test_inference.dir/runtime/tests/test_inference.cpp.obj
+[19/221] Building CXX object CMakeFiles/test_integration.dir/runtime/tests/test_integration.cpp.obj
+[20/221] Building CXX object CMakeFiles/test_runtime.dir/runtime/tests/test_runtime.cpp.obj
+[21/221] Building CXX object CMakeFiles/infer_cli.dir/runtime/src/infer_cli.cpp.obj
+[22/221] Building CXX object CMakeFiles/smoke.dir/runtime/src/smoke_main.cpp.obj
+[23/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/stage_worker.cpp.obj
+[24/221] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/stage_head.cpp.obj
+[25/221] Building CXX object CMakeFiles/fuzz_plan.dir/runtime/fuzz/fuzz_plan.cpp.obj
+[26/221] Building CXX object CMakeFiles/p2p_stage_worker.dir/runtime/src/stage_worker_main.cpp.obj
+[27/221] Building CXX object CMakeFiles/fuzz_frame.dir/runtime/fuzz/fuzz_frame.cpp.obj
+[28/221] Building CXX object CMakeFiles/fuzz_plan.dir/runtime/fuzz/fuzz_replay_main.cpp.obj
+[29/221] Building CXX object CMakeFiles/p2p_stage_head.dir/runtime/src/stage_head_main.cpp.obj
+[30/221] Building CXX object CMakeFiles/fuzz_frame.dir/runtime/fuzz/fuzz_replay_main.cpp.obj
+[31/221] Building CXX object CMakeFiles/fuzz_messages.dir/runtime/fuzz/fuzz_messages.cpp.obj
+[32/221] Building CXX object CMakeFiles/fuzz_messages.dir/runtime/fuzz/fuzz_replay_main.cpp.obj
+[33/221] Building CXX object CMakeFiles/fuzz_decompress.dir/runtime/fuzz/fuzz_decompress.cpp.obj
+[34/221] Building CXX object CMakeFiles/fuzz_gguf.dir/runtime/fuzz/fuzz_gguf.cpp.obj
+[35/221] Building CXX object CMakeFiles/test_sharded.dir/runtime/tests/test_sharded.cpp.obj
+[36/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/common/debug.c.obj
+[37/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/common/entropy_common.c.obj
+[38/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/common/error_private.c.obj
+[39/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/common/fse_decompress.c.obj
+[40/221] Building CXX object CMakeFiles/fuzz_gguf.dir/runtime/fuzz/fuzz_replay_main.cpp.obj
+[41/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/common/threading.c.obj
+[42/221] Building CXX object CMakeFiles/fuzz_decompress.dir/runtime/fuzz/fuzz_replay_main.cpp.obj
+[43/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/common/zstd_common.c.obj
+[44/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/common/pool.c.obj
+[45/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/common/xxhash.c.obj
+[46/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/hist.c.obj
+[47/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/fse_compress.c.obj
+[48/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/zstd_compress_literals.c.obj
+[49/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/zstd_compress_sequences.c.obj
+[50/221] Building CXX object CMakeFiles/fuzz_text.dir/runtime/fuzz/fuzz_replay_main.cpp.obj
+[51/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/huf_compress.c.obj
+[52/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/zstd_compress_superblock.c.obj
+[53/221] Building CXX object CMakeFiles/test_mtls.dir/runtime/tests/test_mtls.cpp.obj
+[54/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/zstd_ldm.c.obj
+[55/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/zstd_compress.c.obj
+[56/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/zstd_preSplit.c.obj
+[57/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/zstd_double_fast.c.obj
+[58/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/zstd_fast.c.obj
+[59/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/decompress/zstd_ddict.c.obj
+[60/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/zstdmt_compress.c.obj
+[61/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/decompress/zstd_decompress.c.obj
+[62/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/zstd_opt.c.obj
+[63/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/dictBuilder/cover.c.obj
+[64/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/dictBuilder/divsufsort.c.obj
+[65/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/decompress/zstd_decompress_block.c.obj
+[66/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/dictBuilder/fastcover.c.obj
+[67/221] Building CXX object CMakeFiles/fuzz_text.dir/runtime/fuzz/fuzz_text.cpp.obj
+[68/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/decompress/huf_decompress.c.obj
+[69/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/dictBuilder/zdict.c.obj
+[70/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/legacy/zstd_v01.c.obj
+[71/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/legacy/zstd_v03.c.obj
+[72/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/legacy/zstd_v02.c.obj
+[73/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/legacy/zstd_v04.c.obj
+[74/221] Building C object _deps/lz4-build/CMakeFiles/lz4_static.dir/tmp/claude-0/src/lz4/lib/lz4file.c.obj
+[75/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/legacy/zstd_v06.c.obj
+[76/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/legacy/zstd_v05.c.obj
+[77/221] Building C object _deps/lz4-build/CMakeFiles/lz4_static.dir/tmp/claude-0/src/lz4/lib/lz4frame.c.obj
+[78/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis128l/aead_aegis128l.c.obj
+[79/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis128l/aegis128l_aesni.c.obj
+[80/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis128l/aegis128l_armcrypto.c.obj
+[81/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis128l/aegis128l_soft.c.obj
+[82/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis256/aead_aegis256.c.obj
+[83/221] Building C object _deps/lz4-build/CMakeFiles/lz4_static.dir/tmp/claude-0/src/lz4/lib/xxhash.c.obj
+[84/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis256/aegis256_aesni.c.obj
+[85/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis256/aegis256_armcrypto.c.obj
+[86/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aes256gcm/aesni/aead_aes256gcm_aesni.c.obj
+[87/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aes256gcm/aead_aes256gcm.c.obj
+[88/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/chacha20poly1305/aead_chacha20poly1305.c.obj
+[89/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/xchacha20poly1305/aead_xchacha20poly1305.c.obj
+[90/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_auth/crypto_auth.c.obj
+[91/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_auth/hmacsha256/auth_hmacsha256.c.obj
+[92/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_auth/hmacsha512/auth_hmacsha512.c.obj
+[93/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis256/aegis256_soft.c.obj
+[94/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_auth/hmacsha512256/auth_hmacsha512256.c.obj
+[95/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/crypto_box_easy.c.obj
+[96/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/crypto_box.c.obj
+[97/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/crypto_box_seal.c.obj
+[98/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/curve25519xsalsa20poly1305/box_curve25519xsalsa20poly1305.c.obj
+[99/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/hchacha20/core_hchacha20.c.obj
+[100/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/hsalsa20/core_hsalsa20.c.obj
+[101/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/hsalsa20/ref2/core_hsalsa20_ref2.c.obj
+[102/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/salsa/ref/core_salsa_ref.c.obj
+[103/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/softaes/softaes.c.obj
+/tmp/claude-0/wincross/build/_deps/sodium-wrapper/libsodium/src/libsodium/crypto_core/softaes/softaes.c:143:1: warning: visibility attribute not supported in this configuration; ignored [-Wattributes]
+  143 | }
+      | ^
+[104/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/generichash_blake2.c.obj
+[105/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/blake2b-compress-avx2.c.obj
+[106/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/blake2b-compress-ref.c.obj
+[107/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/legacy/zstd_v07.c.obj
+[108/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/blake2b-compress-sse41.c.obj
+[109/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/blake2b-compress-ssse3.c.obj
+[110/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/blake2b-ref.c.obj
+[111/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/generichash_blake2b.c.obj
+[112/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_hash/crypto_hash.c.obj
+[113/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/crypto_generichash.c.obj
+[114/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_hash/sha256/hash_sha256.c.obj
+[115/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_hash/sha256/cp/hash_sha256_cp.c.obj
+[116/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_hash/sha512/hash_sha512.c.obj
+[117/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_kdf/blake2b/kdf_blake2b.c.obj
+[118/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_hash/sha512/cp/hash_sha512_cp.c.obj
+[119/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_kdf/crypto_kdf.c.obj
+[120/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_kdf/hkdf/kdf_hkdf_sha256.c.obj
+[121/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_kx/crypto_kx.c.obj
+[122/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_kdf/hkdf/kdf_hkdf_sha512.c.obj
+[123/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_onetimeauth/crypto_onetimeauth.c.obj
+[124/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_onetimeauth/poly1305/onetimeauth_poly1305.c.obj
+[125/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_onetimeauth/poly1305/sse2/poly1305_sse2.c.obj
+[126/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_onetimeauth/poly1305/donna/poly1305_donna.c.obj
+[127/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-encoding.c.obj
+[128/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-fill-block-avx2.c.obj
+[129/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-core.c.obj
+[130/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-fill-block-avx512f.c.obj
+[131/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-fill-block-ssse3.c.obj
+[132/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/ed25519/ref10/ed25519_ref10.c.obj
+[133/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2.c.obj
+[134/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/blake2b-long.c.obj
+[135/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/pwhash_argon2i.c.obj
+[136/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/crypto_pwhash.c.obj
+[137/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/crypto_scalarmult.c.obj
+[138/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/pwhash_argon2id.c.obj
+[139/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/curve25519/sandy2x/curve25519_sandy2x.c.obj
+[140/221] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/tmp/claude-0/src/zstd/lib/compress/zstd_lazy.c.obj
+[141/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-fill-block-ref.c.obj
+[142/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/curve25519/sandy2x/fe51_invert.c.obj
+[143/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/curve25519/sandy2x/fe_frombytes_sandy2x.c.obj
+[144/221] Linking C static library _deps/zstd-build/lib/libzstd.a
+[145/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/curve25519/scalarmult_curve25519.c.obj
+[146/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_secretbox/crypto_secretbox.c.obj
+[147/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_secretbox/xsalsa20poly1305/secretbox_xsalsa20poly1305.c.obj
+[148/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_secretbox/crypto_secretbox_easy.c.obj
+[149/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_shorthash/crypto_shorthash.c.obj
+[150/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_shorthash/siphash24/shorthash_siphash24.c.obj
+[151/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/curve25519/ref10/x25519_ref10.c.obj
+[152/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_secretstream/xchacha20poly1305/secretstream_xchacha20poly1305.c.obj
+[153/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/crypto_sign.c.obj
+[154/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_shorthash/siphash24/ref/shorthash_siphash24_ref.c.obj
+[155/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/ed25519/ref10/keypair.c.obj
+[156/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/ed25519/ref10/open.c.obj
+[157/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/ed25519/ref10/sign.c.obj
+[158/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/chacha20/dolbeau/chacha20_dolbeau-avx2.c.obj
+[159/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/ed25519/sign_ed25519.c.obj
+[160/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/chacha20/dolbeau/chacha20_dolbeau-ssse3.c.obj
+[161/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/crypto_stream.c.obj
+[162/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/chacha20/stream_chacha20.c.obj
+[163/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa20/xmm6/salsa20_xmm6.c.obj
+[164/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa20/xmm6int/salsa20_xmm6int-avx2.c.obj
+[165/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa20/ref/salsa20_ref.c.obj
+[166/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa20/stream_salsa20.c.obj
+[167/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa20/xmm6int/salsa20_xmm6int-sse2.c.obj
+[168/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/xsalsa20/stream_xsalsa20.c.obj
+[169/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_verify/verify.c.obj
+[170/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/chacha20/ref/chacha20_ref.c.obj
+[171/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/randombytes/randombytes.c.obj
+[172/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/sodium/codecs.c.obj
+[173/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/sodium/runtime.c.obj
+[174/221] Building C object _deps/lz4-build/CMakeFiles/lz4_static.dir/tmp/claude-0/src/lz4/lib/lz4hc.c.obj
+[175/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/sodium/version.c.obj
+[176/221] Building C object _deps/lz4-build/CMakeFiles/lz4_static.dir/tmp/claude-0/src/lz4/lib/lz4.c.obj
+[177/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/curve25519xchacha20poly1305/box_curve25519xchacha20poly1305.c.obj
+[178/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/curve25519xchacha20poly1305/box_seal_curve25519xchacha20poly1305.c.obj
+[179/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/randombytes/internal/randombytes_internal_random.c.obj
+/tmp/claude-0/wincross/build/_deps/sodium-wrapper/libsodium/src/libsodium/randombytes/internal/randombytes_internal_random.c:136:1: warning: 'thread' attribute directive ignored [-Wattributes]
+  136 | static TLS InternalRandom stream = {
+      | ^~~~~~
+[180/221] Linking C static library _deps/lz4-build/liblz4.a
+[181/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/ed25519/core_ed25519.c.obj
+[182/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/ed25519/core_ristretto255.c.obj
+[183/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/pbkdf2-sha256.c.obj
+[184/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/crypto_scrypt-common.c.obj
+[185/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/pwhash_scryptsalsa208sha256.c.obj
+[186/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/sse/pwhash_scryptsalsa208sha256_sse.c.obj
+[187/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/scrypt_platform.c.obj
+[188/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/nosse/pwhash_scryptsalsa208sha256_nosse.c.obj
+[189/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/ed25519/ref10/scalarmult_ed25519_ref10.c.obj
+[190/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/ristretto255/ref10/scalarmult_ristretto255_ref10.c.obj
+[191/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_shorthash/siphash24/shorthash_siphashx24.c.obj
+[192/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/randombytes/sysrandom/randombytes_sysrandom.c.obj
+[193/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_shorthash/siphash24/ref/shorthash_siphashx24_ref.c.obj
+[194/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/ed25519/ref10/obsolete.c.obj
+[195/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/sodium/core.c.obj
+[196/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa2012/stream_salsa2012.c.obj
+[197/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_secretbox/xchacha20poly1305/secretbox_xchacha20poly1305.c.obj
+[198/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa2012/ref/stream_salsa2012_ref.c.obj
+[199/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa208/stream_salsa208.c.obj
+[200/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/xchacha20/stream_xchacha20.c.obj
+[201/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa208/ref/stream_salsa208_ref.c.obj
+[202/221] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/sodium/utils.c.obj
+[203/221] Linking C static library _deps/sodium-build/libsodium.a
+[204/221] Linking CXX static library libp2pgpu_runtime.a
+[205/221] Linking CXX executable test_backend.exe
+[206/221] Linking CXX executable smoke.exe
+[207/221] Linking CXX executable interop_tool.exe
+[208/221] Linking CXX executable test_runtime.exe
+[209/221] Linking CXX executable test_inference.exe
+[210/221] Linking CXX executable test_integration.exe
+[211/221] Linking CXX executable infer_cli.exe
+[212/221] Linking CXX executable test_sharded.exe
+[213/221] Linking CXX executable fuzz_plan.exe
+[214/221] Linking CXX executable test_mtls.exe
+[215/221] Linking CXX executable fuzz_gguf.exe
+[216/221] Linking CXX executable fuzz_messages.exe
+[217/221] Linking CXX executable fuzz_frame.exe
+[218/221] Linking CXX executable p2p_stage_worker.exe
+[219/221] Linking CXX executable p2p_stage_head.exe
+[220/221] Linking CXX executable fuzz_decompress.exe
+[221/221] Linking CXX executable fuzz_text.exe
+exit 0

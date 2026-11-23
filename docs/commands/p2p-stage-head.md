@@ -10,14 +10,14 @@ One run serves one prompt with one plan. Plans are single-use: the tail refuses 
 p2p_stage_head --connect IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]
                [--trust-domain DOMAIN]
                --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
-               --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|-
+               --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|- [--prompt-format raw|chatml]
                [--max-new-tokens N] [--n-ctx N] [--threads N] [--backend NAME] [--gpu-device N]
                [--connect-timeout-ms N] [--recv-timeout-ms N] [--send-timeout-ms N]
 p2p_stage_head --help
 ```
 
 ## Build
-Built with the worker when OpenSSL is found on a POSIX host (`P2PGPU_ENABLE_MTLS=ON`, the default). Real compute needs `-DP2PGPU_WITH_LLAMA=ON`; without it the binary still builds and exits 1 with `built without llama.cpp/ggml` when it tries to load the model.
+Built with the worker when OpenSSL is found (`P2PGPU_ENABLE_MTLS=ON`, the default), on POSIX and, since 2026-11-23, on Windows (MinGW-w64/MSYS2: install `mingw-w64-x86_64-openssl`; Winsock sockets, Windows ACL checks for the seed and trust files). OpenSSL 3.x and 4.x both work. Real compute needs `-DP2PGPU_WITH_LLAMA=ON`; without it the binary still builds and exits 1 with `built without llama.cpp/ggml` when it tries to load the model.
 ```
 cmake -S P2P-AI-Distributed/CPP -B build -DP2PGPU_WITH_LLAMA=ON
 cmake --build build --target p2p_stage_head p2p_stage_worker
@@ -45,6 +45,7 @@ Every flag takes exactly one value. `--trusted-gateway` is repeatable. Unknown f
 | `--model` | path | none | GGUF file (qwen2, qwen3 or qwen3moe) | yes | Model file. Only the plan's stage-0 layers are loaded, plus the tokenizer vocabulary. |
 | `--model-sha256` | hex | none | 64 hex characters | yes | SHA-256 of the model file. The plan must name this digest, and the file is hashed and must match before anything parses it (CWE-494). |
 | `--prompt-file` | path or `-` | none | regular file or stdin, 1 byte to 1 MiB | yes | The prompt. `-` reads stdin. The prompt is never logged. |
+| `--prompt-format` | `raw` or `chatml` | `raw` | | no | `raw`: the file is plain text, tokenized as is. `chatml` (added 2026-11-23, used by [p2pshard](p2pshard.md)): one chat turn per line, `ROLE<TAB>BASE64(content)`, roles `system`, `user`, `assistant`, 1-512 turns, CRLF accepted, blank lines skipped, strict base64. The head renders `<\|im_start\|>role\ncontent<\|im_end\|>` per turn and ends with the assistant start, inserting the markers **by token id**, while the content is tokenized with special-token parsing off. SECURITY: text in a message can never open or close a turn (CWE-74); a model without the ChatML control tokens is refused (`ModelNotAllowed`). |
 | `--prompt` | | | | | Refused on purpose: a prompt on the command line is visible to every local user in the process list (CWE-214). |
 | `--max-new-tokens` | integer | 64 | 1-4096 | no | Most tokens to generate. Generation also stops at the model's end-of-generation token. |
 | `--n-ctx` | integer | 512 | 16-32768 | no | Context length for this stage's KV cache. The tail's `--n-ctx` must be at least prompt plus generated tokens too. |
@@ -128,7 +129,7 @@ node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 * **Not a compliance claim.** Formal compliance needs an assessment.
 
 ## Limitations
-* POSIX only, IPv4 only, two stages, Qwen2, Qwen3 or Qwen3 MoE (`qwen3moe`) GGUF, greedy decoding, one device per stage (`--backend`, `--gpu-device`).
+* POSIX and Windows, IPv4 only, two stages, Qwen2, Qwen3 or Qwen3 MoE (`qwen3moe`) GGUF, greedy decoding, one device per stage (`--backend`, `--gpu-device`).
 * The whole output is printed at the end (no token streaming yet).
 * The tail's output is trusted: a malicious tail can return wrong tokens.
 * The model path is opened twice (layers, then tokenizer); keep the model directory writable only by its owner.

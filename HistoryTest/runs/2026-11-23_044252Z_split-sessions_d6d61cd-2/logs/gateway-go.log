@@ -1,0 +1,8 @@
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.037s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	0.843s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.149s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	113.878s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.098s
+exit 0

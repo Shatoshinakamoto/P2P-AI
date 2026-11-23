@@ -20,7 +20,7 @@ All dependencies are fetched by CMake from **pinned release tarballs verified by
 | zstd | 1.5.7 | prompt/file compression (high ratio) | static |
 | lz4 | 1.10.0 | low-latency compression | static |
 | libsodium (via libsodium-cmake) | 1.0.20 | Ed25519 plan/registration signatures, SHA-256, CSPRNG | static, hash-pinned |
-| OpenSSL | optional (≥ 3.0) | mTLS transport (`mtls_transport.cpp`) | built only if `find_package(OpenSSL)` succeeds |
+| OpenSSL | optional (3.x or 4.x) | mTLS transport, `p2p_stage_worker`, `p2p_stage_head`, `test_mtls` | built only if `find_package(OpenSSL)` succeeds; POSIX and, since 2026-11-23, Windows (MSYS2: `pacman -S mingw-w64-x86_64-openssl`; cross-build checked with MinGW-w64 13 and OpenSSL 4.1.0, HistoryTest/runs/2026-11-23_044252Z_sharded_d6d61cd-2) |
 | Python 3 | optional | `interop_python` ctest | stdlib only |
 
 ## Targets
@@ -32,7 +32,7 @@ All dependencies are fetched by CMake from **pinned release tarballs verified by
 | `test_integration` | GGUF v3 parse/fuzz, GGUF-driven 2-stage CPU pipeline, checkpoint recovery, handshake, adaptive compression, TCP loopback, metrics |
 | `smoke` | in-process 80-layer 2-stage planner + pipeline demo |
 | `interop_tool` | emits/checks canonical frames for the Python reference (`tools/interop_test.py`) |
-| `fuzz_plan`, `fuzz_frame`, `fuzz_messages`, `fuzz_gguf`, `fuzz_decompress`, `fuzz_text` | fuzz targets for every untrusted-input decoder, built as regression replays and run by ctest (`fuzz_text` only with mTLS on POSIX). With `-DP2PGPU_FUZZ=ON` (Clang) also `fuzz_<name>_libfuzzer`. See `docs/features/fuzzing.md` |
+| `fuzz_plan`, `fuzz_frame`, `fuzz_messages`, `fuzz_gguf`, `fuzz_decompress`, `fuzz_text` | fuzz targets for every untrusted-input decoder, built as regression replays and run by ctest (`fuzz_text` only with mTLS). With `-DP2PGPU_FUZZ=ON` (Clang) also `fuzz_<name>_libfuzzer`. See `docs/features/fuzzing.md` |
 
 ## Build flags and security hardening
 

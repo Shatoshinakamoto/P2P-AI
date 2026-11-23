@@ -18,7 +18,7 @@ p2p_stage_worker --help
 ```
 
 ## Build
-The binary is built when OpenSSL is found on a POSIX host (`P2PGPU_ENABLE_MTLS=ON`, the default). Real compute needs `-DP2PGPU_WITH_LLAMA=ON`. Without it the binary still builds, and exits 1 with `built without llama.cpp/ggml` when it tries to load the model.
+The binary is built when OpenSSL is found (`P2PGPU_ENABLE_MTLS=ON`, the default), on POSIX and, since 2026-11-23, natively on Windows (MinGW-w64/MSYS2 with `mingw-w64-x86_64-openssl`). On Windows the permission rules for the seed and trust files are checked on the file's DACL ([stage-worker-files.md](../files/stage-worker-files.md#windows)), and the listener uses `SO_EXCLUSIVEADDRUSE` so no other process can bind the same port. Real compute needs `-DP2PGPU_WITH_LLAMA=ON`. Without it the binary still builds, and exits 1 with `built without llama.cpp/ggml` when it tries to load the model.
 ```
 cmake -S P2P-AI-Distributed/CPP -B build -DP2PGPU_WITH_LLAMA=ON
 cmake --build build --target p2p_stage_worker
@@ -149,7 +149,7 @@ A systemd unit should add the usual sandboxing: `User=p2p-worker`, `NoNewPrivile
 * **Not a compliance claim.** These controls follow NIST SP 800-53 (SC-8, SC-13, IA-3, AC-3, AU-2, AU-3) and OWASP ASVS V9, but formal compliance needs an assessment.
 
 ## Limitations
-* POSIX only. IPv4 only. One session at a time per process; run several workers on different ports for more throughput.
+* POSIX and Windows. IPv4 only. One session at a time per process; run several workers on different ports for more throughput.
 * Tail stage only, two stages, Qwen2, Qwen3 or Qwen3 MoE (`qwen3moe`) GGUF, greedy decoding (see sharded-inference.md). One device per stage.
 * The tail's output is trusted: a malicious tail can return wrong tokens.
 * No live reload. Restart to pick up a new CRL, trust file or certificate.

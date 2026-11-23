@@ -1,0 +1,11 @@
+id: 2026-11-23_044252Z_split-sessions_d6d61cd
+verdict: pass
+verdict_reason: not recorded
+passed: 11
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d6d61cd2
+machine: cloud
