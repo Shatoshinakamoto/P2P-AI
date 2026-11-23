@@ -3,14 +3,20 @@
 ## Purpose
 Runs the **head stage** of a two-node layer-sharded model: the first layers of a pinned GGUF file on this machine, the rest on a [`p2p_stage_worker`](p2p-stage-worker.md) tail. It takes an execution plan signed by a gateway (the `plan_b64` value from the Go gateway's `POST /v1/admin/plans`, see [features/gateway-plan-signing.md](../features/gateway-plan-signing.md)), checks the plan itself, loads only its own layers and the tokenizer, connects to the tail over mutually authenticated TLS 1.3, generates greedily, and prints the text. This is the head-side driver of distributed inference (REQUIREMENTS R-007). The protocol is described in [`sharded-inference.md`](../../P2P-AI-Distributed/CPP/docs/features/sharded-inference.md).
 
-One run serves one prompt with one plan. Plans are single-use: the tail refuses a plan it has already served, so sign a new plan for every run.
+It has two modes:
+- **One request** (the default, `--mode once`): one run serves one prompt with one plan, then exits.
+- **Resident** (`--mode serve`, added 2026-11-23): the head loads its layers once, then answers one request after another from stdin in the [serve protocol](#serve-protocol---mode-serve). [p2pshard](p2pshard.md) uses this by default, so a big model is not reloaded for every answer. On the maintainer PC that reload was about a minute per answer for a 32B model.
+
+Plans are single-use in both modes: the tail refuses a plan it has already served, so every request needs a new plan.
 
 ## Synopsis
 ```
 p2p_stage_head --connect IPV4:PORT --ca CA.pem --cert NODE.pem --key NODE.key [--crl CRL.pem]
                [--trust-domain DOMAIN]
                --peer-id ID --identity-seed SEED.hex --trust TRUST.txt --trusted-gateway ID...
-               --plan PLAN.b64 --model MODEL.gguf --model-sha256 HEX --prompt-file PATH|- [--prompt-format raw|chatml]
+               --model MODEL.gguf --model-sha256 HEX [--prompt-format raw|chatml]
+               --plan PLAN.b64 --prompt-file PATH|-          (one request, the default)
+             | --mode serve [--layers BEGIN:END]              (resident: requests on stdin)
                [--max-new-tokens N] [--n-ctx N] [--threads N] [--backend NAME] [--gpu-device N]
                [--connect-timeout-ms N] [--recv-timeout-ms N] [--send-timeout-ms N]
 p2p_stage_head --help
@@ -41,13 +47,15 @@ Every flag takes exactly one value. `--trusted-gateway` is repeatable. Unknown f
 | `--identity-seed` | path | none | 64 hex characters, mode 0600 | yes | This node's Ed25519 signing key seed; it signs every frame sent to the tail. Secret. Same checks as the worker's ([stage-worker-files.md](../files/stage-worker-files.md#identity-seed)). |
 | `--trust` | path | none | trust file | yes | Pinned keys: the gateways that sign plans and the **tail** (its frames are verified with its key). Format: [stage-worker-files.md](../files/stage-worker-files.md#trust-file). |
 | `--trusted-gateway` | string, repeatable | none | `[A-Za-z0-9._:-]{1,128}`, must have a key in `--trust` | yes | Gateways whose plans this head accepts (deny by default, NIST AC-3). |
-| `--plan` | path | none | regular file, at most 32 KiB | yes | The plan as standard base64 (the gateway's `plan_b64` value). Line breaks are allowed; anything else, or the whole JSON answer, is refused. Plans are public, so the file needs no special mode. |
+| `--mode` | `once` or `serve` | `once` | | no | `once`: one plan and one prompt from files, then exit. `serve`: resident head; see [Serve protocol](#serve-protocol---mode-serve). With `serve`, `--plan` and `--prompt-file` are refused, because every request carries its own. |
+| `--layers` | `BEGIN:END` | none (load with the first plan) | `0 <= BEGIN < END <= 100000`, decimal | no, `serve` only | Loads these layers at start, before the `READY` line, so the first answer is as fast as the others. Every plan must then give this node exactly this range, or it is refused with `NotAssigned`. Without it, the first authorized plan decides the range and later plans must match it. |
+| `--plan` | path | none | regular file, at most 32 KiB | yes (`once`) | The plan as standard base64 (the gateway's `plan_b64` value). Line breaks are allowed; anything else, or the whole JSON answer, is refused. Plans are public, so the file needs no special mode. |
 | `--model` | path | none | GGUF file (qwen2, qwen3 or qwen3moe) | yes | Model file. Only the plan's stage-0 layers are loaded, plus the tokenizer vocabulary. |
 | `--model-sha256` | hex | none | 64 hex characters | yes | SHA-256 of the model file. The plan must name this digest, and the file is hashed and must match before anything parses it (CWE-494). |
-| `--prompt-file` | path or `-` | none | regular file or stdin, 1 byte to 1 MiB | yes | The prompt. `-` reads stdin. The prompt is never logged. |
+| `--prompt-file` | path or `-` | none | regular file or stdin, 1 byte to 1 MiB | yes (`once`) | The prompt. `-` reads stdin. The prompt is never logged. |
 | `--prompt-format` | `raw` or `chatml` | `raw` | | no | `raw`: the file is plain text, tokenized as is. `chatml` (added 2026-11-23, used by [p2pshard](p2pshard.md)): one chat turn per line, `ROLE<TAB>BASE64(content)`, roles `system`, `user`, `assistant`, 1-512 turns, CRLF accepted, blank lines skipped, strict base64. The head renders `<\|im_start\|>role\ncontent<\|im_end\|>` per turn and ends with the assistant start, inserting the markers **by token id**, while the content is tokenized with special-token parsing off. SECURITY: text in a message can never open or close a turn (CWE-74); a model without the ChatML control tokens is refused (`ModelNotAllowed`). |
 | `--prompt` | | | | | Refused on purpose: a prompt on the command line is visible to every local user in the process list (CWE-214). |
-| `--max-new-tokens` | integer | 64 | 1-4096 | no | Most tokens to generate. Generation also stops at the model's end-of-generation token. |
+| `--max-new-tokens` | integer | 64 | 1-4096 | no | Most tokens to generate (`once`; in `serve` each request names its own, 1-4096). Generation also stops at the model's end-of-generation token. |
 | `--n-ctx` | integer | 512 | 16-32768 | no | Context length for this stage's KV cache. The tail's `--n-ctx` must be at least prompt plus generated tokens too. |
 | `--max-model-bytes` | integer | 8589934592 (8 GiB) | 1048576-4398046511104 | no | Largest GGUF file this stage loads (added 2026-11-23). Raise it for a big model, for example to the file's exact size; p2pshard and `p2psplit` do that for files over 8 GiB. Bounds what an unexpected file can make the stage map (CWE-770). |
 | `--threads` | integer | 0 | 0-1024 | no | Compute threads; 0 uses every hardware thread. |
@@ -67,13 +75,27 @@ Every flag takes exactly one value. `--trusted-gateway` is repeatable. Unknown f
 6. The model: hashed against `--model-sha256`, validated, and only stage 0's layers loaded; then the tokenizer; the model's layer count must equal the plan's.
 7. The connection: mTLS, and the peer id in the tail's certificate (its SPIFFE ID, in `--trust-domain` when set) must equal the plan's stage-1 peer id. Every frame from the tail must be signed by that peer's key.
 
+## Serve protocol (`--mode serve`)
+Between the head and the program that started it, over the head's stdin and stdout, in binary mode (also on Windows). stdout carries only these lines and the answer bytes. stderr keeps the usual status lines.
+
+| Direction | Line | Then |
+|---|---|---|
+| head to parent, once | `P2PHEAD1 READY <layer_begin> <layer_end>` (`0 0` until the first plan loads the layers) | |
+| parent to head, per request | `P2PHEAD1 RUN <plan_bytes> <prompt_bytes> <max_new_tokens>` | the plan (`plan_b64` text), then the prompt in `--prompt-format` |
+| head to parent | `P2PHEAD1 OK <text_bytes> <tokens> <hit_eos 0\|1> <prompt_tokens>` | the generated text (control characters removed) |
+| head to parent | `P2PHEAD1 ERR <1\|2> <detail_bytes>` | a short status text (1 runtime, 2 plan or request), printable ASCII, at most 300 bytes |
+
+Every line ends with `\n` and is at most 128 bytes. Request fields are decimal with no sign or leading zero: plan 1 to 32768 bytes, prompt 1 to 1048576 bytes, max_new_tokens 1-4096. A malformed request line means the stream is out of step: the head answers `ERR 2` and exits 2. EOF on stdin ends the head with exit 0. A refused plan or a failed session is only an `ERR` answer; the head keeps its layers and waits for the next request. If the layers cannot be loaded on the first plan, the head answers `ERR 1` and exits 1.
+
+Each request's plan goes through the same checks as a one-shot plan (steps 3 and 4 below), plus a check that it assigns the loaded layer range. The tail still enforces single use. So a resident head authorizes exactly what a one-shot head does.
+
 ## Environment variables
 None are read.
 
 ## Exit codes
 | Code | Meaning |
 |---|---|
-| 0 | Text generated, or `--help`. |
+| 0 | Text generated, or `--help`. In `serve` mode: stdin closed. |
 | 1 | Runtime error: the model or tokenizer failed to load (wrong file, built without llama.cpp), the connection failed, or the session failed (for example the tail refused the plan as already used: `session failed [PlanReplay]`). |
 | 2 | Usage, configuration or plan error: bad flags, unusable seed or trust file, the plan was refused (with its error code), an empty or oversized prompt, or a model whose layer count differs from the plan. |
 
@@ -126,7 +148,8 @@ node-b  8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c
 * **Authentication:** mTLS with the tail's SPIFFE peer id bound to the plan, and every protocol frame signed both ways (CWE-287, CWE-290, NIST IA-3, SC-8).
 * **Replay:** plans are single-use at the tail (its ledger); the head never retries a plan (CWE-294).
 * **Prompt confidentiality:** the prompt never appears on the command line or in logs (CWE-214, CWE-532). It does travel to the tail as activations, inside TLS. The tail sees enough to reconstruct the generated text; join only tails you trust.
-* **Bounds:** plan file 32 KiB, prompt 1 MiB, at most 4096 new tokens, deadlines on connect, send and receive (CWE-400, CWE-770).
+* **Bounds:** plan file 32 KiB, prompt 1 MiB, at most 4096 new tokens, deadlines on connect, send and receive (CWE-400, CWE-770). In `serve` mode every length on stdin is checked before a byte of it is read, and protocol lines are capped at 128 bytes.
+* **Resident mode** changes no authorization: each request's plan is verified on its own, the prompt arrives on a private pipe from the parent (never argv or a file), and the KV cache is reset at the start of every session, so one request's context never reaches the next.
 * **Not a compliance claim.** Formal compliance needs an assessment.
 
 ## Limitations

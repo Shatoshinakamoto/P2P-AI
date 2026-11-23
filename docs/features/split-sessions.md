@@ -78,7 +78,7 @@ flowchart LR
   H --> T[p2p_stage_worker, layers K..N, GPU T]
   H --> S[p2pshard, 127.0.0.1:11500 or docker0]
   G[gateway container + compose.split.yml] -- HTTPS host.docker.internal, HMAC + plan --> S
-  S -- runs per request --> P[p2p_stage_head, layers 0..K, GPU H]
+  S -- keeps running, one request at a time on stdin --> P[p2p_stage_head --mode serve, layers 0..K, GPU H]
   P -- mTLS --> T
 ```
 
@@ -101,7 +101,7 @@ Security of this path:
 No new third-party dependencies. The gateway, p2pshard and `p2psplit` use the Go standard library; `p2psplit` uses `golang.org/x/sys/windows` (already in the module) for its owner-only folder DACL and job object. p2pshard's Windows file check uses `golang.org/x/sys` v0.50.0, which is already a module dependency. The stages use OpenSSL 3.x or 4.x (system or MSYS2 package), libsodium, zstd, lz4 and llama.cpp at the versions pinned in `P2P-AI-Distributed/CPP/CMakeLists.txt`. No dependency version changed in this step. A live CVE lookup was not repeated for this change. Run `govulncheck ./...` in both Go modules and `osv-scanner` over the C++ lockfiles before a release.
 
 ## 6. Limitations and known risks
-- **The head reloads its layers for every request.** `p2p_stage_head` is one process per prompt, so each answer pays the model load: seconds for small models, longer for 32B. A long-running head mode would remove this.
+- **The head's GPU memory stays in use while p2pshard runs.** Since 2026-11-23 the head is resident by default (`head.mode` `resident`): its layers load once and every answer reuses them. Before, every answer reloaded them, which was about a minute per answer for 32B on the maintainer PC. The price is that both GPUs stay busy until Stop. `head.mode` `per_request` brings back the old behaviour when memory matters more than speed.
 - **Streaming arrives in one chunk.** The head prints the answer at the end, so a streamed request gets the whole text in one chunk followed by the done line.
 - **No tools, images, files or JSON formats.** These requests get 400; the head would silently drop them.
 - **Greedy sampling only**, as in the stage runtime. `options.num_predict` can lower the operator's `max_new_tokens`, never raise it.

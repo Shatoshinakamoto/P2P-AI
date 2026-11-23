@@ -934,6 +934,53 @@ int main() {
     CHECK(!with({"--connect-timeout-ms", "60001"}).ok());
     CHECK(!with({"--prompt-file", ""}).ok());
     CHECK(!with({"--bogus", "1"}).ok());
+    {  // --mode serve: resident head; plans and prompts per request on stdin, never from files named at start
+      CHECK(good.ok() && !good.value().serve);
+      std::vector<std::string> sv;  // base without --plan and --prompt-file
+      for (size_t i = 0; i < base.size(); i += 2)
+        if (base[i] != "--plan" && base[i] != "--prompt-file") { sv.push_back(base[i]); sv.push_back(base[i + 1]); }
+      auto plus = [&](std::vector<std::string> extra) {
+        auto a = sv;
+        a.insert(a.end(), extra.begin(), extra.end());
+        return parse_stage_head_args(a);
+      };
+      auto s1 = plus({"--mode", "serve"});
+      CHECK(s1.ok() && s1.value().serve && !s1.value().serve_preload);
+      auto s2 = plus({"--mode", "serve", "--layers", "0:46"});
+      CHECK(s2.ok() && s2.value().serve_preload && s2.value().serve_layer_begin == 0 && s2.value().serve_layer_end == 46);
+      CHECK(!plus({"--mode", "serve", "--plan", "p.b64"}).ok());       // the plan comes per request
+      CHECK(!plus({"--mode", "serve", "--prompt-file", "-"}).ok());    // so does the prompt
+      CHECK(!plus({"--mode", "serve", "--layers", "5:5"}).ok());
+      CHECK(!plus({"--mode", "serve", "--layers", "46"}).ok());
+      CHECK(!plus({"--mode", "serve", "--layers", "-1:4"}).ok());
+      CHECK(!plus({"--mode", "resident"}).ok());
+      CHECK(!plus({}).ok());                                           // once mode still needs --plan
+      CHECK(!with({"--layers", "0:46"}).ok());                         // --layers only with --mode serve
+      CHECK(with({"--mode", "once"}).ok());
+    }
+    {  // serve protocol request line: strict, bounded before any payload byte is read (CWE-20, CWE-770)
+      auto r = parse_serve_request("P2PHEAD1 RUN 1200 340 64");
+      CHECK(r.ok() && r.value().plan_bytes == 1200 && r.value().prompt_bytes == 340 && r.value().max_new_tokens == 64);
+      CHECK(parse_serve_request("P2PHEAD1 RUN 32768 1048576 4096").ok());
+      CHECK(!parse_serve_request("P2PHEAD1 RUN 32769 1 1").ok());      // plan over kMaxPlanFileBytes
+      CHECK(!parse_serve_request("P2PHEAD1 RUN 1 1048577 1").ok());    // prompt over kMaxPromptBytes
+      CHECK(!parse_serve_request("P2PHEAD1 RUN 1 1 4097").ok());
+      CHECK(!parse_serve_request("P2PHEAD1 RUN 0 1 1").ok());
+      CHECK(!parse_serve_request("P2PHEAD1 RUN 01 1 1").ok());         // no leading zeros
+      CHECK(!parse_serve_request("P2PHEAD1 RUN +1 1 1").ok());
+      CHECK(!parse_serve_request("P2PHEAD1 RUN 1  1 1").ok());         // single spaces only
+      CHECK(!parse_serve_request("P2PHEAD1 RUN 1 1 1 ").ok());
+      CHECK(!parse_serve_request("P2PHEAD1 RUN 1 1").ok());
+      CHECK(!parse_serve_request("P2PHEAD1 RUN 1 1 1 1").ok());
+      CHECK(!parse_serve_request("P2PHEAD2 RUN 1 1 1").ok());
+      CHECK(!parse_serve_request("P2PHEAD1 RUN 1 1 1\r").ok());
+      CHECK(!parse_serve_request(std::string(200, '1')).ok());
+      CHECK(serve_ready_line(0, 46) == "P2PHEAD1 READY 0 46\n");
+      CHECK(serve_ok_line(5, 7, true, 30) == "P2PHEAD1 OK 5 7 1 30\n");
+      CHECK(serve_err_message(2, "bad\nplan") == "P2PHEAD1 ERR 2 8\nbad?plan");  // controls never reach the stream
+      CHECK(serve_err_message(7, "x") == "P2PHEAD1 ERR 2 1\nx");
+      CHECK(serve_err_message(1, std::string(400, 'y')).size() == std::string("P2PHEAD1 ERR 1 300\n").size() + 300);
+    }
     {  // --prompt-format: raw (default) or chatml only
       auto chat = with({"--prompt-format", "chatml"});
       CHECK(chat.ok() && chat.value().chat_prompt);
