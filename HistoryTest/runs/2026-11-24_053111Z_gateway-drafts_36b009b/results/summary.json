@@ -1,0 +1,34 @@
+{
+ "repo": "Shatoshinakamoto/P2P-AI",
+ "sha": "36b009bde16802b14e6a7dc69c7a0e63a05a9f7e",
+ "label": "PR #636",
+ "finished": "2026-11-24T05:31:11Z",
+ "os": "windows",
+ "summary": "success",
+ "checks": [
+  {
+   "name": "test-all",
+   "state": "success",
+   "description": "passed 2 steps (18m19s)",
+   "seconds": 1099.8753290000022
+  },
+  {
+   "name": "desktop",
+   "state": "success",
+   "description": "passed 8 steps (3m09s)",
+   "seconds": 189.8835783000104
+  },
+  {
+   "name": "volunteer-setup-ps1",
+   "state": "success",
+   "description": "passed 1 steps (8s)",
+   "seconds": 8.666299300006358
+  },
+  {
+   "name": "scripts",
+   "state": "success",
+   "description": "passed 1 steps (5s)",
+   "seconds": 5.286464600008912
+  }
+ ]
+}

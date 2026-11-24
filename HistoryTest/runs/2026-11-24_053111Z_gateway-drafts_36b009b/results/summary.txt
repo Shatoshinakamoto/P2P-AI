@@ -1,0 +1,11 @@
+id: 2026-11-24_053111Z_gateway-drafts_36b009b
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 36b009bd
+machine: pc
