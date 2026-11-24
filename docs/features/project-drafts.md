@@ -123,6 +123,6 @@ None new. Standard library and the gateway's existing project store.
 ## 8. Test evidence
 
 `internal/gateway/drafts_sync_test.go`: node copies of a draft, collections into the draft, main untouched,
-refusals. `internal/gateway/drafts_test.go`: lifecycle and roles, promote conflicts and delete, flow files need owner
+refusals (cloud run [2026-11-24_055927Z_gateway-drafts_c0e3755](../../HistoryTest/runs/2026-11-24_055927Z_gateway-drafts_c0e3755/RUN.md)). `internal/gateway/drafts_test.go`: lifecycle and roles, promote conflicts and delete, flow files need owner
 confirmation, limits, tamper and persistence across a restart. PC runs are listed in
 [HistoryTest/README.md](../../HistoryTest/README.md) under area `gateway-drafts`.

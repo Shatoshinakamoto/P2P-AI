@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c68151c1a984bd52cff852edc2c78ee392165c90434e66e0db0cc9637b10e802",
+   "size": 1491
+  },
+  "command.txt": {
+   "sha256": "dc14ca9cead5a7bd0865cd933705e0e245e45ed48b158720e98d00c616400cca",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "209caa33cb9ceaae99293aa54dcd1b2d417b4296998b4b1406d0b8a170a3d6b4",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "26dd56e798ff88994c0befcc3da651d64a957d3726a20c3c46174428000b5166",
+   "size": 587
+  },
+  "results/summary.txt": {
+   "sha256": "4efd7223098fc129775f5770ae1c6469ff657914367ee12ff0a7d87b8cec31fe",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "abd304b9065d87c90b118a7545c26c1e53484b1824e654ed58ab5cec4ab900ad",
+  "run_id": "2026-11-24_053111Z_gateway-drafts_36b009b"
+ },
+ "run": {
+  "area": "gateway-drafts",
+  "branch_or_pr": "PR 636",
+  "collected_utc": "",
+  "commit": "c0e37558",
+  "count_unit": "packages",
+  "date_utc": "2026-11-24T05:59:27Z",
+  "dirty": false,
+  "duration_s": 131.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_055927Z_gateway-drafts_c0e3755",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full module after U4a sync through drafts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
