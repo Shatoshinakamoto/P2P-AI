@@ -182,7 +182,7 @@ func TestDraftLimitsTamperAndPersistence(t *testing.T) {
 	for i := 0; i < maxProjectDrafts; i++ {
 		ids = append(ids, mustStatus(t, e.call("POST", "/v1/projects/"+pid+"/drafts", owner, Map{}), 201, "draft").json["id"].(string))
 	}
-	mustStatus(t, e.call("POST", "/v1/projects/"+pid+"/drafts", owner, Map{}), 429, "over the draft limit")
+	mustStatus(t, e.call("POST", "/v1/projects/"+pid+"/drafts", owner, Map{}), 409, "over the draft limit")
 
 	// A tampered manifest (unsafe path) is refused on read and on promote.
 	pr := liveProject(t, e, ownerID, pid)

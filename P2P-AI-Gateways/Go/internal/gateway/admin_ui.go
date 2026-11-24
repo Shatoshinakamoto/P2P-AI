@@ -444,6 +444,15 @@ var configSchema = []configSetting{
 	{"MCP_ENDPOINT", "agents", "bool", "false", nil, nil, nil, "Remote MCP endpoint (/v1/projects/{id}/mcp) for MCP clients such as Hermes: a project's workspace tools. Needs WORKSPACE_TOOLS."},
 	// SECURITY: sandbox tools for MCP clients run code; off by default, each such call waits for an approval.
 	{"MCP_EXEC", "agents", "bool", "false", nil, nil, nil, "MCP sessions opened with ?access=exec may call sandbox tools (run_command, run_tests, ...); every call that runs code waits for an approval of the session's key (/v1/projects/{id}/mcp/approvals). Needs MCP_ENDPOINT and EXEC."},
+	// Flow files (flow_api.go, ADR-035): the gateway's ceiling; owners and P2P-AI.md can only narrow it.
+	{"FLOW_COPY_KINDS", "agents", "list", "universal,linux", nil, nil, nil, "Copy kinds flow runs may use: universal, linux, windows, macos. Add windows and macos only where those sandbox runners exist."},
+	{"FLOW_SYNC_METHODS", "agents", "list", "drafts", nil, nil, nil, "Sync methods owners may turn on: drafts, shared-volume, git. shared-volume is still refused for public projects."},
+	{"FLOW_DEFAULT_PRESET", "agents", "enum", "universal-first", nil, nil, []string{"universal-first", "os-direct", "universal-only", "matrix-test", "review", "port"}, "Preset for projects without a flow file or an owner choice."},
+	// SECURITY: package registries widen the supply-chain surface; off by default.
+	{"FLOW_ALLOW_REGISTRIES", "agents", "bool", "false", nil, nil, nil, "Flows may ask for network: registries when the owner allows it too (needs the egress allow-list)."},
+	{"FLOW_MAX_STEPS", "agents", "integer", "200", fp(1), fp(1000), nil, "Most model steps any flow may set."},
+	{"FLOW_WALL_MINUTES", "agents", "integer", "120", fp(1), fp(1440), nil, "Longest run in minutes any flow may set."},
+	{"FLOW_IMAGES", "agents", "list", "", nil, nil, nil, "Signed image names flows may pick, as kind=name,kind=name. Empty = the setup default image only."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
 	// Request tracing (tracing.go): opt-in; spans never hold prompts, answers, keys or tokens.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7479dd1bbeeba261ab422f2984e52c2ea66a4e294052b362260c263dfcfa39b2",
+   "size": 1552
+  },
+  "command.txt": {
+   "sha256": "3fab27cc4c37b0db59636bc57ac89b7de2d5dc00a76d83269241935786893592",
+   "size": 23
+  },
+  "environment.md": {
+   "sha256": "f8a2d8868cf8816e49b2c5645e9354b415bfd05f3ed0e67fcca1562d43adc5df",
+   "size": 148
+  },
+  "logs/gw-full2.log": {
+   "sha256": "0fa3038657c9ee2ce99f10421cb9a2afde15b4ca73da308baf40a57581bcf3f6",
+   "size": 587
+  },
+  "results/summary.txt": {
+   "sha256": "01b8b4bf52df5b75300374b2b8954cec5443231bd14e2f416a3618274926c6a7",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "829f548fbd570165ba0274ceb07b3967b5db12da986ffec15d2918161005fe51",
+  "run_id": "2026-11-24_050720Z_gateway-drafts_c667225"
+ },
+ "run": {
+  "area": "gateway-drafts",
+  "branch_or_pr": "636",
+  "collected_utc": "2026-11-24T05:07:21Z",
+  "commit": "c6672258",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:07:21Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_050721Z_gateway-drafts_c667225",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-035 build thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "full gateway module, cloud, after adding GATEWAY_FLOW_* to the admin schema",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

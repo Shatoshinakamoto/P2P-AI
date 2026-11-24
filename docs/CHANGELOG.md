@@ -15,6 +15,7 @@
   settings). Gateway ceiling `GATEWAY_FLOW_COPY_KINDS`, `GATEWAY_FLOW_SYNC_METHODS`, `GATEWAY_FLOW_DEFAULT_PRESET`,
   `GATEWAY_FLOW_ALLOW_REGISTRIES`, `GATEWAY_FLOW_MAX_STEPS`, `GATEWAY_FLOW_WALL_MINUTES`, `GATEWAY_FLOW_IMAGES`.
 - YAML schema errors now carry the line of the key.
+- The admin settings page lists the `GATEWAY_FLOW_*` keys (agents group).
 
 ### Changed
 - Workspace commit code split into `parseCommitChanges`, `placeCommitFiles` and `applyCommitChanges`, shared by
