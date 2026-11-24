@@ -5,6 +5,8 @@
 //	POST /v1/projects/{id}/workspace/sync   start (or confirm) a copy of the current version  (editor)
 //	                                        optional body {"os": "windows"}: on a Windows runner
 //	GET  /v1/projects/{id}/workspace/sync   state of the last copy (and of the last delta)    (viewer)
+//	                                        ?os=windows: the Windows copy (ADR-035 U1b)
+//	GET  /v1/projects/{id}/copies           every copy of the project, one per kind               (viewer)
 //	GET  /v1/node/files/{file_id}           node listener: content of one granted file        (attached node)
 //
 // Bringing a copy's changes back is node_workspace_delta.go (slice D2b).
@@ -37,6 +39,10 @@
 //     Windows only when the caller asks for {"os": "windows"}, and then only to a runner whose
 //     probe confirmed Windows; a copy asked for without it never goes there. The body is an
 //     allow-list: no other field, no other value (CWE-20, NIST AC-4, CM-7).
+//   - One copy per kind (ADR-035 U1b): a project may hold a default copy (a node whose runner is
+//     not Windows) and a Windows copy at the same time. Each kind has its own slot, its own
+//     delta and its own tool lock, keyed by copyKey; the routing rules above still decide which
+//     node may hold which kind, so the kinds never share a node folder (CWE-362, NIST AC-4).
 //   - Node error text is never shown to users; only codes from a fixed list are (CWE-209).
 //   - Starts, results and grant refusals are logged with ids and counts only (NIST AU-2,
 //     AU-3, CWE-532).
@@ -125,6 +131,8 @@ type projectSync struct {
 	// authenticates again may have restarted with an empty workspace folder (a tmpfs, say),
 	// so a copy counts as present only while that session lasts.
 	session string
+	// key is the copy's slot in workspaceSyncState (copyKey of the project id and OS).
+	key string
 	// base is the manifest that was sent, by path (never changed after the copy starts). A
 	// delta is checked against it and merged with it (node_workspace_delta.go).
 	base map[string]syncRef
@@ -241,6 +249,47 @@ func syncView(pid string, s *projectSync) Map {
 // syncOSWindows is the one value the "os" field of POST .../workspace/sync takes.
 const syncOSWindows = "windows"
 
+// nodeCopyOS lists the OS values a node copy may have: "" is the default copy (a node whose
+// runner is not Windows), syncOSWindows the Windows copy. Order is the order of GET .../copies.
+var nodeCopyOS = []string{"", syncOSWindows}
+
+// copyKey is the slot of project pid's copy for osName in workspaceSyncState: the project id for
+// the default copy (unchanged from one copy per project), "<id>/windows" for the Windows copy.
+func copyKey(pid, osName string) string {
+	if osName == "" {
+		return pid
+	}
+	return pid + "/" + osName
+}
+
+// resolveLocked picks the copy a request means. With osWant set, that kind's slot. Without it,
+// the default copy when one exists, else the Windows copy when one exists (so a project that
+// only has a Windows copy behaves as it did with one copy per project), else the default slot.
+// Caller holds mu.
+func (s *workspaceSyncState) resolveLocked(pid, osWant string) string {
+	if osWant != "" {
+		return copyKey(pid, osWant)
+	}
+	if s.projects[pid] != nil {
+		return pid
+	}
+	if s.projects[copyKey(pid, syncOSWindows)] != nil {
+		return copyKey(pid, syncOSWindows)
+	}
+	return pid
+}
+
+// readCopyOS reads the optional ?os= of a GET that names one copy: "" or "windows".
+//
+// Security: allow-list; anything else is 400 (CWE-20).
+func readCopyOS(r *http.Request) (string, *apiErr) {
+	switch v := r.URL.Query().Get("os"); v {
+	case "", syncOSWindows:
+		return v, nil
+	}
+	return "", newErr(400, `"os" must be "windows" or left out`, "invalid_request")
+}
+
 // maxSyncOptionsBytes bounds the optional body of POST .../workspace/sync ({"os": "windows"}).
 const maxSyncOptionsBytes = 1024
 
@@ -318,11 +367,17 @@ func (g *Gateway) handleWorkspaceSync(w http.ResponseWriter, r *http.Request, k 
 	}
 	a := g.attach
 	if r.Method == http.MethodGet {
+		osq, e := readCopyOS(r)
+		if e != nil {
+			return e
+		}
 		offline := a.offlineAfter()
 		a.wsync.mu.Lock()
 		defer a.wsync.mu.Unlock()
+		a.wsync.initLocked()
+		key := a.wsync.resolveLocked(id, osq)
 		var cp *projectSync
-		if s := a.wsync.projects[id]; s != nil {
+		if s := a.wsync.projects[key]; s != nil {
 			c := *s
 			cp = &c
 			// A ready copy on a node that left or restarted may be gone: say so rather than
@@ -332,7 +387,7 @@ func (g *Gateway) handleWorkspaceSync(w http.ResponseWriter, r *http.Request, k 
 			}
 		}
 		view := syncView(id, cp)
-		if d := a.wsync.deltas[id]; d != nil {
+		if d := a.wsync.deltas[key]; d != nil {
 			view["delta"] = deltaView(id, d)
 		}
 		return ok(w, view)
@@ -351,6 +406,61 @@ func (g *Gateway) handleWorkspaceSync(w http.ResponseWriter, r *http.Request, k 
 	}
 	send(w, status, view, nil)
 	return nil
+}
+
+// listCopies serves GET /v1/projects/{id}/copies: the project's node copies, one per kind, with
+// their state, version and whether they are behind the main version (viewer).
+//
+// SECURITY: the same role check as GET .../workspace/sync (NIST AC-3); only ids, counts and fixed
+// state words are shown, never node error text (CWE-209).
+func (g *Gateway) listCopies(w http.ResponseWriter, k *APIKey, id string) *apiErr {
+	if g.attach == nil || !g.Cfg.WorkspaceSync {
+		return newErr(503, "workspace sync is not enabled on this gateway", "service_unavailable")
+	}
+	pr, _, err := g.projects.Get(k.ID, id)
+	if err != nil {
+		return projectErr(err)
+	}
+	a := g.attach
+	offline := a.offlineAfter()
+	a.wsync.mu.Lock()
+	defer a.wsync.mu.Unlock()
+	a.wsync.initLocked()
+	data := make([]any, 0, len(nodeCopyOS))
+	for _, osName := range nodeCopyOS {
+		key := copyKey(id, osName)
+		s := a.wsync.projects[key]
+		if s == nil {
+			continue
+		}
+		c := *s
+		if why := a.peerState(c.PeerID, c.session, offline); c.State == "ready" && why != "" {
+			c.State, c.Error = "stale", why
+		}
+		view := syncView(id, &c)
+		kind := "default"
+		if osName != "" {
+			kind = osName
+		}
+		view["object"], view["kind"] = "project.copy", kind
+		view["behind_main"] = c.Version != pr.Version
+		if fam := a.peerRunnerFamily(c.PeerID); fam != "" {
+			view["runner_os"] = fam
+		}
+		if d := a.wsync.deltas[key]; d != nil {
+			view["delta"] = deltaView(id, d)
+		}
+		data = append(data, view)
+	}
+	return ok(w, Map{"object": "list", "project_id": id, "main_version": pr.Version, "data": data})
+}
+
+// peerRunnerFamily is the OS family a peer's runner reports ("" when none). Takes a.mu (lock
+// order: wsync.mu, then a.mu).
+func (a *nodeAttach) peerRunnerFamily(peerID string) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return runnerFamily(a.peers[peerID])
 }
 
 // startSync starts a copy of pr's current version on a node, or confirms the copy already
@@ -379,18 +489,21 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant string) (Map, int, *ap
 	sort.Slice(refs, func(i, j int) bool { return refs[i].Path < refs[j].Path })
 	digest := manifestDigest(refs)
 	wsID := nodeWorkspaceID(id)
+	// One slot per kind (ADR-035 U1b). The node folder name stays prj-<id>: the routing below
+	// never puts two kinds on one node (Windows copies only on Windows runners, others never).
+	key := copyKey(id, osWant)
 
 	// Reserve the project's slot (one copy per project, a bounded number per gateway), pick
 	// a node and queue the command, all under wsync.mu: a keep-list sent to a node at the same
 	// moment (sendKeepList) then always lists this copy. Lock order: wsync.mu, then a.mu.
 	a.wsync.mu.Lock()
 	a.wsync.initLocked()
-	prev := a.wsync.projects[id]
+	prev := a.wsync.projects[key]
 	switch {
 	case prev != nil && prev.State == "pending":
 		a.wsync.mu.Unlock()
 		return nil, 0, newErr(409, "a copy of this project is already running", "sync_in_progress")
-	case a.wsync.deltaRunningLocked(id):
+	case a.wsync.deltaRunningLocked(key):
 		// SECURITY: a new copy would replace the folder the node is reading changes from.
 		a.wsync.mu.Unlock()
 		return nil, 0, newErr(409, "the copy's changes are being collected", "delta_in_progress")
@@ -400,7 +513,7 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant string) (Map, int, *ap
 		c := *prev
 		a.wsync.mu.Unlock()
 		return syncView(id, &c), 200, nil // already there: nothing to send
-	case a.wsync.tools[id]:
+	case a.wsync.tools[key]:
 		// SECURITY: a new copy would replace the folder a tool is working in (CWE-362).
 		a.wsync.mu.Unlock()
 		return nil, 0, newErr(409, "a tool call on this project is running; retry shortly", "tool_in_progress")
@@ -497,8 +610,8 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant string) (Map, int, *ap
 		return nil, 0, newErr(503, "the node is busy; retry shortly", "busy")
 	}
 	st := &projectSync{PeerID: peerID, session: sess, WorkspaceID: wsID, Version: pr.Version, Manifest: digest,
-		State: "pending", Files: len(refs), Bytes: total, StartedAt: time.Now().Unix(), base: base, OS: osWant}
-	a.wsync.projects[id] = st
+		State: "pending", Files: len(refs), Bytes: total, StartedAt: time.Now().Unix(), base: base, OS: osWant, key: key}
+	a.wsync.projects[key] = st
 	a.wsync.pending++
 	c := *st
 	a.wsync.mu.Unlock()
@@ -510,10 +623,10 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant string) (Map, int, *ap
 		u.workers.Add(1)
 		go func() {
 			defer u.workers.Done()
-			a.awaitSync(id, st, peerID, sess, cid, gh, ch, offline)
+			a.awaitSync(key, st, peerID, sess, cid, gh, ch, offline)
 		}()
 	} else {
-		go a.awaitSync(id, st, peerID, sess, cid, gh, ch, offline)
+		go a.awaitSync(key, st, peerID, sess, cid, gh, ch, offline)
 	}
 	return syncView(id, &c), 202, nil
 }
@@ -589,7 +702,8 @@ wait:
 	return res, reason
 }
 
-// awaitSync waits for the node's result, checks it and records the outcome. It always
+// awaitSync waits for the node's result, checks it and records the outcome. pid is the copy's
+// slot (copyKey), which is also what the log lines name. It always
 // removes the grant and the result channel.
 func (a *nodeAttach) awaitSync(pid string, st *projectSync, peerID, sess, cid, grantHash string, ch chan Map, offline time.Duration) {
 	res, reason := a.waitResult(ch, peerID, sess, cid, offline)
@@ -660,38 +774,45 @@ func (g *Gateway) forgetProjectSync(pid string) {
 	if a == nil {
 		return
 	}
-	a.wsync.mu.Lock()
-	st := a.wsync.projects[pid]
-	delete(a.wsync.projects, pid)
-	// SECURITY: a delta of the deleted project can upload nothing more, and the files it
-	// already sent are deleted here (those stored before the project's records were deleted
-	// went with them; later ones are refused by receiveFile) (CWE-459).
+	// Every kind's copy goes (ADR-035 U1b: a project may hold one per kind).
+	type drop struct{ peer, ws string }
+	var drops []drop
 	var orphans []string
 	orphanOwner := ""
-	if d := a.wsync.deltas[pid]; d != nil {
-		if gr := a.wsync.uploads[d.grantHash]; gr != nil {
-			orphanOwner = gr.owner
-			for id := range gr.files {
-				orphans = append(orphans, id)
+	a.wsync.mu.Lock()
+	for _, osName := range nodeCopyOS {
+		key := copyKey(pid, osName)
+		st := a.wsync.projects[key]
+		delete(a.wsync.projects, key)
+		// SECURITY: a delta of the deleted project can upload nothing more, and the files it
+		// already sent are deleted here (those stored before the project's records were deleted
+		// went with them; later ones are refused by receiveFile) (CWE-459).
+		if d := a.wsync.deltas[key]; d != nil {
+			if gr := a.wsync.uploads[d.grantHash]; gr != nil {
+				orphanOwner = gr.owner
+				for id := range gr.files {
+					orphans = append(orphans, id)
+				}
 			}
+			delete(a.wsync.uploads, d.grantHash)
+			delete(a.wsync.deltas, key)
 		}
-		delete(a.wsync.uploads, d.grantHash)
-		delete(a.wsync.deltas, pid)
-	}
-	peer, ws := "", ""
-	if st != nil {
-		peer, ws = st.PeerID, st.WorkspaceID
+		if st != nil && st.PeerID != "" {
+			drops = append(drops, drop{st.PeerID, st.WorkspaceID})
+		}
 	}
 	a.wsync.mu.Unlock()
 	for _, id := range orphans {
 		_ = g.AttachmentStore.Delete(orphanOwner, id)
 	}
-	if peer == "" {
+	if len(drops) == 0 {
 		return
 	}
 	a.mu.Lock()
-	if p := a.peers[peer]; p != nil {
-		_, _, _ = a.enqueueLocked(p, "workspace_drop", Map{"workspace_id": ws, "origin": "public"}, false)
+	for _, d := range drops {
+		if p := a.peers[d.peer]; p != nil {
+			_, _, _ = a.enqueueLocked(p, "workspace_drop", Map{"workspace_id": d.ws, "origin": "public"}, false)
+		}
 	}
 	a.mu.Unlock()
 }
@@ -773,7 +894,7 @@ func (a *nodeAttach) copyOnWindows(pid string) bool {
 	a.wsync.mu.Lock()
 	defer a.wsync.mu.Unlock()
 	a.wsync.initLocked()
-	st := a.wsync.projects[pid]
+	st := a.wsync.projects[a.wsync.resolveLocked(pid, "")]
 	return st != nil && st.State == "ready" && a.peerRunsWindows(st.PeerID)
 }
 

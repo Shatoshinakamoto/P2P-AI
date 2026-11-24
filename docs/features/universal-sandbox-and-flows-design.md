@@ -457,12 +457,12 @@ HistoryTest evidence. Releases stay paused.
 | Phase | What | Repository | Depends on |
 |---|---|---|---|
 | U0 | This design, ADR-035, Nexus Engine docs | P2P-AI, nexus-engine | (this PR) |
-| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix) | P2P-AI | S2 |
+| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](node-workspace-sync.md)); OS-named tools still to do | P2P-AI | S2 |
 | U2 | `universal-lite-debian12` image, persistent runner mode, compose service, options, isolation probe | P2P-AI | S4, S5 |
 | U3 | Universal tool host: `filesystem`, `git`, `code`, `quality`, `build`, `sync` toolkits | P2P-AI | U1, U2 |
 | U4 | Sync push/pull/promote, conflict rules, portability checks, same-machine cache (`drafts`) | P2P-AI | U1 |
 | U4b | `shared-volume` (read-only mounts + per-copy overlay, SMB share for the VM) and `git` (bundles through drafts) sync methods | P2P-AI | U4 |
-| U5 | Flow parsers for all four forms (S1), JSON Schema, convert route, presets, flow engine (stage-scoped tools), flow routes and docs | P2P-AI | S1, S3, U3, U4 |
+| U5 | Flow parsers for all four forms (S1), JSON Schema, convert route, presets, flow engine (stage-scoped tools), flow routes and docs. **Built 2026-11-24:** parsers, presets, policy, convert, flow routes and owner settings ([files/flow-file.md](../files/flow-file.md)); JSON Schema and the flow engine still to do | P2P-AI | S1, S3, U3, U4 |
 | U6 | Desktop app flow editor and checkboxes; IDE and VS Code views (copies, sync state, per-OS diffs) | P2P-AI, P2P-AI-IDE | U5 |
 | U7 | `universal-full` and UBI 9 images, `security` and `cross` toolkits, `pkg-cache` | P2P-AI | S6 |
 | U8 | macOS copies (ADR-033 N10) join flows | P2P-AI | N8 |

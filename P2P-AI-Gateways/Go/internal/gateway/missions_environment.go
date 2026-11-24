@@ -58,7 +58,7 @@ func (g *Gateway) missionEnvironment(projectID string, need Trust) (here string,
 	}
 	peerID := ""
 	a.wsync.mu.Lock()
-	if st := a.wsync.projects[projectID]; st != nil && st.State == "ready" {
+	if st := a.wsync.projects[a.wsync.resolveLocked(projectID, "")]; st != nil && st.State == "ready" {
 		peerID = st.PeerID
 	}
 	a.wsync.mu.Unlock()

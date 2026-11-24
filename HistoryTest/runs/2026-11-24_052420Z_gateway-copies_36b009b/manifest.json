@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d99468059bf5dcd0570946f95eabb5b902da7c07e4af259c1930ae60a0f2f35e",
+   "size": 1850
+  },
+  "command.txt": {
+   "sha256": "54bdcd398748a430d2f93be9f68e732415f637b50d63a03d54a1f24880e328dc",
+   "size": 64
+  },
+  "environment.md": {
+   "sha256": "bf08b209afaf7cf34bad87d5695f23a17bd8ef6209c0df0b6f2d1343a3660677",
+   "size": 148
+  },
+  "logs/gw-full3.log": {
+   "sha256": "d606f28136cdcb49809521f2f47af254d135aced97847f7e9d534338e82188a5",
+   "size": 587
+  },
+  "results/summary.txt": {
+   "sha256": "bc77aca7a81bfd4fded9df485e3cc17bc99b29407a23b87ed27afa82cfc068f6",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ce81fa080e2f0011e41a080b7aa33bf6d689748e4709c141710085dfd9f6b2c6",
+  "run_id": "2026-11-24_050721Z_gateway-drafts_c667225"
+ },
+ "run": {
+  "area": "gateway-copies",
+  "branch_or_pr": "636",
+  "collected_utc": "2026-11-24T05:24:20Z",
+  "commit": "36b009bd",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:24:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_052420Z_gateway-copies_36b009b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-035 U1b build thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "full gateway module with one copy per kind (U1b), cloud",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

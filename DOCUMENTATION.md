@@ -7739,10 +7739,11 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](do
 | `GET` · `HEAD` | `/v1/projects/{id}/workspace/files/{path}` | viewer | Entry metadata; `?download=1` returns the content | |
 | `POST` | `/v1/projects/{id}/workspace/commit` | editor | Commit changes `{base_version, changes[]}`; each change adds a file id, copies a path or deletes | |
 | `POST` | `/v1/projects/{id}/workspace/sync` | editor | Copy the current version to an attached Go node; optional body `{"os": "windows"}` puts it on a confirmed Windows sandbox runner (only then) | `WORKSPACE_SYNC`; [node-workspace-sync.md](docs/features/node-workspace-sync.md) |
-| `GET` | `/v1/projects/{id}/workspace/sync` | viewer | State of the last copy and delta | `WORKSPACE_SYNC` |
-| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Bring the node copy's changes back as the next version, when nothing conflicts | `WORKSPACE_SYNC` |
+| `GET` | `/v1/projects/{id}/workspace/sync` | viewer | State of the copy and its delta; `?os=windows` names the Windows copy | `WORKSPACE_SYNC` |
+| `GET` | `/v1/projects/{id}/copies` | viewer | Every node copy of the project, one per kind (default, windows), with state, version and `behind_main` | `WORKSPACE_SYNC`; [node-workspace-sync.md](docs/features/node-workspace-sync.md#one-copy-per-kind-adr-035-u1b-2026-11-24) |
+| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Bring the node copy's changes back as the next version, when nothing conflicts; optional `{"os": "windows"}` | `WORKSPACE_SYNC` |
 | `GET` | `/v1/projects/{id}/workspace/tools` | viewer | The workspace tools of the node copy | `WORKSPACE_TOOLS`; [node-workspace-tools.md](docs/features/node-workspace-tools.md) |
-| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer (read tools), editor (write and exec tools) | Run one tool on the node copy `{arguments?, timeout_ms?}`; exec tools also need `EXEC` for the key | `WORKSPACE_TOOLS`; [sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md) |
+| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer (read tools), editor (write and exec tools) | Run one tool on the node copy `{arguments?, timeout_ms?, os?}` (`os: "windows"` picks the Windows copy); exec tools also need `EXEC` for the key | `WORKSPACE_TOOLS`; [sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md) |
 | `GET` | `/v1/projects/{id}/context` | viewer | Context pool state: index version, staleness, build progress | `CONTEXT_POOL`; [context-pool.md](docs/features/context-pool.md) |
 | `DELETE` | `/v1/projects/{id}/context` | editor | Delete the pool's index | `CONTEXT_POOL` |
 | `POST` | `/v1/projects/{id}/context/build` | editor | Build the index (202), optionally with model-built summaries | `CONTEXT_POOL` |
@@ -26500,6 +26501,25 @@ The node that holds the previous copy is preferred, so unchanged files are reuse
 eligible node with the fewest running jobs (ties by peer id). When the copy moves to another node, the gateway also
 sends `workspace_drop` to the node that held it, if that node is still attached.
 
+#### One copy per kind (ADR-035 U1b, 2026-11-24)
+
+A project can hold two node copies at the same time: the **default** copy (on a node whose runner is not
+Windows) and the **Windows** copy (on a node whose runner the probe confirmed as Windows). Each has its own slot,
+its own collection (delta) and its own tool lock, so a test on Windows and an edit on Linux do not wait for each
+other. The routing rules above still decide which node may hold which kind, so the two never share a node folder
+(both are named `prj-<id>` on their own node).
+
+- `POST .../workspace/sync` without `os` makes or refreshes the default copy; with `{"os": "windows"}` the Windows
+  copy. Neither moves or drops the other.
+- Requests that name a copy: `GET .../workspace/sync?os=windows`, `POST .../workspace/sync/delta` with
+  `{"os": "windows"}`, `GET .../workspace/tools?os=windows`, and `"os": "windows"` in a tool call's body.
+  Without `os` they mean the default copy when there is one, else the Windows copy (so a project with only a
+  Windows copy works as before).
+- `GET /v1/projects/{id}/copies` lists every copy with `kind` (`default` or `windows`), `state`, `version`,
+  `behind_main` (true when main has moved since the copy was made), `runner_os` and the last `delta`.
+- Deleting the project drops every copy on every node that holds one.
+- The universal sandbox copy (ADR-035 U2) and macOS copies (U8) are later phases.
+
 #### Keep-list
 
 Each time a node starts a session and sends its capabilities, a node that advertises `prune_v1` gets one signed
@@ -26573,8 +26593,9 @@ sequenceDiagram
 | Method | Path | Role | Success | Errors |
 |---|---|---|---|---|
 | `POST` | `/v1/projects/{id}/workspace/sync` | editor | 202 copy started (`state: pending`); 200 when the current version is already on a live node (nothing is sent). Optional body `{"os": "windows"}`: the copy goes to a node whose sandbox runner the probe confirmed as Windows, and the view shows `"os": "windows"`; without it the copy never goes to a Windows runner | 400 `invalid_request` (a body with another field or value), 403 viewer, 404 no access, 409 `sync_in_progress`, 413 `too_large` (over 10000 files, or a body over 1 KiB), 503 `service_unavailable` (feature off), `no_capacity` (no eligible node; for Windows: no confirmed Windows runner, or still being probed), `busy` (16 copies running, or the node's command queue is full) |
-| `GET` | `/v1/projects/{id}/workspace/sync` | viewer | 200 state of the last copy, with `delta` once a collection has run | 404 no access, 503 feature off |
-| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | 202 collection started (`object: workspace.delta`, `state: pending`) | 403 viewer, 404 no access, 409 `no_copy` (no ready copy), `sync_in_progress`, `delta_in_progress`, `copy_stale` (the node left or restarted), `delta_unsupported` (the node does not advertise `delta_v1` or is no longer approved), 429 `quota_exceeded` (the owner's quota is used up), 503 `service_unavailable`, `busy` |
+| `GET` | `/v1/projects/{id}/workspace/sync` | viewer | 200 state of the copy, with `delta` once a collection has run; `?os=windows` names the Windows copy | 400 another `os`, 404 no access, 503 feature off |
+| `GET` | `/v1/projects/{id}/copies` | viewer | 200 every copy of the project, one per kind (`kind`, `state`, `version`, `behind_main`, `runner_os`, `delta`) | 404 no access, 503 feature off |
+| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Optional body `{"os": "windows"}` collects from the Windows copy. 202 collection started (`object: workspace.delta`, `state: pending`) | 403 viewer, 404 no access, 409 `no_copy` (no ready copy), `sync_in_progress`, `delta_in_progress`, `copy_stale` (the node left or restarted), `delta_unsupported` (the node does not advertise `delta_v1` or is no longer approved), 429 `quota_exceeded` (the owner's quota is used up), 503 `service_unavailable`, `busy` |
 
 The 200 answer to `POST` needs the same version and manifest, a node that is still online and approved, and the
 same node session the copy was made on. A node that authenticated again may have restarted with an empty folder, so
@@ -26802,7 +26823,7 @@ After a new commit, the same `POST` copies the new version; unchanged files are 
 Copy to the Windows VM of the all-in-one volunteer stack's "with Windows" release instead
 ([volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md)). Only `run_command` and the process tools run there; the other
 sandbox tools run Linux commands and answer 409 `tool_unavailable` on a Windows copy. A later `POST` without the body
-moves the copy back to a node whose runner is not Windows.
+makes or refreshes the default copy and leaves the Windows copy where it is (one copy per kind, above).
 
 ```bash
 curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
@@ -34581,12 +34602,12 @@ HistoryTest evidence. Releases stay paused.
 | Phase | What | Repository | Depends on |
 |---|---|---|---|
 | U0 | This design, ADR-035, Nexus Engine docs | P2P-AI, nexus-engine | (this PR) |
-| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix) | P2P-AI | S2 |
+| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](docs/features/project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](docs/features/node-workspace-sync.md)); OS-named tools still to do | P2P-AI | S2 |
 | U2 | `universal-lite-debian12` image, persistent runner mode, compose service, options, isolation probe | P2P-AI | S4, S5 |
 | U3 | Universal tool host: `filesystem`, `git`, `code`, `quality`, `build`, `sync` toolkits | P2P-AI | U1, U2 |
 | U4 | Sync push/pull/promote, conflict rules, portability checks, same-machine cache (`drafts`) | P2P-AI | U1 |
 | U4b | `shared-volume` (read-only mounts + per-copy overlay, SMB share for the VM) and `git` (bundles through drafts) sync methods | P2P-AI | U4 |
-| U5 | Flow parsers for all four forms (S1), JSON Schema, convert route, presets, flow engine (stage-scoped tools), flow routes and docs | P2P-AI | S1, S3, U3, U4 |
+| U5 | Flow parsers for all four forms (S1), JSON Schema, convert route, presets, flow engine (stage-scoped tools), flow routes and docs. **Built 2026-11-24:** parsers, presets, policy, convert, flow routes and owner settings ([files/flow-file.md](docs/files/flow-file.md)); JSON Schema and the flow engine still to do | P2P-AI | S1, S3, U3, U4 |
 | U6 | Desktop app flow editor and checkboxes; IDE and VS Code views (copies, sync state, per-OS diffs) | P2P-AI, P2P-AI-IDE | U5 |
 | U7 | `universal-full` and UBI 9 images, `security` and `cross` toolkits, `pkg-cache` | P2P-AI | S6 |
 | U8 | macOS copies (ADR-033 N10) join flows | P2P-AI | N8 |

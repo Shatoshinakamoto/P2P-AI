@@ -82,7 +82,7 @@ func TestWindowsCopyOnRequest(t *testing.T) {
 	if r := ae.call("POST", syncPath(pid), owner, nil); r.status != 503 || errCode(r) != "no_capacity" {
 		t.Fatalf("plain copy with only a Windows node: %d %s", r.status, r.text)
 	}
-	lf, _ := newSyncNode(t, ae, toolCaps(false)) // a node without a runner
+	lf, lm := newSyncNode(t, ae, toolCaps(false)) // a node without a runner
 
 	// SECURITY: the body is an allow-list: unknown fields, other values and other types are 400 and
 	// nothing is copied.
@@ -97,25 +97,17 @@ func TestWindowsCopyOnRequest(t *testing.T) {
 	eq(t, ae.call("POST", syncPath(pid), owner, big).status, 413, "a body over 1 KiB")
 	eq(t, ae.call("GET", syncPath(pid), owner, nil).json["state"], "none", "nothing copied")
 
-	// Without "os": the node with no runner, never the Windows one.
-	r := mustStatus(t, ae.call("POST", syncPath(pid), owner, nil), 202, "plain copy")
-	eq(t, r.json["peer_id"], lf.peer, "plain copy not on Windows")
-	if _, has := r.json["os"]; has {
-		t.Fatalf("a plain copy names no os: %v", r.json)
-	}
-	waitSync(t, ae, owner, pid)
-
-	// With {"os": "windows"}: the copy moves to the Windows node, and the view says so.
-	r = mustStatus(t, ae.call("POST", syncPath(pid), owner, Map{"os": "windows"}), 202, "windows copy")
+	// With {"os": "windows"}: the Windows copy goes to the Windows node, and the view says so. With no
+	// default copy yet, requests that name no "os" mean this copy (resolveLocked).
+	r := mustStatus(t, ae.call("POST", syncPath(pid), owner, Map{"os": "windows"}), 202, "windows copy")
 	eq(t, r.json["peer_id"], wf.peer, "windows copy on the Windows node")
 	eq(t, r.json["os"], "windows", "view names the os")
 	if st := waitSync(t, ae, owner, pid); st["state"] != "ready" || st["os"] != "windows" {
 		t.Fatalf("windows copy: %v", st)
 	}
 	wsn.mu.Lock()
-	wsn.manifest = ae.gw.attach.wsync.projects[pid].Manifest
+	wsn.manifest = ae.gw.attach.wsync.projects[copyKey(pid, syncOSWindows)].Manifest
 	wsn.mu.Unlock()
-	// Asked again: already there (200). Asked without "os": it moves back to the plain node.
 	eq(t, ae.call("POST", syncPath(pid), owner, Map{"os": "windows"}).status, 200, "windows copy already there")
 
 	// On the Windows copy: run_command runs on the Windows runner; Linux-only tools are refused before
@@ -179,9 +171,64 @@ func TestWindowsCopyOnRequest(t *testing.T) {
 		}
 	}
 
-	// Without "os" the copy moves off the Windows node again.
-	r = mustStatus(t, ae.call("POST", syncPath(pid), owner, nil), 202, "back to the plain node")
-	eq(t, r.json["peer_id"], lf.peer, "plain copy back on the plain node")
+	// ADR-035 U1b: a copy without "os" goes to the node with no runner, never the Windows one, and the
+	// Windows copy stays where it is: one copy per kind.
+	r = mustStatus(t, ae.call("POST", syncPath(pid), owner, nil), 202, "plain copy")
+	eq(t, r.json["peer_id"], lf.peer, "plain copy not on Windows")
+	if _, has := r.json["os"]; has {
+		t.Fatalf("a plain copy names no os: %v", r.json)
+	}
+	if st := waitSync(t, ae, owner, pid); st["state"] != "ready" || st["peer_id"] != lf.peer {
+		t.Fatalf("plain copy: %v", st)
+	}
+	copies := mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/copies", owner, nil), 200, "copies").json["data"].([]any)
+	if len(copies) != 2 {
+		t.Fatalf("want two copies, got %v", copies)
+	}
+	c0, c1 := copies[0].(map[string]any), copies[1].(map[string]any)
+	if c0["kind"] != "default" || c0["peer_id"] != lf.peer || c1["kind"] != "windows" || c1["peer_id"] != wf.peer ||
+		c1["state"] != "ready" || c1["runner_os"] != "windows" || c0["behind_main"] != false {
+		t.Fatalf("copies: %v", copies)
+	}
+	ws := mustStatus(t, ae.call("GET", syncPath(pid)+"?os=windows", owner, nil), 200, "windows copy state").json
+	eq(t, ws["peer_id"], wf.peer, "windows copy still on the Windows node")
+	eq(t, ae.call("GET", syncPath(pid)+"?os=linux", owner, nil).status, 400, "unknown os in a query")
+	eq(t, ae.call("POST", syncPath(pid), owner, Map{"os": "windows"}).status, 200, "windows copy not moved")
+	// Tool calls name their copy: without "os" the default copy (no runner: run_command refused there),
+	// with "os": "windows" the Windows runner.
+	wl := mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools?os=windows", owner, nil), 200, "windows list").json["data"].([]any)
+	for _, x := range wl {
+		if e := x.(map[string]any); e["name"] == "run_command" && e["available"] != true {
+			t.Fatalf("run_command missing from the Windows copy's list: %v", e)
+		}
+	}
+	jobs := toolJobs(wsn)
+	mustStatus(t, ae.call("POST", toolPath(pid, "run_command"), owner,
+		Map{"os": "windows", "arguments": Map{"argv": []any{"cmd.exe", "/d", "/c", "ver"}}}), 200, "run_command on the Windows copy")
+	eq(t, toolJobs(wsn), jobs+1, "the call named the Windows copy")
+	if r := ae.call("POST", toolPath(pid, "run_command"), owner, Map{"arguments": Map{"argv": []any{"true"}}}); r.status == 200 {
+		t.Fatalf("run_command on the default copy (no runner) ran: %s", r.text)
+	}
+	eq(t, toolJobs(wsn), jobs+1, "nothing sent to Windows for the default copy")
+	eq(t, ae.call("POST", toolPath(pid, "read_file"), owner, Map{"os": "macos", "arguments": Map{"path": "a.txt"}}).status, 400, "unknown os on a tool call")
+
+	// SECURITY: deleting the project drops every kind's copy, on each node that holds one (NIST SI-12).
+	mustStatus(t, ae.call("DELETE", "/v1/projects/"+pid, owner, nil), 200, "delete project")
+	wm := wsn.tn.m
+	dropped := func(m *materializer) int {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		return len(m.drops)
+	}
+	for end := time.Now().Add(5 * time.Second); (dropped(lm) < 1 || dropped(wm) < 1) && time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+	}
+	if dropped(lm) != 1 || dropped(wm) != 1 {
+		t.Fatalf("drops: default node %d, Windows node %d", dropped(lm), dropped(wm))
+	}
+	ae.gw.attach.wsync.mu.Lock()
+	left := len(ae.gw.attach.wsync.projects)
+	ae.gw.attach.wsync.mu.Unlock()
+	eq(t, left, 0, "no copy state left")
 }
 
 // skippedFor reports whether tool is in skipped with reason.

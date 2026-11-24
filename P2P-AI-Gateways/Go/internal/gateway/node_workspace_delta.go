@@ -150,7 +150,12 @@ func deltaView(pid string, d *deltaSync) Map {
 
 // handleWorkspaceDelta serves POST /v1/projects/{id}/workspace/sync/delta.
 func (g *Gateway) handleWorkspaceDelta(w http.ResponseWriter, r *http.Request, k *APIKey, id string) *apiErr {
-	_, view, e := g.startDelta(k, id)
+	// Optional body {"os": "windows"} picks the Windows copy (ADR-035 U1b); same allow-list as a copy request.
+	osWant, e := readSyncOptions(w, r)
+	if e != nil {
+		return e
+	}
+	_, view, e := g.startDelta(k, id, osWant)
 	if e != nil {
 		return e
 	}
@@ -158,11 +163,12 @@ func (g *Gateway) handleWorkspaceDelta(w http.ResponseWriter, r *http.Request, k
 	return nil
 }
 
-// startDelta starts collecting the changes of project id's ready copy for key k and returns the collection (its
+// startDelta starts collecting the changes of project id's ready copy (of kind osWant; "" picks the
+// default copy, else the Windows one, resolveLocked) for key k and returns the collection (its
 // done channel closes when it ends) and its first view. Used by the route above and by git_commit.
 //
 // SECURITY: the editor role is checked here, so every caller gets the same rule (NIST AC-3).
-func (g *Gateway) startDelta(k *APIKey, id string) (*deltaSync, Map, *apiErr) {
+func (g *Gateway) startDelta(k *APIKey, id, osWant string) (*deltaSync, Map, *apiErr) {
 	if g.attach == nil || !g.Cfg.WorkspaceSync || g.uploads == nil {
 		return nil, nil, newErr(503, "workspace sync is not enabled on this gateway", "service_unavailable")
 	}
@@ -185,7 +191,8 @@ func (g *Gateway) startDelta(k *APIKey, id string) (*deltaSync, Map, *apiErr) {
 	offline := a.offlineAfter()
 	a.wsync.mu.Lock()
 	a.wsync.initLocked()
-	st := a.wsync.projects[id]
+	key := a.wsync.resolveLocked(id, osWant)
+	st := a.wsync.projects[key]
 	fail := func(e *apiErr) *apiErr {
 		a.wsync.mu.Unlock()
 		return e
@@ -196,9 +203,9 @@ func (g *Gateway) startDelta(k *APIKey, id string) (*deltaSync, Map, *apiErr) {
 		return nil, nil, fail(newErr(409, "a copy of this project is still running", "sync_in_progress"))
 	case st == nil || st.State != "ready":
 		return nil, nil, fail(newErr(409, "no copy of this project is on a node; start one with POST .../workspace/sync", "no_copy"))
-	case a.wsync.deltaRunningLocked(id):
+	case a.wsync.deltaRunningLocked(key):
 		return nil, nil, fail(newErr(409, "the copy's changes are already being collected", "delta_in_progress"))
-	case a.wsync.tools[id]:
+	case a.wsync.tools[key]:
 		// SECURITY: collect only once the running tool call has finished changing files (CWE-362).
 		return nil, nil, fail(newErr(409, "a tool call on this project is running; retry shortly", "tool_in_progress"))
 	case a.peerState(st.PeerID, st.session, offline) != "":
@@ -229,7 +236,7 @@ func (g *Gateway) startDelta(k *APIKey, id string) (*deltaSync, Map, *apiErr) {
 	}
 	ds := &deltaSync{PeerID: st.PeerID, BaseVersion: st.Version, State: "pending", StartedAt: time.Now().Unix(), grantHash: gh,
 		done: make(chan struct{})}
-	a.wsync.deltas[id] = ds
+	a.wsync.deltas[key] = ds
 	a.wsync.pending++
 	cp := *st // a ready copy is not changed while its delta runs (startSync refuses)
 	view := deltaView(id, ds)
@@ -476,7 +483,7 @@ func (a *nodeAttach) awaitDelta(pid string, ds *deltaSync, cp *projectSync, keyI
 
 	a.wsync.mu.Lock()
 	a.wsync.pending--
-	current := a.wsync.deltas[pid] == ds
+	current := a.wsync.deltas[cp.key] == ds
 	if current {
 		ds.FinishedAt, ds.Bytes = time.Now().Unix(), bytes
 		if out != nil {

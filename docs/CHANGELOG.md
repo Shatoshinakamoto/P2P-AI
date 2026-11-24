@@ -1,4 +1,4 @@
-## 2026-11-24 - Go gateway: flow file package, flow routes and project drafts (ADR-035 U5a, U5b, U1a)
+## 2026-11-24 - Go gateway: flow file package, flow routes, project drafts and one copy per kind (ADR-035 U5a, U5b, U1a, U1b)
 
 ### Added
 - `internal/flow/`: reads the flow file in all four forms (`P2P-AI.md` with a YAML or TOML header,
@@ -16,6 +16,9 @@
   `GATEWAY_FLOW_ALLOW_REGISTRIES`, `GATEWAY_FLOW_MAX_STEPS`, `GATEWAY_FLOW_WALL_MINUTES`, `GATEWAY_FLOW_IMAGES`.
 - YAML schema errors now carry the line of the key.
 - The admin settings page lists the `GATEWAY_FLOW_*` keys (agents group).
+- One node copy per kind (U1b): a project keeps a default copy and a Windows copy side by side; `os` on the sync
+  state, delta, tool list and tool calls names the copy; `GET /v1/projects/{id}/copies` lists them; deleting a
+  project drops every copy. A Windows copy no longer replaces the default one (and the other way round).
 
 ### Changed
 - Workspace commit code split into `parseCommitChanges`, `placeCommitFiles` and `applyCommitChanges`, shared by

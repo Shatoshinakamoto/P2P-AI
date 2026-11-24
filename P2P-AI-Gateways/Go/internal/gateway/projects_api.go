@@ -137,6 +137,8 @@ func (g *Gateway) handleProjects(w http.ResponseWriter, r *http.Request, ip stri
 		return g.getWorkspaceFile(w, r, k, id, strings.TrimPrefix(sub, "/workspace/files/"))
 	case sub == "/workspace/commit" && m == http.MethodPost:
 		return g.commitWorkspace(w, r, k, id)
+	case sub == "/copies" && m == http.MethodGet:
+		return g.listCopies(w, k, id) // one node copy per kind (node_workspace.go, ADR-035 U1b)
 	case sub == "/workspace/sync" && (m == http.MethodPost || m == http.MethodGet):
 		return g.handleWorkspaceSync(w, r, k, id)
 	case sub == "/workspace/sync/delta" && m == http.MethodPost:
@@ -144,7 +146,7 @@ func (g *Gateway) handleProjects(w http.ResponseWriter, r *http.Request, ip stri
 	case sub == "/context" || strings.HasPrefix(sub, "/context/"):
 		return g.handleContext(w, r, k, id, strings.TrimPrefix(sub, "/context")) // context pool (context_pool.go)
 	case sub == "/workspace/tools" && m == http.MethodGet:
-		return g.listWorkspaceTools(w, k, id)
+		return g.listWorkspaceTools(w, r, k, id)
 	case strings.HasPrefix(sub, "/workspace/tools/") && m == http.MethodPost:
 		return g.runWorkspaceTool(w, r, k, id, strings.TrimPrefix(sub, "/workspace/tools/"))
 	case sub == "/flow" || strings.HasPrefix(sub, "/flow/"):
