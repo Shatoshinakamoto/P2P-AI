@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "44ebd1ebf8bfc1b1a32f1b97b51b4c1a1c9d8467c6ed769dd5db17475ebb9cf8",
+   "size": 2235
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0dfe5bf79dda24f05ff5818cb444af79adc7ec96328384a0383288639d1fb28d",
+   "size": 135
+  },
+  "logs/2026-11-24_063904Z_Shatoshinakamoto__P2P-AI_1edafc55c509/desktop.log": {
+   "sha256": "9a29b436095dd7a428da8bc36478004ccc8ab44d3a5a53ff946bdaba90a3868f",
+   "size": 25229
+  },
+  "logs/2026-11-24_063904Z_Shatoshinakamoto__P2P-AI_1edafc55c509/scripts.log": {
+   "sha256": "a85f1aa7574b68ac362352b20c83a5fb97d92cff3f3488adba797119a9c5242a",
+   "size": 193
+  },
+  "logs/2026-11-24_063904Z_Shatoshinakamoto__P2P-AI_1edafc55c509/summary.json": {
+   "sha256": "6f3fcd00acddb55697c4fa18984d8f4befe79ba588f43db9c090608a359f2652",
+   "size": 736
+  },
+  "logs/2026-11-24_063904Z_Shatoshinakamoto__P2P-AI_1edafc55c509/test-all.log": {
+   "sha256": "ed3e42791b8c29970a5b2b146ea496930e46e6e7f28bac53ecd5c2b0b4a34390",
+   "size": 180776
+  },
+  "logs/2026-11-24_063904Z_Shatoshinakamoto__P2P-AI_1edafc55c509/volunteer-setup-ps1.log": {
+   "sha256": "d9a3872655248899869ce404fe2f879be550692b8435bb337fff22b9a91063b3",
+   "size": 778
+  },
+  "results/summary.txt": {
+   "sha256": "c2d0981258e6e5493da5b3758b771b7dd92fc74e6240ea555b1f9cd55562bf43",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "27a4219494264d7c9cc50b3979ecba29e271fd339d614f68b140b84ef4b36f06",
+  "run_id": "2026-11-24_060904Z_gateway-drafts_489eec1"
+ },
+ "run": {
+  "area": "gateway-drafts",
+  "branch_or_pr": "PR 636",
+  "collected_utc": "2026-11-24T09:00:40Z",
+  "commit": "1edafc55",
+  "count_unit": "",
+  "date_utc": "2026-11-24T06:39:04Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_063904Z_gateway-drafts_1edafc5",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/2026-11-24_063904Z_Shatoshinakamoto__P2P-AI_1edafc55c509/test-all.log": {
+    "username": 62
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\local-ci\\runs\\2026-11-24_063904Z_Shatoshinakamoto__P2P-AI_1edafc55c509",
+  "title": "PC local-ci 4/4 on the U4a head (incl. C++ re-build)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
