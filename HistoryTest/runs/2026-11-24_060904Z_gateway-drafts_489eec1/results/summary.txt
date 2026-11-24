@@ -1,0 +1,11 @@
+id: 2026-11-24_060904Z_gateway-drafts_489eec1
+verdict: fail
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 489eec14
+machine: pc

@@ -1468,3 +1468,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_053111Z_gateway-drafts_36b009b,2026-11-24T05:31:11Z,gateway-drafts,36b009b,636,user PC (Windows),pass,4,0,,PC local-ci on PR 636 head 36b009bd: 4 of 4 checks passed
 2026-11-24_053904Z_gateway-copies_5d0b647,2026-11-24T05:39:04Z,gateway-copies,5d0b647,PR 636,user PC (Windows),pass,,,,PC local-ci test-all on the U1b head (one copy per kind)
 2026-11-24_055927Z_gateway-drafts_c0e3755,2026-11-24T05:59:27Z,gateway-drafts,c0e3755,PR 636,cloud container,pass,6,0,2,Go gateway full module after U4a sync through drafts
+2026-11-24_060904Z_gateway-drafts_489eec1,2026-11-24T06:09:04Z,gateway-drafts,489eec1,PR 636,user PC (Windows),fail,,,,PC local-ci test-all on the U4a head
