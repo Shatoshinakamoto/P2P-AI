@@ -23,8 +23,8 @@ const DefaultInstructionsFile = ".p2p-ai/instructions.md"
 // Converted is a flow written in one form.
 type Converted struct {
 	Format Format `json:"format"`
-	Path   string `json:"path"`    // where the file goes in the project
-	Text   string `json:"text"`    // the file content
+	Path   string `json:"path"` // where the file goes in the project
+	Text   string `json:"text"` // the file content
 	// InstructionsPath/InstructionsText: the notes file to write next to a YAML or JSON flow
 	// (empty for the Markdown forms, whose body holds the notes).
 	InstructionsPath string `json:"instructions_path,omitempty"`

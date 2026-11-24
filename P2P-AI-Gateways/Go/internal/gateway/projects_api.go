@@ -147,6 +147,8 @@ func (g *Gateway) handleProjects(w http.ResponseWriter, r *http.Request, ip stri
 		return g.listWorkspaceTools(w, k, id)
 	case strings.HasPrefix(sub, "/workspace/tools/") && m == http.MethodPost:
 		return g.runWorkspaceTool(w, r, k, id, strings.TrimPrefix(sub, "/workspace/tools/"))
+	case sub == "/drafts" || strings.HasPrefix(sub, "/drafts/"):
+		return g.handleDrafts(w, r, k, id, sub) // draft lines (drafts.go, ADR-035)
 	case sub == "/snapshots" && m == http.MethodPost:
 		return g.createSnapshot(w, r, k, id)
 	case sub == "/snapshots" && m == http.MethodGet:
@@ -405,9 +407,9 @@ func (g *Gateway) commitWorkspace(w http.ResponseWriter, r *http.Request, k *API
 	if !isNum || base < 0 || base != float64(int64(base)) {
 		return newErr(400, "base_version must be the current workspace version", "invalid_request")
 	}
-	raw, isList := b["changes"].([]any)
-	if !isList || len(raw) == 0 || len(raw) > maxChangesPerCommit {
-		return newErr(400, "changes must be a list of 1..1000 changes", "invalid_request")
+	changes, e := parseCommitChanges(b)
+	if e != nil {
+		return e
 	}
 	pr, role, err := g.projects.Get(k.ID, id)
 	if err != nil {
@@ -419,20 +421,59 @@ func (g *Gateway) commitWorkspace(w http.ResponseWriter, r *http.Request, k *API
 	if pr.Version != int64(base) {
 		return projectErr(errProjectConflict)
 	}
+	rollback, e := g.placeCommitFiles(k, pr, changes)
+	if e != nil {
+		return e
+	}
+	var removed []string
+	now := time.Now().Unix()
+	updated, err := g.projects.Update(k.ID, id, roleEditor, func(p *Project) error {
+		if p.Version != int64(base) {
+			return errProjectConflict
+		}
+		files, gone, err := g.applyCommitChanges(p.Files, changes, now, k.ID)
+		if err != nil {
+			return err
+		}
+		p.Files = files
+		p.Version++
+		removed = gone
+		return nil
+	})
+	if err != nil {
+		rollback()
+		return projectErr(err)
+	}
+	g.collectWorkspaceGarbage(updated, removed)
+	log.Printf("projects: key %s committed %d change(s) to project %s (version %d)", k.ID, len(changes), id, updated.Version)
+	return ok(w, Map{"object": "workspace", "project_id": id, "version": updated.Version,
+		"file_count": len(updated.Files), "bytes": updated.bytes()})
+}
+
+// parseCommitChanges reads and checks the "changes" list of a commit body (workspace commits and draft commits,
+// drafts.go). Each change names a valid workspace path and exactly one of file_id, copy_from or delete: true.
+//
+// SECURITY: allow-list path grammar (CWE-22), one change per path compared the way file systems compare names
+// (CWE-178), bounded count (CWE-770).
+func parseCommitChanges(b Map) ([]*commitChange, *apiErr) {
+	raw, isList := b["changes"].([]any)
+	if !isList || len(raw) == 0 || len(raw) > maxChangesPerCommit {
+		return nil, newErr(400, "changes must be a list of 1..1000 changes", "invalid_request")
+	}
 	changes := make([]*commitChange, 0, len(raw))
 	seen := map[string]bool{}
 	for _, item := range raw {
 		c, isMap := item.(map[string]any)
 		if !isMap {
-			return newErr(400, "each change must be an object", "invalid_request")
+			return nil, newErr(400, "each change must be an object", "invalid_request")
 		}
 		p, _ := c["path"].(string)
 		if !validWorkspacePath(p) {
-			return newErr(400, "invalid workspace path", "invalid_request")
+			return nil, newErr(400, "invalid workspace path", "invalid_request")
 		}
 		// SECURITY: one change per path, compared the way file systems compare names (CWE-178).
 		if seen[portableFoldKey(p)] {
-			return newErr(400, "a path appears twice in one commit", "invalid_request")
+			return nil, newErr(400, "a path appears twice in one commit", "invalid_request")
 		}
 		seen[portableFoldKey(p)] = true
 		fid, hasFile := c["file_id"].(string)
@@ -446,10 +487,19 @@ func (g *Gateway) commitWorkspace(w http.ResponseWriter, r *http.Request, k *API
 		case !hasFile && !hasFrom && del:
 			changes = append(changes, &commitChange{path: p})
 		default:
-			return newErr(400, "each change needs exactly one of file_id, copy_from or delete: true", "invalid_request")
+			return nil, newErr(400, "each change needs exactly one of file_id, copy_from or delete: true", "invalid_request")
 		}
 	}
-	// Place the caller's files into the project as new, independent records.
+	return changes, nil
+}
+
+// placeCommitFiles copies the caller's files named by file_id changes into the project as new, independent records
+// (owned by the project's pseudo-owner) and sets c.rec. The returned rollback deletes them again when the commit
+// fails later.
+//
+// SECURITY: the caller's own file must exist and be ready (not quarantined); the bytes are charged to the project
+// owner's quota (CWE-770).
+func (g *Gateway) placeCommitFiles(k *APIKey, pr *Project, changes []*commitChange) (func(), *apiErr) {
 	owner := pr.recordOwner()
 	var created []*Attachment
 	rollback := func() {
@@ -467,9 +517,9 @@ func (g *Gateway) commitWorkspace(w http.ResponseWriter, r *http.Request, k *API
 		if err != nil {
 			rollback()
 			if errors.Is(err, ErrAttachmentNotReady) {
-				return newErr(409, "a file is not available (quarantined or rejected)", "attachment_not_ready")
+				return nil, newErr(409, "a file is not available (quarantined or rejected)", "attachment_not_ready")
 			}
-			return newErr(404, "file not found", "not_found")
+			return nil, newErr(404, "file not found", "not_found")
 		}
 		created = append(created, rec)
 		c.rec = rec
@@ -481,70 +531,58 @@ func (g *Gateway) commitWorkspace(w http.ResponseWriter, r *http.Request, k *API
 		rollback()
 		e := newErr(429, "the project owner's storage quota is exceeded", "quota_exceeded")
 		e.retry = 60
-		return e
+		return nil, e
 	}
-	var removed []string
-	now := time.Now().Unix()
-	updated, err := g.projects.Update(k.ID, id, roleEditor, func(p *Project) error {
-		if p.Version != int64(base) {
-			return errProjectConflict
-		}
-		files := make(map[string]*WorkspaceEntry, len(p.Files)+len(changes))
-		for fp, fe := range p.Files {
-			files[fp] = fe
-		}
-		var gone []string
-		for _, c := range changes {
-			old, existed := files[c.path]
-			if c.copyFrom != "" {
-				// The source comes from the base version, so the order of changes does not
-				// matter (a move is a copy_from plus a delete of the old path). Records are
-				// immutable, so two paths may share one; garbage collection counts uses.
-				src, has := p.Files[c.copyFrom]
-				if !has {
-					return errProjectInvalidf("copy_from path %q is not in the workspace", c.copyFrom)
-				}
-				if existed {
-					gone = append(gone, old.FileID)
-				}
-				cp := *src
-				cp.UpdatedAt, cp.UpdatedBy = now, k.ID
-				files[c.path] = &cp
-				continue
-			}
-			if c.rec == nil {
-				if !existed {
-					return errProjectInvalidf("path %q is not in the workspace", c.path)
-				}
-				delete(files, c.path)
-				gone = append(gone, old.FileID)
-				continue
+	return rollback, nil
+}
+
+// applyCommitChanges returns base with the changes applied (base is not modified) and the file ids the old entries
+// held. copy_from sources come from base, so the order of changes does not matter (a move is a copy_from plus a
+// delete of the old path). Records are immutable, so two paths may share one; garbage collection counts uses.
+//
+// SECURITY: bounded size and the cross-OS path checks on the result (CWE-770, CWE-22, CWE-178).
+func (g *Gateway) applyCommitChanges(base map[string]*WorkspaceEntry, changes []*commitChange, now int64, keyID string) (map[string]*WorkspaceEntry, []string, error) {
+	files := make(map[string]*WorkspaceEntry, len(base)+len(changes))
+	for fp, fe := range base {
+		files[fp] = fe
+	}
+	var gone []string
+	for _, c := range changes {
+		old, existed := files[c.path]
+		if c.copyFrom != "" {
+			src, has := base[c.copyFrom]
+			if !has {
+				return nil, nil, errProjectInvalidf("copy_from path %q is not in the workspace", c.copyFrom)
 			}
 			if existed {
 				gone = append(gone, old.FileID)
 			}
-			files[c.path] = &WorkspaceEntry{FileID: c.rec.ID, Size: c.rec.Size, SHA256: c.rec.SHA256,
-				MediaType: c.rec.ContentType, UpdatedAt: now, UpdatedBy: k.ID}
+			cp := *src
+			cp.UpdatedAt, cp.UpdatedBy = now, keyID
+			files[c.path] = &cp
+			continue
 		}
-		if len(files) > g.projectFileLimit() { // SECURITY: bounded project size (CWE-770)
-			return errProjectLimit
+		if c.rec == nil {
+			if !existed {
+				return nil, nil, errProjectInvalidf("path %q is not in the workspace", c.path)
+			}
+			delete(files, c.path)
+			gone = append(gone, old.FileID)
+			continue
 		}
-		if err := checkManifestPaths(files); err != nil {
-			return err
+		if existed {
+			gone = append(gone, old.FileID)
 		}
-		p.Files = files
-		p.Version++
-		removed = gone
-		return nil
-	})
-	if err != nil {
-		rollback()
-		return projectErr(err)
+		files[c.path] = &WorkspaceEntry{FileID: c.rec.ID, Size: c.rec.Size, SHA256: c.rec.SHA256,
+			MediaType: c.rec.ContentType, UpdatedAt: now, UpdatedBy: keyID}
 	}
-	g.collectWorkspaceGarbage(updated, removed)
-	log.Printf("projects: key %s committed %d change(s) to project %s (version %d)", k.ID, len(changes), id, updated.Version)
-	return ok(w, Map{"object": "workspace", "project_id": id, "version": updated.Version,
-		"file_count": len(updated.Files), "bytes": updated.bytes()})
+	if len(files) > g.projectFileLimit() { // SECURITY: bounded project size (CWE-770)
+		return nil, nil, errProjectLimit
+	}
+	if err := checkManifestPaths(files); err != nil {
+		return nil, nil, err
+	}
+	return files, gone, nil
 }
 
 // errSnapshotUnavailable carries a snapshot read failure out of a store update; the

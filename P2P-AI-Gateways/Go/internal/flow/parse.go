@@ -88,10 +88,10 @@ const (
 
 // Error is a flow problem with a stable code for clients and models (design section 15).
 type Error struct {
-	Code    string `json:"code"`              // flow_invalid, flow_too_large, flow_ambiguous, ...
-	Path    string `json:"path,omitempty"`    // key path such as "stages[1].run.linux"
-	Line    int    `json:"line,omitempty"`    // 1-based line in the file when known
-	Message string `json:"message"`           // plain English, never echoes secret-like values
+	Code    string   `json:"code"`            // flow_invalid, flow_too_large, flow_ambiguous, ...
+	Path    string   `json:"path,omitempty"`  // key path such as "stages[1].run.linux"
+	Line    int      `json:"line,omitempty"`  // 1-based line in the file when known
+	Message string   `json:"message"`         // plain English, never echoes secret-like values
 	Files   []string `json:"files,omitempty"` // for flow_ambiguous
 }
 
