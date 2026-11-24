@@ -613,3 +613,10 @@ func safeTextPath(p string) bool {
 	}
 	return true
 }
+
+// SyncMethodNames lists the sync methods a flow may name (a copy, so callers cannot change it).
+func SyncMethodNames() []string { return append([]string(nil), syncMethods...) }
+
+// ValidImageName reports whether s is a well-formed image name for the images key (no registry,
+// no tag syntax; the gateway's signed image list decides which names are allowed).
+func ValidImageName(s string) bool { return reImage.MatchString(s) }

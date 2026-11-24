@@ -1458,3 +1458,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_170023Z_container-engine_579217d,2026-11-23T17:00:23Z,container-engine,579217d,claude/project-thread-0fo2r5,user PC (Windows),pass,28,0,2,volunteer_stack_e2e.sh on the PC's Docker Desktop with the Windows-podman mode test change
 2026-11-23_215032Z_docs_bab6845,2026-11-23T21:50:32Z,docs,bab6845,claude/project-thread-d5ie8a,cloud container,pass,3,0,0,Docs checks for the universal sandbox and flow file design (ADR-035)
 2026-11-23_215930Z_docs_145e22f,2026-11-23T21:59:30Z,docs,145e22f,PR 636,cloud container,pass,3,0,0,Docs checks after recording S1-S6 answers (ADR-035)
+2026-11-24_041823Z_gateway-flow_78baa76,2026-11-24T04:18:23Z,gateway-flow,78baa76,636,user PC (Windows),fail,7,2,,flow package unit tests on the PC (first run)
+2026-11-24_042018Z_gateway-flow_ddfbd7f,2026-11-24T04:20:18Z,gateway-flow,ddfbd7f,636,user PC (Windows),pass,2,0,,flow package: re-run of the 2 failed tests after the fix

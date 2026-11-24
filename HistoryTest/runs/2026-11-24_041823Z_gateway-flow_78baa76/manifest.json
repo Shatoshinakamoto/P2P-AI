@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6b4bfdf3596d55a4a92caf5cca859768b0a111470a16a509fd2166f2e2c9f5c7",
+   "size": 1676
+  },
+  "command.txt": {
+   "sha256": "7155f5ddc98014c8aff69bcb9f796a40b27e91ca5d0c168285bc8e89a60bd9a7",
+   "size": 37
+  },
+  "environment.md": {
+   "sha256": "42d96bfce5b23f289fcfd36ddc51559a6edf5947ee4803238b8423201f3fab95",
+   "size": 211
+  },
+  "logs/flow-test1.log": {
+   "sha256": "cc8634bdc020e285c3089951d6d15be30cbd77503c9c8f0f77ca855f4ab9e3bc",
+   "size": 9315
+  },
+  "results/summary.txt": {
+   "sha256": "c9fd0f3acf7adebb6daaa4b0af500d3aeef6f5efb99364206b54f9a87498351b",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b40ee0c7362c6b1aaed2ba0c855f96d9e4dc0357a4a157b66c7be92cb234ef56",
+  "run_id": "2026-11-23_215930Z_docs_145e22f"
+ },
+ "run": {
+  "area": "gateway-flow",
+  "branch_or_pr": "636",
+  "collected_utc": "2026-11-24T04:31:36Z",
+  "commit": "78baa765",
+  "count_unit": "",
+  "date_utc": "2026-11-24T04:18:23Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_041823Z_gateway-flow_78baa76",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-035 U5a build thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "flow package unit tests on the PC (first run)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

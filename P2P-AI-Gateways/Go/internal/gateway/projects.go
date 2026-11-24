@@ -132,9 +132,11 @@ type Project struct {
 	SnapRefs    map[string]int             `json:"snapshot_refs"` // file id -> snapshots that list it
 	Sessions    []ProjectSession           `json:"sessions"`
 	// Drafts are the project's draft lines (drafts.go, ADR-035); their files are counted in SnapRefs.
-	Drafts    []DraftMeta `json:"drafts,omitempty"`
-	CreatedAt int64       `json:"created_at"`
-	UpdatedAt int64       `json:"updated_at"`
+	Drafts []DraftMeta `json:"drafts,omitempty"`
+	// Flow holds the owner's flow settings (flow_api.go); nil means the safe defaults.
+	Flow      *FlowSettings `json:"flow,omitempty"`
+	CreatedAt int64         `json:"created_at"`
+	UpdatedAt int64         `json:"updated_at"`
 }
 
 // recordOwner is the pseudo-owner of this project's workspace file records.
@@ -261,6 +263,9 @@ func (p *Project) clone() *Project {
 	}
 	cp.Sessions = append([]ProjectSession(nil), p.Sessions...)
 	cp.Drafts = append([]DraftMeta(nil), p.Drafts...)
+	if p.Flow != nil {
+		cp.Flow = p.Flow.clone()
+	}
 	return &cp
 }
 

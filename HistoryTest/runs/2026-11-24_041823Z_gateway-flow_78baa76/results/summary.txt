@@ -1,0 +1,11 @@
+id: 2026-11-24_041823Z_gateway-flow_78baa76
+verdict: fail
+verdict_reason: not recorded
+passed: 7
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 78baa765
+machine: pc

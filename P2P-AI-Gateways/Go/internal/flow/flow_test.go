@@ -305,8 +305,8 @@ func TestBodySecretsAndLineNumbers(t *testing.T) {
 	}
 	_, err := Parse(FormatMarkdownYAML, []byte("---\np2p_flow: 1\nsync:\n  method: rsync\n---\n"))
 	fe, ok := AsError(err)
-	if !ok || fe.Path != "sync.method" {
-		t.Fatalf("want path sync.method, got %v", err)
+	if !ok || fe.Path != "sync.method" || fe.Line != 4 {
+		t.Fatalf("want path sync.method at line 4, got %v (line %d)", err, fe.Line)
 	}
 	_, err = Parse(FormatMarkdownYAML, []byte("---\np2p_flow: 1\npreset: &x review\n---\n"))
 	fe, ok = AsError(err)

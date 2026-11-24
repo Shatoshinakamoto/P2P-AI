@@ -1,3 +1,14 @@
+## 2026-11-24 — Flow file parser, flow routes and project drafts (ADR-035 U5a, U5b, U1a)
+- **Type:** hardening (new code with controls built in)
+- **CVE / CWE / advisory:** none fixed. Controls for CWE-15, CWE-22, CWE-269, CWE-362, CWE-400, CWE-532, CWE-770, CWE-776, CWE-798, CWE-209.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:** `P2P-AI-Gateways/Go/internal/flow/`, `internal/gateway/flow_api.go`, `config.go`, `server.go`, `internal/gateway/drafts.go`, `projects.go`, `projects_api.go`, `go.mod`.
+- **What changed:** the flow parser refuses YAML anchors, aliases, merge keys, tags and multiple documents, duplicate keys in every form, TOML dates and JSON trailing data; caps file, header, body, depth, keys, lists and strings; refuses unknown keys and secret-looking values without echoing them; the policy merge can only narrow owner and gateway settings. Drafts keep main untouched until promote; promote refuses when main moved (`version_conflict`) and a draft that changes `P2P-AI.md`, `AGENTS.md` or `.p2p-ai/` needs the owner plus `confirm_flow_change`; draft manifests are re-validated on every load; 16 drafts per project; file references are counted with snapshots so nothing in use is freed.
+- **Flow routes and ceiling (U5b):** the flow is read from the main version only (a draft that edits `P2P-AI.md` changes nothing until the owner promotes it); effective rights are gateway `GATEWAY_FLOW_*` AND owner settings AND the file, each list an intersection, so a tampered settings record can only narrow; `GATEWAY_FLOW_*` values are allow-listed at start-up (fail closed); owner settings are owner-only, allow-listed against the gateway's lists and logged; auto exec also needs `GATEWAY_EXEC`; a public-trust gateway refuses `shared-volume` for every project; every file read is size-capped before parsing; notes and `AGENTS.md` that look like credentials are refused or skipped without echo; notes are returned marked untrusted (OWASP LLM01).
+- **New dependency:** `github.com/pelletier/go-toml/v2` v2.4.3. OSV.dev query 2026-11-24: no advisories. `go.yaml.in/yaml/v3` v3.0.6 re-checked the same day: none.
+- **Why it is secure now:** deny-by-default allow-list validation at the trust boundary (OWASP ASVS V5.1, NIST SI-10), least privilege for flow changes (NIST AC-6, CM-5), bounded resources (NIST SC-5).
+- **Verification:** `go test ./internal/flow/ ./internal/gateway/` on the maintainer's PC; HistoryTest runs under areas `gateway-flow` and `gateway-drafts`.
+
 ## 2026-11-23 — Design only: security plan for the universal sandbox and flow files (ADR-035, proposed)
 - **Type:** hardening (design; no code changed)
 - **CVE / CWE / advisory:** none. Planned controls for CWE-15, CWE-269, CWE-776, CWE-400, CWE-20, CWE-345, CWE-494, CWE-59, CWE-78, CWE-829, CWE-22, CWE-706, CWE-798, OWASP LLM01.

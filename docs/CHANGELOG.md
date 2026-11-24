@@ -1,3 +1,25 @@
+## 2026-11-24 - Go gateway: flow file package, flow routes and project drafts (ADR-035 U5a, U5b, U1a)
+
+### Added
+- `internal/flow/`: reads the flow file in all four forms (`P2P-AI.md` with a YAML or TOML header,
+  `.p2p-ai/flow.yaml`, `.p2p-ai/flow.json`) into one checked structure; strict parsers with size, depth and key
+  limits; six presets (`universal-first` default, `os-direct`, `universal-only`, `matrix-test`, `review`, `port`);
+  merge with owner and gateway policy that can only narrow (`policy_narrow_only`); conversion between the forms.
+  See [files/flow-file.md](files/flow-file.md).
+- Project drafts: `/v1/projects/{id}/drafts` routes to start, list, read, commit to, promote and delete draft lines.
+  Promote needs main unchanged since the draft started; flow-control files need the owner and
+  `confirm_flow_change`. See [features/project-drafts.md](features/project-drafts.md).
+- Dependency `github.com/pelletier/go-toml/v2` v2.4.3 (direct) for the TOML header.
+- Flow routes (U5b): `GET /v1/projects/{id}/flow` (effective flow of main, named flows, preset preview, notes and
+  `AGENTS.md` as untrusted text), `POST .../flow/validate` (check and convert), `GET`/`PUT .../flow/settings` (owner
+  settings). Gateway ceiling `GATEWAY_FLOW_COPY_KINDS`, `GATEWAY_FLOW_SYNC_METHODS`, `GATEWAY_FLOW_DEFAULT_PRESET`,
+  `GATEWAY_FLOW_ALLOW_REGISTRIES`, `GATEWAY_FLOW_MAX_STEPS`, `GATEWAY_FLOW_WALL_MINUTES`, `GATEWAY_FLOW_IMAGES`.
+- YAML schema errors now carry the line of the key.
+
+### Changed
+- Workspace commit code split into `parseCommitChanges`, `placeCommitFiles` and `applyCommitChanges`, shared by
+  workspace and draft commits. Behaviour unchanged.
+
 ## 2026-11-23 - Design: universal sandbox, per-OS copies and the `P2P-AI.md` flow file (ADR-035, proposed)
 
 ### Added

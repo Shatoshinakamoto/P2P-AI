@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "74cd700ddec05764f5898a796ba16a06cc4e944a4f7204e6b4d81e855635ebc6",
+   "size": 1529
+  },
+  "command.txt": {
+   "sha256": "bc81a3c6d516561d931988bb4c4523d9d3dfcc12f747b8fc82bf0c66a20b05f3",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "fdcd9da0c86c04f09f33d8587c0a8730f5d28b979a3f9325ac3b5039dbbbde2a",
+   "size": 211
+  },
+  "logs/flow-test2.log": {
+   "sha256": "001873523a4bc9ca5ee35ad2f86cc805ab1bfc00f3ec215fbb4c08a1d86a147d",
+   "size": 234
+  },
+  "results/summary.txt": {
+   "sha256": "743f575015ea9c92a0167fe094200b73022c383566eb18a722e3df570297025a",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6d90d7e564104a70862b1e54018b9c2d3cbff5e0f010b4b59cf66c43d946cf44",
+  "run_id": "2026-11-24_041823Z_gateway-flow_78baa76"
+ },
+ "run": {
+  "area": "gateway-flow",
+  "branch_or_pr": "636",
+  "collected_utc": "2026-11-24T04:31:38Z",
+  "commit": "ddfbd7fa",
+  "count_unit": "",
+  "date_utc": "2026-11-24T04:20:18Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_042018Z_gateway-flow_ddfbd7f",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-035 U5a build thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "flow package: re-run of the 2 failed tests after the fix",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

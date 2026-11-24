@@ -127,6 +127,18 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `POST` | `/v1/projects/{id}/context/build` | editor | Build the index (202), optionally with model-built summaries | `CONTEXT_POOL` |
 | `DELETE` | `/v1/projects/{id}/context/build` | editor | Cancel a running build | `CONTEXT_POOL` |
 | `POST` | `/v1/projects/{id}/context/search` | viewer | Ranked chunks for `{query, max_results?, path_prefix?}`, marked untrusted | `CONTEXT_POOL` |
+| `GET` | `/v1/projects/{id}/flow` | viewer | The effective flow of the main version and where each value came from; `?name=` reads `.p2p-ai/flows/<name>.*`, `?preset=` previews a preset; notes and `AGENTS.md` come back marked untrusted. Flow problems are 422 with `code`, `path`, `line`, `files` | [files/flow-file.md](../files/flow-file.md) |
+| `POST` | `/v1/projects/{id}/flow/validate` | viewer | Check a candidate file `{text, path? \| format?, convert_to?}` against this project's policy; optional conversion to another form | |
+| `GET` | `/v1/projects/{id}/flow/settings` | viewer | The owner's flow settings, the gateway ceiling and the effective result | |
+| `PUT` | `/v1/projects/{id}/flow/settings` | owner | Replace the owner's flow settings (`copy_kinds`, `sync_methods`, `public`, `allow_registries`, `auto_writes`, `auto_exec`, `default_preset`, `persist_universal`) | |
+| `POST` | `/v1/projects/{id}/drafts` | editor | Start a draft line from the current main version `{label?}`; at most 16 per project | [project-drafts.md](../features/project-drafts.md) |
+| `GET` | `/v1/projects/{id}/drafts` | viewer | List drafts, newest first, with `main_version` and `main_moved` | |
+| `GET` | `/v1/projects/{id}/drafts/{draft_id}` | viewer | One draft | |
+| `DELETE` | `/v1/projects/{id}/drafts/{draft_id}` | editor | Delete a draft; main is unchanged | |
+| `GET` | `/v1/projects/{id}/drafts/{draft_id}/files` | viewer | The draft's manifest entries, `?prefix=` | |
+| `GET` · `HEAD` | `/v1/projects/{id}/drafts/{draft_id}/files/{path}` | viewer | Entry metadata; `?download=1` returns the content | |
+| `POST` | `/v1/projects/{id}/drafts/{draft_id}/commit` | editor | Commit changes to the draft `{base_version, changes[]}` (draft version, same change shapes as workspace commit) | |
+| `POST` | `/v1/projects/{id}/drafts/{draft_id}/promote` | editor; owner when flow files change | Make the draft the next main version `{base_version?, confirm_flow_change?}`; 409 `version_conflict` if main moved, 403 `flow_change_needs_owner`, 409 `flow_change_needs_confirmation` | |
 | `POST` | `/v1/projects/{id}/snapshots` | editor | Take a snapshot `{label?}` | [workspace-snapshots.md](../features/workspace-snapshots.md) |
 | `GET` | `/v1/projects/{id}/snapshots` | viewer | List snapshots | |
 | `DELETE` | `/v1/projects/{id}/snapshots/{snapshot_id}` | editor | Delete a snapshot | |

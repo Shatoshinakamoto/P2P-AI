@@ -192,6 +192,8 @@ func Parse(format Format, data []byte) (*Parsed, error) {
 		body string
 		err  error
 		off  int // line offset of the header inside the file (Markdown forms)
+		// lines maps key paths to 1-based file lines (YAML forms), so schema errors can say where.
+		lines = map[string]int{}
 	)
 	switch format {
 	case FormatMarkdownYAML, FormatMarkdownTOML:
@@ -205,7 +207,7 @@ func Parse(format Format, data []byte) (*Parsed, error) {
 			return nil, err
 		}
 		if format == FormatMarkdownYAML {
-			tree, err = decodeYAML([]byte(header), off)
+			tree, err = decodeYAML([]byte(header), off, lines)
 		} else {
 			tree, err = decodeTOML([]byte(header), off)
 		}
@@ -213,7 +215,7 @@ func Parse(format Format, data []byte) (*Parsed, error) {
 		if len(data) > MaxSettingsBytes {
 			return nil, &Error{Code: "flow_too_large", Message: fmt.Sprintf("settings are over %d bytes", MaxSettingsBytes)}
 		}
-		tree, err = decodeYAML(data, 0)
+		tree, err = decodeYAML(data, 0, lines)
 	case FormatJSON:
 		if len(data) > MaxSettingsBytes {
 			return nil, &Error{Code: "flow_too_large", Message: fmt.Sprintf("settings are over %d bytes", MaxSettingsBytes)}
@@ -233,7 +235,7 @@ func Parse(format Format, data []byte) (*Parsed, error) {
 	}
 	f, err := fromTree(tree)
 	if err != nil {
-		return nil, err
+		return nil, withLine(err, lines)
 	}
 	if (format == FormatMarkdownYAML || format == FormatMarkdownTOML) && f.Instructions != "" {
 		// The body already is the instructions; a second source would be ambiguous.
@@ -277,7 +279,7 @@ func splitFrontMatter(text, fence string) (header, body string, offset int, err 
 
 // decodeYAML decodes one YAML document into a plain tree (map[string]any, []any, string, int64,
 // bool, float64, nil) after refusing every YAML feature the schema does not need.
-func decodeYAML(data []byte, lineOff int) (any, error) {
+func decodeYAML(data []byte, lineOff int, lines map[string]int) (any, error) {
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	var doc yaml.Node
 	if err := dec.Decode(&doc); err != nil {
@@ -293,7 +295,54 @@ func decodeYAML(data []byte, lineOff int) (any, error) {
 	} else if !errors.Is(err, io.EOF) {
 		return nil, invalid("", 0, "YAML: %s", sanitizeParserMessage(err.Error()))
 	}
-	return yamlNode(&doc, "", lineOff)
+	tree, err := yamlNode(&doc, "", lineOff)
+	if err == nil && lines != nil {
+		yamlLines(&doc, "", lineOff, lines)
+	}
+	return tree, err
+}
+
+// yamlLines records the line of every key and list item of an already checked document.
+func yamlLines(n *yaml.Node, path string, lineOff int, out map[string]int) {
+	switch n.Kind {
+	case yaml.DocumentNode:
+		if len(n.Content) > 0 {
+			yamlLines(n.Content[0], path, lineOff, out)
+		}
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			child := joinPath(path, n.Content[i].Value)
+			out[child] = n.Content[i].Line + lineOff
+			yamlLines(n.Content[i+1], child, lineOff, out)
+		}
+	case yaml.SequenceNode:
+		for i, c := range n.Content {
+			child := fmt.Sprintf("%s[%d]", path, i)
+			out[child] = c.Line + lineOff
+			yamlLines(c, child, lineOff, out)
+		}
+	}
+}
+
+// withLine fills in the line of a schema error from the key path, using the nearest parent key
+// that has a known line (for example "stages[1].on" when the error is about a value inside it).
+func withLine(err error, lines map[string]int) error {
+	fe, isFlow := AsError(err)
+	if !isFlow || fe.Line > 0 || fe.Path == "" || len(lines) == 0 {
+		return err
+	}
+	for p := fe.Path; p != ""; {
+		if l, has := lines[p]; has {
+			fe.Line = l
+			return fe
+		}
+		cut := strings.LastIndexAny(p, ".[")
+		if cut < 0 {
+			break
+		}
+		p = p[:cut]
+	}
+	return fe
 }
 
 func yamlNode(n *yaml.Node, path string, lineOff int) (any, error) {

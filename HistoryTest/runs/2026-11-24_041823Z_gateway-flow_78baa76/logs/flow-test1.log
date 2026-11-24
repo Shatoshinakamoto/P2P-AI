@@ -1,0 +1,164 @@
+go: downloading github.com/pelletier/go-toml/v2 v2.4.3
+=== RUN   TestFourFormsGiveTheSameFlow
+    flow_test.go:149: Parse(json): flow_invalid at instructions: value not allowed
+--- FAIL: TestFourFormsGiveTheSameFlow (0.00s)
+=== RUN   TestFormatForPathAndSource
+--- PASS: TestFormatForPathAndSource (0.00s)
+=== RUN   TestHostileInputsAreRefused
+=== RUN   TestHostileInputsAreRefused/alias_bomb
+=== RUN   TestHostileInputsAreRefused/merge_key
+=== RUN   TestHostileInputsAreRefused/explicit_tag
+=== RUN   TestHostileInputsAreRefused/custom_tag
+=== RUN   TestHostileInputsAreRefused/timestamp
+=== RUN   TestHostileInputsAreRefused/two_documents
+=== RUN   TestHostileInputsAreRefused/duplicate_yaml_key
+=== RUN   TestHostileInputsAreRefused/duplicate_json_key
+=== RUN   TestHostileInputsAreRefused/json_trailing_data
+=== RUN   TestHostileInputsAreRefused/toml_date
+=== RUN   TestHostileInputsAreRefused/toml_duplicate
+=== RUN   TestHostileInputsAreRefused/too_deep
+=== RUN   TestHostileInputsAreRefused/too_many_keys
+=== RUN   TestHostileInputsAreRefused/too_large
+=== RUN   TestHostileInputsAreRefused/file_too_large
+=== RUN   TestHostileInputsAreRefused/NUL_byte
+=== RUN   TestHostileInputsAreRefused/invalid_utf8
+=== RUN   TestHostileInputsAreRefused/unknown_key
+=== RUN   TestHostileInputsAreRefused/unknown_nested_key
+=== RUN   TestHostileInputsAreRefused/missing_version
+=== RUN   TestHostileInputsAreRefused/newer_version
+=== RUN   TestHostileInputsAreRefused/string_version
+=== RUN   TestHostileInputsAreRefused/unknown_preset
+=== RUN   TestHostileInputsAreRefused/shell_string_run
+=== RUN   TestHostileInputsAreRefused/control_char_arg
+=== RUN   TestHostileInputsAreRefused/empty_arg
+=== RUN   TestHostileInputsAreRefused/run_unknown_os
+=== RUN   TestHostileInputsAreRefused/bad_stage_on
+=== RUN   TestHostileInputsAreRefused/failing_with_others
+=== RUN   TestHostileInputsAreRefused/duplicate_stage
+=== RUN   TestHostileInputsAreRefused/rerun_later_stage
+=== RUN   TestHostileInputsAreRefused/too_many_rounds
+=== RUN   TestHostileInputsAreRefused/glob_dotdot
+=== RUN   TestHostileInputsAreRefused/glob_absolute
+=== RUN   TestHostileInputsAreRefused/glob_regex_chars
+=== RUN   TestHostileInputsAreRefused/glob_star_soup
+=== RUN   TestHostileInputsAreRefused/image_with_registry
+=== RUN   TestHostileInputsAreRefused/image_unknown_kind
+=== RUN   TestHostileInputsAreRefused/model_with_spaces
+=== RUN   TestHostileInputsAreRefused/model_for_unknown_stage
+=== RUN   TestHostileInputsAreRefused/instructions_traversal
+=== RUN   TestHostileInputsAreRefused/instructions_absolute
+=== RUN   TestHostileInputsAreRefused/instructions_not_text
+=== RUN   TestHostileInputsAreRefused/instructions_in_markdown
+=== RUN   TestHostileInputsAreRefused/secret_value
+=== RUN   TestHostileInputsAreRefused/private_key
+=== RUN   TestHostileInputsAreRefused/p2p_api_key
+=== RUN   TestHostileInputsAreRefused/unclosed_header
+=== RUN   TestHostileInputsAreRefused/no_header
+=== RUN   TestHostileInputsAreRefused/not_a_mapping
+=== RUN   TestHostileInputsAreRefused/optional_also_required
+=== RUN   TestHostileInputsAreRefused/universal_as_target
+=== RUN   TestHostileInputsAreRefused/shared_volume_native_eol
+=== RUN   TestHostileInputsAreRefused/limits_out_of_range
+--- PASS: TestHostileInputsAreRefused (0.00s)
+    --- PASS: TestHostileInputsAreRefused/alias_bomb (0.00s)
+    --- PASS: TestHostileInputsAreRefused/merge_key (0.00s)
+    --- PASS: TestHostileInputsAreRefused/explicit_tag (0.00s)
+    --- PASS: TestHostileInputsAreRefused/custom_tag (0.00s)
+    --- PASS: TestHostileInputsAreRefused/timestamp (0.00s)
+    --- PASS: TestHostileInputsAreRefused/two_documents (0.00s)
+    --- PASS: TestHostileInputsAreRefused/duplicate_yaml_key (0.00s)
+    --- PASS: TestHostileInputsAreRefused/duplicate_json_key (0.00s)
+    --- PASS: TestHostileInputsAreRefused/json_trailing_data (0.00s)
+    --- PASS: TestHostileInputsAreRefused/toml_date (0.00s)
+    --- PASS: TestHostileInputsAreRefused/toml_duplicate (0.00s)
+    --- PASS: TestHostileInputsAreRefused/too_deep (0.00s)
+    --- PASS: TestHostileInputsAreRefused/too_many_keys (0.00s)
+    --- PASS: TestHostileInputsAreRefused/too_large (0.00s)
+    --- PASS: TestHostileInputsAreRefused/file_too_large (0.00s)
+    --- PASS: TestHostileInputsAreRefused/NUL_byte (0.00s)
+    --- PASS: TestHostileInputsAreRefused/invalid_utf8 (0.00s)
+    --- PASS: TestHostileInputsAreRefused/unknown_key (0.00s)
+    --- PASS: TestHostileInputsAreRefused/unknown_nested_key (0.00s)
+    --- PASS: TestHostileInputsAreRefused/missing_version (0.00s)
+    --- PASS: TestHostileInputsAreRefused/newer_version (0.00s)
+    --- PASS: TestHostileInputsAreRefused/string_version (0.00s)
+    --- PASS: TestHostileInputsAreRefused/unknown_preset (0.00s)
+    --- PASS: TestHostileInputsAreRefused/shell_string_run (0.00s)
+    --- PASS: TestHostileInputsAreRefused/control_char_arg (0.00s)
+    --- PASS: TestHostileInputsAreRefused/empty_arg (0.00s)
+    --- PASS: TestHostileInputsAreRefused/run_unknown_os (0.00s)
+    --- PASS: TestHostileInputsAreRefused/bad_stage_on (0.00s)
+    --- PASS: TestHostileInputsAreRefused/failing_with_others (0.00s)
+    --- PASS: TestHostileInputsAreRefused/duplicate_stage (0.00s)
+    --- PASS: TestHostileInputsAreRefused/rerun_later_stage (0.00s)
+    --- PASS: TestHostileInputsAreRefused/too_many_rounds (0.00s)
+    --- PASS: TestHostileInputsAreRefused/glob_dotdot (0.00s)
+    --- PASS: TestHostileInputsAreRefused/glob_absolute (0.00s)
+    --- PASS: TestHostileInputsAreRefused/glob_regex_chars (0.00s)
+    --- PASS: TestHostileInputsAreRefused/glob_star_soup (0.00s)
+    --- PASS: TestHostileInputsAreRefused/image_with_registry (0.00s)
+    --- PASS: TestHostileInputsAreRefused/image_unknown_kind (0.00s)
+    --- PASS: TestHostileInputsAreRefused/model_with_spaces (0.00s)
+    --- PASS: TestHostileInputsAreRefused/model_for_unknown_stage (0.00s)
+    --- PASS: TestHostileInputsAreRefused/instructions_traversal (0.00s)
+    --- PASS: TestHostileInputsAreRefused/instructions_absolute (0.00s)
+    --- PASS: TestHostileInputsAreRefused/instructions_not_text (0.00s)
+    --- PASS: TestHostileInputsAreRefused/instructions_in_markdown (0.00s)
+    --- PASS: TestHostileInputsAreRefused/secret_value (0.00s)
+    --- PASS: TestHostileInputsAreRefused/private_key (0.00s)
+    --- PASS: TestHostileInputsAreRefused/p2p_api_key (0.00s)
+    --- PASS: TestHostileInputsAreRefused/unclosed_header (0.00s)
+    --- PASS: TestHostileInputsAreRefused/no_header (0.00s)
+    --- PASS: TestHostileInputsAreRefused/not_a_mapping (0.00s)
+    --- PASS: TestHostileInputsAreRefused/optional_also_required (0.00s)
+    --- PASS: TestHostileInputsAreRefused/universal_as_target (0.00s)
+    --- PASS: TestHostileInputsAreRefused/shared_volume_native_eol (0.00s)
+    --- PASS: TestHostileInputsAreRefused/limits_out_of_range (0.00s)
+=== RUN   TestBodySecretsAndLineNumbers
+--- PASS: TestBodySecretsAndLineNumbers (0.00s)
+=== RUN   TestGlob
+--- PASS: TestGlob (0.00s)
+=== RUN   TestResolveDefaultsAndNarrowOnly
+=== RUN   TestResolveDefaultsAndNarrowOnly/target_not_available
+=== RUN   TestResolveDefaultsAndNarrowOnly/universal_not_available
+=== RUN   TestResolveDefaultsAndNarrowOnly/sync_method_not_allowed
+=== RUN   TestResolveDefaultsAndNarrowOnly/shared_volume_on_public
+=== RUN   TestResolveDefaultsAndNarrowOnly/registries_not_allowed
+=== RUN   TestResolveDefaultsAndNarrowOnly/auto_writes_not_allowed
+=== RUN   TestResolveDefaultsAndNarrowOnly/auto_exec_not_allowed
+=== RUN   TestResolveDefaultsAndNarrowOnly/more_steps_than_gateway
+=== RUN   TestResolveDefaultsAndNarrowOnly/longer_than_gateway
+=== RUN   TestResolveDefaultsAndNarrowOnly/image_not_in_list
+--- PASS: TestResolveDefaultsAndNarrowOnly (0.00s)
+    --- PASS: TestResolveDefaultsAndNarrowOnly/target_not_available (0.00s)
+    --- PASS: TestResolveDefaultsAndNarrowOnly/universal_not_available (0.00s)
+    --- PASS: TestResolveDefaultsAndNarrowOnly/sync_method_not_allowed (0.00s)
+    --- PASS: TestResolveDefaultsAndNarrowOnly/shared_volume_on_public (0.00s)
+    --- PASS: TestResolveDefaultsAndNarrowOnly/registries_not_allowed (0.00s)
+    --- PASS: TestResolveDefaultsAndNarrowOnly/auto_writes_not_allowed (0.00s)
+    --- PASS: TestResolveDefaultsAndNarrowOnly/auto_exec_not_allowed (0.00s)
+    --- PASS: TestResolveDefaultsAndNarrowOnly/more_steps_than_gateway (0.00s)
+    --- PASS: TestResolveDefaultsAndNarrowOnly/longer_than_gateway (0.00s)
+    --- PASS: TestResolveDefaultsAndNarrowOnly/image_not_in_list (0.00s)
+=== RUN   TestPresetsResolveAndAreIsolated
+--- PASS: TestPresetsResolveAndAreIsolated (0.00s)
+=== RUN   TestConvertRoundTrips
+    flow_test.go:472: convert to yaml: flow: converted file does not parse back: flow_invalid at instructions: value not allowed
+--- FAIL: TestConvertRoundTrips (0.00s)
+=== RUN   FuzzParse
+=== RUN   FuzzParse/seed#0
+=== RUN   FuzzParse/seed#1
+=== RUN   FuzzParse/seed#2
+=== RUN   FuzzParse/seed#3
+=== RUN   FuzzParse/seed#4
+=== RUN   FuzzParse/seed#5
+--- PASS: FuzzParse (0.00s)
+    --- PASS: FuzzParse/seed#0 (0.00s)
+    --- PASS: FuzzParse/seed#1 (0.00s)
+    --- PASS: FuzzParse/seed#2 (0.00s)
+    --- PASS: FuzzParse/seed#3 (0.00s)
+    --- PASS: FuzzParse/seed#4 (0.00s)
+    --- PASS: FuzzParse/seed#5 (0.00s)
+FAIL
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.561s
+FAIL

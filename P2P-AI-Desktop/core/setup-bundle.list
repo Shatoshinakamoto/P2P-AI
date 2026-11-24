@@ -40,6 +40,13 @@
 644 P2P-AI-Gateways/Go/internal/contextpool/text.go
 644 P2P-AI-Gateways/Go/internal/contextpool/vectors.go
 644 P2P-AI-Gateways/Go/internal/contextpool/vectors_test.go
+644 P2P-AI-Gateways/Go/internal/flow/convert.go
+644 P2P-AI-Gateways/Go/internal/flow/flow_test.go
+644 P2P-AI-Gateways/Go/internal/flow/glob.go
+644 P2P-AI-Gateways/Go/internal/flow/parse.go
+644 P2P-AI-Gateways/Go/internal/flow/policy.go
+644 P2P-AI-Gateways/Go/internal/flow/presets.go
+644 P2P-AI-Gateways/Go/internal/flow/schema.go
 644 P2P-AI-Gateways/Go/internal/gateway/accounts_accept.go
 644 P2P-AI-Gateways/Go/internal/gateway/accounts_accept_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/admin_agent_runs_test.go
@@ -117,15 +124,20 @@
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/core.go
+644 P2P-AI-Gateways/Go/internal/gateway/credits.go
+644 P2P-AI-Gateways/Go/internal/gateway/credits_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/desktop_commander_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/desktop_commander_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_advertise.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_advertise_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/drafts.go
+644 P2P-AI-Gateways/Go/internal/gateway/drafts_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/edit_lint.go
 644 P2P-AI-Gateways/Go/internal/gateway/edit_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/edit_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/enroll_limits.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience_hints.go
@@ -149,6 +161,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/federation_nested.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_nested_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_ops_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_trace_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/format_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/format_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go
@@ -239,6 +252,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/os_linux_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/os_linux_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/os_windows_tools.go
+644 P2P-AI-Gateways/Go/internal/gateway/output_checks.go
+644 P2P-AI-Gateways/Go/internal/gateway/output_checks_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/p2p_only_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/patch_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/patch_tools_test.go
@@ -261,6 +276,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/quality_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/reputation.go
+644 P2P-AI-Gateways/Go/internal/gateway/reputation_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool.go
 644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs.go
@@ -284,6 +301,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/shared_nodes.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_nodes_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_registry.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_relay.go
+644 P2P-AI-Gateways/Go/internal/gateway/shared_relay_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_sched.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_sched_redis_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared_sched_test.go
@@ -502,6 +521,8 @@
 644 P2P-AI-Nodes/Go/internal/reach/portmap.go
 644 P2P-AI-Nodes/Go/internal/reach/portmap_test.go
 644 P2P-AI-Nodes/Go/internal/reach/punch.go
+644 P2P-AI-Nodes/Go/internal/reach/punch_ipv6_test.go
+644 P2P-AI-Nodes/Go/internal/reach/punch_tcp_test.go
 644 P2P-AI-Nodes/Go/internal/reach/punch_test.go
 644 P2P-AI-Nodes/Go/internal/reach/pyinterop_test.go
 644 P2P-AI-Nodes/Go/internal/reach/reach_test.go
@@ -685,6 +706,7 @@
 644 P2P-AI-Web/TypeScript/src/lib/seed.ts
 644 P2P-AI-Web/TypeScript/src/lib/tokens.ts
 644 P2P-AI-Web/TypeScript/src/lib/totp.ts
+644 P2P-AI-Web/TypeScript/src/lib/tracecontext.ts
 644 P2P-AI-Web/TypeScript/src/lib/types.ts
 644 P2P-AI-Web/TypeScript/src/lib/universal-accounts.ts
 644 P2P-AI-Web/TypeScript/src/lib/usage.ts
@@ -703,6 +725,7 @@
 644 P2P-AI-Web/TypeScript/tests/unit/projects-onboarding.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/proposals-md.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/security.test.ts
+644 P2P-AI-Web/TypeScript/tests/unit/tracecontext.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/universal-accounts.test.ts
 644 P2P-AI-Web/TypeScript/tsconfig.json
 644 P2P-AI-Web/TypeScript/vitest.config.mts
@@ -790,6 +813,7 @@
 644 deploy/volunteer/options.json
 644 deploy/volunteer/setup.ps1
 755 deploy/volunteer/setup.sh
+644 deploy/volunteer/tracing/jaeger.yaml
 755 deploy/volunteer/windows/fetch-toolkits.sh
 644 deploy/volunteer/windows/oem/install.bat
 644 deploy/volunteer/windows/oem/p2p/config.ps1
