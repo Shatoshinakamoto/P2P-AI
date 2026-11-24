@@ -1,4 +1,4 @@
-## 2026-11-24 - Go gateway: flow file package, flow routes, project drafts and one copy per kind (ADR-035 U5a, U5b, U1a, U1b)
+## 2026-11-24 - Go gateway: flow file package, flow routes, project drafts, one copy per kind and sync through drafts (ADR-035 U5a, U5b, U1a, U1b, U4a)
 
 ### Added
 - `internal/flow/`: reads the flow file in all four forms (`P2P-AI.md` with a YAML or TOML header,
@@ -19,6 +19,9 @@
 - One node copy per kind (U1b): a project keeps a default copy and a Windows copy side by side; `os` on the sync
   state, delta, tool list and tool calls names the copy; `GET /v1/projects/{id}/copies` lists them; deleting a
   project drops every copy. A Windows copy no longer replaces the default one (and the other way round).
+- Sync through drafts (U4a): `{"draft_id"}` on `POST .../workspace/sync` copies a draft to a node, and a
+  collection from that copy commits into the draft instead of main. `GET .../copies` shows `behind_draft` or
+  `draft_gone`; new errors `copy_not_from_draft` and `draft_gone` (409).
 
 ### Changed
 - Workspace commit code split into `parseCommitChanges`, `placeCommitFiles` and `applyCommitChanges`, shared by

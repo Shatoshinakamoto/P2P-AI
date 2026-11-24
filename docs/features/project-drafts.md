@@ -83,6 +83,18 @@ A draft that edits `P2P-AI.md` is promoted by the owner with `{"confirm_flow_cha
 
 All routes are listed in [docs/api/gateway.md](../api/gateway.md).
 
+### Node copies of a draft (ADR-035 U4a)
+
+`POST /v1/projects/{id}/workspace/sync` with `{"draft_id": "<id>"}` puts the draft's files on a node, and a
+collection from that copy commits into the draft, never main. Details and errors (`copy_not_from_draft`,
+`draft_gone`) are in [node-workspace-sync.md](node-workspace-sync.md) ("Copies made from a draft").
+
+```bash
+curl -s -H "Authorization: Bearer $KEY" -d "{\"draft_id\":\"$D\"}" $GW/v1/projects/$P/workspace/sync
+# ... the run edits files on the node ...
+curl -s -H "Authorization: Bearer $KEY" -d "{\"draft_id\":\"$D\"}" $GW/v1/projects/$P/workspace/sync/delta
+```
+
 ## 5. Dependencies
 
 None new. Standard library and the gateway's existing project store.
@@ -104,10 +116,13 @@ None new. Standard library and the gateway's existing project store.
 | `flow_change_needs_owner` (403) | The draft changes `P2P-AI.md`, `AGENTS.md` or `.p2p-ai/` | Ask the owner to promote it |
 | `flow_change_needs_confirmation` (409) | Same, owner did not confirm | Promote again with `confirm_flow_change: true` |
 | `limit_reached` (409) | 16 drafts already, or file limits | Delete old drafts |
+| `copy_not_from_draft` (409) on a delta | The node copy was made from main or another draft | Copy the draft with `{"draft_id"}` first |
+| `draft_gone` (409) on a delta | The copy's draft was promoted or deleted | Copy the project (or a new draft) again |
 | 500 "draft is damaged" | The manifest file failed checks | Delete the draft; check the gateway log |
 
 ## 8. Test evidence
 
-`internal/gateway/drafts_test.go`: lifecycle and roles, promote conflicts and delete, flow files need owner
+`internal/gateway/drafts_sync_test.go`: node copies of a draft, collections into the draft, main untouched,
+refusals. `internal/gateway/drafts_test.go`: lifecycle and roles, promote conflicts and delete, flow files need owner
 confirmation, limits, tamper and persistence across a restart. PC runs are listed in
 [HistoryTest/README.md](../../HistoryTest/README.md) under area `gateway-drafts`.

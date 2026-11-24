@@ -93,6 +93,21 @@ other. The routing rules above still decide which node may hold which kind, so t
 - Deleting the project drops every copy on every node that holds one.
 - The universal sandbox copy (ADR-035 U2) and macOS copies (U8) are later phases.
 
+### Copies made from a draft (ADR-035 U4a, 2026-11-24)
+
+A copy can be made from a draft line instead of main ([project-drafts.md](project-drafts.md)):
+
+- `POST .../workspace/sync` with `{"draft_id": "<32 hex>"}` (and optionally `"os": "windows"`) copies that draft's
+  current files. The view shows `draft_id`, and `version` is then the **draft's** version. A copy request for the
+  same kind without `draft_id` moves that slot back to main.
+- A collection from such a copy (`POST .../workspace/sync/delta`) commits into the draft, as the draft's next
+  version, with the same merge and conflict rules as main. Main is never touched; only promote changes it. The
+  body may name `draft_id`; it must be the copy's own draft (`copy_not_from_draft`, 409, otherwise). The delta view
+  shows `draft_id`, and its `base_version` and `version` are the draft's.
+- `GET /v1/projects/{id}/copies` shows `behind_draft` for a draft copy instead of `behind_main`, and
+  `draft_gone: true` once the draft was promoted or deleted. A collection is then refused with `draft_gone` (409)
+  before the node uploads anything; copy the project again.
+
 ### Keep-list
 
 Each time a node starts a session and sends its capabilities, a node that advertises `prune_v1` gets one signed

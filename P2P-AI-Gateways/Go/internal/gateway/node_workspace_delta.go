@@ -104,8 +104,9 @@ type uploadGrant struct {
 // deltaSync is the state of a project's last collection.
 type deltaSync struct {
 	PeerID      string
-	BaseVersion int64 // the copy's version
-	Version     int64 // the version committed
+	DraftID     string // "" when the copy came from main, else the draft it commits into (ADR-035 U4a)
+	BaseVersion int64  // the copy's version
+	Version     int64  // the version committed
 	State       string
 	Error       string
 	Added       int
@@ -132,6 +133,10 @@ type deltaOutcome struct {
 func deltaView(pid string, d *deltaSync) Map {
 	m := Map{"object": "workspace.delta", "project_id": pid, "state": d.State, "peer_id": d.PeerID,
 		"base_version": d.BaseVersion, "started_at": d.StartedAt}
+	if d.DraftID != "" {
+		// base_version and version are then the draft's versions, not main's.
+		m["draft_id"] = d.DraftID
+	}
 	if d.State != "pending" {
 		m["finished_at"] = d.FinishedAt
 		m["added"], m["modified"], m["deleted"], m["bytes"] = d.Added, d.Modified, d.Deleted, d.Bytes
@@ -151,11 +156,11 @@ func deltaView(pid string, d *deltaSync) Map {
 // handleWorkspaceDelta serves POST /v1/projects/{id}/workspace/sync/delta.
 func (g *Gateway) handleWorkspaceDelta(w http.ResponseWriter, r *http.Request, k *APIKey, id string) *apiErr {
 	// Optional body {"os": "windows"} picks the Windows copy (ADR-035 U1b); same allow-list as a copy request.
-	osWant, e := readSyncOptions(w, r)
+	opt, e := readSyncOptions(w, r)
 	if e != nil {
 		return e
 	}
-	_, view, e := g.startDelta(k, id, osWant)
+	_, view, e := g.startDelta(k, id, opt.OS, opt.DraftID)
 	if e != nil {
 		return e
 	}
@@ -168,7 +173,10 @@ func (g *Gateway) handleWorkspaceDelta(w http.ResponseWriter, r *http.Request, k
 // done channel closes when it ends) and its first view. Used by the route above and by git_commit.
 //
 // SECURITY: the editor role is checked here, so every caller gets the same rule (NIST AC-3).
-func (g *Gateway) startDelta(k *APIKey, id, osWant string) (*deltaSync, Map, *apiErr) {
+//
+// draftID, when set, must be the draft the copy was made from: a collection always goes where the
+// copy came from (main or that draft), so naming another draft is a 409, never a silent switch.
+func (g *Gateway) startDelta(k *APIKey, id, osWant, draftID string) (*deltaSync, Map, *apiErr) {
 	if g.attach == nil || !g.Cfg.WorkspaceSync || g.uploads == nil {
 		return nil, nil, newErr(503, "workspace sync is not enabled on this gateway", "service_unavailable")
 	}
@@ -203,6 +211,12 @@ func (g *Gateway) startDelta(k *APIKey, id, osWant string) (*deltaSync, Map, *ap
 		return nil, nil, fail(newErr(409, "a copy of this project is still running", "sync_in_progress"))
 	case st == nil || st.State != "ready":
 		return nil, nil, fail(newErr(409, "no copy of this project is on a node; start one with POST .../workspace/sync", "no_copy"))
+	case draftID != "" && st.DraftID != draftID:
+		return nil, nil, fail(newErr(409, "this copy was not made from that draft", "copy_not_from_draft"))
+	case st.DraftID != "" && pr.draftIndex(st.DraftID) < 0:
+		// The copy's draft was promoted or deleted: refuse before the node uploads anything. The
+		// commit checks again (commitDeltaToDraft), since the draft can go while a collection runs.
+		return nil, nil, fail(newErr(409, "the draft this copy was made from is gone; copy the project again", "draft_gone"))
 	case a.wsync.deltaRunningLocked(key):
 		return nil, nil, fail(newErr(409, "the copy's changes are already being collected", "delta_in_progress"))
 	case a.wsync.tools[key]:
@@ -234,7 +248,7 @@ func (g *Gateway) startDelta(k *APIKey, id, osWant string) (*deltaSync, Map, *ap
 		delete(a.wsync.uploads, gh)
 		return nil, nil, fail(newErr(503, "the node is busy; retry shortly", "busy"))
 	}
-	ds := &deltaSync{PeerID: st.PeerID, BaseVersion: st.Version, State: "pending", StartedAt: time.Now().Unix(), grantHash: gh,
+	ds := &deltaSync{PeerID: st.PeerID, DraftID: st.DraftID, BaseVersion: st.Version, State: "pending", StartedAt: time.Now().Unix(), grantHash: gh,
 		done: make(chan struct{})}
 	a.wsync.deltas[key] = ds
 	a.wsync.pending++
@@ -443,6 +457,7 @@ func (a *nodeAttach) awaitDelta(pid string, ds *deltaSync, cp *projectSync, keyI
 	var conflicts []string
 	var merged bool
 	var removed []string
+	var newVersion int64 // main's or the draft's version after the commit
 	if reason == "" && len(out.changes)+len(out.deleted) == 0 {
 		unchanged = true
 	} else if reason == "" {
@@ -455,7 +470,16 @@ func (a *nodeAttach) awaitDelta(pid string, ds *deltaSync, cp *projectSync, keyI
 		if err := g.AttachmentStore.keepRecords(owner, ids); err != nil {
 			reason = "internal"
 		} else {
-			updated, removed, merged, conflicts, err = g.commitDelta(pid, keyID, cp, out, recs)
+			if cp.DraftID != "" {
+				// SECURITY: a copy made from a draft commits into that draft only; main changes
+				// only on promote (ADR-035 U4a, CWE-15).
+				updated, removed, merged, conflicts, newVersion, err = g.commitDeltaToDraft(pid, keyID, cp, out, recs)
+			} else {
+				updated, removed, merged, conflicts, err = g.commitDelta(pid, keyID, cp, out, recs)
+				if updated != nil {
+					newVersion = updated.Version
+				}
+			}
 			switch {
 			case err == nil:
 				committed = true
@@ -498,7 +522,7 @@ func (a *nodeAttach) awaitDelta(pid string, ds *deltaSync, cp *projectSync, keyI
 		}
 		switch {
 		case committed:
-			ds.State, ds.Version, ds.Merged = "committed", updated.Version, merged
+			ds.State, ds.Version, ds.Merged = "committed", newVersion, merged
 		case unchanged:
 			ds.State = "unchanged"
 		case reason == "version_conflict":
@@ -512,12 +536,12 @@ func (a *nodeAttach) awaitDelta(pid string, ds *deltaSync, cp *projectSync, keyI
 	case !current:
 		log.Printf("workspace sync: collection from project %s ended after the project was deleted", pid)
 	case committed:
-		log.Printf("workspace sync: key %s committed %d change(s) from peer %s to project %s (version %d, merged %t)",
-			keyID, len(out.changes)+len(out.deleted), cp.PeerID, pid, updated.Version, merged)
+		log.Printf("workspace sync: key %s committed %d change(s) from peer %s to project %s draft %q (version %d, merged %t)",
+			keyID, len(out.changes)+len(out.deleted), cp.PeerID, pid, cp.DraftID, newVersion, merged)
 		// The node's copy still describes the old version: copy the new one, which the node
 		// builds from the files it already has.
 		// The refresh keeps the copy's system (cp.OS): a Windows copy stays on Windows.
-		if _, _, e := a.startSync(updated, keyID, cp.OS); e != nil {
+		if _, _, e := a.startSync(updated, keyID, cp.OS, cp.DraftID); e != nil {
 			log.Printf("workspace sync: refreshing the copy of project %s after the commit failed: %s", pid, e.code)
 		}
 	case unchanged:
@@ -648,58 +672,74 @@ func (e *conflictsErr) Unwrap() error { return errProjectConflict }
 //
 // SECURITY: optimistic concurrency without silent overwrite (CWE-362); the result keeps
 // the manifest limits and the portable-path checks (CWE-178, CWE-770).
+// mergeDelta applies a collection to cur (main's or a draft's files at the moment of the commit).
+// merged says cur moved since the copy was made (cp.base): a path changed both there and in the copy
+// is a conflict; a path changed only in the copy is applied. It returns the new manifest and the file
+// ids it no longer uses.
+//
+// SECURITY: same-path changes on both sides stop the commit (CWE-362, lost updates); the result is
+// re-checked for path collisions and the project's file limit (CWE-22, CWE-770).
+func (g *Gateway) mergeDelta(cur map[string]*WorkspaceEntry, merged bool, cp *projectSync, out *deltaOutcome,
+	recs map[string]*Attachment, now int64, keyID string) (map[string]*WorkspaceEntry, []string, error) {
+	files := make(map[string]*WorkspaceEntry, len(cur)+len(out.changes))
+	for fp, fe := range cur {
+		files[fp] = fe
+	}
+	var gone, clash []string
+	changed := 0
+	// apply handles one touched path; ref is nil for a deletion.
+	apply := func(tp string, ref *syncRef) {
+		c, inCur := cur[tp]
+		b, inBase := cp.base[tp]
+		wantGone := ref == nil
+		switch {
+		case wantGone && !inCur, !wantGone && inCur && c.SHA256 == ref.SHA256 && c.Size == ref.Bytes:
+			return // the gateway already has the node's result
+		case merged && !((!inCur && !inBase) || (inCur && inBase && c.SHA256 == b.SHA256 && c.Size == b.Bytes)):
+			clash = append(clash, tp) // changed on the gateway since the copy
+			return
+		}
+		changed++
+		if inCur {
+			gone = append(gone, c.FileID)
+		}
+		if wantGone {
+			delete(files, tp)
+			return
+		}
+		files[tp] = &WorkspaceEntry{FileID: ref.FileID, Size: ref.Bytes, SHA256: ref.SHA256,
+			MediaType: recs[ref.FileID].ContentType, UpdatedAt: now, UpdatedBy: keyID}
+	}
+	for i := range out.changes {
+		apply(out.changes[i].Path, &out.changes[i])
+	}
+	for _, tp := range out.deleted {
+		apply(tp, nil)
+	}
+	if len(clash) > 0 {
+		sort.Strings(clash)
+		return nil, nil, &conflictsErr{paths: clash[:min(len(clash), maxDeltaConflictPaths)]}
+	}
+	if changed == 0 {
+		return nil, nil, errDeltaNoChange
+	}
+	if len(files) > g.projectFileLimit() { // SECURITY: bounded project size (CWE-770)
+		return nil, nil, errProjectLimit
+	}
+	if err := checkManifestPaths(files); err != nil {
+		return nil, nil, err
+	}
+	return files, gone, nil
+}
+
 func (g *Gateway) commitDelta(pid, keyID string, cp *projectSync, out *deltaOutcome, recs map[string]*Attachment) (*Project, []string, bool, []string, error) {
 	var removed, conflicts []string
 	merged := false
 	now := time.Now().Unix()
 	updated, err := g.projects.Update(keyID, pid, roleEditor, func(p *Project) error {
 		merged = p.Version != cp.Version
-		files := make(map[string]*WorkspaceEntry, len(p.Files)+len(out.changes))
-		for fp, fe := range p.Files {
-			files[fp] = fe
-		}
-		var gone, clash []string
-		changed := 0
-		// apply handles one touched path; ref is nil for a deletion.
-		apply := func(tp string, ref *syncRef) {
-			cur, inCur := p.Files[tp]
-			b, inBase := cp.base[tp]
-			wantGone := ref == nil
-			switch {
-			case wantGone && !inCur, !wantGone && inCur && cur.SHA256 == ref.SHA256 && cur.Size == ref.Bytes:
-				return // the gateway already has the node's result
-			case merged && !((!inCur && !inBase) || (inCur && inBase && cur.SHA256 == b.SHA256 && cur.Size == b.Bytes)):
-				clash = append(clash, tp) // changed on the gateway since the copy
-				return
-			}
-			changed++
-			if inCur {
-				gone = append(gone, cur.FileID)
-			}
-			if wantGone {
-				delete(files, tp)
-				return
-			}
-			files[tp] = &WorkspaceEntry{FileID: ref.FileID, Size: ref.Bytes, SHA256: ref.SHA256,
-				MediaType: recs[ref.FileID].ContentType, UpdatedAt: now, UpdatedBy: keyID}
-		}
-		for i := range out.changes {
-			apply(out.changes[i].Path, &out.changes[i])
-		}
-		for _, tp := range out.deleted {
-			apply(tp, nil)
-		}
-		if len(clash) > 0 {
-			sort.Strings(clash)
-			return &conflictsErr{paths: clash[:min(len(clash), maxDeltaConflictPaths)]}
-		}
-		if changed == 0 {
-			return errDeltaNoChange
-		}
-		if len(files) > g.projectFileLimit() { // SECURITY: bounded project size (CWE-770)
-			return errProjectLimit
-		}
-		if err := checkManifestPaths(files); err != nil {
+		files, gone, err := g.mergeDelta(p.Files, merged, cp, out, recs, now, keyID)
+		if err != nil {
 			return err
 		}
 		p.Files = files
@@ -712,6 +752,67 @@ func (g *Gateway) commitDelta(pid, keyID string, cp *projectSync, out *deltaOutc
 		conflicts = ce.paths
 	}
 	return updated, removed, merged, conflicts, err
+}
+
+// commitDeltaToDraft commits a collection from a copy made from draft cp.DraftID into that draft
+// (ADR-035 U4a), with the same merge rules as main. It writes a new manifest file and moves the
+// draft's references, like a draft commit (drafts.go commitDraft). It returns the project, the
+// released file ids, whether it merged, the conflicting paths and the draft's new version.
+func (g *Gateway) commitDeltaToDraft(pid, keyID string, cp *projectSync, out *deltaOutcome, recs map[string]*Attachment) (*Project, []string, bool, []string, int64, error) {
+	var conflicts, released []string
+	var oldManifest string
+	var version int64
+	merged := false
+	now := time.Now().Unix()
+	mid, err := newHexID()
+	if err != nil {
+		return nil, nil, false, nil, 0, err
+	}
+	updated, err := g.projects.Update(keyID, pid, roleEditor, func(p *Project) error {
+		i := p.draftIndex(cp.DraftID)
+		if i < 0 {
+			return errDraftNotFound // promoted or deleted since the copy was made
+		}
+		old, err := g.loadDraft(p, cp.DraftID)
+		if err != nil {
+			return err
+		}
+		merged = p.Drafts[i].Version != cp.Version
+		files, _, err := g.mergeDelta(old, merged, cp, out, recs, now, keyID)
+		if err != nil {
+			return err
+		}
+		if err := g.projects.writeSnapshot(p.ID, mid, files); err != nil {
+			return err
+		}
+		for _, fe := range files {
+			p.SnapRefs[fe.FileID]++
+		}
+		for _, fe := range old {
+			if p.SnapRefs[fe.FileID]--; p.SnapRefs[fe.FileID] <= 0 {
+				delete(p.SnapRefs, fe.FileID)
+			}
+			released = append(released, fe.FileID)
+		}
+		d := &p.Drafts[i]
+		oldManifest, d.ManifestID = d.ManifestID, mid
+		d.Version++
+		d.Files, d.Bytes, d.UpdatedAt, d.UpdatedBy = len(files), manifestBytes(files), now, keyID
+		version = d.Version
+		return nil
+	})
+	if err != nil {
+		_ = os.Remove(g.projects.snapshotPath(pid, mid)) // the project still points at the old manifest
+		var ce *conflictsErr
+		if errors.As(err, &ce) {
+			conflicts = ce.paths
+		}
+		return updated, nil, merged, conflicts, 0, err
+	}
+	if err := os.Remove(g.projects.snapshotPath(pid, oldManifest)); err != nil && !os.IsNotExist(err) {
+		log.Printf("projects: could not remove old draft manifest of draft %s, project %s: %v", cp.DraftID, pid, err)
+	}
+	return updated, released, merged, conflicts, version, nil
 }
 
 // deltaCommitReason maps a commit error to a fixed reason code.
@@ -727,6 +828,8 @@ func deltaCommitReason(err error) string {
 		return "forbidden" // the key lost its edit role meanwhile
 	case errors.Is(err, errProjectNotFound):
 		return "project_not_found"
+	case errors.Is(err, errDraftNotFound):
+		return "draft_not_found" // the draft was promoted or deleted after the copy was made
 	}
 	return "internal"
 }

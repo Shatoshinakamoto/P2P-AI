@@ -131,6 +131,9 @@ type projectSync struct {
 	// authenticates again may have restarted with an empty workspace folder (a tmpfs, say),
 	// so a copy counts as present only while that session lasts.
 	session string
+	// DraftID is the draft line the copy was made from ("" = main); Version is then the draft's
+	// version. A delta of such a copy commits into that draft, never into main (ADR-035 U4a).
+	DraftID string
 	// key is the copy's slot in workspaceSyncState (copyKey of the project id and OS).
 	key string
 	// base is the manifest that was sent, by path (never changed after the copy starts). A
@@ -243,6 +246,9 @@ func syncView(pid string, s *projectSync) Map {
 	if s.OS != "" {
 		m["os"] = s.OS
 	}
+	if s.DraftID != "" {
+		m["draft_id"] = s.DraftID
+	}
 	return m
 }
 
@@ -293,38 +299,58 @@ func readCopyOS(r *http.Request) (string, *apiErr) {
 // maxSyncOptionsBytes bounds the optional body of POST .../workspace/sync ({"os": "windows"}).
 const maxSyncOptionsBytes = 1024
 
-// readSyncOptions reads the optional body of POST /v1/projects/{id}/workspace/sync and returns
-// the system asked for: "" (no body, {} or no "os") or "windows".
+// syncOptions is the optional body of a copy or collection request.
+type syncOptions struct {
+	OS      string // "" or "windows"
+	DraftID string // "" (main) or a draft line's id (ADR-035 U4a)
+}
+
+// reDraftID is the grammar of a draft id (drafts.go makes 32 lower-case hex).
+var reDraftID = regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+// readSyncOptions reads the optional body of POST /v1/projects/{id}/workspace/sync (and of
+// .../sync/delta): {"os": "windows"} names the Windows copy, {"draft_id": "<32 hex>"} makes the
+// copy from a draft line instead of main (ADR-035 U4a).
 //
-// Security: an allow-list (one field, one value); anything else is 400 before any node is
-// chosen; the body is bounded while it is read (CWE-20, CWE-770).
-func readSyncOptions(w http.ResponseWriter, r *http.Request) (string, *apiErr) {
+// Security: an allow-list (two fields, fixed grammars); anything else is 400 before any node is
+// chosen; the body is bounded while it is read (CWE-20, CWE-770). Whether the draft exists and
+// the caller may use it is checked later, under the project's role rules.
+func readSyncOptions(w http.ResponseWriter, r *http.Request) (syncOptions, *apiErr) {
+	var o syncOptions
 	if r.Body == nil {
-		return "", nil
+		return o, nil
 	}
 	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxSyncOptionsBytes))
 	if err != nil {
-		return "", newErr(413, "the body of a copy request is at most 1 KiB", "too_large")
+		return o, newErr(413, "the body of a copy request is at most 1 KiB", "too_large")
 	}
 	if len(bytes.TrimSpace(b)) == 0 {
-		return "", nil
+		return o, nil
 	}
 	var m Map
 	if json.Unmarshal(b, &m) != nil || m == nil {
-		return "", newErr(400, "invalid JSON object body", "invalid_request")
+		return o, newErr(400, "invalid JSON object body", "invalid_request")
 	}
 	for k := range m {
-		if k != "os" {
-			return "", newErr(400, "unknown field in a copy request; only \"os\" is allowed", "invalid_request")
+		if k != "os" && k != "draft_id" {
+			return o, newErr(400, `unknown field in a copy request; only "os" and "draft_id" are allowed`, "invalid_request")
 		}
 	}
 	switch m["os"] {
 	case nil:
-		return "", nil
 	case syncOSWindows:
-		return syncOSWindows, nil
+		o.OS = syncOSWindows
+	default:
+		return o, newErr(400, `"os" must be "windows"; leave it out for a copy on a node whose runner is not Windows`, "invalid_request")
 	}
-	return "", newErr(400, `"os" must be "windows"; leave it out for a copy on a node whose runner is not Windows`, "invalid_request")
+	if v, has := m["draft_id"]; has && v != nil {
+		d, isStr := v.(string)
+		if !isStr || !reDraftID.MatchString(d) {
+			return o, newErr(400, `"draft_id" must be a draft id`, "invalid_request")
+		}
+		o.DraftID = d
+	}
+	return o, nil
 }
 
 // workspaceLimits reads the limits a peer advertises; ok is false when it cannot sync.
@@ -396,11 +422,11 @@ func (g *Gateway) handleWorkspaceSync(w http.ResponseWriter, r *http.Request, k 
 	if !roleAtLeast(role, roleEditor) {
 		return projectErr(errForbiddenRole)
 	}
-	osWant, e := readSyncOptions(w, r)
+	opt, e := readSyncOptions(w, r)
 	if e != nil {
 		return e
 	}
-	view, status, e := a.startSync(pr, k.ID, osWant)
+	view, status, e := a.startSync(pr, k.ID, opt.OS, opt.DraftID)
 	if e != nil {
 		return e
 	}
@@ -443,7 +469,15 @@ func (g *Gateway) listCopies(w http.ResponseWriter, k *APIKey, id string) *apiEr
 			kind = osName
 		}
 		view["object"], view["kind"] = "project.copy", kind
-		view["behind_main"] = c.Version != pr.Version
+		if c.DraftID == "" {
+			view["behind_main"] = c.Version != pr.Version
+		} else if i := pr.draftIndex(c.DraftID); i >= 0 {
+			// A draft copy is compared with its draft, not main (ADR-035 U4a).
+			view["behind_draft"] = c.Version != pr.Drafts[i].Version
+		} else {
+			// The draft was promoted or deleted: the copy no longer has a line to commit into.
+			view["draft_gone"] = true
+		}
 		if fam := a.peerRunnerFamily(c.PeerID); fam != "" {
 			view["runner_os"] = fam
 		}
@@ -469,17 +503,31 @@ func (a *nodeAttach) peerRunnerFamily(peerID string) string {
 // "windows" (a node whose runner the probe confirmed as Windows; readSyncOptions). A delta that
 // has just been committed calls it too, with the copy's own osWant, so the node's copy moves to
 // the new version (node_workspace_delta.go).
-func (a *nodeAttach) startSync(pr *Project, keyID, osWant string) (Map, int, *apiErr) {
+func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map, int, *apiErr) {
 	id := pr.ID
+	// The files and version to copy: main, or a draft line (ADR-035 U4a). The draft's manifest is
+	// re-validated on load (drafts.go loadDraft), so a damaged file cannot reach a node (CWE-22).
+	srcFiles, srcVersion := pr.Files, pr.Version
+	if draftID != "" {
+		i := pr.draftIndex(draftID)
+		if i < 0 {
+			return nil, 0, newErr(404, "draft not found", "not_found")
+		}
+		files, err := a.g.loadDraft(pr, draftID)
+		if err != nil {
+			return nil, 0, draftErr(err)
+		}
+		srcFiles, srcVersion = files, pr.Drafts[i].Version
+	}
 	offline := a.offlineAfter()
 	// SECURITY: a project's files are user data like a prompt, so they go only to a node at or
 	// above the min_trust of the key that starts the copy (trust.go, NIST AC-4). A key that no
 	// longer exists gets private, the strictest level (KeyStore.TrustOf). Looked up before any
 	// lock is taken (in shared mode the key store asks Redis).
 	need := a.g.Keys.TrustOf(a.g.Keys.lookup(keyID))
-	refs := make([]syncRef, 0, len(pr.Files))
+	refs := make([]syncRef, 0, len(srcFiles))
 	var total int64
-	for p, e := range pr.Files {
+	for p, e := range srcFiles {
 		refs = append(refs, syncRef{Path: p, SHA256: e.SHA256, Bytes: e.Size, FileID: e.FileID})
 		total += e.Size
 	}
@@ -507,7 +555,7 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant string) (Map, int, *ap
 		// SECURITY: a new copy would replace the folder the node is reading changes from.
 		a.wsync.mu.Unlock()
 		return nil, 0, newErr(409, "the copy's changes are being collected", "delta_in_progress")
-	case prev != nil && prev.State == "ready" && prev.Manifest == digest && prev.Version == pr.Version &&
+	case prev != nil && prev.State == "ready" && prev.Manifest == digest && prev.Version == srcVersion && prev.DraftID == draftID &&
 		a.peerState(prev.PeerID, prev.session, offline) == "" && a.approved(prev.PeerID) && a.peerMeets(prev.PeerID, need) &&
 		prev.OS == osWant && a.peerRunsWindows(prev.PeerID) == (osWant == syncOSWindows):
 		c := *prev
@@ -591,7 +639,7 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant string) (Map, int, *ap
 		list[i] = Map{"path": ref.Path, "sha256": ref.SHA256, "bytes": ref.Bytes, "file_id": ref.FileID}
 		base[ref.Path] = ref
 	}
-	body := Map{"workspace_id": wsID, "project_id": id, "version": pr.Version, "files": list,
+	body := Map{"workspace_id": wsID, "project_id": id, "version": srcVersion, "files": list,
 		"total_bytes": total, "manifest_sha256": digest, "grant": token, "origin": "public"}
 	peerID, sess := best.peerID, best.tokenHash
 	cid, ch, queued := a.enqueueLocked(best, "workspace_materialize", body, true)
@@ -609,14 +657,14 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant string) (Map, int, *ap
 		a.wsync.mu.Unlock()
 		return nil, 0, newErr(503, "the node is busy; retry shortly", "busy")
 	}
-	st := &projectSync{PeerID: peerID, session: sess, WorkspaceID: wsID, Version: pr.Version, Manifest: digest,
+	st := &projectSync{PeerID: peerID, session: sess, WorkspaceID: wsID, Version: srcVersion, DraftID: draftID, Manifest: digest,
 		State: "pending", Files: len(refs), Bytes: total, StartedAt: time.Now().Unix(), base: base, OS: osWant, key: key}
 	a.wsync.projects[key] = st
 	a.wsync.pending++
 	c := *st
 	a.wsync.mu.Unlock()
-	log.Printf("workspace sync: key %s started copy of project %s version %d (%d file(s), %d byte(s)) on peer %s",
-		keyID, id, pr.Version, len(refs), total, peerID)
+	log.Printf("workspace sync: key %s started copy of project %s version %d draft %q (%d file(s), %d byte(s)) on peer %s",
+		keyID, id, srcVersion, draftID, len(refs), total, peerID)
 	// Tracked like the upload workers (when uploads are on), so Close waits for the
 	// bookkeeping this goroutine does; waitResult returns at once when the gateway stops.
 	if u := a.g.uploads; u != nil {

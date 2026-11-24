@@ -130,7 +130,7 @@ func commitTool(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 	if e := g.commitStartingPoint(c.keyID, pid); e != nil {
 		return nil, false, e
 	}
-	ds, _, e := g.startDelta(c.key, pid, c.os) // the copy the call ran on (ADR-035 U1b)
+	ds, _, e := g.startDelta(c.key, pid, c.os, "") // the copy the call ran on (ADR-035 U1b)
 	if e != nil {
 		return nil, false, e
 	}

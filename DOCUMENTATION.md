@@ -7738,10 +7738,10 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](do
 | `GET` | `/v1/projects/{id}/workspace/files` | viewer | Manifest entries, `?prefix=` | |
 | `GET` · `HEAD` | `/v1/projects/{id}/workspace/files/{path}` | viewer | Entry metadata; `?download=1` returns the content | |
 | `POST` | `/v1/projects/{id}/workspace/commit` | editor | Commit changes `{base_version, changes[]}`; each change adds a file id, copies a path or deletes | |
-| `POST` | `/v1/projects/{id}/workspace/sync` | editor | Copy the current version to an attached Go node; optional body `{"os": "windows"}` puts it on a confirmed Windows sandbox runner (only then) | `WORKSPACE_SYNC`; [node-workspace-sync.md](docs/features/node-workspace-sync.md) |
+| `POST` | `/v1/projects/{id}/workspace/sync` | editor | Copy the current version to an attached Go node; optional body `{"os": "windows"}` puts it on a confirmed Windows sandbox runner (only then); `{"draft_id"}` copies a draft instead of main | `WORKSPACE_SYNC`; [node-workspace-sync.md](docs/features/node-workspace-sync.md) |
 | `GET` | `/v1/projects/{id}/workspace/sync` | viewer | State of the copy and its delta; `?os=windows` names the Windows copy | `WORKSPACE_SYNC` |
 | `GET` | `/v1/projects/{id}/copies` | viewer | Every node copy of the project, one per kind (default, windows), with state, version and `behind_main` | `WORKSPACE_SYNC`; [node-workspace-sync.md](docs/features/node-workspace-sync.md#one-copy-per-kind-adr-035-u1b-2026-11-24) |
-| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Bring the node copy's changes back as the next version, when nothing conflicts; optional `{"os": "windows"}` | `WORKSPACE_SYNC` |
+| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Bring the node copy's changes back as the next version, when nothing conflicts; optional `{"os": "windows"}`; a copy made from a draft commits into that draft (`draft_id` may name it) | `WORKSPACE_SYNC` |
 | `GET` | `/v1/projects/{id}/workspace/tools` | viewer | The workspace tools of the node copy | `WORKSPACE_TOOLS`; [node-workspace-tools.md](docs/features/node-workspace-tools.md) |
 | `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer (read tools), editor (write and exec tools) | Run one tool on the node copy `{arguments?, timeout_ms?, os?}` (`os: "windows"` picks the Windows copy); exec tools also need `EXEC` for the key | `WORKSPACE_TOOLS`; [sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md) |
 | `GET` | `/v1/projects/{id}/context` | viewer | Context pool state: index version, staleness, build progress | `CONTEXT_POOL`; [context-pool.md](docs/features/context-pool.md) |
@@ -26520,6 +26520,21 @@ other. The routing rules above still decide which node may hold which kind, so t
 - Deleting the project drops every copy on every node that holds one.
 - The universal sandbox copy (ADR-035 U2) and macOS copies (U8) are later phases.
 
+#### Copies made from a draft (ADR-035 U4a, 2026-11-24)
+
+A copy can be made from a draft line instead of main ([project-drafts.md](docs/features/project-drafts.md)):
+
+- `POST .../workspace/sync` with `{"draft_id": "<32 hex>"}` (and optionally `"os": "windows"`) copies that draft's
+  current files. The view shows `draft_id`, and `version` is then the **draft's** version. A copy request for the
+  same kind without `draft_id` moves that slot back to main.
+- A collection from such a copy (`POST .../workspace/sync/delta`) commits into the draft, as the draft's next
+  version, with the same merge and conflict rules as main. Main is never touched; only promote changes it. The
+  body may name `draft_id`; it must be the copy's own draft (`copy_not_from_draft`, 409, otherwise). The delta view
+  shows `draft_id`, and its `base_version` and `version` are the draft's.
+- `GET /v1/projects/{id}/copies` shows `behind_draft` for a draft copy instead of `behind_main`, and
+  `draft_gone: true` once the draft was promoted or deleted. A collection is then refused with `draft_gone` (409)
+  before the node uploads anything; copy the project again.
+
 #### Keep-list
 
 Each time a node starts a session and sends its capabilities, a node that advertises `prune_v1` gets one signed
@@ -28720,6 +28735,18 @@ A draft that edits `P2P-AI.md` is promoted by the owner with `{"confirm_flow_cha
 
 All routes are listed in [docs/api/gateway.md](docs/api/gateway.md).
 
+#### Node copies of a draft (ADR-035 U4a)
+
+`POST /v1/projects/{id}/workspace/sync` with `{"draft_id": "<id>"}` puts the draft's files on a node, and a
+collection from that copy commits into the draft, never main. Details and errors (`copy_not_from_draft`,
+`draft_gone`) are in [node-workspace-sync.md](docs/features/node-workspace-sync.md) ("Copies made from a draft").
+
+```bash
+curl -s -H "Authorization: Bearer $KEY" -d "{\"draft_id\":\"$D\"}" $GW/v1/projects/$P/workspace/sync
+# ... the run edits files on the node ...
+curl -s -H "Authorization: Bearer $KEY" -d "{\"draft_id\":\"$D\"}" $GW/v1/projects/$P/workspace/sync/delta
+```
+
 ### 5. Dependencies
 
 None new. Standard library and the gateway's existing project store.
@@ -28741,11 +28768,14 @@ None new. Standard library and the gateway's existing project store.
 | `flow_change_needs_owner` (403) | The draft changes `P2P-AI.md`, `AGENTS.md` or `.p2p-ai/` | Ask the owner to promote it |
 | `flow_change_needs_confirmation` (409) | Same, owner did not confirm | Promote again with `confirm_flow_change: true` |
 | `limit_reached` (409) | 16 drafts already, or file limits | Delete old drafts |
+| `copy_not_from_draft` (409) on a delta | The node copy was made from main or another draft | Copy the draft with `{"draft_id"}` first |
+| `draft_gone` (409) on a delta | The copy's draft was promoted or deleted | Copy the project (or a new draft) again |
 | 500 "draft is damaged" | The manifest file failed checks | Delete the draft; check the gateway log |
 
 ### 8. Test evidence
 
-`internal/gateway/drafts_test.go`: lifecycle and roles, promote conflicts and delete, flow files need owner
+`internal/gateway/drafts_sync_test.go`: node copies of a draft, collections into the draft, main untouched,
+refusals. `internal/gateway/drafts_test.go`: lifecycle and roles, promote conflicts and delete, flow files need owner
 confirmation, limits, tamper and persistence across a restart. PC runs are listed in
 [HistoryTest/README.md](HistoryTest/README.md) under area `gateway-drafts`.
 
@@ -34605,7 +34635,7 @@ HistoryTest evidence. Releases stay paused.
 | U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](docs/features/project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](docs/features/node-workspace-sync.md)); OS-named tools still to do | P2P-AI | S2 |
 | U2 | `universal-lite-debian12` image, persistent runner mode, compose service, options, isolation probe | P2P-AI | S4, S5 |
 | U3 | Universal tool host: `filesystem`, `git`, `code`, `quality`, `build`, `sync` toolkits | P2P-AI | U1, U2 |
-| U4 | Sync push/pull/promote, conflict rules, portability checks, same-machine cache (`drafts`) | P2P-AI | U1 |
+| U4 | Sync push/pull/promote, conflict rules, portability checks, same-machine cache (`drafts`). **Built 2026-11-24 (U4a):** node copies of a draft and collections into the draft ([node-workspace-sync.md](docs/features/node-workspace-sync.md)); portability checks and the cache still to do | P2P-AI | U1 |
 | U4b | `shared-volume` (read-only mounts + per-copy overlay, SMB share for the VM) and `git` (bundles through drafts) sync methods | P2P-AI | U4 |
 | U5 | Flow parsers for all four forms (S1), JSON Schema, convert route, presets, flow engine (stage-scoped tools), flow routes and docs. **Built 2026-11-24:** parsers, presets, policy, convert, flow routes and owner settings ([files/flow-file.md](docs/files/flow-file.md)); JSON Schema and the flow engine still to do | P2P-AI | S1, S3, U3, U4 |
 | U6 | Desktop app flow editor and checkboxes; IDE and VS Code views (copies, sync state, per-OS diffs) | P2P-AI, P2P-AI-IDE | U5 |
