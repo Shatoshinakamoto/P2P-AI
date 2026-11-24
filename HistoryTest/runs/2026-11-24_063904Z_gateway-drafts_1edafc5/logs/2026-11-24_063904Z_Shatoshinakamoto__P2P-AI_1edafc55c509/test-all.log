@@ -1,0 +1,2342 @@
+
+==> [2026-11-24T06:39:29Z] step 1: python venv
+exit 0
+
+==> [2026-11-24T06:39:36Z] step 2: powershell -NoProfile -NonInteractive
+==> Gateway Go
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	(cached)
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	(cached)
+==> Gateway core TS (decentralized)
+
+added 3 packages, and audited 4 packages in 2s
+
+found 0 vulnerabilities
+
+> p2p-gateway@1.0.0 test
+> tsc -p . && node --test dist/tests/gateway.test.js dist/tests/api_routes.test.js dist/tests/model_catalog.test.js dist/tests/secret_files.test.js
+
+2026-11-24T06:40:06Z INFO request request_id=req-b92617fda83c0115 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=2 client_ip=127.0.0.1
+2026-11-24T06:40:06Z ERROR request request_id=req-90395bd6364dc91c method=POST route=inference path=/v1/chat/completions status=503 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+2026-11-24T06:40:06Z INFO request request_id=req-3c3fe4a82ace40a6 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=6 client_ip=127.0.0.1 key_id=admin-root job_id=job-f32aab3246a16846 model=mock:7b node=40a037285855560a tier=mid node_attempts=1
+2026-11-24T06:40:06Z ERROR request request_id=req-b4ba80ee95ef0bda method=POST route=inference path=/api/chat status=503 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+2026-11-24T06:40:06Z INFO request request_id=req-2da22d848c7b73c6 method=POST route=inference path=/api/chat status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-3db318e5a27bd6a1 model=mock:7b node=40a037285855560a tier=mid node_attempts=1
+2026-11-24T06:40:06Z ERROR request request_id=req-b128fd78d0a31807 method=POST route=inference path=/api/generate status=503 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+2026-11-24T06:40:06Z INFO request request_id=req-7c85a3a3e34ec5bc method=POST route=inference path=/api/generate status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-a73bf8865418f87f model=mock:7b node=40a037285855560a tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-092730db1cc92fdc method=GET route=models path=/v1/models status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-9a499f465b3b4613 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+✔ requirements find no peer here: chat 503, filtered model list empty, null is plain (83.5716ms)
+2026-11-24T06:40:06Z INFO request request_id=req-6397f2537db02173 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=1 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-37c10e2ef237df88 method=GET route=models path=/v1/models status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-befe0b7ab40cd75e method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-f5350b633e47dbf9 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k45ac85efb6
+2026-11-24T06:40:06Z INFO request request_id=req-925c28d762ba786d method=GET route=models path=/api/tags status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k45ac85efb6
+2026-11-24T06:40:06Z INFO request request_id=req-dbdf13e90760859e method=GET route=models path=/v1/models/mock:7b status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k45ac85efb6
+2026-11-24T06:40:06Z WARN request request_id=req-b7f673758fee854d method=GET route=models path=/v1/models/local:1b status=404 duration_ms=0 client_ip=127.0.0.1 key_id=k45ac85efb6 error_code=model_not_found
+2026-11-24T06:40:06Z WARN request request_id=req-3053d4369eea7aa3 method=GET route=models path=/v1/models/nope:1b status=404 duration_ms=0 client_ip=127.0.0.1 key_id=k45ac85efb6 error_code=model_not_found
+2026-11-24T06:40:06Z WARN request request_id=req-8156c1299e346e8b method=POST route=inference path=/v1/chat/completions status=404 duration_ms=1 client_ip=127.0.0.1 key_id=k45ac85efb6 error_code=model_not_found
+2026-11-24T06:40:06Z WARN request request_id=req-b91bdd801e7275bf method=POST route=models path=/api/show status=404 duration_ms=1 client_ip=127.0.0.1 key_id=k45ac85efb6 error_code=model_not_found
+2026-11-24T06:40:06Z WARN request request_id=req-2c0aedfe2e0da810 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026-11-24T06:40:06Z WARN request request_id=req-26dbc92920feceeb method=POST route=admin path=/v1/admin/keys status=400 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-6cfa3e8cf1baaea4 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-f961ce3a89182f75 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-883a7d4493a0a25b method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-89ca61c736abd5f1 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+skipping key kcbba330b93 in state file: invalid model allow-list
+✔ catalog is filtered by the key's allow-list; refused = unknown (35.1868ms)
+✔ allow-list helpers and fail-closed state loading (5.0459ms)
+2026-11-24T06:40:06Z INFO request request_id=req-acfda35871d0579f method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-4aef3872cfbe89ec method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-383a4d0cf311c8e8 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-d064e25293f42a08 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-cec38f0c15ef8e12 method=GET route=models path=/api/ps status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-5ed34421e3676526 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-019c16612986be38 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-c637232a57932db3 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-e2f1f0f54f16a8ae method=GET route=models path=/v1/models status=304 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-557a5fabf7e05b15 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+✔ stale and failing nodes leave the catalog; the local Ollama recovers; ETag (18.3784ms)
+2026-11-24T06:40:06Z INFO request request_id=req-c15e7cec10bfca38 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-41bf09035823d1ab method=POST route=models path=/api/show status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-1968afacfc8c7ce0 method=POST route=models path=/api/show status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-0c3e34462a1f48ea method=POST route=models path=/api/show status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+2026-11-24T06:40:06Z WARN request request_id=req-55091fe4d5298933 method=POST route=models path=/api/show status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+✔ /api/show filters local metadata and answers for remote models (13.5794ms)
+2026-11-24T06:40:06Z INFO request request_id=req-1d9e290d46ea3a8a method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-b10eecc3e140014f method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-a2727c5ec6dbea74 method=POST route=inference path=/v1/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k9525d7e9cd job_id=job-aeeae9765ceb7955 model=mock:7b node=69c99650452ddd91 tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-46d6964724a08369 method=GET route=account path=/v1/usage status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k9525d7e9cd
+2026-11-24T06:40:06Z INFO request request_id=req-885310efe01e27ee method=POST route=inference path=/v1/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k9525d7e9cd job_id=job-4b87e9a5bfdd67d0 model=mock:7b node=69c99650452ddd91 tier=mid node_attempts=1
+2026-11-24T06:40:06Z WARN request request_id=req-2454321131f72729 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-8cc7655ba2692bad method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-e79a4d158d3b6098 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-c3e13480038a288a method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-c426e6b31ee65aab method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-87506a915860e999 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-6699d9911f4f314e method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-0a123e0b95cb5a28 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-661b6698578ab692 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-9196168c30135164 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-3cc800aa3cd6b5ac method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-5f12501f329f0a87 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-174c8f72a654fd22 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-afc2b3d1dbb6c251 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+✔ /v1/completions: non-stream, stream and refused fields (29.5348ms)
+2026-11-24T06:40:06Z INFO request request_id=req-63729238b8b2a507 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-1f21bed6175aeca7 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-36297fd50fd70e65 method=POST route=inference path=/v1/embeddings status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kaf1871f83e
+2026-11-24T06:40:06Z INFO request request_id=req-ad99be9c8041912b method=POST route=inference path=/v1/embeddings status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kaf1871f83e
+2026-11-24T06:40:06Z INFO request request_id=req-27029a805ad69c04 method=POST route=inference path=/api/embed status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kaf1871f83e
+2026-11-24T06:40:06Z INFO request request_id=req-f9b98cb5f48d39eb method=POST route=inference path=/api/embeddings status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kaf1871f83e
+2026-11-24T06:40:06Z INFO request request_id=req-689ce957500c9f44 method=GET route=account path=/v1/usage status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kaf1871f83e
+2026-11-24T06:40:06Z WARN request request_id=req-11c20f9d1f226587 method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-e1965cc7214c775d method=POST route=inference path=/v1/embeddings status=400 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-e52a6f02d97ca0e9 method=POST route=inference path=/v1/embeddings status=400 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-06d2742c4b0f97bc method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-56543f3694435dd4 method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-848786b4ca67db96 method=POST route=inference path=/api/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-561cdf057424a72d method=POST route=inference path=/api/embed status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-21bb564ab6e42d3a method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z INFO request request_id=req-94b1fefac522388c method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-c1e511e5ffe11952 method=POST route=inference path=/v1/embeddings status=404 duration_ms=0 client_ip=127.0.0.1 key_id=kad7ff98cef error_code=model_not_found
+✔ embeddings: formats, metering, signing and validation (31.6464ms)
+2026-11-24T06:40:06Z INFO request request_id=req-44670be145bef33f method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-38e326bbbd03defd method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-c1ad7ffc9512c9e5 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-45546490eb97a790 method=POST route=inference path=/v1/embeddings status=200 duration_ms=4 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z ERROR request request_id=req-1df6c03f27805f4b method=POST route=inference path=/v1/embeddings status=502 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root error_code=upstream_error
+2026-11-24T06:40:06Z INFO request request_id=req-936002b47ab68c55 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z ERROR request request_id=req-11adc1cba0113b87 method=POST route=inference path=/v1/embeddings status=502 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root error_code=upstream_error
+✔ embeddings: failover, skip nodes without embeddings, reject bad vectors (27.3627ms)
+2026-11-24T06:40:06Z INFO request request_id=req-3298a9b2c6c85aaf method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-5f5859eb3fdbe04b method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-03e4736be0ac86e7 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k09e3232933
+2026-11-24T06:40:06Z ERROR request request_id=req-15c24f5405f8179c method=POST route=inference path=/v1/embeddings status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k09e3232933 error_code=no_eligible_node
+2026-11-24T06:40:06Z INFO request request_id=req-41b72dc05c898e65 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-42350774e49a2359 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kc880a175ed
+2026-11-24T06:40:06Z INFO request request_id=req-98adeaa9f0b7bd60 method=POST route=inference path=/v1/embeddings status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kc880a175ed
+2026-11-24T06:40:06Z ERROR request request_id=req-9225d09781dbbda9 method=POST route=inference path=/v1/embeddings status=503 duration_ms=0 client_ip=127.0.0.1 key_id=kc880a175ed error_code=no_eligible_node
+2026-11-24T06:40:06Z WARN request request_id=req-acd400090ab52fbc method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=kc880a175ed error_code=invalid_request
+2026-11-24T06:40:06Z ERROR request request_id=req-3ac04f7a1166f6f1 method=POST route=inference path=/v1/embeddings status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k09e3232933 error_code=no_capacity
+✔ trust levels: catalog and embeddings use only nodes at or above the required level (19.3858ms)
+2026-11-24T06:40:06Z INFO request request_id=req-25a76aa0c117d693 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-5e54b0aa8534317b method=POST route=admin path=/api/pull status=403 duration_ms=1 client_ip=127.0.0.1 key_id=kaa21bf0128 error_code=forbidden
+2026-11-24T06:40:06Z WARN request request_id=req-9d77c5c7101a3d6c method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-7fdb7df91c5fc3ff method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-79cd46f8602a2974 method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-b7f2b6edf33555b2 method=POST route=admin path=/api/pull status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+pull: admin key admin-root requested model new:1b, local=true
+pull: model new:1b on local ok=true error=
+2026-11-24T06:40:06Z INFO request request_id=req-cbca2de81326ae23 method=POST route=admin path=/api/pull status=200 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-6cb3fd7c4ea1be7e method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+pull: admin key admin-root requested model evil:1b, local=true
+pull: model evil:1b on local ok=false error=digest_mismatch
+2026-11-24T06:40:06Z ERROR request request_id=req-d6facfcb99442e8a method=POST route=admin path=/api/pull status=502 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-2df3df17d14323a5 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+pull: admin key admin-root requested model evil2:1b, local=true
+pull: SECURITY: model evil2:1b could not be verified or deleted from the local Ollama (digest_mismatch_not_removed); it is not routed, check and remove it by hand
+pull: model evil2:1b on local ok=false error=digest_mismatch_not_removed
+2026-11-24T06:40:06Z ERROR request request_id=req-6c8faed5d8922d25 method=POST route=admin path=/api/pull status=502 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-8225186551b7fb01 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z ERROR request request_id=req-75eaeb18ce992221 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+pull: admin key admin-root requested model unv, local=true
+pull: SECURITY: model unv could not be verified or deleted from the local Ollama (digest_unverified); it is not routed, check and remove it by hand
+pull: model unv on local ok=false error=digest_unverified
+2026-11-24T06:40:06Z ERROR request request_id=req-d2d0fcc4c8607887 method=POST route=admin path=/api/pull status=502 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-3e3ec0c393d3094f method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+pull: admin key admin-root requested model evil2:1b, local=true
+pull: model evil2:1b on local ok=true error=
+2026-11-24T06:40:06Z INFO request request_id=req-040c858b7522fe0d method=POST route=admin path=/api/pull status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-8f8f2ec9511e9fc9 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-3c7dc2645b2a09ba method=POST route=admin path=/api/pull status=409 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=conflict
+✔ /api/pull: admin only, digest checked, rejected model never routed, one at a time (39.4085ms)
+✔ checkOptions and capOutput (0.7192ms)
+2026-11-24T06:40:06Z INFO request request_id=req-d00189a544263903 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-02fa8ff4690b52f4 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-0620c01da5718fef method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k5da51e2101 job_id=job-bdbcbc203bc08853 model=m node=c2df03c4323d7e3c tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-902214ce8320ffec method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k5da51e2101 job_id=job-2fb8585f677cb5b8 model=m node=c2df03c4323d7e3c tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-4c09961df4cf3b27 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k5da51e2101 job_id=job-42c5a25450d9155f model=m node=c2df03c4323d7e3c tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-775febf39685b359 method=POST route=inference path=/api/chat status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k5da51e2101 job_id=job-1920f6a2f0867de8 model=m node=c2df03c4323d7e3c tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-b7144d9e923e403d method=POST route=inference path=/api/generate status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k5da51e2101 job_id=job-b09af3c0038e2810 model=m node=c2df03c4323d7e3c tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-f1070c961a71d208 method=POST route=inference path=/v1/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k5da51e2101 job_id=job-7dc9f1f5459c6759 model=m node=c2df03c4323d7e3c tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-b3301ff2b01f46cf method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-aa1393ee2fcb0be6 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-72aaaf9c673dbdd3 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-16ffe2f1c08e37ef method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-d62f6ed2c0e07eb9 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-3885a05e17802ad4 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-3571a3bbccf6ee74 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-8f73e1b37a02cf82 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-2a85d206d9407108 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-e004828807a54da9 method=POST route=inference path=/api/chat status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-022d061702ad6392 method=POST route=inference path=/api/generate status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-bd2cf684d9602dc6 method=POST route=inference path=/api/chat status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-5d18f8c252f59937 method=POST route=inference path=/api/generate status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-bef25ca49f559b4a method=POST route=inference path=/api/chat status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-7527e4c93f1261e2 method=POST route=inference path=/api/generate status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-2cc15858adaad1a0 method=POST route=inference path=/api/chat status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-48e99a5ad92511a1 method=POST route=inference path=/api/generate status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-f2f467b594e7072f method=POST route=inference path=/api/chat status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-58c668e21b6a889a method=POST route=inference path=/api/generate status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+✔ every inference API caps the output and refuses invalid options (36.7227ms)
+✔ token bucket refills (1.3499ms)
+✔ rate limiter bounded (0.2715ms)
+✔ auth lockout (0.2326ms)
+✔ config validation (1.6119ms)
+▶ native TLS negotiates HTTPS
+  ✔ native TLS rejects invalid certificate paths at startup (1.4549ms)
+✔ native TLS negotiates HTTPS (83.3814ms)
+✔ compression (0.3434ms)
+✔ tool validation and filtering (0.3529ms)
+✔ model vram and ssrf (0.3705ms)
+✔ signature format (0.5723ms)
+2026-11-24T06:40:06Z WARN request request_id=req-ebe8b8f74ac21ca2 method=GET route=models path=/v1/models status=401 duration_ms=1 client_ip=127.0.0.1 error_code=unauthenticated
+2026-11-24T06:40:06Z INFO request request_id=req-76147e42c6dae932 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-b430fbc7fe653243 method=GET route=account path=/v1/status status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kfa91990396 error_code=forbidden
+2026-11-24T06:40:06Z WARN request request_id=req-29a77e0780b0bfb7 method=POST route=nodes path=/v1/nodes/register status=401 duration_ms=1 client_ip=127.0.0.1 error_code=unauthenticated
+2026-11-24T06:40:06Z WARN request request_id=req-c12c2f5ff8c4a63d method=POST route=nodes path=/v1/nodes/register status=400 duration_ms=1 client_ip=127.0.0.1 error_code=invalid_request
+2026-11-24T06:40:06Z INFO request request_id=req-f95e8754fd8c2f7a method=GET route=ui path=/admin status=200 duration_ms=26 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-f4fd1137f93eb4b0 method=GET route=ui path=/admin/app.js status=200 duration_ms=27 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-2520bc2a88a25ee5 method=GET route=ui path=/admin/app.css status=200 duration_ms=1 client_ip=127.0.0.1
+✔ auth, health, node registration security (96.0326ms)
+2026-11-24T06:40:06Z INFO request request_id=req-70987495454735bf method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=1 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-3ef6fb603f859944 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-c34ade3e9dfc5a94 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=8 client_ip=127.0.0.1 key_id=k976c1e3503 job_id=job-6b926670755e7ba1 model=m node=30c0e8bfaf3ad2d7 tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-cd7574921f95ed75 method=GET route=account path=/v1/usage status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k976c1e3503
+2026-11-24T06:40:06Z INFO request request_id=req-b7255ba92bcbfd9c method=GET route=jobs path=/v1/jobs/job-6b926670755e7ba1 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k976c1e3503
+✔ openai non-stream, metering, node never sees client credentials (20.2513ms)
+2026-11-24T06:40:06Z INFO request request_id=req-87d4c90a1cb1e3f2 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-a1a5e46274f3e8ef method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-61e7045ae19411bb method=POST route=inference path=/api/chat status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kffc41c7321 job_id=job-a43e2686dc7765f7 model=m node=bf51beca368244dc tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-e5fa794da46e8484 method=POST route=inference path=/api/generate status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kffc41c7321 job_id=job-54333f3f6a0ecac1 model=m node=bf51beca368244dc tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-37615877ce76ce54 method=POST route=inference path=/api/chat status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kffc41c7321 job_id=job-a451c696a52a2b31 model=m node=bf51beca368244dc tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-c926d28e7c7686f9 method=GET route=models path=/api/tags status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kffc41c7321
+2026-11-24T06:40:06Z INFO request request_id=req-82d14c88f307ddb9 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kffc41c7321
+✔ ollama endpoints and streaming (19.1821ms)
+2026-11-24T06:40:06Z INFO request request_id=req-a1cf9fe0c412b2f6 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-8dbe3027de16fb4d method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-dd2c69841fcf2648 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kd788c93bf8 job_id=job-6432b6e0c428c841 model=m node=a6be552e9502a6cf tier=mid node_attempts=1
+✔ SSE stream with status comments and usage (11.2344ms)
+2026-11-24T06:40:06Z INFO request request_id=req-58234d0b216d9e06 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-b5f5a02bd52e6667 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-970b5243b9624be2 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k9e42495a6c job_id=job-b3d853e5aef315f3 model=m node=2f7b8bfd18deca69 tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-e5388e59b3615976 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k9e42495a6c job_id=job-d33c39294963a573 model=m node=2f7b8bfd18deca69 tier=mid node_attempts=1
+2026-11-24T06:40:06Z WARN request request_id=req-16973e3a68482fc7 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k9e42495a6c error_code=invalid_request
+✔ tool call round trip; undeclared calls dropped; client executes (13.3289ms)
+2026-11-24T06:40:06Z INFO request request_id=req-3ae5f504c7e350dc method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-fc4f187cd427ac95 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-b885455349fbd4d7 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kc2a8b05135 job_id=job-f313562a95edee85 model=m node=7beed9889ba6aecd tier=mid node_attempts=1
+2026-11-24T06:40:06Z WARN request request_id=req-829c5c7ea100ed3d method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=kc2a8b05135 error_code=quota_exceeded
+2026-11-24T06:40:06Z INFO request request_id=req-4872212b1db2cb00 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root job_id=job-97f48376e0ef0094 model=m node=7beed9889ba6aecd tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-0943d5a7a1fd65ed method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-dca7ed1a541df2f6 model=m node=7beed9889ba6aecd tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-f1f423d7ed85719e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root job_id=job-8219b0b9992809ac model=m node=7beed9889ba6aecd tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-74309e5a8dde2139 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root job_id=job-61665afd103da68f model=m node=7beed9889ba6aecd tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-11b606efa11b8b2d method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root job_id=job-4b6faf3e1b17b939 model=m node=7beed9889ba6aecd tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-8085071478af8de9 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-b8fe898a3a644fcb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k16d04cb924 job_id=job-3f97001cba7801eb model=m node=7beed9889ba6aecd tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-a647dab9e71b1cc3 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k16d04cb924 job_id=job-109d75189206de06 model=m node=7beed9889ba6aecd tier=mid node_attempts=1
+2026-11-24T06:40:06Z WARN request request_id=req-1da5fe2db3bfd436 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k16d04cb924 error_code=rate_limit_exceeded
+2026-11-24T06:40:06Z WARN request request_id=req-594ca872d91c8c07 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k16d04cb924 error_code=rate_limit_exceeded
+2026-11-24T06:40:06Z WARN request request_id=req-8368a1ce5797fab2 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k16d04cb924 error_code=rate_limit_exceeded
+2026-11-24T06:40:06Z WARN request request_id=req-d44a990645384f3a method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k16d04cb924 error_code=rate_limit_exceeded
+✔ quota, admin unrestricted, per-key rate limit (27.4999ms)
+2026-11-24T06:40:06Z INFO request request_id=req-975587351bbef5b1 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z WARN request request_id=req-67feb96a028ab82b method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026-11-24T06:40:06Z WARN request request_id=req-109b93b68ee4f589 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026-11-24T06:40:06Z WARN request request_id=req-a65e5e60f5c900ca method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026-11-24T06:40:06Z WARN request request_id=req-c113b60fe45aaf96 method=GET route=models path=/v1/models status=429 duration_ms=0 client_ip=127.0.0.1 error_code=locked_out
+2026-11-24T06:40:06Z INFO request request_id=req-6f7cebf5cf9cfcf1 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z WARN request request_id=req-f0dde392cbee1a11 method=POST route=inference path=/v1/chat/completions status=413 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=too_large
+✔ flood lockout and body limit (13.1412ms)
+2026-11-24T06:40:06Z INFO request request_id=req-dac62fec016f7f00 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-6cb83574b50cb79b method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-457804c9d0a4a610 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-eaaf0e3f686938ee method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k8ed233d8f4 job_id=job-d2b29bdc96ba8307 model=m node=fb992936ae06f5fd tier=edge node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-8cf16644bbff9cf3 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k8ed233d8f4 job_id=job-0fc443ba7dbc3bfa model=big:70b node=b05ed5c2a5a5bfc3 tier=apex node_attempts=1
+2026-11-24T06:40:06Z ERROR request request_id=req-1fc626a94a8876f2 method=POST route=inference path=/v1/chat/completions status=502 duration_ms=2 client_ip=127.0.0.1 key_id=k8ed233d8f4 error_code=upstream_error job_id=job-dab57c50c69ccd7d model=m node=b05ed5c2a5a5bfc3 tier=apex node_attempts=2
+2026-11-24T06:40:06Z INFO request request_id=req-2216e4f7e8f678b6 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k8ed233d8f4 job_id=job-646d5e5e85801f3f model=m node=b05ed5c2a5a5bfc3 tier=apex node_attempts=2
+2026-11-24T06:40:06Z ERROR request request_id=req-577af3cde0da9acf method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k8ed233d8f4 error_code=no_capacity
+✔ tier climb by model size, failover and errors (24.8256ms)
+2026-11-24T06:40:06Z INFO request request_id=req-e8117f18aede4b45 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-41a78ae86ec51624 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-5a1c5ba538e9ce5a method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-fc3701d7b4744d2e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=4 client_ip=127.0.0.1 key_id=kd64085b421 job_id=job-fc1fb3754d52b2c2 model=m node=e561a6ef07c83fae tier=apex node_attempts=2
+2026-11-24T06:40:06Z INFO request request_id=req-eab7a72f47705e85 method=GET route=jobs path=/v1/jobs/job-fc1fb3754d52b2c2 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kd64085b421
+✔ tiered synthesis with compression (13.7809ms)
+2026-11-24T06:40:06Z INFO request request_id=req-db3c6f540bcc31e4 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-34a6cc28c85d5a07 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-5fcac030455f77cb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k218ae63a45 job_id=job-5af11e2e1ef894bc model=dist:405b node=1a8676523927888c tier=distributed node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-799f70eae1424e36 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-5c9a4968cf80cb9b method=POST route=admin path=/v1/admin/rebalance status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+✔ distributed cluster, status and rebalance (10.2679ms)
+✔ metrics: fixed route classes, status classes, bounded error codes (CWE-400) (1.168ms)
+✔ metrics: config refuses weak or reused tokens (0.374ms)
+2026-11-24T06:40:06Z WARN request request_id=req-57b1b2e0174455ca method=GET route=metrics path=/metrics status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+2026-11-24T06:40:06Z WARN request request_id=req-41c536bbc18800de method=GET route=metrics path=/metrics status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+2026-11-24T06:40:06Z WARN request request_id=req-ce895eee92c762ba method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026-11-24T06:40:06Z WARN request request_id=req-cea64c0c8c31788f method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026-11-24T06:40:06Z WARN request request_id=req-3176b2e697c549a5 method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+✔ metrics: off by default, only the metrics token opens it (12.0633ms)
+2026-11-24T06:40:06Z INFO request request_id=req-57a5233e0d48d5fd method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-cbee46e4ed27f48c method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-98a7e53d9b49ecbe model=m node=ba0017a06bf44f35 tier=mid node_attempts=1
+2026-11-24T06:40:06Z ERROR request request_id=req-d4571d63836a494c method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+2026-11-24T06:40:06Z WARN request request_id=req-3d640ad746ca44d5 method=GET route=other path=/no/such/path status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+✔ metrics: counts requests, never request data (CWE-200) (9.3952ms)
+2026-11-24T06:40:06Z INFO request request_id=req-68f20760e8531512 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-bceef1a9c88ff614 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root job_id=job-e04651d169033be9 model=m node=a18d1b8aa7856bd7 tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-c2434a2507210695 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root job_id=job-7ce92532bdc9ae3a model=m node=a18d1b8aa7856bd7 tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-4f633e2caa2fa734 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root job_id=job-92d85ec9fb17dfe5 model=m node=a18d1b8aa7856bd7 tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-49fe8a7f7c88fb9e method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root job_id=job-f2e6711dae4e3636 model=m node=a18d1b8aa7856bd7 tier=mid node_attempts=1
+✔ metrics: latency histograms; node-reported values out of range are ignored (CWE-20) (16.7038ms)
+✔ metrics: latency samples are bounded (CWE-400) (0.4503ms)
+✔ trust: level order, allow-list parse, header can only raise (0.1362ms)
+✔ trust: config refuses private enrollment and unknown levels (0.8131ms)
+2026-11-24T06:40:06Z INFO request request_id=req-c00cc7a285a682fa method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-262b1a21c179845b method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-1b20ebb1e80b5d67 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z ERROR request request_id=req-fb2d1094790ac04f method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=kc4f2434427 error_code=no_eligible_node
+2026-11-24T06:40:06Z ERROR request request_id=req-512a411a3adf09d8 method=POST route=inference path=/api/chat status=503 duration_ms=0 client_ip=127.0.0.1 key_id=kc4f2434427 error_code=no_eligible_node
+2026-11-24T06:40:06Z ERROR request request_id=req-53441af4362cba19 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=kc4f2434427 error_code=no_eligible_node
+2026-11-24T06:40:06Z INFO request request_id=req-7f4707b3b4975f4b method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kc4f2434427
+2026-11-24T06:40:06Z INFO request request_id=req-be2c3e752fa2e556 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-2463b2c731dab44f method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf20bdd2cea
+2026-11-24T06:40:06Z INFO request request_id=req-f686cff73d0ae947 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kf20bdd2cea job_id=job-c4b982246d5aceff model=m node=0396f4cc0ca07c66 tier=edge node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-aca6488efafe2417 method=GET route=jobs path=/v1/jobs/job-c4b982246d5aceff status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kf20bdd2cea
+2026-11-24T06:40:06Z ERROR request request_id=req-277da65f72228b79 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=kf20bdd2cea error_code=no_eligible_node
+2026-11-24T06:40:06Z WARN request request_id=req-c6e9c8e9b37bbee2 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=kf20bdd2cea error_code=invalid_request
+2026-11-24T06:40:06Z ERROR request request_id=req-7e3dc9e0af183622 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=kc4f2434427 error_code=no_capacity
+2026-11-24T06:40:06Z WARN request request_id=req-71288dabb75d2a72 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-fc69122238bd7b4b method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-65cef3d87d85e5da method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-6ccd835edf365716 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+✔ trust: public nodes never serve trusted keys; fail closed with no_eligible_node (18.9986ms)
+2026-11-24T06:40:06Z INFO request request_id=req-b9b46f2fb6cdd836 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-e902a3f9e371a990 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-b4c208ba1602bf4e method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-eea848987e640e8c method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-71b0611f05a80a54 method=POST route=admin path=/v1/admin/nodes/6b52c3ba7899f667/trust status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k1d1f4e3a1a error_code=forbidden
+2026-11-24T06:40:06Z WARN request request_id=req-f2c6c10e4f09005f method=POST route=admin path=/v1/admin/nodes/6b52c3ba7899f667/trust status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026-11-24T06:40:06Z WARN request request_id=req-c07e5ea169716ceb method=POST route=admin path=/v1/admin/nodes/6b52c3ba7899f667/trust status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-2b5d12d82326a3e6 method=POST route=admin path=/v1/admin/nodes/nope/trust status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+node trust changed: node_id=6b52c3ba7899f667 name="contrib" from=public to=trusted
+2026-11-24T06:40:06Z INFO request request_id=req-6e14e35c6ee43e69 method=POST route=admin path=/v1/admin/nodes/6b52c3ba7899f667/trust status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-abb6949b653379fe method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=ka4687ed636 job_id=job-a4d5053dc9f7ff83 model=m node=6b52c3ba7899f667 tier=edge node_attempts=1
+2026-11-24T06:40:06Z ERROR request request_id=req-e3372aa0d697cdab method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=ka4687ed636 error_code=no_eligible_node
+node trust changed: node_id=6b52c3ba7899f667 name="contrib" from=trusted to=public
+2026-11-24T06:40:06Z INFO request request_id=req-a1d02ce5597838c2 method=POST route=admin path=/v1/admin/nodes/6b52c3ba7899f667/trust status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z ERROR request request_id=req-bf442002a50d4117 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=ka4687ed636 error_code=no_eligible_node
+node trust changed: node_id=6b52c3ba7899f667 name="contrib" from=public to=trusted
+2026-11-24T06:40:06Z INFO request request_id=req-73bc1b02accca539 method=POST route=admin path=/v1/admin/nodes/6b52c3ba7899f667/trust status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-8ccc16a1ed506081 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-e5babeb6ffc22705 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+✔ trust: only an admin raises a node; re-registration resets it (17.7119ms)
+2026-11-24T06:40:06Z INFO request request_id=req-bf2e7d9d170b5272 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-8bf3596038d456ed method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-d99c86b7d80be921 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-994caf04fd2c6594 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k9b9e7c56bc job_id=job-f986185cd394eb15 model=m node=8d70b197b3cd593a tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-ddbb957b64cca342 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k9b9e7c56bc job_id=job-07f90d38d25e82f8 model=m node=8d70b197b3cd593a tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-e36095ea438e4005 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k9b9e7c56bc job_id=job-7b0d48a5ee49357e model=m node=8d70b197b3cd593a tier=mid node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-4d0ceca7173fac12 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-cd9bacef83418526 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kf63f70d258 job_id=job-e8d2869f1111f291 model=m node=8d70b197b3cd593a tier=mid node_attempts=1
+✔ trust: the static GATEWAY_OLLAMA_URL node is private (16.3652ms)
+2026-11-24T06:40:06Z INFO request request_id=req-75a38ef3cdc0a6d9 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-a3489bad1fe5bce6 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-6b2a369996a8fd60 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-4638c0a5239e716b method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+node trust changed: node_id=d978cd2aa481dc19 name="mid" from=public to=trusted
+2026-11-24T06:40:06Z INFO request request_id=req-a7de848d20222c79 method=POST route=admin path=/v1/admin/nodes/d978cd2aa481dc19/trust status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-0561974d08077136 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+node trust changed: node_id=c2f00657b4f18fdb name="top" from=public to=trusted
+2026-11-24T06:40:06Z INFO request request_id=req-b4da611c8c038f50 method=POST route=admin path=/v1/admin/nodes/c2f00657b4f18fdb/trust status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-09666f723c6063ba method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-7f2aef263b327843 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k8314d355f2 job_id=job-3eda98edb84140f4 model=m node=c2f00657b4f18fdb tier=apex node_attempts=2
+2026-11-24T06:40:06Z ERROR request request_id=req-55285ad81e5b7558 method=POST route=inference path=/v1/chat/completions status=502 duration_ms=2 client_ip=127.0.0.1 key_id=k8314d355f2 error_code=upstream_error job_id=job-36aaf9db53af0e01 model=m node=c2f00657b4f18fdb tier=apex node_attempts=2
+✔ trust: tiered drafts and failover stay at the required level (17.8354ms)
+2026-11-24T06:40:06Z INFO request request_id=req-5198f05d9ea02a4c method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-f8955461662b97b8 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z ERROR request request_id=req-7b8915ac55deb965 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k1896db9285 error_code=no_eligible_node
+✔ trust: distributed cluster honours the level (5.7041ms)
+✔ trust: min_trust persists; keys saved before trust levels get the default (5.4239ms)
+2026-11-24T06:40:06Z INFO request request_id=req-0105d2495792d63b method=POST route=admin path=/v1/admin/rebalance status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-e017b4b20d6019fe method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-b1a186a9d87e432c method=GET route=admin path=/v1/admin/keys status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026-11-24T06:40:06Z WARN request request_id=req-50e122ce6a59cf50 method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kab2f6c90be error_code=forbidden
+2026-11-24T06:40:06Z INFO request request_id=req-ef649be60c11ead9 method=GET route=admin path=/v1/admin/audit status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-073e84d3fcf24965 method=GET route=admin path=/v1/admin/usage/history status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-c2c0a6202e4dd27f method=GET route=admin path=/v1/admin/usage/history status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026-11-24T06:40:06Z WARN request request_id=req-8f47466a10fa353b method=GET route=admin path=/v1/admin/audit status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kab2f6c90be error_code=forbidden
+✔ admin audit trail and usage history (9.03ms)
+2026-11-24T06:40:06Z WARN request request_id=req-fb3061305f419dc6 method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 error_code=forbidden
+2026-11-24T06:40:06Z INFO request request_id=req-e29cb08f4a013f86 method=GET route=admin path=/v1/admin/keys status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+GATEWAY_ADMIN_HISTORY_FILE is not valid; starting with empty admin history
+✔ admin source allow-list (7.5059ms)
+✔ admin history persists across restarts (4.2598ms)
+✔ log settings: format and access log must be explicit (0.4204ms)
+✔ access line format: escaping, levels, probes (0.4222ms)
+{"time":"2026-11-24T06:40:07Z","level":"INFO","msg":"request","request_id":"req-2444ddd90d68a2b0","method":"POST","route":"nodes","path":"/v1/nodes/register","status":201,"duration_ms":0,"client_ip":"127.0.0.1"}
+{"time":"2026-11-24T06:40:07Z","level":"INFO","msg":"request","request_id":"req-4d37502c4ce5896e","method":"POST","route":"admin","path":"/v1/admin/keys","status":201,"duration_ms":0,"client_ip":"127.0.0.1","key_id":"admin-root"}
+✔ request id on every response and one access line per request, without secrets (31.8898ms)
+✔ access log can be turned off; text format is one line (46.2524ms)
+✔ catalog: a valid file (2.1816ms)
+✔ catalog: bad files are refused (fail closed) (2.2098ms)
+✔ catalog: file checks (6.4145ms)
+✔ catalog: configuration (4.8974ms)
+2026-11-24T06:40:06Z INFO request request_id=req-84b166c8fc92be8f method=GET route=models path=/v1/models status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-453dad13d5ba86ff method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=127.0.0.1 key_id=admin-root job_id=job-1c9ae8315f4f2897 model=local:1b node=74c85e0656029269 tier=edge node_attempts=1
+2026-11-24T06:40:06Z INFO request request_id=req-17e1110949abd06e method=POST route=models path=/api/show status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-e60e488a93224afd method=GET route=models path=/v1/models/local:1b status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-e38a69b0dd711b70 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z ERROR request request_id=req-e8c538ff0cefd2c9 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+2026-11-24T06:40:06Z WARN request request_id=req-16d95eeaae42f210 method=POST route=models path=/api/show status=404 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+2026-11-24T06:40:06Z INFO request request_id=req-0a4a586c1d5b90f5 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-a4d2135d0a43ef9c model=local:1b node=74c85e0656029269 tier=edge node_attempts=1
+✔ catalog routes: a pinned model from the local Ollama; a tag swap gets no work (86.2599ms)
+2026-11-24T06:40:06Z INFO request request_id=req-8297ab7ac2ef074d method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=1 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-c855850e31372530 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-09c2ae046b631d02 method=POST route=inference path=/v1/chat/completions status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+2026-11-24T06:40:06Z WARN request request_id=req-8d386498ec5e4db3 method=POST route=inference path=/v1/completions status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+2026-11-24T06:40:06Z WARN request request_id=req-913609a5aef90937 method=POST route=inference path=/api/embed status=404 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+2026-11-24T06:40:06Z WARN request request_id=req-f956645ddefc2f9a method=POST route=models path=/api/show status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+2026-11-24T06:40:06Z WARN request request_id=req-5b163f7610762936 method=GET route=models path=/v1/models/other:7b status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+✔ catalog routes: an unlisted model is 404 everywhere (26.6775ms)
+2026-11-24T06:40:06Z INFO request request_id=req-935b3e48c4b61892 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-b411c14877c32a10 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-b7ef6c712b848f34 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z ERROR request request_id=req-172bdc44935134d6 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+2026-11-24T06:40:06Z ERROR request request_id=req-a0a9563b1c329ba8 method=POST route=inference path=/api/embed status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+✔ catalog routes: HTTP and distributed nodes cannot prove a digest (14.8661ms)
+2026-11-24T06:40:06Z INFO request request_id=req-dfbe2eb3dbe3016a method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-2460f8dff8ce27c6 method=POST route=admin path=/api/pull status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k77799f00b8 error_code=forbidden
+2026-11-24T06:40:06Z WARN request request_id=req-f542998edd0ed4bf method=POST route=admin path=/api/pull status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+2026-11-24T06:40:06Z WARN request request_id=req-cc98e099c30e7648 method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+pull: admin key admin-root requested model new:1b, local=true
+pull: model new:1b on local ok=true error=
+2026-11-24T06:40:06Z INFO request request_id=req-e9e8fd063368cf52 method=POST route=admin path=/api/pull status=200 duration_ms=4 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-8ababd3dd1745c82 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+pull: admin key admin-root requested model new:1b, local=true
+pull: model new:1b on local ok=false error=digest_mismatch
+2026-11-24T06:40:06Z ERROR request request_id=req-2bca3c9dba39a1cb method=POST route=admin path=/api/pull status=502 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-97a03aacb3f5ea6c method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+✔ catalog routes: /api/pull only for catalog models, always the pinned digest (25.9348ms)
+2026-11-24T06:40:06Z INFO request request_id=req-e012d4add9bd7b35 method=GET route=admin path=/v1/admin/models/catalog status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-431dfbc889c92588 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z WARN request request_id=req-08755420038e985e method=GET route=admin path=/v1/admin/models/catalog status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k5c4a1117ef error_code=forbidden
+2026-11-24T06:40:06Z WARN request request_id=req-9f260710a073b9d1 method=GET route=admin path=/v1/admin/models/catalog status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026-11-24T06:40:06Z INFO request request_id=req-26d31c97eb72889e method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-cd262db5155a7839 method=GET route=admin path=/v1/admin/models/catalog status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-2c905d03bcf3d222 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026-11-24T06:40:06Z INFO request request_id=req-33e527ee05129720 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026-11-24T06:40:06Z INFO request request_id=req-92677e0b34a08b42 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root job_id=job-c44875751c469ae7 model=mock:7b node=6227dd8ea72caae9 tier=mid node_attempts=1
+✔ catalog routes: the admin route; sizes; off without a file (35.9234ms)
+✔ file supplies the value and validates (3.6453ms)
+✔ bad inputs are refused without leaking content (2.281ms)
+ℹ tests 64
+ℹ suites 0
+ℹ pass 64
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 693.4062
+==> Gateway conformance
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.177s
+
+OK
+PASS go     static     setup.health
+PASS go     static     setup.models-ready
+PASS go     static     setup.user-key
+PASS go     static     setup.other-key
+PASS go     static     setup.capped-key
+PASS go     static     health.shape
+PASS go     static     auth.missing-key
+PASS go     static     auth.wrong-key
+PASS go     static     auth.x-api-key-header
+PASS go     static     auth.ollama-error-shape
+PASS go     static     auth.user-not-admin-keys
+PASS go     static     auth.user-not-admin-status
+PASS go     static     auth.user-key-cannot-enroll
+PASS go     static     metrics.no-token
+PASS go     static     metrics.admin-key-refused
+PASS go     static     metrics.token
+PASS go     static     models.openai
+PASS go     static     models.ollama
+PASS go     static     models.etag
+PASS go     static     models.not-modified
+PASS go     static     models.tags-etag
+PASS go     static     models.tags-not-modified
+PASS go     static     models.by-id
+PASS go     static     models.by-id-unknown
+PASS go     static     models.ps
+PASS go     static     models.show
+PASS go     static     chat.openai
+PASS go     static     jobs.owner
+PASS go     static     jobs.other-key
+PASS go     static     jobs.admin
+PASS go     static     jobs.unknown
+PASS go     static     chat.openai-stream
+PASS go     static     chat.ollama
+PASS go     static     chat.ollama-stream
+PASS go     static     generate.ollama
+PASS go     static     generate.ollama-stream
+PASS go     static     completions.text
+PASS go     static     completions.stream
+PASS go     static     completions.n-refused
+PASS go     static     completions.echo-refused
+PASS go     static     embeddings.openai
+PASS go     static     embeddings.ollama-embed
+PASS go     static     embeddings.ollama-legacy
+PASS go     static     embeddings.too-many-inputs
+PASS go     static     tools.openai-declared-only
+PASS go     static     tools.ollama-declared-only
+PASS go     static     tools.invalid-definition
+PASS go     static     validation.missing-model
+PASS go     static     validation.missing-messages
+PASS go     static     validation.unknown-model
+PASS go     static     validation.body-too-large
+PASS go     static     validation.bad-temperature
+PASS go     static     limits.max-tokens-capped
+PASS go     static     limits.num-predict-unlimited-capped
+PASS go     static     quota.first-request
+PASS go     static     quota.exceeded
+PASS go     static     usage.own
+PASS go     static     keys.list-without-secrets
+PASS go     static     trust.key-level-wrong-case
+PASS go     static     trust.key-level-unknown
+PASS go     static     trust.header-unknown
+PASS go     static     trust.header-repeated
+PASS go     static     trust.static-node-private
+PASS go     static     trust.status-levels
+PASS go     static     errors.unknown-v1-route
+PASS go     static     keys.delete
+PASS go     static     keys.deleted-key-refused
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 63723)
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 502, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 468, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+----------------------------------------
+PASS go     registered setup.health
+PASS go     registered setup.trusted-key
+PASS go     registered setup.public-key
+PASS go     registered register.bad-token
+PASS go     registered register.metadata-endpoint-refused
+PASS go     registered register.ok
+PASS go     registered register.node-cannot-choose-level
+PASS go     registered register.status-shows-levels
+PASS go     registered heartbeat.ok
+PASS go     registered heartbeat.bad-token
+PASS go     registered health.nodes-online
+PASS go     registered trust.no-eligible-openai
+PASS go     registered trust.no-eligible-ollama
+PASS go     registered trust.public-key-served
+PASS go     registered trust.job-shows-level
+PASS go     registered trust.header-raises
+PASS go     registered trust.header-cannot-lower
+PASS go     registered trust.models-hidden-below-level
+PASS go     registered trust.tags-hidden-below-level
+PASS go     registered trust.models-public-key
+PASS go     registered trust.model-by-id-hidden
+PASS go     registered trust.ps-hidden
+PASS go     registered trust.show-hidden
+PASS go     registered trust.embeddings-no-eligible
+PASS go     registered trust.embed-no-eligible-ollama
+PASS go     registered trust.completions-no-eligible
+PASS go     registered trust.embeddings-public-key
+PASS go     registered trust.set-needs-admin
+PASS go     registered trust.set-wrong-case
+PASS go     registered trust.set-unknown-node
+PASS go     registered trust.set-ok
+PASS go     registered trust.raised-node-serves
+PASS go     registered trust.private-still-refused
+PASS go     registered trust.reregister-resets-level
+PASS go     registered trust.reregistered-node-public
+PASS go     registered deregister.other-node-token
+PASS go     registered deregister.ok
+PASS go     registered deregister.health
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 63809)
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 502, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 468, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+----------------------------------------
+PASS go     failover   setup.health
+PASS go     failover   setup.broken-edge-node
+PASS go     failover   setup.good-mid-node
+PASS go     failover   routing.climb-fails-over
+PASS go     failover   routing.served-by-mid
+PASS go     failover   compression.gzip-to-capable-node
+PASS go     failover   routing.all-nodes-fail
+PASS go     failover   routing.upstream-error
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 63842)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 63843)
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 502, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 468, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 502, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 468, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+----------------------------------------
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+----------------------------------------
+PASS go     lockout    setup.health
+PASS go     lockout    lockout.failure-1
+PASS go     lockout    lockout.failure-2
+PASS go     lockout    lockout.failure-3
+PASS go     lockout    lockout.locked-even-with-valid-key
+PASS go     tiered     setup.health
+PASS go     tiered     setup.draft-edge-node
+PASS go     tiered     setup.final-mid-node
+PASS go     tiered     routing.tiered-draft-request
+PASS go     tiered     routing.tiered-final-gets-marked-notes
+PASS go     tiered     routing.tiered-stream
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 62241)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 62240)
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 502, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 468, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 502, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 468, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+----------------------------------------
+----------------------------------------
+PASS go     tiered-broken setup.health
+PASS go     tiered-broken setup.broken-draft-edge-node
+PASS go     tiered-broken setup.good-mid-node
+PASS go     tiered-broken routing.tiered-draft-failure-is-skipped
+PASS go     tiered-broken routing.tiered-no-notes-without-drafts
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 62253)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 62254)
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 502, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 468, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 502, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 468, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+----------------------------------------
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+----------------------------------------
+
+Summary
+  go     129 passed, 0 failed, 0 skipped
+==> Node Go
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	(cached)
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	(cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	(cached)
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pshard	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psplit	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	(cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	(cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	(cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	(cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	(cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/shard	(cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/splitlocal	(cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	(cached)
+==> Clients Go
+ok  	github.com/shatoshinakamoto/p2p-ai-clients/go/cmd/p2pai	(cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-clients/go/p2pai	(cached)
+==> Clients TS
+
+added 3 packages, and audited 4 packages in 2s
+
+found 0 vulnerabilities
+
+> p2pai-client@0.1.0 test
+> tsc -p . && node --test dist/test/client.test.js
+
+✔ constructor checks (11.1031ms)
+✔ headers and base path (23.2973ms)
+✔ API errors (5.2025ms)
+✔ redirects are not followed (3.6093ms)
+✔ response cap and bad JSON (4.7029ms)
+✔ chat: typed fields win over extra (2.4527ms)
+✔ chat stream (25.8291ms)
+✔ ids are checked before sending (3.9109ms)
+✔ upload (5.067ms)
+✔ download (4.344ms)
+✔ projects, runs, embeddings, usage, job (4.6955ms)
+✔ TLS: private CA, unknown CA, TLS 1.1 refused (48.0005ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 258.2431
+==> Clients Python
+.----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53653)
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 502, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 468, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+----------------------------------------
+..----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53659)
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 502, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\http\server.py", line 468, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\socket.py", line 729, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+.........
+----------------------------------------------------------------------
+Ran 12 tests in 9.661s
+
+OK
+==> Node Rust
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling stable_deref_trait v1.2.1
+   Compiling cfg-if v1.0.5
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling zeroize v1.9.1
+   Compiling version_check v0.9.5
+   Compiling utf_types v1.0.0
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling icu_normalizer_data v2.4.0
+   Compiling typenum v1.20.1
+   Compiling icu_properties_data v2.4.0
+   Compiling serde_core v1.0.229
+   Compiling zerocopy v0.8.63
+   Compiling smallvec v1.16.4
+   Compiling semver v1.0.28
+   Compiling untrusted v0.9.0
+   Compiling subtle v2.6.1
+   Compiling crc32fast v1.5.3
+   Compiling zmij v1.0.23
+   Compiling cpufeatures v0.2.17
+   Compiling getrandom v0.2.17
+   Compiling adler2 v2.0.1
+   Compiling serde v1.0.229
+   Compiling rustls-pki-types v1.15.1
+   Compiling simd-adler32 v0.3.10
+   Compiling log v0.4.34
+   Compiling percent-encoding v2.3.2
+   Compiling serde_json v1.0.154
+   Compiling rustc_version v0.4.1
+   Compiling rustls v0.23.46
+   Compiling utf8_iter v1.1.0
+   Compiling miniz_oxide v0.9.1
+   Compiling form_urlencoded v1.2.3
+   Compiling generic-array v0.14.7
+   Compiling rand_core v0.6.4
+   Compiling signature v2.2.0
+   Compiling cc v1.10.0
+   Compiling webpki-roots v1.0.11
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.18
+   Compiling once_cell v1.21.4
+   Compiling webpki-roots v0.26.11
+   Compiling ed25519 v2.2.3
+   Compiling deranged v0.5.9
+   Compiling powerfmt v0.2.1
+   Compiling base64 v0.22.1
+   Compiling time-core v0.1.9
+   Compiling curve25519-dalek v4.1.3
+   Compiling num-conv v0.2.2
+   Compiling base64 v0.23.1
+   Compiling hex v0.4.3
+   Compiling chunked_transfer v1.5.0
+   Compiling httpdate v1.0.3
+   Compiling ascii v1.1.0
+   Compiling flate2 v1.1.10
+   Compiling pem v4.0.0
+   Compiling ring v0.17.14
+   Compiling tiny_http v0.12.0
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling time v0.3.55
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling yasna v0.6.0
+   Compiling sha2 v0.10.9
+   Compiling synstructure v0.14.0
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerotrie v0.2.5
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.8
+   Compiling zerovec v0.11.9
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling ed25519-dalek v2.2.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling rustls-webpki v0.103.16
+   Compiling rcgen v0.14.10
+   Compiling icu_provider v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.9
+   Compiling ureq v2.12.1
+   Compiling p2pnode v0.1.0 (D:\p2p-ai-ci\local-ci\wt\Shatoshinakamoto__P2P-AI\P2P-AI-Nodes\Rust)
+warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_update` for consistency
+    --> src\node.rs:1026:14
+     |
+1026 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+     |              ^^^^^^^^^^^^
+     |
+     = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+     |
+1026 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+1026 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+     |
+
+warning: `p2pnode` (lib) generated 1 warning (run `cargo fix --lib -p p2pnode` to apply 1 suggestion)
+warning: `p2pnode` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 58.77s
+     Running unittests src\lib.rs (target\debug\deps\p2pnode-6915a07914cd3759.exe)
+
+running 6 tests
+test embed::tests::pack_round_trip ... ok
+test embed::tests::parse_bounds ... ok
+test model_info::tests::keeps_the_allow_list ... ok
+test model_info::tests::drops_hostile_values ... ok
+test abortable::tests::a_read_that_never_wakes_still_ends_on_abort ... ok
+test abortable::tests::a_read_that_never_wakes_ends_at_the_idle_limit ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running unittests src\main.rs (target\debug\deps\p2pnode-5ee42853536ea203.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\activity.rs (target\debug\deps\activity-cfc74d6a5f8fcd1f.exe)
+
+running 5 tests
+test ring_order_outcomes_and_bounds ... ok
+test begin_vectors_keep_metadata_only ... ok
+test outcome_vectors ... ok
+test text_vectors ... ok
+test limit_vectors ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\breaker.rs (target\debug\deps\breaker-60976f957f65e735.exe)
+
+running 4 tests
+test a_policy_refusal_does_not_open_the_breaker ... ok
+test an_http_error_does_not_open_the_breaker ... ok
+test a_free_port_that_never_answered_opens_the_breaker ... ok
+test an_unreachable_backend_fails_at_once_and_recovers ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.10s
+
+     Running tests\discovery.rs (target\debug\deps\discovery-3d8fecc04d78e170.exe)
+
+running 13 tests
+test hysteresis ... ok
+test resolve_auto_rejects_non_auto_mode ... ok
+test url_rules ... ok
+test config_rules ... ok
+test switch_candidates_use_history ... ok
+test node_config_rejects_bad_discovery ... ok
+test client_access_vectors_verify_and_refuse_like_the_reference ... ok
+test reach_vectors_verify_and_refuse_like_the_reference ... ok
+test shared_vector_verifies_and_canonical_form_reproduces_it ... ok
+test refusals ... ok
+test auto_config_rules ... ok
+test discover_ranks_filters_and_probes ... ok
+test reselect_auto_switches_only_when_worth_it ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running tests\integration.rs (target\debug\deps\integration-d06184c321350809.exe)
+
+running 72 tests
+test http_client_never_follows_redirects ... ok
+test gateway_identity_mismatch ... ok
+test capabilities_report_the_job_limits ... ok
+test cycle_and_once_never_ask_for_a_hold ... ok
+test model_command_after_shutdown_is_refused ... ok
+test allowlist_denied ... ok
+test concurrency_limit_and_cancel ... ok
+test master_origin_refused_when_opted_out ... ok
+test embed_counts_as_job ... ok
+test embed_vectors ... ok
+test real_ollama_opt_in ... ok
+test auto_load_skipped_without_model_slots ... ok
+test auto_load_recovers_after_ollama_restart ... ok
+test inference_compressed_with_files ... ok
+test model_info_record ... ok
+test load_cap_and_unload ... ok
+test bad_envelopes_and_replay ... ok
+test auto_load_off_by_default_and_never_pulls ... ok
+test register_and_capabilities ... ok
+test reconcile_hard_cap ... ok
+test completed_event_carries_backend_timings ... ok
+test public_network_origin_refused_unless_opted_in ... ok
+test model_info_refusals ... ok
+test public_network_origin_served_when_opted_in ... ok
+test reregister_after_401 ... ok
+test models_this_node_does_not_serve_are_not_reported ... ok
+test output_token_cap ... ok
+test activity_list_records_commands_and_is_served ... ok
+test platform_file_in_capabilities ... ok
+test self_training_enabled_node_reports_caps_heartbeat_and_status ... ok
+test embed_backend_answer_checked ... ok
+test self_training_disabled_node_reports_nothing_and_refuses_idle_work ... ok
+test resource_admission_refuses_overcommit ... ok
+test cancel_job_ends_running_job ... ok
+test self_training_answer_is_capped_without_splitting_a_character ... ok
+test self_training_public_network_gate_comes_before_the_idle_gate ... ok
+test self_training_eval_job_preconditions_in_order ... ok
+test self_training_backend_error_is_unavailable ... ok
+test self_training_eval_job_runs_and_returns_the_answers ... ok
+test serve_public_network_config_is_strict ... ok
+test self_training_running_eval_ends_on_shutdown_and_does_not_hold_it ... ok
+test pull_disk_quota ... ok
+test inference_policy_and_bomb ... ok
+test self_training_invalid_eval_job_never_reaches_the_backend ... ok
+test self_training_per_task_deadline_ends_a_stalled_backend ... ok
+test self_training_stops_reading_a_backend_that_ignores_the_token_cap ... ok
+test self_training_eval_stops_when_its_model_is_unloaded ... ok
+test status_server_full_status_and_gpu_list ... ok
+test wait_ms_is_the_interval_capped ... ok
+test tool_calls_and_chat ... ok
+test unknown_command_rejected ... ok
+test pull_idle_limit ... ok
+test run_does_not_spin_on_an_early_held_answer ... ok
+test shutdown_cuts_a_held_heartbeat_short ... ok
+test run_sleeps_when_the_gateway_does_not_hold ... ok
+test shutdown_abandons_jobs_stuck_in_ollama ... ok
+test self_training_eval_stops_when_an_idle_condition_is_lost ... ok
+test run_asks_for_a_hold_and_skips_the_sleep ... ok
+test shutdown_stops_running_pull ... ok
+test model_queue_is_bounded ... ok
+test heartbeats_continue_during_pull ... ok
+test reconcile_does_not_wait_for_a_running_pull ... ok
+test self_training_eval_does_not_stop_for_its_own_load ... ok
+test self_training_one_eval_at_a_time_and_real_work_preempts_it ... ok
+test self_training_eval_job_at_the_limits_runs ... ok
+test run_inference_is_unavailable_while_the_backend_is_down ... ok
+test self_training_backend_down_is_unavailable ... ok
+test run_once_exit_codes ... ok
+test self_training_shutdown_gives_up_on_an_eval_stuck_in_a_slow_probe ... ok
+test shutdown_ends_running_jobs_with_unavailable ... ok
+test terminal_events_and_results_are_retried ... ok
+test embed_refusals ... ok
+
+test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.63s
+
+     Running tests\joblog.rs (target\debug\deps\joblog-2f83c0c3db1475de.exe)
+
+running 2 tests
+test lines_hold_ids_and_outcomes_only ... ok
+test gateway_request_id_vectors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\keyfile.rs (target\debug\deps\keyfile-edf518a62c840407.exe)
+
+running 5 tests
+test parse_seed_is_strict ... ok
+test identity_uses_key_file ... ok
+test windows::rejects_bad_files ... ok
+test windows::owner_only_acl ... ok
+test windows::tightened_when_inherited_acl ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\selftrain.rs (target\debug\deps\selftrain-8f9fa1deb82fb126.exe)
+
+running 26 tests
+test calendar_fallback_and_local_clock ... ok
+test eval_job_bodies_that_are_not_objects ... ok
+test abortable_applies_the_address_policy ... ok
+test host_idle_readings_shape ... ok
+test gate_and_caps_are_pure ... ok
+test config_details_of_this_node ... ok
+test tracker_uses_the_monotonic_clock_for_settling ... ok
+test abortable_abort_before_start_sends_nothing ... ok
+test abortable_content_length_and_until_close ... ok
+test eval_probe_vectors ... ok
+test eval_answer_vectors ... ok
+test abortable_refuses_malformed_answers ... ok
+test tracker_vectors ... ok
+test eval_limits_match_vectors ... ok
+test eval_job_vectors ... ok
+test defaults_match_vectors ... ok
+test blocker_vectors ... ok
+test eval_stop_vectors ... ok
+test window_vectors ... ok
+test config_vectors ... ok
+test example_config_shows_the_defaults ... ok
+test abortable_chunked_with_extensions_and_trailers ... ok
+test abortable_abort_between_lines_and_after_the_end ... ok
+test power_supply_vectors ... ok
+test abortable_abort_while_the_backend_is_silent ... ok
+test abortable_idle_limit ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests\status_timeout.rs (target\debug\deps\status_timeout-b1948ad39b912fbe.exe)
+
+running 5 tests
+test within_retry_window_cached_answer_is_used_without_new_wait ... ok
+test slow_status_read_returns_last_good_answer_fast ... ok
+test with_nothing_cached_a_read_gets_the_longer_cold_bound ... ok
+test stale_answer_expires ... ok
+test backend_that_is_gone_fails_fast_and_is_never_hidden_behind_the_cache ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.04s
+
+     Running tests\tls.rs (target\debug\deps\tls-ab04ee3648220f51.exe)
+
+running 12 tests
+test pin_list_forms ... ok
+test config_tls_rules ... ok
+test config_load_resolves_tls_paths_next_to_node_json ... ok
+test built_in_roots_refuse_a_private_ca ... ok
+test pin_never_replaces_chain_verification ... ok
+test backup_pins ... ok
+test ca_file_trusts_the_private_gateway_ca ... ok
+test wrong_ca_is_refused ... ok
+test host_name_mismatch_is_refused ... ok
+test pin_match_and_mismatch ... ok
+test mutual_tls_requires_a_client_certificate ... ok
+test bad_files_fail_at_start ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests\tools.rs (target\debug\deps\tools-c39e3eeb386e5896.exe)
+
+running 4 tests
+test tool_limit_matches_the_other_nodes ... ok
+test a_missing_tool_reports_nothing ... ok
+test windows_a_tool_that_succeeds_returns_its_output ... ok
+test windows_a_slow_tool_is_stopped_at_the_limit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests\unit.rs (target\debug\deps\unit-be127b6425e486e9.exe)
+
+running 31 tests
+test cpu_sampler_keeps_last_and_throttles ... ok
+test backend_timings_bounds ... ok
+test ollama_resolver_filters_metadata ... ok
+test config_rejects_metadata_ollama_url ... ok
+test parse_nvidia_smi_rows ... ok
+test ram_status_live_and_mem_free ... ok
+test rate_limiter_refills ... ok
+test config_max_output_tokens ... ok
+test pull_quota_sizes_and_config ... ok
+test rocm_smi_parse_mocked ... ok
+test config_validation ... ok
+test config_max_ram_util_pct ... ok
+test wmi_parse_and_vendor_neutral_helpers ... ok
+test prepare_prompt_rules ... ok
+test cpu_util_windows_vectors ... ok
+test peer_id_and_auth_vectors ... ok
+test policy_vectors ... ok
+test ollama_url_vectors ... ok
+test ollama_address_vectors ... ok
+test backoff_vectors ... ok
+test pull_quota_vectors ... ok
+test meminfo_vectors ... ok
+test catalog_and_select_vectors ... ok
+test max_tokens_vectors ... ok
+test compression_vectors ... ok
+test enroll_token_file_rules ... ok
+test envelope_vector_and_failures ... ok
+test platform_file_vectors ... ok
+test envelope_cases ... ok
+test windows_cpu_util_live ... ok
+test send_with_retry_is_bounded_and_final_on_4xx ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.52s
+
+   Doc-tests p2pnode
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+==> Node Python
+D:\p2p-ai-ci\local-ci\cache\Shatoshinakamoto__P2P-AI\venv-test-all\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [  6%]
+...................................................................s.... [ 13%]
+...........----------------------------------------
+.Exception occurred during processing of request from ('127.0.0.1', 56965)
+..................................s......................... [ 19%]
+.......ssss............................................................. [ 26%]
+.......s...........ss.............sss.....................s............. [ 33%]
+....................s.........ssssssssssssssssssssssssssssssssss........ [ 39%]
+........................................................................ [ 46%]
+........................................................................ [ 53%]
+........................................................................ [ 59%]
+......................s......sssss...................................... [ 66%]
+........................................................................ [ 73%]
+........................................................................ [ 79%]
+........................................................................ [ 86%]
+........................................................................ [ 92%]
+.......................................................s........s....... [ 99%]
+....                                                                     [100%]
+1028 passed, 56 skipped in 183.16s (0:03:03)
+==> Node TS
+
+added 3 packages, and audited 4 packages in 2s
+
+found 0 vulnerabilities
+
+> p2pnode@0.1.0 test
+> tsc -p . && node --test dist/test/unit.test.js dist/test/keyfile.test.js dist/test/integration.test.js dist/test/discovery.test.js dist/test/sandbox.test.js dist/test/selftrain.test.js dist/test/model_worker.test.js dist/test/embed.test.js dist/test/model_info.test.js dist/test/pins.test.js dist/test/instant_pickup.test.js dist/test/backend_breaker.test.js dist/test/activity.test.js dist/test/joblog.test.js dist/test/status_timeout.test.js
+
+✔ activity vectors: text (1.8633ms)
+✔ activity vectors: outcome (1.2361ms)
+✔ activity vectors: begin keeps metadata only (0.8783ms)
+✔ activity vectors: limit (4.9774ms)
+✔ activity ring: order, outcomes and bounds (4.4457ms)
+job j1 ended: error permission_denied
+✔ node records commands and serves GET /activity on loopback (1213.1893ms)
+✔ an unreachable backend fails at once and the breaker closes when it comes back (103.2388ms)
+✔ an HTTP error from a live backend does not open the breaker (8.6221ms)
+✔ a free port that never answered opens the breaker (5.7549ms)
+✔ an address the policy refused does not open the breaker (2.3988ms)
+✔ requests still resolving the name fail at once when the breaker opens (53.1806ms)
+✔ a connected request is not cut short when the breaker opens (310.5726ms)
+✔ a stream the node stops itself does not open the breaker (54.5072ms)
+job j1 ended: error unavailable
+✔ run_inference is refused as unavailable while the backend is down (1066.7385ms)
+✔ shared vector verifies and canonical form reproduces its bytes (6.7877ms)
+✔ reach vectors verify and refuse like the reference (6.1395ms)
+✔ client_access vectors verify and refuse like the reference (3.4547ms)
+✔ discovery config rules (1.5593ms)
+✔ private addresses are refused (0.4337ms)
+✔ hysteresis (0.3546ms)
+✔ discover ranks, filters and probes (270.8659ms)
+✔ auto config rules and resolution (5.0481ms)
+✔ reselectAuto switches only when worth it (2.4859ms)
+✔ embed returns packed vectors and sends only the allowed fields (1205.6823ms)
+✔ embed refusal: bad-id (1026.5787ms)
+✔ embed refusal: no-input (870.712ms)
+✔ embed refusal: string-input (847.6954ms)
+✔ embed refusal: empty-item (844.3895ms)
+✔ embed refusal: token-ids (838.0998ms)
+✔ embed refusal: too-many (761.4359ms)
+✔ embed refusal: too-large (874.9259ms)
+✔ embed refusal: dims (713.1532ms)
+✔ embed refusal: dims-bool (699.0289ms)
+✔ embed refusal: dims-fraction (694.8244ms)
+✔ embed refusal: truncate (673.6263ms)
+✔ embed refusal: not-loaded (702.7212ms)
+✔ embed refusal: not-allowed (795.5943ms)
+✔ embed refusal: public-net (792.2326ms)
+✔ embed refusal: ctx (724.8299ms)
+✔ embed backend answer: one vector for two inputs (745.7595ms)
+✔ embed backend answer: unequal lengths (717.6767ms)
+✔ embed backend answer: does not fit a float32 (754.3591ms)
+✔ embed backend answer: empty vectors (807.2992ms)
+✔ embed backend answer: not a number (713.9123ms)
+✔ embed backend answer: not a list (728.3684ms)
+✔ embed backend answer: backend error (808.9553ms)
+✔ embed backend answer: fine (858.0356ms)
+✔ an embed takes a job slot, so max_concurrent_jobs refuses it when none is free (743.7932ms)
+✔ no embed starts once shutdown has begun (682.825ms)
+✔ run asks for a hold and skips the sleep when the gateway holds (1569.2766ms)
+✔ run sleeps when the gateway does not hold (1360.5234ms)
+✔ run does not spin on an early held answer (1260.4948ms)
+✔ shutdown cuts a held heartbeat short (1037.4781ms)
+✔ cycle and --once never ask for a hold (772.363ms)
+✔ waitMs (0.2245ms)
+✔ capabilities report the job limits (NODE-SPEC 7) (759.7462ms)
+✔ models this node does not serve are not reported (shared Ollama, CWE-200) (1166.4651ms)
+✔ register and capabilities (1029.8479ms)
+auto-loaded llama3.2:3b
+auto-loaded llama3.2:3b
+✔ auto_load recovers after the provider Ollama restarts (882.1315ms)
+✔ auto_load is off by default, never pulls, and needs a model slot (871.0917ms)
+✔ gateway identity mismatch refused (801.5344ms)
+✔ load cap and unload (842.0538ms)
+✔ model not in allowlist denied (774.4882ms)
+✔ bad envelopes rejected, replay detected (748.6734ms)
+✔ unknown command type rejected (746.7863ms)
+job j1 accepted (gateway request -)
+job j1 ended: completed
+✔ inference streaming with compressed prompt and files (717.1853ms)
+job jcap accepted (gateway request -)
+job jcap ended: completed
+job jdef accepted (gateway request -)
+job jdef ended: completed
+job jbad accepted (gateway request -)
+job jbad ended: error invalid_argument
+✔ output-token cap: num_predict always sent, stream cut at the cap (794.1494ms)
+job jtime accepted (gateway request -)
+job jtime ended: completed
+job jbad accepted (gateway request -)
+job jbad ended: completed
+job jcap accepted (gateway request -)
+job jcap ended: completed
+✔ completed event carries Ollama's backend timings, checked (NODE-SPEC 3.3) (773.3035ms)
+job jram ended: error resource_exhausted
+✔ resource admission refuses gateway overcommit (NODE-SPEC 4) (754.253ms)
+job jt accepted (gateway request -)
+job jt ended: completed
+job jc accepted (gateway request -)
+job jc ended: completed
+✔ tool calls and chat messages (869.4773ms)
+job jpn1 ended: error permission_denied
+job jpn2 accepted (gateway request -)
+job jpn2 ended: completed
+job jpn3 accepted (gateway request -)
+job jpn3 ended: completed
+✔ public-network origin is refused unless the node opted in (787.3164ms)
+job jm1 accepted (gateway request -)
+job jm1 ended: completed
+job jm2 ended: error permission_denied
+✔ master origin is refused when the node opted out (ADR-032) (740.3045ms)
+job jn ended: error permission_denied
+job jctx ended: error invalid_argument
+job jbomb accepted (gateway request -)
+job jbomb ended: error invalid_argument
+✔ inference policy and decompression bomb (864.8106ms)
+✔ concurrency limit and cancel (664.8099ms)
+✔ reconcile enforces hard cap (819.0674ms)
+✔ re-register after 401 (743.9836ms)
+✔ run once exit codes (1054.6176ms)
+job jc accepted (gateway request -)
+job jc ended: error cancelled
+✔ cancel_job ends a running job with cancelled (1068.7098ms)
+job js accepted (gateway request -)
+job js ended: error unavailable
+job jl ended: error unavailable
+✔ shutdown ends running jobs with unavailable, stops heartbeats, closes the status server (1315.7439ms)
+job jh accepted (gateway request -)
+shutdown: 1 job(s) still waiting for Ollama, abandoning them
+✔ shutdown abandons a job still waiting for Ollama after the grace period (997.5315ms)
+job jh ended: error internal
+job j1 accepted (gateway request -)
+job j1 ended: completed
+job j2 accepted (gateway request -)
+job j2 ended: completed
+job j3 accepted (gateway request -)
+job j3 ended: completed
+✔ terminal events and command results are retried (bounded; 4xx final) (1180.479ms)
+✔ reconnect backoff is jittered and doubles (716.1252ms)
+﹣ real ollama (opt-in) (0.1117ms) # SKIP
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+✔ platform_file is sent as platform in capabilities (1965.8115ms)
+✔ pull disk quota: no quota (757.338ms)
+✔ pull disk quota: installed models fill the quota (677.0284ms)
+✔ pull disk quota: layer crosses the quota (695.0082ms)
+✔ pull disk quota: ollama error (722.6631ms)
+✔ pull disk quota: result above the quota is deleted (721.585ms)
+model pull failed
+✔ pull disk quota: broken line after success (693.7871ms)
+✔ pull disk quota: fits (715.5769ms)
+✔ allow_pull without max_model_disk_gb warns at start (658.7813ms)
+✔ job_log vectors: gateway request id (2.0079ms)
+✔ job log lines hold ids and outcomes only (1.6836ms)
+✔ a run through the node writes both lines (1197.0588ms)
+warning: identity key file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2pnode-ts-key-XR45WL\node.key was readable by other accounts; its ACL is now owner-only. If other users could read it, rotate the key (this changes the node's peer id).
+✔ parseSeed is strict (5.1194ms)
+✔ ACL rule: only this user, SYSTEM and Administrators may be allowed (1.2409ms)
+﹣ POSIX: created 0600 and reloaded (0.2585ms) # SKIP
+﹣ POSIX: tightened when group-readable (0.1745ms) # SKIP
+﹣ POSIX: refused when unsafe and owned by another user (0.178ms) # SKIP
+﹣ POSIX: rejects bad files (0.1337ms) # SKIP
+✔ Identity.loadOrCreate uses the key file rules (625.7917ms)
+✔ Windows: created with an owner-only ACL and reloaded (2438.0605ms)
+✔ Windows: tightened when the ACL is inherited or open (1707.9445ms)
+✔ Windows: rejects bad files (433.6441ms)
+✔ model_info returns only the allow-listed record (1143.1759ms)
+✔ model_info refused: bad-id (1017.8462ms)
+✔ model_info refused: not-loaded (865.9981ms)
+✔ model_info refused: not-allowed (869.3427ms)
+✔ model_info refused: public-net (823.4482ms)
+✔ a backend error is unavailable, without its text (842.6448ms)
+✔ reduceModelInfo drops hostile values (0.5926ms)
+✔ heartbeats continue during a long pull (2758.8464ms)
+✔ the model queue is bounded (2016.4657ms)
+✔ shutdown stops a running pull (1017.166ms)
+✔ a model command after shutdown is refused (788.4233ms)
+✔ reconcile does not wait for a running model command (2366.3306ms)
+✔ parsePins forms (2.8271ms)
+✔ config refuses a bad backup pin (2.8513ms)
+✔ backup pins against a TLS server (109.4444ms)
+﹣ capabilities carry the runner record and node_features inputs_v1 (1.4592ms) # SKIP
+﹣ run_job forwards the signed envelope unchanged; cancel_run too (0.1682ms) # SKIP
+﹣ refusals: no socket, mode, origin, public network, workspace (0.111ms) # SKIP
+﹣ one job at a time (0.1127ms) # SKIP
+﹣ runner answers are bounded and error codes allow-listed (0.2458ms) # SKIP
+﹣ an unreachable runner is unavailable and not advertised (0.1297ms) # SKIP
+✔ bad sandbox_socket values are config errors (4.3913ms)
+﹣ inputs are downloaded, checked and passed to the runner (0.4303ms) # SKIP
+﹣ a changed or revoked input never reaches the runner (0.1936ms) # SKIP
+﹣ a busy gateway is retried, then given up (0.2314ms) # SKIP
+﹣ bad input lists are refused before any download (0.1379ms) # SKIP
+﹣ no or empty inputs need no grant and send no input_data (0.0958ms) # SKIP
+﹣ an expired session makes the node register again (0.7787ms) # SKIP
+✔ self_training: defaults match the vectors and stay opted out (7.6548ms)
+✔ self_training: spec/node.example.json shows exactly the defaults (0.9212ms)
+✔ self_training: config vectors (6.6912ms)
+✔ self_training: config details of this node (1.3044ms)
+✔ self_training: window vectors (0.7684ms)
+✔ self_training: blocker vectors (every condition, in the fixed order) (2.0195ms)
+✔ self_training: tracker vectors (settling, reset by work, daily budget) (3.7037ms)
+✔ self_training: the settling period uses the monotonic clock (0.3502ms)
+✔ self_training: eval_job vectors (2.1003ms)
+✔ self_training: eval_job bodies that are not objects, and odd text (0.9844ms)
+✔ self_training: eval limits match the vectors (0.3002ms)
+✔ self_training: eval answer vectors (trim, 400-byte cap, no split character) (0.4126ms)
+✔ self_training: eval stop and probe vectors (0.5068ms)
+✔ self_training: Linux power-supply vectors (121.8084ms)
+✔ self_training: host readings fail closed where the host cannot be read (0.511ms)
+✔ self_training: the gate and the capabilities summary are pure (0.3571ms)
+✔ self_training: a node that did not opt in reports nothing and refuses idle work (1125.0352ms)
+✔ self_training: an opted-in node reports its caps, heartbeat fields and status (1026.0159ms)
+✔ self_training: the public-network gate comes before the idle gate (826.4686ms)
+✔ self_training: an invalid eval_job body never reaches the backend (876.0018ms)
+self-training: eval of "llama3.2:1b" started (16 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.059 s: completed
+✔ self_training: an eval_job at the limits runs (906.211ms)
+✔ self_training: eval_job preconditions, in their order (815.6944ms)
+✔ self_training: a backend that is down is reported as unavailable (784.3489ms)
+self-training: eval of "llama3.2:1b" started (2 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.005 s: completed
+✔ self_training: an eval_job runs and returns the answers (766.2167ms)
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.005 s: completed
+✔ self_training: the answer is capped at 400 bytes without splitting a character (717.7206ms)
+✔ self_training: the log names the model and the outcome, never a prompt or an answer (714.2237ms)
+self-training: eval of "llama3.2:1b" started (1 tasks)
+job jr accepted (gateway request -)
+self-training: eval of "llama3.2:1b" ended after 0.104 s: aborted / preempted
+job jr ended: completed
+✔ self_training: one eval at a time, and real work preempts it (2262.0658ms)
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.507 s: aborted / idle_lost
+✔ self_training: an eval stops when an idle condition is lost (1356.718ms)
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 1.520 s: completed
+✔ self_training: an eval does not stop for its own load (2247.7301ms)
+self-training: eval of "llama3.2:1b" started (2 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.307 s: aborted / model_unloaded
+✔ self_training: an eval stops when its model is unloaded (1108.0153ms)
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.204 s: unavailable / backend unavailable
+✔ self_training: the per-task deadline ends a stalled backend (966.5345ms)
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.002 s: unavailable / backend unavailable
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.002 s: unavailable / backend unavailable
+✔ self_training: a backend error is reported as unavailable (764.3325ms)
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.003 s: completed
+✔ self_training: the node stops reading a backend that ignores the token cap (803.5348ms)
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.101 s: aborted / shutdown
+✔ self_training: a running eval ends on shutdown and does not hold it (924.0736ms)
+✔ abortable stream: reads every line (715.4874ms)
+✔ abortable stream: abort before the start sends nothing; abort after the end is harmless (675.8596ms)
+✔ abortable stream: abort while the backend is silent does not wait for it (702.2873ms)
+✔ abortable stream: abort between lines ends the stream early (746.6827ms)
+✔ abortable stream: an HTTP error status is an HttpError (689.2607ms)
+✔ a slow status read returns the last good answer fast (644.334ms)
+✔ within the retry window the cached answer is used without a new wait (315.0895ms)
+✔ a stale answer expires (2613.3797ms)
+✔ with nothing cached a read gets the longer cold bound (1612.6371ms)
+✔ a backend that is gone still fails fast and is never hidden behind the cache (5.2993ms)
+✔ peer id vector (5.9186ms)
+✔ auth signature vector (1.4254ms)
+✔ envelope case: valid (2.2776ms)
+✔ envelope case: missing payload_b64 (1.8636ms)
+✔ envelope case: missing signature_hex (0.1559ms)
+✔ envelope case: missing gateway_id (0.1077ms)
+✔ envelope case: missing issued_at_unix (0.1108ms)
+✔ envelope case: missing expires_at_unix (0.12ms)
+✔ envelope case: missing nonce_hex (0.1445ms)
+✔ envelope case: null payload_b64 (0.2456ms)
+✔ envelope case: null signature_hex (0.1337ms)
+✔ envelope case: null gateway_id (0.1312ms)
+✔ envelope case: null issued_at_unix (0.1324ms)
+✔ envelope case: null expires_at_unix (0.1017ms)
+✔ envelope case: null nonce_hex (0.1126ms)
+✔ envelope case: key in another case (0.112ms)
+✔ envelope case: issued_at_unix as a string (0.0991ms)
+✔ envelope case: issued_at_unix with a fraction (0.1236ms)
+✔ envelope case: issued_at_unix as a boolean (0.0877ms)
+✔ envelope case: expires_at_unix as a string (0.142ms)
+✔ envelope case: expires_at_unix above the signed 64-bit range (0.084ms)
+✔ envelope case: gateway_id as a number (0.1075ms)
+✔ envelope case: signature_hex as a number (0.0849ms)
+✔ envelope case: payload_b64 as a number (0.0847ms)
+✔ envelope case: nonce_hex of odd length (0.0836ms)
+✔ envelope case: nonce_hex not hex (0.0752ms)
+✔ envelope case: nonce_hex with a space (0.0883ms)
+✔ envelope case: signature_hex with a space (0.0985ms)
+✔ envelope case: payload_b64 without padding (0.0946ms)
+✔ envelope case: payload_b64 with a newline (0.1011ms)
+✔ envelope case: payload_b64 with a space (0.0896ms)
+✔ envelope case: payload_b64 with non-zero padding bits (0.1525ms)
+✔ envelope case: other gateway (0.0885ms)
+✔ envelope case: expires equals issued (0.0943ms)
+✔ envelope case: ttl difference overflows (issued at the 64-bit minimum) (0.0956ms)
+✔ envelope case: ttl difference overflows (expires at the 64-bit maximum) (0.0875ms)
+✔ envelope case: from the future (0.0816ms)
+✔ envelope case: expired (0.0691ms)
+✔ envelope case: empty signature_hex (0.1431ms)
+✔ envelope case: nonce shorter than 8 bytes (0.0837ms)
+✔ envelope case: upper-case hex is the same envelope (0.4593ms)
+✔ envelope case: replay (0.7798ms)
+✔ envelope case: replay with the nonce hex in upper case (0.7743ms)
+✔ envelope case: replay with the nonce hex in lower case (0.7072ms)
+✔ envelope vector and failures (2.2174ms)
+✔ policy: health ok (0.2384ms)
+✔ policy: disabled flag (0.0618ms)
+✔ policy: mode disabled (0.0685ms)
+✔ policy: untrusted gateway (0.0648ms)
+✔ policy: unknown op (0.0603ms)
+✔ policy: empty op (0.0741ms)
+✔ policy: cancel ok (0.0584ms)
+✔ policy: load ok (0.1929ms)
+✔ policy: load bad digest short (0.1207ms)
+✔ policy: load bad digest upper (0.1547ms)
+✔ policy: load not allowed (0.0989ms)
+✔ policy: load cap reached (0.0969ms)
+✔ policy: load already loaded at cap ok (0.0776ms)
+✔ policy: hard cap 2 despite policy 5 (0.0665ms)
+✔ policy: policy max 1 (0.0993ms)
+✔ policy: policy max 0 (0.0909ms)
+✔ policy: unload loaded ok (0.0757ms)
+✔ policy: unload not loaded (0.0615ms)
+✔ policy: infer ok (0.1703ms)
+✔ policy: infer not loaded (0.0705ms)
+✔ policy: infer ctx too large (0.099ms)
+✔ policy: infer ctx negative (0.0819ms)
+✔ policy: infer gpu overloaded (0.1004ms)
+✔ policy: infer cpu overloaded (0.129ms)
+✔ policy: infer hot (0.0917ms)
+✔ policy: private denies public (0.0922ms)
+✔ policy: private allows owner (0.1532ms)
+✔ policy: trusted allows trusted (0.0738ms)
+✔ policy: trusted denies admin (0.0703ms)
+✔ policy: admin_only allows admin (0.0757ms)
+✔ policy: admin_only denies owner (0.2214ms)
+✔ policy: load cpu overloaded (0.0746ms)
+✔ policy: load gpu overloaded (0.134ms)
+✔ policy: load hot (0.0607ms)
+✔ policy: load ram overloaded (0.0493ms)
+✔ policy: load ram at limit ok (0.0769ms)
+✔ policy: load already loaded skips overload (0.07ms)
+✔ policy: load cap before overload (0.0585ms)
+✔ policy: load not allowed before overload (0.0496ms)
+✔ policy: load insufficient memory (0.0651ms)
+✔ policy: load exact fit ok (0.0762ms)
+✔ policy: load one byte over (0.05ms)
+✔ policy: load no free memory (0.0551ms)
+✔ policy: load memory unknown ok (0.0825ms)
+✔ policy: load size unknown ok (0.0644ms)
+✔ policy: load overload before memory (0.0662ms)
+✔ policy: load already loaded skips memory (0.0831ms)
+✔ policy: infer ram overloaded (0.0773ms)
+✔ policy: infer ram at limit ok (0.0552ms)
+✔ policy: infer ignores memory (0.062ms)
+✔ policy: ram limit 100 never overloads (0.191ms)
+✔ default catalog matches vectors (0.9543ms)
+✔ select: 24GB gpu (0.2831ms)
+✔ select: 8GB gpu (0.0915ms)
+✔ select: 80GB gpu (0.0919ms)
+✔ select: 16GB cpu (0.0718ms)
+✔ select: 4GB cpu (0.069ms)
+✔ select: 2GB cpu (0.0693ms)
+✔ select: 1GB gpu (0.0706ms)
+✔ select: cap 1 (0.0714ms)
+✔ select: cap above 2 clamps (0.0952ms)
+✔ select: cap 0 (0.0666ms)
+✔ select: multi gpu uses single max (0.0903ms)
+✔ compression vectors (3.398ms)
+✔ preparePrompt files and limits (1.2269ms)
+✔ rate limiter (0.2062ms)
+✔ config validation (3.5932ms)
+✔ nvidia-smi parse (0.3733ms)
+✔ rocm-smi parse (mocked) (1.7147ms)
+✔ WMI parse (mocked AMD on Windows) + vendor-neutral helpers (0.7245ms)
+✔ enroll_token_file is read from its own file and fails closed (16.873ms)
+✔ ollama_url vectors (2.4949ms)
+✔ ollama address vectors (0.3755ms)
+✔ config rejects metadata ollama_url and non-boolean ollama_allow_remote (0.5195ms)
+✔ policy lookup refuses a name that resolves to metadata (DNS rebinding) (1.0727ms)
+✔ cpu_util_windows vectors (0.2436ms)
+✔ cpu sampler keeps last value and throttles (0.1732ms)
+✔ max_tokens vectors (0.4368ms)
+✔ meminfo linux: normal (0.4125ms)
+✔ meminfo linux: missing MemAvailable (0.1329ms)
+✔ meminfo linux: empty (0.1133ms)
+✔ meminfo linux: not a number (0.1101ms)
+✔ meminfo linux: negative (0.0816ms)
+✔ meminfo linux: no unit (0.0702ms)
+✔ meminfo linux: wrong unit (0.0712ms)
+✔ meminfo linux: extra field (0.0636ms)
+✔ meminfo linux: 16 digits refused (0.0607ms)
+✔ meminfo linux: 2^53 or more refused (0.0751ms)
+✔ meminfo linux: first duplicate wins (0.0639ms)
+✔ meminfo linux: prefix name not matched (0.059ms)
+✔ meminfo linux: crlf and tabs (0.0697ms)
+✔ meminfo vm_stat: normal 16k pages (0.2404ms)
+✔ meminfo vm_stat: 4k pages (0.0864ms)
+✔ meminfo vm_stat: missing speculative (0.098ms)
+✔ meminfo vm_stat: missing header (0.0677ms)
+✔ meminfo vm_stat: page size zero (0.0663ms)
+✔ meminfo vm_stat: page size too big (0.0787ms)
+✔ meminfo vm_stat: not a number (0.0876ms)
+✔ meminfo vm_stat: no trailing dot ok (0.0833ms)
+✔ meminfo vm_stat: 2^53 or more refused (0.074ms)
+✔ meminfo vm_stat: empty (0.0663ms)
+✔ meminfo reading: half used (0.156ms)
+✔ meminfo reading: all free (0.081ms)
+✔ meminfo reading: none free (0.0664ms)
+✔ meminfo reading: available above total clamped (0.0707ms)
+✔ meminfo reading: total unknown (0.0735ms)
+✔ meminfo reading: total zero (0.0804ms)
+✔ meminfo reading: available unknown (0.0657ms)
+✔ meminfo reading: real numbers (0.0678ms)
+✔ meminfo reading: third used (0.065ms)
+✔ live RAM reading and mem_free_bytes (0.3214ms)
+✔ config max_ram_util_pct (0.8214ms)
+✔ config max_output_tokens (0.5997ms)
+✔ backoff vectors: delay, next, retryable, constants (3.8386ms)
+✔ sendWithRetry: bounded, 4xx final, never during shutdown (0.866ms)
+✔ platform_file vectors (32.4803ms)
+✔ pull_quota vectors (1.0293ms)
+✔ pull_quota sizes and config (2.2895ms)
+✔ backend timings: only whole numbers in [0, 2^53-1] are forwarded (NODE-SPEC 3.3, CWE-20) (0.6216ms)
+✔ last tokens are sent when the backend stream ends without a done chunk (3.6841ms)
+ℹ tests 342
+ℹ suites 0
+ℹ pass 325
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 17
+ℹ todo 0
+ℹ duration_ms 30612.1841
+==> Node C++
+-- The C compiler identification is GNU 16.2.0
+-- The CXX compiler identification is GNU 16.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: C:/msys64/mingw64/bin/cc.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/msys64/mingw64/bin/c++.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Using the multi-header code from D:/p2p-ai-ci/local-ci/wt/Shatoshinakamoto__P2P-AI/P2P-AI-Nodes/CPP/build/_deps/json-src/include/
+-- Looking for sys/types.h
+-- Looking for sys/types.h - found
+-- Looking for stdint.h
+-- Looking for stdint.h - found
+-- Looking for stddef.h
+-- Looking for stddef.h - found
+-- Check size of off64_t
+-- Check size of off64_t - done
+-- Looking for fseeko
+-- Looking for fseeko - found
+-- Looking for unistd.h
+-- Looking for unistd.h - found
+-- Renaming
+--     D:/p2p-ai-ci/local-ci/wt/Shatoshinakamoto__P2P-AI/P2P-AI-Nodes/CPP/build/_deps/zlib-src/zconf.h
+-- to 'zconf.h.included' because this file is included with zlib
+-- but CMake generates it automatically in the build directory.
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- p2pnode: no static OpenSSL >= 3.0 found; building without TLS (install mingw-w64-x86_64-openssl)
+-- p2pnode: TLS disabled; https gateway_url and tls.* are rejected at config load
+-- Configuring done (18.1s)
+-- Generating done (0.1s)
+-- Build files have been written to: D:/p2p-ai-ci/local-ci/wt/Shatoshinakamoto__P2P-AI/P2P-AI-Nodes/CPP/build
+[1/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/compress.c.obj
+[2/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/adler32.c.obj
+[3/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzclose.c.obj
+[4/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/uncompr.c.obj
+[5/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/zutil.c.obj
+[6/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzlib.c.obj
+[7/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzwrite.c.obj
+[8/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inftrees.c.obj
+[9/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/crc32.c.obj
+[10/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzread.c.obj
+[11/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inffast.c.obj
+[12/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/infback.c.obj
+[13/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/trees.c.obj
+[14/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inflate.c.obj
+[15/71] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/deflate.c.obj
+[16/71] Generating zlib1rc.obj
+[17/71] Linking C static library _deps\zlib-build\libzlibstatic.a
+[18/71] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/optional/monocypher-ed25519.c.obj
+[19/71] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/monocypher.c.obj
+[20/71] Linking C static library libmonocypher.a
+[21/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/compression.cpp.obj
+[22/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/breaker.cpp.obj
+[23/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/lifecycle.cpp.obj
+[24/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/pull_quota.cpp.obj
+[25/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/policy.cpp.obj
+[26/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/joblog.cpp.obj
+[27/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/embed.cpp.obj
+[28/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/activity.cpp.obj
+[29/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/adler32.c.obj
+[30/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/compress.c.obj
+[31/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/test_main.cpp.obj
+[32/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzclose.c.obj
+[33/71] Building CXX object CMakeFiles/p2pnode.dir/src/main.cpp.obj
+[34/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/model_info.cpp.obj
+[35/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/crc32.c.obj
+[36/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzlib.c.obj
+[37/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/tool.cpp.obj
+[38/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzwrite.c.obj
+[39/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzread.c.obj
+[40/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/tool.cpp.obj
+[41/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inftrees.c.obj
+[42/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inffast.c.obj
+[43/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/deflate.c.obj
+[44/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/infback.c.obj
+[45/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/uncompr.c.obj
+[46/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/zutil.c.obj
+[47/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/netpolicy.cpp.obj
+[48/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain_eval.cpp.obj
+[49/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/trees.c.obj
+[50/71] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inflate.c.obj
+[51/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/ollama.cpp.obj
+[52/71] Linking C shared library _deps\zlib-build\libzlib.dll
+[53/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/executor.cpp.obj
+[54/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain.cpp.obj
+[55/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/config.cpp.obj
+[56/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/netpolicy.cpp.obj
+[57/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/models.cpp.obj
+[58/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/crypto.cpp.obj
+[59/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/discovery.cpp.obj
+[60/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/selftrain.cpp.obj
+[61/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/unit.cpp.obj
+[62/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/tls.cpp.obj
+[63/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/http.cpp.obj
+[64/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/status_timeout.cpp.obj
+[65/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/sandbox.cpp.obj
+[66/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/discovery.cpp.obj
+[67/71] Building CXX object CMakeFiles/p2pnode_lib.dir/src/node.cpp.obj
+[68/71] Linking CXX static library libp2pnode_lib.a
+[69/71] Linking CXX executable p2pnode.exe
+[70/71] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/integration.cpp.obj
+[71/71] Linking CXX executable p2pnode_tests.exe
+Test project D:/p2p-ai-ci/local-ci/wt/Shatoshinakamoto__P2P-AI/P2P-AI-Nodes/CPP/build
+    Start 1: p2pnode_tests
+1/1 Test #1: p2pnode_tests ....................   Passed   66.80 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =  67.02 sec
+==> Runtime C++
+-- The CXX compiler identification is GNU 16.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/msys64/mingw64/bin/c++.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The C compiler identification is GNU 16.2.0
+-- The ASM compiler identification is GNU
+-- Found assembler: C:/msys64/mingw64/bin/cc.exe
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: C:/msys64/mingw64/bin/cc.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- ZSTD VERSION: 1.5.7
+-- Setting build type to 'Release' as none was specified.
+-- Performing Test C_FLAG_WALL
+-- Performing Test C_FLAG_WALL - Success
+-- Performing Test CXX_FLAG_WALL
+-- Performing Test CXX_FLAG_WALL - Success
+-- Performing Test C_FLAG_WEXTRA
+-- Performing Test C_FLAG_WEXTRA - Success
+-- Performing Test CXX_FLAG_WEXTRA
+-- Performing Test CXX_FLAG_WEXTRA - Success
+-- Performing Test C_FLAG_WUNDEF
+-- Performing Test C_FLAG_WUNDEF - Success
+-- Performing Test CXX_FLAG_WUNDEF
+-- Performing Test CXX_FLAG_WUNDEF - Success
+-- Performing Test C_FLAG_WSHADOW
+-- Performing Test C_FLAG_WSHADOW - Success
+-- Performing Test CXX_FLAG_WSHADOW
+-- Performing Test CXX_FLAG_WSHADOW - Success
+-- Performing Test C_FLAG_WCAST_ALIGN
+-- Performing Test C_FLAG_WCAST_ALIGN - Success
+-- Performing Test CXX_FLAG_WCAST_ALIGN
+-- Performing Test CXX_FLAG_WCAST_ALIGN - Success
+-- Performing Test C_FLAG_WCAST_QUAL
+-- Performing Test C_FLAG_WCAST_QUAL - Success
+-- Performing Test CXX_FLAG_WCAST_QUAL
+-- Performing Test CXX_FLAG_WCAST_QUAL - Success
+-- Performing Test C_FLAG_WSTRICT_PROTOTYPES
+-- Performing Test C_FLAG_WSTRICT_PROTOTYPES - Success
+-- Performing Test LD_FLAG_WL_Z_NOEXECSTACK
+-- Performing Test LD_FLAG_WL_Z_NOEXECSTACK - Failed
+-- Performing Test C_FLAG_QUNUSED_ARGUMENTS
+-- Performing Test C_FLAG_QUNUSED_ARGUMENTS - Failed
+-- Performing Test CXX_FLAG_QUNUSED_ARGUMENTS
+-- Performing Test CXX_FLAG_QUNUSED_ARGUMENTS - Failed
+-- Performing Test C_FLAG_WA_NOEXECSTACK
+-- Performing Test C_FLAG_WA_NOEXECSTACK - Failed
+-- Performing Test CXX_FLAG_WA_NOEXECSTACK
+-- Performing Test CXX_FLAG_WA_NOEXECSTACK - Failed
+-- CMAKE_INSTALL_PREFIX: C:/Program Files (x86)/p2pgpu_runtime
+-- CMAKE_INSTALL_LIBDIR: lib
+-- ZSTD_LEGACY_SUPPORT defined!
+-- ZSTD_MULTITHREAD_SUPPORT is enabled
+CMake Warning (deprecated) at build-ci/_deps/lz4-src/build/cmake/CMakeLists.txt:11 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+to suppress it.
+
+-- Creating build script for LZ4 version: 1.10.0
+-- Performing Test CFLAG_pedantic_errors
+-- Performing Test CFLAG_pedantic_errors - Success
+-- Performing Test CFLAG_Wall
+-- Performing Test CFLAG_Wall - Success
+-- Performing Test CFLAG_Wextra
+-- Performing Test CFLAG_Wextra - Success
+-- Performing Test CFLAG_Wundef
+-- Performing Test CFLAG_Wundef - Success
+-- Performing Test CFLAG_Wcast_qual
+-- Performing Test CFLAG_Wcast_qual - Success
+-- Performing Test CFLAG_Wcast_align
+-- Performing Test CFLAG_Wcast_align - Success
+-- Performing Test CFLAG_Wshadow
+-- Performing Test CFLAG_Wshadow - Success
+-- Performing Test CFLAG_Wswitch_enum
+-- Performing Test CFLAG_Wswitch_enum - Success
+-- Performing Test CFLAG_Wdeclaration_after_statement
+-- Performing Test CFLAG_Wdeclaration_after_statement - Success
+-- Performing Test CFLAG_Wstrict_prototypes
+-- Performing Test CFLAG_Wstrict_prototypes - Success
+-- Performing Test CFLAG_Wpointer_arith
+-- Performing Test CFLAG_Wpointer_arith - Success
+-- OpenSSL not found: mTLS transport NOT built (plain TCP is DEV ONLY)
+-- GPU SDKs: Vulkan=FALSE CUDA=FALSE HIP=0 (device detection for telemetry; GPU compute comes from -DP2PGPU_LLAMA_<GPU>=ON)
+-- Performing Test HAS_SSP
+-- Performing Test HAS_SSP - Success
+-- Found Python3: C:/Users/[REDACTED:username]/AppData/Local/Programs/Python/Python314/python.exe (found version "3.14.10") found components: Interpreter
+-- Configuring done (23.2s)
+-- Generating done (0.2s)
+-- Build files have been written to: D:/p2p-ai-ci/local-ci/wt/Shatoshinakamoto__P2P-AI/P2P-AI-Distributed/CPP/build-ci
+[1/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/common/debug.c.obj
+[2/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/common/error_private.c.obj
+[3/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/common/zstd_common.c.obj
+[4/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/common/xxhash.c.obj
+[5/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/hist.c.obj
+[6/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_compress_literals.c.obj
+[7/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/common/entropy_common.c.obj
+[8/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_preSplit.c.obj
+[9/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/fse_compress.c.obj
+[10/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_compress_superblock.c.obj
+[11/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/decompress/zstd_ddict.c.obj
+[12/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_compress_sequences.c.obj
+[13/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/common/fse_decompress.c.obj
+[14/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_ldm.c.obj
+[15/208] Building C object _deps/lz4-build/CMakeFiles/lz4_static.dir/__/__/lib/lz4file.c.obj
+[16/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/common/threading.c.obj
+[17/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/common/pool.c.obj
+[18/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/dictBuilder/zdict.c.obj
+[19/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/legacy/zstd_v01.c.obj
+[20/208] Building C object _deps/lz4-build/CMakeFiles/lz4_static.dir/__/__/lib/xxhash.c.obj
+[21/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis128l/aegis128l_aesni.c.obj
+[22/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/decompress/zstd_decompress.c.obj
+[23/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/dictBuilder/fastcover.c.obj
+[24/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/huf_compress.c.obj
+[25/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis128l/aead_aegis128l.c.obj
+[26/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/dictBuilder/cover.c.obj
+[27/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstdmt_compress.c.obj
+[28/208] Building C object _deps/lz4-build/CMakeFiles/lz4_static.dir/__/__/lib/lz4frame.c.obj
+[29/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis128l/aegis128l_armcrypto.c.obj
+[30/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis256/aegis256_aesni.c.obj
+[31/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis256/aead_aegis256.c.obj
+[32/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aes256gcm/aead_aes256gcm.c.obj
+[33/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aes256gcm/aesni/aead_aes256gcm_aesni.c.obj
+[34/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis256/aegis256_armcrypto.c.obj
+[35/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/chacha20poly1305/aead_chacha20poly1305.c.obj
+[36/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/xchacha20poly1305/aead_xchacha20poly1305.c.obj
+[37/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_auth/crypto_auth.c.obj
+[38/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_auth/hmacsha256/auth_hmacsha256.c.obj
+[39/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis256/aegis256_soft.c.obj
+[40/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_auth/hmacsha512256/auth_hmacsha512256.c.obj
+[41/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_aead/aegis128l/aegis128l_soft.c.obj
+[42/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/crypto_box.c.obj
+[43/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/legacy/zstd_v03.c.obj
+[44/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_auth/hmacsha512/auth_hmacsha512.c.obj
+[45/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/crypto_box_easy.c.obj
+[46/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/dictBuilder/divsufsort.c.obj
+[47/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/crypto_box_seal.c.obj
+[48/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/curve25519xsalsa20poly1305/box_curve25519xsalsa20poly1305.c.obj
+[49/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/legacy/zstd_v04.c.obj
+[50/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/hchacha20/core_hchacha20.c.obj
+[51/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/hsalsa20/core_hsalsa20.c.obj
+[52/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/hsalsa20/ref2/core_hsalsa20_ref2.c.obj
+[53/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/generichash_blake2.c.obj
+[54/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/blake2b-compress-sse41.c.obj
+[55/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/blake2b-compress-avx2.c.obj
+[56/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/salsa/ref/core_salsa_ref.c.obj
+[57/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/blake2b-compress-ssse3.c.obj
+[58/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/generichash_blake2b.c.obj
+[59/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/softaes/softaes.c.obj
+D:/p2p-ai-ci/local-ci/wt/Shatoshinakamoto__P2P-AI/P2P-AI-Distributed/CPP/build-ci/_deps/sodium-wrapper/libsodium/src/libsodium/crypto_core/softaes/softaes.c:143:1: warning: visibility attribute not supported in this configuration; ignored [-Wattributes]
+  143 | }
+      | ^
+[60/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_hash/crypto_hash.c.obj
+[61/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_hash/sha256/hash_sha256.c.obj
+[62/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/legacy/zstd_v05.c.obj
+[63/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/crypto_generichash.c.obj
+[64/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_hash/sha512/hash_sha512.c.obj
+[65/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/blake2b-ref.c.obj
+[66/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_generichash/blake2b/ref/blake2b-compress-ref.c.obj
+[67/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_kdf/blake2b/kdf_blake2b.c.obj
+[68/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_kdf/crypto_kdf.c.obj
+[69/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_onetimeauth/crypto_onetimeauth.c.obj
+[70/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_kdf/hkdf/kdf_hkdf_sha512.c.obj
+[71/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_kx/crypto_kx.c.obj
+[72/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_kdf/hkdf/kdf_hkdf_sha256.c.obj
+[73/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_onetimeauth/poly1305/onetimeauth_poly1305.c.obj
+[74/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/legacy/zstd_v06.c.obj
+[75/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_onetimeauth/poly1305/sse2/poly1305_sse2.c.obj
+[76/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_hash/sha256/cp/hash_sha256_cp.c.obj
+[77/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_onetimeauth/poly1305/donna/poly1305_donna.c.obj
+[78/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_hash/sha512/cp/hash_sha512_cp.c.obj
+[79/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-fill-block-ssse3.c.obj
+[80/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-core.c.obj
+[81/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-fill-block-avx2.c.obj
+[82/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-fill-block-avx512f.c.obj
+[83/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/crypto_scalarmult.c.obj
+[84/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/blake2b-long.c.obj
+[85/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/curve25519/sandy2x/curve25519_sandy2x.c.obj
+[86/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2.c.obj
+[87/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-encoding.c.obj
+[88/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/pwhash_argon2id.c.obj
+[89/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/crypto_pwhash.c.obj
+[90/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/pwhash_argon2i.c.obj
+[91/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/curve25519/sandy2x/fe_frombytes_sandy2x.c.obj
+[92/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/curve25519/scalarmult_curve25519.c.obj
+[93/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/curve25519/sandy2x/fe51_invert.c.obj
+[94/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_secretbox/crypto_secretbox.c.obj
+[95/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_secretbox/xsalsa20poly1305/secretbox_xsalsa20poly1305.c.obj
+[96/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/legacy/zstd_v02.c.obj
+[97/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_secretbox/crypto_secretbox_easy.c.obj
+[98/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_shorthash/siphash24/shorthash_siphash24.c.obj
+[99/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_shorthash/crypto_shorthash.c.obj
+[100/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/legacy/zstd_v07.c.obj
+[101/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/curve25519/ref10/x25519_ref10.c.obj
+[102/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/chacha20/dolbeau/chacha20_dolbeau-avx2.c.obj
+[103/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_shorthash/siphash24/ref/shorthash_siphash24_ref.c.obj
+[104/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/ed25519/ref10/open.c.obj
+[105/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/ed25519/sign_ed25519.c.obj
+[106/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/crypto_sign.c.obj
+[107/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_secretstream/xchacha20poly1305/secretstream_xchacha20poly1305.c.obj
+[108/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/chacha20/dolbeau/chacha20_dolbeau-ssse3.c.obj
+[109/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/ed25519/ref10/sign.c.obj
+[110/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/argon2/argon2-fill-block-ref.c.obj
+[111/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/ed25519/ref10/keypair.c.obj
+[112/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/decompress/zstd_decompress_block.c.obj
+[113/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/crypto_stream.c.obj
+[114/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_compress.c.obj
+[115/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa20/stream_salsa20.c.obj
+[116/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/chacha20/stream_chacha20.c.obj
+[117/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa20/xmm6/salsa20_xmm6.c.obj
+[118/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/decompress/huf_decompress.c.obj
+[119/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa20/ref/salsa20_ref.c.obj
+[120/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa20/xmm6int/salsa20_xmm6int-avx2.c.obj
+[121/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/chacha20/ref/chacha20_ref.c.obj
+[122/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_opt.c.obj
+[123/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa20/xmm6int/salsa20_xmm6int-sse2.c.obj
+[124/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/xsalsa20/stream_xsalsa20.c.obj
+[125/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_verify/verify.c.obj
+[126/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/randombytes/randombytes.c.obj
+[127/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/sodium/version.c.obj
+[128/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/curve25519xchacha20poly1305/box_curve25519xchacha20poly1305.c.obj
+[129/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_box/curve25519xchacha20poly1305/box_seal_curve25519xchacha20poly1305.c.obj
+[130/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/sodium/runtime.c.obj
+[131/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/ed25519/ref10/ed25519_ref10.c.obj
+[132/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/scrypt_platform.c.obj
+[133/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/ed25519/core_ed25519.c.obj
+[134/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_core/ed25519/core_ristretto255.c.obj
+[135/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/pbkdf2-sha256.c.obj
+[136/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/sodium/codecs.c.obj
+[137/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/sse/pwhash_scryptsalsa208sha256_sse.c.obj
+[138/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/crypto_scrypt-common.c.obj
+[139/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_secretbox/xchacha20poly1305/secretbox_xchacha20poly1305.c.obj
+[140/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/pwhash_scryptsalsa208sha256.c.obj
+[141/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_pwhash/scryptsalsa208sha256/nosse/pwhash_scryptsalsa208sha256_nosse.c.obj
+[142/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_shorthash/siphash24/ref/shorthash_siphashx24_ref.c.obj
+[143/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/ed25519/ref10/scalarmult_ed25519_ref10.c.obj
+[144/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_shorthash/siphash24/shorthash_siphashx24.c.obj
+[145/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa208/stream_salsa208.c.obj
+[146/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_fast.c.obj
+[147/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_scalarmult/ristretto255/ref10/scalarmult_ristretto255_ref10.c.obj
+[148/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa2012/stream_salsa2012.c.obj
+[149/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_sign/ed25519/ref10/obsolete.c.obj
+[150/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa2012/ref/stream_salsa2012_ref.c.obj
+[151/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/xchacha20/stream_xchacha20.c.obj
+[152/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/crypto_stream/salsa208/ref/stream_salsa208_ref.c.obj
+[153/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_double_fast.c.obj
+[154/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/randombytes/internal/randombytes_internal_random.c.obj
+D:/p2p-ai-ci/local-ci/wt/Shatoshinakamoto__P2P-AI/P2P-AI-Distributed/CPP/build-ci/_deps/sodium-wrapper/libsodium/src/libsodium/randombytes/internal/randombytes_internal_random.c:136:1: warning: 'thread' attribute directive ignored [-Wattributes]
+  136 | static TLS InternalRandom stream = {
+      | ^~~~~~
+[155/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/randombytes/sysrandom/randombytes_sysrandom.c.obj
+[156/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/sodium/core.c.obj
+[157/208] Building C object _deps/sodium-build/CMakeFiles/sodium.dir/libsodium/src/libsodium/sodium/utils.c.obj
+[158/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/ed25519_verifier.cpp.obj
+[159/208] Linking C static library _deps\sodium-build\libsodium.a
+[160/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/cluster_planner.cpp.obj
+[161/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/prompt_verifier.cpp.obj
+[162/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/compression.cpp.obj
+[163/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/llama_adapter.cpp.obj
+[164/208] Building CXX object CMakeFiles/interop_tool.dir/runtime/src/interop_tool.cpp.obj
+[165/208] Building CXX object CMakeFiles/test_backend.dir/runtime/tests/test_backend.cpp.obj
+[166/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/control_plane.cpp.obj
+[167/208] Building CXX object CMakeFiles/infer_cli.dir/runtime/src/infer_cli.cpp.obj
+[168/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/backend_registry.cpp.obj
+[169/208] Building C object _deps/lz4-build/CMakeFiles/lz4_static.dir/__/__/lib/lz4.c.obj
+[170/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/ggml_stage.cpp.obj
+[171/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/gguf_cpu_backend.cpp.obj
+[172/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/gguf_inference.cpp.obj
+[173/208] Building CXX object CMakeFiles/fuzz_plan.dir/runtime/fuzz/fuzz_plan.cpp.obj
+[174/208] Building CXX object CMakeFiles/fuzz_frame.dir/runtime/fuzz/fuzz_frame.cpp.obj
+[175/208] Building CXX object CMakeFiles/test_inference.dir/runtime/tests/test_inference.cpp.obj
+[176/208] Building CXX object CMakeFiles/fuzz_decompress.dir/runtime/fuzz/fuzz_decompress.cpp.obj
+[177/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/gguf.cpp.obj
+[178/208] Building CXX object CMakeFiles/fuzz_plan.dir/runtime/fuzz/fuzz_replay_main.cpp.obj
+[179/208] Building CXX object CMakeFiles/smoke.dir/runtime/src/smoke_main.cpp.obj
+[180/208] Building CXX object CMakeFiles/fuzz_frame.dir/runtime/fuzz/fuzz_replay_main.cpp.obj
+[181/208] Building CXX object CMakeFiles/fuzz_gguf.dir/runtime/fuzz/fuzz_gguf.cpp.obj
+[182/208] Building C object _deps/lz4-build/CMakeFiles/lz4_static.dir/__/__/lib/lz4hc.c.obj
+[183/208] Building CXX object CMakeFiles/fuzz_messages.dir/runtime/fuzz/fuzz_messages.cpp.obj
+[184/208] Linking C static library _deps\lz4-build\liblz4.a
+[185/208] Building CXX object CMakeFiles/fuzz_messages.dir/runtime/fuzz/fuzz_replay_main.cpp.obj
+[186/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/tcp_channel.cpp.obj
+[187/208] Building CXX object CMakeFiles/fuzz_gguf.dir/runtime/fuzz/fuzz_replay_main.cpp.obj
+[188/208] Building CXX object CMakeFiles/fuzz_decompress.dir/runtime/fuzz/fuzz_replay_main.cpp.obj
+[189/208] Building CXX object CMakeFiles/p2pgpu_runtime.dir/runtime/src/stage_protocol.cpp.obj
+[190/208] Building CXX object CMakeFiles/test_integration.dir/runtime/tests/test_integration.cpp.obj
+[191/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/compress/zstd_lazy.c.obj
+[192/208] Linking C static library _deps\zstd-build\lib\libzstd.a
+[193/208] Building CXX object CMakeFiles/test_runtime.dir/runtime/tests/test_runtime.cpp.obj
+[194/208] Linking CXX static library libp2pgpu_runtime.a
+[195/208] Linking CXX executable test_backend.exe
+[196/208] Linking CXX executable interop_tool.exe
+[197/208] Linking CXX executable test_runtime.exe
+[198/208] Linking CXX executable smoke.exe
+[199/208] Linking CXX executable test_integration.exe
+[200/208] Linking CXX executable infer_cli.exe
+[201/208] Linking CXX executable test_inference.exe
+[202/208] Linking CXX executable fuzz_frame.exe
+[203/208] Linking CXX executable fuzz_plan.exe
+[204/208] Linking CXX executable fuzz_gguf.exe
+[205/208] Linking CXX executable fuzz_messages.exe
+[206/208] Linking CXX executable fuzz_decompress.exe
+[207/208] Building CXX object CMakeFiles/test_sharded.dir/runtime/tests/test_sharded.cpp.obj
+[208/208] Linking CXX executable test_sharded.exe
+Test project D:/p2p-ai-ci/local-ci/wt/Shatoshinakamoto__P2P-AI/P2P-AI-Distributed/CPP/build-ci
+      Start  1: runtime_unit
+ 1/13 Test  #1: runtime_unit .....................   Passed    0.19 sec
+      Start  2: integration
+ 2/13 Test  #2: integration ......................   Passed    1.08 sec
+      Start  3: backend_selection
+ 3/13 Test  #3: backend_selection ................   Passed    0.04 sec
+      Start  4: gguf_inference_boundaries
+ 4/13 Test  #4: gguf_inference_boundaries ........   Passed    0.14 sec
+      Start  5: gpu_option_configure
+ 5/13 Test  #5: gpu_option_configure .............   Passed    6.08 sec
+      Start  6: sharded_inference
+ 6/13 Test  #6: sharded_inference ................   Passed   36.35 sec
+      Start  7: smoke_two_stage
+ 7/13 Test  #7: smoke_two_stage ..................   Passed    0.05 sec
+      Start  8: interop_python
+ 8/13 Test  #8: interop_python ...................   Passed    0.16 sec
+      Start  9: fuzz_plan
+ 9/13 Test  #9: fuzz_plan ........................   Passed    0.09 sec
+      Start 10: fuzz_frame
+10/13 Test #10: fuzz_frame .......................   Passed    0.29 sec
+      Start 11: fuzz_messages
+11/13 Test #11: fuzz_messages ....................   Passed    0.07 sec
+      Start 12: fuzz_gguf
+12/13 Test #12: fuzz_gguf ........................   Passed   98.19 sec
+      Start 13: fuzz_decompress
+13/13 Test #13: fuzz_decompress ..................   Passed    0.31 sec
+
+100% tests passed out of 13
+
+Total Test time (real) = 143.07 sec
+==> Web
+npm warn deprecated eslint@9.39.4: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+
+added 388 packages, and audited 389 packages in 58s
+
+154 packages are looking for funding
+  run `npm fund` for details
+
+7 moderate severity vulnerabilities
+
+To address all issues, run:
+  npm audit fix
+
+Run `npm audit` for details.
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   unrs-resolver@1.12.2 (postinstall: node postinstall.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+
+> p2p-ai-web@0.1.0 typecheck
+> tsc --noEmit
+
+
+> p2p-ai-web@0.1.0 lint
+> eslint .
+
+
+> p2p-ai-web@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/p2p-ai-ci/local-ci/wt/Shatoshinakamoto__P2P-AI/P2P-AI-Web/TypeScript[39m
+
+ [32m✓[39m tests/unit/proposals-md.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/unit/tracecontext.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/unit/config-secret-file.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/unit/csp.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m tests/unit/experimental.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m tests/unit/artifacts.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m tests/unit/core.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m tests/unit/universal-accounts.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 187[2mms[22m[39m
+ [32m✓[39m tests/unit/network-view.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 108[2mms[22m[39m
+[90mstderr[2m | tests/unit/gateway-credentials.test.ts[2m > [22m[2mper-user gateway keys[2m > [22m[2mauto mode is on only with an admin key and a data key; unknown values mean required
+[22m[39m[gateway-credentials] GATEWAY_PER_USER_KEYS=true needs GATEWAY_KEY_ISSUER_KEY (or GATEWAY_ADMIN_KEY) and a valid WEB_DATA_KEY / WEB_DATA_KEY_FILE
+
+[90mstderr[2m | tests/unit/gateway-credentials.test.ts[2m > [22m[2mper-user gateway keys[2m > [22m[2mfails closed when a key cannot be issued, without leaking the gateway's error and without the shared key
+[22m[39m[gateway-credentials] key issue failed with status 500
+
+[90mstderr[2m | tests/unit/gateway-credentials.test.ts[2m > [22m[2mper-user gateway keys[2m > [22m[2mrequired mode without a data key refuses chat
+[22m[39m[gateway-credentials] GATEWAY_PER_USER_KEYS=true needs GATEWAY_KEY_ISSUER_KEY (or GATEWAY_ADMIN_KEY) and a valid WEB_DATA_KEY / WEB_DATA_KEY_FILE
+
+ [32m✓[39m tests/unit/gateway-credentials.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 484[2mms[22m[39m
+ [32m✓[39m tests/unit/projects-onboarding.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 430[2mms[22m[39m
+ [32m✓[39m tests/unit/mfa.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 796[2mms[22m[39m
+[90mstderr[2m | tests/unit/security.test.ts[2m > [22m[2mbootstrap admin[2m > [22m[2mrejects short and documented placeholder passwords
+[22m[39m[bootstrap] ADMIN_PASSWORD is too short or a documented placeholder; bootstrap admin NOT created.
+[bootstrap] ADMIN_PASSWORD is too short or a documented placeholder; bootstrap admin NOT created.
+
+ [32m✓[39m tests/unit/security.test.ts [2m([22m[2m38 tests[22m[2m)[22m[33m 2640[2mms[22m[39m
+   [32m✓[39m password hash migration (docs/features/password-hashing.md) [2m(3)[22m
+     [33m[2m✓[22m[39m verifies every supported scheme, including the original scrypt format, and flags old ones for rehash[33m 1005[2mms[22m[39m
+   [32m✓[39m login [2m(5)[22m
+     [33m[2m✓[22m[39m throttles brute force per account even when the right password follows, and success resets the counter[33m 478[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+[2m      Tests [22m [1m[32m156 passed[39m[22m[90m (156)[39m
+[2m   Start at [22m 01:52:16
+[2m   Duration [22m 3.48s[2m (tests 58%, transform 22%, import 19%, worker 1%)[22m
+
+
+> p2p-ai-web@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 86ms
+⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+Attention: Next.js now collects completely anonymous telemetry regarding usage.
+This information is used to shape Next.js' roadmap and prioritize features.
+You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+https://nextjs.org/telemetry
+
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 7.3s
+  Running TypeScript ...
+  Finished TypeScript in 3.4s ...
+  Collecting page data using 23 workers ...
+  Generating static pages using 23 workers (0/61) ...
+  Generating static pages using 23 workers (15/61) 
+  Generating static pages using 23 workers (30/61) 
+  Generating static pages using 23 workers (45/61) 
+✓ Generating static pages using 23 workers (61/61) in 3.5s
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /api/admin/audit
+├ ƒ /api/api-keys
+├ ƒ /api/api-keys/[id]
+├ ƒ /api/artifacts
+├ ƒ /api/artifacts/[id]/download
+├ ƒ /api/auth/account
+├ ƒ /api/auth/account/callback
+├ ƒ /api/auth/account/start
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/me
+├ ƒ /api/auth/mfa
+├ ƒ /api/auth/mfa/disable
+├ ƒ /api/auth/mfa/enable
+├ ƒ /api/auth/mfa/recovery-codes
+├ ƒ /api/auth/mfa/setup
+├ ƒ /api/auth/mfa/verify
+├ ƒ /api/auth/register
+├ ƒ /api/chat
+├ ƒ /api/clusters
+├ ƒ /api/clusters/[id]
+├ ƒ /api/conversations
+├ ƒ /api/conversations/[id]
+├ ƒ /api/experimental/[...path]
+├ ƒ /api/gateway/heartbeat
+├ ƒ /api/gateway/network
+├ ƒ /api/gateway/status
+├ ƒ /api/generate
+├ ƒ /api/health
+├ ƒ /api/health/inference
+├ ƒ /api/join
+├ ƒ /api/models
+├ ƒ /api/network
+├ ƒ /api/onboarding
+├ ƒ /api/peers
+├ ƒ /api/peers/[id]
+├ ƒ /api/projects
+├ ƒ /api/projects/[id]
+├ ƒ /api/settings
+├ ƒ /api/tags
+├ ƒ /api/ui/chat
+├ ƒ /api/usage
+├ ƒ /api/users
+├ ƒ /api/users/[id]
+├ ƒ /api/v1/chat/completions
+├ ƒ /api/v1/models
+├ ƒ /api/version
+├ ƒ /app
+├ ƒ /app/admin
+├ ƒ /app/admin/gateway
+├ ƒ /app/admin/network
+├ ƒ /app/admin/peers
+├ ƒ /app/admin/users
+├ ƒ /app/experimental
+├ ƒ /app/join
+├ ƒ /app/keys
+├ ƒ /app/projects
+├ ƒ /app/results
+├ ƒ /app/security
+├ ƒ /app/usage
+├ ƒ /app/welcome
+├ ○ /apple-icon.png
+├ ○ /icon.png
+├ ƒ /login
+└ ƒ /support
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+All component tests passed.
+exit 0

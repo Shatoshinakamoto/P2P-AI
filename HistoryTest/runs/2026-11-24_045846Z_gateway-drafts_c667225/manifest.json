@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e98d807c8a0d162471d5e313290a306b1b1016ef3586452f30d63273dc629226",
+   "size": 1858
+  },
+  "command.txt": {
+   "sha256": "3e6e375a7f76d8720400b2596bd9378d337f7185aa2f744588e1f93a77d9a744",
+   "size": 44
+  },
+  "environment.md": {
+   "sha256": "c63117155dd7999a7802c422bafd447ceca9e91ed653114bac667345c95bb4ea",
+   "size": 185
+  },
+  "logs/test-all.log": {
+   "sha256": "4f904f0c2f13807a1eeed0da4f4b340db1279db5b02e89e2a60ecca951335fb1",
+   "size": 2414410
+  },
+  "results/summary.json": {
+   "sha256": "e2347521951eda85ed4425e2e91d5afa56639e866e11ca1adeb980e5c0313895",
+   "size": 785
+  },
+  "results/summary.txt": {
+   "sha256": "c5a834c2c0e360ccb465935fb550cadbc180be301c9486ef5783b0ec13870f0a",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "28876194cd1e3f718308f376d0e34fbca4d57de8f7935d99bd5a7e4df80562e0",
+  "run_id": "2026-11-24_052420Z_gateway-copies_36b009b"
+ },
+ "run": {
+  "area": "gateway-drafts",
+  "branch_or_pr": "636",
+  "collected_utc": "2026-11-24T05:33:59Z",
+  "commit": "c6672258",
+  "count_unit": "",
+  "date_utc": "2026-11-24T04:58:46Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_045846Z_gateway-drafts_c667225",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "logs/test-all.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "ADR-035 build thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci on PR 636 head c6672258: test-all failed in Gateway Go",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

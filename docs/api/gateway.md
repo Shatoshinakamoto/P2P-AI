@@ -117,16 +117,29 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `GET` | `/v1/projects/{id}/workspace/files` | viewer | Manifest entries, `?prefix=` | |
 | `GET` · `HEAD` | `/v1/projects/{id}/workspace/files/{path}` | viewer | Entry metadata; `?download=1` returns the content | |
 | `POST` | `/v1/projects/{id}/workspace/commit` | editor | Commit changes `{base_version, changes[]}`; each change adds a file id, copies a path or deletes | |
-| `POST` | `/v1/projects/{id}/workspace/sync` | editor | Copy the current version to an attached Go node; optional body `{"os": "windows"}` puts it on a confirmed Windows sandbox runner (only then) | `WORKSPACE_SYNC`; [node-workspace-sync.md](../features/node-workspace-sync.md) |
-| `GET` | `/v1/projects/{id}/workspace/sync` | viewer | State of the last copy and delta | `WORKSPACE_SYNC` |
-| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Bring the node copy's changes back as the next version, when nothing conflicts | `WORKSPACE_SYNC` |
+| `POST` | `/v1/projects/{id}/workspace/sync` | editor | Copy the current version to an attached Go node; optional body `{"os": "windows"}` puts it on a confirmed Windows sandbox runner (only then); `{"draft_id"}` copies a draft instead of main | `WORKSPACE_SYNC`; [node-workspace-sync.md](../features/node-workspace-sync.md) |
+| `GET` | `/v1/projects/{id}/workspace/sync` | viewer | State of the copy and its delta; `?os=windows` names the Windows copy | `WORKSPACE_SYNC` |
+| `GET` | `/v1/projects/{id}/copies` | viewer | Every node copy of the project, one per kind (default, windows), with state, version and `behind_main` | `WORKSPACE_SYNC`; [node-workspace-sync.md](../features/node-workspace-sync.md#one-copy-per-kind-adr-035-u1b-2026-11-24) |
+| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Bring the node copy's changes back as the next version, when nothing conflicts; optional `{"os": "windows"}`; a copy made from a draft commits into that draft (`draft_id` may name it) | `WORKSPACE_SYNC` |
 | `GET` | `/v1/projects/{id}/workspace/tools` | viewer | The workspace tools of the node copy | `WORKSPACE_TOOLS`; [node-workspace-tools.md](../features/node-workspace-tools.md) |
-| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer (read tools), editor (write and exec tools) | Run one tool on the node copy `{arguments?, timeout_ms?}`; exec tools also need `EXEC` for the key | `WORKSPACE_TOOLS`; [sandbox-workspace-tools.md](../features/sandbox-workspace-tools.md) |
+| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer (read tools), editor (write and exec tools) | Run one tool on the node copy `{arguments?, timeout_ms?, os?}` (`os: "windows"` picks the Windows copy); exec tools also need `EXEC` for the key | `WORKSPACE_TOOLS`; [sandbox-workspace-tools.md](../features/sandbox-workspace-tools.md) |
 | `GET` | `/v1/projects/{id}/context` | viewer | Context pool state: index version, staleness, build progress | `CONTEXT_POOL`; [context-pool.md](../features/context-pool.md) |
 | `DELETE` | `/v1/projects/{id}/context` | editor | Delete the pool's index | `CONTEXT_POOL` |
 | `POST` | `/v1/projects/{id}/context/build` | editor | Build the index (202), optionally with model-built summaries | `CONTEXT_POOL` |
 | `DELETE` | `/v1/projects/{id}/context/build` | editor | Cancel a running build | `CONTEXT_POOL` |
 | `POST` | `/v1/projects/{id}/context/search` | viewer | Ranked chunks for `{query, max_results?, path_prefix?}`, marked untrusted | `CONTEXT_POOL` |
+| `GET` | `/v1/projects/{id}/flow` | viewer | The effective flow of the main version and where each value came from; `?name=` reads `.p2p-ai/flows/<name>.*`, `?preset=` previews a preset; notes and `AGENTS.md` come back marked untrusted. Flow problems are 422 with `code`, `path`, `line`, `files` | [files/flow-file.md](../files/flow-file.md) |
+| `POST` | `/v1/projects/{id}/flow/validate` | viewer | Check a candidate file `{text, path? \| format?, convert_to?}` against this project's policy; optional conversion to another form | |
+| `GET` | `/v1/projects/{id}/flow/settings` | viewer | The owner's flow settings, the gateway ceiling and the effective result | |
+| `PUT` | `/v1/projects/{id}/flow/settings` | owner | Replace the owner's flow settings (`copy_kinds`, `sync_methods`, `public`, `allow_registries`, `auto_writes`, `auto_exec`, `default_preset`, `persist_universal`) | |
+| `POST` | `/v1/projects/{id}/drafts` | editor | Start a draft line from the current main version `{label?}`; at most 16 per project | [project-drafts.md](../features/project-drafts.md) |
+| `GET` | `/v1/projects/{id}/drafts` | viewer | List drafts, newest first, with `main_version` and `main_moved` | |
+| `GET` | `/v1/projects/{id}/drafts/{draft_id}` | viewer | One draft | |
+| `DELETE` | `/v1/projects/{id}/drafts/{draft_id}` | editor | Delete a draft; main is unchanged | |
+| `GET` | `/v1/projects/{id}/drafts/{draft_id}/files` | viewer | The draft's manifest entries, `?prefix=` | |
+| `GET` · `HEAD` | `/v1/projects/{id}/drafts/{draft_id}/files/{path}` | viewer | Entry metadata; `?download=1` returns the content | |
+| `POST` | `/v1/projects/{id}/drafts/{draft_id}/commit` | editor | Commit changes to the draft `{base_version, changes[]}` (draft version, same change shapes as workspace commit) | |
+| `POST` | `/v1/projects/{id}/drafts/{draft_id}/promote` | editor; owner when flow files change | Make the draft the next main version `{base_version?, confirm_flow_change?}`; 409 `version_conflict` if main moved, 403 `flow_change_needs_owner`, 409 `flow_change_needs_confirmation` | |
 | `POST` | `/v1/projects/{id}/snapshots` | editor | Take a snapshot `{label?}` | [workspace-snapshots.md](../features/workspace-snapshots.md) |
 | `GET` | `/v1/projects/{id}/snapshots` | viewer | List snapshots | |
 | `DELETE` | `/v1/projects/{id}/snapshots/{snapshot_id}` | editor | Delete a snapshot | |

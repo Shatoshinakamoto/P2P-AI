@@ -78,7 +78,7 @@ func TestWindowsOSToolsOnCopies(t *testing.T) {
 	mustStatus(t, ae.call("POST", syncPath(pid), owner, Map{"os": "windows"}), 202, "windows copy")
 	waitSync(t, ae, owner, pid)
 	wsn.mu.Lock()
-	wsn.manifest = ae.gw.attach.wsync.projects[pid].Manifest
+	wsn.manifest = ae.gw.attach.wsync.projects[copyKey(pid, syncOSWindows)].Manifest
 	wsn.mu.Unlock()
 
 	// On the Windows copy: each OS tool sends its PowerShell build; the filter goes in the job's environment.

@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow"
 	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads"
 )
 
@@ -291,6 +292,26 @@ type Config struct {
 	// ?access=exec call sandbox tools (run_command, run_tests, ...), each call that runs caller-chosen
 	// code behind an approval of the session's key. Needs MCPEndpoint and Exec (admin or all).
 	MCPExec bool
+	// Flow files (flow_api.go, docs/files/flow-file.md, ADR-035). These are the gateway's ceiling;
+	// a project owner's flow settings and a project's P2P-AI.md can only narrow them.
+	// FlowCopyKinds (GATEWAY_FLOW_COPY_KINDS, default "universal,linux"): copy kinds this gateway
+	// offers runs; add windows and macos only where those sandbox runners exist.
+	// FlowSyncMethods (GATEWAY_FLOW_SYNC_METHODS, default "drafts"): drafts, shared-volume, git.
+	// FlowDefaultPreset (GATEWAY_FLOW_DEFAULT_PRESET, default universal-first): the preset for
+	// projects without a flow file and without an owner choice.
+	// FlowAllowRegistries (GATEWAY_FLOW_ALLOW_REGISTRIES, default false): flows may ask for
+	// network "registries" (still needs the owner and the egress proxy).
+	// FlowMaxSteps / FlowWallMinutes (GATEWAY_FLOW_MAX_STEPS 200, GATEWAY_FLOW_WALL_MINUTES 120):
+	// the most any flow may set.
+	// FlowImages (GATEWAY_FLOW_IMAGES, default empty): signed image names a flow may pick, as
+	// "kind=name,kind=name"; empty means flows keep the setup default image.
+	FlowCopyKinds       []string
+	FlowSyncMethods     []string
+	FlowDefaultPreset   string
+	FlowAllowRegistries bool
+	FlowMaxSteps        int
+	FlowWallMinutes     int
+	FlowImages          map[string][]string
 	// ContextPool (GATEWAY_CONTEXT_POOL, default false; context_pool.go,
 	// docs/features/context-pool.md) turns on the per-project context pool: builds, search and
 	// outline over a project's text files (/v1/projects/{id}/context) and the context-pool
@@ -996,6 +1017,22 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.MCPExec = true
 	}
+	// SECURITY: flow ceilings are read verbatim and allow-listed in validateFlowConfig, so a typo
+	// is a start-up error, never a wider policy (CWE-20, NIST CM-6).
+	c.FlowCopyKinds = splitList(g("FLOW_COPY_KINDS", "universal,linux"))
+	c.FlowSyncMethods = splitList(g("FLOW_SYNC_METHODS", "drafts"))
+	c.FlowDefaultPreset = strings.TrimSpace(g("FLOW_DEFAULT_PRESET", flow.DefaultPreset))
+	switch strings.ToLower(g("FLOW_ALLOW_REGISTRIES", "false")) {
+	case "1", "true", "yes", "on":
+		c.FlowAllowRegistries = true
+	}
+	c.FlowMaxSteps = int(num("FLOW_MAX_STEPS", 200))
+	c.FlowWallMinutes = int(num("FLOW_WALL_MINUTES", 120))
+	c.FlowImages = map[string][]string{}
+	for _, kv := range splitList(g("FLOW_IMAGES", "")) {
+		kind, name, _ := strings.Cut(kv, "=")
+		c.FlowImages[kind] = append(c.FlowImages[kind], name)
+	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.ShardedPipelinesFile = strings.TrimSpace(g("SHARDED_PIPELINES_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
@@ -1398,6 +1435,9 @@ func (c *Config) validateRules() error {
 	if c.MCPEndpoint && !c.WorkspaceTools {
 		// SECURITY: fail closed at start-up rather than offering an endpoint with no tools.
 		return errors.New("GATEWAY_MCP_ENDPOINT needs GATEWAY_WORKSPACE_TOOLS")
+	}
+	if err := validateFlowConfig(c); err != nil {
+		return err
 	}
 	if c.MCPExec && (!c.MCPEndpoint || c.Exec == "" || c.Exec == "off") {
 		// SECURITY: sandbox tools in MCP sessions only where the endpoint and the exec policy that

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4bc2c8cbbab182d778bc7eb3e399e62523bdba7fd6c829240606d580b09c5f2a",
+   "size": 1801
+  },
+  "command.txt": {
+   "sha256": "3fab27cc4c37b0db59636bc57ac89b7de2d5dc00a76d83269241935786893592",
+   "size": 23
+  },
+  "environment.md": {
+   "sha256": "9c4acefd99c25e7fcdd8f2b8f2f57d5a38c4820d27b57ad438c490a8419d2c0b",
+   "size": 148
+  },
+  "logs/gw-full.log": {
+   "sha256": "cbf94dcea81c1875b4a0f3b3ea71e51e01888fa0f9e4a242da22629b75ef6b10",
+   "size": 2388659
+  },
+  "results/summary.txt": {
+   "sha256": "175798909c859131102d9dc2af781df24296544fe2445ff93705553bf91c1832",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "71ba6277db01e81a445c0ea435d45bde3cf6a3c51dac81194ec5b8819d6c59ed",
+  "run_id": "2026-11-24_044111Z_gateway-flow_4e0012f"
+ },
+ "run": {
+  "area": "gateway-drafts",
+  "branch_or_pr": "636",
+  "collected_utc": "2026-11-24T05:07:21Z",
+  "commit": "c6672258",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:07:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_050720Z_gateway-drafts_c667225",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-035 build thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "full gateway module, cloud, before the fix (reproduces the PC local-ci test-all failure)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

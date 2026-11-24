@@ -74,6 +74,40 @@ The node that holds the previous copy is preferred, so unchanged files are reuse
 eligible node with the fewest running jobs (ties by peer id). When the copy moves to another node, the gateway also
 sends `workspace_drop` to the node that held it, if that node is still attached.
 
+### One copy per kind (ADR-035 U1b, 2026-11-24)
+
+A project can hold two node copies at the same time: the **default** copy (on a node whose runner is not
+Windows) and the **Windows** copy (on a node whose runner the probe confirmed as Windows). Each has its own slot,
+its own collection (delta) and its own tool lock, so a test on Windows and an edit on Linux do not wait for each
+other. The routing rules above still decide which node may hold which kind, so the two never share a node folder
+(both are named `prj-<id>` on their own node).
+
+- `POST .../workspace/sync` without `os` makes or refreshes the default copy; with `{"os": "windows"}` the Windows
+  copy. Neither moves or drops the other.
+- Requests that name a copy: `GET .../workspace/sync?os=windows`, `POST .../workspace/sync/delta` with
+  `{"os": "windows"}`, `GET .../workspace/tools?os=windows`, and `"os": "windows"` in a tool call's body.
+  Without `os` they mean the default copy when there is one, else the Windows copy (so a project with only a
+  Windows copy works as before).
+- `GET /v1/projects/{id}/copies` lists every copy with `kind` (`default` or `windows`), `state`, `version`,
+  `behind_main` (true when main has moved since the copy was made), `runner_os` and the last `delta`.
+- Deleting the project drops every copy on every node that holds one.
+- The universal sandbox copy (ADR-035 U2) and macOS copies (U8) are later phases.
+
+### Copies made from a draft (ADR-035 U4a, 2026-11-24)
+
+A copy can be made from a draft line instead of main ([project-drafts.md](project-drafts.md)):
+
+- `POST .../workspace/sync` with `{"draft_id": "<32 hex>"}` (and optionally `"os": "windows"`) copies that draft's
+  current files. The view shows `draft_id`, and `version` is then the **draft's** version. A copy request for the
+  same kind without `draft_id` moves that slot back to main.
+- A collection from such a copy (`POST .../workspace/sync/delta`) commits into the draft, as the draft's next
+  version, with the same merge and conflict rules as main. Main is never touched; only promote changes it. The
+  body may name `draft_id`; it must be the copy's own draft (`copy_not_from_draft`, 409, otherwise). The delta view
+  shows `draft_id`, and its `base_version` and `version` are the draft's.
+- `GET /v1/projects/{id}/copies` shows `behind_draft` for a draft copy instead of `behind_main`, and
+  `draft_gone: true` once the draft was promoted or deleted. A collection is then refused with `draft_gone` (409)
+  before the node uploads anything; copy the project again.
+
 ### Keep-list
 
 Each time a node starts a session and sends its capabilities, a node that advertises `prune_v1` gets one signed
@@ -147,8 +181,9 @@ sequenceDiagram
 | Method | Path | Role | Success | Errors |
 |---|---|---|---|---|
 | `POST` | `/v1/projects/{id}/workspace/sync` | editor | 202 copy started (`state: pending`); 200 when the current version is already on a live node (nothing is sent). Optional body `{"os": "windows"}`: the copy goes to a node whose sandbox runner the probe confirmed as Windows, and the view shows `"os": "windows"`; without it the copy never goes to a Windows runner | 400 `invalid_request` (a body with another field or value), 403 viewer, 404 no access, 409 `sync_in_progress`, 413 `too_large` (over 10000 files, or a body over 1 KiB), 503 `service_unavailable` (feature off), `no_capacity` (no eligible node; for Windows: no confirmed Windows runner, or still being probed), `busy` (16 copies running, or the node's command queue is full) |
-| `GET` | `/v1/projects/{id}/workspace/sync` | viewer | 200 state of the last copy, with `delta` once a collection has run | 404 no access, 503 feature off |
-| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | 202 collection started (`object: workspace.delta`, `state: pending`) | 403 viewer, 404 no access, 409 `no_copy` (no ready copy), `sync_in_progress`, `delta_in_progress`, `copy_stale` (the node left or restarted), `delta_unsupported` (the node does not advertise `delta_v1` or is no longer approved), 429 `quota_exceeded` (the owner's quota is used up), 503 `service_unavailable`, `busy` |
+| `GET` | `/v1/projects/{id}/workspace/sync` | viewer | 200 state of the copy, with `delta` once a collection has run; `?os=windows` names the Windows copy | 400 another `os`, 404 no access, 503 feature off |
+| `GET` | `/v1/projects/{id}/copies` | viewer | 200 every copy of the project, one per kind (`kind`, `state`, `version`, `behind_main`, `runner_os`, `delta`) | 404 no access, 503 feature off |
+| `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Optional body `{"os": "windows"}` collects from the Windows copy. 202 collection started (`object: workspace.delta`, `state: pending`) | 403 viewer, 404 no access, 409 `no_copy` (no ready copy), `sync_in_progress`, `delta_in_progress`, `copy_stale` (the node left or restarted), `delta_unsupported` (the node does not advertise `delta_v1` or is no longer approved), 429 `quota_exceeded` (the owner's quota is used up), 503 `service_unavailable`, `busy` |
 
 The 200 answer to `POST` needs the same version and manifest, a node that is still online and approved, and the
 same node session the copy was made on. A node that authenticated again may have restarted with an empty folder, so
@@ -376,7 +411,7 @@ After a new commit, the same `POST` copies the new version; unchanged files are 
 Copy to the Windows VM of the all-in-one volunteer stack's "with Windows" release instead
 ([volunteer-windows-vm.md](volunteer-windows-vm.md)). Only `run_command` and the process tools run there; the other
 sandbox tools run Linux commands and answer 409 `tool_unavailable` on a Windows copy. A later `POST` without the body
-moves the copy back to a node whose runner is not Windows.
+makes or refreshes the default copy and leaves the Windows copy where it is (one copy per kind, above).
 
 ```bash
 curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \

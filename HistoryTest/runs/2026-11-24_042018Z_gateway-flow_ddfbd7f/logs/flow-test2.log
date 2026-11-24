@@ -1,0 +1,6 @@
+﻿=== RUN   TestFourFormsGiveTheSameFlow
+--- PASS: TestFourFormsGiveTheSameFlow (0.00s)
+=== RUN   TestConvertRoundTrips
+--- PASS: TestConvertRoundTrips (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.602s

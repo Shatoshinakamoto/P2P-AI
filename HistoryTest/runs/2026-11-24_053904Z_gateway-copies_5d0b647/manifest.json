@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cf08c6a12eafe92543dcf0bc79c508f9c9986d87b43b8dec670d250189886797",
+   "size": 1715
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1339a170d3968fa4b9a1a8a1f13048231adf4d83f94f5c854649694480719f17",
+   "size": 135
+  },
+  "logs/test-all.log": {
+   "sha256": "47b90c28e473e692247989f46be7250984b97eb9049d3d22e642c4f1822bebf7",
+   "size": 180964
+  },
+  "results/summary.txt": {
+   "sha256": "6af28737cf185ef242d0eba3136873573ff648d8d52d950ebcb1592fc11e0ebd",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8ed0731720d15ce8fcc1451df5cb7b612488fcc99aefd23d043a205b869f770",
+  "run_id": "2026-11-24_055927Z_gateway-drafts_c0e3755"
+ },
+ "run": {
+  "area": "gateway-copies",
+  "branch_or_pr": "PR 636",
+  "collected_utc": "2026-11-24T06:01:59Z",
+  "commit": "5d0b647e",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:39:04Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_053904Z_gateway-copies_5d0b647",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/test-all.log": {
+    "username": 63
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\local-ci\\runs\\2026-11-24_053904Z_Shatoshinakamoto__P2P-AI_5d0b647e007d\\test-all.log",
+  "title": "PC local-ci test-all on the U1b head (one copy per kind)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

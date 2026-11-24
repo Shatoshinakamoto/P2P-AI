@@ -1,3 +1,47 @@
+## 2026-11-24 - Go gateway: flow file package, flow routes, project drafts, one copy per kind and sync through drafts (ADR-035 U5a, U5b, U1a, U1b, U4a)
+
+### Added
+- `internal/flow/`: reads the flow file in all four forms (`P2P-AI.md` with a YAML or TOML header,
+  `.p2p-ai/flow.yaml`, `.p2p-ai/flow.json`) into one checked structure; strict parsers with size, depth and key
+  limits; six presets (`universal-first` default, `os-direct`, `universal-only`, `matrix-test`, `review`, `port`);
+  merge with owner and gateway policy that can only narrow (`policy_narrow_only`); conversion between the forms.
+  See [files/flow-file.md](files/flow-file.md).
+- Project drafts: `/v1/projects/{id}/drafts` routes to start, list, read, commit to, promote and delete draft lines.
+  Promote needs main unchanged since the draft started; flow-control files need the owner and
+  `confirm_flow_change`. See [features/project-drafts.md](features/project-drafts.md).
+- Dependency `github.com/pelletier/go-toml/v2` v2.4.3 (direct) for the TOML header.
+- Flow routes (U5b): `GET /v1/projects/{id}/flow` (effective flow of main, named flows, preset preview, notes and
+  `AGENTS.md` as untrusted text), `POST .../flow/validate` (check and convert), `GET`/`PUT .../flow/settings` (owner
+  settings). Gateway ceiling `GATEWAY_FLOW_COPY_KINDS`, `GATEWAY_FLOW_SYNC_METHODS`, `GATEWAY_FLOW_DEFAULT_PRESET`,
+  `GATEWAY_FLOW_ALLOW_REGISTRIES`, `GATEWAY_FLOW_MAX_STEPS`, `GATEWAY_FLOW_WALL_MINUTES`, `GATEWAY_FLOW_IMAGES`.
+- YAML schema errors now carry the line of the key.
+- The admin settings page lists the `GATEWAY_FLOW_*` keys (agents group).
+- One node copy per kind (U1b): a project keeps a default copy and a Windows copy side by side; `os` on the sync
+  state, delta, tool list and tool calls names the copy; `GET /v1/projects/{id}/copies` lists them; deleting a
+  project drops every copy. A Windows copy no longer replaces the default one (and the other way round).
+- Sync through drafts (U4a): `{"draft_id"}` on `POST .../workspace/sync` copies a draft to a node, and a
+  collection from that copy commits into the draft instead of main. `GET .../copies` shows `behind_draft` or
+  `draft_gone`; new errors `copy_not_from_draft` and `draft_gone` (409).
+
+### Changed
+- Workspace commit code split into `parseCommitChanges`, `placeCommitFiles` and `applyCommitChanges`, shared by
+  workspace and draft commits. Behaviour unchanged.
+
+## 2026-11-23 - Design: universal sandbox, per-OS copies and the `P2P-AI.md` flow file (ADR-035, proposed)
+
+### Added
+- `docs/features/universal-sandbox-and-flows-design.md`: a universal sandbox container on by default with OS-neutral
+  toolkits, one project copy per kind (`universal`, `linux`, `windows`, `macos`) synced through gateway draft lines,
+  the `P2P-AI.md` flow file (Markdown body, strict YAML header, presets), new containers, threat model, phases U0-U9
+  and choices S1-S6. Nothing is built.
+- `docs/features/network-capabilities-brainstorm.md`: further network capabilities with and without Nexus Engine.
+- ADR-035 (proposed) in `docs/DECISIONS.md`. S1 answered the same day: all four flow formats (Markdown + YAML header default; Markdown + TOML header, `.p2p-ai/flow.yaml`, `.p2p-ai/flow.json`; one source per project, `flow_ambiguous` otherwise).
+- S2-S6 answered the same day (support all): sync methods `drafts` (default), `shared-volume`, `git`; all three
+  default presets selectable; lite/full/UBI 9 images, keep-copies and package installs as settings with safe defaults.
+- ADR-035 status: accepted 2026-11-23 with these answers.
+### Tests
+- [Docs checks](../HistoryTest/runs/2026-11-23_215032Z_docs_bab6845/RUN.md): pass (api-docs gaps pre-existing on main); [after the answers](../HistoryTest/runs/2026-11-23_215930Z_docs_145e22f/RUN.md): pass.
+
 ## 2026-11-23 - volunteer_stack_e2e.sh on a Windows podman machine
 
 ### Fixed

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ae1efcb20329591739a3bcb7c5b428bf095b28beefeaadbd7e7ed5a2a09440ea",
+   "size": 1734
+  },
+  "command.txt": {
+   "sha256": "1caf99668055c259e3704b00ca040c630c0765695bf59fea30292fe8897396cc",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "1fb475e36f3d5287c2814207bfa3d8a7bc5960f18ff76695f8601fb5ed341fab",
+   "size": 146
+  },
+  "logs/flow-routes.log": {
+   "sha256": "e0ab9ae766c75be8221bd1c5a5cb2d0cb8e754d6cb7c810592880a18bbef9293",
+   "size": 990
+  },
+  "results/summary.txt": {
+   "sha256": "c5093f39f9c323f5600d7af9b281ba7011b7f7dbfd1c1fc1df6e9f8e14eb8e4d",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1522bf09bb8354e64ca3e25526a26b82fa3a00fe0fdc11044321ea6b016e16b5",
+  "run_id": "2026-11-24_042018Z_gateway-flow_ddfbd7f"
+ },
+ "run": {
+  "area": "gateway-flow",
+  "branch_or_pr": "636",
+  "collected_utc": "2026-11-24T04:41:11Z",
+  "commit": "4e0012f9833564c7f856a917a12469d84af9e4af",
+  "count_unit": "",
+  "date_utc": "2026-11-24T04:41:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_044111Z_gateway-flow_4e0012f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-035 U5b build thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "flow routes (U5b) and flow package, cloud container run",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

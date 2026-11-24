@@ -1,0 +1,23 @@
+=== RUN   TestFlowRouteReadsMainOnly
+--- PASS: TestFlowRouteReadsMainOnly (0.02s)
+=== RUN   TestFlowRouteNamedFlowsInstructionsAndSecrets
+--- PASS: TestFlowRouteNamedFlowsInstructionsAndSecrets (0.02s)
+=== RUN   TestFlowValidateAndConvert
+--- PASS: TestFlowValidateAndConvert (0.01s)
+=== RUN   TestFlowSettingsNarrowTheGateway
+--- PASS: TestFlowSettingsNarrowTheGateway (0.01s)
+=== RUN   TestFlowConfigFailsClosed
+--- PASS: TestFlowConfigFailsClosed (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.090s
+--- PASS: TestFourFormsGiveTheSameFlow (0.00s)
+--- PASS: TestFormatForPathAndSource (0.00s)
+--- PASS: TestHostileInputsAreRefused (0.00s)
+--- PASS: TestBodySecretsAndLineNumbers (0.00s)
+--- PASS: TestGlob (0.00s)
+--- PASS: TestResolveDefaultsAndNarrowOnly (0.00s)
+--- PASS: TestPresetsResolveAndAreIsolated (0.00s)
+--- PASS: TestConvertRoundTrips (0.00s)
+--- PASS: FuzzParse (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.013s

@@ -368,8 +368,10 @@ func (a *nodeAttach) openSession(c *toolCall, skey, origin string, offline time.
 	id := c.pr.ID
 	a.wsync.mu.Lock()
 	a.wsync.initLocked()
-	st := a.wsync.projects[id]
-	if e := a.sandboxCopyLocked(id, st, offline); e != nil {
+	// The copy the call names (toolCall.os; ADR-035 U1b), else the default one (resolveLocked).
+	slot := a.wsync.resolveLocked(id, c.os)
+	st := a.wsync.projects[slot]
+	if e := a.sandboxCopyLocked(slot, st, offline); e != nil {
 		a.wsync.mu.Unlock()
 		return nil, e
 	}

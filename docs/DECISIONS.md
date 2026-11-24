@@ -803,3 +803,31 @@ The gateway is Go only since ADR-031. The volunteer setup (`deploy/volunteer`) a
 ### Security notes
 
 Deny by default for the deprecated nodes (NIST CM-7 least functionality); the volunteer-facing setups keep only the node with the gateway relay, so no setup gives a node container a route to the LAN (CWE-923, NIST SC-7). Dependencies of the kept code are still scanned while it stays (NIST SI-2, SP 800-161). This record does not by itself make anything compliant with these standards.
+
+## ADR-035 — A Universal Sandbox Copy by Default, Per-OS Copies Synced Through Gateway Draft Lines, and a `P2P-AI.md` Flow File
+
+* **Status:** Accepted 2026-11-23. S1-S6 answered 2026-11-23 by the maintainer, each as "support all": S1 all four flow file formats (Markdown + YAML header default; Markdown + TOML header, pure YAML and JSON also accepted); S2 all three sync methods (`drafts` default, `shared-volume` and `git` opt-in); S3 `universal-first`, `os-direct` and `universal-only` all selectable as default (ships `universal-first`); S4-S6 every option selectable with the recommended defaults (lite image, throw-away universal copies, installs off). Details ([features/universal-sandbox-and-flows-design.md](features/universal-sandbox-and-flows-design.md) section 10). Nothing is built.
+* **Deciders:** the maintainer; thread "Plan universal sandbox and configurable agent flow".
+* **Sources:** maintainer request 2026-11-23; ADR-025 (one volunteer setup), ADR-033 (OS-named toolkits, one copy per OS), ADR-034 (bundled Go-only setups); workspace sync, workspace tools, agent runs and sandbox runner features.
+
+### Context
+
+The all-in-one volunteer setup has a Linux sandbox runner (tmpfs `/work`, cleared per job), a Windows VM with its own node, and one node copy per project. The maintainer wants a universal sandbox on by default with its own toolkits that shares the project with the Linux, Windows and macOS environments, and a user-written file that controls the flow between them (for example: edit in universal first, then sync, build, debug and fix inside each OS), with advanced options and new containers where needed.
+
+### Decision (proposed)
+
+1. A new **`universal` container** (profile on by default) runs a persistent workspace mode of `p2psandbox` with the sandbox runner's hardening and OS-neutral toolkits (`filesystem`, `git` without remotes or hooks, `code` via language servers, `quality`, `build`, `sync`; later `security` and `cross`), tools named `universal.<toolkit>.<tool>` (ADR-033 naming).
+2. A project holds **one copy per kind** (`universal`, `linux`, `windows`, `macos`). By default copies never share a writable folder; they sync through **draft lines** on the gateway (signed, content-addressed manifests per run), with a read-only same-machine cache. Opt-in: a shared volume on one machine (read-only mounts plus a writable overlay per copy, refused for public projects) or git bundles carried through drafts. Only an approved **promote** changes the project's main version.
+3. A **`P2P-AI.md`** file at the project root (Markdown body for the model, strict YAML header for the gateway; also accepted: a TOML header, `.p2p-ai/flow.yaml` or `.p2p-ai/flow.json`, one source per project, same schema) picks a preset and sets targets, stages, sync, conflicts, models, approvals and limits. It is read from the main version only, and can only narrow gateway and owner policy.
+4. The **flow engine** lives in the Go gateway's run executor and offers each stage only its copy's tools.
+5. Presets: `universal-first` (default), `os-direct`, `universal-only`, `matrix-test`, `review`, `port`.
+
+### Consequences
+
+* Models get a tool-rich, persistent place to edit, and the OS copies stay close to what users run.
+* Disk use per project grows on volunteers (up to four copies); quotas and throw-away universal copies limit it.
+* Tool lists grow per copy kind; stage-scoped tools and Nexus ToolCards keep prompts small.
+
+### Security notes
+
+Flow can only narrow policy and is read from the main version (CWE-15, CWE-269, NIST AC-3, AC-6); strict YAML subset with size limits (CWE-776, CWE-400, CWE-20); signed, digest-checked sync with refused symlinks, hooks and flow-file changes without approval (CWE-345, CWE-494, CWE-59, NIST SI-7); universal container without network, capabilities or root (NIST SC-39, CIS Docker); git without hooks, fsmonitor, filters or remotes (CWE-78, CWE-829); package registries opt-in behind the egress allow-list with hash-pinned installs (NIST SP 800-161); audit events for sync, promote and flow changes (NIST AU-2, AU-12). This record does not by itself make anything compliant with these standards.

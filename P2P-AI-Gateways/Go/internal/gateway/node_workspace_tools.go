@@ -134,6 +134,9 @@ type toolCall struct {
 	tool    workspaceTool
 	args    Map
 	timeout time.Duration
+	// os names the copy the call runs on: "" (the default copy, else the Windows one) or
+	// "windows" (ADR-035 U1b; resolveLocked). Set from the request's "os" field.
+	os string
 	// scope is what a process session belongs to (shell_session_tools.go): the agent run or mission
 	// that made the call; empty for direct calls (the key's own session). Set by execWorkspaceTool.
 	scope string
@@ -325,8 +328,12 @@ func nodeToolNames(p *attachedPeer) map[string]bool {
 
 // listWorkspaceTools serves GET /v1/projects/{id}/workspace/tools: every tool the gateway
 // knows, whether the copy's node offers it now, and whether the caller's role allows it.
-func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string) *apiErr {
+func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, r *http.Request, k *APIKey, id string) *apiErr {
 	if e := g.toolsEnabled(); e != nil {
+		return e
+	}
+	listOS, e := readCopyOS(r) // ?os=windows lists the Windows copy's tools (ADR-035 U1b)
+	if e != nil {
 		return e
 	}
 	pr, role, err := g.projects.Get(k.ID, id)
@@ -339,7 +346,7 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 	a.wsync.mu.Lock()
 	a.wsync.initLocked()
 	var cp *projectSync
-	if st := a.wsync.projects[pr.ID]; st != nil && st.State == "ready" {
+	if st := a.wsync.projects[a.wsync.resolveLocked(pr.ID, listOS)]; st != nil && st.State == "ready" {
 		c := *st
 		cp = &c
 	}
@@ -448,6 +455,16 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	if e != nil {
 		return e
 	}
+	// Optional "os" picks the copy (ADR-035 U1b): an allow-list, taken out before the other fields
+	// are checked (CWE-20).
+	callOS := ""
+	if v, has := body["os"]; has {
+		if v != syncOSWindows {
+			return newErr(400, `"os" must be "windows" or left out`, "invalid_request")
+		}
+		callOS = syncOSWindows
+		delete(body, "os")
+	}
 	args, timeout, e := parseToolRequest(body, t)
 	if e != nil {
 		return e
@@ -470,7 +487,7 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	if e != nil {
 		return e
 	}
-	res, e := g.execWorkspaceTool(&toolCall{ctx: r.Context(), pr: pr, keyID: k.ID, key: k, need: trust, tool: t, args: args, timeout: timeout}, "")
+	res, e := g.execWorkspaceTool(&toolCall{ctx: r.Context(), pr: pr, keyID: k.ID, key: k, need: trust, tool: t, args: args, timeout: timeout, os: callOS}, "")
 	if e != nil {
 		return e
 	}
@@ -604,7 +621,9 @@ func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	need := stricterTrust(c.need, a.g.Keys.TrustOf(a.g.Keys.lookup(c.keyID)))
 	a.wsync.mu.Lock()
 	a.wsync.initLocked()
-	st := a.wsync.projects[id]
+	// The copy the call names (toolCall.os; ADR-035 U1b), else the default one (resolveLocked).
+	slot := a.wsync.resolveLocked(id, c.os)
+	st := a.wsync.projects[slot]
 	fail := func(e *apiErr) (Map, *apiErr) {
 		a.wsync.mu.Unlock()
 		return nil, e
@@ -614,9 +633,9 @@ func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		return fail(newErr(409, "a copy of this project is still running", "sync_in_progress"))
 	case st == nil || st.State != "ready":
 		return fail(newErr(409, "no copy of this project is on a node; start one with POST .../workspace/sync", "no_copy"))
-	case a.wsync.deltaRunningLocked(id):
+	case a.wsync.deltaRunningLocked(slot):
 		return fail(newErr(409, "the copy's changes are being collected", "delta_in_progress"))
-	case a.wsync.tools[id]:
+	case a.wsync.tools[slot]:
 		// SECURITY: one call per project at a time; the node would refuse a second one on
 		// the same workspace anyway (CWE-362).
 		e := newErr(409, "another tool call on this project is running", "tool_in_progress")
@@ -661,13 +680,13 @@ func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		e.retry = 5
 		return fail(e)
 	}
-	a.wsync.tools[id] = true
+	a.wsync.tools[slot] = true
 	a.wsync.toolCalls++
 	cp := *st // the copy cannot change while the call runs (sync and delta refuse)
 	a.wsync.mu.Unlock()
 	defer func() {
 		a.wsync.mu.Lock()
-		delete(a.wsync.tools, id)
+		delete(a.wsync.tools, slot)
 		a.wsync.toolCalls--
 		a.wsync.mu.Unlock()
 	}()

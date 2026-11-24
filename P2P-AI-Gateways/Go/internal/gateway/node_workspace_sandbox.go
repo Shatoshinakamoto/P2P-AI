@@ -426,12 +426,14 @@ func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	origin := runOrigin(c.key)
 	a.wsync.mu.Lock()
 	a.wsync.initLocked()
-	st := a.wsync.projects[id]
+	// The copy the call names (toolCall.os; ADR-035 U1b), else the default one (resolveLocked).
+	slot := a.wsync.resolveLocked(id, c.os)
+	st := a.wsync.projects[slot]
 	fail := func(e *apiErr) (Map, *apiErr) {
 		a.wsync.mu.Unlock()
 		return nil, e
 	}
-	if e := a.sandboxCopyLocked(id, st, offline); e != nil {
+	if e := a.sandboxCopyLocked(slot, st, offline); e != nil {
 		return fail(e)
 	}
 	a.mu.Lock()
@@ -467,13 +469,13 @@ func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	p.runs++
 	name := registryName(p.nodeName, p.peerID)
 	a.mu.Unlock()
-	a.wsync.tools[id] = true
+	a.wsync.tools[slot] = true
 	a.wsync.toolCalls++
 	cp := *st // the copy cannot change while the call runs (sync and delta refuse)
 	a.wsync.mu.Unlock()
 	defer func() {
 		a.wsync.mu.Lock()
-		delete(a.wsync.tools, id)
+		delete(a.wsync.tools, slot)
 		a.wsync.toolCalls--
 		a.wsync.mu.Unlock()
 	}()
@@ -495,7 +497,7 @@ func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	return sandboxToolView(res, jobID, name, &cp, c, a.g.Cfg.RunMaxResultBytes)
 }
 
-// sandboxCopyLocked runs the copy-state checks of a sandbox call on project id: a ready copy, no
+// sandboxCopyLocked runs the copy-state checks of a sandbox call on copy slot id (copyKey): a ready copy, no
 // sync, delta or other tool call running, room under the tool cap, and its node still the same
 // session. Caller holds a.wsync.mu. The same checks as runHostTool (node_workspace_tools.go).
 func (a *nodeAttach) sandboxCopyLocked(id string, st *projectSync, offline time.Duration) *apiErr {

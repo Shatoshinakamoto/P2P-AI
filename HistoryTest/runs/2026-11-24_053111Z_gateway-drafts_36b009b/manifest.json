@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "beaed7d0b2215c1741c16fb9266086c576ca4d20629e9c58a13cf4348db02d8e",
+   "size": 1795
+  },
+  "command.txt": {
+   "sha256": "4b0b7bdebeb232239d178de900ad9769a8175a8b188ceef2b17c05fb359d2fa7",
+   "size": 27
+  },
+  "environment.md": {
+   "sha256": "45a99e214e9fe8c3abd6a8795d9536b66fbdd66b67284ddaf981424449966763",
+   "size": 185
+  },
+  "logs/desktop.log": {
+   "sha256": "e641fe127b8883d68bb6de4542959efee057c39e49f666f320028cda45074d04",
+   "size": 25231
+  },
+  "logs/scripts.log": {
+   "sha256": "61000d740a8874e92373a1fbe20985838c0088c65ee753c791a149f55855d130",
+   "size": 193
+  },
+  "logs/test-all.log": {
+   "sha256": "975c9493a1f6818b0328cc0403e6de28814ef75c158a76f4980a1c9d88dd4993",
+   "size": 179192
+  },
+  "logs/volunteer-setup-ps1.log": {
+   "sha256": "75d76a421c5874308f104d1f115db26a95c0c4c789c80bbd31278d6af8fcc5ef",
+   "size": 777
+  },
+  "results/summary.json": {
+   "sha256": "6d983c14db75ecd64e762ed6e83ea3d9f1673a1774bcae7f91af81ff6493deb9",
+   "size": 734
+  },
+  "results/summary.txt": {
+   "sha256": "fb81e4d19172d9c7b3ed142766461be8ff68704a7ee42e896fa7e20327dd997e",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "28876194cd1e3f718308f376d0e34fbca4d57de8f7935d99bd5a7e4df80562e0",
+  "run_id": "2026-11-24_052420Z_gateway-copies_36b009b"
+ },
+ "run": {
+  "area": "gateway-drafts",
+  "branch_or_pr": "636",
+  "collected_utc": "2026-11-24T05:33:59Z",
+  "commit": "36b009bd",
+  "count_unit": "",
+  "date_utc": "2026-11-24T05:31:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-24_053111Z_gateway-drafts_36b009b",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/test-all.log": {
+    "username": 56
+   }
+  },
+  "requested_by": "ADR-035 build thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci on PR 636 head 36b009bd: 4 of 4 checks passed",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

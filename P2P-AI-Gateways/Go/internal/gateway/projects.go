@@ -11,7 +11,8 @@
 // manifest entry with a new record and never rewrites bytes in place.
 //
 // Storage: <GATEWAY_WORKSPACE_DIR>/projects/<id>.json (project, current manifest, snapshot
-// list, sessions) and <id>.snapshots/<snapshot id>.json (one manifest per snapshot), all
+// list, sessions, draft list) and <id>.snapshots/<snapshot id>.json (one manifest per snapshot, and one per draft
+// line under the draft's manifest id, drafts.go), all
 // written atomically and owner-only.
 //
 // SECURITY controls:
@@ -130,8 +131,12 @@ type Project struct {
 	Snapshots   []SnapshotMeta             `json:"snapshots"`
 	SnapRefs    map[string]int             `json:"snapshot_refs"` // file id -> snapshots that list it
 	Sessions    []ProjectSession           `json:"sessions"`
-	CreatedAt   int64                      `json:"created_at"`
-	UpdatedAt   int64                      `json:"updated_at"`
+	// Drafts are the project's draft lines (drafts.go, ADR-035); their files are counted in SnapRefs.
+	Drafts []DraftMeta `json:"drafts,omitempty"`
+	// Flow holds the owner's flow settings (flow_api.go); nil means the safe defaults.
+	Flow      *FlowSettings `json:"flow,omitempty"`
+	CreatedAt int64         `json:"created_at"`
+	UpdatedAt int64         `json:"updated_at"`
 }
 
 // recordOwner is the pseudo-owner of this project's workspace file records.
@@ -257,6 +262,10 @@ func (p *Project) clone() *Project {
 		cp.SnapRefs[k] = v
 	}
 	cp.Sessions = append([]ProjectSession(nil), p.Sessions...)
+	cp.Drafts = append([]DraftMeta(nil), p.Drafts...)
+	if p.Flow != nil {
+		cp.Flow = p.Flow.clone()
+	}
 	return &cp
 }
 

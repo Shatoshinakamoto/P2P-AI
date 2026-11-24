@@ -1456,3 +1456,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-23_163343Z_container-engine_6e67f74,2026-11-23T16:33:43Z,container-engine,6e67f74,main,user PC (Windows),fail,28,1,3,volunteer_stack_e2e.sh on the PC's Hyper-V podman machine at main (runs 1-2) + file-mode probe
 2026-11-23_165600Z_container-engine_579217d,2026-11-23T16:56:00Z,container-engine,579217d,claude/project-thread-0fo2r5,user PC (Windows),pass,29,0,4,volunteer_stack_e2e.sh on the PC's Hyper-V podman machine with the Windows-podman mode test (run 3)
 2026-11-23_170023Z_container-engine_579217d,2026-11-23T17:00:23Z,container-engine,579217d,claude/project-thread-0fo2r5,user PC (Windows),pass,28,0,2,volunteer_stack_e2e.sh on the PC's Docker Desktop with the Windows-podman mode test change
+2026-11-23_215032Z_docs_bab6845,2026-11-23T21:50:32Z,docs,bab6845,claude/project-thread-d5ie8a,cloud container,pass,3,0,0,Docs checks for the universal sandbox and flow file design (ADR-035)
+2026-11-23_215930Z_docs_145e22f,2026-11-23T21:59:30Z,docs,145e22f,PR 636,cloud container,pass,3,0,0,Docs checks after recording S1-S6 answers (ADR-035)
+2026-11-24_041823Z_gateway-flow_78baa76,2026-11-24T04:18:23Z,gateway-flow,78baa76,636,user PC (Windows),fail,7,2,,flow package unit tests on the PC (first run)
+2026-11-24_042018Z_gateway-flow_ddfbd7f,2026-11-24T04:20:18Z,gateway-flow,ddfbd7f,636,user PC (Windows),pass,2,0,,flow package: re-run of the 2 failed tests after the fix
+2026-11-24_044111Z_gateway-flow_4e0012f,2026-11-24T04:41:11Z,gateway-flow,4e0012f,636,cloud container,pass,14,0,,"flow routes (U5b) and flow package, cloud container run"
+2026-11-24_045846Z_gateway-drafts_c667225,2026-11-24T04:58:46Z,gateway-drafts,c667225,636,user PC (Windows),fail,3,1,,PC local-ci on PR 636 head c6672258: test-all failed in Gateway Go
+2026-11-24_050720Z_gateway-drafts_c667225,2026-11-24T05:07:20Z,gateway-drafts,c667225,636,cloud container,fail,5,1,,"full gateway module, cloud, before the fix (reproduces the PC local-ci test-all failure)"
+2026-11-24_050721Z_gateway-drafts_c667225,2026-11-24T05:07:21Z,gateway-drafts,c667225,636,cloud container,pass,6,0,,"full gateway module, cloud, after adding GATEWAY_FLOW_* to the admin schema"
+2026-11-24_052420Z_gateway-copies_36b009b,2026-11-24T05:24:20Z,gateway-copies,36b009b,636,cloud container,pass,6,0,,"full gateway module with one copy per kind (U1b), cloud"
+2026-11-24_053111Z_gateway-drafts_36b009b,2026-11-24T05:31:11Z,gateway-drafts,36b009b,636,user PC (Windows),pass,4,0,,PC local-ci on PR 636 head 36b009bd: 4 of 4 checks passed
+2026-11-24_053904Z_gateway-copies_5d0b647,2026-11-24T05:39:04Z,gateway-copies,5d0b647,PR 636,user PC (Windows),pass,,,,PC local-ci test-all on the U1b head (one copy per kind)
+2026-11-24_055927Z_gateway-drafts_c0e3755,2026-11-24T05:59:27Z,gateway-drafts,c0e3755,PR 636,cloud container,pass,6,0,2,Go gateway full module after U4a sync through drafts
+2026-11-24_060904Z_gateway-drafts_489eec1,2026-11-24T06:09:04Z,gateway-drafts,489eec1,PR 636,user PC (Windows),fail,,,,PC local-ci test-all on the U4a head
+2026-11-24_063904Z_gateway-drafts_1edafc5,2026-11-24T06:39:04Z,gateway-drafts,1edafc5,PR 636,user PC (Windows),pass,,,,PC local-ci 4/4 on the U4a head (incl. C++ re-build)
