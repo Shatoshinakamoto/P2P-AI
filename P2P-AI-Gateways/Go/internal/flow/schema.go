@@ -108,7 +108,7 @@ var (
 	reToolkit = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 	reStageID = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
 	rePreset  = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
-	reTxtPath = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]{0,199}\.(md|txt)$`)
+	reTxtPath = regexp.MustCompile(`^[A-Za-z0-9_.][A-Za-z0-9._/-]{0,199}\.(md|txt)$`) // dot folders like .p2p-ai/ allowed; "." and ".." segments refused in safeTextPath
 	// SECURITY: credential shapes (a subset of gitleaks' rules). Go's regexp is RE2, linear time.
 	reSecret = regexp.MustCompile(`(?i)(-----BEGIN [A-Z ]*PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{40,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bsk-[A-Za-z0-9_-]{20,}|\bp2p_sk_[A-Za-z0-9_-]{8,}|\bAIza[0-9A-Za-z_-]{35}\b|\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.)`)
 )
