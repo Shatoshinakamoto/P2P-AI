@@ -1,0 +1,11 @@
+id: 2026-11-30_125536Z_local-ci-pr639_199c57a
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 932.0
+commit: 199c57af9cabbc703f2a05779d19dfeac425bf1e
+machine: pc
