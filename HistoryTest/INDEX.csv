@@ -1473,3 +1473,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_071307Z_gateway-windows-backends_58938d1,2026-11-30T07:13:07Z,gateway-windows-backends,58938d1,claude/project-thread-d5ie8a,cloud container,pass,2,0,0,Flow package and gateway tests for Windows sandbox backends
 2026-11-30_072615Z_gateway-tool-names_efe3a8f,2026-11-30T07:26:15Z,gateway-tool-names,efe3a8f,PR 637,cloud container,pass,6,0,2,Go gateway full module after OS-named tools
 2026-11-30_073715Z_gateway-universal-copy_8bac7db,2026-11-30T07:37:15Z,gateway-universal-copy,8bac7db,PR 637,cloud container,pass,8,0,2,Gateway module and p2psandbox tests after the universal copy kind
+2026-11-30_074745Z_universal-container_2572afb,2026-11-30T07:47:45Z,universal-container,2572afb,PR 637,cloud container,pass,,,,"Universal sandbox container: setup, compose, pins and dependency scans"

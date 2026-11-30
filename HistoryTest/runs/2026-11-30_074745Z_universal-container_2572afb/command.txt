@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh /tmp/claude-0/-home-user/50b2d4f2-d7f4-5a2d-abc2-157391eb7e8a/scratchpad/u2b-checks.sh
