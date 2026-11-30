@@ -1,0 +1,5 @@
+2026/11/30 23:08:38 p2psandbox: backend codex-elevated: the network check runs as a probe through the backend
+2026/11/30 23:08:41 p2psandbox 0.4.0: serving on 127.0.0.1:7400
+2026/11/30 23:09:08 sandbox: job probe-40fa67bacdcbda9e succeeded in 677 ms (1 steps)
+2026/11/30 23:14:13 sandbox: job tool-4d2cbf7670449038 succeeded in 590 ms (1 steps)
+2026/11/30 23:14:14 sandbox: job tool-ff03875d78efe5f9 succeeded in 505 ms (1 steps)

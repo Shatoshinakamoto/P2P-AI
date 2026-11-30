@@ -62,7 +62,7 @@ Docker, Podman). A new group **Windows jobs** sits before the Windows VM group:
 | "Windows jobs run in" | `--windows-jobs` | What setup does | Where |
 | --- | --- | --- | --- |
 | Windows VM (recommended) | `vm` (default) | nothing new: the Windows VM options below decide (`--windows-auto`) | any OS whose Docker has KVM |
-| This computer, Codex sandbox (experimental) | `codex-elevated` | adds `compose.windows-host.yml` (+ `-remote` for a remote gateway), writes `P2P_WINDOWS_JOBS`, `P2P_WINDOWS_HOST_RUNNER_PORT=7400`, prints `setup: windows-jobs: ready\|missing` | Windows with Docker Desktop |
+| This computer, Codex sandbox (experimental) | `codex-elevated` | adds `compose.windows-host.yml` (+ `-remote` for a remote gateway, + `-local` for the own gateway, which accepts the runner's isolation `host-os`), writes `P2P_WINDOWS_JOBS`, `P2P_WINDOWS_HOST_RUNNER_PORT=7400`, prints `setup: windows-jobs: ready\|missing` | Windows with Docker Desktop |
 
 With `codex-elevated` the Windows VM options are switched off (`requires: windows-jobs = vm`) and not sent, and the
 Setup page shows **Windows jobs on this computer**:
@@ -163,7 +163,7 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 | `--windows-jobs codex-elevated needs Docker Desktop; Podman cannot reach the runner` | Choose Docker as the container engine |
 | Panel: Programs in winbox-bin "Missing" | Put the four programs in `winbox-bin/`, then Check again |
 | Runner stops at once | Read the log lines in the panel: the runner refuses an elevated start, a work folder Everyone may write, or a failed network check ([commands/p2psandbox.md](../commands/p2psandbox.md)) |
-| "the gateway's public key is not in gateway/ yet" | Start the stack once (a local gateway copies its key there), then Start runner |
+| "the gateway's public key is not in gateway/ yet" | Start the stack first: setup (and Start runner, with your own gateway) copies the key from the running gateway; then Start runner again |
 | NAT check says no STUN server answered | UDP may be blocked on your network; use a relay (`--relay`) or try `--stun-servers` with another server |
 
 ## 8. Test evidence
@@ -171,5 +171,7 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 * Cloud run for P1: see [HistoryTest](../../HistoryTest/README.md) (`*_p1-stun-master_*` run folders).
 * PC local-ci for P1: [2026-11-30_194722Z_local-ci-pr640_0fcddd2](../../HistoryTest/runs/2026-11-30_194722Z_local-ci-pr640_0fcddd2/RUN.md).
 * Cloud run for P2: [2026-11-30_200528Z_p2-pickers_5825737](../../HistoryTest/runs/2026-11-30_200528Z_p2-pickers_5825737/RUN.md)
-  (273 passed); PC local-ci: [2026-11-30_210519Z_local-ci-pr641_fab44c4](../../HistoryTest/runs/2026-11-30_210519Z_local-ci-pr641_fab44c4/RUN.md) (4/4). A Windows click
-  through of Set up, Start runner and a Windows job is still to do on the PC.
+  (273 passed); PC local-ci: [2026-11-30_210519Z_local-ci-pr641_fab44c4](../../HistoryTest/runs/2026-11-30_210519Z_local-ci-pr641_fab44c4/RUN.md) (4/4). 
+* PC click-through of P2 (Windows 11 Pro, Docker Desktop): [2026-11-30_231532Z_p2-click-through_b023622](../../HistoryTest/runs/2026-11-30_231532Z_p2-click-through_b023622/RUN.md)
+  (7/7: pickers, Set up, panel, Start runner, a Windows job run as the Codex sandbox account); fixes found there:
+  [2026-11-30_231433Z_p2-runner-key_b023622](../../HistoryTest/runs/2026-11-30_231433Z_p2-runner-key_b023622/RUN.md).

@@ -1,0 +1,13 @@
+{
+ "results": [
+  {"ok": true, "name": "gateway: the <name>-winhost node is attached and sent capabilities", "detail": ""},
+  {"ok": true, "name": "API key and project made", "detail": "201"},
+  {"ok": true, "name": "files and flow file committed", "detail": "200"},
+  {"ok": true, "name": "Windows copy placed on codex-elevated", "detail": "202 {\"backend\": \"codex-elevated\", \"bytes\": 83, \"file_count\": 2, \"object\": \"workspace.sync\", \"os\": \"windows\", \"state\": \"pending\", \"version\": 1}"},
+  {"ok": true, "name": "the Windows copy is ready", "detail": ""},
+  {"ok": true, "name": "run_command read a.txt inside the copy", "detail": "200 {\"is_error\": false, \"object\": \"workspace.tool_result\", \"peer\": \"volunteer-node-winhost-1e1f16\", \"structured\": {\"exit_code\": 0, \"runner_version\": \"0.4.0\", \"status\": \"succeeded\", ...}} (cut by the harness at 400 characters)"},
+  {"ok": true, "name": "the job ran as the Codex sandbox account, not this user", "detail": "200 {\"is_error\": false, \"object\": \"workspace.tool_result\", \"peer\": \"volunteer-node-winhost-1e1f16\", \"structured\": {\"exit_code\": 0, \"runner_version\": \"0.4.0\", \"status\": \"succeeded\", ...}} (cut by the harness at 400 characters)"}
+ ],
+ "passed": 7,
+ "failed": 0
+}

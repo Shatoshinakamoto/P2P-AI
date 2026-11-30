@@ -1104,6 +1104,9 @@ winhost_lines=""
 if [ "$windows_jobs" = codex-elevated ]; then
     files="$files:compose.windows-host.yml"
     [ "$mode" = remote ] && files="$files:compose.windows-host-remote.yml"
+    # The own gateway must accept the runner's isolation host-os (ADR-036), else it treats the winhost node as having
+    # no runner (found in the PC click-through, 2026-11-30). A remote gateway's operator decides that themselves.
+    [ "$mode" = local ] && files="$files:compose.windows-host-local.yml"
     winhost_lines="# Windows jobs on this computer (setup.sh --windows-jobs codex-elevated). The desktop app starts the runner
 # (p2psandbox.exe from winbox-bin/) on 127.0.0.1 at this port; the bridge is its only way in (SECURITY: loopback only).
 P2P_WINDOWS_HOST_RUNNER_PORT=7400"
@@ -1182,7 +1185,7 @@ if [ "$mode" = local ]; then
         ws="true"; [ "$web" != off ] && net_tools="admin"
         # Runs for admin keys when there is an environment to run them in: the Linux sandbox, or the Windows VM's
         # runner behind the Windows node (part 3a). SECURITY: admin keys only, never "all" (NIST AC-6).
-        if [ "$linux" != off ] || [ "$windows" = 1 ]; then exec_mode="admin"; fi
+        if [ "$linux" != off ] || [ "$windows" = 1 ] || [ "$windows_jobs" = codex-elevated ]; then exec_mode="admin"; fi
         # Gateway only: the environments are on the nodes that join, so runs for admin keys go to them.
         [ "$role" = gateway ] && exec_mode="admin"
         # compose_up_test is an exec tool: it needs GATEWAY_EXEC, which --dev-tools sets with a Linux or Windows
@@ -1597,6 +1600,15 @@ if [ "$probe" = 1 ]; then
         dc down >/dev/null 2>&1 || true
         die 5 "an isolation probe failed; the stack was stopped. Details above; see docs/commands/isolation-probe.md"
     fi
+fi
+
+if [ "$windows_jobs" = codex-elevated ] && [ "$mode" = local ]; then
+    # The Windows jobs runner (p2psandbox.exe on this PC) checks every job's gateway signature with this public key
+    # (ADR-036/037). With the own gateway the key lives only in the gateway's volume, so copy it next to the setup
+    # (found in the PC click-through on 2026-11-30: the app's Start runner had no key). Public data, no secret.
+    # SECURITY: the key comes from our own running gateway container, not from an operator option (CWE-345).
+    dc cp gateway:/pub/gateway_public_key_hex gateway/gateway_public_key_hex >/dev/null 2>&1 \
+        || echo "setup: windows-jobs: could not copy the gateway's public key yet; the app copies it at Start runner" >&2
 fi
 
 if [ "$role" = gateway ]; then

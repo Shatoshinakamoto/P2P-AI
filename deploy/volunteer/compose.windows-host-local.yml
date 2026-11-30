@@ -1,0 +1,16 @@
+# deploy/volunteer/compose.windows-host-local.yml -- with compose.windows-host.yml and THIS computer's own gateway
+# (setup.sh --windows-jobs codex-elevated, ADR-037 P2): the gateway accepts runners that sandbox jobs on the host OS.
+#
+# Why: the Codex runner reports isolation "host-os" (ADR-036), and a gateway sends code to host-os runners only with
+# GATEWAY_ACCEPT_HOST_RUNNERS=true (ADR-028); without it the own gateway treats the winhost node as having no runner.
+# Found in the PC click-through on 2026-11-30. An overlay (not compose.yml) so a setup without Codex keeps the
+# Gateway settings page in charge of this key.
+#
+# Security (NIST AC-4, CM-7): only host-os runners are accepted, never policy-only ones
+# (GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS stays false), and code from the public network or the master gateway still never
+# reaches a host runner (GATEWAY_PUBLIC_HOST_CODE stays false). With setup.sh --serve-nodes, other approved nodes'
+# host-os runners are accepted too; the operator approves every node first (GATEWAY_NODE_REQUIRE_APPROVAL).
+services:
+  gateway:
+    environment:
+      GATEWAY_ACCEPT_HOST_RUNNERS: "true"

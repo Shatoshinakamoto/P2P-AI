@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "efcdfa3aeef56098ccbf57e922452bd95b26c509637fa40aa8761e42d3eceb01",
+   "size": 3421
+  },
+  "artifacts/first-try.txt": {
+   "sha256": "5c1cb76d738af38d28e7243177ed5ee6bd4794e4d2e46e9e185965ba54c8ae31",
+   "size": 782
+  },
+  "artifacts/job.py": {
+   "sha256": "c8507ee50e24bcde4faef21e8b19635bc130f09a6b57c921ccec96ac7cacac5d",
+   "size": 5706
+  },
+  "artifacts/setup-env-and-containers.txt": {
+   "sha256": "e7c0231eb89f62603f7f6793981e75523c49edcb42882322c700f145ee680b93",
+   "size": 691
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ad96d679fdb0316d8822e3e47311ba9511631de92241e8483dac46e33d17ccdd",
+   "size": 137
+  },
+  "logs/runner.log": {
+   "sha256": "1305e5de37c4f3f68bf4d639db39e568ea242cea26e35992a87661ab2b4b1849",
+   "size": 430
+  },
+  "results/job-results.json": {
+   "sha256": "4d0b8ad0ec5ffdf687588b14ec56f2479d263f569fb3d406d69b156286edce85",
+   "size": 1280
+  },
+  "results/summary.txt": {
+   "sha256": "a8713f88283fa14e9edfc0264d8c4036bb33287e370e6a25801e32ea9bc72644",
+   "size": 236
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dc0a3210c7fb761ae9bbfcb4e083ebb65001f2e931d21b9f91f14eba82f3e8c9",
+  "run_id": "2026-11-30_231433Z_p2-runner-key_b023622"
+ },
+ "run": {
+  "area": "p2-click-through",
+  "branch_or_pr": "642",
+  "collected_utc": "2026-11-30T23:15:32Z",
+  "commit": "b023622a",
+  "count_unit": "",
+  "date_utc": "2026-11-30T23:15:32Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_231532Z_p2-click-through_b023622",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-037 P2 click-through",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app click-through: Windows jobs on this computer (Codex sandbox), job end to end",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

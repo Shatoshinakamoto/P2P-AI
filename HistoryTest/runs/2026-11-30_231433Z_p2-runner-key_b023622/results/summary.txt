@@ -1,0 +1,11 @@
+id: 2026-11-30_231433Z_p2-runner-key_b023622
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 9.4
+commit: b023622a070f5f577f2d46ddc1bc29b088bfb3f8
+machine: cloud

@@ -1,0 +1,11 @@
+First job.py try at b023622a (23:08-23:13Z), 4 passed, 3 failed -- harness faults, not product faults:
+FAIL gateway: the <name>-winhost node is attached and sent capabilities
+     (harness looked for a name ending in "-winhost"; the gateway lists registry names "<name>-<6 hex of peer id>")
+PASS API key and project made 201
+PASS files and flow file committed 200
+PASS Windows copy placed on codex-elevated 202
+PASS the Windows copy is ready
+FAIL run_command read a.txt inside the copy 403 exec_not_allowed
+FAIL the job ran as the Codex sandbox account, not this user 403 exec_not_allowed
+     (GATEWAY_EXEC=admin, as setup --dev-tools writes: only admin-role keys run code; the harness made a plain key.
+      Correct product behaviour. Harness now makes the key with role admin.)

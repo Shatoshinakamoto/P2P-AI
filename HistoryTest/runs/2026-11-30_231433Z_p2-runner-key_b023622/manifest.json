@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a143940841831bd1702bb801cd55e78602101771601e6563440dcddb946b61f5",
+   "size": 1589
+  },
+  "command.txt": {
+   "sha256": "b44aadf61ba6f228ce1b887fc4c2dca56c5b08f3c70b18682389f4b8a9e85d92",
+   "size": 164
+  },
+  "environment.md": {
+   "sha256": "1d9392541c6329bb205a9adb7d65043335148a7dc808db43286d7670c76cd9b7",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "abc03b2b0a394812d10d9840839222b12fef4764acf3798e1eceb9a9707c3c8f",
+   "size": 572
+  },
+  "results/summary.txt": {
+   "sha256": "22d397044bbd70fa47148884191fe9bf52f14907e2fcafe37e670190d1b3cbbf",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b56d4b767a2c2e8241c6e48943c2ab44708fc33dd4bc798cca78e1d2bd1ff33a",
+  "run_id": "2026-11-30_210519Z_local-ci-pr641_fab44c4"
+ },
+ "run": {
+  "area": "p2-runner-key",
+  "branch_or_pr": "642",
+  "collected_utc": "",
+  "commit": "b023622a070f5f577f2d46ddc1bc29b088bfb3f8",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T23:14:33Z",
+  "dirty": false,
+  "duration_s": 9.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_231433Z_p2-runner-key_b023622",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ADR-037 P2 click-through fixes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runner key copy + panel check kept: unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

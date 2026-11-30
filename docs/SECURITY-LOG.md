@@ -1,3 +1,31 @@
+## 2026-11-30 — Windows jobs runner gets the own gateway's public key
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-345 (the runner checks every job's gateway signature with this key)
+- **Severity:** none (a start failure, no exposure)
+- **Affected:** `deploy/volunteer/setup.sh`, `P2P-AI-Desktop/core/src/winjobs.rs`, the app's `winjobs_start`
+- **What changed:** with role Both the key is copied from the running gateway container to `gateway/` (setup at start;
+  the app at Start runner when missing, with fixed `docker compose cp` arguments). `winjobs::key_ok` accepts only one
+  64-hex key, read with a 256-byte limit.
+- **Why it is secure now:** the key is public data from our own gateway container, not an operator input (CWE-345);
+  fixed command arguments (CWE-88); a strict format check before the runner gets the path (CWE-20).
+- **Verification:** core winjobs tests 7/7, setup tests 9/9, UI 23/23 (HistoryTest
+  `2026-11-30_231433Z_p2-runner-key_b023622`); PC click-through 7/7 with a job running as the Codex sandbox account
+  (`2026-11-30_231532Z_p2-click-through_b023622`).
+
+## 2026-11-30 — Own gateway accepts host-OS runners only with Windows jobs on this computer
+- **Type:** hardening (scoped relaxation of a default)
+- **CVE / CWE / advisory:** none; NIST AC-4, CM-7
+- **Severity:** none
+- **Affected:** `deploy/volunteer/compose.windows-host-local.yml` (new), `setup.sh`
+- **What changed:** with `--windows-jobs codex-elevated` and the own gateway, the gateway gets
+  `GATEWAY_ACCEPT_HOST_RUNNERS=true` so it accepts the Codex runner (isolation `host-os`, ADR-036). Without that choice
+  nothing changes and the default stays false (the Gateway settings page still controls it).
+- **Why it is secure now:** only `host-os` runners (an OS sandbox: Codex's offline account with the WFP block), never
+  `policy-only`; public-network and master code never reach host runners (`GATEWAY_PUBLIC_HOST_CODE` false);
+  `codex-restricted` is refused by the gateway whatever the setting. Accepted risk: with `--serve-nodes`, other
+  approved nodes' host-OS runners are accepted too; every node needs the operator's approval first.
+- **Verification:** `scripts/test_volunteer_windows_jobs.py` 9/9; PC click-through run (HistoryTest).
+
 ## 2026-11-30 — Windows jobs on this computer from the desktop app (ADR-037 P2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-88, CWE-426, CWE-526, CWE-250, CWE-404

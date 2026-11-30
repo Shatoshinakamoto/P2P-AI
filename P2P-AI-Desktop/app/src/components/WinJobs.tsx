@@ -27,7 +27,10 @@ export function WinJobs({ dir }: { dir: string }) {
   const [note, setNote] = useState("");
   const load = async (check: boolean) => {
     const r = await ipc.winjobsStatus(dir, check);
-    if (r.ok) setSt(r.value); else setNote(r.error);
+    // A refresh without the helper check (after Start/Stop runner) keeps the last check's answer, so the page does
+    // not flip back to "Needed" and turn Start runner off (found in the PC click-through on 2026-11-30).
+    if (r.ok) setSt((prev) => (check || !prev ? r.value : { ...r.value, check: r.value.check ?? prev.check }));
+    else setNote(r.error);
   };
   useEffect(() => { void load(true); }, [dir]);
   const act = async (action: "setup" | "uninstall") => {
