@@ -262,3 +262,29 @@ fn windows_auto_comes_back_even_when_the_vm_was_left_out() {
         "toolkits need the VM option on"
     );
 }
+
+/// ADR-037 P2: where Windows jobs run comes back, so Replace keeps the Codex runner node; with codex-elevated the
+/// Windows VM choices (which require windows-jobs = vm) are dropped, so the form never sends both; an unknown value
+/// is ignored (allow-list, CWE-20).
+#[test]
+fn windows_jobs_comes_back_and_drops_the_vm() {
+    let cat = catalog();
+    let env = "COMPOSE_FILE=compose.yml:compose.windows-host.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\n\
+               P2P_WINDOWS_JOBS=codex-elevated\nP2P_WINDOWS_AUTO=1\nP2P_WINDOWS_VERSION=11\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.values["windows-jobs"], json!("codex-elevated"));
+    assert!(!c.values.contains_key("windows"));
+    assert!(!c.values.contains_key("windows-version"));
+    let env = "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_WINDOWS_AUTO=1\n";
+    let c = from_env(&cat, env).unwrap();
+    assert!(
+        !c.values.contains_key("windows-jobs"),
+        "old setups keep the default (vm)"
+    );
+    assert_eq!(c.values["windows"], json!(true));
+    let env = "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_WINDOWS_JOBS=codex-restricted\n";
+    assert!(!from_env(&cat, env)
+        .unwrap()
+        .values
+        .contains_key("windows-jobs"));
+}

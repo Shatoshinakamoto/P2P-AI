@@ -153,3 +153,26 @@ test("a new setup starts from the all-in-one layout, and the Windows VM still ne
   // The gateway role offers none of them, so nothing preselected reaches its setup.
   assert.deepEqual(toRequest(list, "gateway", rec, new Set(), false).values, {});
 });
+
+test("ADR-037 P2: the container engine sits right after the role, in every role", () => {
+  for (const role of ["both", "node", "gateway"]) {
+    const groups = layout(list, role);
+    assert.equal(groups[0].id, "engine", role);
+    assert.deepEqual(groups[0].options.map((o) => o.id), ["engine"]);
+  }
+});
+
+test("ADR-037 P2: Windows jobs on this computer switch the VM off and must be confirmed", () => {
+  const jobs = list.options.find((o) => o.id === "windows-jobs")!;
+  assert.deepEqual(jobs.choices?.map((c) => c.value), ["vm", "codex-elevated"]);
+  assert.ok(!layout(list, "gateway").some((g) => g.options.some((o) => o.id === "windows-jobs")));
+  const vm = list.options.find((o) => o.id === "windows")!;
+  const values = { "windows-jobs": "codex-elevated", windows: true };
+  assert.equal(enabled(list, vm, values), false);
+  // The VM's checkbox is dropped from the request; the new choice opens something, so it needs a confirmation.
+  assert.deepEqual(needsConfirmation(list, values, new Set()).map((o) => o.id), ["windows-jobs"]);
+  const req = toRequest(list, "both", values, new Set(["windows-jobs"]), false);
+  assert.deepEqual(req.values, { "windows-jobs": "codex-elevated" });
+  // Select all in the Windows VM group still only ticks checkboxes; with codex-elevated they are dropped.
+  assert.ok(selectAllIds(list, "both", "windows").includes("windows"));
+});

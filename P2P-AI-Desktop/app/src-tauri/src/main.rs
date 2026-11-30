@@ -44,7 +44,7 @@ mod account_cmds;
 use p2p_desktop_core::{
     build_args, bundle, connectivity, control, current, engine, experimental_control, federation,
     gwsettings, host, insight, issue, keys, master_list, network, node_local, observe, security,
-    setup_info, split, virt, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
+    setup_info, split, virt, winjobs, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -1417,6 +1417,183 @@ async fn split_stop() -> Result<(), String> {
         .map_err(|_| "stopping the split model stopped unexpectedly".to_string())
 }
 
+/// The Windows jobs runner (`p2psandbox.exe`, codex-elevated) this app started, with the setup folder it serves.
+/// One at a time (ADR-037 P2). SECURITY: owned by the app and stopped on exit, so no runner keeps listening after the
+/// window closes (CWE-404); it listens on 127.0.0.1 only (winjobs::runner_env, NIST SC-7).
+static WINJOBS: std::sync::Mutex<Option<(PathBuf, std::process::Child)>> =
+    std::sync::Mutex::new(None);
+
+/// Stops the Windows jobs runner, if this app started one.
+fn stop_winjobs() {
+    let mut slot = WINJOBS.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some((_, mut child)) = slot.take() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+/// What the Setup page shows under "Windows jobs on this computer": whether this app runs the runner now, the
+/// programs, the helper's check (when `check` is true and the helper is there) and the runner's log.
+#[derive(Serialize)]
+struct WinJobsStatus {
+    running: bool,
+    #[serde(flatten)]
+    info: winjobs::WinJobsInfo,
+}
+
+/// Runs the Codex helper of this setup with one allow-listed action and returns its stdout (capped).
+///
+/// Security: the program is only `<setup>/winbox-bin/p2p-winbox-codex.exe` (CWE-426) with fixed arguments from
+/// winjobs::action_args (CWE-78, CWE-88); no console window. `--setup` and `--uninstall` raise Windows' own UAC
+/// prompt from inside the helper, so the person approves the elevation there (NIST AC-6).
+fn run_helper(d: &Path, action: &str) -> Result<String, String> {
+    let args = winjobs::action_args(action).ok_or_else(|| "unknown action".to_string())?;
+    if !cfg!(windows) {
+        return Err("the Codex sandbox runs only on Windows".into());
+    }
+    let helper = winjobs::helper(d);
+    if !helper.is_file() {
+        return Err("p2p-winbox-codex.exe is not in winbox-bin yet (docs/features/codex-windows-sandbox.md, section 4)".into());
+    }
+    let mut cmd = Command::new(helper);
+    cmd.args(args)
+        .current_dir(d.join(winjobs::BIN_DIR))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let out = cmd
+        .output()
+        .map_err(|_| "the Codex helper could not start".to_string())?;
+    let start = out.stdout.len().saturating_sub(winjobs::MAX_ANSWER);
+    Ok(String::from_utf8_lossy(&out.stdout[start..]).into_owned())
+}
+
+/// Windows jobs on this computer (setup.sh --windows-jobs codex-elevated): settings, programs, runner and, with
+/// `check`, the helper's `--check` answer. Read-only apart from asking the helper.
+#[tauri::command]
+async fn winjobs_status(dir: String, check: bool) -> Result<WinJobsStatus, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let env = read_env(&d);
+        let mut info = winjobs::info(&d, &env);
+        if check && info.windows && info.programs_found {
+            info.check = run_helper(&d, "check")
+                .ok()
+                .and_then(|out| winjobs::parse_check(&out));
+        }
+        let running = {
+            let mut slot = WINJOBS.lock().unwrap_or_else(|p| p.into_inner());
+            // A runner that ended by itself (a start-up check refused) is cleared, so the page shows Start again.
+            if let Some((_, child)) = slot.as_mut() {
+                if !matches!(child.try_wait(), Ok(None)) {
+                    *slot = None;
+                }
+            }
+            slot.as_ref().is_some_and(|(p, _)| *p == d)
+        };
+        Ok(WinJobsStatus { running, info })
+    })
+    .await
+    .map_err(|_| "the Windows jobs check stopped unexpectedly".to_string())?
+}
+
+/// Runs "setup" (one-time, administrator prompt) or "uninstall" (administrator prompt; removes Codex's accounts and
+/// rules, also an installed Codex CLI's) with the Codex helper. The view confirms both first.
+/// SECURITY: the name is checked against winjobs::ACTIONS (CWE-20); the runner is stopped before uninstall so no job
+/// runs while its account is removed.
+#[tauri::command]
+async fn winjobs_action(dir: String, action: String) -> Result<String, String> {
+    let d = setup_dir(&dir)?;
+    if action != "setup" && action != "uninstall" {
+        return Err("unknown action".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        if action == "uninstall" {
+            stop_winjobs();
+        }
+        let out = run_helper(&d, &action)?;
+        winjobs::parse_result(&out)?;
+        Ok(if action == "setup" {
+            "The Codex sandbox is set up. Start the runner to take Windows jobs.".to_string()
+        } else {
+            "The Codex sandbox was removed from this computer.".to_string()
+        })
+    })
+    .await
+    .map_err(|_| "the Codex helper stopped unexpectedly".to_string())?
+}
+
+/// Starts this setup's Windows jobs runner (`p2psandbox.exe`, codex-elevated, 127.0.0.1 only). It runs until Stop,
+/// the app closing, or a start-up check refusing (its reason is in winbox-bin/runner.log).
+///
+/// Security: the program is only `<setup>/winbox-bin/p2psandbox.exe` (CWE-426); its settings are the fixed list from
+/// winjobs::runner_env and every inherited `P2P_SANDBOX_*` variable is removed first, so nothing from the app's own
+/// environment loosens it (CWE-526, NIST CM-6); the work folder is the person's own `%LOCALAPPDATA%\P2P-AI\codex-work`
+/// (the runner refuses a folder Everyone may write); no console window, below-normal priority.
+#[tauri::command]
+async fn winjobs_start(dir: String) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if !cfg!(windows) {
+            return Err("Windows jobs on this computer run only on Windows".to_string());
+        }
+        let env = read_env(&d);
+        if !winjobs::runner(&d).is_file() || !winjobs::helper(&d).is_file() {
+            return Err("p2psandbox.exe and p2p-winbox-codex.exe must be in winbox-bin (docs/features/codex-windows-sandbox.md, section 4)".into());
+        }
+        let base = std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .ok_or_else(|| "LOCALAPPDATA is not set".to_string())?;
+        let work = base.join("P2P-AI").join("codex-work");
+        std::fs::create_dir_all(&work).map_err(|_| "cannot create the runner's work folder".to_string())?;
+        let settings = winjobs::runner_env(&d, &env, &work)?;
+        let mut slot = WINJOBS.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((_, child)) = slot.as_mut() {
+            if matches!(child.try_wait(), Ok(None)) {
+                return Err("the Windows jobs runner is already running".into());
+            }
+        }
+        let mut cmd = Command::new(winjobs::runner(&d));
+        for (k, _) in std::env::vars_os() {
+            if k.to_string_lossy().to_ascii_uppercase().starts_with("P2P_SANDBOX_") {
+                cmd.env_remove(&k);
+            }
+        }
+        cmd.envs(settings)
+            .current_dir(d.join(winjobs::BIN_DIR))
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS
+            cmd.creation_flags(0x0800_0000 | 0x0000_4000);
+        }
+        let child = cmd
+            .spawn()
+            .map_err(|_| "the Windows jobs runner could not start".to_string())?;
+        *slot = Some((d, child));
+        Ok(())
+    })
+    .await
+    .map_err(|_| "starting the Windows jobs runner stopped unexpectedly".to_string())?
+}
+
+/// Stops the Windows jobs runner; the node then reports no Windows capacity until it is started again.
+#[tauri::command]
+async fn winjobs_stop() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(stop_winjobs)
+        .await
+        .map_err(|_| "stopping the Windows jobs runner stopped unexpectedly".to_string())
+}
+
 /// The one log stream that may run at a time: its id and the `docker compose logs --follow` process.
 /// SECURITY: one at a time, replaced or stopped by the view, and stopped after [`FOLLOW_MAX`] in any case, so a page
 /// left open cannot pile up Docker processes (CWE-400, CWE-404).
@@ -1886,7 +2063,11 @@ fn main() {
             account_cmds::account_check_gateway,
             split_status,
             split_start,
-            split_stop
+            split_stop,
+            winjobs_status,
+            winjobs_action,
+            winjobs_start,
+            winjobs_stop
         ])
         .manage(account_cmds::AccountState::default())
         .build(tauri::generate_context!())
@@ -1896,6 +2077,7 @@ fn main() {
             if let tauri::RunEvent::Exit = event {
                 stop_stream(None);
                 stop_split();
+                stop_winjobs();
             }
         });
 }

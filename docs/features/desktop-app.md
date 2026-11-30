@@ -162,8 +162,10 @@ phase 6).
 the app runs `podman` instead when the setup was made with Podman. It reads `P2P_CONTAINER_ENGINE` from the
 setup's `.env` (setup.sh writes the engine it used), then the same variable in the app's environment, else tries
 Docker, then Podman (`version` must answer). The choice is one of two fixed program names (`core/src/engine.rs`,
-CWE-78). The Setup page's host line names the engine that answered, and the advanced option **Container engine**
-picks it for `setup.sh --engine`; Open reads it back from `.env`.
+CWE-78). The Setup page's host line names the engine that answered, and **Container engine** (its own group right
+after the role since ADR-037 P2, 2026-11-30; before, under Advanced) picks it for `setup.sh --engine`; Open reads it
+back from `.env`. The **Windows jobs** group and the "Windows jobs on this computer" panel (Codex sandbox set up and
+runner) are described in [desktop-config-gateway-sandbox.md](desktop-config-gateway-sandbox.md) section 2.3.
 
 ```mermaid
 sequenceDiagram

@@ -16,7 +16,7 @@
 #       [--web off|docs|open] [--gpu auto|nvidia|amd|none] [--ollama auto|host|bundled] [--models LIST] [--dev-tools]
 #       [--docker-tests] [--universal] [--windows [--windows-version 11|11e|11l|2025] [--windows-ram GB] [--windows-cpus N]
 #       [--windows-disk GB] [--windows-prepare-minutes N] [--windows-git] [--windows-python] [--windows-node]
-#       [--windows-pwsh]]
+#       [--windows-pwsh]] [--windows-jobs vm|codex-elevated]
 #   deploy/volunteer/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
 #       --pubkey <64 hex> --token-file ./enroll_token [options]
 #
@@ -102,7 +102,7 @@ serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0
 docker_tests=0 universal=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" stun_mode="" master="off" accounts_homes=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 split_model=0 split_file="" split_at="auto" split_gpus="0,1" split_backend="vulkan"
-windows=0 windows_auto=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
+windows_jobs="vm" windows=0 windows_auto=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 # Container engine (docs/features/container-engines.md): auto | docker | podman; --engine wins over the variable.
 engine_choice="${P2P_CONTAINER_ENGINE:-auto}" ctr_cmd=""
 
@@ -148,6 +148,10 @@ What runs:
                        toolkits installed in the VM at its first install: Git for Windows, Python 3.14,
                        Node.js 26 LTS, PowerShell 7. Setup downloads them while it builds the VM image, each
                        checked against its pinned SHA-256 (windows/toolkits.lock); the VM installs them once
+  --windows-jobs WHERE where this computer runs Windows jobs (ADR-037 P2): vm (default: the Windows VM above, when
+                       it is on) or codex-elevated (this Windows computer itself, through OpenAI Codex's sandbox:
+                       a second node, <name>-winhost, and the runner p2psandbox.exe started by the desktop app;
+                       Windows with Docker Desktop only, not with --windows; docs/features/codex-windows-sandbox.md)
   --gpu KIND           auto (default), nvidia, amd (Linux only), none (CPU)
   --ollama MODE        auto (default): the Ollama already on this host when it answers where containers can
                        reach it (127.0.0.1 on Docker Desktop, the Docker bridge address on Linux), else the
@@ -257,6 +261,7 @@ while [ $# -gt 0 ]; do
         --windows-python) win_python=1; shift ;;
         --windows-node) win_node=1; shift ;;
         --windows-pwsh) win_pwsh=1; shift ;;
+        --windows-jobs) need "$@"; windows_jobs="$2"; shift 2 ;;
         --gpu) need "$@"; gpu="$2"; shift 2 ;;
         --role) need "$@"; role="$2"; shift 2 ;;
         --ollama) need "$@"; ollama_mode="$2"; shift 2 ;;
@@ -396,8 +401,8 @@ if [ "$role" = gateway ]; then
     # default, and say so instead of silently ignoring an option the operator asked for (NIST CM-7).
     [ "$linux_set" = 1 ] && [ "$linux" != off ] && die 1 "--role gateway runs no node: --linux is for roles both and node"
     [ "$web" = off ] && [ "$browser" = 0 ] && [ "$docker_tests" = 0 ] && [ "$windows" = 0 ] && [ "$mock" = 0 ] \
-        && [ "$universal" = 0 ] \
-        || die 1 "--role gateway runs no node: --web, --browser, --docker-tests, --universal, --windows and --mock-ollama are for roles both and node"
+        && [ "$universal" = 0 ] && [ "$windows_jobs" = vm ] \
+        || die 1 "--role gateway runs no node: --web, --browser, --docker-tests, --universal, --windows, --windows-jobs and --mock-ollama are for roles both and node"
     [ "$ollama_mode" = auto ] || die 1 "--role gateway runs no node: --ollama is for roles both and node"
     [ "$hardware" = auto ] && [ "$apply_ollama" = 0 ] \
         || die 1 "--role gateway runs no node: --hardware and --apply-ollama-settings are for roles both and node"
@@ -434,6 +439,12 @@ win_toolkits=""
 [ "$win_node" = 1 ] && win_toolkits="${win_toolkits:+$win_toolkits,}node"
 [ "$win_pwsh" = 1 ] && win_toolkits="${win_toolkits:+$win_toolkits,}pwsh"
 [ -z "$win_toolkits" ] || [ "$windows" = 1 ] || die 1 "--windows-git, --windows-python, --windows-node and --windows-pwsh need --windows"
+# Where Windows jobs run (ADR-037 P2, ADR-036). SECURITY: allow-list (CWE-20). Only the two backends a volunteer node
+# can serve from containers: AppContainer and codex-restricted have no runner here (p2psandbox.exe refuses them; they
+# come with the native Windows mode, P6), and codex-restricted never runs gateway work (ADR-036, NIST AC-6).
+case "$windows_jobs" in vm|codex-elevated) ;; *) die 2 "--windows-jobs: vm or codex-elevated" ;; esac
+# One place for Windows jobs: the VM and the host runner are two different answers to the same question.
+[ "$windows_jobs" = vm ] || [ "$windows" = 0 ] || die 1 "--windows-jobs codex-elevated runs Windows jobs on this computer itself; leave out --windows and --windows-auto (the VM)"
 match "$node_name" "$name_re" || die 2 "--name: 1-64 of A-Z a-z 0-9 . _ -"
 match "$gateway_id" "$name_re" || die 2 "--gateway-id: 1-64 of A-Z a-z 0-9 . _ -"
 match "$models" "$models_re" || die 2 "--models: up to 8 comma-separated model names"
@@ -596,6 +607,13 @@ win=0; case "$os" in MINGW*|MSYS*|CYGWIN*) win=1 ;; esac
 # Docker on Windows needs Windows paths for bind mounts; Git Bash must not rewrite /paths in arguments.
 hostpath() { if [ "$win" = 1 ]; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
 if [ "$win" = 1 ]; then export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'; fi
+# --windows-jobs codex-elevated: the runner is a Windows program on this computer, reached through Docker Desktop's
+# host.docker.internal, which forwards to the host's loopback (compose.windows-host.yml). Podman on Hyper-V does not
+# forward to loopback, so it is refused rather than left to fail at the first job (fail closed, NIST SI-10).
+if [ "$windows_jobs" = codex-elevated ]; then
+    [ "$win" = 1 ] || die 2 "--windows-jobs codex-elevated needs Windows with Docker Desktop (the runner is a Windows program on this computer)"
+    [ "$ctr_cmd" = docker ] || die 2 "--windows-jobs codex-elevated needs Docker Desktop; Podman cannot reach the runner on this computer's loopback (docs/features/codex-windows-sandbox.md section 6)"
+fi
 
 # Ollama path (restructure step 1, docs/restructure/docker-consolidation.md section 3): the host's own Ollama
 # first, through ollama-guard, whenever it answers where containers can reach it; the bundled Ollama container
@@ -1080,6 +1098,16 @@ if [ "$universal" = 1 ]; then
     files="$files:compose.universal.yml"; add_profile universal
     [ "$mode" = remote ] && files="$files:compose.universal-remote.yml"
 fi
+# Windows jobs on this computer (--windows-jobs codex-elevated, ADR-036/037): a second node whose runner is the host's
+# p2psandbox.exe, through the bridge in compose.windows-host.yml; a remote gateway adds the relay.
+winhost_lines=""
+if [ "$windows_jobs" = codex-elevated ]; then
+    files="$files:compose.windows-host.yml"
+    [ "$mode" = remote ] && files="$files:compose.windows-host-remote.yml"
+    winhost_lines="# Windows jobs on this computer (setup.sh --windows-jobs codex-elevated). The desktop app starts the runner
+# (p2psandbox.exe from winbox-bin/) on 127.0.0.1 at this port; the bridge is its only way in (SECURITY: loopback only).
+P2P_WINDOWS_HOST_RUNNER_PORT=7400"
+fi
 windows_lines="" windows_pass=""
 if [ "$windows" = 1 ]; then
     files="$files:compose.windows.yml"; add_profile windows; windows_pass="windows:8006"
@@ -1202,6 +1230,9 @@ P2P_CONTAINER_ENGINE=$ctr_cmd
 # --windows-auto (the app's default): 1 = the Windows VM was asked for "when this computer can run it", whether or
 # not it was left out this time. Not read by any container: the desktop app reads it so Replace keeps the choice.
 P2P_WINDOWS_AUTO=$windows_auto
+# --windows-jobs (ADR-037 P2): vm or codex-elevated. Not read by any container: the desktop app reads it back and
+# offers the Codex set up and runner buttons for codex-elevated.
+P2P_WINDOWS_JOBS=$windows_jobs
 # The name nodes reach this gateway by (--public-host; empty unless this machine serves nodes). Not read by any
 # container: the desktop app reads it to write join files (https://<this>:8090).
 P2P_PUBLIC_HOST=$public_host
@@ -1252,6 +1283,7 @@ P2P_REACH_STUN_MODE=$stun_mode
 P2P_REACH_STUN_SERVERS=$stun_servers
 $broker_lines
 $windows_lines
+$winhost_lines
 # Isolation probes (profile probe): addresses that must stay unreachable, and what each place needs.
 P2P_PROBE_MUST_FAIL=$lan_targets
 P2P_PROBE_BACKEND_PASS=$backend_pass
@@ -1314,6 +1346,19 @@ case "$stun_mode" in
     custom) echo "setup: STUN: your servers ($stun_servers); they see this computer's public address" ;;
     off) echo "setup: STUN: off (--stun off); connections use relays only" ;;
 esac
+if [ "$windows_jobs" = codex-elevated ]; then
+    # The runner is a Windows program: setup cannot start it from here. The line "setup: windows-jobs: <state>" is read
+    # by the desktop app (missing = the programs are not in winbox-bin yet).
+    winbox_bin="${P2P_WINBOX_BIN:-$here/winbox-bin}"
+    if [ -f "$winbox_bin/p2psandbox.exe" ] && [ -f "$winbox_bin/p2p-winbox-codex.exe" ]; then
+        echo "setup: windows-jobs: ready"
+    else
+        echo "setup: windows-jobs: missing"
+        echo "setup: Windows jobs: put p2psandbox.exe and p2p-winbox-codex.exe (with Codex's two programs) in winbox-bin/" >&2
+    fi
+    echo "setup: Windows jobs run on this computer through Codex's sandbox. In the desktop app: Set up the Codex sandbox"
+    echo "setup:   once (administrator prompt), then Start the runner; by hand: docs/features/codex-windows-sandbox.md section 4."
+fi
 echo "setup: role $role; mode $mode; Ollama $ollama${overlay_gpu:+ ($gpu)}; profiles $profiles; files written in $here"
 [ "$website" = 1 ] && echo "setup: website admin $website_email; its password is in secrets/website_admin_password (never printed)"
 

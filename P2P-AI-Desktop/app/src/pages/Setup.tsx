@@ -20,6 +20,7 @@ import { Badge, Button, Checkbox, Field, Panel, Select, TextInput, cx } from "..
 import { useConfirm } from "../components/ui/confirm.tsx";
 import { SetupDetails } from "../components/SetupDetails.tsx";
 import { skippedReason, VirtHelp } from "../components/VirtHelp.tsx";
+import { WinJobs } from "../components/WinJobs.tsx";
 
 /** The container engine (Docker or Podman) and Ollama line, checked when the window opens and on every Open. */
 export function HostLine() {
@@ -333,6 +334,9 @@ export function SetupPage() {
       </Panel>
 
       {app.list && (winSkipped || app.values.windows === true) && <VirtHelp reason={winSkipped} />}
+
+      {/* ADR-037 P2: Codex set up and the runner, when Windows jobs run on this computer (re-read after Set up). */}
+      {app.list && dir && app.values["windows-jobs"] === "codex-elevated" && <WinJobs key={infoRev} dir={dir} />}
 
       {app.list && <SetupDetails rev={infoRev} />}
     </>

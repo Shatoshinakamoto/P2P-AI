@@ -329,6 +329,18 @@ For the Connectivity page's P2P-AI-Stuns row and the Setup page's **Use P2P-AI-S
 
 The shell's `master_stuns(dir)` reads `.env` (shared `read_env`) and runs the fetch off the UI thread.
 
+### Windows jobs on this computer (`winjobs`, added 2026-11-30, ADR-037 P2)
+
+For `setup.sh --windows-jobs codex-elevated`: `runner(setup)` and `helper(setup)` are the fixed files
+`<setup>/winbox-bin/p2psandbox.exe` and `p2p-winbox-codex.exe` (CWE-426); `action_args` maps the allow-listed
+names `check`, `setup`, `uninstall` to `--check`, `--setup`, `--uninstall --yes` (CWE-78, CWE-88); `parse_check` reads
+the helper's `--check` JSON (size-capped, backends allow-listed to `codex-elevated` and `codex-restricted`, the tag
+cleaned); `parse_result` reads `{"ok": true}` or the helper's short reason; `runner_env(setup, env, work_dir)` builds
+the runner's fixed settings (backend `codex-elevated`, listen `127.0.0.1:<P2P_WINDOWS_HOST_RUNNER_PORT, 1024-65535,
+default 7400>`, the setup's gateway id and `gateway/gateway_public_key_hex`) and refuses when `.env` does not say
+`P2P_WINDOWS_JOBS=codex-elevated`. The Tauri commands `winjobs_status`, `winjobs_action`, `winjobs_start` and
+`winjobs_stop` own the process; tests in `core/tests/winjobs.rs`.
+
 ### Reading an existing setup back (added 2026-11-16)
 
 `current::from_env(&catalog, env_text)` returns the role and the choices of the setup whose `.env` this is, or None

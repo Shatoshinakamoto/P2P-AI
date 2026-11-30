@@ -22,6 +22,12 @@ cd deploy/volunteer
 |---|---|---|---|---|
 | What this computer does | `--role` | `both` | `both`, `node`, `gateway` | Both runs a node with its own gateway on this computer. Node lends this computer to a gateway somewhere else. Gateway runs only a gateway that other computers' nodes join. This is the app's Node and Gateway switch. |
 
+## Container engine
+
+| Choice | Flag | Default | Values | What it does |
+|---|---|---|---|---|
+| Container engine | `--engine` | `auto` | `auto`, `docker`, `podman` | Where every container of this setup runs. Automatic uses Docker when it is running, otherwise Podman. Podman runs containers without a root daemon. Compose tests and Windows jobs on this computer need Docker. Also set by P2P_CONTAINER_ENGINE. |
+
 ## Models and Ollama
 
 | Choice | Flag | Default | Values | What it does |
@@ -90,6 +96,12 @@ cd deploy/volunteer
 | Internet tools | `--web` | `off` | `off`, `docs`, `open` | Lets jobs fetch web pages through the egress proxy, which reaches public addresses only, never your network. Traffic leaves from your internet address. **The app preselects:** `docs`. **Opens:** Web requests leave from your internet address, through the egress proxy. Roles: both, node. |
 | Headless browser | `--browser` | off | on or off | **Experimental.** Adds a headless Chromium (Playwright MCP) to the web runner so jobs can open pages, click and read them. Behind the same egress proxy. About 1 GB of memory. **The app preselects:** on. **Cost:** about 1 GB of memory. Roles: both, node. |
 
+## Windows jobs
+
+| Choice | Flag | Default | Values | What it does |
+|---|---|---|---|---|
+| Windows jobs run in | `--windows-jobs` | `vm` | `vm`, `codex-elevated` | **Experimental.** Where this computer runs the gateway's Windows jobs: the Windows VM, or your own Windows through OpenAI Codex's sandbox (a separate account with no network and no access to your files; one-time administrator setup; Docker Desktop only). **Opens:** Gateway Windows jobs run on your own Windows as Codex's sandbox account. Its one-time setup adds two local accounts and firewall and WFP rules. **When `codex-elevated`:** Jobs can still write in folders that Everyone may write; keep valuable files out of such folders. Set up the Codex sandbox and start the runner below after Set up. Roles: both, node. |
+
 ## Windows VM
 
 | Choice | Flag | Default | Values | What it does |
@@ -117,7 +129,6 @@ cd deploy/volunteer
 
 | Choice | Flag | Default | Values | What it does |
 |---|---|---|---|---|
-| Container engine | `--engine` | `auto` | `auto`, `docker`, `podman` | Automatic uses Docker when it is running, otherwise Podman. Podman runs containers without a root daemon. Compose tests need Docker. Also set by P2P_CONTAINER_ENGINE. |
 | GPU claim | `--gpus` | none | text | What this node tells the gateway about its GPU, as vendor:model:memory_gb (for example amd:RX 7900 XT:20). Filled in by itself for NVIDIA. Roles: both, node. |
 | Node name | `--name` | `volunteer-node` | text | The name the gateway shows for this node. Letters, digits, dot, dash and underscore. Roles: both, node. |
 
