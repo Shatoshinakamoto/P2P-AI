@@ -457,7 +457,7 @@ HistoryTest evidence. Releases stay paused.
 | Phase | What | Repository | Depends on |
 |---|---|---|---|
 | U0 | This design, ADR-035, Nexus Engine docs | P2P-AI, nexus-engine | (this PR) |
-| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](node-workspace-sync.md)); OS-named tools still to do | P2P-AI | S2 |
+| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](node-workspace-sync.md)); OS-named tools still to do. **Built 2026-11-30:** Windows sandbox backends for Windows copies (`vm`, `appcontainer`, Codex modes; with the Codex Windows sandbox helper) | P2P-AI | S2 |
 | U2 | `universal-lite-debian12` image, persistent runner mode, compose service, options, isolation probe | P2P-AI | S4, S5 |
 | U3 | Universal tool host: `filesystem`, `git`, `code`, `quality`, `build`, `sync` toolkits | P2P-AI | U1, U2 |
 | U4 | Sync push/pull/promote, conflict rules, portability checks, same-machine cache (`drafts`). **Built 2026-11-24 (U4a):** node copies of a draft and collections into the draft ([node-workspace-sync.md](node-workspace-sync.md)); portability checks and the cache still to do | P2P-AI | U1 |

@@ -133,6 +133,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/drafts.go
+644 P2P-AI-Gateways/Go/internal/gateway/drafts_sync_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/drafts_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/edit_lint.go
 644 P2P-AI-Gateways/Go/internal/gateway/edit_tools.go

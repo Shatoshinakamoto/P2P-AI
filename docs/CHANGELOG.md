@@ -1,3 +1,17 @@
+## 2026-11-30 - Go gateway: Windows sandbox backends for Windows copies (with the Codex Windows sandbox)
+
+### Added
+- Sandbox records may carry `backend` and `backends` (`vm`, `appcontainer`, `codex-elevated`, `codex-restricted`),
+  checked against `isolation`; older Windows records are read as `vm` or `appcontainer`.
+- Windows copies go only to runners whose backend the project allows, in preference order:
+  `GATEWAY_FLOW_WINDOWS_BACKENDS` (default `vm,appcontainer,codex-elevated`), the owner's `windows_backends` flow
+  setting and the new flow key `windows.backends`. The sync state and `GET .../copies` show `backend`.
+  See [features/node-workspace-sync.md](features/node-workspace-sync.md).
+
+### Security
+- A runner reporting `codex-restricted` never gets code from the gateway; the value is refused in the gateway
+  ceiling, owner settings and flow files.
+
 ## 2026-11-24 - Go gateway: flow file package, flow routes, project drafts, one copy per kind and sync through drafts (ADR-035 U5a, U5b, U1a, U1b, U4a)
 
 ### Added

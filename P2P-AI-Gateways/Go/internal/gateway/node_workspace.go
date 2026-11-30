@@ -63,6 +63,7 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -134,6 +135,9 @@ type projectSync struct {
 	// DraftID is the draft line the copy was made from ("" = main); Version is then the draft's
 	// version. A delta of such a copy commits into that draft, never into main (ADR-035 U4a).
 	DraftID string
+	// Backend is the Windows sandbox backend of the runner that holds the copy (sandbox.backend:
+	// vm, appcontainer, codex-elevated; "" for other copies).
+	Backend string
 	// key is the copy's slot in workspaceSyncState (copyKey of the project id and OS).
 	key string
 	// base is the manifest that was sent, by path (never changed after the copy starts). A
@@ -248,6 +252,9 @@ func syncView(pid string, s *projectSync) Map {
 	}
 	if s.DraftID != "" {
 		m["draft_id"] = s.DraftID
+	}
+	if s.Backend != "" {
+		m["backend"] = s.Backend
 	}
 	return m
 }
@@ -525,6 +532,18 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 	// longer exists gets private, the strictest level (KeyStore.TrustOf). Looked up before any
 	// lock is taken (in shared mode the key store asks Redis).
 	need := a.g.Keys.TrustOf(a.g.Keys.lookup(keyID))
+	// The Windows sandbox backends this project's Windows copy may use, in preference order: the
+	// gateway's ceiling, narrowed by the owner and by the flow file of main (flow_api.go). Read
+	// before any lock (it reads project files).
+	// SECURITY: a flow file that cannot be read or asks for more than is allowed stops the copy
+	// (fail closed); no allowed backend online is no_capacity, never a weaker backend (NIST AC-6).
+	var winAllowed []string
+	if osWant == syncOSWindows {
+		var err error
+		if winAllowed, err = a.g.windowsBackendsFor(pr); err != nil {
+			return nil, 0, flowAPIErr(err)
+		}
+	}
 	refs := make([]syncRef, 0, len(srcFiles))
 	var total int64
 	for p, e := range srcFiles {
@@ -557,7 +576,8 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 		return nil, 0, newErr(409, "the copy's changes are being collected", "delta_in_progress")
 	case prev != nil && prev.State == "ready" && prev.Manifest == digest && prev.Version == srcVersion && prev.DraftID == draftID &&
 		a.peerState(prev.PeerID, prev.session, offline) == "" && a.approved(prev.PeerID) && a.peerMeets(prev.PeerID, need) &&
-		prev.OS == osWant && a.peerRunsWindows(prev.PeerID) == (osWant == syncOSWindows):
+		prev.OS == osWant && a.peerRunsWindows(prev.PeerID) == (osWant == syncOSWindows) &&
+		(osWant != syncOSWindows || containsStr(winAllowed, a.peerBackend(prev.PeerID))):
 		c := *prev
 		a.wsync.mu.Unlock()
 		return syncView(id, &c), 200, nil // already there: nothing to send
@@ -573,8 +593,17 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 	// Pick a peer: the previous one when it still qualifies, else the least busy.
 	a.mu.Lock()
 	var best *attachedPeer
-	lowerOnly := false // some peer could hold the copy, but only below the required level
-	probing := false   // a Windows copy: some Windows runner is still being probed
+	lowerOnly := false                  // some peer could hold the copy, but only below the required level
+	probing := false                    // a Windows copy: some Windows runner is still being probed
+	backendOff := false                 // a Windows copy: some Windows runner uses a backend the project does not allow
+	rank := func(p *attachedPeer) int { // position of p's backend in the preference order
+		for i, b := range winAllowed {
+			if p.sandbox != nil && p.sandbox.Backend == b {
+				return i
+			}
+		}
+		return len(winAllowed)
+	}
 	winReq := &Requirements{OS: syncOSWindows}
 	now := a.now()
 	for _, p := range a.peers {
@@ -599,6 +628,12 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 			if !p.sandbox.Workspace {
 				continue
 			}
+			// SECURITY: only a backend the gateway, the owner and the flow file all allow
+			// (codex-restricted never: runnerAccepted already hides such a runner) (NIST AC-6).
+			if !containsStr(winAllowed, p.sandbox.Backend) {
+				backendOff = true
+				continue
+			}
 			if plat, wait := a.routingPlatform(p, winReq); !winReq.Meets(plat) {
 				probing = probing || wait
 				continue
@@ -612,7 +647,8 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 			best = p
 			break
 		}
-		if best == nil || p.active < best.active || (p.active == best.active && p.peerID < best.peerID) {
+		if best == nil || (win && rank(p) < rank(best)) ||
+			((!win || rank(p) == rank(best)) && (p.active < best.active || (p.active == best.active && p.peerID < best.peerID))) {
 			best = p
 		}
 	}
@@ -627,6 +663,8 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 			e := newErr(503, "the Windows sandbox runners are still being probed; retry shortly", "no_capacity")
 			e.retry = 5
 			return nil, 0, e
+		case osWant == syncOSWindows && backendOff:
+			return nil, 0, newErr(503, "no attached Windows sandbox runner uses a backend this project allows ("+strings.Join(winAllowed, ", ")+")", "no_capacity")
 		case osWant == syncOSWindows:
 			return nil, 0, newErr(503, "no attached node with a confirmed Windows sandbox runner can hold this workspace", "no_capacity")
 		}
@@ -642,6 +680,10 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 	body := Map{"workspace_id": wsID, "project_id": id, "version": srcVersion, "files": list,
 		"total_bytes": total, "manifest_sha256": digest, "grant": token, "origin": "public"}
 	peerID, sess := best.peerID, best.tokenHash
+	backend := ""
+	if osWant == syncOSWindows && best.sandbox != nil {
+		backend = best.sandbox.Backend
+	}
 	cid, ch, queued := a.enqueueLocked(best, "workspace_materialize", body, true)
 	if queued && prev != nil && prev.PeerID != "" && prev.PeerID != peerID {
 		// SECURITY: the project moves to another node, so the node that held it deletes its
@@ -658,7 +700,8 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 		return nil, 0, newErr(503, "the node is busy; retry shortly", "busy")
 	}
 	st := &projectSync{PeerID: peerID, session: sess, WorkspaceID: wsID, Version: srcVersion, DraftID: draftID, Manifest: digest,
-		State: "pending", Files: len(refs), Bytes: total, StartedAt: time.Now().Unix(), base: base, OS: osWant, key: key}
+		State: "pending", Files: len(refs), Bytes: total, StartedAt: time.Now().Unix(), base: base, OS: osWant, key: key,
+		Backend: backend}
 	a.wsync.projects[key] = st
 	a.wsync.pending++
 	c := *st
@@ -950,6 +993,16 @@ func (a *nodeAttach) copyOnWindows(pid string) bool {
 // answered (the Windows VM boots in about a minute) is not reused for a copy asked for without "os": the next copy
 // start moves it to a Linux node, since most of a copy's sandbox tools run POSIX commands. Takes a.mu (lock order:
 // wsync.mu, then a.mu).
+// peerBackend is the Windows sandbox backend a peer's runner reports ("" when none). Takes a.mu.
+func (a *nodeAttach) peerBackend(peerID string) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if p := a.peers[peerID]; p != nil && p.sandbox != nil {
+		return p.sandbox.Backend
+	}
+	return ""
+}
+
 func (a *nodeAttach) peerRunsWindows(peerID string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()

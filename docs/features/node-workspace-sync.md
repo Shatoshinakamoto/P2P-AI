@@ -93,6 +93,34 @@ other. The routing rules above still decide which node may hold which kind, so t
 - Deleting the project drops every copy on every node that holds one.
 - The universal sandbox copy (ADR-035 U2) and macOS copies (U8) are later phases.
 
+### Windows sandbox backends (2026-11-30)
+
+A Windows runner says how it isolates code in its sandbox record, next to `isolation`:
+
+| `backend` | Where code runs | `isolation` |
+|---|---|---|
+| `vm` | The Windows VM behind the node | `container` |
+| `appcontainer` | The desktop, in the AppContainer toolkit | `host-os` |
+| `codex-elevated` | The desktop, as the Codex sandbox user with its firewall rules (helper `p2p-winbox-codex.exe`) | `host-os` |
+| `codex-restricted` | The desktop, with a restricted token; reads and network are not limited | `host-os` |
+
+`backends` lists every backend the node can serve and must hold `backend`. Both are allow-lists. A record whose
+backend does not match its isolation (for example `vm` on the host, or a Codex mode in a container) is invalid, and
+the node gets no code. Records from before the field are read as `vm` (container) or `appcontainer` (host-os).
+
+- **Codex restricted never gets code from this gateway**, whatever the origin or switch: such a runner is treated
+  as having no runner. It is only for commands a person starts on their own computer (IDE, TandemForge).
+- `appcontainer` and `codex-elevated` are host runners, so they get code only with `GATEWAY_ACCEPT_HOST_RUNNERS`,
+  and public-network or master code only with `GATEWAY_PUBLIC_HOST_CODE`, as before.
+- A Windows copy (`{"os": "windows"}`) goes only to a runner whose backend is in the project's list: the gateway's
+  `GATEWAY_FLOW_WINDOWS_BACKENDS`, narrowed by the owner's `windows_backends` setting and by `windows.backends` in
+  the flow file of main ([files/flow-file.md](../files/flow-file.md)). The list is a preference order: the first
+  backend with a free runner wins, and a copy already on an allowed backend stays where it is.
+- No allowed backend online is `no_capacity` (503) naming the allowed list; the gateway never falls back to a
+  weaker backend. A flow file that is invalid or asks for more than is allowed stops the copy with 422 and the flow
+  error code.
+- The sync state and `GET .../copies` show `backend`.
+
 ### Copies made from a draft (ADR-035 U4a, 2026-11-24)
 
 A copy can be made from a draft line instead of main ([project-drafts.md](project-drafts.md)):

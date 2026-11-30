@@ -7752,7 +7752,7 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](do
 | `GET` | `/v1/projects/{id}/flow` | viewer | The effective flow of the main version and where each value came from; `?name=` reads `.p2p-ai/flows/<name>.*`, `?preset=` previews a preset; notes and `AGENTS.md` come back marked untrusted. Flow problems are 422 with `code`, `path`, `line`, `files` | [files/flow-file.md](docs/files/flow-file.md) |
 | `POST` | `/v1/projects/{id}/flow/validate` | viewer | Check a candidate file `{text, path? \| format?, convert_to?}` against this project's policy; optional conversion to another form | |
 | `GET` | `/v1/projects/{id}/flow/settings` | viewer | The owner's flow settings, the gateway ceiling and the effective result | |
-| `PUT` | `/v1/projects/{id}/flow/settings` | owner | Replace the owner's flow settings (`copy_kinds`, `sync_methods`, `public`, `allow_registries`, `auto_writes`, `auto_exec`, `default_preset`, `persist_universal`) | |
+| `PUT` | `/v1/projects/{id}/flow/settings` | owner | Replace the owner's flow settings (`copy_kinds`, `sync_methods`, `public`, `allow_registries`, `auto_writes`, `auto_exec`, `default_preset`, `persist_universal`, `windows_backends`) | |
 | `POST` | `/v1/projects/{id}/drafts` | editor | Start a draft line from the current main version `{label?}`; at most 16 per project | [project-drafts.md](docs/features/project-drafts.md) |
 | `GET` | `/v1/projects/{id}/drafts` | viewer | List drafts, newest first, with `main_version` and `main_moved` | |
 | `GET` | `/v1/projects/{id}/drafts/{draft_id}` | viewer | One draft | |
@@ -26520,6 +26520,34 @@ other. The routing rules above still decide which node may hold which kind, so t
 - Deleting the project drops every copy on every node that holds one.
 - The universal sandbox copy (ADR-035 U2) and macOS copies (U8) are later phases.
 
+#### Windows sandbox backends (2026-11-30)
+
+A Windows runner says how it isolates code in its sandbox record, next to `isolation`:
+
+| `backend` | Where code runs | `isolation` |
+|---|---|---|
+| `vm` | The Windows VM behind the node | `container` |
+| `appcontainer` | The desktop, in the AppContainer toolkit | `host-os` |
+| `codex-elevated` | The desktop, as the Codex sandbox user with its firewall rules (helper `p2p-winbox-codex.exe`) | `host-os` |
+| `codex-restricted` | The desktop, with a restricted token; reads and network are not limited | `host-os` |
+
+`backends` lists every backend the node can serve and must hold `backend`. Both are allow-lists. A record whose
+backend does not match its isolation (for example `vm` on the host, or a Codex mode in a container) is invalid, and
+the node gets no code. Records from before the field are read as `vm` (container) or `appcontainer` (host-os).
+
+- **Codex restricted never gets code from this gateway**, whatever the origin or switch: such a runner is treated
+  as having no runner. It is only for commands a person starts on their own computer (IDE, TandemForge).
+- `appcontainer` and `codex-elevated` are host runners, so they get code only with `GATEWAY_ACCEPT_HOST_RUNNERS`,
+  and public-network or master code only with `GATEWAY_PUBLIC_HOST_CODE`, as before.
+- A Windows copy (`{"os": "windows"}`) goes only to a runner whose backend is in the project's list: the gateway's
+  `GATEWAY_FLOW_WINDOWS_BACKENDS`, narrowed by the owner's `windows_backends` setting and by `windows.backends` in
+  the flow file of main ([files/flow-file.md](docs/files/flow-file.md)). The list is a preference order: the first
+  backend with a free runner wins, and a copy already on an allowed backend stays where it is.
+- No allowed backend online is `no_capacity` (503) naming the allowed list; the gateway never falls back to a
+  weaker backend. A flow file that is invalid or asks for more than is allowed stops the copy with 422 and the flow
+  error code.
+- The sync state and `GET .../copies` show `backend`.
+
 #### Copies made from a draft (ADR-035 U4a, 2026-11-24)
 
 A copy can be made from a draft line instead of main ([project-drafts.md](docs/features/project-drafts.md)):
@@ -28775,7 +28803,7 @@ None new. Standard library and the gateway's existing project store.
 ### 8. Test evidence
 
 `internal/gateway/drafts_sync_test.go`: node copies of a draft, collections into the draft, main untouched,
-refusals. `internal/gateway/drafts_test.go`: lifecycle and roles, promote conflicts and delete, flow files need owner
+refusals (cloud run [2026-11-24_055927Z_gateway-drafts_c0e3755](HistoryTest/runs/2026-11-24_055927Z_gateway-drafts_c0e3755/RUN.md)). `internal/gateway/drafts_test.go`: lifecycle and roles, promote conflicts and delete, flow files need owner
 confirmation, limits, tamper and persistence across a restart. PC runs are listed in
 [HistoryTest/README.md](HistoryTest/README.md) under area `gateway-drafts`.
 
@@ -34632,7 +34660,7 @@ HistoryTest evidence. Releases stay paused.
 | Phase | What | Repository | Depends on |
 |---|---|---|---|
 | U0 | This design, ADR-035, Nexus Engine docs | P2P-AI, nexus-engine | (this PR) |
-| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](docs/features/project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](docs/features/node-workspace-sync.md)); OS-named tools still to do | P2P-AI | S2 |
+| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](docs/features/project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](docs/features/node-workspace-sync.md)); OS-named tools still to do. **Built 2026-11-30:** Windows sandbox backends for Windows copies (`vm`, `appcontainer`, Codex modes; with the Codex Windows sandbox helper) | P2P-AI | S2 |
 | U2 | `universal-lite-debian12` image, persistent runner mode, compose service, options, isolation probe | P2P-AI | S4, S5 |
 | U3 | Universal tool host: `filesystem`, `git`, `code`, `quality`, `build`, `sync` toolkits | P2P-AI | U1, U2 |
 | U4 | Sync push/pull/promote, conflict rules, portability checks, same-machine cache (`drafts`). **Built 2026-11-24 (U4a):** node copies of a draft and collections into the draft ([node-workspace-sync.md](docs/features/node-workspace-sync.md)); portability checks and the cache still to do | P2P-AI | U1 |
@@ -50033,6 +50061,7 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_FLOW_ALLOW_REGISTRIES` | boolean | `false` | `true`, `false` | no | Flows may ask for `network: registries` when the owner also allows it. Security: supply-chain exposure; keep `false` unless the egress allow-list is on (NIST SP 800-161). |
 | `GATEWAY_FLOW_MAX_STEPS` | integer | `200` | 1-1000 | no | Most model steps any flow may set. |
 | `GATEWAY_FLOW_WALL_MINUTES` | integer | `120` | 1-1440 | no | Longest run any flow may set. |
+| `GATEWAY_FLOW_WINDOWS_BACKENDS` | list | `vm,appcontainer,codex-elevated` | `vm`, `appcontainer`, `codex-elevated` | no | Windows sandbox backends that Windows project copies may use, in preference order. Owners and flow files can only narrow it. Security: `codex-restricted` is a start-up error (it limits neither reads nor network); `appcontainer` and `codex-elevated` run on the host, so they also need `GATEWAY_ACCEPT_HOST_RUNNERS` (NIST AC-6, AC-4). |
 | `GATEWAY_FLOW_IMAGES` | list | empty | `kind=name,...` | no | Signed image names a flow may pick per copy kind; empty means flows keep the setup default. Security: names only, no registry; only add images from the signed list (SLSA, NIST SI-7). |
 | `GATEWAY_CONTEXT_POOL` | boolean | `false` | `true`, `false` | no | Turns on the per-project context pool: editors build an index of a project's text files, viewers search and outline it (`/v1/projects/{id}/context`, the `context_*` tools; [features/context-pool.md](docs/features/context-pool.md)). Derived data lives under `GATEWAY_WORKSPACE_DIR/context-pool` and is deleted with the project. Security: roles on every call; text files only, after a digest check; limits on files, bytes, chunks and build time; off by default. |
 | `GATEWAY_ORCHESTRATION_TOOLS` | bool | `false` | `true`, `false` | no | Experimental: offers the `orchestration` toolkit (the `environments` tool) to agent runs and MCP sessions. Security: the tool lists environments without node names and only for nodes at the run's trust level ([features/toolkit-orchestration.md](docs/features/toolkit-orchestration.md)). |
@@ -52516,6 +52545,8 @@ stages:
 approvals:
   writes: auto-in-copy
   exec: ask
+windows:
+  backends: [codex-elevated, vm]
 ---
 # Notes for the model
 Keep the public API unchanged. Prefer small commits.
@@ -52553,6 +52584,7 @@ Form B is the same keys in TOML between `+++` lines. Forms C and D are the heade
 | `persist_universal` | bool | setup default | | |
 | `network` | string | `none` | `none`, `registries` | `registries` needs the operator and the owner |
 | `instructions` | path | none | `.md` or `.txt` inside the project, no `..` | Text is shown to the model as untrusted project notes |
+| `windows.backends` | list | gateway and owner list (default `vm`, `appcontainer`, `codex-elevated`) | `vm`, `appcontainer`, `codex-elevated`, in preference order | Narrow only (`policy_narrow_only`). `codex-restricted` is refused (`flow_invalid`): it limits neither reads nor network. No allowed backend online gives `no_capacity`, never a weaker backend |
 
 Unknown keys are errors with the key path, so typos never pass silently.
 
@@ -55160,6 +55192,13 @@ lists and path checks only, which must report `network: "host"`). Any other valu
 gateway sends no code to that peer. A gateway sends code to a `host-os` peer only with `GATEWAY_ACCEPT_HOST_RUNNERS`,
 to a `policy-only` peer only with `GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS` as well, and code with `origin: public_network`
 to either only with `GATEWAY_PUBLIC_HOST_CODE`; all three default to off (`docs/features/tandemforge-interop.md`).
+A Windows runner may also carry `backend` and `backends` (added 2026-11-30, with the Codex Windows sandbox helper):
+`backend` is the sandbox in use, one of `vm` (the Windows VM, isolation `container`), `appcontainer`, `codex-elevated`
+or `codex-restricted` (all three on the host, isolation `host-os`); `backends` lists every one the node can serve and
+must hold `backend`. A value outside the list, a backend that does not match the isolation, or a backend on a
+non-Windows runner makes the record invalid. A record without the field is read as `vm` (container) or `appcontainer`
+(host-os). The Go gateway never sends code to a `codex-restricted` runner, and places a Windows project copy only on a
+backend the project allows (`docs/features/node-workspace-sync.md`, "Windows sandbox backends").
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
 2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata").

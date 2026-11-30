@@ -134,6 +134,9 @@ func (f Flow) Clone() *Flow {
 	if f.PersistUniversal != nil {
 		c.PersistUniversal = bp(*f.PersistUniversal)
 	}
+	if f.Windows != nil {
+		c.Windows = &Windows{Backends: append([]string(nil), f.Windows.Backends...)}
+	}
 	c.Images = cloneMap(f.Images)
 	c.Models = cloneMap(f.Models)
 	c.Stages = make([]Stage, len(f.Stages))

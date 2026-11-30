@@ -107,6 +107,13 @@ lists and path checks only, which must report `network: "host"`). Any other valu
 gateway sends no code to that peer. A gateway sends code to a `host-os` peer only with `GATEWAY_ACCEPT_HOST_RUNNERS`,
 to a `policy-only` peer only with `GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS` as well, and code with `origin: public_network`
 to either only with `GATEWAY_PUBLIC_HOST_CODE`; all three default to off (`docs/features/tandemforge-interop.md`).
+A Windows runner may also carry `backend` and `backends` (added 2026-11-30, with the Codex Windows sandbox helper):
+`backend` is the sandbox in use, one of `vm` (the Windows VM, isolation `container`), `appcontainer`, `codex-elevated`
+or `codex-restricted` (all three on the host, isolation `host-os`); `backends` lists every one the node can serve and
+must hold `backend`. A value outside the list, a backend that does not match the isolation, or a backend on a
+non-Windows runner makes the record invalid. A record without the field is read as `vm` (container) or `appcontainer`
+(host-os). The Go gateway never sends code to a `codex-restricted` runner, and places a Windows project copy only on a
+backend the project allows (`docs/features/node-workspace-sync.md`, "Windows sandbox backends").
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
 2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata").

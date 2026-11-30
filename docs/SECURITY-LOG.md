@@ -1,3 +1,12 @@
+## 2026-11-30 — Windows sandbox backends: Codex modes kept within the existing trust gates
+- **Type:** hardening (new code with controls built in)
+- **CVE / CWE / advisory:** none fixed. Controls for CWE-20, CWE-269, CWE-15, CWE-636.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/runs.go`, `node_workspace.go`, `flow_api.go`, `config.go`, `admin_ui.go`, `internal/flow/schema.go`, `policy.go`, `presets.go`.
+- **What changed:** the sandbox record's new `backend`/`backends` fields are allow-lists that must match `isolation` (vm only in a container, AppContainer and Codex modes only as host-os), otherwise the record is invalid; a Codex restricted-token runner (no read or network limits) is never sent code of any origin; Windows copies go only to backends allowed by the gateway ceiling AND the owner AND the flow file of main, with no fall back to a weaker backend; `codex-restricted` is refused in `GATEWAY_FLOW_WINDOWS_BACKENDS` (start-up error), owner settings (400) and flow files (`flow_invalid`).
+- **Why it is secure now:** deny by default and least privilege for the new Windows backends (NIST AC-6, AC-4, CM-7); the existing host-runner switches still gate AppContainer and Codex elevated (ADR-028); fail closed on invalid input (OWASP ASVS V5.1).
+- **Verification:** `go test ./internal/flow/ ./internal/gateway/` (TestWindowsBackends, TestSandboxBackendParse, TestFlowConfigWindowsBackends, TestWindowsCopyBackends); HistoryTest run under area `gateway-windows-backends`.
+
 ## 2026-11-24 — Flow file parser, flow routes, project drafts, one copy per kind and sync through drafts (ADR-035 U5a, U5b, U1a, U1b, U4a)
 - **Type:** hardening (new code with controls built in)
 - **CVE / CWE / advisory:** none fixed. Controls for CWE-15, CWE-22, CWE-269, CWE-362, CWE-400, CWE-532, CWE-770, CWE-776, CWE-798, CWE-209.
