@@ -1,3 +1,23 @@
+## 2026-11-30 - Public STUN by default and master gateway opt in (ADR-037 phase P1)
+
+### Added
+- `setup.sh --stun public|custom|off` (default `public`): the connectivity agents and the desktop NAT check ask
+  Google, Cloudflare and Nextcloud STUN servers unless the person types their own list (`custom`, implied by
+  `--stun-servers`) or turns STUN off. Setup writes `P2P_REACH_STUN_MODE` and prints which servers are asked.
+- `options.json` option `stun` (Connectivity group, not experimental); `stun-servers` is now "Your STUN servers" and
+  only counts with `stun` = `custom` (`requires`).
+- Desktop Connectivity page: a "Source" row for the STUN list (public, your own, off).
+- [features/desktop-config-gateway-sandbox.md](features/desktop-config-gateway-sandbox.md) and ADR-037 (accepted):
+  the desktop setup plan, phases P1 to P6.
+
+### Changed
+- Sharing with the P2P-AI master gateway is opt in: `setup.sh --master` defaults to `off`; the Go gateway's
+  `GATEWAY_MASTER` defaults to `off`; the Go node's `serve_master` defaults to `false` (`P2P_NODE_SERVE_MASTER`
+  default `0`); the volunteer compose files fall back to `off`/`0`. Choosing On in the app needs the second
+  confirmation. The desktop app fetches the P2P-AI-Stuns list only when `P2P_MASTER=on`.
+- The master option's warning and the setup note now say STUN still works through the chosen STUN servers.
+- Desktop "Set up again" reads `P2P_REACH_STUN_MODE` back; an older setup with a typed list comes back as `custom`.
+
 ## 2026-11-30 - Universal image: gitleaks reports its version
 
 ### Fixed

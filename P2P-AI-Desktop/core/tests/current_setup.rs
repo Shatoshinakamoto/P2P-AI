@@ -185,10 +185,33 @@ fn master_opt_out_and_stun_servers_come_back() {
         c.values["stun-servers"],
         json!("stun.cloudflare.com:3478,stun.nextcloud.com:3478")
     );
+    // ADR-037: a setup from before P2P_REACH_STUN_MODE with a typed list comes back as "custom".
+    assert_eq!(c.values["stun"], json!("custom"));
     let bad = "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_MASTER=--force\n\
                P2P_REACH_STUN_SERVERS=stun:x;id\n";
     let c = from_env(&cat, bad).unwrap();
     assert!(!c.values.contains_key("master") && !c.values.contains_key("stun-servers"));
+}
+
+/// ADR-037: setup writes the public set into P2P_REACH_STUN_SERVERS too; with mode public (or off) the list never
+/// comes back as a typed list, so Replace keeps "public" and does not send a list setup would refuse.
+#[test]
+fn stun_mode_comes_back_and_public_list_is_not_typed() {
+    let cat = catalog();
+    let env =
+        "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_MASTER=on\n\
+               P2P_REACH_STUN_MODE=public\n\
+               P2P_REACH_STUN_SERVERS=stun.l.google.com:19302,stun.cloudflare.com:3478\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.values["master"], json!("on"));
+    assert!(!c.values.contains_key("stun-servers"));
+    assert_eq!(c.values["stun"], json!("public"));
+    let env = "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_REACH_STUN_MODE=off\n\
+               P2P_REACH_STUN_SERVERS=\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.values["stun"], json!("off"));
+    let env = "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_REACH_STUN_MODE=google\n";
+    assert!(!from_env(&cat, env).unwrap().values.contains_key("stun"));
 }
 
 #[test]

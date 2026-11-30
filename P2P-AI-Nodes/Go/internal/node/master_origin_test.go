@@ -1,6 +1,7 @@
 package node
 
-// master_origin_test.go -- ADR-032 phase 2: the node's serve_master opt-out. Default true (opt-out); with false a
+// master_origin_test.go -- ADR-032 phase 2 / ADR-037: the node's serve_master switch. Default false (opt in since
+// ADR-037); with false a
 // command of origin "master" is refused with origin_denied before any handler, whatever the gateway sent (CWE-636);
 // the setting is reported in the capabilities and parsed as a strict boolean.
 
@@ -9,14 +10,14 @@ import (
 	"testing"
 )
 
-func TestServeMasterDefaultOnAndStrict(t *testing.T) {
+func TestServeMasterDefaultOffAndStrict(t *testing.T) {
 	base := `{"node_name":"n","gateway_url":"https://gw.example.org","gateway_id":"g","gateway_public_key_hex":"` + strings.Repeat("ab", 32) + `"`
 	c, err := ParseConfig([]byte(base + `}`))
-	if err != nil || !c.ServeMaster || c.ServePublicNetwork {
-		t.Fatalf("defaults: serve_master must be on, serve_public_network off: %v %+v", err, c)
+	if err != nil || c.ServeMaster || c.ServePublicNetwork {
+		t.Fatalf("defaults: serve_master and serve_public_network must be off: %v %+v", err, c)
 	}
-	if c, err = ParseConfig([]byte(base + `,"serve_master":false}`)); err != nil || c.ServeMaster {
-		t.Fatalf("opt-out not read: %v", err)
+	if c, err = ParseConfig([]byte(base + `,"serve_master":true}`)); err != nil || !c.ServeMaster {
+		t.Fatalf("opt-in not read: %v", err)
 	}
 	if _, err = ParseConfig([]byte(base + `,"serve_master":"no"}`)); err == nil {
 		t.Fatal("a non-boolean serve_master was accepted")
@@ -29,13 +30,14 @@ func TestMasterOriginRefusedWhenOptedOut(t *testing.T) {
 	ol.Loaded["llama3.2:1b"] = true
 	ol.mu.Unlock()
 	cycle(t, n)
-	// Default: master work is served like any PUBLIC-mode work; public_network is not.
+	// Opted in: master work is served like any PUBLIC-mode work; public_network (not opted in) is not.
+	n.Cfg.ServeMaster = true
 	gw.Send(infoCmd("m-on", map[string]any{"origin": "master"}), EnvOpts{})
 	gw.Send(infoCmd("pn-off", map[string]any{"origin": "public_network"}), EnvOpts{})
 	cycle(t, n)
 	waitFor(t, func() bool { return gw.Result("m-on") != nil && gw.Result("pn-off") != nil })
 	if r := gw.Result("m-on"); r["ok"] != true {
-		t.Fatalf("default serve_master must serve: %v", r)
+		t.Fatalf("serve_master=true must serve: %v", r)
 	}
 	if r := gw.Result("pn-off"); r["ok"] == true {
 		t.Fatalf("public_network served by default: %v", r)

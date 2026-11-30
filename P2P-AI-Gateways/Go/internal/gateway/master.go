@@ -10,7 +10,8 @@ package gateway
 //
 // Settings:
 //
-//	GATEWAY_MASTER            on (default) | off. off = never contact the master: no member link, no master work.
+//	GATEWAY_MASTER            on | off (default, opt in since ADR-037). off = never contact the master: no member
+//	                          link, no master work. STUN does not depend on it (setup.sh --stun, ADR-037).
 //	GATEWAY_MASTER_URL        the master's https member address; default DefaultMasterURL (empty until the master is
 //	                          live). Empty = sharing is on but dormant: nothing is sent anywhere.
 //	GATEWAY_MASTER_HUB_KEYS   the master's command public keys (64 hex, one or two during a rotation); default
@@ -63,7 +64,8 @@ var (
 // g is parseEnv's lookup (GATEWAY_ prefix added, default returned when unset); set reports whether the operator set a
 // variable explicitly. Returns an error for a bad GATEWAY_MASTER value, URL or key; it does no I/O.
 func applyMaster(c *Config, g func(k, d string) string, set func(k string) bool) error {
-	c.Master = strings.ToLower(strings.TrimSpace(g("MASTER", "on")))
+	// SECURITY: off unless the operator opts in (ADR-037, 2026-11-30; NIST CM-7 least functionality).
+	c.Master = strings.ToLower(strings.TrimSpace(g("MASTER", "off")))
 	switch c.Master {
 	case "on", "off":
 	default:

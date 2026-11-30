@@ -115,21 +115,29 @@ test("ADR-032: the STUN servers option offers the TandemForge template, and only
   assert.equal(p.length, 1);
   assert.equal(p[0].label, "Use TandemForge template");
   assert.equal(p[0].value.split(",").length, 4);
-  assert.deepEqual(toRequest(list, "both", { "stun-servers": p[0].value }, new Set(["stun-servers"]), false).values, { "stun-servers": p[0].value });
+  // ADR-037: the typed list counts only with STUN set to "custom"; with the default (public) it is not sent at all.
+  assert.deepEqual(
+    toRequest(list, "both", { stun: "custom", "stun-servers": p[0].value }, new Set(["stun", "stun-servers"]), false).values,
+    { stun: "custom", "stun-servers": p[0].value },
+  );
+  assert.deepEqual(toRequest(list, "both", { "stun-servers": p[0].value }, new Set(["stun-servers"]), false).values, {});
+  assert.equal(opt("stun").default, "public");
   // SECURITY: a preset that breaks the pattern or reads as an option is never offered (CWE-20, CWE-88).
   const bad = { ...o, presets: [{ label: "x", value: "--force" }, { label: "y", value: "stun:a.example.org:1" }] };
   assert.deepEqual(presetsOf(list, bad), []);
   assert.deepEqual(presetsOf(list, { ...opt("browser"), presets: [{ label: "On", value: "1" }] }), []);
 });
 
-test("ADR-032: the master switch is on by default and warns only when off", () => {
+test("ADR-037: the master switch is off by default (opt in) and warns while off", () => {
   const o = opt("master");
-  assert.equal(o.default, "on");
+  assert.equal(o.default, "off");
   assert.deepEqual(warningsFor(o, "on"), []);
   const w = warningsFor(o, "off");
   assert.equal(w.length, 1);
   assert.match(w[0], /port forwarding/);
-  assert.deepEqual(toRequest(list, "node", { master: "off" }, new Set(), false).values, { master: "off" });
+  // Turning it on sends the gateway's advert to the master, so it needs the second confirmation.
+  assert.ok(needsConfirmation(list, { master: "on" }, new Set()).some((x) => x.id === "master"));
+  assert.deepEqual(toRequest(list, "node", { master: "on" }, new Set(["master"]), false).values, { master: "on" });
 });
 
 test("a new setup starts from the all-in-one layout, and the Windows VM still needs its confirmations", () => {

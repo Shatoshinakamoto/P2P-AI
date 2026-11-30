@@ -26,7 +26,7 @@ const MAX_LINE: usize = 4096;
 /// `.env` keys read back, the option each one fills, and the roles in which it means that option. The other keys
 /// are either derived by setup (paths, group ids, probe lists) or lossy (the web mode), so the form keeps its default
 /// for them.
-const MAP: [(&str, &str); 16] = [
+const MAP: [(&str, &str); 17] = [
     ("P2P_NODE_NAME", "name"),
     ("P2P_GATEWAY_ID", "gateway-id"),
     ("P2P_PUBLIC_HOST", "public-host"),
@@ -41,6 +41,11 @@ const MAP: [(&str, &str); 16] = [
     // ADR-032 (2026-11-21): an opt-out of the master gateway and the chosen STUN servers must survive Set up again
     // with Replace; otherwise the form would show the defaults (sharing on, no STUN servers) and quietly undo them.
     ("P2P_MASTER", "master"),
+    // ADR-037 (2026-11-30): the STUN choice (public, custom, off). Setup writes the public list into
+    // P2P_REACH_STUN_SERVERS too, so the typed list comes back only for "custom" (stun-servers requires stun=custom
+    // and is dropped below otherwise); a setup from before ADR-037 has no mode and falls back to the rule in
+    // from_env.
+    ("P2P_REACH_STUN_MODE", "stun"),
     ("P2P_REACH_STUN_SERVERS", "stun-servers"),
     // Added 2026-11-21 (container engines W3): the engine the setup was made with, so Replace keeps Podman.
     ("P2P_CONTAINER_ENGINE", "engine"),
@@ -168,6 +173,17 @@ pub fn from_env(cat: &Catalog, env: &str) -> Option<Current> {
         && cat.get("windows").is_some_and(|o| o.offered_in(role))
     {
         values.insert("windows".to_string(), Value::Bool(true));
+    }
+    // A setup made before ADR-037 has P2P_REACH_STUN_SERVERS but no P2P_REACH_STUN_MODE: a typed list was the
+    // person's own (custom); an empty one keeps the new default (public).
+    if !values.contains_key("stun") && values.contains_key("stun-servers") {
+        if let Some(o) = cat.get("stun") {
+            let v = Value::String("custom".to_string());
+            // SECURITY: still checked against the options list's allow-list (CWE-20).
+            if o.offered_in(role) && cat.value_ok(o, &v, false) {
+                values.insert("stun".to_string(), v);
+            }
+        }
     }
     // Settings that only mean something with their parent option on are dropped when it is off, so the form never
     // sends a choice setup would refuse (website-admin-email needs website; the Windows settings need windows).

@@ -128,7 +128,8 @@ type Config struct {
 	// (command origin "public_network", docs/features/decentralized-network-design.md section 4.1). With false
 	// such a command is refused with origin_denied, even when the gateway is opted in. Opt-in, off by default.
 	ServePublicNetwork bool `json:"serve_public_network"`
-	// ServeMaster (default true, ADR-032 M5: opt-out) lets this node run work sent by the P2P-AI master gateway
+	// ServeMaster (default false since ADR-037, 2026-11-30: opt in; was opt-out under ADR-032 M5) lets this node run
+	// work sent by the P2P-AI master gateway
 	// (command origin "master"). With false such a command is refused with origin_denied, whatever the gateway says.
 	// The node's mode, sandbox and limits still apply to master work.
 	ServeMaster bool `json:"serve_master"`
@@ -155,7 +156,7 @@ func Defaults() Config {
 		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85, MaxRAMUtilPct: 95,
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
 		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
-		ServeMaster: true, Discovery: "off", DiscoveryProbes: 5, SelfTraining: defaultSelfTraining(), MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
+		ServeMaster: false, Discovery: "off", DiscoveryProbes: 5, SelfTraining: defaultSelfTraining(), MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
 	}
 }
 

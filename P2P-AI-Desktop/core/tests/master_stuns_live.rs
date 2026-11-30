@@ -47,7 +47,7 @@ fn live_registry_list_is_fetched_and_verified() {
     );
 
     // Another root key: the same live list is refused, nothing is shown.
-    let other = format!("P2P_MASTER_REGISTRY_URL={reg}\nP2P_MASTER_ROOT_KEYS=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n");
+    let other = format!("P2P_MASTER=on\nP2P_MASTER_REGISTRY_URL={reg}\nP2P_MASTER_ROOT_KEYS=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n");
     let bad = fetch_master_stuns(&other, now());
     assert_eq!(bad.state, "error");
     assert!(bad.servers.is_empty() && bad.preset.is_empty());

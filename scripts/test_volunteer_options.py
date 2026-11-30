@@ -108,11 +108,21 @@ class VolunteerOptions(unittest.TestCase):
         self.assertEqual(len(pr["value"].split(",")), 4)
 
     def test_master_switch_warns_when_off(self) -> None:
-        # ADR-032 phase 2: on by default (opt-out), and the cost of opting out is shown.
+        # ADR-037 (2026-11-30): off by default (opt in); the cost of staying off is shown, and STUN does not need it.
         o = self.opt(self.doc, "master")
-        self.assertEqual(o["default"], "on")
+        self.assertEqual(o["default"], "off")
         self.assertEqual([w["is"] for w in o["warns"]], ["off"])
         self.assertIn("port forwarding", o["warns"][0]["text"])
+        self.assertIn("STUN", o["warns"][0]["text"])
+
+    def test_stun_public_by_default(self) -> None:
+        # ADR-037: public STUN servers unless the person picks their own or off; the typed list only for custom, and
+        # the operators who see the address are named in the hint (CWE-359).
+        o = self.opt(self.doc, "stun")
+        self.assertEqual(o["default"], "public")
+        self.assertEqual(sorted(c["value"] for c in o["choices"]), ["custom", "off", "public"])
+        self.assertIn("Google", next(c["hint"] for c in o["choices"] if c["value"] == "public"))
+        self.assertEqual(self.opt(self.doc, "stun-servers")["requires"], [{"option": "stun", "is": "custom"}])
 
     def test_warning_must_be_plain_and_a_choice(self) -> None:
         d = copy.deepcopy(self.doc)

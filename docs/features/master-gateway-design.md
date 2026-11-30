@@ -1,5 +1,10 @@
 # Master gateway, P2P-AI-Stuns and the opt-out (design)
 
+> **Changed 2026-11-30 by [ADR-037](../DECISIONS.md):** sharing with the master is now **opt in** (`--master`,
+> `GATEWAY_MASTER` default `off`, node `serve_master` default `false`), replacing M1 and the default in M5 below; and
+> STUN no longer depends on the master: setup asks the public STUN servers by default (`--stun public|custom|off`).
+> See [desktop-config-gateway-sandbox.md](desktop-config-gateway-sandbox.md). The rest of this design stands.
+
 Status: **accepted 2026-11-21**: the maintainer chose the recommended answers to M1-M7 (section 8). Built so far:
 phase 1 (the STUN server setting with the "Use TandemForge template" preset) and phase 2 (the master on/off switch on
 gateways, the `master` origin and the `serve_master` switch on nodes, the desktop setting with its warning). See
