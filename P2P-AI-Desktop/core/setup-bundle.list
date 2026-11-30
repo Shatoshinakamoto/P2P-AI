@@ -104,6 +104,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/client_ip_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/code_nav_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/code_nav_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/codex_record_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/commit_local.go
 644 P2P-AI-Gateways/Go/internal/gateway/commit_patch.go
 644 P2P-AI-Gateways/Go/internal/gateway/commit_tools.go
@@ -319,6 +320,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/test_matrix_tool_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/test_results.go
 644 P2P-AI-Gateways/Go/internal/gateway/test_results_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/testdata/sandbox-info.codex-elevated.pc.json
 644 P2P-AI-Gateways/Go/internal/gateway/testdata/toolchain-manifest.release.json
 644 P2P-AI-Gateways/Go/internal/gateway/tool_bundles.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_bundles_test.go
