@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eae5920ea81de5fbdca7e29f58760a2d04b0f2e71021a69712212102e8487e9a",
+   "size": 1692
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "310c5aead4b11a57297faa4264d628f9630eee4fdacfa10dcdd69ddc8fce939d",
+   "size": 138
+  },
+  "logs/rerun-637-realtools.log": {
+   "sha256": "87f5e75cd09e4a173e1cea473a201bc26d7296b912644820823e0eb0d3a3e885",
+   "size": 265
+  },
+  "results/summary.txt": {
+   "sha256": "02ca4e080dbac446dd1bc3ea105b8a9cc33e763bb55b12f1fef317858f77aee3",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c78684811dc8389cd03fb4e9d55c071915831fc93fb59fcf3c0561b62b367aa",
+  "run_id": "2026-11-30_082140Z_local-ci-test-all_69adafd"
+ },
+ "run": {
+  "area": "local-ci-test-all",
+  "branch_or_pr": "PR 637",
+  "collected_utc": "2026-11-30T08:21:47Z",
+  "commit": "69adafdd",
+  "count_unit": "",
+  "date_utc": "2026-11-30T08:21:47Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_082147Z_local-ci-test-all_69adafd",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC rerun of the two real-tool tests that failed in local-ci",
+  "verdict": "pass",
+  "verdict_reason": "Check whether the failures were the PR's or load."
+ },
+ "schema": 1
+}

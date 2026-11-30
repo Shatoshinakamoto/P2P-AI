@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f330a70119d7bea60268f0445da174b306410c0be7ba5a5fd7bac991eee9d9d1",
+   "size": 2160
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "62fe4e2854c3cb878c98d3f1bdd4060f5052b3710b250f9d235b495f9007a42d",
+   "size": 138
+  },
+  "logs/test-all.log": {
+   "sha256": "a80c0389f52ff112448fbe2942d8f9dc242f1064d3b690b7854cc9e3fd325ca0",
+   "size": 2467414
+  },
+  "results/summary.txt": {
+   "sha256": "f23a48c97b308253333ba86865ca144470ea9bbab898fe48a38a3d5a7e91e2ff",
+   "size": 279
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c391821892237c2f761634ba43f79c2033b1b68bbf801acc0fae7f009a143eb7",
+  "run_id": "2026-11-30_074745Z_universal-container_2572afb"
+ },
+ "run": {
+  "area": "local-ci-test-all",
+  "branch_or_pr": "PR 637",
+  "collected_utc": "2026-11-30T08:21:41Z",
+  "commit": "69adafdd",
+  "count_unit": "",
+  "date_utc": "2026-11-30T08:21:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_082140Z_local-ci-test-all_69adafd",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {
+   "logs/test-all.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci test-all on PR 637 head 69adafdd",
+  "verdict": "fail",
+  "verdict_reason": "Record of truth for PR 637 (tests run only on the PC)."
+ },
+ "schema": 1
+}
