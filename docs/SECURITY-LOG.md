@@ -1,3 +1,17 @@
+## 2026-11-30 — Windows jobs runner gets the own gateway's public key
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-345 (the runner checks every job's gateway signature with this key)
+- **Severity:** none (a start failure, no exposure)
+- **Affected:** `deploy/volunteer/setup.sh`, `P2P-AI-Desktop/core/src/winjobs.rs`, the app's `winjobs_start`
+- **What changed:** with role Both the key is copied from the running gateway container to `gateway/` (setup at start;
+  the app at Start runner when missing, with fixed `docker compose cp` arguments). `winjobs::key_ok` accepts only one
+  64-hex key, read with a 256-byte limit.
+- **Why it is secure now:** the key is public data from our own gateway container, not an operator input (CWE-345);
+  fixed command arguments (CWE-88); a strict format check before the runner gets the path (CWE-20).
+- **Verification:** core winjobs tests 7/7, setup tests 9/9, UI 23/23 (HistoryTest
+  `2026-11-30_231433Z_p2-runner-key_b023622`); PC click-through 7/7 with a job running as the Codex sandbox account
+  (`2026-11-30_231532Z_p2-click-through_b023622`).
+
 ## 2026-11-30 — Own gateway accepts host-OS runners only with Windows jobs on this computer
 - **Type:** hardening (scoped relaxation of a default)
 - **CVE / CWE / advisory:** none; NIST AC-4, CM-7

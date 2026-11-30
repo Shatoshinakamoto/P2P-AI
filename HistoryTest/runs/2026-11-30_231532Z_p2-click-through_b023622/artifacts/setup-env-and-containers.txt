@@ -1,0 +1,17 @@
+.env lines written by the app's Set up (setup folder %APPDATA%\P2P-AI\deploy\volunteer; no secret lines):
+COMPOSE_FILE=compose.yml:compose.browser.yml:compose.windows-host.yml:compose.windows-host-local.yml
+P2P_CONTAINER_ENGINE=docker
+P2P_WINDOWS_AUTO=0
+P2P_WINDOWS_JOBS=codex-elevated
+GATEWAY_EXEC=admin
+P2P_WINDOWS_HOST_RUNNER_PORT=7400
+
+docker ps after Set up (all started by Set up):
+p2p-volunteer-p2p-node-1 Up
+p2p-volunteer-web-1 Up (healthy)
+p2p-volunteer-p2p-node-windows-host-1 Up
+p2p-volunteer-sandbox-1 Up (healthy)
+p2p-volunteer-egress-1 Up (healthy)
+p2p-volunteer-windows-host-bridge-1 Up (healthy)
+p2p-volunteer-gateway-1 Up (healthy)
+p2p-volunteer-ollama-guard-1 Up (healthy)

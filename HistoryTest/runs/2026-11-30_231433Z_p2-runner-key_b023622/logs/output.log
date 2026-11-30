@@ -1,0 +1,18 @@
+
+running 7 tests
+test actions_map_to_fixed_arguments_only ... ok
+test action_result_is_read_strictly ... ok
+test check_answer_is_read_strictly ... ok
+test port_defaults_and_info ... ok
+test runner_settings_refused_when_not_asked_or_unsafe ... ok
+test runner_settings_are_fixed_and_loopback_only ... ok
+test gateway_key_is_checked_and_own_gateway_found ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+Ran 9 tests in 0.467s
+
+OK
+# pass 23
+# fail 0
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.74s

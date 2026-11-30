@@ -7,6 +7,12 @@
   gateway's operator still decides for their gateway. Found while preparing the PC click-through.
 - With `--dev-tools`, `--windows-jobs codex-elevated` also turns on `GATEWAY_EXEC=admin` (a Windows environment to run
   in), as the Linux environment and the Windows VM already did.
+- Start runner failed with role Both ("the gateway's public key is not in gateway/ yet"): the own gateway's key lived
+  only in its volume. `setup.sh` now copies it to `gateway/` when it starts the stack with Windows jobs on this
+  computer, and the app copies it from the running gateway at Start runner when it is missing (the format is checked:
+  64 lowercase hex). Found in the PC click-through.
+- The "Windows jobs on this computer" panel went back to "Codex sandbox setup: Needed" and turned Start runner off
+  after Start or Stop runner, because that refresh skipped the Codex check; it now keeps the last check's answer.
 
 ## 2026-11-30 - Container engine and "Windows jobs run in" pickers (ADR-037 phase P2)
 

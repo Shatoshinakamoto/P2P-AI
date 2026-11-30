@@ -1,0 +1,11 @@
+id: 2026-11-30_231532Z_p2-click-through_b023622
+verdict: pass
+verdict_reason: not recorded
+passed: 7
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b023622a
+machine: pc

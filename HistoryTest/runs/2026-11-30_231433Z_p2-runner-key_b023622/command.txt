@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/b46ce839-b121-5d50-b6af-b4de227a07c6/scratchpad/p2click/cloud-tests.sh
