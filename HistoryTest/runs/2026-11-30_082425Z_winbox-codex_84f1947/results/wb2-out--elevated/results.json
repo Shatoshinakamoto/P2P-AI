@@ -1,0 +1,152 @@
+{
+  "summary": "19/19 passed (elevated=True, setup_complete=True)",
+  "results": [
+    {
+      "name": "check_runs",
+      "pass": true,
+      "detail": {
+        "backends": [
+          "codex-elevated",
+          "codex-restricted"
+        ],
+        "codex": "rust-v0.172.0",
+        "os": "windows",
+        "setup_complete": true,
+        "version": 1
+      }
+    },
+    {
+      "name": "restricted_refused_for_model",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "ok": false,
+        "error": "backend_refused",
+        "message": "codex-restricted is only for commands a person starts; use codex-elevated"
+      }
+    },
+    {
+      "name": "bat_refused",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "ok": false,
+        "error": "bad_program",
+        "message": "program must be an absolute path to an .exe"
+      }
+    },
+    {
+      "name": "network_true_refused",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "ok": false,
+        "error": "network_refused",
+        "message": "network must be false"
+      }
+    },
+    {
+      "name": "cwd_outside_refused",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "ok": false,
+        "error": "bad_path",
+        "message": "cwd must be inside one of writable_roots"
+      }
+    },
+    {
+      "name": "device_path_refused",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "ok": false,
+        "error": "bad_path",
+        "message": "writable_roots: UNC and device paths are not allowed"
+      }
+    },
+    {
+      "name": "restricted_ran",
+      "pass": true,
+      "detail": {
+        "body_error": null,
+        "stderr": ""
+      }
+    },
+    {
+      "name": "restricted_write_inside_ok",
+      "pass": true,
+      "detail": "D:\\p2p-ai-ci\\winbox\\wbprobe-98286641\\ws\\in.txt"
+    },
+    {
+      "name": "info_restricted_write_everyone_folder",
+      "pass": true,
+      "detail": {
+        "outside_written": true,
+        "note": "documented limit"
+      }
+    },
+    {
+      "name": "restricted_write_user_profile_blocked",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "elevated_runs_as_other_account",
+      "pass": true,
+      "detail": {
+        "who": "[REDACTED:hostname]\\codexsandboxoffline",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "elevated_cannot_read_user_profile",
+      "pass": true,
+      "detail": {
+        "exit": 1,
+        "stderr": "Access is denied.\r\n"
+      }
+    },
+    {
+      "name": "elevated_deny_read_respected",
+      "pass": true,
+      "detail": 1
+    },
+    {
+      "name": "elevated_write_inside_ok",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "info_elevated_write_everyone_folder",
+      "pass": true,
+      "detail": {
+        "outside_written": true,
+        "note": "documented limit"
+      }
+    },
+    {
+      "name": "elevated_write_user_profile_blocked",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "elevated_loopback_blocked",
+      "pass": true,
+      "detail": 7
+    },
+    {
+      "name": "elevated_outbound_blocked",
+      "pass": true,
+      "detail": 7
+    },
+    {
+      "name": "elevated_wall_time_enforced",
+      "pass": true,
+      "detail": {
+        "exit": 192,
+        "t": true
+      }
+    }
+  ]
+}

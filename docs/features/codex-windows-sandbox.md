@@ -168,4 +168,7 @@ CDLA-Permissive-2.0 (webpki-roots) and one MPL-2.0 (option-ext, used unmodified)
 - PC, 2026-11-30: rebuild with thin LTO and strip (exes 9-19 MB), the same 13/13 and 11/11, and p2psandbox in
   codex mode refusing to start before setup
   ([HistoryTest/runs/2026-11-30_081947Z_winbox-codex_a903e98](../../HistoryTest/runs/2026-11-30_081947Z_winbox-codex_a903e98/RUN.md)).
-- PC elevated escape probes: to follow after `--setup`.
+- PC, 2026-11-30, after `--setup`: elevated escape probes 19/19 (other account, profile unreadable, `deny_read`,
+  writes limited, loopback and outbound blocked, wall time) and p2psandbox's codex start-up proof (passes on a
+  user-only work folder, refuses an Everyone-writable one)
+  ([HistoryTest/runs/2026-11-30_082425Z_winbox-codex_84f1947](../../HistoryTest/runs/2026-11-30_082425Z_winbox-codex_84f1947/RUN.md)).
