@@ -117,6 +117,8 @@ function mock(optionsText) {
         // This computer's node and its Ollama (redesign R3, Models page): one served model on disk and in memory, one
         // model on disk that is not served, one served model not downloaded yet, and a hostile name.
         // Split model (split sessions): configured, stopped until Start; a hostile log line.
+        // ADR-037 P2: Windows jobs on this computer (shown only with windows-jobs = codex-elevated).
+        case "winjobs_status": return { running: false, wanted: true, windows: false, programs_found: false, port: 7400, check: null, log: [] };
         case "split_status": return { running: !!globalThis.__splitRunning, configured: true, helper_found: true,
           model_name: "qwen2.5-32b-q4_k_m:split", arch: "qwen2", layers: 64, split: 46, backend: "vulkan", head_gpu: 0,
           tail_gpu: 1, model_bytes: 19851335232, helper_log: ["p2psplit: ready; the gateway serves the split model"],

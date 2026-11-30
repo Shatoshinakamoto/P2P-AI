@@ -1,8 +1,10 @@
 # Codex Windows sandbox backend (`p2p-winbox-codex`)
 
 Status: ADR-036 accepted 2026-11-30. Built: C1 the helper program and C3 the Windows sandbox runner's
-`codex-elevated` backend (`P2P_SANDBOX_BACKEND`, [commands/p2psandbox.md](../commands/p2psandbox.md)). Open: C2 the
-IDE's runner picker, C4 TandemForge's host runner, C5 setup/remove buttons in the desktop app. Decision and research: [ADR-036](../DECISIONS.md#adr-036--openai-codexs-windows-sandbox-as-an-opt-in-windows-backend-through-one-helper-program).
+`codex-elevated` backend (`P2P_SANDBOX_BACKEND`, [commands/p2psandbox.md](../commands/p2psandbox.md)). C5 (setup,
+remove and runner buttons in the desktop app) built 2026-11-30 with ADR-037 P2 (`setup.sh --windows-jobs
+codex-elevated`, [desktop-config-gateway-sandbox.md](desktop-config-gateway-sandbox.md) section 2.3). Open: C2 the
+IDE's runner picker, C4 TandemForge's host runner. Decision and research: [ADR-036](../DECISIONS.md#adr-036--openai-codexs-windows-sandbox-as-an-opt-in-windows-backend-through-one-helper-program).
 
 ## 1. Overview
 
@@ -129,7 +131,10 @@ flowchart LR
 1. **Native node on the same computer** (the node is not in a container): set `"sandbox_addr": "127.0.0.1:7400"`
    in the Go node's `config.json` instead of `sandbox_socket`. The node accepts only `127.0.0.1` with a port from
    1024 to 65535 and refuses both settings together ([sandbox-runner.md](sandbox-runner.md)).
-2. **Node in the volunteer stack on Docker Desktop** (recommended): start the runner first, then add the overlay
+2. **Node in the volunteer stack on Docker Desktop** (recommended): in the desktop app choose "Windows jobs run in:
+   This computer, Codex sandbox", Set up, then use "Windows jobs on this computer" (Set up the Codex sandbox once,
+   Start runner); the programs go in the setup folder's `winbox-bin/`. From a shell: `setup.sh --windows-jobs
+   codex-elevated`, start the runner as below, and `docker compose up -d`. By hand: add the overlay
    `compose.windows-host.yml` (and `compose.windows-host-remote.yml` with a remote gateway) to `COMPOSE_FILE` in
    `deploy/volunteer/.env` and run `docker compose up -d`. A second node, `<name>-winhost`, joins the gateway and
    serves Windows jobs through the bridge. Settings: "Windows host runner overlay" in

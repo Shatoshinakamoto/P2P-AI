@@ -865,7 +865,8 @@ Least privilege and network isolation for untrusted code (NIST AC-6, SC-7, SC-39
 
 * **Status:** Accepted 2026-11-30. D3 and D4 answered 2026-11-30 08:44Z ("Both"), D1 and D2 08:48Z ("do both": the
   gateway runs the sandbox itself and nodes can be tool nodes or model nodes), D5 08:51Z ("Now, as phase P6"). Phase
-  P1 (STUN default and master opt-in) is built; P2 to P6 follow in this order.
+  P1 (STUN default and master opt-in) is built; P2 (pickers) is built 2026-11-30 with the narrowing in decision 5;
+  P3 to P6 follow in this order.
 * **Deciders:** the maintainer; thread "Plan desktop app config and gateway sandbox sharing" (plan doc in the thread).
 * **Sources:** maintainer request 2026-11-30; ADR-025 (one volunteer setup), ADR-026 (NAT traversal, decision Q2
   "no public STUN unless asked"), ADR-032 (master gateway, decisions M1 and M5 "on by default"), ADR-035 (universal
@@ -895,6 +896,10 @@ a hidden choice, and the Codex Windows sandbox has no setup option.
    second confirmation. This replaces ADR-032 M1 and M5 defaults; everything else in ADR-032 stays.
 5. **Pickers.** Container engine (Automatic, Docker, Podman) moves to the top of Setup; a separate "Windows jobs run in"
    picker offers VM, AppContainer, Codex elevated and Codex restricted (own commands only, ADR-036 rules).
+   *Narrowed when built (2026-11-30):* the container stack's picker (`setup.sh --windows-jobs`) offers the VM and
+   Codex elevated only. The Windows runner `p2psandbox.exe` serves `vm` and `codex-elevated` and refuses the rest;
+   AppContainer is the native node's toolkit isolation and Codex restricted never runs gateway work, so both arrive
+   with the native Windows mode (P6) instead of being offered where they cannot run.
 6. **D5, native Windows mode (P6).** The app can run the Go gateway and node as native programs with Codex or
    AppContainer for Windows jobs and the Ollama guard as a loopback proxy, without Docker or Podman. The Linux
    sandbox, egress proxy and browser are then off and the app says so.

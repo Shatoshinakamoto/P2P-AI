@@ -26,7 +26,7 @@ const MAX_LINE: usize = 4096;
 /// `.env` keys read back, the option each one fills, and the roles in which it means that option. The other keys
 /// are either derived by setup (paths, group ids, probe lists) or lossy (the web mode), so the form keeps its default
 /// for them.
-const MAP: [(&str, &str); 17] = [
+const MAP: [(&str, &str); 18] = [
     ("P2P_NODE_NAME", "name"),
     ("P2P_GATEWAY_ID", "gateway-id"),
     ("P2P_PUBLIC_HOST", "public-host"),
@@ -49,6 +49,10 @@ const MAP: [(&str, &str); 17] = [
     ("P2P_REACH_STUN_SERVERS", "stun-servers"),
     // Added 2026-11-21 (container engines W3): the engine the setup was made with, so Replace keeps Podman.
     ("P2P_CONTAINER_ENGINE", "engine"),
+    // ADR-037 P2 (2026-11-30): where Windows jobs run (vm or codex-elevated), so Replace keeps the Codex runner node.
+    // A setup from before P2 has no key and keeps the default (vm). The value is checked against the option's
+    // choices like every other key read back here.
+    ("P2P_WINDOWS_JOBS", "windows-jobs"),
     // Added 2026-11-23 (split sessions): the split model's file, split point, GPUs and backend, so Replace keeps them.
     // The split-model checkbox itself comes back from COMPOSE_FILE (compose.split.yml) like the other overlays.
     ("P2P_SPLIT_MODEL_FILE", "split-model-file"),

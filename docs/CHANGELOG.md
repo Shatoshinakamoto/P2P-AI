@@ -1,3 +1,25 @@
+## 2026-11-30 - Container engine and "Windows jobs run in" pickers (ADR-037 phase P2)
+
+### Added
+- `setup.sh --windows-jobs vm|codex-elevated` (default `vm`): `codex-elevated` runs the gateway's Windows jobs on this
+  Windows computer through OpenAI Codex's sandbox (ADR-036) instead of the Windows VM. Setup adds
+  `compose.windows-host.yml` (and `compose.windows-host-remote.yml` for a remote gateway), writes `P2P_WINDOWS_JOBS`
+  and `P2P_WINDOWS_HOST_RUNNER_PORT=7400`, and prints `setup: windows-jobs: ready|missing` for the app. Refused on
+  Linux and macOS, with Podman, with `--windows`/`--windows-auto` and for `--role gateway`.
+- `options.json`: group "Container engine" right after the role (the `engine` option moved out of Advanced), and group
+  "Windows jobs" with the `windows-jobs` choice (experimental, needs the second confirmation); the Windows VM options
+  now require `windows-jobs` = `vm`.
+- Desktop Setup page: panel "Windows jobs on this computer" (programs in `winbox-bin`, Codex setup state, runner on
+  127.0.0.1) with Set up (needs admin), Start runner / Stop runner, Check again and Remove. The app starts
+  `p2psandbox.exe` with fixed settings and stops it when it closes (core `winjobs.rs`, commands `winjobs_*`).
+- `scripts/test_volunteer_windows_jobs.py` (8 tests), `core/tests/winjobs.rs` (6 tests), new readback and model tests.
+
+### Changed
+- Desktop: an option switched off by another choice no longer asks for its second confirmation (it is not sent).
+- Desktop "Set up again" reads `P2P_WINDOWS_JOBS` back; an older setup keeps `vm`.
+- ADR-037: AppContainer and Codex restricted move from the P2 picker to P6 (native Windows mode): the Windows runner
+  serves only `vm` and `codex-elevated`, and `codex-restricted` never runs gateway work.
+
 ## 2026-11-30 - Public STUN by default and master gateway opt in (ADR-037 phase P1)
 
 ### Added

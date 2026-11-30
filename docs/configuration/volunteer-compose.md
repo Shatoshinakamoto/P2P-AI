@@ -15,7 +15,7 @@ Added 2026-11-12.
 | `deploy/volunteer/compose.docker-tests.yml` | Compose YAML overlay | the compose broker (`compose-broker`, profile `docker-tests`), its socket volume `compose_sock`, and the node's `P2P_NODE_COMPOSE_SOCKET` (added 2026-11-12; see "Docker tests overlay" below) |
 | `deploy/volunteer/compose.windows.yml` | Compose YAML overlay | the "with Windows" release: `windows-egress`, `windows-prepare` (profile `windows-prepare`), `windows`, `windows-bridge` and `p2p-node-windows` (profile `windows`), `probe-windows`, `probe-windows-prep`, the networks `win_internal`, `win_prep`, `win_out`, the volumes `windows_storage`, `node_windows_data`, `windows_sock` and the secret `windows_password` (added 2026-11-12; see "Windows VM overlay" below) |
 | `deploy/volunteer/compose.windows-remote.yml` | Compose YAML overlay | with a remote gateway and `--windows`: the Windows node's way to the gateway relay (`relay_internal`, `P2P_NODE_GATEWAY_PROXY`), nothing more; setup lists it after `compose.remote-gateway.yml` and `compose.windows.yml` (added 2026-11-12, part 3a) |
-| `deploy/volunteer/compose.windows-host.yml` | Compose YAML overlay | **EXPERIMENTAL**, Docker Desktop on Windows only: Windows jobs on the host computer through the Codex sandbox (ADR-036): `windows-host-bridge`, `p2p-node-windows-host`, the network `winhost_out`, the volumes `windows_host_sock` and `node_windows_host_data`; added by hand to `COMPOSE_FILE` (added 2026-11-30; see "Windows host runner overlay" below) |
+| `deploy/volunteer/compose.windows-host.yml` | Compose YAML overlay | **EXPERIMENTAL**, Docker Desktop on Windows only: Windows jobs on the host computer through the Codex sandbox (ADR-036): `windows-host-bridge`, `p2p-node-windows-host`, the network `winhost_out`, the volumes `windows_host_sock` and `node_windows_host_data`; added by `setup.sh --windows-jobs codex-elevated` (ADR-037 P2) or by hand to `COMPOSE_FILE` (added 2026-11-30; see "Windows host runner overlay" below) |
 | `deploy/volunteer/compose.windows-host-remote.yml` | Compose YAML overlay | with a remote gateway and `compose.windows-host.yml`: the host-runner node's way to the gateway relay (`relay_internal`, `P2P_NODE_GATEWAY_PROXY`), nothing more; list it after `compose.remote-gateway.yml` and `compose.windows-host.yml` (added 2026-11-30) |
 | `deploy/volunteer/compose.podman.yml` | Compose YAML overlay | added by `setup.sh` on Podman only (2026-11-21): the sandbox's `/work` and `/tmp` tmpfs mounts with Podman's `U` option (chown to the container user) instead of `uid=`/`gid=`, which Podman refuses; size, modes, `nosuid`, `nodev` and `noexec` on `/tmp` stay the same ([features/container-engines.md](../features/container-engines.md)) |
 | `deploy/volunteer/.env` | `KEY=value` lines | written by `setup.sh`; no secret; gitignored |
@@ -349,9 +349,15 @@ so admin keys can start runs on the Windows node (part 3a; before, only a Linux 
 Windows jobs run on this Windows computer itself, through OpenAI Codex's sandbox
 ([features/codex-windows-sandbox.md](../features/codex-windows-sandbox.md), section 4), instead of in a Windows
 VM. The runner (`p2psandbox.exe`, `P2P_SANDBOX_BACKEND=codex-elevated`) runs on the host as the normal user and
-listens on `127.0.0.1` only; start it before the stack. Not yet a setup flag: add the files by hand, for example
-`COMPOSE_FILE=compose.yml:compose.windows-host.yml` (and `compose.remote-gateway.yml:...:compose.windows-host-remote.yml`
-with a remote gateway), then `docker compose up -d`.
+listens on `127.0.0.1` only; start it before the stack. Since ADR-037 P2 (2026-11-30) `setup.sh --windows-jobs
+codex-elevated` adds the files and the keys below, and the desktop app starts the runner ("Windows jobs on this
+computer" on the Setup page). By hand it is still `COMPOSE_FILE=compose.yml:compose.windows-host.yml` (and
+`compose.remote-gateway.yml:...:compose.windows-host-remote.yml` with a remote gateway), then `docker compose up -d`.
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_WINDOWS_JOBS` | word | `vm` (written by setup) | `vm`, `codex-elevated` | no | where Windows jobs run (`setup.sh --windows-jobs`); read only by the desktop app (Set up again, the runner panel), not by any container | any other value is ignored by the app (CWE-20); the app starts the runner only for `codex-elevated` |
+| `P2P_WINDOWS_HOST_RUNNER_PORT` | integer | `7400` | 1024-65535 | no | the runner's loopback port: the bridge's target (`host.docker.internal:<port>`) and the runner's `P2P_SANDBOX_LISTEN=127.0.0.1:<port>` set by the desktop app | the app refuses a value outside 1024-65535 rather than guessing, so the bridge and the runner never disagree (fail closed) |
 
 ```mermaid
 flowchart LR

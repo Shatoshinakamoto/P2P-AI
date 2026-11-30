@@ -449,3 +449,19 @@ export const splitStatus = (dir: string) => call<SplitStatus>("split_status", { 
 export const splitStart = (dir: string) => call<null>("split_start", { dir });
 /** Stops the split helper and both stages. */
 export const splitStop = () => call<null>("split_stop", {});
+
+/** The Codex helper's `--check` answer (winjobs.rs CodexCheck): backends allow-listed, tag cleaned. */
+export interface CodexCheck { codex: string; setup_complete: boolean; backends: string[] }
+/** Windows jobs on this computer (setup.sh --windows-jobs codex-elevated, ADR-037 P2). */
+export interface WinJobsStatus {
+  running: boolean; wanted: boolean; windows: boolean; programs_found: boolean; port: number;
+  check: CodexCheck | null; log: string[];
+}
+/** Reads the Windows jobs settings, programs and runner log; with `check`, also asks the Codex helper (read-only). */
+export const winjobsStatus = (dir: string, check: boolean) => call<WinJobsStatus>("winjobs_status", { dir, check });
+/** "setup" (one-time, Windows asks for administrator approval) or "uninstall" (the same prompt; removes it). */
+export const winjobsAction = (dir: string, action: "setup" | "uninstall") => call<string>("winjobs_action", { dir, action });
+/** Starts the Windows jobs runner (127.0.0.1 only) until Stop or the app closes. */
+export const winjobsStart = (dir: string) => call<null>("winjobs_start", { dir });
+/** Stops the Windows jobs runner. */
+export const winjobsStop = () => call<null>("winjobs_stop", {});

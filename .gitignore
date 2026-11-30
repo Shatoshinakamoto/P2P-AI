@@ -60,6 +60,9 @@ deploy/volunteer/.env
 deploy/volunteer/split/
 deploy/volunteer/split-gateway/
 deploy/volunteer/split-bin/
+# Windows jobs on this computer (setup.sh --windows-jobs codex-elevated): the runner and Codex helper programs built
+# for this machine, and the runner's log.
+deploy/volunteer/winbox-bin/
 # The volunteer's own Ollama settings saved by setup.sh --apply-ollama-settings, put back later.
 deploy/volunteer/host-ollama-settings.saved
 # Gateway settings the desktop app saved for this setup (Gateway settings page); this machine's own choices.

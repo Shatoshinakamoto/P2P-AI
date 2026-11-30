@@ -102,9 +102,13 @@ export function selectAllIds(list: OptionsList, role: string, groupId: string): 
     .map((o) => o.id);
 }
 
-/** Options the person changed that open something and are not confirmed yet (the view asks twice for each). */
+/**
+ * Options the person changed that open something and are not confirmed yet (the view asks twice for each). An option
+ * switched off by another choice (`requires`) is left out: toRequest drops it, so it opens nothing (ADR-037 P2: with
+ * Windows jobs on this computer, a ticked Windows VM is not asked about).
+ */
 export function needsConfirmation(list: OptionsList, values: Record<string, Value>, confirmed: Set<string>): OptionDef[] {
-  return list.options.filter((o) => o.opens && effective(o, values) !== o.default && !confirmed.has(o.id));
+  return list.options.filter((o) => o.opens && effective(o, values) !== o.default && !confirmed.has(o.id) && enabled(list, o, values));
 }
 
 /**

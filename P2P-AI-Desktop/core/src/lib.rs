@@ -36,6 +36,8 @@
 //! The setup files themselves are embedded in the binary and written to the app's data folder ([`bundle`]), so a
 //! volunteer needs no copy of the repository (docs/features/bundled-setup.md). When setup leaves the Windows VM out
 //! (no KVM), [`virt`] gives the steps to turn virtualization on for this OS and runs the few fixes the app can make.
+//! Windows jobs on this computer (setup.sh --windows-jobs codex-elevated, ADR-037 P2) use [`winjobs`]: where the
+//! runner and the Codex helper are, what the helper answers, and the runner's fixed settings.
 //!
 //! Dependencies: serde and serde_json (parsing), regex (the list's patterns); see Cargo.toml.
 
@@ -65,6 +67,7 @@ pub mod security;
 pub mod setup_info;
 pub mod split;
 pub mod virt;
+pub mod winjobs;
 
 pub use admin::{Admin, AdminError, Attached, AttachedNode};
 pub use args::{build_args, ArgError, Request};

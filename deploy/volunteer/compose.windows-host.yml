@@ -9,8 +9,9 @@
 #                         carries each connection to the host runner (host.docker.internal:7400), nowhere else.
 #   p2p-node-windows-host a second node of this volunteer for Windows jobs: same image and settings as p2p-node,
 #                         its own identity, its runner reached through the bridge's socket.
-# Add it by hand for now: COMPOSE_FILE=...:compose.windows-host.yml (and compose.windows-host-remote.yml with a
-# remote gateway), then `docker compose up -d`. Start the host runner first (guide, section 4).
+# setup.sh --windows-jobs codex-elevated adds it (ADR-037 P2), and the desktop app starts the host runner; by hand:
+# COMPOSE_FILE=...:compose.windows-host.yml (and compose.windows-host-remote.yml with a remote gateway), then
+# `docker compose up -d`. Start the host runner first (guide, section 4).
 #
 # Why no firewall rule: Docker Desktop forwards host.docker.internal to the host's loopback services (checked on
 # Windows 11 + Docker Desktop 2026-11-30), so the runner keeps listening on 127.0.0.1 and nothing on the LAN can

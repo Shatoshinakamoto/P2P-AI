@@ -1,3 +1,23 @@
+## 2026-11-30 — Windows jobs on this computer from the desktop app (ADR-037 P2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-88, CWE-426, CWE-526, CWE-250, CWE-404
+- **Severity:** none (new opt-in feature, built with its controls)
+- **Affected:** `deploy/volunteer/setup.sh` (`--windows-jobs`), `options.json`, `P2P-AI-Desktop/core/src/winjobs.rs`,
+  `P2P-AI-Desktop/app/src-tauri/src/main.rs` (`winjobs_*`), `app/src/components/WinJobs.tsx`
+- **What changed:** setup can add the Codex host runner node (ADR-036 overlay) with an allow-listed
+  `--windows-jobs vm|codex-elevated`; `codex-restricted` and `appcontainer` are refused (no runner serves them, and
+  `codex-restricted` never runs gateway work). The desktop app runs `p2p-winbox-codex.exe --check|--setup|--uninstall
+  --yes` and starts `p2psandbox.exe` only from `<setup>/winbox-bin/`, with fixed arguments and a fixed settings list
+  (backend always `codex-elevated`, listen always `127.0.0.1:<port 1024-65535>`, the setup's own gateway id and key),
+  after removing every inherited `P2P_SANDBOX_*` variable; the runner is stopped on exit and before Remove. Set up and
+  Remove are confirmed in the app and elevate only through Windows' UAC prompt.
+- **Why it is secure now:** allow-lists and fixed argument lists (NIST SI-10, CWE-20/78/88), fixed program paths
+  (CWE-426), least privilege and no stored credentials (NIST AC-6, CWE-250), loopback only (NIST SC-7), no orphan
+  runner (CWE-404). The VM and the host runner cannot both be chosen (fail closed). Podman is refused because it
+  does not forward to the host's loopback.
+- **Verification:** `scripts/test_volunteer_windows_jobs.py` 8/8, `core/tests/winjobs.rs` 6/6, current_setup 9/9,
+  app model tests 23/23; HistoryTest run `*_p2-pickers_*` (cloud) and the PC local-ci run for the PR.
+
 ## 2026-11-30 — Master gateway sharing opt in; public STUN servers by default (ADR-037)
 - **Type:** hardening (master link off by default) and accepted risk (public STUN by default)
 - **CVE / CWE / advisory:** none. CWE-1188 (insecure default), CWE-359 (exposure of private information), CWE-20.

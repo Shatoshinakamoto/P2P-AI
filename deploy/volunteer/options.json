@@ -7,6 +7,10 @@
       "label": "What this computer does"
     },
     {
+      "id": "engine",
+      "label": "Container engine"
+    },
+    {
       "id": "model",
       "label": "Models and Ollama"
     },
@@ -33,6 +37,10 @@
     {
       "id": "web",
       "label": "Internet tools"
+    },
+    {
+      "id": "winjobs",
+      "label": "Windows jobs"
     },
     {
       "id": "windows",
@@ -98,6 +106,39 @@
       "profiles": [
         "gateway"
       ],
+      "needs": []
+    },
+    {
+      "id": "engine",
+      "flag": "--engine",
+      "type": "choice",
+      "group": "engine",
+      "default": "auto",
+      "label": "Container engine",
+      "hint": "Where every container of this setup runs. Automatic uses Docker when it is running, otherwise Podman. Podman runs containers without a root daemon. Compose tests and Windows jobs on this computer need Docker. Also set by P2P_CONTAINER_ENGINE.",
+      "choices": [
+        {
+          "value": "auto",
+          "label": "Automatic (recommended)"
+        },
+        {
+          "value": "docker",
+          "label": "Docker"
+        },
+        {
+          "value": "podman",
+          "label": "Podman (experimental)",
+          "hint": "Needs Podman 5 or newer with Docker Compose 2.24+ as its compose provider."
+        }
+      ],
+      "roles": [
+        "both",
+        "node",
+        "gateway"
+      ],
+      "experimental": false,
+      "opens": null,
+      "profiles": [],
       "needs": []
     },
     {
@@ -263,39 +304,6 @@
         "compose.nvidia.yml",
         "compose.amd.yml"
       ],
-      "needs": []
-    },
-    {
-      "id": "engine",
-      "flag": "--engine",
-      "type": "choice",
-      "group": "advanced",
-      "default": "auto",
-      "label": "Container engine",
-      "hint": "Automatic uses Docker when it is running, otherwise Podman. Podman runs containers without a root daemon. Compose tests need Docker. Also set by P2P_CONTAINER_ENGINE.",
-      "choices": [
-        {
-          "value": "auto",
-          "label": "Automatic (recommended)"
-        },
-        {
-          "value": "docker",
-          "label": "Docker"
-        },
-        {
-          "value": "podman",
-          "label": "Podman (experimental)",
-          "hint": "Needs Podman 5 or newer with Docker Compose 2.24+ as its compose provider."
-        }
-      ],
-      "roles": [
-        "both",
-        "node",
-        "gateway"
-      ],
-      "experimental": false,
-      "opens": null,
-      "profiles": [],
       "needs": []
     },
     {
@@ -1108,6 +1116,41 @@
       "recommended": true
     },
     {
+      "id": "windows-jobs",
+      "flag": "--windows-jobs",
+      "type": "choice",
+      "group": "winjobs",
+      "default": "vm",
+      "label": "Windows jobs run in",
+      "hint": "Where this computer runs the gateway's Windows jobs: the Windows VM, or your own Windows through OpenAI Codex's sandbox (a separate account with no network and no access to your files; one-time administrator setup; Docker Desktop only).",
+      "choices": [
+        {
+          "value": "vm",
+          "label": "Windows VM (recommended)",
+          "hint": "The Windows VM options below; nothing runs on this computer's own Windows."
+        },
+        {
+          "value": "codex-elevated",
+          "label": "This computer, Codex sandbox (experimental)",
+          "hint": "Windows with Docker Desktop only. Jobs run as Codex's offline sandbox account. AppContainer and Codex restricted arrive with the native Windows mode."
+        }
+      ],
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": "Gateway Windows jobs run on your own Windows as Codex's sandbox account. Its one-time setup adds two local accounts and firewall and WFP rules.",
+      "profiles": [],
+      "needs": [],
+      "warns": [
+        {
+          "is": "codex-elevated",
+          "text": "Jobs can still write in folders that Everyone may write; keep valuable files out of such folders. Set up the Codex sandbox and start the runner below after Set up."
+        }
+      ]
+    },
+    {
       "id": "windows",
       "flag": "--windows-auto",
       "type": "bool",
@@ -1136,6 +1179,12 @@
       "recommended": true,
       "alt_flags": [
         "--windows"
+      ],
+      "requires": [
+        {
+          "option": "windows-jobs",
+          "is": "vm"
+        }
       ]
     },
     {
@@ -1176,6 +1225,10 @@
         {
           "option": "windows",
           "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
         }
       ]
     },
@@ -1203,6 +1256,10 @@
         {
           "option": "windows",
           "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
         }
       ]
     },
@@ -1230,6 +1287,10 @@
         {
           "option": "windows",
           "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
         }
       ]
     },
@@ -1257,6 +1318,10 @@
         {
           "option": "windows",
           "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
         }
       ]
     },
@@ -1284,6 +1349,10 @@
         {
           "option": "windows",
           "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
         }
       ]
     },
@@ -1307,6 +1376,10 @@
         {
           "option": "windows",
           "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
         }
       ],
       "recommended": true
@@ -1331,6 +1404,10 @@
         {
           "option": "windows",
           "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
         }
       ],
       "recommended": true
@@ -1355,6 +1432,10 @@
         {
           "option": "windows",
           "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
         }
       ],
       "recommended": true
@@ -1379,6 +1460,10 @@
         {
           "option": "windows",
           "is": true
+        },
+        {
+          "option": "windows-jobs",
+          "is": "vm"
         }
       ],
       "recommended": true

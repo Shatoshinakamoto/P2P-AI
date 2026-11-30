@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0dbf3f22182b7b99382a454fa2fea017dc96b60cf3c143ef99e67da17e2c98f0",
+   "size": 1866
+  },
+  "command.txt": {
+   "sha256": "e461ad7a51f9cdc96458ddc0c469bdc5ba84113fca331b5e4b7dc33481d44683",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "b8cd4b9b0ac0dedb16ed358b2482c3b3577632cc4c0f3887cf99cb109d6b801d",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "6ec98f983fc32580d137b998f78cf8a45f4352daff0c1fa4086e01a680565a7b",
+   "size": 3409
+  },
+  "results/summary.txt": {
+   "sha256": "36b1a10085413ba980d0a7d6b8b10edcb81a32f7a75b3bf778e41ad2ea423b5c",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3f4f1b55538bc2d4caf6a7a245e1a87370503a60e26407591647d092719220a8",
+  "run_id": "2026-11-30_194722Z_local-ci-pr640_0fcddd2"
+ },
+ "run": {
+  "area": "p2-pickers",
+  "branch_or_pr": "claude/project-thread-1nk409",
+  "collected_utc": "",
+  "commit": "58257375249a7bb12d4badf56675e0a8a0d14764",
+  "count_unit": "",
+  "date_utc": "2026-11-30T20:05:28Z",
+  "dirty": false,
+  "duration_s": 35.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_200528Z_p2-pickers_5825737",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 273,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (thread: Plan desktop app config and gateway sandbox sharing)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-037 P2: engine and Windows jobs pickers, Codex runner panel (cloud)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
