@@ -1,0 +1,26 @@
+[
+    {
+        "ok":  true,
+        "name":  "egress image builds from deploy/Dockerfile.egress"
+    },
+    {
+        "ok":  true,
+        "name":  "runner up on 127.0.0.1:7411 (host-os/codex-elevated)"
+    },
+    {
+        "ok":  true,
+        "name":  "runner listens on loopback only (nothing on the LAN)"
+    },
+    {
+        "ok":  true,
+        "name":  "bridge container runs (target host.docker.internal accepted)"
+    },
+    {
+        "ok":  true,
+        "name":  "no-network client reaches the host runner through the socket"
+    },
+    {
+        "ok":  true,
+        "name":  "a client outside the node group is refused by the socket permissions"
+    }
+]

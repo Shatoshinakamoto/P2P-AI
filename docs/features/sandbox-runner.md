@@ -57,7 +57,7 @@ sequenceDiagram
 |---|---|---|
 | Runner | `P2P-AI-Nodes/Go/internal/sandbox/{spec,runner,server,sys_linux}.go` | Validates the job, runs it, collects evidence, serves the socket API |
 | Runner command | `P2P-AI-Nodes/Go/cmd/p2psandbox/main.go` | Start-up checks (not root, PID 1, no network), hardening, socket ([commands/p2psandbox.md](../commands/p2psandbox.md)) |
-| Node forwarding | `P2P-AI-Nodes/Go/internal/node/sandbox_client.go` | `sandbox_socket` config, policy, forwards the envelope, advertises the runner in capabilities |
+| Node forwarding | `P2P-AI-Nodes/Go/internal/node/sandbox_client.go` | `sandbox_socket` config (or `sandbox_addr`, loopback TCP to a Windows runner on the same computer, Go node only), policy, forwards the envelope, advertises the runner in capabilities |
 | Gateway route | `P2P-AI-Gateways/Go/internal/gateway/runs.go` | `POST /v1/runs`, peer choice, result validation, artifact storage |
 | Image | `deploy/Dockerfile.sandbox` | Pinned base images, UID 10002, runner as PID 1 |
 | Compose service | `deploy/compose.yml` service `sandbox` (profile `sandbox`) | The container settings the isolation depends on ([configuration/deploy-compose.md](../configuration/deploy-compose.md)) |

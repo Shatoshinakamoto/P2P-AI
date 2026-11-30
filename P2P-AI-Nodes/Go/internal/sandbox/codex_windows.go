@@ -1,0 +1,324 @@
+//go:build windows
+
+package sandbox
+
+// codex_windows.go -- the Windows half of the Codex backend (ADR-036): the "p2psandbox-codex"
+// helper mode that runs one job step through p2p-winbox-codex.exe, and the start-up check.
+//
+// How a step runs: runStep starts the runner binary as CodexArgv0 (confineArgv), with the step's
+// environment and folder. That helper builds the request (codex.go), runs p2p-winbox-codex.exe with
+// it on stdin, then writes the command's decoded stdout and stderr to its own and exits with the
+// command's exit code, so runStep's capture, caps and timing work exactly as for the job helper.
+//
+// Security controls:
+//   - The helper program is the operator's absolute path, checked at start-up (cmd/p2psandbox);
+//     it is started with an argument list, no shell (CWE-78).
+//   - Its answer is read with a size bound (CWE-400) and only the documented fields are used.
+//   - A refusal or failure of the helper is exit 126 ("the command did not run"), never a pass.
+//   - The start-up check proves the backend works end to end before any job: setup is complete,
+//     and a probe command really runs as a different account than the runner's (fail closed).
+//
+// Dependencies: Go standard library only.
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+)
+
+// codexResponseMax bounds the helper's answer: two base64 streams of at most maxOut bytes plus JSON.
+func codexResponseMax(maxOut int64) int64 { return maxOut*3 + (64 << 10) }
+
+// CodexExec is the helper mode: args are the helper path, the per-stream cap, the wall time in
+// seconds, the runner's own %LOCALAPPDATA% and %USERPROFILE% (Runner.CodexHome, CodexProfile), the workspace,
+// the resolved command and the command's argv (argv[0] included, as confineArgv passes it).
+// Exit codes: the command's own, 126 when the helper refused or failed (the reason code goes to
+// stderr), 127 when the program is not an .exe or the helper could not be started.
+func CodexExec(args []string) int {
+	if len(args) < 8 {
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper: bad arguments")
+		return 126
+	}
+	helper, home, profile, ws, bin := args[0], args[3], args[4], args[5], args[6]
+	// SECURITY: both folders come from the runner (confineArgv), not from the job; still only plain
+	// absolute paths are accepted, so a bad value fails closed instead of pointing elsewhere.
+	if !plainAbs(home) || !plainAbs(profile) {
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper: bad home folder")
+		return 126
+	}
+	maxOut, err1 := strconv.ParseInt(args[1], 10, 64)
+	wallS, err2 := strconv.ParseInt(args[2], 10, 64)
+	if err1 != nil || err2 != nil || maxOut < 1 || wallS < 1 {
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper: bad limits")
+		return 126
+	}
+	// SECURITY: .bat/.cmd would be re-parsed by cmd.exe (CWE-78, CWE-88); the helper refuses them too.
+	if !strings.EqualFold(filepath.Ext(bin), ".exe") {
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex backend runs .exe programs only")
+		return 127
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper: no working folder")
+		return 126
+	}
+	// args[7:] is the step's argv with its own argv[0]; buildCodexRequest drops argv[0] (bin
+	// replaces it), so the program never sees its name twice.
+	req, err := buildCodexRequest(ws, cwd, bin, args[7:], os.Environ(), wallS, maxOut)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper: request could not be built")
+		return 126
+	}
+	// The helper has its own wall limit; this context only stops a helper that hangs past it.
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(wallS+60)*time.Second)
+	defer cancel()
+	// The helper process (not the job) gets the runner's LOCALAPPDATA and USERPROFILE (Runner.CodexHome);
+	// the job's own environment is the one inside req.
+	resp, code := callCodexHelperEnv(ctx, helper, req, maxOut, helperEnv(os.Environ(), home, profile))
+	if code != 0 {
+		return code
+	}
+	out, _ := base64.StdEncoding.DecodeString(resp.StdoutB64)
+	errb, _ := base64.StdEncoding.DecodeString(resp.StderrB64)
+	_, _ = os.Stdout.Write(out)
+	_, _ = os.Stderr.Write(errb)
+	if resp.TimedOut {
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex backend: the command hit its time limit")
+		return 124
+	}
+	return *resp.ExitCode
+}
+
+// callCodexHelper runs the helper once with req on stdin. code is 0 with a usable response, or the
+// exit code CodexExec should return.
+func callCodexHelper(ctx context.Context, helper string, req []byte, maxOut int64) (codexResponse, int) {
+	return callCodexHelperEnv(ctx, helper, req, maxOut, nil)
+}
+
+// plainAbs reports whether p is an absolute path without list separators or NUL.
+func plainAbs(p string) bool { return filepath.IsAbs(p) && !strings.ContainsAny(p, ";\x00") }
+
+// helperEnv is environ with LOCALAPPDATA and USERPROFILE (any case) replaced by home and profile.
+func helperEnv(environ []string, home, profile string) []string {
+	out := make([]string, 0, len(environ)+2)
+	for _, kv := range environ {
+		if k, _, ok := strings.Cut(kv, "="); ok && (strings.EqualFold(k, "LOCALAPPDATA") || strings.EqualFold(k, "USERPROFILE")) {
+			continue
+		}
+		out = append(out, kv)
+	}
+	return append(out, "LOCALAPPDATA="+home, "USERPROFILE="+profile)
+}
+
+// callCodexHelperEnv is callCodexHelper with the helper's environment (nil: this process's own).
+func callCodexHelperEnv(ctx context.Context, helper string, req []byte, maxOut int64, env []string) (codexResponse, int) {
+	var resp codexResponse
+	cmd := exec.CommandContext(ctx, helper)
+	cmd.Env = env
+	cmd.Stdin = bytes.NewReader(req)
+	// The helper's own diagnostics (paths, library errors) go to the runner's log through stderr.
+	cmd.Stderr = os.Stderr
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper could not be started")
+		return resp, 127
+	}
+	if err := cmd.Start(); err != nil {
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper could not be started")
+		return resp, 127
+	}
+	// SECURITY: bounded read of the answer (CWE-400).
+	body, _ := io.ReadAll(io.LimitReader(stdout, codexResponseMax(maxOut)))
+	_ = cmd.Wait()
+	if err := json.Unmarshal(bytes.TrimSpace(body), &resp); err != nil {
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper gave no valid answer")
+		return resp, 126
+	}
+	if !resp.OK || resp.ExitCode == nil {
+		// SECURITY: only the stable code is logged here; the helper's message is fixed text (CWE-209).
+		fmt.Fprintf(os.Stderr, "p2psandbox: codex helper refused or failed: %s\n", safeCode(resp.Error))
+		return resp, 126
+	}
+	return resp, 0
+}
+
+// safeCode keeps an error code printable and short before it reaches a log (CWE-117).
+func safeCode(s string) string {
+	var b strings.Builder
+	for _, c := range s {
+		if b.Len() >= 40 {
+			break
+		}
+		if c >= 'a' && c <= 'z' || c == '_' || c == '-' {
+			b.WriteRune(c)
+		}
+	}
+	if b.Len() == 0 {
+		return "unknown"
+	}
+	return b.String()
+}
+
+// CodexCheck verifies the Codex backend before the runner serves jobs: `helper --check` must list
+// codex-elevated with setup complete, and a probe (whoami.exe) run through the backend in a fresh
+// folder under the work root must succeed and name a different account than the runner's own.
+//
+// SECURITY: fail closed (NIST SI-6): a runner that would report codex-elevated without its
+// isolation actually working refuses to start.
+func CodexCheck(helper, workRoot string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, helper, "--check")
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+	out, err := cmd.Output()
+	if err != nil && len(out) == 0 {
+		return errors.New("p2p-winbox-codex --check failed")
+	}
+	var chk struct {
+		SetupComplete bool     `json:"setup_complete"`
+		Backends      []string `json:"backends"`
+	}
+	if json.Unmarshal(bytes.TrimSpace(out), &chk) != nil {
+		return errors.New("p2p-winbox-codex --check gave no valid answer")
+	}
+	has := false
+	for _, b := range chk.Backends {
+		has = has || b == BackendCodexElevated
+	}
+	if !chk.SetupComplete || !has {
+		return errors.New("codex-elevated is not set up on this computer: run p2p-winbox-codex.exe --setup once")
+	}
+	probe, err := os.MkdirTemp(workRoot, "codex-probe-")
+	if err != nil {
+		return fmt.Errorf("probe folder: %w", err)
+	}
+	defer os.RemoveAll(probe)
+	sysroot := os.Getenv("SystemRoot")
+	if sysroot == "" {
+		sysroot = `C:\Windows`
+	}
+	whoami := filepath.Join(sysroot, "System32", "whoami.exe")
+	req, err := buildCodexRequest(probe, probe, whoami, []string{whoami},
+		[]string{"PATH=" + filepath.Join(sysroot, "System32")}, 60, 4096)
+	if err != nil {
+		return err
+	}
+	pctx, pcancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer pcancel()
+	resp, code := callCodexHelper(pctx, helper, req, 4096)
+	if code != 0 || *resp.ExitCode != 0 {
+		return errors.New("the codex-elevated probe command did not run")
+	}
+	got, _ := base64.StdEncoding.DecodeString(resp.StdoutB64)
+	me, _ := exec.Command(whoami).Output()
+	// SECURITY: the probe must run as another account; same account = no isolation (fail closed).
+	if len(bytes.TrimSpace(got)) == 0 || bytes.EqualFold(bytes.TrimSpace(got), bytes.TrimSpace(me)) {
+		return errors.New("the codex-elevated probe ran as the runner's own account; refusing")
+	}
+	if err := codexSiblingWriteProbe(helper, workRoot, sysroot); err != nil {
+		return err
+	}
+	return codexNetworkProbe(helper, workRoot, sysroot)
+}
+
+// codexSiblingWriteProbe proves that one job cannot write into another job's workspace: a sandboxed
+// cmd.exe in workspace A tries to create a file in sibling folder B under the same work root.
+//
+// Why: Codex's write-restricted tokens list Everyone and the logon SID as restricting SIDs, so any
+// folder whose ACL lets Everyone write stays writable inside the sandbox. Workspaces inherit the
+// work root's ACL, so a work root like that would let jobs change each other's files.
+//
+// SECURITY: fail closed (NIST AC-3, AC-6; CWE-732): a work root that leaks writes is refused.
+func codexSiblingWriteProbe(helper, workRoot, sysroot string) error {
+	a, err := os.MkdirTemp(workRoot, "codex-probe-a-")
+	if err != nil {
+		return fmt.Errorf("probe folder: %w", err)
+	}
+	defer os.RemoveAll(a)
+	b, err := os.MkdirTemp(workRoot, "codex-probe-b-")
+	if err != nil {
+		return fmt.Errorf("probe folder: %w", err)
+	}
+	defer os.RemoveAll(b)
+	target := filepath.Join(b, "x.txt")
+	cmdExe := filepath.Join(sysroot, "System32", "cmd.exe")
+	req, err := buildCodexRequest(a, a, cmdExe, []string{cmdExe, "/c", "echo x>" + target},
+		[]string{"PATH=" + filepath.Join(sysroot, "System32")}, 60, 4096)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
+	if _, code := callCodexHelper(ctx, helper, req, 4096); code != 0 {
+		return errors.New("the codex-elevated write probe did not run")
+	}
+	if _, err := os.Stat(target); err == nil {
+		return errors.New("the work folder lets Everyone write, so jobs could change each other's files; " +
+			"use a work folder with user-only permissions (for example under %LOCALAPPDATA%)")
+	}
+	return nil
+}
+
+// codexNetworkProbe proves the sandbox account has no network: the runner listens on a loopback
+// port and runs curl.exe (part of Windows) through the backend against it. The connection must
+// fail and the listener must see nothing. Loopback is the strictest local test that needs no
+// outside host (Codex's offline rules block loopback too unless a proxy port is allowed).
+//
+// SECURITY: fail closed (NIST SC-7, SI-6): a backend whose jobs can connect is refused.
+func codexNetworkProbe(helper, workRoot, sysroot string) error {
+	curl := filepath.Join(sysroot, "System32", "curl.exe")
+	if _, err := os.Stat(curl); err != nil {
+		return errors.New("the codex-elevated network probe needs curl.exe in System32")
+	}
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		return fmt.Errorf("network probe listener: %w", err)
+	}
+	defer ln.Close()
+	reached := make(chan struct{}, 1)
+	go func() {
+		if c, err := ln.Accept(); err == nil {
+			reached <- struct{}{}
+			c.Close()
+		}
+	}()
+	probe, err := os.MkdirTemp(workRoot, "codex-netprobe-")
+	if err != nil {
+		return fmt.Errorf("probe folder: %w", err)
+	}
+	defer os.RemoveAll(probe)
+	url := "http://" + ln.Addr().String() + "/"
+	req, err := buildCodexRequest(probe, probe, curl, []string{curl, "-s", "-m", "5", url},
+		[]string{"PATH=" + filepath.Join(sysroot, "System32")}, 30, 4096)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	resp, code := callCodexHelper(ctx, helper, req, 4096)
+	if code != 0 {
+		return errors.New("the codex-elevated network probe did not run")
+	}
+	select {
+	case <-reached:
+		return errors.New("a codex-elevated job reached a loopback port; refusing (network not blocked)")
+	default:
+	}
+	if *resp.ExitCode == 0 {
+		return errors.New("a codex-elevated job could connect; refusing (network not blocked)")
+	}
+	return nil
+}

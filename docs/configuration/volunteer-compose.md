@@ -15,6 +15,8 @@ Added 2026-11-12.
 | `deploy/volunteer/compose.docker-tests.yml` | Compose YAML overlay | the compose broker (`compose-broker`, profile `docker-tests`), its socket volume `compose_sock`, and the node's `P2P_NODE_COMPOSE_SOCKET` (added 2026-11-12; see "Docker tests overlay" below) |
 | `deploy/volunteer/compose.windows.yml` | Compose YAML overlay | the "with Windows" release: `windows-egress`, `windows-prepare` (profile `windows-prepare`), `windows`, `windows-bridge` and `p2p-node-windows` (profile `windows`), `probe-windows`, `probe-windows-prep`, the networks `win_internal`, `win_prep`, `win_out`, the volumes `windows_storage`, `node_windows_data`, `windows_sock` and the secret `windows_password` (added 2026-11-12; see "Windows VM overlay" below) |
 | `deploy/volunteer/compose.windows-remote.yml` | Compose YAML overlay | with a remote gateway and `--windows`: the Windows node's way to the gateway relay (`relay_internal`, `P2P_NODE_GATEWAY_PROXY`), nothing more; setup lists it after `compose.remote-gateway.yml` and `compose.windows.yml` (added 2026-11-12, part 3a) |
+| `deploy/volunteer/compose.windows-host.yml` | Compose YAML overlay | **EXPERIMENTAL**, Docker Desktop on Windows only: Windows jobs on the host computer through the Codex sandbox (ADR-036): `windows-host-bridge`, `p2p-node-windows-host`, the network `winhost_out`, the volumes `windows_host_sock` and `node_windows_host_data`; added by hand to `COMPOSE_FILE` (added 2026-11-30; see "Windows host runner overlay" below) |
+| `deploy/volunteer/compose.windows-host-remote.yml` | Compose YAML overlay | with a remote gateway and `compose.windows-host.yml`: the host-runner node's way to the gateway relay (`relay_internal`, `P2P_NODE_GATEWAY_PROXY`), nothing more; list it after `compose.remote-gateway.yml` and `compose.windows-host.yml` (added 2026-11-30) |
 | `deploy/volunteer/compose.podman.yml` | Compose YAML overlay | added by `setup.sh` on Podman only (2026-11-21): the sandbox's `/work` and `/tmp` tmpfs mounts with Podman's `U` option (chown to the container user) instead of `uid=`/`gid=`, which Podman refuses; size, modes, `nosuid`, `nodev` and `noexec` on `/tmp` stay the same ([features/container-engines.md](../features/container-engines.md)) |
 | `deploy/volunteer/.env` | `KEY=value` lines | written by `setup.sh`; no secret; gitignored |
 | `deploy/volunteer/secrets/` | one file per secret | `enroll_token`, `admin_key`, `signing_key`, and `windows_password` with `--windows`; folder 0700; gitignored |
@@ -341,6 +343,43 @@ flowchart LR
 
 With `--dev-tools`, setup sets `GATEWAY_EXEC=admin` also when `--windows` is the only environment (`--linux off`),
 so admin keys can start runs on the Windows node (part 3a; before, only a Linux environment turned it on).
+
+### Windows host runner overlay (`compose.windows-host.yml`, added 2026-11-30, EXPERIMENTAL)
+
+Windows jobs run on this Windows computer itself, through OpenAI Codex's sandbox
+([features/codex-windows-sandbox.md](../features/codex-windows-sandbox.md), section 4), instead of in a Windows
+VM. The runner (`p2psandbox.exe`, `P2P_SANDBOX_BACKEND=codex-elevated`) runs on the host as the normal user and
+listens on `127.0.0.1` only; start it before the stack. Not yet a setup flag: add the files by hand, for example
+`COMPOSE_FILE=compose.yml:compose.windows-host.yml` (and `compose.remote-gateway.yml:...:compose.windows-host-remote.yml`
+with a remote gateway), then `docker compose up -d`.
+
+```mermaid
+flowchart LR
+  NH[p2p-node-windows-host] -- "gw_internal (or relay_internal\nwith a remote gateway)" --> G[gateway]
+  NH -- "Unix socket, windows_host_sock\n(read-only mount)" --> B[windows-host-bridge]
+  B -- "winhost_out, host.docker.internal:7400 only" --> R["p2psandbox.exe on the host\n127.0.0.1:7400"]
+```
+
+| Key (`.env`) | Type | Default | Allowed | Required | Description and security impact |
+|---|---|---|---|---|---|
+| `P2P_WINDOWS_HOST_RUNNER_PORT` | integer | `7400` | 1024-65535 | no | The host runner's loopback port (`P2P_SANDBOX_LISTEN=127.0.0.1:<port>` on the host). The bridge's only target is `host.docker.internal:<port>`; keep the runner on `127.0.0.1` so nothing on the LAN can reach it (NIST SC-7) |
+
+- **`windows-host-bridge`:** the egress image in mode `socket`: `P2P_EGRESS_SOCKET` =
+  `/run/p2p-windows-host/sandbox.sock`, `P2P_EGRESS_SOCKET_TARGET` = `host.docker.internal:<port>` (p2pegress
+  refuses a public, loopback or link-local answer), `P2P_EGRESS_MAX_CONNS` 8, `P2P_EGRESS_RATE_PER_MIN` 120,
+  `P2P_EGRESS_IDLE_S` 3900. User `10008:10001`, network `winhost_out` only (the one network with a route to the
+  host), no capabilities, `no-new-privileges`, read-only root, 64 MiB, 0.5 CPU, 64 processes, no core dumps, no port.
+- **`p2p-node-windows-host`:** the node image with `P2P_NODE_NAME` = the node's name plus `-winhost`, the same
+  gateway, TLS and `enroll_token` settings as `p2p-node`, no GPU, `P2P_NODE_SANDBOX_SOCKET` = the bridge's socket,
+  its own identity key in `node_windows_host_data` (back it up), resolver bound `dns_opt` `timeout:1 attempts:2`.
+  Network `gw_internal` only, never `winhost_out` and never `backend`. The same hardening as `p2p-node`.
+- **Volume `windows_host_sock`:** tmpfs, 1 MB, owner 10008, group 10001, mode 0750; only the bridge and the node's
+  group can use the socket (CWE-732).
+- **Why no firewall rule:** Docker Desktop forwards `host.docker.internal` to services on the host's loopback
+  (checked on Windows 11 with Docker Desktop, 2026-11-30), so the runner never listens on the LAN. Podman on Hyper-V
+  does not; on Podman use a native Go node with `sandbox_addr` instead.
+- **No secret on the port:** the runner checks the gateway's signature on every job envelope, refuses an
+  Everyone-writable work folder and proves at start-up that jobs run as another account without network.
 
 ### Saved gateway settings (`gateway-settings.env`, added 2026-11-17)
 

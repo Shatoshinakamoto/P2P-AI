@@ -1,0 +1,32 @@
+2026/11/30 06:15:14 master gateway sharing on but dormant: no master address is published yet
+2026/11/30 06:15:14 p2p-gateway listening on 127.0.0.1:53640
+2026/11/30 06:15:14 node attachment listening on 127.0.0.1:53641 (gateway_id=codex-windows-e2e gateway_public_key_hex=0799d29449ce9a9ef4be6bd8c3d8cf9ce509299e27710f9ba555b1e45ad427c6)
+2026/11/30 06:15:17 INFO request request_id=req-4ed8d0358ae69925 method=GET route=admin path=/v1/admin/nodes/attached status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/30 06:15:17 INFO request request_id=req-b59d0a352af8c360 method=GET route=admin path=/v1/admin/nodes/attached status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/30 06:15:18 node attach: peer c35aa60aef2323c129e0e8d1e0c18cf7db31861d authenticated from 127.0.0.1
+2026/11/30 06:15:18 node attach: peer c35aa60aef2323c129e0e8d1e0c18cf7db31861d routed as codex-node-c35aa6 (cluster edge)
+2026/11/30 06:15:18 workspace sync: keep-list of 0 copy(ies) sent to peer c35aa60aef2323c129e0e8d1e0c18cf7db31861d
+2026/11/30 06:15:18 INFO request request_id=req-f7c1f57fbd57a69f method=GET route=admin path=/v1/admin/nodes/attached status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/30 06:15:18 INFO request request_id=req-56b047bbbb9b1e8d method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/30 06:15:18 projects: key kb0423de004 created project 89fa19d1ad6ae6ecc237d63eae9dff3b
+2026/11/30 06:15:18 INFO request request_id=req-95b818dfaf9aec2a method=POST route=projects path=/v1/projects status=201 duration_ms=2 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:18 INFO request request_id=req-0030a4cfdfcac459 method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:18 INFO request request_id=req-e50a012266ed5edb method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:18 projects: key kb0423de004 committed 2 change(s) to project 89fa19d1ad6ae6ecc237d63eae9dff3b (version 1)
+2026/11/30 06:15:18 INFO request request_id=req-74917fdff7c81bf0 method=POST route=projects path=/v1/projects/89fa19d1ad6ae6ecc237d63eae9dff3b/workspace/commit status=200 duration_ms=4 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:18 INFO request request_id=req-6c308a58160a775f method=GET route=projects path=/v1/projects/89fa19d1ad6ae6ecc237d63eae9dff3b status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:18 ERROR request request_id=req-08ee2c15e47c6d57 method=POST route=projects path=/v1/projects/89fa19d1ad6ae6ecc237d63eae9dff3b/workspace/sync status=503 duration_ms=5 client_ip=127.0.0.1 key_id=kb0423de004 error_code=no_capacity
+2026/11/30 06:15:18 run probe: peer codex-node-c35aa6 passed; toolchains unconfirmed 0 of 0, tools unconfirmed 0, os confirmed true
+2026/11/30 06:15:21 workspace sync: key kb0423de004 started copy of project 89fa19d1ad6ae6ecc237d63eae9dff3b version 1 draft "" (2 file(s), 83 byte(s)) on peer c35aa60aef2323c129e0e8d1e0c18cf7db31861d
+2026/11/30 06:15:21 INFO request request_id=req-1d3bbb3f218f3ea7 method=POST route=projects path=/v1/projects/89fa19d1ad6ae6ecc237d63eae9dff3b/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:21 workspace sync: project 89fa19d1ad6ae6ecc237d63eae9dff3b/windows version 1 ready on peer c35aa60aef2323c129e0e8d1e0c18cf7db31861d (2 fetched, 0 reused)
+2026/11/30 06:15:21 INFO request request_id=req-5dd9ed868f95cdd7 method=GET route=projects path=/v1/projects/89fa19d1ad6ae6ecc237d63eae9dff3b/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:22 workspace tools: key kb0423de004 ran run_command on project 89fa19d1ad6ae6ecc237d63eae9dff3b: ok in 664 ms
+2026/11/30 06:15:22 INFO request request_id=req-f3f16d7ac31501d6 method=POST route=projects path=/v1/projects/89fa19d1ad6ae6ecc237d63eae9dff3b/workspace/tools/windows.exec.run_command status=200 duration_ms=664 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:22 workspace tools: key kb0423de004 ran run_command on project 89fa19d1ad6ae6ecc237d63eae9dff3b: ok in 602 ms
+2026/11/30 06:15:22 INFO request request_id=req-2e154332fa5ff9b4 method=POST route=projects path=/v1/projects/89fa19d1ad6ae6ecc237d63eae9dff3b/workspace/tools/windows.exec.run_command status=200 duration_ms=602 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:22 INFO request request_id=req-283e914bdab4ad12 method=GET route=projects path=/v1/projects/89fa19d1ad6ae6ecc237d63eae9dff3b/copies status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:22 INFO request request_id=req-f419e4e3e6e0f37a method=POST route=files path=/v1/files status=201 duration_ms=2 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:22 projects: key kb0423de004 committed 1 change(s) to project 89fa19d1ad6ae6ecc237d63eae9dff3b (version 2)
+2026/11/30 06:15:22 INFO request request_id=req-a595e3cdae28616c method=POST route=projects path=/v1/projects/89fa19d1ad6ae6ecc237d63eae9dff3b/workspace/commit status=200 duration_ms=4 client_ip=127.0.0.1 key_id=kb0423de004
+2026/11/30 06:15:22 ERROR request request_id=req-9bdcac93d697d854 method=POST route=projects path=/v1/projects/89fa19d1ad6ae6ecc237d63eae9dff3b/workspace/sync status=503 duration_ms=5 client_ip=127.0.0.1 key_id=kb0423de004 error_code=no_capacity

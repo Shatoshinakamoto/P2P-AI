@@ -1,0 +1,13 @@
+PASS: runner: passed its start-up proof, record host-os/codex-elevated
+PASS: gateway: the node (sandbox_addr to the runner) is attached and sent capabilities
+PASS: project: files and flow file committed (200)
+PASS: sync: Windows copy placed on codex-elevated (202 {"backend": "codex-elevated", "bytes": 83, "file_count": 2, "object": "workspace.sync", "os": "windows", "peer_id": "c35aa60aef2323c129e0e8d1e0c18cf7db31861d", "project_id": "89fa19d1ad6ae6ecc237d63ea)
+PASS: sync: the Windows copy is ready
+PASS: tool: run_command read a.txt inside the copy (200)
+  run_command answer: {"base_version": 1, "is_error": false, "object": "workspace.tool_result", "peer": "codex-node-c35aa6", "peer_id": "c35aa60aef2323c129e0e8d1e0c18cf7db31861d", "project_id": "89fa19d1ad6ae6ecc237d63eae9dff3b", "structured": {"duration_ms": 0, "exit_code": 0, "job_id": "tool-ae8332d0292e4936", "runner_version": "0.4.0", "status": "succeeded", "stderr": "", "stderr_bytes": 0, "stdout": "hello from the
+PASS: tool: the command ran as the Codex sandbox account, not as this user (200)
+PASS: copies: the Windows copy names backend codex-elevated
+PASS: flow [vm] only: no_capacity, no fallback to codex-elevated (503)
+kept: C:\Users\[REDACTED:username]\AppData\Local\Temp\codex-windows-e2e-taumj4ww
+summary: 9 passed, 0 failed
+exit 0 

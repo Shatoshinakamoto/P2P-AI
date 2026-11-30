@@ -1,0 +1,96 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac600f5c8b3383044f2e3dbdbca6be54b9eb0384a412f24372881ef9b6872a94",
+   "size": 3724
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "675deda7fd166de7b0b97226c9260d8277c847df8c1aaf57c42cea12a9da5125",
+   "size": 162
+  },
+  "logs/wb2--elevated.log": {
+   "sha256": "51a3dc37349ea5dda2076f0872545db6d5bc4740f1b3c3d0413de7d7c4497d51",
+   "size": 655
+  },
+  "projects/input/wb2-probe.cmd": {
+   "sha256": "ace359f876d0e48bc70466778130469ff24b30b0871e0adc5f2cd700f96264ca",
+   "size": 520
+  },
+  "projects/input/wb3-p2psandbox.cmd": {
+   "sha256": "927acc26b9c5bd5c9e9e814a7ebf931e278acd4fe6227664f86a4c384466b2f1",
+   "size": 583
+  },
+  "projects/input/wb4-p2psandbox-check.ps1": {
+   "sha256": "389fcfd4dd334e9b855f14f89f25be5b3fcc3fb1022604f70abf15231c565873",
+   "size": 1527
+  },
+  "projects/input/wb_probe.py": {
+   "sha256": "a08ccd4e884b5f6a400dc177d5c55bfb139fd31471827f522463b4f9bcd30361",
+   "size": 9350
+  },
+  "results/summary.txt": {
+   "sha256": "c92d676a34d7181795d880af60f29eb66286defbd7f7f00687af62589389350b",
+   "size": 354
+  },
+  "results/wb2-out--elevated/results.json": {
+   "sha256": "d27bf7f6c03dc36107f5248ea82865aadc0a0b835cd148857c4c1993bda3aa49",
+   "size": 3312
+  },
+  "results/wb2-out--elevated/summary.txt": {
+   "sha256": "f1c3d63161255bbbd169e6b05bd8d9c89c95144586821725e66646b1fd58f08d",
+   "size": 647
+  },
+  "results/wb4.log": {
+   "sha256": "a6ef259ed0f4ec918a1d624d7dfbcab99ace9d7482294a2388b0bdde4d7d2cb8",
+   "size": 1315
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8598fb321c27933e58a49d033262d5b4a8bee7440f2524ac8bf3b21435bddd6b",
+  "run_id": "2026-11-30_081947Z_winbox-codex_a903e98"
+ },
+ "run": {
+  "area": "winbox-codex",
+  "branch_or_pr": "PR 638",
+  "collected_utc": "2026-11-30T08:24:25Z",
+  "commit": "84f19476",
+  "count_unit": "",
+  "date_utc": "2026-11-30T08:24:25Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_082425Z_winbox-codex_84f1947",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 21,
+  "record": "imported",
+  "redactions": {
+   "projects/input/wb2-probe.cmd": {
+    "username": 1
+   },
+   "projects/input/wb_probe.py": {
+    "secret": 2
+   },
+   "results/wb2-out--elevated/results.json": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "thread: Add Codex Windows sandbox support",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC elevated escape probes of codex-elevated + p2psandbox codex-mode start-up checks",
+  "verdict": "pass",
+  "verdict_reason": "Every isolation claim of codex-elevated that the docs make held on the target OS, and the runner fails closed on an unsafe work root."
+ },
+ "schema": 1
+}

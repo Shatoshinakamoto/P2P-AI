@@ -1,0 +1,2 @@
+2026/11/30 11:17:15 p2psandbox: backend codex-elevated: the network check runs as a probe through the backend
+p2psandbox: listen: listen tcp4 127.0.0.1:7411: bind: Only one usage of each socket address (protocol/network address/port) is normally permitted.

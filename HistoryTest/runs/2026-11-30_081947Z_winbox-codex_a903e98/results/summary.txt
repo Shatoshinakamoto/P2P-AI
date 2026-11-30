@@ -1,0 +1,11 @@
+id: 2026-11-30_081947Z_winbox-codex_a903e98
+verdict: pass
+verdict_reason: All checks pass; the elevated probes still need the one-time setup.
+passed: 26
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a903e98e
+machine: pc

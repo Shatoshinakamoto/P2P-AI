@@ -1,0 +1,2 @@
+# Build output (never committed; NIST CM-2: only sources and the reviewed Cargo.lock are tracked)
+/target/

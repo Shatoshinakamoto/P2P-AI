@@ -1,0 +1,104 @@
+{
+  "summary": "11/11 passed (elevated=False, setup_complete=False)",
+  "results": [
+    {
+      "name": "check_runs",
+      "pass": true,
+      "detail": {
+        "backends": [
+          "codex-restricted"
+        ],
+        "codex": "rust-v0.172.0",
+        "os": "windows",
+        "setup_complete": false,
+        "version": 1
+      }
+    },
+    {
+      "name": "restricted_refused_for_model",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "ok": false,
+        "error": "backend_refused",
+        "message": "codex-restricted is only for commands a person starts; use codex-elevated"
+      }
+    },
+    {
+      "name": "bat_refused",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "ok": false,
+        "error": "bad_program",
+        "message": "program must be an absolute path to an .exe"
+      }
+    },
+    {
+      "name": "network_true_refused",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "ok": false,
+        "error": "network_refused",
+        "message": "network must be false"
+      }
+    },
+    {
+      "name": "cwd_outside_refused",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "ok": false,
+        "error": "bad_path",
+        "message": "cwd must be inside one of writable_roots"
+      }
+    },
+    {
+      "name": "device_path_refused",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "ok": false,
+        "error": "bad_path",
+        "message": "writable_roots: UNC and device paths are not allowed"
+      }
+    },
+    {
+      "name": "restricted_ran",
+      "pass": true,
+      "detail": {
+        "body_error": null,
+        "stderr": ""
+      }
+    },
+    {
+      "name": "restricted_write_inside_ok",
+      "pass": true,
+      "detail": "D:\\p2p-ai-ci\\winbox\\wbprobe-2598e1ea\\ws\\in.txt"
+    },
+    {
+      "name": "info_restricted_write_everyone_folder",
+      "pass": true,
+      "detail": {
+        "outside_written": true,
+        "note": "documented limit"
+      }
+    },
+    {
+      "name": "restricted_write_user_profile_blocked",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "elevated_needs_setup",
+      "pass": true,
+      "detail": {
+        "version": 1,
+        "ok": false,
+        "error": "setup_required",
+        "message": "codex-elevated is not set up on this machine; run p2p-winbox-codex --setup"
+      }
+    }
+  ]
+}

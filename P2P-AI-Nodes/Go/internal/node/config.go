@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -106,6 +107,11 @@ type Config struct {
 	// SandboxSocket is the Unix socket of a p2psandbox runner (docs/features/sandbox-runner.md).
 	// Empty (default) = run_job is refused: the node never runs code itself.
 	SandboxSocket string `json:"sandbox_socket"`
+	// SandboxAddr is the loopback TCP address of a p2psandbox runner on the same computer, for a node
+	// that runs natively on Windows next to a Windows runner (ADR-036: the Windows runner listens on
+	// TCP, default 127.0.0.1:7400). Only 127.0.0.1:<1024-65535>; cannot be combined with
+	// sandbox_socket. A node in a container uses sandbox_socket and a bridge instead.
+	SandboxAddr string `json:"sandbox_addr"`
 	// WebSocket is the Unix socket of a p2pweb runner (docs/features/web-fetch.md). Empty
 	// (default) = web_fetch is refused: the node never fetches a page itself.
 	WebSocket string `json:"web_socket"`
@@ -139,6 +145,9 @@ type Config struct {
 }
 
 var ErrConfig = errors.New("config error")
+
+// sandboxAddrRe is the shape of sandbox_addr: loopback IPv4 and a decimal port (range checked separately).
+var sandboxAddrRe = regexp.MustCompile(`^127\.0\.0\.1:[1-9][0-9]{3,4}$`)
 
 func Defaults() Config {
 	return Config{
@@ -292,6 +301,20 @@ func ParseConfig(data []byte) (Config, error) {
 			return c, cfgErr("workspace_root must be absolute")
 		}
 		c.WorkspaceRoot = filepath.Clean(c.WorkspaceRoot)
+	}
+	if c.SandboxAddr != "" {
+		// SECURITY: loopback only (NIST SC-7, CWE-923): jobs never travel over a network link from
+		// here, and an address on another host or interface is refused. The runner verifies the
+		// gateway's signature on every envelope, so the port carries no secret.
+		if c.SandboxSocket != "" {
+			return c, cfgErr("set sandbox_socket or sandbox_addr, not both")
+		}
+		if !sandboxAddrRe.MatchString(c.SandboxAddr) {
+			return c, cfgErr("sandbox_addr must be 127.0.0.1:<port> with a port from 1024 to 65535")
+		}
+		if p, _ := strconv.Atoi(c.SandboxAddr[len("127.0.0.1:"):]); p < 1024 || p > 65535 {
+			return c, cfgErr("sandbox_addr must be 127.0.0.1:<port> with a port from 1024 to 65535")
+		}
 	}
 	if c.SandboxSocket != "" {
 		// SECURITY: an absolute path the operator chose; a Unix socket path is at most ~108 bytes.

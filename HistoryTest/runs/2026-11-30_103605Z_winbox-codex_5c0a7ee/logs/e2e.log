@@ -1,0 +1,4 @@
+  (timed out after 180 s waiting for: runner info)
+FAIL: runner: passed its start-up proof, record None/None
+kept: C:\Users\[REDACTED:username]\AppData\Local\Temp\codex-windows-e2e-jzmxlgc5
+exit 1 

@@ -27,6 +27,9 @@ func ConfineMain() (code int, handled bool) {
 		return ConfineExec(os.Args[1:]), true
 	case ConfineCheckArgv0:
 		return 0, true
+	case CodexArgv0:
+		// The Codex backend's step helper (codex_windows.go; refuses on other systems).
+		return CodexExec(os.Args[1:]), true
 	}
 	return 0, false
 }
@@ -90,6 +93,9 @@ func (r *Runner) clearShm() {
 // Confinement names the job confinement for the info record: "landlock" (Linux), "job_object" (Windows) or
 // "none".
 func (r *Runner) Confinement() string {
+	if r.ConfineExe != "" && r.CodexHelper != "" {
+		return BackendCodexElevated
+	}
 	if r.ConfineExe != "" {
 		return confinementName
 	}

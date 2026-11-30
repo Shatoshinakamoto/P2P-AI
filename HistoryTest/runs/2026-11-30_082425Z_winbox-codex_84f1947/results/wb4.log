@@ -1,0 +1,46 @@
+=== A: work dir under LOCALAPPDATA (expect exit 0)
+2026/11/30 08:23:54 p2psandbox: backend codex-elevated: the network check runs as a probe through the backend
+{
+  "backend": "codex-elevated",
+  "backends": [
+    "codex-elevated"
+  ],
+  "confinement": "codex-elevated",
+  "features": [
+    "inputs_v1",
+    "workspace_v1",
+    "sessions_v1"
+  ],
+  "isolation": "host-os",
+  "landlock_abi": 0,
+  "limits": {
+    "max_artifact_bytes": 8388608,
+    "max_artifact_files": 1024,
+    "max_files": 256,
+    "max_files_bytes": 8388608,
+    "max_output_bytes": 131072,
+    "max_session_s": 1800,
+    "max_step_s": 600,
+    "max_steps": 16,
+    "max_wall_s": 600,
+    "max_workspace_bytes": 33554432,
+    "max_workspace_files": 4096
+  },
+  "network": "none",
+  "platform": {
+    "capabilities_version": 1,
+    "image": {
+      "name": "p2p-sandbox-windows"
+    },
+    "os": {
+      "arch": "amd64",
+      "family": "windows"
+    }
+  },
+  "version": "0.4.0"
+}
+exit 0
+=== B: work dir under D:\p2p-ai-ci (Everyone:F, expect refusal exit 2)
+2026/11/30 08:23:57 p2psandbox: backend codex-elevated: the network check runs as a probe through the backend
+p2psandbox: the work folder lets Everyone write, so jobs could change each other's files; use a work folder with user-only permissions (for example under %LOCALAPPDATA%)
+exit 2
