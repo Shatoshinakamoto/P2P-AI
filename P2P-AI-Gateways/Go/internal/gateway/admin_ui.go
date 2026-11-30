@@ -530,7 +530,7 @@ var configSchema = []configSetting{
 	{"FEDERATION_OPEN", "federation", "bool", "false", nil, nil, nil, "Join an open hub without a token (public network offer). Work runs only on nodes that opted in (serve_public_network). No token file."},
 	// ADR-032 phase 2: sharing with the P2P-AI master gateway (opt-out, M1). The wizard only checks the value; the
 	// gateway validates it again at start (CWE-20).
-	{"MASTER", "federation", "enum", "on", nil, nil, []string{"on", "off"}, "Share with the P2P-AI master gateway. off: nothing is sent to the master, this gateway is not auto-discoverable and may need port forwarding or a relay when public STUN fails."},
+	{"MASTER", "federation", "enum", "off", nil, nil, []string{"on", "off"}, "Share with the P2P-AI master gateway (opt in). off: nothing is sent to the master and this gateway is not auto-discoverable through it; STUN still uses public servers, and port forwarding or a relay is needed only when STUN fails."},
 	{"MASTER_URL", "federation", "string", "", nil, nil, nil, "The master's https member address; empty uses the one built into the release (none yet: sharing stays dormant)."},
 	{"MASTER_HUB_KEYS", "federation", "list", "", nil, nil, nil, "The master's command public key (64 hex; two during a rotation); empty uses the built-in key."},
 	{"PUBLIC_OFFER", "federation", "bool", "false", nil, nil, nil, "Pick the open hub from discovery by latency and join it (needs FEDERATION=on, FEDERATION_OPEN=true, PUBLIC_OFFER_DIRECTORIES; no fixed hub URL or keys)."},

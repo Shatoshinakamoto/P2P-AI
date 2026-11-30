@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b72929ac31545ae774626dd8d4ad41e965aa183dacdc62363c35caeb08623fb8",
+   "size": 1700
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "987d476af9f6b6891a7bbfbb903b00d624b60409a0845779657877eebdd2cfa9",
+   "size": 135
+  },
+  "results/summary.txt": {
+   "sha256": "0892578e38b1918d2edd064ff876745f738b5acee24f45862803dbe84a76c591",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b8d2b3f23f889c3e57d880d90f3dde2ca32d9b9737460ff648a4e0234ab2efcb",
+  "run_id": "2026-11-30_185653Z_p1-stun-master_76545c5"
+ },
+ "run": {
+  "area": "local-ci-pr640",
+  "branch_or_pr": "640",
+  "collected_utc": "2026-11-30T19:47:22Z",
+  "commit": "0fcddd21d58837d3dbd35d2acf9c023d92f4fbe6",
+  "count_unit": "",
+  "date_utc": "2026-11-30T19:47:22Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_194722Z_local-ci-pr640_0fcddd2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "thread: Plan desktop app config and gateway sandbox sharing",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci on PR 640 (ADR-037 P1)",
+  "verdict": "pass",
+  "verdict_reason": "All four checks green on the PR head."
+ },
+ "schema": 1
+}

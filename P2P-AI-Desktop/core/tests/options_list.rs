@@ -431,15 +431,35 @@ fn stun_servers_preset_and_refusals() {
     assert_eq!(o.kind, Kind::Text);
     let tf = &o.presets[0];
     assert_eq!(tf.label, "Use TandemForge template");
-    // The preset is a value the app sends like any typed one (it needs the same second confirmation: it opens UDP).
+    // ADR-037: the typed list is for STUN "custom" only; the preset is a value the app sends like any typed one (it
+    // needs the same second confirmation: it opens UDP).
+    let r = confirmed(
+        req(
+            "both",
+            &[
+                ("stun", json!("custom")),
+                ("stun-servers", json!(tf.value.clone())),
+            ],
+        ),
+        &["stun", "stun-servers"],
+    );
+    assert_eq!(
+        build_args(&c, &r).unwrap(),
+        vec![
+            "--role",
+            "both",
+            "--stun",
+            "custom",
+            "--stun-servers",
+            tf.value.as_str()
+        ]
+    );
+    // A list while STUN is public (the default) breaks its requires rule and is refused, not silently sent.
     let r = confirmed(
         req("both", &[("stun-servers", json!(tf.value.clone()))]),
         &["stun-servers"],
     );
-    assert_eq!(
-        build_args(&c, &r).unwrap(),
-        vec!["--role", "both", "--stun-servers", tf.value.as_str()]
-    );
+    assert!(build_args(&c, &r).is_err());
     // SECURITY: option smuggling, schemes, paths and shell characters are refused (CWE-20, CWE-88).
     for bad in [
         "--force",
@@ -450,8 +470,11 @@ fn stun_servers_preset_and_refusals() {
         "a:1,b:2,c:3,d:4,e:5",
     ] {
         let r = confirmed(
-            req("both", &[("stun-servers", json!(bad))]),
-            &["stun-servers"],
+            req(
+                "both",
+                &[("stun", json!("custom")), ("stun-servers", json!(bad))],
+            ),
+            &["stun", "stun-servers"],
         );
         assert!(build_args(&c, &r).is_err(), "{bad} accepted");
     }
@@ -490,19 +513,30 @@ fn broken_presets_fail_closed() {
     }
 }
 
-/// ADR-032 phase 2: the master switch is on by default (opt-out), "off" becomes `--master off`, and its warning is
-/// checked like everything else in the list.
+/// ADR-037 (2026-11-30): the master switch is off by default (opt in). "on" becomes `--master on` only after the
+/// second confirmation (it sends the gateway's advert to the master), and the warning is checked like everything else.
 #[test]
 fn master_switch_and_its_warning() {
     let c = catalog();
     let o = c.get("master").expect("master option");
-    assert_eq!(o.default, json!("on"));
+    assert_eq!(o.default, json!("off"));
     assert_eq!(o.warns.len(), 1);
     assert_eq!(o.warns[0].is, json!("off"));
+    assert!(o.opens.is_some());
     for role in ["both", "node", "gateway"] {
+        // Off is the default: nothing to send.
         assert_eq!(
             build_args(&c, &req(role, &[("master", json!("off"))])).unwrap(),
-            vec!["--role", role, "--master", "off"]
+            vec!["--role", role]
+        );
+        assert!(build_args(&c, &req(role, &[("master", json!("on"))])).is_err());
+        assert_eq!(
+            build_args(
+                &c,
+                &confirmed(req(role, &[("master", json!("on"))]), &["master"])
+            )
+            .unwrap(),
+            vec!["--role", role, "--master", "on"]
         );
     }
     assert!(build_args(&c, &req("both", &[("master", json!("maybe"))])).is_err());

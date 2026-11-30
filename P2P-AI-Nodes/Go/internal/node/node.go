@@ -445,7 +445,7 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 	// false). One gate for every command type, before any handler, so no path can forget it. The gateway
 	// filters too; this is the node's own enforcement and stays even if the gateway mislabels or ignores the
 	// setting (CWE-636, NIST AC-6). Health checks and cancels carry no user data and stay allowed.
-	// ADR-032: the same gate for the master gateway's origin "master" and serve_master (default true, opt-out).
+	// ADR-032: the same gate for the master gateway's origin "master" and serve_master (default false since ADR-037, opt in).
 	if typ := str(cmd, "type"); n.originRefused(str(sub(cmd, typ), "origin")) &&
 		typ != "health_check" && typ != "cancel_job" && typ != "cancel_run" {
 		if typ == "run_inference" {

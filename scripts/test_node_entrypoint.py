@@ -273,10 +273,10 @@ class RustNodeTakesTheTlsBlock(unittest.TestCase):
 
 
 class ServeMasterSwitch(unittest.TestCase):
-    """ADR-032 phase 2: P2P_NODE_SERVE_MASTER (0/1, default 1) becomes serve_master in node.json, strictly."""
+    """ADR-032 phase 2 / ADR-037: P2P_NODE_SERVE_MASTER (0/1, default 0 = opt in) becomes serve_master, strictly."""
 
     def test_default_and_values(self):
-        for extra, want in (({}, True), ({"P2P_NODE_SERVE_MASTER": ""}, True), ({"P2P_NODE_SERVE_MASTER": "1"}, True),
+        for extra, want in (({}, False), ({"P2P_NODE_SERVE_MASTER": ""}, False), ({"P2P_NODE_SERVE_MASTER": "1"}, True),
                             ({"P2P_NODE_SERVE_MASTER": "0"}, False)):
             code, err, cfg = run_entrypoint(extra)
             self.assertEqual(code, 0, err)

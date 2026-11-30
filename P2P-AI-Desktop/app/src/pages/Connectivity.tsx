@@ -140,11 +140,21 @@ function NatFamilyView({ name, f }: { name: string; f: ipc.NatFamily }) {
   );
 }
 
+/** ADR-037: where the setup's STUN list came from, in words (exported for the view tests). */
+export function stunSource(mode: string): string {
+  switch (mode) {
+    case "public": return "Public servers (Google, Cloudflare, Nextcloud), the default. They see this computer's public address.";
+    case "custom": return "Your own list.";
+    case "off": return "Off: no STUN server is asked; relays only.";
+    default: return "Set up before public STUN became the default: the list below as it was saved.";
+  }
+}
+
 /** The P2P-AI-Stuns row's text for a state other than "ok" (exported for the view tests). */
 export function stunsNote(m: ipc.MasterStuns | null): string {
   if (!m) return "Checking...";
   switch (m.state) {
-    case "opted_out": return "Not asked: this setup opted out of the P2P-AI master gateway (Setup page, Connectivity group), so it gets no P2P-AI-Stuns list.";
+    case "opted_out": return "Not asked: master gateway sharing is off (the default; turn it on in the Setup page, Connectivity group). STUN still works through the servers above.";
     case "dormant": return "None published yet. When the P2P-AI master gateway is live, the P2P-AI-Stuns servers it lists (signed, checked to answer) appear here to pick from (ADR-032).";
     case "error": return `Not shown: ${m.error}.`;
     default: return m.servers.length === 0 ? "The master lists no P2P-AI-Stuns server right now." : "";
@@ -251,10 +261,11 @@ export function ConnectivityPage() {
 
       <Panel
         title="STUN servers for this setup"
-        note="The connectivity agent asks these for this computer's public address, beside the relays. Change them on the Setup page, Connectivity group."
+        note="The connectivity agent asks these for this computer's public address, beside the relays. They work with or without the P2P-AI master gateway. Change them on the Setup page, Connectivity group."
       >
         <div className="flex flex-col gap-2">
-          <Row label="This setup's own"><List items={s.stun} none="none: relays only" /></Row>
+          <Row label="Source">{stunSource(s.stun_mode)}</Row>
+          <Row label="Asked now"><List items={s.stun} none="none: relays only" /></Row>
           <Row label="P2P-AI-Stuns"><StunsRow m={stuns} /></Row>
         </div>
       </Panel>

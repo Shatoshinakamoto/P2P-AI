@@ -479,7 +479,7 @@ type Config struct {
 	// time, FederationMonthlyTokens (GATEWAY_FEDERATION_MONTHLY_TOKENS, 1000000) tokens a month,
 	// only on nodes at FederationMinNodeTrust (GATEWAY_FEDERATION_MIN_NODE_TRUST, trusted) or
 	// higher, and only for FederationModels (GATEWAY_FEDERATION_MODELS, empty = every model).
-	// Master gateway (master.go, ADR-032): Master (GATEWAY_MASTER, "on" default, "off") shares this gateway with the
+	// Master gateway (master.go, ADR-032): Master (GATEWAY_MASTER, "off" default since ADR-037 = opt in, "on") shares this gateway with the
 	// P2P-AI master gateway at MasterURL (GATEWAY_MASTER_URL) with command keys MasterHubKeys
 	// (GATEWAY_MASTER_HUB_KEYS). MasterActive is set by applyMaster when the federation member link goes to the
 	// master; MasterNote says why sharing is on but dormant. Neither is read from the environment.

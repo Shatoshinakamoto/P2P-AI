@@ -13,8 +13,10 @@ programs (no Docker daemon, no network) and --no-start, and check what it writes
   * refusals: --relay without --serve-nodes or for a remote gateway, http or relay-name relays, a relay name
     without --gateway-relays, relays with an ordinary gateway URL, more than 4 relays, --gateway-on-lan with a
     relay name;
-  * ADR-032 phase 1: --stun-servers (any role) lands in P2P_REACH_STUN_SERVERS, empty by default; bad entries
-    (scheme, path, port out of range, more than 4, shell characters) are refused;
+  * ADR-032 phase 1: --stun-servers (any role) lands in P2P_REACH_STUN_SERVERS; bad entries (scheme, path, port out
+    of range, more than 4, shell characters) are refused;
+  * ADR-037: --stun public|custom|off (default public = the four TandemForge servers, P2P_REACH_STUN_MODE), a typed
+    list means custom, contradictions refused; the master gateway is off by default (opt in);
   * the overlay renders with `docker compose config` when the real Compose CLI is installed (no daemon needed).
 Trust boundaries exercised: operator options (CWE-20, CWE-918, CWE-319).
 Security: the stub prints a fixed fake id; no key is ever made here. The token file holds a random test value.
@@ -167,14 +169,31 @@ class Reach(unittest.TestCase):
     def test_stun_servers_both_sides(self) -> None:
         self.ok(self.run_setup("--role", "gateway", "--relay", "https://relay.example.org", "--stun-servers", self.TF_STUN))
         self.assertEqual(self.settings()["P2P_REACH_STUN_SERVERS"], self.TF_STUN)
+        self.assertEqual(self.settings()["P2P_REACH_STUN_MODE"], "custom")
         self.ok(self.run_setup("--force", *self.node_args(), "--gateway-relays", "https://relay.example.org",
                                "--stun-servers", "203.0.113.7:3478"))
         self.assertEqual(self.settings()["P2P_REACH_STUN_SERVERS"], "203.0.113.7:3478")
 
-    def test_stun_servers_default_empty(self) -> None:
-        # SECURITY: no STUN server is asked unless the person names one (CWE-359, ADR-026 Q2).
-        self.ok(self.run_setup("--role", "gateway", "--public-host", "gw.example.org"))
-        self.assertEqual(self.settings()["P2P_REACH_STUN_SERVERS"], "")
+    def test_stun_public_by_default(self) -> None:
+        # ADR-037 (Pheonix, 2026-11-30): STUN works without the master gateway: the public set is asked by default,
+        # and setup says who sees the address (CWE-359).
+        r = self.run_setup("--role", "gateway", "--public-host", "gw.example.org")
+        self.ok(r)
+        s = self.settings()
+        self.assertEqual((s["P2P_REACH_STUN_MODE"], s["P2P_REACH_STUN_SERVERS"]), ("public", self.TF_STUN))
+        self.assertIn("they see this computer's public address", r.stdout)
+
+    def test_stun_off_asks_nobody(self) -> None:
+        self.ok(self.run_setup("--role", "gateway", "--public-host", "gw.example.org", "--stun", "off"))
+        s = self.settings()
+        self.assertEqual((s["P2P_REACH_STUN_MODE"], s["P2P_REACH_STUN_SERVERS"]), ("off", ""))
+
+    def test_stun_mode_contradictions_refused(self) -> None:
+        gw = ("--role", "gateway", "--public-host", "gw.example.org")
+        self.refused(1, *gw, "--stun", "off", "--stun-servers", "203.0.113.7:3478")
+        self.refused(1, *gw, "--stun", "public", "--stun-servers", "203.0.113.7:3478")
+        self.refused(1, *gw, "--stun", "custom")
+        self.refused(2, *gw, "--stun", "google")
 
     def test_stun_servers_refused(self) -> None:
         for bad in ("stun:stun.l.google.com:19302", "stun.example.org", "stun.example.org:0", "stun.example.org:70000",
@@ -183,8 +202,12 @@ class Reach(unittest.TestCase):
             self.refused(2, "--role", "gateway", "--public-host", "gw.example.org", "--stun-servers", bad)
 
     # ---- master gateway sharing (ADR-032 phase 2) -------------------------------------------------
-    def test_master_on_by_default(self) -> None:
+    def test_master_off_by_default(self) -> None:
+        # ADR-037: master sharing is opt in; --master on still turns it on for the gateway and its node.
         self.ok(self.run_setup("--role", "gateway", "--public-host", "gw.example.org"))
+        s = self.settings()
+        self.assertEqual((s["P2P_MASTER"], s["P2P_MASTER_NODE"]), ("off", "0"))
+        self.ok(self.run_setup("--force", "--role", "gateway", "--public-host", "gw.example.org", "--master", "on"))
         s = self.settings()
         self.assertEqual((s["P2P_MASTER"], s["P2P_MASTER_NODE"]), ("on", "1"))
 
@@ -249,9 +272,10 @@ class Reach(unittest.TestCase):
         self.assertEqual(agent["command"][agent["command"].index("--forward") + 1], "8090=gateway:8090")
         # Phase 3b: no rendezvous set renders as an empty --rendezvous value, which the agent reads as none.
         self.assertEqual(agent["command"][agent["command"].index("--rendezvous") + 1], "")
-        # ADR-032 phase 2: master sharing defaults to on for the gateway (dormant until a master address ships).
-        self.assertEqual(cfg["services"]["gateway"]["environment"]["GATEWAY_MASTER"], "on")
-        # ADR-032 phase 1: no STUN list renders as an empty --stun value, which the agent reads as none.
+        # ADR-037: master sharing defaults to off (opt in).
+        self.assertEqual(cfg["services"]["gateway"]["environment"]["GATEWAY_MASTER"], "off")
+        # Rendered without setup's .env: no STUN list renders as an empty --stun value (the agent reads it as none).
+        # Setup always writes P2P_REACH_STUN_SERVERS (the public set by default, ADR-037; test_stun_public_by_default).
         self.assertEqual(agent["command"][agent["command"].index("--stun") + 1], "")
         self.assertTrue(cfg["networks"]["reach_internal"]["internal"])
         self.assertEqual(cfg["volumes"]["reach_key"]["name"], "p2p-reach-key-0a0b0c0d")

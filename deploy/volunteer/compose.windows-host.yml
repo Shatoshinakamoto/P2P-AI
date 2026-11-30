@@ -76,7 +76,8 @@ services:
       # SECURITY: the same Compose secret as p2p-node, never .env (CWE-526).
       P2P_NODE_ENROLL_TOKEN_FILE: /run/secrets/enroll_token
       P2P_NODE_REQUIRE_HTTPS: "1"
-      P2P_NODE_SERVE_MASTER: ${P2P_MASTER_NODE:-1}
+      # ADR-032: run work from the P2P-AI master gateway (serve_master); 1 only with setup.sh --master on (opt in, ADR-037).
+      P2P_NODE_SERVE_MASTER: ${P2P_MASTER_NODE:-0}
       P2P_NODE_TLS_CA_FILE: ${P2P_NODE_TLS_CA_FILE:-}
       P2P_NODE_TLS_PIN_SHA256: ${P2P_NODE_TLS_PIN_SHA256:-}
       # Required by the node's start-up checks; this node serves Windows jobs, not models.

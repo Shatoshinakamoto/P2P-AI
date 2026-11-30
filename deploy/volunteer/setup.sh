@@ -91,12 +91,15 @@ readonly accounts_homes_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z
 # Split model (--split-at, --split-gpus): the first tail layer or auto, and the head and tail GPU indexes.
 readonly split_at_re='^(auto|[1-9][0-9]{0,3})$'
 readonly gpu_pair_re='^[0-9]{1,2},[0-9]{1,2}$'
+# The public STUN servers used when the person names none (--stun public, the default since ADR-037 / 2026-11-30):
+# the same four TandemForge asks (tandemforge/rooms/stun.py). Their operators see this computer's public address.
+readonly public_stun="stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478"
 readonly stun_list_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}(,[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}){0,3}$'
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 images_mode=auto probe=1 force=0 gateway_on_lan=0 browser=0
-docker_tests=0 universal=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" master="on" accounts_homes=""
+docker_tests=0 universal=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" stun_mode="" master="off" accounts_homes=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 split_model=0 split_file="" split_at="auto" split_gpus="0,1" split_backend="vulkan"
 windows=0 windows_auto=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
@@ -206,13 +209,15 @@ Remote gateway (role node, instead of the own gateway):
                        --gateway-url is https://<id>.reach.p2p-ai.invalid:PORT (EXPERIMENTAL, ADR-026)
   --gateway-rendezvous LIST  with --gateway-relays: the gateway's rendezvous services, 1-4 https URLs (phase 3b)
 Connectivity (any role):
-  --master on|off      share this computer with the P2P-AI master gateway (default on, ADR-032). on: this gateway
-                       registers with the master and its nodes may run master work (serve_master). off: nothing is
-                       sent to the master, this computer is not auto-discoverable through it, and when public STUN
-                       servers do not work for your network you need port forwarding or a relay.
-  --stun-servers LIST  1-4 STUN servers host:port, comma separated, that the connectivity agent and the NAT check
-                       ask for this computer's public address, beside the relays (ADR-032). Their operators see
-                       that address. The desktop app's "Use TandemForge template" fills in TandemForge's servers:
+  --master on|off      share this computer with the P2P-AI master gateway (default off: opt in, ADR-037). on: this
+                       gateway registers with the master, is auto-discoverable through it, and its nodes may run
+                       master work (serve_master). off: nothing is sent to the master; STUN still works through
+                       the public STUN servers (--stun public).
+  --stun public|custom|off  which STUN servers the connectivity agent and the NAT check ask for this computer's
+                       public address, beside the relays (default public, ADR-037). public: Google, Cloudflare and
+                       Nextcloud (the TandemForge set; their operators see that address). custom: the --stun-servers
+                       list (implied by --stun-servers). off: no STUN server, relays only.
+  --stun-servers LIST  1-4 STUN servers host:port, comma separated (sets --stun custom). Public set:
                        stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478
 Other:
   --engine E           container engine: auto (default: Docker if it runs, else Podman), docker or podman;
@@ -280,6 +285,7 @@ while [ $# -gt 0 ]; do
         --gateway-rendezvous) need "$@"; gateway_rendezvous="$2"; shift 2 ;;
         --stun-servers) need "$@"; stun_servers="$2"; shift 2 ;;
         --master) need "$@"; master="$2"; shift 2 ;;
+        --stun) need "$@"; stun_mode="$2"; shift 2 ;;
         --gateway-url) need "$@"; gateway_url="$2"; shift 2 ;;
         --pubkey) need "$@"; pubkey="$2"; shift 2 ;;
         --pubkey-file) need "$@"; pubkey_file="$2"; shift 2 ;;
@@ -456,7 +462,22 @@ if [ -n "$gateway_rendezvous" ]; then
 fi
 # SECURITY: STUN servers are host:port only (allow-list, CWE-20, CWE-88): no scheme, user info or path; at most 4,
 # the agents' own limit. A STUN answer only ever becomes this computer's own address candidate. Asking a server
-# shows it this computer's public address, so the list is empty unless the person fills it (CWE-359, ADR-026 Q2).
+# shows it this computer's public address (CWE-359): ADR-037 (Pheonix, 2026-11-30) makes the public set the default so
+# connectivity works without the master gateway; --stun off keeps every STUN server away, and setup prints which
+# servers are asked so the choice is visible.
+# SECURITY: --stun is an allow-listed switch (CWE-20); a typed list with --stun off or public is a contradiction and is
+# refused instead of silently dropping one of them (fail closed, NIST CM-6).
+# Not given: a typed list means custom, otherwise the public set. Then the allowed values, in the one-line form
+# scripts/volunteer_options.py reads to keep options.json in step.
+if [ -z "$stun_mode" ]; then
+    if [ -n "$stun_servers" ]; then stun_mode=custom; else stun_mode=public; fi
+fi
+case "$stun_mode" in public|custom|off) ;; *) die 2 "--stun: public, custom or off" ;; esac
+case "$stun_mode" in
+    custom) [ -n "$stun_servers" ] || die 1 "--stun custom needs --stun-servers" ;;
+    public|off) [ -z "$stun_servers" ] || die 1 "--stun-servers sets --stun custom; it cannot be used with --stun $stun_mode" ;;
+esac
+if [ "$stun_mode" = public ]; then stun_servers=$public_stun; fi
 if [ -n "$stun_servers" ]; then
     match "$stun_servers" "$stun_list_re" || die 2 "--stun-servers: 1 to 4 host:port entries separated by commas"
     for stun_e in ${stun_servers//,/ }; do
@@ -1225,7 +1246,9 @@ P2P_SPLIT_AT=$( [ "$split_model" = 1 ] && printf '%s' "$split_at" )
 P2P_SPLIT_GPUS=$( [ "$split_model" = 1 ] && printf '%s' "$split_gpus" )
 P2P_SPLIT_BACKEND=$( [ "$split_model" = 1 ] && printf '%s' "$split_backend" )
 # STUN servers (setup.sh --stun-servers, ADR-032 phase 1): asked by the connectivity agent and the desktop app's NAT
-# check beside the relays; their operators see this computer's public address. Empty = relays only.
+# check beside the relays; their operators see this computer's public address. Empty = relays only (--stun off).
+# P2P_REACH_STUN_MODE (--stun, ADR-037) is not read by any container: the desktop app reads it back.
+P2P_REACH_STUN_MODE=$stun_mode
 P2P_REACH_STUN_SERVERS=$stun_servers
 $broker_lines
 $windows_lines
@@ -1282,10 +1305,15 @@ if [ "$mode" = local ]; then
 fi
 
 if [ "$master" = off ]; then
-    echo "setup: NOTE: master gateway sharing is OFF (--master off). This computer is not auto-discoverable through the"
-    echo "setup:   P2P-AI master gateway and gets no P2P-AI-Stuns list. If public STUN servers do not work on your network,"
+    echo "setup: master gateway sharing is off (opt in with --master on). This computer is not auto-discoverable through"
+    echo "setup:   the P2P-AI master gateway; STUN uses the servers below. If no STUN server works on your network,"
     echo "setup:   other computers can reach it only with port forwarding or a relay (--relay)."
 fi
+case "$stun_mode" in
+    public) echo "setup: STUN: public servers ($stun_servers); they see this computer's public address (--stun off to stop)" ;;
+    custom) echo "setup: STUN: your servers ($stun_servers); they see this computer's public address" ;;
+    off) echo "setup: STUN: off (--stun off); connections use relays only" ;;
+esac
 echo "setup: role $role; mode $mode; Ollama $ollama${overlay_gpu:+ ($gpu)}; profiles $profiles; files written in $here"
 [ "$website" = 1 ] && echo "setup: website admin $website_email; its password is in secrets/website_admin_password (never printed)"
 

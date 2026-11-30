@@ -388,7 +388,9 @@ fn registry_re() -> &'static Regex {
 /// [`DEFAULT_REGISTRY_URL`]) and `P2P_MASTER_ROOT_KEYS` (comma-separated base64, else [`DEFAULT_ROOT_KEYS`]).
 /// A value that fails its allow-list counts as unset (fail closed: no fetch), never as a partial value.
 pub fn master_source(env: &str) -> MasterSource {
-    let opted_out = env_value(env, "P2P_MASTER") == Some("off");
+    // SECURITY: ADR-037 (2026-11-30) makes sharing opt in: only an explicit P2P_MASTER=on lets the app contact the
+    // master; unset, "off" or a damaged value fetch nothing (fail closed, CWE-359, NIST CM-7).
+    let opted_out = env_value(env, "P2P_MASTER") != Some("on");
     let registry = env_value(env, "P2P_MASTER_REGISTRY_URL")
         .filter(|v| !v.is_empty())
         .unwrap_or(DEFAULT_REGISTRY_URL);
@@ -426,7 +428,7 @@ pub fn master_source(env: &str) -> MasterSource {
 /// What the pages show about the P2P-AI-Stuns list.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct MasterStuns {
-    /// `dormant` (no registry or root key set), `opted_out` (P2P_MASTER=off), `ok`, or `error`.
+    /// `dormant` (no registry or root key set), `opted_out` (P2P_MASTER is not `on`), `ok`, or `error`.
     pub state: String,
     /// The registry host the list came from (no path), for the page.
     pub registry: String,
@@ -598,8 +600,11 @@ mod tests {
         )
         .root_keys
         .is_empty());
-        // Release defaults are empty: dormant, nothing fetched.
-        assert_eq!(fetch_master_stuns("", 0).state, "dormant");
+        // Opted in but release defaults are empty: dormant, nothing fetched.
+        assert_eq!(fetch_master_stuns("P2P_MASTER=on\n", 0).state, "dormant");
+        // ADR-037: no P2P_MASTER at all is not an opt-in.
+        assert_eq!(fetch_master_stuns("", 0).state, "opted_out");
+        assert!(master_source("P2P_MASTER=maybe\n").opted_out);
         assert_eq!(
             fetch_master_stuns(
                 "P2P_MASTER=off\nP2P_MASTER_REGISTRY_URL=https://r.example.org\n",

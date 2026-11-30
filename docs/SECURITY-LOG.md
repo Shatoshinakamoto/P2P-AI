@@ -1,3 +1,23 @@
+## 2026-11-30 — Master gateway sharing opt in; public STUN servers by default (ADR-037)
+- **Type:** hardening (master link off by default) and accepted risk (public STUN by default)
+- **CVE / CWE / advisory:** none. CWE-1188 (insecure default), CWE-359 (exposure of private information), CWE-20.
+- **Severity:** not scored (no vulnerability fixed). KEV no.
+- **Affected:** `deploy/volunteer/setup.sh`, `options.json`, `compose*.yml`; Go gateway `master.go`, `admin_ui.go`;
+  Go node `config.go`; `deploy/node-native-entrypoint.sh`; desktop core `current.rs`, `master_list.rs`,
+  `connectivity.rs`; desktop app Connectivity page.
+- **What changed:** (1) Sharing with the master gateway is off unless the person opts in, on the gateway and on the
+  node, in setup, Compose fallbacks and the binaries' own defaults; the app asks for a second confirmation to turn it
+  on and fetches the master's list only with `P2P_MASTER=on` (any other value, including a damaged one, fetches
+  nothing). (2) Setup asks the public STUN servers (Google, Cloudflare, Nextcloud) by default; `--stun off` asks none.
+- **Accepted risk:** the public STUN operators see the computer's public address (CWE-359). Accepted by the maintainer
+  on 2026-11-30 (ADR-037 D3) so connectivity works without the master; replaces ADR-026 Q2 for the volunteer setup.
+  Mitigation: named in the option hint, the setup output and the Connectivity page; one-click Off.
+- **Why it is secure now:** least functionality by default for the master link (NIST CM-7, CWE-1188), node-side
+  refusal independent of the gateway (NIST AC-3), allow-listed `--stun` and server values with contradictions refused
+  (CWE-20, CWE-88, NIST CM-6).
+- **Verification:** cloud tests (`test_volunteer_options.py`, `test_volunteer_reach.py`, `test_node_entrypoint.py`,
+  Go gateway and node `go test`, desktop core `cargo test`, app `npm test`); HistoryTest run folder listed in the PR.
+
 ## 2026-11-30 — Codex sandbox account could reach loopback services; P2P-AI's own WFP block
 - **Type:** patch (found in PC testing before release; the backend is opt-in and unreleased)
 - **CVE / CWE / advisory:** none published. CWE-284 (improper access control), CWE-693 (protection mechanism failure); relates to OpenAI Codex `codex-windows-sandbox` at tag `rust-v0.172.0`, whose firewall rules `codex_sandbox_offline_block_loopback_tcp/udp` did not stop loopback connects on the test PC.

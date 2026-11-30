@@ -860,3 +860,56 @@ OpenAI publishes the Windows sandbox of its Codex CLI as open-source Rust. It ha
 ### Security notes
 
 Least privilege and network isolation for untrusted code (NIST AC-6, SC-7, SC-39); allow-list validation of every request field at the helper's trust boundary (OWASP ASVS V5.1, CWE-20, CWE-22, CWE-78, CWE-88, CWE-426); no elevation prompt from a job (CWE-250); fail-closed start-up proof (NIST SI-6); pinned supply chain with an own lockfile and recorded scans (NIST SSDF PS.3, SP 800-161). This record does not by itself make anything compliant with these standards.
+
+## ADR-037 — Desktop App Setup: Gateways and Tool Nodes Host the Sandbox, Public STUN by Default, Master Gateway Opt-In, Native Windows Mode
+
+* **Status:** Accepted 2026-11-30. D3 and D4 answered 2026-11-30 08:44Z ("Both"), D1 and D2 08:48Z ("do both": the
+  gateway runs the sandbox itself and nodes can be tool nodes or model nodes), D5 08:51Z ("Now, as phase P6"). Phase
+  P1 (STUN default and master opt-in) is built; P2 to P6 follow in this order.
+* **Deciders:** the maintainer; thread "Plan desktop app config and gateway sandbox sharing" (plan doc in the thread).
+* **Sources:** maintainer request 2026-11-30; ADR-025 (one volunteer setup), ADR-026 (NAT traversal, decision Q2
+  "no public STUN unless asked"), ADR-032 (master gateway, decisions M1 and M5 "on by default"), ADR-035 (universal
+  sandbox), ADR-036 (Codex Windows backend); [features/desktop-config-gateway-sandbox.md](features/desktop-config-gateway-sandbox.md).
+
+### Context
+
+The volunteer setup and the desktop app lag behind what the gateway and nodes can do. A gateway-only computer runs no
+work environment, so a node that only has models cannot use toolkits unless it runs its own sandbox. Node auto-join
+(`discovery: auto` with gateway open enrollment) exists but is not offered. STUN servers were empty unless someone
+clicked a preset, and the master gateway was on by default although nothing needs it for STUN. Docker and Podman are
+a hidden choice, and the Codex Windows sandbox has no setup option.
+
+### Decision
+
+1. **D1/D2, both ways.** A gateway can run the sandbox and toolkits itself (`GATEWAY_SANDBOX=local`), and any node can
+   be a models node, a tools node (sandbox and copies, no models) or both. The gateway sends model steps to model
+   nodes and tool calls to the host chosen by `GATEWAY_TOOL_HOST=gateway|tools-node|any`, never below the run's
+   trust level. Model access stays on the signed node link; each node's Ollama stays behind its own guard.
+2. **Auto-join.** Setup and the app offer join by file, auto-join a public gateway, or auto-join one whose signed
+   advert has `offers.sandbox`. Auto-joined nodes are `public` trust.
+3. **D3, public STUN by default.** `setup.sh --stun public|custom|off` (default `public`: Google, Cloudflare,
+   Nextcloud, the TandemForge set). A typed `--stun-servers` list means `custom`. This replaces ADR-026 Q2 for the
+   volunteer setup; the hint and setup's summary name who sees the address, and `--stun off` asks nobody.
+4. **D4, master gateway opt-in.** `--master` defaults to `off`; the Go gateway's `GATEWAY_MASTER` defaults to `off`
+   and the Go node's `serve_master` to `false` (`P2P_NODE_SERVE_MASTER` default 0). Turning it on in the app needs the
+   second confirmation. This replaces ADR-032 M1 and M5 defaults; everything else in ADR-032 stays.
+5. **Pickers.** Container engine (Automatic, Docker, Podman) moves to the top of Setup; a separate "Windows jobs run in"
+   picker offers VM, AppContainer, Codex elevated and Codex restricted (own commands only, ADR-036 rules).
+6. **D5, native Windows mode (P6).** The app can run the Go gateway and node as native programs with Codex or
+   AppContainer for Windows jobs and the Ollama guard as a loopback proxy, without Docker or Podman. The Linux
+   sandbox, egress proxy and browser are then off and the app says so.
+
+### Consequences
+
+* Existing setups keep what their `.env` says on Set up again (`P2P_MASTER=on` written by an older setup stays on;
+  the app shows it). New setups share nothing with the master until the person opts in.
+* The Python, TypeScript, Rust and C++ nodes (deprecated by ADR-034) keep `serve_master` default `true`; they are not
+  offered by the setup or the app.
+* Phases: P1 STUN default and master opt-in; P2 engine and Windows-backend pickers; P3 gateway sandbox, tool and model
+  nodes, `offers.sandbox`; P4 auto-join; P5 desktop pages for features set only by env; P6 native Windows mode.
+
+### Security notes
+
+Least functionality by default for the master link (NIST CM-7); the public STUN default is a disclosed privacy
+trade-off (CWE-359) with a one-click off; the model host never holds caller rights and tool calls never go below the
+run's trust level (NIST AC-4, AC-6, CWE-269); allow-listed setup values (CWE-20). Formal compliance needs assessment.

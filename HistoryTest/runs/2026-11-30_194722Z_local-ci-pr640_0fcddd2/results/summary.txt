@@ -1,0 +1,11 @@
+id: 2026-11-30_194722Z_local-ci-pr640_0fcddd2
+verdict: pass
+verdict_reason: All four checks green on the PR head.
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0fcddd21d58837d3dbd35d2acf9c023d92f4fbe6
+machine: pc

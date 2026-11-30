@@ -12,6 +12,7 @@ import (
 
 func masterEnv(extra map[string]string) func(string) string {
 	env := map[string]string{
+		"GATEWAY_MASTER":              "on",
 		"GATEWAY_MASTER_URL":          "https://master.example.org",
 		"GATEWAY_MASTER_HUB_KEYS":     strings.Repeat("ab", 32),
 		"GATEWAY_FEDERATION_KEY_FILE": "/tmp/fk",
@@ -27,7 +28,11 @@ func masterEnv(extra map[string]string) func(string) string {
 }
 
 func TestMasterSettings(t *testing.T) {
-	// Default on, master known: an open join of the master, unrestricted tokens, public nodes, origin master.
+	// ADR-037: off unless asked, even with a master address and key known.
+	if c, err := parseEnv(masterEnv(map[string]string{"GATEWAY_MASTER": ""})); err != nil || c.Master != "off" || c.MasterActive || c.Federation != "off" {
+		t.Fatalf("GATEWAY_MASTER unset must be off: %v %+v", err, c)
+	}
+	// Opted in, master known: an open join of the master, unrestricted tokens, public nodes, origin master.
 	c, err := parseEnv(masterEnv(nil))
 	if err != nil {
 		t.Fatal(err)

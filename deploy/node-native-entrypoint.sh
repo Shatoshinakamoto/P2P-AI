@@ -55,7 +55,7 @@
 #                                 in the image; turns on workspace tools (mcp_host, see
 #                                 docs/features/node-workspace-tools.md). Empty: tools stay off.
 #   P2P_NODE_MCP_READ_ONLY        optional, "1" allows only the read-only tools (default 0)
-#   P2P_NODE_SERVE_MASTER         optional, 0 or 1 (default 1): run work from the P2P-AI master gateway
+#   P2P_NODE_SERVE_MASTER         optional, 0 or 1 (default 0 since ADR-037, opt in): run work from the P2P-AI master gateway
 #                                 (serve_master, ADR-032); 0 makes the node refuse origin "master"
 #   P2P_NODE_SELF_TRAINING        optional, "1" opts the node in to idle-time evaluation jobs (default 0;
 #                                 ADR-023, docs/features/network-self-training.md section 2.3f), with
@@ -463,8 +463,8 @@ case "${P2P_NODE_SELF_TRAINING:-0}" in
     *) die "P2P_NODE_SELF_TRAINING must be 0 or 1" ;;
 esac
 
-# ADR-032: serve_master, strict 0/1 (CWE-20); default 1 (opt-out).
-case "${P2P_NODE_SERVE_MASTER:-1}" in
+# ADR-032: serve_master, strict 0/1 (CWE-20); default 0 (opt in since ADR-037, NIST CM-7).
+case "${P2P_NODE_SERVE_MASTER:-0}" in
     1) serve_master=true ;;
     0) serve_master=false ;;
     *) die "P2P_NODE_SERVE_MASTER must be 0 or 1" ;;

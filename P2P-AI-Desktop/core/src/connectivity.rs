@@ -64,6 +64,10 @@ pub struct ReachSetup {
     /// The setup's own STUN servers (`P2P_REACH_STUN_SERVERS`, setup.sh --stun-servers, ADR-032 phase 1): host:port,
     /// at most 4, asked by both agents and the NAT check beside the relays.
     pub stun: Vec<String>,
+    /// Where `stun` came from (`P2P_REACH_STUN_MODE`, setup.sh --stun, ADR-037): `public` (Google, Cloudflare,
+    /// Nextcloud), `custom` (typed by the person), `off`, or `""` for a setup made before ADR-037.
+    /// SECURITY: allow-listed here; any other value reads as `""` (CWE-20).
+    pub stun_mode: String,
 }
 
 /// The last value of `key=` in `env` (later lines win, as in Compose), without quotes.
@@ -149,6 +153,10 @@ pub fn reach_setup(env: &str) -> ReachSetup {
         node_rendezvous: url_list(env_value(env, "P2P_RELAY_REACH_RENDEZVOUS")),
         image,
         stun: stun_list(env_value(env, "P2P_REACH_STUN_SERVERS")),
+        stun_mode: match env_value(env, "P2P_REACH_STUN_MODE") {
+            Some(m @ ("public" | "custom" | "off")) => m.to_string(),
+            _ => String::new(),
+        },
     }
 }
 
