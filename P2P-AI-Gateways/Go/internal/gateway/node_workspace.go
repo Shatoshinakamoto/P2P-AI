@@ -280,6 +280,10 @@ func copyKey(pid, osName string) string {
 // only has a Windows copy behaves as it did with one copy per project), else the default slot.
 // Caller holds mu.
 func (s *workspaceSyncState) resolveLocked(pid, osWant string) string {
+	if osWant == copyOSLinux {
+		// An OS-named linux. tool call: the default copy only, never the Windows one (tool_names.go).
+		return pid
+	}
 	if osWant != "" {
 		return copyKey(pid, osWant)
 	}

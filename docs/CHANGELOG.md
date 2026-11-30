@@ -1,4 +1,4 @@
-## 2026-11-30 - Go gateway: Windows sandbox backends for Windows copies (with the Codex Windows sandbox)
+## 2026-11-30 - Go gateway: Windows sandbox backends (with the Codex Windows sandbox) and OS-named tools
 
 ### Added
 - Sandbox records may carry `backend` and `backends` (`vm`, `appcontainer`, `codex-elevated`, `codex-restricted`),
@@ -7,6 +7,11 @@
   `GATEWAY_FLOW_WINDOWS_BACKENDS` (default `vm,appcontainer,codex-elevated`), the owner's `windows_backends` flow
   setting and the new flow key `windows.backends`. The sync state and `GET .../copies` show `backend`.
   See [features/node-workspace-sync.md](features/node-workspace-sync.md).
+
+- OS-named workspace tools (ADR-035 U1): `linux.<toolkit>.<tool>`, `windows.<toolkit>.<tool>` and
+  `gateway.<toolkit>.<tool>` on `POST .../workspace/tools/{tool}` pick the copy strictly (`copy_os_unavailable`);
+  with two copies a plain call without `os` is `os_prefix_required`; `GET .../workspace/tools?names=os` lists them.
+  See [features/node-workspace-tools.md](features/node-workspace-tools.md).
 
 ### Security
 - A runner reporting `codex-restricted` never gets code from the gateway; the value is refused in the gateway

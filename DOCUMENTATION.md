@@ -7742,8 +7742,8 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](do
 | `GET` | `/v1/projects/{id}/workspace/sync` | viewer | State of the copy and its delta; `?os=windows` names the Windows copy | `WORKSPACE_SYNC` |
 | `GET` | `/v1/projects/{id}/copies` | viewer | Every node copy of the project, one per kind (default, windows), with state, version and `behind_main` | `WORKSPACE_SYNC`; [node-workspace-sync.md](docs/features/node-workspace-sync.md#one-copy-per-kind-adr-035-u1b-2026-11-24) |
 | `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Bring the node copy's changes back as the next version, when nothing conflicts; optional `{"os": "windows"}`; a copy made from a draft commits into that draft (`draft_id` may name it) | `WORKSPACE_SYNC` |
-| `GET` | `/v1/projects/{id}/workspace/tools` | viewer | The workspace tools of the node copy | `WORKSPACE_TOOLS`; [node-workspace-tools.md](docs/features/node-workspace-tools.md) |
-| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer (read tools), editor (write and exec tools) | Run one tool on the node copy `{arguments?, timeout_ms?, os?}` (`os: "windows"` picks the Windows copy); exec tools also need `EXEC` for the key | `WORKSPACE_TOOLS`; [sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md) |
+| `GET` | `/v1/projects/{id}/workspace/tools` | viewer | The workspace tools of the node copy; `?names=os` lists OS-named tools for every ready copy | `WORKSPACE_TOOLS`; [node-workspace-tools.md](docs/features/node-workspace-tools.md) |
+| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer (read tools), editor (write and exec tools) | Run one tool on the node copy `{arguments?, timeout_ms?, os?}` (`os: "windows"` picks the Windows copy); `{tool}` may be OS-named (`linux.filesystem.read_file`, `windows.exec.run_command`), which picks the copy strictly (`copy_os_unavailable`, `os_prefix_required`); exec tools also need `EXEC` for the key | `WORKSPACE_TOOLS`; [sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md) |
 | `GET` | `/v1/projects/{id}/context` | viewer | Context pool state: index version, staleness, build progress | `CONTEXT_POOL`; [context-pool.md](docs/features/context-pool.md) |
 | `DELETE` | `/v1/projects/{id}/context` | editor | Delete the pool's index | `CONTEXT_POOL` |
 | `POST` | `/v1/projects/{id}/context/build` | editor | Build the index (202), optionally with model-built summaries | `CONTEXT_POOL` |
@@ -27224,6 +27224,34 @@ Errors (fixed codes, never node text):
 While a call runs, a new copy (`POST …/workspace/sync` with a new version) and a delta answer 409
 `tool_in_progress`; while a copy or a delta runs, a call answers 409 `sync_in_progress` or `delta_in_progress`.
 
+#### OS-named tools (ADR-035 U1 with ADR-033 N5, 2026-11-30)
+
+A project can hold a Linux (default) copy and a Windows copy at the same time. Each tool that works on a copy can
+then be called by an **OS-named** name that also picks the copy: `<os>.<toolkit>.<tool>`.
+
+| Name | Goes to |
+|---|---|
+| `linux.filesystem.read_file` | the default (Linux) copy, never the Windows one |
+| `windows.filesystem.read_file` | the Windows copy, never the Linux one |
+| `windows.exec.run_command` | the Windows copy's sandbox runner |
+| `gateway.context-pool.context_search` | tools that use no copy (gateway toolkits, internet tools) |
+
+- Toolkit part: the registry name, except `fs-workspace` → `filesystem`, `exec-sandbox` → `exec`, `os-linux` and
+  `os-windows` → `os`, `shell-session` → `shell`. Shown to people as `linux:filesystem`; the wire name uses dots
+  because many MCP clients refuse `:`.
+- **Strict routing:** a prefixed call runs only on that copy. If it is not ready the answer is `copy_os_unavailable`
+  (409); the gateway never falls back to the other OS. A prefixed name plus `"os"` in the body is 400.
+- **Plain names still work** with one copy. With both copies, a plain copy tool without `"os"` is
+  `os_prefix_required` (409) and the message lists the OS-named choices, so a model corrects itself. `"os":
+  "windows"` on a plain name still picks the Windows copy.
+- `GET .../workspace/tools?names=os` lists each copy tool once per ready copy (with `os` and the plain `tool`) and
+  the other tools once with the `gateway.` prefix, plus `copies` (`os`, `peer_id`, `base_version`, `online`).
+- Names are matched against a fixed grammar and the gateway's own tool table: an unknown prefix (`macos.`,
+  `universal.`), a registry name instead of the alias, or a prefix that does not fit the tool is `unknown_tool`
+  (404). `universal.` joins when the universal sandbox copy exists (U2), `macos.` with macOS copies (U8).
+- Not yet: agent runs and MCP exec sessions still offer plain names (they use the default copy, as before); they
+  move to OS-named tools with the flow engine.
+
 #### File history of project copies (Go node 2026-11-17, Python node 2026-11-21)
 
 After each successful write tool on a project copy (`prj-<32 hex>`), the node appends one line to
@@ -34660,7 +34688,7 @@ HistoryTest evidence. Releases stay paused.
 | Phase | What | Repository | Depends on |
 |---|---|---|---|
 | U0 | This design, ADR-035, Nexus Engine docs | P2P-AI, nexus-engine | (this PR) |
-| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](docs/features/project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](docs/features/node-workspace-sync.md)); OS-named tools still to do. **Built 2026-11-30:** Windows sandbox backends for Windows copies (`vm`, `appcontainer`, Codex modes; with the Codex Windows sandbox helper) | P2P-AI | S2 |
+| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](docs/features/project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](docs/features/node-workspace-sync.md)); **Built 2026-11-30:** OS-named tools for direct calls (`linux.`, `windows.`, `gateway.`; strict routing, `os_prefix_required`; agent runs and MCP follow with the flow engine); Windows sandbox backends for Windows copies (`vm`, `appcontainer`, Codex modes; with the Codex Windows sandbox helper) | P2P-AI | S2 |
 | U2 | `universal-lite-debian12` image, persistent runner mode, compose service, options, isolation probe | P2P-AI | S4, S5 |
 | U3 | Universal tool host: `filesystem`, `git`, `code`, `quality`, `build`, `sync` toolkits | P2P-AI | U1, U2 |
 | U4 | Sync push/pull/promote, conflict rules, portability checks, same-machine cache (`drafts`). **Built 2026-11-24 (U4a):** node copies of a draft and collections into the draft ([node-workspace-sync.md](docs/features/node-workspace-sync.md)); portability checks and the cache still to do | P2P-AI | U1 |

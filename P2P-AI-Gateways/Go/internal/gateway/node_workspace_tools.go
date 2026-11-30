@@ -336,34 +336,102 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, r *http.Request, k *
 	if e != nil {
 		return e
 	}
+	// ?names=os lists OS-named tools (tool_names.go): each copy tool once per ready copy, the
+	// others once with the gateway prefix. Allow-list (CWE-20).
+	byOS := false
+	switch r.URL.Query().Get("names") {
+	case "":
+	case "os":
+		byOS = true
+	default:
+		return newErr(400, `names must be "os" or left out`, "invalid_request")
+	}
+	if byOS && listOS != "" {
+		return newErr(400, "names=os lists every copy; leave os out", "invalid_request")
+	}
 	pr, role, err := g.projects.Get(k.ID, id)
 	if err != nil {
 		return projectErr(err)
 	}
 	// The caller's level, looked up before any lock (in shared mode the key store asks Redis).
 	need := g.Keys.TrustOf(k)
-	a := g.attach
-	a.wsync.mu.Lock()
-	a.wsync.initLocked()
-	var cp *projectSync
-	if st := a.wsync.projects[a.wsync.resolveLocked(pr.ID, listOS)]; st != nil && st.State == "ready" {
-		c := *st
-		cp = &c
-	}
-	a.wsync.mu.Unlock()
-	offered := map[string]bool{}
-	out := Map{"object": "list", "project_id": pr.ID, "copy": false}
-	if cp != nil && a.peerState(cp.PeerID, cp.session, a.offlineAfter()) == "" {
-		a.mu.Lock()
-		p := a.peers[cp.PeerID]
-		// SECURITY: a node below the caller's level offers nothing to this caller, as
-		// runHostTool would refuse the call (trust.go, NIST AC-4).
-		if p != nil && a.approved(p.peerID) && p.node != nil && p.node.Trust().Meets(need) {
-			offered = nodeToolNames(p)
+	if !byOS {
+		cp := g.attach.readyCopy(pr.ID, g.attach.wsyncResolve(pr.ID, listOS))
+		out := Map{"object": "list", "project_id": pr.ID, "copy": false}
+		offered := g.attach.offeredOn(cp, need)
+		if offered != nil {
+			out["copy"], out["peer_id"], out["base_version"] = true, cp.PeerID, cp.Version
 		}
-		a.mu.Unlock()
-		out["copy"], out["peer_id"], out["base_version"] = true, cp.PeerID, cp.Version
+		out["data"] = g.toolEntries(k, role, need, offered, "", false, nil)
+		return ok(w, out)
 	}
+	out := Map{"object": "list", "project_id": pr.ID, "names": "os"}
+	var data []Map
+	var copies []Map
+	for _, osName := range nodeCopyOS {
+		cp := g.attach.readyCopy(pr.ID, copyKey(pr.ID, osName))
+		if cp == nil {
+			continue
+		}
+		offered := g.attach.offeredOn(cp, need)
+		prefix := toolPrefixLinux
+		if osName != "" {
+			prefix = osName
+		}
+		copies = append(copies, Map{"os": prefix, "peer_id": cp.PeerID, "base_version": cp.Version, "online": offered != nil})
+		data = append(data, g.toolEntries(k, role, need, offered, osName, true, func(t workspaceTool) bool { return toolUsesCopy(t) })...)
+	}
+	// Tools that use no copy, once (their availability does not depend on a copy).
+	data = append(data, g.toolEntries(k, role, need, nil, "", true, func(t workspaceTool) bool { return !toolUsesCopy(t) })...)
+	if copies == nil {
+		copies = []Map{}
+	}
+	out["copies"], out["data"] = copies, data
+	return ok(w, out)
+}
+
+// wsyncResolve is resolveLocked under wsync.mu.
+func (a *nodeAttach) wsyncResolve(pid, osWant string) string {
+	a.wsync.mu.Lock()
+	defer a.wsync.mu.Unlock()
+	a.wsync.initLocked()
+	return a.wsync.resolveLocked(pid, osWant)
+}
+
+// readyCopy is a snapshot of the ready copy in slot key, or nil. Takes wsync.mu.
+func (a *nodeAttach) readyCopy(pid, key string) *projectSync {
+	a.wsync.mu.Lock()
+	defer a.wsync.mu.Unlock()
+	a.wsync.initLocked()
+	if st := a.wsync.projects[key]; st != nil && st.State == "ready" {
+		c := *st
+		return &c
+	}
+	return nil
+}
+
+// offeredOn is the set of node tools the node holding cp offers to a caller at level need; nil
+// when cp is nil, its node is gone, not approved or below the caller's level.
+//
+// SECURITY: a node below the caller's level offers nothing to this caller, as runHostTool would
+// refuse the call (trust.go, NIST AC-4).
+func (a *nodeAttach) offeredOn(cp *projectSync, need Trust) map[string]bool {
+	if cp == nil || a.peerState(cp.PeerID, cp.session, a.offlineAfter()) != "" {
+		return nil
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	p := a.peers[cp.PeerID]
+	if p != nil && a.approved(p.peerID) && p.node != nil && p.node.Trust().Meets(need) {
+		return nodeToolNames(p)
+	}
+	return nil
+}
+
+// toolEntries builds the tool list entries for one copy's offered node tools. With named set,
+// each entry's name is the OS-named form for osName and keep chooses the tools listed.
+func (g *Gateway) toolEntries(k *APIKey, role string, need Trust, offered map[string]bool, osName string, named bool, keep func(workspaceTool) bool) []Map {
+	a := g.attach
 	// Internet tools need no copy: any approved node with a web runner at the caller's level
 	// serves them (net_tools.go). Asked once, and only where the operator turned them on.
 	netAvail := g.toolOffered(webFetchTool) && a.netAvailable(need, runOrigin(k), false)
@@ -382,14 +450,17 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, r *http.Request, k *
 		if !g.toolOffered(t) {
 			continue // a toolkit this gateway has switched off (ADR-019 gates)
 		}
-		access, need := "read", roleViewer
+		if keep != nil && !keep(t) {
+			continue
+		}
+		access, needRole := "read", roleViewer
 		switch {
 		case t.Net:
 			access = "net"
 		case t.Exec:
-			access, need = "exec", roleEditor
+			access, needRole = "exec", roleEditor
 		case t.Write:
-			access, need = "write", roleEditor
+			access, needRole = "write", roleEditor
 		}
 		avail := offered[n] && toolRunners[t.Kind] != nil
 		if t.Kind == toolKindGateway {
@@ -407,12 +478,20 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, r *http.Request, k *
 		if t.Kind == toolKindCompose {
 			avail = offered["read_file"] && composeAvail && toolRunners[t.Kind] != nil
 		}
-		allowed := roleAtLeast(role, need) && (!t.Exec || g.execAllowed(k)) && (!t.Net || g.netAllowed(k))
-		data = append(data, Map{"name": n, "toolkit": t.Toolkit, "kind": t.Kind, "access": access,
-			"available": avail, "allowed": allowed})
+		allowed := roleAtLeast(role, needRole) && (!t.Exec || g.execAllowed(k)) && (!t.Net || g.netAllowed(k))
+		e := Map{"name": n, "toolkit": t.Toolkit, "kind": t.Kind, "access": access, "available": avail, "allowed": allowed}
+		if named {
+			e["name"], e["tool"] = qualifiedToolName(t, osName), n
+			if toolUsesCopy(t) {
+				e["os"] = toolPrefixLinux
+				if osName != "" {
+					e["os"] = osName
+				}
+			}
+		}
+		data = append(data, e)
 	}
-	out["data"] = data
-	return ok(w, out)
+	return data
 }
 
 // runWorkspaceTool serves POST /v1/projects/{id}/workspace/tools/{tool}.
@@ -420,8 +499,19 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	if e := g.toolsEnabled(); e != nil {
 		return e
 	}
-	t, known := workspaceTools[name]
-	if !toolNameRe.MatchString(name) || !known {
+	// A name is either a plain tool (read_file) or an OS-named one (linux.filesystem.read_file,
+	// tool_names.go) that also picks the copy.
+	var t workspaceTool
+	var known, qualified bool
+	qualOS := ""
+	if isQualifiedToolName(name) {
+		t, qualOS, known = parseQualifiedTool(name)
+		qualified = true
+	} else {
+		t, known = workspaceTools[name]
+		known = known && toolNameRe.MatchString(name)
+	}
+	if !known {
 		return newErr(404, "no such workspace tool", "unknown_tool")
 	}
 	pr, role, err := g.projects.Get(k.ID, id)
@@ -459,11 +549,17 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	// are checked (CWE-20).
 	callOS := ""
 	if v, has := body["os"]; has {
+		if qualified {
+			return newErr(400, `the tool name already names the copy; leave "os" out`, "invalid_request")
+		}
 		if v != syncOSWindows {
 			return newErr(400, `"os" must be "windows" or left out`, "invalid_request")
 		}
 		callOS = syncOSWindows
 		delete(body, "os")
+	}
+	if e := g.pickToolCopy(pr.ID, t, qualified, qualOS, &callOS); e != nil {
+		return e
 	}
 	args, timeout, e := parseToolRequest(body, t)
 	if e != nil {
@@ -492,6 +588,34 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 		return e
 	}
 	return ok(w, res)
+}
+
+// pickToolCopy settles which copy a direct tool call runs on (ADR-035 U1, tool_names.go). An
+// OS-named call runs on that kind's copy only: copy_os_unavailable (409) when it is not ready. A
+// plain call without "os" on a project with copies of both kinds is os_prefix_required (409),
+// naming the choices. Tools that use no copy are not affected.
+//
+// SECURITY: strict routing, no fall back to the other OS (NIST AC-4, CWE-20).
+func (g *Gateway) pickToolCopy(pid string, t workspaceTool, qualified bool, qualOS string, callOS *string) *apiErr {
+	if !toolUsesCopy(t) || g.attach == nil {
+		return nil
+	}
+	kinds := g.attach.readyCopyKinds(pid)
+	if qualified {
+		want := toolPrefixLinux
+		if qualOS == syncOSWindows {
+			want = toolPrefixWindows
+		}
+		if !containsStr(kinds, want) {
+			return newErr(409, "this project has no ready "+want+" copy; start one with POST .../workspace/sync", "copy_os_unavailable")
+		}
+		*callOS = qualOS
+		return nil
+	}
+	if *callOS == "" && len(kinds) > 1 {
+		return newErr(409, "this project has more than one copy; name one: "+strings.Join(osPrefixChoices(t, kinds), " or "), "os_prefix_required")
+	}
+	return nil
 }
 
 // execWorkspaceTool runs a checked call with the runner of its tool's kind and logs the
