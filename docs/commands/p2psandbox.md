@@ -163,6 +163,8 @@ cannot end it (SYSTEM and Administrators still can).
 | `P2P_SANDBOX_KILL_ALL` | no | `0`, `1` | `0` | **Only on a dedicated account.** `1`: after each job and session, end every other process of the runner's account and empty its low-integrity stores (`AppData\LocalLow`, `AppData\Local\Temp\Low`, `HKCU\Software\AppDataLow`), so nothing a job started outside its job object or left there reaches the next job. On a desktop account it would end the user's own programs. The VM's runner account sets `1` |
 | `P2P_SANDBOX_CONFINE` | no | `auto`, `require` | `auto` | Jobs always run in a job object at low integrity on Windows; `off` is refused (exit 2) |
 | `P2P_SANDBOX_ALLOW_NETWORK` | no | `0`, `1` | `0` | **Dangerous.** `1` lets the runner start when the firewall check fails. It then reports `network: "present"` and gateways send it no jobs. **INSECURE, DEV ONLY** |
+| `P2P_SANDBOX_BACKEND` | no | `vm`, `codex-elevated` | `vm` | How steps are isolated (ADR-036). `vm`: the low-integrity job helper behind the VM's firewall; the record reports `isolation: "container"`, `backend: "vm"`. `codex-elevated` (a Windows desktop): every step runs through `p2p-winbox-codex.exe` as Codex's offline sandbox account, whose network Codex's firewall and WFP rules block; the firewall check of the runner's own account is replaced by a start-up probe (setup complete, `whoami` runs as another account, a loopback connection fails), the record reports `isolation: "host-os"`, `backend: "codex-elevated"`, so gateways send code only with `GATEWAY_ACCEPT_HOST_RUNNERS`. Only `.exe` programs run. `codex-restricted` is not offered (it limits neither reads nor network). Anything else exits 2 ([features/codex-windows-sandbox.md](../features/codex-windows-sandbox.md)) |
+| `P2P_SANDBOX_CODEX_HELPER` | with `codex-elevated` | absolute drive-letter path of a file named `p2p-winbox-codex.exe` | none | The helper program; `codex-command-runner.exe` and `codex-windows-sandbox-setup.exe` must sit beside it. Run `p2p-winbox-codex.exe --setup` once first ([commands/p2p-winbox-codex.md](p2p-winbox-codex.md)). Cannot be combined with `P2P_SANDBOX_KILL_ALL=1` (exit 2: on a desktop it would end the user's programs) |
 | `P2P_SANDBOX_LOG_FILE` | no | absolute drive-letter path ending in `.log` | empty (stderr) | Where the log and the start-up refusals go, appended; a file over 8 MiB is moved to `<name>.1` at start. A scheduled task has no console, so the VM sets `C:\p2p\log\runner.log`. Lines carry ids and codes, never job content |
 
 `P2P_SANDBOX_SOCKET`, `_IMAGE_TAG`, `_IMAGE_DIGEST`, `_MAX_OPEN_FILES`, `_MAX_FILE_BYTES` and `_REQUIRE_PID1` are Linux
@@ -181,7 +183,13 @@ run) and 127 when the command cannot be started; a step then reports that exit c
 
 ### Info record
 
-`GET /v1/sandbox/info` answers as on Linux, with `confinement: "job_object"` and `landlock_abi: 0`.
+`GET /v1/sandbox/info` answers as on Linux, with `confinement: "job_object"` and `landlock_abi: 0`, plus (since
+2026-11-30, ADR-036) `isolation: "container"`, `backend: "vm"`, `backends: ["vm"]`. With
+`P2P_SANDBOX_BACKEND=codex-elevated` it reports `confinement: "codex-elevated"`, `isolation: "host-os"`,
+`backend: "codex-elevated"`, `backends: ["codex-elevated"]`. The Linux record carries none of the three.
+
+With the Codex backend a step that is not an `.exe` exits 127, and a step the helper refused or could not run exits
+126 (its stable reason code is in the runner's log); a step that hit the helper's time limit exits 124.
 
 ### Examples (Windows)
 

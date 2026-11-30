@@ -1,3 +1,20 @@
+## 2026-11-30 - Codex Windows sandbox as an opt-in Windows backend (ADR-036, C1 and C3)
+
+### Added
+- `P2P-AI-Nodes/winbox-codex/`: the helper program `p2p-winbox-codex.exe` around OpenAI Codex's Windows sandbox
+  (crate `codex-windows-sandbox`, tag `rust-v0.172.0`, Apache-2.0). One JSON request on stdin, one result on stdout;
+  backends `codex-elevated` (separate sandbox account, firewall + WFP network block, read/write ACLs; one-time
+  `--setup`) and `codex-restricted` (restricted token, for a person's own commands only); `--check`, `--setup`,
+  `--uninstall --yes`, `--version`. Codex's command runner and setup programs are copied unchanged into
+  `vendor/codex/` and built beside it. See [features/codex-windows-sandbox.md](features/codex-windows-sandbox.md) and
+  [commands/p2p-winbox-codex.md](commands/p2p-winbox-codex.md).
+- Windows sandbox runner: `P2P_SANDBOX_BACKEND` (`vm` default, `codex-elevated`) and `P2P_SANDBOX_CODEX_HELPER`.
+  With `codex-elevated` every step runs through the helper after a start-up proof (setup complete, a `whoami` probe
+  runs as another account, a loopback connection fails).
+- The Windows runner's info record carries `isolation`, `backend` and `backends` (`container`/`vm` in the VM,
+  `host-os`/`codex-elevated` on a desktop), for the gateway's Windows backend routing (PR 637).
+- ADR-036 in [DECISIONS.md](DECISIONS.md); NOTICE credits Codex.
+
 ## 2026-11-24 - Go gateway: flow file package, flow routes, project drafts, one copy per kind and sync through drafts (ADR-035 U5a, U5b, U1a, U1b, U4a)
 
 ### Added

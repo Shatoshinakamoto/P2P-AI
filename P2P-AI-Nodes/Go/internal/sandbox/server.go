@@ -53,6 +53,13 @@ type Server struct {
 	// network (gateways only send run_job to "none"). Empty is reported as "present": the
 	// value must be proven, not assumed (fail closed).
 	Network string
+	// Isolation, Backend and Backends describe how a Windows runner isolates jobs (ADR-036,
+	// NODE-SPEC section 3): "container" + "vm" for the VM's runner, "host-os" + "codex-elevated"
+	// for a desktop runner on the Codex backend. Left empty on Linux, where the record stays as
+	// before (a record without isolation means container). Backends must contain Backend.
+	Isolation string
+	Backend   string
+	Backends  []string
 	// AfterJob runs once the job's processes are gone and before the response is written. A
 	// non-nil error means the sandbox can no longer be trusted (for example its socket was
 	// replaced): the response is still sent, then Fatal is called.
@@ -93,7 +100,7 @@ func (s *Server) Info() map[string]any {
 	if l.MaxSessionS > 0 {
 		features = append(features, SessionFeature)
 	}
-	return map[string]any{"version": Version, "network": network,
+	info := map[string]any{"version": Version, "network": network,
 		"limits": map[string]any{"max_wall_s": l.MaxWallS, "max_step_s": l.MaxStepS, "max_steps": l.MaxSteps,
 			"max_output_bytes": l.MaxOutputBytes, "max_files": l.MaxFiles, "max_files_bytes": l.MaxFilesBytes,
 			"max_artifact_bytes": l.MaxArtifact, "max_artifact_files": l.MaxArtifactN,
@@ -102,6 +109,12 @@ func (s *Server) Info() map[string]any {
 		"features": features, "platform": s.Platform,
 		// Job confinement (confine_linux.go): "landlock" with its kernel ABI, or "none".
 		"confinement": s.Runner.Confinement(), "landlock_abi": s.Runner.ConfineABI}
+	if s.Backend != "" {
+		// SECURITY: the gateway allow-lists these and refuses a record whose backend does not match its
+		// isolation, so a runner cannot claim a stronger backend by accident (NIST AC-4).
+		info["isolation"], info["backend"], info["backends"] = s.Isolation, s.Backend, s.Backends
+	}
+	return info
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

@@ -6,7 +6,11 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 Third-party components keep their own licenses. Notable ones fetched or
 linked at build time include zstd (BSD-3-Clause or GPL-2.0), lz4 (BSD-2-Clause),
 libsodium (ISC), OpenSSL (Apache-2.0) and, when enabled with
-P2PGPU_WITH_LLAMA=ON, llama.cpp (MIT). The CycloneDX SBOM produced by the CI
+P2PGPU_WITH_LLAMA=ON, llama.cpp (MIT). P2P-AI-Nodes/winbox-codex builds on OpenAI Codex's Windows sandbox
+(github.com/openai/codex, Apache-2.0, Copyright 2025 OpenAI; its NOTICE also
+credits Ratatui, MIT) and includes unchanged copies of its command runner and
+setup programs (P2P-AI-Nodes/winbox-codex/vendor/codex/, with LICENSE and
+NOTICE). The CycloneDX SBOM produced by the CI
 "security-scans" job lists every dependency and its declared license.
 
 Model weights used with this software are licensed separately by their

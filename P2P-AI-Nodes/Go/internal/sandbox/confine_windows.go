@@ -156,6 +156,13 @@ const confinementName = "job_object"
 // confineArgv is the helper's argv for one step: the limits, the resolved command and the command's argv. The
 // workspace is not needed on Windows (the step's directory is the helper's working directory).
 func (r *Runner) confineArgv(ws, bin string, argv []string) []string {
+	if r.CodexHelper != "" {
+		// SECURITY: with the Codex backend every step goes through p2p-winbox-codex.exe instead of the
+		// low-integrity job helper; the step's wall limit is the runner's per-step limit, so the helper
+		// ends the command even if runStep's own kill only reaches this helper process (CWE-400).
+		return append([]string{CodexArgv0, r.CodexHelper, strconv.Itoa(r.Limits.MaxOutputBytes),
+			strconv.Itoa(r.Limits.MaxStepS), ws, bin}, argv...)
+	}
 	return append([]string{ConfineArgv0, strconv.Itoa(r.JobProcs), strconv.Itoa(r.JobMemoryMB), bin}, argv...)
 }
 

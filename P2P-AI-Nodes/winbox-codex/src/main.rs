@@ -1,0 +1,191 @@
+//! p2p-winbox-codex -- P2P-AI's helper program around OpenAI Codex's Windows sandbox.
+//!
+//! Purpose: give every P2P-AI runner on Windows (the Go node on a desktop, the IDE's local
+//! runner, TandemForge's host runner, the universal sandbox's `windows` copies with backend
+//! `codex-*`) one way to run a command inside the Codex sandbox, without each of them linking
+//! Rust or tracking Codex's fast-moving internal API. ADR-036, docs/features/codex-windows-sandbox.md.
+//!
+//! Synopsis:
+//!   p2p-winbox-codex            read one JSON request on stdin, run it, write one JSON result
+//!   p2p-winbox-codex --check    print which backends work here (JSON), exit 0
+//!   p2p-winbox-codex --setup    one-time elevated setup for codex-elevated (shows a UAC prompt)
+//!   p2p-winbox-codex --uninstall --yes   remove the sandbox accounts and rules (administrator)
+//!   p2p-winbox-codex --version
+//!
+//! Exit codes: 0 the command ran (its own exit code is in the JSON), 1 the sandbox failed,
+//! 2 the request was refused, 3 not on Windows.
+//!
+//! Inputs and trust boundaries: stdin carries a request from a local P2P-AI runner whose fields
+//! are partly model- or job-controlled, so `contract::check` validates everything first. The
+//! command itself is untrusted and runs inside the sandbox. State lives in
+//! `%LOCALAPPDATA%\P2P-AI\winbox-codex` (the Codex library's "home"), never in a folder the request names.
+//!
+//! Security controls (details in contract.rs and run_windows.rs):
+//!   - All validation before any sandbox call; refusal codes are stable (fail closed, NIST SI-10).
+//!   - Jobs never trigger an elevation prompt: codex-elevated needs `--setup` done beforehand,
+//!     otherwise the job answers `setup_required` (NIST AC-6, CWE-250).
+//!   - Library error text, which can name local paths, goes to stderr (the runner's local log)
+//!     and never into the JSON result (CWE-209, CWE-532).
+//!
+//! Dependencies: contract.rs (serde, serde_json, base64); on Windows the Codex crates pinned in
+//! Cargo.toml (Apache-2.0, see vendor/codex/LICENSE and NOTICE).
+
+mod contract;
+#[cfg(windows)]
+mod run_windows;
+
+use contract::Response;
+use std::io::{Read, Write};
+use std::process::ExitCode;
+
+/// The Codex release this build wraps, reported by `--version` and `--check`.
+pub const CODEX_TAG: &str = "rust-v0.172.0";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .as_slice()
+    {
+        [] => serve_one(),
+        ["--version"] => {
+            println!(
+                "p2p-winbox-codex {} (codex {CODEX_TAG})",
+                env!("CARGO_PKG_VERSION")
+            );
+            ExitCode::SUCCESS
+        }
+        ["--check"] => check_here(),
+        ["--setup"] => setup_here(),
+        ["--uninstall", "--yes"] => uninstall_here(),
+        _ => {
+            eprintln!(
+                "usage: p2p-winbox-codex [--check | --setup | --uninstall --yes | --version]"
+            );
+            ExitCode::from(2)
+        }
+    }
+}
+
+/// Writes one JSON object and a newline to stdout.
+fn emit(r: &impl serde::Serialize) {
+    let mut out = std::io::stdout().lock();
+    // A failed write means the runner went away; there is nobody left to tell.
+    let _ = serde_json::to_writer(&mut out, r);
+    let _ = out.write_all(b"\n");
+    let _ = out.flush();
+}
+
+/// Reads, checks and runs one request.
+fn serve_one() -> ExitCode {
+    // SECURITY: read at most MAX_REQUEST_BYTES + 1 so a huge stdin cannot exhaust memory (CWE-400).
+    let mut raw = Vec::new();
+    let limit = (contract::MAX_REQUEST_BYTES + 1) as u64;
+    if std::io::stdin()
+        .lock()
+        .take(limit)
+        .read_to_end(&mut raw)
+        .is_err()
+    {
+        emit(&Response::failure("bad_request", "could not read stdin"));
+        return ExitCode::from(2);
+    }
+    let checked = match contract::parse(&raw).and_then(contract::check) {
+        Ok(c) => c,
+        Err(r) => {
+            emit(&Response::failure(r.code, r.message));
+            return ExitCode::from(2);
+        }
+    };
+    run_checked(checked)
+}
+
+#[cfg(windows)]
+fn run_checked(c: contract::Checked) -> ExitCode {
+    match run_windows::run(&c) {
+        Ok(r) => {
+            emit(&r);
+            ExitCode::SUCCESS
+        }
+        Err(f) => {
+            emit(&Response::failure(f.code, f.message));
+            if f.code == "setup_required" {
+                ExitCode::from(2)
+            } else {
+                ExitCode::from(1)
+            }
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn run_checked(_c: contract::Checked) -> ExitCode {
+    emit(&Response::failure(
+        "unsupported_os",
+        "the Codex sandbox only runs on Windows",
+    ));
+    ExitCode::from(3)
+}
+
+#[cfg(windows)]
+fn check_here() -> ExitCode {
+    emit(&run_windows::check());
+    ExitCode::SUCCESS
+}
+
+#[cfg(not(windows))]
+fn check_here() -> ExitCode {
+    emit(&serde_json::json!({
+        "version": contract::CONTRACT_VERSION, "codex": CODEX_TAG, "os": std::env::consts::OS,
+        "backends": [], "setup_complete": false
+    }));
+    ExitCode::from(3)
+}
+
+#[cfg(windows)]
+fn setup_here() -> ExitCode {
+    match run_windows::setup() {
+        Ok(()) => {
+            emit(&serde_json::json!({"version": contract::CONTRACT_VERSION, "ok": true}));
+            ExitCode::SUCCESS
+        }
+        Err(f) => {
+            emit(&Response::failure(f.code, f.message));
+            ExitCode::from(1)
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn setup_here() -> ExitCode {
+    emit(&Response::failure(
+        "unsupported_os",
+        "the Codex sandbox only runs on Windows",
+    ));
+    ExitCode::from(3)
+}
+
+#[cfg(windows)]
+fn uninstall_here() -> ExitCode {
+    match run_windows::uninstall() {
+        Ok(()) => {
+            emit(&serde_json::json!({"version": contract::CONTRACT_VERSION, "ok": true}));
+            ExitCode::SUCCESS
+        }
+        Err(f) => {
+            emit(&Response::failure(f.code, f.message));
+            ExitCode::from(1)
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn uninstall_here() -> ExitCode {
+    emit(&Response::failure(
+        "unsupported_os",
+        "the Codex sandbox only runs on Windows",
+    ));
+    ExitCode::from(3)
+}

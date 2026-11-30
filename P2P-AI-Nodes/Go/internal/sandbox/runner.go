@@ -115,6 +115,11 @@ type Runner struct {
 	ConfineExe string
 	// ConfineABI is the kernel's Landlock ABI when ConfineExe is set (reported in info).
 	ConfineABI int
+	// CodexHelper, when set (Windows, P2P_SANDBOX_BACKEND=codex-elevated), is the absolute path of
+	// p2p-winbox-codex.exe; every step then runs through it as Codex's offline sandbox account
+	// (codex.go, codex_windows.go, ADR-036). ConfineExe must be set too (the step helper is the
+	// runner binary in its CodexArgv0 mode).
+	CodexHelper string
 	// ShmDir, when set, is emptied after every job and session (clearShm): the one place outside
 	// its workspace a confined job may write (/dev/shm). cmd/p2psandbox sets it when it is PID 1,
 	// so every job process is gone by then.

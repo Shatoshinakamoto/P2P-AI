@@ -831,3 +831,32 @@ The all-in-one volunteer setup has a Linux sandbox runner (tmpfs `/work`, cleare
 ### Security notes
 
 Flow can only narrow policy and is read from the main version (CWE-15, CWE-269, NIST AC-3, AC-6); strict YAML subset with size limits (CWE-776, CWE-400, CWE-20); signed, digest-checked sync with refused symlinks, hooks and flow-file changes without approval (CWE-345, CWE-494, CWE-59, NIST SI-7); universal container without network, capabilities or root (NIST SC-39, CIS Docker); git without hooks, fsmonitor, filters or remotes (CWE-78, CWE-829); package registries opt-in behind the egress allow-list with hash-pinned installs (NIST SP 800-161); audit events for sync, promote and flow changes (NIST AU-2, AU-12). This record does not by itself make anything compliant with these standards.
+
+## ADR-036 — OpenAI Codex's Windows Sandbox as an Opt-In Windows Backend Through One Helper Program
+
+* **Status:** Accepted 2026-11-30. The maintainer chose "Helper program, opt-in backend" on 2026-11-30 and asked that it work hand in hand with the universal sandbox (ADR-035). C1 (helper) and C3 (Windows sandbox runner backend) built 2026-11-30; C2 (IDE), C4 (TandemForge), C5 (desktop app setup buttons) open.
+* **Deciders:** the maintainer; thread "Add Codex Windows sandbox support" (proposal and research doc in the thread).
+* **Sources:** openai/codex `codex-rs/windows-sandbox-rs` at tag `rust-v0.172.0` (Apache-2.0); ADR-028 (runner isolation levels), ADR-035 (per-OS copies); the AppContainer toolkit (`toolhost_windows.go`), the VM runner (`p2psandbox`), the IDE's `localbox_win.rs` and TandemForge's `winsandbox.py`.
+
+### Context
+
+OpenAI publishes the Windows sandbox of its Codex CLI as open-source Rust. It has two levels: a restricted token of the user (no admin; writes limited, reads and network not limited by the OS) and an elevated mode (one-time admin setup; commands run as separate local accounts whose network is blocked by Windows Firewall and WFP filters, with read and write ACLs). P2P-AI had four hand-written Windows sandboxes, all AppContainer or low-integrity based; AppContainer often breaks normal developer tools, and none of them gave a desktop a "different account + network block" mode. The crate is not on crates.io, its API is internal and changes weekly, and the Go node cannot link Rust.
+
+### Decision
+
+1. One helper program, **`p2p-winbox-codex.exe`** (`P2P-AI-Nodes/winbox-codex/`), wraps the Codex crate pinned to one release tag, with its own `Cargo.lock`, and speaks a small JSON contract on stdin/stdout ([commands/p2p-winbox-codex.md](commands/p2p-winbox-codex.md)). Codex's runner and setup programs are copied unchanged from the same tag and built beside it.
+2. Windows backends are named `vm`, `appcontainer`, `codex-elevated`, `codex-restricted`. Runners report `backend` and `backends` next to `isolation` in their sandbox record; `vm` is `container`, the others `host-os` (so `GATEWAY_ACCEPT_HOST_RUNNERS` still applies). Our AppContainer sandboxes stay the default.
+3. **`codex-restricted` never runs model-initiated work**: the helper refuses it for `origin: "model"`, the gateway never sends it code, and the Windows sandbox runner does not offer it. It is for a person's own commands (IDE, TandemForge).
+4. The universal sandbox's Windows copies pick a backend from a list: gateway ceiling `GATEWAY_FLOW_WINDOWS_BACKENDS` (default `vm,appcontainer,codex-elevated`), owner setting `windows_backends`, and `windows: {backends: [...]}` in the flow file, narrow-only; no allowed backend online is `no_capacity`, never a fallback (gateway side in PR 637).
+5. The Windows sandbox runner gets `P2P_SANDBOX_BACKEND=codex-elevated` for desktops: every step runs through the helper, after a start-up proof (setup complete, a probe runs as another account, a loopback connection fails).
+
+### Consequences
+
+* Desktops can run project builds and tests with real toolchains while the user's own files and the network stay out of reach.
+* The helper pulls about 500 crates (Codex's telemetry, network proxy and protocol crates) for a small feature; some carry advisories only a Codex release can fix (accepted risk, SECURITY-LOG 2026-11-30).
+* Elevated setup changes the machine (local accounts, firewall and WFP rules) and shares them with an installed Codex CLI.
+* Each Codex tag bump means re-copying `vendor/codex/`, re-scanning and re-testing on the PC.
+
+### Security notes
+
+Least privilege and network isolation for untrusted code (NIST AC-6, SC-7, SC-39); allow-list validation of every request field at the helper's trust boundary (OWASP ASVS V5.1, CWE-20, CWE-22, CWE-78, CWE-88, CWE-426); no elevation prompt from a job (CWE-250); fail-closed start-up proof (NIST SI-6); pinned supply chain with an own lockfile and recorded scans (NIST SSDF PS.3, SP 800-161). This record does not by itself make anything compliant with these standards.
