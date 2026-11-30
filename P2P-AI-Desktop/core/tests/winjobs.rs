@@ -185,3 +185,29 @@ fn port_defaults_and_info() {
     assert_eq!(i.log.last().unwrap(), "line 29");
     assert!(!info(d.path(), "P2P_WINDOWS_JOBS=vm").wanted);
 }
+
+/// The runner's gateway key: only one 64 lowercase hex key is accepted, and an own gateway (role both) is told apart
+/// from a remote one, so the app knows when to copy the key from the running gateway (PC click-through 2026-11-30).
+#[test]
+fn gateway_key_is_checked_and_own_gateway_found() {
+    let d = setup_with_key();
+    assert!(key_ok(d.path()));
+    assert!(key_file(d.path()).ends_with("gateway_public_key_hex"));
+    // Whitespace around one key is fine (setup writes a newline); anything else is refused (CWE-20).
+    for (text, good) in [
+        (format!("{}\r\n", "b".repeat(64)), true),
+        ("B".repeat(64), false),
+        ("a".repeat(63), false),
+        ("a".repeat(65), false),
+        (format!("{} {}", "a".repeat(32), "a".repeat(32)), false),
+        (String::new(), false),
+    ] {
+        std::fs::write(key_file(d.path()), &text).unwrap();
+        assert_eq!(key_ok(d.path()), good, "{text:?}");
+    }
+    let empty = Tmp::new();
+    assert!(!key_ok(empty.path()));
+    assert!(own_gateway("P2P_GATEWAY_PUBKEY_PATH=/keys/gateway_public_key_hex\n"));
+    assert!(!own_gateway("P2P_GATEWAY_PUBKEY_PATH=/gateway/gateway_public_key_hex\n"));
+    assert!(!own_gateway(""));
+}

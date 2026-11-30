@@ -148,6 +148,32 @@ fn name_ok(s: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_' || b == b'-')
 }
 
+/// The gateway's public key file the runner checks job signatures with: `gateway/gateway_public_key_hex`.
+pub fn key_file(setup: &Path) -> PathBuf {
+    setup.join("gateway").join("gateway_public_key_hex")
+}
+
+/// True when this setup runs its own gateway (role both): its node reads the key from the gateway's volume
+/// (`P2P_GATEWAY_PUBKEY_PATH=/keys/...`), so `gateway/` has no copy until setup or the app copies it from the
+/// running gateway. A node of a remote gateway already has the key there from `--pubkey`.
+pub fn own_gateway(env: &str) -> bool {
+    env_value(env, "P2P_GATEWAY_PUBKEY_PATH") == Some("/keys/gateway_public_key_hex")
+}
+
+/// True when `gateway/gateway_public_key_hex` holds one public key: 64 lowercase hex characters (whitespace around
+/// it ignored). Security: a short read (at most 256 bytes) and a strict format, so a wrong or odd file is reported
+/// instead of handed to the runner (CWE-20, CWE-345).
+pub fn key_ok(setup: &Path) -> bool {
+    use std::io::Read;
+    let mut text = String::new();
+    let Ok(f) = std::fs::File::open(key_file(setup)) else { return false };
+    if f.take(256).read_to_string(&mut text).is_err() {
+        return false;
+    }
+    let k = text.trim();
+    k.len() == 64 && k.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
 /// True when this setup asked for Windows jobs on this computer (`P2P_WINDOWS_JOBS=codex-elevated`).
 pub fn wanted(env: &str) -> bool {
     env_value(env, "P2P_WINDOWS_JOBS") == Some("codex-elevated")
@@ -185,9 +211,9 @@ pub fn runner_env(
     if !name_ok(id) {
         return Err("P2P_GATEWAY_ID in .env is missing or not a valid gateway id".into());
     }
-    let key = setup.join("gateway").join("gateway_public_key_hex");
-    if !key.is_file() {
-        return Err("the gateway's public key is not in gateway/ yet: Start the setup once so it is copied there".into());
+    let key = key_file(setup);
+    if !key_ok(setup) {
+        return Err("the gateway's public key is not in gateway/ yet: Start the setup, then Start runner again".into());
     }
     if !work_dir.is_absolute() {
         return Err("the runner's work folder must be an absolute path".into());

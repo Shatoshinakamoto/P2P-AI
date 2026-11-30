@@ -1552,6 +1552,17 @@ async fn winjobs_start(dir: String) -> Result<(), String> {
             .ok_or_else(|| "LOCALAPPDATA is not set".to_string())?;
         let work = base.join("P2P-AI").join("codex-work");
         std::fs::create_dir_all(&work).map_err(|_| "cannot create the runner's work folder".to_string())?;
+        // With the own gateway (role both) the key is only in the gateway's volume: copy it from the running
+        // gateway the first time (found in the PC click-through on 2026-11-30; setup also copies it at start).
+        // SECURITY: fixed arguments to our own project's compose (CWE-88); winjobs::key_ok then checks the format.
+        if winjobs::own_gateway(&env) && !winjobs::key_ok(&d) {
+            let _ = compose_cmd(&d)
+                .args(["cp", "gateway:/pub/gateway_public_key_hex", "gateway/gateway_public_key_hex"])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
         let settings = winjobs::runner_env(&d, &env, &work)?;
         let mut slot = WINJOBS.lock().unwrap_or_else(|p| p.into_inner());
         if let Some((_, child)) = slot.as_mut() {

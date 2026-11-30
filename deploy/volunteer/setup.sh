@@ -1602,6 +1602,15 @@ if [ "$probe" = 1 ]; then
     fi
 fi
 
+if [ "$windows_jobs" = codex-elevated ] && [ "$mode" = local ]; then
+    # The Windows jobs runner (p2psandbox.exe on this PC) checks every job's gateway signature with this public key
+    # (ADR-036/037). With the own gateway the key lives only in the gateway's volume, so copy it next to the setup
+    # (found in the PC click-through on 2026-11-30: the app's Start runner had no key). Public data, no secret.
+    # SECURITY: the key comes from our own running gateway container, not from an operator option (CWE-345).
+    dc cp gateway:/pub/gateway_public_key_hex gateway/gateway_public_key_hex >/dev/null 2>&1 \
+        || echo "setup: windows-jobs: could not copy the gateway's public key yet; the app copies it at Start runner" >&2
+fi
+
 if [ "$role" = gateway ]; then
     # What a node's operator needs, without any secret: the public key from the running gateway, the CA and the pin.
     # SECURITY: the enrollment token is never printed or written here; it goes to node operators privately (CWE-532).
