@@ -350,6 +350,8 @@ var configSchema = []configSetting{
 	{"NODE_OPEN_ENROLLMENT", "trust", "bool", "false", nil, nil, nil, "Let nodes attach without the enrollment token. They are always public trust and capped (NODE_OPEN_MAX). Set GATEWAY_DISCOVERY_ENROLLMENT=open to match."},
 	{"ACCEPT_HOST_RUNNERS", "trust", "bool", "false", nil, nil, nil, "Send code (runs, workspace tools, sessions) to peers that run it on their own computer inside an OS sandbox (isolation host-os, such as TandemForge), not only to container runners."},
 	{"ACCEPT_POLICY_ONLY_RUNNERS", "trust", "bool", "false", nil, nil, nil, "INSECURE: also send code to host peers that only check command lists (isolation policy-only, no OS sandbox). Needs ACCEPT_HOST_RUNNERS."},
+	{"TOOL_HOST", "trust", "enum", "any", nil, nil, []string{"any", "gateway", "tools-node"}, "Where tools run (project copies, sandbox runs, web, compose): any node with a sandbox, only this gateway's own tools nodes (LOCAL_TOOL_PEERS), or only nodes set to tools. Never below a call's trust level."},
+	{"LOCAL_TOOL_PEERS", "trust", "list", "", nil, nil, nil, "Comma-separated 40-hex peer ids of this gateway's own tools nodes (routed at trust private). The volunteer setup fills it for --gateway-sandbox local."},
 	{"PUBLIC_HOST_CODE", "trust", "bool", "false", nil, nil, nil, "Let code that came from the public network reach host peers. Needs ACCEPT_HOST_RUNNERS."},
 	{"NODE_OPEN_MAX", "trust", "integer", "20", fp(1), fp(1000), nil, "Most open-enrolled nodes at one time."},
 	{"NODE_OPEN_PER_ADDRESS_DAY", "trust", "integer", "3", fp(1), fp(1000), nil, "Most new open-enrolled node keys a day from one address (IPv4 /32, IPv6 /64)."},

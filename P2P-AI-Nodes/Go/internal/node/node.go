@@ -234,6 +234,9 @@ func (n *Node) postEvent(jobID string, ev map[string]any) {
 // was loaded; and Reconcile could unload the owner's own models to stay under max_loaded_models. Found by the
 // PC setup.ps1 check (scripts/setup-ps1-pc-check.sh). Only allowed models are seen now, by every caller.
 func (n *Node) loaded() []Running {
+	if !n.servesModels() {
+		return nil // a tools node never asks Ollama (role.go)
+	}
 	l, err := n.Ol.Ps()
 	if err != nil {
 		return nil
@@ -274,8 +277,13 @@ func (n *Node) Recommended() []string {
 
 func (n *Node) Capabilities() map[string]any {
 	devices := []map[string]any{}
-	recommended := n.Recommended()
-	tags, _ := n.Ol.Tags()
+	recommended := []string{}
+	var tags []Tag
+	if n.servesModels() {
+		// A tools node reports no models and never asks Ollama (role.go, ADR-037 P3).
+		recommended = n.Recommended()
+		tags, _ = n.Ol.Tags()
+	}
 	modelNames := make([]string, 0, len(tags))
 	// SECURITY: only installed models this node may serve are listed, so the owner's own models on a shared
 	// backend are not disclosed to the gateway (CWE-200), as for loaded() (NODE-SPEC section 10).
@@ -304,7 +312,17 @@ func (n *Node) Capabilities() map[string]any {
 		"limits": map[string]any{"max_concurrent_jobs": n.Cfg.MaxConcurrentJobs, "rate_limit_per_min": n.Cfg.RateLimitPerMin},
 		// Node-side commands beyond the base set; the gateway sends `embed` / `model_info` only to a node that lists
 		// embed_v1 / model_info_v1.
-		"features": []string{embedFeature, modelInfoFeature}}
+		"features": []string{embedFeature, modelInfoFeature},
+		// ADR-037 P3: which work this node takes (role.go); the gateway routes by it and the node enforces it.
+		"role": n.Cfg.Role}
+	if !n.servesTools() {
+		// A models node reports no copies, runner, web runner or compose broker (and refuses their commands).
+		caps["workspace"] = map[string]any{"features": []string{}}
+		n.sandboxUp.Store(false)
+		n.webUp.Store(false)
+		n.composeUp.Store(false)
+		return caps
+	}
 	if n.platform != nil {
 		// Routing hint only; the gateway validates every field (NODE-SPEC section 10).
 		caps["platform"] = n.platform
@@ -459,6 +477,15 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 	// self_training and listed the kind; refused here before any handler, so the opt-in cannot be bypassed by a
 	// gateway that ignores the capabilities report (CWE-636, NIST AC-6). No handler exists yet; an allowed command
 	// still ends as unknown_op below until the worker slices land.
+	// SECURITY: ADR-037 P3 role gate (role.go): a models node never runs tool work and a tools node never runs
+	// inference, whatever the gateway sends (CWE-636, NIST AC-6).
+	if typ := str(cmd, "type"); !n.roleAllows(typ) {
+		if typ == "run_inference" {
+			n.postEvent(str(sub(cmd, typ), "job_id"), map[string]any{"type": "error", "error": map[string]any{"code": "permission_denied", "message": "role_denied"}})
+		}
+		n.result(e.CommandID, false, "permission_denied", "role_denied", nil)
+		return
+	}
 	if isIdle, ok := n.idleWorkAllowed(str(cmd, "type")); isIdle && !ok {
 		n.result(e.CommandID, false, "permission_denied", "self_training_disabled", nil)
 		return
@@ -772,7 +799,7 @@ func (n *Node) Reconcile() {
 // enforces, so the two never fight, and it is skipped when max_loaded_models is 0.
 func (n *Node) AutoLoad() {
 	capN := min(n.Cfg.MaxLoadedModels, HardMaxModel)
-	if !n.Cfg.AutoLoad || capN < 1 {
+	if !n.Cfg.AutoLoad || capN < 1 || !n.servesModels() {
 		return
 	}
 	// SECURITY: single-flight guard bounds the work one slow Ollama can cause (CWE-400).

@@ -128,7 +128,13 @@ type Config struct {
 	// with origin public_network reach either kind.
 	// SECURITY: deny by default (NIST AC-4, CM-7); a peer this gateway does not accept is treated
 	// as having no runner at all, so no code path can send it code.
-	AcceptHostRunners       bool
+	AcceptHostRunners bool
+	// ToolHost (GATEWAY_TOOL_HOST: any | gateway | tools-node, default any) chooses which nodes may host tools
+	// (copies, runs, web, compose; ADR-037 P3, tool_host.go). LocalToolPeers (GATEWAY_LOCAL_TOOL_PEERS, comma-separated
+	// 40-hex peer ids) names the gateway's own tools nodes; they are routed at trust "private".
+	// SECURITY: "gateway" needs at least one local peer, so it cannot silently mean "no tools anywhere" (CWE-636).
+	ToolHost                string
+	LocalToolPeers          []string
 	AcceptPolicyOnlyRunners bool
 	PublicHostCode          bool
 	NodeApprovalsFile       string
@@ -1059,6 +1065,13 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ToolchainManifestFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_FILE", ""))
 	c.ToolchainManifestBundleFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_BUNDLE_FILE", ""))
 	c.ToolchainManifestKeyFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_KEY_FILE", ""))
+	// SECURITY: read verbatim and allow-listed in Validate (CWE-20).
+	c.ToolHost = strings.TrimSpace(g("TOOL_HOST", toolHostAny))
+	for _, p := range strings.Split(g("LOCAL_TOOL_PEERS", ""), ",") {
+		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
+			c.LocalToolPeers = append(c.LocalToolPeers, p)
+		}
+	}
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
 			c.NodeAllowedPeers = append(c.NodeAllowedPeers, p)
@@ -1459,6 +1472,23 @@ func (c *Config) validateRules() error {
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {
 			return errors.New("GATEWAY_NODE_ALLOWED_PEERS must list 40-hex-character peer ids")
+		}
+	}
+	switch c.ToolHost {
+	case "", toolHostAny, toolHostToolsNode:
+	case toolHostGateway:
+		if len(c.LocalToolPeers) == 0 {
+			return errors.New("GATEWAY_TOOL_HOST=gateway needs GATEWAY_LOCAL_TOOL_PEERS (the gateway's own tools nodes)")
+		}
+	default:
+		return errors.New("GATEWAY_TOOL_HOST must be any, gateway or tools-node")
+	}
+	if len(c.LocalToolPeers) > 16 {
+		return errors.New("GATEWAY_LOCAL_TOOL_PEERS lists at most 16 peer ids")
+	}
+	for _, p := range c.LocalToolPeers {
+		if !peerIDRe.MatchString(p) {
+			return errors.New("GATEWAY_LOCAL_TOOL_PEERS must list 40-hex-character peer ids")
 		}
 	}
 	if err := validPlanConfig(c); err != nil {

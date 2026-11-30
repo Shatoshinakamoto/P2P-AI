@@ -133,6 +133,11 @@ type Config struct {
 	// (command origin "master"). With false such a command is refused with origin_denied, whatever the gateway says.
 	// The node's mode, sandbox and limits still apply to master work.
 	ServeMaster bool `json:"serve_master"`
+	// Role (ADR-037 P3) says which work this node takes: "models" (inference only; no runner, web or compose
+	// records are reported and their commands are refused), "tools" (sandbox, project copies, web and compose; no
+	// models are reported or loaded and Ollama is never asked) or "both" (default, as before P3). Reported to the
+	// gateway as capabilities "role"; the node enforces it itself too (node.go roleAllows).
+	Role string `json:"role"`
 	// Discovery (discovery.go, NODE-SPEC 3.5): "off" (default) or "suggest" (lists gateways, never connects).
 	Discovery             string   `json:"discovery"`
 	DiscoveryDirectories  []string `json:"discovery_directories"`
@@ -293,6 +298,14 @@ func ParseConfig(data []byte) (Config, error) {
 	// refuses negatives and typos far above any disk. 0 = no quota, so pulls are refused (deny by default).
 	if !(c.MaxModelDiskGB >= 0 && c.MaxModelDiskGB <= MaxModelDiskGB) {
 		return c, cfgErr("max_model_disk_gb must be a number from 0 to %d", MaxModelDiskGB)
+	}
+	// SECURITY: one of three fixed words (CWE-20); empty means both, as before P3.
+	switch c.Role {
+	case "":
+		c.Role = RoleBoth
+	case RoleBoth, RoleModels, RoleTools:
+	default:
+		return c, cfgErr("role must be models, tools or both")
 	}
 	if c.MaxOutputTokens < 1 || c.MaxOutputTokens > MaxOutputTokensCap {
 		return c, cfgErr("max_output_tokens must be a whole number from 1 to %d", MaxOutputTokensCap)

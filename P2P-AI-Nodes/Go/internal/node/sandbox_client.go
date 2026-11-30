@@ -109,6 +109,9 @@ func (n *Node) refreshSandbox() {
 	if !n.hasSandbox() {
 		return
 	}
+	if !n.servesTools() {
+		return // a models node reports no tool records (role.go), so there is nothing to refresh
+	}
 	now := time.Now().UnixNano()
 	if last := n.sandboxCheck.Load(); last != 0 && now-last < int64(sandboxRecheck) {
 		return

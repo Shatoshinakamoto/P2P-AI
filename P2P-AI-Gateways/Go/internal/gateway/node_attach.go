@@ -266,6 +266,7 @@ type attachedPeer struct {
 	compose   *composeCaps  // validated compose broker record (compose_test_tools.go), nil when the node runs no tests
 	composes  int           // compose_up_test commands sent and not yet answered (one at a time per node)
 	nodeName  string
+	role      string             // "models", "tools" or "both" (tool_host.go), from the last capabilities
 	open      bool               // enrolled without the token: always public trust, counted against the open cap
 	loaded    map[string]string  // model name -> digest, as the node last reported
 	loadedGB  map[string]float64 // model name -> reported VRAM in GB (scheduler accounting)
@@ -642,6 +643,10 @@ func (a *nodeAttach) session(r *http.Request, ip string) (*attachedPeer, *apiErr
 // setLoaded records the models a node reports as loaded. Caller holds a.mu.
 func setLoaded(p *attachedPeer, v any) {
 	l, ok := v.([]any)
+	if p.role == roleTools {
+		// SECURITY: a tools node gets no inference (tool_host.go), whatever it lists (NIST CM-7).
+		l, ok = nil, true
+	}
 	if !ok {
 		return
 	}
@@ -764,8 +769,15 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	if cerr != nil {
 		log.Printf("node attach: peer %s sent an invalid compose record (%s); no compose tests go to it", p.peerID, cerr)
 	}
+	// ADR-037 P3 (tool_host.go): a node that may not host tools under GATEWAY_TOOL_HOST, or that says it serves
+	// models only, gets no tool records at all, so no code path can send it tool work (NIST AC-4, CM-7).
+	role := nodeRole(b)
+	if !toolHostAllowed(&a.g.Cfg, p.peerID, role) {
+		sb, nt, ct, b = nil, nil, nil, withoutWorkspace(b)
+	}
 	a.mu.Lock()
 	p.caps, p.lastSeen, p.platform, p.sandbox, p.net, p.compose = b, a.now(), plat, sb, nt, ct
+	p.role = role
 	p.nodeName, _ = b["node_name"].(string)
 	// SECURITY: the opt-in is read with strict types; a missing or odd record means the node did not opt in.
 	p.evalKind = selfTrainEvalKind(b["self_training"])
@@ -1108,6 +1120,10 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	// GATEWAY_NODE_TRUST; nothing the node sends is consulted (CWE-807, trust.go).
 	if a.isOpen(peerID) {
 		n.SetTrust(TrustPublic) // SECURITY: open enrollment never exceeds public (ADR-021, CWE-269)
+	} else if localToolPeer(&a.g.Cfg, peerID) {
+		// ADR-037 P3: the gateway's own tools node runs on its operator's computer, named by peer id (bound to the
+		// node's key) in GATEWAY_LOCAL_TOOL_PEERS; calls still need their own trust level (tool_host.go).
+		n.SetTrust(TrustPrivate)
 	} else {
 		n.SetTrust(a.trustFor(appr))
 	}
