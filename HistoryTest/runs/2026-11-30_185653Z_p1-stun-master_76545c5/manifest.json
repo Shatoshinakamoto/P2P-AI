@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9ecfaca7bc86d3c10bf5da586021f188d835ae8602dd7d3fe4c17e43ecc69a24",
+   "size": 1701
+  },
+  "artifacts/p1tests.sh": {
+   "sha256": "1301068f52a9acbd307bacef6dbe612e9f6633a64dae6d96437d73bb6bb1551d",
+   "size": 762
+  },
+  "command.txt": {
+   "sha256": "30d65caf4390d1a1c28bd12b3136b0ba1f4cf6495b0e2644058fc53409399e01",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "8ae00119a74b6211986a468626214c75b71b878ac1c2aa3849de94486b1c2136",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "818934c7fe51e668bb1277a180f518490608a4f166bfd09084c506ed1a30b204",
+   "size": 27686
+  },
+  "results/summary.txt": {
+   "sha256": "239c43b35f24e5081c66b0135a816bd2b5fbd78b9e2dd36b22161935151bf69c",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a68c63ffc30b21ff9de4ec7aee0cb76183331a3a8f0d9760c20efd683875dda",
+  "run_id": "2026-11-30_125536Z_local-ci-pr639_199c57a"
+ },
+ "run": {
+  "area": "p1-stun-master",
+  "branch_or_pr": "claude/project-thread-1nk409",
+  "collected_utc": "",
+  "commit": "76545c5db47e43aa9ba88e681314c454215fed3a",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T18:56:53Z",
+  "dirty": false,
+  "duration_s": 196.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_185653Z_p1-stun-master_76545c5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 75,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan desktop app config and gateway sandbox sharing",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-037 P1: public STUN default and master opt in, cloud suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

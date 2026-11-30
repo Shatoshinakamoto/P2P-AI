@@ -1,0 +1,11 @@
+id: 2026-11-30_185653Z_p1-stun-master_76545c5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 75
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 196.6
+commit: 76545c5db47e43aa9ba88e681314c454215fed3a
+machine: cloud
