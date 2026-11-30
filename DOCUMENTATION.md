@@ -26573,7 +26573,7 @@ the node gets no code. Records from before the field are read as `vm` (container
 
 Known limit of `codex-elevated` (found by the Codex sandbox thread, 2026-11-30): Codex's tokens let sandboxed code
 write wherever the Windows group Everyone may write, so p2psandbox refuses to start in that mode when its work root
-is writable by Everyone. Keep other Everyone-writable folders off the machine, or prefer `vm`.
+is writable by Everyone. Other folders that Everyone may write stay reachable from that mode; prefer `vm` where that matters.
 
 - **Codex restricted never gets code from this gateway**, whatever the origin or switch: such a runner is treated
   as having no runner. It is only for commands a person starts on their own computer (IDE, TandemForge).
