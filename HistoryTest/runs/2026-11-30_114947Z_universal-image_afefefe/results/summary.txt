@@ -1,0 +1,11 @@
+id: 2026-11-30_114947Z_universal-image_afefefe
+verdict: pass
+verdict_reason: The cloud has no Docker daemon; first real build of the U2b image.
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: afefefe3
+machine: pc
