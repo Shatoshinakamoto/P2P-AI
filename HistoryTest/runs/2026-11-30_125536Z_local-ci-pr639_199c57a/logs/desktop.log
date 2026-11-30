@@ -1,0 +1,628 @@
+
+==> [2026-11-30T13:08:43Z] step 1: npm ci --no-fund
+
+added 70 packages, and audited 77 packages in 17s
+
+found 0 vulnerabilities
+exit 0
+
+==> [2026-11-30T13:09:01Z] step 2: npm run check
+
+> p2p-ai-desktop@0.1.0 check
+> tsc --noEmit
+
+exit 0
+
+==> [2026-11-30T13:09:02Z] step 3: npm test
+
+> p2p-ai-desktop@0.1.0 test
+> node --test tests/model.test.ts tests/view.test.ts
+
+✔ another schema is refused (1.0069ms)
+✔ layout shows only the role's options, without the role switch (0.6123ms)
+✔ a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings (0.1588ms)
+✔ requires switches options off and toRequest drops them (0.7151ms)
+✔ hidden, default and unknown values never reach the request (0.1383ms)
+✔ opens options must be confirmed (0.1768ms)
+✔ form input becomes the option's type (0.1773ms)
+✔ API key cap box: empty is the default, only whole numbers pass (0.1912ms)
+✔ live setup log keeps only the newest lines (0.1586ms)
+✔ host line says what is missing (0.3189ms)
+✔ Select all ticks the Windows VM and its four toolkits, and nothing in groups without the mark (0.2614ms)
+✔ ADR-032: the STUN servers option offers the TandemForge template, and only valid presets (0.2785ms)
+✔ ADR-032: the master switch is on by default and warns only when off (0.159ms)
+✔ a new setup starts from the all-in-one layout, and the Windows VM still needs its confirmations (0.1795ms)
+✔ a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway (0.8332ms)
+✔ the Connectivity page is built and offered in every role (ADR-026 phase 5) (0.1335ms)
+✔ theme preference is allow-listed (0.1007ms)
+✔ container tone follows state and health (0.1231ms)
+✔ durations and compact numbers read well (0.195ms)
+✔ the log filter is a plain, case-insensitive substring test with a line cap (0.5591ms)
+✔ the Account page (ADR-030 A3) is built and offered in every role, in the bottom group (0.1306ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 103.3893
+exit 0
+
+==> [2026-11-30T13:09:02Z] step 4: npm run build
+
+> p2p-ai-desktop@0.1.0 build
+> tsc --noEmit && vite build
+
+[36mvite v8.3.8 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 2097 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.85 kB │ gzip:   0.51 kB
+dist/assets/index-6SANBsSz.css   23.75 kB │ gzip:   5.65 kB
+dist/assets/index-BTN_CiET.js   447.59 kB │ gzip: 134.12 kB
+
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-tooltip/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-tooltip/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-visually-hidden/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-visually-hidden/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-primitive/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-primitive/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-portal/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-portal/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-presence/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-presence/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-focus-scope/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-focus-scope/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-popper/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-popper/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/@radix-ui/react-arrow/dist/index.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/@radix-ui/react-arrow/dist/index.mjs:1:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m1 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/lucide-react/dist/esm/context.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/lucide-react/dist/esm/context.mjs:2:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m2 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+[39m
+[33m[33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/lucide-react/dist/esm/Icon.mjs" may not be preserved when bundling.
+   [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/lucide-react/dist/esm/Icon.mjs:2:1 [38;5;246m][0m
+   [38;5;246m│[0m
+ [38;5;246m2 │[0m "use client";
+ [38;5;240m  │[0m ──────┬──────  
+ [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+ [38;5;240m  │[0m 
+ [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+[38;5;246m───╯[0m
+[39m
+[32m✓ built in 553ms[39m
+exit 0
+
+==> [2026-11-30T13:09:04Z] step 5: npm audit --omit=dev
+found 0 vulnerabilities
+exit 0
+
+==> [2026-11-30T13:09:05Z] step 6: cargo fmt --
+exit 0
+
+==> [2026-11-30T13:09:05Z] step 7: cargo clippy --all-targets
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+    Checking windows-link v0.2.1
+   Compiling siphasher v1.0.4
+   Compiling fastrand v2.5.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling stable_deref_trait v1.2.1
+   Compiling cfg-if v1.0.5
+   Compiling zmij v1.0.23
+   Compiling thiserror v2.0.21
+   Compiling smallvec v1.16.5
+   Compiling version_check v0.9.5
+   Compiling memchr v2.8.3
+   Compiling parking_lot_core v0.9.12
+   Compiling serde v1.0.229
+   Compiling num-conv v0.2.2
+   Compiling typeid v1.0.3
+   Compiling time-core v0.1.9
+   Compiling shlex v2.0.1
+   Compiling itoa v1.0.19
+   Compiling ident_case v1.0.1
+   Compiling writeable v0.6.4
+   Compiling phf_shared v0.13.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling strsim v0.11.1
+   Compiling litemap v0.8.3
+   Compiling utf_types v1.0.0
+   Compiling erased-serde v0.4.11
+   Compiling scopeguard v1.2.0
+   Compiling phf_generator v0.13.1
+   Compiling utf8_iter v1.1.0
+   Compiling new_debug_unreachable v1.0.6
+   Compiling phf_codegen v0.13.1
+   Compiling cc v1.11.2
+   Compiling generic-array v0.14.7
+   Compiling lock_api v0.4.14
+   Compiling getrandom v0.4.3
+   Compiling precomputed-hash v0.1.1
+   Compiling serde_json v1.0.154
+   Compiling anyhow v1.0.104
+   Compiling windows-sys v0.61.2
+   Compiling winnow v1.0.5
+   Compiling autocfg v1.5.1
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling dtoa v1.0.11
+   Compiling log v0.4.35
+   Compiling bitflags v2.13.2
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling percent-encoding v2.3.2
+   Compiling dtoa-short v0.3.5
+   Compiling selectors v0.38.0
+   Compiling tendril v0.5.1
+   Compiling semver v1.0.28
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling indexmap v1.9.3
+   Compiling aho-corasick v1.1.5
+   Compiling parking_lot v0.12.5
+   Compiling form_urlencoded v1.2.3
+   Compiling uuid v1.29.2
+    Checking windows-strings v0.5.1
+    Checking windows-result v0.4.1
+   Compiling alloc-no-stdlib v3.0.0
+   Compiling camino v1.2.6
+   Compiling regex-syntax v0.8.11
+   Compiling alloc-stdlib v0.3.0
+   Compiling servo_arc v0.4.3
+   Compiling web-time v1.1.0
+   Compiling toml v1.2.1+spec-1.1.0
+   Compiling fnv v1.0.7
+   Compiling string_cache v0.9.0
+   Compiling hashbrown v0.12.3
+   Compiling hashbrown v0.17.1
+   Compiling powerfmt v0.2.1
+   Compiling rustc-hash v2.1.3
+   Compiling schemars v0.8.22
+   Compiling equivalent v1.0.3
+   Compiling bit-vec v0.8.0
+   Compiling deranged v0.5.9
+   Compiling cfb v0.14.0
+   Compiling brotli-decompressor v6.3.2
+   Compiling bit-set v0.8.0
+   Compiling quick-xml v0.42.0
+   Compiling bytes v1.12.1
+   Compiling tauri-utils v2.10.2
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling string_cache_codegen v0.6.1
+   Compiling winapi-util v0.1.11
+   Compiling indexmap v2.14.2
+   Compiling same-file v1.0.6
+   Compiling dyn-clone v1.0.20
+   Compiling foldhash v0.2.0
+   Compiling dunce v1.0.5
+   Compiling base64 v0.23.1
+   Compiling brotli v9.1.2
+   Compiling time v0.3.55
+   Compiling walkdir v2.5.0
+   Compiling http v1.5.0
+   Compiling infer v0.22.0
+   Compiling serde-untagged v0.1.9
+   Compiling web_atoms v0.2.6
+    Checking windows-threading v0.2.1
+   Compiling glob v0.3.4
+   Compiling ctor v1.0.14
+   Compiling simd-adler32 v0.3.10
+   Compiling regex-automata v0.4.18
+   Compiling rustc_version v0.4.1
+   Compiling ring v0.17.14
+   Compiling time-macros v0.2.32
+   Compiling option-ext v0.2.0
+   Compiling adler2 v2.0.1
+    Checking zeroize v1.9.1
+    Checking raw-window-handle v0.6.2
+   Compiling typenum v1.20.1
+   Compiling crc32fast v1.5.5
+   Compiling embed-resource v3.0.12
+   Compiling dirs-sys v0.5.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling heck v0.5.0
+   Compiling dirs v7.0.0
+   Compiling tauri-winres v0.3.7
+   Compiling miniz_oxide v0.9.1
+   Compiling cookie v0.18.3
+   Compiling static_vcruntime v3.0.0
+   Compiling flate2 v1.1.11
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling regex v1.13.1
+    Checking rustls-pki-types v1.16.0
+   Compiling miniz_oxide v0.8.9
+   Compiling serde_derive_internals v0.29.1
+   Compiling fdeflate v0.3.7
+   Compiling synstructure v0.14.0
+   Compiling darling_core v0.24.1
+    Checking getrandom v0.2.17
+    Checking windows-version v0.1.7
+   Compiling windows_x86_64_gnu v0.52.6
+    Checking once_cell v1.21.4
+   Compiling libc v0.2.191
+    Checking pin-project-lite v0.2.17
+    Checking untrusted v0.9.0
+   Compiling httparse v1.10.1
+   Compiling png v0.18.1
+    Checking crossbeam-channel v0.5.17
+   Compiling digest v0.10.7
+   Compiling byteorder v1.5.0
+   Compiling cpufeatures v0.2.17
+   Compiling wry v0.57.2
+    Checking tracing-core v0.1.36
+   Compiling rustls v0.23.46
+   Compiling tauri-runtime v2.12.2
+   Compiling sha2 v0.10.9
+   Compiling ico v0.6.0
+    Checking unicode-segmentation v1.13.3
+   Compiling tauri-runtime-wry v2.12.3
+    Checking subtle v2.6.1
+   Compiling getrandom v0.3.4
+    Checking tracing v0.1.44
+   Compiling muda v0.20.0
+    Checking windows-targets v0.52.6
+    Checking webpki-roots v1.0.12
+    Checking ureq-proto v0.7.1
+    Checking softbuffer v0.4.8
+    Checking keyring-core v1.1.0
+   Compiling rfd v0.15.4
+    Checking utf8-zero v0.8.1
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\local-ci\wt\Shatoshinakamoto__P2P-AI\P2P-AI-Desktop\core)
+    Checking windows-sys v0.59.0
+    Checking tokio v1.54.1
+    Checking window-vibrancy v0.8.1
+    Checking mime v0.3.18
+    Checking windows-native-keyring-store v1.1.0
+    Checking keyring v4.2.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_repr v0.1.21
+   Compiling phf_macros v0.13.1
+   Compiling cssparser-macros v0.7.1
+   Compiling windows-interface v0.59.3
+   Compiling windows-implement v0.60.2
+   Compiling derive_more-impl v2.1.1
+   Compiling schemars_derive v0.8.22
+   Compiling webview2-com-macros v0.8.1
+   Compiling darling_macro v0.24.1
+    Checking rustls-webpki v0.103.17
+   Compiling serialize-to-javascript-impl v0.1.2
+   Compiling phf v0.13.1
+   Compiling derive_more v2.1.1
+    Checking windows-core v0.62.2
+   Compiling cssparser v0.37.0
+    Checking ureq v3.5.2
+   Compiling webview2-com-sys v0.39.1
+   Compiling markup5ever v0.39.0
+   Compiling zerofrom v0.1.8
+    Checking windows-future v0.3.2
+    Checking windows-numerics v0.3.1
+    Checking windows-collections v0.3.2
+   Compiling darling v0.24.1
+   Compiling yoke v0.8.4
+   Compiling html5ever v0.39.0
+   Compiling serde_with_macros v3.24.0
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+    Checking windows v0.62.2
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling dom_query v0.28.0
+   Compiling icu_locale_core v2.4.0
+    Checking dpi v0.1.2
+    Checking jsonptr v0.7.1
+    Checking plist v1.10.3
+    Checking keyboard-types v0.8.3
+    Checking serialize-to-javascript v0.1.2
+   Compiling serde_with v3.24.0
+   Compiling cargo-platform v0.1.9
+   Compiling cargo_toml v1.0.1
+   Compiling cargo_metadata v0.19.2
+    Checking icu_provider v2.4.0
+    Checking json-patch v4.2.0
+    Checking icu_normalizer v2.4.0
+    Checking icu_properties v2.4.0
+    Checking idna_adapter v1.2.2
+    Checking idna v1.1.0
+    Checking url v2.5.9
+    Checking urlpattern v0.6.0
+   Compiling tauri-build v2.7.4
+   Compiling tauri-codegen v2.7.4
+   Compiling tauri v2.12.5
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\local-ci\wt\Shatoshinakamoto__P2P-AI\P2P-AI-Desktop\app\src-tauri)
+   Compiling tauri-macros v2.7.4
+    Checking tao v0.37.2
+    Checking webview2-com v0.39.1
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 05s
+exit 0
+
+==> [2026-11-30T13:10:11Z] step 8: cargo test
+   Compiling windows-link v0.2.1
+   Compiling cfg-if v1.0.5
+   Compiling memchr v2.8.3
+   Compiling smallvec v1.16.5
+   Compiling siphasher v1.0.4
+   Compiling writeable v0.6.4
+   Compiling litemap v0.8.3
+   Compiling utf_types v1.0.0
+   Compiling itoa v1.0.19
+   Compiling log v0.4.35
+   Compiling regex-syntax v0.8.11
+   Compiling stable_deref_trait v1.2.1
+   Compiling num-conv v0.2.2
+   Compiling time-core v0.1.9
+   Compiling serde_core v1.0.229
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling zmij v1.0.23
+   Compiling deranged v0.5.9
+   Compiling scopeguard v1.2.0
+   Compiling bytes v1.12.1
+   Compiling zerofrom v0.1.8
+   Compiling thiserror v2.0.21
+   Compiling winnow v1.0.5
+   Compiling powerfmt v0.2.1
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling base64 v0.23.1
+   Compiling phf_shared v0.13.1
+   Compiling parking_lot_core v0.9.12
+   Compiling utf8_iter v1.1.0
+   Compiling yoke v0.8.4
+   Compiling lock_api v0.4.14
+   Compiling typeid v1.0.3
+   Compiling web-time v1.1.0
+   Compiling fnv v1.0.7
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.3
+   Compiling phf_generator v0.13.1
+   Compiling alloc-no-stdlib v3.0.0
+   Compiling zerovec v0.11.9
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling phf_codegen v0.13.1
+   Compiling zerotrie v0.2.5
+   Compiling parking_lot v0.12.5
+   Compiling http v1.5.0
+   Compiling string_cache_codegen v0.6.1
+   Compiling quick-xml v0.42.0
+   Compiling alloc-stdlib v0.3.0
+   Compiling windows-sys v0.61.2
+   Compiling dunce v1.0.5
+   Compiling string_cache v0.9.0
+   Compiling phf_macros v0.13.1
+   Compiling brotli-decompressor v6.3.2
+   Compiling serde_json v1.0.154
+   Compiling getrandom v0.4.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling form_urlencoded v1.2.3
+   Compiling selectors v0.38.0
+   Compiling indexmap v2.14.2
+   Compiling uuid v1.29.2
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling toml v1.2.1+spec-1.1.0
+   Compiling anyhow v1.0.104
+   Compiling windows-result v0.4.1
+   Compiling icu_collections v2.4.0
+   Compiling web_atoms v0.2.6
+   Compiling icu_locale_core v2.4.0
+   Compiling windows-strings v0.5.1
+   Compiling ctor v1.0.14
+   Compiling glob v0.3.4
+   Compiling windows-core v0.62.2
+   Compiling cfb v0.14.0
+   Compiling time v0.3.55
+   Compiling erased-serde v0.4.11
+   Compiling regex-automata v0.4.18
+   Compiling phf v0.13.1
+   Compiling brotli v9.1.2
+   Compiling jsonptr v0.7.1
+   Compiling option-ext v0.2.0
+   Compiling cssparser v0.37.0
+   Compiling percent-encoding v2.3.2
+   Compiling cargo_metadata v0.19.2
+   Compiling serde_with v3.24.0
+   Compiling windows-threading v0.2.1
+   Compiling typenum v1.20.1
+   Compiling icu_provider v2.4.0
+   Compiling serde v1.0.229
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling infer v0.22.0
+   Compiling json-patch v4.2.0
+   Compiling serde-untagged v0.1.9
+   Compiling windows-future v0.3.2
+   Compiling windows-collections v0.3.2
+   Compiling generic-array v0.14.7
+   Compiling windows-numerics v0.3.1
+   Compiling time-macros v0.2.32
+   Compiling zeroize v1.9.1
+   Compiling raw-window-handle v0.6.2
+   Compiling winapi-util v0.1.11
+   Compiling dirs-sys v0.5.0
+   Compiling embed-resource v3.0.12
+   Compiling same-file v1.0.6
+   Compiling webview2-com-sys v0.39.1
+   Compiling walkdir v2.5.0
+   Compiling windows v0.62.2
+   Compiling heck v0.5.0
+   Compiling tauri-winres v0.3.7
+   Compiling dirs v7.0.0
+   Compiling crc32fast v1.5.5
+   Compiling dpi v0.1.2
+   Compiling markup5ever v0.39.0
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling cargo_toml v1.0.1
+   Compiling plist v1.10.3
+   Compiling html5ever v0.39.0
+   Compiling byteorder v1.5.0
+   Compiling digest v0.10.7
+   Compiling flate2 v1.1.11
+   Compiling idna_adapter v1.2.2
+   Compiling crossbeam-utils v0.8.23
+   Compiling rustls-pki-types v1.16.0
+   Compiling regex v1.13.1
+   Compiling idna v1.1.0
+   Compiling bitflags v2.13.2
+   Compiling url v2.5.9
+   Compiling getrandom v0.2.17
+   Compiling windows-version v0.1.7
+   Compiling dom_query v0.28.0
+   Compiling untrusted v0.9.0
+   Compiling once_cell v1.21.4
+   Compiling cpufeatures v0.2.17
+   Compiling pin-project-lite v0.2.17
+   Compiling ring v0.17.14
+   Compiling sha2 v0.10.9
+   Compiling crossbeam-channel v0.5.17
+   Compiling png v0.18.1
+   Compiling urlpattern v0.6.0
+   Compiling schemars v0.8.22
+   Compiling tracing-core v0.1.36
+   Compiling semver v1.0.28
+   Compiling libc v0.2.191
+   Compiling windows_x86_64_gnu v0.52.6
+   Compiling httparse v1.10.1
+   Compiling unicode-segmentation v1.13.3
+   Compiling tracing v0.1.44
+   Compiling subtle v2.6.1
+   Compiling ureq-proto v0.7.1
+   Compiling windows-targets v0.52.6
+   Compiling keyboard-types v0.8.3
+   Compiling webpki-roots v1.0.12
+   Compiling ico v0.6.0
+   Compiling softbuffer v0.4.8
+   Compiling keyring-core v1.1.0
+   Compiling utf8-zero v0.8.1
+   Compiling serialize-to-javascript v0.1.2
+   Compiling windows-sys v0.59.0
+   Compiling getrandom v0.3.4
+   Compiling window-vibrancy v0.8.1
+   Compiling tokio v1.54.1
+   Compiling windows-native-keyring-store v1.1.0
+   Compiling tauri-utils v2.10.2
+   Compiling rustls-webpki v0.103.17
+   Compiling mime v0.3.18
+   Compiling keyring v4.2.0
+   Compiling muda v0.20.0
+   Compiling rustls v0.23.46
+   Compiling cookie v0.18.3
+   Compiling rfd v0.15.4
+   Compiling ureq v3.5.2
+   Compiling p2p-desktop-core v0.1.0 (D:\p2p-ai-ci\local-ci\wt\Shatoshinakamoto__P2P-AI\P2P-AI-Desktop\core)
+   Compiling tauri-build v2.7.4
+   Compiling tauri-codegen v2.7.4
+   Compiling tauri v2.12.5
+   Compiling tauri-macros v2.7.4
+   Compiling p2p-desktop v0.1.0 (D:\p2p-ai-ci\local-ci\wt\Shatoshinakamoto__P2P-AI\P2P-AI-Desktop\app\src-tauri)
+   Compiling tao v0.37.2
+   Compiling webview2-com v0.39.1
+   Compiling wry v0.57.2
+   Compiling tauri-runtime v2.12.2
+   Compiling tauri-runtime-wry v2.12.3
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 34s
+     Running unittests src\main.rs (target\debug\deps\p2p_desktop-c7595695800ce2b3.exe)
+
+running 4 tests
+test tests::verbatim_windows_paths_become_plain ... ok
+test tests::setup_dir_must_hold_our_files ... ok
+test tests::pump_sends_masked_bounded_lines ... ok
+test tests::output_masks_secret_shapes_and_is_bounded ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0

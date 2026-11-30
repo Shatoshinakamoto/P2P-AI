@@ -1,0 +1,529 @@
+﻿start 2026-11-30T06:50:45.3607620-05:00
+592323a4390cc9143e0c0fe9e76d27046dcea02d
+docker : #0 building with "desktop-linux" instance using docker driver
+At D:\p2p-ai-ci\universal-image\build2.ps1:8 char:1
++ docker build --progress=plain -t p2p-ai/sandbox:universal-lite-debian ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (#0 building wit...g docker driver:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+#1 [internal] load build definition from Dockerfile.sandbox.universal-lite-debian12
+#1 transferring dockerfile: 13.83kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for 
+docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#2 DONE 0.1s
+
+#3 [internal] load metadata for 
+docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+#3 DONE 0.1s
+
+#4 [internal] load metadata for 
+docker.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea
+#4 DONE 0.6s
+
+#5 [internal] load metadata for 
+docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#5 DONE 0.6s
+
+#6 [internal] load metadata for 
+docker.io/library/node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee
+#6 DONE 0.6s
+
+#7 [internal] load .dockerignore
+#7 transferring context: 313B done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 ...
+
+#9 [build 1/4] FROM 
+docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#9 resolve 
+docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.2s 
+done
+#9 DONE 0.2s
+
+#10 [rusttool 1/2] FROM 
+docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+#10 resolve 
+docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 0.2s done
+#10 DONE 0.2s
+
+#11 [stage-8  1/24] FROM 
+docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#11 resolve 
+docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 
+0.2s done
+#11 DONE 0.2s
+
+#12 [node 1/3] FROM 
+docker.io/library/node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee
+#12 resolve 
+docker.io/library/node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee 0.2s 
+done
+#12 DONE 0.2s
+
+#13 [gotool 1/1] FROM 
+docker.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea
+#13 resolve 
+docker.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea 0.2s 
+done
+#13 CACHED
+
+#8 [internal] load build context
+#8 transferring context: 2.78MB 0.5s done
+#8 DONE 0.6s
+
+#14 [unitools 1/1] RUN set -eu;     go install golang.org/x/tools/gopls@v0.24.0;     go install 
+-ldflags=-X=github.com/zricethezav/gitleaks/v8/version.Version=v8.30.1 github.com/zricethezav/gitleaks/v8@v8.30.1;     
+go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1;     /out/gitleaks version; /out/osv-scanner 
+--version; ls -l /out;     rm -rf /root/go /root/.cache
+#14 0.813 go: downloading golang.org/x/tools/gopls v0.24.0
+#14 1.198 go: downloading golang.org/x/tools v0.24.0
+#14 2.636 go: downloading golang.org/x/telemetry v0.0.0-20260924152758-ed294f943157
+#14 2.638 go: downloading github.com/modelcontextprotocol/go-sdk v1.8.0
+#14 2.638 go: downloading golang.org/x/sync v0.23.0
+#14 2.640 go: downloading golang.org/x/tools v0.51.1-0.20261014163302-24a65270771e
+#14 2.706 go: downloading github.com/fatih/gomodifytags v1.17.1-0.20250423142747-f3939df9aa3c
+#14 2.708 go: downloading golang.org/x/mod v0.41.0
+#14 3.139 go: downloading mvdan.cc/xurls/v2 v2.6.0
+#14 3.815 go: downloading honnef.co/go/tools v0.8.1
+#14 4.789 go: downloading golang.org/x/vuln v1.8.0
+#14 4.790 go: downloading github.com/fsnotify/fsnotify v1.9.0
+#14 4.799 go: downloading golang.org/x/text v0.42.0
+#14 4.800 go: downloading mvdan.cc/gofumpt v0.12.0
+#14 4.848 go: downloading github.com/google/jsonschema-go v0.4.3
+#14 4.848 go: downloading golang.org/x/oauth2 v0.37.0
+#14 4.848 go: downloading github.com/yosida95/uritemplate/v3 v3.0.2
+#14 4.848 go: downloading golang.org/x/time v0.16.0
+#14 4.850 go: downloading github.com/fatih/camelcase v1.0.0
+#14 4.852 go: downloading github.com/fatih/structtag v1.2.0
+#14 4.855 go: downloading golang.org/x/exp/typeparams v0.0.0-20260908205506-85c1c2202aba
+#14 4.874 go: downloading github.com/segmentio/encoding v0.5.4
+#14 4.887 go: downloading github.com/BurntSushi/toml v1.6.0
+#14 5.208 go: downloading golang.org/x/sys v0.48.0
+#14 6.279 go: downloading github.com/segmentio/asm v1.2.1
+#14 20.89 go: downloading github.com/zricethezav/gitleaks/v8 v8.30.1
+#14 21.92 go: downloading github.com/rs/zerolog v1.33.0
+#14 21.93 go: downloading github.com/spf13/viper v1.19.0
+#14 21.93 go: downloading github.com/BobuSumisu/aho-corasick v1.0.3
+#14 21.93 go: downloading golang.org/x/exp v0.0.0-20250218142911-aa4b98e5adaa
+#14 21.93 go: downloading github.com/spf13/cobra v1.9.1
+#14 21.93 go: downloading github.com/hashicorp/go-version v1.7.0
+#14 21.93 go: downloading github.com/charmbracelet/lipgloss v0.5.0
+#14 21.93 go: downloading github.com/fatih/semgroup v1.2.0
+#14 21.93 go: downloading github.com/Masterminds/sprig/v3 v3.3.0
+#14 21.93 go: downloading github.com/gitleaks/go-gitdiff v0.9.1
+#14 21.94 go: downloading github.com/h2non/filetype v1.1.3
+#14 21.94 go: downloading github.com/mholt/archives v0.1.2
+#14 22.71 go: downloading github.com/mattn/go-colorable v0.1.14
+#14 22.75 go: downloading golang.org/x/sync v0.11.0
+#14 22.76 go: downloading github.com/muesli/termenv v0.15.1
+#14 22.76 go: downloading github.com/lucasb-eyer/go-colorful v1.2.0
+#14 22.76 go: downloading github.com/mattn/go-runewidth v0.0.14
+#14 22.76 go: downloading github.com/muesli/reflow v0.2.1-0.20210115123740-9e1d0d53df68
+#14 22.84 go: downloading github.com/huandu/xstrings v1.5.0
+#14 22.84 go: downloading github.com/Masterminds/semver/v3 v3.3.0
+#14 22.84 go: downloading github.com/google/uuid v1.6.0
+#14 22.84 go: downloading dario.cat/mergo v1.0.1
+#14 22.84 go: downloading github.com/Masterminds/goutils v1.1.1
+#14 22.84 go: downloading github.com/spf13/cast v1.7.1
+#14 22.84 go: downloading golang.org/x/crypto v0.35.0
+#14 22.85 go: downloading github.com/shopspring/decimal v1.4.0
+#14 22.85 go: downloading github.com/mitchellh/copystructure v1.2.0
+#14 23.19 go: downloading github.com/fsnotify/fsnotify v1.8.0
+#14 23.19 go: downloading github.com/sagikazarmark/slog-shim v0.1.0
+#14 23.19 go: downloading github.com/mitchellh/mapstructure v1.5.0
+#14 23.19 go: downloading github.com/spf13/afero v1.12.0
+#14 23.19 go: downloading github.com/spf13/pflag v1.0.6
+#14 23.21 go: downloading github.com/STARRY-S/zip v0.2.1
+#14 23.21 go: downloading github.com/andybalholm/brotli v1.1.2-0.20250424173009-453214e765f3
+#14 23.23 go: downloading github.com/bodgit/sevenzip v1.6.0
+#14 23.25 go: downloading github.com/klauspost/compress v1.17.11
+#14 23.25 go: downloading github.com/dsnet/compress v0.0.2-0.20230904184137-39efe44ab707
+#14 23.95 go: downloading github.com/klauspost/pgzip v1.2.6
+#14 23.95 go: downloading github.com/minio/minlz v1.0.0
+#14 23.95 go: downloading github.com/nwaples/rardecode/v2 v2.1.0
+#14 23.95 go: downloading github.com/pierrec/lz4/v4 v4.1.21
+#14 23.95 go: downloading github.com/sorairolake/lzip-go v0.3.5
+#14 23.95 go: downloading golang.org/x/text v0.22.0
+#14 23.95 go: downloading github.com/therootcompany/xz v1.0.1
+#14 23.95 go: downloading github.com/ulikunitz/xz v0.5.12
+#14 23.95 go: downloading github.com/mattn/go-isatty v0.0.20
+#14 23.96 go: downloading github.com/aymanbagabas/go-osc52/v2 v2.0.1
+#14 24.12 go: downloading golang.org/x/sys v0.30.0
+#14 24.12 go: downloading github.com/subosito/gotenv v1.6.0
+#14 24.27 go: downloading github.com/hashicorp/hcl v1.0.0
+#14 25.93 go: downloading gopkg.in/ini.v1 v1.67.0
+#14 26.19 go: downloading github.com/magiconair/properties v1.8.9
+#14 26.19 go: downloading github.com/pelletier/go-toml/v2 v2.2.3
+#14 26.42 go: downloading gopkg.in/yaml.v3 v3.0.1
+#14 26.42 go: downloading github.com/mitchellh/reflectwalk v1.0.2
+#14 26.42 go: downloading github.com/rivo/uniseg v0.2.0
+#14 26.64 go: downloading github.com/bodgit/plumbing v1.3.0
+#14 26.64 go: downloading github.com/bodgit/windows v1.0.1
+#14 26.68 go: downloading github.com/hashicorp/go-multierror v1.1.1
+#14 26.71 go: downloading go4.org v0.0.0-20230225012048-214862532bf5
+#14 26.93 go: downloading github.com/hashicorp/golang-lru/v2 v2.0.7
+#14 27.01 go: downloading github.com/hashicorp/errwrap v1.1.0
+#14 38.41 go: downloading github.com/google/osv-scanner/v2 v2.7.1
+#14 40.62 go: downloading github.com/google/osv-scalibr v0.5.4-0.20261105012210-c80efcc25cd9
+#14 40.62 go: downloading github.com/tidwall/pretty v1.2.2
+#14 40.62 go: downloading github.com/ossf/osv-schema/bindings/go v0.0.0-20261026052736-6410c13304f9
+#14 40.62 go: downloading google.golang.org/protobuf v1.36.12
+#14 40.62 go: downloading osv.dev/bindings/go v0.0.0-20261007022941-648e046ef8ee
+#14 40.62 go: downloading github.com/urfave/cli/v3 v3.14.0
+#14 40.62 go: downloading github.com/jedib0t/go-pretty/v6 v6.8.3
+#14 40.62 go: downloading charm.land/glamour/v2 v2.0.1
+#14 40.62 go: downloading charm.land/lipgloss/v2 v2.0.6
+#14 41.37 go: downloading golang.org/x/term v0.47.0
+#14 41.45 go: downloading github.com/CycloneDX/cyclonedx-go v0.12.0
+#14 51.36 go: downloading github.com/owenrumney/go-sarif/v3 v3.3.2
+#14 51.36 go: downloading github.com/gobwas/glob v0.2.3
+#14 51.36 go: downloading github.com/opencontainers/go-digest v1.0.0
+#14 51.36 go: downloading golang.org/x/oauth2 v0.36.0
+#14 51.36 go: downloading golang.org/x/sync v0.24.0
+#14 51.36 go: downloading golang.org/x/time v0.15.0
+#14 51.36 go: downloading github.com/charmbracelet/colorprofile v0.4.3
+#14 51.37 go: downloading github.com/clipperhouse/displaywidth v0.11.0
+#14 51.37 go: downloading github.com/charmbracelet/ultraviolet v0.0.0-20260811164956-006e29f97886
+#14 51.37 go: downloading github.com/lucasb-eyer/go-colorful v1.4.1
+#14 51.37 go: downloading github.com/rivo/uniseg v0.4.7
+#14 51.37 go: downloading github.com/yuin/goldmark v1.8.5
+#14 51.37 go: downloading github.com/yuin/goldmark-emoji v1.0.6
+#14 51.37 go: downloading github.com/charmbracelet/x/term v0.2.2
+#14 51.37 go: downloading github.com/charmbracelet/x/ansi v0.11.8
+#14 51.37 go: downloading github.com/alecthomas/chroma/v2 v2.19.0
+#14 51.62 go: downloading github.com/charmbracelet/x/exp/slice v0.0.0-20260803091719-3755ebad01b1
+#14 51.62 go: downloading github.com/microcosm-cc/bluemonday v1.0.27
+#14 51.67 go: downloading golang.org/x/text v0.43.0
+#14 51.70 go: downloading github.com/mattn/go-runewidth v0.0.27
+#14 51.75 go: downloading golang.org/x/sys v0.49.0
+#14 51.75 go: downloading google.golang.org/grpc v1.85.0
+#14 52.28 go: downloading github.com/package-url/packageurl-go v0.1.7
+#14 52.28 go: downloading deps.dev/api/v3 v3.0.0-20260811035547-133c155ce203
+#14 52.28 go: downloading deps.dev/util/maven v0.0.0-20260928000106-0e158e8db197
+#14 52.28 go: downloading github.com/pandatix/go-cvss v0.6.4
+#14 52.30 go: downloading deps.dev/util/semver v0.0.0-20260727054525-2946ae4a6141
+#14 52.31 go: downloading github.com/tidwall/gjson v1.20.0
+#14 52.31 go: downloading golang.org/x/net v0.62.0
+#14 52.31 go: downloading deps.dev/util/pypi v0.0.0-20260727054525-2946ae4a6141
+#14 52.31 go: downloading gopkg.in/ini.v1 v1.67.3
+#14 52.31 go: downloading deps.dev/util/resolve v0.0.0-20260727054525-2946ae4a6141
+#14 52.62 go: downloading github.com/charmbracelet/bubbletea v1.3.10
+#14 52.64 go: downloading github.com/google/go-containerregistry v0.21.8
+#14 52.73 go: downloading github.com/moby/moby/client v0.5.1
+#14 52.73 go: downloading github.com/opencontainers/image-spec v1.1.1
+#14 52.73 go: downloading deps.dev/api/v3alpha v0.0.0-20260811035547-133c155ce203
+#14 52.83 go: downloading golang.org/x/mod v0.42.0
+#14 52.83 go: downloading github.com/go-git/go-git/v5 v5.19.3
+#14 52.83 go: downloading bitbucket.org/creachadair/stringset v0.0.14
+#14 52.84 go: downloading github.com/spdx/tools-golang v0.5.7
+#14 52.85 go: downloading github.com/ianlancetaylor/demangle v0.0.0-20261012173340-cbb8aaea4290
+#14 52.85 go: downloading golang.org/x/vuln v1.6.0
+#14 52.85 go: downloading go.uber.org/multierr v1.11.0
+#14 52.99 go: downloading google.golang.org/genproto/googleapis/api v0.0.0-20260817212433-ac3dfec99bb1
+#14 53.00 go: downloading github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e
+#14 53.01 go: downloading github.com/charmbracelet/x/termios v0.1.1
+#14 53.04 go: downloading github.com/charmbracelet/x/windows v0.2.2
+#14 53.04 go: downloading github.com/muesli/cancelreader v0.2.2
+#14 53.04 go: downloading github.com/clipperhouse/uax29/v2 v2.7.0
+#14 53.05 go: downloading cloud.google.com/go/compute/metadata v0.9.0
+#14 53.09 go: downloading github.com/xeipuuv/gojsonschema v1.2.0
+#14 53.19 go: downloading github.com/aymerick/douceur v0.2.0
+#14 53.21 go: downloading github.com/dlclark/regexp2 v1.12.0
+#14 53.23 go: downloading github.com/tidwall/match v1.2.0
+#14 53.23 go: downloading github.com/tidwall/sjson v1.2.5
+#14 53.25 go: downloading github.com/michaelkedar/xml v0.0.0-20250626233154-4ec9e090d1cd
+#14 53.28 go: downloading github.com/charmbracelet/bubbles v1.0.0
+#14 53.30 go: downloading github.com/charmbracelet/lipgloss v1.1.1-0.20250404203927-76690c660834
+#14 53.31 go: downloading github.com/muesli/reflow v0.3.0
+#14 53.40 go: downloading github.com/diskfs/go-diskfs v1.7.0
+#14 53.48 go: downloading github.com/dsoprea/go-exfat v0.0.0-20190906070738-5e932fbdb589
+#14 53.51 go: downloading github.com/masahiro331/go-ext4-filesystem v0.0.0-20260423010602-fe51f5b5e52b
+#14 53.54 go: downloading www.velocidex.com/golang/go-ntfs v0.2.1
+#14 53.54 go: downloading github.com/tink-crypto/tink-go/v2 v2.7.0
+#14 53.57 go: downloading github.com/klauspost/compress v1.20.2
+#14 53.58 go: downloading github.com/pierrec/lz4/v4 v4.1.27
+#14 53.61 go: downloading github.com/muesli/ansi v0.0.0-20230316100256-276c6243b2f6
+#14 53.63 go: downloading github.com/tidwall/jsonc v0.3.3
+#14 53.63 go: downloading github.com/rust-secure-code/go-rustaudit v0.0.0-20250226111315-e20ec32e963c
+#14 53.63 go: downloading github.com/canonical/chisel-manifest v1.2.0
+#14 53.63 go: downloading modernc.org/sqlite v1.56.0
+#14 53.63 go: downloading github.com/erikvarga/go-rpmdb v0.0.0-20261001143808-1a11b79cbdd3
+#14 53.63 go: downloading google.golang.org/genproto/googleapis/rpc v0.0.0-20260817212433-ac3dfec99bb1
+#14 53.64 go: downloading github.com/containerd/errdefs v1.0.0
+#14 53.93 go: downloading github.com/containerd/errdefs/pkg v0.3.0
+#14 53.93 go: downloading github.com/distribution/reference v0.6.0
+#14 53.93 go: downloading github.com/docker/go-connections v0.8.1
+#14 54.03 go: downloading github.com/moby/moby/api v1.55.0
+#14 54.63 go: downloading go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.70.0
+#14 54.63 go: downloading go.opentelemetry.io/otel/trace v1.45.0
+#14 54.63 go: downloading github.com/xeipuuv/gojsonreference v0.0.0-20180127040603-bd5ef7bd5415
+#14 54.63 go: downloading dario.cat/mergo v1.0.2
+#14 54.63 go: downloading github.com/ProtonMail/go-crypto v1.4.1
+#14 54.63 go: downloading github.com/go-git/go-billy/v5 v5.9.2
+#14 54.64 go: downloading github.com/sergi/go-diff v1.4.0
+#14 54.82 go: downloading github.com/gorilla/css v1.0.1
+#14 54.82 go: downloading github.com/anchore/go-struct-converter v0.1.0
+#14 54.89 go: downloading github.com/charmbracelet/x/cellbuf v0.0.15
+#14 54.89 go: downloading github.com/muesli/termenv v0.16.0
+#14 54.98 go: downloading github.com/icholy/digest v1.2.0
+#14 54.98 go: downloading golang.org/x/crypto v0.58.0
+#14 55.09 go: downloading go.opentelemetry.io/otel v1.45.0
+#14 55.15 go: downloading github.com/GehirnInc/crypt v0.0.0-20230320061759-8cc1b52080c5
+#14 55.39 go: downloading github.com/sahilm/fuzzy v0.1.3
+#14 55.39 go: downloading github.com/atotto/clipboard v0.1.4
+#14 55.39 go: downloading github.com/moby/buildkit v0.32.2
+#14 55.40 go: downloading github.com/compose-spec/compose-go/v2 v2.14.0
+#14 55.80 go: downloading go.etcd.io/bbolt v1.5.0
+#14 56.00 go: downloading github.com/saferwall/pe v1.6.5
+#14 56.01 go: downloading github.com/aead/serpent v0.0.0-20160714141033-fba169763ea6
+#14 56.01 go: downloading github.com/deitch/magic v0.0.0-20240306090643-c67ab88f10cb
+#14 56.01 go: downloading github.com/micromdm/plist v0.2.2
+#14 56.01 go: downloading github.com/bazelbuild/buildtools v0.0.0-20260716142318-04cf7de1434f
+#14 56.01 go: downloading github.com/spdx/gordf v0.0.0-20250128162952-000978ccd6fb
+#14 56.15 go: downloading sigs.k8s.io/yaml v1.6.0
+#14 56.28 go: downloading github.com/lunixbochs/struc v0.0.0-20241101090106-8d528fa2c543
+#14 56.32 go: downloading golang.org/x/xerrors v0.0.0-20240903120638-7835f813f4da
+#14 56.37 go: downloading github.com/dsoprea/go-logging v0.0.0-20200710184922-b02d349568dd
+#14 56.54 go: downloading github.com/go-restruct/restruct v1.2.0-alpha
+#14 56.55 go: downloading github.com/Velocidex/ordereddict v0.0.0-20250821063524-02dc06e46238
+#14 56.57 go: downloading github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc
+#14 56.59 go: downloading github.com/docker/cli v29.7.1+incompatible
+#14 56.72 go: downloading github.com/docker/go-units v0.5.0
+#14 56.72 go: downloading github.com/moby/docker-image-spec v1.3.1
+#14 56.84 go: downloading github.com/go-git/gcfg v1.5.1-0.20230307220236-3a3c6141e376
+#14 56.84 go: downloading github.com/pjbgf/sha1cd v0.7.0
+#14 56.84 go: downloading github.com/emirpasic/gods v1.18.1
+#14 56.84 go: downloading github.com/jbenet/go-context v0.0.0-20150711004518-d14ea06fba99
+#14 57.11 go: downloading golang.org/x/telemetry v0.0.0-20261009151841-97e8ea77aa2a
+#14 57.11 go: downloading golang.org/x/tools v0.52.0
+#14 57.36 go: downloading github.com/xeipuuv/gojsonpointer v0.0.0-20190905194746-02993c407bfb
+#14 57.36 go: downloading github.com/felixge/httpsnoop v1.1.0
+#14 57.36 go: downloading go.opentelemetry.io/otel/metric v1.45.0
+#14 57.40 go: downloading github.com/shirou/gopsutil v3.21.11+incompatible
+#14 57.40 go: downloading github.com/mattn/go-isatty v0.0.24
+#14 57.40 go: downloading github.com/cyphar/filepath-securejoin v0.7.0
+#14 57.40 go: downloading github.com/go-viper/mapstructure/v2 v2.5.0
+#14 57.51 go: downloading github.com/sirupsen/logrus v1.9.4
+#14 57.51 go: downloading go.yaml.in/yaml/v4 v4.0.0-rc.7
+#14 57.52 go: downloading github.com/mattn/go-shellwords v1.0.14
+#14 57.52 go: downloading github.com/xhit/go-str2duration/v2 v2.1.0
+#14 57.52 go: downloading go.yaml.in/yaml/v2 v2.4.4
+#14 57.55 go: downloading go.uber.org/zap v1.28.0
+#14 57.58 go: downloading github.com/go-errors/errors v1.5.1
+#14 57.65 go: downloading github.com/pkg/errors v0.9.1
+#14 57.68 go: downloading github.com/tonistiigi/go-csvvalue v0.0.0-20240814133006-030d3b2625d0
+#14 57.69 go: downloading github.com/golang/groupcache v0.0.0-20241129210726-2c02b8208cf8
+#14 57.75 go: downloading github.com/kevinburke/ssh_config v1.6.0
+#14 57.75 go: downloading github.com/skeema/knownhosts v1.3.2
+#14 57.79 go: downloading github.com/xanzy/ssh-agent v0.3.3
+#14 57.80 go: downloading gopkg.in/warnings.v0 v0.1.2
+#14 57.89 go: downloading github.com/Velocidex/json v0.0.0-20220224052537-92f3c0326e5a
+#14 57.92 go: downloading github.com/Velocidex/yaml/v2 v2.2.8
+#14 58.02 go: downloading github.com/cloudflare/circl v1.6.4
+#14 58.07 go: downloading github.com/elliotwutingfeng/asciiset v0.0.0-20260801111138-45c5fff54b41
+#14 58.18 go: downloading github.com/go-logr/logr v1.4.4
+#14 58.23 go: downloading github.com/santhosh-tekuri/jsonschema/v6 v6.0.2
+#14 58.36 go: downloading github.com/containerd/typeurl/v2 v2.3.0
+#14 58.36 go: downloading github.com/agext/levenshtein v1.2.3
+#14 58.36 go: downloading github.com/planetscale/vtprotobuf v0.6.1-0.20240319094008-0393e58bdf10
+#14 58.36 go: downloading github.com/anchore/go-lzo v0.1.0
+#14 58.36 go: downloading github.com/tklauser/go-sysconf v0.4.0
+#14 58.36 go: downloading github.com/djherbis/times v1.6.0
+#14 58.36 go: downloading github.com/pkg/xattr v0.4.12
+#14 58.41 go: downloading github.com/ulikunitz/xz v0.5.16
+#14 58.68 go: downloading github.com/go-logr/stdr v1.2.2
+#14 58.68 go: downloading go.opentelemetry.io/auto/sdk v1.2.1
+#14 58.68 go: downloading github.com/cespare/xxhash/v2 v2.3.0
+#14 58.68 go: downloading www.velocidex.com/golang/regparser v0.0.0-20250203141505-31e704a67ef7
+#14 58.69 go: downloading github.com/docker/docker-credential-helpers v0.9.8
+#14 58.83 go: downloading github.com/tklauser/numcpus v0.12.0
+#14 60.60 go: downloading modernc.org/libc v1.74.4
+#14 62.29 go: downloading github.com/edsrzf/mmap-go v1.2.0
+#14 62.29 go: downloading github.com/ayoubfaouzi/pkcs7 v0.2.3
+#14 64.94 go: downloading modernc.org/memory v1.11.0
+#14 64.94 go: downloading github.com/dustin/go-humanize v1.0.1
+#14 64.94 go: downloading modernc.org/mathutil v1.7.1
+#14 65.20 go: downloading github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
+#14 88.66 v8.30.1
+#14 88.72 osv-scanner version: 2.7.1
+#14 88.72 osv-scalibr version: 0.5.3
+#14 88.72 commit: n/a
+#14 88.72 built at: n/a
+#14 88.73 total 147648
+#14 88.73 -rwxr-xr-x 1 root root 24480582 Nov 30 11:52 gitleaks
+#14 88.73 -rwxr-xr-x 1 root root 44046422 Nov 30 11:51 gopls
+#14 88.73 -rwxr-xr-x 1 root root 82661153 Nov 30 11:52 osv-scanner
+#14 DONE 104.5s
+
+#15 [apt-installer 1/1] COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
+#15 CACHED
+
+#16 [node 2/3] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo 
+"8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf 
+/usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C 
+/usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node 
+/usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#16 CACHED
+
+#17 [dc 2/2] RUN set -eu; cd /opt/desktop-commander;     npm ci --ignore-scripts --omit=dev --no-audit --no-fund;     
+npm cache clean --force; rm -rf /root/.npm;     test -x node_modules/@vscode/ripgrep-linux-x64/bin/rg -o -x 
+node_modules/@vscode/ripgrep-linux-arm64/bin/rg
+#17 CACHED
+
+#18 [rusttool 2/2] RUN set -eu; mkdir /out; n=$(ls /usr/local/rustup/toolchains | wc -l); [ "$n" = 1 ];     cp -a 
+/usr/local/rustup/toolchains/*/. /out/; /out/bin/rustc --version; /out/bin/cargo --version
+#18 CACHED
+
+#19 [stage-8  9/24] RUN rustc --version && cargo --version
+#19 CACHED
+
+#20 [stage-8 13/24] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt -r 
+/tmp/requirements-data.txt     && rm /tmp/requirements.txt /tmp/requirements-data.txt     && python -c "import numpy, 
+pandas, pyarrow; print(numpy.__version__, pandas.__version__, pyarrow.__version__)"
+#20 CACHED
+
+#21 [stage-8  2/24] RUN 
+--mount=type=bind,from=apt-installer,source=/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     
+APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential clang cmake chromium fonts-liberation
+#21 CACHED
+
+#22 [dc 1/2] COPY deploy/desktop-commander/package.json deploy/desktop-commander/package-lock.json 
+/opt/desktop-commander/
+#22 CACHED
+
+#23 [stage-8  8/24] COPY --from=rusttool /out/ /usr/local/
+#23 CACHED
+
+#24 [stage-8  7/24] RUN ln -s ../go/bin/go /usr/local/bin/go && ln -s ../go/bin/gofmt /usr/local/bin/gofmt     && go 
+version
+#24 CACHED
+
+#25 [stage-8 10/24] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s 
+../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version     && node -e 'if 
+(typeof require("playwright-core").chromium.launch !== "function") process.exit(1)'     && chromium --version
+#25 CACHED
+
+#26 [node 3/3] RUN set -eu; cd /tmp; npm pack playwright-core@1.64.1 --silent >/dev/null;     echo 
+"3af03703c967c95037454f2283f709d53ce804a4776d4219d319f5bbcc2a0185  playwright-core-1.64.1.tgz" | sha256sum -c -;     
+mkdir -p /opt/node-lib/playwright-core;     tar -xzf playwright-core-1.64.1.tgz -C /opt/node-lib/playwright-core 
+--strip-components=1; rm -f playwright-core-1.64.1.tgz
+#26 CACHED
+
+#27 [stage-8 14/24] RUN python -m pip uninstall -y pip
+#27 CACHED
+
+#28 [stage-8  4/24] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#28 CACHED
+
+#29 [stage-8  5/24] COPY --from=node /opt/node-lib/playwright-core /usr/local/lib/node/playwright-core
+#29 CACHED
+
+#30 [stage-8  6/24] COPY --from=gotool /usr/local/go /usr/local/go
+#30 CACHED
+
+#31 [stage-8 16/24] COPY --chmod=0755 deploy/desktop-commander/desktop-commander-call.py 
+/usr/local/bin/desktop-commander
+#31 CACHED
+
+#32 [stage-8 12/24] COPY deploy/requirements/sandbox-dev-data.txt /tmp/requirements-data.txt
+#32 CACHED
+
+#33 [stage-8 15/24] COPY --from=dc /opt/desktop-commander /opt/desktop-commander
+#33 CACHED
+
+#34 [stage-8 11/24] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#34 CACHED
+
+#35 [stage-8  3/24] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#35 CACHED
+
+#36 [lsp 1/2] COPY deploy/universal-tools/package.json deploy/universal-tools/package-lock.json /opt/universal-tools/
+#36 CACHED
+
+#37 [stage-8 17/24] RUN --network=none set -eu; mkdir -p /usr/local/share/p2p-ai; cd /tmp;     
+got="$(desktop-commander --print-digest)";     [ "$got" = 
+"ae547cc215bc65c292355be625dab7f418a12c22728d7e37e026f6ba7d15a46f" ] || { echo "Desktop Commander tool list digest 
+$got is not the reviewed ae547cc215bc65c292355be625dab7f418a12c22728d7e37e026f6ba7d15a46f" >&2; exit 1; };     printf 
+'%s\n' "$got" > /usr/local/share/p2p-ai/desktop-commander-tools.sha256; rm -rf /tmp/dc-home-* /tmp/dc-root-*
+#37 CACHED
+
+#38 [lsp 2/2] RUN set -eu; cd /opt/universal-tools;     npm ci --ignore-scripts --omit=dev --omit=optional --no-audit 
+--no-fund;     npm cache clean --force; rm -rf /root/.npm;     test -f node_modules/pyright/langserver.index.js; test 
+-f node_modules/typescript/lib/tsserver.js
+#38 CACHED
+
+#39 [stage-8 18/24] COPY --from=unitools /out/gopls /out/gitleaks /out/osv-scanner /usr/local/bin/
+#39 ...
+
+#40 [build 2/4] WORKDIR /src
+#40 CACHED
+
+#41 [build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#41 CACHED
+
+#42 [build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#42 CACHED
+
+#39 [stage-8 18/24] COPY --from=unitools /out/gopls /out/gitleaks /out/osv-scanner /usr/local/bin/
+#39 DONE 1.6s
+
+#43 [stage-8 19/24] COPY --from=lsp /opt/universal-tools /opt/universal-tools
+#43 DONE 3.9s
+
+#44 [stage-8 20/24] RUN set -eu; m=/opt/universal-tools/node_modules;     ln -s "$m/pyright/index.js" 
+/usr/local/bin/pyright;     ln -s "$m/pyright/langserver.index.js" /usr/local/bin/pyright-langserver;     ln -s 
+"$m/typescript/bin/tsc" /usr/local/bin/tsc;     ln -s "$m/typescript/bin/tsserver" /usr/local/bin/tsserver;     ln -s 
+"$m/typescript-language-server/lib/cli.mjs" /usr/local/bin/typescript-language-server;     gopls version; gitleaks 
+version; osv-scanner --version >/dev/null;     tsc --version; typescript-language-server --version; pyright --version
+#44 0.517 golang.org/x/tools/gopls v0.24.0
+#44 0.523 v8.30.1
+#44 0.897 Version 5.9.3
+#44 0.971 5.3.0
+#44 1.110 pyright 1.1.414
+#44 DONE 1.2s
+
+#45 [stage-8 21/24] RUN set -eu;     git config --system core.hooksPath /dev/null;     git config --system 
+core.fsmonitor false;     git config --system protocol.allow never;     git config --system protocol.file.allow 
+always;     git config --system --add safe.directory '/work/*';     git config --system init.defaultBranch main;     
+git config --system --list
+#45 0.429 core.hookspath=/dev/null
+#45 0.429 core.fsmonitor=false
+#45 0.429 protocol.allow=never
+#45 0.429 protocol.file.allow=always
+#45 0.429 safe.directory=/work/*
+#45 0.429 init.defaultbranch=main
+#45 DONE 0.5s
+
+#46 [stage-8 22/24] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 
+--no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 
+/work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#46 0.742 useradd warning: p2psandbox's uid 10002 is greater than SYS_UID_MAX 999
+#46 DONE 0.8s
+
+#47 [stage-8 23/24] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#47 DONE 0.1s
+
+#48 [stage-8 24/24] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#48 DONE 0.1s
+
+#49 exporting to image
+#49 exporting layers
+#49 exporting layers 5.0s done
+#49 exporting manifest sha256:2093596a9bb7ac774d467548824270fb8d3f7fa98cba91d3f4838b587980622a 0.0s done
+#49 exporting config sha256:f534504f2bfb7d1d0152f8a001156f030b159e6e50c163d190cb6cce13eb0650 0.0s done
+#49 exporting attestation manifest sha256:1217deefa2f52f4bcdbd43888c5713b3373cbd3bd63cba47a06c99b2103d25a0 0.0s done
+#49 exporting manifest list sha256:04ab22a58df8c6ce1aa2b6e631c2f583d1d368a566bddb1e83f1e34f1576beae 0.0s done
+#49 naming to docker.io/p2p-ai/sandbox:universal-lite-debian12 done
+#49 unpacking to docker.io/p2p-ai/sandbox:universal-lite-debian12
+#49 unpacking to docker.io/p2p-ai/sandbox:universal-lite-debian12 2.4s done
+#49 DONE 7.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/y6mvqqbp5eum3l071lj9vxw5e
+build exit 0
+done 2026-11-30T06:53:31.0381925-05:00

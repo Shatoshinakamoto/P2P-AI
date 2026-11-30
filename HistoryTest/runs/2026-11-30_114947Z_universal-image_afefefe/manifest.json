@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "531e2d0527f9257d285e8fcf966c2832ab723d4f1abdd0b59f30f5a5d1e913d3",
+   "size": 2732
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d5d7aee96d2f6235e56b467bbe75c9a3e8197609d0361431bf555a95ed729bf1",
+   "size": 136
+  },
+  "logs/build.log": {
+   "sha256": "ba65bc2dfe0aa85e68f0058bf25fec1737dfb65ca05f54352469176af0d0ae67",
+   "size": 156645
+  },
+  "logs/smoke.log": {
+   "sha256": "0c44046a0c61ce7dec399d679d66e34b948a4423a850c80a571959a63565239b",
+   "size": 2900
+  },
+  "projects/input/build.ps1": {
+   "sha256": "89e0458ae6491e43643d952e7d9fa2f4dfff570a449e04d6084c3113acd3c286",
+   "size": 1330
+  },
+  "results/summary.txt": {
+   "sha256": "e15e1804b9876d0138e4db16b9a72fa31ae20464869e6c98b89ac23ec86591e6",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "59801e51eb830712a439af2318fd2def070d644d491188a5a475884bdf3f4039",
+  "run_id": "2026-11-30_092759Z_local-ci-pr637_4c12185"
+ },
+ "run": {
+  "area": "universal-image",
+  "branch_or_pr": "main (PR 637)",
+  "collected_utc": "2026-11-30T11:49:47Z",
+  "commit": "afefefe3",
+  "count_unit": "",
+  "date_utc": "2026-11-30T11:49:47Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_114947Z_universal-image_afefefe",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {
+   "logs/build.log": {
+    "email": 4
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Universal sandbox image built on the PC and its tools checked",
+  "verdict": "pass",
+  "verdict_reason": "The cloud has no Docker daemon; first real build of the U2b image."
+ },
+ "schema": 1
+}

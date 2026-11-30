@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "57910fdf750f16d3624d02bae606ee10658c366f93e5f0043179bafea7064b4c",
+   "size": 1903
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "8c61798261606de9bf8108d805e3e721fd658b9cf7117fe8c21d475062f24ecf",
+   "size": 135
+  },
+  "logs/desktop.log": {
+   "sha256": "0f76738ba27cde2acb5fd7809b579c5b4e1fc57aec9185ea2ae12a108be7b97f",
+   "size": 25230
+  },
+  "logs/scripts.log": {
+   "sha256": "75eaf3e2f53f3fd4f871acf9e9faab55897977949b4b5713b357830fb81086a6",
+   "size": 193
+  },
+  "logs/test-all.log": {
+   "sha256": "05efd431456281013dc6ee1cee83e7fc5897a073a04846d2d21a62c7d27ca58c",
+   "size": 180683
+  },
+  "logs/volunteer-setup-ps1.log": {
+   "sha256": "8ac56705ec3c46b6e819ca781f7e29e108eb740761f1f5b9f8578b6b9d091481",
+   "size": 778
+  },
+  "results/summary.json": {
+   "sha256": "c197952e59e1affd75ffe7d9e7957462c5f9b4bedea024f6cb4eae8801edee11",
+   "size": 735
+  },
+  "results/summary.txt": {
+   "sha256": "3a490cea941895885faa663d41a3a2b696b0035441ba7d2abc1753bc9898ea24",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b9e6f02b9fff6619a023cd5d055f0fbdfb5ed11602a2ec9980fab46f1c9313b9",
+  "run_id": "2026-11-30_120816Z_universal-image_592323a"
+ },
+ "run": {
+  "area": "local-ci-pr639",
+  "branch_or_pr": "PR 639",
+  "collected_utc": "2026-11-30T13:13:26Z",
+  "commit": "199c57af9cabbc703f2a05779d19dfeac425bf1e",
+  "count_unit": "",
+  "date_utc": "2026-11-30T12:55:36Z",
+  "dirty": false,
+  "duration_s": 932.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_125536Z_local-ci-pr639_199c57a",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/test-all.log": {
+    "username": 62
+   }
+  },
+  "requested_by": "universal sandbox thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci on PR 639 after merging main (PR 638)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
