@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fe77b300a81b3524a6495c069243c928d6620298f2a8efb720737be766a2bbd8",
+   "size": 1607
+  },
+  "command.txt": {
+   "sha256": "4f8967dd4d1eb2ccae351b9ae93b8aa17100b6ea54796ab7f8779f14453c24e0",
+   "size": 201
+  },
+  "environment.md": {
+   "sha256": "82797169f0f2f18590c1d4ee069ae4d449aba07851723e4d8fdfec5301bc1f38",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "63115d48d944277c05c37867ab99e0e0268e4308d88d6a15d50253fdaa7181c6",
+   "size": 732
+  },
+  "results/summary.txt": {
+   "sha256": "a1d4f77269054e252893fad7fe06be207b7fb8c0ff73c0c3c52d467d5d56eff1",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "65592a71270c010c0b15129fadc6e794d977e26c474fffeac3e5793d83a65e56",
+  "run_id": "2026-11-30_072615Z_gateway-tool-names_efe3a8f"
+ },
+ "run": {
+  "area": "gateway-universal-copy",
+  "branch_or_pr": "PR 637",
+  "collected_utc": "",
+  "commit": "8bac7db1",
+  "count_unit": "packages",
+  "date_utc": "2026-11-30T07:37:15Z",
+  "dirty": false,
+  "duration_s": 147.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_073715Z_gateway-universal-copy_8bac7db",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway module and p2psandbox tests after the universal copy kind",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

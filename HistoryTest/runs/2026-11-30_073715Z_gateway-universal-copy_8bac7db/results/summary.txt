@@ -1,0 +1,11 @@
+id: 2026-11-30_073715Z_gateway-universal-copy_8bac7db
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 2
+count_unit: packages
+exit_code: 0
+duration_s: 147.3
+commit: 8bac7db1
+machine: cloud
