@@ -66,7 +66,7 @@ runner that calls the helper is a local P2P-AI process; the person at the keyboa
 |---|---|---|
 | Command reads the user's files or secrets | `codex-elevated` runs it as another account; reads limited to Windows' folders, `read_roots`, the writable roots and the program's folder; `deny_read` gets deny ACEs | NIST AC-3, AC-6; CWE-200 |
 | Command reaches the network | Offline only: the sandbox account is blocked by Windows Firewall and WFP filters; `network: true` is refused | NIST SC-7; CWE-918 |
-| Command writes outside the project | Write ACLs only on `writable_roots`; `.git` and `.codex` inside them stay read-only (Codex rule); a drive root is refused as a writable root | NIST AC-6; CWE-732 |
+| Command writes outside the project | Write ACLs only on `writable_roots`; `.git` and `.codex` inside them stay read-only (Codex rule); a drive root is refused as a writable root; the Windows runner refuses to start when its work root lets Everyone write (sibling-write probe) | NIST AC-6; CWE-732 |
 | Weak backend used for model work | `codex-restricted` is refused for `origin: "model"`; the gateway refuses it for agent runs, workspace tools, MCP exec, public and master origins | NIST AC-6 |
 | Path tricks | Only `X:\` absolute paths; no `..`, UNC, `\\?\`, `\\.\`, alternate data streams, trailing dots or spaces; `cwd` must be inside a writable root | CWE-22, CWE-41, CWE-73 |
 | Argument injection through `cmd.exe` | Only `.exe` programs; `.bat`/`.cmd` refused | CWE-78, CWE-88 |
@@ -128,6 +128,13 @@ CDLA-Permissive-2.0 (webpki-roots) and one MPL-2.0 (option-ext, used unmodified)
 ## 6. Limitations & known risks
 
 - `codex-restricted` does not limit reads or network; it is for a person's own commands only.
+- Writes are blocked only where Everyone cannot write. Codex's write-restricted tokens (both levels) list `Everyone`
+  and the logon SID as restricting SIDs, so a folder whose ACL lets Everyone write (check with `icacls`) stays
+  writable inside the sandbox. User-profile folders are safe. Keep work folders and anything valuable out of
+  Everyone-writable folders; the Windows runner checks its own work root at start-up.
+- A writable root that grants the user only through `OWNER RIGHTS` and has no inherited entries (Python 3.13+
+  `tempfile.mkdtemp` makes such folders on Windows) cannot be written under `codex-restricted`: the command gets
+  "Access is denied". Create workspace folders normally (`os.makedirs`, `mkdir`, Go's `os.MkdirAll`).
 - Elevated setup changes the machine: local accounts `CodexSandboxOffline`/`CodexSandboxOnline`, firewall and WFP
   rules, ACL entries on the read and write roots. These names are shared with an installed OpenAI Codex CLI on the
   same machine, so `--uninstall` also removes Codex's own setup.
@@ -150,6 +157,8 @@ CDLA-Permissive-2.0 (webpki-roots) and one MPL-2.0 (option-ext, used unmodified)
 | `bad_path` | A path is relative, a UNC/device path, has `..`, or `cwd` is outside `writable_roots` |
 | `sandbox_failed` | The library failed; the reason is on the helper's stderr (the runner's log) |
 | `unsupported_os` | The helper only works on Windows |
+| "Access is denied" writing inside the workspace | The workspace folder is owner-only (`OWNER RIGHTS`, no inherited entries, e.g. from Python's `mkdtemp`); create it normally |
+| p2psandbox: "the work folder lets Everyone write" | Move the runner's work root to a folder with user-only permissions, for example under `%LOCALAPPDATA%` |
 
 ## 8. Test evidence
 

@@ -196,7 +196,48 @@ func CodexCheck(helper, workRoot string) error {
 	if len(bytes.TrimSpace(got)) == 0 || bytes.EqualFold(bytes.TrimSpace(got), bytes.TrimSpace(me)) {
 		return errors.New("the codex-elevated probe ran as the runner's own account; refusing")
 	}
+	if err := codexSiblingWriteProbe(helper, workRoot, sysroot); err != nil {
+		return err
+	}
 	return codexNetworkProbe(helper, workRoot, sysroot)
+}
+
+// codexSiblingWriteProbe proves that one job cannot write into another job's workspace: a sandboxed
+// cmd.exe in workspace A tries to create a file in sibling folder B under the same work root.
+//
+// Why: Codex's write-restricted tokens list Everyone and the logon SID as restricting SIDs, so any
+// folder whose ACL lets Everyone write stays writable inside the sandbox. Workspaces inherit the
+// work root's ACL, so a work root like that would let jobs change each other's files.
+//
+// SECURITY: fail closed (NIST AC-3, AC-6; CWE-732): a work root that leaks writes is refused.
+func codexSiblingWriteProbe(helper, workRoot, sysroot string) error {
+	a, err := os.MkdirTemp(workRoot, "codex-probe-a-")
+	if err != nil {
+		return fmt.Errorf("probe folder: %w", err)
+	}
+	defer os.RemoveAll(a)
+	b, err := os.MkdirTemp(workRoot, "codex-probe-b-")
+	if err != nil {
+		return fmt.Errorf("probe folder: %w", err)
+	}
+	defer os.RemoveAll(b)
+	target := filepath.Join(b, "x.txt")
+	cmdExe := filepath.Join(sysroot, "System32", "cmd.exe")
+	req, err := buildCodexRequest(a, a, cmdExe, []string{cmdExe, "/c", "echo x>" + target},
+		[]string{"PATH=" + filepath.Join(sysroot, "System32")}, 60, 4096)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
+	if _, code := callCodexHelper(ctx, helper, req, 4096); code != 0 {
+		return errors.New("the codex-elevated write probe did not run")
+	}
+	if _, err := os.Stat(target); err == nil {
+		return errors.New("the work folder lets Everyone write, so jobs could change each other's files; " +
+			"use a work folder with user-only permissions (for example under %LOCALAPPDATA%)")
+	}
+	return nil
 }
 
 // codexNetworkProbe proves the sandbox account has no network: the runner listens on a loopback

@@ -82,3 +82,7 @@ tungstenite = { git = "https://github.com/openai-oss-forks/tungstenite-rs", rev 
 # cannot leave a half-set-up sandbox running in an unwinding thread.
 overflow-checks = true
 panic = "abort"
+# Size: the three programs link the whole Codex library (~79 MB each without these). Thin LTO
+# drops unused code across crates and strip removes symbol tables; neither changes behaviour.
+lto = "thin"
+strip = "symbols"

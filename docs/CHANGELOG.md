@@ -10,7 +10,7 @@
   [commands/p2p-winbox-codex.md](commands/p2p-winbox-codex.md).
 - Windows sandbox runner: `P2P_SANDBOX_BACKEND` (`vm` default, `codex-elevated`) and `P2P_SANDBOX_CODEX_HELPER`.
   With `codex-elevated` every step runs through the helper after a start-up proof (setup complete, a `whoami` probe
-  runs as another account, a loopback connection fails).
+  runs as another account, a write into a sibling folder of the work root fails, a loopback connection fails).
 - The Windows runner's info record carries `isolation`, `backend` and `backends` (`container`/`vm` in the VM,
   `host-os`/`codex-elevated` on a desktop), for the gateway's Windows backend routing (PR 637).
 - ADR-036 in [DECISIONS.md](DECISIONS.md); NOTICE credits Codex.
