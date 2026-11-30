@@ -53,6 +53,10 @@ type Server struct {
 	// network (gateways only send run_job to "none"). Empty is reported as "present": the
 	// value must be proven, not assumed (fail closed).
 	Network string
+	// CopyKind is the project copy kind this runner serves (ADR-035 U2): "universal" for the
+	// universal sandbox container, "" for an OS runner. Reported in info as "copy_kind"; the
+	// gateway places universal copies only on such runners and other copies never there.
+	CopyKind string
 	// AfterJob runs once the job's processes are gone and before the response is written. A
 	// non-nil error means the sandbox can no longer be trusted (for example its socket was
 	// replaced): the response is still sent, then Fatal is called.
@@ -93,7 +97,7 @@ func (s *Server) Info() map[string]any {
 	if l.MaxSessionS > 0 {
 		features = append(features, SessionFeature)
 	}
-	return map[string]any{"version": Version, "network": network,
+	info := map[string]any{"version": Version, "network": network,
 		"limits": map[string]any{"max_wall_s": l.MaxWallS, "max_step_s": l.MaxStepS, "max_steps": l.MaxSteps,
 			"max_output_bytes": l.MaxOutputBytes, "max_files": l.MaxFiles, "max_files_bytes": l.MaxFilesBytes,
 			"max_artifact_bytes": l.MaxArtifact, "max_artifact_files": l.MaxArtifactN,
@@ -102,6 +106,26 @@ func (s *Server) Info() map[string]any {
 		"features": features, "platform": s.Platform,
 		// Job confinement (confine_linux.go): "landlock" with its kernel ABI, or "none".
 		"confinement": s.Runner.Confinement(), "landlock_abi": s.Runner.ConfineABI}
+	if s.CopyKind != "" {
+		info["copy_kind"] = s.CopyKind
+	}
+	return info
+}
+
+// CopyKinds are the values of P2P_SANDBOX_COPY_KIND besides "" (an OS runner).
+var CopyKinds = []string{"universal"}
+
+// ParseCopyKind checks P2P_SANDBOX_COPY_KIND. SECURITY: allow-list, fail closed (CWE-20).
+func ParseCopyKind(v string) (string, error) {
+	if v == "" {
+		return "", nil
+	}
+	for _, k := range CopyKinds {
+		if v == k {
+			return v, nil
+		}
+	}
+	return "", errors.New("P2P_SANDBOX_COPY_KIND must be universal or empty")
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

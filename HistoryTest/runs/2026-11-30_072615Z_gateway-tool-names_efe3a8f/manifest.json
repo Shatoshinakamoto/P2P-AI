@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fe91b91863b19e29ee989fd4e77b94fcd85c978ba19575e31e71fd51fbc99f08",
+   "size": 1546
+  },
+  "command.txt": {
+   "sha256": "dc14ca9cead5a7bd0865cd933705e0e245e45ed48b158720e98d00c616400cca",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "a322844f74c01e55e141abcb465830a5a7bed4dad69f904e0e4312282154c038",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "7352b4452857f596162f420a93da051b067fdb0b3446efb0056f606e1b002bfb",
+   "size": 587
+  },
+  "results/summary.txt": {
+   "sha256": "addad7431c0ebcb8eb82450e50754c5a4cd7940a3f3d1a4de4f715fbbab5c836",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "72cc9b763466cb2e156d79587deb8284e9777da1767ffc9eca7bcafcab8deb9e",
+  "run_id": "2026-11-30_071307Z_gateway-windows-backends_58938d1"
+ },
+ "run": {
+  "area": "gateway-tool-names",
+  "branch_or_pr": "PR 637",
+  "collected_utc": "",
+  "commit": "efe3a8f0",
+  "count_unit": "packages",
+  "date_utc": "2026-11-30T07:26:15Z",
+  "dirty": false,
+  "duration_s": 132.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_072615Z_gateway-tool-names_efe3a8f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full module after OS-named tools",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

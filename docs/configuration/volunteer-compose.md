@@ -40,6 +40,7 @@ On Podman use `podman compose` in place of `docker compose` (same files, Docker 
 | `web` | `web`, `egress` | `--web docs` or `--web open` |
 | `probe` | `probe-backend`, `probe-gateway`, `probe-web`, `probe-relay` (remote overlay), `probe-windows` (Windows VM overlay) | setup runs them after start |
 | `docker-tests` | `compose-broker` (Docker tests overlay) | `--docker-tests` (section "Docker tests overlay") |
+| `universal` | `universal`, `p2p-node-universal` (universal sandbox overlay) | `--universal` (section "Universal sandbox overlay", added 2026-11-30) |
 | `windows-prepare` | `windows-egress`, `windows-prepare` (Windows VM overlay) | setup runs them once, in the foreground, with `--profile windows-prepare`; never in `COMPOSE_PROFILES` |
 | `windows` | `windows`, `windows-bridge`, `p2p-node-windows` (Windows VM overlay) | `--windows` (section "Windows VM overlay") |
 | `probe-windows-prep` | `probe-windows-prep` (Windows VM overlay) | setup runs it before the prepare step |
@@ -207,6 +208,43 @@ and the socket volume read-only. The volume `compose_sock` is tmpfs, 1 MB, owned
 0750: the node's group can open the socket, nobody else. SECURITY-WARNING: the broker mounts the engine socket
 (accepted risk, [../SECURITY-LOG.md](../SECURITY-LOG.md) 2026-11-12 "compose broker"); `scripts/compose-hardening-check.py`
 allows that mount for this service only, and only with `network_mode: none`.
+
+### Universal sandbox overlay (`compose.universal.yml`, `setup.sh --universal`, added 2026-11-30)
+
+The universal sandbox of ADR-035 (phase U2b; design [features/universal-sandbox-and-flows-design.md](../features/universal-sandbox-and-flows-design.md),
+how copies are placed [features/node-workspace-sync.md](../features/node-workspace-sync.md), "The universal sandbox copy").
+Off unless `COMPOSE_FILE` lists the overlay **and** `COMPOSE_PROFILES` holds `universal`; `setup.sh --universal`
+writes both (roles `both` and `node`; refused with `--role gateway`, exit 1). With a remote gateway setup also adds
+`compose.universal-remote.yml`, which gives `p2p-node-universal` the gateway relay, the same way
+`compose.windows-remote.yml` does for the Windows node. Compose builds the image `p2p-ai/sandbox:universal-lite-debian12`
+from `deploy/Dockerfile.sandbox.universal-lite-debian12` ([features/dev-images.md](../features/dev-images.md), "universal-lite").
+
+Two services:
+
+- `universal`: the sandbox runner in the universal image with `P2P_SANDBOX_COPY_KIND=universal`, so it reports
+  `copy_kind: "universal"` and the gateway places only universal copies on it (and universal copies only on runners
+  like it).
+- `p2p-node-universal`: a second node of this volunteer (name `<P2P_NODE_NAME>-universal`, its own identity key in
+  the volume `node_universal_data`), the same image and hardening as `p2p-node`, connected to the runner through the
+  volume `universal_sock`. It reaches Ollama from no network, so it lists no models and gets no inference.
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_UNIVERSAL_IMAGE` | image | `p2p-ai/sandbox:universal-lite-debian12` | an image name, best with `@sha256:` | no | the runner's image | pin by digest in production (CIS Docker 4.2) |
+| `P2P_UNIVERSAL_IMAGE_DIGEST` | digest | empty | `sha256:` and 64 hex | no | the digest the runner reports, checked against a signed toolchain manifest when there is one | lets the gateway check the tool claims (CWE-345) |
+| `P2P_UNIVERSAL_MEM_GB` | integer | `2` | 1 to the machine's memory | no | the runner's memory (swap equal); also the node's RAM claim | CWE-400 |
+| `P2P_UNIVERSAL_CPUS` | number | `2` | above 0 | no | the runner's CPUs; also the node's core claim | CWE-400 |
+| `P2P_UNIVERSAL_WORK_MB` | integer | `2048` | 64 and up | no | size of the runner's `/work` tmpfs (memory) for one job's copy and build output | CWE-400; counts against the memory limit |
+
+The runner shares `P2P_SANDBOX_MAX_WALL_S` and `P2P_SANDBOX_MAX_SESSION_S` with `sandbox`, and the node shares
+`P2P_NODE_MCP_NODE_PATH`, `P2P_NODE_MCP_READ_ONLY`, the TLS and master settings with `p2p-node`.
+
+Fixed in the overlay (not settings), the same as compose.yml's `sandbox` unless said: `network_mode: none`,
+`cap_drop: [ALL]`, `no-new-privileges`, read-only root, `user: "10002:10001"`, `init: false` (the runner is PID 1),
+`pids_limit` 512 (256 for `sandbox`: builds start more processes), core dumps off, `/tmp` tmpfs 64 MB `noexec`, the
+gateway id and public key. The node: `cap_drop: [ALL]`, `no-new-privileges`, read-only root, 512 MB, 256 processes,
+the resolver bound of `p2p-node`, network `gw_internal` only (plus `relay_internal` with a remote gateway). The volume
+`universal_sock` is tmpfs, 1 MB, owned by 10002 with group 10001 and mode 0750, mounted with `z` (SELinux).
 
 ### Windows VM overlay (`compose.windows.yml`, `setup.sh --windows`)
 

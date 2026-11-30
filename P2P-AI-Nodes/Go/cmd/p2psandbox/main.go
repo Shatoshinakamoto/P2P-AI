@@ -13,6 +13,7 @@
 //	P2P_SANDBOX_SOCKET               Unix socket path (default /run/p2p-sandbox/sandbox.sock)
 //	P2P_SANDBOX_WORK_DIR             workspace root, a tmpfs (default /work)
 //	P2P_SANDBOX_PLATFORM             auto (default) | off | /path/to/record.json
+//	P2P_SANDBOX_COPY_KIND            "" (default, an OS runner) | universal  -- the universal sandbox container (ADR-035 U2)
 //	P2P_SANDBOX_MAX_WALL_S           whole-job limit, 1-3600 (default 600)
 //	P2P_SANDBOX_MAX_OUTPUT_BYTES     kept bytes per stream per step, 1024-1048576 (default 131072)
 //	P2P_SANDBOX_MAX_FILES_BYTES      input files per job, 0-67108864 (default 8388608)
@@ -234,7 +235,11 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		// requirements.
 		log.Printf("p2psandbox: %v; serving without a platform record", err)
 	}
-	srv := &sandbox.Server{Runner: runner, Verifier: node.NewEnvelopeVerifier(gid, pub), Platform: plat, Network: network}
+	kind, err := sandbox.ParseCopyKind(os.Getenv("P2P_SANDBOX_COPY_KIND"))
+	if err != nil {
+		return die(2, err)
+	}
+	srv := &sandbox.Server{Runner: runner, Verifier: node.NewEnvelopeVerifier(gid, pub), Platform: plat, Network: network, CopyKind: kind}
 	if checkOnly {
 		out, _ := json.MarshalIndent(srv.Info(), "", "  ")
 		fmt.Println(string(out))

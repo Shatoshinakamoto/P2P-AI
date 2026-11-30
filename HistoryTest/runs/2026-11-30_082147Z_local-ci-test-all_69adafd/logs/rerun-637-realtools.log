@@ -1,0 +1,6 @@
+﻿=== RUN   TestDocsProgramsWithRealTools
+--- PASS: TestDocsProgramsWithRealTools (3.91s)
+=== RUN   TestDiagnosticsScriptWithRealTools
+--- PASS: TestDiagnosticsScriptWithRealTools (2.51s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	6.596s

@@ -57,6 +57,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow"
 	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads"
 )
 
@@ -123,6 +124,15 @@ type sandboxCaps struct {
 	Sessions    bool
 	MaxSessionS int
 	Platform    *PlatformCaps
+	// Backend is the Windows sandbox backend the runner uses (flow.WindowsBackends: vm,
+	// appcontainer, codex-elevated, codex-restricted; "" for other runners). Backends are all the
+	// ones the node can serve. An older Windows record without the field is read as vm
+	// (container) or appcontainer (host-os), the only two such runners before the field existed.
+	Backend  string
+	Backends []string
+	// CopyKind is "universal" for the universal sandbox container (ADR-035 U2; sandbox.copy_kind),
+	// "" for an OS runner. Universal copies go only to such runners and other copies never there.
+	CopyKind string
 }
 
 // listHas reports whether v is a list of strings that contains want.
@@ -149,6 +159,12 @@ const (
 // GATEWAY_ACCEPT_HOST_RUNNERS; "policy-only" only with GATEWAY_ACCEPT_POLICY_ONLY_RUNNERS as
 // well. Anything else was already refused by parseSandboxCaps.
 func runnerAccepted(c *Config, s *sandboxCaps) bool {
+	// SECURITY: the Codex restricted-token mode limits neither reads nor network, so it is only
+	// for commands a person starts on their own computer; this gateway never sends it code of
+	// any origin (CWE-269, NIST AC-6). Such a peer is treated as having no runner.
+	if s.Backend == flow.BackendCodexRestricted {
+		return false
+	}
 	switch s.Isolation {
 	case isoContainer:
 		return true
@@ -231,7 +247,85 @@ func parseSandboxCaps(v any) (*sandboxCaps, error) {
 		}
 		s.Platform = p
 	}
+	if err := parseSandboxBackend(m, s); err != nil {
+		return nil, err
+	}
+	if v, has := m["copy_kind"]; has && v != nil {
+		// SECURITY: allow-list; the universal container is a Linux container runner with no
+		// network (its hardening is the sandbox runner's), so the claim must agree (CWE-20).
+		if v != syncOSUniversal {
+			return nil, errors.New("sandbox.copy_kind is invalid")
+		}
+		if s.Isolation != isoContainer || s.Backend != "" || (s.Platform != nil && s.Platform.OS.Family != "linux") {
+			return nil, errors.New("sandbox.copy_kind universal needs a Linux container runner")
+		}
+		s.CopyKind = syncOSUniversal
+	}
 	return s, nil
+}
+
+// parseSandboxBackend reads the Windows sandbox backend fields of a sandbox record into s:
+// "backend" (the one in use) and "backends" (every one the node can serve).
+//
+// SECURITY: both are allow-lists (CWE-20) and must agree with the isolation the record claims:
+// vm runs in the VM (isolation container); appcontainer and the Codex modes run on the host
+// (host-os), so GATEWAY_ACCEPT_HOST_RUNNERS still decides whether they get code at all. A record
+// that breaks a rule is invalid (fail closed). The fields only ever keep work away from a peer
+// or match a narrower allow-list, so a false claim cannot draw more work to it.
+func parseSandboxBackend(m Map, s *sandboxCaps) error {
+	win := s.Platform != nil && s.Platform.OS.Family == "windows"
+	bv, has := m["backend"]
+	if has && bv != nil {
+		str, _ := bv.(string)
+		if !containsStr(flow.WindowsBackends, str) {
+			return errors.New("sandbox.backend is invalid")
+		}
+		s.Backend = str
+	}
+	if lv, has := m["backends"]; has && lv != nil {
+		arr, ok := lv.([]any)
+		if !ok || len(arr) == 0 || len(arr) > len(flow.WindowsBackends) {
+			return errors.New("sandbox.backends is invalid")
+		}
+		for _, x := range arr {
+			str, _ := x.(string)
+			if !containsStr(flow.WindowsBackends, str) || containsStr(s.Backends, str) {
+				return errors.New("sandbox.backends is invalid")
+			}
+			s.Backends = append(s.Backends, str)
+		}
+		if s.Backend == "" || !containsStr(s.Backends, s.Backend) {
+			return errors.New("sandbox.backends does not hold sandbox.backend")
+		}
+	}
+	if s.Backend == "" && win {
+		// Records from before the field: the VM runner or the AppContainer toolkit.
+		switch s.Isolation {
+		case isoContainer:
+			s.Backend = flow.BackendVM
+		case isoHostOS:
+			s.Backend = flow.BackendAppContainer
+		}
+	}
+	if s.Backend == "" {
+		return nil
+	}
+	if s.Platform != nil && !win {
+		return errors.New("sandbox.backend is only for Windows runners")
+	}
+	if len(s.Backends) == 0 {
+		s.Backends = []string{s.Backend}
+	}
+	// Each backend has one isolation; vm is the only one inside a VM.
+	for _, b := range s.Backends {
+		if (b == flow.BackendVM) != (s.Isolation == isoContainer) {
+			return errors.New("sandbox.backend does not match sandbox.isolation")
+		}
+		if b != flow.BackendVM && s.Isolation != isoHostOS {
+			return errors.New("sandbox.backend does not match sandbox.isolation")
+		}
+	}
+	return nil
 }
 
 // runnerFamily is the OS family a peer's runner claims in its sandbox record ("" without a

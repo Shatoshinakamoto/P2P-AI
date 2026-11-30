@@ -312,6 +312,11 @@ type Config struct {
 	FlowMaxSteps        int
 	FlowWallMinutes     int
 	FlowImages          map[string][]string
+	// FlowWindowsBackends (GATEWAY_FLOW_WINDOWS_BACKENDS, default "vm,appcontainer,codex-elevated"):
+	// the Windows sandbox backends a project's Windows copies may use, in preference order.
+	// SECURITY: codex-restricted is refused here (it limits neither reads nor network), so no
+	// configuration can send model work to it (validateFlowConfig, NIST AC-6).
+	FlowWindowsBackends []string
 	// ContextPool (GATEWAY_CONTEXT_POOL, default false; context_pool.go,
 	// docs/features/context-pool.md) turns on the per-project context pool: builds, search and
 	// outline over a project's text files (/v1/projects/{id}/context) and the context-pool
@@ -1033,6 +1038,7 @@ func parseEnv(get func(string) string) (Config, error) {
 		kind, name, _ := strings.Cut(kv, "=")
 		c.FlowImages[kind] = append(c.FlowImages[kind], name)
 	}
+	c.FlowWindowsBackends = splitList(g("FLOW_WINDOWS_BACKENDS", "vm,appcontainer,codex-elevated"))
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.ShardedPipelinesFile = strings.TrimSpace(g("SHARDED_PIPELINES_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))

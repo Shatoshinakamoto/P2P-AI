@@ -91,7 +91,58 @@ other. The routing rules above still decide which node may hold which kind, so t
 - `GET /v1/projects/{id}/copies` lists every copy with `kind` (`default` or `windows`), `state`, `version`,
   `behind_main` (true when main has moved since the copy was made), `runner_os` and the last `delta`.
 - Deleting the project drops every copy on every node that holds one.
-- The universal sandbox copy (ADR-035 U2) and macOS copies (U8) are later phases.
+- macOS copies (ADR-035 U8) are a later phase; the universal copy is below.
+
+### The universal sandbox copy (ADR-035 U2, 2026-11-30)
+
+A third copy kind, `universal`, lives on a node whose sandbox runner reports `copy_kind: "universal"` (p2psandbox
+with `P2P_SANDBOX_COPY_KIND=universal`, the universal sandbox container). It is where a model edits and checks code
+before the OS copies prove it.
+
+- `POST .../workspace/sync` with `{"os": "universal"}` makes or refreshes it; `?os=universal` and `"os":
+  "universal"` name it elsewhere, and its tools are `universal.<toolkit>.<tool>` (node-workspace-tools.md).
+- Placement is exclusive both ways: a universal copy goes only to a universal runner (that takes snapshots and that
+  the gateway accepts), and no default or Windows copy goes there, so the node's `prj-<id>` folder is never shared.
+- The project must be allowed to use it: `universal` must be in `GATEWAY_FLOW_COPY_KINDS` (default
+  `universal,linux`) and in the owner's `copy_kinds` when set; otherwise `copy_kind_not_allowed` (403).
+- No universal runner online is `no_capacity` (503).
+- The record rule: `copy_kind` is an allow-list (`universal`) and only valid on a Linux container runner (isolation
+  `container`, no Windows backend, platform family `linux` when reported).
+- On a volunteer machine `setup.sh --universal` (the app's "Universal sandbox" checkbox) starts the runner and its
+  node (`compose.universal.yml`, image `universal-lite-debian12`; see
+  [configuration/volunteer-compose.md](../configuration/volunteer-compose.md), "Universal sandbox overlay").
+
+### Windows sandbox backends (2026-11-30)
+
+A Windows runner says how it isolates code in its sandbox record, next to `isolation`:
+
+| `backend` | Where code runs | `isolation` |
+|---|---|---|
+| `vm` | The Windows VM behind the node | `container` |
+| `appcontainer` | The desktop, in the AppContainer toolkit | `host-os` |
+| `codex-elevated` | The desktop, as the Codex sandbox user with its firewall rules (helper `p2p-winbox-codex.exe`) | `host-os` |
+| `codex-restricted` | The desktop, with a restricted token; reads and network are not limited | `host-os` |
+
+`backends` lists every backend the node can serve and must hold `backend`. Both are allow-lists. A record whose
+backend does not match its isolation (for example `vm` on the host, or a Codex mode in a container) is invalid, and
+the node gets no code. Records from before the field are read as `vm` (container) or `appcontainer` (host-os).
+
+Known limit of `codex-elevated` (found by the Codex sandbox thread, 2026-11-30): Codex's tokens let sandboxed code
+write wherever the Windows group Everyone may write, so p2psandbox refuses to start in that mode when its work root
+is writable by Everyone. Other folders that Everyone may write stay reachable from that mode; prefer `vm` where that matters.
+
+- **Codex restricted never gets code from this gateway**, whatever the origin or switch: such a runner is treated
+  as having no runner. It is only for commands a person starts on their own computer (IDE, TandemForge).
+- `appcontainer` and `codex-elevated` are host runners, so they get code only with `GATEWAY_ACCEPT_HOST_RUNNERS`,
+  and public-network or master code only with `GATEWAY_PUBLIC_HOST_CODE`, as before.
+- A Windows copy (`{"os": "windows"}`) goes only to a runner whose backend is in the project's list: the gateway's
+  `GATEWAY_FLOW_WINDOWS_BACKENDS`, narrowed by the owner's `windows_backends` setting and by `windows.backends` in
+  the flow file of main ([files/flow-file.md](../files/flow-file.md)). The list is a preference order: the first
+  backend with a free runner wins, and a copy already on an allowed backend stays where it is.
+- No allowed backend online is `no_capacity` (503) naming the allowed list; the gateway never falls back to a
+  weaker backend. A flow file that is invalid or asks for more than is allowed stops the copy with 422 and the flow
+  error code.
+- The sync state and `GET .../copies` show `backend`.
 
 ### Copies made from a draft (ADR-035 U4a, 2026-11-24)
 

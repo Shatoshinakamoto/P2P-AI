@@ -94,6 +94,9 @@ class NodeDnsOpt(unittest.TestCase):
         self.assertEqual(self.dns_opt("p2p-node", [V / "compose.yml", V / "compose.remote-gateway.yml"]), BOUND)
         self.assertEqual(self.dns_opt("p2p-node-windows", [V / "compose.yml", V / "compose.windows.yml"], ["windows"]),
                          BOUND)
+        # The universal node (ADR-035 U2b) resolves only Compose names too.
+        self.assertEqual(self.dns_opt("p2p-node-universal", [V / "compose.yml", V / "compose.universal.yml"],
+                                      ["universal"]), BOUND)
 
 
 if __name__ == "__main__":

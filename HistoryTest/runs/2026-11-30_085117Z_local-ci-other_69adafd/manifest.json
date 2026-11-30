@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "40beee894ea2b54e0311d23c04b82faa29c6aea266bc7bb2f08ccba87065f2b2",
+   "size": 1765
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "467696230a27e578a74aaa8d8e1bedfdb4979b81e7d0b3d8afabdcf5d5c177e7",
+   "size": 135
+  },
+  "logs/desktop.log": {
+   "sha256": "815787f9c5976b99a5709ec65cb0bfa1771edff1753c22101b8c77769239700b",
+   "size": 28386
+  },
+  "logs/scripts.log": {
+   "sha256": "749fb34a8bb42a1a94de3adfcf367f923f96ca7d70cbc6d019eca6123df34f0b",
+   "size": 193
+  },
+  "logs/volunteer-setup-ps1.log": {
+   "sha256": "00955c9486f5684605a7ef79fe56cf93da96f1abcd26aa68944103c41ca18a81",
+   "size": 778
+  },
+  "results/summary.json": {
+   "sha256": "de41e2fef168399be2c7dd23431c00669f0abd889f9a385257725d4b2e5cfd94",
+   "size": 785
+  },
+  "results/summary.txt": {
+   "sha256": "565d65c2bced5474694eaf4a543dc914ec8bfb5d944c8c6e497f112571c4f604",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d7f02f7e4747bfc1af552f0667ba866568cec8a278dc2d6de6aca21745d702e8",
+  "run_id": "2026-11-30_082736Z_codex-joint_0150275"
+ },
+ "run": {
+  "area": "local-ci-other",
+  "branch_or_pr": "PR 637",
+  "collected_utc": "2026-11-30T08:51:17Z",
+  "commit": "69adafdd",
+  "count_unit": "",
+  "date_utc": "2026-11-30T08:51:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_085117Z_local-ci-other_69adafd",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci desktop, volunteer-setup-ps1 and scripts on PR 637 head 69adafdd",
+  "verdict": "pass",
+  "verdict_reason": "Record of truth for PR 637."
+ },
+ "schema": 1
+}

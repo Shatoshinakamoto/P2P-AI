@@ -52,6 +52,8 @@ approvals:
 limits:
   max_steps: 80
   wall_minutes: 45
+windows:
+  backends: [codex-elevated, vm]
 ---
 
 # Project notes
@@ -109,6 +111,9 @@ exec = "auto-in-sandbox"
 [limits]
 max_steps = 80
 wall_minutes = 45
+
+[windows]
+backends = ["codex-elevated", "vm"]
 +++
 
 # Project notes
@@ -131,6 +136,7 @@ const jsonFlow = `{
   "models": {"edit": "qwen3-coder:30b", "debug": "same"},
   "approvals": {"writes": "ask", "exec": "auto-in-sandbox"},
   "limits": {"max_steps": 80, "wall_minutes": 45},
+  "windows": {"backends": ["codex-elevated", "vm"]},
   "instructions": ".p2p-ai/instructions.md"
 }`
 
@@ -357,7 +363,8 @@ func basePolicy() Policy {
 		CopyKinds:   []string{CopyUniversal, CopyLinux, CopyWindows},
 		SyncMethods: []string{"drafts", "git"},
 		MaxSteps:    100, WallMinutes: 60,
-		Images: map[string][]string{CopyLinux: {"dev-systems-debian12"}},
+		Images:          map[string][]string{CopyLinux: {"dev-systems-debian12"}},
+		WindowsBackends: FlowWindowsBackends,
 	}
 }
 
@@ -502,4 +509,64 @@ func FuzzParse(f *testing.F) {
 			}
 		}
 	})
+}
+
+// TestWindowsBackends pins the windows.backends key: an allow-list without codex-restricted,
+// narrow-only against the policy, and the policy's list when the file names none.
+func TestWindowsBackends(t *testing.T) {
+	a := mustParse(t, FormatMarkdownYAML, mdYAML)
+	if w := a.Flow.Windows; w == nil || !reflect.DeepEqual(w.Backends, []string{"codex-elevated", "vm"}) {
+		t.Fatalf("parsed windows: %+v", a.Flow.Windows)
+	}
+	for _, bad := range []string{
+		"windows: {backends: [codex-restricted]}",
+		"windows: {backends: [vm, codex-restricted]}",
+		"windows: {backends: [wsl]}",
+		"windows: {backends: [vm, vm]}",
+		"windows: {backends: []}",
+		"windows: {backends: vm}",
+		"windows: {isolation: [vm]}",
+		"windows: [vm]",
+	} {
+		_, err := Parse(FormatYAML, []byte("p2p_flow: 1\n"+bad+"\n"))
+		if code(err) != "flow_invalid" {
+			t.Fatalf("%s: want flow_invalid, got %v", bad, err)
+		}
+		if strings.Contains(bad, "codex-restricted") && !strings.Contains(err.Error(), "never for flows") {
+			t.Fatalf("%s: message does not say why: %v", bad, err)
+		}
+	}
+	// No file value: the policy's list (vm only when the policy names none).
+	np := basePolicy()
+	np.WindowsBackends = nil
+	eff, err := Resolve(np, nil, "")
+	if err != nil || !reflect.DeepEqual(eff.Flow.Windows.Backends, []string{BackendVM}) || eff.Sources["windows"] != "policy" {
+		t.Fatalf("default: %+v %v", eff, err)
+	}
+	p := basePolicy()
+	p.AllowAutoExec = true
+	p.WindowsBackends = []string{BackendCodexElevated, BackendVM}
+	eff, err = Resolve(p, a.Flow, "")
+	if err != nil || !reflect.DeepEqual(eff.Flow.Windows.Backends, []string{"codex-elevated", "vm"}) || eff.Sources["windows"] != "file" {
+		t.Fatalf("file within policy: %+v %v", eff, err)
+	}
+	// SECURITY: a file asking for a backend the policy does not allow is refused (narrow only).
+	p.WindowsBackends = []string{BackendVM}
+	if _, err := Resolve(p, a.Flow, ""); code(err) != "policy_narrow_only" {
+		t.Fatalf("wider than policy: %v", err)
+	}
+	// Even a policy that somehow lists codex-restricted cannot pass it through a file.
+	p.WindowsBackends = []string{BackendCodexRestricted}
+	f := a.Flow.Clone()
+	f.Windows = &Windows{Backends: []string{BackendCodexRestricted}}
+	if _, err := Resolve(p, f, ""); code(err) != "policy_narrow_only" {
+		t.Fatalf("codex-restricted through a tampered policy: %v", err)
+	}
+	// Conversion keeps the key in every form.
+	for _, to := range []Format{FormatMarkdownTOML, FormatJSON, FormatYAML} {
+		c, err := Convert(a.Flow, a.Body, to)
+		if err != nil || !strings.Contains(c.Text, "codex-elevated") {
+			t.Fatalf("convert to %s: %v %v", to, c, err)
+		}
+	}
 }

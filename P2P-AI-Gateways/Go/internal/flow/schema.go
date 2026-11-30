@@ -46,7 +46,36 @@ type Flow struct {
 	Network          string            `json:"network,omitempty" yaml:"network,omitempty" toml:"network,omitempty"`
 	// Instructions names a text file with notes for the model (forms C and D only).
 	Instructions string `json:"instructions,omitempty" yaml:"instructions,omitempty" toml:"instructions,omitempty"`
+	// Windows narrows which Windows sandbox backends the project's Windows copies may use.
+	Windows *Windows `json:"windows,omitempty" yaml:"windows,omitempty" toml:"windows,omitempty"`
 }
+
+// Windows holds the Windows copy settings (ADR-035 with the Codex Windows sandbox helper).
+type Windows struct {
+	// Backends is an allow-list of sandbox backends, in order of preference.
+	Backends []string `json:"backends,omitempty" yaml:"backends,omitempty" toml:"backends,omitempty"`
+}
+
+// Windows sandbox backends a node can report (sandbox.backend in its capabilities record):
+//   - vm: the Windows VM behind the node (isolation container);
+//   - appcontainer: the AppContainer toolkit on the desktop (isolation host-os);
+//   - codex-elevated: the Codex sandbox with its own sandbox user and firewall rules (host-os);
+//   - codex-restricted: the Codex restricted-token mode, which does not limit reads or network.
+const (
+	BackendVM              = "vm"
+	BackendAppContainer    = "appcontainer"
+	BackendCodexElevated   = "codex-elevated"
+	BackendCodexRestricted = "codex-restricted"
+)
+
+// WindowsBackends lists every backend name a node may report, in a fixed order.
+var WindowsBackends = []string{BackendVM, BackendAppContainer, BackendCodexElevated, BackendCodexRestricted}
+
+// FlowWindowsBackends are the backends a flow, an owner or a gateway ceiling may name.
+// SECURITY: codex-restricted is left out on purpose: it limits neither reads nor network, so it
+// is only for commands a person starts on their own computer, never for flow stages or other
+// model-initiated work (CWE-269, NIST AC-6).
+var FlowWindowsBackends = []string{BackendVM, BackendAppContainer, BackendCodexElevated}
 
 // Targets are the OS copies a run uses.
 type Targets struct {
@@ -116,7 +145,7 @@ var (
 var topKeys = map[string]bool{
 	"p2p_flow": true, "preset": true, "targets": true, "images": true, "sync": true, "stages": true,
 	"models": true, "approvals": true, "limits": true, "persist_universal": true, "network": true,
-	"instructions": true,
+	"instructions": true, "windows": true,
 }
 
 // fromTree checks a decoded tree against the schema and builds the Flow.
@@ -237,10 +266,43 @@ func fromTree(tree any) (*Flow, error) {
 	if f.Instructions, err = optString(root, "instructions", "", safeTextPath); err != nil {
 		return nil, err
 	}
+	if w, ok := root["windows"]; ok {
+		if f.Windows, err = parseWindows(w); err != nil {
+			return nil, err
+		}
+	}
 	if err := crossCheck(f); err != nil {
 		return nil, err
 	}
 	return f, nil
+}
+
+// parseWindows checks the "windows" mapping: only "backends", a non-empty list of distinct names
+// from FlowWindowsBackends.
+func parseWindows(v any) (*Windows, error) {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return nil, invalid("windows", 0, "must be a mapping")
+	}
+	if err := onlyKeys(m, "windows", map[string]bool{"backends": true}); err != nil {
+		return nil, err
+	}
+	if raw, ok := m["backends"].([]any); ok {
+		for _, x := range raw {
+			if x == BackendCodexRestricted {
+				// SECURITY: named so the person sees why, not just "value not allowed".
+				return nil, invalid("windows.backends", 0, "codex-restricted does not limit reads or network; it is only for commands a person starts, never for flows")
+			}
+		}
+	}
+	list, err := optList(m, "backends", "windows", oneOf(FlowWindowsBackends))
+	if err != nil {
+		return nil, err
+	}
+	if _, has := m["backends"]; has && len(list) == 0 {
+		return nil, invalid("windows.backends", 0, "name at least one backend (%s)", strings.Join(FlowWindowsBackends, ", "))
+	}
+	return &Windows{Backends: list}, nil
 }
 
 func parseTargets(v any) (*Targets, error) {
