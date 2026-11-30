@@ -1,0 +1,11 @@
+id: 2026-11-30_200528Z_p2-pickers_5825737
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 273
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 35.0
+commit: 58257375249a7bb12d4badf56675e0a8a0d14764
+machine: cloud

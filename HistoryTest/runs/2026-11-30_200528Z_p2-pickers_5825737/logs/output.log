@@ -1,0 +1,70 @@
+== scripts/test_volunteer_options.py
+OK
+docs/run-without-the-app.md is stale: run python3 -I scripts/volunteer_options.py render
+wrote page.md
+docs/run-without-the-app.md is up to date
+== scripts/test_volunteer_reach.py
+----------------------------------------------------------------------
+Ran 17 tests in 2.011s
+
+OK
+== scripts/test_volunteer_roles.py
+----------------------------------------------------------------------
+Ran 24 tests in 2.919s
+
+OK
+== scripts/test_volunteer_compare.py
+----------------------------------------------------------------------
+Ran 9 tests in 5.490s
+
+OK
+== scripts/test_volunteer_hardware.py
+----------------------------------------------------------------------
+Ran 13 tests in 2.149s
+
+OK
+== scripts/test_volunteer_ollama_pick.py
+----------------------------------------------------------------------
+Ran 14 tests in 1.281s
+
+OK
+== scripts/test_volunteer_windows_jobs.py
+----------------------------------------------------------------------
+Ran 8 tests in 0.416s
+
+OK
+== volunteer_options check
+51 options checked, 0 problem(s)
+== desktop core cargo test
+test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== desktop core clippy
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+== tauri shell clippy
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.26s
+== app npm test
+# tests 23
+# pass 23
+# fail 0
+== app tsc
+tsc ok
