@@ -163,4 +163,6 @@ CDLA-Permissive-2.0 (webpki-roots) and one MPL-2.0 (option-ext, used unmodified)
 ## 8. Test evidence
 
 - Cloud, 2026-11-30: `cargo test` 13/13 contract tests (HistoryTest run listed in the PR).
-- PC runs (build, setup, escape probes): HistoryTest runs under area `winbox-codex`.
+- PC, 2026-11-30: release build, `cargo test` 13/13, and the probes that need no elevated setup, 11/11 pass
+  ([HistoryTest/runs/2026-11-30_075506Z_winbox-codex_5fe7f96](../../HistoryTest/runs/2026-11-30_075506Z_winbox-codex_5fe7f96/RUN.md)).
+- PC elevated escape probes: to follow after `--setup`.

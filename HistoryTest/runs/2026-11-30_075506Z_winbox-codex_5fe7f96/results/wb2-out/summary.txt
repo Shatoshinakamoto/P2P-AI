@@ -1,0 +1,12 @@
+11/11 passed (elevated=False, setup_complete=False)
+PASS check_runs
+PASS restricted_refused_for_model
+PASS bat_refused
+PASS network_true_refused
+PASS cwd_outside_refused
+PASS device_path_refused
+PASS restricted_ran
+PASS restricted_write_inside_ok
+PASS info_restricted_write_everyone_folder
+PASS restricted_write_user_profile_blocked
+PASS elevated_needs_setup
