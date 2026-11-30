@@ -5,7 +5,7 @@
 - **Affected:** `P2P-AI-Gateways/Go/internal/gateway/runs.go`, `node_workspace.go`, `flow_api.go`, `config.go`, `admin_ui.go`, `internal/flow/schema.go`, `policy.go`, `presets.go`.
 - **What changed:** the sandbox record's new `backend`/`backends` fields are allow-lists that must match `isolation` (vm only in a container, AppContainer and Codex modes only as host-os), otherwise the record is invalid; a Codex restricted-token runner (no read or network limits) is never sent code of any origin; Windows copies go only to backends allowed by the gateway ceiling AND the owner AND the flow file of main, with no fall back to a weaker backend; `codex-restricted` is refused in `GATEWAY_FLOW_WINDOWS_BACKENDS` (start-up error), owner settings (400) and flow files (`flow_invalid`).
 - **Why it is secure now:** deny by default and least privilege for the new Windows backends (NIST AC-6, AC-4, CM-7); the existing host-runner switches still gate AppContainer and Codex elevated (ADR-028); fail closed on invalid input (OWASP ASVS V5.1).
-- **Verification:** `go test ./internal/flow/ ./internal/gateway/` (TestWindowsBackends, TestSandboxBackendParse, TestFlowConfigWindowsBackends, TestWindowsCopyBackends); HistoryTest run under area `gateway-windows-backends`.
+- **Verification:** `go test ./internal/flow/ ./internal/gateway/` (TestWindowsBackends, TestSandboxBackendParse, TestFlowConfigWindowsBackends, TestWindowsCopyBackends); cloud run [2026-11-30_071307Z_gateway-windows-backends_58938d1](../HistoryTest/runs/2026-11-30_071307Z_gateway-windows-backends_58938d1/RUN.md).
 
 ## 2026-11-24 — Flow file parser, flow routes, project drafts, one copy per kind and sync through drafts (ADR-035 U5a, U5b, U1a, U1b, U4a)
 - **Type:** hardening (new code with controls built in)

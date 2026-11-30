@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "273ea43fca4d97e4ae094036f93aa448dec54b68067830fee5a763c94bc4dbaf",
+   "size": 1654
+  },
+  "command.txt": {
+   "sha256": "ea12f26899eb7e41ce5e9edb89d95ec57a14565320db1fc5e11b02b167f9e269",
+   "size": 134
+  },
+  "environment.md": {
+   "sha256": "cba0b5f35d3f7a43bd139d7ae1adc75a6a51aa7f18d48edd3f76aa638bdca345",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "1febf096351acb19fd2ff2fd4387a8b9f589f9987ce9fc9217262ebc3088a6af",
+   "size": 141
+  },
+  "results/summary.txt": {
+   "sha256": "cb7a6dbf29346246e1d591adcb2a8a012367a774ebcec72fb7233a1b8c52b0a4",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "134cd8b2879a4636c06383b2f35e8c762c489e3152d6c051a4550117b951f8a3",
+  "run_id": "2026-11-24_063904Z_gateway-drafts_1edafc5"
+ },
+ "run": {
+  "area": "gateway-windows-backends",
+  "branch_or_pr": "claude/project-thread-d5ie8a",
+  "collected_utc": "",
+  "commit": "58938d16",
+  "count_unit": "packages",
+  "date_utc": "2026-11-30T07:13:07Z",
+  "dirty": false,
+  "duration_s": 135.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_071307Z_gateway-windows-backends_58938d1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Flow package and gateway tests for Windows sandbox backends",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
