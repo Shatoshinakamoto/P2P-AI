@@ -188,7 +188,7 @@ def main() -> int:
             # The admin list does not show the sandbox record; the sync answer below proves the gateway read it.
             _, body = http(gw_url + "/v1/admin/nodes/attached", key=admin)
             for n in (body or {}).get("nodes") or []:
-                if n.get("node_name") == "codex-node" and n.get("capabilities_received"):
+                if str(n.get("node_name", "")).startswith("codex-node") and n.get("capabilities_received"):
                     return n
             return None
         node = wait_for("node attached with capabilities", attached, 120)

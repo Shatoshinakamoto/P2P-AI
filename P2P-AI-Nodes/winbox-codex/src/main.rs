@@ -10,6 +10,9 @@
 //!   p2p-winbox-codex --check    print which backends work here (JSON), exit 0
 //!   p2p-winbox-codex --setup    one-time elevated setup for codex-elevated (shows a UAC prompt)
 //!   p2p-winbox-codex --uninstall --yes   remove the sandbox accounts and rules (administrator)
+//!   p2p-winbox-codex --install-netblock  internal: started elevated by --setup; adds P2P-AI's
+//!                               WFP block of all connects (loopback included) for the sandbox
+//!                               account (netblock.rs). Refuses unless elevated.
 //!   p2p-winbox-codex --version
 //!
 //! Exit codes: 0 the command ran (its own exit code is in the JSON), 1 the sandbox failed,
@@ -31,6 +34,8 @@
 //! Cargo.toml (Apache-2.0, see vendor/codex/LICENSE and NOTICE).
 
 mod contract;
+#[cfg(windows)]
+mod netblock;
 #[cfg(windows)]
 mod run_windows;
 
@@ -60,6 +65,7 @@ fn main() -> ExitCode {
         ["--check"] => check_here(),
         ["--setup"] => setup_here(),
         ["--uninstall", "--yes"] => uninstall_here(),
+        ["--install-netblock"] => install_netblock_here(),
         _ => {
             eprintln!(
                 "usage: p2p-winbox-codex [--check | --setup | --uninstall --yes | --version]"
@@ -146,7 +152,19 @@ fn check_here() -> ExitCode {
 
 #[cfg(windows)]
 fn setup_here() -> ExitCode {
-    match run_windows::setup() {
+    // SECURITY: Codex's setup first (accounts, firewall, ACLs), then our WFP block, which Codex's
+    // firewall rules do not give on loopback (netblock.rs). Setup only reports ok when both are
+    // in place; otherwise the runner's start-up network probe keeps codex-elevated off.
+    let result = run_windows::setup().and_then(|()| {
+        netblock::install_elevated().map_err(|e| {
+            run_windows::fail(
+                "setup_required",
+                "the network block was not installed; run --setup again and accept the prompt",
+                e,
+            )
+        })
+    });
+    match result {
         Ok(()) => {
             emit(&serde_json::json!({"version": contract::CONTRACT_VERSION, "ok": true}));
             ExitCode::SUCCESS
@@ -179,6 +197,24 @@ fn uninstall_here() -> ExitCode {
             ExitCode::from(1)
         }
     }
+}
+
+/// `--install-netblock`: the elevated half of `--setup` (netblock.rs). Exit 0 when the filters
+/// are installed, 1 otherwise; the reason goes to stderr (nobody sees the elevated window).
+#[cfg(windows)]
+fn install_netblock_here() -> ExitCode {
+    match netblock::install() {
+        Ok(_) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("p2p-winbox-codex: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn install_netblock_here() -> ExitCode {
+    ExitCode::from(3)
 }
 
 #[cfg(not(windows))]

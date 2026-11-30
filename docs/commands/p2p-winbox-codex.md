@@ -17,6 +17,7 @@ p2p-winbox-codex                      < request.json   (one request on stdin, on
 p2p-winbox-codex --check
 p2p-winbox-codex --setup
 p2p-winbox-codex --uninstall --yes
+p2p-winbox-codex --install-netblock   (internal: started elevated by --setup)
 p2p-winbox-codex --version
 ```
 
@@ -26,8 +27,9 @@ p2p-winbox-codex --version
 |---|---|---|---|
 | (none) | JSON on stdin, at most 1 MiB | Checks the request, runs the command, writes the result | Every field is validated before the sandbox is touched; refusals never echo values |
 | `--check` | none | Prints `{version, codex, os, backends, setup_complete}`; `backends` lists `codex-elevated` only when setup is complete, and always `codex-restricted` on Windows | Read-only |
-| `--setup` | none | Runs `whoami.exe` once in elevated mode in `%LOCALAPPDATA%\P2P-AI\winbox-codex\setup-probe`, which makes the Codex library run its one-time setup (UAC prompt): local accounts `CodexSandboxOffline`/`CodexSandboxOnline`, DPAPI-protected passwords, Windows Firewall and WFP rules, ACLs | Machine-wide change; shared with an installed OpenAI Codex CLI |
-| `--uninstall --yes` | none | Removes the sandbox accounts, firewall/WFP rules and the installation record (Codex's `clean_up_legacy_windows_sandbox`); needs an administrator prompt | **Dangerous**: also turns off an installed Codex CLI's own elevated sandbox until Codex sets it up again; hence the required `--yes` |
+| `--setup` | none | Runs `whoami.exe` once in elevated mode in `%LOCALAPPDATA%\P2P-AI\winbox-codex\setup-probe`, which makes the Codex library run its one-time setup (UAC prompt): local accounts `CodexSandboxOffline`/`CodexSandboxOnline`, DPAPI-protected passwords, Windows Firewall and WFP rules, ACLs. Then starts `--install-netblock` elevated (a second UAC prompt, also on a re-run) for P2P-AI's own loopback block; reports `ok` only when both are done | Machine-wide change; shared with an installed OpenAI Codex CLI. Re-run it after updating from a helper older than 2026-11-30 |
+| `--uninstall --yes` | none | Removes P2P-AI's WFP block, then the sandbox accounts, firewall/WFP rules and the installation record (Codex's `clean_up_legacy_windows_sandbox`); needs an administrator prompt | **Dangerous**: also turns off an installed Codex CLI's own elevated sandbox until Codex sets it up again; hence the required `--yes` |
+| `--install-netblock` | none | Internal, started elevated by `--setup`: adds persistent WFP filters (P2P-AI's own provider and sublayer) that block every connect and accept of the `CodexSandboxOffline` account, loopback included, because Codex's firewall loopback rules do not stop loopback connects (src/netblock.rs). Exit 0 on success, 1 otherwise (reason on stderr) | Refuses unless elevated; takes no input; idempotent |
 | `--version` | none | Prints the helper version and the Codex tag | none |
 
 Any other argument prints the usage and exits 2.
@@ -76,6 +78,7 @@ only.
 |---|---|
 | `LOCALAPPDATA` | Base of the helper's home `%LOCALAPPDATA%\P2P-AI\winbox-codex` (must be a plain absolute path) |
 | `SystemRoot` | Finds `whoami.exe` for `--setup` (default `C:\Windows`) |
+| `SystemRoot`, `ProgramData`, `ProgramFiles`, `ProgramFiles(x86)`, `ProgramW6432`, `CommonProgramFiles`, `CommonProgramFiles(x86)`, `CommonProgramW6432`, `PROCESSOR_ARCHITECTURE`, `NUMBER_OF_PROCESSORS` | Copied into every command's environment (added 2026-11-30) so Windows programs such as PowerShell start: paths only when they pass the same path checks as the request, `PROCESSOR_ARCHITECTURE` only `AMD64`, `ARM64` or `x86`, `NUMBER_OF_PROCESSORS` 1-4 digits. `windir` and `SystemRoot` come from the checked `SystemRoot`, `ComSpec` is `<SystemRoot>\System32\cmd.exe`, `PATHEXT` is fixed and `OS` is `Windows_NT`. A request `env` entry with the same name (any case) is replaced |
 
 ## Exit codes
 

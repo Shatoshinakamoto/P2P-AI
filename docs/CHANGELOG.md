@@ -1,3 +1,28 @@
+## 2026-11-30 - Codex Windows sandbox: connecting nodes, system variables and our own loopback block (ADR-036)
+
+### Added
+- Go node `sandbox_addr` (`127.0.0.1:<port>` only, port 1024-65535, not together with `sandbox_socket`): a node
+  running natively on Windows dials the Windows runner's loopback TCP listener directly.
+- `deploy/volunteer/compose.windows-host.yml` and `compose.windows-host-remote.yml` (EXPERIMENTAL, Docker Desktop):
+  a second volunteer node (`<name>-winhost`) whose Windows jobs run on the host through the Codex sandbox, reached
+  through a p2pegress socket bridge to `host.docker.internal:<P2P_WINDOWS_HOST_RUNNER_PORT>`.
+- `scripts/codex_windows_e2e.py`: native Windows end-to-end check (gateway, runner in `codex-elevated`, node with
+  `sandbox_addr`, sync, `windows.exec.run_command`, sandbox account check, `[vm]` refusal);
+  [commands/codex-windows-e2e.md](commands/codex-windows-e2e.md).
+- `p2p-winbox-codex --install-netblock` (started elevated by `--setup`): P2P-AI's own WFP filters that block every
+  connect and accept of the Codex offline sandbox account, loopback included (`src/netblock.rs`); `--uninstall
+  --yes` removes them.
+
+### Fixed
+- The helper now gives every command `SystemRoot`, `windir`, `ComSpec`, the `Program Files` folders, a fixed
+  `PATHEXT`, `OS`, `PROCESSOR_ARCHITECTURE` and `NUMBER_OF_PROCESSORS` (checked values). Without them PowerShell
+  failed to load (the gateway's run probe reported the runner as "mismatch") and Winsock did not start.
+
+### Security
+- Jobs in `codex-elevated` could reach services on 127.0.0.1: Codex's Windows Firewall loopback rules do not apply
+  to loopback traffic. Fixed by the WFP block above; the runner's start-up check refused to start until then. See
+  [SECURITY-LOG.md](SECURITY-LOG.md).
+
 ## 2026-11-30 - Codex Windows sandbox as an opt-in Windows backend (ADR-036, C1 and C3)
 
 ### Added

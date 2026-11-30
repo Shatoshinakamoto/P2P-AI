@@ -167,6 +167,62 @@ const DENIED_ENV: &[&str] = &[
     "_NT_ALT_SYMBOL_PATH",
 ];
 
+/// Windows' own folder variables that the helper copies into every command's environment from
+/// its own environment (see [`system_env`]).
+const SYSTEM_PATH_ENV: &[&str] = &[
+    "ProgramData",
+    "ProgramFiles",
+    "ProgramFiles(x86)",
+    "ProgramW6432",
+    "CommonProgramFiles",
+    "CommonProgramFiles(x86)",
+    "CommonProgramW6432",
+];
+
+/// The fixed Windows system variables every sandboxed command gets, built from the helper's own
+/// environment through `get` (on Windows `std::env::var`).
+///
+/// Why: Windows programs expect them; without `SystemRoot`, for example, Windows PowerShell stops
+/// with "Loading managed Windows PowerShell failed with error 8009001d" and Winsock cannot load.
+/// The request may not set these names ([`DENIED_ENV`]); the helper sets them itself.
+///
+/// Returns name/value pairs; a variable whose value fails the checks is left out.
+///
+/// Security: the values come from the helper's environment (set by the local runner, not by the
+/// job) and still pass the request path rules (plain `X:\` paths, no UNC/device forms, CWE-73);
+/// `ComSpec` is derived from `SystemRoot`, never read; `PATHEXT` and `OS` are fixed strings, and
+/// the processor values are allow-listed (CWE-20, CWE-427). Nothing names the user's profile.
+pub fn system_env(get: impl Fn(&str) -> Option<String>) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let path = |name: &str| get(name).and_then(|v| check_path(name, &v).ok());
+    if let Some(root) = path("SystemRoot") {
+        out.push(("ComSpec".to_string(), format!("{root}\\System32\\cmd.exe")));
+        out.push(("windir".to_string(), root.clone()));
+        out.push(("SystemRoot".to_string(), root));
+    }
+    for name in SYSTEM_PATH_ENV {
+        if let Some(v) = path(name) {
+            out.push(((*name).to_string(), v));
+        }
+    }
+    out.push((
+        "PATHEXT".to_string(),
+        ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC".to_string(),
+    ));
+    out.push(("OS".to_string(), "Windows_NT".to_string()));
+    if let Some(a) =
+        get("PROCESSOR_ARCHITECTURE").filter(|a| ["AMD64", "ARM64", "x86"].contains(&a.as_str()))
+    {
+        out.push(("PROCESSOR_ARCHITECTURE".to_string(), a));
+    }
+    if let Some(n) = get("NUMBER_OF_PROCESSORS")
+        .filter(|n| !n.is_empty() && n.len() <= 4 && n.bytes().all(|b| b.is_ascii_digit()))
+    {
+        out.push(("NUMBER_OF_PROCESSORS".to_string(), n));
+    }
+    out
+}
+
 /// Parses the raw stdin bytes into a [`Request`].
 ///
 /// # Errors
@@ -653,5 +709,27 @@ mod tests {
         assert!(is_within("C:\\Work\\A", "c:\\work"));
         assert!(!is_within("C:\\workshop", "C:\\work"));
         assert!(is_within("C:\\work", "C:\\work"));
+    }
+
+    #[test]
+    fn system_env_copies_checked_values_and_derives_comspec() {
+        let env = |k: &str| match k {
+            "SystemRoot" => Some("C:\\Windows".to_string()),
+            "ProgramFiles" => Some("C:\\Program Files".to_string()),
+            "ProgramData" => Some("\\\\server\\share".to_string()), // UNC: left out
+            "PROCESSOR_ARCHITECTURE" => Some("AMD64".to_string()),
+            "NUMBER_OF_PROCESSORS" => Some("16;x".to_string()), // not digits: left out
+            _ => None,
+        };
+        let got: std::collections::HashMap<_, _> = system_env(env).into_iter().collect();
+        assert_eq!(got["SystemRoot"], "C:\\Windows");
+        assert_eq!(got["windir"], "C:\\Windows");
+        assert_eq!(got["ComSpec"], "C:\\Windows\\System32\\cmd.exe");
+        assert_eq!(got["ProgramFiles"], "C:\\Program Files");
+        assert_eq!(got["OS"], "Windows_NT");
+        assert_eq!(got["PROCESSOR_ARCHITECTURE"], "AMD64");
+        assert!(!got.contains_key("ProgramData"));
+        assert!(!got.contains_key("NUMBER_OF_PROCESSORS"));
+        assert!(!got.contains_key("USERPROFILE"));
     }
 }

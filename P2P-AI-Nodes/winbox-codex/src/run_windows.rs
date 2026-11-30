@@ -45,7 +45,7 @@ pub struct Failure {
     pub message: String,
 }
 
-fn fail(code: &'static str, message: &str, detail: impl std::fmt::Display) -> Failure {
+pub fn fail(code: &'static str, message: &str, detail: impl std::fmt::Display) -> Failure {
     // SECURITY: the detail (library error text) goes to stderr only (CWE-209).
     eprintln!("p2p-winbox-codex: {code}: {detail}");
     Failure {
@@ -113,7 +113,14 @@ pub fn run(c: &Checked) -> Result<Response, Failure> {
     let mut command = Vec::with_capacity(c.args.len() + 1);
     command.push(c.program.clone());
     command.extend(c.args.iter().cloned());
-    let env: HashMap<String, String> = c.env.clone().into_iter().collect();
+    let mut env: HashMap<String, String> = c.env.clone().into_iter().collect();
+    // SECURITY: Windows' own system variables (SystemRoot, windir, ComSpec, ...) come from the
+    // helper's environment after the path checks, never from the request (contract::system_env);
+    // without them PowerShell and Winsock fail inside the sandbox. They replace any request value.
+    for (k, v) in crate::contract::system_env(|k| std::env::var(k).ok()) {
+        env.retain(|name, _| !name.eq_ignore_ascii_case(&k));
+        env.insert(k, v);
+    }
     let cwd = PathBuf::from(&c.cwd);
     let timeout_ms = Some(c.wall_s.saturating_mul(1000));
 
@@ -264,6 +271,14 @@ pub fn setup() -> Result<(), Failure> {
 /// machine (same account names); removing them also turns off Codex's own elevated sandbox
 /// until Codex sets it up again. Hence the explicit `--yes`.
 pub fn uninstall() -> Result<(), Failure> {
+    // Our WFP block first (netblock.rs; needs the same administrator process), then Codex's.
+    crate::netblock::remove().map_err(|e| {
+        fail(
+            "sandbox_failed",
+            "uninstall failed (run it as administrator)",
+            e,
+        )
+    })?;
     codex_windows_sandbox::clean_up_legacy_windows_sandbox().map_err(|e| {
         fail(
             "sandbox_failed",

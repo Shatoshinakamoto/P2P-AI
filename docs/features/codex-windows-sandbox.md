@@ -11,7 +11,8 @@ OpenAI publishes the Windows sandbox its Codex CLI uses as open-source Rust (cra
 next to our own AppContainer sandboxes. It adds two things we did not have:
 
 - **`codex-elevated`**: commands run as a separate local Windows account whose network is blocked by Windows
-  Firewall and WFP filters, with read and write ACLs. The user's own profile (keys, tokens, browser data) is out
+  Firewall and WFP filters (Codex's, plus P2P-AI's own block of every connect, loopback included), with read and
+  write ACLs. The user's own profile (keys, tokens, browser data) is out
   of reach, and normal developer tools (npm, cargo, go, git) work, which AppContainer often breaks.
 - **`codex-restricted`**: a write-restricted token of the user, with no admin setup. Writes are limited; reads
   and network are **not** limited by the OS. Only for commands a person starts.
@@ -32,6 +33,7 @@ flowchart LR
   RT --> C
   H -- JSON result on stdout --> R
   S[codex-windows-sandbox-setup.exe] -. one-time, UAC .-> A[(sandbox accounts,<br/>firewall + WFP rules, ACLs)]
+  NB["p2p-winbox-codex --install-netblock"] -. setup, UAC .-> W[(P2P-AI WFP block:<br/>all connects and accepts<br/>of the sandbox account)]
 ```
 
 Files (source in `P2P-AI-Nodes/winbox-codex/`):
@@ -66,6 +68,7 @@ runner that calls the helper is a local P2P-AI process; the person at the keyboa
 |---|---|---|
 | Command reads the user's files or secrets | `codex-elevated` runs it as another account; reads limited to Windows' folders, `read_roots`, the writable roots and the program's folder; `deny_read` gets deny ACEs | NIST AC-3, AC-6; CWE-200 |
 | Command reaches the network | Offline only: the sandbox account is blocked by Windows Firewall and WFP filters; `network: true` is refused | NIST SC-7; CWE-918 |
+| Command reaches a service on 127.0.0.1 (Ollama, gateway, desktop apps) | Codex's firewall loopback rules did not stop it (PC, 2026-11-30), so P2P-AI adds its own WFP filters that block every connect and accept of the sandbox account, as a hard block in the top sublayer; the runner's start-up proof refuses `codex-elevated` while a loopback connect succeeds | NIST SC-7, AC-4, SI-6; CWE-284 |
 | Command writes outside the project | Write ACLs only on `writable_roots`; `.git` and `.codex` inside them stay read-only (Codex rule); a drive root is refused as a writable root; the Windows runner refuses to start when its work root lets Everyone write (sibling-write probe) | NIST AC-6; CWE-732 |
 | Weak backend used for model work | `codex-restricted` is refused for `origin: "model"`; the gateway refuses it for agent runs, workspace tools, MCP exec, public and master origins | NIST AC-6 |
 | Path tricks | Only `X:\` absolute paths; no `..`, UNC, `\\?\`, `\\.\`, alternate data streams, trailing dots or spaces; `cwd` must be inside a writable root | CWE-22, CWE-41, CWE-73 |
@@ -106,6 +109,49 @@ type request.json | target\release\p2p-winbox-codex.exe
 Remove everything setup created (administrator prompt; also turns off an installed Codex CLI's own elevated
 sandbox, see section 6): `p2p-winbox-codex.exe --uninstall --yes`.
 
+### Connecting a node to the Windows runner (added 2026-11-30)
+
+The Windows runner (`p2psandbox.exe` with `P2P_SANDBOX_BACKEND=codex-elevated`) listens on TCP, by default
+`127.0.0.1:7400`, and never on the LAN. A node reaches it one of two ways:
+
+```mermaid
+flowchart LR
+  subgraph Host["Windows computer"]
+    R["p2psandbox.exe\n127.0.0.1:7400\ncodex-elevated"]
+    N1["native Go node\nsandbox_addr"] -- "TCP, loopback" --> R
+    subgraph DD["Docker Desktop"]
+      N2["p2p-node-windows-host\n(gw_internal only)"] -- "Unix socket\nwindows_host_sock" --> B["windows-host-bridge\n(p2pegress socket mode)"]
+    end
+    B -- "host.docker.internal:7400\n(Docker Desktop forwards to loopback)" --> R
+  end
+```
+
+1. **Native node on the same computer** (the node is not in a container): set `"sandbox_addr": "127.0.0.1:7400"`
+   in the Go node's `config.json` instead of `sandbox_socket`. The node accepts only `127.0.0.1` with a port from
+   1024 to 65535 and refuses both settings together ([sandbox-runner.md](sandbox-runner.md)).
+2. **Node in the volunteer stack on Docker Desktop** (recommended): start the runner first, then add the overlay
+   `compose.windows-host.yml` (and `compose.windows-host-remote.yml` with a remote gateway) to `COMPOSE_FILE` in
+   `deploy/volunteer/.env` and run `docker compose up -d`. A second node, `<name>-winhost`, joins the gateway and
+   serves Windows jobs through the bridge. Settings: "Windows host runner overlay" in
+   [volunteer-compose.md](../configuration/volunteer-compose.md).
+
+Start the runner (normal user, after `--setup`), with the gateway's public key and a user-only work folder:
+
+```powershell
+$env:P2P_SANDBOX_GATEWAY_ID = '<gateway id>'
+$env:P2P_SANDBOX_GATEWAY_PUBKEY_FILE = 'C:\path\to\gateway_public_key_hex'
+$env:P2P_SANDBOX_BACKEND = 'codex-elevated'
+$env:P2P_SANDBOX_CODEX_HELPER = 'C:\path\to\p2p-winbox-codex.exe'
+$env:P2P_SANDBOX_WORK_DIR = "$env:LOCALAPPDATA\P2P-AI\codex-work"
+$env:P2P_SANDBOX_LISTEN = '127.0.0.1:7400'
+p2psandbox.exe
+```
+
+The helper gives every command the Windows system variables it needs (`SystemRoot`, `windir`, `ComSpec`, the
+`Program Files` folders, a fixed `PATHEXT`, `OS`, `PROCESSOR_ARCHITECTURE`, `NUMBER_OF_PROCESSORS`); without
+`SystemRoot`, PowerShell fails to load. Paths are checked and the processor values allow-listed; a request's own
+entry of the same name is replaced ([commands/p2p-winbox-codex.md](../commands/p2p-winbox-codex.md)).
+
 ## 5. Dependencies
 
 | Name | Version | Purpose | CVE check |
@@ -144,6 +190,12 @@ CDLA-Permissive-2.0 (webpki-roots) and one MPL-2.0 (option-ext, used unmodified)
   memory until its wall time ends (TODO(security) in `run_windows.rs`).
 - Read-root ACL grants made by the library stay after the run (Codex reuses them); `--uninstall` removes the
   accounts they name.
+- The container bridge (`compose.windows-host.yml`) needs Docker Desktop: it relies on Docker Desktop forwarding
+  `host.docker.internal` to the host's loopback services. Podman on Hyper-V does not, so the overlay does not work
+  there yet; use a native node with `sandbox_addr` instead.
+- Any local process of the same user could take the runner's loopback port first if the runner is not running.
+  It still cannot run jobs (the node would talk to it, but the runner's answer carries nothing the gateway trusts
+  and the gateway signs every job), but jobs would fail. Start the runner before the node.
 - The Codex API is internal; every tag bump may need code changes here, a fresh copy of `vendor/codex/`, the PC
   tests and the dependency scan again.
 
@@ -158,6 +210,10 @@ CDLA-Permissive-2.0 (webpki-roots) and one MPL-2.0 (option-ext, used unmodified)
 | `sandbox_failed` | The library failed; the reason is on the helper's stderr (the runner's log) |
 | `unsupported_os` | The helper only works on Windows |
 | "Access is denied" writing inside the workspace | The workspace folder is owner-only (`OWNER RIGHTS`, no inherited entries, e.g. from Python's `mkdtemp`); create it normally |
+| Node: "sandbox_addr must be 127.0.0.1:<port>" | Only loopback with a port from 1024 to 65535 is accepted; use `sandbox_socket` for a Unix socket, not both |
+| Run probe "mismatch", PowerShell "8009001d" in the runner log | An older helper without the system variables; rebuild `p2p-winbox-codex.exe` |
+| `p2p-node-windows-host` reports no sandbox | Start the runner on the host first and check `P2P_WINDOWS_HOST_RUNNER_PORT`; on Podman the bridge cannot reach the host (section 6) |
+| p2psandbox: "a codex-elevated job reached a loopback port" | P2P-AI's WFP block is missing (helper older than 2026-11-30, or `--setup` prompt declined): run `p2p-winbox-codex --setup` again and accept both prompts |
 | p2psandbox: "the work folder lets Everyone write" | Move the runner's work root to a folder with user-only permissions, for example under `%LOCALAPPDATA%` |
 
 ## 8. Test evidence
@@ -172,3 +228,9 @@ CDLA-Permissive-2.0 (webpki-roots) and one MPL-2.0 (option-ext, used unmodified)
   writes limited, loopback and outbound blocked, wall time) and p2psandbox's codex start-up proof (passes on a
   user-only work folder, refuses an Everyone-writable one)
   ([HistoryTest/runs/2026-11-30_082425Z_winbox-codex_84f1947](../../HistoryTest/runs/2026-11-30_082425Z_winbox-codex_84f1947/RUN.md)).
+  **Correction:** the loopback and outbound checks of that run are invalid (Winsock did not load without
+  `SystemRoot`); see the run's NOTES.md.
+- PC, 2026-11-30: live e2e with the helper that sets the system variables: the runner refused to start because a
+  job reached a loopback listener; direct check: outbound blocked ("Bad access"), loopback reached; with the old
+  helper Winsock failed to load
+  ([HistoryTest/runs/2026-11-30_103605Z_winbox-codex_5c0a7ee](../../HistoryTest/runs/2026-11-30_103605Z_winbox-codex_5c0a7ee/RUN.md)).

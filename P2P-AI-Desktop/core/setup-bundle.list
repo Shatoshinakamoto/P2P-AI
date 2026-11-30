@@ -543,6 +543,10 @@
 644 P2P-AI-Nodes/Go/internal/reach/responder.go
 644 P2P-AI-Nodes/Go/internal/reach/stun.go
 644 P2P-AI-Nodes/Go/internal/reach/tunnel.go
+644 P2P-AI-Nodes/Go/internal/sandbox/codex.go
+644 P2P-AI-Nodes/Go/internal/sandbox/codex_other.go
+644 P2P-AI-Nodes/Go/internal/sandbox/codex_test.go
+644 P2P-AI-Nodes/Go/internal/sandbox/codex_windows.go
 644 P2P-AI-Nodes/Go/internal/sandbox/confine.go
 644 P2P-AI-Nodes/Go/internal/sandbox/confine_linux.go
 644 P2P-AI-Nodes/Go/internal/sandbox/confine_test.go
@@ -819,6 +823,8 @@
 644 deploy/volunteer/compose.universal-remote.yml
 644 deploy/volunteer/compose.universal.yml
 644 deploy/volunteer/compose.website.yml
+644 deploy/volunteer/compose.windows-host-remote.yml
+644 deploy/volunteer/compose.windows-host.yml
 644 deploy/volunteer/compose.windows-remote.yml
 644 deploy/volunteer/compose.windows.yml
 644 deploy/volunteer/compose.yml

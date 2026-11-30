@@ -1,0 +1,122 @@
+# deploy/volunteer/compose.windows-host.yml -- overlay: Windows jobs on THIS Windows computer through OpenAI Codex's
+# sandbox (ADR-036), for the all-in-one volunteer stack on Docker Desktop. EXPERIMENTAL, opt-in.
+# Guide: docs/features/codex-windows-sandbox.md section 4 "Connecting a node"; settings: section "Windows host
+# runner overlay" of docs/configuration/volunteer-compose.md.
+#
+# Purpose: the node runs in its container as usual; the Windows runner runs on the host (p2psandbox.exe with
+# P2P_SANDBOX_BACKEND=codex-elevated, listening on 127.0.0.1:7400 only). Two services connect them:
+#   windows-host-bridge   p2pegress in mode socket: listens on a Unix socket in the windows_host_sock volume and
+#                         carries each connection to the host runner (host.docker.internal:7400), nowhere else.
+#   p2p-node-windows-host a second node of this volunteer for Windows jobs: same image and settings as p2p-node,
+#                         its own identity, its runner reached through the bridge's socket.
+# Add it by hand for now: COMPOSE_FILE=...:compose.windows-host.yml (and compose.windows-host-remote.yml with a
+# remote gateway), then `docker compose up -d`. Start the host runner first (guide, section 4).
+#
+# Why no firewall rule: Docker Desktop forwards host.docker.internal to the host's loopback services (checked on
+# Windows 11 + Docker Desktop 2026-11-30), so the runner keeps listening on 127.0.0.1 and nothing on the LAN can
+# reach it. Podman on Hyper-V does not do this; it is not supported by this overlay yet (guide, section 6).
+#
+# Security (NIST SC-7, AC-4, AC-6; CIS Docker 5.x):
+#   - The node never gets a network with a route to the host: it stays on gw_internal; only the bridge is on
+#     winhost_out, and the bridge's one target is fixed here (a public, loopback or link-local answer is refused).
+#   - The runner checks the gateway's signature on every envelope, so the port carries no secret (CWE-345); it also
+#     refuses a work folder that Everyone may write and proves at start-up that its jobs run as another account
+#     with no network (docs/commands/p2psandbox.md).
+#   - Both containers: all capabilities dropped, no-new-privileges, read-only root, own UIDs, memory/CPU/PID limits.
+services:
+  windows-host-bridge:
+    image: ${P2P_EGRESS_IMAGE:-p2p-ai/egress:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.egress
+    environment:
+      P2P_EGRESS_MODE: socket
+      P2P_EGRESS_SOCKET: /run/p2p-windows-host/sandbox.sock
+      # SECURITY: the one target, the host runner's port (P2P_WINDOWS_HOST_RUNNER_PORT, default 7400).
+      P2P_EGRESS_SOCKET_TARGET: host.docker.internal:${P2P_WINDOWS_HOST_RUNNER_PORT:-7400}
+      P2P_EGRESS_MAX_CONNS: "8"
+      P2P_EGRESS_RATE_PER_MIN: "120"
+      # Longer than the runner's longest job: the node waits silently for the answer.
+      P2P_EGRESS_IDLE_S: "3900"
+    # SECURITY: its own UID; the node's group (10001), so the node can use the socket (mode 0660) and nobody else.
+    user: "10008:10001"
+    # The bridge alone on a network with a host route (Docker Desktop's host.docker.internal needs one).
+    networks: [winhost_out]
+    volumes:
+      - windows_host_sock:/run/p2p-windows-host:z
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.5
+    pids_limit: 64
+    ulimits: { core: 0 }
+    healthcheck:
+      # The socket exists (the check does not connect to the runner).
+      test: ["CMD", "/p2pegress", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+
+  p2p-node-windows-host:
+    image: ${P2P_NODE_IMAGE:-p2p-ai/node:go}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.node.go
+    depends_on:
+      gateway: { condition: service_healthy, required: false }
+      windows-host-bridge: { condition: service_healthy }
+    environment:
+      P2P_NODE_NAME: ${P2P_NODE_NAME:?Set P2P_NODE_NAME in .env}-winhost
+      P2P_NODE_GATEWAY_URL: ${P2P_GATEWAY_NODE_URL:?Set P2P_GATEWAY_NODE_URL in .env}
+      P2P_NODE_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      P2P_NODE_GATEWAY_PUBKEY_FILE: ${P2P_GATEWAY_PUBKEY_PATH:-/keys/gateway_public_key_hex}
+      # SECURITY: the same Compose secret as p2p-node, never .env (CWE-526).
+      P2P_NODE_ENROLL_TOKEN_FILE: /run/secrets/enroll_token
+      P2P_NODE_REQUIRE_HTTPS: "1"
+      P2P_NODE_SERVE_MASTER: ${P2P_MASTER_NODE:-1}
+      P2P_NODE_TLS_CA_FILE: ${P2P_NODE_TLS_CA_FILE:-}
+      P2P_NODE_TLS_PIN_SHA256: ${P2P_NODE_TLS_PIN_SHA256:-}
+      # Required by the node's start-up checks; this node serves Windows jobs, not models.
+      P2P_NODE_OLLAMA_URL: ${P2P_NODE_OLLAMA_URL:-http://ollama:11434}
+      P2P_NODE_MODELS: ${P2P_NODE_MODELS:?Set P2P_NODE_MODELS in .env}
+      P2P_NODE_HEARTBEAT_S: ${P2P_NODE_HEARTBEAT_S:-5}
+      P2P_NODE_GPUS: ""
+      P2P_NODE_PLATFORM: auto
+      # The host runner, through the bridge.
+      P2P_NODE_SANDBOX_SOCKET: /run/p2p-windows-host/sandbox.sock
+    secrets: [enroll_token]
+    volumes:
+      - ./gateway:/gateway:ro
+      - gateway_pub:/keys:ro
+      # The node's own identity key, created owner-only on first start. Back it up.
+      - node_windows_host_data:/data
+      # The bridge's socket folder, read-only: the node connects, nothing more.
+      - windows_host_sock:/run/p2p-windows-host:ro,z
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
+    restart: unless-stopped
+    dns_opt: ["timeout:1", "attempts:2"]
+    # SECURITY: the gateway's internal network only (compose.windows-host-remote.yml adds the relay for a remote
+    # gateway); never winhost_out (NIST SC-7).
+    networks: [gw_internal]
+
+networks:
+  # The bridge's way to host.docker.internal. Holds the bridge only.
+  winhost_out: {}
+
+volumes:
+  # SECURITY: tmpfs (the socket never touches the disk), owner the bridge (10008), group the node (10001), 0750: only
+  # those two can reach the socket (CWE-732), as windows_sock in compose.windows.yml.
+  windows_host_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10008,gid=10001,mode=0750" }
+  # The host-runner node's identity key, created owner-only on first start.
+  node_windows_host_data: {}

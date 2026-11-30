@@ -1,0 +1,3 @@
+2026/11/30 05:26:08 master gateway sharing on but dormant: no master address is published yet
+2026/11/30 05:26:08 p2p-gateway listening on 127.0.0.1:57631
+2026/11/30 05:26:08 node attachment listening on 127.0.0.1:57633 (gateway_id=codex-windows-e2e gateway_public_key_hex=4062c8af3842c0e8912d8c9cbe2634cad59ecb756a45282524a1ddac90123d0c)
