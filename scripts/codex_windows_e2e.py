@@ -207,7 +207,14 @@ def main() -> int:
         c.check(st in (200, 201), f"project: files and flow file committed ({st})")
         version = int((http(f"{gw_url}/v1/projects/{pid}", key=key)[1] or {}).get("version") or 1)
 
-        st, sy = http(f"{gw_url}/v1/projects/{pid}/workspace/sync", "POST", key, 30, {"os": "windows"})
+        # The gateway confirms a new runner with a probe job first (a few seconds through the Codex sandbox);
+        # until then a sync answers 503 "still being probed", which is retried here, not a failure.
+        deadline = time.monotonic() + 120
+        while True:
+            st, sy = http(f"{gw_url}/v1/projects/{pid}/workspace/sync", "POST", key, 30, {"os": "windows"})
+            if not (st == 503 and "still being probed" in json.dumps(sy)) or time.monotonic() > deadline:
+                break
+            time.sleep(3)
         c.check(st == 202 and (sy or {}).get("backend") == "codex-elevated",
                 f"sync: Windows copy placed on codex-elevated ({st} {json.dumps(sy)[:200]})")
         ready = wait_for("copy ready", lambda: (http(f"{gw_url}/v1/projects/{pid}/workspace/sync?os=windows",
@@ -230,7 +237,7 @@ def main() -> int:
         # Negative: a flow that allows only the VM must not fall back to this runner.
         st, _ = commit(gw_url, key, pid, version, {"P2P-AI.md": flow_file(["vm"])})
         st2, sy2 = http(f"{gw_url}/v1/projects/{pid}/workspace/sync", "POST", key, 30, {"os": "windows"})
-        c.check(st2 == 503 and "no_capacity" in json.dumps(sy2),
+        c.check(st2 == 503 and "no_capacity" in json.dumps(sy2) and "still being probed" not in json.dumps(sy2),
                 f"flow [vm] only: no_capacity, no fallback to codex-elevated ({st2})")
     finally:
         for p in procs:

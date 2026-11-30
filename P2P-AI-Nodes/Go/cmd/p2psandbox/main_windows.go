@@ -335,6 +335,12 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 			return die(2, err)
 		}
 		runner.CodexHelper = codexHelper
+		// The helper's home (its one-time setup) is under this process's own LOCALAPPDATA; steps
+		// run with LOCALAPPDATA inside their workspace, so the runner hands the real one over.
+		runner.CodexHome, runner.CodexProfile = os.Getenv("LOCALAPPDATA"), os.Getenv("USERPROFILE")
+		if !filepath.IsAbs(runner.CodexHome) || !filepath.IsAbs(runner.CodexProfile) {
+			return die(2, errors.New("codex-elevated needs LOCALAPPDATA and USERPROFILE (the helper's setup and the protected profile)"))
+		}
 	} else if err := sandbox.ConfineCheck(exe, work); err != nil {
 		return die(2, err)
 	}

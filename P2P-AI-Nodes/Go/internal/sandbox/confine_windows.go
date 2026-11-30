@@ -161,7 +161,7 @@ func (r *Runner) confineArgv(ws, bin string, argv []string) []string {
 		// low-integrity job helper; the step's wall limit is the runner's per-step limit, so the helper
 		// ends the command even if runStep's own kill only reaches this helper process (CWE-400).
 		return append([]string{CodexArgv0, r.CodexHelper, strconv.Itoa(r.Limits.MaxOutputBytes),
-			strconv.Itoa(r.Limits.MaxStepS), ws, bin}, argv...)
+			strconv.Itoa(r.Limits.MaxStepS), r.CodexHome, r.CodexProfile, ws, bin}, argv...)
 	}
 	return append([]string{ConfineArgv0, strconv.Itoa(r.JobProcs), strconv.Itoa(r.JobMemoryMB), bin}, argv...)
 }

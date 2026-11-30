@@ -42,15 +42,22 @@ import (
 func codexResponseMax(maxOut int64) int64 { return maxOut*3 + (64 << 10) }
 
 // CodexExec is the helper mode: args are the helper path, the per-stream cap, the wall time in
-// seconds, the workspace, the resolved command and the command's argv. Exit codes: the command's
-// own, 126 when the helper refused or failed (the reason code goes to stderr), 127 when the
-// program is not an .exe or the helper could not be started.
+// seconds, the runner's own %LOCALAPPDATA% and %USERPROFILE% (Runner.CodexHome, CodexProfile), the workspace,
+// the resolved command and the command's argv (argv[0] included, as confineArgv passes it).
+// Exit codes: the command's own, 126 when the helper refused or failed (the reason code goes to
+// stderr), 127 when the program is not an .exe or the helper could not be started.
 func CodexExec(args []string) int {
-	if len(args) < 5 {
+	if len(args) < 8 {
 		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper: bad arguments")
 		return 126
 	}
-	helper, ws, bin := args[0], args[3], args[4]
+	helper, home, profile, ws, bin := args[0], args[3], args[4], args[5], args[6]
+	// SECURITY: both folders come from the runner (confineArgv), not from the job; still only plain
+	// absolute paths are accepted, so a bad value fails closed instead of pointing elsewhere.
+	if !plainAbs(home) || !plainAbs(profile) {
+		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper: bad home folder")
+		return 126
+	}
 	maxOut, err1 := strconv.ParseInt(args[1], 10, 64)
 	wallS, err2 := strconv.ParseInt(args[2], 10, 64)
 	if err1 != nil || err2 != nil || maxOut < 1 || wallS < 1 {
@@ -67,7 +74,9 @@ func CodexExec(args []string) int {
 		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper: no working folder")
 		return 126
 	}
-	req, err := buildCodexRequest(ws, cwd, bin, args[4:], os.Environ(), wallS, maxOut)
+	// args[7:] is the step's argv with its own argv[0]; buildCodexRequest drops argv[0] (bin
+	// replaces it), so the program never sees its name twice.
+	req, err := buildCodexRequest(ws, cwd, bin, args[7:], os.Environ(), wallS, maxOut)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper: request could not be built")
 		return 126
@@ -75,7 +84,9 @@ func CodexExec(args []string) int {
 	// The helper has its own wall limit; this context only stops a helper that hangs past it.
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(wallS+60)*time.Second)
 	defer cancel()
-	resp, code := callCodexHelper(ctx, helper, req, maxOut)
+	// The helper process (not the job) gets the runner's LOCALAPPDATA and USERPROFILE (Runner.CodexHome);
+	// the job's own environment is the one inside req.
+	resp, code := callCodexHelperEnv(ctx, helper, req, maxOut, helperEnv(os.Environ(), home, profile))
 	if code != 0 {
 		return code
 	}
@@ -93,8 +104,29 @@ func CodexExec(args []string) int {
 // callCodexHelper runs the helper once with req on stdin. code is 0 with a usable response, or the
 // exit code CodexExec should return.
 func callCodexHelper(ctx context.Context, helper string, req []byte, maxOut int64) (codexResponse, int) {
+	return callCodexHelperEnv(ctx, helper, req, maxOut, nil)
+}
+
+// plainAbs reports whether p is an absolute path without list separators or NUL.
+func plainAbs(p string) bool { return filepath.IsAbs(p) && !strings.ContainsAny(p, ";\x00") }
+
+// helperEnv is environ with LOCALAPPDATA and USERPROFILE (any case) replaced by home and profile.
+func helperEnv(environ []string, home, profile string) []string {
+	out := make([]string, 0, len(environ)+2)
+	for _, kv := range environ {
+		if k, _, ok := strings.Cut(kv, "="); ok && (strings.EqualFold(k, "LOCALAPPDATA") || strings.EqualFold(k, "USERPROFILE")) {
+			continue
+		}
+		out = append(out, kv)
+	}
+	return append(out, "LOCALAPPDATA="+home, "USERPROFILE="+profile)
+}
+
+// callCodexHelperEnv is callCodexHelper with the helper's environment (nil: this process's own).
+func callCodexHelperEnv(ctx context.Context, helper string, req []byte, maxOut int64, env []string) (codexResponse, int) {
 	var resp codexResponse
 	cmd := exec.CommandContext(ctx, helper)
+	cmd.Env = env
 	cmd.Stdin = bytes.NewReader(req)
 	// The helper's own diagnostics (paths, library errors) go to the runner's log through stderr.
 	cmd.Stderr = os.Stderr

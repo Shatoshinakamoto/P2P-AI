@@ -17,6 +17,12 @@
 - The helper now gives every command `SystemRoot`, `windir`, `ComSpec`, the `Program Files` folders, a fixed
   `PATHEXT`, `OS`, `PROCESSOR_ARCHITECTURE` and `NUMBER_OF_PROCESSORS` (checked values). Without them PowerShell
   failed to load (the gateway's run probe reported the runner as "mismatch") and Winsock did not start.
+- Windows runner in `codex-elevated` mode, found in the live PC run: every job step answered `setup_required`
+  (the helper looked for its setup under the step's workspace `LOCALAPPDATA`), then failed with
+  CreateProcessWithLogonW error 267 (the step's `USERPROFILE` pointed at the workspace, which the Codex library then
+  treats as the protected profile), and the program's own name reached it as a first argument. The runner now hands
+  the helper its own `LOCALAPPDATA` and `USERPROFILE` and passes the argv once.
+- `scripts/codex_windows_e2e.py` retries a sync while the gateway is still probing the new runner.
 
 ### Security
 - Jobs in `codex-elevated` could reach services on 127.0.0.1: Codex's Windows Firewall loopback rules do not apply
