@@ -14,7 +14,7 @@
 #   deploy/volunteer/setup.sh [--linux base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|
 #       dev-data-debian12|dev-systems-debian12|dev-web-debian12|desktop-commander-debian12|dev-all-debian12|off]
 #       [--web off|docs|open] [--gpu auto|nvidia|amd|none] [--ollama auto|host|bundled] [--models LIST] [--dev-tools]
-#       [--docker-tests] [--windows [--windows-version 11|11e|11l|2025] [--windows-ram GB] [--windows-cpus N]
+#       [--docker-tests] [--universal] [--windows [--windows-version 11|11e|11l|2025] [--windows-ram GB] [--windows-cpus N]
 #       [--windows-disk GB] [--windows-prepare-minutes N] [--windows-git] [--windows-python] [--windows-node]
 #       [--windows-pwsh]]
 #   deploy/volunteer/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
@@ -96,7 +96,7 @@ readonly stun_list_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 images_mode=auto probe=1 force=0 gateway_on_lan=0 browser=0
-docker_tests=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" master="on" accounts_homes=""
+docker_tests=0 universal=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" master="on" accounts_homes=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 split_model=0 split_file="" split_at="auto" split_gpus="0,1" split_backend="vulkan"
 windows=0 windows_auto=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
@@ -125,6 +125,9 @@ What runs:
   --docker-tests       compose tests: a broker starts tested compose stacks on this machine's Docker with no
                        network and removes them afterwards (it holds the Docker socket; Linux engine, Docker 26+;
                        with --dev-tools the own gateway offers compose_up_test to admin keys)
+  --universal          the universal sandbox (ADR-035): a second node with a runner in the universal image
+                       (every Debian 12 toolkit plus language servers, gitleaks, osv-scanner; about 6 GB) that
+                       holds projects' universal copies; no network, like the Linux environment
   --windows-auto       like --windows, but when this engine cannot run the VM (no KVM, too little memory, not a
                        Linux engine) setup goes on without it and prints how to turn virtualization on
                        (docs/features/volunteer-windows-vm.md, Turn on virtualization). The app's default.
@@ -236,6 +239,7 @@ while [ $# -gt 0 ]; do
         --web) need "$@"; web="$2"; shift 2 ;;
         --browser) browser=1; shift ;;
         --docker-tests) docker_tests=1; shift ;;
+        --universal) universal=1; shift ;;
         --windows) windows=1; shift ;;
         # The app's default (2026-11-23): the VM when KVM works, else setup goes on without it and says how to fix it.
         --windows-auto) windows=1; windows_auto=1; shift ;;
@@ -386,7 +390,8 @@ if [ "$role" = gateway ]; then
     # default, and say so instead of silently ignoring an option the operator asked for (NIST CM-7).
     [ "$linux_set" = 1 ] && [ "$linux" != off ] && die 1 "--role gateway runs no node: --linux is for roles both and node"
     [ "$web" = off ] && [ "$browser" = 0 ] && [ "$docker_tests" = 0 ] && [ "$windows" = 0 ] && [ "$mock" = 0 ] \
-        || die 1 "--role gateway runs no node: --web, --browser, --docker-tests, --windows and --mock-ollama are for roles both and node"
+        && [ "$universal" = 0 ] \
+        || die 1 "--role gateway runs no node: --web, --browser, --docker-tests, --universal, --windows and --mock-ollama are for roles both and node"
     [ "$ollama_mode" = auto ] || die 1 "--role gateway runs no node: --ollama is for roles both and node"
     [ "$hardware" = auto ] && [ "$apply_ollama" = 0 ] \
         || die 1 "--role gateway runs no node: --hardware and --apply-ollama-settings are for roles both and node"
@@ -1048,6 +1053,11 @@ if [ "$docker_tests" = 1 ]; then
 # engine socket, read by p2pcompose --socket-gid.
 P2P_DOCKER_SOCKET_GID=$sock_gid
 P2P_COMPOSE_BROKER_IMAGE=$broker_image"
+fi
+# Universal sandbox (ADR-035 U2b): its node and runner come from one overlay; a remote gateway adds the relay.
+if [ "$universal" = 1 ]; then
+    files="$files:compose.universal.yml"; add_profile universal
+    [ "$mode" = remote ] && files="$files:compose.universal-remote.yml"
 fi
 windows_lines="" windows_pass=""
 if [ "$windows" = 1 ]; then

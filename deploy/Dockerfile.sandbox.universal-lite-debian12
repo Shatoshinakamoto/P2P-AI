@@ -1,0 +1,182 @@
+# Universal sandbox image, lite (ADR-035 U2b, decision S4: the default universal image): the copy of a project that
+# the gateway keeps on a volunteer's "universal" runner, where flows edit, build, test and scan code with no network.
+# docs/features/universal-sandbox-and-flows-design.md (image table), docs/features/dev-images.md.
+#
+# What it holds: everything in Dockerfile.sandbox.dev-all-debian12 (every step copied unchanged; keep them in step,
+# scripts/check-dockerfile-pins.py checks the pins of both), plus
+#   language servers  pyright 1.1.414 (Python), typescript-language-server 5.3.0 with typescript 5.9.3, from
+#                     deploy/universal-tools/package-lock.json (integrity hashes, npm ci, install scripts off),
+#                     and gopls v0.24.0 (Go)
+#   scanners          gitleaks v8.30.1 (secrets) and osv-scanner v2.7.1 (dependency advisories; it needs an offline
+#                     database to work without network, so jobs give it --offline with a database they bring)
+#   git settings      system-wide: hooks off, no fsmonitor, no protocol but file, safe.directory for /work only
+# The runner starts with P2P_SANDBOX_COPY_KIND=universal, so the gateway places only universal copies on it.
+#
+# Jobs run with no network, as UID 10002, under every control of the compose `universal` service
+# (deploy/volunteer/compose.universal.yml, docs/configuration/volunteer-compose.md); this image only adds tools.
+#
+# Inputs and trust: base images pinned by digest; Debian packages from a dated snapshot of Debian's signed archive
+# (CWE-494); Python packages hash-locked, wheels only; npm packages from lock files with integrity hashes; the Go
+# programs built from source with `go install module@version`, whose module hashes the Go toolchain checks against
+# the public checksum database sum.golang.org (GOSUMDB on, GOFLAGS=-mod=readonly; CWE-494, SLSA).
+# CVE check 2026-11-30 (OSV.dev, live): no advisories for pyright 1.1.414, typescript 5.9.3,
+# typescript-language-server 5.3.0, gopls v0.24.0, gitleaks v8.30.1, osv-scanner v2.7.1; npm audit of the lock: 0.
+#
+# Build: setup.sh --universal (the desktop app's "Universal sandbox" checkbox), or
+#        docker build -f deploy/Dockerfile.sandbox.universal-lite-debian12 -t p2p-ai/sandbox:universal-lite-debian12 .
+
+# SECURITY: the same Debian snapshot date as the other sandbox images (NIST CM-2, SLSA); bump all together
+# (scripts/check-dockerfile-pins.py --bump-snapshot).
+ARG APT_SNAPSHOT=20261109T000000Z
+
+# Build stage: the runner, from the same pinned Go image as every sandbox image.
+# The snapshot installer as a build stage. RUN steps bind-mount it from here, not from the build context:
+# Podman machines with SELinux enforcing (the Windows Hyper-V machine, Fedora CoreOS) refuse bind mounts of
+# build-context files ("Permission denied"), while mounts from a stage work on Docker and Podman alike
+# (container engines W4, 2026-11-23). SECURITY: still never copied into an image; scratch holds only this file.
+FROM scratch AS apt-installer
+COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
+
+FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+WORKDIR /src
+COPY P2P-AI-Nodes/Go/ ./
+# CGO off: a static binary with no dependency on the runtime image's libc.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+
+# Node.js 22 with npm 11.21.2 (hash-checked; dev-core) and playwright-core 1.64.1 (hash-checked; dev-web).
+FROM docker.io/library/node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS node
+# SECURITY: npm replaced with a version whose bundled packages carry no fixable HIGH findings; the tarball must
+# match this SHA-256 (CWE-494). Same pin as Dockerfile.sandbox.dev-core-debian12.
+RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null; \
+    echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -; \
+    rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm; \
+    tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz; \
+    node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+# SECURITY: the library only, hash-checked like npm (CWE-494). Same pin as Dockerfile.sandbox.dev-web-debian12.
+RUN set -eu; cd /tmp; npm pack playwright-core@1.64.1 --silent >/dev/null; \
+    echo "3af03703c967c95037454f2283f709d53ce804a4776d4219d319f5bbcc2a0185  playwright-core-1.64.1.tgz" | sha256sum -c -; \
+    mkdir -p /opt/node-lib/playwright-core; \
+    tar -xzf playwright-core-1.64.1.tgz -C /opt/node-lib/playwright-core --strip-components=1; rm -f playwright-core-1.64.1.tgz
+
+# Desktop Commander's npm packages from its lock file (integrity hashes), with install scripts off (CWE-494, CWE-829).
+# Same steps as Dockerfile.sandbox.desktop-commander-debian12.
+FROM node AS dc
+COPY deploy/desktop-commander/package.json deploy/desktop-commander/package-lock.json /opt/desktop-commander/
+RUN set -eu; cd /opt/desktop-commander; \
+    npm ci --ignore-scripts --omit=dev --no-audit --no-fund; \
+    npm cache clean --force; rm -rf /root/.npm; \
+    test -x node_modules/@vscode/ripgrep-linux-x64/bin/rg -o -x node_modules/@vscode/ripgrep-linux-arm64/bin/rg
+
+# The Go and Rust toolchains from their official images, pinned by digest (dev-systems).
+FROM docker.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS gotool
+
+FROM docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 AS rusttool
+RUN set -eu; mkdir /out; n=$(ls /usr/local/rustup/toolchains | wc -l); [ "$n" = 1 ]; \
+    cp -a /usr/local/rustup/toolchains/*/. /out/; /out/bin/rustc --version; /out/bin/cargo --version
+
+# Universal: the Go programs, built from source in the same pinned Go image as the Go toolchain above. CGO off gives
+# static binaries. SECURITY: `go install module@version` checks every module against sum.golang.org (GOSUMDB stays
+# on, GOFLAGS has no -insecure; CWE-494); -trimpath keeps build paths out of the binaries.
+FROM gotool AS unitools
+ENV CGO_ENABLED=0 GOFLAGS=-trimpath GOBIN=/out
+RUN set -eu; \
+    go install golang.org/x/tools/gopls@v0.24.0; \
+    go install github.com/zricethezav/gitleaks/v8@v8.30.1; \
+    go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1; \
+    /out/gitleaks version; /out/osv-scanner --version; ls -l /out; \
+    rm -rf /root/go /root/.cache
+
+# Universal: the language servers from their lock file (integrity hashes), with install scripts off (CWE-494, CWE-829).
+FROM node AS lsp
+COPY deploy/universal-tools/package.json deploy/universal-tools/package-lock.json /opt/universal-tools/
+RUN set -eu; cd /opt/universal-tools; \
+    npm ci --ignore-scripts --omit=dev --omit=optional --no-audit --no-fund; \
+    npm cache clean --force; rm -rf /root/.npm; \
+    test -f node_modules/pyright/langserver.index.js; test -f node_modules/typescript/lib/tsserver.js
+
+# Runtime: Debian 12 (bookworm) slim with Python 3.13, pinned by digest.
+FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+ARG APT_SNAPSHOT
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+# SECURITY: every package from the signed Debian snapshot, --no-install-recommends, the list recorded in
+# /usr/share/p2p-ai/apt-packages.txt; the installer is bind-mounted, not left in a layer (CWE-494, CIS Docker 4.3).
+# The union of dev-core (git build-essential), dev-systems (clang cmake) and dev-web (chromium fonts-liberation).
+RUN --mount=type=bind,from=apt-installer,source=/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh git build-essential clang cmake chromium fonts-liberation
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+COPY --from=node /opt/node-lib/playwright-core /usr/local/lib/node/playwright-core
+COPY --from=gotool /usr/local/go /usr/local/go
+RUN ln -s ../go/bin/go /usr/local/bin/go && ln -s ../go/bin/gofmt /usr/local/bin/gofmt \
+    && go version
+COPY --from=rusttool /out/ /usr/local/
+RUN rustc --version && cargo --version
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && node --version && npm --version \
+    && node -e 'if (typeof require("playwright-core").chromium.launch !== "function") process.exit(1)' \
+    && chromium --version
+# SECURITY: hash-locked, wheels only, both locks in one resolve (dev-core and dev-data): a changed file, an
+# unlisted dependency or a source build fails the image build (CWE-494, CWE-1357, NIST SP 800-218 PW.4.1).
+COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+COPY deploy/requirements/sandbox-dev-data.txt /tmp/requirements-data.txt
+RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt -r /tmp/requirements-data.txt \
+    && rm /tmp/requirements.txt /tmp/requirements-data.txt \
+    && python -c "import numpy, pandas, pyarrow; print(numpy.__version__, pandas.__version__, pyarrow.__version__)"
+# SECURITY: pip removed after the locked install; jobs have no network and pip's vendored packages carried fixable
+# HIGH findings (docs/files/image-vulnerability-review.md; CIS Docker 4.3, NIST CM-7).
+RUN python -m pip uninstall -y pip
+# Desktop Commander and its fixed MCP client (the gateway's dc_* tools run it as one step).
+COPY --from=dc /opt/desktop-commander /opt/desktop-commander
+COPY --chmod=0755 deploy/desktop-commander/desktop-commander-call.py /usr/local/bin/desktop-commander
+# SECURITY: the server's tool list must match the reviewed digest, checked with no network at build time, so an
+# upstream change that adds or alters a tool fails the build (CWE-494, OWASP LLM05). Same digest as
+# Dockerfile.sandbox.desktop-commander-debian12.
+ARG DC_TOOLS_SHA256=ae547cc215bc65c292355be625dab7f418a12c22728d7e37e026f6ba7d15a46f
+RUN --network=none set -eu; mkdir -p /usr/local/share/p2p-ai; cd /tmp; \
+    got="$(desktop-commander --print-digest)"; \
+    [ "$got" = "$DC_TOOLS_SHA256" ] || { echo "Desktop Commander tool list digest $got is not the reviewed $DC_TOOLS_SHA256" >&2; exit 1; }; \
+    printf '%s\n' "$got" > /usr/local/share/p2p-ai/desktop-commander-tools.sha256; rm -rf /tmp/dc-home-* /tmp/dc-root-*
+# Universal: the Go programs and the language servers, root-owned and read-only for jobs (NIST CM-5).
+COPY --from=unitools /out/gopls /out/gitleaks /out/osv-scanner /usr/local/bin/
+COPY --from=lsp /opt/universal-tools /opt/universal-tools
+RUN set -eu; m=/opt/universal-tools/node_modules; \
+    ln -s "$m/pyright/index.js" /usr/local/bin/pyright; \
+    ln -s "$m/pyright/langserver.index.js" /usr/local/bin/pyright-langserver; \
+    ln -s "$m/typescript/bin/tsc" /usr/local/bin/tsc; \
+    ln -s "$m/typescript/bin/tsserver" /usr/local/bin/tsserver; \
+    ln -s "$m/typescript-language-server/lib/cli.mjs" /usr/local/bin/typescript-language-server; \
+    gopls version; gitleaks version; osv-scanner --version >/dev/null; \
+    tsc --version; typescript-language-server --version; pyright --version
+# SECURITY: system-wide git settings for project copies that came from somewhere else (CWE-94, CWE-829):
+#   core.hooksPath=/dev/null  a hook in the copy's .git never runs (git commit, checkout, merge run no project code)
+#   core.fsmonitor=false      no fsmonitor program from the copy's config
+#   protocol.allow=never, protocol.file.allow=always  no remote transport at all (jobs have no network anyway)
+#   safe.directory=/work/*    git works only on copies under /work, which the runner owns
+# A copy's own .git/config can still set other keys; the runner gives jobs no network and no other user.
+RUN set -eu; \
+    git config --system core.hooksPath /dev/null; \
+    git config --system core.fsmonitor false; \
+    git config --system protocol.allow never; \
+    git config --system protocol.file.allow always; \
+    git config --system --add safe.directory '/work/*'; \
+    git config --system init.defaultBranch main; \
+    git config --system --list
+# SECURITY: the runner and its jobs run as UID 10002, not the node's 10001, so a job cannot read the node's identity
+# key; the shared group 10001 only lets the node open the 0660 socket (CWE-250).
+RUN groupadd --system --gid 10001 p2p \
+    && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox \
+    && mkdir -p /work /run/p2p-sandbox \
+    && chown 10002:10001 /work /run/p2p-sandbox \
+    && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+# SECURITY: root-owned, read-only for the runner (NIST CM-5).
+COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+COPY deploy/probe-platform.sh /app/probe-platform.sh
+ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock \
+    P2P_SANDBOX_WORK_DIR=/work \
+    P2P_SANDBOX_PLATFORM=auto \
+    P2P_SANDBOX_IMAGE_TAG=universal-lite-debian12 \
+    P2P_SANDBOX_COPY_KIND=universal
+USER 10002:10001
+# SECURITY: exec form, so the runner is PID 1 and can kill every leftover job process after each job.
+ENTRYPOINT ["/usr/local/bin/p2psandbox"]

@@ -101,12 +101,15 @@ py_mods=""
 if have python3; then
     py_mods=$(python3 -E -P -c 'import importlib.util as u
 print(" ".join(m for m in ("numpy", "pandas", "pyarrow") if u.find_spec(m)))' 2>/dev/null || true)
-    add_chain python "" "$(version_of python3 --version)" pip3 pip pytest numpy pandas pyarrow
+    # pyright-langserver: the universal image's Python language server (ADR-035 U2b).
+    add_chain python "" "$(version_of python3 --version)" pip3 pip pytest numpy pandas pyarrow pyright pyright-langserver
 fi
 py_mods=""
 # desktop-commander: the fixed client of the opt-in Desktop Commander image (docs/features/desktop-commander-upstream.md).
-if have node; then add_chain javascript node "$(version_of node --version)" npm npx chromium desktop-commander; fi
-if have go; then add_chain go "" "$(version_of go version)" gofmt; fi
+# tsc, typescript-language-server: the universal image's TypeScript tools (ADR-035 U2b).
+if have node; then add_chain javascript node "$(version_of node --version)" npm npx chromium desktop-commander tsc typescript-language-server; fi
+# gopls, gitleaks, osv-scanner: Go programs of the universal image (language server, secret and dependency scans).
+if have go; then add_chain go "" "$(version_of go version)" gofmt gopls gitleaks osv-scanner; fi
 if have rustc; then add_chain rust "" "$(version_of rustc --version)" cargo rustfmt; fi
 if have gcc; then add_chain c gcc "$(version_of gcc --version)" make cmake; fi
 if have g++; then add_chain c++ g++ "$(version_of g++ --version)" make cmake; fi

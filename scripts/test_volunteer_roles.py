@@ -173,6 +173,17 @@ class Roles(unittest.TestCase):
             self.ok(self.run_setup(*role, "--tracing", "--force"))
             self.assertIn("compose.tracing.yml", self.settings()["COMPOSE_FILE"].split(":"), role)
 
+    # ---- universal sandbox (setup.sh --universal, ADR-035 U2b: opt-in, roles both and node) ----
+    def test_universal_overlay(self) -> None:
+        self.ok(self.run_setup("--ollama", "bundled", "--universal", "--force"))
+        self.assertIn("compose.universal.yml", self.settings()["COMPOSE_FILE"].split(":"))
+        self.assertIn("universal", self.profiles())
+
+    def test_universal_off_by_default(self) -> None:
+        self.ok(self.run_setup("--ollama", "bundled", "--force"))
+        self.assertNotIn("compose.universal.yml", self.settings()["COMPOSE_FILE"].split(":"))
+        self.assertNotIn("universal", self.profiles())
+
     # ---- universal account sign-in (setup.sh --accounts-homes, ADR-030 A3: opt-in, own gateway only) ----
     HOME_KEY = "A" * 42 + "Q"  # 43 base64url characters, the length of an Ed25519 public key
 
@@ -266,7 +277,7 @@ class Roles(unittest.TestCase):
 
     def test_gateway_refuses_node_options(self) -> None:
         gw = ["--role", "gateway", "--public-host", "gw.example.org"]
-        for extra in (["--linux", "base"], ["--web", "docs"], ["--docker-tests"], ["--windows"],
+        for extra in (["--linux", "base"], ["--web", "docs"], ["--docker-tests"], ["--universal"], ["--windows"],
                       ["--ollama", "host"], ["--mock-ollama"]):
             with self.subTest(extra=extra):
                 self.assert_refused(1, *gw, *extra)

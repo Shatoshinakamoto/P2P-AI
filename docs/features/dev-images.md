@@ -68,6 +68,19 @@ keep it in step when one of them changes a pin. About 4 to 5 GB. The probe lists
 ask for any of them. Not a release image yet; `setup.sh --linux dev-all-debian12` (the app's "Everything" choice)
 builds and starts it. Being the union, it also carries Desktop Commander's accepted risk and chromium's `--no-sandbox`
 warning above.
+`universal-lite-debian12` (opt-in, 2026-11-30, ADR-035 U2b, decision S4: the default universal image) is
+`dev-all-debian12` with every step copied unchanged, plus the language servers pyright 1.1.414 (Python),
+typescript-language-server 5.3.0 with typescript 5.9.3 (TypeScript and JavaScript) and gopls v0.24.0 (Go), the scanners
+gitleaks v8.30.1 (secrets) and osv-scanner v2.7.1 (dependency advisories; with no network it needs `--offline` and a
+database the job brings), and system-wide git settings for copies that came from somewhere else (hooks off through
+`core.hooksPath=/dev/null`, no fsmonitor, no remote protocol, `safe.directory` for `/work/*` only). The npm packages
+come from `deploy/universal-tools/package-lock.json` ([files/universal-tools-pin.md](../files/universal-tools-pin.md));
+the Go programs are built from source with `go install module@version`, which checks every module against
+sum.golang.org. The image sets `P2P_SANDBOX_COPY_KIND=universal`. It is not a choice of `--linux`: `setup.sh --universal`
+runs it as its own runner next to the Linux environment (`compose.universal.yml`,
+[configuration/volunteer-compose.md](../configuration/volunteer-compose.md)). About 6 GB. The probe adds `pyright`,
+`pyright-langserver`, `tsc`, `typescript-language-server`, `gopls`, `gitleaks` and `osv-scanner` to the python,
+javascript and go toolchains where they exist.
 `dev-systems-ubuntu2604` is the same toolkit on Ubuntu 26.04: `dev-core-ubuntu2604` plus Ubuntu's clang and cmake from the
 dated snapshot and the same digest-pinned Go and Rust stages (built against an older glibc, which Ubuntu's newer glibc
 runs). Release image `sandbox-dev-systems-ubuntu2604`; `setup.sh --sandbox dev-systems-ubuntu2604` starts it (alone). Smoke:
@@ -184,6 +197,8 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
 | Debian `git`, `build-essential` | the bookworm versions at build time | git, GCC 12, make | trivy at release |
 | UBI `git-core`, `gcc`, `gcc-c++`, `make`, `python3.12`, `python3.12-pip` | the UBI 9 versions at build time | git, GCC 11, make, Python 3.12 | trivy at release |
 | pytest, iniconfig, packaging, pluggy, pygments | 9.2.0, 2.3.1, 26.3, 1.7.0, 2.21.0 | Tests in jobs | `pip-audit --require-hashes` on 2026-11-08: no known vulnerabilities |
+| pyright, typescript, typescript-language-server (universal-lite) | 1.1.414, 5.9.3, 5.3.0 (`deploy/universal-tools/package-lock.json`) | Language servers | OSV.dev query 2026-11-30: no advisories; `npm audit` of the lock: 0 vulnerabilities |
+| gopls, gitleaks, osv-scanner (universal-lite) | v0.24.0, v8.30.1, v2.7.1, built with Go 1.27.4 | Go language server, secret scan, dependency scan | OSV.dev 2026-11-30: no advisories for the modules; `govulncheck -mode=binary` of the three builds: gopls none, gitleaks 3 and osv-scanner 1 in imported packages that the code does not call (none reachable) |
 
 ## 6. Limitations and known risks
 

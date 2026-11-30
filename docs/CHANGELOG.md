@@ -15,6 +15,12 @@
 - Universal sandbox copy (ADR-035 U2a): copy kind `universal` (`{"os": "universal"}`) placed only on runners that
   report `copy_kind: "universal"` (new `P2P_SANDBOX_COPY_KIND` in p2psandbox), refused with `copy_kind_not_allowed`
   when the gateway or owner copy kinds leave it out; tools `universal.<toolkit>.<tool>`.
+- Universal sandbox container (ADR-035 U2b): image `deploy/Dockerfile.sandbox.universal-lite-debian12` (dev-all plus
+  pyright, typescript-language-server, gopls, gitleaks, osv-scanner and hook-free git settings; npm pins in
+  `deploy/universal-tools/`), overlay `deploy/volunteer/compose.universal.yml` (runner `universal` and node
+  `p2p-node-universal`, profile `universal`) with `compose.universal-remote.yml` for a remote gateway, setup option
+  `--universal` (app checkbox "Universal sandbox", experimental). The platform probe reports the new tools.
+  See [configuration/volunteer-compose.md](configuration/volunteer-compose.md) and [features/dev-images.md](features/dev-images.md).
 
 ### Security
 - A runner reporting `codex-restricted` never gets code from the gateway; the value is refused in the gateway

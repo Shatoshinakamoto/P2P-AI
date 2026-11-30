@@ -91,7 +91,7 @@ other. The routing rules above still decide which node may hold which kind, so t
 - `GET /v1/projects/{id}/copies` lists every copy with `kind` (`default` or `windows`), `state`, `version`,
   `behind_main` (true when main has moved since the copy was made), `runner_os` and the last `delta`.
 - Deleting the project drops every copy on every node that holds one.
-- The universal sandbox copy (ADR-035 U2) and macOS copies (U8) are later phases.
+- macOS copies (ADR-035 U8) are a later phase; the universal copy is below.
 
 ### The universal sandbox copy (ADR-035 U2, 2026-11-30)
 
@@ -108,6 +108,9 @@ before the OS copies prove it.
 - No universal runner online is `no_capacity` (503).
 - The record rule: `copy_kind` is an allow-list (`universal`) and only valid on a Linux container runner (isolation
   `container`, no Windows backend, platform family `linux` when reported).
+- On a volunteer machine `setup.sh --universal` (the app's "Universal sandbox" checkbox) starts the runner and its
+  node (`compose.universal.yml`, image `universal-lite-debian12`; see
+  [configuration/volunteer-compose.md](../configuration/volunteer-compose.md), "Universal sandbox overlay").
 
 ### Windows sandbox backends (2026-11-30)
 
