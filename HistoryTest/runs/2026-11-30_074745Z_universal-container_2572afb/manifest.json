@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5d58acdc6fb90c246057f49242ac68e5170032821a5c87103380b6103b629fe5",
+   "size": 1678
+  },
+  "command.txt": {
+   "sha256": "8fccf4a30ccc16a9eff5bb7b43b124b1421960d3be354aaa379f4956659def76",
+   "size": 153
+  },
+  "environment.md": {
+   "sha256": "879061ce31515f426dae49fdeb337e4c71a8686891086314aeafc560537481fc",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "fa88d012f7826d2cc7b556934bba44e0b1e7bfdae664294f7e9e7f80387d539a",
+   "size": 951
+  },
+  "results/summary.txt": {
+   "sha256": "3747be6fe2a1b26433a004753eba468386fb8f13b1d87e78e931492e2d4a85e4",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "42abeb7399d73dd933c5c5df9e9a22708f33918a445def9eb4f534cccb382505",
+  "run_id": "2026-11-30_073715Z_gateway-universal-copy_8bac7db"
+ },
+ "run": {
+  "area": "universal-container",
+  "branch_or_pr": "PR 637",
+  "collected_utc": "",
+  "commit": "2572afb4",
+  "count_unit": "",
+  "date_utc": "2026-11-30T07:47:45Z",
+  "dirty": false,
+  "duration_s": 10.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_074745Z_universal-container_2572afb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Universal sandbox container: setup, compose, pins and dependency scans",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -37,6 +37,9 @@ type Policy struct {
 	PersistUniversal bool
 	// Images allowed per copy kind (signed image list); nil means the setup default only.
 	Images map[string][]string
+	// WindowsBackends the gateway and the owner allow for Windows copies, in preference order;
+	// empty means "vm" only. Never contains codex-restricted (FlowWindowsBackends).
+	WindowsBackends []string
 }
 
 // Effective is the resolved flow plus where each top-level value came from.
@@ -71,7 +74,7 @@ func Resolve(p Policy, file *Flow, presetOverride string) (*Effective, error) {
 		return nil, invalid("preset", 0, "unknown preset %q", name)
 	}
 	src["preset"] = from
-	for _, k := range []string{"targets", "sync", "stages", "approvals", "limits", "network", "images", "models", "persist_universal"} {
+	for _, k := range []string{"targets", "sync", "stages", "approvals", "limits", "network", "images", "models", "persist_universal", "windows"} {
 		src[k] = "preset"
 	}
 	eff := base
@@ -142,6 +145,10 @@ func Resolve(p Policy, file *Flow, presetOverride string) (*Effective, error) {
 		if file.PersistUniversal != nil {
 			eff.PersistUniversal = bp(*file.PersistUniversal)
 			src["persist_universal"] = "file"
+		}
+		if file.Windows != nil && file.Windows.Backends != nil {
+			eff.Windows = &Windows{Backends: append([]string(nil), file.Windows.Backends...)}
+			src["windows"] = "file"
 		}
 		eff.Instructions = file.Instructions
 	}
@@ -215,6 +222,23 @@ func applyPolicy(p Policy, f *Flow, src map[string]string) error {
 	if f.Sync.Method == "shared-volume" && p.PublicProject {
 		// SECURITY: copies on one host would read each other's live files (design 5.5).
 		return narrow("sync.method", "shared-volume is refused for public projects")
+	}
+	// Windows backends: the file may only pick from what the gateway and the owner allow; without
+	// a file value the policy's list applies. SECURITY: never wider than the policy, and
+	// codex-restricted can never get in (the policy list cannot hold it either) (NIST AC-6).
+	winAllowed := p.WindowsBackends
+	if len(winAllowed) == 0 {
+		winAllowed = []string{BackendVM}
+	}
+	if f.Windows == nil || len(f.Windows.Backends) == 0 {
+		f.Windows = &Windows{Backends: append([]string(nil), winAllowed...)}
+		src["windows"] = "policy"
+	} else {
+		for _, b := range f.Windows.Backends {
+			if !contains(winAllowed, b) || b == BackendCodexRestricted {
+				return narrow("windows.backends", "the Windows backends allowed for this project are %s", strings.Join(winAllowed, ", "))
+			}
+		}
 	}
 	// Network.
 	if f.Network == "" {

@@ -1,0 +1,26 @@
+== setup and resolver tests
+.............................                                  [100%]
+29 passed, 10 subtests passed in 5.54s
+== options
+49 options checked, 0 problem(s)
+== bundle
+setup_bundle: list is current
+== dockerfile pins
+check-dockerfile-pins: 40 Dockerfile(s), 0 violation(s); APT snapshot(s): 20261109T000000Z
+== compose hardening
+compose-hardening-check: 60 passed, 0 failed
+== npm audit
+found 0 vulnerabilities
+== govulncheck (binaries built with go1.27.4)
+-- gopls
+No vulnerabilities found.
+-- gitleaks
+This scan also found 3 vulnerabilities in packages you import and 20
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
+-- osv-scanner
+This scan also found 1 vulnerability in packages you import and 1 vulnerability
+in modules you require, but your code doesn't appear to call these
+vulnerabilities.
+Use '-show verbose' for more details.

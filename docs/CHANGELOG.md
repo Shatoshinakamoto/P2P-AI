@@ -15,6 +15,34 @@
   `host-os`/`codex-elevated` on a desktop), for the gateway's Windows backend routing (PR 637).
 - ADR-036 in [DECISIONS.md](DECISIONS.md); NOTICE credits Codex.
 
+## 2026-11-30 - Go gateway: Windows sandbox backends (with the Codex Windows sandbox), OS-named tools and the universal copy
+
+### Added
+- Sandbox records may carry `backend` and `backends` (`vm`, `appcontainer`, `codex-elevated`, `codex-restricted`),
+  checked against `isolation`; older Windows records are read as `vm` or `appcontainer`.
+- Windows copies go only to runners whose backend the project allows, in preference order:
+  `GATEWAY_FLOW_WINDOWS_BACKENDS` (default `vm,appcontainer,codex-elevated`), the owner's `windows_backends` flow
+  setting and the new flow key `windows.backends`. The sync state and `GET .../copies` show `backend`.
+  See [features/node-workspace-sync.md](features/node-workspace-sync.md).
+
+- OS-named workspace tools (ADR-035 U1): `linux.<toolkit>.<tool>`, `windows.<toolkit>.<tool>` and
+  `gateway.<toolkit>.<tool>` on `POST .../workspace/tools/{tool}` pick the copy strictly (`copy_os_unavailable`);
+  with two copies a plain call without `os` is `os_prefix_required`; `GET .../workspace/tools?names=os` lists them.
+  See [features/node-workspace-tools.md](features/node-workspace-tools.md).
+- Universal sandbox copy (ADR-035 U2a): copy kind `universal` (`{"os": "universal"}`) placed only on runners that
+  report `copy_kind: "universal"` (new `P2P_SANDBOX_COPY_KIND` in p2psandbox), refused with `copy_kind_not_allowed`
+  when the gateway or owner copy kinds leave it out; tools `universal.<toolkit>.<tool>`.
+- Universal sandbox container (ADR-035 U2b): image `deploy/Dockerfile.sandbox.universal-lite-debian12` (dev-all plus
+  pyright, typescript-language-server, gopls, gitleaks, osv-scanner and hook-free git settings; npm pins in
+  `deploy/universal-tools/`), overlay `deploy/volunteer/compose.universal.yml` (runner `universal` and node
+  `p2p-node-universal`, profile `universal`) with `compose.universal-remote.yml` for a remote gateway, setup option
+  `--universal` (app checkbox "Universal sandbox", experimental). The platform probe reports the new tools.
+  See [configuration/volunteer-compose.md](configuration/volunteer-compose.md) and [features/dev-images.md](features/dev-images.md).
+
+### Security
+- A runner reporting `codex-restricted` never gets code from the gateway; the value is refused in the gateway
+  ceiling, owner settings and flow files.
+
 ## 2026-11-24 - Go gateway: flow file package, flow routes, project drafts, one copy per kind and sync through drafts (ADR-035 U5a, U5b, U1a, U1b, U4a)
 
 ### Added

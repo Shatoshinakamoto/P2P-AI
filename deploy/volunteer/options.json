@@ -975,6 +975,29 @@
       ]
     },
     {
+      "id": "universal",
+      "flag": "--universal",
+      "type": "bool",
+      "group": "environments",
+      "default": false,
+      "label": "Universal sandbox",
+      "hint": "A second node whose runner holds projects' universal copies: one image with every Debian 12 toolkit plus language servers (Python, TypeScript, Go), gitleaks and osv-scanner. No network, like the Linux environment. About 6 GB of disk and 2 GB of memory.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": "A second node and runner on this computer; projects' code is copied into it for flows (no network).",
+      "profiles": [
+        "universal"
+      ],
+      "overlays": [
+        "compose.universal.yml"
+      ],
+      "needs": [],
+      "cost": "about 6 GB of disk, 2 GB of memory"
+    },
+    {
       "id": "web",
       "flag": "--web",
       "type": "choice",

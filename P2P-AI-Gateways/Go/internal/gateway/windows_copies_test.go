@@ -194,8 +194,8 @@ func TestWindowsCopyOnRequest(t *testing.T) {
 	eq(t, ws["peer_id"], wf.peer, "windows copy still on the Windows node")
 	eq(t, ae.call("GET", syncPath(pid)+"?os=linux", owner, nil).status, 400, "unknown os in a query")
 	eq(t, ae.call("POST", syncPath(pid), owner, Map{"os": "windows"}).status, 200, "windows copy not moved")
-	// Tool calls name their copy: without "os" the default copy (no runner: run_command refused there),
-	// with "os": "windows" the Windows runner.
+	// Tool calls name their copy: with "os": "windows" the Windows runner; without it, and with two
+	// copies, the call must name one.
 	wl := mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools?os=windows", owner, nil), 200, "windows list").json["data"].([]any)
 	for _, x := range wl {
 		if e := x.(map[string]any); e["name"] == "run_command" && e["available"] != true {
@@ -206,8 +206,11 @@ func TestWindowsCopyOnRequest(t *testing.T) {
 	mustStatus(t, ae.call("POST", toolPath(pid, "run_command"), owner,
 		Map{"os": "windows", "arguments": Map{"argv": []any{"cmd.exe", "/d", "/c", "ver"}}}), 200, "run_command on the Windows copy")
 	eq(t, toolJobs(wsn), jobs+1, "the call named the Windows copy")
-	if r := ae.call("POST", toolPath(pid, "run_command"), owner, Map{"arguments": Map{"argv": []any{"true"}}}); r.status == 200 {
-		t.Fatalf("run_command on the default copy (no runner) ran: %s", r.text)
+	// ADR-035 U1: with two copies a plain call must name one (os_prefix_required), so it never
+	// runs on the wrong OS by accident (tool_names.go).
+	if r := ae.call("POST", toolPath(pid, "run_command"), owner, Map{"arguments": Map{"argv": []any{"true"}}}); r.status != 409 ||
+		errCode(r) != "os_prefix_required" || !strings.Contains(r.text, "windows.exec.run_command") {
+		t.Fatalf("plain run_command with two copies: %d %s", r.status, r.text)
 	}
 	eq(t, toolJobs(wsn), jobs+1, "nothing sent to Windows for the default copy")
 	eq(t, ae.call("POST", toolPath(pid, "read_file"), owner, Map{"os": "macos", "arguments": Map{"path": "a.txt"}}).status, 400, "unknown os on a tool call")

@@ -1,0 +1,11 @@
+id: 2026-11-30_072615Z_gateway-tool-names_efe3a8f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 2
+count_unit: packages
+exit_code: 0
+duration_s: 132.9
+commit: efe3a8f0
+machine: cloud

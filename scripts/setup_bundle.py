@@ -59,6 +59,7 @@ INCLUDE = [
     "deploy/ingress/",
     "deploy/requirements/",
     "deploy/desktop-commander/",
+    "deploy/universal-tools/",  # the universal image's pinned language servers (ADR-035 U2b)
     "deploy/toolkits/",
     "P2P-AI-Nodes/Go/",
     "P2P-AI-Gateways/Go/",

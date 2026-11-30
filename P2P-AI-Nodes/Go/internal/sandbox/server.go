@@ -60,6 +60,10 @@ type Server struct {
 	Isolation string
 	Backend   string
 	Backends  []string
+	// CopyKind is the project copy kind this runner serves (ADR-035 U2): "universal" for the
+	// universal sandbox container, "" for an OS runner. Reported in info as "copy_kind"; the
+	// gateway places universal copies only on such runners and other copies never there.
+	CopyKind string
 	// AfterJob runs once the job's processes are gone and before the response is written. A
 	// non-nil error means the sandbox can no longer be trusted (for example its socket was
 	// replaced): the response is still sent, then Fatal is called.
@@ -114,7 +118,26 @@ func (s *Server) Info() map[string]any {
 		// isolation, so a runner cannot claim a stronger backend by accident (NIST AC-4).
 		info["isolation"], info["backend"], info["backends"] = s.Isolation, s.Backend, s.Backends
 	}
+	if s.CopyKind != "" {
+		info["copy_kind"] = s.CopyKind
+	}
 	return info
+}
+
+// CopyKinds are the values of P2P_SANDBOX_COPY_KIND besides "" (an OS runner).
+var CopyKinds = []string{"universal"}
+
+// ParseCopyKind checks P2P_SANDBOX_COPY_KIND. SECURITY: allow-list, fail closed (CWE-20).
+func ParseCopyKind(v string) (string, error) {
+	if v == "" {
+		return "", nil
+	}
+	for _, k := range CopyKinds {
+		if v == k {
+			return v, nil
+		}
+	}
+	return "", errors.New("P2P_SANDBOX_COPY_KIND must be universal or empty")
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

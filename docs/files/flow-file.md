@@ -54,6 +54,8 @@ stages:
 approvals:
   writes: auto-in-copy
   exec: ask
+windows:
+  backends: [codex-elevated, vm]
 ---
 # Notes for the model
 Keep the public API unchanged. Prefer small commits.
@@ -91,6 +93,7 @@ Form B is the same keys in TOML between `+++` lines. Forms C and D are the heade
 | `persist_universal` | bool | setup default | | |
 | `network` | string | `none` | `none`, `registries` | `registries` needs the operator and the owner |
 | `instructions` | path | none | `.md` or `.txt` inside the project, no `..` | Text is shown to the model as untrusted project notes |
+| `windows.backends` | list | gateway and owner list (default `vm`, `appcontainer`, `codex-elevated`) | `vm`, `appcontainer`, `codex-elevated`, in preference order | Narrow only (`policy_narrow_only`). `codex-restricted` is refused (`flow_invalid`): it limits neither reads nor network. No allowed backend online gives `no_capacity`, never a weaker backend |
 
 Unknown keys are errors with the key path, so typos never pass silently.
 

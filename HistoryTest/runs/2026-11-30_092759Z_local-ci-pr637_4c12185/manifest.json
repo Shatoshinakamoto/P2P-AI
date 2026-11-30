@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "313fb1c4b17ee9e25662dd232797b394a464341a168b39322c19a865e9ea9d39",
+   "size": 2113
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1a2cce3b8bbc434bc70439018a30d5ebf8c0aad7b578163869778c70d1f6e0e6",
+   "size": 135
+  },
+  "logs/desktop.log": {
+   "sha256": "2714537d75de730eb34bd4097ca8b7f04a03f4f833a4345c778acb1e58f9cb63",
+   "size": 25676
+  },
+  "logs/scripts.log": {
+   "sha256": "5c8325c0ef433a2e0793b0d65c6e5a93328df909ba4c767ffcaf03aee38058e5",
+   "size": 193
+  },
+  "logs/test-all.log": {
+   "sha256": "b8a14c5452e9fbda238044d8b22a1cabe472ccc6783545f3c203b9ceaa684119",
+   "size": 180200
+  },
+  "logs/volunteer-setup-ps1.log": {
+   "sha256": "c85ab5e6e9b59ed1efe6329f02a9276bbc26ddf0ba7ff0c868fe57d5f281d9f1",
+   "size": 778
+  },
+  "results/summary.json": {
+   "sha256": "1fe46a77297a446f47adf946402d6de3e8ea14a66978ce4f9bf66380d35458a8",
+   "size": 738
+  },
+  "results/summary.txt": {
+   "sha256": "4bf5f5c62776404d59aec47e14d104f380f725e161b0dcf2cafc8dcab1da3be9",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "74a5c3f539f05d2da21bb4988eef44a0d06e732fbd68c28b70940fdcb9ac3814",
+  "run_id": "2026-11-30_085117Z_local-ci-other_69adafd"
+ },
+ "run": {
+  "area": "local-ci-pr637",
+  "branch_or_pr": "PR 637",
+  "collected_utc": "2026-11-30T09:27:59Z",
+  "commit": "4c121858",
+  "count_unit": "",
+  "date_utc": "2026-11-30T09:27:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_092759Z_local-ci-pr637_4c12185",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {
+   "logs/test-all.log": {
+    "username": 56
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci on PR 637 head 4c121858: 4 of 4 checks passed",
+  "verdict": "pass",
+  "verdict_reason": "Record of truth for PR 637 before merge."
+ },
+ "schema": 1
+}

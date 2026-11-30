@@ -1,0 +1,11 @@
+id: 2026-11-30_092759Z_local-ci-pr637_4c12185
+verdict: pass
+verdict_reason: Record of truth for PR 637 before merge.
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4c121858
+machine: pc

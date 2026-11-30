@@ -61,15 +61,19 @@ type FlowSettings struct {
 	// DefaultPreset for runs without a flow file (empty = the gateway's default).
 	DefaultPreset string `json:"default_preset,omitempty"`
 	// PersistUniversal keeps the universal copy between runs by default.
-	PersistUniversal bool   `json:"persist_universal,omitempty"`
-	UpdatedAt        int64  `json:"updated_at,omitempty"`
-	UpdatedBy        string `json:"updated_by,omitempty"`
+	PersistUniversal bool `json:"persist_universal,omitempty"`
+	// WindowsBackends the owner allows for Windows copies (subset of GATEWAY_FLOW_WINDOWS_BACKENDS,
+	// in the gateway's order); empty means all of the gateway's.
+	WindowsBackends []string `json:"windows_backends,omitempty"`
+	UpdatedAt       int64    `json:"updated_at,omitempty"`
+	UpdatedBy       string   `json:"updated_by,omitempty"`
 }
 
 func (s *FlowSettings) clone() *FlowSettings {
 	c := *s
 	c.CopyKinds = append([]string(nil), s.CopyKinds...)
 	c.SyncMethods = append([]string(nil), s.SyncMethods...)
+	c.WindowsBackends = append([]string(nil), s.WindowsBackends...)
 	return &c
 }
 
@@ -107,6 +111,12 @@ func validateFlowConfig(c *Config) error {
 	if c.FlowWallMinutes < 1 || c.FlowWallMinutes > 24*60 {
 		return errors.New("GATEWAY_FLOW_WALL_MINUTES must be 1 to 1440")
 	}
+	for _, b := range c.FlowWindowsBackends {
+		if !containsStr(flow.FlowWindowsBackends, b) {
+			// SECURITY: codex-restricted lands here too: it is never a backend for model work.
+			return errors.New("GATEWAY_FLOW_WINDOWS_BACKENDS: use vm, appcontainer, codex-elevated (codex-restricted is not allowed)")
+		}
+	}
 	for kind, names := range c.FlowImages {
 		if !containsStr(flow.CopyKinds, kind) {
 			return errors.New("GATEWAY_FLOW_IMAGES: unknown copy kind (use kind=name)")
@@ -137,6 +147,9 @@ func (c *Config) flowDefaults() {
 	}
 	if c.FlowWallMinutes == 0 {
 		c.FlowWallMinutes = 120
+	}
+	if len(c.FlowWindowsBackends) == 0 {
+		c.FlowWindowsBackends = []string{flow.BackendVM, flow.BackendAppContainer, flow.BackendCodexElevated}
 	}
 }
 
@@ -188,6 +201,16 @@ func (g *Gateway) flowPolicy(p *Project) flow.Policy {
 	if s.DefaultPreset != "" && flow.Preset(s.DefaultPreset) != nil {
 		preset = s.DefaultPreset
 	}
+	win := append([]string(nil), g.Cfg.FlowWindowsBackends...)
+	if len(s.WindowsBackends) > 0 {
+		win = intersect(win, s.WindowsBackends)
+	}
+	// SECURITY: defence in depth; a tampered config or record can never pass codex-restricted.
+	win = intersect(win, flow.FlowWindowsBackends)
+	if len(win) == 0 {
+		// Nothing left: an impossible entry so every Windows copy is refused rather than widened.
+		win = []string{"none"}
+	}
 	images := map[string][]string{}
 	for k, v := range g.Cfg.FlowImages {
 		images[k] = append([]string(nil), v...)
@@ -205,7 +228,48 @@ func (g *Gateway) flowPolicy(p *Project) flow.Policy {
 		DefaultPreset:    preset,
 		PersistUniversal: s.PersistUniversal,
 		Images:           images,
+		WindowsBackends:  win,
 	}
+}
+
+// windowsBackendsFor is the list of Windows sandbox backends a project's Windows copies may use,
+// in preference order: the policy's list (gateway ceiling AND owner settings), or the flow file's
+// windows.backends when it sets one, which must stay inside the policy.
+//
+// SECURITY: read from the main version only, like every flow value; a draft cannot widen it.
+// Errors (an unreadable, ambiguous or invalid flow file, or a wider list) are returned so the
+// caller fails closed (CWE-15, NIST AC-6).
+func (g *Gateway) windowsBackendsFor(pr *Project) ([]string, error) {
+	pol := g.flowPolicy(pr)
+	pf, err := g.loadProjectFlow(pr, "")
+	if err != nil {
+		return nil, err
+	}
+	if pf.parsed == nil || pf.parsed.Flow.Windows == nil || len(pf.parsed.Flow.Windows.Backends) == 0 {
+		return pol.WindowsBackends, nil
+	}
+	want := pf.parsed.Flow.Windows.Backends
+	for _, b := range want {
+		if !containsStr(pol.WindowsBackends, b) {
+			return nil, &flow.Error{Code: "policy_narrow_only", Path: "windows.backends",
+				Message: "the Windows backends allowed for this project are " + strings.Join(pol.WindowsBackends, ", ")}
+		}
+	}
+	return append([]string(nil), want...), nil
+}
+
+// flowAPIErr turns a flow problem into a 422 error for routes that are not flow routes (the copy
+// request). Flow messages are plain text that never quotes file content (flow package).
+func flowAPIErr(err error) *apiErr {
+	var fe *flow.Error
+	if errors.As(err, &fe) {
+		msg := "the project's flow file: " + fe.Message
+		if fe.Path != "" {
+			msg = "the project's flow file: " + fe.Path + ": " + fe.Message
+		}
+		return newErr(422, msg, fe.Code)
+	}
+	return newErr(500, "could not read the project's flow file", "internal")
 }
 
 // sendFlowErr writes a flow problem as 422 with its stable code, key path, line and files.
@@ -491,10 +555,11 @@ func (g *Gateway) flowSettingsResponse(pr *Project) Map {
 		"gateway": Map{"copy_kinds": g.Cfg.FlowCopyKinds, "sync_methods": g.Cfg.FlowSyncMethods,
 			"default_preset": g.Cfg.FlowDefaultPreset, "allow_registries": g.Cfg.FlowAllowRegistries,
 			"max_steps": g.Cfg.FlowMaxSteps, "wall_minutes": g.Cfg.FlowWallMinutes, "images": g.Cfg.FlowImages,
-			"exec": g.Cfg.Exec != "" && g.Cfg.Exec != "off"},
+			"windows_backends": g.Cfg.FlowWindowsBackends, "exec": g.Cfg.Exec != "" && g.Cfg.Exec != "off"},
 		"effective": Map{"copy_kinds": pol.CopyKinds, "sync_methods": pol.SyncMethods, "public": pol.PublicProject,
 			"allow_registries": pol.AllowRegistries, "auto_writes": pol.AllowAutoWrites, "auto_exec": pol.AllowAutoExec,
-			"default_preset": pol.DefaultPreset, "persist_universal": pol.PersistUniversal},
+			"default_preset": pol.DefaultPreset, "persist_universal": pol.PersistUniversal,
+			"windows_backends": pol.WindowsBackends},
 		"presets": flow.PresetNames()}
 }
 
@@ -508,7 +573,7 @@ func (g *Gateway) putFlowSettings(w http.ResponseWriter, r *http.Request, k *API
 		return e
 	}
 	allowedKeys := map[string]bool{"copy_kinds": true, "sync_methods": true, "public": true, "allow_registries": true,
-		"auto_writes": true, "auto_exec": true, "default_preset": true, "persist_universal": true}
+		"auto_writes": true, "auto_exec": true, "default_preset": true, "persist_universal": true, "windows_backends": true}
 	for key := range b {
 		if !allowedKeys[key] {
 			return newErr(400, "unknown setting", "invalid_request")
@@ -539,6 +604,10 @@ func (g *Gateway) putFlowSettings(w http.ResponseWriter, r *http.Request, k *API
 		return e
 	}
 	if e := list("sync_methods", g.Cfg.FlowSyncMethods, &s.SyncMethods); e != nil {
+		return e
+	}
+	// SECURITY: only backends the gateway offers, which never include codex-restricted (CWE-20).
+	if e := list("windows_backends", g.Cfg.FlowWindowsBackends, &s.WindowsBackends); e != nil {
 		return e
 	}
 	flag := func(key string, dst *bool) *apiErr {

@@ -229,6 +229,35 @@ Errors (fixed codes, never node text):
 While a call runs, a new copy (`POST …/workspace/sync` with a new version) and a delta answer 409
 `tool_in_progress`; while a copy or a delta runs, a call answers 409 `sync_in_progress` or `delta_in_progress`.
 
+### OS-named tools (ADR-035 U1 with ADR-033 N5, 2026-11-30)
+
+A project can hold a Linux (default) copy and a Windows copy at the same time. Each tool that works on a copy can
+then be called by an **OS-named** name that also picks the copy: `<os>.<toolkit>.<tool>`.
+
+| Name | Goes to |
+|---|---|
+| `linux.filesystem.read_file` | the default (Linux) copy, never the Windows one |
+| `windows.filesystem.read_file` | the Windows copy, never the Linux one |
+| `windows.exec.run_command` | the Windows copy's sandbox runner |
+| `gateway.context-pool.context_search` | tools that use no copy (gateway toolkits, internet tools) |
+
+- Toolkit part: the registry name, except `fs-workspace` → `filesystem`, `exec-sandbox` → `exec`, `os-linux` and
+  `os-windows` → `os`, `shell-session` → `shell`. Shown to people as `linux:filesystem`; the wire name uses dots
+  because many MCP clients refuse `:`.
+- **Strict routing:** a prefixed call runs only on that copy. If it is not ready the answer is `copy_os_unavailable`
+  (409); the gateway never falls back to the other OS. A prefixed name plus `"os"` in the body is 400.
+- **Plain names still work** with one copy. With both copies, a plain copy tool without `"os"` is
+  `os_prefix_required` (409) and the message lists the OS-named choices, so a model corrects itself. `"os":
+  "windows"` on a plain name still picks the Windows copy.
+- `GET .../workspace/tools?names=os` lists each copy tool once per ready copy (with `os` and the plain `tool`) and
+  the other tools once with the `gateway.` prefix, plus `copies` (`os`, `peer_id`, `base_version`, `online`).
+- Names are matched against a fixed grammar and the gateway's own tool table: an unknown prefix (`macos.`,
+  `universal.`), a registry name instead of the alias, or a prefix that does not fit the tool is `unknown_tool`
+  (404). `universal.<toolkit>.<tool>` names the universal sandbox copy (U2, node-workspace-sync.md); `macos.` comes with
+  macOS copies (U8).
+- Not yet: agent runs and MCP exec sessions still offer plain names (they use the default copy, as before); they
+  move to OS-named tools with the flow engine.
+
 ### File history of project copies (Go node 2026-11-17, Python node 2026-11-21)
 
 After each successful write tool on a project copy (`prj-<32 hex>`), the node appends one line to

@@ -1,0 +1,11 @@
+id: 2026-11-30_082147Z_local-ci-test-all_69adafd
+verdict: pass
+verdict_reason: Check whether the failures were the PR's or load.
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 69adafdd
+machine: pc

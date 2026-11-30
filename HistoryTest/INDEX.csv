@@ -1470,7 +1470,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_055927Z_gateway-drafts_c0e3755,2026-11-24T05:59:27Z,gateway-drafts,c0e3755,PR 636,cloud container,pass,6,0,2,Go gateway full module after U4a sync through drafts
 2026-11-24_060904Z_gateway-drafts_489eec1,2026-11-24T06:09:04Z,gateway-drafts,489eec1,PR 636,user PC (Windows),fail,,,,PC local-ci test-all on the U4a head
 2026-11-24_063904Z_gateway-drafts_1edafc5,2026-11-24T06:39:04Z,gateway-drafts,1edafc5,PR 636,user PC (Windows),pass,,,,PC local-ci 4/4 on the U4a head (incl. C++ re-build)
+2026-11-30_071307Z_gateway-windows-backends_58938d1,2026-11-30T07:13:07Z,gateway-windows-backends,58938d1,claude/project-thread-d5ie8a,cloud container,pass,2,0,0,Flow package and gateway tests for Windows sandbox backends
+2026-11-30_072615Z_gateway-tool-names_efe3a8f,2026-11-30T07:26:15Z,gateway-tool-names,efe3a8f,PR 637,cloud container,pass,6,0,2,Go gateway full module after OS-named tools
 2026-11-30_072753Z_winbox-codex_6934743,2026-11-30T07:27:53Z,winbox-codex,6934743,claude/project-thread-wzspdq,cloud container,pass,2,0,0,Cloud unit tests: p2p-winbox-codex contract + p2psandbox Codex backend (Linux)
+2026-11-30_073715Z_gateway-universal-copy_8bac7db,2026-11-30T07:37:15Z,gateway-universal-copy,8bac7db,PR 637,cloud container,pass,8,0,2,Gateway module and p2psandbox tests after the universal copy kind
+2026-11-30_074745Z_universal-container_2572afb,2026-11-30T07:47:45Z,universal-container,2572afb,PR 637,cloud container,pass,,,,"Universal sandbox container: setup, compose, pins and dependency scans"
 2026-11-30_075506Z_winbox-codex_5fe7f96,2026-11-30T07:55:06Z,winbox-codex,5fe7f96,claude/project-thread-wzspdq,user PC (Windows),pass,11,0,,"PC probes of p2p-winbox-codex without elevated setup (refusals, codex-restricted writes)"
 2026-11-30_081947Z_winbox-codex_a903e98,2026-11-30T08:19:47Z,winbox-codex,a903e98,claude/project-thread-wzspdq,user PC (Windows),pass,26,0,,"PC rebuild of p2p-winbox-codex (thin LTO, strip) + probes without setup + p2psandbox codex refusal"
+2026-11-30_082140Z_local-ci-test-all_69adafd,2026-11-30T08:21:40Z,local-ci-test-all,69adafd,PR 637,user PC (Windows),fail,0,2,,PC local-ci test-all on PR 637 head 69adafdd
+2026-11-30_082147Z_local-ci-test-all_69adafd,2026-11-30T08:21:47Z,local-ci-test-all,69adafd,PR 637,user PC (Windows),pass,2,0,,PC rerun of the two real-tool tests that failed in local-ci
 2026-11-30_082425Z_winbox-codex_84f1947,2026-11-30T08:24:25Z,winbox-codex,84f1947,PR 638,user PC (Windows),pass,21,0,,PC elevated escape probes of codex-elevated + p2psandbox codex-mode start-up checks
+2026-11-30_082735Z_codex-joint_0150275,2026-11-30T08:27:35Z,codex-joint,0150275,PR 637 with PR 638,user PC (Windows),pass,1,0,,p2psandbox.exe --check in codex-elevated mode on the PC (record for the joint check)
+2026-11-30_082736Z_codex-joint_0150275,2026-11-30T08:27:36Z,codex-joint,0150275,PR 637,cloud container,pass,2,0,0,Gateway parses the real codex-elevated record
+2026-11-30_085117Z_local-ci-other_69adafd,2026-11-30T08:51:17Z,local-ci-other,69adafd,PR 637,user PC (Windows),pass,3,0,,"PC local-ci desktop, volunteer-setup-ps1 and scripts on PR 637 head 69adafdd"
+2026-11-30_092759Z_local-ci-pr637_4c12185,2026-11-30T09:27:59Z,local-ci-pr637,4c12185,PR 637,user PC (Windows),pass,4,0,,PC local-ci on PR 637 head 4c121858: 4 of 4 checks passed

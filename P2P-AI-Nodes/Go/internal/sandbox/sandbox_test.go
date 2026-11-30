@@ -408,6 +408,28 @@ func TestServerVerifiesEnvelopes(t *testing.T) {
 	}
 }
 
+// TestCopyKind pins P2P_SANDBOX_COPY_KIND (ADR-035 U2): an allow-list, reported in info only when set.
+func TestCopyKind(t *testing.T) {
+	for _, ok := range []string{"", "universal"} {
+		if got, err := ParseCopyKind(ok); err != nil || got != ok {
+			t.Fatalf("%q: %q %v", ok, got, err)
+		}
+	}
+	// SECURITY: anything else stops the runner at start (fail closed, CWE-20).
+	for _, bad := range []string{"Universal", "linux", "windows", "universal ", "universal,linux"} {
+		if _, err := ParseCopyKind(bad); err == nil {
+			t.Fatalf("%q accepted", bad)
+		}
+	}
+	r := &Runner{}
+	if _, has := (&Server{Runner: r}).Info()["copy_kind"]; has {
+		t.Fatal("an OS runner reports a copy kind")
+	}
+	if got := (&Server{Runner: r, CopyKind: "universal"}).Info()["copy_kind"]; got != "universal" {
+		t.Fatalf("copy_kind: %v", got)
+	}
+}
+
 func TestServerAfterJobTamperStops(t *testing.T) {
 	g := newGW()
 	stopped := make(chan error, 1)

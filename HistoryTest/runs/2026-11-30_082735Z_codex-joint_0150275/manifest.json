@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c4c9f40119ea54f3eb5724beee937290437b4c49356471baf71ee06db9076439",
+   "size": 2048
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "43b506f6cadb2740a18d8672e014168243555518833b2d5e20cf101d87659064",
+   "size": 132
+  },
+  "logs/check-out.json": {
+   "sha256": "1ac08535a37f15583b58262347b44283aa1be8f8ad51928d16ef7f9acf3f6c14",
+   "size": 789
+  },
+  "results/summary.txt": {
+   "sha256": "dad2c861b3e6b9ab488a861b92177a314ed04169247a6d6d1305c4089bf39af0",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f794852114cc23911b7f2e0970a510f2814404f3ca22512434923766719e3f8a",
+  "run_id": "2026-11-30_082147Z_local-ci-test-all_69adafd"
+ },
+ "run": {
+  "area": "codex-joint",
+  "branch_or_pr": "PR 637 with PR 638",
+  "collected_utc": "2026-11-30T08:27:35Z",
+  "commit": "01502757",
+  "count_unit": "",
+  "date_utc": "2026-11-30T08:27:35Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_082735Z_codex-joint_0150275",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "p2psandbox.exe --check in codex-elevated mode on the PC (record for the joint check)",
+  "verdict": "pass",
+  "verdict_reason": "Joint interface check between PR 637 (gateway) and PR 638 (node side)."
+ },
+ "schema": 1
+}

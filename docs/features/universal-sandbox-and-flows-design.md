@@ -457,8 +457,8 @@ HistoryTest evidence. Releases stay paused.
 | Phase | What | Repository | Depends on |
 |---|---|---|---|
 | U0 | This design, ADR-035, Nexus Engine docs | P2P-AI, nexus-engine | (this PR) |
-| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](node-workspace-sync.md)); OS-named tools still to do | P2P-AI | S2 |
-| U2 | `universal-lite-debian12` image, persistent runner mode, compose service, options, isolation probe | P2P-AI | S4, S5 |
+| U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](node-workspace-sync.md)); **Built 2026-11-30:** OS-named tools for direct calls (`linux.`, `windows.`, `gateway.`; strict routing, `os_prefix_required`; agent runs and MCP follow with the flow engine); Windows sandbox backends for Windows copies (`vm`, `appcontainer`, Codex modes; with the Codex Windows sandbox helper) | P2P-AI | S2 |
+| U2 | `universal-lite-debian12` image, persistent runner mode, compose service, options, isolation probe. **Built 2026-11-30 (U2a):** copy kind `universal` on the gateway (placement, `universal.` tools, copy kinds policy) and `P2P_SANDBOX_COPY_KIND` in p2psandbox. **Built 2026-11-30 (U2b):** image `universal-lite-debian12`, overlay `compose.universal.yml`, `setup.sh --universal`; full and UBI 9 images, persistent copies (S5) and an isolation probe next | P2P-AI | S4, S5 |
 | U3 | Universal tool host: `filesystem`, `git`, `code`, `quality`, `build`, `sync` toolkits | P2P-AI | U1, U2 |
 | U4 | Sync push/pull/promote, conflict rules, portability checks, same-machine cache (`drafts`). **Built 2026-11-24 (U4a):** node copies of a draft and collections into the draft ([node-workspace-sync.md](node-workspace-sync.md)); portability checks and the cache still to do | P2P-AI | U1 |
 | U4b | `shared-volume` (read-only mounts + per-copy overlay, SMB share for the VM) and `git` (bundles through drafts) sync methods | P2P-AI | U4 |
@@ -483,7 +483,8 @@ HistoryTest evidence. Releases stay paused.
 | `go.yaml.in/yaml/v3` | v3.0.6 (already in `P2P-AI-Gateways/Go/go.mod`) | YAML header and pure YAML parsing (node walk that refuses aliases and tags) | checked 2026-11-23 with OSV, see the HistoryTest run |
 | Go TOML library (candidates `github.com/pelletier/go-toml/v2`, `github.com/BurntSushi/toml`) | picked and pinned in phase U5 | TOML header (form B) | checked when added (CLAUDE.md section 2) |
 | `encoding/json` | Go standard library | JSON form (D) | follows the Go toolchain's security releases |
-| Language servers, gitleaks, osv-scanner, semgrep, zig, mingw-w64, .NET SDK, JDK | to be pinned in phase U2/U7 | universal toolkits | checked when pinned (Section 2 of CLAUDE.md) |
+| pyright 1.1.414, typescript 5.9.3, typescript-language-server 5.3.0, gopls v0.24.0, gitleaks v8.30.1, osv-scanner v2.7.1 | pinned 2026-11-30 (U2b; `deploy/universal-tools/`, Dockerfile) | universal-lite image | OSV.dev 2026-11-30: none; govulncheck: none reachable |
+| semgrep, zig, mingw-w64, .NET SDK, JDK | to be pinned in phase U7 (universal-full) | universal toolkits | checked when pinned (Section 2 of CLAUDE.md) |
 
 No dependency is added by this design PR.
 
