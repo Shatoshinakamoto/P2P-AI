@@ -1472,3 +1472,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-24_063904Z_gateway-drafts_1edafc5,2026-11-24T06:39:04Z,gateway-drafts,1edafc5,PR 636,user PC (Windows),pass,,,,PC local-ci 4/4 on the U4a head (incl. C++ re-build)
 2026-11-30_072753Z_winbox-codex_6934743,2026-11-30T07:27:53Z,winbox-codex,6934743,claude/project-thread-wzspdq,cloud container,pass,2,0,0,Cloud unit tests: p2p-winbox-codex contract + p2psandbox Codex backend (Linux)
 2026-11-30_075506Z_winbox-codex_5fe7f96,2026-11-30T07:55:06Z,winbox-codex,5fe7f96,claude/project-thread-wzspdq,user PC (Windows),pass,11,0,,"PC probes of p2p-winbox-codex without elevated setup (refusals, codex-restricted writes)"
+2026-11-30_081947Z_winbox-codex_a903e98,2026-11-30T08:19:47Z,winbox-codex,a903e98,claude/project-thread-wzspdq,user PC (Windows),pass,26,0,,"PC rebuild of p2p-winbox-codex (thin LTO, strip) + probes without setup + p2psandbox codex refusal"

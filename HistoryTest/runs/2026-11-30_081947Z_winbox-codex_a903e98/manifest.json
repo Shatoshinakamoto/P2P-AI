@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8e66d82892afef0da669752fd25a05b5b1bd6e412599ef25e64c59877bc9ce2f",
+   "size": 2233
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5618e4ca9a78837a81ab1efbf501a16586ec00f5da65f6dab3b4068e3d53e25d",
+   "size": 143
+  },
+  "logs/build.log": {
+   "sha256": "d565327545fe0ad87d282cd36245658386184445111e32e1ca2db8214a54beb6",
+   "size": 38279
+  },
+  "logs/wb2.log": {
+   "sha256": "97ab1939ecf548f2d967fae6bcce6b8bcd19cb3d2d3ffe08f13560f842ea26b5",
+   "size": 367
+  },
+  "results/p2psandbox-check.txt": {
+   "sha256": "cb409d1fc8cdae6f2a5541e3fc501e997c319c451a8f2970d8e9503ebf2dd1ee",
+   "size": 675
+  },
+  "results/summary.txt": {
+   "sha256": "a9a87f2697e24ad3a482fed74bf41c9561597e4fa63e6c0b1637f612abe373e3",
+   "size": 288
+  },
+  "results/wb2-out/results.json": {
+   "sha256": "731ca060fef437dd320a9f2bd0addc44e7a602b7803173ea8eaf60c7c515a158",
+   "size": 2395
+  },
+  "results/wb2-out/summary.txt": {
+   "sha256": "5e1be292442fd5288473fce30d1c6f7b40ea0672bc9bb3b8af84d44abb03e23e",
+   "size": 359
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60117c5059dbc8ab4c9a2f1f4b3d5c88badf54c7d5fb95a323302e1503695e3b",
+  "run_id": "2026-11-30_075506Z_winbox-codex_5fe7f96"
+ },
+ "run": {
+  "area": "winbox-codex",
+  "branch_or_pr": "claude/project-thread-wzspdq",
+  "collected_utc": "2026-11-30T08:19:47Z",
+  "commit": "a903e98e",
+  "count_unit": "",
+  "date_utc": "2026-11-30T08:19:47Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_081947Z_winbox-codex_a903e98",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 26,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Add Codex Windows sandbox support",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC rebuild of p2p-winbox-codex (thin LTO, strip) + probes without setup + p2psandbox codex refusal",
+  "verdict": "pass",
+  "verdict_reason": "All checks pass; the elevated probes still need the one-time setup."
+ },
+ "schema": 1
+}

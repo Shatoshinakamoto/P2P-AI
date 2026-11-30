@@ -1,0 +1,13 @@
+p2psandbox.exe --check with P2P_SANDBOX_BACKEND=codex-elevated, helper from this build, work dir under %LOCALAPPDATA%, setup not done:
+p2psandbox: backend codex-elevated: the network check runs as a probe through the backend
+p2psandbox: codex-elevated is not set up on this computer: run p2p-winbox-codex.exe --setup once
+exit 2   (expected: refuse, exit 2)
+
+P2P_SANDBOX_BACKEND=codex-restricted:
+p2psandbox: P2P_SANDBOX_BACKEND must be vm or codex-elevated
+exit 2   (expected)
+
+Release exe sizes with lto=thin, strip=symbols (were ~79 MB each):
+codex-command-runner.exe         8,776,704
+codex-windows-sandbox-setup.exe 18,609,664
+p2p-winbox-codex.exe             9,693,696
