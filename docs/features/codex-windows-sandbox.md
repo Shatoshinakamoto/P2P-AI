@@ -234,3 +234,12 @@ CDLA-Permissive-2.0 (webpki-roots) and one MPL-2.0 (option-ext, used unmodified)
   job reached a loopback listener; direct check: outbound blocked ("Bad access"), loopback reached; with the old
   helper Winsock failed to load
   ([HistoryTest/runs/2026-11-30_103605Z_winbox-codex_5c0a7ee](../../HistoryTest/runs/2026-11-30_103605Z_winbox-codex_5c0a7ee/RUN.md)).
+- PC, 2026-11-30, after `--setup` with P2P-AI's WFP block: a job can reach neither a 127.0.0.1 listener nor the
+  internet ("Bad access" both); native end-to-end 9/9 (runner start-up proof, node over `sandbox_addr`, Windows copy
+  on `codex-elevated`, `windows.exec.run_command`, runs as the sandbox account, `[vm]`-only flow refused); Windows
+  unit tests 4/4
+  ([HistoryTest/runs/2026-11-30_111852Z_winbox-codex_de98a60](../../HistoryTest/runs/2026-11-30_111852Z_winbox-codex_de98a60/RUN.md)).
+- PC, 2026-11-30, Docker Desktop: the `compose.windows-host.yml` bridge path 6/6 (runner on loopback only, bridge to
+  `host.docker.internal`, a no-network client in the node's group reads the runner through the socket, another group
+  is refused)
+  ([HistoryTest/runs/2026-11-30_111853Z_winbox-codex_de98a60](../../HistoryTest/runs/2026-11-30_111853Z_winbox-codex_de98a60/RUN.md)).

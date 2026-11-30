@@ -1,0 +1,11 @@
+id: 2026-11-30_111853Z_winbox-codex_de98a60
+verdict: pass
+verdict_reason: not recorded
+passed: 6
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: de98a60d
+machine: pc
