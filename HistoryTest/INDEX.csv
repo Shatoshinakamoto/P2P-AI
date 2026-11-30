@@ -1481,3 +1481,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_085117Z_local-ci-other_69adafd,2026-11-30T08:51:17Z,local-ci-other,69adafd,PR 637,user PC (Windows),pass,3,0,,"PC local-ci desktop, volunteer-setup-ps1 and scripts on PR 637 head 69adafdd"
 2026-11-30_092759Z_local-ci-pr637_4c12185,2026-11-30T09:27:59Z,local-ci-pr637,4c12185,PR 637,user PC (Windows),pass,4,0,,PC local-ci on PR 637 head 4c121858: 4 of 4 checks passed
 2026-11-30_114947Z_universal-image_afefefe,2026-11-30T11:49:47Z,universal-image,afefefe,main (PR 637),user PC (Windows),pass,1,0,,Universal sandbox image built on the PC and its tools checked
+2026-11-30_120816Z_universal-image_592323a,2026-11-30T12:08:16Z,universal-image,592323a,PR 639,user PC (Windows),pass,1,0,,Universal image rebuilt with the gitleaks version fix

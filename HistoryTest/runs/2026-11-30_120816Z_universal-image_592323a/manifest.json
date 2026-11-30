@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bb71dde6fd60dc1b844b3c6e0cc9fee2aea8c877917dcfeaf1fb6899dbeaf3c5",
+   "size": 1932
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e2df7dda5ea8a5a6ffac7670b162d0c7916ff113aca25f99607befbb6be89521",
+   "size": 136
+  },
+  "logs/build.log": {
+   "sha256": "e4fbd9c2e84a3cf0c30bc94d9dbf9b4561ebffefed65640604811d00dbb60dd7",
+   "size": 29697
+  },
+  "logs/smoke.log": {
+   "sha256": "b0d87efac86f47a4eeb1590408456e168e8e9ded7ed94fae1aa251a99cc2b443",
+   "size": 2852
+  },
+  "projects/input/build.ps1": {
+   "sha256": "1802134662e44986e1399d4b9c0ca8e495cfeccc62b625a9eaf8d0c0a45f2c20",
+   "size": 1357
+  },
+  "results/summary.txt": {
+   "sha256": "a4a2b008ed5d02f9e54f0b16100d32b6e6649c8ae9e06a0cbb1823b5d5bc692a",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "91e918061d52f865f555d6fa63593b72d93309099f893e49f040070c29ca9332",
+  "run_id": "2026-11-30_114947Z_universal-image_afefefe"
+ },
+ "run": {
+  "area": "universal-image",
+  "branch_or_pr": "PR 639",
+  "collected_utc": "2026-11-30T12:08:16Z",
+  "commit": "592323a4",
+  "count_unit": "",
+  "date_utc": "2026-11-30T12:08:16Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_120816Z_universal-image_592323a",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Universal image rebuilt with the gitleaks version fix",
+  "verdict": "pass",
+  "verdict_reason": "Confirms the fix found by the first PC build."
+ },
+ "schema": 1
+}

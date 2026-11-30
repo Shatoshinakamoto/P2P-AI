@@ -1,0 +1,11 @@
+id: 2026-11-30_120816Z_universal-image_592323a
+verdict: pass
+verdict_reason: Confirms the fix found by the first PC build.
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 592323a4
+machine: pc
