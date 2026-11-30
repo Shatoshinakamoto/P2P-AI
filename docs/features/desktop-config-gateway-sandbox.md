@@ -170,5 +170,6 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 
 * Cloud run for P1: see [HistoryTest](../../HistoryTest/README.md) (`*_p1-stun-master_*` run folders).
 * PC local-ci for P1: [2026-11-30_194722Z_local-ci-pr640_0fcddd2](../../HistoryTest/runs/2026-11-30_194722Z_local-ci-pr640_0fcddd2/RUN.md).
-* Cloud run for P2: `*_p2-pickers_*` run folders; the PC local-ci run for the P2 PR once it has run. A Windows click
+* Cloud run for P2: [2026-11-30_200528Z_p2-pickers_5825737](../../HistoryTest/runs/2026-11-30_200528Z_p2-pickers_5825737/RUN.md)
+  (273 passed); PC local-ci: [2026-11-30_210519Z_local-ci-pr641_fab44c4](../../HistoryTest/runs/2026-11-30_210519Z_local-ci-pr641_fab44c4/RUN.md) (4/4). A Windows click
   through of Set up, Start runner and a Windows job is still to do on the PC.
