@@ -1,0 +1,11 @@
+id: 2026-11-30_082736Z_codex-joint_0150275
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.0
+commit: 01502757
+machine: cloud

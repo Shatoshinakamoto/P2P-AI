@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e14f2a0e2fcd8ecbc4ff748c82d0f5d8dbc99b7c40354b2e763ae3b126b2ba0e",
+   "size": 1441
+  },
+  "command.txt": {
+   "sha256": "47939b8025eaa18b4a990c492d65ed12beb741f4f3de76440efc0efb6c61e917",
+   "size": 194
+  },
+  "environment.md": {
+   "sha256": "5dc8a05890b00ad227ed5b392abb896c19f67f35353a28ba9c72d1bc9debe8de",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "c1e61a723e6113509a7afdca5450da6262f30af87edbfe24ee226207709d4786",
+   "size": 240
+  },
+  "results/summary.txt": {
+   "sha256": "abce4b39ee41e927402a1202bcb3620a5d9d022a1c26fe500aeb90b5167b7e48",
+   "size": 219
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd046546fe3358b8c1b84245a6eaf3f10ca3b4b9e2901e73cb97902fe30a19e0",
+  "run_id": "2026-11-30_082735Z_codex-joint_0150275"
+ },
+ "run": {
+  "area": "codex-joint",
+  "branch_or_pr": "PR 637",
+  "collected_utc": "",
+  "commit": "01502757",
+  "count_unit": "tests",
+  "date_utc": "2026-11-30T08:27:36Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_082736Z_codex-joint_0150275",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway parses the real codex-elevated record",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
