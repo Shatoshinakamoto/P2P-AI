@@ -1,3 +1,10 @@
+## 2026-11-30 - Universal image: gitleaks reports its version
+
+### Fixed
+- `deploy/Dockerfile.sandbox.universal-lite-debian12`: gitleaks is built with its version set at link time, so
+  `gitleaks version` prints `v8.30.1` instead of a placeholder (found in the first PC build,
+  [HistoryTest run](../HistoryTest/runs/2026-11-30_114947Z_universal-image_afefefe/RUN.md)).
+
 ## 2026-11-30 - Go gateway: Windows sandbox backends (with the Codex Windows sandbox), OS-named tools and the universal copy
 
 ### Added
