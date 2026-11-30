@@ -154,6 +154,7 @@ tool checks), `compose-hardening-check.py --running` 28/28.
 | Go gateway | `GATEWAY_WORKSPACE_SYNC`, `GATEWAY_WORKSPACE_TOOLS` | `true` ([node-workspace-sync.md](node-workspace-sync.md), [node-workspace-tools.md](node-workspace-tools.md)) |
 | Go gateway | `GATEWAY_EXEC` | `all` (any key with the editor role) or `admin` (admin keys only); `off` turns these tools off |
 | Go node | `sandbox_socket` (`P2P_NODE_SANDBOX_SOCKET`) | the runner's socket ([sandbox-runner.md](sandbox-runner.md)) |
+| Go node on Windows, no container | `sandbox_addr` (`127.0.0.1:<port>`, `node.json` only) | a Windows runner on the same computer, for example `p2psandbox.exe` with `P2P_SANDBOX_BACKEND=codex-elevated` ([codex-windows-sandbox.md](codex-windows-sandbox.md)) |
 | Runner | `P2P_SANDBOX_MAX_WORKSPACE_FILES`, `P2P_SANDBOX_MAX_WORKSPACE_BYTES` | defaults 4096 and 32 MiB; `0` turns snapshots off ([p2psandbox.md](../commands/p2psandbox.md)) |
 
 The runner image decides which programs exist: the base image has Python 3.13; the `dev-core` images add git, gcc,

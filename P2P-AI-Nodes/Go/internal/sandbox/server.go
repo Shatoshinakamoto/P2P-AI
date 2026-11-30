@@ -53,6 +53,13 @@ type Server struct {
 	// network (gateways only send run_job to "none"). Empty is reported as "present": the
 	// value must be proven, not assumed (fail closed).
 	Network string
+	// Isolation, Backend and Backends describe how a Windows runner isolates jobs (ADR-036,
+	// NODE-SPEC section 3): "container" + "vm" for the VM's runner, "host-os" + "codex-elevated"
+	// for a desktop runner on the Codex backend. Left empty on Linux, where the record stays as
+	// before (a record without isolation means container). Backends must contain Backend.
+	Isolation string
+	Backend   string
+	Backends  []string
 	// CopyKind is the project copy kind this runner serves (ADR-035 U2): "universal" for the
 	// universal sandbox container, "" for an OS runner. Reported in info as "copy_kind"; the
 	// gateway places universal copies only on such runners and other copies never there.
@@ -106,6 +113,11 @@ func (s *Server) Info() map[string]any {
 		"features": features, "platform": s.Platform,
 		// Job confinement (confine_linux.go): "landlock" with its kernel ABI, or "none".
 		"confinement": s.Runner.Confinement(), "landlock_abi": s.Runner.ConfineABI}
+	if s.Backend != "" {
+		// SECURITY: the gateway allow-lists these and refuses a record whose backend does not match its
+		// isolation, so a runner cannot claim a stronger backend by accident (NIST AC-4).
+		info["isolation"], info["backend"], info["backends"] = s.Isolation, s.Backend, s.Backends
+	}
 	if s.CopyKind != "" {
 		info["copy_kind"] = s.CopyKind
 	}

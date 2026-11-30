@@ -1,0 +1,11 @@
+id: 2026-11-30_075506Z_winbox-codex_5fe7f96
+verdict: pass
+verdict_reason: All checks that do not need elevated setup pass on the target OS.
+passed: 11
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5fe7f965
+machine: pc

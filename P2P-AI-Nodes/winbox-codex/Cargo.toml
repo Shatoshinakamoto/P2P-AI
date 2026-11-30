@@ -1,0 +1,95 @@
+# p2p-winbox-codex: P2P-AI's helper program around OpenAI Codex's Windows sandbox (ADR-036,
+# docs/features/codex-windows-sandbox.md, docs/commands/p2p-winbox-codex.md).
+#
+# It is its own Cargo workspace (the empty [workspace] table below) so that its Cargo.lock, and
+# therefore every third-party version it ships, is reviewed and scanned on its own (NIST SSDF
+# PS.3, SR-3) instead of riding along with another project's lockfile.
+#
+# SECURITY: every Codex crate is pinned to one release tag; a bump is a deliberate change that
+# re-runs the PC tests and the dependency scan (docs/features/codex-windows-sandbox.md section 5).
+
+[package]
+name = "p2p-winbox-codex"
+version = "0.1.0"
+edition = "2024"
+# Our own code is Apache-2.0 like the code it wraps, so the copied runner and setup sources
+# (vendor/codex/, unchanged apart from the header) and our code share one licence.
+license = "Apache-2.0"
+publish = false
+build = "build.rs"
+
+[workspace]
+
+[[bin]]
+# The program P2P-AI's runners call: one JSON request on stdin, one JSON result on stdout.
+name = "p2p-winbox-codex"
+path = "src/main.rs"
+
+[[bin]]
+# Codex's per-command runner, started by the library as the sandbox user in elevated mode. The
+# library looks for it beside the calling program under exactly this file name.
+name = "codex-command-runner"
+path = "vendor/codex/command_runner/main.rs"
+test = false
+
+[[bin]]
+# Codex's one-time setup program (creates the sandbox accounts, firewall/WFP rules and ACLs).
+# The library starts it elevated (UAC prompt) the first time elevated mode is used.
+name = "codex-windows-sandbox-setup"
+path = "vendor/codex/setup_main/main.rs"
+test = false
+
+[dependencies]
+# serde + serde_json: the stdin/stdout contract. Both are the de-facto standard, maintained by
+# the serde-rs team, and already in the Codex dependency graph.
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+# base64: output bytes are not always UTF-8, so stdout/stderr travel base64-encoded.
+base64 = "0.22.1"
+
+[target.'cfg(windows)'.dependencies]
+# SECURITY: the Codex crates below come from github.com/openai/codex at tag rust-v0.172.0
+# (commit 3d86e43b075adeba2193ec5c22ac92f55afd82e6), Apache-2.0. They are not published on
+# crates.io, so a git tag is the only pin; Cargo.lock records the exact commit.
+codex-windows-sandbox = { git = "https://github.com/openai/codex", tag = "rust-v0.172.0" }
+codex-protocol = { git = "https://github.com/openai/codex", tag = "rust-v0.172.0" }
+codex-utils-absolute-path = { git = "https://github.com/openai/codex", tag = "rust-v0.172.0" }
+# Used by the copied command runner (vendor/codex/command_runner).
+codex-utils-pty = { git = "https://github.com/openai/codex", tag = "rust-v0.172.0" }
+codex-utils-process = { git = "https://github.com/openai/codex", tag = "rust-v0.172.0" }
+anyhow = "1.0.100"
+tokio = { version = "1.53.3", features = ["sync", "rt", "macros", "signal", "time"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_JobObjects",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    # netblock.rs: our WFP loopback block for the offline sandbox account and its UAC launch.
+    "Win32_NetworkManagement_WindowsFilteringPlatform",
+    "Win32_Security_Authorization",
+    "Win32_System_Rpc",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[patch.crates-io]
+# The Codex crates are built against OpenAI's forks of these two crates (their workspace
+# patches them the same way); without the patch Cargo cannot resolve a `proxy` feature that
+# only the fork has. Pinned by commit.
+tokio-tungstenite = { git = "https://github.com/openai-oss-forks/tokio-tungstenite", rev = "7a920470d62138955446b64220c7609e46ad770e" }
+tungstenite = { git = "https://github.com/openai-oss-forks/tungstenite-rs", rev = "e19950ef7828cb311e6d51a6bedcebf0192e055c" }
+
+[profile.release]
+# SECURITY: overflow checks stay on in release builds (CWE-190); panics abort so a panic
+# cannot leave a half-set-up sandbox running in an unwinding thread.
+overflow-checks = true
+panic = "abort"
+# Size: the three programs link the whole Codex library (~79 MB each without these). Thin LTO
+# drops unused code across crates and strip removes symbol tables; neither changes behaviour.
+lto = "thin"
+strip = "symbols"

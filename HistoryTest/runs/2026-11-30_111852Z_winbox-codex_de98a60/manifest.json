@@ -1,0 +1,110 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9bc2f7f806c532c6852bfb471c2db30bf27460929b1815e6ce178d014f5c9e35",
+   "size": 3169
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a16b4f6faaa0afa4764014751957afe674b85bc03f3279d9512258214fd54e78",
+   "size": 133
+  },
+  "logs/e2e.log": {
+   "sha256": "8a8f7f22cdedd9da06ca29be192078a4a26be9bb42b365a8773f9e531360784a",
+   "size": 1313
+  },
+  "logs/gateway.log": {
+   "sha256": "240506dad7560faeabbb1e43f673f9bac9cbaa64c85c060c1ce0b4ec14ff063c",
+   "size": 5481
+  },
+  "logs/gotest.log": {
+   "sha256": "336aab5b9afe886fecda738a3f59ebedd8fce695b201835e0a7eab827016dfce",
+   "size": 1006
+  },
+  "logs/node.log": {
+   "sha256": "16896c7a97c99b7c7d62b59e02208f6aa7a592d70a7941238e3ddf2670f65d94",
+   "size": 218
+  },
+  "logs/p2psandbox.log": {
+   "sha256": "c9e6e79f9fbfe56505380eb8e607db42c8e208399e6fb8e079f7145f53629cdd",
+   "size": 431
+  },
+  "logs/wb9-setup.log": {
+   "sha256": "73d9f634695d092ede4d97188ff14384a9d812613a63e1319e50aedc834fcca4",
+   "size": 1025
+  },
+  "projects/input/wb6-e2e.cmd": {
+   "sha256": "c0df3b8d290ebd32df8e27e3eb283cad3cc65b99a6f63975a1925ecd29ae17fd",
+   "size": 519
+  },
+  "projects/input/wb8_net.py": {
+   "sha256": "d82466e5aa06144d7e0957ec3852116e6b0fde2709bb44206d165e653eafc0a6",
+   "size": 2122
+  },
+  "projects/input/wb9-setup.cmd": {
+   "sha256": "5b4c4e29cfa24abd6df777dfad7441e3082c686f8a1325f0e6d13d107da3e4af",
+   "size": 932
+  },
+  "results/summary.txt": {
+   "sha256": "2522b52ebf26ada6c72810d5f1dc47d65fe014b69b9ee36677e939e4345493c0",
+   "size": 233
+  },
+  "results/wb9-net.json": {
+   "sha256": "5c122b034946006b2077d355fba494c38392cf0bc9745e6d6ead44a24eb75c0f",
+   "size": 821
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3321ec44f4702661046a6528f61bcfd24e7779a2f3422d287278090818a46033",
+  "run_id": "2026-11-30_103605Z_winbox-codex_5c0a7ee"
+ },
+ "run": {
+  "area": "winbox-codex",
+  "branch_or_pr": "638",
+  "collected_utc": "2026-11-30T11:18:52Z",
+  "commit": "de98a60d",
+  "count_unit": "",
+  "date_utc": "2026-11-30T11:18:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_111852Z_winbox-codex_de98a60",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 17,
+  "record": "imported",
+  "redactions": {
+   "logs/e2e.log": {
+    "username": 1
+   },
+   "logs/wb9-setup.log": {
+    "hostname": 1
+   },
+   "projects/input/wb6-e2e.cmd": {
+    "username": 1
+   },
+   "projects/input/wb9-setup.cmd": {
+    "username": 1
+   },
+   "results/wb9-net.json": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "codex windows sandbox thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Codex Windows: loopback block after setup, native e2e 9/9, Windows unit tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

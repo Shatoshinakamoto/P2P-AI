@@ -22,6 +22,10 @@
 //	P2P_SANDBOX_KILL_ALL              0 (default) | 1  -- after each job end every other process of this account;
 //	                                  only for a dedicated account (the VM's runner account), never a desktop user
 //	P2P_SANDBOX_ALLOW_NETWORK         0 (default) | 1  -- 1 is INSECURE, DEV ONLY (runs without the firewall check)
+//	P2P_SANDBOX_BACKEND               vm (default: the VM's runner, low-integrity job helper behind the VM firewall)
+//	                                  | codex-elevated (a desktop: every step runs through p2p-winbox-codex.exe as
+//	                                  Codex's offline sandbox account; ADR-036, docs/features/codex-windows-sandbox.md)
+//	P2P_SANDBOX_CODEX_HELPER          absolute path of p2p-winbox-codex.exe (required with codex-elevated)
 //	P2P_SANDBOX_LOG_FILE              absolute path of a .log file for the log and start-up messages (default stderr)
 //
 // --env-file reads these settings from a file instead (envfile.go): the VM's scheduled task starts the runner with
@@ -160,6 +164,29 @@ func openLogFile(path string) error {
 	return nil
 }
 
+// readBackend validates P2P_SANDBOX_BACKEND and, for codex-elevated, P2P_SANDBOX_CODEX_HELPER.
+//
+// SECURITY: allow-list of backends (fail closed on anything else, CWE-20); codex-restricted is not
+// offered at all, because it does not limit reads or network and gateways never send it code. The
+// helper path must be an absolute drive-letter path to an existing p2p-winbox-codex.exe (CWE-426).
+func readBackend() (backend, helper string, err error) {
+	switch v := os.Getenv("P2P_SANDBOX_BACKEND"); v {
+	case "", sandbox.BackendVM:
+		return sandbox.BackendVM, "", nil
+	case sandbox.BackendCodexElevated:
+		helper = os.Getenv("P2P_SANDBOX_CODEX_HELPER")
+		if !winPathRe.MatchString(helper) || !strings.EqualFold(filepath.Base(helper), "p2p-winbox-codex.exe") {
+			return "", "", cfgError{"P2P_SANDBOX_CODEX_HELPER must be the absolute path of p2p-winbox-codex.exe"}
+		}
+		if fi, err := os.Stat(helper); err != nil || !fi.Mode().IsRegular() {
+			return "", "", cfgError{"P2P_SANDBOX_CODEX_HELPER does not name a file"}
+		}
+		return v, helper, nil
+	default:
+		return "", "", cfgError{"P2P_SANDBOX_BACKEND must be vm or codex-elevated"}
+	}
+}
+
 // listenAddr validates P2P_SANDBOX_LISTEN.
 func listenAddr() (string, error) {
 	v := os.Getenv("P2P_SANDBOX_LISTEN")
@@ -230,8 +257,17 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	if err != nil {
 		return die(2, err)
 	}
+	backend, codexHelper, err := readBackend()
+	if err != nil {
+		return die(2, err)
+	}
 	network := "none"
-	if err := sandbox.CheckNoNetwork(); err != nil {
+	// With the Codex backend jobs run as Codex's offline account, whose network is blocked by its own
+	// firewall and WFP rules; CodexCheck below proves it with a loopback probe instead of requiring
+	// the desktop's own firewall to block the runner's account (which would cut off the node itself).
+	if backend == sandbox.BackendCodexElevated {
+		log.Printf("p2psandbox: backend codex-elevated: the network check runs as a probe through the backend")
+	} else if err := sandbox.CheckNoNetwork(); err != nil {
 		if !allowNet {
 			return die(2, err)
 		}
@@ -255,6 +291,11 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	killAll, err := envFlag("P2P_SANDBOX_KILL_ALL", false)
 	if err != nil {
 		return die(2, err)
+	}
+	// SECURITY: KILL_ALL ends every process of the runner's account; on a desktop (the Codex backend)
+	// that would be the user's own programs, so the two cannot be combined.
+	if killAll && backend == sandbox.BackendCodexElevated {
+		return die(2, cfgError{"P2P_SANDBOX_KILL_ALL cannot be used with P2P_SANDBOX_BACKEND=codex-elevated"})
 	}
 	path, err := jobPath()
 	if err != nil {
@@ -287,7 +328,20 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	if err != nil {
 		return die(2, fmt.Errorf("cannot find the runner's own program: %w", err))
 	}
-	if err := sandbox.ConfineCheck(exe, work); err != nil {
+	if backend == sandbox.BackendCodexElevated {
+		// SECURITY: the backend is proven end to end (setup done, a probe runs as another account,
+		// a loopback connection fails) before the runner reports it (fail closed, NIST SI-6).
+		if err := sandbox.CodexCheck(codexHelper, work); err != nil {
+			return die(2, err)
+		}
+		runner.CodexHelper = codexHelper
+		// The helper's home (its one-time setup) is under this process's own LOCALAPPDATA; steps
+		// run with LOCALAPPDATA inside their workspace, so the runner hands the real one over.
+		runner.CodexHome, runner.CodexProfile = os.Getenv("LOCALAPPDATA"), os.Getenv("USERPROFILE")
+		if !filepath.IsAbs(runner.CodexHome) || !filepath.IsAbs(runner.CodexProfile) {
+			return die(2, errors.New("codex-elevated needs LOCALAPPDATA and USERPROFILE (the helper's setup and the protected profile)"))
+		}
+	} else if err := sandbox.ConfineCheck(exe, work); err != nil {
 		return die(2, err)
 	}
 	runner.ConfineExe = exe
@@ -296,6 +350,12 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		return die(2, err)
 	}
 	srv := &sandbox.Server{Runner: runner, Verifier: node.NewEnvelopeVerifier(gid, pub), Platform: plat, Network: network}
+	// How this runner isolates jobs, for the gateway's backend routing (NODE-SPEC section 3, ADR-036).
+	if backend == sandbox.BackendCodexElevated {
+		srv.Isolation, srv.Backend, srv.Backends = "host-os", backend, []string{backend}
+	} else {
+		srv.Isolation, srv.Backend, srv.Backends = "container", sandbox.BackendVM, []string{sandbox.BackendVM}
+	}
 	if checkOnly {
 		out, _ := json.MarshalIndent(srv.Info(), "", "  ")
 		fmt.Println(string(out))

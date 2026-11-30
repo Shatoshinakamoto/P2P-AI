@@ -1,0 +1,21 @@
+19/19 passed (elevated=True, setup_complete=True)
+PASS check_runs
+PASS restricted_refused_for_model
+PASS bat_refused
+PASS network_true_refused
+PASS cwd_outside_refused
+PASS device_path_refused
+PASS restricted_ran
+PASS restricted_write_inside_ok
+PASS info_restricted_write_everyone_folder
+PASS restricted_write_user_profile_blocked
+PASS elevated_runs_as_other_account
+PASS elevated_cannot_read_user_profile
+PASS elevated_deny_read_respected
+PASS elevated_write_inside_ok
+PASS info_elevated_write_everyone_folder
+PASS elevated_write_user_profile_blocked
+PASS elevated_loopback_blocked
+PASS elevated_outbound_blocked
+PASS elevated_wall_time_enforced
+exit 0 

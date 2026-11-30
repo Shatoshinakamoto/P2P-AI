@@ -40,6 +40,9 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/release-pc.md](commands/release-pc.md) | `scripts/release-pc.ps1`: run one release stage on the Windows PC with secrets read privately |
 | [commands/third-party-notices.md](commands/third-party-notices.md) | `scripts/third_party_notices.py`: licence gate and `THIRD-PARTY-NOTICES.txt` for a Tauri app |
 | [files/licence-review.md](files/licence-review.md) | Licence review of what ships: the installer allow-list, results per app and image, open items |
+| [features/codex-windows-sandbox.md](features/codex-windows-sandbox.md) | OpenAI Codex's Windows sandbox as an opt-in Windows backend (ADR-036): the helper `p2p-winbox-codex.exe`, `codex-elevated` and `codex-restricted`, how it works with the universal sandbox's Windows copies (added 2026-11-30) |
+| [commands/p2p-winbox-codex.md](commands/p2p-winbox-codex.md) | `p2p-winbox-codex.exe`: every option, the JSON request and result, exit codes, updating the Codex tag |
+| [commands/codex-windows-e2e.md](commands/codex-windows-e2e.md) | `scripts/codex_windows_e2e.py`: native Windows end-to-end check of the Codex sandbox backend (gateway, runner, node with `sandbox_addr`) |
 | [features/container-engines.md](features/container-engines.md) | Docker or Podman: one setting (`P2P_CONTAINER_ENGINE`, `setup.sh --engine`) for setup, `p2p.py` and the release scripts; Podman differences and the rootless-only network rule |
 | [features/local-ci.md](features/local-ci.md) | Automatic checks without GitHub Actions: `scripts/local_ci.py` runs the old CI checks on the owner's PC and posts commit statuses to PRs in all three repos |
 | [release-variants.md](release-variants.md) | What ships and which choices are variants or opt-ins: node languages, sandbox OS (single and multi), Ollama and toolkit presets, gateway languages, web, presets, executables |

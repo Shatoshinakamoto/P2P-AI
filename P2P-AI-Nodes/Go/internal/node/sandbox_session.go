@@ -46,7 +46,7 @@ const (
 func (n *Node) handleSession(e *Envelope, cmd map[string]any) {
 	cid, typ := str(cmd, "command_id"), str(cmd, "type")
 	body := sub(cmd, typ)
-	if n.Cfg.SandboxSocket == "" {
+	if !n.hasSandbox() {
 		// SECURITY: deny by default; this node has no sandbox (CM-7).
 		n.result(cid, false, "permission_denied", "sandbox_disabled", nil)
 		return

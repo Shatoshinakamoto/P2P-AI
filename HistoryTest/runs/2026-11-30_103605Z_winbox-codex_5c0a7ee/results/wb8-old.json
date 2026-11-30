@@ -1,0 +1,24 @@
+{
+ "whoami": {
+  "helper_exit": 0,
+  "exit_code": 0,
+  "error": null,
+  "stdout": "[REDACTED:hostname]\\codexsandboxoffline\r\n",
+  "stderr": ""
+ },
+ "loopback": {
+  "helper_exit": 0,
+  "exit_code": 7,
+  "error": null,
+  "stdout": "",
+  "stderr": "* failed to open socket: The requested service provider could not be loaded or initialized.\r\n* connect to  port 0 from  port 0 failed: No error\r\n* Failed to connect to 127.0.0.1:58544 after 2 ms: Could not connect to server\r\n* closing connection #0\r\n"
+ },
+ "loopback_listener_hits": 0,
+ "outbound": {
+  "helper_exit": 0,
+  "exit_code": 7,
+  "error": null,
+  "stdout": "",
+  "stderr": "* failed to open socket: The requested service provider could not be loaded or initialized.\r\n* connect to  port 0 from  port 0 failed: No error\r\n* Failed to connect to 1.1.1.1:443 after 2 ms: Could not connect to server\r\n* closing connection #0\r\n"
+ }
+}

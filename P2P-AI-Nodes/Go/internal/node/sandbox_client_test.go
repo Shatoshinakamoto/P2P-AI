@@ -64,6 +64,23 @@ func startRunnerAt(t *testing.T, f *fakeRunner, sock string) func() {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return serveRunner(t, f, ln, func() { _ = os.Remove(sock) })
+}
+
+// startRunnerTCP serves f on a loopback TCP port, as a Windows runner does, and returns its address.
+func startRunnerTCP(t *testing.T, f *fakeRunner) string {
+	t.Helper()
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	serveRunner(t, f, ln, func() {})
+	return ln.Addr().String()
+}
+
+// serveRunner serves the fake runner on ln and returns a func that stops it.
+func serveRunner(t *testing.T, f *fakeRunner, ln net.Listener, cleanup func()) func() {
+	t.Helper()
 	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/v1/sandbox/info":
@@ -123,7 +140,7 @@ func startRunnerAt(t *testing.T, f *fakeRunner, sock string) func() {
 		}
 	})}
 	go func() { _ = srv.Serve(ln) }()
-	stop := func() { _ = srv.Close(); _ = os.Remove(sock) }
+	stop := func() { _ = srv.Close(); cleanup() }
 	t.Cleanup(stop)
 	return stop
 }
@@ -547,5 +564,55 @@ func TestPublicNetworkOriginRefusedUnlessOptedIn(t *testing.T) {
 	waitFor(t, func() bool { return gw.Result("pn3") != nil })
 	if gw.Result("pn3")["ok"] != true {
 		t.Fatalf("owner origin: %v", gw.Result("pn3"))
+	}
+}
+
+// TestRunJobOverLoopbackAddr: a node running natively on Windows reaches its runner at sandbox_addr
+// (loopback TCP) and forwards the signed envelope exactly as over a Unix socket (ADR-036).
+func TestRunJobOverLoopbackAddr(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{}
+	n.Cfg.SandboxAddr = startRunnerTCP(t, f)
+	cycle(t, n)
+	if sb := sub(gw.Caps, "sandbox"); str(sb, "network") != "none" {
+		t.Fatalf("capabilities sandbox record = %v", gw.Caps["sandbox"])
+	}
+	env := gw.Envelope(runJob("rja1", ""), EnvOpts{})
+	gw.mu.Lock()
+	gw.Queue = append(gw.Queue, env)
+	gw.mu.Unlock()
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("rja1") != nil })
+	if r := gw.Result("rja1"); r["ok"] != true {
+		t.Fatalf("result = %v", r)
+	}
+	if got := f.got(); len(got) != 1 || str(got[0], "signature_hex") != env.SignatureHex {
+		t.Fatalf("forwarded envelope = %v", got)
+	}
+}
+
+// TestSandboxAddrConfigValidation: only 127.0.0.1 with a port from 1024 to 65535, never together
+// with sandbox_socket (SECURITY: loopback only, CWE-923).
+func TestSandboxAddrConfigValidation(t *testing.T) {
+	parse := func(extra map[string]any) (Config, error) {
+		m := map[string]any{"node_name": "t", "gateway_url": "http://127.0.0.1:1", "gateway_id": "gw-1",
+			"gateway_public_key_hex": hexStr(make([]byte, 32))}
+		for k, v := range extra {
+			m[k] = v
+		}
+		raw, _ := json.Marshal(m)
+		return ParseConfig(raw)
+	}
+	if c, err := parse(map[string]any{"sandbox_addr": "127.0.0.1:7400"}); err != nil || c.SandboxAddr != "127.0.0.1:7400" {
+		t.Fatalf("valid sandbox_addr: %v %q", err, c.SandboxAddr)
+	}
+	for _, bad := range []string{"0.0.0.0:7400", "192.168.1.5:7400", "localhost:7400", "127.0.0.1:80", "127.0.0.1:70000",
+		"127.0.0.1:07400", "[::1]:7400", "127.0.0.1:7400/x", "127.0.0.1"} {
+		if _, err := parse(map[string]any{"sandbox_addr": bad}); err == nil {
+			t.Fatalf("sandbox_addr %q accepted", bad)
+		}
+	}
+	if _, err := parse(map[string]any{"sandbox_addr": "127.0.0.1:7400", "sandbox_socket": "/run/s.sock"}); err == nil {
+		t.Fatal("sandbox_addr together with sandbox_socket accepted")
 	}
 }

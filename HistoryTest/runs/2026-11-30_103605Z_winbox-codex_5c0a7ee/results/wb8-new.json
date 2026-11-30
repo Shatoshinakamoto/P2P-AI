@@ -1,0 +1,24 @@
+{
+ "whoami": {
+  "helper_exit": 0,
+  "exit_code": 0,
+  "error": null,
+  "stdout": "[REDACTED:hostname]\\codexsandboxoffline\r\n",
+  "stderr": ""
+ },
+ "loopback": {
+  "helper_exit": 0,
+  "exit_code": 56,
+  "error": null,
+  "stdout": "",
+  "stderr": "*   Trying 127.0.0.1:55102...\r\n* Established connection to 127.0.0.1 (127.0.0.1 port 55102) from 127.0.0.1 port 58304 \r\n* using HTTP/1.x\r\n> GET / HTTP/1.1\r\r\n> Host: 127.0.0.1:55102\r\r\n> User-Agent: curl/8.22.0\r\r\n> Accept: */*\r\r\n> \r\r\n* Request completely sent off\r\n* Recv failure: Connection was reset\r\n* closing connection #0\r\n"
+ },
+ "loopback_listener_hits": 1,
+ "outbound": {
+  "helper_exit": 0,
+  "exit_code": 7,
+  "error": null,
+  "stdout": "",
+  "stderr": "*   Trying 1.1.1.1:443...\r\n* connect to 1.1.1.1 port 443 from 0.0.0.0 port 58310 failed: Bad access\r\n* Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server\r\n* closing connection #0\r\n"
+ }
+}

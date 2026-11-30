@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd P2P-AI-Nodes/winbox-codex && cargo test 2>&1 | tail -20 && cd ../Go && go test ./internal/sandbox ./cmd/p2psandbox -count=1 && GOOS=windows go test -c -o /dev/null ./internal/sandbox && GOOS=windows go test -c -o /dev/null ./cmd/p2psandbox && echo windows-compile-ok

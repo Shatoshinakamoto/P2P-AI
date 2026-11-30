@@ -1,0 +1,31 @@
+=== setup 
+{"ok":true,"version":1}
+setup exit 0 
+=== check 
+{"backends":["codex-elevated","codex-restricted"],"codex":"rust-v0.172.0","os":"windows","setup_complete":true,"version":1}
+=== network 
+{
+ "whoami": {
+  "helper_exit": 0,
+  "exit_code": 0,
+  "error": null,
+  "stdout": "[REDACTED:hostname]\\codexsandboxoffline\r\n",
+  "stderr": ""
+ },
+ "loopback": {
+  "helper_exit": 0,
+  "exit_code": 7,
+  "error": null,
+  "stdout": "",
+  "stderr": "*   Trying 127.0.0.1:59944...\r\n* connect to 127.0.0.1 port 59944 from 0.0.0.0 port 60356 failed: Bad access\r\n* Failed to connect to 127.0.0.1:59944 after 0 ms: Could not connect to server\r\n* closing connection #0\r\n"
+ },
+ "loopback_listener_hits": 0,
+ "outbound": {
+  "helper_exit": 0,
+  "exit_code": 7,
+  "error": null,
+  "stdout": "",
+  "stderr": "*   Trying 1.1.1.1:443...\r\n* connect to 1.1.1.1 port 443 from 0.0.0.0 port 60378 failed: Bad access\r\n* Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server\r\n* closing connection #0\r\n"
+ }
+}
+DONE 

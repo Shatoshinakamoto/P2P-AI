@@ -1,0 +1,11 @@
+id: 2026-11-30_082425Z_winbox-codex_84f1947
+verdict: pass
+verdict_reason: Every isolation claim of codex-elevated that the docs make held on the target OS, and the runner fails closed on an unsafe work root.
+passed: 21
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 84f19476
+machine: pc

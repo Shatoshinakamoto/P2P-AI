@@ -1,0 +1,11 @@
+id: 2026-11-30_072753Z_winbox-codex_6934743
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 13.9
+commit: 6934743b60fe6818aea53a4dc72985786717181c
+machine: cloud

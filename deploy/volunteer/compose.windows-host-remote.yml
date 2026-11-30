@@ -1,0 +1,9 @@
+# deploy/volunteer/compose.windows-host-remote.yml -- with compose.windows-host.yml and a REMOTE gateway: the host
+# runner's node gets the same relay as p2p-node (compose.remote-gateway.yml), nothing more (NIST SC-7).
+services:
+  p2p-node-windows-host:
+    depends_on:
+      gateway-relay: { condition: service_healthy }
+    environment:
+      P2P_NODE_GATEWAY_PROXY: http://gateway-relay:3128
+    networks: [gw_internal, relay_internal]

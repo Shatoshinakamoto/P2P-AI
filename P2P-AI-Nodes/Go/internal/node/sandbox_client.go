@@ -62,12 +62,20 @@ var runGrantRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
 // about 20 MiB; this leaves room for operator-raised limits).
 const maxSandboxResponse = 96 << 20
 
+// hasSandbox reports whether a runner is configured, by Unix socket or by loopback address.
+func (n *Node) hasSandbox() bool { return n.Cfg.SandboxSocket != "" || n.Cfg.SandboxAddr != "" }
+
+// sandboxHTTP returns a client that reaches the runner. The URL's host is ignored: every
+// connection goes to the configured socket or loopback address, never anywhere else (CWE-918).
 func (n *Node) sandboxHTTP(timeout time.Duration) *http.Client {
-	sock := n.Cfg.SandboxSocket
+	network, target := "unix", n.Cfg.SandboxSocket
+	if n.Cfg.SandboxAddr != "" {
+		network, target = "tcp4", n.Cfg.SandboxAddr
+	}
 	return &http.Client{Timeout: timeout, Transport: &http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			var d net.Dialer
-			return d.DialContext(ctx, "unix", sock)
+			return d.DialContext(ctx, network, target)
 		},
 		DisableKeepAlives: true,
 	}}
@@ -76,7 +84,7 @@ func (n *Node) sandboxHTTP(timeout time.Duration) *http.Client {
 // sandboxInfo returns the runner's GET /v1/sandbox/info, or nil when there is no runner or it
 // does not answer. Sent as "sandbox" in capabilities, so the gateway knows this peer can run jobs.
 func (n *Node) sandboxInfo() map[string]any {
-	if n.Cfg.SandboxSocket == "" {
+	if !n.hasSandbox() {
 		return nil
 	}
 	res, err := n.sandboxHTTP(3 * time.Second).Get("http://sandbox/v1/sandbox/info")
@@ -98,7 +106,7 @@ const sandboxRecheck = 30 * time.Second
 // sent, so the gateway stops routing runs to a runner that stopped (or starts once it is up,
 // whichever container started first). At most one info request per sandboxRecheck.
 func (n *Node) refreshSandbox() {
-	if n.Cfg.SandboxSocket == "" {
+	if !n.hasSandbox() {
 		return
 	}
 	now := time.Now().UnixNano()
@@ -115,7 +123,7 @@ func (n *Node) refreshSandbox() {
 func (n *Node) handleRunJob(e *Envelope, cmd map[string]any) {
 	cid := str(cmd, "command_id")
 	body := sub(cmd, "run_job")
-	if n.Cfg.SandboxSocket == "" {
+	if !n.hasSandbox() {
 		// SECURITY: deny by default; this node has no sandbox (CM-7).
 		n.result(cid, false, "permission_denied", "sandbox_disabled", nil)
 		return
@@ -286,7 +294,7 @@ const cancelTimeout = 10 * time.Second
 // default without a sandbox socket (CM-7). The answer is size-bounded (CWE-770).
 func (n *Node) handleCancelRun(e *Envelope, cmd map[string]any) {
 	cid := str(cmd, "command_id")
-	if n.Cfg.SandboxSocket == "" {
+	if !n.hasSandbox() {
 		n.result(cid, false, "permission_denied", "sandbox_disabled", nil)
 		return
 	}

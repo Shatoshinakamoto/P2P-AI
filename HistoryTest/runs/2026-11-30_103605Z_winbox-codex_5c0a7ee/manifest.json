@@ -1,0 +1,88 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "80f2d47ed2e989c4531067e00172d047f1ad4e5cf79c554cb6abde71a1d55532",
+   "size": 2979
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "df29e9daee3e6e8c26db32802c1e8c9e503788fb3f2c4543bbcc57f815e11e50",
+   "size": 133
+  },
+  "logs/e2e-gateway.log": {
+   "sha256": "b61ab695ea03e51c398e56667d7ac954d797fe36126925d80e9e848f9c3e02d9",
+   "size": 339
+  },
+  "logs/e2e-p2psandbox.log": {
+   "sha256": "2f56b1a84ad5420cd8412b611b67c3973373694e91df98a46ff2750fb03ff271",
+   "size": 199
+  },
+  "logs/e2e.log": {
+   "sha256": "a6fec9ff450f5f71895ca267a6a57953589296a3688c40756baf44de7457a6c1",
+   "size": 198
+  },
+  "projects/input/wb8_net.py": {
+   "sha256": "d82466e5aa06144d7e0957ec3852116e6b0fde2709bb44206d165e653eafc0a6",
+   "size": 2122
+  },
+  "results/summary.txt": {
+   "sha256": "63b51738731768d5dd6ef5c283ec25ccdeb21304349268896e25d2f3bc20910e",
+   "size": 232
+  },
+  "results/wb8-new.json": {
+   "sha256": "bd37b626da1f48e72184c1fc6341cb93a6d98b4853105d240b0af39cd21d8f88",
+   "size": 953
+  },
+  "results/wb8-old.json": {
+   "sha256": "97e69771e38b8e403ae0e81a658bff2b8f4659e6251909f420a528f8935e9462",
+   "size": 901
+  }
+ },
+ "previous": {
+  "manifest_sha256": "59801e51eb830712a439af2318fd2def070d644d491188a5a475884bdf3f4039",
+  "run_id": "2026-11-30_092759Z_local-ci-pr637_4c12185"
+ },
+ "run": {
+  "area": "winbox-codex",
+  "branch_or_pr": "638",
+  "collected_utc": "2026-11-30T10:36:05Z",
+  "commit": "5c0a7eec",
+  "count_unit": "",
+  "date_utc": "2026-11-30T10:36:05Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_103605Z_winbox-codex_5c0a7ee",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "logs/e2e.log": {
+    "username": 1
+   },
+   "results/wb8-new.json": {
+    "hostname": 1
+   },
+   "results/wb8-old.json": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "codex windows sandbox thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Codex Windows e2e: runner refused to start (loopback reachable); network check of the sandbox account",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

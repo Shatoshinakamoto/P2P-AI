@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f509059327facee4abd9d96c6d4448eb2745f959c6a4b3ef536df27946fc5e97",
+   "size": 2725
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d68925544ae6ae56771e5964ef84664dbf9411a0174bf049ee0d26468489490e",
+   "size": 133
+  },
+  "logs/bridge.log": {
+   "sha256": "a1a53efd57b4a5fbdb60da3306318097c2b2bf53e2eafa2663aa7ac65a118764",
+   "size": 4976
+  },
+  "logs/runner.err": {
+   "sha256": "27a590101a8311653df4da529b033953ec6083d05b32e248f5a14db18a8dd99b",
+   "size": 257
+  },
+  "projects/input/wb7-bridge.ps1": {
+   "sha256": "99851c60c31594e0ff05654622300739dc599eb1ecf10616867f36a7924dc492",
+   "size": 5658
+  },
+  "results/results.json": {
+   "sha256": "46c183449a1ed6434ba935cb7ed64880ccf8b6e2a14904d72cdd623774368dfb",
+   "size": 668
+  },
+  "results/summary.txt": {
+   "sha256": "44dce17e1886424e4cfab1248b8830908f1d84419c44189bfb690b35a5c50c06",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "220c157832ebd6c0e4d68b60689937e06bb22e057ef94a5f3a640fd49c83bc7b",
+  "run_id": "2026-11-30_111852Z_winbox-codex_de98a60"
+ },
+ "run": {
+  "area": "winbox-codex",
+  "branch_or_pr": "638",
+  "collected_utc": "2026-11-30T11:18:53Z",
+  "commit": "de98a60d",
+  "count_unit": "",
+  "date_utc": "2026-11-30T11:18:53Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_111853Z_winbox-codex_de98a60",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "codex windows sandbox thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docker Desktop bridge to the host Codex runner (compose.windows-host.yml path) 6/6",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

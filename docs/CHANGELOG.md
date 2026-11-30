@@ -1,3 +1,51 @@
+## 2026-11-30 - Codex Windows sandbox: connecting nodes, system variables and our own loopback block (ADR-036)
+
+### Added
+- Go node `sandbox_addr` (`127.0.0.1:<port>` only, port 1024-65535, not together with `sandbox_socket`): a node
+  running natively on Windows dials the Windows runner's loopback TCP listener directly.
+- `deploy/volunteer/compose.windows-host.yml` and `compose.windows-host-remote.yml` (EXPERIMENTAL, Docker Desktop):
+  a second volunteer node (`<name>-winhost`) whose Windows jobs run on the host through the Codex sandbox, reached
+  through a p2pegress socket bridge to `host.docker.internal:<P2P_WINDOWS_HOST_RUNNER_PORT>`.
+- `scripts/codex_windows_e2e.py`: native Windows end-to-end check (gateway, runner in `codex-elevated`, node with
+  `sandbox_addr`, sync, `windows.exec.run_command`, sandbox account check, `[vm]` refusal);
+  [commands/codex-windows-e2e.md](commands/codex-windows-e2e.md).
+- `p2p-winbox-codex --install-netblock` (started elevated by `--setup`): P2P-AI's own WFP filters that block every
+  connect and accept of the Codex offline sandbox account, loopback included (`src/netblock.rs`); `--uninstall
+  --yes` removes them.
+
+### Fixed
+- The helper now gives every command `SystemRoot`, `windir`, `ComSpec`, the `Program Files` folders, a fixed
+  `PATHEXT`, `OS`, `PROCESSOR_ARCHITECTURE` and `NUMBER_OF_PROCESSORS` (checked values). Without them PowerShell
+  failed to load (the gateway's run probe reported the runner as "mismatch") and Winsock did not start.
+- Windows runner in `codex-elevated` mode, found in the live PC run: every job step answered `setup_required`
+  (the helper looked for its setup under the step's workspace `LOCALAPPDATA`), then failed with
+  CreateProcessWithLogonW error 267 (the step's `USERPROFILE` pointed at the workspace, which the Codex library then
+  treats as the protected profile), and the program's own name reached it as a first argument. The runner now hands
+  the helper its own `LOCALAPPDATA` and `USERPROFILE` and passes the argv once.
+- `scripts/codex_windows_e2e.py` retries a sync while the gateway is still probing the new runner.
+
+### Security
+- Jobs in `codex-elevated` could reach services on 127.0.0.1: Codex's Windows Firewall loopback rules do not apply
+  to loopback traffic. Fixed by the WFP block above; the runner's start-up check refused to start until then. See
+  [SECURITY-LOG.md](SECURITY-LOG.md).
+
+## 2026-11-30 - Codex Windows sandbox as an opt-in Windows backend (ADR-036, C1 and C3)
+
+### Added
+- `P2P-AI-Nodes/winbox-codex/`: the helper program `p2p-winbox-codex.exe` around OpenAI Codex's Windows sandbox
+  (crate `codex-windows-sandbox`, tag `rust-v0.172.0`, Apache-2.0). One JSON request on stdin, one result on stdout;
+  backends `codex-elevated` (separate sandbox account, firewall + WFP network block, read/write ACLs; one-time
+  `--setup`) and `codex-restricted` (restricted token, for a person's own commands only); `--check`, `--setup`,
+  `--uninstall --yes`, `--version`. Codex's command runner and setup programs are copied unchanged into
+  `vendor/codex/` and built beside it. See [features/codex-windows-sandbox.md](features/codex-windows-sandbox.md) and
+  [commands/p2p-winbox-codex.md](commands/p2p-winbox-codex.md).
+- Windows sandbox runner: `P2P_SANDBOX_BACKEND` (`vm` default, `codex-elevated`) and `P2P_SANDBOX_CODEX_HELPER`.
+  With `codex-elevated` every step runs through the helper after a start-up proof (setup complete, a `whoami` probe
+  runs as another account, a write into a sibling folder of the work root fails, a loopback connection fails).
+- The Windows runner's info record carries `isolation`, `backend` and `backends` (`container`/`vm` in the VM,
+  `host-os`/`codex-elevated` on a desktop), for the gateway's Windows backend routing (PR 637).
+- ADR-036 in [DECISIONS.md](DECISIONS.md); NOTICE credits Codex.
+
 ## 2026-11-30 - Go gateway: Windows sandbox backends (with the Codex Windows sandbox), OS-named tools and the universal copy
 
 ### Added

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2d22e3a80580baf53be9c5013b9827051632f4f88f8e5d1e58c6e4bcaf606b1b",
+   "size": 1622
+  },
+  "command.txt": {
+   "sha256": "1b0ee0027708c2832c92e986a3314af42249392add1067977f2fc9a048aebbf8",
+   "size": 341
+  },
+  "environment.md": {
+   "sha256": "13afc43cb6a1d1a93125dcdafd2778c3590b1c8ffebe5d75391803c17e267bd6",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "4e43ca7db361ecf975c23c9f0ff3a89f38dec21ca65e33720e19246c2b707175",
+   "size": 1248
+  },
+  "results/summary.txt": {
+   "sha256": "247b3ae65cfc6ced678c436877968de99ac29bb79fa7fedf5e66eb5c4a991c1c",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "134cd8b2879a4636c06383b2f35e8c762c489e3152d6c051a4550117b951f8a3",
+  "run_id": "2026-11-24_063904Z_gateway-drafts_1edafc5"
+ },
+ "run": {
+  "area": "winbox-codex",
+  "branch_or_pr": "claude/project-thread-wzspdq",
+  "collected_utc": "",
+  "commit": "6934743b60fe6818aea53a4dc72985786717181c",
+  "count_unit": "packages",
+  "date_utc": "2026-11-30T07:27:53Z",
+  "dirty": false,
+  "duration_s": 13.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_072753Z_winbox-codex_6934743",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud unit tests: p2p-winbox-codex contract + p2psandbox Codex backend (Linux)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

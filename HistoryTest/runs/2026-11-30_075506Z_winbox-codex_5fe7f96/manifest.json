@@ -1,0 +1,88 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d5759f2c71ca8f6d0d8ba3cf7c2683ebdf0f586f65fbe7ceb94cf42ef864cfbc",
+   "size": 3300
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "27e5ed69f954b0f9abb6bb40e46958e98923e71c849e862026b2a8d40eaba1e3",
+   "size": 162
+  },
+  "logs/wb2.log": {
+   "sha256": "97ab1939ecf548f2d967fae6bcce6b8bcd19cb3d2d3ffe08f13560f842ea26b5",
+   "size": 367
+  },
+  "projects/input/wb1-build.cmd": {
+   "sha256": "bf7c4cefcbdf912d80a5674421cd2cf706dfe138a94e767572e419ebeb7ba110",
+   "size": 1010
+  },
+  "projects/input/wb2-probe.cmd": {
+   "sha256": "ace359f876d0e48bc70466778130469ff24b30b0871e0adc5f2cd700f96264ca",
+   "size": 520
+  },
+  "projects/input/wb_probe.py": {
+   "sha256": "a08ccd4e884b5f6a400dc177d5c55bfb139fd31471827f522463b4f9bcd30361",
+   "size": 9350
+  },
+  "results/summary.txt": {
+   "sha256": "6f1a923a0e89148e5acfda97ea756a5396904548c25bb4691fe1fe5a94ae3cfe",
+   "size": 286
+  },
+  "results/wb2-out/results.json": {
+   "sha256": "debdf59d71b05f0b2e496d10171083a9564f3ba0f80ff600b4caab65d233e96d",
+   "size": 2395
+  },
+  "results/wb2-out/summary.txt": {
+   "sha256": "5e1be292442fd5288473fce30d1c6f7b40ea0672bc9bb3b8af84d44abb03e23e",
+   "size": 359
+  }
+ },
+ "previous": {
+  "manifest_sha256": "00e1e9e964b46d80f2b1ba1a4bf2630d57afa13be93044b33dd578e14d2620c9",
+  "run_id": "2026-11-30_072753Z_winbox-codex_6934743"
+ },
+ "run": {
+  "area": "winbox-codex",
+  "branch_or_pr": "claude/project-thread-wzspdq",
+  "collected_utc": "2026-11-30T07:55:06Z",
+  "commit": "5fe7f965",
+  "count_unit": "",
+  "date_utc": "2026-11-30T07:55:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-30_075506Z_winbox-codex_5fe7f96",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {
+   "projects/input/wb1-build.cmd": {
+    "username": 1
+   },
+   "projects/input/wb2-probe.cmd": {
+    "username": 1
+   },
+   "projects/input/wb_probe.py": {
+    "secret": 2
+   }
+  },
+  "requested_by": "thread: Add Codex Windows sandbox support",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC probes of p2p-winbox-codex without elevated setup (refusals, codex-restricted writes)",
+  "verdict": "pass",
+  "verdict_reason": "All checks that do not need elevated setup pass on the target OS."
+ },
+ "schema": 1
+}
