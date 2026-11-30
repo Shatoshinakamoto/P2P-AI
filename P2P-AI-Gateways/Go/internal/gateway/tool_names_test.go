@@ -23,7 +23,7 @@ func TestQualifiedToolNames(t *testing.T) {
 	// Every tool's OS-named form parses back to it (round trip), and no name is ambiguous.
 	seen := map[string]string{}
 	for n, tool := range workspaceTools {
-		for _, osName := range []string{"", syncOSWindows} {
+		for _, osName := range []string{"", syncOSWindows, syncOSUniversal} {
 			q := qualifiedToolName(tool, osName)
 			if len(q) > 64 {
 				t.Errorf("%s: %q is longer than an MCP tool name may be", n, q)
@@ -43,7 +43,7 @@ func TestQualifiedToolNames(t *testing.T) {
 		"linux.fs-workspace.read_file", // registry name instead of the alias
 		"gateway.filesystem.read_file", // a copy tool under the gateway prefix
 		"linux.web.web_fetch",          // a tool that uses no copy under an OS prefix
-		"macos.filesystem.read_file", "universal.filesystem.read_file", "Linux.filesystem.read_file",
+		"macos.filesystem.read_file", "Linux.filesystem.read_file", "universal.web.web_fetch",
 		"linux.filesystem.no_such_tool", "linux.git.read_file", "linux.filesystem.read_file.x",
 		"linux..read_file", ".filesystem.read_file", "linux.filesystem.", "linux.filesystem.read_file ",
 		"linux.filesystem.READ_FILE", "linux.filesystem.read-file", "linux.file system.read_file",

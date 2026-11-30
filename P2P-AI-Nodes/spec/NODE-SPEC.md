@@ -114,6 +114,9 @@ must hold `backend`. A value outside the list, a backend that does not match the
 non-Windows runner makes the record invalid. A record without the field is read as `vm` (container) or `appcontainer`
 (host-os). The Go gateway never sends code to a `codex-restricted` runner, and places a Windows project copy only on a
 backend the project allows (`docs/features/node-workspace-sync.md`, "Windows sandbox backends").
+A Linux container runner may carry `copy_kind: "universal"` (added 2026-11-30, ADR-035 U2; `P2P_SANDBOX_COPY_KIND`):
+it is the universal sandbox container. The Go gateway places a project's universal copy only on such a runner and no
+other copy there. Any other value, or the field on a runner that is not a Linux container, makes the record invalid.
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
 2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata").

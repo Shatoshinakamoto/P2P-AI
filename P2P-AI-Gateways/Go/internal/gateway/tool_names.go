@@ -28,10 +28,19 @@ import (
 
 // Prefixes of OS-named tools.
 const (
-	toolPrefixLinux   = "linux"
-	toolPrefixWindows = "windows"
-	toolPrefixGateway = "gateway"
+	toolPrefixLinux     = "linux"
+	toolPrefixWindows   = "windows"
+	toolPrefixUniversal = "universal" // the universal sandbox copy (ADR-035 U2)
+	toolPrefixGateway   = "gateway"
 )
+
+// copyPrefix is the tool prefix of a copy kind ("" is the default Linux copy).
+func copyPrefix(osName string) string {
+	if osName == "" || osName == copyOSLinux {
+		return toolPrefixLinux
+	}
+	return osName
+}
 
 // copyOSLinux is the toolCall.os of a call that named the Linux copy explicitly
 // (linux.<toolkit>.<tool>): resolveLocked maps it to the default copy's slot with no fall back.
@@ -48,7 +57,7 @@ var toolkitAliases = map[string]string{
 }
 
 // reQualifiedTool is the grammar of an OS-named tool: prefix, toolkit alias, tool.
-var reQualifiedTool = regexp.MustCompile(`^(linux|windows|gateway)\.([a-z][a-z0-9-]{0,31})\.([a-z][a-z0-9_]{0,63})$`)
+var reQualifiedTool = regexp.MustCompile(`^(linux|windows|universal|gateway)\.([a-z][a-z0-9-]{0,31})\.([a-z][a-z0-9_]{0,63})$`)
 
 // toolkitAlias is the name of a toolkit inside an OS-named tool.
 func toolkitAlias(toolkit string) string {
@@ -77,10 +86,7 @@ func toolUsesCopy(t workspaceTool) bool {
 func qualifiedToolName(t workspaceTool, osName string) string {
 	prefix := toolPrefixGateway
 	if toolUsesCopy(t) {
-		prefix = toolPrefixLinux
-		if osName == syncOSWindows {
-			prefix = toolPrefixWindows
-		}
+		prefix = copyPrefix(osName)
 	}
 	return prefix + "." + toolkitAlias(t.Toolkit) + "." + t.Name
 }
@@ -106,11 +112,11 @@ func parseQualifiedTool(name string) (workspaceTool, string, bool) {
 			return workspaceTool{}, "", false
 		}
 		return t, copyOSLinux, true
-	case toolPrefixWindows:
+	case toolPrefixWindows, toolPrefixUniversal:
 		if !uses {
 			return workspaceTool{}, "", false
 		}
-		return t, syncOSWindows, true
+		return t, m[1], true
 	default: // gateway
 		if uses {
 			return workspaceTool{}, "", false
@@ -128,11 +134,7 @@ func (a *nodeAttach) readyCopyKinds(pid string) []string {
 	var out []string
 	for _, osName := range nodeCopyOS {
 		if st := a.wsync.projects[copyKey(pid, osName)]; st != nil && st.State == "ready" {
-			if osName == "" {
-				out = append(out, toolPrefixLinux)
-			} else {
-				out = append(out, osName)
-			}
+			out = append(out, copyPrefix(osName))
 		}
 	}
 	return out
@@ -143,11 +145,7 @@ func (a *nodeAttach) readyCopyKinds(pid string) []string {
 func osPrefixChoices(t workspaceTool, kinds []string) []string {
 	out := make([]string, 0, len(kinds))
 	for _, k := range kinds {
-		osName := ""
-		if k == toolPrefixWindows {
-			osName = syncOSWindows
-		}
-		out = append(out, qualifiedToolName(t, osName))
+		out = append(out, qualifiedToolName(t, k))
 	}
 	sort.Strings(out)
 	return out

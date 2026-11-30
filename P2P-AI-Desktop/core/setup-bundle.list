@@ -323,6 +323,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/tool_bundles.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_bundles_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_fail_reason_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/tool_names.go
+644 P2P-AI-Gateways/Go/internal/gateway/tool_names_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_registry.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_registry_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_stats.go

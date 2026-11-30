@@ -374,10 +374,7 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, r *http.Request, k *
 			continue
 		}
 		offered := g.attach.offeredOn(cp, need)
-		prefix := toolPrefixLinux
-		if osName != "" {
-			prefix = osName
-		}
+		prefix := copyPrefix(osName)
 		copies = append(copies, Map{"os": prefix, "peer_id": cp.PeerID, "base_version": cp.Version, "online": offered != nil})
 		data = append(data, g.toolEntries(k, role, need, offered, osName, true, func(t workspaceTool) bool { return toolUsesCopy(t) })...)
 	}
@@ -483,10 +480,7 @@ func (g *Gateway) toolEntries(k *APIKey, role string, need Trust, offered map[st
 		if named {
 			e["name"], e["tool"] = qualifiedToolName(t, osName), n
 			if toolUsesCopy(t) {
-				e["os"] = toolPrefixLinux
-				if osName != "" {
-					e["os"] = osName
-				}
+				e["os"] = copyPrefix(osName)
 			}
 		}
 		data = append(data, e)
@@ -552,10 +546,10 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 		if qualified {
 			return newErr(400, `the tool name already names the copy; leave "os" out`, "invalid_request")
 		}
-		if v != syncOSWindows {
-			return newErr(400, `"os" must be "windows" or left out`, "invalid_request")
+		if v != syncOSWindows && v != syncOSUniversal {
+			return newErr(400, `"os" must be "windows", "universal" or left out`, "invalid_request")
 		}
-		callOS = syncOSWindows
+		callOS = v.(string)
 		delete(body, "os")
 	}
 	if e := g.pickToolCopy(pr.ID, t, qualified, qualOS, &callOS); e != nil {
@@ -602,10 +596,7 @@ func (g *Gateway) pickToolCopy(pid string, t workspaceTool, qualified bool, qual
 	}
 	kinds := g.attach.readyCopyKinds(pid)
 	if qualified {
-		want := toolPrefixLinux
-		if qualOS == syncOSWindows {
-			want = toolPrefixWindows
-		}
+		want := copyPrefix(qualOS)
 		if !containsStr(kinds, want) {
 			return newErr(409, "this project has no ready "+want+" copy; start one with POST .../workspace/sync", "copy_os_unavailable")
 		}

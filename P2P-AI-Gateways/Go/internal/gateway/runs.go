@@ -130,6 +130,9 @@ type sandboxCaps struct {
 	// (container) or appcontainer (host-os), the only two such runners before the field existed.
 	Backend  string
 	Backends []string
+	// CopyKind is "universal" for the universal sandbox container (ADR-035 U2; sandbox.copy_kind),
+	// "" for an OS runner. Universal copies go only to such runners and other copies never there.
+	CopyKind string
 }
 
 // listHas reports whether v is a list of strings that contains want.
@@ -246,6 +249,17 @@ func parseSandboxCaps(v any) (*sandboxCaps, error) {
 	}
 	if err := parseSandboxBackend(m, s); err != nil {
 		return nil, err
+	}
+	if v, has := m["copy_kind"]; has && v != nil {
+		// SECURITY: allow-list; the universal container is a Linux container runner with no
+		// network (its hardening is the sandbox runner's), so the claim must agree (CWE-20).
+		if v != syncOSUniversal {
+			return nil, errors.New("sandbox.copy_kind is invalid")
+		}
+		if s.Isolation != isoContainer || s.Backend != "" || (s.Platform != nil && s.Platform.OS.Family != "linux") {
+			return nil, errors.New("sandbox.copy_kind universal needs a Linux container runner")
+		}
+		s.CopyKind = syncOSUniversal
 	}
 	return s, nil
 }

@@ -93,6 +93,22 @@ other. The routing rules above still decide which node may hold which kind, so t
 - Deleting the project drops every copy on every node that holds one.
 - The universal sandbox copy (ADR-035 U2) and macOS copies (U8) are later phases.
 
+### The universal sandbox copy (ADR-035 U2, 2026-11-30)
+
+A third copy kind, `universal`, lives on a node whose sandbox runner reports `copy_kind: "universal"` (p2psandbox
+with `P2P_SANDBOX_COPY_KIND=universal`, the universal sandbox container). It is where a model edits and checks code
+before the OS copies prove it.
+
+- `POST .../workspace/sync` with `{"os": "universal"}` makes or refreshes it; `?os=universal` and `"os":
+  "universal"` name it elsewhere, and its tools are `universal.<toolkit>.<tool>` (node-workspace-tools.md).
+- Placement is exclusive both ways: a universal copy goes only to a universal runner (that takes snapshots and that
+  the gateway accepts), and no default or Windows copy goes there, so the node's `prj-<id>` folder is never shared.
+- The project must be allowed to use it: `universal` must be in `GATEWAY_FLOW_COPY_KINDS` (default
+  `universal,linux`) and in the owner's `copy_kinds` when set; otherwise `copy_kind_not_allowed` (403).
+- No universal runner online is `no_capacity` (503).
+- The record rule: `copy_kind` is an allow-list (`universal`) and only valid on a Linux container runner (isolation
+  `container`, no Windows backend, platform family `linux` when reported).
+
 ### Windows sandbox backends (2026-11-30)
 
 A Windows runner says how it isolates code in its sandbox record, next to `isolation`:

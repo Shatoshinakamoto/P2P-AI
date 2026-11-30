@@ -1,10 +1,11 @@
-## 2026-11-30 — Windows sandbox backends (Codex modes within the existing trust gates) and OS-named tools
+## 2026-11-30 — Windows sandbox backends (Codex modes within the existing trust gates), OS-named tools and the universal copy
 - **Type:** hardening (new code with controls built in)
 - **CVE / CWE / advisory:** none fixed. Controls for CWE-20, CWE-269, CWE-15, CWE-636.
 - **Severity:** not scored (no vulnerability fixed). KEV no.
 - **Affected:** `P2P-AI-Gateways/Go/internal/gateway/runs.go`, `node_workspace.go`, `flow_api.go`, `config.go`, `admin_ui.go`, `internal/flow/schema.go`, `policy.go`, `presets.go`.
 - **What changed:** the sandbox record's new `backend`/`backends` fields are allow-lists that must match `isolation` (vm only in a container, AppContainer and Codex modes only as host-os), otherwise the record is invalid; a Codex restricted-token runner (no read or network limits) is never sent code of any origin; Windows copies go only to backends allowed by the gateway ceiling AND the owner AND the flow file of main, with no fall back to a weaker backend; `codex-restricted` is refused in `GATEWAY_FLOW_WINDOWS_BACKENDS` (start-up error), owner settings (400) and flow files (`flow_invalid`).
 - **OS-named tools (U1):** `linux.`/`windows.` tool names pick the copy strictly with no fall back (`copy_os_unavailable`), so a call meant for one OS never runs on the other; a plain call on a project with both copies is refused (`os_prefix_required`) instead of guessing; names match a fixed grammar and the gateway's table only (CWE-20, NIST AC-4).
+- **Universal copy (U2a):** placement is exclusive both ways (a universal copy only on a runner that reports `copy_kind: universal`, no other copy there), so two kinds never share a node folder (CWE-362); `copy_kind` is an allow-list valid only on a Linux container runner; the gateway and owner copy kinds decide whether a project may use it (NIST AC-6); `P2P_SANDBOX_COPY_KIND` is allow-listed at runner start (fail closed).
 - **Why it is secure now:** deny by default and least privilege for the new Windows backends (NIST AC-6, AC-4, CM-7); the existing host-runner switches still gate AppContainer and Codex elevated (ADR-028); fail closed on invalid input (OWASP ASVS V5.1).
 - **Verification:** `go test ./internal/flow/ ./internal/gateway/` (TestWindowsBackends, TestSandboxBackendParse, TestFlowConfigWindowsBackends, TestWindowsCopyBackends); cloud run [2026-11-30_071307Z_gateway-windows-backends_58938d1](../HistoryTest/runs/2026-11-30_071307Z_gateway-windows-backends_58938d1/RUN.md).
 

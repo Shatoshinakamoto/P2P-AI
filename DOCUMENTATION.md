@@ -26520,6 +26520,22 @@ other. The routing rules above still decide which node may hold which kind, so t
 - Deleting the project drops every copy on every node that holds one.
 - The universal sandbox copy (ADR-035 U2) and macOS copies (U8) are later phases.
 
+#### The universal sandbox copy (ADR-035 U2, 2026-11-30)
+
+A third copy kind, `universal`, lives on a node whose sandbox runner reports `copy_kind: "universal"` (p2psandbox
+with `P2P_SANDBOX_COPY_KIND=universal`, the universal sandbox container). It is where a model edits and checks code
+before the OS copies prove it.
+
+- `POST .../workspace/sync` with `{"os": "universal"}` makes or refreshes it; `?os=universal` and `"os":
+  "universal"` name it elsewhere, and its tools are `universal.<toolkit>.<tool>` (node-workspace-tools.md).
+- Placement is exclusive both ways: a universal copy goes only to a universal runner (that takes snapshots and that
+  the gateway accepts), and no default or Windows copy goes there, so the node's `prj-<id>` folder is never shared.
+- The project must be allowed to use it: `universal` must be in `GATEWAY_FLOW_COPY_KINDS` (default
+  `universal,linux`) and in the owner's `copy_kinds` when set; otherwise `copy_kind_not_allowed` (403).
+- No universal runner online is `no_capacity` (503).
+- The record rule: `copy_kind` is an allow-list (`universal`) and only valid on a Linux container runner (isolation
+  `container`, no Windows backend, platform family `linux` when reported).
+
 #### Windows sandbox backends (2026-11-30)
 
 A Windows runner says how it isolates code in its sandbox record, next to `isolation`:
@@ -27248,7 +27264,8 @@ then be called by an **OS-named** name that also picks the copy: `<os>.<toolkit>
   the other tools once with the `gateway.` prefix, plus `copies` (`os`, `peer_id`, `base_version`, `online`).
 - Names are matched against a fixed grammar and the gateway's own tool table: an unknown prefix (`macos.`,
   `universal.`), a registry name instead of the alias, or a prefix that does not fit the tool is `unknown_tool`
-  (404). `universal.` joins when the universal sandbox copy exists (U2), `macos.` with macOS copies (U8).
+  (404). `universal.<toolkit>.<tool>` names the universal sandbox copy (U2, node-workspace-sync.md); `macos.` comes with
+  macOS copies (U8).
 - Not yet: agent runs and MCP exec sessions still offer plain names (they use the default copy, as before); they
   move to OS-named tools with the flow engine.
 
@@ -34689,7 +34706,7 @@ HistoryTest evidence. Releases stay paused.
 |---|---|---|---|
 | U0 | This design, ADR-035, Nexus Engine docs | P2P-AI, nexus-engine | (this PR) |
 | U1 | Copies per kind and draft lines on the gateway (with ADR-033 N5: OS-named tools, strict routing, `universal` prefix). **Built 2026-11-24:** draft lines (U1a, [project-drafts.md](docs/features/project-drafts.md)), one node copy per kind for default and Windows (U1b, [node-workspace-sync.md](docs/features/node-workspace-sync.md)); **Built 2026-11-30:** OS-named tools for direct calls (`linux.`, `windows.`, `gateway.`; strict routing, `os_prefix_required`; agent runs and MCP follow with the flow engine); Windows sandbox backends for Windows copies (`vm`, `appcontainer`, Codex modes; with the Codex Windows sandbox helper) | P2P-AI | S2 |
-| U2 | `universal-lite-debian12` image, persistent runner mode, compose service, options, isolation probe | P2P-AI | S4, S5 |
+| U2 | `universal-lite-debian12` image, persistent runner mode, compose service, options, isolation probe. **Built 2026-11-30 (U2a):** copy kind `universal` on the gateway (placement, `universal.` tools, copy kinds policy) and `P2P_SANDBOX_COPY_KIND` in p2psandbox; image and compose service next | P2P-AI | S4, S5 |
 | U3 | Universal tool host: `filesystem`, `git`, `code`, `quality`, `build`, `sync` toolkits | P2P-AI | U1, U2 |
 | U4 | Sync push/pull/promote, conflict rules, portability checks, same-machine cache (`drafts`). **Built 2026-11-24 (U4a):** node copies of a draft and collections into the draft ([node-workspace-sync.md](docs/features/node-workspace-sync.md)); portability checks and the cache still to do | P2P-AI | U1 |
 | U4b | `shared-volume` (read-only mounts + per-copy overlay, SMB share for the VM) and `git` (bundles through drafts) sync methods | P2P-AI | U4 |
@@ -43809,6 +43826,7 @@ There are no other flags. Unknown flags exit 2.
 | `P2P_SANDBOX_GATEWAY_PUBKEY_FILE` | yes | file with 64 hex characters | none | The gateway's node-command public key (the same file the node uses, `gateway_public_key_hex`). Public information, mount read-only |
 | `P2P_SANDBOX_SOCKET` | no | absolute path | `/run/p2p-sandbox/sandbox.sock` | Where the socket is created, mode 0660 (owner and group only). A stale socket file there is replaced at start |
 | `P2P_SANDBOX_WORK_DIR` | no | existing directory | `/work` | Root of the per-job workspaces. Use a tmpfs with `nosuid,nodev` and a size limit |
+| `P2P_SANDBOX_COPY_KIND` | no | empty or `universal` | empty | `universal` marks the universal sandbox container (ADR-035 U2): info reports `copy_kind: "universal"` and the Go gateway places only universal project copies on this runner, and no other copy. Any other value stops the runner at start (exit 2). Security: changes placement only; the runner's hardening is the same |
 | `P2P_SANDBOX_PLATFORM` | no | `auto`, `off` or an absolute path | `auto` | Capability record v1 of the runner image. `auto` runs `/app/probe-platform.sh` ([probe-platform.md](docs/commands/probe-platform.md)) with a 30 s limit; a path reads an operator file (at most 16384 bytes, version 1). The gateway matches `requirements` against it |
 | `P2P_SANDBOX_IMAGE_TAG` | no | text | empty | Passed to the probe as the image tag in the record |
 | `P2P_SANDBOX_IMAGE_DIGEST` | no | `sha256:` + 64 lower-case hex | empty | Passed to the probe as the image digest in the record (anything else is not passed). Lets a gateway with the release's signed toolchain manifest check the record ([../features/toolchain-manifests.md](docs/features/toolchain-manifests.md)) |
@@ -55227,6 +55245,9 @@ must hold `backend`. A value outside the list, a backend that does not match the
 non-Windows runner makes the record invalid. A record without the field is read as `vm` (container) or `appcontainer`
 (host-os). The Go gateway never sends code to a `codex-restricted` runner, and places a Windows project copy only on a
 backend the project allows (`docs/features/node-workspace-sync.md`, "Windows sandbox backends").
+A Linux container runner may carry `copy_kind: "universal"` (added 2026-11-30, ADR-035 U2; `P2P_SANDBOX_COPY_KIND`):
+it is the universal sandbox container. The Go gateway places a project's universal copy only on such a runner and no
+other copy there. Any other value, or the field on a runner that is not a Linux container, makes the record invalid.
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
 2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata").

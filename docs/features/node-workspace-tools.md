@@ -253,7 +253,8 @@ then be called by an **OS-named** name that also picks the copy: `<os>.<toolkit>
   the other tools once with the `gateway.` prefix, plus `copies` (`os`, `peer_id`, `base_version`, `online`).
 - Names are matched against a fixed grammar and the gateway's own tool table: an unknown prefix (`macos.`,
   `universal.`), a registry name instead of the alias, or a prefix that does not fit the tool is `unknown_tool`
-  (404). `universal.` joins when the universal sandbox copy exists (U2), `macos.` with macOS copies (U8).
+  (404). `universal.<toolkit>.<tool>` names the universal sandbox copy (U2, node-workspace-sync.md); `macos.` comes with
+  macOS copies (U8).
 - Not yet: agent runs and MCP exec sessions still offer plain names (they use the default copy, as before); they
   move to OS-named tools with the flow engine.
 

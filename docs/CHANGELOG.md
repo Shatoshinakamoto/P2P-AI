@@ -1,4 +1,4 @@
-## 2026-11-30 - Go gateway: Windows sandbox backends (with the Codex Windows sandbox) and OS-named tools
+## 2026-11-30 - Go gateway: Windows sandbox backends (with the Codex Windows sandbox), OS-named tools and the universal copy
 
 ### Added
 - Sandbox records may carry `backend` and `backends` (`vm`, `appcontainer`, `codex-elevated`, `codex-restricted`),
@@ -12,6 +12,9 @@
   `gateway.<toolkit>.<tool>` on `POST .../workspace/tools/{tool}` pick the copy strictly (`copy_os_unavailable`);
   with two copies a plain call without `os` is `os_prefix_required`; `GET .../workspace/tools?names=os` lists them.
   See [features/node-workspace-tools.md](features/node-workspace-tools.md).
+- Universal sandbox copy (ADR-035 U2a): copy kind `universal` (`{"os": "universal"}`) placed only on runners that
+  report `copy_kind: "universal"` (new `P2P_SANDBOX_COPY_KIND` in p2psandbox), refused with `copy_kind_not_allowed`
+  when the gateway or owner copy kinds leave it out; tools `universal.<toolkit>.<tool>`.
 
 ### Security
 - A runner reporting `codex-restricted` never gets code from the gateway; the value is refused in the gateway
