@@ -62,7 +62,7 @@ Docker, Podman). A new group **Windows jobs** sits before the Windows VM group:
 | "Windows jobs run in" | `--windows-jobs` | What setup does | Where |
 | --- | --- | --- | --- |
 | Windows VM (recommended) | `vm` (default) | nothing new: the Windows VM options below decide (`--windows-auto`) | any OS whose Docker has KVM |
-| This computer, Codex sandbox (experimental) | `codex-elevated` | adds `compose.windows-host.yml` (+ `-remote` for a remote gateway), writes `P2P_WINDOWS_JOBS`, `P2P_WINDOWS_HOST_RUNNER_PORT=7400`, prints `setup: windows-jobs: ready\|missing` | Windows with Docker Desktop |
+| This computer, Codex sandbox (experimental) | `codex-elevated` | adds `compose.windows-host.yml` (+ `-remote` for a remote gateway, + `-local` for the own gateway, which accepts the runner's isolation `host-os`), writes `P2P_WINDOWS_JOBS`, `P2P_WINDOWS_HOST_RUNNER_PORT=7400`, prints `setup: windows-jobs: ready\|missing` | Windows with Docker Desktop |
 
 With `codex-elevated` the Windows VM options are switched off (`requires: windows-jobs = vm`) and not sent, and the
 Setup page shows **Windows jobs on this computer**:

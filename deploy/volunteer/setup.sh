@@ -1104,6 +1104,9 @@ winhost_lines=""
 if [ "$windows_jobs" = codex-elevated ]; then
     files="$files:compose.windows-host.yml"
     [ "$mode" = remote ] && files="$files:compose.windows-host-remote.yml"
+    # The own gateway must accept the runner's isolation host-os (ADR-036), else it treats the winhost node as having
+    # no runner (found in the PC click-through, 2026-11-30). A remote gateway's operator decides that themselves.
+    [ "$mode" = local ] && files="$files:compose.windows-host-local.yml"
     winhost_lines="# Windows jobs on this computer (setup.sh --windows-jobs codex-elevated). The desktop app starts the runner
 # (p2psandbox.exe from winbox-bin/) on 127.0.0.1 at this port; the bridge is its only way in (SECURITY: loopback only).
 P2P_WINDOWS_HOST_RUNNER_PORT=7400"
@@ -1182,7 +1185,7 @@ if [ "$mode" = local ]; then
         ws="true"; [ "$web" != off ] && net_tools="admin"
         # Runs for admin keys when there is an environment to run them in: the Linux sandbox, or the Windows VM's
         # runner behind the Windows node (part 3a). SECURITY: admin keys only, never "all" (NIST AC-6).
-        if [ "$linux" != off ] || [ "$windows" = 1 ]; then exec_mode="admin"; fi
+        if [ "$linux" != off ] || [ "$windows" = 1 ] || [ "$windows_jobs" = codex-elevated ]; then exec_mode="admin"; fi
         # Gateway only: the environments are on the nodes that join, so runs for admin keys go to them.
         [ "$role" = gateway ] && exec_mode="admin"
         # compose_up_test is an exec tool: it needs GATEWAY_EXEC, which --dev-tools sets with a Linux or Windows

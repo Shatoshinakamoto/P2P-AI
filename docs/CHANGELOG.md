@@ -1,3 +1,13 @@
+## 2026-11-30 - Windows jobs on this computer: the own gateway accepts the Codex runner
+
+### Fixed
+- `setup.sh --windows-jobs codex-elevated` with this computer's own gateway now adds
+  `compose.windows-host-local.yml`, which sets `GATEWAY_ACCEPT_HOST_RUNNERS=true`. The Codex runner reports isolation
+  `host-os` (ADR-036), and without the setting the gateway treated the winhost node as having no runner. A remote
+  gateway's operator still decides for their gateway. Found while preparing the PC click-through.
+- With `--dev-tools`, `--windows-jobs codex-elevated` also turns on `GATEWAY_EXEC=admin` (a Windows environment to run
+  in), as the Linux environment and the Windows VM already did.
+
 ## 2026-11-30 - Container engine and "Windows jobs run in" pickers (ADR-037 phase P2)
 
 ### Added

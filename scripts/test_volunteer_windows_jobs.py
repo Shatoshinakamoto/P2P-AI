@@ -125,6 +125,10 @@ class WindowsJobs(unittest.TestCase):
         files = s["COMPOSE_FILE"].split(":")
         self.assertIn("compose.windows-host.yml", files)
         self.assertNotIn("compose.windows-host-remote.yml", files)
+        # The own gateway accepts the Codex runner's isolation host-os (found in the PC click-through).
+        self.assertIn("compose.windows-host-local.yml", files)
+        # --dev-tools was not given, so exec stays off; with it, admin keys get exec on the Windows runner.
+        self.assertEqual(s["GATEWAY_EXEC"], "off")
         # No programs in winbox-bin yet: the app is told, and setup still finishes (the runner starts later).
         self.assertIn("setup: windows-jobs: missing", r.stdout)
 
@@ -139,7 +143,15 @@ class WindowsJobs(unittest.TestCase):
         files = self.settings()["COMPOSE_FILE"].split(":")
         self.assertIn("compose.windows-host.yml", files)
         self.assertIn("compose.windows-host-remote.yml", files)
+        # A remote gateway's operator decides about host runners; this setup does not touch it.
+        self.assertNotIn("compose.windows-host-local.yml", files)
         self.assertIn("setup: windows-jobs: ready", r.stdout)
+
+    def test_codex_elevated_with_dev_tools_turns_exec_on(self) -> None:
+        r = self.run_setup("--role", "both", "--ollama", "bundled", "--linux", "off", "--dev-tools",
+                           "--windows-jobs", "codex-elevated", windows=True, engine="docker")
+        self.ok(r)
+        self.assertEqual(self.settings()["GATEWAY_EXEC"], "admin")
 
     # ---- refusals ------------------------------------------------------------------------------------------------
     def test_unknown_and_unserved_backends_refused(self) -> None:

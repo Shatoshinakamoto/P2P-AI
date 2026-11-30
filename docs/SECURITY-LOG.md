@@ -1,3 +1,17 @@
+## 2026-11-30 — Own gateway accepts host-OS runners only with Windows jobs on this computer
+- **Type:** hardening (scoped relaxation of a default)
+- **CVE / CWE / advisory:** none; NIST AC-4, CM-7
+- **Severity:** none
+- **Affected:** `deploy/volunteer/compose.windows-host-local.yml` (new), `setup.sh`
+- **What changed:** with `--windows-jobs codex-elevated` and the own gateway, the gateway gets
+  `GATEWAY_ACCEPT_HOST_RUNNERS=true` so it accepts the Codex runner (isolation `host-os`, ADR-036). Without that choice
+  nothing changes and the default stays false (the Gateway settings page still controls it).
+- **Why it is secure now:** only `host-os` runners (an OS sandbox: Codex's offline account with the WFP block), never
+  `policy-only`; public-network and master code never reach host runners (`GATEWAY_PUBLIC_HOST_CODE` false);
+  `codex-restricted` is refused by the gateway whatever the setting. Accepted risk: with `--serve-nodes`, other
+  approved nodes' host-OS runners are accepted too; every node needs the operator's approval first.
+- **Verification:** `scripts/test_volunteer_windows_jobs.py` 9/9; PC click-through run (HistoryTest).
+
 ## 2026-11-30 — Windows jobs on this computer from the desktop app (ADR-037 P2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-88, CWE-426, CWE-526, CWE-250, CWE-404
