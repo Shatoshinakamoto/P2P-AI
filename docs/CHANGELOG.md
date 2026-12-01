@@ -1,3 +1,11 @@
+## 2026-12-01 - Plan: nodes serving several gateways, and Dev-Orchestrators (ADR-039, proposed)
+
+### Added
+- Design [features/multi-upstream-dev-orchestrators-plan.md](features/multi-upstream-dev-orchestrators-plan.md) and
+  ADR-039 (proposed): a Go node serving several gateways or Dev-Orchestrators at once (main first or parallel, bounded
+  queues, no overload), the owner-only Dev-Orchestrator role with measured class slots (big/medium/small for Nexus and
+  Ollama, 12 tools slots with 3 per sandbox OS), threat model, phases M0-M6 and choices O1-O5. Docs only, nothing built.
+
 ## 2026-12-01 - Joining gateways that run tools, and the public network (ADR-037 phase P4, EXPERIMENTAL)
 
 ### Added

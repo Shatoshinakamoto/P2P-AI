@@ -1,0 +1,291 @@
+# Nodes serving several gateways, and Dev-Orchestrators (plan)
+
+Status: **proposed 2026-12-01, nothing built.** Choices O1-O5 (section 8) are waiting for the maintainer. Decision
+record: [ADR-039](../DECISIONS.md) (proposed). This plan **extends** ADR-037 (desktop setup, auto-join with the
+certificate pin in the signed advert, node roles `models | tools | both`, `offers.sandbox`), ADR-026 (STUN, rendezvous
+and relay) and ADR-038 (Nexus as the network's runtime: Nexus proxy and native backends, stage worker, swarm protocol).
+It does not redo them.
+
+Requested by Pheonix on 2026-12-01 (shortened):
+
+1. A node can supply **several gateways at once**, without overload, with a queue: either the **main gateway** (the
+   one it auto-joined) has priority and the others are queued and served when the main one is not active, or all of
+   them are served **in parallel** from one queue.
+2. A new role, the **Dev-Orchestrator**, for personal developers who want to use the network without running a
+   public gateway. It advertises itself, reaches nodes through the existing STUN / rendezvous style of P2P-AI, and
+   nodes **opt in** to help it.
+3. A Dev-Orchestrator gets a **well-rounded set** of nodes through auto-join slots, capped at:
+
+   | Class | Nexus | Ollama |
+   |---|---|---|
+   | Big (600B+ models, Nexus dynamic sliced swarms) | 10 | 5 |
+   | Medium | 20 | 10 |
+   | Small | 40 | 20 |
+   | Sandbox / toolkit nodes | about 12 in total, about 3 each for Linux, Windows, macOS and universal | |
+
+   Some tool nodes offer more than one OS (for example Linux and Windows).
+4. The same multi-upstream choice for nodes applies to Dev-Orchestrators: one node can help several, with "main first"
+   or "all in parallel".
+
+## Contents
+
+1. [What exists today (checked 2026-12-01)](#1-what-exists-today-checked-2026-12-01)
+2. [Part A: one node, several upstreams](#2-part-a-one-node-several-upstreams)
+3. [Part B: the Dev-Orchestrator role](#3-part-b-the-dev-orchestrator-role)
+4. [Part C: slots and classes](#4-part-c-slots-and-classes)
+5. [Part D: setup, desktop app and adverts](#5-part-d-setup-desktop-app-and-adverts)
+6. [How it is secure](#6-how-it-is-secure)
+7. [Phases](#7-phases)
+8. [Decisions for the maintainer](#8-decisions-for-the-maintainer)
+9. [Dependencies, limitations, troubleshooting, test evidence](#9-dependencies-limitations-troubleshooting-test-evidence)
+
+## 1. What exists today (checked 2026-12-01)
+
+Checked on P2P-AI `main` e655253f (ADR-037 P4 merged).
+
+| Piece | Today | Where |
+|---|---|---|
+| Node to gateway link | A Go node dials **one** gateway (`gateway_url`, `gateway_id`, or one pick from `discovery: auto`), says hello, signs in and keeps an event stream open; jobs arrive on that stream. The node never listens for clients. | `P2P-AI-Nodes/Go/internal/node/node.go`, `config.go` |
+| Capacity on the node | One executor: `max_concurrent_jobs` (default 2) and `rate_limit_per_min` (60); a job over the limit is refused with `resource_exhausted` at once. There is **no queue** on the node. | `executor.go` `Admit` |
+| Capacity on the gateway | Heartbeats carry busy state (busy-heartbeat fix, PRs 592/605/622); a refused job counts as a busy refusal and the gateway tries another node. | `P2P-AI-Gateways/Go/internal/gateway/core.go` |
+| Owner first | Federation and the master hub already keep the owner's own work first with `GATEWAY_FEDERATION_MAX_CONCURRENT` (half of it at most for one hub user). | `federation_member.go`, `master.go` |
+| Auto-join (P4) | A node with `discovery: auto` picks **one** gateway at setup from signed adverts, trusts it by `tls_pin_sha256`, and the container relay stays locked to that one gateway. "Find again" re-picks. | ADR-037 decision 2 |
+| Node roles (P3) | `--node-role models | tools | both`; tool nodes advertise `offers.sandbox`; sandbox OS kinds are Linux, Windows, macOS and universal (ADR-035, ADR-036). | ADR-037 decision 1 |
+| Model facts | The `model_info` command returns allow-listed metadata (family, parameter size, quantization) from the node's backend. | `model_info.go` |
+| Reaching nodes behind NAT | p2preach: LAN, port forward, router mapping, STUN hole punching over QUIC, relay; rendezvous on directories and hubs; public STUN on by default (ADR-037 P1). | ADR-026 |
+| Nexus | Backend `ollama | nexus-proxy | nexus-runtime` in the capability record, `stage_engines`, and later the gateway-signed swarm grant (ADR-038, E4, E10). | ADR-038 |
+
+So the two missing pieces are: a node can only hold **one** upstream, and there is no role between "use someone's
+gateway with a key" and "run a full public gateway".
+
+## 2. Part A: one node, several upstreams
+
+An **upstream** is a gateway or a Dev-Orchestrator that a node serves. Today a node has one; this part lets it have up
+to `max_upstreams` (default 4, at most 8).
+
+```mermaid
+flowchart LR
+  subgraph Node["Go node (one process)"]
+    S1["session: main gateway"] --> Q
+    S2["session: gateway 2"] --> Q
+    S3["session: Dev-Orchestrator"] --> Q
+    Q["upstream scheduler<br/>(main-first or parallel)"] --> E["executor<br/>max_concurrent_jobs"]
+    E --> B["Ollama / Nexus / sandbox"]
+  end
+  G1["main gateway"] <--> S1
+  G2["gateway 2"] <--> S2
+  O["Dev-Orchestrator"] <--> S3
+```
+
+### 2.1 How it works
+
+* **One session per upstream.** The node keeps today's hello, sign-in and event stream once per upstream, each with its
+  own pinned TLS identity, its own trust level and, by default, **its own node key** (so two upstreams cannot tell they
+  share a computer unless the owner allows it).
+* **One executor, one limit.** All sessions feed one scheduler in front of the existing executor. The total never goes
+  above `max_concurrent_jobs` and the rate limit; adding upstreams never adds capacity.
+* **A small, bounded queue.** Each upstream gets a queue of at most `queue_depth` jobs (default 2) that may wait at
+  most `queue_wait_s` (default 20 s). A job that would go past either is refused with `resource_exhausted` at once, so
+  the upstream sends it elsewhere instead of waiting (today's behaviour). Jobs already running are **never stopped** to
+  make room.
+* **Honest heartbeats.** Each session's heartbeat reports what that upstream can send now (`available_slots`,
+  `queued`, `standby: true|false`), so a gateway does not count a node that is busy for someone else.
+
+### 2.2 The two modes (Pheonix's request; default is choice O3)
+
+| Mode | What happens | When it fits |
+|---|---|---|
+| **Main first** (`upstream_mode: main-first`) | The main upstream (the one picked at auto-join, or the first one in the list) always comes first. Others are **standby**: their jobs run only while the main one has nothing queued **and** has sent nothing for `main_idle_s` (default 30 s), or while the main one is offline. One slot can be kept free for the main one (`reserve_for_main`, default 1 when `max_concurrent_jobs` is 2 or more). When main work arrives, it goes to the head of the queue; standby jobs already running finish. | A volunteer who joined one gateway and wants to help others only with spare time. |
+| **Parallel** (`upstream_mode: parallel`) | All upstreams share the slots by weighted round robin (`weight`, default 1 each). No upstream can hold more than `ceil(max_concurrent_jobs × weight / total weight)` slots while others have work waiting. | A dedicated server that wants to be fully used. |
+
+An ordered list sets the order for main-first (first = main, others in order) and weights for parallel. Both modes keep
+model loads in check: the node prefers jobs for models that are **already loaded**, and only loads a new model for a
+standby upstream when the main one has been idle for `main_idle_s` (stops two gateways from making Ollama swap big
+models back and forth; CWE-400).
+
+### 2.3 Keeping upstreams apart
+
+* **Work copies and sandboxes** are kept per upstream (folder per upstream id). Files, shells, previews and caches from
+  one upstream are never visible to another.
+* **Trust** is per upstream: a node may be `private` for its owner's gateway and `public` for a Dev-Orchestrator, and
+  every job runs at the trust level of the upstream that sent it.
+* **Logs and activity** tag each job with the upstream id (not with prompts).
+* **Container nodes** (relay-only network, ADR-037 P4): the relay today is locked to one gateway. With several
+  upstreams it is locked to the **exact list** the owner picked, each with its pin; it still never opens a general
+  route to the internet.
+
+## 3. Part B: the Dev-Orchestrator role
+
+A **Dev-Orchestrator** is a personal developer's own hub: it gathers a well-rounded set of nodes through auto-join
+slots and serves **only its owner** (their IDE, TandemForge, scripts, agents). It is not a public gateway: it has no
+public client keys, no federation and no public listing for clients.
+
+```mermaid
+sequenceDiagram
+  participant D as Dev-Orchestrator (developer's PC)
+  participant R as Directory / rendezvous (ADR-026)
+  participant N as Node (opted in)
+  D->>R: signed advert: role dev-orchestrator, open slots, tls pin, reach info
+  N->>R: list adverts (opt-in "help Dev-Orchestrators")
+  N->>N: verify signature, pin; pick one with an open slot it fits
+  N->>D: connect (LAN, STUN hole punch over QUIC, or relay)
+  D->>N: measure class (model_info + short check), grant a slot lease
+  N-->>D: heartbeats while the lease lasts
+  D->>N: jobs (owner's own work only)
+```
+
+### 3.1 How it is built (choice O1)
+
+Recommended: a **mode of the Go gateway** (`GATEWAY_ROLE=dev-orchestrator`, `setup.sh --role dev-orchestrator`, the
+desktop app's Node / Gateway switch gets a third choice). It reuses everything that already passed PC runs: node
+sign-in, signed commands, tool loops, sandbox routing, model routing, p2preach for NAT. What changes in that mode:
+
+* only the owner's own keys (and the IDE / TandemForge account sign-in of ADR-030 for the same owner) are accepted;
+  `GATEWAY_FEDERATION`, the master hub and public client access are off and cannot be switched on;
+* `GATEWAY_NODE_OPEN_ENROLLMENT` is replaced by **slot enrollment** (section 4): a node is let in only into a free slot
+  of the class it was measured in;
+* it advertises with `role: "dev-orchestrator"` and its open slots (section 5.3), and reaches nodes through p2preach
+  (public STUN by default, relay when hole punching fails), so it works on a home PC with no port forwarding.
+
+### 3.2 What a Dev-Orchestrator may use nodes for
+
+The same work types and rules as a gateway at `public` trust: chat and completions, embeddings, tool calls in the
+node's sandbox, split sessions and (once ADR-038 E4/E10 are built) Nexus stage and swarm sessions. It never gets more
+than a public gateway would: no owner-only control APIs on nodes, no shell outside the sandbox, the node's own
+`allowed_models`, toolkits and limits always apply.
+
+## 4. Part C: slots and classes
+
+### 4.1 Classes (boundaries are choice O2)
+
+Recommended boundaries, by the **total** parameter count of the biggest model the node serves (MoE counts all
+experts, because that is what memory has to hold):
+
+| Class | Rule |
+|---|---|
+| **Big** | 600B parameters or more on one node, **or** a node that offers Nexus stage or swarm work (`stage_engines` has `nexus` / `nexus-swarm`) with enough free memory for a big-model slice |
+| **Medium** | 30B to under 600B |
+| **Small** | under 30B |
+| **Tools** | role `tools` or `both` with `offers.sandbox`; counted by sandbox OS |
+
+**Nexus or Ollama** comes from the node's `backend` field (ADR-038): `nexus-proxy` and `nexus-runtime` count as Nexus,
+`ollama` as Ollama. A node in role `both` can take one model slot **and** one tools slot.
+
+**The class is measured, not believed.** The Dev-Orchestrator asks `model_info` for the model's parameter size and
+digest, checks that the digest is one the node really lists, and runs a short check prompt with a time limit. A node
+that claims 600B but answers like a 7B, or whose digest does not match, is refused and its node key is blocked for that
+Dev-Orchestrator (CWE-345).
+
+### 4.2 Slot caps (defaults are Pheonix's numbers)
+
+| Slot pool | Default cap | Setting |
+|---|---|---|
+| Big Nexus (600B+ or sliced swarm members) | 10 | `ORCH_SLOTS_BIG_NEXUS` |
+| Big Ollama (600B+) | 5 | `ORCH_SLOTS_BIG_OLLAMA` |
+| Medium Nexus | 20 | `ORCH_SLOTS_MEDIUM_NEXUS` |
+| Medium Ollama | 10 | `ORCH_SLOTS_MEDIUM_OLLAMA` |
+| Small Nexus | 40 | `ORCH_SLOTS_SMALL_NEXUS` |
+| Small Ollama | 20 | `ORCH_SLOTS_SMALL_OLLAMA` |
+| Tools | 12 in total, 3 kept for each of Linux, Windows, macOS, universal | `ORCH_SLOTS_TOOLS`, `ORCH_SLOTS_TOOLS_PER_OS` |
+
+* Caps can be **lowered**, never raised above these numbers (someone who wants more runs a public gateway). The
+  maximum is 117 model slots and 12 tools slots.
+* A big Nexus slot counts **one node**. A sliced swarm is built from several big Nexus slot holders, so 10 slots can
+  hold, for example, two 5-node swarms. Until ADR-038 E4 / E10 are built, big Nexus slots hold single nodes that serve
+  a 600B+ model through Nexus.
+* **Tools slots and several OSes (choice O4).** Recommended: a node that offers Linux and Windows takes **one** slot
+  and is counted toward the OS that still needs nodes; the 3-per-OS rule is a reservation (an OS's 3 places stay open
+  for that OS until the rest of the pool is full), not a hard split, so a Dev-Orchestrator never sits with empty places
+  just because no macOS node exists yet. When a macOS node arrives later and the pool is full, the most-covered OS's
+  newest node is moved to standby.
+* **Slots are leases.** A slot is held while the node heartbeats; a slot with **no work for 30 minutes** while other
+  nodes wait for it, or with no heartbeat for 2 minutes, is released and the node is told so. This stops a quiet
+  Dev-Orchestrator from holding many nodes for nothing.
+* **Standby list (choice O5).** A node that joins in main-first mode as a standby (its main upstream is elsewhere) is
+  put on a **standby list** (up to the same cap per pool) and does not use a slot. It is promoted when a slot frees,
+  and the Dev-Orchestrator can send it overflow work while it is free. This keeps caps meaning "nodes I can count on".
+
+## 5. Part D: setup, desktop app and adverts
+
+### 5.1 Node side
+
+| Setting | Values | Default |
+|---|---|---|
+| `upstreams` (config list) | up to 8 entries: `{kind: gateway | dev-orchestrator, url/advert, pin, trust, weight}` | the one gateway from setup |
+| `upstream_mode` | `main-first`, `parallel` | choice O3 (recommended `main-first`) |
+| `max_upstreams` | 1-8 | 4 |
+| `queue_depth`, `queue_wait_s`, `main_idle_s`, `reserve_for_main` | small integers | 2, 20, 30, 1 |
+| `help_dev_orchestrators` | `off`, `ask`, `auto` | `off` (opt-in) |
+| `separate_node_keys` | true / false | true |
+
+`setup.sh` gains `--also-join auto|<file>` (repeatable), `--upstream-mode main-first|parallel` and
+`--help-dev-orchestrators off|ask|auto`. The desktop app's node page gets an **Upstreams** list: the main one on top,
+drag to reorder, a mode switch, each upstream's state (working, standby, queued, offline) and a "Find another" button.
+
+### 5.2 Dev-Orchestrator side
+
+`setup.sh --role dev-orchestrator` plus `--slots small-nexus=40,...` (only lower), and a desktop page with the slot
+board: each pool's filled / cap, the 3-per-OS view for tools, standby list, and who was refused and why.
+
+### 5.3 Advert fields
+
+A Dev-Orchestrator's signed advert adds `role: "dev-orchestrator"` and `open_slots: {big_nexus, big_ollama,
+medium_nexus, medium_ollama, small_nexus, small_ollama, tools: {linux, windows, mac, universal}}` (counts only, no
+node names). Gateways' adverts are unchanged. **Every strict advert parser must accept the two new fields before any
+Dev-Orchestrator advertises**: the Go gateway and node, and the IDE, TandemForge and Nexus parsers (same catch-up as
+ADR-038 E0b for `offers` and `tls_pin_sha256`). Non-Go nodes get only that minimal parser edit (ADR-034, Go-only rule).
+
+## 6. How it is secure
+
+| Threat (STRIDE) | Control | Reference |
+|---|---|---|
+| A node overloaded by several upstreams (DoS) | One executor limit for all; bounded per-upstream queue with a wait limit; refuse at once when full; model-load guard | NIST SC-5, CWE-400, CWE-770 |
+| One upstream reads another's files or prompts (information disclosure) | Per-upstream work copies, sandboxes and caches; per-upstream trust; logs carry ids, not prompts | NIST AC-4, SC-4, CWE-200 |
+| Upstreams link a volunteer's activity across gateways (privacy) | Separate node key per upstream by default | NIST AC-21, CWE-359 |
+| Fake Dev-Orchestrator adverts (spoofing) | Signed adverts, TLS pin inside the signed advert, the same verifier as P4; directories rate-limit and verify before listing | NIST SC-23, IA-3, CWE-345 |
+| Fake node class claims (a 7B node grabs a 600B slot) | Class measured from `model_info`, digest check and a timed check prompt; failures block that node key | CWE-345, NIST SI-10 |
+| Slot hogging by a Dev-Orchestrator (keeps many nodes idle) | Hard caps that can only go down; lease release after 30 min idle while others wait; one Dev-Orchestrator per account in the directories (choice O5 card text); nodes opt in and cap their own upstreams | NIST AC-6, SC-5, CWE-770 |
+| Slot hogging by nodes (join, sit, never answer) | Heartbeat lease, busy refusals counted; a node that refuses most work is moved to standby | CWE-400 |
+| Many Dev-Orchestrators from one person (Sybil) | Directory listing needs a signed-in account (ADR-030) and is rate-limited per account and per IP; nodes can require "account-verified only" | NIST IA-2, AC-7 |
+| A Dev-Orchestrator used as a hidden public gateway (abuse of volunteers) | Owner-only keys enforced in the mode, federation and public client access cannot be switched on, per-owner rate limits; nodes see `role` and can refuse | NIST AC-3, AC-6 |
+| Relay of a container node used to reach the internet | Relay allows only the owner's exact upstream list, each pinned | NIST SC-7, CWE-918 |
+| Malformed advert fields crash old parsers | Parsers accept the fields first (phase M0), strict shapes and size caps | CWE-20 |
+
+Writing to these standards does not by itself make a deployment compliant; formal compliance needs an assessment.
+
+## 7. Phases
+
+| Phase | What | Repos | Needs |
+|---|---|---|---|
+| M0 | Spec: upstream list, heartbeat `available_slots/queued/standby`, advert `role` and `open_slots`; parser catch-up in Go gateway/node, IDE, TandemForge, Nexus | P2P-AI, IDE, TF, nexus-engine | O1-O5 |
+| M1 | Go node: several sessions, upstream scheduler (main-first and parallel), bounded queues, model-load guard, per-upstream copies, keys and trust | P2P-AI | M0 |
+| M2 | Go gateway: reads `available_slots` / `standby`, does not count standby nodes as capacity; relay with an exact pinned list | P2P-AI | M1 |
+| M3 | Dev-Orchestrator mode in the Go gateway: owner-only, slot pools, class measurement, leases, standby list, advert, p2preach reach | P2P-AI | M2 |
+| M4 | Setup and desktop: `--also-join`, `--upstream-mode`, `--help-dev-orchestrators`, `--role dev-orchestrator`, Upstreams page, slot board | P2P-AI | M3 |
+| M5 | Directory and master listing of Dev-Orchestrators with account and rate limits | P2P-AI, P2P-AI-Private | M3 |
+| M6 | Big Nexus slots hold swarms (with ADR-038 E4 / E10) | P2P-AI, nexus-engine | ADR-038 E4, E10 |
+
+Tests run only on Pheonix's PC (no GitHub Actions), short rounds: two loopback gateways and one node (main-first,
+parallel, overload with queue full, main offline, model-load guard), a Dev-Orchestrator with fake class claims and a
+full tools pool, and the relay list. Records go to `HistoryTest/`. PRs merge in PR-number order.
+
+## 8. Decisions for the maintainer
+
+| # | Question | Recommended | Other options |
+|---|---|---|---|
+| O1 | How should the Dev-Orchestrator be built? | A mode of the Go gateway (owner-only, slot enrollment), reusing what already passed PC runs | A separate small Go program |
+| O2 | Where are the model class lines? | Small under 30B, medium 30B to under 600B, big 600B+ or Nexus stage/swarm nodes | Small up to 14B, medium 14B-200B, big over 200B |
+| O3 | Default for nodes with several upstreams? | Main first, others on standby (both modes available) | Parallel by default |
+| O4 | How does a Linux + Windows tool node count? | One slot, counted toward the OS that needs it; 3 per OS reserved, not a hard split | It fills a place in each OS it offers |
+| O5 | Who can advertise a Dev-Orchestrator? | Signed-in account (ADR-030), one per account, standby nodes on a separate list, idle slots released after 30 min | Anyone with a signing key |
+
+## 9. Dependencies, limitations, troubleshooting, test evidence
+
+* **Dependencies:** none new. Everything uses the Go standard library and code already in the repository (p2preach,
+  the advert verifier, the executor). CVE check: not applicable for this docs-only change.
+* **Limitations:** big Nexus swarms wait for ADR-038 E4 / E10; a node's measured class can change when its owner
+  removes a model (it is re-measured at each lease renewal); a node on standby gives no promise of speed.
+* **Troubleshooting (planned):** "standby" on the Upstreams page means the main upstream is busy or recently active;
+  `resource_exhausted` from a node with several upstreams means its queue was full; "class refused" on the slot board
+  means the measured model did not match the claim.
+* **Test evidence:** none yet (plan only). PC runs will be linked here as they happen.
