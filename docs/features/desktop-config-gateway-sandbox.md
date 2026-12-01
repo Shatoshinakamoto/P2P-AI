@@ -2,7 +2,8 @@
 
 Status: plan accepted 2026-11-30 ([ADR-037](../DECISIONS.md)). Phase P1 (public STUN by default, master gateway opt
 in) and P2 (container engine and "Windows jobs run in" pickers) are built; P3a (node roles, where tools run, the
-gateway's own tools node) is built 2026-12-01; P3b, P3c and P4 to P6 are planned below.
+gateway's own tools node) and P3b (the tools node built into the gateway) are built 2026-12-01; P3c and P4 to P6
+are planned below.
 
 ## 1. Overview
 
@@ -92,15 +93,17 @@ flowchart LR
 AppContainer and Codex restricted are not offered here: the runner serves only `vm` and `codex-elevated`, and Codex
 restricted never runs gateway work (ADR-036); both come with the native Windows mode (P6).
 
-### 2.4 Node roles and the gateway's own sandbox (P3a, built 2026-12-01, EXPERIMENTAL)
+### 2.4 Node roles and the gateway's own sandbox (P3a and P3b, built 2026-12-01, EXPERIMENTAL)
 
-The maintainer chose both ways for "the gateway runs a sandbox" (2026-11-30, "Both A and B"). **A**, built first: a
-second node with role `tools` beside the gateway. **B**, next (P3b): the gateway drives a runner directly.
+The maintainer chose both ways for "the gateway runs a sandbox" (2026-11-30, "Both A and B"). **A** (P3a): a second
+node with role `tools` beside the gateway. **B** (P3b): the gateway drives a runner directly; for B the maintainer
+picked a built-in tools node (2026-12-01): the gateway runs the Go node's code inside its own process, so every tool
+feature keeps one code path and the runner keeps its own locked-down container.
 
 | Setup page | `setup.sh` | Writes | What it does |
 | --- | --- | --- | --- |
 | What this computer does: "Work this node takes" | `--node-role both\|models\|tools` | `P2P_NODE_ROLE` | `models`: answers with its models, no sandbox. `tools`: sandbox and copies only, never asks Ollama (no Ollama is set up) |
-| Your own gateway: "Gateway's own sandbox" | `--gateway-sandbox off\|tools-node` | `P2P_GATEWAY_SANDBOX`, `P2P_GATEWAY_TOOLS_VOLUME`, `GATEWAY_LOCAL_TOOL_PEERS` | adds `compose.gateway-sandbox.yml`: a tools-only Go node and a Linux runner with no network, the node's key made now by `p2pnode --keygen` so the gateway knows its peer id |
+| Your own gateway: "Gateway's own sandbox" | `--gateway-sandbox off\|local\|tools-node` | `P2P_GATEWAY_SANDBOX`; for tools-node also `P2P_GATEWAY_TOOLS_VOLUME`, `GATEWAY_LOCAL_TOOL_PEERS` | a Linux runner with no network (`compose.gateway-sandbox.yml`) and a tools node: **Built into the gateway** (`local`, `compose.gateway-sandbox-local.yml`, `GATEWAY_SANDBOX=local`; the gateway lists the node itself) or **Separate tools node** (`tools-node`, `compose.gateway-sandbox-node.yml`; key made now by `p2pnode --keygen`) |
 | Your own gateway: "Where the gateway runs tools" | `--tool-host any\|tools-node\|gateway` | `GATEWAY_TOOL_HOST` | `any`: every node with a sandbox (as before); `tools-node`: tools nodes and its own; `gateway`: only its own tools node |
 
 ```mermaid
@@ -120,6 +123,11 @@ flowchart LR
   `private` and need no approval. Trust levels still apply on top.
 * **Node (Go, `role.go`):** the role is checked before any handler; refused commands get `permission_denied` /
   `role_denied`. A tools node never calls Ollama. Only the Go node takes a role other than `both`.
+* **Built-in node (Go gateway, `gateway_sandbox.go`; Go node package `builtin`):** with `GATEWAY_SANDBOX=local` the
+  gateway makes (or reads) the node's key in `GATEWAY_SANDBOX_DATA_DIR`, adds its peer id to the local tool peers at
+  start-up, and starts the node after its node listener opens. The node attaches over TLS with the enrollment token
+  like any node (no shortcut inside the process) and stops, draining its jobs, when the gateway stops. The gateway
+  imports the node module through a `replace` directive, so its image now also copies `P2P-AI-Nodes/Go`.
 * **Setup:** `--node-role models` turns the Linux sandbox off; `--node-role tools` chooses no Ollama. The gateway
   options are for this computer's own gateway only (refused with `--gateway-url`).
 
@@ -127,7 +135,6 @@ flowchart LR
 
 | Phase | What | Depends on |
 | --- | --- | --- |
-| P3b | `GATEWAY_SANDBOX=local`: the gateway drives a sandbox runner directly | P3a |
 | P3c | Signed advert field `offers.sandbox` in every advert verifier | P3a |
 | P4 | Setup `--join auto`, `--want-sandbox`, `--directories`, `--serve-public-network`; gateway switch "Let nodes from the public network join" | P3 |
 | P5 | Desktop pages for env-only features: public network, reputation and canaries, credits, MCP clients, flow limits, per-key internet tools, self-training | none |
@@ -147,6 +154,7 @@ flowchart LR
 | Tools run on a node the gateway operator did not choose | `GATEWAY_TOOL_HOST` applied at capability intake: such a node has no runner as far as every tool path knows; never below the call's trust level | NIST AC-4, AC-6 |
 | A stranger poses as the gateway's own tools node | Local peers are matched by peer id (the Ed25519 key made by setup in the node's own volume) and still need the enrollment token and the signed attach handshake; at most 16 ids, 40 hex each | NIST IA-3, CWE-290, CWE-20 |
 | The gateway's sandbox reaches the network or the host | `gateway-sandbox`: `network_mode: none`, own UID, no capabilities, read-only root, signed jobs only; the tools node is on `gw_internal` only | NIST SC-7, CWE-345, CIS Docker 5.x |
+| The built-in node becomes a back door into the gateway | It runs the normal node code with role `tools`, attaches through the same signed, token-checked handshake and TLS, and only forwards gateway-signed jobs to a runner with no network; the token and key stay in memory; a changed key file at start refuses to start | NIST AC-6, CWE-345, CWE-295, CWE-798 |
 | The tools node's key leaks during setup | Made inside the node image with no network, no capabilities and a read-only root; only the public id is printed | NIST SC-12, CWE-732 |
 | STUN operators learn the computer's public address | Disclosed in the option hint, the setup output and the Connectivity page; `--stun off` asks nobody | CWE-359 (disclosed trade-off, ADR-037 D3) |
 | Option smuggling or a malformed server list | `--stun` allow-list; `stun_list_re` for servers; a list with `--stun public` or `off` is refused (exit 1), never silently dropped | CWE-20, CWE-88, NIST CM-6 |
@@ -162,8 +170,9 @@ Command line:
 ./setup.sh --role node --stun-servers 203.0.113.7:3478 ...   # your own STUN server (custom)
 ./setup.sh --role gateway --public-host gw.example.org --master on   # opt in to the master
 ./setup.sh --role both --engine docker --windows-jobs codex-elevated # Windows jobs on this Windows computer (Codex)
-./setup.sh --role gateway --public-host gw.example.org --gateway-sandbox tools-node --tool-host gateway
+./setup.sh --role gateway --public-host gw.example.org --gateway-sandbox local --tool-host gateway
                                                 # gateway-only computer runs its own sandbox; only it runs tools
+./setup.sh --role gateway --public-host gw.example.org --gateway-sandbox tools-node   # the same, as a second node container
 ./setup.sh --role node --gateway-url https://gw.example.org:8090 ... --node-role models   # a GPU box: models only
 ```
 
@@ -205,7 +214,9 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 | Panel: Programs in winbox-bin "Missing" | Put the four programs in `winbox-bin/`, then Check again |
 | Runner stops at once | Read the log lines in the panel: the runner refuses an elevated start, a work folder Everyone may write, or a failed network check ([commands/p2psandbox.md](../commands/p2psandbox.md)) |
 | "the gateway's public key is not in gateway/ yet" | Start the stack first: setup (and Start runner, with your own gateway) copies the key from the running gateway; then Start runner again |
-| `--tool-host gateway needs --gateway-sandbox tools-node` | Add `--gateway-sandbox tools-node`, or use `--tool-host any` |
+| `--tool-host gateway needs --gateway-sandbox tools-node or local` | Add `--gateway-sandbox local` (or `tools-node`), or use `--tool-host any` |
+| Gateway log: `built-in sandbox (GATEWAY_SANDBOX=local): ...` and the gateway stops | A setting is missing or malformed (see [gateway-compose.md](../configuration/gateway-compose.md), `GATEWAY_SANDBOX*`), or the data folder cannot be written; fix it and start again |
+| Built-in node attached but tools never run | Check that `gateway-sandbox` is healthy; the node reports the sandbox once the runner's socket answers |
 | `--gateway-sandbox and --tool-host set up this computer's own gateway` | They are the gateway operator's choices; leave them out with `--gateway-url` |
 | `--node-role models runs no tools` | Drop the tool options, or use role `both` |
 | `--node-role tools uses no Ollama` / `needs a work environment` | Drop `--ollama`; keep `--linux` (default) or add another environment |

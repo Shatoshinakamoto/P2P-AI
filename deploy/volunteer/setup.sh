@@ -17,7 +17,7 @@
 #       [--docker-tests] [--universal] [--windows [--windows-version 11|11e|11l|2025] [--windows-ram GB] [--windows-cpus N]
 #       [--windows-disk GB] [--windows-prepare-minutes N] [--windows-git] [--windows-python] [--windows-node]
 #       [--windows-pwsh]] [--windows-jobs vm|codex-elevated] [--node-role both|models|tools]
-#       [--gateway-sandbox off|tools-node] [--tool-host any|gateway|tools-node]
+#       [--gateway-sandbox off|tools-node|local] [--tool-host any|gateway|tools-node]
 #   deploy/volunteer/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
 #       --pubkey <64 hex> --token-file ./enroll_token [options]
 #
@@ -179,11 +179,12 @@ Own gateway (roles both and gateway):
   --gateway-id ID      the gateway's id (default volunteer-gw)
   --dev-tools          turn on workspace sync, workspace tools, agent runs, code runs for admin keys
                        (and web_fetch for admin keys with --web)
-  --gateway-sandbox WHAT  off (default) or tools-node (ADR-037 P3, EXPERIMENTAL): the gateway runs a sandbox
-                       itself, as its own tools node (a Linux runner and project copies, no models) next to it,
-                       so nodes with only models can use toolkits. Routed at trust private, no approval needed
+  --gateway-sandbox WHAT  off (default), tools-node or local (ADR-037 P3, EXPERIMENTAL): the gateway runs a
+                       sandbox itself (a Linux runner and project copies, no models), so nodes with only models can
+                       use toolkits. tools-node: a second node container next to it; local: a tools node built into
+                       the gateway's own process. Routed at trust private, no approval needed
   --tool-host WHERE    where the own gateway runs tools (copies, runs, web, compose): any (default: every node
-                       with a sandbox), gateway (only its own tools node; needs --gateway-sandbox tools-node) or
+                       with a sandbox), gateway (only its own tools node; needs --gateway-sandbox) or
                        tools-node (only nodes set to --node-role tools, and its own). Never below a call's trust level
   --public-host NAME   add a DNS name to the gateway certificate (for clients on other machines)
   --serve-nodes        publish the node port 8090 on all addresses and require approval of new nodes
@@ -464,7 +465,7 @@ case "$windows_jobs" in vm|codex-elevated) ;; *) die 2 "--windows-jobs: vm or co
 # The node's role and the gateway's sandbox (ADR-037 P3). SECURITY: allow-lists (CWE-20); a choice that would run
 # nothing it asked for is refused rather than ignored (NIST CM-7, fail closed).
 case "$node_role" in both|models|tools) ;; *) die 2 "--node-role: both, models or tools" ;; esac
-case "$gateway_sandbox" in off|tools-node) ;; *) die 2 "--gateway-sandbox: off or tools-node" ;; esac
+case "$gateway_sandbox" in off|tools-node|local) ;; *) die 2 "--gateway-sandbox: off, tools-node or local" ;; esac
 case "$tool_host" in any|gateway|tools-node) ;; *) die 2 "--tool-host: any, gateway or tools-node" ;; esac
 if [ "$node_role" = models ]; then
     # A models node runs no work environment: the Linux default is turned off, any other one is a contradiction.
@@ -484,8 +485,8 @@ if [ "$gateway_sandbox" != off ] || [ "$tool_host" != any ]; then
     # Both are settings of the gateway on this computer.
     [ -z "$gateway_url" ] || die 1 "--gateway-sandbox and --tool-host set up this computer's own gateway; a remote gateway's operator chooses them"
 fi
-[ "$tool_host" != gateway ] || [ "$gateway_sandbox" = tools-node ] \
-    || die 1 "--tool-host gateway needs --gateway-sandbox tools-node (the gateway's own tools node)"
+[ "$tool_host" != gateway ] || [ "$gateway_sandbox" != off ] \
+    || die 1 "--tool-host gateway needs --gateway-sandbox tools-node or local (the gateway's own tools node)"
 match "$node_name" "$name_re" || die 2 "--name: 1-64 of A-Z a-z 0-9 . _ -"
 match "$gateway_id" "$name_re" || die 2 "--gateway-id: 1-64 of A-Z a-z 0-9 . _ -"
 match "$models" "$models_re" || die 2 "--models: up to 8 comma-separated model names"
@@ -1143,15 +1144,22 @@ if [ "$universal" = 1 ]; then
 fi
 # Windows jobs on this computer (--windows-jobs codex-elevated, ADR-036/037): a second node whose runner is the host's
 # p2psandbox.exe, through the bridge in compose.windows-host.yml; a remote gateway adds the relay.
-# The gateway's own tools node (--gateway-sandbox tools-node, ADR-037 P3): a role-tools node and a Linux runner from
-# compose.gateway-sandbox.yml. The gateway knows the node by peer id, so its key is made now with p2pnode --keygen in
+# The gateway's own sandbox (--gateway-sandbox, ADR-037 P3): a Linux runner from compose.gateway-sandbox.yml and a
+# tools node: local (P3b) is built into the gateway (compose.gateway-sandbox-local.yml, GATEWAY_SANDBOX=local), which
+# makes the node's key in its own data volume and lists the peer id itself; tools-node (P3a) is a second container
+# (compose.gateway-sandbox-node.yml). The gateway knows that node by peer id, so its key is made now with p2pnode --keygen in
 # its own named volume (kept across --force, like the relay key) and the id goes to GATEWAY_LOCAL_TOOL_PEERS.
 # SECURITY: the key is made and read only inside the node image, with no network, no capabilities and a read-only
 # root; the host never holds it and only the public peer id is printed (NIST SC-12, CWE-732). No outside input
 # reaches the command (CWE-78).
 gwtools_lines="" local_tool_peers=""
+if [ "$gateway_sandbox" = local ]; then
+    files="$files:compose.gateway-sandbox.yml:compose.gateway-sandbox-local.yml"; add_profile gateway-sandbox
+    gwtools_lines="# The gateway's own sandbox (setup.sh --gateway-sandbox local, ADR-037 P3b): a tools node built into the gateway.
+P2P_GATEWAY_SANDBOX=$gateway_sandbox"
+fi
 if [ "$gateway_sandbox" = tools-node ]; then
-    files="$files:compose.gateway-sandbox.yml"; add_profile gateway-sandbox
+    files="$files:compose.gateway-sandbox.yml:compose.gateway-sandbox-node.yml"; add_profile gateway-sandbox
     gwtools_volume="$keep_gwtools_volume"
     match "$gwtools_volume" "$gwtools_volume_re" || gwtools_volume="p2p-gateway-tools-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
     if need_build p2p-ai/node:go; then

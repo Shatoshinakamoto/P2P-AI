@@ -74,6 +74,11 @@ type Config struct {
 	IdentityKeyFile     string `json:"identity_key_file"`
 	// EnrollTokenFile names a file holding the gateway enrollment token, sent on hello.
 	EnrollTokenFile string `json:"enroll_token_file"`
+	// EnrollTokenValue is the enrollment token handed over in memory by a program that embeds the node (the
+	// gateway's built-in tools node, package builtin, ADR-037 P3b). Never read from JSON (`json:"-"`), so a config
+	// file cannot carry the secret (CWE-798); checked like a file's token in NewNode. Used only when
+	// EnrollTokenFile is empty.
+	EnrollTokenValue string `json:"-"`
 	// PlatformFile names a JSON file holding the capability record v1 (NODE-SPEC section 10,
 	// docs/platform-roadmap.md section 3). Sent as "platform" in capabilities. Optional.
 	PlatformFile string `json:"platform_file"`

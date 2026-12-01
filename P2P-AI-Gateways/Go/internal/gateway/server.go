@@ -125,6 +125,8 @@ type Gateway struct {
 	certErr  error
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
 	attach *nodeAttach
+	// sandbox is the built-in tools node (GATEWAY_SANDBOX=local, gateway_sandbox.go); nil when off.
+	sandbox *builtinSandbox
 	// relay is the replica relay (shared_relay.go), nil unless GATEWAY_REPLICA_RELAY is on with Redis.
 	relay *replicaRelay
 	// provisioner tracks signed load_model commands sent for auto-provisioning (models_catalog.go).
@@ -338,6 +340,10 @@ func New(cfg Config) *Gateway {
 					g.initErr = fmt.Errorf("publishing node public key: %w", err)
 				}
 			}
+			// ADR-037 P3b: the built-in tools node's peer id is known before any node attaches (gateway_sandbox.go).
+			if err := g.prepareBuiltinSandbox(); err != nil && g.initErr == nil {
+				g.initErr = fmt.Errorf("built-in sandbox (GATEWAY_SANDBOX=local): %w", err)
+			}
 		}
 	}
 	if cfg.PlanKeyFile != "" {
@@ -536,6 +542,12 @@ func (g *Gateway) ListenAndServe() error {
 				g.Close() // fail closed: never keep serving users without the node listener
 			}
 		}()
+		// ADR-037 P3b: the built-in tools node attaches to the listener just opened (it retries with backoff).
+		if err := g.startBuiltinSandbox(); err != nil {
+			_ = ln.Close()
+			g.Close()
+			return fmt.Errorf("built-in sandbox (GATEWAY_SANDBOX=local): %w", err)
+		}
 	}
 	if g.hub != nil && g.hub.acct != nil {
 		go g.hub.acctLoop() // phase A2b: list members at the account service, pass on revocations
@@ -635,6 +647,7 @@ func (g *Gateway) Close() {
 		close(g.stop)
 	}
 	defer g.tracer.close() // last: spans of requests ended by the shutdown below are still sent
+	g.stopBuiltinSandbox() // the built-in tools node drains its jobs before the listeners close
 	if g.mcp != nil {
 		g.mcp.closeAll() // ends every MCP session and cancels its calls in flight
 	}

@@ -4,7 +4,9 @@
 Purpose: run the real deploy/volunteer/setup.sh in a throw-away copy with stub `docker`, `curl` and `nvidia-smi`
 programs (no Docker daemon, no network) and --no-start, and check what it writes and refuses:
   * defaults: P2P_NODE_ROLE=both, GATEWAY_TOOL_HOST=any, no gateway sandbox overlay, no local tool peers;
-  * --gateway-sandbox tools-node: compose.gateway-sandbox.yml in COMPOSE_FILE, profile gateway-sandbox, a key volume
+  * --gateway-sandbox local (P3b): the runner overlay plus compose.gateway-sandbox-local.yml, no key step (the
+    gateway makes its built-in node's key and lists it itself), no tools volume;
+  * --gateway-sandbox tools-node: compose.gateway-sandbox.yml and compose.gateway-sandbox-node.yml in COMPOSE_FILE, profile gateway-sandbox, a key volume
     name p2p-gateway-tools-<8 hex> kept across --force, and the peer id printed by `p2pnode --keygen` (the stub's
     FAKE_ID) in GATEWAY_LOCAL_TOOL_PEERS; --tool-host gateway and tools-node are written as given;
   * --node-role models turns the Linux sandbox off; --node-role tools picks no Ollama;
@@ -115,7 +117,10 @@ class GatewaySandbox(unittest.TestCase):
         r = self.gateway("--gateway-sandbox", "tools-node", "--tool-host", "gateway")
         self.ok(r)
         s = self.settings()
-        self.assertIn("compose.gateway-sandbox.yml", s["COMPOSE_FILE"].split(":"))
+        files = s["COMPOSE_FILE"].split(":")
+        self.assertIn("compose.gateway-sandbox.yml", files)
+        self.assertIn("compose.gateway-sandbox-node.yml", files)
+        self.assertNotIn("compose.gateway-sandbox-local.yml", files)
         self.assertIn("gateway-sandbox", s["COMPOSE_PROFILES"].split(","))
         self.assertEqual(s["P2P_GATEWAY_SANDBOX"], "tools-node")
         self.assertRegex(s["P2P_GATEWAY_TOOLS_VOLUME"], r"^p2p-gateway-tools-[0-9a-f]{8}$")
@@ -129,6 +134,22 @@ class GatewaySandbox(unittest.TestCase):
         for flag in ("--network none", "--read-only", "--cap-drop ALL", "--security-opt no-new-privileges",
                      f"source={s['P2P_GATEWAY_TOOLS_VOLUME']},target=/data"):
             self.assertIn(flag, keygen[0])
+
+    def test_gateway_only_with_built_in_sandbox(self) -> None:
+        r = self.gateway("--gateway-sandbox", "local", "--tool-host", "gateway")
+        self.ok(r)
+        s = self.settings()
+        files = s["COMPOSE_FILE"].split(":")
+        self.assertIn("compose.gateway-sandbox.yml", files)
+        self.assertIn("compose.gateway-sandbox-local.yml", files)
+        self.assertNotIn("compose.gateway-sandbox-node.yml", files)
+        self.assertIn("gateway-sandbox", s["COMPOSE_PROFILES"].split(","))
+        self.assertEqual(s["P2P_GATEWAY_SANDBOX"], "local")
+        self.assertEqual(s["GATEWAY_TOOL_HOST"], "gateway")
+        # The gateway makes its built-in node's key itself and lists its peer id; setup makes no key or volume.
+        self.assertEqual(s["GATEWAY_LOCAL_TOOL_PEERS"], "")
+        self.assertNotIn("P2P_GATEWAY_TOOLS_VOLUME", s)
+        self.assertNotIn("--keygen /data/node-go.key", self.log.read_text())
 
     def test_tools_node_volume_is_kept_across_force(self) -> None:
         self.ok(self.gateway("--gateway-sandbox", "tools-node"))
@@ -164,7 +185,7 @@ class GatewaySandbox(unittest.TestCase):
     # ---- refusals ------------------------------------------------------------------------------------------------
     def test_unknown_values_refused(self) -> None:
         for flag, msg in (("--node-role", "--node-role: both, models or tools"),
-                          ("--gateway-sandbox", "--gateway-sandbox: off or tools-node"),
+                          ("--gateway-sandbox", "--gateway-sandbox: off, tools-node or local"),
                           ("--tool-host", "--tool-host: any, gateway or tools-node")):
             for bad in ("", "all", "tools;id", "TOOLS"):
                 r = self.run_setup("--role", "both", "--ollama", "bundled", flag, bad)
@@ -188,10 +209,10 @@ class GatewaySandbox(unittest.TestCase):
 
     def test_tool_host_gateway_needs_the_tools_node(self) -> None:
         r = self.gateway("--tool-host", "gateway")
-        self.refused(r, 1, "--tool-host gateway needs --gateway-sandbox tools-node")
+        self.refused(r, 1, "--tool-host gateway needs --gateway-sandbox tools-node or local")
 
     def test_remote_gateway_refuses_gateway_options(self) -> None:
-        for more in (("--gateway-sandbox", "tools-node"), ("--tool-host", "tools-node")):
+        for more in (("--gateway-sandbox", "tools-node"), ("--gateway-sandbox", "local"), ("--tool-host", "tools-node")):
             r = self.run_setup("--role", "node", *self.node_args(), "--ollama", "bundled", *more)
             self.refused(r, 1, "set up this computer's own gateway")
 

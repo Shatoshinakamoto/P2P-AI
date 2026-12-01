@@ -133,13 +133,21 @@ type Config struct {
 	// (copies, runs, web, compose; ADR-037 P3, tool_host.go). LocalToolPeers (GATEWAY_LOCAL_TOOL_PEERS, comma-separated
 	// 40-hex peer ids) names the gateway's own tools nodes; they are routed at trust "private".
 	// SECURITY: "gateway" needs at least one local peer, so it cannot silently mean "no tools anywhere" (CWE-636).
-	ToolHost                string
-	LocalToolPeers          []string
-	AcceptPolicyOnlyRunners bool
-	PublicHostCode          bool
-	NodeApprovalsFile       string
-	MaxAttachmentBytes      int64
-	AttachmentDir           string
+	ToolHost       string
+	LocalToolPeers []string
+	// Sandbox (GATEWAY_SANDBOX: off | local, default off; ADR-037 P3b, EXPERIMENTAL) runs a built-in tools node in
+	// this process (gateway_sandbox.go): it attaches to this gateway's node listener at SandboxNodeURL
+	// (GATEWAY_SANDBOX_NODE_URL, with the optional CA bundle GATEWAY_SANDBOX_NODE_CA_FILE), keeps its key and project
+	// copies in SandboxDataDir (GATEWAY_SANDBOX_DATA_DIR) and sends signed jobs to the p2psandbox runner at
+	// SandboxSocket (GATEWAY_SANDBOX_SOCKET). Its peer id is added to LocalToolPeers at start-up.
+	// SECURITY: off by default (NIST CM-7); every path must be absolute and the URL https:// (http:// only to a
+	// loopback address), checked in Validate (CWE-20, CWE-319).
+	Sandbox, SandboxSocket, SandboxDataDir, SandboxNodeURL, SandboxNodeCAFile string
+	AcceptPolicyOnlyRunners                                                   bool
+	PublicHostCode                                                            bool
+	NodeApprovalsFile                                                         string
+	MaxAttachmentBytes                                                        int64
+	AttachmentDir                                                             string
 	// Trust levels (trust.go, docs/features/gateway-trust-levels.md). NodeTrust
 	// (GATEWAY_NODE_TRUST, "trusted" or "public", default "trusted") is the level of every node
 	// that enrolls or attaches without an approval level; "private" is refused because every
@@ -1067,6 +1075,11 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ToolchainManifestKeyFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_KEY_FILE", ""))
 	// SECURITY: read verbatim and allow-listed in Validate (CWE-20).
 	c.ToolHost = strings.TrimSpace(g("TOOL_HOST", toolHostAny))
+	c.Sandbox = strings.TrimSpace(g("SANDBOX", sandboxOff))
+	c.SandboxSocket = strings.TrimSpace(g("SANDBOX_SOCKET", ""))
+	c.SandboxDataDir = strings.TrimSpace(g("SANDBOX_DATA_DIR", ""))
+	c.SandboxNodeURL = strings.TrimSpace(g("SANDBOX_NODE_URL", ""))
+	c.SandboxNodeCAFile = strings.TrimSpace(g("SANDBOX_NODE_CA_FILE", ""))
 	for _, p := range strings.Split(g("LOCAL_TOOL_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
 			c.LocalToolPeers = append(c.LocalToolPeers, p)
@@ -1477,11 +1490,14 @@ func (c *Config) validateRules() error {
 	switch c.ToolHost {
 	case "", toolHostAny, toolHostToolsNode:
 	case toolHostGateway:
-		if len(c.LocalToolPeers) == 0 {
-			return errors.New("GATEWAY_TOOL_HOST=gateway needs GATEWAY_LOCAL_TOOL_PEERS (the gateway's own tools nodes)")
+		if len(c.LocalToolPeers) == 0 && c.Sandbox != sandboxLocal {
+			return errors.New("GATEWAY_TOOL_HOST=gateway needs GATEWAY_LOCAL_TOOL_PEERS or GATEWAY_SANDBOX=local (the gateway's own tools nodes)")
 		}
 	default:
 		return errors.New("GATEWAY_TOOL_HOST must be any, gateway or tools-node")
+	}
+	if err := validSandboxConfig(c); err != nil {
+		return err
 	}
 	if len(c.LocalToolPeers) > 16 {
 		return errors.New("GATEWAY_LOCAL_TOOL_PEERS lists at most 16 peer ids")

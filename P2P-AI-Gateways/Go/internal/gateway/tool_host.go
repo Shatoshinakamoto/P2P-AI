@@ -8,7 +8,8 @@
 //
 //	any         every node that offers tools (the default; the behaviour before P3)
 //	gateway     only the gateway's own tools nodes, named by peer id in GATEWAY_LOCAL_TOOL_PEERS
-//	            (the volunteer setup's --gateway-sandbox local starts one next to the gateway)
+//	            (the volunteer setup's --gateway-sandbox tools-node starts one next to the gateway,
+//	            and GATEWAY_SANDBOX=local runs one inside the gateway, gateway_sandbox.go)
 //	tools-node  only nodes with role "tools" (the gateway's own included)
 //
 // The decision is applied once, where a node's capabilities arrive (node_attach.go): a node that may not host

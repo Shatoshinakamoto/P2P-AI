@@ -100,6 +100,14 @@ func NewNode(cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
+	if cfg.EnrollTokenFile == "" && cfg.EnrollTokenValue != "" {
+		// SECURITY: an embedder's in-memory token gets the same allow-list as a token file (16-512 visible ASCII,
+		// CWE-113); it is never written anywhere.
+		if !enrollTokenRe.MatchString(cfg.EnrollTokenValue) {
+			return nil, cfgErr("enroll token must be 16-512 visible ASCII characters")
+		}
+		enrollTok = cfg.EnrollTokenValue
+	}
 	platform, err := ReadPlatform(cfg.PlatformFile)
 	if err != nil {
 		return nil, err

@@ -1,3 +1,22 @@
+## 2026-12-01 — Built-in tools node in the gateway (ADR-037 P3b)
+- **Type:** hardening (new, opt-in feature; off by default)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-295, CWE-319, CWE-345, CWE-798
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** Go gateway (`gateway_sandbox.go`, `config.go`, `server.go`, `admin_ui.go`, `go.mod`), Go node
+  (`builtin/`, `config.go`, `node.go`), `deploy/Dockerfile.gateway{,.go}`, `deploy/volunteer/compose.gateway-sandbox*.yml`,
+  `setup.sh`, `options.json`
+- **What changed:** with `GATEWAY_SANDBOX=local` the gateway runs the normal Go node code with role `tools` in its own
+  process. It attaches through the same signed, token-checked handshake and TLS as any node; the token and the
+  gateway's public key are passed in memory; the node's key is created 0600 in a 0700 folder; no status listener. Every
+  setting is allow-listed (absolute clean paths, socket at most 99 bytes, https:// or loopback http://, no user/path
+  in the URL); a changed key between start-up steps refuses to start. The runner stays a separate container with no
+  network that checks every job's signature.
+- **Why it is secure now:** least functionality and privilege (NIST CM-7, AC-6), integrity of commands (SC-8, CWE-345),
+  boundary protection for code execution (SC-7). The gateway's memory limit rises to 1 GiB in the overlay only.
+  **Accepted risk:** a fault in the node code now shares the gateway's process (crash or memory use); the
+  container-based `tools-node` choice remains for operators who prefer full separation.
+- **Verification:** see the P3b HistoryTest run linked from features/desktop-config-gateway-sandbox.md section 8.
+
 ## 2026-12-01 — Node roles, where tools run, and the gateway's own tools node (ADR-037 P3a)
 - **Type:** hardening (new, opt-in routing controls)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-290, CWE-345, CWE-636, CWE-732

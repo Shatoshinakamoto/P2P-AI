@@ -1,22 +1,22 @@
-# deploy/volunteer/compose.gateway-sandbox.yml -- overlay: the gateway's own tools node (ADR-037 P3, EXPERIMENTAL;
-# guide: docs/features/desktop-config-gateway-sandbox.md section 2.4; every setting:
+# deploy/volunteer/compose.gateway-sandbox.yml -- overlay: the gateway's own Linux sandbox runner (ADR-037 P3,
+# EXPERIMENTAL; guide: docs/features/desktop-config-gateway-sandbox.md section 2.4; every setting:
 # docs/configuration/volunteer-compose.md, "Gateway sandbox overlay").
 #
 # Purpose: a gateway-only computer (or one that also runs a models node) runs the sandbox itself, so nodes that only
-# have models can still use toolkits. It is a second node with role "tools": a Linux sandbox runner and project
-# copies, no models and no Ollama. The gateway knows it by peer id (GATEWAY_LOCAL_TOOL_PEERS, written by
-# setup.sh --gateway-sandbox tools-node after `p2pnode --keygen` made its key) and routes it at trust "private";
-# GATEWAY_TOOL_HOST (setup.sh --tool-host) says whether tools may also go to other nodes. Off unless setup adds
-# this file to COMPOSE_FILE (profile gateway-sandbox).
+# have models can still use toolkits. This file holds the part both ways share: the p2psandbox runner and its socket
+# folder. setup.sh --gateway-sandbox adds it with one of:
+#   compose.gateway-sandbox-node.yml   (tools-node, P3a) a second Go node with role "tools" beside the gateway
+#   compose.gateway-sandbox-local.yml  (local, P3b) the gateway runs a built-in tools node in its own process
+# Either way the gateway knows its tools node by peer id and routes it at trust "private"; GATEWAY_TOOL_HOST
+# (setup.sh --tool-host) says whether tools may also go to other nodes. Off unless setup adds these files to
+# COMPOSE_FILE (profile gateway-sandbox).
 #
-# Services (profile gateway-sandbox):
+# Service (profile gateway-sandbox):
 #   gateway-sandbox       the Linux sandbox runner, with the same hardening as compose.yml's `sandbox`: no network at
 #                         all, read-only root, every capability dropped, its own UID 10002, signed jobs only.
-#   p2p-node-gateway-tools  the Go node with P2P_NODE_ROLE=tools on gw_internal only: it attaches to the gateway,
-#                         holds project copies and forwards signed jobs to the runner; it never asks Ollama.
 #
-# Trust boundaries: jobs are signed by the gateway and checked by the runner (CWE-345); the node and the runner
-# share only the socket folder; no service here has a route to the internet or the LAN (NIST SC-7).
+# Trust boundaries: jobs are signed by the gateway and checked by the runner (CWE-345); the tools node and the runner
+# share only the socket folder; the runner has no route to the internet or the LAN (NIST SC-7).
 # Security: same settings as compose.yml (CIS Docker 5.x: no privileges, read-only roots, resource limits).
 services:
   gateway-sandbox:
@@ -63,64 +63,7 @@ services:
       retries: 20
     restart: unless-stopped
 
-  p2p-node-gateway-tools:
-    image: ${P2P_NODE_IMAGE:-p2p-ai/node:go}
-    build:
-      context: ../..
-      dockerfile: deploy/Dockerfile.node.go
-    profiles: [gateway-sandbox]
-    depends_on:
-      gateway: { condition: service_healthy }
-      gateway-sandbox: { condition: service_healthy }
-    environment:
-      P2P_NODE_NAME: ${P2P_NODE_NAME:?Set P2P_NODE_NAME in .env}-gwtools
-      # Always the gateway on this computer (the overlay needs the own gateway; setup refuses it otherwise).
-      P2P_NODE_GATEWAY_URL: https://gateway:8090
-      P2P_NODE_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
-      P2P_NODE_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex
-      # SECURITY: the token comes from the Compose secret, never from .env (CWE-526).
-      P2P_NODE_ENROLL_TOKEN_FILE: /run/secrets/enroll_token
-      # SECURITY: refuse a plain http:// gateway URL (CWE-319); the local CA checks the gateway's certificate.
-      P2P_NODE_REQUIRE_HTTPS: "1"
-      P2P_NODE_TLS_CA_FILE: /gateway/ca.pem
-      # ADR-037 P3: tools only. The node reports no models, refuses model commands and never asks Ollama, so no
-      # Ollama address or model list is given.
-      P2P_NODE_ROLE: tools
-      # It never runs master or public-network work (the defaults; stated here so a change is deliberate).
-      P2P_NODE_SERVE_MASTER: "0"
-      P2P_NODE_HEARTBEAT_S: ${P2P_NODE_HEARTBEAT_S:-5}
-      P2P_NODE_CPU_CORES: ${P2P_SANDBOX_CPUS:-1}
-      P2P_NODE_RAM_GB: ${P2P_SANDBOX_MEM_GB:-1}
-      P2P_NODE_GPUS: ""
-      P2P_NODE_PLATFORM: auto
-      P2P_NODE_SANDBOX_SOCKET: /run/p2p-sandbox/sandbox.sock
-      # Workspace tools on project copies (off when empty; setup.sh --dev-tools), as for the main node.
-      P2P_NODE_MCP_NODE_PATH: ${P2P_NODE_MCP_NODE_PATH:-}
-      P2P_NODE_MCP_READ_ONLY: ${P2P_NODE_MCP_READ_ONLY:-}
-    secrets: [enroll_token]
-    volumes:
-      - ./gateway:/gateway:ro
-      - gateway_pub:/keys:ro
-      # The node's identity key (made by setup with p2pnode --keygen, so the gateway knows its peer id) and its
-      # project copies. A named volume kept across setup.sh --force, like the relay key. Back it up.
-      - gateway_tools_data:/data
-      - gateway_sandbox_sock:/run/p2p-sandbox:ro,z
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    read_only: true
-    tmpfs: ["/tmp"]
-    mem_limit: 512m
-    memswap_limit: 512m
-    pids_limit: 256
-    restart: unless-stopped
-    dns_opt: ["timeout:1", "attempts:2"]
-    # SECURITY: the gateway's internal network only; no route to the internet, the LAN or Ollama (NIST SC-7).
-    networks: [gw_internal]
-
 volumes:
-  # Kept across setup.sh --force: its key is the peer id in GATEWAY_LOCAL_TOOL_PEERS.
-  gateway_tools_data:
-    name: ${P2P_GATEWAY_TOOLS_VOLUME:?Set P2P_GATEWAY_TOOLS_VOLUME in .env (setup.sh --gateway-sandbox tools-node)}
   # The runner's socket folder on tmpfs, owned by the runner, searchable by the node's group (10001), nobody else
   # (mode 0750), like compose.yml's sandbox_sock; `z` on every mount for SELinux (see compose.yml).
   gateway_sandbox_sock:

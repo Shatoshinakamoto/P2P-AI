@@ -170,6 +170,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/format_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/gateway_close_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/gateway_sandbox.go
+644 P2P-AI-Gateways/Go/internal/gateway/gateway_sandbox_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/gateway_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/git_read_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/git_read_tools_test.go
@@ -361,6 +363,7 @@
 644 P2P-AI-Gateways/Go/internal/uploads/policy.go
 644 P2P-AI-Nodes/Go/.gitignore
 644 P2P-AI-Nodes/Go/README.md
+644 P2P-AI-Nodes/Go/builtin/builtin.go
 644 P2P-AI-Nodes/Go/cmd/p2pcompose/main.go
 644 P2P-AI-Nodes/Go/cmd/p2pegress-probe/main.go
 644 P2P-AI-Nodes/Go/cmd/p2pegress/main.go
@@ -819,6 +822,8 @@
 644 deploy/volunteer/compose.amd.yml
 644 deploy/volunteer/compose.browser.yml
 644 deploy/volunteer/compose.docker-tests.yml
+644 deploy/volunteer/compose.gateway-sandbox-local.yml
+644 deploy/volunteer/compose.gateway-sandbox-node.yml
 644 deploy/volunteer/compose.gateway-sandbox.yml
 644 deploy/volunteer/compose.nvidia.yml
 644 deploy/volunteer/compose.podman.yml

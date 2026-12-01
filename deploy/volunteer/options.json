@@ -419,7 +419,7 @@
       "group": "gateway",
       "default": "off",
       "label": "Gateway's own sandbox",
-      "hint": "Tools node: the gateway gets its own tools-only node and Linux sandbox on this computer, so nodes that only have models can still use toolkits. Its key is made once and kept.",
+      "hint": "The gateway gets its own tools-only node and Linux sandbox on this computer, so nodes that only have models can still use toolkits. Built in: inside the gateway program. Separate: a second node container.",
       "choices": [
         {
           "value": "off",
@@ -427,9 +427,14 @@
           "hint": "Tools run only on nodes that have a sandbox."
         },
         {
+          "value": "local",
+          "label": "Built into the gateway (experimental)",
+          "hint": "The gateway runs a tools node inside itself and a Linux sandbox with no network beside it. One container fewer."
+        },
+        {
           "value": "tools-node",
-          "label": "Own tools node (experimental)",
-          "hint": "A tools-only node and a Linux sandbox beside the gateway, with no network, trusted as private."
+          "label": "Separate tools node (experimental)",
+          "hint": "A tools-only node container and a Linux sandbox beside the gateway, with no network, trusted as private."
         }
       ],
       "roles": [
@@ -437,7 +442,7 @@
         "gateway"
       ],
       "experimental": true,
-      "opens": "Adds a second node and a sandbox container on this computer; jobs are signed by the gateway and the sandbox has no network.",
+      "opens": "Adds a sandbox container on this computer (and, for Separate, a second node); jobs are signed by the gateway and the sandbox has no network.",
       "profiles": [
         "gateway-sandbox"
       ],
@@ -470,7 +475,7 @@
         {
           "value": "gateway",
           "label": "Gateway's own tools node only",
-          "hint": "Only the tools node beside the gateway. Needs Gateway's own sandbox set to Own tools node."
+          "hint": "Only the gateway's own tools node. Needs Gateway's own sandbox turned on."
         }
       ],
       "roles": [
@@ -484,7 +489,7 @@
       "warns": [
         {
           "is": "gateway",
-          "text": "Needs Gateway's own sandbox set to Own tools node; setup refuses it otherwise."
+          "text": "Needs Gateway's own sandbox set to Built into the gateway or Separate tools node; setup refuses it otherwise."
         }
       ]
     },

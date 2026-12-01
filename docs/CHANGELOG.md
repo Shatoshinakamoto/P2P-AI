@@ -1,3 +1,21 @@
+## 2026-12-01 - The gateway's sandbox built into the gateway (ADR-037 phase P3b, EXPERIMENTAL)
+
+### Added
+- Go gateway: `GATEWAY_SANDBOX=local` with `GATEWAY_SANDBOX_SOCKET`, `GATEWAY_SANDBOX_DATA_DIR`,
+  `GATEWAY_SANDBOX_NODE_URL` and `GATEWAY_SANDBOX_NODE_CA_FILE` (`gateway_sandbox.go`): the gateway runs a tools-only
+  node in its own process that attaches to its own node listener and uses a `p2psandbox` runner; its peer id joins
+  `GATEWAY_LOCAL_TOOL_PEERS` automatically. In the admin settings schema.
+- Go node: public package `builtin` (start a tools-only node inside another program) and `EnrollTokenValue` (an
+  embedder's in-memory token, never read from JSON).
+- Volunteer setup: `--gateway-sandbox local` with the overlay `compose.gateway-sandbox-local.yml`; "Gateway's own
+  sandbox" now offers "Built into the gateway" and "Separate tools node".
+
+### Changed
+- `compose.gateway-sandbox.yml` now holds only the runner; the P3a tools node moved to
+  `compose.gateway-sandbox-node.yml` (setup adds both).
+- The gateway's Go module needs Go 1.27 and imports `P2P-AI-Nodes/Go` through a `replace` directive; both gateway
+  Dockerfiles copy the node sources too (build context is still the repository root).
+
 ## 2026-12-01 - Node roles and the gateway's own sandbox (ADR-037 phase P3a, EXPERIMENTAL)
 
 ### Added
