@@ -1512,3 +1512,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_014514Z_p3-pc-local-ci_11562a9,2026-12-01T01:45:14Z,p3-pc-local-ci,11562a9,PR 643,user PC (Windows),invalid,,,,local-ci desktop check on 11562a9b: rustc crash
 2026-12-01_020000Z_p3-pc-go-suites_8afc66f,2026-12-01T02:00:00Z,p3-pc-go-suites,8afc66f,PR 643,user PC (Windows),partial,17,1,,Go node and gateway suites on the PC (Windows) at 8afc66f6
 2026-12-01_021005Z_p3-pc-local-ci_2d462eb,2026-12-01T02:10:05Z,p3-pc-local-ci,2d462eb,PR 643,user PC (Windows),pass,4,0,,local-ci on the owner's PC for PR 643 head 2d462eba: 4/4
+2026-12-01_031011Z_p4-cloud_69a4244,2026-12-01T03:10:11Z,p4-cloud,69a4244,claude/project-thread-1nk409,cloud container,pass,,0,,ADR-037 P4 auto-join and public-network switch: cloud unit checks

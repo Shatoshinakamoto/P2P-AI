@@ -21,7 +21,8 @@
   certificate it cannot connect until it picks again (fail closed). The probe on the node port is unauthenticated by
   design (behind the pre-auth limits; 404 while discovery is off).
 - **Verification:** see the HistoryTest run folders linked from docs/features/desktop-config-gateway-sandbox.md
-  section 8 (cloud: protocol 17/17, Go node and gateway suites, entrypoint 26, join 11, desktop core and app).
+  section 8 (cloud: protocol 16/16, Go node and gateway suites, entrypoint 26, join 11, desktop core and app):
+  HistoryTest/runs/2026-12-01_031011Z_p4-cloud_69a4244.
 
 ## 2026-12-01 — Strict `offers` field in discovery adverts (ADR-037 P3c)
 - **Type:** hardening (new optional advert field with a closed shape)
