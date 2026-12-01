@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd7090ba62edb1a9dc3bbce060baeb42e42b6fda8c3c94342d7a735ec525b544",
+   "size": 1701
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7bddd6997cf6f86bb4cebc56c6db730f273ebaabf85a7b5dd17949fab3e95f8a",
+   "size": 135
+  },
+  "logs/pc-fail-excerpt.log": {
+   "sha256": "96def81a43cd9b1659bcd0241c391a7b0f38d29c8ddea53d549f721e7dc9db5d",
+   "size": 526
+  },
+  "results/summary.txt": {
+   "sha256": "01204f603ace8342bd87bb9449944a8208b61a25525a533258c4c6afbac7fe43",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12312d77440e0cf490aca6073214c39bb1c9a73f12748de275da439f3835eb46",
+  "run_id": "2026-12-01_031011Z_p4-cloud_69a4244"
+ },
+ "run": {
+  "area": "p4-pc-local-ci",
+  "branch_or_pr": "644",
+  "collected_utc": "2026-12-01T03:31:46Z",
+  "commit": "58206b73",
+  "count_unit": "",
+  "date_utc": "2026-12-01T03:31:46Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_033146Z_p4-pc-local-ci_58206b7",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-037 P4 desktop config + gateway sandbox thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci test-all on PR 644: Rust node failed to compile",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

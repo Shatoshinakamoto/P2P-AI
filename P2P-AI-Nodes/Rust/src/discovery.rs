@@ -434,7 +434,7 @@ fn ad_client(v: &Value, allow_private: bool) -> bool {
     (0..=3650).contains(&days) && (logs || days == 0)
 }
 
-const FIELDS: [&str; 20] = [
+const FIELDS: [&str; 21] = [
     "v",
     "gateway_id",
     "public_key",
