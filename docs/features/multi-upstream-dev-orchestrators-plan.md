@@ -1,6 +1,6 @@
 # Nodes serving several gateways, and Dev-Orchestrators (plan)
 
-Status: **proposed 2026-12-01, nothing built.** O1 answered 05:47Z (mode of the Go gateway), O2 05:47Z (under 30B / 30B-600B / 600B+); O3-O5 (section 8) are waiting for the maintainer. Decision
+Status: **proposed 2026-12-01, nothing built.** O1 answered 05:47Z (mode of the Go gateway), O2 05:47Z (under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default); O4-O5 (section 8) are waiting for the maintainer. Decision
 record: [ADR-039](../DECISIONS.md) (proposed). This plan **extends** ADR-037 (desktop setup, auto-join with the
 certificate pin in the signed advert, node roles `models | tools | both`, `offers.sandbox`), ADR-026 (STUN, rendezvous
 and relay) and ADR-038 (Nexus as the network's runtime: Nexus proxy and native backends, stage worker, swarm protocol).
@@ -91,7 +91,7 @@ flowchart LR
 * **Honest heartbeats.** Each session's heartbeat reports what that upstream can send now (`available_slots`,
   `queued`, `standby: true|false`), so a gateway does not count a node that is busy for someone else.
 
-### 2.2 The two modes (Pheonix's request; default is choice O3)
+### 2.2 The two modes (Pheonix's request; default main first, choice O3 answered 2026-12-01)
 
 | Mode | What happens | When it fits |
 |---|---|---|
@@ -212,7 +212,7 @@ Dev-Orchestrator (CWE-345).
 | Setting | Values | Default |
 |---|---|---|
 | `upstreams` (config list) | up to 8 entries: `{kind: gateway | dev-orchestrator, url/advert, pin, trust, weight}` | the one gateway from setup |
-| `upstream_mode` | `main-first`, `parallel` | choice O3 (recommended `main-first`) |
+| `upstream_mode` | `main-first`, `parallel` | `main-first` (choice O3) |
 | `max_upstreams` | 1-8 | 4 |
 | `queue_depth`, `queue_wait_s`, `main_idle_s`, `reserve_for_main` | small integers | 2, 20, 30, 1 |
 | `help_dev_orchestrators` | `off`, `ask`, `auto` | `off` (opt-in) |
@@ -275,7 +275,7 @@ full tools pool, and the relay list. Records go to `HistoryTest/`. PRs merge in 
 |---|---|---|---|
 | O1 | How should the Dev-Orchestrator be built? | **Answered 2026-12-01 05:47Z:** a mode of the Go gateway (owner-only, slot enrollment), reusing what already passed PC runs | A separate small Go program |
 | O2 | Where are the model class lines? | **Answered 2026-12-01 05:47Z:** small under 30B, medium 30B to under 600B, big 600B+ or Nexus stage/swarm nodes | Small up to 14B, medium 14B-200B, big over 200B |
-| O3 | Default for nodes with several upstreams? | Main first, others on standby (both modes available) | Parallel by default |
+| O3 | Default for nodes with several upstreams? | **Answered 2026-12-01 05:48Z:** main first, others on standby (both modes available) | Parallel by default |
 | O4 | How does a Linux + Windows tool node count? | One slot, counted toward the OS that needs it; 3 per OS reserved, not a hard split | It fills a place in each OS it offers |
 | O5 | Who can advertise a Dev-Orchestrator? | Signed-in account (ADR-030), one per account, standby nodes on a separate list, idle slots released after 30 min | Anyone with a signing key |
 
