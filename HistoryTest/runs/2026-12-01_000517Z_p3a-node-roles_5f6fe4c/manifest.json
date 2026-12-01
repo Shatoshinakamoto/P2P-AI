@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0c7c5d9daa615f879d3360ff47197b2780898dcf460369d424ced6c554c97005",
+   "size": 1568
+  },
+  "command.txt": {
+   "sha256": "70997b23e02ee3b27a33e914b8661c8f2645c3512e72d77ac50254deccf03471",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "d545940d6258b2c9a581cf1b8de9201fcb34733da75ee3f4839c56514fed3c34",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "451b2c7f182745fcdc3846c03192031bcfc83d5bed742274170ae121d1184bf3",
+   "size": 17891
+  },
+  "results/summary.txt": {
+   "sha256": "1604dcf3c0b68e032fc3a2e81963dc7f4870df45ed43ff86b9cfd6c2214bb78a",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6ab7ce2eda958401474f86e16ffd7fa781d3f488b5557c5ec346f95d58677746",
+  "run_id": "2026-11-30_231532Z_p2-click-through_b023622"
+ },
+ "run": {
+  "area": "p3a-node-roles",
+  "branch_or_pr": "claude/project-thread-1nk409",
+  "collected_utc": "",
+  "commit": "5f6fe4cb9dc5dfa75936376ef5d6672dde51ee94",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T00:05:17Z",
+  "dirty": false,
+  "duration_s": 72.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_000517Z_p3a-node-roles_5f6fe4c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 135,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-037 P3a: node roles, tool host, gateway tools node (cloud)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

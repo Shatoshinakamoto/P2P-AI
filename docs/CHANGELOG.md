@@ -1,3 +1,56 @@
+## 2026-12-01 - Signed `offers.sandbox` in gateway adverts (ADR-037 phase P3c)
+
+### Added
+- Discovery adverts carry the optional field `offers: {"sandbox": true}` when the gateway runs its own sandbox
+  (`GATEWAY_SANDBOX=local` or `GATEWAY_LOCAL_TOOL_PEERS`). The protocol reference, the Go gateway's advert parser and
+  the Go, Python, TypeScript, Rust and C++ nodes accept exactly that shape and refuse any other (`bad_shape`).
+- Shared vectors `advert_offers` and `advert_offers_refused` (5 cases), with tests in every implementation.
+
+### Fixed
+- Desktop app: the node's work choice (`node-role`, P3a) moved from the role group to "Models and Ollama", so the
+  container engine is again the first group after the role switch (the PC desktop check on `ee7b6ca0` caught it);
+  a new desktop test pins the placement.
+- Go gateway: `GATEWAY_SANDBOX_SOCKET` is checked as a slash path on every OS (the built-in node's own rule), and
+  the P3b tests use OS-native temp folders, so the gateway suite passes on Windows (PC check on `f0f7d1bc`).
+- Go node: the built-in node's key-mode test checks owner-only modes on Unix only (Windows has no POSIX modes; PC
+  check on `11562a9b`).
+
+## 2026-12-01 - The gateway's sandbox built into the gateway (ADR-037 phase P3b, EXPERIMENTAL)
+
+### Added
+- Go gateway: `GATEWAY_SANDBOX=local` with `GATEWAY_SANDBOX_SOCKET`, `GATEWAY_SANDBOX_DATA_DIR`,
+  `GATEWAY_SANDBOX_NODE_URL` and `GATEWAY_SANDBOX_NODE_CA_FILE` (`gateway_sandbox.go`): the gateway runs a tools-only
+  node in its own process that attaches to its own node listener and uses a `p2psandbox` runner; its peer id joins
+  `GATEWAY_LOCAL_TOOL_PEERS` automatically. In the admin settings schema.
+- Go node: public package `builtin` (start a tools-only node inside another program) and `EnrollTokenValue` (an
+  embedder's in-memory token, never read from JSON).
+- Volunteer setup: `--gateway-sandbox local` with the overlay `compose.gateway-sandbox-local.yml`; "Gateway's own
+  sandbox" now offers "Built into the gateway" and "Separate tools node".
+
+### Changed
+- `compose.gateway-sandbox.yml` now holds only the runner; the P3a tools node moved to
+  `compose.gateway-sandbox-node.yml` (setup adds both).
+- The gateway's Go module needs Go 1.27 and imports `P2P-AI-Nodes/Go` through a `replace` directive; both gateway
+  Dockerfiles copy the node sources too (build context is still the repository root).
+
+## 2026-12-01 - Node roles and the gateway's own sandbox (ADR-037 phase P3a, EXPERIMENTAL)
+
+### Added
+- Go node: `role` in node.json (`both` default, `models`, `tools`), checked before any handler (`role_denied`) and
+  reported in capabilities. A tools node never asks Ollama; a models node reports no sandbox, web or compose runner.
+  `p2pnode --keygen FILE` makes or reads the identity key and prints its peer id. The image entrypoint reads
+  `P2P_NODE_ROLE`.
+- Go gateway: `GATEWAY_TOOL_HOST` (`any` default, `tools-node`, `gateway`) decides which nodes may run tools;
+  `GATEWAY_LOCAL_TOOL_PEERS` lists the gateway's own tools nodes (trust `private`, no approval needed). Models from a
+  tools node are ignored. Both are in the admin settings schema.
+- Volunteer setup: `--node-role`, `--gateway-sandbox off|tools-node` and `--tool-host`, with the overlay
+  `compose.gateway-sandbox.yml` (a tools-only node and a Linux runner with no network beside the gateway). The tools
+  node's key is made at setup in its own named volume, kept across `--force`.
+- `options.json`: "Work this node takes", "Gateway's own sandbox" and "Where the gateway runs tools" (experimental);
+  the desktop app reads them back on Open (Set up again keeps them). `docs/run-without-the-app.md` re-rendered.
+- Tests: `scripts/test_volunteer_gateway_sandbox.py` (12), node entrypoint role tests, Go gateway and node role tests,
+  desktop `node_role_and_gateway_sandbox_come_back`.
+
 ## 2026-11-30 - Windows jobs on this computer: the own gateway accepts the Codex runner
 
 ### Fixed

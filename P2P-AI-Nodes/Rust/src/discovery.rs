@@ -293,6 +293,8 @@ pub struct Advert {
     pub rendezvous: Vec<String>,
     /// ADR-028 client side (2026-11-17): true when the advert lists the gateway for users (a valid `client_access`).
     pub client_access: bool,
+    /// ADR-037 P3c (2026-12-01): the signed `offers.sandbox` hint (the gateway runs its own sandbox); false when absent.
+    pub offers_sandbox: bool,
     key: [u8; 32],
 }
 
@@ -432,7 +434,7 @@ fn ad_client(v: &Value, allow_private: bool) -> bool {
     (0..=3650).contains(&days) && (logs || days == 0)
 }
 
-const FIELDS: [&str; 19] = [
+const FIELDS: [&str; 20] = [
     "v",
     "gateway_id",
     "public_key",
@@ -451,6 +453,7 @@ const FIELDS: [&str; 19] = [
     "reach",
     "contact",
     "client_access",
+    "offers",
     "sig",
 ];
 
@@ -513,6 +516,15 @@ pub fn verify_advert(t: &str, now: i64, allow_private: bool) -> Result<Advert, &
     };
     let client_access = match m.get("client_access") {
         Some(c) if ad_client(c, allow_private) => true,
+        Some(_) => return Err("bad_shape"),
+        None => false,
+    };
+    // SECURITY: offers is exactly {"sandbox": bool} (decentralized/protocol/src/advert.ts checkOffers, CWE-20).
+    let offers_sandbox = match m.get("offers") {
+        Some(Value::Object(o)) if o.len() == 1 => match o.get("sandbox") {
+            Some(Value::Bool(b)) => *b,
+            _ => return Err("bad_shape"),
+        },
         Some(_) => return Err("bad_shape"),
         None => false,
     };
@@ -650,6 +662,7 @@ pub fn verify_advert(t: &str, now: i64, allow_private: bool) -> Result<Advert, &
         relays,
         rendezvous,
         client_access,
+        offers_sandbox,
         key,
     })
 }

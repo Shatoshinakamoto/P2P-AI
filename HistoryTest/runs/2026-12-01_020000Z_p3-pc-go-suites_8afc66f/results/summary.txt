@@ -1,0 +1,11 @@
+id: 2026-12-01_020000Z_p3-pc-go-suites_8afc66f
+verdict: partial
+verdict_reason: not recorded
+passed: 17
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8afc66f6
+machine: pc

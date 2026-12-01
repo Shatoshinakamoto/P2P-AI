@@ -10,6 +10,10 @@
 //   gateway as a client, how to get a key and what happens to prompts. Exact keys, closed value sets, public https URLs
 //   only (never a relay name, CWE-918), so a record cannot promise a door that is not there (CWE-451) or point a user
 //   at an internal address. It is information for a person deciding whether to connect, never a credential.
+//   Optional `offers` (ADR-037 P3c, 2026-12-01): `{ "sandbox": boolean }`, the operator's signed statement that this
+//   gateway runs its own sandbox (a tools node beside or inside it), so a node with only models can still be used for
+//   toolkits there. Exactly one key, a boolean (CWE-20). A hint for choosing a gateway (ADR-037 P4 auto-join), never a
+//   right: work still goes through the attach handshake and the gateway's trust levels.
 import { canonicalize, parseStrict } from "./canonical.js";
 import { GatewayKey, gatewayIdOf, verifySig, b64decode } from "./keys.js";
 import { validateEndpoint } from "./endpoint.js";
@@ -47,8 +51,17 @@ export interface Advert {
   // ADR-028 client side: present only when the operator opts in to being listed for users. Parsers older than
   // 2026-11-17 refuse a record that carries it, so gateways emit it only when configured.
   client_access?: ClientAccess;
+  // ADR-037 P3c: what the gateway offers beyond the fields above. Parsers older than 2026-12-01 refuse a record that
+  // carries it, so gateways emit it only when they have something to offer.
+  offers?: Offers;
   sig?: string;
 }
+
+/** What the gateway offers (ADR-037 P3c): exactly OFFER_KEYS. */
+export interface Offers {
+  sandbox: boolean; // the gateway runs its own sandbox (GATEWAY_SANDBOX=local or its own tools node)
+}
+export const OFFER_KEYS = ["sandbox"] as const;
 
 /** How a person gets access to this gateway as a client, and what it does with their prompts. */
 export interface ClientAccess {
@@ -76,7 +89,7 @@ export type AdvertError =
   | "too_large" | "bad_json" | "bad_shape" | "bad_key" | "bad_id" | "bad_endpoint" | "bad_time" | "expired"
   | "bad_enrollment" | "bad_signature";
 
-const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "sig"];
+const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "offers", "sig"];
 
 function signedBytes(a: Advert): Buffer {
   const { sig: _s, ...body } = a;
@@ -131,6 +144,17 @@ function checkClientAccess(c: unknown, allowPrivate: boolean): boolean {
   return true;
 }
 
+/**
+ * Checks the optional offers object: exactly OFFER_KEYS, each a boolean. SECURITY: closed key set and types (CWE-20);
+ * the value is a signed hint only and grants nothing.
+ */
+function checkOffers(o: unknown): boolean {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return false;
+  const keys = Object.keys(o);
+  if (keys.length !== OFFER_KEYS.length || !OFFER_KEYS.every((k) => keys.includes(k))) return false;
+  return typeof (o as Offers).sandbox === "boolean";
+}
+
 /** True when the URL's host is a relay name (any id). */
 function isReachHost(url: unknown): boolean {
   if (typeof url !== "string") return false;
@@ -154,6 +178,7 @@ function checkShape(a: Advert, allowPrivate: boolean): AdvertError | null {
   if (!a.endpoints || typeof a.endpoints !== "object" || !a.summary || typeof a.summary !== "object") return "bad_shape";
   if (a.reach !== undefined && !checkReach(a.reach, allowPrivate)) return "bad_shape";
   if (a.client_access !== undefined && !checkClientAccess(a.client_access, allowPrivate)) return "bad_shape";
+  if (a.offers !== undefined && !checkOffers(a.offers)) return "bad_shape";
   for (const k of ["api", "attach", "probe"] as const) if (!endpointOK(a.endpoints[k], allowPrivate, a)) return "bad_endpoint";
   if (Object.keys(a.endpoints).length !== 3) return "bad_shape";
   if (!isInt(a.seq) || !isInt(a.issued_at) || !isInt(a.expires_at)) return "bad_shape";

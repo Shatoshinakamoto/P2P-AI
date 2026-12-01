@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "21713b5ba16230f36c3ede115fd11407539a7dba919b8ac188889c3aa2f93057",
+   "size": 1746
+  },
+  "command.txt": {
+   "sha256": "85e9d6430ee4ac4f6781f023fd8fe6f43fac4e74fd9e6baa553a16510ba364ae",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "79cc2279b66f01b46b4e377002709f83303aab97cfa5b8496294c3508bb9c7e2",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "358b88c23aab6b88f2984c61deac768e9c838f17c05359c254fa2109643a5801",
+   "size": 18522
+  },
+  "results/summary.txt": {
+   "sha256": "c2260c7dd216c6bc125b8f806988baac99066b4a3c819a5baa50860ad9c882ea",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1cbcbc7d3948d7b3e7c9ef519a0b2a634584f92a70627a555deee62edb36d7dd",
+  "run_id": "2026-12-01_000517Z_p3a-node-roles_5f6fe4c"
+ },
+ "run": {
+  "area": "p3b-gateway-sandbox",
+  "branch_or_pr": "claude/project-thread-1nk409 (PR 643)",
+  "collected_utc": "",
+  "commit": "3971da49d8a84f89fe4be24d866862459d300aec",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T00:22:47Z",
+  "dirty": false,
+  "duration_s": 212.4,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_002247Z_p3b-gateway-sandbox_3971da4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 136,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-037 P3b: built-in tools node in the gateway (cloud)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

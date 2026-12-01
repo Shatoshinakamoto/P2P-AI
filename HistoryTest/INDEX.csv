@@ -1496,3 +1496,19 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_210519Z_local-ci-pr641_fab44c4,2026-11-30T21:05:19Z,local-ci-pr641,fab44c4,641,user PC (Windows),pass,4,0,,PC local-ci on PR 641 (ADR-037 P2)
 2026-11-30_231433Z_p2-runner-key_b023622,2026-11-30T23:14:33Z,p2-runner-key,b023622,642,cloud container,pass,9,0,0,Runner key copy + panel check kept: unit tests
 2026-11-30_231532Z_p2-click-through_b023622,2026-11-30T23:15:32Z,p2-click-through,b023622,642,user PC (Windows),pass,7,0,,"Desktop app click-through: Windows jobs on this computer (Codex sandbox), job end to end"
+2026-12-01_000517Z_p3a-node-roles_5f6fe4c,2026-12-01T00:05:17Z,p3a-node-roles,5f6fe4c,claude/project-thread-1nk409,cloud container,pass,135,0,7,"ADR-037 P3a: node roles, tool host, gateway tools node (cloud)"
+2026-12-01_002247Z_p3b-gateway-sandbox_3971da4,2026-12-01T00:22:47Z,p3b-gateway-sandbox,3971da4,claude/project-thread-1nk409 (PR 643),cloud container,fail,136,0,7,ADR-037 P3b: built-in tools node in the gateway (cloud)
+2026-12-01_002633Z_p3b-gateway-sandbox_3de32af,2026-12-01T00:26:33Z,p3b-gateway-sandbox,3de32af,claude/project-thread-1nk409 (PR 643),cloud container,pass,136,0,7,"ADR-037 P3b: built-in tools node in the gateway (cloud, re-run after bundle list fix)"
+2026-12-01_003428Z_p3c-offers-sandbox_535e8b4,2026-12-01T00:34:28Z,p3c-offers-sandbox,535e8b4,claude/project-thread-1nk409 (PR 643),cloud container,pass,27,0,0,ADR-037 P3c: offers.sandbox advert field (cloud)
+2026-12-01_005812Z_p3b-pc-stack_b568d43,2026-12-01T00:58:12Z,p3b-pc-stack,b568d43,PR 643,user PC (Windows),invalid,0,1,,"Built-in gateway sandbox on the PC, pass 1 (harness bug)"
+2026-12-01_010418Z_p3b-pc-stack_b568d43,2026-12-01T01:04:18Z,p3b-pc-stack,b568d43,PR 643,user PC (Windows),invalid,6,4,,"Built-in gateway sandbox on the PC, pass 2 (harness bug)"
+2026-12-01_010431Z_p3-pc-local-ci_ee7b6ca,2026-12-01T01:04:31Z,p3-pc-local-ci,ee7b6ca,PR 643,user PC (Windows),fail,3,1,,local-ci on the owner's PC for PR 643 head ee7b6ca0
+2026-12-01_010503Z_p3b-pc-stack_b568d43,2026-12-01T01:05:03Z,p3b-pc-stack,b568d43,PR 643,user PC (Windows),pass,10,0,,"Built-in gateway sandbox on the PC, pass 3: 10/10"
+2026-12-01_010839Z_desktop-options-fix_573b6ea,2026-12-01T01:08:39Z,desktop-options-fix,573b6ea,PR 643,cloud container,pass,24,0,0,Desktop model/view tests after moving node-role to the models group
+2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b,2026-12-01T01:27:35Z,p3-pc-local-ci,f0f7d1b,PR 643,user PC (Windows),fail,3,1,,local-ci on the owner's PC for PR 643 head f0f7d1bc
+2026-12-01_012928Z_p3b-windows-fix_9781b68,2026-12-01T01:29:28Z,p3b-windows-fix,9781b68,PR 643,cloud container,pass,6,0,2,Go gateway suite after the Windows socket-path fix
+2026-12-01_014423Z_p3-pc-local-ci_11562a9,2026-12-01T01:44:23Z,p3-pc-local-ci,11562a9,PR 643,user PC (Windows),fail,0,1,,local-ci on the owner's PC for PR 643 head 11562a9b
+2026-12-01_014508Z_node-go-windows-fix_162a513,2026-12-01T01:45:08Z,node-go-windows-fix,162a513,PR 643,cloud container,pass,12,0,0,Go node suite after the Windows key-mode test fix
+2026-12-01_014514Z_p3-pc-local-ci_11562a9,2026-12-01T01:45:14Z,p3-pc-local-ci,11562a9,PR 643,user PC (Windows),invalid,,,,local-ci desktop check on 11562a9b: rustc crash
+2026-12-01_020000Z_p3-pc-go-suites_8afc66f,2026-12-01T02:00:00Z,p3-pc-go-suites,8afc66f,PR 643,user PC (Windows),partial,17,1,,Go node and gateway suites on the PC (Windows) at 8afc66f6
+2026-12-01_021005Z_p3-pc-local-ci_2d462eb,2026-12-01T02:10:05Z,p3-pc-local-ci,2d462eb,PR 643,user PC (Windows),pass,4,0,,local-ci on the owner's PC for PR 643 head 2d462eba: 4/4

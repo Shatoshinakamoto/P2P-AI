@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1c9b6fb6c490b7d69c2140562d046bddc23c4279e9dd372744a5dffec61f2f9c",
+   "size": 1543
+  },
+  "command.txt": {
+   "sha256": "62f84746b5de7b31394a1f4effa22e0e82e06a3b743de0c51e62dd2a466a821d",
+   "size": 131
+  },
+  "environment.md": {
+   "sha256": "470d8e195e23ff49dfe371bde06d0a6dbadd0926c87c471a81e9abce21641122",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "9997b36a9bcc72d020f514ac62c0fbfae25ad06870219ad18d076e524fb9b084",
+   "size": 4869
+  },
+  "results/summary.txt": {
+   "sha256": "aafc75d55a25e822bcd72746c1a6ecb4c76bc84d55dcd680d9b9a38602fcf76c",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3433243c039bcb898a80a57556932fa4a6b6f15eeb5de36485ee7fa6e7093147",
+  "run_id": "2026-12-01_003428Z_p3c-offers-sandbox_535e8b4"
+ },
+ "run": {
+  "area": "desktop-options-fix",
+  "branch_or_pr": "PR 643",
+  "collected_utc": "",
+  "commit": "573b6eae",
+  "count_unit": "packages",
+  "date_utc": "2026-12-01T01:08:39Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_010839Z_desktop-options-fix_573b6ea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop model/view tests after moving node-role to the models group",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

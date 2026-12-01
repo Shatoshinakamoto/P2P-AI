@@ -738,6 +738,17 @@ node can serve the master but not strangers' open hubs. A non-boolean value is a
 reports nothing counts as `false`). Master code is a stranger's code for host runners, like public-network code.
 The volunteer node image sets it from `P2P_NODE_SERVE_MASTER` (`1` or `0`).
 
+`role` (string, default `"both"`; **Go node only**, ADR-037 P3, added 2026-12-01): which work the node takes.
+`"both"`: models and tools (the behaviour before P3). `"models"`: inference and model commands only; the node reports no
+sandbox, web or compose runner and an empty workspace feature list, and refuses tool commands (`run_job`,
+`cancel_run`, `session_open`, `session_op`, `web_fetch`, `web_browse`, `compose_up_test`, `workspace_*`, `archive_*`) with `permission_denied` / `role_denied`.
+`"tools"`: tool commands only; the node never asks Ollama (no tags, no loads, no auto-load), reports no models and
+refuses model commands (`run_inference`, `embed`, `model_info`, `load_model`, `unload_model`,
+`eval_job`, `train_job`) with `permission_denied` /
+`role_denied`. The check runs before any handler (and before the idle-work gate). Reported in `capabilities` as
+`role`; the gateway ignores loaded models from a `"tools"` node and sends no tools to a `"models"` node. Any other
+value is a config error. The volunteer node image sets it from `P2P_NODE_ROLE`.
+
 `discovery` (`"off"` default, or `"suggest"`; **all five nodes**) with `discovery_directories` (1-8 https URLs),
 `discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool) and `discovery_probes`
 (1-10, default 5): see section 3.5. `"auto"` is a config error until it exists.

@@ -1,0 +1,11 @@
+id: 2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b
+verdict: fail
+verdict_reason: not recorded
+passed: 3
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f0f7d1bc
+machine: pc

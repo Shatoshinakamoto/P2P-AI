@@ -1,0 +1,11 @@
+id: 2026-12-01_014423Z_p3-pc-local-ci_11562a9
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 11562a9b
+machine: pc

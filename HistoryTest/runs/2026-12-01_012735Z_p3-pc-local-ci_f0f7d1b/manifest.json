@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "862b2122198b7a61ddeb2802796396929b7f6bdc5e11a81831365109f32b2a97",
+   "size": 1955
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "cf50fd56dcd1704d12707c354482355185ca926c3e36a421aa22e6eea00a93b8",
+   "size": 135
+  },
+  "results/summary.txt": {
+   "sha256": "aa1086abffa102665ab96dceaa3b2e49c94b435af5ffe42502b0191958b4e504",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8df36443b1c65e2132a260251e4ded00c1119a358714f18aad95f4b41e5a1f42",
+  "run_id": "2026-12-01_012928Z_p3b-windows-fix_9781b68"
+ },
+ "run": {
+  "area": "p3-pc-local-ci",
+  "branch_or_pr": "PR 643",
+  "collected_utc": "2026-12-01T01:32:03Z",
+  "commit": "f0f7d1bc",
+  "count_unit": "",
+  "date_utc": "2026-12-01T01:27:35Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 3,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "local-ci on the owner's PC for PR 643 head f0f7d1bc",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

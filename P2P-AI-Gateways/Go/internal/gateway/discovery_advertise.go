@@ -555,6 +555,12 @@ func (d *discovery) buildAdvert(seq, now int64, nodeID, nodePub string, models [
 	if ca := clientAccessBody(&c); ca != nil {
 		body["client_access"] = ca
 	}
+	// ADR-037 P3c: say so when this gateway runs its own sandbox (GATEWAY_SANDBOX=local or its own tools nodes), so a
+	// node with only models can pick it for toolkits. Emitted only when true: parsers before 2026-12-01 refuse the
+	// field, and its absence already means "no sandbox offered".
+	if c.Sandbox == sandboxLocal || len(c.LocalToolPeers) > 0 {
+		body["offers"] = map[string]any{"sandbox": true}
+	}
 	text, err := canonJSON(body)
 	if err != nil {
 		return "", err

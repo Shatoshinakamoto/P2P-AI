@@ -100,6 +100,9 @@ func (n *Node) refreshWeb() {
 	if n.Cfg.WebSocket == "" {
 		return
 	}
+	if !n.servesTools() {
+		return // a models node reports no tool records (role.go), so there is nothing to refresh
+	}
 	now := time.Now().UnixNano()
 	if last := n.webCheck.Load(); last != 0 && now-last < int64(sandboxRecheck) {
 		return

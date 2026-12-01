@@ -273,6 +273,18 @@ def test_client_access_vectors():
     assert plain.client_access is None
 
 
+def test_offers_vectors():
+    """ADR-037 P3c: the own-sandbox vector verifies with offers_sandbox; every refused offers case fails on shape."""
+    a, code = d.verify_advert(VEC["advert_offers"], NOW)
+    assert a is not None and a.offers_sandbox is True, code
+    assert len(VEC["advert_offers_refused"]) == 5
+    for c in VEC["advert_offers_refused"]:
+        got, code = d.verify_advert(c["text"], NOW)
+        assert got is None and code == c["error"], (c["name"], code)
+    plain, _ = d.verify_advert(VEC["advert"], NOW)
+    assert plain.offers_sandbox is False
+
+
 def _signed_client(key, seq, client_access, enrollment="closed"):
     """A signed advert carrying client_access (ADR-028 client side); built like _signed."""
     pub = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)

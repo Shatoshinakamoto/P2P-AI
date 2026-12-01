@@ -209,6 +209,10 @@ services:
       GATEWAY_NODE_TRUST: ${GATEWAY_NODE_TRUST:-trusted}
       GATEWAY_DEFAULT_MIN_TRUST: ${GATEWAY_DEFAULT_MIN_TRUST:-trusted}
       GATEWAY_NODE_ALLOWED_PEERS: ${GATEWAY_NODE_ALLOWED_PEERS:-}
+      # ADR-037 P3: where tools run (setup.sh --tool-host: any, gateway or tools-node) and the gateway's own tools node
+      # by peer id (setup.sh --gateway-sandbox tools-node; routed at trust private). Never below a call's trust level.
+      GATEWAY_TOOL_HOST: ${GATEWAY_TOOL_HOST:-any}
+      GATEWAY_LOCAL_TOOL_PEERS: ${GATEWAY_LOCAL_TOOL_PEERS:-}
       # Developer features, all off unless setup.sh --dev-tools (docs/configuration/gateway-compose.md).
       GATEWAY_WORKSPACE_SYNC: ${GATEWAY_WORKSPACE_SYNC:-false}
       GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
@@ -303,6 +307,9 @@ services:
       P2P_NODE_REQUIRE_HTTPS: "1"
       # ADR-032: run work from the P2P-AI master gateway (serve_master); 1 only with setup.sh --master on (opt in, ADR-037).
       P2P_NODE_SERVE_MASTER: ${P2P_MASTER_NODE:-0}
+      # ADR-037 P3 (setup.sh --node-role): both (default), models (inference only) or tools (sandbox and copies only;
+      # it never asks Ollama). The node enforces it itself and reports it to the gateway.
+      P2P_NODE_ROLE: ${P2P_NODE_ROLE:-both}
       # Own gateway: /gateway/ca.pem (the local CA's public certificate). Remote: the operator's CA, if any.
       P2P_NODE_TLS_CA_FILE: ${P2P_NODE_TLS_CA_FILE:-}
       P2P_NODE_TLS_PIN_SHA256: ${P2P_NODE_TLS_PIN_SHA256:-}

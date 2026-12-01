@@ -16,6 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const VEC = JSON.parse(readFileSync(path.join(here, "..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"), "utf8")) as {
   now: number; advert: string; advert_reach: string; advert_reach_refused: { name: string; error: string; text: string }[];
   advert_client: string; advert_client_refused: { name: string; error: string; text: string }[];
+  advert_offers: string; advert_offers_refused: { name: string; error: string; text: string }[];
 };
 const NOW = VEC.now;
 
@@ -32,6 +33,20 @@ test("reach vectors verify and refuse like the reference", () => {
   assert.deepEqual((r as any).advert.reach.relays, ["https://relay.example.org/"]);
   assert.equal(VEC.advert_reach_refused.length, 11);
   for (const c of VEC.advert_reach_refused) {
+    const got = verifyAdvert(c.text, NOW);
+    assert.equal(got.ok, false, c.name);
+    assert.equal((got as any).error, c.error, c.name);
+  }
+});
+
+// ADR-037 P3c (2026-12-01): a gateway with its own sandbox verifies with offers.sandbox; each refused offers fails like
+// the reference.
+test("offers vectors verify and refuse like the reference", () => {
+  const r = verifyAdvert(VEC.advert_offers, NOW);
+  assert.ok(r.ok);
+  assert.deepEqual((r as any).advert.offers, { sandbox: true });
+  assert.equal(VEC.advert_offers_refused.length, 5);
+  for (const c of VEC.advert_offers_refused) {
     const got = verifyAdvert(c.text, NOW);
     assert.equal(got.ok, false, c.name);
     assert.equal((got as any).error, c.error, c.name);

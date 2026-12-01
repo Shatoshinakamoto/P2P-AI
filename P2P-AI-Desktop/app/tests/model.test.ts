@@ -162,6 +162,15 @@ test("ADR-037 P2: the container engine sits right after the role, in every role"
   }
 });
 
+// ADR-037 P3a: the node's work (models, tools or both) sits with the models settings, so the engine stays first.
+test("ADR-037 P3a: the node's work choice sits in the models group, only where a node runs", () => {
+  for (const role of ["both", "node"]) {
+    const g = layout(list, role).find((x) => x.options.some((o) => o.id === "node-role"));
+    assert.equal(g?.id, "model", role);
+  }
+  assert.ok(!layout(list, "gateway").some((g) => g.options.some((o) => o.id === "node-role")));
+});
+
 test("ADR-037 P2: Windows jobs on this computer switch the VM off and must be confirmed", () => {
   const jobs = list.options.find((o) => o.id === "windows-jobs")!;
   assert.deepEqual(jobs.choices?.map((c) => c.value), ["vm", "codex-elevated"]);

@@ -68,6 +68,24 @@ TEST(discovery_client_access_vectors) {
   CHECK(!plain.client_access);
 }
 
+// ADR-037 P3c (2026-12-01): the own-sandbox vector verifies with offers_sandbox; each refused offers case fails like
+// the reference.
+TEST(discovery_offers_vectors) {
+  json v = proto_vectors();
+  int64_t now = v["now"];
+  Advert a;
+  CHECK_EQ(verify_advert(v["advert_offers"].get<std::string>(), now, false, a), std::string());
+  CHECK(a.offers_sandbox);
+  CHECK_EQ(v["advert_offers_refused"].size(), (size_t)5);
+  for (auto& c : v["advert_offers_refused"]) {
+    Advert b;
+    CHECK_EQ(verify_advert(c["text"].get<std::string>(), now, false, b), c["error"].get<std::string>());
+  }
+  Advert plain;
+  CHECK_EQ(verify_advert(v["advert"].get<std::string>(), now, false, plain), std::string());
+  CHECK(!plain.offers_sandbox);
+}
+
 TEST(discovery_refusals) {
   json v = proto_vectors();
   std::string text = v["advert"];

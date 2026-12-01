@@ -1,0 +1,33 @@
+# deploy/volunteer/compose.gateway-sandbox-local.yml -- overlay: the gateway runs its own tools node in its own process
+# (setup.sh --gateway-sandbox local, ADR-037 P3b, EXPERIMENTAL). Always used with compose.gateway-sandbox.yml (the
+# runner); see docs/configuration/volunteer-compose.md, "Gateway sandbox overlay".
+#
+# Purpose: the same result as compose.gateway-sandbox-node.yml without a second node container. With
+# GATEWAY_SANDBOX=local the Go gateway starts a built-in node with role "tools" (P2P-AI-Gateways/Go/internal/gateway/
+# gateway_sandbox.go). It attaches to the gateway's own node listener over TLS like any node, keeps its key and the
+# project copies in the gateway's data volume and sends signed jobs to the runner's socket. The gateway adds that
+# node's peer id to GATEWAY_LOCAL_TOOL_PEERS itself (trust private, no approval needed).
+#
+# Trust boundaries: the runner checks the gateway's signature on every job (CWE-345) and has no network; the gateway
+# reaches it only through the socket folder (group 10001, mode 0750). Security: the gateway keeps every setting of
+# compose.yml (no privileges, read-only root, TLS on both listeners); only the settings below are added.
+services:
+  gateway:
+    # No depends_on: the runner waits for the gateway's public key (compose.gateway-sandbox.yml), so the gateway starts
+    # first and its built-in node reports the sandbox once the runner's socket appears.
+    environment:
+      GATEWAY_SANDBOX: local
+      GATEWAY_SANDBOX_SOCKET: /run/p2p-sandbox/sandbox.sock
+      # The built-in node's identity key and project copies, in the gateway's own data volume (owner-only, 0700).
+      GATEWAY_SANDBOX_DATA_DIR: /data/sandbox-node
+      # SECURITY: the built-in node checks the gateway's certificate like any node (CWE-295): the name "gateway" is
+      # in the certificate (alias on gw_internal) and the local CA signed it.
+      GATEWAY_SANDBOX_NODE_URL: https://gateway:8090
+      GATEWAY_SANDBOX_NODE_CA_FILE: /sandbox-ca/ca.pem
+    volumes:
+      # The local CA's certificate only (public), read-only; the CA key is never mounted.
+      - ./gateway/ca.pem:/sandbox-ca/ca.pem:ro
+      - gateway_sandbox_sock:/run/p2p-sandbox:ro,z
+    # Room for the built-in node's project copies and sync next to the gateway's own work.
+    mem_limit: 1g
+    memswap_limit: 1g

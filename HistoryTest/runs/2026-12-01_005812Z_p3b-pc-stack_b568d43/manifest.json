@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "231049c6f8455bd405a8181fe9a40e117ebdeb4e915e6aae15ef5108da6ef3b2",
+   "size": 2650
+  },
+  "artifacts/images.txt": {
+   "sha256": "b4c95bfcc2c9c63669b0860601eaf98f2a2e3fc57560bff1719e7feb702d3839",
+   "size": 657
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2236b628e996dab7644f568d09580f3695972d49c51a192f46402bf94a47f19e",
+   "size": 133
+  },
+  "logs/pass1-check.log": {
+   "sha256": "df7e5fa8139d785ba6a464d27931b2c74e08457477de88959ac95de00178f16b",
+   "size": 61
+  },
+  "results/summary.txt": {
+   "sha256": "16d20ff7ecc0415f88eeaa17e64c6bda86a6a333535908daa371fb1fcf423161",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "181270b5d16237c4a2fb0b5a26f638dcc6c06291b871e99882b11bd37bebfc78",
+  "run_id": "2026-12-01_010839Z_desktop-options-fix_573b6ea"
+ },
+ "run": {
+  "area": "p3b-pc-stack",
+  "branch_or_pr": "PR 643",
+  "collected_utc": "2026-12-01T01:09:01Z",
+  "commit": "b568d431",
+  "count_unit": "",
+  "date_utc": "2026-12-01T00:58:12Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_005812Z_p3b-pc-stack_b568d43",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Built-in gateway sandbox on the PC, pass 1 (harness bug)",
+  "verdict": "invalid",
+  "verdict_reason": "harness looked for the wrong node name; result says nothing about the product"
+ },
+ "schema": 1
+}

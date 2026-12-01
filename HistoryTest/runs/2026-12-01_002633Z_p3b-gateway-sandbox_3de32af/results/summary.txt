@@ -1,0 +1,11 @@
+id: 2026-12-01_002633Z_p3b-gateway-sandbox_3de32af
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 136
+failed: 0
+skipped: 7
+count_unit: tests
+exit_code: 0
+duration_s: 193.2
+commit: 3de32afdb0961f68ee055c550dc219c9d4b0969c
+machine: cloud

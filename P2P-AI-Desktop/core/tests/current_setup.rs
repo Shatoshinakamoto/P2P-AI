@@ -288,3 +288,29 @@ fn windows_jobs_comes_back_and_drops_the_vm() {
         .values
         .contains_key("windows-jobs"));
 }
+
+/// ADR-037 P3: the node role, the gateway's own tools node and the tool host come back, so Replace keeps them; the
+/// node role is not offered for a gateway-only setup and unknown values are ignored (allow-list, CWE-20).
+#[test]
+fn node_role_and_gateway_sandbox_come_back() {
+    let cat = catalog();
+    let env = "COMPOSE_FILE=compose.yml:compose.gateway-sandbox.yml\nCOMPOSE_PROFILES=gateway,gateway-sandbox\n\
+               P2P_NODE_SCALE=1\nP2P_NODE_ROLE=tools\nP2P_GATEWAY_SANDBOX=tools-node\nGATEWAY_TOOL_HOST=gateway\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.values["node-role"], json!("tools"));
+    assert_eq!(c.values["gateway-sandbox"], json!("tools-node"));
+    assert_eq!(c.values["tool-host"], json!("gateway"));
+    let env = "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=0\nP2P_NODE_ROLE=both\n\
+               GATEWAY_TOOL_HOST=tools-node\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.role, "gateway");
+    assert!(
+        !c.values.contains_key("node-role"),
+        "a gateway-only setup runs no node"
+    );
+    assert_eq!(c.values["tool-host"], json!("tools-node"));
+    let env = "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=\nP2P_NODE_ROLE=all\nGATEWAY_TOOL_HOST=everywhere\n";
+    let c = from_env(&cat, env).unwrap();
+    assert!(!c.values.contains_key("node-role"));
+    assert!(!c.values.contains_key("tool-host"));
+}

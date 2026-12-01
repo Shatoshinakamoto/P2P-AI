@@ -1,0 +1,195 @@
+=== npm test
+
+> p2p-decentralized-protocol@0.1.0 test
+> tsc -p . && node --test dist/tests/protocol.test.js dist/tests/placement.test.js
+
+TAP version 13
+# Subtest: placement vectors: u values
+ok 1 - placement vectors: u values
+  ---
+  duration_ms: 0.926169
+  type: 'test'
+  ...
+# Subtest: placement vectors: order, scores and placed members for every case
+ok 2 - placement vectors: order, scores and placed members for every case
+  ---
+  duration_ms: 2.6025
+  type: 'test'
+  ...
+# Subtest: placement: N below 1 counts as 1, an empty pool places nothing
+ok 3 - placement: N below 1 counts as 1, an empty pool places nothing
+  ---
+  duration_ms: 0.142715
+  type: 'test'
+  ...
+# Subtest: canonical JSON sorts keys, drops whitespace, refuses floats and duplicates
+ok 4 - canonical JSON sorts keys, drops whitespace, refuses floats and duplicates
+  ---
+  duration_ms: 1.019895
+  type: 'test'
+  ...
+# Subtest: a valid advertisement verifies
+ok 5 - a valid advertisement verifies
+  ---
+  duration_ms: 1.909872
+  type: 'test'
+  ...
+# Subtest: tampering, wrong id, wrong key, unknown field, bad enrollment and bad endpoints are refused
+ok 6 - tampering, wrong id, wrong key, unknown field, bad enrollment and bad endpoints are refused
+  ---
+  duration_ms: 6.315822
+  type: 'test'
+  ...
+# Subtest: expiry, future issue, lifetime over 24h and replayed seq
+ok 7 - expiry, future issue, lifetime over 24h and replayed seq
+  ---
+  duration_ms: 1.643176
+  type: 'test'
+  ...
+# Subtest: endpoint validation refuses SSRF targets, userinfo, fragments and non-https
+ok 8 - endpoint validation refuses SSRF targets, userinfo, fragments and non-https
+  ---
+  duration_ms: 0.20428
+  type: 'test'
+  ...
+# Subtest: probe: right key verifies; replay, wrong nonce, wrong key, bad nonce and old timestamp fail
+ok 9 - probe: right key verifies; replay, wrong nonce, wrong key, bad nonce and old timestamp fail
+  ---
+  duration_ms: 1.095042
+  type: 'test'
+  ...
+# Subtest: shared vectors verify (other languages must reproduce these bytes)
+ok 10 - shared vectors verify (other languages must reproduce these bytes)
+  ---
+  duration_ms: 1.042466
+  type: 'test'
+  ...
+# Subtest: reach vectors: the relayed advert verifies and every refusal case fails with its code
+ok 11 - reach vectors: the relayed advert verifies and every refusal case fails with its code
+  ---
+  duration_ms: 2.032582
+  type: 'test'
+  ...
+# Subtest: client_access vectors: the listed-for-users record verifies, every refused case fails on shape
+ok 12 - client_access vectors: the listed-for-users record verifies, every refused case fails on shape
+  ---
+  duration_ms: 2.874278
+  type: 'test'
+  ...
+# Subtest: offers vectors: the own-sandbox record verifies, every refused case fails on shape
+ok 13 - offers vectors: the own-sandbox record verifies, every refused case fails on shape
+  ---
+  duration_ms: 1.438477
+  type: 'test'
+  ...
+# Subtest: signAdvert refuses a relay name for another gateway and accepts plain adverts without reach
+ok 14 - signAdvert refuses a relay name for another gateway and accepts plain adverts without reach
+  ---
+  duration_ms: 0.844043
+  type: 'test'
+  ...
+# Subtest: connect-time check: private, mapped and odd resolved addresses are blocked; public ones pass (DNS rebinding, CWE-918, CWE-367)
+ok 15 - connect-time check: private, mapped and odd resolved addresses are blocked; public ones pass (DNS rebinding, CWE-918, CWE-367)
+  ---
+  duration_ms: 22.561031
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 93.081325
+=== go vet ./internal/gateway/
+=== go test -count=1 -run Offers|ClientAccess|Discovery|Advert|Public|Offer ./internal/gateway/
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.255s
+=== go vet ./...
+=== go test -count=1 -run Offers|ClientAccess|Advert|Discover ./internal/node/
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	0.180s
+=== python3 -m pytest -q tests/test_discovery.py
+.......................................                                  [100%]
+39 passed in 0.40s
+=== npx tsc -p .
+=== node --test dist/test/discovery.test.js
+TAP version 13
+# Subtest: shared vector verifies and canonical form reproduces its bytes
+ok 1 - shared vector verifies and canonical form reproduces its bytes
+  ---
+  duration_ms: 3.011408
+  type: 'test'
+  ...
+# Subtest: reach vectors verify and refuse like the reference
+ok 2 - reach vectors verify and refuse like the reference
+  ---
+  duration_ms: 2.519724
+  type: 'test'
+  ...
+# Subtest: offers vectors verify and refuse like the reference
+ok 3 - offers vectors verify and refuse like the reference
+  ---
+  duration_ms: 0.697024
+  type: 'test'
+  ...
+# Subtest: client_access vectors verify and refuse like the reference
+ok 4 - client_access vectors verify and refuse like the reference
+  ---
+  duration_ms: 1.520227
+  type: 'test'
+  ...
+# Subtest: discovery config rules
+ok 5 - discovery config rules
+  ---
+  duration_ms: 0.992465
+  type: 'test'
+  ...
+# Subtest: private addresses are refused
+ok 6 - private addresses are refused
+  ---
+  duration_ms: 0.211422
+  type: 'test'
+  ...
+# Subtest: hysteresis
+ok 7 - hysteresis
+  ---
+  duration_ms: 0.112668
+  type: 'test'
+  ...
+# Subtest: discover ranks, filters and probes
+ok 8 - discover ranks, filters and probes
+  ---
+  duration_ms: 254.300951
+  type: 'test'
+  ...
+# Subtest: auto config rules and resolution
+ok 9 - auto config rules and resolution
+  ---
+  duration_ms: 2.053892
+  type: 'test'
+  ...
+# Subtest: reselectAuto switches only when worth it
+ok 10 - reselectAuto switches only when worth it
+  ---
+  duration_ms: 0.970508
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 320.857038
+=== cargo test -q --test discovery
+
+running 14 tests
+..............
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+=== python3 -I scripts/setup_bundle.py check
+setup_bundle: list is current
+exit 0

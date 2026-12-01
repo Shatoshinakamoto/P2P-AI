@@ -1,0 +1,11 @@
+PASS built-in sandbox node attached with capabilities
+PASS built-in node lists no models
+PASS /v1/runs job runs in the runner as a non-root user
+PASS throwaway admin-role key created
+PASS project with a.txt committed
+PASS sync accepted
+PASS copy ready on the built-in node
+PASS linux.exec.run_command reads a.txt in the copy
+PASS workspace tool runs as non-root
+PASS throwaway key deleted
+10/10 checks passed

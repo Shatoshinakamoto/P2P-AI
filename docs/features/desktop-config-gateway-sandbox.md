@@ -1,7 +1,9 @@
 # Desktop app setup: shared sandboxes, public STUN by default, master gateway opt-in (ADR-037)
 
 Status: plan accepted 2026-11-30 ([ADR-037](../DECISIONS.md)). Phase P1 (public STUN by default, master gateway opt
-in) and P2 (container engine and "Windows jobs run in" pickers) are built; P3 to P6 are planned below.
+in) and P2 (container engine and "Windows jobs run in" pickers) are built; P3a (node roles, where tools run, the
+gateway's own tools node), P3b (the tools node built into the gateway) and P3c (the signed `offers.sandbox` advert
+field) are built 2026-12-01; P4 to P6 are planned below.
 
 ## 1. Overview
 
@@ -91,11 +93,52 @@ flowchart LR
 AppContainer and Codex restricted are not offered here: the runner serves only `vm` and `codex-elevated`, and Codex
 restricted never runs gateway work (ADR-036); both come with the native Windows mode (P6).
 
-### 2.4 Planned phases
+### 2.4 Node roles and the gateway's own sandbox (P3a and P3b, built 2026-12-01, EXPERIMENTAL)
+
+The maintainer chose both ways for "the gateway runs a sandbox" (2026-11-30, "Both A and B"). **A** (P3a): a second
+node with role `tools` beside the gateway. **B** (P3b): the gateway drives a runner directly; for B the maintainer
+picked a built-in tools node (2026-12-01): the gateway runs the Go node's code inside its own process, so every tool
+feature keeps one code path and the runner keeps its own locked-down container.
+
+| Setup page | `setup.sh` | Writes | What it does |
+| --- | --- | --- | --- |
+| What this computer does: "Work this node takes" | `--node-role both\|models\|tools` | `P2P_NODE_ROLE` | `models`: answers with its models, no sandbox. `tools`: sandbox and copies only, never asks Ollama (no Ollama is set up) |
+| Your own gateway: "Gateway's own sandbox" | `--gateway-sandbox off\|local\|tools-node` | `P2P_GATEWAY_SANDBOX`; for tools-node also `P2P_GATEWAY_TOOLS_VOLUME`, `GATEWAY_LOCAL_TOOL_PEERS` | a Linux runner with no network (`compose.gateway-sandbox.yml`) and a tools node: **Built into the gateway** (`local`, `compose.gateway-sandbox-local.yml`, `GATEWAY_SANDBOX=local`; the gateway lists the node itself) or **Separate tools node** (`tools-node`, `compose.gateway-sandbox-node.yml`; key made now by `p2pnode --keygen`) |
+| Your own gateway: "Where the gateway runs tools" | `--tool-host any\|tools-node\|gateway` | `GATEWAY_TOOL_HOST` | `any`: every node with a sandbox (as before); `tools-node`: tools nodes and its own; `gateway`: only its own tools node |
+
+```mermaid
+flowchart LR
+  subgraph PC["gateway computer"]
+    G[gateway] -- "trust private,\nno approval needed" --- T["p2p-node-gateway-tools\nrole tools"]
+    T -- socket --> S["gateway-sandbox\nnetwork none"]
+  end
+  M1["models node (GPU)\nrole models"] -- "model steps" --- G
+  M2["node, role both"] -. "tools only if\nGATEWAY_TOOL_HOST=any" .- G
+```
+
+* **Gateway (Go, `tool_host.go`):** when a node's capabilities arrive, a node that may not host tools under
+  `GATEWAY_TOOL_HOST` is treated as having no sandbox, web or compose runner and no workspace, so every tool path
+  (copies, runs, workspace tools, sessions, web, compose tests) skips it. A node reporting role `models` never hosts
+  tools; loaded models from a role `tools` node are ignored. The peers in `GATEWAY_LOCAL_TOOL_PEERS` get trust
+  `private` and need no approval. Trust levels still apply on top.
+* **Node (Go, `role.go`):** the role is checked before any handler; refused commands get `permission_denied` /
+  `role_denied`. A tools node never calls Ollama. Only the Go node takes a role other than `both`.
+* **Built-in node (Go gateway, `gateway_sandbox.go`; Go node package `builtin`):** with `GATEWAY_SANDBOX=local` the
+  gateway makes (or reads) the node's key in `GATEWAY_SANDBOX_DATA_DIR`, adds its peer id to the local tool peers at
+  start-up, and starts the node after its node listener opens. The node attaches over TLS with the enrollment token
+  like any node (no shortcut inside the process) and stops, draining its jobs, when the gateway stops. The gateway
+  imports the node module through a `replace` directive, so its image now also copies `P2P-AI-Nodes/Go`.
+* **Advert (P3c):** a gateway with its own sandbox adds the signed field `offers: {"sandbox": true}` to its discovery
+  advert ([decentralized-protocol.md](decentralized-protocol.md)). Every verifier (protocol reference, Go gateway, and
+  the Go, Python, TypeScript, Rust and C++ nodes) accepts exactly that shape and refuses any other. P4 uses it for
+  auto-join.
+* **Setup:** `--node-role models` turns the Linux sandbox off; `--node-role tools` chooses no Ollama. The gateway
+  options are for this computer's own gateway only (refused with `--gateway-url`).
+
+### 2.5 Planned phases
 
 | Phase | What | Depends on |
 | --- | --- | --- |
-| P3 | `GATEWAY_SANDBOX=local` (the gateway runs the sandbox itself); node role `models`, `tools` or `both`; `GATEWAY_TOOL_HOST=gateway|tools-node|any`; signed advert field `offers.sandbox` | P2 |
 | P4 | Setup `--join auto`, `--want-sandbox`, `--directories`, `--serve-public-network`; gateway switch "Let nodes from the public network join" | P3 |
 | P5 | Desktop pages for env-only features: public network, reputation and canaries, credits, MCP clients, flow limits, per-key internet tools, self-training | none |
 | P6 | Native Windows mode: Go gateway and node as programs, Codex or AppContainer for Windows jobs, native Ollama guard | P2 |
@@ -110,6 +153,12 @@ restricted never runs gateway work (ADR-036); both come with the native Windows 
 | A setting or the webview changes what the app runs | Programs only from `<setup>/winbox-bin/` with fixed names; fixed argument lists; a fixed runner settings list after removing inherited `P2P_SANDBOX_*`; port 1024-65535 or refused; gateway id and key from the setup | CWE-426, CWE-78, CWE-88, CWE-526, CWE-20 |
 | Elevation without the person knowing | Set up and Remove are confirmed in the app and elevate only in Windows' UAC prompt; no credentials stored | NIST AC-6, CWE-250 |
 | The runner outlives the app | One runner at a time, owned by the app, stopped on exit and before Remove | CWE-404 |
+| A node runs work its operator did not offer (tools on a GPU box, models on a tools box) | The node checks its `role` before any handler (`role_denied`); the gateway also stops routing it there | NIST AC-3, AC-6, CWE-636 |
+| Tools run on a node the gateway operator did not choose | `GATEWAY_TOOL_HOST` applied at capability intake: such a node has no runner as far as every tool path knows; never below the call's trust level | NIST AC-4, AC-6 |
+| A stranger poses as the gateway's own tools node | Local peers are matched by peer id (the Ed25519 key made by setup in the node's own volume) and still need the enrollment token and the signed attach handshake; at most 16 ids, 40 hex each | NIST IA-3, CWE-290, CWE-20 |
+| The gateway's sandbox reaches the network or the host | `gateway-sandbox`: `network_mode: none`, own UID, no capabilities, read-only root, signed jobs only; the tools node is on `gw_internal` only | NIST SC-7, CWE-345, CIS Docker 5.x |
+| The built-in node becomes a back door into the gateway | It runs the normal node code with role `tools`, attaches through the same signed, token-checked handshake and TLS, and only forwards gateway-signed jobs to a runner with no network; the token and key stay in memory; a changed key file at start refuses to start | NIST AC-6, CWE-345, CWE-295, CWE-798 |
+| The tools node's key leaks during setup | Made inside the node image with no network, no capabilities and a read-only root; only the public id is printed | NIST SC-12, CWE-732 |
 | STUN operators learn the computer's public address | Disclosed in the option hint, the setup output and the Connectivity page; `--stun off` asks nobody | CWE-359 (disclosed trade-off, ADR-037 D3) |
 | Option smuggling or a malformed server list | `--stun` allow-list; `stun_list_re` for servers; a list with `--stun public` or `off` is refused (exit 1), never silently dropped | CWE-20, CWE-88, NIST CM-6 |
 | Set up again quietly changes the STUN choice | The app reads `P2P_REACH_STUN_MODE` back; the public list never comes back as a typed list | NIST CM-3 |
@@ -124,6 +173,10 @@ Command line:
 ./setup.sh --role node --stun-servers 203.0.113.7:3478 ...   # your own STUN server (custom)
 ./setup.sh --role gateway --public-host gw.example.org --master on   # opt in to the master
 ./setup.sh --role both --engine docker --windows-jobs codex-elevated # Windows jobs on this Windows computer (Codex)
+./setup.sh --role gateway --public-host gw.example.org --gateway-sandbox local --tool-host gateway
+                                                # gateway-only computer runs its own sandbox; only it runs tools
+./setup.sh --role gateway --public-host gw.example.org --gateway-sandbox tools-node   # the same, as a second node container
+./setup.sh --role node --gateway-url https://gw.example.org:8090 ... --node-role models   # a GPU box: models only
 ```
 
 Desktop app: Setup page, Connectivity group. "STUN servers" (Public, Your own, Off); "Your STUN servers" is enabled
@@ -164,6 +217,14 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 | Panel: Programs in winbox-bin "Missing" | Put the four programs in `winbox-bin/`, then Check again |
 | Runner stops at once | Read the log lines in the panel: the runner refuses an elevated start, a work folder Everyone may write, or a failed network check ([commands/p2psandbox.md](../commands/p2psandbox.md)) |
 | "the gateway's public key is not in gateway/ yet" | Start the stack first: setup (and Start runner, with your own gateway) copies the key from the running gateway; then Start runner again |
+| `--tool-host gateway needs --gateway-sandbox tools-node or local` | Add `--gateway-sandbox local` (or `tools-node`), or use `--tool-host any` |
+| Gateway log: `built-in sandbox (GATEWAY_SANDBOX=local): ...` and the gateway stops | A setting is missing or malformed (see [gateway-compose.md](../configuration/gateway-compose.md), `GATEWAY_SANDBOX*`), or the data folder cannot be written; fix it and start again |
+| Built-in node attached but tools never run | Check that `gateway-sandbox` is healthy; the node reports the sandbox once the runner's socket answers |
+| `--gateway-sandbox and --tool-host set up this computer's own gateway` | They are the gateway operator's choices; leave them out with `--gateway-url` |
+| `--node-role models runs no tools` | Drop the tool options, or use role `both` |
+| `--node-role tools uses no Ollama` / `needs a work environment` | Drop `--ollama`; keep `--linux` (default) or add another environment |
+| `the gateway tools node's key gave no peer id` | The node image is too old for `--keygen`; rebuild `p2p-ai/node:go` (setup builds it when missing) |
+| Tools never run with `--tool-host gateway` | Check that `p2p-node-gateway-tools` and `gateway-sandbox` are healthy and that the node shows as attached; models-only nodes never run tools |
 | NAT check says no STUN server answered | UDP may be blocked on your network; use a relay (`--relay`) or try `--stun-servers` with another server |
 
 ## 8. Test evidence
@@ -175,3 +236,23 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 * PC click-through of P2 (Windows 11 Pro, Docker Desktop): [2026-11-30_231532Z_p2-click-through_b023622](../../HistoryTest/runs/2026-11-30_231532Z_p2-click-through_b023622/RUN.md)
   (7/7: pickers, Set up, panel, Start runner, a Windows job run as the Codex sandbox account); fixes found there:
   [2026-11-30_231433Z_p2-runner-key_b023622](../../HistoryTest/runs/2026-11-30_231433Z_p2-runner-key_b023622/RUN.md).
+* Cloud run for P3a (setup 12/12 and the other setup suites, entrypoint, Go gateway and node, desktop core): [2026-12-01_000517Z_p3a-node-roles_5f6fe4c](../../HistoryTest/runs/2026-12-01_000517Z_p3a-node-roles_5f6fe4c/RUN.md)
+* Cloud run for P3b (built-in node attaches at trust private; full Go gateway and node suites; setup 13/13): [2026-12-01_002633Z_p3b-gateway-sandbox_3de32af](../../HistoryTest/runs/2026-12-01_002633Z_p3b-gateway-sandbox_3de32af/RUN.md) (an earlier run, [2026-12-01_002247Z_p3b-gateway-sandbox_3971da4](../../HistoryTest/runs/2026-12-01_002247Z_p3b-gateway-sandbox_3971da4/RUN.md), failed only the setup bundle list check, fixed before this one)
+* Cloud run for P3c (shared offers vectors in the reference, Go gateway, Go, Python, TypeScript and Rust nodes; the C++ node is deprecated and was not built, Pheonix 2026-12-01: Go nodes only): [2026-12-01_003428Z_p3c-offers-sandbox_535e8b4](../../HistoryTest/runs/2026-12-01_003428Z_p3c-offers-sandbox_535e8b4/RUN.md)
+* PC stack run of P3b (`setup.sh --role gateway --gateway-sandbox local`, images built from `b568d431`): 10/10, the
+  built-in node attaches with no models, runs `/v1/runs` jobs as uid 10002, holds a project copy and runs
+  `linux.exec.run_command`: [2026-12-01_010503Z_p3b-pc-stack_b568d43](../../HistoryTest/runs/2026-12-01_010503Z_p3b-pc-stack_b568d43/RUN.md)
+  (two earlier passes are marked invalid because of harness bugs:
+  [2026-12-01_005812Z_p3b-pc-stack_b568d43](../../HistoryTest/runs/2026-12-01_005812Z_p3b-pc-stack_b568d43/RUN.md),
+  [2026-12-01_010418Z_p3b-pc-stack_b568d43](../../HistoryTest/runs/2026-12-01_010418Z_p3b-pc-stack_b568d43/RUN.md)).
+* PC local checks on `ee7b6ca0`: 3 of 4, desktop failed on the option layout:
+  [2026-12-01_010431Z_p3-pc-local-ci_ee7b6ca](../../HistoryTest/runs/2026-12-01_010431Z_p3-pc-local-ci_ee7b6ca/RUN.md);
+  fixed and re-run: [2026-12-01_010839Z_desktop-options-fix_573b6ea](../../HistoryTest/runs/2026-12-01_010839Z_desktop-options-fix_573b6ea/RUN.md).
+* PC local checks on `f0f7d1bc`: 3 of 4, two P3b gateway tests failed on Windows (socket path rule):
+  [2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b](../../HistoryTest/runs/2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b/RUN.md); fixed and re-run:
+  [2026-12-01_012928Z_p3b-windows-fix_9781b68](../../HistoryTest/runs/2026-12-01_012928Z_p3b-windows-fix_9781b68/RUN.md).
+* PC local checks on `11562a9b`: the built-in node's key-mode test failed on Windows (no POSIX modes):
+  [2026-12-01_014423Z_p3-pc-local-ci_11562a9](../../HistoryTest/runs/2026-12-01_014423Z_p3-pc-local-ci_11562a9/RUN.md); fixed and re-run:
+  [2026-12-01_014508Z_node-go-windows-fix_162a513](../../HistoryTest/runs/2026-12-01_014508Z_node-go-windows-fix_162a513/RUN.md).
+* PC local checks on `2d462eba` (all P3 fixes): 4 of 4 passed:
+  [2026-12-01_021005Z_p3-pc-local-ci_2d462eb](../../HistoryTest/runs/2026-12-01_021005Z_p3-pc-local-ci_2d462eb/RUN.md).

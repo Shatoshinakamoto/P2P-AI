@@ -523,3 +523,35 @@ func TestClientAccessMatchesSharedVectors(t *testing.T) {
 		t.Fatal("plain advert should verify without client_access")
 	}
 }
+
+// ADR-037 P3c (2026-12-01): the own-sandbox vector verifies with offers.sandbox; every refused offers case fails with
+// the reference code; a plain advert offers no sandbox.
+func TestOffersMatchSharedVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Now     int64                                `json:"now"`
+		Plain   string                               `json:"advert"`
+		Offers  string                               `json:"advert_offers"`
+		Refused []struct{ Name, Error, Text string } `json:"advert_offers_refused"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	if a, code := verifyAdvert(v.Offers, v.Now, false); a == nil || !a.OffersSandbox {
+		t.Fatalf("offers vector refused or without the sandbox offer: %s", code)
+	}
+	if len(v.Refused) != 5 {
+		t.Fatalf("want 5 refused cases, got %d", len(v.Refused))
+	}
+	for _, r := range v.Refused {
+		if _, code := verifyAdvert(r.Text, v.Now, false); code != r.Error {
+			t.Errorf("%s: got %q, want %q", r.Name, code, r.Error)
+		}
+	}
+	if p, _ := verifyAdvert(v.Plain, v.Now, false); p == nil || p.OffersSandbox {
+		t.Fatal("plain advert should verify without a sandbox offer")
+	}
+}

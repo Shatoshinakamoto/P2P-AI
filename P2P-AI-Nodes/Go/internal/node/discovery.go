@@ -323,7 +323,10 @@ type advert struct {
 	Relays, Rendezvous []string
 	// ADR-028 client side (2026-11-17): the operator's signed statement that people may use this gateway as a
 	// client; nil when the advert does not list the gateway for users.
-	ClientAccess             *clientAccess
+	ClientAccess *clientAccess
+	// OffersSandbox is the advert's signed offers.sandbox (ADR-037 P3c): the gateway runs its own sandbox. A hint for
+	// choosing a gateway, never a right; false when the field is absent.
+	OffersSandbox            bool
 	API, Attach, Probe       string
 	Seq, IssuedAt, ExpiresAt int64
 	Models                   []string
@@ -331,7 +334,7 @@ type advert struct {
 }
 
 var advertFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true, "issued_at": true,
-	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "sig": true}
+	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "offers": true, "sig": true}
 
 // clientAccess is the optional client_access object (decentralized/protocol/src/advert.ts is the reference).
 type clientAccess struct {
@@ -513,6 +516,15 @@ func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
 		if a.ClientAccess, ok = adClient(cv, allowPrivate); !ok {
 			return nil, "bad_shape"
 		}
+	}
+	if ov, has := m["offers"]; has {
+		// SECURITY: exactly {"sandbox": bool} (decentralized/protocol/src/advert.ts checkOffers, CWE-20).
+		o, isMap := ov.(map[string]any)
+		sb, isBool := o["sandbox"].(bool)
+		if !isMap || len(o) != 1 || !isBool {
+			return nil, "bad_shape"
+		}
+		a.OffersSandbox = sb
 	}
 	claimedID, _ := m["gateway_id"].(string) // checked against the key below; a mismatch fails closed there
 	for k, dst := range map[string]*string{"api": &a.API, "attach": &a.Attach, "probe": &a.Probe} {

@@ -49,7 +49,7 @@ _HISTORY = {}
 _NODE_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _FIELDS = {"v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key",
-           "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "sig"}
+           "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "offers", "sig"}
 # ADR-026 (2026-11-16): an endpoint host <gateway_id>.reach.p2p-ai.invalid means "reach this gateway through a relay".
 REACH_SUFFIX = ".reach.p2p-ai.invalid"
 # ADR-028 client side (2026-11-17): the optional client_access block, the operator's signed statement that people may
@@ -222,10 +222,12 @@ def _str(m, k, mx):
 
 class Advert:
     """A verified advertisement. relays and rendezvous are [] unless the record carries reach (ADR-026);
-    client_access is None unless the operator lists the gateway for users (ADR-028 client side)."""
+    client_access is None unless the operator lists the gateway for users (ADR-028 client side);
+    offers_sandbox is the signed offers.sandbox hint (ADR-037 P3c), False when absent."""
     relays = ()
     rendezvous = ()
     client_access = None
+    offers_sandbox = False
 
 
 def _is_reach_host(raw):
@@ -331,6 +333,12 @@ def verify_advert(text, now, allow_private=False):
         a.client_access = _ad_client(m["client_access"], allow_private)
         if a.client_access is None:
             return bad
+    if "offers" in m:
+        # SECURITY: exactly {"sandbox": bool} (decentralized/protocol/src/advert.ts checkOffers, CWE-20); a hint only.
+        o = m["offers"]
+        if not isinstance(o, dict) or set(o) != {"sandbox"} or not isinstance(o["sandbox"], bool):
+            return bad
+        a.offers_sandbox = o["sandbox"]
     claimed_id = m.get("gateway_id")  # checked against the key below; a mismatch fails closed there
     urls = {}
     for k in ("api", "attach", "probe"):

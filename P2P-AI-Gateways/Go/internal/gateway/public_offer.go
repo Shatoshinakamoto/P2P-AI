@@ -164,7 +164,7 @@ func offerDecode(dec *json.Decoder, depth int) (any, error) {
 
 var offerFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true,
 	"issued_at": true, "expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true,
-	"offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "sig": true}
+	"offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "offers": true, "sig": true}
 
 // offerAdvert is the part of a verified advert the hub choice needs.
 type offerAdvert struct {
@@ -198,6 +198,17 @@ func offerReachOK(v any, urlOK func(string) bool) bool {
 		}
 	}
 	return true
+}
+
+// offerOffersOK checks the optional offers object (ADR-037 P3c, decentralized/protocol/src/advert.ts checkOffers):
+// exactly the key "sandbox", a boolean. SECURITY: closed key set and type (CWE-20); a signed hint, never a right.
+func offerOffersOK(v any) bool {
+	o, ok := v.(map[string]any)
+	if !ok || len(o) != 1 {
+		return false
+	}
+	_, isBool := o["sandbox"].(bool)
+	return isBool
 }
 
 // offerClientOK checks the optional client_access object with the node parsers' rules (ADR-028 client side): exactly
@@ -308,6 +319,9 @@ func verifyOfferAdvert(text string, now int64, allowPrivate bool) (*offerAdvert,
 		return nil, "bad_shape"
 	}
 	if cv, has := m["client_access"]; has && !offerClientOK(cv, urlOK) {
+		return nil, "bad_shape"
+	}
+	if ov, has := m["offers"]; has && !offerOffersOK(ov) {
 		return nil, "bad_shape"
 	}
 	claimedID, _ := m["gateway_id"].(string) // checked against the key below

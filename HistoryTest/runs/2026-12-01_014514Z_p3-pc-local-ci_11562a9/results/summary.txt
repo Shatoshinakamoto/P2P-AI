@@ -1,0 +1,11 @@
+id: 2026-12-01_014514Z_p3-pc-local-ci_11562a9
+verdict: invalid
+verdict_reason: compiler crash in a third-party dependency while other heavy Go suites ran on the same PC; not a result about the code
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 11562a9b
+machine: pc

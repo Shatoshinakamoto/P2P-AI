@@ -26,7 +26,7 @@ const MAX_LINE: usize = 4096;
 /// `.env` keys read back, the option each one fills, and the roles in which it means that option. The other keys
 /// are either derived by setup (paths, group ids, probe lists) or lossy (the web mode), so the form keeps its default
 /// for them.
-const MAP: [(&str, &str); 18] = [
+const MAP: [(&str, &str); 21] = [
     ("P2P_NODE_NAME", "name"),
     ("P2P_GATEWAY_ID", "gateway-id"),
     ("P2P_PUBLIC_HOST", "public-host"),
@@ -53,6 +53,13 @@ const MAP: [(&str, &str); 18] = [
     // A setup from before P2 has no key and keeps the default (vm). The value is checked against the option's
     // choices like every other key read back here.
     ("P2P_WINDOWS_JOBS", "windows-jobs"),
+    // ADR-037 P3 (2026-12-01): the node's role (both, models, tools), the gateway's own tools node (off or tools-node)
+    // and where the gateway runs tools (any, gateway, tools-node), so Replace keeps them. Setup always writes the role
+    // and the tool host, and P2P_GATEWAY_SANDBOX only for tools-node; an older setup keeps the defaults. Each value is
+    // checked against the option's choices and offered roles (node-role is not offered for a gateway-only setup).
+    ("P2P_NODE_ROLE", "node-role"),
+    ("P2P_GATEWAY_SANDBOX", "gateway-sandbox"),
+    ("GATEWAY_TOOL_HOST", "tool-host"),
     // Added 2026-11-23 (split sessions): the split model's file, split point, GPUs and backend, so Replace keeps them.
     // The split-model checkbox itself comes back from COMPOSE_FILE (compose.split.yml) like the other overlays.
     ("P2P_SPLIT_MODEL_FILE", "split-model-file"),

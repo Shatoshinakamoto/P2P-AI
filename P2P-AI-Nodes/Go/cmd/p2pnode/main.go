@@ -1,4 +1,9 @@
 // Command p2pnode: p2pnode --config node.json [--once] [--print-capabilities] [--version]
+//
+//	p2pnode --keygen FILE   create the node identity key in FILE once (owner-only, keyfile*.go) or read the
+//	                        existing one, print the node's peer id and exit. The volunteer setup uses it to name
+//	                        the gateway's own tools node (GATEWAY_LOCAL_TOOL_PEERS, ADR-037 P3) before it starts.
+//	                        Only the public peer id is printed, never the key (CWE-532).
 package main
 
 import (
@@ -22,12 +27,23 @@ func run() int {
 	once := fs.Bool("once", false, "run one cycle and exit")
 	caps := fs.Bool("print-capabilities", false, "print capabilities and exit")
 	ver := fs.Bool("version", false, "print version")
+	keygen := fs.String("keygen", "", "create (or read) the identity key in this file, print the peer id and exit")
 	disc := fs.Bool("discover", false, "list gateways found through the configured discovery directories, ranked by latency, and exit (needs discovery=suggest)")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return 2
 	}
 	if *ver {
 		fmt.Println("p2pnode-go " + node.Version)
+		return 0
+	}
+	if *keygen != "" {
+		// SECURITY: the same file checks as a normal start (permissions, no links, size; keyfile*.go).
+		id, err := node.LoadOrCreateIdentity(*keygen)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 2
+		}
+		fmt.Println(id.PeerID)
 		return 0
 	}
 	cfg, err := node.LoadConfig(*cfgPath)

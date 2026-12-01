@@ -1,0 +1,71 @@
+# deploy/volunteer/compose.gateway-sandbox.yml -- overlay: the gateway's own Linux sandbox runner (ADR-037 P3,
+# EXPERIMENTAL; guide: docs/features/desktop-config-gateway-sandbox.md section 2.4; every setting:
+# docs/configuration/volunteer-compose.md, "Gateway sandbox overlay").
+#
+# Purpose: a gateway-only computer (or one that also runs a models node) runs the sandbox itself, so nodes that only
+# have models can still use toolkits. This file holds the part both ways share: the p2psandbox runner and its socket
+# folder. setup.sh --gateway-sandbox adds it with one of:
+#   compose.gateway-sandbox-node.yml   (tools-node, P3a) a second Go node with role "tools" beside the gateway
+#   compose.gateway-sandbox-local.yml  (local, P3b) the gateway runs a built-in tools node in its own process
+# Either way the gateway knows its tools node by peer id and routes it at trust "private"; GATEWAY_TOOL_HOST
+# (setup.sh --tool-host) says whether tools may also go to other nodes. Off unless setup adds these files to
+# COMPOSE_FILE (profile gateway-sandbox).
+#
+# Service (profile gateway-sandbox):
+#   gateway-sandbox       the Linux sandbox runner, with the same hardening as compose.yml's `sandbox`: no network at
+#                         all, read-only root, every capability dropped, its own UID 10002, signed jobs only.
+#
+# Trust boundaries: jobs are signed by the gateway and checked by the runner (CWE-345); the tools node and the runner
+# share only the socket folder; the runner has no route to the internet or the LAN (NIST SC-7).
+# Security: same settings as compose.yml (CIS Docker 5.x: no privileges, read-only roots, resource limits).
+services:
+  gateway-sandbox:
+    image: ${P2P_SANDBOX_IMAGE:-p2p-ai/sandbox:${SANDBOX_TOOLKIT:-dev}}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.sandbox${SANDBOX_TOOLKIT:+.}${SANDBOX_TOOLKIT:-}
+    profiles: [gateway-sandbox]
+    depends_on:
+      # Its public key must exist before the runner reads it.
+      gateway: { condition: service_healthy }
+    # SECURITY: no network at all; the runner also refuses to start with any interface but loopback.
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # SECURITY: its own UID, not the node's (10001); the node's group so the node can use the socket.
+    user: "10002:10001"
+    # SECURITY: the runner is PID 1 so it can kill leftover job processes after each job.
+    init: false
+    pids_limit: 256
+    mem_limit: ${P2P_SANDBOX_MEM_GB:-1}g
+    memswap_limit: ${P2P_SANDBOX_MEM_GB:-1}g
+    cpus: ${P2P_SANDBOX_CPUS:-1}
+    ulimits: { core: 0 }
+    tmpfs:
+      - /work:rw,exec,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,uid=10002,gid=10001,mode=0700
+    environment:
+      P2P_SANDBOX_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      # SECURITY: the runner verifies every job's Ed25519 signature with the gateway's public key (CWE-345).
+      P2P_SANDBOX_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex
+      P2P_SANDBOX_MAX_WALL_S: ${P2P_SANDBOX_MAX_WALL_S:-600}
+      P2P_SANDBOX_MAX_SESSION_S: ${P2P_SANDBOX_MAX_SESSION_S:-1800}
+      P2P_SANDBOX_IMAGE_DIGEST: ${P2P_SANDBOX_IMAGE_DIGEST:-}
+    volumes:
+      - gateway_pub:/keys:ro
+      - gateway_sandbox_sock:/run/p2p-sandbox:z
+    healthcheck:
+      # Podman (4.9-5.6) splits CMD healthcheck arguments at spaces, so the probe is written without spaces.
+      test: ["CMD", "python3", "-c", "(s:=__import__('socket')).socket(s.AF_UNIX).connect('/run/p2p-sandbox/sandbox.sock')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  # The runner's socket folder on tmpfs, owned by the runner, searchable by the node's group (10001), nobody else
+  # (mode 0750), like compose.yml's sandbox_sock; `z` on every mount for SELinux (see compose.yml).
+  gateway_sandbox_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10002,gid=10001,mode=0750" }

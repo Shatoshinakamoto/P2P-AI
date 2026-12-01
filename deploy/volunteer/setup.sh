@@ -16,7 +16,8 @@
 #       [--web off|docs|open] [--gpu auto|nvidia|amd|none] [--ollama auto|host|bundled] [--models LIST] [--dev-tools]
 #       [--docker-tests] [--universal] [--windows [--windows-version 11|11e|11l|2025] [--windows-ram GB] [--windows-cpus N]
 #       [--windows-disk GB] [--windows-prepare-minutes N] [--windows-git] [--windows-python] [--windows-node]
-#       [--windows-pwsh]] [--windows-jobs vm|codex-elevated]
+#       [--windows-pwsh]] [--windows-jobs vm|codex-elevated] [--node-role both|models|tools]
+#       [--gateway-sandbox off|tools-node|local] [--tool-host any|gateway|tools-node]
 #   deploy/volunteer/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
 #       --pubkey <64 hex> --token-file ./enroll_token [options]
 #
@@ -82,6 +83,7 @@ readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
 # A relay name (ADR-026): <40 hex gateway id>.reach.p2p-ai.invalid; ".invalid" never resolves (RFC 6761).
 readonly reach_name_re='^[0-9a-f]{40}\.reach\.p2p-ai\.invalid$'
 readonly reach_volume_re='^p2p-reach-key-[0-9a-f]{8}$'
+readonly gwtools_volume_re='^p2p-gateway-tools-[0-9a-f]{8}$'
 readonly https_list_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,3}$'
 # STUN servers (ADR-032 phase 1): 1-4 host:port entries, comma separated; a host is a DNS name or IPv4 address.
 # Account services the own gateway trusts (--accounts-homes, ADR-030 A3): 1-8 entries of
@@ -102,6 +104,7 @@ serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0
 docker_tests=0 universal=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" stun_mode="" master="off" accounts_homes=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 split_model=0 split_file="" split_at="auto" split_gpus="0,1" split_backend="vulkan"
+node_role="both" gateway_sandbox="off" tool_host="any"
 windows_jobs="vm" windows=0 windows_auto=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 # Container engine (docs/features/container-engines.md): auto | docker | podman; --engine wins over the variable.
 engine_choice="${P2P_CONTAINER_ENGINE:-auto}" ctr_cmd=""
@@ -152,6 +155,9 @@ What runs:
                        it is on) or codex-elevated (this Windows computer itself, through OpenAI Codex's sandbox:
                        a second node, <name>-winhost, and the runner p2psandbox.exe started by the desktop app;
                        Windows with Docker Desktop only, not with --windows; docs/features/codex-windows-sandbox.md)
+  --node-role ROLE     which work this computer's node takes (ADR-037 P3, EXPERIMENTAL): both (default), models
+                       (inference only; no Linux environment, web, compose or Windows jobs) or tools (the work
+                       environments and project copies only; no Ollama is used or started)
   --gpu KIND           auto (default), nvidia, amd (Linux only), none (CPU)
   --ollama MODE        auto (default): the Ollama already on this host when it answers where containers can
                        reach it (127.0.0.1 on Docker Desktop, the Docker bridge address on Linux), else the
@@ -173,6 +179,13 @@ Own gateway (roles both and gateway):
   --gateway-id ID      the gateway's id (default volunteer-gw)
   --dev-tools          turn on workspace sync, workspace tools, agent runs, code runs for admin keys
                        (and web_fetch for admin keys with --web)
+  --gateway-sandbox WHAT  off (default), tools-node or local (ADR-037 P3, EXPERIMENTAL): the gateway runs a
+                       sandbox itself (a Linux runner and project copies, no models), so nodes with only models can
+                       use toolkits. tools-node: a second node container next to it; local: a tools node built into
+                       the gateway's own process. Routed at trust private, no approval needed
+  --tool-host WHERE    where the own gateway runs tools (copies, runs, web, compose): any (default: every node
+                       with a sandbox), gateway (only its own tools node; needs --gateway-sandbox) or
+                       tools-node (only nodes set to --node-role tools, and its own). Never below a call's trust level
   --public-host NAME   add a DNS name to the gateway certificate (for clients on other machines)
   --serve-nodes        publish the node port 8090 on all addresses and require approval of new nodes
   --website            also run the P2P-AI website (accounts, chat, results) at http://localhost:3000, this
@@ -262,6 +275,9 @@ while [ $# -gt 0 ]; do
         --windows-node) win_node=1; shift ;;
         --windows-pwsh) win_pwsh=1; shift ;;
         --windows-jobs) need "$@"; windows_jobs="$2"; shift 2 ;;
+        --node-role) need "$@"; node_role="$2"; shift 2 ;;
+        --gateway-sandbox) need "$@"; gateway_sandbox="$2"; shift 2 ;;
+        --tool-host) need "$@"; tool_host="$2"; shift 2 ;;
         --gpu) need "$@"; gpu="$2"; shift 2 ;;
         --role) need "$@"; role="$2"; shift 2 ;;
         --ollama) need "$@"; ollama_mode="$2"; shift 2 ;;
@@ -404,6 +420,7 @@ if [ "$role" = gateway ]; then
         && [ "$universal" = 0 ] && [ "$windows_jobs" = vm ] \
         || die 1 "--role gateway runs no node: --web, --browser, --docker-tests, --universal, --windows, --windows-jobs and --mock-ollama are for roles both and node"
     [ "$ollama_mode" = auto ] || die 1 "--role gateway runs no node: --ollama is for roles both and node"
+    [ "$node_role" = both ] || die 1 "--role gateway runs no node: --node-role is for roles both and node"
     [ "$hardware" = auto ] && [ "$apply_ollama" = 0 ] \
         || die 1 "--role gateway runs no node: --hardware and --apply-ollama-settings are for roles both and node"
     # Nodes on other machines check the certificate's names; behind NAT (--relay) the relay name is added instead.
@@ -445,6 +462,31 @@ win_toolkits=""
 case "$windows_jobs" in vm|codex-elevated) ;; *) die 2 "--windows-jobs: vm or codex-elevated" ;; esac
 # One place for Windows jobs: the VM and the host runner are two different answers to the same question.
 [ "$windows_jobs" = vm ] || [ "$windows" = 0 ] || die 1 "--windows-jobs codex-elevated runs Windows jobs on this computer itself; leave out --windows and --windows-auto (the VM)"
+# The node's role and the gateway's sandbox (ADR-037 P3). SECURITY: allow-lists (CWE-20); a choice that would run
+# nothing it asked for is refused rather than ignored (NIST CM-7, fail closed).
+case "$node_role" in both|models|tools) ;; *) die 2 "--node-role: both, models or tools" ;; esac
+case "$gateway_sandbox" in off|tools-node|local) ;; *) die 2 "--gateway-sandbox: off, tools-node or local" ;; esac
+case "$tool_host" in any|gateway|tools-node) ;; *) die 2 "--tool-host: any, gateway or tools-node" ;; esac
+if [ "$node_role" = models ]; then
+    # A models node runs no work environment: the Linux default is turned off, any other one is a contradiction.
+    [ "$linux_set" = 1 ] && [ "$linux" != off ] && die 1 "--node-role models runs no tools: leave out --linux (or use --linux off)"
+    [ "$web" = off ] && [ "$browser" = 0 ] && [ "$docker_tests" = 0 ] && [ "$universal" = 0 ] && [ "$windows" = 0 ] \
+        && [ "$windows_auto" = 0 ] && [ "$windows_jobs" = vm ] \
+        || die 1 "--node-role models runs no tools: --web, --browser, --docker-tests, --universal, --windows and --windows-jobs need role both or tools"
+    linux="off"
+fi
+if [ "$node_role" = tools ]; then
+    # A tools node never asks Ollama, so none is chosen or started for it.
+    [ "$ollama_mode" = auto ] && [ "$mock" = 0 ] || die 1 "--node-role tools uses no Ollama: leave out --ollama and --mock-ollama"
+    [ "$linux" != off ] || [ "$universal" = 1 ] || [ "$windows" = 1 ] || [ "$windows_auto" = 1 ] || [ "$windows_jobs" != vm ] \
+        || die 1 "--node-role tools needs a work environment: --linux, --universal, --windows or --windows-jobs"
+fi
+if [ "$gateway_sandbox" != off ] || [ "$tool_host" != any ]; then
+    # Both are settings of the gateway on this computer.
+    [ -z "$gateway_url" ] || die 1 "--gateway-sandbox and --tool-host set up this computer's own gateway; a remote gateway's operator chooses them"
+fi
+[ "$tool_host" != gateway ] || [ "$gateway_sandbox" != off ] \
+    || die 1 "--tool-host gateway needs --gateway-sandbox tools-node or local (the gateway's own tools node)"
 match "$node_name" "$name_re" || die 2 "--name: 1-64 of A-Z a-z 0-9 . _ -"
 match "$gateway_id" "$name_re" || die 2 "--gateway-id: 1-64 of A-Z a-z 0-9 . _ -"
 match "$models" "$models_re" || die 2 "--models: up to 8 comma-separated model names"
@@ -740,7 +782,7 @@ if [ "$gpu" = nvidia ] && [ -z "$gpus" ] && command -v nvidia-smi >/dev/null 2>&
     match "${gpus:-none}" "$gpus_re" || gpus=""
 fi
 
-if [ "$role" = gateway ]; then
+if [ "$role" = gateway ] || [ "$node_role" = tools ]; then
     ollama="none"
 elif [ "$mock" = 1 ]; then
     ollama="mock"
@@ -970,8 +1012,10 @@ if [ "$force" = 1 ] && [ -f secrets/website_data_key ]; then keep_website_data_k
 if [ "$force" = 1 ] && [ -f secrets/website_admin_password ]; then keep_website_password="$(tr -d '\r\n' < secrets/website_admin_password)"; fi
 # The relay key's volume name (setup.sh --relay) is carried over the same way: it fixes the gateway's relay name,
 # which nodes and their join files use.
-keep_reach_volume=""
+keep_reach_volume="" keep_gwtools_volume=""
 if [ -f .env ]; then keep_reach_volume="$(sed -n 's/^P2P_REACH_KEY_VOLUME=//p' .env | head -n 1)"; fi
+# The gateway tools node's key volume (--gateway-sandbox tools-node), kept for the same reason.
+if [ -f .env ]; then keep_gwtools_volume="$(sed -n 's/^P2P_GATEWAY_TOOLS_VOLUME=//p' .env | head -n 1)"; fi
 if [ "$force" = 1 ]; then
     # A running stack keeps the certificate, keys and secrets it read at start, and `up` does not recreate a
     # container whose settings did not change, so new files would sit beside old containers (the gateway
@@ -1100,6 +1144,37 @@ if [ "$universal" = 1 ]; then
 fi
 # Windows jobs on this computer (--windows-jobs codex-elevated, ADR-036/037): a second node whose runner is the host's
 # p2psandbox.exe, through the bridge in compose.windows-host.yml; a remote gateway adds the relay.
+# The gateway's own sandbox (--gateway-sandbox, ADR-037 P3): a Linux runner from compose.gateway-sandbox.yml and a
+# tools node: local (P3b) is built into the gateway (compose.gateway-sandbox-local.yml, GATEWAY_SANDBOX=local), which
+# makes the node's key in its own data volume and lists the peer id itself; tools-node (P3a) is a second container
+# (compose.gateway-sandbox-node.yml). The gateway knows that node by peer id, so its key is made now with p2pnode --keygen in
+# its own named volume (kept across --force, like the relay key) and the id goes to GATEWAY_LOCAL_TOOL_PEERS.
+# SECURITY: the key is made and read only inside the node image, with no network, no capabilities and a read-only
+# root; the host never holds it and only the public peer id is printed (NIST SC-12, CWE-732). No outside input
+# reaches the command (CWE-78).
+gwtools_lines="" local_tool_peers=""
+if [ "$gateway_sandbox" = local ]; then
+    files="$files:compose.gateway-sandbox.yml:compose.gateway-sandbox-local.yml"; add_profile gateway-sandbox
+    gwtools_lines="# The gateway's own sandbox (setup.sh --gateway-sandbox local, ADR-037 P3b): a tools node built into the gateway.
+P2P_GATEWAY_SANDBOX=$gateway_sandbox"
+fi
+if [ "$gateway_sandbox" = tools-node ]; then
+    files="$files:compose.gateway-sandbox.yml:compose.gateway-sandbox-node.yml"; add_profile gateway-sandbox
+    gwtools_volume="$keep_gwtools_volume"
+    match "$gwtools_volume" "$gwtools_volume_re" || gwtools_volume="p2p-gateway-tools-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
+    if need_build p2p-ai/node:go; then
+        ${ctr_cmd} build -q -t p2p-ai/node:go -f "$(hostpath "$here/../Dockerfile.node.go")" "$(hostpath "$here/../..")" >/dev/null \
+            || die 4 "building the node image (p2p-ai/node:go) failed"
+    fi
+    local_tool_peers="$(${ctr_cmd} run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+        --mount "type=volume,source=$gwtools_volume,target=/data" p2p-ai/node:go --keygen /data/node-go.key 2>/dev/null \
+        | sed -n 1p)" || die 4 "creating the gateway tools node's key failed"
+    match "$local_tool_peers" '^[0-9a-f]{40}$' || die 4 "the gateway tools node's key gave no peer id (p2pnode --keygen)"
+    gwtools_lines="# The gateway's own tools node (setup.sh --gateway-sandbox tools-node, ADR-037 P3): its key volume, kept across
+# --force because its peer id is the one in GATEWAY_LOCAL_TOOL_PEERS.
+P2P_GATEWAY_SANDBOX=$gateway_sandbox
+P2P_GATEWAY_TOOLS_VOLUME=$gwtools_volume"
+fi
 winhost_lines=""
 if [ "$windows_jobs" = codex-elevated ]; then
     files="$files:compose.windows-host.yml"
@@ -1185,7 +1260,9 @@ if [ "$mode" = local ]; then
         ws="true"; [ "$web" != off ] && net_tools="admin"
         # Runs for admin keys when there is an environment to run them in: the Linux sandbox, or the Windows VM's
         # runner behind the Windows node (part 3a). SECURITY: admin keys only, never "all" (NIST AC-6).
-        if [ "$linux" != off ] || [ "$windows" = 1 ] || [ "$windows_jobs" = codex-elevated ]; then exec_mode="admin"; fi
+        if [ "$linux" != off ] || [ "$windows" = 1 ] || [ "$windows_jobs" = codex-elevated ] || [ "$gateway_sandbox" != off ]; then
+            exec_mode="admin"
+        fi
         # Gateway only: the environments are on the nodes that join, so runs for admin keys go to them.
         [ "$role" = gateway ] && exec_mode="admin"
         # compose_up_test is an exec tool: it needs GATEWAY_EXEC, which --dev-tools sets with a Linux or Windows
@@ -1209,6 +1286,10 @@ GATEWAY_COMPOSE_TESTS=$compose_tests
 GATEWAY_NODE_BIND=$node_bind
 GATEWAY_NODE_REQUIRE_APPROVAL=$approval
 GATEWAY_NODE_APPROVALS_FILE=$approvals_file
+# Where tools run (setup.sh --tool-host, ADR-037 P3) and the gateway's own tools node by peer id
+# (--gateway-sandbox tools-node; routed at trust private and approved by being listed here).
+GATEWAY_TOOL_HOST=$tool_host
+GATEWAY_LOCAL_TOOL_PEERS=$local_tool_peers
 # Hardware profile: the context pool with an embedding model (empty = off).
 GATEWAY_CONTEXT_POOL=$( [ -n "$prof_embed" ] && echo true || echo false )
 P2P_EMBED_MODEL=$prof_embed
@@ -1236,6 +1317,8 @@ P2P_WINDOWS_AUTO=$windows_auto
 # --windows-jobs (ADR-037 P2): vm or codex-elevated. Not read by any container: the desktop app reads it back and
 # offers the Codex set up and runner buttons for codex-elevated.
 P2P_WINDOWS_JOBS=$windows_jobs
+# --node-role (ADR-037 P3): both, models or tools. The node enforces it and reports it to the gateway.
+P2P_NODE_ROLE=$node_role
 # The name nodes reach this gateway by (--public-host; empty unless this machine serves nodes). Not read by any
 # container: the desktop app reads it to write join files (https://<this>:8090).
 P2P_PUBLIC_HOST=$public_host
@@ -1287,6 +1370,7 @@ P2P_REACH_STUN_SERVERS=$stun_servers
 $broker_lines
 $windows_lines
 $winhost_lines
+$gwtools_lines
 # Isolation probes (profile probe): addresses that must stay unreachable, and what each place needs.
 P2P_PROBE_MUST_FAIL=$lan_targets
 P2P_PROBE_BACKEND_PASS=$backend_pass

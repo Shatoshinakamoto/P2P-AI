@@ -127,6 +127,11 @@ func validApproval(a nodeApproval) bool {
 // approvalOf returns peerID's approval when it counts: stored, and made under the contributor terms in force
 // (GATEWAY_CONTRIBUTOR_TERMS_VERSION). Caller made sure approval is on.
 func (a *nodeAttach) approvalOf(peerID string) (nodeApproval, bool) {
+	if localToolPeer(&a.g.Cfg, peerID) {
+		// ADR-037 P3: the gateway's own tools node is named by its operator in GATEWAY_LOCAL_TOOL_PEERS (a peer id
+		// bound to the node's key), which is the approval; it serves no models, so no hardware limits apply.
+		return nodeApproval{}, true
+	}
 	appr, ok := a.approvals.get(peerID)
 	// SECURITY: after the terms change, an approval under the old terms no longer gives work (deny by default,
 	// NIST AC-3): the contributor has not accepted what is in force now.

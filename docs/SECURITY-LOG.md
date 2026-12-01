@@ -1,3 +1,53 @@
+## 2026-12-01 — Strict `offers` field in discovery adverts (ADR-037 P3c)
+- **Type:** hardening (new optional advert field with a closed shape)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345
+- **Severity:** n/a
+- **Affected:** decentralized/protocol `advert.ts` and vectors; Go gateway `public_offer.go`, `discovery_advertise.go`;
+  node advert parsers (Go, Python, TypeScript, Rust, C++)
+- **What changed:** the field is signed with the rest of the advert and must be exactly `{"sandbox": <bool>}`; any other
+  shape refuses the whole record. It is a hint for choosing a gateway and grants nothing.
+- **Why it is secure now:** strict allow-listed shape at the trust boundary (NIST SI-10); integrity from the existing
+  Ed25519 advert signature (SC-8).
+- **Verification:** passed in HistoryTest/runs/2026-12-01_003428Z_p3c-offers-sandbox_535e8b4 (cloud). The C++ node
+  could not be built in the cloud (its dependency downloads are blocked there); it is checked on the PC.
+
+## 2026-12-01 — Built-in tools node in the gateway (ADR-037 P3b)
+- **Type:** hardening (new, opt-in feature; off by default)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-295, CWE-319, CWE-345, CWE-798
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** Go gateway (`gateway_sandbox.go`, `config.go`, `server.go`, `admin_ui.go`, `go.mod`), Go node
+  (`builtin/`, `config.go`, `node.go`), `deploy/Dockerfile.gateway{,.go}`, `deploy/volunteer/compose.gateway-sandbox*.yml`,
+  `setup.sh`, `options.json`
+- **What changed:** with `GATEWAY_SANDBOX=local` the gateway runs the normal Go node code with role `tools` in its own
+  process. It attaches through the same signed, token-checked handshake and TLS as any node; the token and the
+  gateway's public key are passed in memory; the node's key is created 0600 in a 0700 folder; no status listener. Every
+  setting is allow-listed (absolute clean paths, socket at most 99 bytes, https:// or loopback http://, no user/path
+  in the URL); a changed key between start-up steps refuses to start. The runner stays a separate container with no
+  network that checks every job's signature.
+- **Why it is secure now:** least functionality and privilege (NIST CM-7, AC-6), integrity of commands (SC-8, CWE-345),
+  boundary protection for code execution (SC-7). The gateway's memory limit rises to 1 GiB in the overlay only.
+  **Accepted risk:** a fault in the node code now shares the gateway's process (crash or memory use); the
+  container-based `tools-node` choice remains for operators who prefer full separation.
+- **Verification:** all checks passed in HistoryTest/runs/2026-12-01_002633Z_p3b-gateway-sandbox_3de32af (cloud); gateway image build and PC run pending.
+
+## 2026-12-01 — Node roles, where tools run, and the gateway's own tools node (ADR-037 P3a)
+- **Type:** hardening (new, opt-in routing controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-290, CWE-345, CWE-636, CWE-732
+- **Severity:** n/a (no vulnerability fixed; defaults unchanged: role `both`, tool host `any`, no gateway sandbox)
+- **Affected:** Go gateway (`tool_host.go`, `node_attach.go`, `node_approval.go`, `config.go`), Go node (`role.go`,
+  `node.go`, `cmd/p2pnode`), `deploy/node-native-entrypoint.sh`, `deploy/volunteer/{setup.sh,compose.yml,
+  compose.gateway-sandbox.yml,options.json}`, desktop core `current.rs`
+- **What changed:** a node refuses work outside its role before any handler; the gateway drops runners and the
+  workspace from nodes that may not host tools under `GATEWAY_TOOL_HOST` and never sends tools to a models node; the
+  gateway's own tools nodes are listed by peer id, get trust `private` and skip manual approval (they still need the
+  enrollment token and the signed handshake). The tools node and its runner sit on `gw_internal` / no network with
+  the usual hardening; its key is made inside the image with no network or capabilities.
+- **Why it is secure now:** least privilege and least functionality per node and per gateway (NIST AC-3, AC-4, AC-6,
+  CM-7); boundary protection for the gateway's sandbox (SC-7); key generation kept inside the image (SC-12).
+  **Accepted risk:** listing a peer in `GATEWAY_LOCAL_TOOL_PEERS` trusts it as private and skips approval; only setup
+  writes it, from a key it made on this computer.
+- **Verification:** all P3a checks passed in HistoryTest/runs/2026-12-01_000517Z_p3a-node-roles_5f6fe4c (cloud); PC run pending.
+
 ## 2026-11-30 — Windows jobs runner gets the own gateway's public key
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-345 (the runner checks every job's gateway signature with this key)
