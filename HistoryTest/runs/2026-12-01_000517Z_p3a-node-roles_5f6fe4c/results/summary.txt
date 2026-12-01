@@ -1,0 +1,11 @@
+id: 2026-12-01_000517Z_p3a-node-roles_5f6fe4c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 135
+failed: 0
+skipped: 7
+count_unit: tests
+exit_code: 0
+duration_s: 72.5
+commit: 5f6fe4cb9dc5dfa75936376ef5d6672dde51ee94
+machine: cloud

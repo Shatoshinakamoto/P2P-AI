@@ -14,7 +14,7 @@
   CM-7); boundary protection for the gateway's sandbox (SC-7); key generation kept inside the image (SC-12).
   **Accepted risk:** listing a peer in `GATEWAY_LOCAL_TOOL_PEERS` trusts it as private and skips approval; only setup
   writes it, from a key it made on this computer.
-- **Verification:** see the HistoryTest run for P3a (linked from features/desktop-config-gateway-sandbox.md section 8).
+- **Verification:** all P3a checks passed in HistoryTest/runs/2026-12-01_000517Z_p3a-node-roles_5f6fe4c (cloud); PC run pending.
 
 ## 2026-11-30 — Windows jobs runner gets the own gateway's public key
 - **Type:** patch

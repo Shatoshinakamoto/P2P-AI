@@ -222,3 +222,4 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 * PC click-through of P2 (Windows 11 Pro, Docker Desktop): [2026-11-30_231532Z_p2-click-through_b023622](../../HistoryTest/runs/2026-11-30_231532Z_p2-click-through_b023622/RUN.md)
   (7/7: pickers, Set up, panel, Start runner, a Windows job run as the Codex sandbox account); fixes found there:
   [2026-11-30_231433Z_p2-runner-key_b023622](../../HistoryTest/runs/2026-11-30_231433Z_p2-runner-key_b023622/RUN.md).
+* Cloud run for P3a (setup 12/12 and the other setup suites, entrypoint, Go gateway and node, desktop core): [2026-12-01_000517Z_p3a-node-roles_5f6fe4c](../../HistoryTest/runs/2026-12-01_000517Z_p3a-node-roles_5f6fe4c/RUN.md)
