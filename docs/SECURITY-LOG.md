@@ -1,3 +1,29 @@
+## 2026-12-01 — Auto-join with a signed certificate pin, no tokens for discovered gateways (ADR-037 P4)
+- **Type:** hardening (new opt-in features with fail-closed checks)
+- **CVE / CWE / advisory:** none; CWE-295, CWE-345, CWE-522, CWE-93, CWE-918, CWE-636
+- **Severity:** n/a
+- **Affected:** decentralized/protocol `advert.ts` and vectors; Go gateway `discovery_advertise.go`, `public_offer.go`,
+  `node_attach.go`, `config.go`; Go node `httpc.go`, `config.go`, `discovery.go`, `cmd/p2pnode`; node advert parsers
+  (Python, TypeScript, Rust, C++: accept only); `deploy/node-native-entrypoint.sh`; `deploy/volunteer/setup.sh`,
+  `compose.yml`, `options.json`; desktop app.
+- **What changed:** (1) A gateway may sign the SHA-256 of its TLS leaf into its advert, computed from the served
+  certificate (never typed) and re-read for every advert; an unreadable certificate stops the advert. (2) The Go node
+  can trust a gateway by that pin alone (`pin_only`), only with a pin and never next to a CA file; auto mode takes the
+  pin from the signed advert and refuses operator pins; probes use the same pin. (3) The volunteer setup's `--join auto`
+  picks a gateway once in a container with no capabilities, a read-only root and no mounts, re-checks every value
+  against exact patterns and the normal remote-gateway rules, and joins without a token: every token option is refused
+  next to it, the token secret is an empty file, and the entrypoint refuses a non-empty one. (4) `--open-enrollment`
+  is opt-in, needs a public host, keeps approval on and the open-node caps.
+- **Why it is secure now:** the only trust anchor for a stranger's gateway is its Ed25519-signed advert, whose pin binds
+  the TLS session to that key's owner (NIST SC-8, SC-23, IA-3); no credential ever reaches a discovered gateway (IA-5);
+  inputs from the pick are allow-listed before use (SI-10); public-network work and open joins are off by default (CM-7).
+- **Accepted risk:** a node joined with `--join auto` keeps the pin it joined with; after the gateway changes its
+  certificate it cannot connect until it picks again (fail closed). The probe on the node port is unauthenticated by
+  design (behind the pre-auth limits; 404 while discovery is off).
+- **Verification:** see the HistoryTest run folders linked from docs/features/desktop-config-gateway-sandbox.md
+  section 8 (cloud: protocol 16/16, Go node and gateway suites, entrypoint 26, join 11, desktop core and app):
+  HistoryTest/runs/2026-12-01_031011Z_p4-cloud_69a4244.
+
 ## 2026-12-01 — Strict `offers` field in discovery adverts (ADR-037 P3c)
 - **Type:** hardening (new optional advert field with a closed shape)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345

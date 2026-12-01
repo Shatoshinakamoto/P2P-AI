@@ -155,7 +155,8 @@ export function SetupPage() {
       if ((ROLES as readonly string[]).includes(r)) app.setRole(r as Role);
       app.replaceValues(now.value.values);
       app.say("This folder already has a setup; the form shows its current choices. Change what you need, tick Replace " +
-        "the existing setup files and press Set up." + (r === "node" ? " For a node, import the join file again first." : ""));
+        "the existing setup files and press Set up." +
+        (r === "node" && now.value.values.join !== "auto" ? " For a node, import the join file again first." : ""));
     } else {
       // A new setup starts from the all-in-one layout; the person can untick anything.
       app.replaceValues(recommendedValues(list));
@@ -239,13 +240,17 @@ export function SetupPage() {
     if (at) requestAnimationFrame(() => { if (logBox.current) logBox.current.scrollTop = logBox.current.scrollHeight; });
   };
 
-  const run = async () => {
+  /**
+   * Runs setup with the form's choices. force: replace the existing files whatever the checkbox says (Find again).
+   * Security: the same confirmation of every choice that opens something, and the same request builder, as Set up.
+   */
+  const run = async (force = app.force) => {
     const done = await confirmOpens();
     if (!done || !app.list) return;
     app.setLog("Setting up. This can take several minutes the first time.");
     const live = new LiveLog(LIVE_LINES);
     let skipped: string | null = null;
-    const r = await ipc.runSetup(dir, toRequest(app.list, app.role, app.values, done, app.force), (line) => {
+    const r = await ipc.runSetup(dir, toRequest(app.list, app.role, app.values, done, force), (line) => {
       skipped = skippedReason(line) ?? skipped; // read from every streamed line, since the final output is capped
       app.setLog(live.push(line));
       follow();
@@ -288,7 +293,17 @@ export function SetupPage() {
         <HostLine />
       </Panel>
 
-      {app.role === "node" && (
+      {/* ADR-037 P4: a node that found its gateway itself picks again with the same directories (setup --join auto
+          with Replace); the old gateway's address, key and pin are not kept (they came from its advert). */}
+      {app.role === "node" && app.values.join === "auto" && (
+        <Panel title="Gateway found for you" note="Setup picked the fastest open gateway once and locked this node to it, checking it against its signed advert. Find again looks in the same directories and picks anew; the containers then need Start.">
+          <div>
+            <Button onClick={() => void run(true)} title="Run setup again with Replace: a new one-shot pick in the discovery directories">Find again</Button>
+          </div>
+        </Panel>
+      )}
+
+      {app.role === "node" && app.values.join !== "auto" && (
         <Panel title="Join a gateway" note="Import the join file your gateway operator sent you. It fills in the gateway's address, key and pin; the token stays in the app's private folder.">
           <div className="flex flex-wrap items-end gap-2">
             <Field label="Join file" className="min-w-[260px] flex-1">

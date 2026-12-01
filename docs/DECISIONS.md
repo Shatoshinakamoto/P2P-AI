@@ -867,7 +867,7 @@ Least privilege and network isolation for untrusted code (NIST AC-6, SC-7, SC-39
   gateway runs the sandbox itself and nodes can be tool nodes or model nodes), D5 08:51Z ("Now, as phase P6"). Phase
   P1 (STUN default and master opt-in) is built; P2 (pickers) is built 2026-11-30 with the narrowing in decision 5;
   P3a (node roles, tool host, the gateway's own tools node), P3b (built-in tools node) and P3c (`offers.sandbox`) are
-  built 2026-12-01; P4 to P6 follow.
+  built 2026-12-01; P4 (auto-join and the public network) is built 2026-12-01; P5 and P6 follow.
 * **Deciders:** the maintainer; thread "Plan desktop app config and gateway sandbox sharing" (plan doc in the thread).
 * **Sources:** maintainer request 2026-11-30; ADR-025 (one volunteer setup), ADR-026 (NAT traversal, decision Q2
   "no public STUN unless asked"), ADR-032 (master gateway, decisions M1 and M5 "on by default"), ADR-035 (universal
@@ -895,6 +895,12 @@ a hidden choice, and the Codex Windows sandbox has no setup option.
    advert field `offers: {"sandbox": true}`, accepted by every verifier.
 2. **Auto-join.** Setup and the app offer join by file, auto-join a public gateway, or auto-join one whose signed
    advert has `offers.sandbox`. Auto-joined nodes are `public` trust.
+   *How it is built (P4, 2026-12-01, maintainer picks "Pin it in the signed advert" and "Pick the gateway during
+   setup"):* a gateway that lets nodes from the public network join (`setup.sh --open-enrollment --advertise-to`)
+   publishes a signed advert with `tls_pin_sha256`, the fingerprint of its own-CA certificate; a node with
+   `--join auto` picks once at setup time (`p2pnode --join-pick` in a locked-down container), trusts that one leaf
+   (`tls.pin_only`), joins with no token, and stays locked to it like a join file until "Find again". No token ever
+   goes to a discovered gateway. `--serve-public-network` lets the node run public-network requests (off by default).
 3. **D3, public STUN by default.** `setup.sh --stun public|custom|off` (default `public`: Google, Cloudflare,
    Nextcloud, the TandemForge set). A typed `--stun-servers` list means `custom`. This replaces ADR-026 Q2 for the
    volunteer setup; the hint and setup's summary name who sees the address, and `--stun off` asks nobody.

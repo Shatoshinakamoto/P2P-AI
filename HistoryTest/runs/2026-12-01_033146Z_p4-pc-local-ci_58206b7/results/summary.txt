@@ -1,0 +1,11 @@
+id: 2026-12-01_033146Z_p4-pc-local-ci_58206b7
+verdict: fail
+verdict_reason: not recorded
+passed: not recorded
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 58206b73
+machine: pc

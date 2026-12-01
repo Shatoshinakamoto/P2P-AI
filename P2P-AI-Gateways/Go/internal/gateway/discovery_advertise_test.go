@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -540,5 +541,142 @@ func TestOffersSandboxMatchesSharedVectors(t *testing.T) {
 	text, err := plain.buildAdvert(4, 1800000000, "gw-1", strings.Repeat("11", 32), []string{"llama3.2:1b"}, map[string]any{"private": 0, "trusted": 1, "public": 2})
 	if err != nil || strings.Contains(text, `"offers"`) {
 		t.Fatalf("offers emitted without an own sandbox: %s (%v)", text, err)
+	}
+}
+
+// ADR-037 P4 (2026-12-01): with GATEWAY_DISCOVERY_TLS_PIN=auto the advert carries the SHA-256 of the served leaf
+// (re-read on every advert, so a renewed certificate is advertised next time); the hub parser accepts the shared
+// pinned vector and refuses every malformed pin; auto without a certificate is refused; a missing certificate stops
+// the advert instead of publishing one without the pin.
+func TestTLSPinAdvert(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Now     int64                                `json:"now"`
+		Pinned  string                               `json:"advert_tls_pin"`
+		Refused []struct{ Name, Error, Text string } `json:"advert_tls_pin_refused"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	if a, code := verifyOfferAdvert(v.Pinned, v.Now, false); a == nil {
+		t.Fatalf("pinned advert refused by the hub parser: %q", code)
+	}
+	if len(v.Refused) != 6 {
+		t.Fatalf("want 6 refused cases, got %d", len(v.Refused))
+	}
+	for _, c := range v.Refused {
+		if _, code := verifyOfferAdvert(c.Text, v.Now, false); code != c.Error {
+			t.Errorf("%s: got %q, want %q", c.Name, code, c.Error)
+		}
+	}
+
+	dir := t.TempDir()
+	certFile, keyFile := filepath.Join(dir, "tls.crt"), filepath.Join(dir, "tls.key")
+	writePair(t, certFile, keyFile, "gw.example.org")
+	want := func() string {
+		pemBytes, err := os.ReadFile(certFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := pem.Decode(pemBytes)
+		sum := sha256.Sum256(b.Bytes)
+		return hex.EncodeToString(sum[:])
+	}
+	cfg := discCfg()
+	cfg.TLSCert, cfg.TLSKey, cfg.DiscoveryTLSPin = certFile, keyFile, "auto"
+	if err := validDiscoveryConfig(&cfg); err != nil {
+		t.Fatalf("valid pin config refused: %v", err)
+	}
+	d := testDiscovery(t, &Gateway{Cfg: cfg})
+	build := func() (string, error) {
+		return d.buildAdvert(5, 1800000000, "gw-1", strings.Repeat("11", 32), []string{"llama3.2:1b"}, map[string]any{"private": 0, "trusted": 1, "public": 2})
+	}
+	text, err := build()
+	if err != nil || !strings.Contains(text, `"tls_pin_sha256":"`+want()+`"`) {
+		t.Fatalf("advert without the leaf pin: %s (%v)", text, err)
+	}
+	if a, code := verifyOfferAdvert(text, 1800000100, false); a == nil {
+		t.Fatalf("own pinned advert refused: %q", code)
+	}
+	// A renewed certificate is advertised on the next advert.
+	first := want()
+	writePair(t, certFile, keyFile, "gw.example.org")
+	if text, err = build(); err != nil || want() == first || !strings.Contains(text, want()) {
+		t.Fatalf("renewed certificate not advertised: %v", err)
+	}
+	// SECURITY: fail closed when the certificate is gone (CWE-636).
+	if err := os.Remove(certFile); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := build(); err == nil {
+		t.Fatal("advert built without a readable certificate")
+	}
+	// Config rules.
+	bad := discCfg()
+	bad.DiscoveryTLSPin = "auto"
+	if err := validDiscoveryConfig(&bad); err == nil || !strings.Contains(err.Error(), "GATEWAY_TLS_CERT") {
+		t.Fatalf("auto without a certificate: %v", err)
+	}
+	bad.DiscoveryTLSPin = "yes"
+	if err := validDiscoveryConfig(&bad); err == nil {
+		t.Fatal("unknown pin mode accepted")
+	}
+	off := testDiscovery(t, &Gateway{Cfg: discCfg()})
+	if text, err := off.buildAdvert(5, 1800000000, "gw-1", strings.Repeat("11", 32), nil, map[string]any{"private": 0, "trusted": 0, "public": 0}); err != nil || strings.Contains(text, "tls_pin_sha256") {
+		t.Fatalf("pin emitted while off: %s (%v)", text, err)
+	}
+	env := map[string]string{"GATEWAY_DISCOVERY_TLS_PIN": " AUTO "}
+	if c, _ := ConfigFromEnv(func(k string) string { return env[k] }); c.DiscoveryTLSPin != "auto" {
+		t.Fatalf("env: %q", c.DiscoveryTLSPin)
+	}
+	if c, _ := ConfigFromEnv(func(string) string { return "" }); c.DiscoveryTLSPin != "off" {
+		t.Fatalf("default: %q", c.DiscoveryTLSPin)
+	}
+}
+
+// ADR-037 P4: the node port answers the same signed probe (a volunteer gateway's API stays on loopback), and 404
+// while discovery is off.
+func TestProbeOnNodePort(t *testing.T) {
+	dir := t.TempDir()
+	on := setup(t, func(c *Config) {
+		c.DiscoveryAdvertise, c.DiscoveryKeyFile = "on", filepath.Join(dir, "disc-key")
+		c.DiscoveryDirectories = []string{"https://dir.example.org"}
+		c.DiscoveryPublicURL, c.DiscoveryAttachURL = "https://gw.example.org:8090", "https://gw.example.org:8090"
+		c.DiscoveryEnrollment, c.DiscoveryIntervalSec = "closed", 600
+		c.NodeListen, c.NodeKeyFile = "127.0.0.1:0", filepath.Join(dir, "node-key")
+	})
+	if err := on.gw.InitErr(); err != nil {
+		t.Fatal(err)
+	}
+	h := on.gw.NodeAttachHandler()
+	nonce := strings.Repeat("cd", 16)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/probe?nonce="+nonce, nil))
+	if rec.Code != 200 {
+		t.Fatalf("node port probe: %d %s", rec.Code, rec.Body.String())
+	}
+	var got map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	d := on.gw.disc
+	sig, _ := base64.StdEncoding.DecodeString(got["sig"].(string))
+	msg := fmt.Sprintf("%s%s\n%d\n%s", discoveryProbePrefix, nonce, int64(got["ts"].(float64)), d.id)
+	if got["gateway_id"] != d.id || !ed25519.Verify(d.pub, []byte(msg), sig) {
+		t.Fatal("node port probe signature does not verify")
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/probe?nonce=zz", nil))
+	if rec.Code != 400 {
+		t.Fatalf("bad nonce: %d", rec.Code)
+	}
+	off := setup(t, func(c *Config) { c.NodeListen, c.NodeKeyFile = "127.0.0.1:0", filepath.Join(t.TempDir(), "node-key") })
+	rec = httptest.NewRecorder()
+	off.gw.NodeAttachHandler().ServeHTTP(rec, httptest.NewRequest("GET", "/v1/probe?nonce="+nonce, nil))
+	if rec.Code != 404 {
+		t.Fatalf("off: %d", rec.Code)
 	}
 }

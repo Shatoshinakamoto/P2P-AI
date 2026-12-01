@@ -26,7 +26,7 @@ const MAX_LINE: usize = 4096;
 /// `.env` keys read back, the option each one fills, and the roles in which it means that option. The other keys
 /// are either derived by setup (paths, group ids, probe lists) or lossy (the web mode), so the form keeps its default
 /// for them.
-const MAP: [(&str, &str); 21] = [
+const MAP: [(&str, &str); 24] = [
     ("P2P_NODE_NAME", "name"),
     ("P2P_GATEWAY_ID", "gateway-id"),
     ("P2P_PUBLIC_HOST", "public-host"),
@@ -66,6 +66,12 @@ const MAP: [(&str, &str); 21] = [
     ("P2P_SPLIT_AT", "split-at"),
     ("P2P_SPLIT_GPUS", "split-gpus"),
     ("P2P_SPLIT_BACKEND", "split-backend"),
+    // ADR-037 P4 (2026-12-01): how a node finds its gateway (file or auto) and the discovery directories, so Set up
+    // again ("Find again") runs the same one-shot pick. One key fills join-directories for a node and
+    // advert-directories for an own gateway: each option is offered in its roles only, so only one of them is filled.
+    ("P2P_JOIN", "join"),
+    ("P2P_DISCOVERY_DIRECTORIES", "join-directories"),
+    ("P2P_DISCOVERY_DIRECTORIES", "advert-directories"),
 ];
 
 /// Whole-number `.env` keys read back into number options (the Windows VM's size).
@@ -73,6 +79,16 @@ const NUMBERS: [(&str, &str); 3] = [
     ("P2P_WINDOWS_RAM_GB", "windows-ram"),
     ("P2P_WINDOWS_CPUS", "windows-cpus"),
     ("P2P_WINDOWS_DISK_GB", "windows-disk"),
+];
+
+/// On/off `.env` keys setup writes as 0 or 1 for a checkbox without an overlay file, and the option each one ticks.
+/// ADR-037 P4 (2026-12-01): serving requests from the public network must survive Set up again with Replace.
+/// The same phase adds "Only gateways that run tools" (--want-sandbox) and "Let nodes from the public network join"
+/// (--open-enrollment).
+const FLAGS: [(&str, &str); 3] = [
+    ("P2P_NODE_SERVE_PUBLIC_NETWORK", "serve-public-network"),
+    ("P2P_WANT_SANDBOX", "want-sandbox"),
+    ("P2P_OPEN_ENROLLMENT", "open-enrollment"),
 ];
 
 /// `P2P_WINDOWS_TOOLKITS` entries (comma list written by setup) and the checkbox each one ticks.
@@ -166,6 +182,12 @@ pub fn from_env(cat: &Catalog, env: &str) -> Option<Current> {
         let v = Value::from(n);
         if o.offered_in(role) && cat.value_ok(o, &v, false) {
             values.insert(id.to_string(), v);
+        }
+    }
+    for (key, id) in FLAGS {
+        // SECURITY: exactly "1" ticks the box; anything else keeps the default (off), never a guess (CWE-20).
+        if p.get(key).copied() == Some("1") && cat.get(id).is_some_and(|o| o.offered_in(role)) {
+            values.insert(id.to_string(), Value::Bool(true));
         }
     }
     if let Some(list) = p.get("P2P_WINDOWS_TOOLKITS") {

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# ADR-037 P4 cloud checks: every suite touched by the change, in one run.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)"
+rc=0
+step() { echo "=== $*"; "$@" || { echo "FAILED: $*"; rc=1; }; }
+step bash -c 'cd decentralized/protocol && npm test 2>&1 | grep -E "^# (tests|pass|fail)"'
+step bash -c 'cd P2P-AI-Nodes/Go && go vet ./... && go test ./... 2>&1'
+step bash -c 'cd P2P-AI-Gateways/Go && go vet ./... && go test ./... 2>&1'
+step python3 -I scripts/test_node_entrypoint.py
+step python3 -I scripts/test_volunteer_join.py
+step python3 -I scripts/test_volunteer_gateway_sandbox.py
+step python3 -I scripts/test_volunteer_options.py
+step python3 -I scripts/test_volunteer_roles.py
+step python3 -I scripts/test_volunteer_reach.py
+step python3 -I scripts/test_shell_regex_bounds.py
+step python3 -I scripts/test_setup_images.py
+step python3 -I scripts/setup_bundle.py check
+step bash -c 'cd P2P-AI-Desktop/core && cargo test 2>&1 | grep -E "^test result|FAILED|panicked"'
+step bash -c 'cd P2P-AI-Desktop/app && npm test 2>&1 | grep -E "^# (tests|pass|fail)" && npx tsc --noEmit -p .'
+step python3 -m py_compile P2P-AI-Nodes/Python/p2pnode/discovery.py
+exit $rc

@@ -461,6 +461,16 @@ median_ms, public_key, node_gateway_id, node_public_key}], rejected:{reason per 
 `gateway_url` and never receives a token. Connections refuse loopback, private, link-local and metadata addresses after name
 resolution, never follow redirects, and cap answer sizes (CWE-918, CWE-400).
 
+**ADR-037 P4 (Go node, added 2026-12-01).** An advert may carry the signed `tls_pin_sha256` (SHA-256 of the gateway's
+TLS leaf). The Go node's entries then carry `tls_pin_sha256` and `relays` (the advert's relays when the attach address
+is a relay name, else `[]`); its probe of such a gateway trusts that leaf alone, so a gateway with its own private CA
+can be probed, and a probe answered by any other certificate fails. In `discovery: "auto"` the node sets `tls.pin_sha256`
+and `tls.pin_only` from the chosen advert (an operator pin is a config error there) and rejoins the same gateway when
+its advertised pin changes. `p2pnode --config F --join-pick` (needs `discovery: "auto"`) runs one auto-mode pick and
+prints `attach`, `gateway_id`, `public_key`, `tls_pin`, `relays`, `advert_id` and `median_ms` as `key=value` lines,
+each matched against an exact pattern first (CWE-93); exit 0 picked, 1 none qualifies, 2 bad config. It never connects
+for work and never uses a token.
+
 ## 4. Policy (ADR-004/006; vectors `policy`)
 Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),
 max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c, max_ram_util_pct`. Config `allowed_models` may list names; names are
@@ -641,7 +651,7 @@ and `tool_changes` (path states before and after a write tool and the entries it
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
-max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
+max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256,pin_only},
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: sandbox_addr (loopback `127.0.0.1:<port>` of a Windows runner on the same computer, instead of sandbox_socket; ADR-036). Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, reach{relays,ca_file,allow_private_relay,punch,rendezvous,stun}, workspace_max_bytes. Go node only: web_socket, compose_socket, gateway_proxy,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
@@ -750,7 +760,7 @@ refuses model commands (`run_inference`, `embed`, `model_info`, `load_model`, `u
 value is a config error. The volunteer node image sets it from `P2P_NODE_ROLE`.
 
 `discovery` (`"off"` default, or `"suggest"`; **all five nodes**) with `discovery_directories` (1-8 https URLs),
-`discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool) and `discovery_probes`
+`discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool), `discovery_want_sandbox` (bool, Go node, ADR-037 P4: keep only gateways whose signed advert has `offers.sandbox` true; refused with discovery `off`) and `discovery_probes`
 (1-10, default 5): see section 3.5. `"auto"` is a config error until it exists.
 
 `self_training` (object, default `{"enabled": false}`; **all five nodes**, ADR-023 slices S2a and S2b; vectors
@@ -781,6 +791,9 @@ colons and upper case allowed) separated by commas, with spaces around the comma
 of them; the pin is checked after the chain and host name, never instead. The second and later pins are backups, so an
 operator can publish the next certificate's pin before switching to it. A malformed entry (including an empty one, as
 in a trailing comma) or more than four pins is a config error, never "no pin" (since 2026-11-12, all five nodes).
+`pin_only` (bool, default false; **Go node**, ADR-037 P4, added 2026-12-01) trusts the gateway by the pin alone, with no
+chain or host-name check, for a gateway with its own private CA whose pin came from its signed advert. It needs a pin
+and refuses `ca_file` (config errors); the pin check runs on every handshake.
 `ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.
 
 ### 10.1 `ollama_url` policy (SSRF defence, CWE-918; vectors `ollama_url`)

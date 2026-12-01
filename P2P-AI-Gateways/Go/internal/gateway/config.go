@@ -574,6 +574,10 @@ type Config struct {
 	DiscoveryRegion      string
 	DiscoveryTermsURL    string
 	DiscoveryContact     string
+	// DiscoveryTLSPin (GATEWAY_DISCOVERY_TLS_PIN, ADR-037 P4): off (default) or auto. Auto puts the SHA-256 of the
+	// leaf certificate in GATEWAY_TLS_CERT into the signed advert (tls_pin_sha256), read again for every advert, so a
+	// node that auto-joins can check a gateway that uses its own private CA. Needs GATEWAY_TLS_CERT.
+	DiscoveryTLSPin string
 	// ADR-026 (2026-11-16, docs/features/nat-traversal-design.md): a gateway behind NAT lists the relays that hold
 	// its outbound tunnel (GATEWAY_DISCOVERY_REACH_RELAYS, 1-4 public https URLs) and optional rendezvous services
 	// (GATEWAY_DISCOVERY_REACH_RENDEZVOUS, 0-4). With relays set, GATEWAY_DISCOVERY_PUBLIC_URL and _ATTACH_URL may be
@@ -1216,6 +1220,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryRegion = strings.TrimSpace(g("DISCOVERY_REGION", ""))
 	c.DiscoveryTermsURL = strings.TrimSpace(g("DISCOVERY_TERMS_URL", ""))
 	c.DiscoveryContact = strings.TrimSpace(g("DISCOVERY_CONTACT", ""))
+	c.DiscoveryTLSPin = strings.ToLower(strings.TrimSpace(g("DISCOVERY_TLS_PIN", "off")))
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
 	c.ReachRendezvous = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS", "off")))

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d447943bfb49e95bfd9831920bf5e43f18aaa497034ff0470f7f4a9e2a49820c",
+   "size": 1972
+  },
+  "artifacts/p4-cloud-script.txt": {
+   "sha256": "735005cffeae33cb12e59178cf46891647958cfc08b7bfeef0bf2dba42bb4006",
+   "size": 1184
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c32b4c17c5d851ab70ffb448c9ceaae9e3e2da89a0e11d6682ef5b0d2c897076",
+   "size": 127
+  },
+  "logs/p4-cloud.log": {
+   "sha256": "4df1194f592053f6b0ef030c15cec9f6eeb573c46027ba5ce363a0602032bda6",
+   "size": 14327
+  },
+  "results/summary.txt": {
+   "sha256": "b97f8d2b33cf4c9dbde9b1b4a6a278b68adf0078d4d973f9eaca414ced57d6d1",
+   "size": 242
+  }
+ },
+ "previous": {
+  "manifest_sha256": "45b9518622100d8f9ddaa628bf64b47682bfcc2d8daea541c87812fb6fc41d73",
+  "run_id": "2026-12-01_021005Z_p3-pc-local-ci_2d462eb"
+ },
+ "run": {
+  "area": "p4-cloud",
+  "branch_or_pr": "claude/project-thread-1nk409",
+  "collected_utc": "2026-12-01T03:10:11Z",
+  "commit": "69a4244e",
+  "count_unit": "",
+  "date_utc": "2026-12-01T03:10:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_031011Z_p4-cloud_69a4244",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-037 P4 desktop config + gateway sandbox thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-037 P4 auto-join and public-network switch: cloud unit checks",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -29,6 +29,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
@@ -36,6 +37,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -300,6 +302,17 @@ func validDiscoveryConfig(c *Config) error {
 	if c.NodeOpenEnrollment != (c.DiscoveryEnrollment == "open") {
 		return errors.New("GATEWAY_NODE_OPEN_ENROLLMENT and GATEWAY_DISCOVERY_ENROLLMENT=open must be set together")
 	}
+	// ADR-037 P4: the pin comes from the certificate the gateway serves, never from a typed value, so it cannot drift
+	// from the real certificate by a typo (CWE-295). Auto without a certificate is refused, not ignored (CWE-1188).
+	switch c.DiscoveryTLSPin {
+	case "", "off":
+	case "auto":
+		if c.TLSCert == "" {
+			return errors.New("GATEWAY_DISCOVERY_TLS_PIN=auto needs GATEWAY_TLS_CERT (the pin is that certificate's fingerprint)")
+		}
+	default:
+		return errors.New("GATEWAY_DISCOVERY_TLS_PIN must be off or auto")
+	}
 	if c.DiscoveryIntervalSec < 60 || c.DiscoveryIntervalSec > discoveryTTLSec/2 {
 		return fmt.Errorf("GATEWAY_DISCOVERY_INTERVAL_SEC must be 60-%d", discoveryTTLSec/2)
 	}
@@ -561,12 +574,44 @@ func (d *discovery) buildAdvert(seq, now int64, nodeID, nodePub string, models [
 	if c.Sandbox == sandboxLocal || len(c.LocalToolPeers) > 0 {
 		body["offers"] = map[string]any{"sandbox": true}
 	}
+	// ADR-037 P4: the TLS leaf's fingerprint, read from the certificate file for every advert so a renewed certificate
+	// is advertised on the next publication. SECURITY: an unreadable certificate stops this advert (fail closed) rather
+	// than publishing one without the pin that nodes would then join unchecked (CWE-636, CWE-295).
+	if c.DiscoveryTLSPin == "auto" {
+		pin, err := leafPinSHA256(c.TLSCert)
+		if err != nil {
+			return "", err
+		}
+		body["tls_pin_sha256"] = pin
+	}
 	text, err := canonJSON(body)
 	if err != nil {
 		return "", err
 	}
 	body["sig"] = base64.StdEncoding.EncodeToString(ed25519.Sign(d.priv, []byte(discoverySigPrefix+text)))
 	return canonJSON(body)
+}
+
+// leafPinSHA256 returns the SHA-256 (64 lowercase hex) of the first certificate in a PEM file: the leaf the gateway
+// serves, hashed over its DER bytes exactly as a node's tls.pin_sha256 check hashes the served leaf.
+// Errors when the file cannot be read or holds no CERTIFICATE block.
+// Security: reads only the operator-configured path; the private key file is never touched (CWE-200).
+func leafPinSHA256(certFile string) (string, error) {
+	raw, err := os.ReadFile(certFile)
+	if err != nil {
+		return "", errors.New("discovery: cannot read GATEWAY_TLS_CERT for the advertised pin")
+	}
+	for {
+		var b *pem.Block
+		b, raw = pem.Decode(raw)
+		if b == nil {
+			return "", errors.New("discovery: GATEWAY_TLS_CERT holds no certificate for the advertised pin")
+		}
+		if b.Type == "CERTIFICATE" {
+			sum := sha256.Sum256(b.Bytes)
+			return hex.EncodeToString(sum[:]), nil
+		}
+	}
 }
 
 // publishOnce signs a fresh advertisement and POSTs it to every directory. Only status codes are kept.

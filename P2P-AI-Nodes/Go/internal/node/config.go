@@ -26,6 +26,10 @@ type TLSConfig struct {
 	ClientCertFile string `json:"client_cert_file"`
 	ClientKeyFile  string `json:"client_key_file"`
 	PinSHA256      string `json:"pin_sha256"`
+	// PinOnly (ADR-037 P4) trusts the gateway by its pinned leaf alone, with no certificate chain: for a volunteer
+	// gateway with its own private CA, whose pin came from its signed advert. Needs pin_sha256; refuses ca_file.
+	// Auto mode sets it itself from the advert; an operator may set it only together with a pin they checked.
+	PinOnly bool `json:"pin_only"`
 }
 
 type GPUConfig struct {
@@ -149,7 +153,10 @@ type Config struct {
 	DiscoveryDenylist     []string `json:"discovery_denylist"`
 	DiscoveryRegions      []string `json:"discovery_allow_regions"`
 	DiscoveryRequireTerms bool     `json:"discovery_require_terms"`
-	DiscoveryProbes       int      `json:"discovery_probes"`
+	// DiscoveryWantSandbox (ADR-037 P4, default false) keeps only gateways whose signed advert says
+	// offers.sandbox, so a models-only node joins a gateway that runs tools itself. Needs suggest or auto.
+	DiscoveryWantSandbox bool `json:"discovery_want_sandbox"`
+	DiscoveryProbes      int  `json:"discovery_probes"`
 	// SelfTraining (selftrain.go, ADR-023 slice S2a): the operator's opt-in to idle-time self-training with its
 	// caps. Default off; see docs/features/network-self-training.md section 4.1.
 	SelfTraining SelfTrainingConfig `json:"self_training"`
@@ -185,8 +192,17 @@ func validateTLSConfig(base string, t TLSConfig) error {
 	if t.ClientKeyFile != "" && t.ClientCertFile == "" {
 		return errors.New("client_key_file requires client_cert_file")
 	}
-	if _, err := parsePins(t.PinSHA256); err != nil {
+	pins, err := parsePins(t.PinSHA256)
+	if err != nil {
 		return err
+	}
+	// SECURITY: pin-only replaces the chain check, so it is refused without a pin (it would trust any certificate,
+	// CWE-295) and refused with ca_file (two contradictory trust rules; refuse rather than guess, CWE-636).
+	if t.PinOnly && len(pins) == 0 {
+		return errors.New("pin_only needs pin_sha256")
+	}
+	if t.PinOnly && t.CAFile != "" {
+		return errors.New("pin_only trusts the pin alone: unset ca_file")
 	}
 	return nil
 }
@@ -235,6 +251,11 @@ func ParseConfig(data []byte) (Config, error) {
 		}
 		if c.GatewayURL != "" || c.GatewayID != "" || c.GatewayPublicKeyHex != "" || c.EnrollTokenFile != "" {
 			return c, cfgErr("discovery auto picks the gateway: unset gateway_url, gateway_id, gateway_public_key_hex and enroll_token_file")
+		}
+		// SECURITY: auto mode takes the pin from each chosen gateway's signed advert (ADR-037 P4); a fixed pin would
+		// belong to one gateway only, so it is refused rather than applied to another (CWE-636).
+		if c.TLS.PinSHA256 != "" || c.TLS.PinOnly {
+			return c, cfgErr("discovery auto takes the certificate pin from the advert: unset tls.pin_sha256 and tls.pin_only")
 		}
 	} else if c.NodeName == "" || c.GatewayURL == "" || c.GatewayID == "" {
 		return c, cfgErr("node_name, gateway_url and gateway_id are required")

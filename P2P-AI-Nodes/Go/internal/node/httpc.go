@@ -134,23 +134,56 @@ func newClient(base string, t TLSConfig, timeout time.Duration, control func(str
 		if len(pins) > 0 {
 			// SECURITY: runs after Go's chain and host-name checks (VerifyPeerCertificate is extra,
 			// never instead); the leaf must match one of the pins, current or backup (CWE-295).
-			cfg.VerifyPeerCertificate = func(raw [][]byte, _ [][]*x509.Certificate) error {
-				if len(raw) == 0 {
-					return errors.New("no certificate")
-				}
-				s := sha256.Sum256(raw[0])
-				got := hex.EncodeToString(s[:])
-				for _, pin := range pins {
-					if subtle.ConstantTimeCompare([]byte(got), []byte(pin)) == 1 {
-						return nil
-					}
-				}
-				return errors.New("certificate pin mismatch")
-			}
+			cfg.VerifyPeerCertificate = leafPinCheck(pins)
+		}
+		if t.PinOnly {
+			// SECURITY-WARNING: pin-only (ADR-037 P4) skips the chain and host-name checks, because a volunteer
+			// gateway's private CA is unknown to this node. It is safe only because validateTLSConfig made a pin
+			// mandatory: VerifyPeerCertificate still runs with InsecureSkipVerify and refuses any leaf whose SHA-256
+			// is not pinned, and the pin came from the gateway's Ed25519-signed advert (CWE-295, CWE-345).
+			cfg = pinOnlyTLS(pins, cfg.Certificates)
 		}
 		tr.TLSClientConfig = cfg
 	}
 	return &Client{base: strings.TrimRight(base, "/"), hc: &http.Client{Transport: tr, Timeout: timeout, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}}, nil
+}
+
+// leafPinCheck returns a VerifyPeerCertificate hook that accepts only a leaf whose SHA-256 (DER) is one of pins.
+// pins are 64 lowercase hex digests (parsePins). Security: constant-time comparison; no leaf, no pass (CWE-295).
+func leafPinCheck(pins []string) func([][]byte, [][]*x509.Certificate) error {
+	return func(raw [][]byte, _ [][]*x509.Certificate) error {
+		if len(raw) == 0 {
+			return errors.New("no certificate")
+		}
+		s := sha256.Sum256(raw[0])
+		got := hex.EncodeToString(s[:])
+		for _, pin := range pins {
+			if subtle.ConstantTimeCompare([]byte(got), []byte(pin)) == 1 {
+				return nil
+			}
+		}
+		return errors.New("certificate pin mismatch")
+	}
+}
+
+// pinOnlyTLS is the TLS client config of pin-only trust (ADR-037 P4): the served leaf must match one of pins, and no
+// chain or host name is checked. pins must not be empty (callers check; an empty list would refuse every server).
+// certs are optional client certificates (mTLS) to present.
+// Security: TLS 1.2 minimum; the leaf hash is the whole trust decision, so the caller must take pins from an
+// authenticated source (the signed advert, or the operator) (CWE-295).
+func pinOnlyTLS(pins []string, certs []tls.Certificate) *tls.Config {
+	return &tls.Config{
+		MinVersion:   tls.VersionTLS12,
+		Certificates: certs,
+		// SECURITY-WARNING: replaced by the pin check below, which Go runs even with this set (see newClient).
+		InsecureSkipVerify: true, //nolint:gosec // pinned leaf instead of a chain (ADR-037 P4)
+		VerifyPeerCertificate: func(raw [][]byte, chains [][]*x509.Certificate) error {
+			if len(pins) == 0 {
+				return errors.New("no pin")
+			}
+			return leafPinCheck(pins)(raw, chains)
+		},
+	}
 }
 
 func (c *Client) do(method, path string, body any, headers map[string]string) (*http.Response, error) {

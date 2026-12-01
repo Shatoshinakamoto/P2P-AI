@@ -1,3 +1,25 @@
+## 2026-12-01 - Joining gateways that run tools, and the public network (ADR-037 phase P4, EXPERIMENTAL)
+
+### Added
+- Protocol: optional signed advert field `tls_pin_sha256` (64 lowercase hex, the gateway's TLS leaf), with shared
+  vectors `advert_tls_pin` and `advert_tls_pin_refused` (6 cases). Checked by the reference, the Go gateway and the Go
+  node; the deprecated nodes accept it.
+- Go gateway: `GATEWAY_DISCOVERY_TLS_PIN=off|auto` (auto = the fingerprint of `GATEWAY_TLS_CERT`, re-read for every
+  advert); the node port answers the signed `GET /v1/probe` too.
+- Go node: `tls.pin_only` (trust by the pinned leaf alone; needs a pin, refuses `ca_file`); auto mode takes the pin from
+  the chosen advert, probes check it, and a new pin on the gateway in use rejoins; entries carry `tls_pin_sha256` and
+  `relays`; `p2pnode --join-pick` prints one auto-mode pick as checked `key=value` lines.
+- Volunteer setup: `--join auto --directories LIST [--want-sandbox]` (find an open gateway once, no token, pin-only
+  trust, relay locked to it; exit 6 when none qualifies) and `--open-enrollment --advertise-to LIST` ("Let nodes from
+  the public network join"). Entrypoint: `P2P_NODE_OPEN_JOIN`, `P2P_NODE_TLS_PIN_ONLY`.
+- Desktop app: "How to find the gateway", "Discovery directories", "Only gateways that run tools", "Let nodes from the
+  public network join" and its directories; all read back on Open; a **Find again** button for a node that found its
+  gateway itself.
+- Go node: `discovery_want_sandbox` keeps only gateways whose signed advert says `offers.sandbox` (rejected entries
+  read `no sandbox offered`); list entries carry `offers_sandbox`.
+- Volunteer setup: `--serve-public-network` (`P2P_NODE_SERVE_PUBLIC_NETWORK`, Go node `serve_public_network`, off by
+  default) and the matching desktop option "Run requests from the public network", kept on Set up again.
+
 ## 2026-12-01 - Signed `offers.sandbox` in gateway adverts (ADR-037 phase P3c)
 
 ### Added

@@ -3,7 +3,8 @@
 Status: plan accepted 2026-11-30 ([ADR-037](../DECISIONS.md)). Phase P1 (public STUN by default, master gateway opt
 in) and P2 (container engine and "Windows jobs run in" pickers) are built; P3a (node roles, where tools run, the
 gateway's own tools node), P3b (the tools node built into the gateway) and P3c (the signed `offers.sandbox` advert
-field) are built 2026-12-01; P4 to P6 are planned below.
+field) are built 2026-12-01; P4 (joining gateways found through discovery, the public network) is built 2026-12-01
+(EXPERIMENTAL); P5 and P6 are planned below.
 
 ## 1. Overview
 
@@ -135,11 +136,62 @@ flowchart LR
 * **Setup:** `--node-role models` turns the Linux sandbox off; `--node-role tools` chooses no Ollama. The gateway
   options are for this computer's own gateway only (refused with `--gateway-url`).
 
-### 2.5 Planned phases
+### 2.5 Joining a gateway found for you, and the public network (P4, built 2026-12-01, EXPERIMENTAL)
+
+Pheonix's choices (2026-12-01): the gateway **pins its certificate in its signed advert**, so it works without a
+domain or a public CA; and the node **picks its gateway during setup**, once, then stays locked to it as with a join
+file ("Find again" or setup again picks anew).
+
+```mermaid
+sequenceDiagram
+  participant S as setup.sh --join auto
+  participant P as node image (p2pnode --join-pick)
+  participant D as Directory
+  participant G as Gateway (--open-enrollment)
+  G->>D: signed advert (enrollment open, offers.sandbox, tls_pin_sha256)
+  S->>P: config on stdin (directories, want_sandbox)
+  P->>D: GET /v1/adverts
+  P->>P: verify signature, filters (open, sandbox)
+  P->>G: GET /v1/probe?nonce (TLS checked against the advert pin)
+  P-->>S: attach, gateway_id, public_key, tls_pin, relays
+  S->>S: re-check every value, remote-mode checks, relay locked to the pick
+  Note over S,G: the node then attaches with no token, pin-only TLS, trust public
+```
+
+* **Gateway, "Let nodes from the public network join"** (`--open-enrollment --advertise-to LIST`, roles both and
+  gateway; needs `--serve-nodes` and a public `--public-host`): sets `GATEWAY_NODE_OPEN_ENROLLMENT=true`,
+  `GATEWAY_DISCOVERY_ADVERTISE=on`, `GATEWAY_DISCOVERY_ENROLLMENT=open`, `GATEWAY_DISCOVERY_TLS_PIN=auto` and the
+  advert's addresses `https://<public-host>:8090`. Nodes that join this way are always trust `public`, capped
+  (`GATEWAY_NODE_OPEN_MAX`, 20) and still wait for approval ([open-enrollment.md](open-enrollment.md)). The volunteer
+  gateway's API stays on 127.0.0.1, so the gateway now answers the signed probe on its node port as well, and the
+  advert names the node port for `api`, `attach` and `probe`.
+* **Signed certificate pin** (`tls_pin_sha256`, protocol field, 64 lowercase hex): with `GATEWAY_DISCOVERY_TLS_PIN=auto`
+  the gateway puts the SHA-256 of the leaf in `GATEWAY_TLS_CERT` into every advert, read again each time so a renewed
+  certificate is advertised on the next publication. An unreadable certificate stops the advert (fail closed). Every
+  verifier accepts exactly that form (shared vectors `advert_tls_pin`, 6 refused cases); the deprecated nodes only
+  accept it (ADR-034).
+* **Node, pin-only trust** (Go node `tls.pin_only`): trust by the pinned leaf alone, with no certificate chain, for a
+  gateway with its own private CA. Needs `pin_sha256`, refuses `ca_file`. In `discovery: "auto"` the node takes the
+  pin from the chosen advert (an operator pin is refused there); discovery probes check the same pin.
+* **`p2pnode --join-pick`**: one auto-mode pick (open gateways only, `discovery_want_sandbox` honoured, latency the
+  node measures), printed as seven `key=value` lines, each checked against an exact pattern before it is printed.
+  Exit 0 picked, 1 none qualifies, 2 bad config.
+* **Setup, node** (`--join auto --directories LIST [--want-sandbox]`, role node): runs `--join-pick` once in the node
+  image (no capabilities, read-only root, no mounts, config on stdin), checks every value again, then runs the usual
+  remote-gateway checks (`check_remote`) and writes the relay for that one gateway. No token exists: the token secret
+  is an empty file and the entrypoint's `P2P_NODE_OPEN_JOIN=1` refuses any other. With a pin, `P2P_NODE_TLS_PIN_ONLY=1`.
+  Exit 6 when no gateway qualifies.
+* **Serve the public network** (`--serve-public-network`, roles both and node): writes `serve_public_network: true`
+  for the Go node; off by default.
+* **Desktop app:** "How to find the gateway" (From a join file / Find one for me), "Discovery directories", "Only
+  gateways that run tools", "Let nodes from the public network join" with its own "Discovery directories", and "Run
+  requests from the public network". The join-file fields are switched off for "Find one for me". A node that found
+  its gateway shows a **Find again** button (setup again with Replace). All choices come back from `.env` on Open.
+
+### 2.6 Planned phases
 
 | Phase | What | Depends on |
 | --- | --- | --- |
-| P4 | Setup `--join auto`, `--want-sandbox`, `--directories`, `--serve-public-network`; gateway switch "Let nodes from the public network join" | P3 |
 | P5 | Desktop pages for env-only features: public network, reputation and canaries, credits, MCP clients, flow limits, per-key internet tools, self-training | none |
 | P6 | Native Windows mode: Go gateway and node as programs, Codex or AppContainer for Windows jobs, native Ollama guard | P2 |
 
@@ -159,6 +211,12 @@ flowchart LR
 | The gateway's sandbox reaches the network or the host | `gateway-sandbox`: `network_mode: none`, own UID, no capabilities, read-only root, signed jobs only; the tools node is on `gw_internal` only | NIST SC-7, CWE-345, CIS Docker 5.x |
 | The built-in node becomes a back door into the gateway | It runs the normal node code with role `tools`, attaches through the same signed, token-checked handshake and TLS, and only forwards gateway-signed jobs to a runner with no network; the token and key stay in memory; a changed key file at start refuses to start | NIST AC-6, CWE-345, CWE-295, CWE-798 |
 | The tools node's key leaks during setup | Made inside the node image with no network, no capabilities and a read-only root; only the public id is printed | NIST SC-12, CWE-732 |
+| A directory or network attacker sends auto-joining nodes to a fake gateway (P4) | The advert is Ed25519-signed and verified before use; its certificate pin is inside the signed body; the node trusts that one leaf only (pin-only), and the probe must answer with the advertised key and a fresh nonce | CWE-345, CWE-295, CWE-294 |
+| The operator's token reaches a gateway found by discovery (P4) | `--join auto` refuses every token option; the token secret is an empty file; the entrypoint refuses a token with `P2P_NODE_OPEN_JOIN=1`; Go auto mode refuses `enroll_token_file` | CWE-522, NIST IA-5 |
+| A hostile pick result injects values into setup (P4) | `--join-pick` prints only values matching exact patterns; setup checks them again, refuses unknown lines, then applies the remote-gateway checks (public address, https, relay names) | CWE-93, CWE-20, CWE-918 |
+| Pin-only trust accepts any certificate (P4) | Refused without a pin (node config, entrypoint and setup), refused next to a CA file; the pin hook runs on every handshake | CWE-295, CWE-636 |
+| Strangers' nodes flood or misuse an open gateway (P4) | Opt in only; trust `public` only; `GATEWAY_NODE_OPEN_MAX` and per-address limits; approval stays on; the probe on the node port sits behind the same pre-auth limits and answers 404 while discovery is off | NIST AC-6, SC-5, CWE-770 |
+| Discovery is pointed at this machine's network (P4) | Directories must be public https (setup check, node dialer refuses private addresses after resolution, no redirects) | CWE-918 |
 | STUN operators learn the computer's public address | Disclosed in the option hint, the setup output and the Connectivity page; `--stun off` asks nobody | CWE-359 (disclosed trade-off, ADR-037 D3) |
 | Option smuggling or a malformed server list | `--stun` allow-list; `stun_list_re` for servers; a list with `--stun public` or `off` is refused (exit 1), never silently dropped | CWE-20, CWE-88, NIST CM-6 |
 | Set up again quietly changes the STUN choice | The app reads `P2P_REACH_STUN_MODE` back; the public list never comes back as a typed list | NIST CM-3 |
@@ -177,6 +235,11 @@ Command line:
                                                 # gateway-only computer runs its own sandbox; only it runs tools
 ./setup.sh --role gateway --public-host gw.example.org --gateway-sandbox tools-node   # the same, as a second node container
 ./setup.sh --role node --gateway-url https://gw.example.org:8090 ... --node-role models   # a GPU box: models only
+./setup.sh --role gateway --public-host gw.example.org --open-enrollment --advertise-to https://dir.example.org
+                                                # let nodes from the public network join (P4)
+./setup.sh --role node --join auto --directories https://dir.example.org --want-sandbox --node-role models
+                                                # find an open gateway that runs tools, once (P4)
+./setup.sh --role node --join auto --directories https://dir.example.org --force   # "Find again"
 ```
 
 Desktop app: Setup page, Connectivity group. "STUN servers" (Public, Your own, Off); "Your STUN servers" is enabled
@@ -203,6 +266,16 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
   apart from a choice. Turn it off on the Setup page if you never meant to share.
 * The deprecated Python, TypeScript, Rust and C++ nodes still default `serve_master` to true; setup does not offer them.
 * `setup.ps1` passes `--stun` and `--master` straight to `setup.sh` (it is a launcher), so the same defaults apply.
+* P4: a node that joined with `--join auto` is pinned to the gateway's certificate at that moment. When that gateway
+  renews or replaces its certificate (`setup.sh --force` on the gateway makes a new one), the node can no longer
+  connect until it picks again (Find again). The Go node in `discovery: "auto"` mode (no container) follows the new
+  pin on its next 15-minute check.
+* P4: nodes that join an open gateway are trust `public` and get only calls that allow public nodes; the gateway
+  operator still approves each one. `--open-enrollment` does not work with `--relay` yet (the advert names
+  `--public-host`).
+* P4: the P2P-AI-IDE, TandemForge and Nexus Engine discovery parsers do not know `offers` (P3c) or `tls_pin_sha256`,
+  so they list such a gateway as refused; directories and the master registry use the shared protocol package and
+  accept them once rebuilt.
 
 ## 7. Troubleshooting
 
@@ -217,6 +290,10 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 | Panel: Programs in winbox-bin "Missing" | Put the four programs in `winbox-bin/`, then Check again |
 | Runner stops at once | Read the log lines in the panel: the runner refuses an elevated start, a work folder Everyone may write, or a failed network check ([commands/p2psandbox.md](../commands/p2psandbox.md)) |
 | "the gateway's public key is not in gateway/ yet" | Start the stack first: setup (and Start runner, with your own gateway) copies the key from the running gateway; then Start runner again |
+| `setup: no open gateway qualified in ...` (exit 6) | No listed gateway is open, answered its probe, or (with `--want-sandbox`) runs tools. Run `p2pnode --discover` with the same directories to see why each was refused |
+| `--join auto finds the gateway: leave out --gateway-url ...` | Use either a join file or `--join auto`, not both |
+| `--open-enrollment needs a public --public-host` | Give the public DNS name or address nodes reach this gateway by |
+| Node log: `certificate pin mismatch` after the gateway was set up again | The gateway has a new certificate: press Find again (or `setup.sh --join auto ... --force`) |
 | `--tool-host gateway needs --gateway-sandbox tools-node or local` | Add `--gateway-sandbox local` (or `tools-node`), or use `--tool-host any` |
 | Gateway log: `built-in sandbox (GATEWAY_SANDBOX=local): ...` and the gateway stops | A setting is missing or malformed (see [gateway-compose.md](../configuration/gateway-compose.md), `GATEWAY_SANDBOX*`), or the data folder cannot be written; fix it and start again |
 | Built-in node attached but tools never run | Check that `gateway-sandbox` is healthy; the node reports the sandbox once the runner's socket answers |
@@ -251,6 +328,10 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 * PC local checks on `f0f7d1bc`: 3 of 4, two P3b gateway tests failed on Windows (socket path rule):
   [2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b](../../HistoryTest/runs/2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b/RUN.md); fixed and re-run:
   [2026-12-01_012928Z_p3b-windows-fix_9781b68](../../HistoryTest/runs/2026-12-01_012928Z_p3b-windows-fix_9781b68/RUN.md).
+* Cloud run for P4 (protocol 16/16, Go node and gateway suites, setup join 11, entrypoint 26, options 20, desktop core, app 25/25): [2026-12-01_031011Z_p4-cloud_69a4244](../../HistoryTest/runs/2026-12-01_031011Z_p4-cloud_69a4244/RUN.md)
+* PC local checks on `58206b73`: the deprecated Rust node failed to compile (array size after the compat edit):
+  [2026-12-01_033146Z_p4-pc-local-ci_58206b7](../../HistoryTest/runs/2026-12-01_033146Z_p4-pc-local-ci_58206b7/RUN.md); fixed and re-run:
+  [2026-12-01_033214Z_p4-rust-fix_bf0df04](../../HistoryTest/runs/2026-12-01_033214Z_p4-rust-fix_bf0df04/RUN.md).
 * PC local checks on `11562a9b`: the built-in node's key-mode test failed on Windows (no POSIX modes):
   [2026-12-01_014423Z_p3-pc-local-ci_11562a9](../../HistoryTest/runs/2026-12-01_014423Z_p3-pc-local-ci_11562a9/RUN.md); fixed and re-run:
   [2026-12-01_014508Z_node-go-windows-fix_162a513](../../HistoryTest/runs/2026-12-01_014508Z_node-go-windows-fix_162a513/RUN.md).

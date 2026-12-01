@@ -49,7 +49,7 @@ _HISTORY = {}
 _NODE_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _FIELDS = {"v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key",
-           "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "offers", "sig"}
+           "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "offers", "tls_pin_sha256", "sig"}
 # ADR-026 (2026-11-16): an endpoint host <gateway_id>.reach.p2p-ai.invalid means "reach this gateway through a relay".
 REACH_SUFFIX = ".reach.p2p-ai.invalid"
 # ADR-028 client side (2026-11-17): the optional client_access block, the operator's signed statement that people may
@@ -339,6 +339,12 @@ def verify_advert(text, now, allow_private=False):
         if not isinstance(o, dict) or set(o) != {"sandbox"} or not isinstance(o["sandbox"], bool):
             return bad
         a.offers_sandbox = o["sandbox"]
+    if "tls_pin_sha256" in m:
+        # SECURITY: exactly 64 lowercase hex (ADR-037 P4, advert.ts, CWE-20). Accepted so pinned adverts still parse;
+        # this deprecated node does not pin with it (ADR-034).
+        pin = m["tls_pin_sha256"]
+        if not isinstance(pin, str) or re.fullmatch(r"[0-9a-f]{64}", pin) is None:
+            return bad
     claimed_id = m.get("gateway_id")  # checked against the key below; a mismatch fails closed there
     urls = {}
     for k in ("api", "attach", "probe"):

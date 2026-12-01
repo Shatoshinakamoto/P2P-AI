@@ -76,4 +76,16 @@ const advert_offers_refused = [
   { name: "offers_array", error: "bad_shape", text: off(["sandbox"]) },
 ];
 const probe = answerProbe(key, "00112233445566778899aabbccddeeff", 1800000100);
-writeFileSync(new URL("../../vectors/vectors.json", import.meta.url), JSON.stringify({ seed_hex: "07".repeat(32), now: 1800000100, advert, probe, advert_reach, advert_reach_refused, advert_client, advert_client_refused, advert_offers, advert_offers_refused }, null, 2) + "\n");
+// ADR-037 P4 (2026-12-01): a gateway that pins its TLS leaf in the signed advert; plus pins every parser must refuse.
+const pinBody: Record<string, any> = { ...offersBody, seq: 5, tls_pin_sha256: "ab".repeat(32) };
+const advert_tls_pin = signAdvert(key, pinBody as any);
+const pin = (tls_pin_sha256: unknown) => signRaw({ ...pinBody, tls_pin_sha256 });
+const advert_tls_pin_refused = [
+  { name: "pin_uppercase", error: "bad_shape", text: pin("AB".repeat(32)) },
+  { name: "pin_short", error: "bad_shape", text: pin("ab".repeat(31)) },
+  { name: "pin_long", error: "bad_shape", text: pin("ab".repeat(33)) },
+  { name: "pin_not_hex", error: "bad_shape", text: pin("zz".repeat(32)) },
+  { name: "pin_empty", error: "bad_shape", text: pin("") },
+  { name: "pin_not_string", error: "bad_shape", text: pin(1) },
+];
+writeFileSync(new URL("../../vectors/vectors.json", import.meta.url), JSON.stringify({ seed_hex: "07".repeat(32), now: 1800000100, advert, probe, advert_reach, advert_reach_refused, advert_client, advert_client_refused, advert_offers, advert_offers_refused, advert_tls_pin, advert_tls_pin_refused }, null, 2) + "\n");

@@ -434,7 +434,7 @@ fn ad_client(v: &Value, allow_private: bool) -> bool {
     (0..=3650).contains(&days) && (logs || days == 0)
 }
 
-const FIELDS: [&str; 20] = [
+const FIELDS: [&str; 21] = [
     "v",
     "gateway_id",
     "public_key",
@@ -454,6 +454,7 @@ const FIELDS: [&str; 20] = [
     "contact",
     "client_access",
     "offers",
+    "tls_pin_sha256",
     "sig",
 ];
 
@@ -528,6 +529,14 @@ pub fn verify_advert(t: &str, now: i64, allow_private: bool) -> Result<Advert, &
         Some(_) => return Err("bad_shape"),
         None => false,
     };
+    // SECURITY: tls_pin_sha256 is exactly 64 lowercase hex (ADR-037 P4, advert.ts, CWE-20). Accepted so pinned
+    // adverts still parse; this deprecated node does not pin with it (ADR-034).
+    match m.get("tls_pin_sha256") {
+        None => {}
+        Some(Value::String(p))
+            if p.len() == 64 && p.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) => {}
+        Some(_) => return Err("bad_shape"),
+    }
     // Checked against the key below; a mismatch fails closed there.
     let claimed_id = m
         .get("gateway_id")

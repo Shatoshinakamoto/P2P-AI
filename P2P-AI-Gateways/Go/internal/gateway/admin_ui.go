@@ -511,6 +511,7 @@ var configSchema = []configSetting{
 	{"DISCOVERY_ATTACH_URL", "discovery", "string", "", nil, nil, nil, "This gateway's public https URL of the node port."},
 	{"DISCOVERY_HUB_URL", "discovery", "string", "", nil, nil, nil, "Public https member address of the open federation hub; makes the advertisement offer the public network. Needs FEDERATION_HUB=on and FEDERATION_HUB_OPEN=true."},
 	{"DISCOVERY_ENROLLMENT", "discovery", "enum", "closed", nil, nil, []string{"closed", "approval", "open"}, "How nodes may join: closed = enrollment token needed; approval = needs GATEWAY_NODE_REQUIRE_APPROVAL; open = needs GATEWAY_NODE_OPEN_ENROLLMENT (no token, public trust only)."},
+	{"DISCOVERY_TLS_PIN", "discovery", "enum", "off", nil, nil, []string{"off", "auto"}, "auto = put the fingerprint of this gateway's TLS certificate (TLS_CERT) in the signed advertisement, so nodes that join on their own can check a certificate from your own CA. Needs TLS_CERT."},
 	{"DISCOVERY_INTERVAL_SEC", "discovery", "integer", "600", fp(60), fp(1800), nil, "Seconds between publications (an advertisement lives one hour)."},
 	{"DISCOVERY_REGION", "discovery", "string", "", nil, nil, nil, "Optional coarse region label (32 characters), shown to nodes."},
 	{"DISCOVERY_TERMS_URL", "discovery", "string", "", nil, nil, nil, "Optional https URL of your contributor terms."},

@@ -55,6 +55,13 @@ GATEWAY_DISCOVERY_ENROLLMENT=open           # only when advertising
 ```
 Open nodes appear in the admin node list with trust `public`. Only requests whose key allows `min_trust: public` reach them.
 
+**Volunteer stack (ADR-037 P4, added 2026-12-01):** `setup.sh --role gateway --public-host gw.example.org
+--open-enrollment --advertise-to https://dir.example.org` (desktop app: "Let nodes from the public network join")
+sets the settings above plus advertising with `GATEWAY_DISCOVERY_TLS_PIN=auto`, and keeps approval on. A node joins it
+with `setup.sh --role node --join auto --directories https://dir.example.org` (no token; it checks the gateway's
+certificate against the pin in the signed advert). See
+[desktop-config-gateway-sandbox.md](desktop-config-gateway-sandbox.md) section 2.5.
+
 ## 5. Dependencies
 None new. CVE check: not applicable (no new package).
 
