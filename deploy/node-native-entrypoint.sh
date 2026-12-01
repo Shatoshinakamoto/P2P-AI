@@ -28,8 +28,12 @@
 #   P2P_NODE_GATEWAY_PROXY        optional, Go node only: http://host:port of the gateway relay the
 #                                 gateway connection tunnels through (p2pegress mode gateway, the
 #                                 all-in-one stack's remote mode). Needs an https gateway URL.
-#   P2P_NODE_OLLAMA_URL           the provider's own Ollama, http(s)://host[:port] (required)
-#   P2P_NODE_MODELS               comma-separated allowed model tags (required)
+#   P2P_NODE_ROLE                 optional, Go node only (ADR-037 P3): both (default), models or tools. A tools
+#                                 node runs sandbox work and project copies only and needs no Ollama: the two
+#                                 settings below are then optional and never contacted. A models node reports
+#                                 and runs no tool work.
+#   P2P_NODE_OLLAMA_URL           the provider's own Ollama, http(s)://host[:port] (required unless role tools)
+#   P2P_NODE_MODELS               comma-separated allowed model tags (required unless role tools)
 #   P2P_NODE_MAX_CPU_UTIL_PCT     optional CPU overload threshold, 1-100
 #   P2P_NODE_MAX_RAM_UTIL_PCT     optional RAM overload threshold, 1-100 (100 = no RAM check)
 #   P2P_NODE_HEARTBEAT_S          optional heartbeat interval in whole seconds, 1-300 (default 1)
@@ -139,7 +143,16 @@ case "${P2P_NODE_REQUIRE_HTTPS:-0}" in
 esac
 gateway_id="${P2P_NODE_GATEWAY_ID:-}"
 check P2P_NODE_GATEWAY_ID "$gateway_id" "$name_re"
+# ADR-037 P3: the node's role, strict allow-list (CWE-20); only the Go node has it.
+role="${P2P_NODE_ROLE:-both}"
+case "$role" in
+    both|models|tools) ;;
+    *) die "P2P_NODE_ROLE must be both, models or tools" ;;
+esac
+[ "$role" = both ] || [ "$lang" = go ] || die "P2P_NODE_ROLE is only supported by the Go node"
 ollama_url="${P2P_NODE_OLLAMA_URL:-}"
+# A tools node never asks Ollama: a fixed loopback placeholder keeps the config valid when none is given.
+if [ "$role" = tools ] && [ -z "$ollama_url" ]; then ollama_url="http://127.0.0.1:11434"; fi
 check P2P_NODE_OLLAMA_URL "$ollama_url" "$url_re"
 
 pub_file="${P2P_NODE_GATEWAY_PUBKEY_FILE:-}"
@@ -150,9 +163,13 @@ pub="$(tr -d ' \t\r\n' < "$pub_file")"
 check "gateway public key" "$pub" '[0-9a-f]{64}'
 
 models="${P2P_NODE_MODELS:-}"
-check P2P_NODE_MODELS "$models" "$model_re(,$model_re)*"
-# Safe to quote naively: every character was allow-listed above (no quote or backslash).
-models_json="$(printf '%s' "$models" | sed 's/[^,][^,]*/"&"/g')"
+if [ "$role" = tools ] && [ -z "$models" ]; then
+    models_json="" # a tools node serves no models (role.go)
+else
+    check P2P_NODE_MODELS "$models" "$model_re(,$model_re)*"
+    # Safe to quote naively: every character was allow-listed above (no quote or backslash).
+    models_json="$(printf '%s' "$models" | sed 's/[^,][^,]*/"&"/g')"
+fi
 
 heartbeat="${P2P_NODE_HEARTBEAT_S:-1}"
 check P2P_NODE_HEARTBEAT_S "$heartbeat" '[1-9]|[1-9][0-9]|[12][0-9][0-9]|300'
@@ -499,6 +516,8 @@ umask 077
     if [ -n "$mcp_line" ]; then printf '%s\n' "$mcp_line"; fi
     if [ -n "$st_line" ]; then printf '%s\n' "$st_line"; fi
     printf '  "serve_master": %s,\n' "$serve_master"
+    # Fixed word from the allow-list above; written for the Go node only (other nodes do not know the key).
+    if [ "$lang" = go ]; then printf '  "role": "%s",\n' "$role"; fi
     # SECURITY: the status server stays on loopback inside the container (CWE-668).
     # Last key, so it carries no trailing comma whichever optional lines were written.
     printf '  "status_listen": "127.0.0.1:8081"\n'

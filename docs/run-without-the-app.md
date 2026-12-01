@@ -21,6 +21,7 @@ cd deploy/volunteer
 | Choice | Flag | Default | Values | What it does |
 |---|---|---|---|---|
 | What this computer does | `--role` | `both` | `both`, `node`, `gateway` | Both runs a node with its own gateway on this computer. Node lends this computer to a gateway somewhere else. Gateway runs only a gateway that other computers' nodes join. This is the app's Node and Gateway switch. |
+| Work this node takes | `--node-role` | `both` | `both`, `models`, `tools` | **Experimental.** Both: models and tools. Models: only answers with its models, no sandbox. Tools: only runs the sandbox and project copies, never asks Ollama, so a computer without a GPU can still help. Roles: both, node. |
 
 ## Container engine
 
@@ -44,6 +45,8 @@ cd deploy/volunteer
 |---|---|---|---|---|
 | Gateway id | `--gateway-id` | `volunteer-gw` | text | Your own gateway's id. When joining someone else's gateway, the id their join file gives. |
 | Developer tools | `--dev-tools` | off | on or off | **Experimental.** Lets admin keys of your gateway sync workspaces, use workspace tools, start agent runs and run code in the sandbox (and fetch web pages when internet tools are on). **Opens:** Admin keys can run code in the Linux sandbox, which has no network. Roles: both, gateway. |
+| Gateway's own sandbox | `--gateway-sandbox` | `off` | `off`, `tools-node` | **Experimental.** Tools node: the gateway gets its own tools-only node and Linux sandbox on this computer, so nodes that only have models can still use toolkits. Its key is made once and kept. **Opens:** Adds a second node and a sandbox container on this computer; jobs are signed by the gateway and the sandbox has no network. **Needs:** linux-engine. Roles: both, gateway. |
+| Where the gateway runs tools | `--tool-host` | `any` | `any`, `tools-node`, `gateway` | **Experimental.** Which nodes may hold project copies and run tools, web and tests. Never below a call's trust level. **When `gateway`:** Needs Gateway's own sandbox set to Own tools node; setup refuses it otherwise. Roles: both, gateway. |
 | Public host name | `--public-host` | none | text | A DNS name or IPv4 address added to your gateway's certificate, so apps and nodes on other machines can reach it over HTTPS. Required for a gateway-only computer. Roles: both, gateway. |
 | Let other computers' nodes join | `--serve-nodes` | off | on or off | Opens your gateway's node port 8090 on all addresses so other volunteers' nodes can attach. New nodes wait for your approval. Always on for a gateway-only computer. **Opens:** Port 8090 on every network this computer is on (TLS, approval required). Roles: both. |
 | Relay (no port forwarding) | `--relay` | none | text | **Experimental.** For a gateway behind a home router with no forwarded port: nodes on other computers reach it through this relay (an https address). Your gateway gets a relay name, and join files carry it. The both role also needs Let other computers' nodes join. **Opens:** An outbound connection from this computer to the relay; the relay can reach only your gateway's node port. Roles: both, gateway. |

@@ -325,6 +325,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/tool_bundles.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_bundles_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_fail_reason_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/tool_host.go
+644 P2P-AI-Gateways/Go/internal/gateway/tool_host_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_names.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_names_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/tool_registry.go
@@ -468,6 +470,8 @@
 644 P2P-AI-Nodes/Go/internal/node/policy.go
 644 P2P-AI-Nodes/Go/internal/node/pull_quota.go
 644 P2P-AI-Nodes/Go/internal/node/pull_quota_test.go
+644 P2P-AI-Nodes/Go/internal/node/role.go
+644 P2P-AI-Nodes/Go/internal/node/role_test.go
 644 P2P-AI-Nodes/Go/internal/node/run_hold_test.go
 644 P2P-AI-Nodes/Go/internal/node/sandbox_client.go
 644 P2P-AI-Nodes/Go/internal/node/sandbox_client_test.go
@@ -815,6 +819,7 @@
 644 deploy/volunteer/compose.amd.yml
 644 deploy/volunteer/compose.browser.yml
 644 deploy/volunteer/compose.docker-tests.yml
+644 deploy/volunteer/compose.gateway-sandbox.yml
 644 deploy/volunteer/compose.nvidia.yml
 644 deploy/volunteer/compose.podman.yml
 644 deploy/volunteer/compose.reach-gateway.yml

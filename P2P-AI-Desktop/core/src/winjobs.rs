@@ -166,12 +166,16 @@ pub fn own_gateway(env: &str) -> bool {
 pub fn key_ok(setup: &Path) -> bool {
     use std::io::Read;
     let mut text = String::new();
-    let Ok(f) = std::fs::File::open(key_file(setup)) else { return false };
+    let Ok(f) = std::fs::File::open(key_file(setup)) else {
+        return false;
+    };
     if f.take(256).read_to_string(&mut text).is_err() {
         return false;
     }
     let k = text.trim();
-    k.len() == 64 && k.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    k.len() == 64
+        && k.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// True when this setup asked for Windows jobs on this computer (`P2P_WINDOWS_JOBS=codex-elevated`).

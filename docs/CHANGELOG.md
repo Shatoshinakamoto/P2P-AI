@@ -1,3 +1,21 @@
+## 2026-12-01 - Node roles and the gateway's own sandbox (ADR-037 phase P3a, EXPERIMENTAL)
+
+### Added
+- Go node: `role` in node.json (`both` default, `models`, `tools`), checked before any handler (`role_denied`) and
+  reported in capabilities. A tools node never asks Ollama; a models node reports no sandbox, web or compose runner.
+  `p2pnode --keygen FILE` makes or reads the identity key and prints its peer id. The image entrypoint reads
+  `P2P_NODE_ROLE`.
+- Go gateway: `GATEWAY_TOOL_HOST` (`any` default, `tools-node`, `gateway`) decides which nodes may run tools;
+  `GATEWAY_LOCAL_TOOL_PEERS` lists the gateway's own tools nodes (trust `private`, no approval needed). Models from a
+  tools node are ignored. Both are in the admin settings schema.
+- Volunteer setup: `--node-role`, `--gateway-sandbox off|tools-node` and `--tool-host`, with the overlay
+  `compose.gateway-sandbox.yml` (a tools-only node and a Linux runner with no network beside the gateway). The tools
+  node's key is made at setup in its own named volume, kept across `--force`.
+- `options.json`: "Work this node takes", "Gateway's own sandbox" and "Where the gateway runs tools" (experimental);
+  the desktop app reads them back on Open (Set up again keeps them). `docs/run-without-the-app.md` re-rendered.
+- Tests: `scripts/test_volunteer_gateway_sandbox.py` (12), node entrypoint role tests, Go gateway and node role tests,
+  desktop `node_role_and_gateway_sandbox_come_back`.
+
 ## 2026-11-30 - Windows jobs on this computer: the own gateway accepts the Codex runner
 
 ### Fixed

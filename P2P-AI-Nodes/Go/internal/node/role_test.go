@@ -90,7 +90,9 @@ func TestModelsRoleRunsNoTools(t *testing.T) {
 	gw.Send(cmd("m-ws", "workspace_materialize", map[string]any{"workspace_id": "w1"}), EnvOpts{})
 	gw.Send(infoCmd("m-info", map[string]any{}), EnvOpts{})
 	cycle(t, n)
-	waitFor(t, func() bool { return gw.Result("m-job") != nil && gw.Result("m-ws") != nil && gw.Result("m-info") != nil })
+	waitFor(t, func() bool {
+		return gw.Result("m-job") != nil && gw.Result("m-ws") != nil && gw.Result("m-info") != nil
+	})
 	for _, id := range []string{"m-job", "m-ws"} {
 		if r := gw.Result(id); r["ok"] != false || errMsg(r) != "role_denied" {
 			t.Fatalf("a models node ran tool command %s: %v", id, r)

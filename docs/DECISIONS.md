@@ -866,7 +866,7 @@ Least privilege and network isolation for untrusted code (NIST AC-6, SC-7, SC-39
 * **Status:** Accepted 2026-11-30. D3 and D4 answered 2026-11-30 08:44Z ("Both"), D1 and D2 08:48Z ("do both": the
   gateway runs the sandbox itself and nodes can be tool nodes or model nodes), D5 08:51Z ("Now, as phase P6"). Phase
   P1 (STUN default and master opt-in) is built; P2 (pickers) is built 2026-11-30 with the narrowing in decision 5;
-  P3 to P6 follow in this order.
+  P3a (node roles, tool host, the gateway's own tools node) is built 2026-12-01; P3b, P3c and P4 to P6 follow.
 * **Deciders:** the maintainer; thread "Plan desktop app config and gateway sandbox sharing" (plan doc in the thread).
 * **Sources:** maintainer request 2026-11-30; ADR-025 (one volunteer setup), ADR-026 (NAT traversal, decision Q2
   "no public STUN unless asked"), ADR-032 (master gateway, decisions M1 and M5 "on by default"), ADR-035 (universal
@@ -886,6 +886,10 @@ a hidden choice, and the Codex Windows sandbox has no setup option.
    be a models node, a tools node (sandbox and copies, no models) or both. The gateway sends model steps to model
    nodes and tool calls to the host chosen by `GATEWAY_TOOL_HOST=gateway|tools-node|any`, never below the run's
    trust level. Model access stays on the signed node link; each node's Ollama stays behind its own guard.
+   *How it is built (2026-12-01, maintainer answer "Both A and B"):* P3a, built: "the gateway runs a sandbox" is a
+   second node with role `tools` beside the gateway (`setup.sh --gateway-sandbox tools-node`), known by peer id
+   (`GATEWAY_LOCAL_TOOL_PEERS`, trust `private`), so the gateway keeps one tool path. P3b, next: the gateway drives a
+   runner directly (`GATEWAY_SANDBOX=local`). P3c: the signed advert field `offers.sandbox`.
 2. **Auto-join.** Setup and the app offer join by file, auto-join a public gateway, or auto-join one whose signed
    advert has `offers.sandbox`. Auto-joined nodes are `public` trust.
 3. **D3, public STUN by default.** `setup.sh --stun public|custom|off` (default `public`: Google, Cloudflare,

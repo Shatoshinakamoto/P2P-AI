@@ -109,6 +109,40 @@
       "needs": []
     },
     {
+      "id": "node-role",
+      "flag": "--node-role",
+      "type": "choice",
+      "group": "role",
+      "default": "both",
+      "label": "Work this node takes",
+      "hint": "Both: models and tools. Models: only answers with its models, no sandbox. Tools: only runs the sandbox and project copies, never asks Ollama, so a computer without a GPU can still help.",
+      "choices": [
+        {
+          "value": "both",
+          "label": "Models and tools (recommended)",
+          "hint": "The node answers with its models and runs tools in its sandbox."
+        },
+        {
+          "value": "models",
+          "label": "Models only",
+          "hint": "No sandbox, web or Windows work: the node only answers with its models."
+        },
+        {
+          "value": "tools",
+          "label": "Tools only (experimental)",
+          "hint": "The node runs the sandbox and copies only; no Ollama is set up for it."
+        }
+      ],
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": []
+    },
+    {
       "id": "engine",
       "flag": "--engine",
       "type": "choice",
@@ -377,6 +411,82 @@
       "opens": "Admin keys can run code in the Linux sandbox, which has no network.",
       "profiles": [],
       "needs": []
+    },
+    {
+      "id": "gateway-sandbox",
+      "flag": "--gateway-sandbox",
+      "type": "choice",
+      "group": "gateway",
+      "default": "off",
+      "label": "Gateway's own sandbox",
+      "hint": "Tools node: the gateway gets its own tools-only node and Linux sandbox on this computer, so nodes that only have models can still use toolkits. Its key is made once and kept.",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off",
+          "hint": "Tools run only on nodes that have a sandbox."
+        },
+        {
+          "value": "tools-node",
+          "label": "Own tools node (experimental)",
+          "hint": "A tools-only node and a Linux sandbox beside the gateway, with no network, trusted as private."
+        }
+      ],
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "Adds a second node and a sandbox container on this computer; jobs are signed by the gateway and the sandbox has no network.",
+      "profiles": [
+        "gateway-sandbox"
+      ],
+      "overlays": [
+        "compose.gateway-sandbox.yml"
+      ],
+      "needs": [
+        "linux-engine"
+      ]
+    },
+    {
+      "id": "tool-host",
+      "flag": "--tool-host",
+      "type": "choice",
+      "group": "gateway",
+      "default": "any",
+      "label": "Where the gateway runs tools",
+      "hint": "Which nodes may hold project copies and run tools, web and tests. Never below a call's trust level.",
+      "choices": [
+        {
+          "value": "any",
+          "label": "Any node with a sandbox (recommended)",
+          "hint": "Every attached node that reports a sandbox."
+        },
+        {
+          "value": "tools-node",
+          "label": "Tools nodes only",
+          "hint": "Only nodes set to Tools only, and the gateway's own tools node."
+        },
+        {
+          "value": "gateway",
+          "label": "Gateway's own tools node only",
+          "hint": "Only the tools node beside the gateway. Needs Gateway's own sandbox set to Own tools node."
+        }
+      ],
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "warns": [
+        {
+          "is": "gateway",
+          "text": "Needs Gateway's own sandbox set to Own tools node; setup refuses it otherwise."
+        }
+      ]
     },
     {
       "id": "public-host",

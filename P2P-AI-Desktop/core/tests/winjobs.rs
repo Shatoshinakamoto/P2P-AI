@@ -207,7 +207,11 @@ fn gateway_key_is_checked_and_own_gateway_found() {
     }
     let empty = Tmp::new();
     assert!(!key_ok(empty.path()));
-    assert!(own_gateway("P2P_GATEWAY_PUBKEY_PATH=/keys/gateway_public_key_hex\n"));
-    assert!(!own_gateway("P2P_GATEWAY_PUBKEY_PATH=/gateway/gateway_public_key_hex\n"));
+    assert!(own_gateway(
+        "P2P_GATEWAY_PUBKEY_PATH=/keys/gateway_public_key_hex\n"
+    ));
+    assert!(!own_gateway(
+        "P2P_GATEWAY_PUBKEY_PATH=/gateway/gateway_public_key_hex\n"
+    ));
     assert!(!own_gateway(""));
 }

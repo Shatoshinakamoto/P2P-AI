@@ -290,5 +290,44 @@ class ServeMasterSwitch(unittest.TestCase):
             self.assertIsNone(cfg)
 
 
+
+class NodeRole(unittest.TestCase):
+    """ADR-037 P3: P2P_NODE_ROLE (both|models|tools, Go node only) becomes "role"; a tools node needs no Ollama."""
+
+    def test_go_node_roles(self):
+        for role in ("both", "models", "tools"):
+            code, err, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_ROLE": role})
+            # The Go binary is not installed here: the exec at the end fails, after the config is written.
+            self.assertIsNotNone(cfg, err)
+            self.assertEqual(cfg["role"], role)
+        code, err, cfg = run_entrypoint({"P2P_NODE_LANG": "go"})
+        self.assertIsNotNone(cfg, err)
+        self.assertEqual(cfg["role"], "both")
+
+    def test_tools_node_needs_no_ollama_or_models(self):
+        code, err, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_ROLE": "tools", "P2P_NODE_OLLAMA_URL": "",
+                                         "P2P_NODE_MODELS": ""})
+        self.assertIsNotNone(cfg, err)
+        self.assertEqual((cfg["role"], cfg["allowed_models"]), ("tools", []))
+        self.assertEqual(cfg["ollama_url"], "http://127.0.0.1:11434")
+        # A models (or both) node still needs both settings.
+        for role in ("models", "both"):
+            code, _, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_ROLE": role, "P2P_NODE_MODELS": ""})
+            self.assertNotEqual(code, 0, role)
+            self.assertIsNone(cfg)
+
+    def test_refused_values_and_other_languages(self):
+        # SECURITY: strict allow-list, and only the Go node knows the key (CWE-20).
+        for bad in ("Tools", "admin", "tools ", "models,tools"):
+            code, _, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_ROLE": bad})
+            self.assertNotEqual(code, 0, bad)
+            self.assertIsNone(cfg)
+        code, _, cfg = run_entrypoint({"P2P_NODE_ROLE": "tools"})  # python
+        self.assertNotEqual(code, 0)
+        code, err, cfg = run_entrypoint({})
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("role", cfg)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

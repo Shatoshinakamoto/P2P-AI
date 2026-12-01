@@ -18,6 +18,7 @@ Added 2026-11-12.
 | `deploy/volunteer/compose.windows-host.yml` | Compose YAML overlay | **EXPERIMENTAL**, Docker Desktop on Windows only: Windows jobs on the host computer through the Codex sandbox (ADR-036): `windows-host-bridge`, `p2p-node-windows-host`, the network `winhost_out`, the volumes `windows_host_sock` and `node_windows_host_data`; added by `setup.sh --windows-jobs codex-elevated` (ADR-037 P2) or by hand to `COMPOSE_FILE` (added 2026-11-30; see "Windows host runner overlay" below) |
 | `deploy/volunteer/compose.windows-host-local.yml` | Compose YAML overlay | with `compose.windows-host.yml` and this computer's own gateway (`setup.sh --windows-jobs codex-elevated`): sets `GATEWAY_ACCEPT_HOST_RUNNERS=true` on the gateway so it accepts the Codex runner's isolation `host-os`. Policy-only runners and public or master code on host runners stay refused. Added 2026-11-30 (found in the PC click-through, ADR-037 P2) |
 | `deploy/volunteer/compose.windows-host-remote.yml` | Compose YAML overlay | with a remote gateway and `compose.windows-host.yml`: the host-runner node's way to the gateway relay (`relay_internal`, `P2P_NODE_GATEWAY_PROXY`), nothing more; list it after `compose.remote-gateway.yml` and `compose.windows-host.yml` (added 2026-11-30) |
+| `deploy/volunteer/compose.gateway-sandbox.yml` | Compose YAML overlay | **EXPERIMENTAL** (ADR-037 P3, added 2026-12-01): the gateway's own tools node, profile `gateway-sandbox`: `gateway-sandbox` (a Linux `p2psandbox` runner, no network) and `p2p-node-gateway-tools` (the Go node with `P2P_NODE_ROLE=tools` on `gw_internal`), the volumes `gateway_tools_data` (named by `P2P_GATEWAY_TOOLS_VOLUME`) and `gateway_sandbox_sock`; added by `setup.sh --gateway-sandbox tools-node` (see "Gateway sandbox overlay" below) |
 | `deploy/volunteer/compose.podman.yml` | Compose YAML overlay | added by `setup.sh` on Podman only (2026-11-21): the sandbox's `/work` and `/tmp` tmpfs mounts with Podman's `U` option (chown to the container user) instead of `uid=`/`gid=`, which Podman refuses; size, modes, `nosuid`, `nodev` and `noexec` on `/tmp` stay the same ([features/container-engines.md](../features/container-engines.md)) |
 | `deploy/volunteer/.env` | `KEY=value` lines | written by `setup.sh`; no secret; gitignored |
 | `deploy/volunteer/secrets/` | one file per secret | `enroll_token`, `admin_key`, `signing_key`, and `windows_password` with `--windows`; folder 0700; gitignored |
@@ -387,6 +388,42 @@ flowchart LR
   does not; on Podman use a native Go node with `sandbox_addr` instead.
 - **No secret on the port:** the runner checks the gateway's signature on every job envelope, refuses an
   Everyone-writable work folder and proves at start-up that jobs run as another account without network.
+
+### Gateway sandbox overlay (`compose.gateway-sandbox.yml`, `setup.sh --gateway-sandbox tools-node`, added 2026-12-01, EXPERIMENTAL)
+
+ADR-037 P3a: a computer that runs the gateway (with or without a models node) also runs a sandbox for it, so nodes
+that only have models can still use toolkits. It is a second node with role `tools` beside the gateway, not a
+sandbox inside the gateway process, so the gateway keeps one code path for tools (copies, runs, web, compose tests)
+and the runner keeps its own UID and no network. Guide:
+[features/desktop-config-gateway-sandbox.md](../features/desktop-config-gateway-sandbox.md) section 2.4.
+
+```mermaid
+flowchart LR
+  M["p2p-node (models)\nor remote nodes"] -- gw_internal / internet --> G[gateway]
+  T["p2p-node-gateway-tools\nP2P_NODE_ROLE=tools"] -- "gw_internal only" --> G
+  T -- "Unix socket, gateway_sandbox_sock\n(read-only mount)" --> S["gateway-sandbox\n(p2psandbox, network none)"]
+```
+
+| Key (`.env`) | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_GATEWAY_SANDBOX` | word | absent (`off`) | `tools-node` | no | written only with `--gateway-sandbox tools-node`; read by the desktop app (Set up again), not by any container | an unknown value is ignored by the app (CWE-20) |
+| `P2P_GATEWAY_TOOLS_VOLUME` | name | made by setup | `p2p-gateway-tools-<8 hex>` | yes with the overlay | named volume holding the tools node's identity key (`/data/node-go.key`) and its project copies; kept across `setup.sh --force` because its peer id is listed in `GATEWAY_LOCAL_TOOL_PEERS` | the key is made inside the node image by `p2pnode --keygen` with `--network none --read-only --cap-drop ALL --security-opt no-new-privileges`; only the public peer id leaves it (NIST SC-12, CWE-732). Back the volume up |
+| `GATEWAY_LOCAL_TOOL_PEERS` | list | empty | up to 16 peer ids, 40 lowercase hex | yes for `--tool-host gateway` | the gateway's own tools nodes; written by setup from `p2pnode --keygen` | these peers are routed at trust `private` and need no approval (`GATEWAY_NODE_REQUIRE_APPROVAL`): only list nodes on this computer whose key you made (NIST AC-6, IA-3) |
+| `GATEWAY_TOOL_HOST` | word | `any` | `any`, `tools-node`, `gateway` | no | which nodes may run tools: `any` = every node with a sandbox (as before); `tools-node` = nodes with role `tools` and the local tool peers; `gateway` = only the local tool peers | a node that may not host tools is treated as having no sandbox, web or compose runner and no workspace; models nodes never host tools. Routing still never goes below a call's trust level (NIST AC-4, AC-6) |
+| `P2P_NODE_ROLE` | word | `both` | `both`, `models`, `tools` | no | the main node's role (`setup.sh --node-role`); the tools node in this overlay is always `tools` | the node enforces it itself before any handler (`permission_denied` / `role_denied`), and reports it so the gateway routes accordingly (NIST AC-3) |
+
+- **`gateway-sandbox`:** the sandbox image (`P2P_SANDBOX_IMAGE`, `SANDBOX_TOOLKIT`), `network_mode: none`, user
+  `10002:10001`, every capability dropped, `no-new-privileges`, read-only root, `/work` and `/tmp` tmpfs (`/tmp`
+  `noexec`), `pids_limit` 256, memory and CPU from `P2P_SANDBOX_MEM_GB` / `P2P_SANDBOX_CPUS`, no core dumps. It checks
+  the gateway's Ed25519 signature on every job with the key from `gateway_pub` (CWE-345).
+- **`p2p-node-gateway-tools`:** the Go node image, name `<P2P_NODE_NAME>-gwtools`, gateway `https://gateway:8090` with
+  the local CA, the `enroll_token` secret, `P2P_NODE_ROLE=tools` (no Ollama address, no models, never asks Ollama),
+  `P2P_NODE_SERVE_MASTER=0`, network `gw_internal` only (no route to the internet, the LAN or Ollama, NIST SC-7), the
+  same hardening as `p2p-node`, 512 MiB.
+- **Volume `gateway_sandbox_sock`:** tmpfs, 1 MB, owner 10002, group 10001, mode 0750 (CWE-732).
+- Refused by setup: with `--gateway-url` (a remote gateway's operator decides), and `--tool-host gateway` without
+  `--gateway-sandbox tools-node`. With `--dev-tools`, `GATEWAY_EXEC=admin` also when the tools node is the only
+  environment.
 
 ### Saved gateway settings (`gateway-settings.env`, added 2026-11-17)
 

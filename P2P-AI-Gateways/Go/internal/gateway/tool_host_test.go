@@ -151,3 +151,26 @@ func TestToolHostConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestToolHostOwnNodeNeedsNoApproval(t *testing.T) {
+	// With approval on (setup.sh --serve-nodes), the gateway's own tools node is routed at once (its peer id in
+	// GATEWAY_LOCAL_TOOL_PEERS is the approval); any other node still waits for an admin.
+	ae := setupAttach(t, func(c *Config) {
+		c.NodeRequireApproval = true
+		c.ToolHost, c.LocalToolPeers = "gateway", []string{"0000000000000000000000000000000000000000"}
+	})
+	own, other := newFakeNode(t, ae), newFakeNode(t, ae)
+	ae.gw.Cfg.LocalToolPeers = []string{own.peer}
+	own.extraCaps = Map{"role": "tools", "sandbox": workspaceRecord()}
+	own.attach(enroll)
+	other.attach(enroll)
+	a := ae.gw.attach
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if p := a.peers[own.peer]; p == nil || p.node == nil || p.sandbox == nil || p.node.Trust() != TrustPrivate {
+		t.Fatalf("own tools node not routed with its runner at private trust: %+v", p)
+	}
+	if p := a.peers[other.peer]; p == nil || p.node != nil {
+		t.Fatal("an unapproved node was routed")
+	}
+}
