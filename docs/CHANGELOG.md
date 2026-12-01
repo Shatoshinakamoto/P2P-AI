@@ -10,6 +10,8 @@
 - Desktop app: the node's work choice (`node-role`, P3a) moved from the role group to "Models and Ollama", so the
   container engine is again the first group after the role switch (the PC desktop check on `ee7b6ca0` caught it);
   a new desktop test pins the placement.
+- Go gateway: `GATEWAY_SANDBOX_SOCKET` is checked as a slash path on every OS (the built-in node's own rule), and
+  the P3b tests use OS-native temp folders, so the gateway suite passes on Windows (PC check on `f0f7d1bc`).
 
 ## 2026-12-01 - The gateway's sandbox built into the gateway (ADR-037 phase P3b, EXPERIMENTAL)
 

@@ -33,6 +33,7 @@ import (
 	"errors"
 	"net"
 	"net/url"
+	"path"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -71,8 +72,10 @@ func validSandboxConfig(c *Config) error {
 	if c.NodeListen == "" || c.EnrollToken == "" {
 		return errors.New("GATEWAY_SANDBOX=local needs GATEWAY_NODE_LISTEN and GATEWAY_ENROLL_TOKEN (its node enrolls like any node)")
 	}
-	// SECURITY: a Unix socket path is at most 108 bytes on Linux; the node allows 99 (CWE-20).
-	if !filepath.IsAbs(c.SandboxSocket) || len(c.SandboxSocket) > 99 || filepath.Clean(c.SandboxSocket) != c.SandboxSocket {
+	// SECURITY: a Unix socket path is at most 108 bytes on Linux; the node allows 99 (CWE-20). It is checked as a
+	// slash path whatever the host OS, the same rule as the node's sandbox_socket (it starts with "/"), so a setting
+	// the gateway accepts is one its built-in node accepts too (Windows nodes use sandbox_addr instead).
+	if !strings.HasPrefix(c.SandboxSocket, "/") || len(c.SandboxSocket) > 99 || path.Clean(c.SandboxSocket) != c.SandboxSocket {
 		return errors.New("GATEWAY_SANDBOX_SOCKET must be a clean absolute path of at most 99 bytes")
 	}
 	if !filepath.IsAbs(c.SandboxDataDir) || filepath.Clean(c.SandboxDataDir) != c.SandboxDataDir || c.SandboxDataDir == "/" {

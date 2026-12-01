@@ -18,14 +18,16 @@ func sandboxBase(t *testing.T) Config {
 	c.AdminKey, c.EnrollToken, c.SigningKey = adminKey, enroll, signKey
 	c.NodeListen, c.NodeKeyFile = "127.0.0.1:8090", filepath.Join(t.TempDir(), "node.key")
 	c.Sandbox, c.SandboxSocket = "local", "/run/p2p-sandbox/sandbox.sock"
-	c.SandboxDataDir, c.SandboxNodeURL = "/data/sandbox-node", "https://gateway:8090"
+	// The data folder is an absolute path of this OS (the built-in node writes there); the socket is always a slash
+	// path (a Unix socket, as the node requires).
+	c.SandboxDataDir, c.SandboxNodeURL = filepath.Join(t.TempDir(), "sandbox-node"), "https://gateway:8090"
 	return c
 }
 
 func TestSandboxConfig(t *testing.T) {
 	for name, mutate := range map[string]func(*Config){
 		"local":                   func(c *Config) {},
-		"local with CA":           func(c *Config) { c.SandboxNodeCAFile = "/gateway/ca.pem" },
+		"local with CA":           func(c *Config) { c.SandboxNodeCAFile = filepath.Join(t.TempDir(), "ca.pem") },
 		"loopback http":           func(c *Config) { c.SandboxNodeURL = "http://127.0.0.1:8090" },
 		"tool host gateway alone": func(c *Config) { c.ToolHost = "gateway" },
 		"off":                     func(c *Config) { *c = DefaultConfig(); c.AdminKey, c.SigningKey = adminKey, signKey },
@@ -84,7 +86,8 @@ func TestBuiltinSandboxAttaches(t *testing.T) {
 	c := sandboxBase(t)
 	c.Listen, c.NodeListen = "127.0.0.1:0", nodeAddr
 	c.SandboxDataDir = filepath.Join(t.TempDir(), "sandbox-node")
-	c.SandboxSocket = filepath.Join(t.TempDir(), "s.sock") // no runner: the node attaches without one
+	// No runner listens there: the node attaches without one. A slash path, so the test runs on Windows too.
+	c.SandboxSocket = "/nonexistent-p2p-sandbox/s.sock"
 	c.SandboxNodeURL = "http://" + nodeAddr
 	c.NodeRequireApproval, c.NodeApprovalsFile = true, filepath.Join(t.TempDir(), "approvals.json")
 	c.ToolHost = "gateway"
