@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a7c40791e215cfb36d922b828f778fbb73d0fc026f03c88ab1317a1380170d3",
+   "size": 1490
+  },
+  "command.txt": {
+   "sha256": "da523d3cb2b83ea6f260ff31a1cbb260e2b5cf5ee45aeb89e207e4ea04f580ca",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "b2db8b45ddf64d3636d79cdfb9eb105d7f0fad00394b512672883340ae26a69b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "d970491a3b79ab5639fc21af61b3ec079f55dddd51aef7cc903754b62cdd5b85",
+   "size": 587
+  },
+  "results/summary.txt": {
+   "sha256": "c741b4ad25066d7320ea0f844bf452bab1f73a7942b46f08f1436a484207d673",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ee3d4ff2ad05bc92f9fe030571b654364e9f7fbdaa8ceed06b10a9a3f6a91863",
+  "run_id": "2026-12-01_083153Z_node-go_ec1fbbb"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9916eb10c8901a83a270e394d44d896cb0cf8b18",
+  "count_unit": "packages",
+  "date_utc": "2026-12-01T14:45:15Z",
+  "dirty": false,
+  "duration_s": 145.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_144515Z_gateway_9916eb1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full suite after TestWorkspaceSyncNodeRestart fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1530,3 +1530,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_082827Z_protocol_ec1fbbb,2026-12-01T08:28:27Z,protocol,ec1fbbb,,cloud container,pass,111,0,0,decentralized protocol + gateway + directory at 649 merge head
 2026-12-01_082909Z_gateway_ec1fbbb,2026-12-01T08:29:09Z,gateway,ec1fbbb,,cloud container,pass,6,0,2,Go gateway full suite at 649 merge head
 2026-12-01_083153Z_node-go_ec1fbbb,2026-12-01T08:31:53Z,node-go,ec1fbbb,,cloud container,pass,12,0,7,Go node full suite at 649 merge head
+2026-12-01_113605Z_local-ci_ee396db,2026-12-01T11:36:05Z,local-ci,ee396db,PR 649,user PC (Windows),fail,3,1,,PC local-ci on PR 649 head ee396db5
+2026-12-01_144515Z_gateway_9916eb1,2026-12-01T14:45:15Z,gateway,9916eb1,,cloud container,pass,6,0,2,Go gateway full suite after TestWorkspaceSyncNodeRestart fix
