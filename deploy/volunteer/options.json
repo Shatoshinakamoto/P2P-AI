@@ -112,7 +112,7 @@
       "id": "node-role",
       "flag": "--node-role",
       "type": "choice",
-      "group": "role",
+      "group": "model",
       "default": "both",
       "label": "Work this node takes",
       "hint": "Both: models and tools. Models: only answers with its models, no sandbox. Tools: only runs the sandbox and project copies, never asks Ollama, so a computer without a GPU can still help.",

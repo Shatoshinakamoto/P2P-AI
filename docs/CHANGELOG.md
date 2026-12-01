@@ -6,6 +6,11 @@
   the Go, Python, TypeScript, Rust and C++ nodes accept exactly that shape and refuse any other (`bad_shape`).
 - Shared vectors `advert_offers` and `advert_offers_refused` (5 cases), with tests in every implementation.
 
+### Fixed
+- Desktop app: the node's work choice (`node-role`, P3a) moved from the role group to "Models and Ollama", so the
+  container engine is again the first group after the role switch (the PC desktop check on `ee7b6ca0` caught it);
+  a new desktop test pins the placement.
+
 ## 2026-12-01 - The gateway's sandbox built into the gateway (ADR-037 phase P3b, EXPERIMENTAL)
 
 ### Added
