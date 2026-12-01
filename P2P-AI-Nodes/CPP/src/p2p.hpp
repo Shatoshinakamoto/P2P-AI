@@ -931,6 +931,7 @@ struct Advert {
   std::vector<std::string> models;
   std::vector<std::string> relays, rendezvous;  // ADR-026: empty unless the advert carries reach
   bool client_access = false;  // ADR-028 client side: the advert lists the gateway for users
+  bool offers_sandbox = false;  // ADR-037 P3c: signed offers.sandbox (the gateway runs its own sandbox); a hint only
   int64_t seq = 0;
   std::vector<uint8_t> key;
 };

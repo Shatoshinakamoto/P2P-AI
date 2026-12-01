@@ -498,3 +498,47 @@ func TestClientAccessSettings(t *testing.T) {
 		t.Fatalf("default env: %q", d.DiscoveryClientAccess)
 	}
 }
+
+// ADR-037 P3c (2026-12-01): a gateway with its own tools node advertises offers.sandbox, byte for byte as the
+// TypeScript vector; the hub choice's parser accepts it and refuses every shared offers case; without an own sandbox
+// the field is absent (older parsers refuse records that carry it).
+func TestOffersSandboxMatchesSharedVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Now     int64                                `json:"now"`
+		Offers  string                               `json:"advert_offers"`
+		Refused []struct{ Name, Error, Text string } `json:"advert_offers_refused"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	cfg := discCfg()
+	cfg.LocalToolPeers = []string{strings.Repeat("ab", 20)}
+	d := testDiscovery(t, &Gateway{Cfg: cfg})
+	got, err := d.buildAdvert(4, 1800000000, "gw-1", strings.Repeat("11", 32), []string{"llama3.2:1b"}, map[string]any{"private": 0, "trusted": 1, "public": 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != v.Offers {
+		t.Fatalf("offers advert differs from the TypeScript vector:\n go %s\n ts %s", got, v.Offers)
+	}
+	if a, code := verifyOfferAdvert(v.Offers, v.Now, false); a == nil {
+		t.Fatalf("offers advert refused by the hub parser: %q", code)
+	}
+	if len(v.Refused) != 5 {
+		t.Fatalf("want 5 refused cases, got %d", len(v.Refused))
+	}
+	for _, c := range v.Refused {
+		if _, code := verifyOfferAdvert(c.Text, v.Now, false); code != c.Error {
+			t.Errorf("%s: got %q, want %q", c.Name, code, c.Error)
+		}
+	}
+	plain := testDiscovery(t, &Gateway{Cfg: discCfg()})
+	text, err := plain.buildAdvert(4, 1800000000, "gw-1", strings.Repeat("11", 32), []string{"llama3.2:1b"}, map[string]any{"private": 0, "trusted": 1, "public": 2})
+	if err != nil || strings.Contains(text, `"offers"`) {
+		t.Fatalf("offers emitted without an own sandbox: %s (%v)", text, err)
+	}
+}

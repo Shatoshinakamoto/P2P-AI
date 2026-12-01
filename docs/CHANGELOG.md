@@ -1,3 +1,11 @@
+## 2026-12-01 - Signed `offers.sandbox` in gateway adverts (ADR-037 phase P3c)
+
+### Added
+- Discovery adverts carry the optional field `offers: {"sandbox": true}` when the gateway runs its own sandbox
+  (`GATEWAY_SANDBOX=local` or `GATEWAY_LOCAL_TOOL_PEERS`). The protocol reference, the Go gateway's advert parser and
+  the Go, Python, TypeScript, Rust and C++ nodes accept exactly that shape and refuse any other (`bad_shape`).
+- Shared vectors `advert_offers` and `advert_offers_refused` (5 cases), with tests in every implementation.
+
 ## 2026-12-01 - The gateway's sandbox built into the gateway (ADR-037 phase P3b, EXPERIMENTAL)
 
 ### Added

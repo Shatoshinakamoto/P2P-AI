@@ -63,5 +63,17 @@ const advert_client_refused = [
   { name: "client_unknown_key", error: "bad_shape", text: ca({ free_tier: true }) },
   { name: "client_not_object", error: "bad_shape", text: signRaw({ ...clientBody, client_access: "signup" }) },
 ];
+// ADR-037 P3c (2026-12-01): a gateway that runs its own sandbox; plus offers records every parser must refuse.
+const offersBody: Record<string, any> = { ...clientBody, seq: 4, offers: { sandbox: true } };
+delete offersBody.client_access;
+const advert_offers = signAdvert(key, offersBody as any);
+const off = (offers: unknown) => signRaw({ ...offersBody, offers });
+const advert_offers_refused = [
+  { name: "offers_not_object", error: "bad_shape", text: off(true) },
+  { name: "offers_empty", error: "bad_shape", text: off({}) },
+  { name: "offers_sandbox_not_bool", error: "bad_shape", text: off({ sandbox: "yes" }) },
+  { name: "offers_unknown_key", error: "bad_shape", text: off({ sandbox: true, gpu: true }) },
+  { name: "offers_array", error: "bad_shape", text: off(["sandbox"]) },
+];
 const probe = answerProbe(key, "00112233445566778899aabbccddeeff", 1800000100);
-writeFileSync(new URL("../../vectors/vectors.json", import.meta.url), JSON.stringify({ seed_hex: "07".repeat(32), now: 1800000100, advert, probe, advert_reach, advert_reach_refused, advert_client, advert_client_refused }, null, 2) + "\n");
+writeFileSync(new URL("../../vectors/vectors.json", import.meta.url), JSON.stringify({ seed_hex: "07".repeat(32), now: 1800000100, advert, probe, advert_reach, advert_reach_refused, advert_client, advert_client_refused, advert_offers, advert_offers_refused }, null, 2) + "\n");

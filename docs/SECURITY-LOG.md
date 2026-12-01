@@ -1,3 +1,16 @@
+## 2026-12-01 — Strict `offers` field in discovery adverts (ADR-037 P3c)
+- **Type:** hardening (new optional advert field with a closed shape)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345
+- **Severity:** n/a
+- **Affected:** decentralized/protocol `advert.ts` and vectors; Go gateway `public_offer.go`, `discovery_advertise.go`;
+  node advert parsers (Go, Python, TypeScript, Rust, C++)
+- **What changed:** the field is signed with the rest of the advert and must be exactly `{"sandbox": <bool>}`; any other
+  shape refuses the whole record. It is a hint for choosing a gateway and grants nothing.
+- **Why it is secure now:** strict allow-listed shape at the trust boundary (NIST SI-10); integrity from the existing
+  Ed25519 advert signature (SC-8).
+- **Verification:** see the P3c HistoryTest run (features/desktop-config-gateway-sandbox.md section 8). The C++ node
+  could not be built in the cloud (its dependency downloads are blocked there); it is checked on the PC.
+
 ## 2026-12-01 — Built-in tools node in the gateway (ADR-037 P3b)
 - **Type:** hardening (new, opt-in feature; off by default)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-295, CWE-319, CWE-345, CWE-798

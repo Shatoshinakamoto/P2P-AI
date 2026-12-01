@@ -505,3 +505,22 @@ fn client_access_vectors_verify_and_refuse_like_the_reference() {
     let plain = verify_advert(v["advert"].as_str().unwrap(), now, false).unwrap();
     assert!(!plain.client_access);
 }
+
+/// ADR-037 P3c (2026-12-01): the own-sandbox vector verifies with offers_sandbox; each refused offers case fails like
+/// the reference.
+#[test]
+fn offers_vectors_verify_and_refuse_like_the_reference() {
+    let v = vectors();
+    let now = v["now"].as_i64().unwrap();
+    let a = verify_advert(v["advert_offers"].as_str().unwrap(), now, false)
+        .expect("offers vector must verify");
+    assert!(a.offers_sandbox);
+    let cases = v["advert_offers_refused"].as_array().unwrap();
+    assert_eq!(cases.len(), 5);
+    for c in cases {
+        let got = verify_advert(c["text"].as_str().unwrap(), now, false).err();
+        assert_eq!(got, Some(c["error"].as_str().unwrap()), "{}", c["name"]);
+    }
+    let plain = verify_advert(v["advert"].as_str().unwrap(), now, false).unwrap();
+    assert!(!plain.offers_sandbox);
+}

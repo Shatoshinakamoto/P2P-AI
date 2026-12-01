@@ -34,7 +34,7 @@ constexpr int64_t AD_MAX_LIFETIME = 86400, AD_MAX_SKEW = 120;
 constexpr double SWITCH_MIN_GAIN_MS = 20.0, SWITCH_MIN_GAIN_PCT = 0.25;
 const char* const FIELDS[] = {"v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id",
                               "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url",
-                              "contact", "reach", "client_access", "sig"};
+                              "contact", "reach", "client_access", "offers", "sig"};
 // ADR-026 (2026-11-16): an endpoint host <gateway_id>.reach.p2p-ai.invalid means "reach this gateway through a relay".
 const std::string REACH_SUFFIX = ".reach.p2p-ai.invalid";
 
@@ -287,6 +287,12 @@ std::string verify_advert(const std::string& text, int64_t now, bool allow_priva
   if (m.contains("client_access")) {
     if (!ad_client(m["client_access"], allow_private)) return "bad_shape";
     a.client_access = true;
+  }
+  if (m.contains("offers")) {
+    // SECURITY: exactly {"sandbox": bool} (decentralized/protocol/src/advert.ts checkOffers, CWE-20); a hint only.
+    const json& o = m["offers"];
+    if (!o.is_object() || o.size() != 1 || !o.contains("sandbox") || !o["sandbox"].is_boolean()) return "bad_shape";
+    a.offers_sandbox = o["sandbox"].get<bool>();
   }
   std::string claimed_id = m.contains("gateway_id") && m["gateway_id"].is_string() ? m["gateway_id"].get<std::string>() : "";  // checked against the key below
   for (auto& [k, dst] : std::vector<std::pair<const char*, std::string*>>{{"api", &a.api}, {"attach", &a.attach}, {"probe", &a.probe}}) {

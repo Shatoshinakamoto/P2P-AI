@@ -2,8 +2,8 @@
 
 Status: plan accepted 2026-11-30 ([ADR-037](../DECISIONS.md)). Phase P1 (public STUN by default, master gateway opt
 in) and P2 (container engine and "Windows jobs run in" pickers) are built; P3a (node roles, where tools run, the
-gateway's own tools node) and P3b (the tools node built into the gateway) are built 2026-12-01; P3c and P4 to P6
-are planned below.
+gateway's own tools node), P3b (the tools node built into the gateway) and P3c (the signed `offers.sandbox` advert
+field) are built 2026-12-01; P4 to P6 are planned below.
 
 ## 1. Overview
 
@@ -128,6 +128,10 @@ flowchart LR
   start-up, and starts the node after its node listener opens. The node attaches over TLS with the enrollment token
   like any node (no shortcut inside the process) and stops, draining its jobs, when the gateway stops. The gateway
   imports the node module through a `replace` directive, so its image now also copies `P2P-AI-Nodes/Go`.
+* **Advert (P3c):** a gateway with its own sandbox adds the signed field `offers: {"sandbox": true}` to its discovery
+  advert ([decentralized-protocol.md](decentralized-protocol.md)). Every verifier (protocol reference, Go gateway, and
+  the Go, Python, TypeScript, Rust and C++ nodes) accepts exactly that shape and refuses any other. P4 uses it for
+  auto-join.
 * **Setup:** `--node-role models` turns the Linux sandbox off; `--node-role tools` chooses no Ollama. The gateway
   options are for this computer's own gateway only (refused with `--gateway-url`).
 
@@ -135,7 +139,6 @@ flowchart LR
 
 | Phase | What | Depends on |
 | --- | --- | --- |
-| P3c | Signed advert field `offers.sandbox` in every advert verifier | P3a |
 | P4 | Setup `--join auto`, `--want-sandbox`, `--directories`, `--serve-public-network`; gateway switch "Let nodes from the public network join" | P3 |
 | P5 | Desktop pages for env-only features: public network, reputation and canaries, credits, MCP clients, flow limits, per-key internet tools, self-training | none |
 | P6 | Native Windows mode: Go gateway and node as programs, Codex or AppContainer for Windows jobs, native Ollama guard | P2 |
