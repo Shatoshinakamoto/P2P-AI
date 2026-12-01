@@ -248,3 +248,6 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 * PC local checks on `ee7b6ca0`: 3 of 4, desktop failed on the option layout:
   [2026-12-01_010431Z_p3-pc-local-ci_ee7b6ca](../../HistoryTest/runs/2026-12-01_010431Z_p3-pc-local-ci_ee7b6ca/RUN.md);
   fixed and re-run: [2026-12-01_010839Z_desktop-options-fix_573b6ea](../../HistoryTest/runs/2026-12-01_010839Z_desktop-options-fix_573b6ea/RUN.md).
+* PC local checks on `f0f7d1bc`: 3 of 4, two P3b gateway tests failed on Windows (socket path rule):
+  [2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b](../../HistoryTest/runs/2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b/RUN.md); fixed and re-run:
+  [2026-12-01_012928Z_p3b-windows-fix_9781b68](../../HistoryTest/runs/2026-12-01_012928Z_p3b-windows-fix_9781b68/RUN.md).

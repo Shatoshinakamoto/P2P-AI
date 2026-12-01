@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "44ea7bcef807a9fc3dae5c8acefee02578324b54e254875106c4247c1c10f94f",
+   "size": 1518
+  },
+  "command.txt": {
+   "sha256": "a6d5f10af3bc869ec6e8ca53c5ceeb2c9f6008e525d044c8163bbde1da9d8e4e",
+   "size": 271
+  },
+  "environment.md": {
+   "sha256": "2b859fc6be43e59e89ada7699bc647baf0857d102a48203c7866abf5c8a99158",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "415fa8ba1e5aca8fae987f916c2c252cbbdff0acc4c233e9e8ae5802659bbeb7",
+   "size": 604
+  },
+  "results/summary.txt": {
+   "sha256": "d2b49db6311e563d8ffbc3809acd62444fce2eb89c6603d0a8116918f15c88de",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "181270b5d16237c4a2fb0b5a26f638dcc6c06291b871e99882b11bd37bebfc78",
+  "run_id": "2026-12-01_010839Z_desktop-options-fix_573b6ea"
+ },
+ "run": {
+  "area": "p3b-windows-fix",
+  "branch_or_pr": "PR 643",
+  "collected_utc": "",
+  "commit": "9781b685",
+  "count_unit": "packages",
+  "date_utc": "2026-12-01T01:29:28Z",
+  "dirty": false,
+  "duration_s": 140.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_012928Z_p3b-windows-fix_9781b68",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway suite after the Windows socket-path fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

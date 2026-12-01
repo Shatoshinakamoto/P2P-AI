@@ -1505,3 +1505,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_010431Z_p3-pc-local-ci_ee7b6ca,2026-12-01T01:04:31Z,p3-pc-local-ci,ee7b6ca,PR 643,user PC (Windows),fail,3,1,,local-ci on the owner's PC for PR 643 head ee7b6ca0
 2026-12-01_010503Z_p3b-pc-stack_b568d43,2026-12-01T01:05:03Z,p3b-pc-stack,b568d43,PR 643,user PC (Windows),pass,10,0,,"Built-in gateway sandbox on the PC, pass 3: 10/10"
 2026-12-01_010839Z_desktop-options-fix_573b6ea,2026-12-01T01:08:39Z,desktop-options-fix,573b6ea,PR 643,cloud container,pass,24,0,0,Desktop model/view tests after moving node-role to the models group
+2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b,2026-12-01T01:27:35Z,p3-pc-local-ci,f0f7d1b,PR 643,user PC (Windows),fail,3,1,,local-ci on the owner's PC for PR 643 head f0f7d1bc
+2026-12-01_012928Z_p3b-windows-fix_9781b68,2026-12-01T01:29:28Z,p3b-windows-fix,9781b68,PR 643,cloud container,pass,6,0,2,Go gateway suite after the Windows socket-path fix
