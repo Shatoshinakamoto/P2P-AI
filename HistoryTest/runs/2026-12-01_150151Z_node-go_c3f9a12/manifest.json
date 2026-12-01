@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "15161f67696e6af23cf3ec854cb79e7e480641fc8e3850146fa4aa43011640dc",
+   "size": 1540
+  },
+  "command.txt": {
+   "sha256": "307c712f63873feefdb80e38bdb03483ccc689515568d85d8cad3ef003847ecb",
+   "size": 66
+  },
+  "environment.md": {
+   "sha256": "d81fd3fce1e0e00604e3b369ad0cd61064076c3ba4fd06726e9e3faa86210e4b",
+   "size": 128
+  },
+  "results/summary.txt": {
+   "sha256": "6200af14557d3229ce4e4c216ad5ecbb6f02a638a18cb5aea3ece2e3806d82b5",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "14907dd568c3746edd2b2e685770b360fb9ad49cab4f7e2d87705bf6bf740424",
+  "run_id": "2026-12-01_145404Z_local-ci_5723a50"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "PR 649",
+  "collected_utc": "2026-12-01T15:12:08Z",
+  "commit": "c3f9a12",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:01:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_150151Z_node-go_c3f9a12",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 60,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC: TestJobLimitsHold x60 with the live-children probe fix",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

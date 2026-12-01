@@ -1,0 +1,11 @@
+id: 2026-12-01_150151Z_node-go_c3f9a12
+verdict: pass
+verdict_reason: not recorded
+passed: 60
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c3f9a12
+machine: pc
