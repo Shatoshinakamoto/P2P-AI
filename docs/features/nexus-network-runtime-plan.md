@@ -26,6 +26,7 @@ support inside nexus-engine with **every capability the P2P-AI setup desktop app
 8. [Phases](#8-phases)
 9. [Decisions for the maintainer](#9-decisions-for-the-maintainer)
 10. [Dependencies, limitations, troubleshooting, test evidence](#10-dependencies-limitations-troubleshooting-test-evidence)
+11. [Credits and citation](#11-credits-and-citation)
 
 ## 1. What exists today (checked 2026-12-01)
 
@@ -328,3 +329,19 @@ desktop core. CVE checks happen in each build phase.
 `stage_engines` or the model is not on the pass list.
 
 **Test evidence.** Docs-only change; no test run. Each build phase archives its runs under `HistoryTest/runs/`.
+
+## 11. Credits and citation
+
+Requested by Pheonix on 2026-12-01: "Cite the Nexus-Engine software". **NEXUS Engine** is the sister project at
+<https://github.com/Shatoshinakamoto/nexus-engine> (licence MIT OR Apache-2.0, authors "NEXUS Engine Contributors").
+Cite it with its `CITATION.cff` (GitHub's "Cite this repository" button there). P2P-AI's [`NOTICE`](../../NOTICE) names it.
+
+| What P2P-AI uses from NEXUS Engine | How | Copied into this repository? | Since |
+|---|---|---|---|
+| `nexus-proxy` and `nexus-runtime` with `--profile p2p-ai` as a node backend | Over HTTP with a token, a separate program the volunteer installs | No | ADR-033 (2026-11-23), built E1 |
+| Nexus stage worker and swarm protocol (planned, E4, E10) | Separate program; wire format shared | No (planned) | ADR-038 |
+
+The other way round, NEXUS Engine copies P2P-AI's shared discovery test vectors (`offers`, `tls_pin_sha256`) into
+`crates/nexus-p2p-profile/tests/vectors/` and credits P2P-AI in its `CREDITS.md` (2026-12-01). Every later phase that
+copies code, binaries or test data in either direction adds a row here and in the receiving repository's credits.
+
