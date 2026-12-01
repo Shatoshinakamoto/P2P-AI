@@ -934,7 +934,8 @@ run's trust level (NIST AC-4, AC-6, CWE-269); allow-listed setup values (CWE-20)
 
 ## ADR-039 — Nodes Serving Several Upstreams (Main First or Parallel) and the Dev-Orchestrator Role with Class Slots
 
-* **Status:** Proposed 2026-12-01. Choices O1-O5 are with the maintainer; nothing is built.
+* **Status:** Proposed 2026-12-01. O1 answered 05:47Z (Dev-Orchestrator is a mode of the Go gateway); O2-O5 are
+  with the maintainer; nothing is built.
 * **Deciders:** the maintainer; thread "Plan multi-gateway nodes and orchestrators".
 * **Sources:** maintainer request 2026-12-01; ADR-026 (NAT traversal), ADR-030 (accounts), ADR-034 (Go-only nodes),
   ADR-037 (auto-join, node roles, `offers.sandbox`), ADR-038 (Nexus backends, stage worker, swarm grants);

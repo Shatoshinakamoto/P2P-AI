@@ -1,6 +1,6 @@
 # Nodes serving several gateways, and Dev-Orchestrators (plan)
 
-Status: **proposed 2026-12-01, nothing built.** Choices O1-O5 (section 8) are waiting for the maintainer. Decision
+Status: **proposed 2026-12-01, nothing built.** O1 answered 05:47Z (mode of the Go gateway); O2-O5 (section 8) are waiting for the maintainer. Decision
 record: [ADR-039](../DECISIONS.md) (proposed). This plan **extends** ADR-037 (desktop setup, auto-join with the
 certificate pin in the signed advert, node roles `models | tools | both`, `offers.sandbox`), ADR-026 (STUN, rendezvous
 and relay) and ADR-038 (Nexus as the network's runtime: Nexus proxy and native backends, stage worker, swarm protocol).
@@ -134,9 +134,9 @@ sequenceDiagram
   D->>N: jobs (owner's own work only)
 ```
 
-### 3.1 How it is built (choice O1)
+### 3.1 How it is built (choice O1, answered 2026-12-01: gateway mode)
 
-Recommended: a **mode of the Go gateway** (`GATEWAY_ROLE=dev-orchestrator`, `setup.sh --role dev-orchestrator`, the
+Chosen: a **mode of the Go gateway** (`GATEWAY_ROLE=dev-orchestrator`, `setup.sh --role dev-orchestrator`, the
 desktop app's Node / Gateway switch gets a third choice). It reuses everything that already passed PC runs: node
 sign-in, signed commands, tool loops, sandbox routing, model routing, p2preach for NAT. What changes in that mode:
 
@@ -273,7 +273,7 @@ full tools pool, and the relay list. Records go to `HistoryTest/`. PRs merge in 
 
 | # | Question | Recommended | Other options |
 |---|---|---|---|
-| O1 | How should the Dev-Orchestrator be built? | A mode of the Go gateway (owner-only, slot enrollment), reusing what already passed PC runs | A separate small Go program |
+| O1 | How should the Dev-Orchestrator be built? | **Answered 2026-12-01 05:47Z:** a mode of the Go gateway (owner-only, slot enrollment), reusing what already passed PC runs | A separate small Go program |
 | O2 | Where are the model class lines? | Small under 30B, medium 30B to under 600B, big 600B+ or Nexus stage/swarm nodes | Small up to 14B, medium 14B-200B, big over 200B |
 | O3 | Default for nodes with several upstreams? | Main first, others on standby (both modes available) | Parallel by default |
 | O4 | How does a Linux + Windows tool node count? | One slot, counted toward the OS that needs it; 3 per OS reserved, not a hard split | It fills a place in each OS it offers |
