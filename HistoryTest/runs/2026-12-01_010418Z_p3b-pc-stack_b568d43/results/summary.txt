@@ -1,0 +1,11 @@
+id: 2026-12-01_010418Z_p3b-pc-stack_b568d43
+verdict: invalid
+verdict_reason: harness sent an invalid sync request; copy and tool checks never ran
+passed: 6
+failed: 4
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b568d431
+machine: pc

@@ -238,4 +238,13 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
   [2026-11-30_231433Z_p2-runner-key_b023622](../../HistoryTest/runs/2026-11-30_231433Z_p2-runner-key_b023622/RUN.md).
 * Cloud run for P3a (setup 12/12 and the other setup suites, entrypoint, Go gateway and node, desktop core): [2026-12-01_000517Z_p3a-node-roles_5f6fe4c](../../HistoryTest/runs/2026-12-01_000517Z_p3a-node-roles_5f6fe4c/RUN.md)
 * Cloud run for P3b (built-in node attaches at trust private; full Go gateway and node suites; setup 13/13): [2026-12-01_002633Z_p3b-gateway-sandbox_3de32af](../../HistoryTest/runs/2026-12-01_002633Z_p3b-gateway-sandbox_3de32af/RUN.md) (an earlier run, [2026-12-01_002247Z_p3b-gateway-sandbox_3971da4](../../HistoryTest/runs/2026-12-01_002247Z_p3b-gateway-sandbox_3971da4/RUN.md), failed only the setup bundle list check, fixed before this one)
-* Cloud run for P3c (shared offers vectors in the reference, Go gateway, Go, Python, TypeScript and Rust nodes; C++ to be built on the PC): [2026-12-01_003428Z_p3c-offers-sandbox_535e8b4](../../HistoryTest/runs/2026-12-01_003428Z_p3c-offers-sandbox_535e8b4/RUN.md)
+* Cloud run for P3c (shared offers vectors in the reference, Go gateway, Go, Python, TypeScript and Rust nodes; the C++ node is deprecated and was not built, Pheonix 2026-12-01: Go nodes only): [2026-12-01_003428Z_p3c-offers-sandbox_535e8b4](../../HistoryTest/runs/2026-12-01_003428Z_p3c-offers-sandbox_535e8b4/RUN.md)
+* PC stack run of P3b (`setup.sh --role gateway --gateway-sandbox local`, images built from `b568d431`): 10/10, the
+  built-in node attaches with no models, runs `/v1/runs` jobs as uid 10002, holds a project copy and runs
+  `linux.exec.run_command`: [2026-12-01_010503Z_p3b-pc-stack_b568d43](../../HistoryTest/runs/2026-12-01_010503Z_p3b-pc-stack_b568d43/RUN.md)
+  (two earlier passes are marked invalid because of harness bugs:
+  [2026-12-01_005812Z_p3b-pc-stack_b568d43](../../HistoryTest/runs/2026-12-01_005812Z_p3b-pc-stack_b568d43/RUN.md),
+  [2026-12-01_010418Z_p3b-pc-stack_b568d43](../../HistoryTest/runs/2026-12-01_010418Z_p3b-pc-stack_b568d43/RUN.md)).
+* PC local checks on `ee7b6ca0`: 3 of 4, desktop failed on the option layout:
+  [2026-12-01_010431Z_p3-pc-local-ci_ee7b6ca](../../HistoryTest/runs/2026-12-01_010431Z_p3-pc-local-ci_ee7b6ca/RUN.md);
+  fixed and re-run: [2026-12-01_010839Z_desktop-options-fix_573b6ea](../../HistoryTest/runs/2026-12-01_010839Z_desktop-options-fix_573b6ea/RUN.md).

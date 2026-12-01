@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "233dbf960a046b33e0236aeff9dac9fae0d2b9a9978e6de7ffa70509a93715bf",
+   "size": 2460
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a28a351c2d853ef345a6aa6b3f2b228fde0100ac7901d7c62939c668b6e35bec",
+   "size": 133
+  },
+  "logs/pass2-check.log": {
+   "sha256": "ece5b7f94cc567affc30b70d9989f78d03c339504ef1aa38f0c87e3e30654f2e",
+   "size": 955
+  },
+  "results/summary.txt": {
+   "sha256": "e5374480a20b03953f349bcb32199f9c67cc01bef17b60ea6ad2c19b8eacfe67",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "181270b5d16237c4a2fb0b5a26f638dcc6c06291b871e99882b11bd37bebfc78",
+  "run_id": "2026-12-01_010839Z_desktop-options-fix_573b6ea"
+ },
+ "run": {
+  "area": "p3b-pc-stack",
+  "branch_or_pr": "PR 643",
+  "collected_utc": "2026-12-01T01:09:01Z",
+  "commit": "b568d431",
+  "count_unit": "",
+  "date_utc": "2026-12-01T01:04:18Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_010418Z_p3b-pc-stack_b568d43",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Built-in gateway sandbox on the PC, pass 2 (harness bug)",
+  "verdict": "invalid",
+  "verdict_reason": "harness sent an invalid sync request; copy and tool checks never ran"
+ },
+ "schema": 1
+}

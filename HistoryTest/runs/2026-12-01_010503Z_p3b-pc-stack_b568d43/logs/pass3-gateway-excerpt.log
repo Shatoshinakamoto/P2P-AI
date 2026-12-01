@@ -1,0 +1,14 @@
+# Excerpt of `docker compose logs gateway` from pass 3 (polling lines and loopback TLS probe noise removed; container IPs redacted).
+gateway-1  | {"time":"2026-12-01T01:04:29.445798222Z","level":"INFO","msg":"built-in sandbox node started","peer_id":"94403a2020c69bba4ad604ea14383d819e8c713e","socket":"/run/p2p-sandbox/sandbox.sock"}
+gateway-1  | {"time":"2026-12-01T01:04:29.451943339Z","level":"INFO","msg":"node attach: peer 94403a2020c69bba4ad604ea14383d819e8c713e authenticated from <container-ip>"}
+gateway-1  | {"time":"2026-12-01T01:04:29.452530022Z","level":"INFO","msg":"node attach: peer 94403a2020c69bba4ad604ea14383d819e8c713e claims more hardware than approved; using the approved limits (max_vram_gb=0 max_ram_gb=0 max_cpu_cores=0)"}
+gateway-1  | {"time":"2026-12-01T01:04:29.452578986Z","level":"INFO","msg":"node attach: peer 94403a2020c69bba4ad604ea14383d819e8c713e routed as p3check-sandbox-94403a (cluster edge)"}
+gateway-1  | {"time":"2026-12-01T01:04:55.392078339Z","level":"ERROR","msg":"request","method":"POST","path":"/v1/runs","status":503,"error_code":"no_capacity"}
+gateway-1  | {"time":"2026-12-01T01:04:59.489584455Z","level":"INFO","msg":"run probe: peer p3check-sandbox-94403a passed; toolchains unconfirmed 0 of 1, tools unconfirmed 0, os confirmed true"}
+gateway-1  | {"time":"2026-12-01T01:05:01.42515155Z","level":"INFO","msg":"run: job run-79e183fae8e27b69 key admin-root peer p3check-sandbox-94403a status succeeded in 14 ms"}
+gateway-1  | {"time":"2026-12-01T01:05:01.465734485Z","level":"INFO","msg":"workspace sync: key k754d4f9091 started copy of project 57d8c3046a13f533508ff43f92de9fc7 version 1 draft \"\" (1 file(s), 31 byte(s)) on peer 94403a2020c69bba4ad604ea14383d819e8c713e"}
+gateway-1  | {"time":"2026-12-01T01:05:01.467468537Z","level":"INFO","msg":"workspace sync: project 57d8c3046a13f533508ff43f92de9fc7 version 1 ready on peer 94403a2020c69bba4ad604ea14383d819e8c713e (1 fetched, 0 reused)"}
+gateway-1  | {"time":"2026-12-01T01:05:03.513720341Z","level":"INFO","msg":"request","method":"POST","path":"/v1/projects/57d8c3046a13f533508ff43f92de9fc7/workspace/tools/linux.exec.run_command","status":200,"duration_ms":17}
+gateway-1  | {"time":"2026-12-01T01:05:03.525118156Z","level":"INFO","msg":"request","method":"POST","path":"/v1/projects/57d8c3046a13f533508ff43f92de9fc7/workspace/tools/linux.exec.run_command","status":200,"duration_ms":8}
+gateway-1  | {"time":"2026-12-01T01:05:03.528317786Z","level":"INFO","msg":"projects: key k754d4f9091 deleted project 57d8c3046a13f533508ff43f92de9fc7 (1 record(s))"}
+gateway-1  | {"time":"2026-12-01T01:05:03.531329894Z","level":"INFO","msg":"request","method":"DELETE","path":"/v1/admin/keys/k754d4f9091","status":200}

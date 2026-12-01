@@ -1,0 +1,11 @@
+id: 2026-12-01_010431Z_p3-pc-local-ci_ee7b6ca
+verdict: fail
+verdict_reason: not recorded
+passed: 3
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ee7b6ca0
+machine: pc

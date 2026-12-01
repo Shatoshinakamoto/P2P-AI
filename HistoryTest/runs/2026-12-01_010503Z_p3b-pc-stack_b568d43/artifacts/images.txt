@@ -1,0 +1,6 @@
+p2p-ai/gateway:go af117dfa2a7c 39.5MB (manifest list sha256:af117dfa2a7c7f7d982a5c5092da8fb36463cd690e83e1e1d5e6e6d47494e15a)
+p2p-ai/sandbox:dev 431960012b05 188MB (manifest list sha256:431960012b05a38cc150a969cb0c7b999fecc414cc42d2e80a9faf74bbd006e0)
+p2p-ai/node:go e3617d21a299 252MB (manifest list sha256:e3617d21a2994a3d5fbd2ea4dfe3825ae0bdafc5a458c9479054baf29f307d74)
+built from commit b568d4312dd36c66806cda36708181c9e367d752 (shallow clone of claude/project-thread-1nk409)
+compose ps after start: gateway running healthy; gateway-sandbox running healthy
+setup.sh: exit 0 in 69 s; probe-backend isolated; probe-gateway isolated (20 checks, 0 failed)

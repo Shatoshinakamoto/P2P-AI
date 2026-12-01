@@ -1,0 +1,11 @@
+id: 2026-12-01_005812Z_p3b-pc-stack_b568d43
+verdict: invalid
+verdict_reason: harness looked for the wrong node name; result says nothing about the product
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b568d431
+machine: pc

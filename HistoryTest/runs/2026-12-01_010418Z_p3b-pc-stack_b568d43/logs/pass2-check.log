@@ -1,0 +1,11 @@
+PASS built-in sandbox node attached with capabilities
+PASS built-in node lists no models
+PASS /v1/runs job runs in the runner as a non-root user
+PASS throwaway admin-role key created
+PASS project with a.txt committed
+FAIL sync accepted  [(400, '{"error": {"code": "invalid_request", "message": "\\"os\\" must be \\"windows\\" or \\"universal\\"; leave it out for the default (Linux) copy", "type": "invalid_request"}}')]
+FAIL copy ready on the built-in node  [None]
+FAIL linux.exec.run_command reads a.txt in the copy  [(409, '{"error": {"code": "copy_os_unavailable", "message": "this project has no ready linux copy; start one with POST .../workspace/sync", "type": "copy_os_unavailable"}}')]
+FAIL workspace tool runs as non-root  [(409, '{"error": {"code": "copy_os_unavailable", "message": "this project has no ready linux copy; start one with POST .../workspace/sync", "type": "copy_os_unavailable"}}')]
+PASS throwaway key deleted
+6/10 checks passed

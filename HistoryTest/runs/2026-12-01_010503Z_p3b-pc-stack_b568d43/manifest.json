@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a0ba9dd74e5b2e7c5b3422a569182b316ffe8e9aaf232e46eed556fbb78cc04e",
+   "size": 2694
+  },
+  "artifacts/images.txt": {
+   "sha256": "b4c95bfcc2c9c63669b0860601eaf98f2a2e3fc57560bff1719e7feb702d3839",
+   "size": 657
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9df65de3465ac5a5e0540dd14325d3e2d998b7d6cb40e99dd344a80353aa9a52",
+   "size": 133
+  },
+  "logs/pass3-check.log": {
+   "sha256": "6436f5733de0c09e5d76f0f61cb79662620d4eef64eadee1aa19e8478a78c6ee",
+   "size": 409
+  },
+  "logs/pass3-gateway-excerpt.log": {
+   "sha256": "f8aca4d11fd140fa05350ed7937245f734808a0b02032ae5a2382c30caec04ad",
+   "size": 2721
+  },
+  "results/pass3-results.json": {
+   "sha256": "5ccae6f1416dddca231df0d362877de5ffd0e5d3327ad2c8e7a1bf190dc61d0d",
+   "size": 417
+  },
+  "results/summary.txt": {
+   "sha256": "54f6783eaea9a610039694c52d91bfce90530283482fcc37d93f24272f63fabe",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "181270b5d16237c4a2fb0b5a26f638dcc6c06291b871e99882b11bd37bebfc78",
+  "run_id": "2026-12-01_010839Z_desktop-options-fix_573b6ea"
+ },
+ "run": {
+  "area": "p3b-pc-stack",
+  "branch_or_pr": "PR 643",
+  "collected_utc": "2026-12-01T01:09:02Z",
+  "commit": "b568d431",
+  "count_unit": "",
+  "date_utc": "2026-12-01T01:05:03Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_010503Z_p3b-pc-stack_b568d43",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 10,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Built-in gateway sandbox on the PC, pass 3: 10/10",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
