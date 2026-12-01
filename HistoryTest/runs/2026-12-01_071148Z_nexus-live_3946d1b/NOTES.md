@@ -1,0 +1,5 @@
+# Notes for 2026-12-01_071148Z_nexus-live_3946d1b
+
+## 2026-12-01 07:12 UTC
+
+command.txt names a helper script kept in the cloud session's scratch folder (generic container paths; no personal data, no secret: the token file was random, deleted on exit and never recorded). For reproduction, the helper's full text is: #!/usr/bin/env bash ; # Starts a real nexus-proxy (P2P-AI profile, mock upstream) with a fresh token, runs TestNexusLiveProxy, stops it. ; set -euo pipefail ; S="$1"; BIN="$2" ; umask 077 ; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$S/token" ; NEXUS_PROFILE=p2p-ai NEXUS_P2P_TOKEN_FILE="[REDACTED:secret]" NEXUS_MOCK_OLLAMA=1 NEXUS_DB_PATH="$S/state.db" \ ;   "$BIN" --host 127.0.0.1 --port 11435 > "$S/proxy.log" 2>&1 & ; pid=$! ; trap 'kill "$pid" 2>/dev/null || true; rm -f "$S/token"' EXIT ; sleep 2 ; cd P2P-AI-Nodes/Go ; P2P_NEXUS_LIVE_URL=http://127.0.0.1:11435 P2P_NEXUS_LIVE_TOKEN_FILE="[REDACTED:secret]" go test ./internal/node -run 'TestNexusLiveProxy' -v -count=1 ;

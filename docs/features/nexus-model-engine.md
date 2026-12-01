@@ -147,6 +147,9 @@ main, P2P-AI profile version 1).
   - [HistoryTest/runs/2026-12-01_070415Z_entrypoint_04ba90c](../../HistoryTest/runs/2026-12-01_070415Z_entrypoint_04ba90c/RUN.md) (entrypoint, 28 tests)
 - E1b: `scripts/test_volunteer_roles.py` (`--nexus` overlay, token kept across `--force`, refusals), `docker compose
   config` of `compose.yml` + `compose.nexus.yml`, and `TestNexusLiveProxy` against a real `nexus-proxy` (nexus-engine
-  6f1bf53, built natively, profile on, mock upstream): handshake, streamed generate and chat, embed. Run folders are
-  listed in the PR.
+  6f1bf53, built natively, profile on, mock upstream): handshake, streamed generate and chat, embed. Cloud runs at
+  commit 3946d1b, all pass:
+  - [HistoryTest/runs/2026-12-01_071148Z_nexus-live_3946d1b](../../HistoryTest/runs/2026-12-01_071148Z_nexus-live_3946d1b/RUN.md) (real nexus-proxy)
+  - [HistoryTest/runs/2026-12-01_071158Z_volunteer-setup_3946d1b](../../HistoryTest/runs/2026-12-01_071158Z_volunteer-setup_3946d1b/RUN.md) (setup.sh and options)
+  - [HistoryTest/runs/2026-12-01_071237Z_desktop-core_3946d1b](../../HistoryTest/runs/2026-12-01_071237Z_desktop-core_3946d1b/RUN.md) (desktop core, options parsing)
 - Not yet run: the volunteer stack with `--nexus` and a real model on the PC.

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c cd P2P-AI-Desktop/core && cargo test -q

@@ -1,0 +1,11 @@
+id: 2026-12-01_071158Z_volunteer-setup_3946d1b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 102
+failed: 0
+skipped: 6
+count_unit: tests
+exit_code: 0
+duration_s: 12.0
+commit: 3946d1b9228bf6564fe8c3e01437f8853a9c4245
+machine: cloud

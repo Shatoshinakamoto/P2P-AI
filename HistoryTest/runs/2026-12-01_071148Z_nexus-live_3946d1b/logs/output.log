@@ -1,0 +1,8 @@
+=== RUN   TestNexusLiveProxy
+2026/12/01 07:11:50 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+    nexus_backend_test.go:418: nexus engine 0.1.0, features [stateless tool-calls-out os-prefixed-tools stage-toolcards ollama-routes pull bearer-token limits]
+    nexus_backend_test.go:434: generate: 1 chunks, 73 characters
+    nexus_backend_test.go:434: chat: 3 chunks, 91 characters
+--- PASS: TestNexusLiveProxy (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	0.011s
