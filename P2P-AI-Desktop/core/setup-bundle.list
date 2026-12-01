@@ -56,6 +56,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/admin_observe.go
 644 P2P-AI-Gateways/Go/internal/gateway/admin_ui.go
 644 P2P-AI-Gateways/Go/internal/gateway/admin_ui_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/advert_role.go
+644 P2P-AI-Gateways/Go/internal/gateway/advert_role_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_args.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_args_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_environment.go
@@ -414,6 +416,8 @@
 644 P2P-AI-Nodes/Go/internal/node/activity.go
 644 P2P-AI-Nodes/Go/internal/node/activity_test.go
 644 P2P-AI-Nodes/Go/internal/node/activity_vectors_test.go
+644 P2P-AI-Nodes/Go/internal/node/advert_role.go
+644 P2P-AI-Nodes/Go/internal/node/advert_role_test.go
 644 P2P-AI-Nodes/Go/internal/node/autoload_test.go
 644 P2P-AI-Nodes/Go/internal/node/backend_breaker.go
 644 P2P-AI-Nodes/Go/internal/node/backend_breaker_test.go
