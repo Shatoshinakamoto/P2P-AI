@@ -1515,3 +1515,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_031011Z_p4-cloud_69a4244,2026-12-01T03:10:11Z,p4-cloud,69a4244,claude/project-thread-1nk409,cloud container,pass,,0,,ADR-037 P4 auto-join and public-network switch: cloud unit checks
 2026-12-01_033146Z_p4-pc-local-ci_58206b7,2026-12-01T03:31:46Z,p4-pc-local-ci,58206b7,644,user PC (Windows),fail,,1,,PC local-ci test-all on PR 644: Rust node failed to compile
 2026-12-01_033214Z_p4-rust-fix_bf0df04,2026-12-01T03:32:14Z,p4-rust-fix,bf0df04,644,cloud container,pass,,0,,Rust node compiles again after the P4 compat edit
+2026-12-01_044534Z_p4-pc-local-ci_217e48f,2026-12-01T04:45:34Z,p4-pc-local-ci,217e48f,644,user PC (Windows),pass,4,0,,PC local-ci on PR 644 head: 4 of 4 (test-all after a clean re-run)
+2026-12-01_044536Z_p4-pc-manual-rerun_217e48f,2026-12-01T04:45:36Z,p4-pc-manual-rerun,217e48f,644,user PC (Windows),invalid,,10,,INVALID: manual test-all re-runs on 217e48f2 and main 5a129d54 with a wrong PATH

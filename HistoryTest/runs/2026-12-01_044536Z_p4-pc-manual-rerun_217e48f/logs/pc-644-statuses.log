@@ -1,0 +1,18 @@
+2026-12-01T04:44:24Z local-ci success 1 of 1 checks passed
+2026-12-01T04:44:23Z local-ci/test-all success passed 2 steps (16m27s)
+2026-12-01T04:27:47Z local-ci/test-all pending queued
+2026-12-01T04:27:47Z local-ci pending running 1 checks on the owner's machine
+2026-12-01T04:06:04Z local-ci failure 0 of 1 checks passed
+2026-12-01T04:06:04Z local-ci/test-all failure failed at step 2: powershell -NoProfile -NonInteractive (exit 1) (14m17s)
+2026-12-01T03:51:36Z local-ci/test-all pending queued
+2026-12-01T03:51:36Z local-ci pending running 1 checks on the owner's machine
+2026-12-01T03:51:08Z local-ci failure 3 of 4 checks passed
+2026-12-01T03:51:07Z local-ci/scripts success passed 1 steps (5s)
+2026-12-01T03:51:01Z local-ci/volunteer-setup-ps1 success passed 1 steps (12s)
+2026-12-01T03:50:48Z local-ci/desktop success passed 8 steps (3m34s)
+2026-12-01T03:47:12Z local-ci/test-all failure failed at step 2: powershell -NoProfile -NonInteractive (exit 1) (7m56s)
+2026-12-01T03:39:07Z local-ci/scripts pending queued
+2026-12-01T03:39:07Z local-ci/volunteer-setup-ps1 pending queued
+2026-12-01T03:39:06Z local-ci/desktop pending queued
+2026-12-01T03:39:05Z local-ci/test-all pending queued
+2026-12-01T03:39:04Z local-ci pending running 4 checks on the owner's machine
