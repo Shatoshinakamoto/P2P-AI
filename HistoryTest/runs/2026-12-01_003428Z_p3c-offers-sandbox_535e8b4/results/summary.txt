@@ -1,0 +1,11 @@
+id: 2026-12-01_003428Z_p3c-offers-sandbox_535e8b4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 27
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 19.5
+commit: 535e8b4f85a4750c2f5f1249519b81b19d103dac
+machine: cloud

@@ -8,7 +8,7 @@
   shape refuses the whole record. It is a hint for choosing a gateway and grants nothing.
 - **Why it is secure now:** strict allow-listed shape at the trust boundary (NIST SI-10); integrity from the existing
   Ed25519 advert signature (SC-8).
-- **Verification:** see the P3c HistoryTest run (features/desktop-config-gateway-sandbox.md section 8). The C++ node
+- **Verification:** passed in HistoryTest/runs/2026-12-01_003428Z_p3c-offers-sandbox_535e8b4 (cloud). The C++ node
   could not be built in the cloud (its dependency downloads are blocked there); it is checked on the PC.
 
 ## 2026-12-01 — Built-in tools node in the gateway (ADR-037 P3b)

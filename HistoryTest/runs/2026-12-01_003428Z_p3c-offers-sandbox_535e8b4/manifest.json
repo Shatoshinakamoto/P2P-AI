@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1211cbaa49be7fa8051b95d6284c2888ab14a671be1291b7fdc162f1ec91ee9e",
+   "size": 1570
+  },
+  "command.txt": {
+   "sha256": "a73bbd027e3dd8e53e35bab4d2cfb445fc3ae95cd583c3797dbe1e904faddde1",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "40cc75bf07d2ae08351a57eec1cc5678dc1bdb6cb77bb7846e1a45367dd264ed",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "d15f3b854161504909f910dbabf9c7220e3e4b391aed42fda04ded20fedd47b2",
+   "size": 5990
+  },
+  "results/summary.txt": {
+   "sha256": "37ab619e734ce287b6d4a58413195c32c639b6acedeecbbd2dbd2139af2c96db",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac689129808a694db33569bf23d6e071a37827660218493d19832c889f1059c0",
+  "run_id": "2026-12-01_002633Z_p3b-gateway-sandbox_3de32af"
+ },
+ "run": {
+  "area": "p3c-offers-sandbox",
+  "branch_or_pr": "claude/project-thread-1nk409 (PR 643)",
+  "collected_utc": "",
+  "commit": "535e8b4f85a4750c2f5f1249519b81b19d103dac",
+  "count_unit": "packages",
+  "date_utc": "2026-12-01T00:34:28Z",
+  "dirty": false,
+  "duration_s": 19.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_003428Z_p3c-offers-sandbox_535e8b4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 27,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-037 P3c: offers.sandbox advert field (cloud)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
