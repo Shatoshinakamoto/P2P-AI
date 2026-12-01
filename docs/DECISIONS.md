@@ -938,7 +938,8 @@ run's trust level (NIST AC-4, AC-6, CWE-269); allow-listed setup values (CWE-20)
   under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default), O4 05:48Z (a multi-OS tool node fills a place in
   each OS it offers), O5 05:48Z (signed-in account, one per account, leases, standby list). Part F (the Dev-Orchestrator inside
   the P2P-AI IDE with the owner's own sandbox OSes) added 05:50Z; O6 05:53Z (own sandboxes are extra, outside the 12 places), O7 05:54Z (the IDE
-  bundles the Go gateway as a sidecar with the shared desktop core crate). All choices answered. Nothing is built.
+  bundles the Go gateway as a sidecar with the shared desktop core crate). Pheonix added 06:22Z the
+  swarm-slot rule, Part G (two routing setups) and Part H (Codex Linux/macOS sandboxes); O8-O10 open. Nothing is built.
 * **Deciders:** the maintainer; thread "Plan multi-gateway nodes and orchestrators".
 * **Sources:** maintainer request 2026-12-01; ADR-026 (NAT traversal), ADR-030 (accounts), ADR-034 (Go-only nodes),
   ADR-037 (auto-join, node roles, `offers.sandbox`), ADR-038 (Nexus backends, stage worker, swarm grants);
