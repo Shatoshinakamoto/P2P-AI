@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd decentralized/protocol && npm test && cd ../gateway && npm test && cd ../directory && npm test
