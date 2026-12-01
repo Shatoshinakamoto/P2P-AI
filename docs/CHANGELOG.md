@@ -15,6 +15,9 @@
 - Go gateway test `TestWorkspaceSyncNodeRestart`: the fake node "restart" now stops the old node's heartbeat loop.
   Its superseded token caused ~29 failed authentications from 127.0.0.1 (limit 10 per minute), so on a busy PC the
   owner's next request was refused with 429 `locked_out`. Test-only change.
+- Go node Windows sandbox test `TestJobLimitsHold` (failed ~1 in 10 on the PC, main too): the spawn probe counted a
+  child as started when `Start` returned, but Windows can end a child that exceeds the job's active-process limit
+  right after. It now counts children still alive after one second. PC: 60/60 passes (before: 9/10). Test-only.
 
 ## 2026-12-01 - Go node prefers NEXUS Engine when found (ADR-038 phases E1a and E1b, EXPERIMENTAL)
 
