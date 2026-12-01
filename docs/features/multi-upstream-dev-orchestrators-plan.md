@@ -178,7 +178,8 @@ experts, because that is what memory has to hold):
 | **Small** | under 30B |
 | **Tools** | role `tools` or `both` with `offers.sandbox`; counted by sandbox OS |
 
-**Nexus or Ollama** comes from the node's `backend` field (ADR-038): `nexus-proxy` and `nexus-runtime` count as Nexus,
+**Nexus or Ollama** comes from the node's `model_engine` capability field (ADR-038 phase E1, named `backend` in the
+ADR-038 plan): `nexus-proxy` and `nexus-runtime` count as Nexus,
 `ollama` as Ollama. A node in role `both` can take one model slot **and** one tools slot.
 
 **The class is measured, not believed.** The Dev-Orchestrator asks `model_info` for the model's parameter size and
@@ -205,7 +206,8 @@ Dev-Orchestrator (CWE-345).
   behind it (its swarm peers and their model set, joined through Nexus's own peering). The other half are single Nexus
   nodes. A swarm entry node counts **one slot**; the Dev-Orchestrator talks only to the entry node, and the swarm behind
   it is Nexus's own business (Nexus's internal peering, model sharing and its own STUN use are planned in the Nexus
-  plan thread, separate from P2P-AI network traffic). The entry node advertises `swarm: {peers, model_set_digest}` so
+  plan thread, separate from P2P-AI network traffic). The entry node reports its swarm in its capability record under `nexus.swarm` (the Nexus
+  thread's field, ADR-038 E10/E11) so
   the slot board can show it, and its class is measured on the swarm's model like any other node. Until ADR-038 E4 /
   E10 and the Nexus peering work exist, Nexus slots hold single nodes only.
 * **Tools slots and several OSes (choice O4, answered 2026-12-01: a place in each OS).** The 12 tools places are 3
@@ -346,7 +348,7 @@ flowchart LR
 ```
 
 * **Two setups, one gateway.** The Dev-Orchestrator holds two routing setups side by side: `routing.ollama` (applies
-  only to nodes with `backend: ollama`) and `routing.nexus` (only to `nexus-proxy` / `nexus-runtime` nodes and swarm
+  only to nodes with `model_engine: ollama`) and `routing.nexus` (only to `nexus-proxy` / `nexus-runtime` nodes and swarm
   entry nodes). A combo in one setup can never name a node of the other pool; a third, small **pool picker** rule
   decides which setup a request goes to (by model, by the decision model's answer, or "Nexus first, then Ollama").
 * **9router-style setup (default).** Built **in Go inside the gateway** (ADR-031 Go-only gateway; 9Router is credited,
@@ -457,7 +459,7 @@ Writing to these standards does not by itself make a deployment compliant; forma
 
 | Phase | What | Repos | Needs |
 |---|---|---|---|
-| M0 | Spec: upstream list, heartbeat `available_slots/queued/standby`, advert `role` and `open_slots`; parser catch-up in Go gateway/node, IDE, TandemForge, Nexus | P2P-AI, IDE, TF, nexus-engine | O1-O5 |
+| M0 | Spec: advert `role`, `open_slots`, `offers.sandbox_os` (strict shapes, shared vectors); parser catch-up in the reference, Go gateway (hub choice skips dev-orchestrators), Go node (auto-join skips them), deprecated nodes (minimal), IDE, TandemForge, Nexus. Capability and heartbeat fields (`available_slots`, `queued`, `standby`, `sandbox_backends`) are specified with the phase that uses them (M1, M11). **Built 2026-12-01** (P2P-AI, then IDE/TF/Nexus PRs) | P2P-AI, IDE, TF, nexus-engine | O1-O5 |
 | M1 | Go node: several sessions, upstream scheduler (main-first and parallel), bounded queues, model-load guard, per-upstream copies, keys and trust | P2P-AI | M0 |
 | M2 | Go gateway: reads `available_slots` / `standby`, does not count standby nodes as capacity; relay with an exact pinned list | P2P-AI | M1 |
 | M3 | Dev-Orchestrator mode in the Go gateway: owner-only, slot pools, class measurement, leases, standby list, advert, p2preach reach | P2P-AI | M2 |

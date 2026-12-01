@@ -1,3 +1,16 @@
+## 2026-12-01 - Advert fields for Dev-Orchestrators and sandbox OSes (ADR-039 phase M0)
+
+### Added
+- Optional signed advert fields `role` (`gateway` | `dev-orchestrator`), `open_slots` (13 capped slot counts, only for
+  a dev-orchestrator) and `offers.sandbox_os` (1-4 of linux, windows, mac, universal), with strict shapes in the protocol
+  reference and 21 new shared vectors ([features/decentralized-protocol.md](features/decentralized-protocol.md)).
+
+### Changed
+- Go gateway: the hub choice accepts the fields and never picks a dev-orchestrator. Go node: auto-join accepts the
+  fields and skips dev-orchestrators (`dev-orchestrator (opt-in only)`). The decentralized gateway's peer list skips them.
+- Deprecated Python, TypeScript, Rust and C++ nodes (minimal compat, ADR-034): accept `role: gateway` and
+  `offers.sandbox_os`, refuse dev-orchestrator records.
+
 ## 2026-12-01 - Plan: nodes serving several gateways, and Dev-Orchestrators (ADR-039, accepted)
 
 ### Added

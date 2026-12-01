@@ -461,6 +461,13 @@ median_ms, public_key, node_gateway_id, node_public_key}], rejected:{reason per 
 `gateway_url` and never receives a token. Connections refuse loopback, private, link-local and metadata addresses after name
 resolution, never follow redirects, and cap answer sizes (CWE-918, CWE-400).
 
+**ADR-039 M0 (all node languages, added 2026-12-01).** Adverts may carry `offers.sandbox_os` (1-4 of `linux`,
+`windows`, `mac`, `universal`, only with `sandbox` true) and `role` / `open_slots`
+([decentralized-protocol.md](../../docs/features/decentralized-protocol.md)). Every node must accept `role: "gateway"`
+and `offers.sandbox_os`. Auto-join must never pick a record with `role: "dev-orchestrator"`: the Go node verifies it and
+lists it as rejected with `dev-orchestrator (opt-in only)`; the deprecated nodes refuse it with `bad_shape`. Helping a
+Dev-Orchestrator needs the owner's opt-in (`help_dev_orchestrators`, ADR-039 phase M1/M4, Go node only).
+
 **ADR-037 P4 (Go node, added 2026-12-01).** An advert may carry the signed `tls_pin_sha256` (SHA-256 of the gateway's
 TLS leaf). The Go node's entries then carry `tls_pin_sha256` and `relays` (the advert's relays when the attach address
 is a relay name, else `[]`); its probe of such a gateway trusts that leaf alone, so a gateway with its own private CA

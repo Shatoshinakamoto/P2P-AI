@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { canonicalize, parseStrict, GatewayKey, signAdvert, verifyAdvert, shouldReplace, validateEndpoint, addressBlocked, connectLookup, answerProbe, verifyProbe, newNonce } from "../src/index.js";
+import { canonicalize, parseStrict, GatewayKey, signAdvert, verifyAdvert, shouldReplace, validateEndpoint, addressBlocked, connectLookup, answerProbe, verifyProbe, newNonce, isDevOrchestrator } from "../src/index.js";
 
 const key = new GatewayKey(Buffer.alloc(32, 7));
 const NOW = 1800000100;
@@ -186,4 +186,32 @@ test("connect-time check: private, mapped and odd resolved addresses are blocked
   const code = await new Promise<string>((ok) => http.get({ host: "localhost", port, agent: false, lookup: connectLookup(false) }, () => ok("connected"))
     .on("error", (e: NodeJS.ErrnoException) => ok(e.code ?? "error")));
   srv.close(); assert.equal(code, "EADDRNOTALLOWED"); assert.equal(hits, 0);
+});
+
+test("ADR-039 M0 vectors: sandbox_os and dev-orchestrator records verify, every refused case fails on shape", () => {
+  const v = JSON.parse(readFileSync(new URL("../../vectors/vectors.json", import.meta.url), "utf8"));
+  const os = verifyAdvert(v.advert_sandbox_os, v.now);
+  assert.ok(os.ok, JSON.stringify(os));
+  assert.deepEqual((os as any).advert.offers, { sandbox: true, sandbox_os: ["linux", "universal"] });
+  assert.equal(v.advert_sandbox_os_refused.length, 6);
+  const orch = verifyAdvert(v.advert_dev_orchestrator, v.now);
+  assert.ok(orch.ok, JSON.stringify(orch));
+  assert.equal((orch as any).advert.role, "dev-orchestrator");
+  assert.equal((orch as any).advert.open_slots.big_nexus, 10);
+  assert.ok(isDevOrchestrator((orch as any).advert));
+  const gw = verifyAdvert(v.advert_gateway_role, v.now);
+  assert.ok(gw.ok, JSON.stringify(gw));
+  assert.ok(!isDevOrchestrator((gw as any).advert));
+  assert.ok(!isDevOrchestrator((verifyAdvert(v.advert, v.now) as any).advert));
+  assert.equal(v.advert_role_refused.length, 13);
+  for (const x of [...v.advert_sandbox_os_refused, ...v.advert_role_refused]) {
+    const got = verifyAdvert(x.text, v.now);
+    assert.equal(got.ok, false, x.name);
+    assert.equal((got as any).error, x.error, x.name);
+  }
+  // SECURITY: the role is inside the signed body; a directory cannot turn a gateway into a dev-orchestrator (CWE-345).
+  const tampered = JSON.parse(v.advert_dev_orchestrator);
+  tampered.role = "gateway";
+  delete tampered.open_slots;
+  assert.equal((verifyAdvert(canonicalize(tampered), v.now) as any).error, "bad_signature");
 });
