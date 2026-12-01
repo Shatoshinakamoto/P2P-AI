@@ -1,7 +1,9 @@
 # Nodes serving several gateways, and Dev-Orchestrators (plan)
 
-Status: **proposed 2026-12-01, nothing built.** O1 answered 05:47Z (mode of the Go gateway), O2 05:47Z (under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default), O4 05:48Z (a multi-OS tool node fills a place in each OS); O5 (section 8) are waiting for the maintainer. Decision
-record: [ADR-039](../DECISIONS.md) (proposed). This plan **extends** ADR-037 (desktop setup, auto-join with the
+Status: **accepted 2026-12-01, nothing built.** The maintainer answered every choice (section 8): O1 05:47Z (mode of
+the Go gateway), O2 05:47Z (under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default), O4 05:48Z (a multi-OS
+tool node fills a place in each OS), O5 05:48Z (signed-in account, one each, leases, standby list). Decision
+record: [ADR-039](../DECISIONS.md) (accepted). This plan **extends** ADR-037 (desktop setup, auto-join with the
 certificate pin in the signed advert, node roles `models | tools | both`, `offers.sandbox`), ADR-026 (STUN, rendezvous
 and relay) and ADR-038 (Nexus as the network's runtime: Nexus proxy and native backends, stage worker, swarm protocol).
 It does not redo them.
@@ -202,7 +204,7 @@ Dev-Orchestrator (CWE-345).
 * **Slots are leases.** A slot is held while the node heartbeats; a slot with **no work for 30 minutes** while other
   nodes wait for it, or with no heartbeat for 2 minutes, is released and the node is told so. This stops a quiet
   Dev-Orchestrator from holding many nodes for nothing.
-* **Standby list (choice O5).** A node that joins in main-first mode as a standby (its main upstream is elsewhere) is
+* **Standby list (choice O5, answered 2026-12-01).** A node that joins in main-first mode as a standby (its main upstream is elsewhere) is
   put on a **standby list** (up to the same cap per pool) and does not use a slot. It is promoted when a slot frees,
   and the Dev-Orchestrator can send it overflow work while it is free. This keeps caps meaning "nodes I can count on".
 
@@ -245,7 +247,7 @@ ADR-038 E0b for `offers` and `tls_pin_sha256`). Non-Go nodes get only that minim
 | Upstreams link a volunteer's activity across gateways (privacy) | Separate node key per upstream by default | NIST AC-21, CWE-359 |
 | Fake Dev-Orchestrator adverts (spoofing) | Signed adverts, TLS pin inside the signed advert, the same verifier as P4; directories rate-limit and verify before listing | NIST SC-23, IA-3, CWE-345 |
 | Fake node class claims (a 7B node grabs a 600B slot) | Class measured from `model_info`, digest check and a timed check prompt; failures block that node key | CWE-345, NIST SI-10 |
-| Slot hogging by a Dev-Orchestrator (keeps many nodes idle) | Hard caps that can only go down; lease release after 30 min idle while others wait; one Dev-Orchestrator per account in the directories (choice O5 card text); nodes opt in and cap their own upstreams | NIST AC-6, SC-5, CWE-770 |
+| Slot hogging by a Dev-Orchestrator (keeps many nodes idle) | Hard caps that can only go down; lease release after 30 min idle while others wait; one Dev-Orchestrator per account in the directories (choice O5); nodes opt in and cap their own upstreams | NIST AC-6, SC-5, CWE-770 |
 | Slot hogging by nodes (join, sit, never answer) | Heartbeat lease, busy refusals counted; a node that refuses most work is moved to standby | CWE-400 |
 | Many Dev-Orchestrators from one person (Sybil) | Directory listing needs a signed-in account (ADR-030) and is rate-limited per account and per IP; nodes can require "account-verified only" | NIST IA-2, AC-7 |
 | A Dev-Orchestrator used as a hidden public gateway (abuse of volunteers) | Owner-only keys enforced in the mode, federation and public client access cannot be switched on, per-owner rate limits; nodes see `role` and can refuse | NIST AC-3, AC-6 |
@@ -278,7 +280,7 @@ full tools pool, and the relay list. Records go to `HistoryTest/`. PRs merge in 
 | O2 | Where are the model class lines? | **Answered 2026-12-01 05:47Z:** small under 30B, medium 30B to under 600B, big 600B+ or Nexus stage/swarm nodes | Small up to 14B, medium 14B-200B, big over 200B |
 | O3 | Default for nodes with several upstreams? | **Answered 2026-12-01 05:48Z:** main first, others on standby (both modes available) | Parallel by default |
 | O4 | How does a Linux + Windows tool node count? | **Answered 2026-12-01 05:48Z:** it fills a place in each OS it offers (node capacity counted once) | One slot, counted toward the OS that needs it |
-| O5 | Who can advertise a Dev-Orchestrator? | Signed-in account (ADR-030), one per account, standby nodes on a separate list, idle slots released after 30 min | Anyone with a signing key |
+| O5 | Who can advertise a Dev-Orchestrator? | **Answered 2026-12-01 05:48Z:** signed-in account (ADR-030), one per account, standby nodes on a separate list, idle slots released after 30 min | Anyone with a signing key |
 
 ## 9. Dependencies, limitations, troubleshooting, test evidence
 
