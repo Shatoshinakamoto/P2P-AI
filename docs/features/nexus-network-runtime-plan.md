@@ -171,6 +171,25 @@ nodes, and re-slicing while a long job runs.
 * **Spec first.** The swarm wire format is written down and reviewed (a short design PR in both repos) before any
   code, because it is a second network protocol to secure.
 
+### 3.5 Later: Nexus users join swarms by themselves (phase E11)
+
+Pheonix's direction on 2026-12-01: NEXUS Engine will get **automatic peering and model sharing**, so a NEXUS Engine
+user can join dynamic slice swarms on their own, and NEXUS Engine will use **its own internal public STUN
+communication, separate from P2P-AI network communication**. Planned as a later phase after E10:
+
+* **Two separate networks.** NEXUS peering (discovery, STUN, swarm traffic) has its own identity keys, its own STUN
+  servers setting and its own ports. It never reuses a P2P-AI node's enrollment, gateway link, relay or tokens, and
+  P2P-AI never routes its traffic over NEXUS peering. A computer can be in both; the two only meet where ADR-038
+  already joins them (the node's `backend: auto`, the gateway's `engine` choice).
+* **Opt-in and visible.** Auto-join is off by default in NEXUS Desktop, with a plain warning about what is shared
+  (which models, how much memory and bandwidth), and the Autonomous Resource Governor caps it.
+* **Same bar as E10.** Signed membership for every swarm (a peer joins only with a grant from the swarm's coordinator),
+  mutual TLS pinned to peer keys, model digests checked before any slice is loaded, no tool execution on peers, a
+  written and reviewed protocol before code. Sharing a model also checks its licence flag (NEXUS's
+  `unx-license-flag-table`).
+* **Open questions for when it starts:** who coordinates a public swarm (any peer, or only peers with a signed
+  "coordinator" role), how public NEXUS directories are run, and which STUN servers NEXUS ships by default.
+
 ## 4. Part C: Nexus capabilities across the network
 
 Ranked by what runs real models today and helps most. Each is opt-in per gateway and per node, behind the same
@@ -296,6 +315,7 @@ shared vectors `advert_offers`, `advert_offers_refused`, `advert_tls_pin`, `adve
 | E8 | Dynamic re-slicing between sessions, more than two stages, two machines (S4) | both | E5 |
 | E9 | Part C capabilities after C1, in order: E9a sweep jobs, E9b embeddings and retrieval, E9c councils, E9d shared `.nxu` training (X4) | both | E2 |
 | E10 | Nexus swarm protocol (section 3.4): spec PR, gateway swarm grants, `nexus-swarm` engine, MoE expert slices across nodes, re-slicing during long jobs | nexus-engine, P2P-AI | E5 |
+| E11 | NEXUS automatic peering and model sharing on its own network (own STUN, separate from P2P-AI), opt-in (section 3.5) | nexus-engine | E10 |
 
 Tests run only on Pheonix's PC or in the cloud container, never GitHub Actions. Short CPU rounds with the same model
 as earlier rounds; GPU runs need Pheonix's OK.
