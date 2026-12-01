@@ -6,6 +6,14 @@
   queues, no overload), the owner-only Dev-Orchestrator role with measured class slots (big/medium/small for Nexus and
   Ollama, 12 tools slots with 3 per sandbox OS), threat model, phases M0-M6 and choices O1-O5. Docs only, nothing built.
 
+## 2026-12-01 - Plan: Nexus Engine as the network's runtime (ADR-038, accepted)
+
+### Added
+- Design [features/nexus-network-runtime-plan.md](features/nexus-network-runtime-plan.md) and ADR-038 (accepted the same night, all choices answered),
+  extending ADR-033: node `backend: auto` that prefers Nexus, a Nexus stage worker for split sessions with C++
+  fallback, Nexus capabilities on the network, P2P-AI node and gateway inside NEXUS Desktop, a separate "P2P-AI
+  Network" tab there, and the advert-field catch-up for the IDE, TandemForge and Nexus. Docs only, nothing built.
+
 ## 2026-12-01 - Joining gateways that run tools, and the public network (ADR-037 phase P4, EXPERIMENTAL)
 
 ### Added
