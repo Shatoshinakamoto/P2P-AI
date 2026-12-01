@@ -254,3 +254,5 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 * PC local checks on `11562a9b`: the built-in node's key-mode test failed on Windows (no POSIX modes):
   [2026-12-01_014423Z_p3-pc-local-ci_11562a9](../../HistoryTest/runs/2026-12-01_014423Z_p3-pc-local-ci_11562a9/RUN.md); fixed and re-run:
   [2026-12-01_014508Z_node-go-windows-fix_162a513](../../HistoryTest/runs/2026-12-01_014508Z_node-go-windows-fix_162a513/RUN.md).
+* PC local checks on `2d462eba` (all P3 fixes): 4 of 4 passed:
+  [2026-12-01_021005Z_p3-pc-local-ci_2d462eb](../../HistoryTest/runs/2026-12-01_021005Z_p3-pc-local-ci_2d462eb/RUN.md).
