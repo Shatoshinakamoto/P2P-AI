@@ -17,7 +17,7 @@
 #       [--docker-tests] [--universal] [--windows [--windows-version 11|11e|11l|2025] [--windows-ram GB] [--windows-cpus N]
 #       [--windows-disk GB] [--windows-prepare-minutes N] [--windows-git] [--windows-python] [--windows-node]
 #       [--windows-pwsh]] [--windows-jobs vm|codex-elevated] [--node-role both|models|tools]
-#       [--gateway-sandbox off|tools-node|local] [--tool-host any|gateway|tools-node]
+#       [--gateway-sandbox off|tools-node|local] [--tool-host any|gateway|tools-node] [--serve-public-network]
 #   deploy/volunteer/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
 #       --pubkey <64 hex> --token-file ./enroll_token [options]
 #
@@ -104,7 +104,7 @@ serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0
 docker_tests=0 universal=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" stun_mode="" master="off" accounts_homes=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 split_model=0 split_file="" split_at="auto" split_gpus="0,1" split_backend="vulkan"
-node_role="both" gateway_sandbox="off" tool_host="any"
+node_role="both" gateway_sandbox="off" tool_host="any" serve_public=0
 windows_jobs="vm" windows=0 windows_auto=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 # Container engine (docs/features/container-engines.md): auto | docker | podman; --engine wins over the variable.
 engine_choice="${P2P_CONTAINER_ENGINE:-auto}" ctr_cmd=""
@@ -158,6 +158,9 @@ What runs:
   --node-role ROLE     which work this computer's node takes (ADR-037 P3, EXPERIMENTAL): both (default), models
                        (inference only; no Linux environment, web, compose or Windows jobs) or tools (the work
                        environments and project copies only; no Ollama is used or started)
+  --serve-public-network  let this node run requests that reached its gateway from the public network (ADR-037
+                       P4, opt in; off by default). Without it the node refuses them (origin_denied) whatever the
+                       gateway says. Its sandbox, mode and limits still apply
   --gpu KIND           auto (default), nvidia, amd (Linux only), none (CPU)
   --ollama MODE        auto (default): the Ollama already on this host when it answers where containers can
                        reach it (127.0.0.1 on Docker Desktop, the Docker bridge address on Linux), else the
@@ -276,6 +279,7 @@ while [ $# -gt 0 ]; do
         --windows-pwsh) win_pwsh=1; shift ;;
         --windows-jobs) need "$@"; windows_jobs="$2"; shift 2 ;;
         --node-role) need "$@"; node_role="$2"; shift 2 ;;
+        --serve-public-network) serve_public=1; shift ;;
         --gateway-sandbox) need "$@"; gateway_sandbox="$2"; shift 2 ;;
         --tool-host) need "$@"; tool_host="$2"; shift 2 ;;
         --gpu) need "$@"; gpu="$2"; shift 2 ;;
@@ -421,6 +425,7 @@ if [ "$role" = gateway ]; then
         || die 1 "--role gateway runs no node: --web, --browser, --docker-tests, --universal, --windows, --windows-jobs and --mock-ollama are for roles both and node"
     [ "$ollama_mode" = auto ] || die 1 "--role gateway runs no node: --ollama is for roles both and node"
     [ "$node_role" = both ] || die 1 "--role gateway runs no node: --node-role is for roles both and node"
+    [ "$serve_public" = 0 ] || die 1 "--role gateway runs no node: --serve-public-network is for roles both and node"
     [ "$hardware" = auto ] && [ "$apply_ollama" = 0 ] \
         || die 1 "--role gateway runs no node: --hardware and --apply-ollama-settings are for roles both and node"
     # Nodes on other machines check the certificate's names; behind NAT (--relay) the relay name is added instead.
@@ -1319,6 +1324,8 @@ P2P_WINDOWS_AUTO=$windows_auto
 P2P_WINDOWS_JOBS=$windows_jobs
 # --node-role (ADR-037 P3): both, models or tools. The node enforces it and reports it to the gateway.
 P2P_NODE_ROLE=$node_role
+# --serve-public-network (ADR-037 P4): 1 lets the node run requests from the public network; 0 (default) refuses them.
+P2P_NODE_SERVE_PUBLIC_NETWORK=$serve_public
 # The name nodes reach this gateway by (--public-host; empty unless this machine serves nodes). Not read by any
 # container: the desktop app reads it to write join files (https://<this>:8090).
 P2P_PUBLIC_HOST=$public_host

@@ -143,6 +143,23 @@
       "needs": []
     },
     {
+      "id": "serve-public-network",
+      "flag": "--serve-public-network",
+      "type": "bool",
+      "group": "model",
+      "default": false,
+      "label": "Run requests from the public network",
+      "hint": "Off (the default): this node refuses requests that reached its gateway from the public network. On: it runs them too; its sandbox, mode and limits still apply.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": "Requests from strangers on the public network can run on this node (inside its sandbox and limits).",
+      "profiles": [],
+      "needs": []
+    },
+    {
       "id": "engine",
       "flag": "--engine",
       "type": "choice",

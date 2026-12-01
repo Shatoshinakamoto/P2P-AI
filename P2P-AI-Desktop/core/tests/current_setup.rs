@@ -314,3 +314,24 @@ fn node_role_and_gateway_sandbox_come_back() {
     assert!(!c.values.contains_key("node-role"));
     assert!(!c.values.contains_key("tool-host"));
 }
+
+/// ADR-037 P4: serving the public network comes back only from exactly "1", and not for a gateway-only setup.
+#[test]
+fn serve_public_network_comes_back() {
+    let cat = catalog();
+    let on = "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_NODE_SERVE_PUBLIC_NETWORK=1\n";
+    assert_eq!(
+        from_env(&cat, on).unwrap().values["serve-public-network"],
+        json!(true)
+    );
+    for env in [
+        "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_NODE_SERVE_PUBLIC_NETWORK=0\n",
+        "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=1\nP2P_NODE_SERVE_PUBLIC_NETWORK=yes\n",
+        "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=0\nP2P_NODE_SERVE_PUBLIC_NETWORK=1\n",
+    ] {
+        assert!(!from_env(&cat, env)
+            .unwrap()
+            .values
+            .contains_key("serve-public-network"));
+    }
+}

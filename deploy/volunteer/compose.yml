@@ -310,6 +310,8 @@ services:
       # ADR-037 P3 (setup.sh --node-role): both (default), models (inference only) or tools (sandbox and copies only;
       # it never asks Ollama). The node enforces it itself and reports it to the gateway.
       P2P_NODE_ROLE: ${P2P_NODE_ROLE:-both}
+      # ADR-037 P4 (setup.sh --serve-public-network): 1 runs requests from the public network; 0 (default) refuses them.
+      P2P_NODE_SERVE_PUBLIC_NETWORK: ${P2P_NODE_SERVE_PUBLIC_NETWORK:-0}
       # Own gateway: /gateway/ca.pem (the local CA's public certificate). Remote: the operator's CA, if any.
       P2P_NODE_TLS_CA_FILE: ${P2P_NODE_TLS_CA_FILE:-}
       P2P_NODE_TLS_PIN_SHA256: ${P2P_NODE_TLS_PIN_SHA256:-}

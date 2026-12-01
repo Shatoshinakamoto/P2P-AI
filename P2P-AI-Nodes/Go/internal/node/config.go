@@ -149,7 +149,10 @@ type Config struct {
 	DiscoveryDenylist     []string `json:"discovery_denylist"`
 	DiscoveryRegions      []string `json:"discovery_allow_regions"`
 	DiscoveryRequireTerms bool     `json:"discovery_require_terms"`
-	DiscoveryProbes       int      `json:"discovery_probes"`
+	// DiscoveryWantSandbox (ADR-037 P4, default false) keeps only gateways whose signed advert says
+	// offers.sandbox, so a models-only node joins a gateway that runs tools itself. Needs suggest or auto.
+	DiscoveryWantSandbox bool `json:"discovery_want_sandbox"`
+	DiscoveryProbes      int  `json:"discovery_probes"`
 	// SelfTraining (selftrain.go, ADR-023 slice S2a): the operator's opt-in to idle-time self-training with its
 	// caps. Default off; see docs/features/network-self-training.md section 4.1.
 	SelfTraining SelfTrainingConfig `json:"self_training"`

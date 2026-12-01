@@ -291,6 +291,32 @@ class ServeMasterSwitch(unittest.TestCase):
 
 
 
+class ServePublicNetwork(unittest.TestCase):
+    """ADR-037 P4: P2P_NODE_SERVE_PUBLIC_NETWORK (0|1, default 0) becomes "serve_public_network" for the Go node."""
+
+    def test_go_node_values(self):
+        for raw, want in (("0", False), ("1", True), (None, False)):
+            env = {"P2P_NODE_LANG": "go"}
+            if raw is not None:
+                env["P2P_NODE_SERVE_PUBLIC_NETWORK"] = raw
+            code, err, cfg = run_entrypoint(env)
+            self.assertIsNotNone(cfg, err)
+            self.assertIs(cfg["serve_public_network"], want)
+
+    def test_refused_values_and_other_languages(self):
+        # SECURITY: strict 0/1 (CWE-20); a 1 the deprecated nodes would not honour is refused, not ignored.
+        for bad in ("true", "yes", "2", "1 "):
+            code, _, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_SERVE_PUBLIC_NETWORK": bad})
+            self.assertNotEqual(code, 0, bad)
+            self.assertIsNone(cfg)
+        code, _, cfg = run_entrypoint({"P2P_NODE_SERVE_PUBLIC_NETWORK": "1"})  # python
+        self.assertNotEqual(code, 0)
+        self.assertIsNone(cfg)
+        code, err, cfg = run_entrypoint({"P2P_NODE_SERVE_PUBLIC_NETWORK": "0"})  # python, 0 is fine
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("serve_public_network", cfg)
+
+
 class NodeRole(unittest.TestCase):
     """ADR-037 P3: P2P_NODE_ROLE (both|models|tools, Go node only) becomes "role"; a tools node needs no Ollama."""
 

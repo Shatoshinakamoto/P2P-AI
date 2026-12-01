@@ -1,3 +1,11 @@
+## 2026-12-01 - Joining gateways that run tools, and the public network (ADR-037 phase P4, in progress)
+
+### Added
+- Go node: `discovery_want_sandbox` keeps only gateways whose signed advert says `offers.sandbox` (rejected entries
+  read `no sandbox offered`); list entries carry `offers_sandbox`.
+- Volunteer setup: `--serve-public-network` (`P2P_NODE_SERVE_PUBLIC_NETWORK`, Go node `serve_public_network`, off by
+  default) and the matching desktop option "Run requests from the public network", kept on Set up again.
+
 ## 2026-12-01 - Signed `offers.sandbox` in gateway adverts (ADR-037 phase P3c)
 
 ### Added

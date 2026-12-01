@@ -59,6 +59,8 @@
 #                                 in the image; turns on workspace tools (mcp_host, see
 #                                 docs/features/node-workspace-tools.md). Empty: tools stay off.
 #   P2P_NODE_MCP_READ_ONLY        optional, "1" allows only the read-only tools (default 0)
+#   P2P_NODE_SERVE_PUBLIC_NETWORK optional, Go node only (ADR-037 P4): 0 (default) or 1, run requests that came from
+#                                 the public network (serve_public_network); with 0 the node refuses them
 #   P2P_NODE_SERVE_MASTER         optional, 0 or 1 (default 0 since ADR-037, opt in): run work from the P2P-AI master gateway
 #                                 (serve_master, ADR-032); 0 makes the node refuse origin "master"
 #   P2P_NODE_SELF_TRAINING        optional, "1" opts the node in to idle-time evaluation jobs (default 0;
@@ -487,6 +489,14 @@ case "${P2P_NODE_SERVE_MASTER:-0}" in
     *) die "P2P_NODE_SERVE_MASTER must be 0 or 1" ;;
 esac
 
+# ADR-037 P4: serve_public_network, strict 0/1 (CWE-20); default 0 (opt in, NIST CM-7). Go node only: the other
+# nodes are deprecated (ADR-034) and a 1 they would not honour is refused instead of ignored (fail closed).
+case "${P2P_NODE_SERVE_PUBLIC_NETWORK:-0}" in
+    1) [ "$lang" = go ] || die "P2P_NODE_SERVE_PUBLIC_NETWORK is only supported by the Go node"; serve_public=true ;;
+    0) serve_public=false ;;
+    *) die "P2P_NODE_SERVE_PUBLIC_NETWORK must be 0 or 1" ;;
+esac
+
 cfg=/tmp/node.json
 # SECURITY: owner-only config file (it holds no secret, but nothing else needs to read it).
 umask 077
@@ -518,6 +528,7 @@ umask 077
     printf '  "serve_master": %s,\n' "$serve_master"
     # Fixed word from the allow-list above; written for the Go node only (other nodes do not know the key).
     if [ "$lang" = go ]; then printf '  "role": "%s",\n' "$role"; fi
+    if [ "$lang" = go ]; then printf '  "serve_public_network": %s,\n' "$serve_public"; fi
     # SECURITY: the status server stays on loopback inside the container (CWE-668).
     # Last key, so it carries no trailing comma whichever optional lines were written.
     printf '  "status_listen": "127.0.0.1:8081"\n'

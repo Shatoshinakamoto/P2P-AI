@@ -227,6 +227,34 @@ func TestDiscoverRanksByMeasuredLatencyAndFilters(t *testing.T) {
 	}
 }
 
+// TestDiscoverWantSandbox (ADR-037 P4): with discovery_want_sandbox only gateways whose signed advert carries
+// offers.sandbox true stay in the list; the others are named in the rejected list.
+func TestDiscoverWantSandbox(t *testing.T) {
+	with := newTestGW(t, 1, 0)
+	without := newTestGW(t, 2, 0)
+	falseOffer := newTestGW(t, 3, 0)
+	dir := dirServer(t,
+		with.advert(t, func(m map[string]any) { m["offers"] = map[string]any{"sandbox": true} }),
+		without.advert(t, nil),
+		falseOffer.advert(t, func(m map[string]any) { m["offers"] = map[string]any{"sandbox": false} }))
+	servers := []*httptest.Server{dir, with.srv, without.srv, falseOffer.srv}
+	cfg := discCfg(dir.URL)
+	now := func() time.Time { return time.Unix(dNow, 0) }
+	if list, _ := Discover(context.Background(), cfg, now, trustClient(servers...), true); len(list) != 3 {
+		t.Fatalf("without the filter all three stay: %+v", list)
+	}
+	cfg.DiscoveryWantSandbox = true
+	list, rej := Discover(context.Background(), cfg, now, trustClient(servers...), true)
+	if len(list) != 1 || list[0].GatewayID != with.id || !list[0].OffersSandbox {
+		t.Fatalf("want only the sandbox gateway: %+v (rejected %v)", list, rej)
+	}
+	for _, id := range []string{without.id, falseOffer.id} {
+		if rej[id] != "no sandbox offered" {
+			t.Errorf("%s: %q", id[:6], rej[id])
+		}
+	}
+}
+
 func TestDiscoverRefusesPrivateAddressesAndRedirects(t *testing.T) {
 	g := newTestGW(t, 1, 0)
 	dir := dirServer(t, g.advert(t, nil))
@@ -270,6 +298,9 @@ func TestDiscoveryConfigValidation(t *testing.T) {
 		"probes zero":   func(c *Config) { c.DiscoveryProbes = 0 },
 		"probes 11":     func(c *Config) { c.DiscoveryProbes = 11 },
 		"newline entry": func(c *Config) { c.DiscoveryDenylist = []string{"a\nb"} },
+		"want sandbox while off": func(c *Config) {
+			c.Discovery, c.DiscoveryWantSandbox = "off", true
+		},
 	}
 	for name, mod := range bad {
 		c := good

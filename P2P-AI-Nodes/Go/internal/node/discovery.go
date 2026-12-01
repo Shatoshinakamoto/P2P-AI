@@ -87,6 +87,8 @@ type DiscoveryEntry struct {
 	// NodeGatewayID and NodePublicKey are what a node pins in gateway_id and gateway_public_key_hex to attach.
 	NodeGatewayID string `json:"node_gateway_id"`
 	NodePublicKey string `json:"node_public_key"`
+	// OffersSandbox is the advert's signed offers.sandbox (ADR-037 P3c): the gateway runs tools itself.
+	OffersSandbox bool `json:"offers_sandbox"`
 }
 
 // validateDiscoveryConfig checks the discovery keys. SECURITY: "auto" is refused until it exists, so a
@@ -94,6 +96,10 @@ type DiscoveryEntry struct {
 func validateDiscoveryConfig(c Config) error {
 	switch c.Discovery {
 	case "off":
+		// SECURITY: a filter that cannot apply is refused rather than ignored (CWE-1188).
+		if c.DiscoveryWantSandbox {
+			return cfgErr("discovery_want_sandbox needs discovery suggest or auto")
+		}
 		return nil
 	case "suggest", "auto":
 	default:
@@ -736,6 +742,10 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 			rejected[id] = "region not allowed"
 		case cfg.DiscoveryRequireTerms && a.TermsURL == "":
 			rejected[id] = "no terms published"
+		case cfg.DiscoveryWantSandbox && !a.OffersSandbox:
+			// ADR-037 P4: the operator asked for a gateway that runs tools itself; offers.sandbox is signed with
+			// the advert (verifyAdvert), so a directory cannot add it (CWE-345).
+			rejected[id] = "no sandbox offered"
 		default:
 			ms, ok := probeMedian(ctx, client, a, cfg.DiscoveryProbes, now)
 			if !ok {
@@ -744,7 +754,7 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 			}
 			out = append(out, DiscoveryEntry{GatewayID: id, API: a.API, Attach: a.Attach, Enrollment: a.Enrollment, Region: a.Region,
 				TermsURL: a.TermsURL, Models: a.Models, MedianMS: ms, PublicKey: a.PublicKey,
-				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey})
+				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, OffersSandbox: a.OffersSandbox})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {

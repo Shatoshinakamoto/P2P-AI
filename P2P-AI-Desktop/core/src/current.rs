@@ -75,6 +75,10 @@ const NUMBERS: [(&str, &str); 3] = [
     ("P2P_WINDOWS_DISK_GB", "windows-disk"),
 ];
 
+/// On/off `.env` keys setup writes as 0 or 1 for a checkbox without an overlay file, and the option each one ticks.
+/// ADR-037 P4 (2026-12-01): serving requests from the public network must survive Set up again with Replace.
+const FLAGS: [(&str, &str); 1] = [("P2P_NODE_SERVE_PUBLIC_NETWORK", "serve-public-network")];
+
 /// `P2P_WINDOWS_TOOLKITS` entries (comma list written by setup) and the checkbox each one ticks.
 const WIN_TOOLKITS: [(&str, &str); 4] = [
     ("git", "windows-git"),
@@ -166,6 +170,12 @@ pub fn from_env(cat: &Catalog, env: &str) -> Option<Current> {
         let v = Value::from(n);
         if o.offered_in(role) && cat.value_ok(o, &v, false) {
             values.insert(id.to_string(), v);
+        }
+    }
+    for (key, id) in FLAGS {
+        // SECURITY: exactly "1" ticks the box; anything else keeps the default (off), never a guess (CWE-20).
+        if p.get(key).copied() == Some("1") && cat.get(id).is_some_and(|o| o.offered_in(role)) {
+            values.insert(id.to_string(), Value::Bool(true));
         }
     }
     if let Some(list) = p.get("P2P_WINDOWS_TOOLKITS") {
