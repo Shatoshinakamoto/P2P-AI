@@ -6,7 +6,7 @@ tool node fills a place in each OS), O5 05:48Z (signed-in account, one each, lea
 the P2P-AI IDE with the owner's own sandbox OSes) at 05:50Z; O6 answered 05:53Z (own sandboxes are extra, outside the caps), O7 05:54Z (the IDE bundles the Go gateway as a
 sidecar with the shared desktop core crate). Pheonix added at 06:22Z the swarm-slot rule (section 4.2), Part G (two
 routing setups at once: 9router-style over Ollama nodes with a local decision model, Nexus routing over Nexus nodes)
-and Part H (Codex sandboxes for Linux and macOS on nodes, and Codex sandboxes in the IDE); choices O8-O10 are open. Decision
+and Part H (Codex sandboxes for Linux and macOS on nodes, and Codex sandboxes in the IDE); O9 answered 06:34Z (a swarm entry node takes one slot); O8 and O10 are open. Decision
 record: [ADR-039](../DECISIONS.md) (accepted). This plan **extends** ADR-037 (desktop setup, auto-join with the
 certificate pin in the signed advert, node roles `models | tools | both`, `offers.sandbox`), ADR-026 (STUN, rendezvous
 and relay) and ADR-038 (Nexus as the network's runtime: Nexus proxy and native backends, stage worker, swarm protocol).
@@ -199,7 +199,7 @@ Dev-Orchestrator (CWE-345).
 
 * Caps can be **lowered**, never raised above these numbers (someone who wants more runs a public gateway). The
   maximum is 117 model slots and 12 tools slots.
-* **Swarm slots (Pheonix, 2026-12-01 06:22Z).** In each Nexus pool (big 10, medium 20, small 40), **up to half**
+* **Swarm slots (Pheonix, 2026-12-01 06:22Z; counting choice O9 answered 06:34Z: entry node = one slot).** In each Nexus pool (big 10, medium 20, small 40), **up to half**
   (5, 10, 20) may be held by **swarm entry nodes**: a Nexus node that has a dynamic sliced model swarm fully connected
   behind it (its swarm peers and their model set, joined through Nexus's own peering). The other half are single Nexus
   nodes. A swarm entry node counts **one slot**; the Dev-Orchestrator talks only to the entry node, and the swarm behind
@@ -475,7 +475,7 @@ full tools pool, and the relay list. Records go to `HistoryTest/`. PRs merge in 
 | O6 | Do the owner's own sandboxes in the IDE take tools places? | **Answered 2026-12-01 05:53Z:** outside the caps: own sandboxes are extra and private; the 12 places stay for volunteer nodes | Own sandboxes fill their OS's places first, so fewer volunteers are taken |
 | O7 | How does the IDE carry the Dev-Orchestrator? | **Answered 2026-12-01 05:54Z:** bundle the Go gateway as a sidecar plus the shared desktop core crate and sandbox pages (one install) | The IDE drives the P2P-AI desktop app when it is installed (two apps) |
 | O8 | Which local model does smart routing use? | pjev-2b (open Jev-style 2B) after a licence check, run locally; plain combo rules until it is installed or if the licence fails | A small general model (for example qwen2.5 1.5B) asked to classify; or no default model, the owner picks one |
-| O9 | How does a swarm count in the Nexus slots? | The swarm's entry node takes one slot; up to half of each Nexus pool may be swarm entry nodes | Every swarm member takes its own slot |
+| O9 | How does a swarm count in the Nexus slots? | **Answered 2026-12-01 06:34Z:** the swarm's entry node takes one slot; up to half of each Nexus pool may be swarm entry nodes | Every swarm member takes its own slot |
 | O10 | How do nodes and the IDE get Codex's Linux and macOS sandboxes? | Our own pinned helpers built from Codex's crates (as for Windows, ADR-036) | Use an installed Codex CLI (`codex sandbox linux/macos`), which changes every week |
 | O5 | Who can advertise a Dev-Orchestrator? | **Answered 2026-12-01 05:48Z:** signed-in account (ADR-030), one per account, standby nodes on a separate list, idle slots released after 30 min | Anyone with a signing key |
 
