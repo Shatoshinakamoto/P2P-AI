@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ec6b529237f7cf3b8d467cb0e9ec334be803f886a42b86c943a3ecfe4d3ac6e",
+   "size": 1618
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3a73b6a515029dd8ea3d8e03e2b00992396efa1c581786884e0d1c6dca0e24cd",
+   "size": 135
+  },
+  "results/summary.txt": {
+   "sha256": "6b358c84d9fb3bda0a6e136e0be70b6320bf47e9c2116af277d1ef5e56a60796",
+   "size": 365
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6392781e9d06b137c9403cd21dde28e77795e1d9258f6aab058fd74d69229ab7",
+  "run_id": "2026-12-01_020000Z_p3-pc-go-suites_8afc66f"
+ },
+ "run": {
+  "area": "p3-pc-local-ci",
+  "branch_or_pr": "PR 643",
+  "collected_utc": "2026-12-01T01:50:38Z",
+  "commit": "11562a9b",
+  "count_unit": "",
+  "date_utc": "2026-12-01T01:45:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_014514Z_p3-pc-local-ci_11562a9",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "local-ci desktop check on 11562a9b: rustc crash",
+  "verdict": "invalid",
+  "verdict_reason": "compiler crash in a third-party dependency while other heavy Go suites ran on the same PC; not a result about the code"
+ },
+ "schema": 1
+}
