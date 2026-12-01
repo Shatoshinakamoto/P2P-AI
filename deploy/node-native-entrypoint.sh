@@ -40,6 +40,13 @@
 #                                 settings below are then optional and never contacted. A models node reports
 #                                 and runs no tool work.
 #   P2P_NODE_OLLAMA_URL           the provider's own Ollama, http(s)://host[:port] (required unless role tools)
+#   P2P_NODE_MODEL_ENGINE         optional, Go node only (ADR-038 E1): auto (node default) uses a NEXUS Engine
+#                                 proxy when its P2P-AI profile answers, else Ollama; ollama never uses Nexus;
+#                                 nexus-proxy sends inference only to Nexus (needs the token file below)
+#   P2P_NODE_NEXUS_URL            optional, Go node only: the NEXUS Engine proxy, http(s)://host[:port]
+#                                 (node default http://127.0.0.1:11435)
+#   P2P_NODE_NEXUS_TOKEN_FILE     optional, Go node only: absolute path of a file holding the Nexus profile's
+#                                 bearer token (a mounted secret; never pass the token itself)
 #   P2P_NODE_MODELS               comma-separated allowed model tags (required unless role tools)
 #   P2P_NODE_MAX_CPU_UTIL_PCT     optional CPU overload threshold, 1-100
 #   P2P_NODE_MAX_RAM_UTIL_PCT     optional RAM overload threshold, 1-100 (100 = no RAM check)
@@ -192,6 +199,28 @@ token_re='[!-~]+'
 token_min=16
 token_max=512
 path_re='/[A-Za-z0-9._/-]{1,255}'
+# ADR-038 E1: the model engine (Go node only). SECURITY: fixed allow-list (CWE-20); the URL gets the same shape check as
+# P2P_NODE_OLLAMA_URL and the node applies its address policy on top (CWE-918); the Nexus token is only ever a path to
+# a mounted secret file, never a value in the environment or the config (CWE-798, CWE-214).
+model_engine="${P2P_NODE_MODEL_ENGINE:-}"
+nexus_url="${P2P_NODE_NEXUS_URL:-}"
+nexus_token_file="${P2P_NODE_NEXUS_TOKEN_FILE:-}"
+case "$model_engine" in
+    '' | auto | ollama | nexus-proxy) ;;
+    *) die "P2P_NODE_MODEL_ENGINE must be auto, ollama or nexus-proxy" ;;
+esac
+if [ -n "$model_engine$nexus_url$nexus_token_file" ] && [ "$lang" != go ]; then
+    die "P2P_NODE_MODEL_ENGINE, P2P_NODE_NEXUS_URL and P2P_NODE_NEXUS_TOKEN_FILE are only supported by the Go node"
+fi
+[ -z "$nexus_url" ] || check P2P_NODE_NEXUS_URL "$nexus_url" "$url_re"
+if [ -n "$nexus_token_file" ]; then
+    check P2P_NODE_NEXUS_TOKEN_FILE "$nexus_token_file" "$path_re"
+    [ -r "$nexus_token_file" ] || die "P2P_NODE_NEXUS_TOKEN_FILE is missing or unreadable"
+fi
+if [ "$model_engine" = nexus-proxy ] && [ -z "$nexus_token_file" ]; then
+    die "P2P_NODE_MODEL_ENGINE=nexus-proxy needs P2P_NODE_NEXUS_TOKEN_FILE"
+fi
+
 # ADR-037 P4: an open join carries no token at all. SECURITY: a token next to it is refused, because the gateway
 # was found through discovery and must never receive the operator's token for another gateway (CWE-522).
 open_join=0
@@ -548,6 +577,10 @@ umask 077
     # Absent for an open join (ADR-037 P4): the node then sends no token.
     if [ -n "$token_file" ]; then printf '  "enroll_token_file": "%s",\n' "$token_file"; fi
     printf '  "ollama_url": "%s",\n' "$ollama_url"
+    # ADR-038 E1, Go node only: values from the allow-lists above.
+    if [ -n "$model_engine" ]; then printf '  "model_engine": "%s",\n' "$model_engine"; fi
+    if [ -n "$nexus_url" ]; then printf '  "nexus_url": "%s",\n' "$nexus_url"; fi
+    if [ -n "$nexus_token_file" ]; then printf '  "nexus_token_file": "%s",\n' "$nexus_token_file"; fi
     printf '  "allowed_models": [%s],\n' "$models_json"
     # SECURITY: never download models; only re-load an allowed model that is installed.
     printf '  "allow_pull": false,\n'

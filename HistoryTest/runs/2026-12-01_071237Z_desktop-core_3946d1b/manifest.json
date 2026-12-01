@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "64a9f4c004eb01d3283edb96429237050ac770b65cb4549aa1040b649b908d99",
+   "size": 1552
+  },
+  "command.txt": {
+   "sha256": "a7bfcc53250dd784a77f6af40210b3c8c418f485aa764e289744d6ecd78577c6",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "3e0ea08de5636176e39d8dab723bc1998469b7bc2cf3d0d381d97d9eb75da708",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "d3bf0806224772e6efe561b411120827958d8940ed8416099bd7ce961c02b72c",
+   "size": 3204
+  },
+  "results/summary.txt": {
+   "sha256": "2f46b501a47727cdd8896fb86ee48ac9ac3c4119c9d4fe0982e35e5b14eb836d",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a66f350821f13d8e96055771cd8b8d8516abbf9ae16a981143acf5565ce7329d",
+  "run_id": "2026-12-01_071158Z_volunteer-setup_3946d1b"
+ },
+ "run": {
+  "area": "desktop-core",
+  "branch_or_pr": "PR 648",
+  "collected_utc": "",
+  "commit": "3946d1b9228bf6564fe8c3e01437f8853a9c4245",
+  "count_unit": "",
+  "date_utc": "2026-12-01T07:12:37Z",
+  "dirty": false,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_071237Z_desktop-core_3946d1b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Nexus runtime thread, ADR-038 E1",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E1b desktop core tests (options.json with the nexus option, bundled setup list)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

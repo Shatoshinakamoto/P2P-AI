@@ -200,7 +200,8 @@ func checkVectors(v [][]float64, want int) (int, bool) {
 func (o *Ollama) Embed(body map[string]any, timeout time.Duration) ([][]float64, int, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	res, err := o.c.doCtx(ctx, "POST", "/api/embed", body, nil)
+	// ADR-038 E1: the NEXUS Engine proxy when it is in use, else (or on its early failure in auto) Ollama.
+	res, err := o.inferDo(ctx, "/api/embed", body)
 	if err != nil {
 		return nil, 0, err
 	}

@@ -104,6 +104,10 @@ readonly public_stun="stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.g
 readonly stun_list_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}(,[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}){0,3}$'
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
+nexus=0
+# ADR-038 E1b: the nexus-engine commit compose.nexus.yml builds (full 40-hex id, never a branch: SLSA, CWE-494).
+# Raise it only after the new commit passed the PC run of docs/features/nexus-model-engine.md section 8.
+nexus_ref="6f1bf532c5a1c5eb75319c2f0e27a8431a68361b"
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 images_mode=auto probe=1 force=0 gateway_on_lan=0 browser=0
 docker_tests=0 universal=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" stun_mode="" master="off" accounts_homes=""
@@ -169,6 +173,10 @@ What runs:
   --serve-public-network  let this node run requests that reached its gateway from the public network (ADR-037
                        P4, opt in; off by default). Without it the node refuses them (origin_denied) whatever the
                        gateway says. Its sandbox, mode and limits still apply
+  --nexus              run the NEXUS Engine proxy in front of this node's Ollama (ADR-038 E1b, EXPERIMENTAL): the
+                       node sends chats, embeddings and eval jobs through it while it answers, and to Ollama
+                       otherwise (docs/features/nexus-model-engine.md). Built once from a pinned nexus-engine commit
+                       (a large build: Rust and Node.js); about 512 MB of memory. Node role both or models
   --gpu KIND           auto (default), nvidia, amd (Linux only), none (CPU)
   --ollama MODE        auto (default): the Ollama already on this host when it answers where containers can
                        reach it (127.0.0.1 on Docker Desktop, the Docker bridge address on Linux), else the
@@ -323,6 +331,7 @@ while [ $# -gt 0 ]; do
         --public-host) need "$@"; public_host="$2"; shift 2 ;;
         --website) website=1; shift ;;
         --tracing) tracing=1; shift ;;
+        --nexus) nexus=1; shift ;;
         --split-model) split_model=1; shift ;;
         --split-model-file) need "$@"; split_file="$2"; shift 2 ;;
         --split-at) need "$@"; split_at="$2"; shift 2 ;;
@@ -507,6 +516,12 @@ if [ "$node_role" = models ]; then
         && [ "$windows_auto" = 0 ] && [ "$windows_jobs" = vm ] \
         || die 1 "--node-role models runs no tools: --web, --browser, --docker-tests, --universal, --windows and --windows-jobs need role both or tools"
     linux="off"
+fi
+if [ "$nexus" = 1 ]; then
+    # NEXUS Engine sits between this computer's node and its Ollama (compose.nexus.yml).
+    [ "$role" != gateway ] || die 1 "--role gateway runs no node: --nexus is for roles both and node"
+    [ "$node_role" != tools ] || die 1 "--node-role tools uses no Ollama: --nexus needs node role both or models"
+    match "$nexus_ref" '^[0-9a-f]{40}$' || die 4 "the pinned nexus-engine commit is not a full commit id"
 fi
 if [ "$node_role" = tools ]; then
     # A tools node never asks Ollama, so none is chosen or started for it.
@@ -1129,6 +1144,9 @@ keep_website_data_key="" keep_website_password=""
 # empty key, so --force carries it over too (never printed).
 keep_accounts_key=""
 if [ "$force" = 1 ] && [ -f secrets/accounts_key ]; then keep_accounts_key="$(tr -d '\r\n' < secrets/accounts_key)"; fi
+# The NEXUS Engine token (--nexus): carried over so a proxy and a node that were not recreated still agree (never printed).
+keep_nexus=""
+if [ "$force" = 1 ] && [ -f secrets/nexus_token ]; then keep_nexus="$(tr -d '\r\n' < secrets/nexus_token)"; fi
 if [ "$force" = 1 ] && [ -f secrets/website_data_key ]; then keep_website_data_key="$(tr -d '\r\n' < secrets/website_data_key)"; fi
 if [ "$force" = 1 ] && [ -f secrets/website_admin_password ]; then keep_website_password="$(tr -d '\r\n' < secrets/website_admin_password)"; fi
 # The relay key's volume name (setup.sh --relay) is carried over the same way: it fixes the gateway's relay name,
@@ -1193,6 +1211,17 @@ if [ -n "$accounts_homes" ]; then
     else new_secret | write_file secrets/accounts_key 644; fi
 fi
 unset keep_accounts_key
+if [ "$nexus" = 1 ]; then
+    # SECURITY: the NEXUS Engine profile token, 32 CSPRNG bytes as URL-safe base64 (43 characters; Nexus and the node
+    # need 32 or more without spaces), a Compose secret file and never in .env (CWE-330, CWE-526, CWE-798). A valid
+    # token from an earlier setup is kept, so a proxy and a node that were not recreated still agree.
+    if [ "${#keep_nexus}" -ge 32 ] && [ "${#keep_nexus}" -le 4096 ] && match "$keep_nexus" '^[!-~]+$'; then
+        printf '%s' "$keep_nexus" | write_file secrets/nexus_token 644
+    else
+        new_secret | write_file secrets/nexus_token 644
+    fi
+fi
+unset keep_nexus
 if [ "$mode" = local ]; then
     for s in enroll_token admin_key signing_key; do new_secret | write_file "secrets/$s" 644; done
     node_url="https://gateway:8090" pubkey_path="/keys/gateway_public_key_hex" node_ca="/gateway/ca.pem"
@@ -1241,6 +1270,7 @@ if [ "$web" != off ]; then add_profile web; web_socket="/run/p2p-web/web.sock"; 
 [ "$browser" = 1 ] && files="$files:compose.browser.yml"
 [ "$website" = 1 ] && files="$files:compose.website.yml"
 [ "$tracing" = 1 ] && files="$files:compose.tracing.yml"
+[ "$nexus" = 1 ] && files="$files:compose.nexus.yml"
 [ "$split_model" = 1 ] && files="$files:compose.split.yml"
 [ -n "$accounts_homes" ] && files="$files:compose.accounts.yml"
 broker_lines=""
@@ -1474,6 +1504,9 @@ P2P_JOIN=$join
 P2P_DISCOVERY_DIRECTORIES=$directories
 P2P_WANT_SANDBOX=$want_sandbox
 P2P_NODE_OLLAMA_URL=$ollama_url
+# NEXUS Engine (setup.sh --nexus, ADR-038 E1b): the pinned nexus-engine commit compose.nexus.yml builds from. Read only
+# when compose.nexus.yml is in COMPOSE_FILE.
+P2P_NEXUS_REF=$( [ "$nexus" = 1 ] && printf '%s' "$nexus_ref" )
 P2P_NODE_MODELS=$models
 # Sharing with the P2P-AI master gateway (setup.sh --master, ADR-032): the gateway's GATEWAY_MASTER and the node's
 # serve_master. Off = nothing sent to the master, not auto-discoverable, may need port forwarding or a relay.

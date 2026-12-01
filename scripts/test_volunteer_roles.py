@@ -222,6 +222,40 @@ class Roles(unittest.TestCase):
                     ",".join([ok] * 9)):                                   # more than 8
             self.assert_refused(2, "--ollama", "bundled", "--gateway-id", "gw-own-1", "--accounts-homes", bad)
 
+    # ---- NEXUS Engine (setup.sh --nexus, ADR-038 E1b: opt-in, roles both and node, node role both or models) ----
+    def test_nexus_overlay_token_and_ref(self) -> None:
+        r = self.run_setup("--ollama", "bundled", "--nexus")
+        self.ok(r)
+        s = self.settings()
+        self.assertIn("compose.nexus.yml", s["COMPOSE_FILE"].split(":"))
+        self.assertRegex(s["P2P_NEXUS_REF"], r"^[0-9a-f]{40}$")  # a full commit id, never a branch
+        tok = (self.dir / "secrets" / "nexus_token").read_text()
+        self.assertRegex(tok, r"^[A-Za-z0-9_-]{43}$")  # 32 CSPRNG bytes, URL-safe base64
+        self.assertNotIn(tok, r.stdout + r.stderr + (self.dir / ".env").read_text(), "the token is never printed or in .env")
+        # A second setup keeps the token, so a proxy and a node that were not recreated still agree.
+        self.ok(self.run_setup("--ollama", "bundled", "--nexus", "--force"))
+        self.assertEqual((self.dir / "secrets" / "nexus_token").read_text(), tok)
+        for extra in (("--node-role", "models"), tuple(self.remote())):
+            self.ok(self.run_setup("--ollama", "bundled", "--nexus", "--force", *extra))
+            self.assertIn("compose.nexus.yml", self.settings()["COMPOSE_FILE"].split(":"), extra)
+
+    def test_nexus_bad_kept_token_is_replaced(self) -> None:
+        (self.dir / "secrets").mkdir(mode=0o700, exist_ok=True)
+        (self.dir / "secrets" / "nexus_token").write_text("short")
+        self.ok(self.run_setup("--ollama", "bundled", "--nexus", "--force"))
+        self.assertRegex((self.dir / "secrets" / "nexus_token").read_text(), r"^[A-Za-z0-9_-]{43}$")
+
+    def test_nexus_off_by_default(self) -> None:
+        self.ok(self.run_setup("--ollama", "bundled"))
+        s = self.settings()
+        self.assertNotIn("compose.nexus.yml", s["COMPOSE_FILE"])
+        self.assertEqual(s["P2P_NEXUS_REF"], "")
+        self.assertFalse((self.dir / "secrets" / "nexus_token").exists())
+
+    def test_nexus_refusals(self) -> None:
+        self.assert_refused(1, "--role", "gateway", "--public-host", "gw.example.org", "--nexus")
+        self.assert_refused(1, "--node-role", "tools", "--nexus")
+
     def test_tracing_off_by_default(self) -> None:
         self.ok(self.run_setup("--ollama", "bundled"))
         self.assertNotIn("compose.tracing.yml", self.settings()["COMPOSE_FILE"])

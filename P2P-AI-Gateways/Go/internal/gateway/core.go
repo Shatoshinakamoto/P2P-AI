@@ -1069,6 +1069,11 @@ type Node struct {
 	// ModelInfo marks an attached node whose capabilities list "model_info_v1": it answers the
 	// signed model_info command, so /api/show can give its model metadata (node_model_info.go).
 	ModelInfo bool
+	// ModelEngine is what an attached node says its inference goes to (capabilities model_engine, ADR-038 E1):
+	// "ollama" or "nexus-proxy"; empty for HTTP nodes and nodes that do not report it. NexusVersion is the NEXUS
+	// Engine version from the node's validated `nexus` record, or empty. Both are shown to operators only; routing
+	// does not use them yet. Set once when the entry is built.
+	ModelEngine, NexusVersion string
 	// Attached marks a node connected to this replica's node attachment listener
 	// (node_attach.go). Such nodes are replica-local (never written to Redis) and are called
 	// in-process through attachPeer instead of over HTTP at Endpoint.

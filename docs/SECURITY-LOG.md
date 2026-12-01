@@ -1,3 +1,27 @@
+## 2026-12-01 — Go node model engine: NEXUS Engine proxy with token and handshake (ADR-038 E1a)
+- **Type:** hardening (new opt-in backend with fail-closed checks)
+- **CVE / CWE / advisory:** none; CWE-918, CWE-798, CWE-532, CWE-113, CWE-20, CWE-117, CWE-636
+- **Severity:** n/a
+- **Affected:** Go node `nexus_backend.go`, `config.go`, `ollama.go`, `embed.go`, `httpc.go`, `node.go`; Go gateway
+  `node_model_engine.go`, `node_attach.go`, `core.go`, `server.go`; `deploy/node-native-entrypoint.sh`;
+  `deploy/volunteer/compose.nexus.yml`, `setup.sh`, `options.json`.
+- **What changed:** The node can send inference to a NEXUS Engine proxy. `nexus_url` gets the NODE-SPEC 10.1 address
+  policy (config time and every resolved address); the bearer token is read only from a file (32-4096 visible ASCII),
+  sent only to `nexus_url` with redirects off, and never logged, reported or echoed in errors. Nexus is used only after
+  an exact profile handshake (`p2p-ai`, version 1, `nexus-proxy`, allow-listed strings); anything else falls back to
+  Ollama. `nexus-runtime` is refused until the parity gate. The gateway parses the new capability fields with
+  allow-lists and uses them for display only. The entrypoint accepts the token only as a file path. The volunteer
+  overlay runs the proxy on the internal `backend` network only, unpublished, non-root, no capabilities, read-only
+  root, resource limits, built from a full nexus-engine commit id; setup.sh writes the token as a Compose secret.
+  **Accepted risk:** `NEXUS_ALLOW_REMOTE_OLLAMA=1` on the proxy, needed to reach the Ollama container by name; limited
+  to the one Ollama on the internal network, URL from setup.sh's fixed list; follow-up in nexus-engine.
+- **Why it is secure now:** SSRF policy reuse (CWE-918, NIST SC-7), secrets in files only (CWE-798, NIST IA-5), no
+  secret in logs (CWE-532, NIST AU-9), header-safe token alphabet (CWE-113), strict input validation (CWE-20, ASVS V5),
+  fail closed (CWE-636), least privilege for capability claims (NIST AC-6).
+- **Verification:** `go test ./...` for the Go node and gateway (incl. `nexus_backend_test.go`,
+  `node_model_engine_test.go`), `python3 -I scripts/test_node_entrypoint.py`, `python3 -I scripts/test_volunteer_roles.py`,
+  `TestNexusLiveProxy` against a real nexus-proxy; HistoryTest runs listed in the PR.
+
 ## 2026-12-01 — Auto-join with a signed certificate pin, no tokens for discovered gateways (ADR-037 P4)
 - **Type:** hardening (new opt-in features with fail-closed checks)
 - **CVE / CWE / advisory:** none; CWE-295, CWE-345, CWE-522, CWE-93, CWE-918, CWE-636
