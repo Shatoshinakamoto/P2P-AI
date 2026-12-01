@@ -1,6 +1,6 @@
 # Nexus Engine as the network's runtime (plan)
 
-Status: **proposed 2026-12-01, nothing built.** X5 answered 2026-12-01 05:08Z (separate workspace tab), X1 05:14Z (Nexus proxy always, native if proven); X2-X4 (section 9) wait for the maintainer. Decision
+Status: **proposed 2026-12-01, nothing built.** X5 answered 2026-12-01 05:08Z (separate workspace tab), X1 05:14Z (Nexus proxy always, native if proven), X2 05:15Z (both: Nexus stage worker on our protocol first, then Nexus's own swarm protocol; section 3.4); X3-X4 (section 9) wait for the maintainer. Decision
 record: [ADR-038](../DECISIONS.md#adr-038--nexus-engine-preferred-when-found-sliced-split-sessions-p2p-ai-roles-inside-nexus-desktop)
 (proposed). This plan **extends** [ADR-033](../DECISIONS.md) and its design
 [nexus-engine-integration-design.md](nexus-engine-integration-design.md); it does not redo it. Everything ADR-033
@@ -150,6 +150,23 @@ session the gateway asks the stage nodes for free memory and signs a plan with l
 (re-slice between sessions, never inside one), and more than two stages once S4 (two machines) is proven. Choice
 **X2** decides whether this is the path at all.
 
+### 3.4 Nexus's own swarm protocol (X2 answer "A and B", phase E10)
+
+Pheonix chose both ways on 2026-12-01. Order: the stage worker on our signed-plan protocol (E4, E5) comes first,
+because it reuses the gateway, plans and mutual TLS that already passed PC runs. Then Nexus gets its own peer-to-peer
+swarm protocol (E10), for what layer stages cannot do well: many small slices, MoE expert slices placed on different
+nodes, and re-slicing while a long job runs.
+
+* **The gateway hands out the swarm.** A gateway-signed, single-use **swarm grant** names the session, the model
+  digest, each peer's node key and slice range, an expiry and a nonce. Peers accept only connections whose mutual TLS
+  key is in the grant. No peer list typed by hand, no open discovery between Nexus nodes.
+* **Engine choice.** Pipelines get `engine: auto|nexus|nexus-swarm|cpp`; `auto` picks `nexus-swarm` only when every
+  peer offers it and the model passed its own conformance run, else `nexus`, else `cpp`.
+* **Same bar as the stage protocol.** Strict frame decoder, fuzz targets, size and count caps, per-model conformance
+  against Ollama on the same model, no tool execution on peers, trust level of the request respected for every peer.
+* **Spec first.** The swarm wire format is written down and reviewed (a short design PR in both repos) before any
+  code, because it is a second network protocol to secure.
+
 ## 4. Part C: Nexus capabilities across the network
 
 Ranked by what runs real models today and helps most. Each is opt-in per gateway and per node, behind the same
@@ -274,6 +291,7 @@ shared vectors `advert_offers`, `advert_offers_refused`, `advert_tls_pin`, `adve
 | E7 | NEXUS Desktop gateway and both roles, all 15 pages, sidecar binaries in the installers | nexus-engine | E6 |
 | E8 | Dynamic re-slicing between sessions, more than two stages, two machines (S4) | both | E5 |
 | E9 | First Part C capability after C1 (X4 choice) | both | E2 |
+| E10 | Nexus swarm protocol (section 3.4): spec PR, gateway swarm grants, `nexus-swarm` engine, MoE expert slices across nodes, re-slicing during long jobs | nexus-engine, P2P-AI | E5 |
 
 Tests run only on Pheonix's PC or in the cloud container, never GitHub Actions. Short CPU rounds with the same model
 as earlier rounds; GPU runs need Pheonix's OK.
@@ -283,7 +301,7 @@ as earlier rounds; GPU runs need Pheonix's OK.
 | # | Question | Recommended | Other options |
 |---|---|---|---|
 | X1 | When a node finds Nexus, what does it use? | **Answered 2026-12-01: Auto: Nexus proxy for every model (it fronts the same Ollama), native runtime only for models that passed the parity gate** | Native runtime for everything it lists (experimental, may give wrong answers); keep it a manual checkbox (ADR-033 as is) |
-| X2 | How should the network split models with Nexus? | **A Nexus stage worker on our signed-plan protocol (same gateway, plans, mTLS); C++ stays as fallback** | Nexus's own swarm protocol with peers handed over by the gateway (second protocol to secure); keep C++ only, Nexus only plans |
+| X2 | How should the network split models with Nexus? | **Answered 2026-12-01: both, in order. First a Nexus stage worker on our signed-plan protocol (same gateway, plans, mTLS); C++ stays as fallback** | Nexus's own swarm protocol with peers handed over by the gateway (second protocol to secure); keep C++ only, Nexus only plans |
 | X3 | How does Nexus Engine carry the P2P-AI node and gateway? | **Share code: P2P-AI desktop core crate + setup pages package + Go binaries as sidecars** | Copy and port into Nexus (drifts); NEXUS Desktop starts the P2P-AI desktop app (two apps installed) |
 | X4 | Which Nexus capability goes on the network first after tool-loop savings? | **Sweep jobs for huge repos and documents** | Embeddings/retrieval for the context pool; councils across nodes; shared `.nxu` training |
 | X5 | Where do the P2P-AI pages sit in NEXUS Desktop? | **Answered 2026-12-01: a separate "P2P-AI Network" workspace tab with its own menu** (section 5.2, option A) | New group in the existing sidebar; one item with its own tab bar; a separate window |
