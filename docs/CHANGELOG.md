@@ -12,6 +12,8 @@
   a new desktop test pins the placement.
 - Go gateway: `GATEWAY_SANDBOX_SOCKET` is checked as a slash path on every OS (the built-in node's own rule), and
   the P3b tests use OS-native temp folders, so the gateway suite passes on Windows (PC check on `f0f7d1bc`).
+- Go node: the built-in node's key-mode test checks owner-only modes on Unix only (Windows has no POSIX modes; PC
+  check on `11562a9b`).
 
 ## 2026-12-01 - The gateway's sandbox built into the gateway (ADR-037 phase P3b, EXPERIMENTAL)
 

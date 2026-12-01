@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -22,7 +23,9 @@ func TestPeerIDIsStableAndKeyOwnerOnly(t *testing.T) {
 		t.Fatalf("peer id %q then %q (%v)", a, b, err)
 	}
 	st, err := os.Stat(KeyFile(dir))
-	if err != nil || st.Mode().Perm()&0o077 != 0 {
+	// Windows has no POSIX modes (Go reports 0666 for NTFS files; access there is by ACL), so the owner-only mode is
+	// checked on Unix only, where the key file must not be readable by group or others (CWE-732).
+	if err != nil || (runtime.GOOS != "windows" && st.Mode().Perm()&0o077 != 0) {
 		t.Fatalf("key file mode %v (%v)", st.Mode(), err)
 	}
 	if _, err := PeerID("relative/dir"); err == nil {
