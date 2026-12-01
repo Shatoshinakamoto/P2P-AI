@@ -744,3 +744,28 @@ func TestJoinPickLines(t *testing.T) {
 		t.Fatalf("empty values: %s", got)
 	}
 }
+
+// ADR-037 P4: the gateway in use renewed its certificate (a new pin in its signed advert): re-selection reports a change
+// so the node rejoins with the new pin; with the same pin nothing changes.
+func TestReselectAutoFollowsANewPin(t *testing.T) {
+	gw := newTestGW(t, 6, 0)
+	sum := sha256.Sum256(gw.srv.Certificate().Raw)
+	pin := hex.EncodeToString(sum[:])
+	dir := dirServer(t, gw.advert(t, func(m map[string]any) {
+		m["enrollment"], m["node_gateway_id"], m["node_public_key"] = "open", "pinned-gw", strings.Repeat("ab", 32)
+		m["tls_pin_sha256"] = pin
+	}))
+	cfg := discCfg(dir.URL)
+	cfg.Discovery, cfg.DiscoveryProbes = "auto", 1
+	now := func() time.Time { return time.Unix(dNow, 0) }
+	cur := cfg
+	cur.TLS.PinSHA256, cur.TLS.PinOnly = pin, true
+	if _, _, changed, err := ReselectAutoWith(context.Background(), cur, gw.id, now, trustClient(dir), true, NewGatewayHistory()); err != nil || changed {
+		t.Fatalf("same pin must not rejoin: %v %v", changed, err)
+	}
+	cur.TLS.PinSHA256 = strings.Repeat("ee", 32) // the pin the node joined with before the renewal
+	got, _, changed, err := ReselectAutoWith(context.Background(), cur, gw.id, now, trustClient(dir), true, NewGatewayHistory())
+	if err != nil || !changed || got.TLS.PinSHA256 != pin {
+		t.Fatalf("a new pin must rejoin with it: %v %v %+v", changed, err, got.TLS)
+	}
+}

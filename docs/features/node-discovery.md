@@ -36,6 +36,14 @@ ADR-037 P3c); the others are listed under `rejected` as `no sandbox offered`. A 
 gateway where its users can still run toolkits. The field is part of the signed advert, so a directory cannot add it
 (CWE-345). Refused with `discovery: "off"`, where it could not apply. Entries carry `offers_sandbox`.
 
+**Gateways with their own CA, and setup's one-shot pick (ADR-037 P4, Go node, added 2026-12-01).** An advert may carry
+the signed `tls_pin_sha256` (the gateway's TLS leaf, `GATEWAY_DISCOVERY_TLS_PIN=auto`). The Go node probes such a
+gateway trusting that leaf alone, and in auto mode joins it with `tls.pin_sha256` and `tls.pin_only` taken from the
+advert (an operator pin is refused in auto mode); when the advertised pin of the gateway in use changes, the next check
+rejoins with the new one. Go entries carry `tls_pin_sha256` and `relays`. `p2pnode --join-pick` runs one auto-mode pick
+and prints it as `key=value` lines; the volunteer setup's `--join auto` uses it once and locks the node's relay to
+that gateway ([desktop-config-gateway-sandbox.md](desktop-config-gateway-sandbox.md) section 2.5).
+
 **Selection rule for auto mode.** `selectGateway` keeps the gateway in use unless it left the verified list or the best one is at least 20 ms and 25 % faster, so a node does not flap between close gateways. `discovery: "auto"` (Go node) uses this rule at start and, every 15 minutes while running (all five nodes): see section 6.
 
 **Reputation (re-selection).** Latency alone let a new or flapping gateway win with one lucky fast answer. Each node now remembers, in memory only, the probe outcome of the last 4 discovery rounds per gateway (`1` answered, `0` probe failed; at most 256 gateways, the one touched longest ago is forgotten first). When re-selecting, a node switches only to a gateway that answered in at least the last 2 rounds and failed none of the last 4; the current gateway always stays a candidate, and the 20 ms / 25 % hysteresis then applies as before. When the current gateway left the list, the node picks among the proven gateways, or among all open ones when none is proven yet. On first start nothing is proven, so the fastest open gateway is chosen as before. In practice a newly listed gateway can win at the earliest on the second 15-minute check, and a gateway that failed a probe must answer 4 checks in a row first. The outcomes are this node's own measurements, never taken from an advert (CWE-345). Same rule in all five nodes (`switch_candidates` / `switchCandidates`, `record_round` / `recordRound` / `GatewayHistory`).
@@ -50,6 +58,7 @@ gateway where its users can still run toolkits. The field is part of the signed 
 | `discovery_want_sandbox` trusts only the signed `offers.sandbox`; a filter that cannot apply (discovery off) is refused | CWE-345, CWE-1188 |
 | Never connects and never receives a token in this slice | CWE-798 |
 | Public-network origin refused by default for every command type, one gate before all handlers | CWE-636, NIST AC-6 |
+| A pinned gateway is trusted by the signed leaf pin alone (`pin_only` needs a pin, refuses `ca_file`); the probe checks the same pin; `--join-pick` prints only values matching exact patterns | CWE-295, CWE-345, CWE-93 |
 | `auto` requires `node_name` and forbids `gateway_url`, `gateway_id`, `gateway_public_key_hex` and `enroll_token_file`, so no token can reach a discovered gateway | CWE-522, CWE-1188 |
 
 ## 4. How to use it
@@ -81,4 +90,6 @@ Auto mode (all five nodes; the C++ node needs a TLS build): the node resolves th
 | `discovery is off` | set `"discovery": "suggest"` and directories |
 | `rejected` shows `probe failed` | no answer, wrong key, stale or replayed answer, or the gateway has discovery off |
 | `rejected` shows `address not allowed` or `request failed` | the name resolves to a private address, TLS verification failed, or no answer within 10 s |
+| `rejected` shows `probe failed` for a gateway that pins its certificate | the gateway serves another certificate than the one its advert pins (it renewed and has not re-published yet); try again after its next advert |
+| `--join-pick` exits 1 | no open gateway qualified; run `--discover` with the same config to see each reason |
 | `advert from <dir>: bad_signature` | a record was altered or is not from the key it names |

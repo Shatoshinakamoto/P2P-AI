@@ -106,7 +106,9 @@ func run() int {
 		if auto && !*once {
 			// Re-check the discovery directories every reselectEvery; a clearly better open gateway (or the loss of the
 			// current one) drains this node gracefully and joins the better one. Same hysteresis as the first choice.
-			go func(cur string) {
+			// cur and curCfg are the gateway in use and its config, so a renewed certificate pin on the same gateway
+			// is seen as a change (ADR-037 P4).
+			go func(cur string, curCfg node.Config) {
 				t := time.NewTicker(reselectEvery)
 				defer t.Stop()
 				for {
@@ -117,7 +119,7 @@ func run() int {
 						return
 					case <-t.C:
 						ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-						_, pick, changed, rerr := node.ReselectAuto(ctx, base, cur, time.Now, nil, false)
+						_, pick, changed, rerr := node.ReselectAuto(ctx, curCfg, cur, time.Now, nil, false)
 						cancel()
 						if rerr == nil && changed {
 							fmt.Fprintf(os.Stderr, "discovery: switching to gateway %s (%.0f ms)\n", pick.GatewayID, pick.MedianMS)
@@ -127,7 +129,7 @@ func run() int {
 						}
 					}
 				}
-			}(currentID)
+			}(currentID, cfg)
 		}
 		go func() {
 			select {

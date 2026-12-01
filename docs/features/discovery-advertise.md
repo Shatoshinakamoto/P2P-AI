@@ -11,7 +11,12 @@ With `GATEWAY_DISCOVERY_ADVERTISE=on` the Go gateway publishes a signed advertis
 * The gateway id in the record is the first 40 hex characters of SHA-256 of the discovery public key. It is **not** `GATEWAY_ID`.
 * `seq` is the issue time in unix seconds, raised above the previous one if needed, so it keeps rising across restarts without a state file.
 * The summary has model names and node counts per trust level (largest provider count of any model, by level), taken from the same catalog routing uses. No node ids, names, addresses, users or keys.
-* `GET /v1/probe?nonce=<32 lowercase hex>` returns `{gateway_id, nonce, ts, sig}`.
+* `GET /v1/probe?nonce=<32 lowercase hex>` returns `{gateway_id, nonce, ts, sig}`. Since ADR-037 P4 (2026-12-01) the
+  node port answers it too, so a gateway whose API stays on loopback (the volunteer stack) can name its node port as
+  `api`, `attach` and `probe`.
+* `GATEWAY_DISCOVERY_TLS_PIN=auto` (ADR-037 P4, added 2026-12-01) adds `tls_pin_sha256`: the SHA-256 of the first
+  certificate in `GATEWAY_TLS_CERT`, read again for every advert, so nodes can check a certificate from the
+  operator's own CA. Needs `GATEWAY_TLS_CERT`; an unreadable certificate stops that advert.
 * `GET /v1/admin/discovery` (admin key) shows the key, the last sequence and the last status per directory.
 
 The Go code builds the same bytes as the TypeScript library; a test compares the advertisement and the probe signature with `decentralized/protocol/vectors/vectors.json`.
@@ -27,6 +32,7 @@ The Go code builds the same bytes as the TypeScript library; a test compares the
 | Settings are checked at start-up and an invalid one stops the gateway | CWE-20, CWE-636 |
 | `reach` relays and rendezvous: 1 to 4 https URLs each, same URL rules as above, no relay names; relay-name endpoints only for this gateway's own id and only with relays listed; `reach` is sent only when configured, so parsers without it are unaffected | CWE-918, CWE-345 |
 | `client_access` (listing the gateway for users, [discovery-client-access.md](discovery-client-access.md)): closed value sets, public https URLs only and no relay names, `agent_runs` only with agent runs on, the prompt-logging statement required; sent only when `GATEWAY_DISCOVERY_CLIENT_ACCESS` is not `off` | CWE-451, CWE-918, CWE-20 |
+| `tls_pin_sha256` (ADR-037 P4, added 2026-12-01): computed from the served certificate, never typed; inside the signed body, so a directory cannot swap it; an unreadable certificate stops the advert instead of publishing one without the pin; the node-port probe has the same pre-auth limits and 404 when off | CWE-295, CWE-345, CWE-636 |
 | `offers` (ADR-037 P3c, added 2026-12-01): exactly `{"sandbox": true}`, sent only when the gateway runs its own sandbox (`GATEWAY_SANDBOX=local` or `GATEWAY_LOCAL_TOOL_PEERS` set); a signed hint, it grants nothing | CWE-20 |
 
 ## 4. How to use it
@@ -38,6 +44,7 @@ GATEWAY_DISCOVERY_KEY_FILE=/data/discovery-key
 GATEWAY_DISCOVERY_PUBLIC_URL=https://gateway.example.org
 GATEWAY_DISCOVERY_ATTACH_URL=https://gateway.example.org:8090
 GATEWAY_DISCOVERY_ENROLLMENT=closed   # or approval, or open (see open-enrollment.md)
+GATEWAY_DISCOVERY_TLS_PIN=auto        # own-CA certificate: advertise its fingerprint (ADR-037 P4)
 # Behind NAT with no port forwarding (ADR-026): leave the two public URLs empty and list relays instead.
 # GATEWAY_DISCOVERY_REACH_RELAYS=https://relay.example.org/
 # GATEWAY_DISCOVERY_REACH_RENDEZVOUS=https://hub.example.org/
@@ -53,6 +60,9 @@ Go standard library only. No new module.
 * The summary is self-reported and for ranking hints only; model names reveal what you serve, so leave advertising off if that matters.
 * Counts are approximate (largest provider count per level).
 * Nodes' trust at your gateway does not change because of discovery.
+* With `GATEWAY_DISCOVERY_TLS_PIN=auto`, a new certificate is advertised within one interval, but a node that joined
+  with the old pin through the volunteer setup (`--join auto`) must pick again; Go nodes in `discovery: "auto"` follow
+  the new pin on their next check.
 
 ## 7. Troubleshooting
 | Symptom | Cause |

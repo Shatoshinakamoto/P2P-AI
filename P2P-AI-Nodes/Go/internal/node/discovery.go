@@ -992,7 +992,9 @@ func ReselectAutoWith(ctx context.Context, cfg Config, currentID string, now fun
 	if !ok {
 		return cfg, DiscoveryEntry{}, false, errors.New("no open gateway found")
 	}
-	if currentID != "" && pick.GatewayID == currentID {
+	// ADR-037 P4: the same gateway with a new certificate pin (it renewed its certificate) counts as a change, so the
+	// node rejoins with the new pin instead of failing every handshake on the old one.
+	if currentID != "" && pick.GatewayID == currentID && pick.TLSPin == cfg.TLS.PinSHA256 {
 		return cfg, pick, false, nil
 	}
 	cfg.GatewayURL = strings.TrimRight(pick.Attach, "/")
