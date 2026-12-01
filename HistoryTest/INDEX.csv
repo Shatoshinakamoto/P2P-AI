@@ -1514,3 +1514,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_021005Z_p3-pc-local-ci_2d462eb,2026-12-01T02:10:05Z,p3-pc-local-ci,2d462eb,PR 643,user PC (Windows),pass,4,0,,local-ci on the owner's PC for PR 643 head 2d462eba: 4/4
 2026-12-01_031011Z_p4-cloud_69a4244,2026-12-01T03:10:11Z,p4-cloud,69a4244,claude/project-thread-1nk409,cloud container,pass,,0,,ADR-037 P4 auto-join and public-network switch: cloud unit checks
 2026-12-01_033146Z_p4-pc-local-ci_58206b7,2026-12-01T03:31:46Z,p4-pc-local-ci,58206b7,644,user PC (Windows),fail,,1,,PC local-ci test-all on PR 644: Rust node failed to compile
+2026-12-01_033214Z_p4-rust-fix_bf0df04,2026-12-01T03:32:14Z,p4-rust-fix,bf0df04,644,cloud container,pass,,0,,Rust node compiles again after the P4 compat edit

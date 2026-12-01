@@ -1,0 +1,11 @@
+id: 2026-12-01_033214Z_p4-rust-fix_bf0df04
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: bf0df04f
+machine: cloud

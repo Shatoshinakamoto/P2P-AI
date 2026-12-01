@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d386469fbaa608f3e24aa65ea6506738ebb9c06d616e7c6a79828e7ca0f9953c",
+   "size": 1695
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "f0db681162a7acdeeea093f1b4786667942c9fb84fe9c2861d186459df3d858f",
+   "size": 130
+  },
+  "logs/rust-fix.log": {
+   "sha256": "5561dc15634742b5852555dff2450461e7d23583cb96dcbf00d4a1a00a71427f",
+   "size": 1340
+  },
+  "results/summary.txt": {
+   "sha256": "a6493c50538e0e007589bc2bda175425e5765d1db430bf2c4f0120d2447ee175",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "22980a76a70af7f36ce96ceb9e40a3fadf3d4f9aa44ab2b1d1d60245d51e56ce",
+  "run_id": "2026-12-01_033146Z_p4-pc-local-ci_58206b7"
+ },
+ "run": {
+  "area": "p4-rust-fix",
+  "branch_or_pr": "644",
+  "collected_utc": "2026-12-01T03:32:14Z",
+  "commit": "bf0df04f",
+  "count_unit": "",
+  "date_utc": "2026-12-01T03:32:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_033214Z_p4-rust-fix_bf0df04",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-037 P4 desktop config + gateway sandbox thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node compiles again after the P4 compat edit",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
