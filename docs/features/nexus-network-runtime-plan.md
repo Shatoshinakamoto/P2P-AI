@@ -1,6 +1,6 @@
 # Nexus Engine as the network's runtime (plan)
 
-Status: **proposed 2026-12-01, nothing built.** Five choices (X1-X5, section 9) wait for the maintainer. Decision
+Status: **proposed 2026-12-01, nothing built.** X5 answered 2026-12-01 05:08Z (separate workspace tab); X1-X4 (section 9) wait for the maintainer. Decision
 record: [ADR-038](../DECISIONS.md#adr-038--nexus-engine-preferred-when-found-sliced-split-sessions-p2p-ai-roles-inside-nexus-desktop)
 (proposed). This plan **extends** [ADR-033](../DECISIONS.md) and its design
 [nexus-engine-integration-design.md](nexus-engine-integration-design.md); it does not redo it. Everything ADR-033
@@ -286,7 +286,7 @@ as earlier rounds; GPU runs need Pheonix's OK.
 | X2 | How should the network split models with Nexus? | **A Nexus stage worker on our signed-plan protocol (same gateway, plans, mTLS); C++ stays as fallback** | Nexus's own swarm protocol with peers handed over by the gateway (second protocol to secure); keep C++ only, Nexus only plans |
 | X3 | How does Nexus Engine carry the P2P-AI node and gateway? | **Share code: P2P-AI desktop core crate + setup pages package + Go binaries as sidecars** | Copy and port into Nexus (drifts); NEXUS Desktop starts the P2P-AI desktop app (two apps installed) |
 | X4 | Which Nexus capability goes on the network first after tool-loop savings? | **Sweep jobs for huge repos and documents** | Embeddings/retrieval for the context pool; councils across nodes; shared `.nxu` training |
-| X5 | Where do the P2P-AI pages sit in NEXUS Desktop? | **A separate "P2P-AI Network" workspace tab with its own menu** (section 5.2) | New group in the existing sidebar; one item with its own tab bar; a separate window |
+| X5 | Where do the P2P-AI pages sit in NEXUS Desktop? | **Answered 2026-12-01: a separate "P2P-AI Network" workspace tab with its own menu** (section 5.2, option A) | New group in the existing sidebar; one item with its own tab bar; a separate window |
 
 ## 10. Dependencies, limitations, troubleshooting, test evidence
 

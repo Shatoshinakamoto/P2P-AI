@@ -934,7 +934,7 @@ run's trust level (NIST AC-4, AC-6, CWE-269); allow-listed setup values (CWE-20)
 
 ## ADR-038 — Nexus Engine Preferred When Found, Sliced Split Sessions, P2P-AI Roles Inside NEXUS Desktop
 
-* **Status:** Proposed 2026-12-01. Choices X1-X5 wait for the maintainer.
+* **Status:** Proposed 2026-12-01. X5 answered 2026-12-01 05:08Z (separate workspace tab); X1-X4 wait for the maintainer.
 * **Deciders:** the maintainer; thread "Plan Nexus Engine as the network's runtime".
 * **Sources:** maintainer requests 2026-12-01 (Nexus over the Ollama distributed path when detected, Nexus used across
   the network, P2P-AI gateway and node with every desktop-app capability inside nexus-engine, a separate P2P-AI tab
@@ -960,7 +960,7 @@ TandemForge and Nexus advert parsers refuse the ADR-037 fields `offers` and `tls
 3. **X3:** NEXUS Desktop carries the P2P-AI node and gateway by sharing code (the P2P-AI desktop core crate and setup
    pages at pinned versions, the Go binaries as checked sidecars), not by porting them; node and gateway stay Go.
 4. **X4:** after tool-loop savings, sweep jobs are the first Nexus capability on the network.
-5. **X5:** the P2P-AI pages sit in NEXUS Desktop as a separate "P2P-AI Network" workspace tab with its own menu.
+5. **X5 (answered 2026-12-01):** the P2P-AI pages sit in NEXUS Desktop as a separate "P2P-AI Network" workspace tab with its own menu.
 6. **Now, without a choice:** the IDE, TandemForge and Nexus parsers accept `offers` and `tls_pin_sha256` (phase E0b).
 
 ### Consequences
