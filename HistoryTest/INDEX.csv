@@ -1517,3 +1517,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_033214Z_p4-rust-fix_bf0df04,2026-12-01T03:32:14Z,p4-rust-fix,bf0df04,644,cloud container,pass,,0,,Rust node compiles again after the P4 compat edit
 2026-12-01_044534Z_p4-pc-local-ci_217e48f,2026-12-01T04:45:34Z,p4-pc-local-ci,217e48f,644,user PC (Windows),pass,4,0,,PC local-ci on PR 644 head: 4 of 4 (test-all after a clean re-run)
 2026-12-01_044536Z_p4-pc-manual-rerun_217e48f,2026-12-01T04:45:36Z,p4-pc-manual-rerun,217e48f,644,user PC (Windows),invalid,,10,,INVALID: manual test-all re-runs on 217e48f2 and main 5a129d54 with a wrong PATH
+2026-12-01_070335Z_protocol_ba4a8cc,2026-12-01T07:03:35Z,protocol,ba4a8cc,,cloud container,pass,111,0,0,decentralized protocol + gateway + directory tests after ADR-039 M0 advert fields
+2026-12-01_070418Z_gateway_ba4a8cc,2026-12-01T07:04:18Z,gateway,ba4a8cc,,cloud container,pass,6,0,2,Go gateway full suite after ADR-039 M0
+2026-12-01_070636Z_node-go_ba4a8cc,2026-12-01T07:06:36Z,node-go,ba4a8cc,,cloud container,pass,12,0,7,Go node full suite after ADR-039 M0
+2026-12-01_070721Z_node-compat_ba4a8cc,2026-12-01T07:07:21Z,node-compat,ba4a8cc,,cloud container,pass,343,0,0,"Deprecated node parsers (TS, Python, Rust discovery) after ADR-039 M0"
