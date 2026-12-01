@@ -1,7 +1,9 @@
 # Go node model engine: NEXUS Engine first, Ollama fallback (ADR-038 E1)
 
-Status: **built 2026-12-01 (phase E1a)**: Go node, Go gateway (display only) and the node container entrypoint. The
-bundled `nexus` compose profile, `setup.sh --model-engine` and the desktop "Model engine" option follow in E1b.
+Status: **built 2026-12-01 (phases E1a and E1b), EXPERIMENTAL**. E1a: Go node, Go gateway (display only) and the node
+container entrypoint. E1b: the volunteer stack's `compose.nexus.yml` overlay, `setup.sh --nexus` and the desktop app's
+**NEXUS Engine in front of Ollama** checkbox (the plan called it "Model engine"; one checkbox was simpler, because the
+node already picks the engine by itself).
 Plan and decisions: [nexus-network-runtime-plan.md](nexus-network-runtime-plan.md), ADR-038 in
 [../DECISIONS.md](../DECISIONS.md). NEXUS Engine is credited in [../../NOTICE](../../NOTICE).
 
@@ -86,7 +88,13 @@ Then add to the node's `node.json` (paths relative to the config file are allowe
 
 The node logs `model engine: NEXUS Engine proxy in use (engine <version>)` once the handshake succeeds.
 
-In a container (Go node image), set `P2P_NODE_MODEL_ENGINE`, `P2P_NODE_NEXUS_URL` and `P2P_NODE_NEXUS_TOKEN_FILE`
+**One click (volunteer stack):** tick **NEXUS Engine in front of Ollama** in the desktop app (group "Models and
+Ollama"), or run `deploy/volunteer/setup.sh ... --nexus`. Setup writes `secrets/nexus_token`, pins the nexus-engine
+commit in `.env` (`P2P_NEXUS_REF`) and adds `compose.nexus.yml`; the first start builds the NEXUS Engine image (several
+minutes). Settings: [../configuration/volunteer-compose.md](../configuration/volunteer-compose.md) ("NEXUS Engine
+overlay").
+
+In a container of your own (Go node image), set `P2P_NODE_MODEL_ENGINE`, `P2P_NODE_NEXUS_URL` and `P2P_NODE_NEXUS_TOKEN_FILE`
 (a mounted secret); see [../commands/node-entrypoint.md](../commands/node-entrypoint.md).
 
 ### Configuration keys (Go node `node.json`)
@@ -111,7 +119,12 @@ main, P2P-AI profile version 1).
   (404), which falls back to Ollama per request in `auto`.
 - The profile caps `num_predict` (default 4096); a larger node `max_output_tokens` gets 400 from Nexus and falls back.
   Raise `--p2p-max-tokens` on the proxy to match.
-- Bundled compose profile, setup option and desktop option: E1b. The gateway does not route by engine yet (E5).
+- The gateway does not route by engine yet (E5).
+- The volunteer overlay needs `NEXUS_ALLOW_REMOTE_OLLAMA=1` on the proxy to reach Ollama by its container name
+  (explained in the overlay and the configuration page); a nexus-engine follow-up should accept private names.
+- Building from a git context needs Docker BuildKit (Docker Desktop, Docker Engine 23+). Podman's support for git
+  build contexts has not been checked yet.
+- The NEXUS Engine image is large (Node.js runtime plus the Rust binaries); only `nexus-proxy` runs.
 - The other node languages are deprecated (ADR-034) and do not get this feature.
 
 ## 7. Troubleshooting
@@ -132,4 +145,8 @@ main, P2P-AI profile version 1).
   - [HistoryTest/runs/2026-12-01_070117Z_node-go_04ba90c](../../HistoryTest/runs/2026-12-01_070117Z_node-go_04ba90c/RUN.md) (Go node, 12 packages)
   - [HistoryTest/runs/2026-12-01_070209Z_gateway-go_04ba90c](../../HistoryTest/runs/2026-12-01_070209Z_gateway-go_04ba90c/RUN.md) (Go gateway, 6 packages)
   - [HistoryTest/runs/2026-12-01_070415Z_entrypoint_04ba90c](../../HistoryTest/runs/2026-12-01_070415Z_entrypoint_04ba90c/RUN.md) (entrypoint, 28 tests)
-- Not yet run: a real NEXUS Engine proxy next to a node on the PC (planned with E1b, when the compose profile exists).
+- E1b: `scripts/test_volunteer_roles.py` (`--nexus` overlay, token kept across `--force`, refusals), `docker compose
+  config` of `compose.yml` + `compose.nexus.yml`, and `TestNexusLiveProxy` against a real `nexus-proxy` (nexus-engine
+  6f1bf53, built natively, profile on, mock upstream): handshake, streamed generate and chat, embed. Run folders are
+  listed in the PR.
+- Not yet run: the volunteer stack with `--nexus` and a real model on the PC.

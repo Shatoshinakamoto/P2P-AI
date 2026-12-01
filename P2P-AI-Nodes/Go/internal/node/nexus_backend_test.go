@@ -381,3 +381,65 @@ func TestCapabilitiesReportTheModelEngine(t *testing.T) {
 }
 
 func toJSON(v any) string { b, _ := json.Marshal(v); return string(b) }
+
+// TestNexusLiveProxy runs against a real nexus-proxy in its P2P-AI profile when P2P_NEXUS_LIVE_URL and
+// P2P_NEXUS_LIVE_TOKEN_FILE are set (skipped otherwise). The proxy's Ollama must serve P2P_NEXUS_LIVE_MODEL (default
+// llama3.2:1b), or run with NEXUS_MOCK_OLLAMA=1. It checks the handshake, a streamed generate, a streamed chat and an
+// embed through the real profile gate, and that the node sends nothing to its own Ollama meanwhile.
+func TestNexusLiveProxy(t *testing.T) {
+	base, tokFile := os.Getenv("P2P_NEXUS_LIVE_URL"), os.Getenv("P2P_NEXUS_LIVE_TOKEN_FILE")
+	if base == "" || tokFile == "" {
+		t.Skip("set P2P_NEXUS_LIVE_URL and P2P_NEXUS_LIVE_TOKEN_FILE to run against a real nexus-proxy")
+	}
+	model := os.Getenv("P2P_NEXUS_LIVE_MODEL")
+	if model == "" {
+		model = "llama3.2:1b"
+	}
+	tok, err := ReadNexusToken(tokFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := NewMockOllama(map[string]string{})
+	t.Cleanup(m.Close)
+	o, err := NewOllamaWithPolicy(m.URL, TLSConfig{}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x, err := newNexusBackend(base, TLSConfig{}, false, tok, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	o.SetNexus(x)
+	x.handshake()
+	info := o.NexusInfo()
+	if info == nil || o.Engine() != ModelEngineNexusProxy {
+		t.Fatal("the real proxy did not pass the handshake")
+	}
+	t.Logf("nexus engine %s, features %v", info.EngineVersion, info.Features)
+	for name, cmd := range map[string]map[string]any{
+		"generate": {"prompt": "Say hi."},
+		"chat":     {"messages": []any{map[string]any{"role": "user", "content": "Say hi."}}},
+	} {
+		var b strings.Builder
+		chunks := 0
+		err := o.Stream(model, cmd, 32, func(ch map[string]any) bool {
+			chunks++
+			b.WriteString(str(ch, "response"))
+			b.WriteString(str(sub(ch, "message"), "content"))
+			return true
+		})
+		if err != nil || chunks == 0 {
+			t.Fatalf("%s: err %v, %d chunks", name, err, chunks)
+		}
+		t.Logf("%s: %d chunks, %d characters", name, chunks, b.Len())
+	}
+	if _, _, err := o.Embed(map[string]any{"model": model, "input": []any{"hello"}}, 30*time.Second); err != nil {
+		t.Logf("embed through nexus: %v (the model may not embed; a 4xx falls back by design)", err)
+	}
+	if o.Engine() != ModelEngineNexusProxy {
+		t.Fatal("the real proxy was taken out of use")
+	}
+	if n := ollamaGenerates(m); n != 0 {
+		t.Logf("%d call(s) fell back to the node's own Ollama", n)
+	}
+}

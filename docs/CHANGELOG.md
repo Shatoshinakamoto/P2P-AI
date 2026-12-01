@@ -1,4 +1,4 @@
-## 2026-12-01 - Go node prefers NEXUS Engine when found (ADR-038 phase E1a)
+## 2026-12-01 - Go node prefers NEXUS Engine when found (ADR-038 phases E1a and E1b, EXPERIMENTAL)
 
 ### Added
 - Go node: config `model_engine` (`auto` default, `ollama`, `nexus-proxy`; `nexus-runtime` reserved and refused),
@@ -7,8 +7,12 @@
   per-request fallback to Ollama; model management stays on Ollama. Capabilities carry `model_engine` and `nexus`.
 - Go gateway: reads `model_engine` and the Nexus version strictly and shows them per node in `GET /v1/status`.
 - Node entrypoint: `P2P_NODE_MODEL_ENGINE`, `P2P_NODE_NEXUS_URL`, `P2P_NODE_NEXUS_TOKEN_FILE` (Go node only).
-- Docs: [features/nexus-model-engine.md](features/nexus-model-engine.md); NODE-SPEC section 10; plan table splits E1
-  into E1a (this) and E1b (compose profile, setup option, desktop option).
+- Volunteer stack: `compose.nexus.yml` (NEXUS Engine proxy built from a pinned nexus-engine commit, P2P-AI profile,
+  internal network only), `setup.sh --nexus` (writes `secrets/nexus_token`, kept across `--force`, and
+  `P2P_NEXUS_REF`), option `nexus` in `options.json`, so the desktop app shows "NEXUS Engine in front of Ollama".
+- Go node: opt-in `TestNexusLiveProxy` against a real nexus-proxy (`P2P_NEXUS_LIVE_URL`, `P2P_NEXUS_LIVE_TOKEN_FILE`).
+- Docs: [features/nexus-model-engine.md](features/nexus-model-engine.md); NODE-SPEC section 10; volunteer compose and
+  setup pages; plan table splits E1 into E1a and E1b, both built.
 
 ## 2026-12-01 - Plan: nodes serving several gateways, and Dev-Orchestrators (ADR-039, accepted)
 

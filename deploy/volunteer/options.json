@@ -161,6 +161,33 @@
       "needs": []
     },
     {
+      "id": "nexus",
+      "flag": "--nexus",
+      "type": "bool",
+      "group": "model",
+      "default": false,
+      "label": "NEXUS Engine in front of Ollama",
+      "hint": "Runs the NEXUS Engine proxy between this node and its Ollama. The node sends chats, embeddings and eval jobs through it while it answers, and straight to Ollama otherwise. Built once from a pinned NEXUS Engine version (a large build). About 512 MB of memory.",
+      "roles": [
+        "both",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "overlays": [
+        "compose.nexus.yml"
+      ],
+      "needs": [],
+      "requires": [
+        {
+          "option": "node-role",
+          "not": "tools"
+        }
+      ],
+      "cost": "about 512 MB of memory and a one-time build of several minutes"
+    },
+    {
       "id": "engine",
       "flag": "--engine",
       "type": "choice",

@@ -830,6 +830,7 @@
 644 deploy/volunteer/compose.gateway-sandbox-local.yml
 644 deploy/volunteer/compose.gateway-sandbox-node.yml
 644 deploy/volunteer/compose.gateway-sandbox.yml
+644 deploy/volunteer/compose.nexus.yml
 644 deploy/volunteer/compose.nvidia.yml
 644 deploy/volunteer/compose.podman.yml
 644 deploy/volunteer/compose.reach-gateway.yml
