@@ -1129,6 +1129,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	n.JobLimit, n.RatePerMin = jobLimitsOf(caps["limits"])
 	n.Embeds = nodeFeature(caps["features"], embedFeature)
 	n.ModelInfo = nodeFeature(caps["features"], modelInfoFeature)
+	n.ModelEngine, n.NexusVersion = modelEngineOf(caps)
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or
 	// GATEWAY_NODE_TRUST; nothing the node sends is consulted (CWE-807, trust.go).
 	if a.isOpen(peerID) {

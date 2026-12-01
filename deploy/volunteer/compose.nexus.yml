@@ -1,0 +1,88 @@
+# deploy/volunteer/compose.nexus.yml -- overlay: NEXUS Engine in front of Ollama for this volunteer's node (ADR-038 E1b).
+#
+# Purpose: runs the NEXUS Engine proxy (github.com/Shatoshinakamoto/nexus-engine) in its P2P-AI profile between the
+# node and its Ollama, and points the Go node's model engine at it (docs/features/nexus-model-engine.md). The node
+# uses Nexus for chats, embeddings and eval jobs while the proxy answers its profile handshake, and Ollama directly
+# otherwise (model_engine auto). Opt-in: setup.sh lists this file in COMPOSE_FILE only with --nexus (roles both and
+# node, node role both or models), which the desktop app offers as the "NEXUS Engine in front of Ollama" checkbox.
+#
+# How it connects: p2p-node --(bearer token)--> nexus-proxy:11435 --> the same Ollama the node uses
+# (P2P_NODE_OLLAMA_URL: the bundled ollama, the ollama-guard for this computer's Ollama, or the mock). All on the
+# internal network `backend`; nothing is published.
+#
+# Security:
+#   - The proxy runs with its P2P-AI profile and a bearer token from a Compose secret (secrets/nexus_token, 32 random
+#     bytes written by setup.sh, never in .env): every route but /health needs it (CWE-306, CWE-798, CWE-526).
+#   - Only on `backend`, an internal network with no route out and no host address (NIST SC-7); no published port.
+#   - Its upstream is the node's own Ollama address. SECURITY-WARNING: NEXUS_ALLOW_REMOTE_OLLAMA=1 is required here
+#     because the proxy's upstream check accepts only loopback names otherwise, and the Ollama container is reached
+#     by its Compose name. It is safe in this layout: the proxy sits on an internal network whose only Ollama is
+#     the one the node uses, and the URL comes from setup.sh's fixed list. TODO(security): let nexus-proxy accept
+#     private container names without the remote switch (nexus-engine follow-up).
+#   - Container: the image's own non-root user (10001), no capabilities, no-new-privileges, read-only root with a
+#     small noexec tmpfs; the state database lives on its own volume; memory, CPU and process limits (CIS Docker 5.3,
+#     5.10, 5.12, 5.25, 5.28; NIST AC-6, CM-7).
+#   - Image built from a pinned nexus-engine commit (git build context with a full commit id, never a branch), so the
+#     source cannot change under the same setup (SLSA, NIST SP 800-161, CWE-494). P2P_NEXUS_REF in .env names it.
+# Every setting: docs/configuration/volunteer-compose.md ("NEXUS Engine overlay").
+services:
+  nexus-proxy:
+    # The node's own scale: the proxy runs exactly when a node does (P2P_NODE_SCALE, 0 for --role gateway).
+    scale: ${P2P_NODE_SCALE:-1}
+    image: ${P2P_NEXUS_IMAGE:-p2p-ai/nexus-proxy:dev}
+    build:
+      # SECURITY: a full 40-hex commit id of nexus-engine main, checked by setup.sh (CWE-494).
+      context: https://github.com/Shatoshinakamoto/nexus-engine.git#${P2P_NEXUS_REF:?Set P2P_NEXUS_REF in .env}
+      dockerfile: Dockerfile
+    environment:
+      NEXUS_PROXY_HOST: 0.0.0.0
+      NEXUS_PROXY_PORT: "11435"
+      # The node's own Ollama (bundled ollama, ollama-guard or the mock); setup.sh writes it.
+      NEXUS_OLLAMA_URL: ${P2P_NODE_OLLAMA_URL:?Set P2P_NODE_OLLAMA_URL in .env}
+      # SECURITY-WARNING: see the header; needed to reach the Ollama container by name on the internal network.
+      NEXUS_ALLOW_REMOTE_OLLAMA: "1"
+      NEXUS_MOCK_OLLAMA: "0"
+      NEXUS_DB_PATH: /data/nexus_state.db
+      # SECURITY: the P2P-AI profile (deny-by-default routes, stateless calls, bearer token on every route).
+      NEXUS_PROFILE: p2p-ai
+      NEXUS_P2P_TOKEN_FILE: /run/secrets/nexus_token
+      # The node's default max_output_tokens is 4096; the profile refuses larger num_predict with 400 (the node then
+      # falls back to Ollama for that request).
+      NEXUS_P2P_MAX_TOKENS: ${P2P_NEXUS_MAX_TOKENS:-4096}
+      # A model on CPU can take minutes to answer; the proxy's default whole-request limit is 30 s. Bounded at 600 s,
+      # the node's own backend limit (CWE-400).
+      NEXUS_UPSTREAM_TIMEOUT_SECS: "600"
+      RUST_LOG: ${P2P_NEXUS_LOG:-info}
+    secrets: [nexus_token]
+    volumes:
+      # Nexus's own state (stateless calls in the profile, but the proxy opens its database at start).
+      - nexus_data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
+    pids_limit: 128
+    restart: unless-stopped
+    networks: [backend]
+
+  p2p-node:
+    environment:
+      # docs/features/nexus-model-engine.md: Nexus while it answers its handshake, Ollama otherwise.
+      P2P_NODE_MODEL_ENGINE: auto
+      P2P_NODE_NEXUS_URL: http://nexus-proxy:11435
+      # SECURITY: the token as a mounted secret file only (CWE-798, CWE-214).
+      P2P_NODE_NEXUS_TOKEN_FILE: /run/secrets/nexus_token
+    secrets: [enroll_token, nexus_token]
+    depends_on:
+      nexus-proxy: { condition: service_started, required: false }
+
+secrets:
+  # SECURITY: written by setup.sh --nexus into the owner-only secrets/ folder.
+  nexus_token:
+    file: ./secrets/nexus_token
+
+volumes:
+  nexus_data:

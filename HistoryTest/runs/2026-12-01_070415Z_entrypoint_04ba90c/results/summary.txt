@@ -1,0 +1,11 @@
+id: 2026-12-01_070415Z_entrypoint_04ba90c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 28
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 4.1
+commit: 04ba90c1e89d2d7326a2bfeecf4474e66298d24a
+machine: cloud

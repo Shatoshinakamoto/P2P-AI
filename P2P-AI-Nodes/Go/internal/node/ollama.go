@@ -29,6 +29,9 @@ type Ollama struct {
 	c, pc *Client
 	// status caches the last good /api/tags and /api/ps answers for Tags and Ps (statusCache).
 	status statusCache
+	// nx is the NEXUS Engine proxy that takes inference calls when it is in use (nexus_backend.go, ADR-038 E1), or
+	// nil. Set once in NewNode before any request.
+	nx *nexusBackend
 }
 
 // Status reads (/api/tags, /api/ps) run on the heartbeat loop (workerStatus, Capabilities) and before a job is
@@ -370,9 +373,9 @@ func (o *Ollama) Stream(name string, cmd map[string]any, numPredict int, fn func
 		if f, ok := chatFormat(cmd["format"]); ok {
 			body["format"] = f
 		}
-		return o.c.Stream("POST", "/api/chat", body, fn)
+		return o.inferStream(context.Background(), "/api/chat", body, fn)
 	}
-	return o.c.Stream("POST", "/api/generate", map[string]any{"model": name, "prompt": cmd["prompt"], "stream": true, "keep_alive": -1, "options": options}, fn)
+	return o.inferStream(context.Background(), "/api/generate", map[string]any{"model": name, "prompt": cmd["prompt"], "stream": true, "keep_alive": -1, "options": options}, fn)
 }
 
 // GenerateCtx streams one plain /api/generate answer for the idle eval worker (selftrain_eval.go): temperature 0, a
@@ -380,6 +383,6 @@ func (o *Ollama) Stream(name string, cmd map[string]any, numPredict int, fn func
 // keep_alive stays -1 like every other call of this node, so an eval never shortens the life of a loaded model.
 // SECURITY: num_predict is always sent, because Ollama's own default is to generate until the model stops (CWE-770).
 func (o *Ollama) GenerateCtx(ctx context.Context, name, prompt string, numPredict int, fn func(map[string]any) bool) error {
-	return o.c.stream(ctx, "POST", "/api/generate", map[string]any{"model": name, "prompt": prompt, "stream": true, "keep_alive": -1,
+	return o.inferStream(ctx, "/api/generate", map[string]any{"model": name, "prompt": prompt, "stream": true, "keep_alive": -1,
 		"options": map[string]any{"num_predict": numPredict, "temperature": 0.0, "seed": 42}}, fn)
 }

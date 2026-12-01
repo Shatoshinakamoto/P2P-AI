@@ -486,6 +486,32 @@ loopback). The Jaeger-protocol and Zipkin receivers, OTLP/gRPC, remote sampling,
 Prometheus metrics and the AI/MCP endpoint are left out (fewer listeners, NIST CM-7). Each part of the file is
 commented. Change it only together with `scripts/tracing_e2e.py`, which checks the listeners and the bound.
 
+### NEXUS Engine overlay (`compose.nexus.yml`, `setup.sh --nexus`, added 2026-12-01, EXPERIMENTAL)
+
+Opt-in, for the roles `both` and `node` with node role `both` or `models` (the desktop app's **NEXUS Engine in front
+of Ollama** checkbox, off by default; ADR-038 E1b). Service `nexus-proxy`: the NEXUS Engine proxy built from the
+pinned nexus-engine commit in its P2P-AI profile, between the node and its Ollama
+([features/nexus-model-engine.md](../features/nexus-model-engine.md)). The node gets `P2P_NODE_MODEL_ENGINE=auto`,
+`P2P_NODE_NEXUS_URL=http://nexus-proxy:11435` and `P2P_NODE_NEXUS_TOKEN_FILE=/run/secrets/nexus_token`.
+
+| Name | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_NEXUS_REF` | 40 hex | written by setup | a full nexus-engine commit id | yes (with the overlay) | the commit the image is built from (git build context) | never a branch or tag, so the source cannot change under the same setup (SLSA, CWE-494); setup.sh holds the value |
+| `P2P_NEXUS_IMAGE` | image tag | `p2p-ai/nexus-proxy:dev` | a local tag | no | the tag the build writes | none |
+| `P2P_NEXUS_MAX_TOKENS` | integer | `4096` | 1-131072 | no | the profile's cap on `num_predict` | keep it at least the node's `max_output_tokens`; a larger request falls back to Ollama |
+| `P2P_NEXUS_LOG` | text | `info` | a `RUST_LOG` filter | no | the proxy's log level | `debug` logs more request detail; leave `info` |
+
+Fixed settings: `NEXUS_PROFILE=p2p-ai`, `NEXUS_MOCK_OLLAMA=0`, `NEXUS_OLLAMA_URL=$P2P_NODE_OLLAMA_URL` (the bundled
+`ollama`, the `ollama-guard` or the mock), `NEXUS_UPSTREAM_TIMEOUT_SECS=600` (the proxy's default 30 s is too short
+for a model on CPU; 600 s is the node's own backend limit) and `NEXUS_ALLOW_REMOTE_OLLAMA=1`. **SECURITY-WARNING:**
+the last one is needed because the proxy accepts only loopback upstream names otherwise and reaches Ollama by its
+Compose name; here it only allows the one Ollama on the internal network `backend`, whose URL setup.sh picks from a
+fixed list (follow-up in nexus-engine: accept private container names without it). The proxy is only on `backend`
+(internal, no host address), publishes no port, runs as the image's non-root user 10001 with no capabilities,
+no-new-privileges, a read-only root, a 16 MB noexec `/tmp`, its state on the `nexus_data` volume, 512 MB memory, 2
+CPUs and 128 processes. Its scale follows `P2P_NODE_SCALE`. The first build compiles Rust and Node.js code and takes
+several minutes; Docker builds the git context itself (no git needed on the computer).
+
 ### Split model overlay (`compose.split.yml`, `setup.sh --split-model`, added 2026-11-23)
 
 Opt-in, for the roles `both` and `gateway` (the desktop app's **Split a big model across my GPUs** checkbox, off by default; [features/split-sessions.md](../features/split-sessions.md)). It adds no service: the two stages run natively through [`p2psplit run`](../commands/p2psplit.md). The overlay changes the gateway only:
@@ -630,10 +656,11 @@ See [isolation-probe](../commands/isolation-probe.md) for the fixed targets.
 | `secrets/website_data_key` | setup with `--website` (32 CSPRNG bytes, URL-safe base64; kept across `--force` so stored keys stay readable) | website: encrypts each person's gateway key at rest |
 | `secrets/website_admin_password` | setup with `--website` (CSPRNG; kept across `--force`; never printed) | website: the first admin's password |
 | `secrets/accounts_key` | setup with `--accounts-homes` (32 CSPRNG bytes, URL-safe base64; kept across `--force`, or every account would get a new, empty user key) | gateway: turns each account into its own user key (HMAC-SHA-256); never leaves the gateway |
+| `secrets/nexus_token` | setup with `--nexus` (32 CSPRNG bytes, URL-safe base64; kept across `--force`) | NEXUS Engine proxy and node: the P2P-AI profile's bearer token |
 | `secrets/windows_password` | setup with `--windows` (32 CSPRNG bytes, URL-safe base64) | the Windows VM's entry wrapper: the VM's admin password, set once at install, and the basic-auth password of dockur's page on port 8006 |
 
-Rotate them by running `setup.sh --force`, which stops the stack first. `--force` keeps three kinds of secret, because something
-already depends on them: `secrets/windows_password` (the installed VM keeps the password it was installed with),
+Rotate them by running `setup.sh --force`, which stops the stack first. `--force` keeps four kinds of secret, because something
+already depends on them: `secrets/nexus_token` (a proxy and a node that were not recreated keep using it), `secrets/windows_password` (the installed VM keeps the password it was installed with),
 `secrets/website_*` (the website's stored keys and first admin) and `secrets/accounts_key` (each account's user key
 on this gateway). Delete one of these files by hand before `--force` to rotate it.
 

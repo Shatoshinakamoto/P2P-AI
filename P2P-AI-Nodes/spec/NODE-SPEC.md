@@ -662,6 +662,13 @@ max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: sandbox_addr (loopback `127.0.0.1:<port>` of a Windows runner on the same computer, instead of sandbox_socket; ADR-036). Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, reach{relays,ca_file,allow_private_relay,punch,rendezvous,stun}, workspace_max_bytes. Go node only: web_socket, compose_socket, gateway_proxy,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
+Go node only (ADR-038 E1, added 2026-12-01): model_engine (`auto` default | `ollama` | `nexus-proxy`; `nexus-runtime`
+is reserved and refused), nexus_url (default `http://127.0.0.1:11435`, the section 10.1 policy with ollama_allow_remote),
+nexus_token_file (32-4096 visible ASCII, required for `nexus-proxy`), nexus_tls{...} (like ollama_tls). With `auto` and
+a token, inference (run_inference, embed, eval jobs) goes to a NEXUS Engine proxy whose `GET /nexus/p2p/profile`
+answers profile `p2p-ai`, version 1, service `nexus-proxy`; an early Nexus failure falls back to ollama_url. Model
+management stays on ollama_url. Capabilities then carry `model_engine` (`ollama` | `nexus-proxy`) and, while Nexus is
+in use, `nexus{profile_version, engine_version, features[]}`. Guide: `docs/features/nexus-model-engine.md`.
 
 `workspace_root` on the **Python node** (string, default empty = project copies off; added 2026-11-17 for ADR-028
 phase 5b): an absolute, normalized folder (no NUL, at most 4096 characters) that holds the copies, mode 0700. Setting

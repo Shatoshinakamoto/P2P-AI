@@ -274,7 +274,12 @@ func (c *Client) StreamIdle(method, path string, body any, idle time.Duration, f
 }
 
 func (c *Client) stream(ctx context.Context, method, path string, body any, fn func(map[string]any) bool) error {
-	res, err := c.doCtx(ctx, method, path, body, nil)
+	return c.streamH(ctx, method, path, body, nil, fn)
+}
+
+// streamH is stream with request headers (the Nexus proxy's Authorization header, nexus_backend.go).
+func (c *Client) streamH(ctx context.Context, method, path string, body any, headers map[string]string, fn func(map[string]any) bool) error {
+	res, err := c.doCtx(ctx, method, path, body, headers)
 	if err != nil {
 		return err
 	}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c8d81480632dee6fa69a20456516d9d1ca71722d13d120ba74013686422eed7e",
+   "size": 1596
+  },
+  "command.txt": {
+   "sha256": "28ff4b898920db76d8749402271202b15b94f92a2889dc4c86200db945989ba2",
+   "size": 342
+  },
+  "environment.md": {
+   "sha256": "4deefa915a77c01f822101b5481b03e413dfcbba96da01f47e35376bf399aba2",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "8f9204fc6fcd6043015d4ca9af991742f6b52fcf383175b4e5941e8cb820c994",
+   "size": 9040
+  },
+  "results/summary.txt": {
+   "sha256": "70e22610048e74d492b4e182fa7cbee83358a81d4954f2772a3b01d9703f0028",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "098b3a0905b26dba610fa5e648535765927aa07d62b9f11115cf06f669c33fa8",
+  "run_id": "2026-12-01_071148Z_nexus-live_3946d1b"
+ },
+ "run": {
+  "area": "volunteer-setup",
+  "branch_or_pr": "PR 648",
+  "collected_utc": "",
+  "commit": "3946d1b9228bf6564fe8c3e01437f8853a9c4245",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T07:11:58Z",
+  "dirty": false,
+  "duration_s": 12.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_071158Z_volunteer-setup_3946d1b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 102,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Nexus runtime thread, ADR-038 E1",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E1b volunteer setup tests incl. --nexus",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

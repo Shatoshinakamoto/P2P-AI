@@ -305,7 +305,8 @@ shared vectors `advert_offers`, `advert_offers_refused`, `advert_tls_pin`, `adve
 |---|---|---|---|
 | E0a | This plan and ADR-038 | P2P-AI | (this PR) |
 | E0b | Advert fields `offers` + `tls_pin_sha256` in the IDE, TandemForge and Nexus parsers, shared vectors | P2P-AI-IDE, TandemForge, nexus-engine | none, can start now |
-| E1 | Go node `backend: auto` with Nexus detection and Ollama fallback; capability record; desktop "Model engine"; `setup.sh --model-engine`; bundled compose profile `nexus` (ADR-033 N2 extended) | P2P-AI | X1 choice |
+| E1a | **Built 2026-12-01:** Go node `model_engine: auto\|ollama\|nexus-proxy` with Nexus handshake detection and Ollama fallback; capability record `model_engine` + `nexus`; gateway shows it; container entrypoint variables ([nexus-model-engine.md](nexus-model-engine.md)) | P2P-AI | X1 choice |
+| E1b | **Built 2026-12-01:** volunteer overlay `compose.nexus.yml` (ADR-033 N2 extended), `setup.sh --nexus`, desktop checkbox "NEXUS Engine in front of Ollama" (one checkbox instead of a "Model engine" choice) | P2P-AI | E1a |
 | E2 | Gateway tool loop on Nexus nodes + token savings measured (ADR-033 N4) | P2P-AI | E1 |
 | E3 | Parity gate per model (ADR-033 N8) as a script both repos run; pass list file read by node and gateway | nexus-engine, P2P-AI | none |
 | E4 | Nexus stage worker `nexus-runtime stage` on RCR-1 slices, `P2PG` v0.1, plan verify, mTLS, fuzz targets, conformance against the C++ pair | nexus-engine | X2 choice |

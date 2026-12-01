@@ -417,5 +417,57 @@ class NodeRole(unittest.TestCase):
         self.assertNotIn("role", cfg)
 
 
+class ModelEngine(unittest.TestCase):
+    """ADR-038 E1: P2P_NODE_MODEL_ENGINE / P2P_NODE_NEXUS_URL / P2P_NODE_NEXUS_TOKEN_FILE (Go node only)."""
+
+    def _token_file(self) -> str:
+        d = tempfile.mkdtemp(prefix="nexus-token-")
+        self.addCleanup(shutil.rmtree, d)
+        p = Path(d) / "nexus_token"
+        p.write_text("n" * 40 + "\n", encoding="utf-8")
+        p.chmod(0o600)
+        return str(p)
+
+    def test_go_node_gets_the_engine_keys(self):
+        tok = self._token_file()
+        for engine in ("auto", "ollama", "nexus-proxy"):
+            code, err, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_MODEL_ENGINE": engine,
+                                             "P2P_NODE_NEXUS_URL": "http://nexus-proxy:11435",
+                                             "P2P_NODE_NEXUS_TOKEN_FILE": tok})
+            self.assertIsNotNone(cfg, err)
+            self.assertEqual((cfg["model_engine"], cfg["nexus_url"], cfg["nexus_token_file"]),
+                             (engine, "http://nexus-proxy:11435", tok))
+            # SECURITY: the token itself is never written into the config (CWE-798).
+            self.assertNotIn("n" * 40, json.dumps(cfg))
+
+    def test_unset_writes_nothing(self):
+        code, err, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_MODEL_ENGINE": "", "P2P_NODE_NEXUS_URL": "",
+                                         "P2P_NODE_NEXUS_TOKEN_FILE": ""})
+        self.assertIsNotNone(cfg, err)
+        for k in ("model_engine", "nexus_url", "nexus_token_file"):
+            self.assertNotIn(k, cfg)
+
+    def test_refused_values_and_other_languages(self):
+        tok = self._token_file()
+        bad = [
+            {"P2P_NODE_MODEL_ENGINE": v} for v in ("nexus-runtime", "Auto", "auto ", "vllm", "ollama,nexus-proxy")
+        ] + [
+            {"P2P_NODE_MODEL_ENGINE": "nexus-proxy"},  # forced without a token
+            {"P2P_NODE_NEXUS_URL": "http://nexus:11435/x?y"},
+            {"P2P_NODE_NEXUS_URL": 'http://a",\"x":"1'},
+            {"P2P_NODE_NEXUS_URL": "file:///etc/passwd"},
+            {"P2P_NODE_NEXUS_TOKEN_FILE": "relative/token"},
+            {"P2P_NODE_NEXUS_TOKEN_FILE": "/no/such/token"},
+            {"P2P_NODE_NEXUS_TOKEN_FILE": tok + ";id"},
+        ]
+        for extra in bad:
+            code, _, cfg = run_entrypoint({"P2P_NODE_LANG": "go", **extra})
+            self.assertNotEqual(code, 0, extra)
+            self.assertIsNone(cfg, extra)
+        code, _, cfg = run_entrypoint({"P2P_NODE_MODEL_ENGINE": "auto"})  # python
+        self.assertNotEqual(code, 0)
+        self.assertIsNone(cfg)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

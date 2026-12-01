@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "93f3497b00562a778f4a729fccc4e1a045b72f391cd89023d0199a0cc3db2f08",
+   "size": 1904
+  },
+  "command.txt": {
+   "sha256": "32e582005ffa409b454ece88a99edab84be16e64e5e838440b39db31d22b4321",
+   "size": 283
+  },
+  "environment.md": {
+   "sha256": "cb1a63955b68c46474024702d4bb1d5e13fb8652f3e41040f3f3bf920cca914f",
+   "size": 319
+  },
+  "logs/output.log": {
+   "sha256": "7d9b0882d51e8bd9fb18453bab65a64d074f0546241b76c0bb6774c22bf2516c",
+   "size": 502
+  },
+  "results/summary.txt": {
+   "sha256": "e7a687bc42a0899239d4051e405e3745455d34a52844e5bc0db3701b32cce1b7",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "375db7e074171622ddd933b233549b506871e657f31d52385fcb38f6f3785947",
+  "run_id": "2026-12-01_070415Z_entrypoint_04ba90c"
+ },
+ "run": {
+  "area": "nexus-live",
+  "branch_or_pr": "PR 648",
+  "collected_utc": "",
+  "commit": "3946d1b9228bf6564fe8c3e01437f8853a9c4245",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T07:11:48Z",
+  "dirty": false,
+  "duration_s": 2.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_071148Z_nexus-live_3946d1b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Nexus runtime thread, ADR-038 E1",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E1b Go node against a real nexus-proxy (P2P-AI profile, mock upstream)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

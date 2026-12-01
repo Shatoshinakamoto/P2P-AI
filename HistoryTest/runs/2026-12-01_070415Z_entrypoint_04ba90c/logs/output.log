@@ -1,0 +1,34 @@
+test_go_node_gets_compose_socket (__main__.ComposeSocket.test_go_node_gets_compose_socket) ... ok
+test_off_by_default_and_refused_elsewhere (__main__.ComposeSocket.test_off_by_default_and_refused_elsewhere) ... ok
+test_go_node_gets_the_engine_keys (__main__.ModelEngine.test_go_node_gets_the_engine_keys) ... ok
+test_refused_values_and_other_languages (__main__.ModelEngine.test_refused_values_and_other_languages) ... ok
+test_unset_writes_nothing (__main__.ModelEngine.test_unset_writes_nothing) ... ok
+test_go_node_roles (__main__.NodeRole.test_go_node_roles) ... ok
+test_refused_values_and_other_languages (__main__.NodeRole.test_refused_values_and_other_languages) ... ok
+test_tools_node_needs_no_ollama_or_models (__main__.NodeRole.test_tools_node_needs_no_ollama_or_models) ... ok
+test_open_join_accepts_an_empty_token_file_only (__main__.OpenJoinAndPinOnly.test_open_join_accepts_an_empty_token_file_only) ... ok
+test_open_join_refuses_a_token (__main__.OpenJoinAndPinOnly.test_open_join_refuses_a_token) ... ok
+test_open_join_writes_no_token_file (__main__.OpenJoinAndPinOnly.test_open_join_writes_no_token_file) ... ok
+test_pin_without_pin_only_is_unchanged (__main__.OpenJoinAndPinOnly.test_pin_without_pin_only_is_unchanged) ... ok
+test_refused_values (__main__.OpenJoinAndPinOnly.test_refused_values) ... ok
+test_without_open_join_a_token_is_still_required (__main__.OpenJoinAndPinOnly.test_without_open_join_a_token_is_still_required) ... ok
+test_ca_and_backup_pins (__main__.RustNodeTakesTheTlsBlock.test_ca_and_backup_pins) ... skipped 'needs a built Rust node (cargo build) and the openssl CLI'
+test_bad_values_exit_2_before_any_config_is_written (__main__.SelfTrainingSwitch.test_bad_values_exit_2_before_any_config_is_written) ... ok
+test_compose_passes_empty_sub_settings (__main__.SelfTrainingSwitch.test_compose_passes_empty_sub_settings) ... ok
+test_config_stays_valid_json_with_every_optional_line (__main__.SelfTrainingSwitch.test_config_stays_valid_json_with_every_optional_line) ... ok
+test_every_setting (__main__.SelfTrainingSwitch.test_every_setting) ... ok
+test_limits_are_accepted_and_agree_with_the_node (__main__.SelfTrainingSwitch.test_limits_are_accepted_and_agree_with_the_node) ... ok
+test_off_by_default_writes_no_block (__main__.SelfTrainingSwitch.test_off_by_default_writes_no_block) ... ok
+test_on_writes_eval_only_and_keeps_node_defaults (__main__.SelfTrainingSwitch.test_on_writes_eval_only_and_keeps_node_defaults) ... ok
+test_sub_setting_without_the_switch_is_refused (__main__.SelfTrainingSwitch.test_sub_setting_without_the_switch_is_refused) ... ok
+test_bad_value_refused (__main__.ServeMasterSwitch.test_bad_value_refused) ... ok
+test_default_and_values (__main__.ServeMasterSwitch.test_default_and_values) ... ok
+test_go_node_values (__main__.ServePublicNetwork.test_go_node_values) ... ok
+test_refused_values_and_other_languages (__main__.ServePublicNetwork.test_refused_values_and_other_languages) ... ok
+test_bad_lists_are_refused_before_any_config_is_written (__main__.TlsPins.test_bad_lists_are_refused_before_any_config_is_written) ... ok
+test_one_and_several_pins_are_written (__main__.TlsPins.test_one_and_several_pins_are_written) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 4.020s
+
+OK (skipped=1)

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c for t in test_volunteer_roles test_volunteer_options test_volunteer_setup_ps1 test_setup_images test_volunteer_hardware test_volunteer_join test_volunteer_ollama_pick; do echo "== $t"; python3 -I scripts/$t.py || exit 1; done; python3 -I scripts/volunteer_options.py check

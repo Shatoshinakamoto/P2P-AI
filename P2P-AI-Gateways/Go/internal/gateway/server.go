@@ -1721,6 +1721,12 @@ func (g *Gateway) Status() Map {
 		// (node_approval.go) they are already capped at the approved limits.
 		e := Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "trust": n.Trust().String(), "vram_gb": n.VRAMGB,
 			"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)}
+		if n.ModelEngine != "" {
+			e["model_engine"] = n.ModelEngine // ADR-038 E1 (node_model_engine.go)
+			if n.NexusVersion != "" {
+				e["nexus_version"] = n.NexusVersion
+			}
+		}
 		// state, per-device reserved/free memory, resident models, measured speed (scheduler.go)
 		for k, v := range g.Reg.schedStatusLocked(n) {
 			e[k] = v
