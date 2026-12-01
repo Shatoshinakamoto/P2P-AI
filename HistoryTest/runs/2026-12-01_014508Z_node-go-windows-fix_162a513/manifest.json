@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "83d1c7d64c86d269c30174772b095e7100b5f222d9b9e96a8eb8030140508367",
+   "size": 1484
+  },
+  "command.txt": {
+   "sha256": "8d8ab564767c3224add0c7b3cc046c25c76dd263e25805adf7404dd23195fa4b",
+   "size": 191
+  },
+  "environment.md": {
+   "sha256": "6868025acab022427598d21848dc4dde083589344c8ace331495a848eb00ff89",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "66e8e9218213142d97af6fe528a786e68f10d22700d2f206b60de87bc0f159f8",
+   "size": 881
+  },
+  "results/summary.txt": {
+   "sha256": "0bf45b419e55ffcc9234dfde10a3b5d0370cc316c1a80d0a9432adc2f33dc695",
+   "size": 232
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8df36443b1c65e2132a260251e4ded00c1119a358714f18aad95f4b41e5a1f42",
+  "run_id": "2026-12-01_012928Z_p3b-windows-fix_9781b68"
+ },
+ "run": {
+  "area": "node-go-windows-fix",
+  "branch_or_pr": "PR 643",
+  "collected_utc": "",
+  "commit": "162a513b",
+  "count_unit": "packages",
+  "date_utc": "2026-12-01T01:45:08Z",
+  "dirty": false,
+  "duration_s": 45.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_014508Z_node-go-windows-fix_162a513",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node suite after the Windows key-mode test fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

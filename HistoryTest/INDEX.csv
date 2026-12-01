@@ -1507,3 +1507,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_010839Z_desktop-options-fix_573b6ea,2026-12-01T01:08:39Z,desktop-options-fix,573b6ea,PR 643,cloud container,pass,24,0,0,Desktop model/view tests after moving node-role to the models group
 2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b,2026-12-01T01:27:35Z,p3-pc-local-ci,f0f7d1b,PR 643,user PC (Windows),fail,3,1,,local-ci on the owner's PC for PR 643 head f0f7d1bc
 2026-12-01_012928Z_p3b-windows-fix_9781b68,2026-12-01T01:29:28Z,p3b-windows-fix,9781b68,PR 643,cloud container,pass,6,0,2,Go gateway suite after the Windows socket-path fix
+2026-12-01_014423Z_p3-pc-local-ci_11562a9,2026-12-01T01:44:23Z,p3-pc-local-ci,11562a9,PR 643,user PC (Windows),fail,0,1,,local-ci on the owner's PC for PR 643 head 11562a9b
+2026-12-01_014508Z_node-go-windows-fix_162a513,2026-12-01T01:45:08Z,node-go-windows-fix,162a513,PR 643,cloud container,pass,12,0,0,Go node suite after the Windows key-mode test fix

@@ -1,0 +1,11 @@
+id: 2026-12-01_014508Z_node-go-windows-fix_162a513
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 45.3
+commit: 162a513b
+machine: cloud

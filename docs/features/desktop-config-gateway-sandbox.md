@@ -251,3 +251,6 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 * PC local checks on `f0f7d1bc`: 3 of 4, two P3b gateway tests failed on Windows (socket path rule):
   [2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b](../../HistoryTest/runs/2026-12-01_012735Z_p3-pc-local-ci_f0f7d1b/RUN.md); fixed and re-run:
   [2026-12-01_012928Z_p3b-windows-fix_9781b68](../../HistoryTest/runs/2026-12-01_012928Z_p3b-windows-fix_9781b68/RUN.md).
+* PC local checks on `11562a9b`: the built-in node's key-mode test failed on Windows (no POSIX modes):
+  [2026-12-01_014423Z_p3-pc-local-ci_11562a9](../../HistoryTest/runs/2026-12-01_014423Z_p3-pc-local-ci_11562a9/RUN.md); fixed and re-run:
+  [2026-12-01_014508Z_node-go-windows-fix_162a513](../../HistoryTest/runs/2026-12-01_014508Z_node-go-windows-fix_162a513/RUN.md).

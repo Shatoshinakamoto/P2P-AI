@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go`, as an argument list (no shell)
+bash -c go test ./... -count=1 2>&1 | grep -E "^(ok|FAIL|---)" ; GOOS=windows go vet ./... && echo windows-vet-ok
