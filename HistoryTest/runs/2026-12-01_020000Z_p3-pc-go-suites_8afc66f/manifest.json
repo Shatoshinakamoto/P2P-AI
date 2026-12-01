@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c5310b6627b8d38ec62fb7bd49886f37845d43264f2aab2d9f9b070fb7ff9910",
+   "size": 1892
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "69f11933c10216e961769c71501c1a70da0c8d99e8186a7216022aa05261f523",
+   "size": 136
+  },
+  "results/summary.txt": {
+   "sha256": "c0439a0136dbd71d2c4d46902c18117a7afe8804aaef29ff15ce06cc8b18bbdc",
+   "size": 239
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e5ad13555dccddf40cb9e65a72508716f53993e997aa30864b256904b0cd949e",
+  "run_id": "2026-12-01_014508Z_node-go-windows-fix_162a513"
+ },
+ "run": {
+  "area": "p3-pc-go-suites",
+  "branch_or_pr": "PR 643",
+  "collected_utc": "2026-12-01T01:50:15Z",
+  "commit": "8afc66f6",
+  "count_unit": "",
+  "date_utc": "2026-12-01T02:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_020000Z_p3-pc-go-suites_8afc66f",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 17,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node and gateway suites on the PC (Windows) at 8afc66f6",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
