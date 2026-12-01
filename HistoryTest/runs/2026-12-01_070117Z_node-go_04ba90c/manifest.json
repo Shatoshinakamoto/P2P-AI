@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e20076c3c8c8ba269a22e60e8c35a71b5dcc0820798f72c555c3eebddacd544f",
+   "size": 1593
+  },
+  "command.txt": {
+   "sha256": "cc72eec968c4d0e7946aedbf302308e843b9ff26411256222703fdc19200dac0",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "061449186742718a5424b449ef4420f8822c1d348f8cf86160c0eb1b6137f46c",
+   "size": 228
+  },
+  "logs/output.log": {
+   "sha256": "f3b7c9e57977d9062c4a6ef96d547a9ea476844fd9b0f340309c4b5a86a072ca",
+   "size": 1421
+  },
+  "results/summary.txt": {
+   "sha256": "f471f7e75d4512a658fb9de66204e3cdc9e2ac8e4fa55887a6201552e3b91b09",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d11335643bee359f3286c33684aa9e52ecdad0366df0fa282443e616b8ee348a",
+  "run_id": "2026-12-01_044536Z_p4-pc-manual-rerun_217e48f"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-o4myjw",
+  "collected_utc": "",
+  "commit": "04ba90c1e89d2d7326a2bfeecf4474e66298d24a",
+  "count_unit": "packages",
+  "date_utc": "2026-12-01T07:01:17Z",
+  "dirty": false,
+  "duration_s": 42.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_070117Z_node-go_04ba90c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Nexus runtime thread, ADR-038 E1a",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E1a Go node suite incl. Nexus model engine",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

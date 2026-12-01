@@ -128,4 +128,8 @@ main, P2P-AI profile version 1).
 
 - Go node unit tests `nexus_backend_test.go` (handshake shapes, routing, fallback, forced mode, token never logged,
   config checks) and the full Go node and gateway suites; entrypoint tests `scripts/test_node_entrypoint.py`
-  (`ModelEngine`). Runs archived under `HistoryTest/runs/` (see the PR for the folder names).
+  (`ModelEngine`). Cloud runs at commit 04ba90c, all pass:
+  - [HistoryTest/runs/2026-12-01_070117Z_node-go_04ba90c](../../HistoryTest/runs/2026-12-01_070117Z_node-go_04ba90c/RUN.md) (Go node, 12 packages)
+  - [HistoryTest/runs/2026-12-01_070209Z_gateway-go_04ba90c](../../HistoryTest/runs/2026-12-01_070209Z_gateway-go_04ba90c/RUN.md) (Go gateway, 6 packages)
+  - [HistoryTest/runs/2026-12-01_070415Z_entrypoint_04ba90c](../../HistoryTest/runs/2026-12-01_070415Z_entrypoint_04ba90c/RUN.md) (entrypoint, 28 tests)
+- Not yet run: a real NEXUS Engine proxy next to a node on the PC (planned with E1b, when the compose profile exists).

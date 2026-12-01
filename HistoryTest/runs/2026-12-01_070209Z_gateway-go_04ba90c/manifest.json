@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "22a552a5c5bf8c6b614ac6ae62a3541a3249993e12009172e16cb63dff10bc37",
+   "size": 1524
+  },
+  "command.txt": {
+   "sha256": "702e0c37d1f3dbfe49a261581447a05e5bfba3cd195f8d2c08abd92cd24be1b9",
+   "size": 133
+  },
+  "environment.md": {
+   "sha256": "67facea3ae4903d8604b23007a883479a6d0a6b7b2c8ad49945b03061b34915c",
+   "size": 231
+  },
+  "logs/output.log": {
+   "sha256": "c8ed646ed86dd7454df3a3a08c9e9a2851fbaa1467067674bd4cb106e78858fa",
+   "size": 587
+  },
+  "results/summary.txt": {
+   "sha256": "954684aa7aa603c1867138efadd1163da136accaef3aa2f68701b450dd54f37e",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cdd5975d5c629558e21c6523e4e1c63b10bb679bb9688904bbd1b249ed84b649",
+  "run_id": "2026-12-01_070117Z_node-go_04ba90c"
+ },
+ "run": {
+  "area": "gateway-go",
+  "branch_or_pr": "claude/project-thread-o4myjw",
+  "collected_utc": "",
+  "commit": "04ba90c1e89d2d7326a2bfeecf4474e66298d24a",
+  "count_unit": "packages",
+  "date_utc": "2026-12-01T07:02:09Z",
+  "dirty": false,
+  "duration_s": 125.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_070209Z_gateway-go_04ba90c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Nexus runtime thread, ADR-038 E1a",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E1a Go gateway suite incl. model_engine parsing",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

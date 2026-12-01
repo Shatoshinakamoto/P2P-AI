@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bdc7721f667d1ace68a0b2d1b925327c685ee6fa72caa1cd102c9b07b24ba510",
+   "size": 1479
+  },
+  "command.txt": {
+   "sha256": "76b9d5f59a218f1f1288fbb4f1cc405a4f97a7e37ec7eed5c61220c7fe9e11fd",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "655bdb4d1e433d65d3459b773cc12d5af55647dca56c76a3b9cf87271e58f048",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "5567b92a3684044369801b6c5e86ae43b1b4882ff4408bc8740cd4d8939dba8d",
+   "size": 3308
+  },
+  "results/summary.txt": {
+   "sha256": "f288e606fe32c66e8c2a6dd22a4fe47059f36488fff89325dd1416e52366bb85",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e2b75dd3ee77cfc6ba5999c36683fd8bc773fff1343ce9e96360dfad9b1f7c13",
+  "run_id": "2026-12-01_070209Z_gateway-go_04ba90c"
+ },
+ "run": {
+  "area": "entrypoint",
+  "branch_or_pr": "claude/project-thread-o4myjw",
+  "collected_utc": "",
+  "commit": "04ba90c1e89d2d7326a2bfeecf4474e66298d24a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T07:04:15Z",
+  "dirty": false,
+  "duration_s": 4.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_070415Z_entrypoint_04ba90c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 28,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Nexus runtime thread, ADR-038 E1a",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E1a node entrypoint tests incl. ModelEngine",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
