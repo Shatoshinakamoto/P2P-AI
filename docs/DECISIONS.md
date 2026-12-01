@@ -972,3 +972,60 @@ TandemForge and Nexus advert parsers refuse the ADR-037 fields `offers` and `tls
 * "Nexus first" never loses a model: the proxy fronts the same Ollama, and split sessions keep the C++ path.
 * A second engine under split sessions means a second decoder of untrusted frames to fuzz and keep in step.
 * NEXUS Desktop releases depend on pinned P2P-AI parts; a P2P-AI option reaches NEXUS Desktop with a version bump.
+
+## ADR-039 — Nodes Serving Several Upstreams (Main First or Parallel) and the Dev-Orchestrator Role with Class Slots
+
+* **Status:** Accepted 2026-12-01. O1 05:47Z (Dev-Orchestrator is a mode of the Go gateway), O2 05:47Z (classes
+  under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default), O4 05:48Z (a multi-OS tool node fills a place in
+  each OS it offers), O5 05:48Z (signed-in account, one per account, leases, standby list). Part F (the Dev-Orchestrator inside
+  the P2P-AI IDE with the owner's own sandbox OSes) added 05:50Z; O6 05:53Z (own sandboxes are extra, outside the 12 places), O7 05:54Z (the IDE
+  bundles the Go gateway as a sidecar with the shared desktop core crate). Pheonix added 06:22Z the
+  swarm-slot rule, Part G (two routing setups) and Part H (Codex Linux/macOS sandboxes); O9 06:34Z (a swarm entry node
+  takes one slot); O8 06:35Z (pjev-2b after a licence check,
+  optional size variants installed only on request and removable), O10 06:35Z (both: own pinned helpers by default, an installed Codex CLI opt-in). All
+  choices answered. Nothing is built.
+* **Deciders:** the maintainer; thread "Plan multi-gateway nodes and orchestrators".
+* **Sources:** maintainer request 2026-12-01; ADR-026 (NAT traversal), ADR-030 (accounts), ADR-034 (Go-only nodes),
+  ADR-037 (auto-join, node roles, `offers.sandbox`), ADR-038 (Nexus backends, stage worker, swarm grants);
+  [features/multi-upstream-dev-orchestrators-plan.md](features/multi-upstream-dev-orchestrators-plan.md).
+
+### Context
+
+A Go node serves exactly one gateway, and auto-join (ADR-037 P4) picks one. Volunteers with spare capacity cannot help
+a second gateway, and a personal developer who wants a well-rounded set of network nodes has to run a full public
+gateway.
+
+### Decision
+
+1. **Several upstreams per node** (default at most 4, at most 8), one session each, all feeding one scheduler in front
+   of the existing executor limit. Modes `main-first` (others are standby and run only while the main upstream is idle
+   or offline, the default) and `parallel` (weighted round robin). Bounded per-upstream queues that refuse at once when full, a
+   model-load guard, per-upstream work copies, trust and node keys.
+2. **Dev-Orchestrator**: a mode of the Go gateway (`GATEWAY_ROLE=dev-orchestrator`), an owner-only role for personal developers that gathers nodes through auto-join **slots**,
+   reached through p2preach (STUN, hole punching, relay). Nodes opt in (`help_dev_orchestrators`, default off).
+3. **Slot caps** (can only be lowered): big Nexus 10, big Ollama 5, medium Nexus 20, medium Ollama 10, small Nexus 40,
+   small Ollama 20, tools 12 places, 3 for each of Linux, Windows, macOS and universal (a multi-OS node fills one in each OS it
+   offers). Classes are measured
+   (`model_info`, digest, timed check), never believed. Classes: small under 30B, medium 30B
+   to under 600B, big 600B+ or Nexus stage/swarm nodes. Slots are leases released after 30 min idle; standby nodes
+   wait on a separate list; a Dev-Orchestrator is listed only for a signed-in account (ADR-030), one per account.
+4. Advert fields `role` and `open_slots` are accepted by every strict parser before any Dev-Orchestrator advertises.
+5. **In the P2P-AI IDE** (Part F, added 2026-12-01): a "Be a Dev-Orchestrator" switch runs the Go gateway in that
+   mode, and the owner supplies their own sandbox OSes and toolkits with the desktop setup app's sandbox options
+   (Linux image kinds, universal, Windows VM or Codex, engine, web). Own sandboxes are extra and never use the 12
+   tools places (O6); the IDE bundles the Go gateway as a
+   sidecar with the shared desktop core crate and sandbox pages, one install (O7).
+6. **Swarm slots:** up to half of each Nexus pool may be swarm entry nodes (a Nexus node with a fully connected sliced
+   swarm behind it); the entry node takes one slot (O9).
+7. **Routing (Part G):** two routing setups at once in the Dev-Orchestrator: 9router-style (combos, fallback, tiers,
+   RTK, built in Go) over Ollama nodes, with smart routing by a local typed-decision model (pjev-2b by default, optional sizes on request, O8), and Nexus routing over
+   Nexus nodes, including the mid-prompt injection relay to nodes that support it.
+8. **Codex sandboxes (Part H):** Go node backends `codex-linux` and `codex-macos` beside the ADR-036 Windows backend,
+   advertised in `offers.sandbox.backends`; the IDE runs them locally and can target nodes that offer them. Built as
+   our own pinned helpers by default, with an installed Codex CLI as an opt-in (O10).
+
+### Consequences
+
+Volunteers can share spare capacity safely; developers get a capped, balanced pool without a public gateway. New
+abuse surfaces (slot hogging, fake classes, fake adverts, Sybil orchestrators) are handled by caps, leases,
+measurement, signed adverts with pins and account-bound listing (plan section 6).
