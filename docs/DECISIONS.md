@@ -934,7 +934,7 @@ run's trust level (NIST AC-4, AC-6, CWE-269); allow-listed setup values (CWE-20)
 
 ## ADR-038 — Nexus Engine Preferred When Found, Sliced Split Sessions, P2P-AI Roles Inside NEXUS Desktop
 
-* **Status:** Proposed 2026-12-01. X5 answered 2026-12-01 05:08Z (separate workspace tab), X1 05:14Z (Nexus proxy always, native if proven), X2 05:15Z (both, stage worker first, then Nexus swarm protocol); X3-X4 wait for the maintainer.
+* **Status:** Proposed 2026-12-01. X5 answered 2026-12-01 05:08Z (separate workspace tab), X1 05:14Z (Nexus proxy always, native if proven), X2 05:15Z (both, stage worker first, then Nexus swarm protocol), X3 05:16Z (share code, Go sidecars); X4 waits for the maintainer.
 * **Deciders:** the maintainer; thread "Plan Nexus Engine as the network's runtime".
 * **Sources:** maintainer requests 2026-12-01 (Nexus over the Ollama distributed path when detected, Nexus used across
   the network, P2P-AI gateway and node with every desktop-app capability inside nexus-engine, a separate P2P-AI tab
@@ -958,7 +958,7 @@ TandemForge and Nexus advert parsers refuse the ADR-037 fields `offers` and `tls
    `P2PGPU-PLAN-V1`; the gateway picks `engine: auto|nexus|cpp` per pipeline inside the signed plan, Nexus first,
    C++ as fallback. Then (phase E10) Nexus's own swarm protocol between peers named in a gateway-signed swarm
    grant, spec reviewed before code; engine `nexus-swarm`.
-3. **X3:** NEXUS Desktop carries the P2P-AI node and gateway by sharing code (the P2P-AI desktop core crate and setup
+3. **X3 (answered 2026-12-01):** NEXUS Desktop carries the P2P-AI node and gateway by sharing code (the P2P-AI desktop core crate and setup
    pages at pinned versions, the Go binaries as checked sidecars), not by porting them; node and gateway stay Go.
 4. **X4:** after tool-loop savings, sweep jobs are the first Nexus capability on the network.
 5. **X5 (answered 2026-12-01):** the P2P-AI pages sit in NEXUS Desktop as a separate "P2P-AI Network" workspace tab with its own menu.
