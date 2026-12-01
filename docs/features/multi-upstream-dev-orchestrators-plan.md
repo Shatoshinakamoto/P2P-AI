@@ -3,7 +3,7 @@
 Status: **accepted 2026-12-01, nothing built.** The maintainer answered every choice (section 8): O1 05:47Z (mode of
 the Go gateway), O2 05:47Z (under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default), O4 05:48Z (a multi-OS
 tool node fills a place in each OS), O5 05:48Z (signed-in account, one each, leases, standby list). Pheonix added Part F (the Dev-Orchestrator inside
-the P2P-AI IDE with the owner's own sandbox OSes) at 05:50Z; its choices O6-O7 are open. Decision
+the P2P-AI IDE with the owner's own sandbox OSes) at 05:50Z; O6 answered 05:53Z (own sandboxes are extra, outside the caps); O7 is open. Decision
 record: [ADR-039](../DECISIONS.md) (accepted). This plan **extends** ADR-037 (desktop setup, auto-join with the
 certificate pin in the signed advert, node roles `models | tools | both`, `offers.sandbox`), ADR-026 (STUN, rendezvous
 and relay) and ADR-038 (Nexus as the network's runtime: Nexus proxy and native backends, stage worker, swarm protocol).
@@ -290,8 +290,8 @@ flowchart LR
   because files then never leave the computer.
 * **Run and test:** the IDE's two local runners stay as they are. Run and test gains a third choice, "My
   Dev-Orchestrator", which sends the run to the gateway sidecar so it can use the Windows or universal sandboxes too.
-* **Choice O6** decides whether the owner's own sandboxes take some of the 12 tools places; **choice O7** decides how
-  the IDE carries the gateway.
+* **Own sandboxes are extra (choice O6, answered 2026-12-01):** they never take any of the 12 tools places, which stay
+  for volunteer nodes. **Choice O7** decides how the IDE carries the gateway.
 
 ### 5a.3 Security of Part F
 
@@ -347,7 +347,7 @@ full tools pool, and the relay list. Records go to `HistoryTest/`. PRs merge in 
 | O2 | Where are the model class lines? | **Answered 2026-12-01 05:47Z:** small under 30B, medium 30B to under 600B, big 600B+ or Nexus stage/swarm nodes | Small up to 14B, medium 14B-200B, big over 200B |
 | O3 | Default for nodes with several upstreams? | **Answered 2026-12-01 05:48Z:** main first, others on standby (both modes available) | Parallel by default |
 | O4 | How does a Linux + Windows tool node count? | **Answered 2026-12-01 05:48Z:** it fills a place in each OS it offers (node capacity counted once) | One slot, counted toward the OS that needs it |
-| O6 | Do the owner's own sandboxes in the IDE take tools places? | Outside the caps: own sandboxes are extra and private; the 12 places stay for volunteer nodes | Own sandboxes fill their OS's places first, so fewer volunteers are taken |
+| O6 | Do the owner's own sandboxes in the IDE take tools places? | **Answered 2026-12-01 05:53Z:** outside the caps: own sandboxes are extra and private; the 12 places stay for volunteer nodes | Own sandboxes fill their OS's places first, so fewer volunteers are taken |
 | O7 | How does the IDE carry the Dev-Orchestrator? | Bundle the Go gateway as a sidecar plus the shared desktop core crate and sandbox pages (one install) | The IDE drives the P2P-AI desktop app when it is installed (two apps) |
 | O5 | Who can advertise a Dev-Orchestrator? | **Answered 2026-12-01 05:48Z:** signed-in account (ADR-030), one per account, standby nodes on a separate list, idle slots released after 30 min | Anyone with a signing key |
 
