@@ -940,7 +940,8 @@ run's trust level (NIST AC-4, AC-6, CWE-269); allow-listed setup values (CWE-20)
   the P2P-AI IDE with the owner's own sandbox OSes) added 05:50Z; O6 05:53Z (own sandboxes are extra, outside the 12 places), O7 05:54Z (the IDE
   bundles the Go gateway as a sidecar with the shared desktop core crate). Pheonix added 06:22Z the
   swarm-slot rule, Part G (two routing setups) and Part H (Codex Linux/macOS sandboxes); O9 06:34Z (a swarm entry node
-  takes one slot); O8 and O10 open. Nothing is built.
+  takes one slot); O8 06:35Z (pjev-2b after a licence check,
+  optional size variants installed only on request and removable); O10 open. Nothing is built.
 * **Deciders:** the maintainer; thread "Plan multi-gateway nodes and orchestrators".
 * **Sources:** maintainer request 2026-12-01; ADR-026 (NAT traversal), ADR-030 (accounts), ADR-034 (Go-only nodes),
   ADR-037 (auto-join, node roles, `offers.sandbox`), ADR-038 (Nexus backends, stage worker, swarm grants);
@@ -975,7 +976,7 @@ gateway.
 6. **Swarm slots:** up to half of each Nexus pool may be swarm entry nodes (a Nexus node with a fully connected sliced
    swarm behind it); the entry node takes one slot (O9).
 7. **Routing (Part G):** two routing setups at once in the Dev-Orchestrator: 9router-style (combos, fallback, tiers,
-   RTK, built in Go) over Ollama nodes, with smart routing by a local typed-decision model (O8), and Nexus routing over
+   RTK, built in Go) over Ollama nodes, with smart routing by a local typed-decision model (pjev-2b by default, optional sizes on request, O8), and Nexus routing over
    Nexus nodes, including the mid-prompt injection relay to nodes that support it.
 8. **Codex sandboxes (Part H):** Go node backends `codex-linux` and `codex-macos` beside the ADR-036 Windows backend,
    advertised in `offers.sandbox.backends`; the IDE runs them locally and can target nodes that offer them (how they are

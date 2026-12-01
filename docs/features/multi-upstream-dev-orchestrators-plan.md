@@ -6,7 +6,7 @@ tool node fills a place in each OS), O5 05:48Z (signed-in account, one each, lea
 the P2P-AI IDE with the owner's own sandbox OSes) at 05:50Z; O6 answered 05:53Z (own sandboxes are extra, outside the caps), O7 05:54Z (the IDE bundles the Go gateway as a
 sidecar with the shared desktop core crate). Pheonix added at 06:22Z the swarm-slot rule (section 4.2), Part G (two
 routing setups at once: 9router-style over Ollama nodes with a local decision model, Nexus routing over Nexus nodes)
-and Part H (Codex sandboxes for Linux and macOS on nodes, and Codex sandboxes in the IDE); O9 answered 06:34Z (a swarm entry node takes one slot); O8 and O10 are open. Decision
+and Part H (Codex sandboxes for Linux and macOS on nodes, and Codex sandboxes in the IDE); O9 answered 06:34Z (a swarm entry node takes one slot); O8 06:35Z (pjev-2b after a licence check, plus optional size variants); O10 is open. Decision
 record: [ADR-039](../DECISIONS.md) (accepted). This plan **extends** ADR-037 (desktop setup, auto-join with the
 certificate pin in the signed advert, node roles `models | tools | both`, `offers.sandbox`), ADR-026 (STUN, rendezvous
 and relay) and ADR-038 (Nexus as the network's runtime: Nexus proxy and native backends, stage worker, swarm protocol).
@@ -355,7 +355,13 @@ flowchart LR
 * **Smart routing with a local decision model.** The gateway asks a small typed-decision model, running on the
   owner's own computer, typed questions such as "which combo: coding / reasoning / chat / vision", "small, medium or
   big class", "needs tools: yes/no". It reads the probabilities; under the confidence line (default 0.9) it falls back
-  to the plain combo rules. The model's choice is choice **O8**. Prompts sent to it never leave the computer.
+  to the plain combo rules. Prompts sent to it never leave the computer.
+* **Decision model sizes (choice O8, answered 2026-12-01 06:35Z).** Default: **pjev-2b**, after its licence is
+  checked; plain combo rules until it is installed or if the licence does not allow use. **Optional size variants**
+  (smaller and larger Jev-style models, as open weights appear; today only the 2B is open) are listed in the IDE's
+  Routing page and the installer but are **not installed unless the owner picks them**; each installed size can be
+  **removed** again (files deleted, the router falls back to the next installed size, then to rules). Downloads are
+  pinned by SHA-256 and checked before use; no model is fetched without the owner's click.
 * **Nexus setup.** The gateway passes Nexus-only request fields (`nexus_inject`, Nexus combo names, tool-route hints)
   **only** to nodes that advertise the matching Nexus feature, and relays mid-prompt injections: the IDE calls the
   gateway's inject route with the session id, the gateway sends a signed `inject` command over the node link to the
@@ -474,7 +480,7 @@ full tools pool, and the relay list. Records go to `HistoryTest/`. PRs merge in 
 | O4 | How does a Linux + Windows tool node count? | **Answered 2026-12-01 05:48Z:** it fills a place in each OS it offers (node capacity counted once) | One slot, counted toward the OS that needs it |
 | O6 | Do the owner's own sandboxes in the IDE take tools places? | **Answered 2026-12-01 05:53Z:** outside the caps: own sandboxes are extra and private; the 12 places stay for volunteer nodes | Own sandboxes fill their OS's places first, so fewer volunteers are taken |
 | O7 | How does the IDE carry the Dev-Orchestrator? | **Answered 2026-12-01 05:54Z:** bundle the Go gateway as a sidecar plus the shared desktop core crate and sandbox pages (one install) | The IDE drives the P2P-AI desktop app when it is installed (two apps) |
-| O8 | Which local model does smart routing use? | pjev-2b (open Jev-style 2B) after a licence check, run locally; plain combo rules until it is installed or if the licence fails | A small general model (for example qwen2.5 1.5B) asked to classify; or no default model, the owner picks one |
+| O8 | Which local model does smart routing use? | **Answered 2026-12-01 06:35Z:** pjev-2b, plus optional size variants installed only on request and removable; (open Jev-style 2B) after a licence check, run locally; plain combo rules until it is installed or if the licence fails | A small general model (for example qwen2.5 1.5B) asked to classify; or no default model, the owner picks one |
 | O9 | How does a swarm count in the Nexus slots? | **Answered 2026-12-01 06:34Z:** the swarm's entry node takes one slot; up to half of each Nexus pool may be swarm entry nodes | Every swarm member takes its own slot |
 | O10 | How do nodes and the IDE get Codex's Linux and macOS sandboxes? | Our own pinned helpers built from Codex's crates (as for Windows, ADR-036) | Use an installed Codex CLI (`codex sandbox linux/macos`), which changes every week |
 | O5 | Who can advertise a Dev-Orchestrator? | **Answered 2026-12-01 05:48Z:** signed-in account (ADR-030), one per account, standby nodes on a separate list, idle slots released after 30 min | Anyone with a signing key |
