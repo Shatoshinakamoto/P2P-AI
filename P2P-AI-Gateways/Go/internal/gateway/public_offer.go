@@ -164,7 +164,7 @@ func offerDecode(dec *json.Decoder, depth int) (any, error) {
 
 var offerFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true,
 	"issued_at": true, "expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true,
-	"offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "offers": true, "sig": true}
+	"offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "offers": true, "tls_pin_sha256": true, "sig": true}
 
 // offerAdvert is the part of a verified advert the hub choice needs.
 type offerAdvert struct {
@@ -199,6 +199,9 @@ func offerReachOK(v any, urlOK func(string) bool) bool {
 	}
 	return true
 }
+
+// offerPinRe is the exact form of tls_pin_sha256 (ADR-037 P4): SHA-256 as 64 lowercase hex.
+var offerPinRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // offerOffersOK checks the optional offers object (ADR-037 P3c, decentralized/protocol/src/advert.ts checkOffers):
 // exactly the key "sandbox", a boolean. SECURITY: closed key set and type (CWE-20); a signed hint, never a right.
@@ -323,6 +326,12 @@ func verifyOfferAdvert(text string, now int64, allowPrivate bool) (*offerAdvert,
 	}
 	if ov, has := m["offers"]; has && !offerOffersOK(ov) {
 		return nil, "bad_shape"
+	}
+	if pv, has := m["tls_pin_sha256"]; has {
+		// SECURITY: exactly 64 lowercase hex (ADR-037 P4, decentralized/protocol/src/advert.ts, CWE-20).
+		if pin, ok := pv.(string); !ok || !offerPinRe.MatchString(pin) {
+			return nil, "bad_shape"
+		}
 	}
 	claimedID, _ := m["gateway_id"].(string) // checked against the key below
 	for _, k := range []string{"api", "attach", "probe"} {

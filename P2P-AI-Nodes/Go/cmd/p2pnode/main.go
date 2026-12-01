@@ -4,6 +4,14 @@
 //	                        existing one, print the node's peer id and exit. The volunteer setup uses it to name
 //	                        the gateway's own tools node (GATEWAY_LOCAL_TOOL_PEERS, ADR-037 P3) before it starts.
 //	                        Only the public peer id is printed, never the key (CWE-532).
+//	p2pnode --config F --join-pick
+//	                        ADR-037 P4: run discovery once (the config must say discovery "auto"), pick the best open
+//	                        gateway by the auto-mode rule and print it as key=value lines (attach, gateway_id,
+//	                        public_key, tls_pin, relays, advert_id, median_ms), then exit. Never connects for work
+//	                        and never prints a token (there is none). The volunteer setup (--join auto) uses it once
+//	                        and locks the node's relay to the gateway it picked. Exit 0 picked, 1 none qualifies,
+//	                        2 bad config. Every printed value comes from a verified, signed advert and was checked
+//	                        again here against its exact format, so a line cannot carry extra text (CWE-93, CWE-345).
 package main
 
 import (
@@ -28,6 +36,7 @@ func run() int {
 	caps := fs.Bool("print-capabilities", false, "print capabilities and exit")
 	ver := fs.Bool("version", false, "print version")
 	keygen := fs.String("keygen", "", "create (or read) the identity key in this file, print the peer id and exit")
+	joinPick := fs.Bool("join-pick", false, "pick the best open gateway once (needs discovery=auto), print it as key=value lines and exit")
 	disc := fs.Bool("discover", false, "list gateways found through the configured discovery directories, ranked by latency, and exit (needs discovery=suggest)")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return 2
@@ -63,6 +72,9 @@ func run() int {
 		b, _ := json.MarshalIndent(map[string]any{"gateways": list, "rejected": rejected}, "", " ")
 		fmt.Println(string(b))
 		return 0
+	}
+	if *joinPick {
+		return pickOnce(cfg)
 	}
 	auto := cfg.Discovery == "auto"
 	base := cfg // the config as written (no gateway yet): every re-selection starts from it
@@ -165,4 +177,29 @@ func pickGateway(base node.Config, stop <-chan struct{}) (node.Config, string, b
 			wait *= 2
 		}
 	}
+}
+
+// pickOnce is --join-pick: one discovery round with the auto-mode rule, printed as key=value lines for the volunteer
+// setup. Returns the exit code (0 picked, 1 nothing qualifies, 2 config not auto).
+// Security: ResolveAuto keeps only verified, probed, open gateways (CWE-345); each value is re-checked here against a
+// strict pattern before printing so no line break or shell text can reach the caller's parser (CWE-93, CWE-20).
+func pickOnce(cfg node.Config) int {
+	if cfg.Discovery != "auto" {
+		fmt.Fprintln(os.Stderr, `--join-pick needs "discovery": "auto" and "discovery_directories" in the config`)
+		return 2
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	got, pick, err := node.ResolveAuto(ctx, cfg, time.Now, nil, false)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
+		return 1
+	}
+	lines, err := node.JoinPickLines(got, pick)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
+		return 1
+	}
+	fmt.Print(lines)
+	return 0
 }

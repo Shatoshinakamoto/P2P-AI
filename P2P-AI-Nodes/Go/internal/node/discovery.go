@@ -89,6 +89,12 @@ type DiscoveryEntry struct {
 	NodePublicKey string `json:"node_public_key"`
 	// OffersSandbox is the advert's signed offers.sandbox (ADR-037 P3c): the gateway runs tools itself.
 	OffersSandbox bool `json:"offers_sandbox"`
+	// TLSPin is the advert's signed tls_pin_sha256 (ADR-037 P4): SHA-256 of the gateway's TLS leaf, "" when absent.
+	// A node that auto-joins puts it in tls.pin_sha256 so a gateway with its own private CA can still be checked.
+	TLSPin string `json:"tls_pin_sha256"`
+	// Relays are the advert's relay URLs (ADR-026) when the attach address is a relay name, else empty; a caller
+	// such as the volunteer setup (--join auto) passes them on as the relays to dial through.
+	Relays []string `json:"relays"`
 }
 
 // validateDiscoveryConfig checks the discovery keys. SECURITY: "auto" is refused until it exists, so a
@@ -332,7 +338,10 @@ type advert struct {
 	ClientAccess *clientAccess
 	// OffersSandbox is the advert's signed offers.sandbox (ADR-037 P3c): the gateway runs its own sandbox. A hint for
 	// choosing a gateway, never a right; false when the field is absent.
-	OffersSandbox            bool
+	OffersSandbox bool
+	// TLSPin is the advert's signed tls_pin_sha256 (ADR-037 P4): SHA-256 (64 lowercase hex) of the DER leaf the
+	// gateway serves; "" when absent. Signed, so a directory cannot swap it (CWE-345).
+	TLSPin                   string
 	API, Attach, Probe       string
 	Seq, IssuedAt, ExpiresAt int64
 	Models                   []string
@@ -340,7 +349,7 @@ type advert struct {
 }
 
 var advertFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true, "issued_at": true,
-	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "offers": true, "sig": true}
+	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "offers": true, "tls_pin_sha256": true, "sig": true}
 
 // clientAccess is the optional client_access object (decentralized/protocol/src/advert.ts is the reference).
 type clientAccess struct {
@@ -532,6 +541,14 @@ func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
 		}
 		a.OffersSandbox = sb
 	}
+	if pv, has := m["tls_pin_sha256"]; has {
+		// SECURITY: exactly 64 lowercase hex (advert.ts, CWE-20); the pin is only as good as its exact form (CWE-295).
+		pin, isStr := pv.(string)
+		if !isStr || !hex64.MatchString(pin) {
+			return nil, "bad_shape"
+		}
+		a.TLSPin = pin
+	}
 	claimedID, _ := m["gateway_id"].(string) // checked against the key below; a mismatch fails closed there
 	for k, dst := range map[string]*string{"api": &a.API, "attach": &a.Attach, "probe": &a.Probe} {
 		s, _ := ep[k].(string)
@@ -675,6 +692,36 @@ func discoveryClient(allowPrivate bool, tlsCfg *tls.Config) *http.Client {
 	return &http.Client{Transport: tr, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
 
+// relaysFor returns the advert's relays when its attach address is a relay name, else an empty list (never nil, so
+// the JSON shows []). The relay URLs passed the same endpoint rules as the advert (adReach).
+func relaysFor(a *advert) []string {
+	if isReachHost(a.Attach) {
+		return append([]string{}, a.Relays...)
+	}
+	return []string{}
+}
+
+// pinnedProbeClient returns c unchanged for an advert without a pin, else a copy whose TLS trusts only the leaf with
+// that SHA-256 (ADR-037 P4): the same check the node uses when it joins, so a gateway with its own private CA can be
+// probed, and a probe answered by any other certificate fails. The dialer (address policy), timeouts and redirect
+// rule are kept. SECURITY: the pin comes from the verified, signed advert (CWE-345, CWE-295); a client whose
+// transport is not an *http.Transport is returned unchanged and so keeps full chain verification.
+func pinnedProbeClient(c *http.Client, pin string) *http.Client {
+	tr, ok := c.Transport.(*http.Transport)
+	if pin == "" || !ok {
+		return c
+	}
+	t2 := tr.Clone()
+	var certs []tls.Certificate
+	if tr.TLSClientConfig != nil {
+		certs = tr.TLSClientConfig.Certificates
+	}
+	t2.TLSClientConfig = pinOnlyTLS([]string{pin}, certs)
+	c2 := *c
+	c2.Transport = t2
+	return &c2
+}
+
 func getLimited(ctx context.Context, c *http.Client, u string, max int64) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
@@ -754,7 +801,7 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 			}
 			out = append(out, DiscoveryEntry{GatewayID: id, API: a.API, Attach: a.Attach, Enrollment: a.Enrollment, Region: a.Region,
 				TermsURL: a.TermsURL, Models: a.Models, MedianMS: ms, PublicKey: a.PublicKey,
-				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, OffersSandbox: a.OffersSandbox})
+				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, OffersSandbox: a.OffersSandbox, TLSPin: a.TLSPin, Relays: relaysFor(a)})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -769,6 +816,7 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 // probeMedian sends n probes with fresh nonces, times each round trip itself and returns the median in
 // milliseconds. One bad or missing answer fails the gateway.
 func probeMedian(ctx context.Context, c *http.Client, a *advert, n int, now func() time.Time) (float64, bool) {
+	pc := pinnedProbeClient(c, a.TLSPin)
 	var rtts []float64
 	for i := 0; i < n; i++ {
 		nb := make([]byte, 16)
@@ -777,7 +825,7 @@ func probeMedian(ctx context.Context, c *http.Client, a *advert, n int, now func
 		}
 		nonce := hex.EncodeToString(nb)
 		start := time.Now()
-		body, err := getLimited(ctx, c, a.Probe+"?nonce="+nonce, discProbeMaxBytes)
+		body, err := getLimited(ctx, pc, a.Probe+"?nonce="+nonce, discProbeMaxBytes)
 		rtt := time.Since(start)
 		if err != nil || !verifyProbeReply(bytes.TrimSpace(body), nonce, a, now().Unix()) {
 			return 0, false
@@ -950,6 +998,10 @@ func ReselectAutoWith(ctx context.Context, cfg Config, currentID string, now fun
 	cfg.GatewayURL = strings.TrimRight(pick.Attach, "/")
 	cfg.GatewayID = pick.NodeGatewayID
 	cfg.GatewayPublicKeyHex = pick.NodePublicKey
+	// ADR-037 P4: a gateway that pins its certificate in the signed advert is trusted by that pin alone (its own
+	// private CA is unknown here); one without a pin is checked against the usual roots. The pin of an earlier
+	// gateway never carries over (auto mode refuses an operator pin, ParseConfig). SECURITY: CWE-295, CWE-345.
+	cfg.TLS.PinSHA256, cfg.TLS.PinOnly = pick.TLSPin, pick.TLSPin != ""
 	if !hex64.MatchString(cfg.GatewayPublicKeyHex) || !nodeIDRe.MatchString(cfg.GatewayID) {
 		return cfg, DiscoveryEntry{}, false, errors.New("advertised gateway identity is malformed")
 	}
@@ -959,4 +1011,37 @@ func ReselectAutoWith(ctx context.Context, cfg Config, currentID string, now fun
 		}
 	}
 	return cfg, pick, true, nil
+}
+
+// joinPickURL is the exact shape a printed attach or relay URL must have: https, a host name or address, an optional
+// port and path, and none of the characters a shell or a line-based parser treats specially.
+var joinPickURL = regexp.MustCompile(`^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]{0,200})?$`)
+
+// JoinPickLines formats the gateway ResolveAuto picked as the key=value lines `p2pnode --join-pick` prints (ADR-037
+// P4): attach, gateway_id, public_key, tls_pin ("" without one), relays (comma list, "" without), advert_id and
+// median_ms. cfg is ResolveAuto's result, pick its entry.
+// Errors when any value is not in its exact format.
+// Security: every value is matched against a strict pattern before it is printed, so a hostile advert that slipped a
+// line break or shell text into a field cannot inject a line into the volunteer setup's parser (CWE-93, CWE-20).
+func JoinPickLines(cfg Config, pick DiscoveryEntry) (string, error) {
+	if !joinPickURL.MatchString(cfg.GatewayURL) || !nodeIDRe.MatchString(cfg.GatewayID) || !hex64.MatchString(cfg.GatewayPublicKeyHex) {
+		return "", errors.New("picked gateway has a malformed address or identity")
+	}
+	if pick.TLSPin != "" && !hex64.MatchString(pick.TLSPin) {
+		return "", errors.New("picked gateway has a malformed certificate pin")
+	}
+	if !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(pick.GatewayID) {
+		return "", errors.New("picked gateway has a malformed advert id")
+	}
+	for _, r := range pick.Relays {
+		if !joinPickURL.MatchString(strings.TrimRight(r, "/")) {
+			return "", errors.New("picked gateway has a malformed relay")
+		}
+	}
+	relays := make([]string, 0, len(pick.Relays))
+	for _, r := range pick.Relays {
+		relays = append(relays, strings.TrimRight(r, "/"))
+	}
+	return fmt.Sprintf("attach=%s\ngateway_id=%s\npublic_key=%s\ntls_pin=%s\nrelays=%s\nadvert_id=%s\nmedian_ms=%.0f\n",
+		cfg.GatewayURL, cfg.GatewayID, cfg.GatewayPublicKeyHex, pick.TLSPin, strings.Join(relays, ","), pick.GatewayID, pick.MedianMS), nil
 }

@@ -586,3 +586,161 @@ func TestOffersMatchSharedVectors(t *testing.T) {
 		t.Fatal("plain advert should verify without a sandbox offer")
 	}
 }
+
+// ADR-037 P4 (2026-12-01): the pinned vector verifies with its tls_pin_sha256; every malformed pin fails with the
+// reference code; a plain advert has no pin.
+func TestTLSPinMatchSharedVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Now     int64                                `json:"now"`
+		Plain   string                               `json:"advert"`
+		Pinned  string                               `json:"advert_tls_pin"`
+		Refused []struct{ Name, Error, Text string } `json:"advert_tls_pin_refused"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	if a, code := verifyAdvert(v.Pinned, v.Now, false); a == nil || a.TLSPin != strings.Repeat("ab", 32) || !a.OffersSandbox {
+		t.Fatalf("pinned vector refused or without its pin: %s", code)
+	}
+	if len(v.Refused) != 6 {
+		t.Fatalf("want 6 refused cases, got %d", len(v.Refused))
+	}
+	for _, r := range v.Refused {
+		if _, code := verifyAdvert(r.Text, v.Now, false); code != r.Error {
+			t.Errorf("%s: got %q, want %q", r.Name, code, r.Error)
+		}
+	}
+	if p, _ := verifyAdvert(v.Plain, v.Now, false); p == nil || p.TLSPin != "" {
+		t.Fatal("plain advert should verify without a pin")
+	}
+}
+
+// ADR-037 P4 (2026-12-01): pin-only trust. A server whose certificate no root trusts is reached only with pin_only and
+// the right leaf pin; a wrong pin or a chain check fails; the config rules refuse pin_only without a pin, with ca_file,
+// and any operator pin in auto mode.
+func TestPinOnlyTLS(t *testing.T) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("{}")) }))
+	defer srv.Close()
+	sum := sha256.Sum256(srv.Certificate().Raw)
+	pin := hex.EncodeToString(sum[:])
+	get := func(tc TLSConfig) error {
+		c, err := NewClient(srv.URL, tc, 5*time.Second)
+		if err != nil {
+			return err
+		}
+		resp, err := c.hc.Get(srv.URL + "/")
+		if err == nil {
+			resp.Body.Close()
+		}
+		return err
+	}
+	if err := get(TLSConfig{PinSHA256: pin, PinOnly: true}); err != nil {
+		t.Fatalf("pin-only with the right pin: %v", err)
+	}
+	if err := get(TLSConfig{PinSHA256: strings.Repeat("ab", 32), PinOnly: true}); err == nil {
+		t.Fatal("pin-only accepted a wrong pin")
+	}
+	if err := get(TLSConfig{PinSHA256: pin}); err == nil {
+		t.Fatal("a pin without pin_only skipped the chain check")
+	}
+	for name, tc := range map[string]TLSConfig{
+		"no pin":       {PinOnly: true},
+		"with ca_file": {PinOnly: true, PinSHA256: pin, CAFile: "ca.pem"},
+	} {
+		if err := validateTLSConfig("https://gw.example.org", tc); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	base := `{"node_name":"n","discovery":"auto","discovery_directories":["https://dir.example.org"],"ollama_url":"http://127.0.0.1:11434",`
+	for _, tls := range []string{`"tls":{"pin_sha256":"` + pin + `"}}`, `"tls":{"pin_only":true}}`} {
+		if _, err := ParseConfig([]byte(base + tls)); err == nil || !strings.Contains(err.Error(), "pin") {
+			t.Errorf("auto mode with an operator pin %s: %v", tls, err)
+		}
+	}
+}
+
+// ADR-037 P4: auto mode joins a pinned gateway by its advertised pin (pin-only), the probe checks the same pin, and an
+// advert whose pin does not match the served certificate fails its probe.
+func TestResolveAutoUsesAdvertPin(t *testing.T) {
+	gw := newTestGW(t, 4, 0)
+	sum := sha256.Sum256(gw.srv.Certificate().Raw)
+	pin := hex.EncodeToString(sum[:])
+	mk := func(p string) string {
+		return gw.advert(t, func(m map[string]any) {
+			m["enrollment"], m["node_gateway_id"], m["node_public_key"] = "open", "pinned-gw", strings.Repeat("ab", 32)
+			m["tls_pin_sha256"] = p
+		})
+	}
+	now := func() time.Time { return time.Unix(dNow, 0) }
+	dir := dirServer(t, mk(pin))
+	cfg := discCfg(dir.URL)
+	cfg.Discovery, cfg.DiscoveryProbes = "auto", 2
+	got, pick, err := ResolveAuto(context.Background(), cfg, now, trustClient(dir), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pick.TLSPin != pin || got.TLS.PinSHA256 != pin || !got.TLS.PinOnly || got.GatewayID != "pinned-gw" {
+		t.Fatalf("pin not applied: %+v / %+v", got.TLS, pick)
+	}
+	if err := validateTLSConfig(got.GatewayURL, got.TLS); err != nil {
+		t.Fatalf("resolved TLS settings invalid: %v", err)
+	}
+	// SECURITY: a pin that does not match the served leaf fails the probe, although the chain is trusted (CWE-295).
+	wrong := dirServer(t, mk(strings.Repeat("cd", 32)))
+	cfg.DiscoveryDirectories = []string{wrong.URL}
+	list, rejected := Discover(context.Background(), cfg, now, trustClient(wrong), true)
+	if len(list) != 0 || rejected[gw.id] != "probe failed" {
+		t.Fatalf("mismatched pin not refused: %v %v", list, rejected)
+	}
+	// A later pick without a pin clears the earlier pin (no carry-over).
+	plain := newTestGW(t, 5, 0)
+	pdir := dirServer(t, plain.advert(t, func(m map[string]any) {
+		m["enrollment"], m["node_gateway_id"], m["node_public_key"] = "open", "plain-gw", strings.Repeat("cd", 32)
+	}))
+	got.DiscoveryDirectories = []string{pdir.URL}
+	again, _, changed, err := ReselectAutoWith(context.Background(), got, "", now, trustClient(pdir), true, NewGatewayHistory())
+	if err != nil || !changed || again.TLS.PinSHA256 != "" || again.TLS.PinOnly {
+		t.Fatalf("pin carried over: %+v changed=%v err=%v", again.TLS, changed, err)
+	}
+}
+
+// ADR-037 P4: --join-pick prints exactly seven key=value lines from the verified pick, and refuses a value that is
+// not in its exact format (a line break or shell text cannot reach the setup's parser, CWE-93).
+func TestJoinPickLines(t *testing.T) {
+	cfg := Defaults()
+	cfg.GatewayURL, cfg.GatewayID, cfg.GatewayPublicKeyHex = "https://gw.example.org:8443", "gw-1", strings.Repeat("ab", 32)
+	pick := DiscoveryEntry{GatewayID: strings.Repeat("0f", 20), TLSPin: strings.Repeat("cd", 32), MedianMS: 41.6,
+		Relays: []string{"https://relay-a.example.org/", "https://relay-b.example.org:8443"}}
+	got, err := JoinPickLines(cfg, pick)
+	want := "attach=https://gw.example.org:8443\ngateway_id=gw-1\npublic_key=" + strings.Repeat("ab", 32) + "\ntls_pin=" + strings.Repeat("cd", 32) +
+		"\nrelays=https://relay-a.example.org,https://relay-b.example.org:8443\nadvert_id=" + strings.Repeat("0f", 20) + "\nmedian_ms=42\n"
+	if err != nil || got != want {
+		t.Fatalf("lines:\n%s\nwant:\n%s\n(%v)", got, want, err)
+	}
+	bad := []func(c *Config, p *DiscoveryEntry){
+		func(c *Config, _ *DiscoveryEntry) { c.GatewayURL = "https://gw.example.org\nx=1" },
+		func(c *Config, _ *DiscoveryEntry) { c.GatewayURL = "https://gw.example.org/$(id)" },
+		func(c *Config, _ *DiscoveryEntry) { c.GatewayURL = "http://gw.example.org" },
+		func(c *Config, _ *DiscoveryEntry) { c.GatewayID = "gw 1" },
+		func(_ *Config, p *DiscoveryEntry) { p.TLSPin = "AB" },
+		func(_ *Config, p *DiscoveryEntry) { p.GatewayID = "x" },
+		func(_ *Config, p *DiscoveryEntry) { p.Relays = []string{"https://r.example.org/;rm"} },
+	}
+	for i, mod := range bad {
+		c, p := cfg, pick
+		p.Relays = append([]string{}, pick.Relays...)
+		mod(&c, &p)
+		if _, err := JoinPickLines(c, p); err == nil {
+			t.Errorf("case %d accepted", i)
+		}
+	}
+	// Without a pin and relays both lines are present and empty.
+	pick.TLSPin, pick.Relays = "", nil
+	if got, _ := JoinPickLines(cfg, pick); !strings.Contains(got, "\ntls_pin=\nrelays=\n") {
+		t.Fatalf("empty values: %s", got)
+	}
+}

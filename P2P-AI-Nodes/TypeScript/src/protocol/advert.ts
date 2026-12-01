@@ -14,6 +14,11 @@
 //   gateway runs its own sandbox (a tools node beside or inside it), so a node with only models can still be used for
 //   toolkits there. Exactly one key, a boolean (CWE-20). A hint for choosing a gateway (ADR-037 P4 auto-join), never a
 //   right: work still goes through the attach handshake and the gateway's trust levels.
+//   Optional `tls_pin_sha256` (ADR-037 P4, 2026-12-01): 64 lowercase hex, the SHA-256 of the DER leaf certificate the
+//   gateway serves on its attach and API endpoints. A volunteer gateway with its own private CA has no certificate a
+//   stranger's node can check against a public root; the pin sits inside the signed body, so a directory or a network
+//   attacker cannot change it without breaking the signature (CWE-345), and a node that auto-joins checks the served
+//   leaf against it (CWE-295). Exact format only (CWE-20).
 import { canonicalize, parseStrict } from "./canonical.js";
 import { GatewayKey, gatewayIdOf, verifySig, b64decode } from "./keys.js";
 import { validateEndpoint } from "./endpoint.js";
@@ -54,6 +59,9 @@ export interface Advert {
   // ADR-037 P3c: what the gateway offers beyond the fields above. Parsers older than 2026-12-01 refuse a record that
   // carries it, so gateways emit it only when they have something to offer.
   offers?: Offers;
+  // ADR-037 P4: SHA-256 (64 lowercase hex) of the DER leaf certificate on the attach and API endpoints. Parsers older
+  // than 2026-12-01 refuse a record that carries it, so gateways emit it only when configured.
+  tls_pin_sha256?: string;
   sig?: string;
 }
 
@@ -89,7 +97,7 @@ export type AdvertError =
   | "too_large" | "bad_json" | "bad_shape" | "bad_key" | "bad_id" | "bad_endpoint" | "bad_time" | "expired"
   | "bad_enrollment" | "bad_signature";
 
-const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "offers", "sig"];
+const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "offers", "tls_pin_sha256", "sig"];
 
 function signedBytes(a: Advert): Buffer {
   const { sig: _s, ...body } = a;
@@ -179,6 +187,8 @@ function checkShape(a: Advert, allowPrivate: boolean): AdvertError | null {
   if (a.reach !== undefined && !checkReach(a.reach, allowPrivate)) return "bad_shape";
   if (a.client_access !== undefined && !checkClientAccess(a.client_access, allowPrivate)) return "bad_shape";
   if (a.offers !== undefined && !checkOffers(a.offers)) return "bad_shape";
+  // SECURITY: exactly 64 lowercase hex; the pin is only as good as its exact form (CWE-20, CWE-295).
+  if (a.tls_pin_sha256 !== undefined && (typeof a.tls_pin_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(a.tls_pin_sha256))) return "bad_shape";
   for (const k of ["api", "attach", "probe"] as const) if (!endpointOK(a.endpoints[k], allowPrivate, a)) return "bad_endpoint";
   if (Object.keys(a.endpoints).length !== 3) return "bad_shape";
   if (!isInt(a.seq) || !isInt(a.issued_at) || !isInt(a.expires_at)) return "bad_shape";

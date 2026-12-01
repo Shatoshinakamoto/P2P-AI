@@ -141,6 +141,26 @@ test("offers vectors: the own-sandbox record verifies, every refused case fails 
   assert.equal((verifyAdvert(v.advert, v.now) as any).advert.offers, undefined);
 });
 
+test("tls pin vectors (ADR-037 P4): the pinned record verifies, every malformed pin fails on shape", () => {
+  const v = JSON.parse(readFileSync(new URL("../../vectors/vectors.json", import.meta.url), "utf8"));
+  const r = verifyAdvert(v.advert_tls_pin, v.now);
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.equal((r as any).advert.tls_pin_sha256, "ab".repeat(32));
+  assert.equal(canonicalize(JSON.parse(v.advert_tls_pin)), v.advert_tls_pin);
+  assert.equal(v.advert_tls_pin_refused.length, 6);
+  for (const x of v.advert_tls_pin_refused) {
+    const got = verifyAdvert(x.text, v.now);
+    assert.equal(got.ok, false, x.name);
+    assert.equal((got as any).error, x.error, x.name);
+  }
+  // SECURITY: the pin is inside the signed body; changing it breaks the signature (CWE-345).
+  const tampered = JSON.parse(v.advert_tls_pin);
+  tampered.tls_pin_sha256 = "cd".repeat(32);
+  const t = verifyAdvert(canonicalize(tampered), v.now);
+  assert.equal((t as any).error, "bad_signature");
+  assert.equal((verifyAdvert(v.advert, v.now) as any).advert.tls_pin_sha256, undefined);
+});
+
 test("signAdvert refuses a relay name for another gateway and accepts plain adverts without reach", () => {
   const other = "0".repeat(40) + ".reach.p2p-ai.invalid";
   assert.throws(() => signAdvert(key, { ...body(), endpoints: { ...body().endpoints, api: `https://${other}/` }, reach: { relays: ["https://relay.example.org/"], rendezvous: [] } }));

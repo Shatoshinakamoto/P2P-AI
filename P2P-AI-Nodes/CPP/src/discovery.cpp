@@ -34,7 +34,7 @@ constexpr int64_t AD_MAX_LIFETIME = 86400, AD_MAX_SKEW = 120;
 constexpr double SWITCH_MIN_GAIN_MS = 20.0, SWITCH_MIN_GAIN_PCT = 0.25;
 const char* const FIELDS[] = {"v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id",
                               "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url",
-                              "contact", "reach", "client_access", "offers", "sig"};
+                              "contact", "reach", "client_access", "offers", "tls_pin_sha256", "sig"};
 // ADR-026 (2026-11-16): an endpoint host <gateway_id>.reach.p2p-ai.invalid means "reach this gateway through a relay".
 const std::string REACH_SUFFIX = ".reach.p2p-ai.invalid";
 
@@ -293,6 +293,16 @@ std::string verify_advert(const std::string& text, int64_t now, bool allow_priva
     const json& o = m["offers"];
     if (!o.is_object() || o.size() != 1 || !o.contains("sandbox") || !o["sandbox"].is_boolean()) return "bad_shape";
     a.offers_sandbox = o["sandbox"].get<bool>();
+  }
+  if (m.contains("tls_pin_sha256")) {
+    // SECURITY: exactly 64 lowercase hex (ADR-037 P4, advert.ts, CWE-20). Accepted so pinned adverts still parse;
+    // this deprecated node does not pin with it (ADR-034).
+    const json& p = m["tls_pin_sha256"];
+    if (!p.is_string()) return "bad_shape";
+    const std::string& ps = p.get_ref<const std::string&>();
+    if (ps.size() != 64) return "bad_shape";
+    for (char c : ps)
+      if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return "bad_shape";
   }
   std::string claimed_id = m.contains("gateway_id") && m["gateway_id"].is_string() ? m["gateway_id"].get<std::string>() : "";  // checked against the key below
   for (auto& [k, dst] : std::vector<std::pair<const char*, std::string*>>{{"api", &a.api}, {"attach", &a.attach}, {"probe", &a.probe}}) {
