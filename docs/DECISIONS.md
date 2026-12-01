@@ -935,8 +935,8 @@ run's trust level (NIST AC-4, AC-6, CWE-269); allow-listed setup values (CWE-20)
 ## ADR-039 — Nodes Serving Several Upstreams (Main First or Parallel) and the Dev-Orchestrator Role with Class Slots
 
 * **Status:** Proposed 2026-12-01. O1 answered 05:47Z (Dev-Orchestrator is a mode of the Go gateway), O2 05:47Z (classes
-  under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default); O4-O5 are with the
-  maintainer; nothing is built.
+  under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default), O4 05:48Z (a multi-OS tool node
+  fills a place in each OS it offers); O5 is with the maintainer; nothing is built.
 * **Deciders:** the maintainer; thread "Plan multi-gateway nodes and orchestrators".
 * **Sources:** maintainer request 2026-12-01; ADR-026 (NAT traversal), ADR-030 (accounts), ADR-034 (Go-only nodes),
   ADR-037 (auto-join, node roles, `offers.sandbox`), ADR-038 (Nexus backends, stage worker, swarm grants);
@@ -957,7 +957,8 @@ gateway.
 2. **Dev-Orchestrator**: an owner-only role for personal developers that gathers nodes through auto-join **slots**,
    reached through p2preach (STUN, hole punching, relay). Nodes opt in (`help_dev_orchestrators`, default off).
 3. **Slot caps** (can only be lowered): big Nexus 10, big Ollama 5, medium Nexus 20, medium Ollama 10, small Nexus 40,
-   small Ollama 20, tools 12 with 3 kept for each of Linux, Windows, macOS and universal. Classes are measured
+   small Ollama 20, tools 12 places, 3 for each of Linux, Windows, macOS and universal (a multi-OS node fills one in each OS it
+   offers). Classes are measured
    (`model_info`, digest, timed check), never believed. Slots are leases released when idle.
 4. Advert fields `role` and `open_slots` are accepted by every strict parser before any Dev-Orchestrator advertises.
 

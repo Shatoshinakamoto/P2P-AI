@@ -1,6 +1,6 @@
 # Nodes serving several gateways, and Dev-Orchestrators (plan)
 
-Status: **proposed 2026-12-01, nothing built.** O1 answered 05:47Z (mode of the Go gateway), O2 05:47Z (under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default); O4-O5 (section 8) are waiting for the maintainer. Decision
+Status: **proposed 2026-12-01, nothing built.** O1 answered 05:47Z (mode of the Go gateway), O2 05:47Z (under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default), O4 05:48Z (a multi-OS tool node fills a place in each OS); O5 (section 8) are waiting for the maintainer. Decision
 record: [ADR-039](../DECISIONS.md) (proposed). This plan **extends** ADR-037 (desktop setup, auto-join with the
 certificate pin in the signed advert, node roles `models | tools | both`, `offers.sandbox`), ADR-026 (STUN, rendezvous
 and relay) and ADR-038 (Nexus as the network's runtime: Nexus proxy and native backends, stage worker, swarm protocol).
@@ -193,11 +193,12 @@ Dev-Orchestrator (CWE-345).
 * A big Nexus slot counts **one node**. A sliced swarm is built from several big Nexus slot holders, so 10 slots can
   hold, for example, two 5-node swarms. Until ADR-038 E4 / E10 are built, big Nexus slots hold single nodes that serve
   a 600B+ model through Nexus.
-* **Tools slots and several OSes (choice O4).** Recommended: a node that offers Linux and Windows takes **one** slot
-  and is counted toward the OS that still needs nodes; the 3-per-OS rule is a reservation (an OS's 3 places stay open
-  for that OS until the rest of the pool is full), not a hard split, so a Dev-Orchestrator never sits with empty places
-  just because no macOS node exists yet. When a macOS node arrives later and the pool is full, the most-covered OS's
-  newest node is moved to standby.
+* **Tools slots and several OSes (choice O4, answered 2026-12-01: a place in each OS).** The 12 tools places are 3
+  per OS (Linux, Windows, macOS, universal). A node that offers Linux and Windows fills **one place in each** OS it
+  offers, so one machine can cover several OSes and the pool may hold fewer than 12 machines. The node's own
+  `max_concurrent_jobs` still covers all its places together (two places never double its capacity), and the slot
+  board shows places and machines separately. When an OS's 3 places are full, a node offering it takes only its other
+  OSes' places; a node with no free place for any of its OSes goes to standby.
 * **Slots are leases.** A slot is held while the node heartbeats; a slot with **no work for 30 minutes** while other
   nodes wait for it, or with no heartbeat for 2 minutes, is released and the node is told so. This stops a quiet
   Dev-Orchestrator from holding many nodes for nothing.
@@ -276,7 +277,7 @@ full tools pool, and the relay list. Records go to `HistoryTest/`. PRs merge in 
 | O1 | How should the Dev-Orchestrator be built? | **Answered 2026-12-01 05:47Z:** a mode of the Go gateway (owner-only, slot enrollment), reusing what already passed PC runs | A separate small Go program |
 | O2 | Where are the model class lines? | **Answered 2026-12-01 05:47Z:** small under 30B, medium 30B to under 600B, big 600B+ or Nexus stage/swarm nodes | Small up to 14B, medium 14B-200B, big over 200B |
 | O3 | Default for nodes with several upstreams? | **Answered 2026-12-01 05:48Z:** main first, others on standby (both modes available) | Parallel by default |
-| O4 | How does a Linux + Windows tool node count? | One slot, counted toward the OS that needs it; 3 per OS reserved, not a hard split | It fills a place in each OS it offers |
+| O4 | How does a Linux + Windows tool node count? | **Answered 2026-12-01 05:48Z:** it fills a place in each OS it offers (node capacity counted once) | One slot, counted toward the OS that needs it |
 | O5 | Who can advertise a Dev-Orchestrator? | Signed-in account (ADR-030), one per account, standby nodes on a separate list, idle slots released after 30 min | Anyone with a signing key |
 
 ## 9. Dependencies, limitations, troubleshooting, test evidence
