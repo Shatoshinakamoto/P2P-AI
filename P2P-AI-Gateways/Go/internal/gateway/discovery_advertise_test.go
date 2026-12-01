@@ -636,3 +636,47 @@ func TestTLSPinAdvert(t *testing.T) {
 		t.Fatalf("default: %q", c.DiscoveryTLSPin)
 	}
 }
+
+// ADR-037 P4: the node port answers the same signed probe (a volunteer gateway's API stays on loopback), and 404
+// while discovery is off.
+func TestProbeOnNodePort(t *testing.T) {
+	dir := t.TempDir()
+	on := setup(t, func(c *Config) {
+		c.DiscoveryAdvertise, c.DiscoveryKeyFile = "on", filepath.Join(dir, "disc-key")
+		c.DiscoveryDirectories = []string{"https://dir.example.org"}
+		c.DiscoveryPublicURL, c.DiscoveryAttachURL = "https://gw.example.org:8090", "https://gw.example.org:8090"
+		c.DiscoveryEnrollment, c.DiscoveryIntervalSec = "closed", 600
+		c.NodeListen, c.NodeKeyFile = "127.0.0.1:0", filepath.Join(dir, "node-key")
+	})
+	if err := on.gw.InitErr(); err != nil {
+		t.Fatal(err)
+	}
+	h := on.gw.NodeAttachHandler()
+	nonce := strings.Repeat("cd", 16)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/probe?nonce="+nonce, nil))
+	if rec.Code != 200 {
+		t.Fatalf("node port probe: %d %s", rec.Code, rec.Body.String())
+	}
+	var got map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	d := on.gw.disc
+	sig, _ := base64.StdEncoding.DecodeString(got["sig"].(string))
+	msg := fmt.Sprintf("%s%s\n%d\n%s", discoveryProbePrefix, nonce, int64(got["ts"].(float64)), d.id)
+	if got["gateway_id"] != d.id || !ed25519.Verify(d.pub, []byte(msg), sig) {
+		t.Fatal("node port probe signature does not verify")
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/v1/probe?nonce=zz", nil))
+	if rec.Code != 400 {
+		t.Fatalf("bad nonce: %d", rec.Code)
+	}
+	off := setup(t, func(c *Config) { c.NodeListen, c.NodeKeyFile = "127.0.0.1:0", filepath.Join(t.TempDir(), "node-key") })
+	rec = httptest.NewRecorder()
+	off.gw.NodeAttachHandler().ServeHTTP(rec, httptest.NewRequest("GET", "/v1/probe?nonce="+nonce, nil))
+	if rec.Code != 404 {
+		t.Fatalf("off: %d", rec.Code)
+	}
+}

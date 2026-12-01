@@ -18,6 +18,8 @@
 #       [--windows-disk GB] [--windows-prepare-minutes N] [--windows-git] [--windows-python] [--windows-node]
 #       [--windows-pwsh]] [--windows-jobs vm|codex-elevated] [--node-role both|models|tools]
 #       [--gateway-sandbox off|tools-node|local] [--tool-host any|gateway|tools-node] [--serve-public-network]
+#       [--open-enrollment --advertise-to LIST]
+#   deploy/volunteer/setup.sh --join auto --directories LIST [--want-sandbox] [options]
 #   deploy/volunteer/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
 #       --pubkey <64 hex> --token-file ./enroll_token [options]
 #
@@ -54,7 +56,8 @@
 #     (docs/features/volunteer-windows-vm.md, docs/SECURITY-LOG.md 2026-11-12 "Windows VM container").
 #   - Files are written to a temporary name and renamed (CWE-367); existing files are kept unless --force.
 # Exit codes: 0 done; 1 usage; 2 bad value or host check failed (also: no KVM for --windows); 3 tool missing;
-#   4 a Docker step failed (also: the Windows VM's preparation did not finish); 5 an isolation probe failed.
+#   4 a Docker step failed (also: the Windows VM's preparation did not finish); 5 an isolation probe failed;
+#   6 --join auto found no gateway that qualifies, or the pick gave values in an unexpected form.
 # Dependencies: bash 4+, Docker with Compose 2.24 or newer, or Podman 5+ with Docker Compose 2.24+ as its compose
 # provider (--engine, P2P_CONTAINER_ENGINE; docs/features/container-engines.md); curl (optional, to find a host Ollama); ss (optional,
 # to warn about a host Ollama on all addresses). Works in Git
@@ -84,6 +87,8 @@ readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
 readonly reach_name_re='^[0-9a-f]{40}\.reach\.p2p-ai\.invalid$'
 readonly reach_volume_re='^p2p-reach-key-[0-9a-f]{8}$'
 readonly gwtools_volume_re='^p2p-gateway-tools-[0-9a-f]{8}$'
+# ADR-037 P4: 1 to 8 discovery directory URLs (--directories); each is also checked to be public below.
+readonly directories_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,7}$'
 readonly https_list_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,3}$'
 # STUN servers (ADR-032 phase 1): 1-4 host:port entries, comma separated; a host is a DNS name or IPv4 address.
 # Account services the own gateway trusts (--accounts-homes, ADR-030 A3): 1-8 entries of
@@ -105,6 +110,9 @@ docker_tests=0 universal=0 role="" linux_set=0 hardware="auto" apply_ollama=0 mo
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 split_model=0 split_file="" split_at="auto" split_gpus="0,1" split_backend="vulkan"
 node_role="both" gateway_sandbox="off" tool_host="any" serve_public=0
+# ADR-037 P4: how a node finds its gateway (file = the operator's join details, auto = discovery once at setup), the
+# discovery directories, whether only gateways that run tools qualify, and the gateway switch for strangers' nodes.
+join="file" directories="" advertise_to="" dir_flag="--directories" want_sandbox=0 open_enrollment=0 pin_only=0 open_join=0
 windows_jobs="vm" windows=0 windows_auto=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 # Container engine (docs/features/container-engines.md): auto | docker | podman; --engine wins over the variable.
 engine_choice="${P2P_CONTAINER_ENGINE:-auto}" ctr_cmd=""
@@ -215,6 +223,19 @@ Own gateway (roles both and gateway):
                        <id>.reach.p2p-ai.invalid, and --public-host becomes optional
   --rendezvous LIST    with --relay: 1-4 https rendezvous URLs, comma separated, that also carry the hole-punch
                        signaling, as a fallback when the relay cannot (EXPERIMENTAL, ADR-026 phase 3b)
+  --open-enrollment    "Let nodes from the public network join" (ADR-037 P4, EXPERIMENTAL; roles both and gateway,
+                       needs --serve-nodes and a public --public-host): nodes attach without the token, always at
+                       trust public, at most 20 at a time and still behind your approval; the gateway publishes a
+                       signed advert (with its certificate's fingerprint) to the --advertise-to directories
+  --advertise-to LIST  with --open-enrollment: 1-8 public https discovery directory URLs, comma separated
+Remote gateway found for you (role node, ADR-037 P4, EXPERIMENTAL):
+  --join auto          find the best open gateway once, now, in the --directories (signed adverts, latency this
+                       computer measures), then lock this node's relay to it, as with --gateway-url. No token is
+                       used or sent; the node is public trust there and checks the gateway's certificate against
+                       the fingerprint in its signed advert. Run setup again ("Find again") to pick anew
+  --join file          (default) the gateway's details come from the options below
+  --directories LIST   with --join auto: 1-8 public https discovery directory URLs, comma separated
+  --want-sandbox       with --join auto: only gateways that run tools themselves (their advert says so)
 Remote gateway (role node, instead of the own gateway):
   --gateway-url URL    the gateway's https node address, e.g. https://gw.example.org:8090
   --gateway-id ID      the gateway's id, from its operator
@@ -251,7 +272,8 @@ Other:
   --force              overwrite existing .env, secrets/, gateway/ and tls/
   --mock-ollama        TEST-ONLY: a mock Ollama instead of a model (cloud checks, comparison runs)
   -h, --help           this text
-Exit codes: 0 done, 1 usage, 2 bad value or host check, 3 tool missing, 4 Docker step failed, 5 probe failed.
+Exit codes: 0 done, 1 usage, 2 bad value or host check, 3 tool missing, 4 Docker step failed, 5 probe failed,
+6 --join auto found no gateway.
 EOF
 }
 
@@ -280,6 +302,11 @@ while [ $# -gt 0 ]; do
         --windows-jobs) need "$@"; windows_jobs="$2"; shift 2 ;;
         --node-role) need "$@"; node_role="$2"; shift 2 ;;
         --serve-public-network) serve_public=1; shift ;;
+        --join) need "$@"; join="$2"; shift 2 ;;
+        --directories) need "$@"; directories="$2"; shift 2 ;;
+        --advertise-to) need "$@"; advertise_to="$2"; shift 2 ;;
+        --want-sandbox) want_sandbox=1; shift ;;
+        --open-enrollment) open_enrollment=1; shift ;;
         --gateway-sandbox) need "$@"; gateway_sandbox="$2"; shift 2 ;;
         --tool-host) need "$@"; tool_host="$2"; shift 2 ;;
         --gpu) need "$@"; gpu="$2"; shift 2 ;;
@@ -369,14 +396,15 @@ need_build() {
 }
 
 # ---- 1. Validate every value (CWE-20) ------------------------------------------------------------
-mode="local"; [ -n "$gateway_url" ] && mode="remote"
+case "$join" in file|auto) ;; *) die 2 "--join: file or auto" ;; esac
+mode="local"; { [ -n "$gateway_url" ] || [ "$join" = auto ]; } && mode="remote"
 # Role (restructure step 2, docs/restructure/docker-consolidation.md): both | node | gateway. The mode follows it:
 # node = remote gateway, both and gateway = own gateway on this machine.
 if [ -z "$role" ]; then if [ "$mode" = remote ]; then role="node"; else role="both"; fi; fi
 case "$role" in both|node|gateway) ;; *) die 2 "--role: both, node or gateway" ;; esac
 # SECURITY: the engine name is allow-listed before it is ever run as a command (CWE-78, CWE-88).
 case "$engine_choice" in auto|docker|podman) ;; *) die 2 "--engine: auto, docker or podman (also the variable P2P_CONTAINER_ENGINE)" ;; esac
-[ "$role" = node ] && [ "$mode" != remote ] && die 1 "--role node needs --gateway-url (the gateway this node works for)"
+[ "$role" = node ] && [ "$mode" != remote ] && die 1 "--role node needs --gateway-url or --join auto (the gateway this node works for)"
 [ "$role" != node ] && [ "$mode" = remote ] && die 1 "--gateway-url is for --role node; roles both and gateway run their own gateway"
 # The website (Pheonix's choice, 2026-11-17: opt-in, this computer only) sits next to this machine's own gateway.
 # SECURITY: the admin e-mail is allow-listed before it reaches .env (CWE-20, CWE-93); deny by default for role node.
@@ -549,7 +577,9 @@ if [ -n "$relay" ]; then
     match "$relay" "$https_re" || die 2 "--relay must be https://host[:port]"
     match "${relay#https://}" "$reach_name_re" && die 2 "--relay cannot be a relay name"
 fi
-if [ "$mode" = remote ]; then
+# check_remote validates the remote gateway's details: given by the operator (--join file, here) or found by discovery
+# (--join auto, after the one-shot pick in section 2b). Same rules either way (CWE-20, CWE-319, CWE-918).
+check_remote() {
     match "$gateway_url" "$https_re" || die 2 "--gateway-url must be https://host[:port] (plain http is refused, CWE-319)"
     [ "$dev_tools" = 0 ] && [ "$serve_nodes" = 0 ] && [ -z "$public_host" ] || die 1 "--dev-tools, --serve-nodes and --public-host are for the own gateway only"
     if [ -n "$pubkey_file" ]; then
@@ -560,7 +590,8 @@ if [ "$mode" = remote ]; then
     # SECURITY: one to four lowercase digests, comma-separated (backup pins); fail closed (CWE-20).
     [ -z "$pin" ] || match "$pin" "$pin_list_re" || die 2 "--pin: 64 lowercase hex characters, or up to four separated by commas"
     [ -z "$ca_file" ] || [ -f "$ca_file" ] || die 2 "--ca-file: not a file"
-    [ -n "$token_file" ] || [ "$token_stdin" = 1 ] || die 1 "a remote gateway needs --token-file or --token-stdin"
+    # An open join (--join auto) carries no token at all (ADR-037 P4).
+    [ "$join" = auto ] || [ -n "$token_file" ] || [ "$token_stdin" = 1 ] || die 1 "a remote gateway needs --token-file or --token-stdin"
     # The gateway relay's one target: host:port of the gateway URL (port 443 when the URL names none).
     relay_host="${gateway_url#https://}"; relay_host="${relay_host%/}"
     case "$relay_host" in *:*) relay_target="$relay_host" ;; *) relay_target="$relay_host:443" ;; esac
@@ -587,6 +618,51 @@ if [ "$mode" = remote ]; then
     if [ "$gateway_on_lan" = 0 ] && match "$relay_name" '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)'; then
         die 2 "--gateway-url has a private address; add --gateway-on-lan if the gateway really is on your LAN or this host"
     fi
+}
+# ADR-037 P4: --directories, --want-sandbox, --join auto and --open-enrollment.
+# SECURITY: every directory is a public https URL (no private, loopback or relay-name host), 1-8 of them, so discovery
+# cannot be pointed at this machine's network (CWE-918); allow-listed before it reaches .env or a command (CWE-20, CWE-93).
+# One flag per side, so the app never passes the same flag twice: --directories for a node's --join auto, and
+# --advertise-to for an own gateway's --open-enrollment. Both land in $directories (P2P_DISCOVERY_DIRECTORIES).
+[ -z "$directories" ] || [ "$join" = auto ] || die 1 "--directories goes with --join auto (an own gateway uses --advertise-to)"
+if [ -n "$advertise_to" ]; then
+    [ "$open_enrollment" = 1 ] || die 1 "--advertise-to goes with --open-enrollment"
+    directories="$advertise_to" dir_flag="--advertise-to"
+fi
+if [ -n "$directories" ]; then
+    match "$directories" "$directories_re" || die 2 "$dir_flag: 1 to 8 https://host[:port] URLs separated by commas"
+    for d in ${directories//,/ }; do
+        d_host="${d#https://}"; d_host="${d_host%/}"; d_host="${d_host%:*}"
+        match "$d_host" "$reach_name_re" && die 2 "$dir_flag: a directory cannot be a relay name"
+        if [ "$d_host" = localhost ] || match "$d_host" '^(127\.|169\.254\.|0\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)'; then
+            die 2 "$dir_flag: $d is not a public address"
+        fi
+    done
+fi
+[ "$want_sandbox" = 0 ] || [ "$join" = auto ] || die 1 "--want-sandbox goes with --join auto"
+if [ "$join" = auto ]; then
+    # SECURITY: the gateway, its key, its certificate trust and the relays all come from the signed advert; an
+    # operator value next to them would contradict it, and a token must never reach a gateway found by discovery
+    # (CWE-522, CWE-636).
+    [ -z "$gateway_url$pubkey$pubkey_file$token_file$ca_file$pin$gateway_relays$gateway_rendezvous" ] && [ "$token_stdin" = 0 ] \
+        && [ "$gateway_on_lan" = 0 ] || die 1 "--join auto finds the gateway: leave out --gateway-url, --pubkey*, --token-*, --ca-file, --pin, --gateway-relays, --gateway-rendezvous and --gateway-on-lan"
+    [ -n "$directories" ] || die 1 "--join auto needs --directories (where gateways publish their signed adverts)"
+    [ "$role" = node ] || die 1 "--join auto is for --role node"
+fi
+if [ "$open_enrollment" = 1 ]; then
+    [ "$mode" = local ] || die 1 "--open-enrollment is for roles both and gateway (it opens this machine's own gateway)"
+    [ -n "$directories" ] || die 1 "--open-enrollment needs --advertise-to (the directories where the gateway publishes its advert)"
+    [ -z "$relay" ] || die 1 "--open-enrollment does not work with --relay yet: nodes find the gateway at --public-host"
+    [ "$serve_nodes" = 1 ] || die 1 "--open-enrollment needs --serve-nodes (nodes from other machines attach to this gateway)"
+    # The advert names https://<public-host>:8090; the gateway refuses a private or loopback address in it, so fail here
+    # first with a clear message (CWE-918).
+    [ -n "$public_host" ] || die 1 "--open-enrollment needs --public-host (the public name nodes reach this gateway by)"
+    if [ "$public_host" = localhost ] || match "$public_host" '^(127\.|169\.254\.|0\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)'; then
+        die 2 "--open-enrollment needs a public --public-host, not $public_host"
+    fi
+fi
+if [ "$mode" = remote ]; then
+    [ "$join" = auto ] || check_remote
 else
     [ -z "$pubkey$pubkey_file$token_file$ca_file$pin$gateway_relays" ] && [ "$token_stdin" = 0 ] && [ "$gateway_on_lan" = 0 ] \
         || die 1 "--pubkey, --token-*, --ca-file, --pin, --gateway-relays and --gateway-on-lan need --gateway-url"
@@ -997,6 +1073,46 @@ if [ "$windows" = 1 ]; then
     ${ctr_cmd} image inspect "$windows_image" >/dev/null 2>&1 || die 3 "--windows: the image p2p-ai/windows-vm:dev is missing (build it, or leave out --no-build)"
 fi
 
+# ---- 2b. Find the gateway once (--join auto, ADR-037 P4) -----------------------------------------
+# One discovery round inside the node image: p2pnode --join-pick verifies the signed adverts in --directories, keeps
+# open gateways (and with --want-sandbox only those that run tools), probes each with fresh nonces, picks the best by
+# the auto-mode rule and prints it as key=value lines. The result is then checked like an operator's --gateway-url
+# (check_remote) and the node's relay is locked to that one gateway, as in remote mode.
+# SECURITY: the container has no capabilities, a read-only root, no mounts and no secret (there is none: open joins
+# carry no token, CWE-522); the config goes in on stdin and holds only allow-listed values (CWE-74). It uses the
+# default bridge to reach the public directories; the dialer inside refuses private addresses (CWE-918). Every printed
+# value is re-checked here against its exact pattern before use (CWE-20, CWE-93).
+if [ "$join" = auto ]; then
+    if need_build p2p-ai/node:go; then
+        ${ctr_cmd} build -q -t p2p-ai/node:go -f "$(hostpath "$here/../Dockerfile.node.go")" "$(hostpath "$here/../..")" >/dev/null \
+            || die 4 "building the node image (p2p-ai/node:go) failed"
+    fi
+    dirs_json="\"${directories//,/\",\"}\""
+    want_json=false; [ "$want_sandbox" = 1 ] && want_json=true
+    pick_cfg="{\"node_name\": \"$node_name\", \"discovery\": \"auto\", \"discovery_directories\": [$dirs_json], \"discovery_want_sandbox\": $want_json, \"discovery_probes\": 3, \"ollama_url\": \"http://127.0.0.1:11434\"}"
+    echo "setup: looking for an open gateway in $directories (this takes up to a minute)"
+    pick_out="$(printf '%s\n' "$pick_cfg" | ${ctr_cmd} run --rm -i --read-only --cap-drop ALL --security-opt no-new-privileges \
+        p2p-ai/node:go --config /dev/stdin --join-pick)" || die 6 "no open gateway qualified in $directories (none answered, none is open, or --want-sandbox left none)"
+    pk_attach="" pk_id="" pk_key="" pk_pin="" pk_relays="" pk_advert="" pk_ms=""
+    while IFS='=' read -r pk_k pk_v; do
+        case "$pk_k" in
+            attach) pk_attach="$pk_v" ;; gateway_id) pk_id="$pk_v" ;; public_key) pk_key="$pk_v" ;;
+            tls_pin) pk_pin="$pk_v" ;; relays) pk_relays="$pk_v" ;; advert_id) pk_advert="$pk_v" ;; median_ms) pk_ms="$pk_v" ;;
+            *) die 6 "the gateway pick printed an unexpected line" ;;
+        esac
+    done <<< "$pick_out"
+    match "$pk_attach" "$https_re" && match "$pk_id" "$name_re" && match "$pk_key" "$hex64_re" \
+        && match "$pk_advert" '^[0-9a-f]{40}$' && match "$pk_ms" '^[0-9]{1,6}$' \
+        && { [ -z "$pk_pin" ] || match "$pk_pin" "$hex64_re"; } && { [ -z "$pk_relays" ] || match "$pk_relays" "$https_list_re"; } \
+        || die 6 "the gateway pick gave values in an unexpected form"
+    gateway_url="$pk_attach" gateway_id="$pk_id" pubkey="$pk_key" pin="$pk_pin" gateway_relays="$pk_relays"
+    # The pin came from the signed advert: trust that certificate by its pin alone (its own CA is unknown here).
+    pin_only=0; [ -n "$pin" ] && pin_only=1
+    open_join=1
+    check_remote
+    echo "setup: picked gateway $pk_advert ($pk_ms ms, node port $gateway_url)${pin:+; its certificate is checked against the pin in its signed advert}"
+fi
+
 # ---- 3. Files ------------------------------------------------------------------------------------
 cd "$here"
 for f in .env secrets gateway tls; do
@@ -1081,11 +1197,17 @@ if [ "$mode" = local ]; then
     for s in enroll_token admin_key signing_key; do new_secret | write_file "secrets/$s" 644; done
     node_url="https://gateway:8090" pubkey_path="/keys/gateway_public_key_hex" node_ca="/gateway/ca.pem"
 else
-    if [ "$token_stdin" = 1 ]; then IFS= read -r token || true; else
-        [ -f "$token_file" ] || die 2 "--token-file: not a file"; token="$(tr -d '\r\n' < "$token_file")"; fi
-    token_ok "$token" || die 2 "the enrollment token must be 16-512 printable characters"
-    printf '%s' "$token" | write_file secrets/enroll_token 644
-    unset token
+    if [ "$open_join" = 1 ]; then
+        # ADR-037 P4: an open join has no token. The node's token secret stays an empty file, which the entrypoint
+        # requires with P2P_NODE_OPEN_JOIN=1 (a file holding anything is refused there, CWE-522).
+        : | write_file secrets/enroll_token 644
+    else
+        if [ "$token_stdin" = 1 ]; then IFS= read -r token || true; else
+            [ -f "$token_file" ] || die 2 "--token-file: not a file"; token="$(tr -d '\r\n' < "$token_file")"; fi
+        token_ok "$token" || die 2 "the enrollment token must be 16-512 printable characters"
+        printf '%s' "$token" | write_file secrets/enroll_token 644
+        unset token
+    fi
     printf '%s\n' "$pubkey" | write_file gateway/gateway_public_key_hex 644
     node_ca=""
     if [ -n "$ca_file" ]; then write_file gateway/ca.pem 644 < "$ca_file"; node_ca="/gateway/ca.pem"; fi
@@ -1295,6 +1417,16 @@ GATEWAY_NODE_APPROVALS_FILE=$approvals_file
 # (--gateway-sandbox tools-node; routed at trust private and approved by being listed here).
 GATEWAY_TOOL_HOST=$tool_host
 GATEWAY_LOCAL_TOOL_PEERS=$local_tool_peers
+# Let nodes from the public network join (setup.sh --open-enrollment, ADR-037 P4): tokenless nodes at trust public,
+# capped and still behind approval; a signed advert in P2P_DISCOVERY_DIRECTORIES with the certificate's fingerprint.
+# The node port carries the probe, so the advert names it for api, attach and probe (the API stays on 127.0.0.1).
+GATEWAY_NODE_OPEN_ENROLLMENT=$( [ "$open_enrollment" = 1 ] && echo true || echo false )
+GATEWAY_DISCOVERY_ADVERTISE=$( [ "$open_enrollment" = 1 ] && echo on || echo off )
+GATEWAY_DISCOVERY_PUBLIC_URL=$( [ "$open_enrollment" = 1 ] && echo "https://$public_host:8090" || : )
+GATEWAY_DISCOVERY_ATTACH_URL=$( [ "$open_enrollment" = 1 ] && echo "https://$public_host:8090" || : )
+GATEWAY_DISCOVERY_ENROLLMENT=$( [ "$open_enrollment" = 1 ] && echo open || echo closed )
+GATEWAY_DISCOVERY_TLS_PIN=$( [ "$open_enrollment" = 1 ] && echo auto || echo off )
+P2P_OPEN_ENROLLMENT=$open_enrollment
 # Hardware profile: the context pool with an embedding model (empty = off).
 GATEWAY_CONTEXT_POOL=$( [ -n "$prof_embed" ] && echo true || echo false )
 P2P_EMBED_MODEL=$prof_embed
@@ -1333,6 +1465,14 @@ P2P_GATEWAY_NODE_URL=$node_url
 P2P_GATEWAY_PUBKEY_PATH=$pubkey_path
 P2P_NODE_TLS_CA_FILE=$node_ca
 P2P_NODE_TLS_PIN_SHA256=$pin
+# --join auto (ADR-037 P4): 1 trusts the picked gateway by the pin from its signed advert alone, and 1 joins it without
+# a token (open enrollment). P2P_JOIN, P2P_DISCOVERY_DIRECTORIES and P2P_WANT_SANDBOX are read back by the desktop app
+# so "Find again" runs the same pick; the gateway reads P2P_DISCOVERY_DIRECTORIES with --open-enrollment.
+P2P_NODE_TLS_PIN_ONLY=$pin_only
+P2P_NODE_OPEN_JOIN=$open_join
+P2P_JOIN=$join
+P2P_DISCOVERY_DIRECTORIES=$directories
+P2P_WANT_SANDBOX=$want_sandbox
 P2P_NODE_OLLAMA_URL=$ollama_url
 P2P_NODE_MODELS=$models
 # Sharing with the P2P-AI master gateway (setup.sh --master, ADR-032): the gateway's GATEWAY_MASTER and the node's

@@ -185,3 +185,25 @@ test("ADR-037 P2: Windows jobs on this computer switch the VM off and must be co
   // Select all in the Windows VM group still only ticks checkboxes; with codex-elevated they are dropped.
   assert.ok(selectAllIds(list, "both", "windows").includes("windows"));
 });
+
+test("ADR-037 P4: Find one for me drops the join-file values; the directories and want-sandbox need it", () => {
+  const dirs = "https://dir.example.org";
+  const fileJoin = { "gateway-url": "https://gw.example.org:8090", pin: "c".repeat(64), "join-directories": dirs, "want-sandbox": true };
+  // A join file: the discovery fields are switched off and never sent.
+  const req = toRequest(list, "node", fileJoin, new Set(), false);
+  assert.deepEqual(Object.keys(req.values).sort(), ["gateway-url", "pin"]);
+  // Find one for me: the operator's gateway values are dropped (they would contradict the pick), the discovery fields
+  // are sent, and the choice opens something, so it needs a confirmation.
+  const auto = { ...fileJoin, join: "auto", "gateway-id": "gw1" };
+  assert.deepEqual(needsConfirmation(list, auto, new Set()).map((o) => o.id), ["join"]);
+  const a = toRequest(list, "node", auto, new Set(["join"]), false);
+  assert.deepEqual(a.values, { join: "auto", "join-directories": dirs, "want-sandbox": true });
+  // The gateway side has its own flag (one flag per side, never passed twice) and needs the switch.
+  assert.notEqual(opt("join-directories").flag, opt("advert-directories").flag);
+  const off = toRequest(list, "gateway", { "advert-directories": dirs }, new Set(), false);
+  assert.deepEqual(off.values, {});
+  const on = toRequest(list, "gateway", { "open-enrollment": true, "advert-directories": dirs }, new Set(["open-enrollment"]), false);
+  assert.deepEqual(on.values, { "open-enrollment": true, "advert-directories": dirs });
+  assert.ok(!layout(list, "node").some((g) => g.options.some((o) => o.id === "open-enrollment")));
+  assert.ok(!layout(list, "gateway").some((g) => g.options.some((o) => o.id === "join")));
+});

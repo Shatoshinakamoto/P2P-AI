@@ -335,3 +335,62 @@ fn serve_public_network_comes_back() {
             .contains_key("serve-public-network"));
     }
 }
+
+/// ADR-037 P4: a node set up with --join auto comes back as join=auto with its directories and want-sandbox, and the
+/// picked gateway's address, id and pin (all from the advert) are dropped, because they need join=file: Set up again
+/// ("Find again") then runs a fresh pick instead of pinning the old gateway.
+#[test]
+fn join_auto_comes_back_without_the_old_pick() {
+    let cat = catalog();
+    let env = "COMPOSE_FILE=compose.yml:compose.remote-gateway.yml\nCOMPOSE_PROFILES=\nP2P_NODE_SCALE=1\n\
+P2P_GATEWAY_NODE_URL=https://picked.example.org:8090\nP2P_GATEWAY_ID=picked-gw\nP2P_NODE_TLS_PIN_SHA256=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\n\
+P2P_JOIN=auto\nP2P_DISCOVERY_DIRECTORIES=https://dir.example.org,https://dir2.example.org\nP2P_WANT_SANDBOX=1\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.role, "node");
+    assert_eq!(c.values["join"], json!("auto"));
+    assert_eq!(
+        c.values["join-directories"],
+        json!("https://dir.example.org,https://dir2.example.org")
+    );
+    assert_eq!(c.values["want-sandbox"], json!(true));
+    for gone in [
+        "gateway-url",
+        "gateway-id",
+        "pin",
+        "advert-directories",
+        "open-enrollment",
+    ] {
+        assert!(!c.values.contains_key(gone), "{gone} came back");
+    }
+    // A file join keeps the address and has no discovery values.
+    let file = "COMPOSE_FILE=compose.yml:compose.remote-gateway.yml\nCOMPOSE_PROFILES=\nP2P_NODE_SCALE=1\n\
+P2P_GATEWAY_NODE_URL=https://gw.example.org:8090\nP2P_JOIN=file\nP2P_DISCOVERY_DIRECTORIES=\nP2P_WANT_SANDBOX=0\n";
+    let c = from_env(&cat, file).unwrap();
+    assert_eq!(
+        c.values["gateway-url"],
+        json!("https://gw.example.org:8090")
+    );
+    assert!(!c.values.contains_key("join-directories"));
+    assert!(!c.values.contains_key("want-sandbox"));
+}
+
+/// ADR-037 P4: "Let nodes from the public network join" and its directories come back for an own gateway only.
+#[test]
+fn open_enrollment_comes_back_for_the_own_gateway() {
+    let cat = catalog();
+    let env = "COMPOSE_FILE=compose.yml\nCOMPOSE_PROFILES=gateway\nP2P_NODE_SCALE=0\nP2P_PUBLIC_HOST=gw.example.org\n\
+P2P_OPEN_ENROLLMENT=1\nP2P_DISCOVERY_DIRECTORIES=https://dir.example.org\nP2P_JOIN=file\n";
+    let c = from_env(&cat, env).unwrap();
+    assert_eq!(c.role, "gateway");
+    assert_eq!(c.values["open-enrollment"], json!(true));
+    assert_eq!(
+        c.values["advert-directories"],
+        json!("https://dir.example.org")
+    );
+    assert!(!c.values.contains_key("join-directories"));
+    // Directories without the switch are dropped (they need open-enrollment on).
+    let off = env.replace("P2P_OPEN_ENROLLMENT=1", "P2P_OPEN_ENROLLMENT=0");
+    let c = from_env(&cat, &off).unwrap();
+    assert!(!c.values.contains_key("advert-directories"));
+    assert!(!c.values.contains_key("open-enrollment"));
+}

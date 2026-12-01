@@ -317,6 +317,68 @@ class ServePublicNetwork(unittest.TestCase):
         self.assertNotIn("serve_public_network", cfg)
 
 
+class OpenJoinAndPinOnly(unittest.TestCase):
+    """ADR-037 P4: P2P_NODE_OPEN_JOIN (no token) and P2P_NODE_TLS_PIN_ONLY (trust by the advert's pin), Go node only."""
+
+    PIN = "c" * 64
+    BASE = {"P2P_NODE_LANG": "go", "P2P_NODE_GATEWAY_URL": "https://gw.example.org:8443"}
+
+    def test_open_join_writes_no_token_file(self):
+        env = dict(self.BASE, P2P_NODE_OPEN_JOIN="1", P2P_NODE_ENROLL_TOKEN="", P2P_NODE_TLS_PIN_SHA256=self.PIN,
+                   P2P_NODE_TLS_PIN_ONLY="1")
+        for shell in SHELLS:
+            code, err, cfg = run_entrypoint(env, shell)
+            self.assertIsNotNone(cfg, err)
+            self.assertNotIn("enroll_token_file", cfg)
+            self.assertEqual(cfg["tls"], {"pin_sha256": self.PIN, "pin_only": True})
+
+    def test_open_join_refuses_a_token(self):
+        # SECURITY: a token is never sent to a gateway found through discovery (CWE-522).
+        code, err, cfg = run_entrypoint(dict(self.BASE, P2P_NODE_OPEN_JOIN="1"))  # base env carries a token
+        self.assertNotEqual(code, 0)
+        self.assertIsNone(cfg)
+        self.assertIn("without a token", err)
+
+    def test_open_join_accepts_an_empty_token_file_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            empty, full = Path(tmp) / "empty", Path(tmp) / "full"
+            empty.write_text("", encoding="utf-8")
+            full.write_text("t" * 32, encoding="utf-8")
+            base = dict(self.BASE, P2P_NODE_OPEN_JOIN="1", P2P_NODE_ENROLL_TOKEN="")
+            code, err, cfg = run_entrypoint(dict(base, P2P_NODE_ENROLL_TOKEN_FILE=str(empty)))
+            self.assertIsNotNone(cfg, err)
+            self.assertNotIn("enroll_token_file", cfg)
+            code, err, cfg = run_entrypoint(dict(base, P2P_NODE_ENROLL_TOKEN_FILE=str(full)))
+            self.assertNotEqual(code, 0)
+            self.assertIsNone(cfg)
+
+    def test_without_open_join_a_token_is_still_required(self):
+        code, err, cfg = run_entrypoint(dict(self.BASE, P2P_NODE_ENROLL_TOKEN=""))
+        self.assertNotEqual(code, 0)
+        self.assertIsNone(cfg)
+
+    def test_refused_values(self):
+        no_tok = dict(self.BASE, P2P_NODE_ENROLL_TOKEN="")
+        cases = [
+            dict(no_tok, P2P_NODE_OPEN_JOIN="yes"),
+            dict(no_tok, P2P_NODE_OPEN_JOIN="1", P2P_NODE_LANG="python"),
+            dict(self.BASE, P2P_NODE_TLS_PIN_ONLY="1"),  # no pin: would trust any certificate (CWE-295)
+            dict(self.BASE, P2P_NODE_TLS_PIN_ONLY="1", P2P_NODE_TLS_PIN_SHA256=self.PIN, P2P_NODE_TLS_CA_FILE="/etc/hosts"),
+            dict(self.BASE, P2P_NODE_TLS_PIN_ONLY="true", P2P_NODE_TLS_PIN_SHA256=self.PIN),
+            dict(self.BASE, P2P_NODE_TLS_PIN_ONLY="1", P2P_NODE_TLS_PIN_SHA256=self.PIN, P2P_NODE_LANG="python"),
+        ]
+        for env in cases:
+            code, _, cfg = run_entrypoint(env)
+            self.assertNotEqual(code, 0, env)
+            self.assertIsNone(cfg, env)
+
+    def test_pin_without_pin_only_is_unchanged(self):
+        code, err, cfg = run_entrypoint(dict(self.BASE, P2P_NODE_TLS_PIN_SHA256=self.PIN))
+        self.assertIsNotNone(cfg, err)
+        self.assertEqual(cfg["tls"], {"pin_sha256": self.PIN})
+        self.assertIn("enroll_token_file", cfg)
+
+
 class NodeRole(unittest.TestCase):
     """ADR-037 P3: P2P_NODE_ROLE (both|models|tools, Go node only) becomes "role"; a tools node needs no Ollama."""
 

@@ -209,6 +209,18 @@ services:
       GATEWAY_NODE_TRUST: ${GATEWAY_NODE_TRUST:-trusted}
       GATEWAY_DEFAULT_MIN_TRUST: ${GATEWAY_DEFAULT_MIN_TRUST:-trusted}
       GATEWAY_NODE_ALLOWED_PEERS: ${GATEWAY_NODE_ALLOWED_PEERS:-}
+      # ADR-037 P4 (setup.sh --open-enrollment, "Let nodes from the public network join"): nodes attach without the
+      # token, always at trust public, capped (GATEWAY_NODE_OPEN_MAX) and still behind approval; the gateway
+      # publishes a signed advert to the listed directories with its certificate's fingerprint (TLS_PIN auto), so
+      # nodes that join on their own can check its private-CA certificate. All off by default.
+      GATEWAY_NODE_OPEN_ENROLLMENT: ${GATEWAY_NODE_OPEN_ENROLLMENT:-false}
+      GATEWAY_DISCOVERY_ADVERTISE: ${GATEWAY_DISCOVERY_ADVERTISE:-off}
+      GATEWAY_DISCOVERY_DIRECTORIES: ${P2P_DISCOVERY_DIRECTORIES:-}
+      GATEWAY_DISCOVERY_KEY_FILE: /data/gateway-discovery.key
+      GATEWAY_DISCOVERY_PUBLIC_URL: ${GATEWAY_DISCOVERY_PUBLIC_URL:-}
+      GATEWAY_DISCOVERY_ATTACH_URL: ${GATEWAY_DISCOVERY_ATTACH_URL:-}
+      GATEWAY_DISCOVERY_ENROLLMENT: ${GATEWAY_DISCOVERY_ENROLLMENT:-closed}
+      GATEWAY_DISCOVERY_TLS_PIN: ${GATEWAY_DISCOVERY_TLS_PIN:-off}
       # ADR-037 P3: where tools run (setup.sh --tool-host: any, gateway or tools-node) and the gateway's own tools node
       # by peer id (setup.sh --gateway-sandbox tools-node; routed at trust private). Never below a call's trust level.
       GATEWAY_TOOL_HOST: ${GATEWAY_TOOL_HOST:-any}
@@ -315,6 +327,10 @@ services:
       # Own gateway: /gateway/ca.pem (the local CA's public certificate). Remote: the operator's CA, if any.
       P2P_NODE_TLS_CA_FILE: ${P2P_NODE_TLS_CA_FILE:-}
       P2P_NODE_TLS_PIN_SHA256: ${P2P_NODE_TLS_PIN_SHA256:-}
+      # ADR-037 P4 (setup.sh --join auto): 1 trusts the gateway by the pin from its signed advert alone (its own CA),
+      # and 1 joins an open-enrollment gateway without a token (the token secret is then an empty file).
+      P2P_NODE_TLS_PIN_ONLY: ${P2P_NODE_TLS_PIN_ONLY:-0}
+      P2P_NODE_OPEN_JOIN: ${P2P_NODE_OPEN_JOIN:-0}
       # http://ollama:11434 (bundled) or http://ollama-guard:11434 (host Ollama); setup writes it.
       P2P_NODE_OLLAMA_URL: ${P2P_NODE_OLLAMA_URL:-http://ollama:11434}
       P2P_NODE_MODELS: ${P2P_NODE_MODELS:?Set P2P_NODE_MODELS in .env}

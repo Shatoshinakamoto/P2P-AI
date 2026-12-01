@@ -428,6 +428,19 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case m == "GET" && p == "/v1/node/identity":
 		// Public information only: lets an operator read the key to give a node, over TLS.
 		send(w, 200, Map{"gateway_id": a.g.Cfg.GatewayID, "gateway_public_key_hex": a.ident.PublicHex()}, nil)
+	case m == "GET" && p == "/v1/probe":
+		// ADR-037 P4: the signed latency probe on the node port too, so a volunteer gateway whose API stays on
+		// loopback can still be found and measured by nodes (its advert then names this port for api and probe).
+		// Unauthenticated by design, behind the same pre-auth IP limits as above; 404 while discovery is off, so a
+		// gateway that did not opt in reveals nothing (CWE-200).
+		if a.g.disc == nil {
+			e = newErr(404, "discovery is off", "not_found")
+			break
+		}
+		var out Map
+		if out, e = a.g.disc.probe(r.URL.Query().Get("nonce")); e == nil {
+			send(w, 200, out, nil)
+		}
 	case m == "POST" && p == "/v1/node/hello":
 		e = a.hello(w, r, ip)
 	case m == "POST" && p == "/v1/node/auth":

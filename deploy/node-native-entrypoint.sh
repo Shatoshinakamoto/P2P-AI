@@ -23,6 +23,13 @@
 #   P2P_NODE_TLS_CA_FILE          optional CA bundle for an https gateway URL
 #   P2P_NODE_TLS_PIN_SHA256       optional SHA-256 of the gateway's leaf certificate (64 hex), or up
 #                                 to four separated by commas: the current one plus backups
+#   P2P_NODE_TLS_PIN_ONLY         optional, Go node only (ADR-037 P4): "1" trusts the gateway by the pin
+#                                 above alone, with no certificate chain (a volunteer gateway's own CA).
+#                                 Needs P2P_NODE_TLS_PIN_SHA256 and refuses P2P_NODE_TLS_CA_FILE.
+#   P2P_NODE_OPEN_JOIN            optional, Go node only (ADR-037 P4): "1" joins a gateway with open
+#                                 enrollment without any token (the volunteer setup's --join auto). Refuses
+#                                 a token (P2P_NODE_ENROLL_TOKEN, or a token file that is not empty): a token is
+#                                 never sent to a gateway found through discovery.
 #   P2P_NODE_REQUIRE_HTTPS        optional; "1" refuses a gateway URL that is not https://
 #                                 (set by the production peer-node Compose file)
 #   P2P_NODE_GATEWAY_PROXY        optional, Go node only: http://host:port of the gateway relay the
@@ -185,7 +192,26 @@ token_re='[!-~]+'
 token_min=16
 token_max=512
 path_re='/[A-Za-z0-9._/-]{1,255}'
-if [ -n "${P2P_NODE_ENROLL_TOKEN_FILE:-}" ]; then
+# ADR-037 P4: an open join carries no token at all. SECURITY: a token next to it is refused, because the gateway
+# was found through discovery and must never receive the operator's token for another gateway (CWE-522).
+open_join=0
+case "${P2P_NODE_OPEN_JOIN:-0}" in
+    1)
+        [ "$lang" = go ] || die "P2P_NODE_OPEN_JOIN is only supported by the Go node"
+        # The volunteer stack always mounts its token secret; for an open join setup.sh leaves that file empty, so
+        # an empty (or absent) file is accepted and one that holds anything is refused.
+        [ -z "${P2P_NODE_ENROLL_TOKEN:-}" ] || die "P2P_NODE_OPEN_JOIN joins without a token: unset P2P_NODE_ENROLL_TOKEN"
+        if [ -n "${P2P_NODE_ENROLL_TOKEN_FILE:-}" ] && [ -s "$P2P_NODE_ENROLL_TOKEN_FILE" ]; then
+            die "P2P_NODE_OPEN_JOIN joins without a token: P2P_NODE_ENROLL_TOKEN_FILE must be empty"
+        fi
+        open_join=1 ;;
+    0) ;;
+    *) die "P2P_NODE_OPEN_JOIN must be 0 or 1" ;;
+esac
+token_file=""
+if [ "$open_join" = 1 ]; then
+    :
+elif [ -n "${P2P_NODE_ENROLL_TOKEN_FILE:-}" ]; then
     check P2P_NODE_ENROLL_TOKEN_FILE "$P2P_NODE_ENROLL_TOKEN_FILE" "$path_re"
     [ -r "$P2P_NODE_ENROLL_TOKEN_FILE" ] || die "P2P_NODE_ENROLL_TOKEN_FILE is unreadable"
     token_file="$P2P_NODE_ENROLL_TOKEN_FILE"
@@ -222,6 +248,18 @@ if [ -n "${P2P_NODE_GATEWAY_PROXY:-}" ]; then
     proxy_line="  \"gateway_proxy\": \"$P2P_NODE_GATEWAY_PROXY\","
 fi
 
+# ADR-037 P4: pin-only trust. SECURITY: only with a pin (else any certificate would pass, CWE-295) and never with a
+# CA file (two trust rules at once; refuse rather than guess, CWE-636).
+pin_only_json=""
+case "${P2P_NODE_TLS_PIN_ONLY:-0}" in
+    1)
+        [ "$lang" = go ] || die "P2P_NODE_TLS_PIN_ONLY is only supported by the Go node"
+        [ -n "${P2P_NODE_TLS_PIN_SHA256:-}" ] || die "P2P_NODE_TLS_PIN_ONLY needs P2P_NODE_TLS_PIN_SHA256"
+        [ -z "${P2P_NODE_TLS_CA_FILE:-}" ] || die "P2P_NODE_TLS_PIN_ONLY trusts the pin alone: unset P2P_NODE_TLS_CA_FILE"
+        pin_only_json=', "pin_only": true' ;;
+    0) ;;
+    *) die "P2P_NODE_TLS_PIN_ONLY must be 0 or 1" ;;
+esac
 tls_line=""
 if [ -n "${P2P_NODE_TLS_CA_FILE:-}${P2P_NODE_TLS_PIN_SHA256:-}" ]; then
     case "$gateway_url" in
@@ -243,7 +281,7 @@ if [ -n "${P2P_NODE_TLS_CA_FILE:-}${P2P_NODE_TLS_PIN_SHA256:-}" ]; then
     fi
     sep=""
     if [ -n "$ca_json" ] && [ -n "$pin_json" ]; then sep=", "; fi
-    tls_line="  \"tls\": {$ca_json$sep$pin_json},"
+    tls_line="  \"tls\": {$ca_json$sep$pin_json$pin_only_json},"
 fi
 
 cpu_line=""
@@ -507,7 +545,8 @@ umask 077
     printf '  "gateway_id": "%s",\n' "$gateway_id"
     printf '  "gateway_public_key_hex": "%s",\n' "$pub"
     printf '  "identity_key_file": "/data/node-%s.key",\n' "$lang"
-    printf '  "enroll_token_file": "%s",\n' "$token_file"
+    # Absent for an open join (ADR-037 P4): the node then sends no token.
+    if [ -n "$token_file" ]; then printf '  "enroll_token_file": "%s",\n' "$token_file"; fi
     printf '  "ollama_url": "%s",\n' "$ollama_url"
     printf '  "allowed_models": [%s],\n' "$models_json"
     # SECURITY: never download models; only re-load an allowed model that is installed.

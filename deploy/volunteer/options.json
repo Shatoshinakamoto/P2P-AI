@@ -69,7 +69,8 @@
     "stun_list": "^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}(,[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?:[0-9]{1,5}){0,3}$",
     "accounts_homes": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?[|][A-Za-z0-9_-]{43}){0,7}$",
     "split_at": "^(auto|[1-9][0-9]{0,3})$",
-    "gpu_pair": "^[0-9]{1,2},[0-9]{1,2}$"
+    "gpu_pair": "^[0-9]{1,2},[0-9]{1,2}$",
+    "directories": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,7}$"
   },
   "options": [
     {
@@ -410,7 +411,13 @@
       "experimental": false,
       "opens": null,
       "profiles": [],
-      "needs": []
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
     },
     {
       "id": "dev-tools",
@@ -543,6 +550,47 @@
       "opens": "Port 8090 on every network this computer is on (TLS, approval required).",
       "profiles": [],
       "needs": []
+    },
+    {
+      "id": "open-enrollment",
+      "flag": "--open-enrollment",
+      "type": "bool",
+      "group": "gateway",
+      "default": false,
+      "label": "Let nodes from the public network join",
+      "hint": "Nodes from anyone can attach without your token, always at trust public, at most 20 at a time and still waiting for your approval. Needs Let other computers' nodes join and a public host name.",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "Strangers' nodes can attach to your gateway (trust public, capped, approval still needed); a signed advert with its address goes to the directories.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "advert-directories",
+      "flag": "--advertise-to",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Discovery directories",
+      "hint": "Where your gateway publishes its signed advert so nodes can find it: 1 to 8 public https addresses separated by commas.",
+      "pattern": "directories",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "open-enrollment",
+          "is": true
+        }
+      ]
     },
     {
       "id": "relay",
@@ -818,6 +866,79 @@
       ]
     },
     {
+      "id": "join",
+      "flag": "--join",
+      "type": "choice",
+      "group": "join",
+      "default": "file",
+      "label": "How to find the gateway",
+      "hint": "From a join file (the default): the gateway's operator gives you its details. Find one for me: setup picks the fastest open gateway once and locks this node to it.",
+      "choices": [
+        {
+          "value": "file",
+          "label": "From a join file (default)",
+          "hint": "The gateway address, key and token from its operator."
+        },
+        {
+          "value": "auto",
+          "label": "Find one for me",
+          "hint": "Setup looks in the directories below once, picks the best open gateway and joins it without a token. Set up again to find another."
+        }
+      ],
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": "This node joins a gateway it found itself, without a token, at trust public; it checks the gateway against its signed advert.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "join-directories",
+      "flag": "--directories",
+      "type": "text",
+      "group": "join",
+      "default": "",
+      "label": "Discovery directories",
+      "hint": "Where gateways publish their signed adverts: 1 to 8 public https addresses separated by commas.",
+      "pattern": "directories",
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "auto"
+        }
+      ]
+    },
+    {
+      "id": "want-sandbox",
+      "flag": "--want-sandbox",
+      "type": "bool",
+      "group": "join",
+      "default": false,
+      "label": "Only gateways that run tools",
+      "hint": "Pick only a gateway whose signed advert says it runs its own sandbox, so people there can still use toolkits when this node only serves models.",
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "auto"
+        }
+      ]
+    },
+    {
       "id": "gateway-url",
       "flag": "--gateway-url",
       "type": "text",
@@ -835,7 +956,13 @@
       "overlays": [
         "compose.remote-gateway.yml"
       ],
-      "needs": []
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
     },
     {
       "id": "pubkey",
@@ -855,7 +982,13 @@
       "experimental": false,
       "opens": null,
       "profiles": [],
-      "needs": []
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
     },
     {
       "id": "token",
@@ -874,7 +1007,13 @@
       "experimental": false,
       "opens": null,
       "profiles": [],
-      "needs": []
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
     },
     {
       "id": "ca-file",
@@ -890,7 +1029,13 @@
       "experimental": false,
       "opens": null,
       "profiles": [],
-      "needs": []
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
     },
     {
       "id": "pin",
@@ -907,7 +1052,13 @@
       "experimental": false,
       "opens": null,
       "profiles": [],
-      "needs": []
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
     },
     {
       "id": "gateway-on-lan",
@@ -923,7 +1074,13 @@
       "experimental": false,
       "opens": "The gateway relay may connect to the gateway's one private address and port.",
       "profiles": [],
-      "needs": []
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
     },
     {
       "id": "gateway-relays",
@@ -940,7 +1097,13 @@
       "experimental": true,
       "opens": null,
       "profiles": [],
-      "needs": []
+      "needs": [],
+      "requires": [
+        {
+          "option": "join",
+          "is": "file"
+        }
+      ]
     },
     {
       "id": "gateway-rendezvous",
@@ -962,6 +1125,10 @@
         {
           "option": "gateway-relays",
           "not": ""
+        },
+        {
+          "option": "join",
+          "is": "file"
         }
       ]
     },
