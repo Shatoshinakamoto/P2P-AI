@@ -4,7 +4,9 @@ Status: **accepted 2026-12-01, nothing built.** The maintainer answered every ch
 the Go gateway), O2 05:47Z (under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default), O4 05:48Z (a multi-OS
 tool node fills a place in each OS), O5 05:48Z (signed-in account, one each, leases, standby list). Pheonix added Part F (the Dev-Orchestrator inside
 the P2P-AI IDE with the owner's own sandbox OSes) at 05:50Z; O6 answered 05:53Z (own sandboxes are extra, outside the caps), O7 05:54Z (the IDE bundles the Go gateway as a
-sidecar with the shared desktop core crate). All choices are answered. Decision
+sidecar with the shared desktop core crate). Pheonix added at 06:22Z the swarm-slot rule (section 4.2), Part G (two
+routing setups at once: 9router-style over Ollama nodes with a local decision model, Nexus routing over Nexus nodes)
+and Part H (Codex sandboxes for Linux and macOS on nodes, and Codex sandboxes in the IDE); choices O8-O10 are open. Decision
 record: [ADR-039](../DECISIONS.md) (accepted). This plan **extends** ADR-037 (desktop setup, auto-join with the
 certificate pin in the signed advert, node roles `models | tools | both`, `offers.sandbox`), ADR-026 (STUN, rendezvous
 and relay) and ADR-038 (Nexus as the network's runtime: Nexus proxy and native backends, stage worker, swarm protocol).
@@ -39,6 +41,8 @@ Requested by Pheonix on 2026-12-01 (shortened):
 4. [Part C: slots and classes](#4-part-c-slots-and-classes)
 5. [Part D: setup, desktop app and adverts](#5-part-d-setup-desktop-app-and-adverts)
 5a. [Part F: the Dev-Orchestrator inside the P2P-AI IDE](#5a-part-f-the-dev-orchestrator-inside-the-p2p-ai-ide)
+5b. [Part G: two routing setups at once](#5b-part-g-two-routing-setups-at-once)
+5c. [Part H: Codex sandboxes on nodes and in the IDE](#5c-part-h-codex-sandboxes-on-nodes-and-in-the-ide)
 6. [How it is secure](#6-how-it-is-secure)
 7. [Phases](#7-phases)
 8. [Decisions for the maintainer](#8-decisions-for-the-maintainer)
@@ -195,9 +199,14 @@ Dev-Orchestrator (CWE-345).
 
 * Caps can be **lowered**, never raised above these numbers (someone who wants more runs a public gateway). The
   maximum is 117 model slots and 12 tools slots.
-* A big Nexus slot counts **one node**. A sliced swarm is built from several big Nexus slot holders, so 10 slots can
-  hold, for example, two 5-node swarms. Until ADR-038 E4 / E10 are built, big Nexus slots hold single nodes that serve
-  a 600B+ model through Nexus.
+* **Swarm slots (Pheonix, 2026-12-01 06:22Z).** In each Nexus pool (big 10, medium 20, small 40), **up to half**
+  (5, 10, 20) may be held by **swarm entry nodes**: a Nexus node that has a dynamic sliced model swarm fully connected
+  behind it (its swarm peers and their model set, joined through Nexus's own peering). The other half are single Nexus
+  nodes. A swarm entry node counts **one slot**; the Dev-Orchestrator talks only to the entry node, and the swarm behind
+  it is Nexus's own business (Nexus's internal peering, model sharing and its own STUN use are planned in the Nexus
+  plan thread, separate from P2P-AI network traffic). The entry node advertises `swarm: {peers, model_set_digest}` so
+  the slot board can show it, and its class is measured on the swarm's model like any other node. Until ADR-038 E4 /
+  E10 and the Nexus peering work exist, Nexus slots hold single nodes only.
 * **Tools slots and several OSes (choice O4, answered 2026-12-01: a place in each OS).** The 12 tools places are 3
   per OS (Linux, Windows, macOS, universal). A node that offers Linux and Windows fills **one place in each** OS it
   offers, so one machine can cover several OSes and the pool may hold fewer than 12 machines. The node's own
@@ -306,6 +315,115 @@ flowchart LR
 | Volunteer work landing in the owner's own sandboxes | Own sandboxes are the gateway's private tools node; volunteer nodes never get tool calls into them, and slot nodes never see own-sandbox files | NIST AC-4, CWE-200 |
 | Own sandbox escapes | Same hardening as the desktop app (no network unless `--web`, read-only root, no capabilities, own UID; Codex/VM rules of ADR-036) | CIS Docker 5.x, NIST SC-39 |
 
+## 5b. Part G: two routing setups at once
+
+Added by Pheonix on 2026-12-01 06:22Z (shortened): the IDE's Dev-Orchestrator gets routing configuration like
+**9router**, by default a 9router-style built-in setup that uses a **locally running Jev-style decision model** for
+smart routing, plus **Nexus's own routing** (including passing **mid-prompt** injections to Nexus models that can take
+them). Two routing setups run **at the same time**: 9router-style over the **Ollama** nodes, Nexus routing over the
+**Nexus** nodes.
+
+### 5b.1 What exists today (checked 2026-12-01)
+
+| Piece | Today |
+|---|---|
+| Go gateway routing | `GATEWAY_ROUTING_MODE=climb|tiered` (trust tiers), model and capability matching; no combos, fallback chains or token savers. |
+| 9Router (github.com/decolua/9Router, MIT, Node.js) | A local OpenAI-compatible proxy: **combos** (ordered model lists, fall to the next on quota or error), subscription/cheap/free tiers, round robin over accounts, **RTK** (compresses tool output such as diffs, grep, ls), Caveman/Ponytail output savers. |
+| Nexus routing | NEXUS Desktop's "Router" page (9router-style, **experimental**: combos kept in the browser only, token-saver preview); `nexus-packer` RTK skill deduplication; `nexus-cli tools route`; the middleware spec names Jev/Clef/Liquid d1 as decision engines (spec, not built). |
+| Nexus mid-prompt injection | **Built** (MPI plan): `/api/chat` with `"nexus_inject": true`, then `POST /api/nexus/sessions/{id}/inject`. `native` on the Nexus runtime (enters at the next step), `restart` on Ollama (re-prompt, labelled). |
+| Jev | TypeSafe's Jev is a **closed commercial** system. Jev-style typed decision models answer typed questions in one forward pass with a probability per option, no generated text. The only open weights found: **pjev-2b** (LoRA on MiniCPM5-2B, from the paper "Our Own Jev"); its licence is **not stated** and a GGUF/Ollama build is not confirmed. |
+
+### 5b.2 How it works
+
+```mermaid
+flowchart LR
+  P["owner's prompt<br/>(IDE chat, agent run, API)"] --> D{"decision model<br/>(local, one pass)"}
+  D -->|ollama pool| R1["Routing setup 1: 9router-style<br/>combos, fallback, tiers, RTK"]
+  D -->|nexus pool| R2["Routing setup 2: Nexus<br/>Nexus combos, tool route, mid-prompt"]
+  R1 --> O["Ollama nodes in slots"]
+  R2 --> N["Nexus nodes and swarm entry nodes"]
+```
+
+* **Two setups, one gateway.** The Dev-Orchestrator holds two routing setups side by side: `routing.ollama` (applies
+  only to nodes with `backend: ollama`) and `routing.nexus` (only to `nexus-proxy` / `nexus-runtime` nodes and swarm
+  entry nodes). A combo in one setup can never name a node of the other pool; a third, small **pool picker** rule
+  decides which setup a request goes to (by model, by the decision model's answer, or "Nexus first, then Ollama").
+* **9router-style setup (default).** Built **in Go inside the gateway** (ADR-031 Go-only gateway; 9Router is credited,
+  not copied): combos with ordered fallback (next model on refusal, timeout or no capacity, never after the first
+  token), tiers (own nodes, slot nodes, standby nodes), per-combo request and token budgets, RTK-style tool-output
+  compression and skill-block deduplication before the prompt leaves the owner's computer.
+* **Smart routing with a local decision model.** The gateway asks a small typed-decision model, running on the
+  owner's own computer, typed questions such as "which combo: coding / reasoning / chat / vision", "small, medium or
+  big class", "needs tools: yes/no". It reads the probabilities; under the confidence line (default 0.9) it falls back
+  to the plain combo rules. The model's choice is choice **O8**. Prompts sent to it never leave the computer.
+* **Nexus setup.** The gateway passes Nexus-only request fields (`nexus_inject`, Nexus combo names, tool-route hints)
+  **only** to nodes that advertise the matching Nexus feature, and relays mid-prompt injections: the IDE calls the
+  gateway's inject route with the session id, the gateway sends a signed `inject` command over the node link to the
+  node serving that stream, and the node passes it to its local Nexus proxy. Ollama nodes never get `nexus_inject`;
+  for them the existing `restart` mode is used only if the owner allows it, and it is labelled.
+* **IDE pages.** "Routing" in the Dev-Orchestrator section: two tabs (Ollama, Nexus) with combo editors, the pool
+  picker, the decision model's status and a dry-run box ("where would this prompt go and why"). Settings are saved in
+  the gateway's config file (owner-only), not in browser storage.
+
+### 5b.3 Security of Part G
+
+| Threat | Control | Reference |
+|---|---|---|
+| A combo or rule sends a prompt to a node below its trust level | Routing only chooses among nodes the trust rules already allow; it can narrow, never widen | NIST AC-4 |
+| Injection relay used to write into someone else's stream | 128-bit session capability bound to the owner key and the node serving it, signed `inject` command, same caps as Nexus (size, count, restarts) | CWE-639, CWE-400 |
+| Decision model output steering requests | Only option probabilities are read (no generated text, no tool calls); unknown option or low confidence falls back to rules | CWE-20, ASVS V5 |
+| Prompts leaking through the router | The decision model and RTK run on the owner's computer; nothing goes to a cloud router | CWE-200 |
+| Runaway agent loops burning node time | Per-combo request and token budgets, plus the existing per-key limits | NIST SC-5, CWE-770 |
+
+## 5c. Part H: Codex sandboxes on nodes and in the IDE
+
+Added by Pheonix on 2026-12-01 06:22Z (shortened): the IDE should use Codex's open-source sandboxes (Linux, Windows,
+macOS) and talk to nodes that offer Codex sandboxes; P2P-AI nodes should add Codex's Linux and macOS sandboxes beside
+the Codex Windows sandbox already supported (ADR-036).
+
+### 5c.1 What Codex actually ships (checked 2026-12-01)
+
+Source: openai/codex (Rust, Apache-2.0); a third-party description of its sandboxing
+(mintlify.com/openai/codex/architecture/sandboxing) and our own ADR-036 work on tag `rust-v0.172.0`.
+
+| OS | Mechanism | Standalone program? |
+|---|---|---|
+| Windows | Restricted tokens, process isolation (`codex-windows-sandbox`); **already used** by our helper `p2p-winbox-codex.exe` (ADR-036) | Our own pinned helper |
+| Linux | Landlock + mount namespaces, or vendored **bubblewrap** behind a feature switch; seccomp network filter after `no_new_privs`; `--unshare-net` when the network is off | **Yes**: crate `codex-linux-sandbox` builds a `codex-linux-sandbox` executable |
+| macOS | **Seatbelt** through `/usr/bin/sandbox-exec` with profiles made at run time | **No** standalone program; only `codex sandbox macos` inside the full CLI |
+
+All modes keep `.git` read-only; Codex also strips `LD_PRELOAD` / `DYLD_*` and turns off core dumps and ptrace.
+Apple marks `sandbox-exec` as deprecated, though Codex and others still rely on it; that is a known risk.
+
+### 5c.2 How it works
+
+* **One pinned helper per OS (choice O10).** Recommended: extend the ADR-036 approach: a helper built from Codex's
+  crates at a pinned tag, with our own lockfile, for Linux (`p2p-codexbox-linux`, wrapping `codex-linux-sandbox`) and
+  macOS (`p2p-codexbox-macos`, our small program around Codex's Seatbelt policy code). The Go node runs it with
+  argument arrays, like the Windows helper.
+* **Go node backends.** New host-OS backends `codex-linux` and `codex-macos` beside `codex-elevated` /
+  `codex-restricted`. Same rules as ADR-036: host-OS sandboxes are weaker than a container or VM, so they are off
+  unless the owner turns them on, never get gateway code in restricted mode, network off unless `--web`, and the
+  gateway's flow settings can refuse them. **macOS gets its first real sandbox**, which also unblocks phase M8 (a
+  macOS own sandbox in the IDE) and lets macOS nodes fill the macOS tools places.
+* **Advert.** `offers.sandbox` gains `backends: ["codex-linux", "codex-macos", "codex-elevated", "vm", "container",
+  ...]` and `os: [...]` so the Dev-Orchestrator and the IDE can see Codex-backed tool nodes (parser catch-up in M0).
+* **IDE, local.** Run and test gains "Codex sandbox on this computer" (Linux, Windows or macOS, whichever this
+  computer is), using the same pinned helper shipped in the IDE installer. The existing local OS sandbox and container
+  runners stay.
+* **IDE, remote.** Through the Dev-Orchestrator (or any gateway), Run and test and agent runs can ask for "a node
+  with a Codex sandbox on OS X"; the gateway routes the tool call to a node whose advert lists that backend, at the
+  run's trust level.
+
+### 5c.3 Security of Part H
+
+| Threat | Control | Reference |
+|---|---|---|
+| Weaker isolation than containers | Off by default, owner opt-in per backend, flow settings can refuse host-OS backends, network off, `.git` read-only | NIST SC-39, AC-6 |
+| Supply chain of the Codex crates | Pinned tag and commit, own `Cargo.lock`, unchanged copies with a header, OSV scan per bump (as ADR-036) | NIST SSDF PS.3, SR-3 |
+| Deprecated `sandbox-exec` on macOS | Labelled experimental; a startup self-test must confirm a write outside the project and a network connect are refused, else the backend is not offered | CWE-693 |
+| Fake `backends` claims in adverts | The gateway probes the backend once after attach (a confined test run) before routing to it | CWE-345 |
+
 ## 6. How it is secure
 
 | Threat (STRIDE) | Control | Reference |
@@ -336,7 +454,11 @@ Writing to these standards does not by itself make a deployment compliant; forma
 | M5 | Directory and master listing of Dev-Orchestrators with account and rate limits | P2P-AI, P2P-AI-Private | M3 |
 | M6 | Big Nexus slots hold swarms (with ADR-038 E4 / E10) | P2P-AI, nexus-engine | ADR-038 E4, E10 |
 | M7 | IDE: Dev-Orchestrator switch, Go gateway sidecar, shared core crate and sandbox setup pages, "My sandboxes", slot board, Run and test "My Dev-Orchestrator" | P2P-AI-IDE, P2P-AI | M3, M4, O6, O7 (shares the core crate work of ADR-038 E6) |
-| M8 | macOS own sandbox (host-OS sandbox on a Mac) | P2P-AI, P2P-AI-IDE | later, needs its own design |
+| M8 | macOS own sandbox in the IDE (through the Codex macOS backend of M11) | P2P-AI-IDE | M11 |
+| M9 | Routing: two setups in the Go gateway (`routing.ollama` 9router-style combos, fallback, tiers, RTK; `routing.nexus` with Nexus fields and the mid-prompt relay), IDE Routing pages and dry-run | P2P-AI, P2P-AI-IDE | M3, M7 |
+| M10 | Smart routing with the local decision model (choice O8), confidence fallback | P2P-AI, P2P-AI-IDE | M9, O8 |
+| M11 | Codex Linux and macOS helpers (choice O10), Go node backends `codex-linux` / `codex-macos`, advert `backends`, gateway probe | P2P-AI | M0, O10 |
+| M12 | IDE: "Codex sandbox on this computer" runner, and Run and test / agent runs on nodes with a chosen Codex backend | P2P-AI-IDE | M7, M11 |
 
 Tests run only on Pheonix's PC (no GitHub Actions), short rounds: two loopback gateways and one node (main-first,
 parallel, overload with queue full, main offline, model-load guard), a Dev-Orchestrator with fake class claims and a
@@ -352,11 +474,17 @@ full tools pool, and the relay list. Records go to `HistoryTest/`. PRs merge in 
 | O4 | How does a Linux + Windows tool node count? | **Answered 2026-12-01 05:48Z:** it fills a place in each OS it offers (node capacity counted once) | One slot, counted toward the OS that needs it |
 | O6 | Do the owner's own sandboxes in the IDE take tools places? | **Answered 2026-12-01 05:53Z:** outside the caps: own sandboxes are extra and private; the 12 places stay for volunteer nodes | Own sandboxes fill their OS's places first, so fewer volunteers are taken |
 | O7 | How does the IDE carry the Dev-Orchestrator? | **Answered 2026-12-01 05:54Z:** bundle the Go gateway as a sidecar plus the shared desktop core crate and sandbox pages (one install) | The IDE drives the P2P-AI desktop app when it is installed (two apps) |
+| O8 | Which local model does smart routing use? | pjev-2b (open Jev-style 2B) after a licence check, run locally; plain combo rules until it is installed or if the licence fails | A small general model (for example qwen2.5 1.5B) asked to classify; or no default model, the owner picks one |
+| O9 | How does a swarm count in the Nexus slots? | The swarm's entry node takes one slot; up to half of each Nexus pool may be swarm entry nodes | Every swarm member takes its own slot |
+| O10 | How do nodes and the IDE get Codex's Linux and macOS sandboxes? | Our own pinned helpers built from Codex's crates (as for Windows, ADR-036) | Use an installed Codex CLI (`codex sandbox linux/macos`), which changes every week |
 | O5 | Who can advertise a Dev-Orchestrator? | **Answered 2026-12-01 05:48Z:** signed-in account (ADR-030), one per account, standby nodes on a separate list, idle slots released after 30 min | Anyone with a signing key |
 
 ## 9. Dependencies, limitations, troubleshooting, test evidence
 
-* **Dependencies:** none new. Everything uses the Go standard library and code already in the repository (p2preach,
+* **Dependencies:** none new in this docs change. Planned (to be pinned and OSV-checked when built): Codex crates at
+  a pinned tag (Apache-2.0) for M11; the decision model's weights (licence to be checked, O8) for M10. 9Router (MIT) is
+  credited as the inspiration for Part G; no code is copied.
+  Everything else uses the Go standard library and code already in the repository (p2preach,
   the advert verifier, the executor). CVE check: not applicable for this docs-only change.
 * **Limitations:** big Nexus swarms wait for ADR-038 E4 / E10; a node's measured class can change when its owner
   removes a model (it is re-measured at each lease renewal); a node on standby gives no promise of speed.

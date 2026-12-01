@@ -970,6 +970,14 @@ gateway.
    (Linux image kinds, universal, Windows VM or Codex, engine, web). Own sandboxes are extra and never use the 12
    tools places (O6); the IDE bundles the Go gateway as a
    sidecar with the shared desktop core crate and sandbox pages, one install (O7).
+6. **Swarm slots:** up to half of each Nexus pool may be swarm entry nodes (a Nexus node with a fully connected sliced
+   swarm behind it; counting is choice O9).
+7. **Routing (Part G):** two routing setups at once in the Dev-Orchestrator: 9router-style (combos, fallback, tiers,
+   RTK, built in Go) over Ollama nodes, with smart routing by a local typed-decision model (O8), and Nexus routing over
+   Nexus nodes, including the mid-prompt injection relay to nodes that support it.
+8. **Codex sandboxes (Part H):** Go node backends `codex-linux` and `codex-macos` beside the ADR-036 Windows backend,
+   advertised in `offers.sandbox.backends`; the IDE runs them locally and can target nodes that offer them (how they are
+   built: O10).
 
 ### Consequences
 
