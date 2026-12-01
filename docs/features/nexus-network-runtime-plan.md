@@ -1,8 +1,11 @@
 # Nexus Engine as the network's runtime (plan)
 
-Status: **proposed 2026-12-01, nothing built.** X5 answered 2026-12-01 05:08Z (separate workspace tab), X1 05:14Z (Nexus proxy always, native if proven), X2 05:15Z (both: Nexus stage worker on our protocol first, then Nexus's own swarm protocol; section 3.4), X3 05:16Z (share code, Go sidecars); X4 (section 9) waits for the maintainer. Decision
+Status: **accepted 2026-12-01, nothing built.** The maintainer answered every choice the same night (section 9): X5
+05:08Z (separate workspace tab), X1 05:14Z (Nexus proxy always, native if proven), X2 05:15Z (both: stage worker first,
+then Nexus's own swarm protocol, section 3.4), X3 05:16Z (share code, Go sidecars), X4 05:16Z (all four capabilities,
+in the order sweep jobs, embeddings and retrieval, councils, shared `.nxu` training). Decision
 record: [ADR-038](../DECISIONS.md#adr-038--nexus-engine-preferred-when-found-sliced-split-sessions-p2p-ai-roles-inside-nexus-desktop)
-(proposed). This plan **extends** [ADR-033](../DECISIONS.md) and its design
+(accepted). This plan **extends** [ADR-033](../DECISIONS.md) and its design
 [nexus-engine-integration-design.md](nexus-engine-integration-design.md); it does not redo it. Everything ADR-033
 decided (gateway runs tool loops, OS-named toolkits, control APIs owner-local only, the parity gate) still holds.
 
@@ -183,7 +186,7 @@ ADR-033 rules (inference and read-only info for callers, control only on the own
 | C7 | Speculative decoding, paged KV, batching | Faster answers on Nexus nodes, no network change | Built | S |
 | C8 | Safeguards presets | Gateway can require a preset (e.g. Strict Airgap) for public-network work | Built | S |
 
-Choice **X4** picks which comes first after C1.
+Choice **X4** (answered 2026-12-01): all four, in the order C2, C3, C4, C5, after C1. C6-C8 follow later.
 
 ## 5. Part D: P2P-AI gateway and node inside Nexus Engine
 
@@ -290,7 +293,7 @@ shared vectors `advert_offers`, `advert_offers_refused`, `advert_tls_pin`, `adve
 | E6 | P2P-AI core crate and setup pages shared as packages; NEXUS Desktop "P2P-AI Network" pages placed per X5: node role first | P2P-AI, nexus-engine | X3 and X5 choices |
 | E7 | NEXUS Desktop gateway and both roles, all 15 pages, sidecar binaries in the installers | nexus-engine | E6 |
 | E8 | Dynamic re-slicing between sessions, more than two stages, two machines (S4) | both | E5 |
-| E9 | First Part C capability after C1 (X4 choice) | both | E2 |
+| E9 | Part C capabilities after C1, in order: E9a sweep jobs, E9b embeddings and retrieval, E9c councils, E9d shared `.nxu` training (X4) | both | E2 |
 | E10 | Nexus swarm protocol (section 3.4): spec PR, gateway swarm grants, `nexus-swarm` engine, MoE expert slices across nodes, re-slicing during long jobs | nexus-engine, P2P-AI | E5 |
 
 Tests run only on Pheonix's PC or in the cloud container, never GitHub Actions. Short CPU rounds with the same model
@@ -303,7 +306,7 @@ as earlier rounds; GPU runs need Pheonix's OK.
 | X1 | When a node finds Nexus, what does it use? | **Answered 2026-12-01: Auto: Nexus proxy for every model (it fronts the same Ollama), native runtime only for models that passed the parity gate** | Native runtime for everything it lists (experimental, may give wrong answers); keep it a manual checkbox (ADR-033 as is) |
 | X2 | How should the network split models with Nexus? | **Answered 2026-12-01: both, in order. First a Nexus stage worker on our signed-plan protocol (same gateway, plans, mTLS); C++ stays as fallback** | Nexus's own swarm protocol with peers handed over by the gateway (second protocol to secure); keep C++ only, Nexus only plans |
 | X3 | How does Nexus Engine carry the P2P-AI node and gateway? | **Answered 2026-12-01: share code: P2P-AI desktop core crate + setup pages package + Go binaries as sidecars** | Copy and port into Nexus (drifts); NEXUS Desktop starts the P2P-AI desktop app (two apps installed) |
-| X4 | Which Nexus capability goes on the network first after tool-loop savings? | **Sweep jobs for huge repos and documents** | Embeddings/retrieval for the context pool; councils across nodes; shared `.nxu` training |
+| X4 | Which Nexus capability goes on the network first after tool-loop savings? | **Answered 2026-12-01: all four, in this order: C2 sweep jobs, C3 embeddings and retrieval, C4 councils, C5 shared `.nxu` training.** Recommended was: sweep jobs for huge repos and documents** | Embeddings/retrieval for the context pool; councils across nodes; shared `.nxu` training |
 | X5 | Where do the P2P-AI pages sit in NEXUS Desktop? | **Answered 2026-12-01: a separate "P2P-AI Network" workspace tab with its own menu** (section 5.2, option A) | New group in the existing sidebar; one item with its own tab bar; a separate window |
 
 ## 10. Dependencies, limitations, troubleshooting, test evidence

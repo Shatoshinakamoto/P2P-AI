@@ -934,7 +934,9 @@ run's trust level (NIST AC-4, AC-6, CWE-269); allow-listed setup values (CWE-20)
 
 ## ADR-038 — Nexus Engine Preferred When Found, Sliced Split Sessions, P2P-AI Roles Inside NEXUS Desktop
 
-* **Status:** Proposed 2026-12-01. X5 answered 2026-12-01 05:08Z (separate workspace tab), X1 05:14Z (Nexus proxy always, native if proven), X2 05:15Z (both, stage worker first, then Nexus swarm protocol), X3 05:16Z (share code, Go sidecars); X4 waits for the maintainer.
+* **Status:** Accepted 2026-12-01. X5 05:08Z (separate workspace tab), X1 05:14Z (Nexus proxy always, native if
+  proven), X2 05:15Z (both, stage worker first, then Nexus swarm protocol), X3 05:16Z (share code, Go sidecars), X4
+  05:16Z (all four capabilities in order).
 * **Deciders:** the maintainer; thread "Plan Nexus Engine as the network's runtime".
 * **Sources:** maintainer requests 2026-12-01 (Nexus over the Ollama distributed path when detected, Nexus used across
   the network, P2P-AI gateway and node with every desktop-app capability inside nexus-engine, a separate P2P-AI tab
@@ -949,7 +951,7 @@ loading. It has no executor that splits one model across computers; its "distrib
 splits models with its own C++ stage runtime over gateway-signed plans (S5), on GGUF files from Ollama. The IDE,
 TandemForge and Nexus advert parsers refuse the ADR-037 fields `offers` and `tls_pin_sha256`.
 
-### Decision (proposed, recommended answers)
+### Decision
 
 1. **X1 (answered 2026-12-01):** Go node `backend: auto` (default) finds Nexus only at owner-set or fixed local addresses by the token
    handshake, prefers the Nexus proxy for every model, uses the native runtime only for models on the parity-gate pass
@@ -960,7 +962,8 @@ TandemForge and Nexus advert parsers refuse the ADR-037 fields `offers` and `tls
    grant, spec reviewed before code; engine `nexus-swarm`.
 3. **X3 (answered 2026-12-01):** NEXUS Desktop carries the P2P-AI node and gateway by sharing code (the P2P-AI desktop core crate and setup
    pages at pinned versions, the Go binaries as checked sidecars), not by porting them; node and gateway stay Go.
-4. **X4:** after tool-loop savings, sweep jobs are the first Nexus capability on the network.
+4. **X4 (answered 2026-12-01, "A, B, C, D"):** after tool-loop savings, all four go on the network in this order:
+   sweep jobs, embeddings and retrieval, councils across nodes, shared `.nxu` training.
 5. **X5 (answered 2026-12-01):** the P2P-AI pages sit in NEXUS Desktop as a separate "P2P-AI Network" workspace tab with its own menu.
 6. **Now, without a choice:** the IDE, TandemForge and Nexus parsers accept `offers` and `tls_pin_sha256` (phase E0b).
 
