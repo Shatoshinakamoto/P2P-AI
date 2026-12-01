@@ -1,0 +1,11 @@
+id: 2026-12-01_044534Z_p4-pc-local-ci_217e48f
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 217e48f2
+machine: pc

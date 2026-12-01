@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ce8f1d3f720bbc99334b5c755c8243b82c6985b6e4db7fe80cae27e27d466412",
+   "size": 1989
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6d4db2fe0f5468bd513597dfd0e36dd2730d8a52820286314ead50381478b4ce",
+   "size": 135
+  },
+  "logs/pc-644-statuses.log": {
+   "sha256": "2965543aec38c03b17dc5396fae61d621a2635d0efffd5cc091b592f0f29ef9b",
+   "size": 1270
+  },
+  "results/summary.txt": {
+   "sha256": "ad6ced802b04ffe6b5a7710d64f09295b85e5282b4cffcd3663bd7527f1192ea",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7246396e78953dd79515efabaf2eb3366482b646da8a668dbfd398ecfb42ef76",
+  "run_id": "2026-12-01_033214Z_p4-rust-fix_bf0df04"
+ },
+ "run": {
+  "area": "p4-pc-local-ci",
+  "branch_or_pr": "644",
+  "collected_utc": "2026-12-01T04:45:34Z",
+  "commit": "217e48f2",
+  "count_unit": "",
+  "date_utc": "2026-12-01T04:45:34Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_044534Z_p4-pc-local-ci_217e48f",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-037 P4 desktop config + gateway sandbox thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci on PR 644 head: 4 of 4 (test-all after a clean re-run)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

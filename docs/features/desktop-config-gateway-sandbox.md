@@ -332,6 +332,8 @@ No new dependencies. Public STUN servers used by default: `stun.l.google.com`, `
 * PC local checks on `58206b73`: the deprecated Rust node failed to compile (array size after the compat edit):
   [2026-12-01_033146Z_p4-pc-local-ci_58206b7](../../HistoryTest/runs/2026-12-01_033146Z_p4-pc-local-ci_58206b7/RUN.md); fixed and re-run:
   [2026-12-01_033214Z_p4-rust-fix_bf0df04](../../HistoryTest/runs/2026-12-01_033214Z_p4-rust-fix_bf0df04/RUN.md).
+* PC local checks on the merged head `217e48f2`: 4 of 4 ([2026-12-01_044534Z_p4-pc-local-ci_217e48f](../../HistoryTest/runs/2026-12-01_044534Z_p4-pc-local-ci_217e48f/RUN.md));
+  manual re-runs started with a wrong PATH are marked invalid: [2026-12-01_044536Z_p4-pc-manual-rerun_217e48f](../../HistoryTest/runs/2026-12-01_044536Z_p4-pc-manual-rerun_217e48f/RUN.md).
 * PC local checks on `11562a9b`: the built-in node's key-mode test failed on Windows (no POSIX modes):
   [2026-12-01_014423Z_p3-pc-local-ci_11562a9](../../HistoryTest/runs/2026-12-01_014423Z_p3-pc-local-ci_11562a9/RUN.md); fixed and re-run:
   [2026-12-01_014508Z_node-go-windows-fix_162a513](../../HistoryTest/runs/2026-12-01_014508Z_node-go-windows-fix_162a513/RUN.md).

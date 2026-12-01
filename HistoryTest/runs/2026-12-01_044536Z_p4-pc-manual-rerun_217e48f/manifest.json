@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3747be1e33e640c016a7c047c65c6af7b4bac7772f10d43632122a2f27363e83",
+   "size": 1860
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e2b539b2b340e5136147c7c2490899e84deec31a5b97bff45108dd72896bcab8",
+   "size": 139
+  },
+  "logs/pc-644-statuses.log": {
+   "sha256": "2965543aec38c03b17dc5396fae61d621a2635d0efffd5cc091b592f0f29ef9b",
+   "size": 1270
+  },
+  "results/summary.txt": {
+   "sha256": "c391aad2a7d86a35c249d449dc36cc2ff3704a620610da2700bd955e640fd524",
+   "size": 316
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c48d677c9d593023592e5b18e0005e79b94a13364c696b090f6f89f7f043a660",
+  "run_id": "2026-12-01_044534Z_p4-pc-local-ci_217e48f"
+ },
+ "run": {
+  "area": "p4-pc-manual-rerun",
+  "branch_or_pr": "644",
+  "collected_utc": "2026-12-01T04:45:36Z",
+  "commit": "217e48f2",
+  "count_unit": "",
+  "date_utc": "2026-12-01T04:45:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 10,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_044536Z_p4-pc-manual-rerun_217e48f",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "ADR-037 P4 desktop config + gateway sandbox thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "INVALID: manual test-all re-runs on 217e48f2 and main 5a129d54 with a wrong PATH",
+  "verdict": "invalid",
+  "verdict_reason": "Harness environment fault (wrong PATH), results say nothing about the code."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-01_044536Z_p4-pc-manual-rerun_217e48f
+verdict: invalid
+verdict_reason: Harness environment fault (wrong PATH), results say nothing about the code.
+passed: not recorded
+failed: 10
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 217e48f2
+machine: pc
