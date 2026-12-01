@@ -61,9 +61,13 @@ type Node struct {
 	composeBusy  atomic.Bool
 	composeUp    atomic.Bool
 	composeCheck atomic.Int64
-	mu           sync.Mutex // guards token/registered
-	registered   bool
-	modelMu      sync.Mutex
+	// nexusCheck is when the heartbeat loop last ran the NEXUS Engine handshake (unix nanoseconds); nexusSent is the
+	// model_engine (string) in the last capabilities sent. See refreshNexus (nexus_backend.go).
+	nexusCheck atomic.Int64
+	nexusSent  atomic.Value
+	mu         sync.Mutex // guards token/registered
+	registered bool
+	modelMu    sync.Mutex
 	// modelQ holds verified load_model/unload_model commands waiting for the model worker (modelwork.go);
 	// modelBusy is true while that worker runs. Both are guarded by modelQMu.
 	modelQMu  sync.Mutex
@@ -119,6 +123,19 @@ func NewNode(cfg Config) (*Node, error) {
 	ol, err := NewOllamaWithPolicy(cfg.OllamaURL, cfg.OllamaTLS, cfg.OllamaAllowRemote)
 	if err != nil {
 		return nil, err
+	}
+	// ADR-038 E1: a NEXUS Engine proxy takes inference when model_engine allows it and a token is configured; the
+	// profile answers nothing without the token, so "auto" without one simply stays on Ollama.
+	if cfg.ModelEngine != ModelEngineOllama && cfg.NexusTokenFile != "" {
+		tok, err := ReadNexusToken(cfg.NexusTokenFile)
+		if err != nil {
+			return nil, err
+		}
+		nx, err := newNexusBackend(cfg.NexusURL, cfg.NexusTLS, cfg.OllamaAllowRemote, tok, cfg.ModelEngine == ModelEngineNexusProxy)
+		if err != nil {
+			return nil, err
+		}
+		ol.SetNexus(nx)
 	}
 	gw, err := NewGatewayClient(cfg.GatewayURL, cfg.TLS, 30*time.Second, cfg.GatewayProxy)
 	if err != nil {
@@ -191,6 +208,7 @@ func (n *Node) Register() error {
 	n.mu.Lock()
 	n.token = str(auth, "session_token")
 	n.mu.Unlock()
+	n.handshakeNexusNow() // so the first capabilities already name the engine in use (nexus_backend.go)
 	if _, err := n.authed("/v1/node/capabilities", n.Capabilities()); err != nil {
 		return err
 	}
@@ -323,6 +341,16 @@ func (n *Node) Capabilities() map[string]any {
 		"features": []string{embedFeature, modelInfoFeature},
 		// ADR-037 P3: which work this node takes (role.go); the gateway routes by it and the node enforces it.
 		"role": n.Cfg.Role}
+	if n.servesModels() {
+		// ADR-038 E1: the engine inference goes to now, and the NEXUS Engine handshake record while Nexus is in use.
+		// Informational for the gateway; it never widens what the node may do.
+		engine := n.Ol.Engine()
+		caps["model_engine"] = engine
+		if info := n.Ol.NexusInfo(); info != nil {
+			caps["nexus"] = info.wire()
+		}
+		n.nexusSent.Store(engine)
+	}
 	if !n.servesTools() {
 		// A models node reports no copies, runner, web runner or compose broker (and refuses their commands).
 		caps["workspace"] = map[string]any{"features": []string{}}
@@ -948,6 +976,7 @@ func (n *Node) cycle(wait int) (bool, int, error) {
 	n.refreshSandbox()
 	n.refreshWeb()
 	n.refreshCompose()
+	n.refreshNexus()
 	cmds, _ := resp["commands"].([]any)
 	if len(cmds) > 32 {
 		cmds = cmds[:32]

@@ -1,3 +1,15 @@
+## 2026-12-01 - Go node prefers NEXUS Engine when found (ADR-038 phase E1a)
+
+### Added
+- Go node: config `model_engine` (`auto` default, `ollama`, `nexus-proxy`; `nexus-runtime` reserved and refused),
+  `nexus_url` (default `http://127.0.0.1:11435`), `nexus_token_file`, `nexus_tls`. With `auto` and a token, inference
+  (run_inference, embed, eval jobs) goes to a NEXUS Engine proxy that answers the P2P-AI profile handshake, with
+  per-request fallback to Ollama; model management stays on Ollama. Capabilities carry `model_engine` and `nexus`.
+- Go gateway: reads `model_engine` and the Nexus version strictly and shows them per node in `GET /v1/status`.
+- Node entrypoint: `P2P_NODE_MODEL_ENGINE`, `P2P_NODE_NEXUS_URL`, `P2P_NODE_NEXUS_TOKEN_FILE` (Go node only).
+- Docs: [features/nexus-model-engine.md](features/nexus-model-engine.md); NODE-SPEC section 10; plan table splits E1
+  into E1a (this) and E1b (compose profile, setup option, desktop option).
+
 ## 2026-12-01 - Plan: Nexus Engine as the network's runtime (ADR-038, accepted)
 
 ### Added

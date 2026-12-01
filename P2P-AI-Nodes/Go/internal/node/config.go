@@ -126,11 +126,23 @@ type Config struct {
 	WebSocket string `json:"web_socket"`
 	// ComposeSocket is the Unix socket of a p2pcompose broker (docs/features/compose-broker.md). Empty (default)
 	// = compose_up_test is refused: the node never talks to a Docker engine itself.
-	ComposeSocket string         `json:"compose_socket"`
-	TLS           TLSConfig      `json:"tls"`
-	OllamaTLS     TLSConfig      `json:"ollama_tls"`
-	StatusListen  string         `json:"status_listen"`
-	Hardware      HardwareConfig `json:"hardware"`
+	ComposeSocket string    `json:"compose_socket"`
+	TLS           TLSConfig `json:"tls"`
+	OllamaTLS     TLSConfig `json:"ollama_tls"`
+	// ModelEngine picks where inference goes (nexus_backend.go, ADR-038 E1): "auto" (default) uses a NEXUS Engine
+	// proxy when its P2P-AI profile handshake answers and Ollama otherwise; "ollama" never uses Nexus; "nexus-proxy"
+	// sends inference only to Nexus (no fallback). "nexus-runtime" is reserved until the ADR-038 parity gate (E3) and
+	// refused. Model management (tags, load, pull, delete) always stays on ollama_url.
+	ModelEngine string `json:"model_engine"`
+	// NexusURL is the NEXUS Engine proxy in its P2P-AI profile (default http://127.0.0.1:11435). Same address policy
+	// as ollama_url, including ollama_allow_remote (NODE-SPEC 10.1, CWE-918).
+	NexusURL string `json:"nexus_url"`
+	// NexusTokenFile holds the profile's bearer token (32-4096 visible ASCII characters). Without it "auto" stays on
+	// Ollama, because the Nexus profile answers nothing without the token. Never in the JSON itself (CWE-798).
+	NexusTokenFile string         `json:"nexus_token_file"`
+	NexusTLS       TLSConfig      `json:"nexus_tls"`
+	StatusListen   string         `json:"status_listen"`
+	Hardware       HardwareConfig `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
 	// ServePublicNetwork (default false) lets this node run requests that came from the public network
@@ -169,7 +181,7 @@ var sandboxAddrRe = regexp.MustCompile(`^127\.0\.0\.1:[1-9][0-9]{3,4}$`)
 
 func Defaults() Config {
 	return Config{
-		IdentityKeyFile: "node.key", OllamaURL: "http://127.0.0.1:11434", Mode: "PUBLIC", MaxLoadedModels: 2,
+		IdentityKeyFile: "node.key", OllamaURL: "http://127.0.0.1:11434", ModelEngine: ModelEngineAuto, NexusURL: "http://127.0.0.1:11435", Mode: "PUBLIC", MaxLoadedModels: 2,
 		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85, MaxRAMUtilPct: 95,
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
 		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
@@ -293,6 +305,9 @@ func ParseConfig(data []byte) (Config, error) {
 	}
 	if err := validateTLSConfig(c.OllamaURL, c.OllamaTLS); err != nil {
 		return c, cfgErr("ollama_tls: %v", err)
+	}
+	if err := validateModelEngine(c); err != nil {
+		return c, err
 	}
 	if !auto && !hex64.MatchString(c.GatewayPublicKeyHex) {
 		return c, cfgErr("gateway_public_key_hex must be 64 hex chars")
@@ -495,6 +510,9 @@ func LoadConfig(file string) (Config, error) {
 	if c.PlatformFile != "" && !filepath.IsAbs(c.PlatformFile) {
 		c.PlatformFile = filepath.Join(baseDir, c.PlatformFile)
 	}
+	if c.NexusTokenFile != "" && !filepath.IsAbs(c.NexusTokenFile) {
+		c.NexusTokenFile = filepath.Join(baseDir, c.NexusTokenFile)
+	}
 	resolveTLSPaths := func(t *TLSConfig) {
 		for _, p := range []*string{&t.CAFile, &t.ClientCertFile, &t.ClientKeyFile} {
 			if *p != "" && !filepath.IsAbs(*p) {
@@ -504,5 +522,6 @@ func LoadConfig(file string) (Config, error) {
 	}
 	resolveTLSPaths(&c.TLS)
 	resolveTLSPaths(&c.OllamaTLS)
+	resolveTLSPaths(&c.NexusTLS)
 	return c, nil
 }

@@ -235,6 +235,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/node_embed.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_embed_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_limits_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/node_model_engine.go
+644 P2P-AI-Gateways/Go/internal/gateway/node_model_engine_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_model_info.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_model_info_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/node_workspace.go
@@ -466,6 +468,8 @@
 644 P2P-AI-Nodes/Go/internal/node/modelwork_test.go
 644 P2P-AI-Nodes/Go/internal/node/netpolicy.go
 644 P2P-AI-Nodes/Go/internal/node/netpolicy_test.go
+644 P2P-AI-Nodes/Go/internal/node/nexus_backend.go
+644 P2P-AI-Nodes/Go/internal/node/nexus_backend_test.go
 644 P2P-AI-Nodes/Go/internal/node/node.go
 644 P2P-AI-Nodes/Go/internal/node/ollama.go
 644 P2P-AI-Nodes/Go/internal/node/ollama_format_test.go
