@@ -934,7 +934,7 @@ run's trust level (NIST AC-4, AC-6, CWE-269); allow-listed setup values (CWE-20)
 
 ## ADR-038 — Nexus Engine Preferred When Found, Sliced Split Sessions, P2P-AI Roles Inside NEXUS Desktop
 
-* **Status:** Proposed 2026-12-01. X5 answered 2026-12-01 05:08Z (separate workspace tab); X1-X4 wait for the maintainer.
+* **Status:** Proposed 2026-12-01. X5 answered 2026-12-01 05:08Z (separate workspace tab), X1 05:14Z (Nexus proxy always, native if proven); X2-X4 wait for the maintainer.
 * **Deciders:** the maintainer; thread "Plan Nexus Engine as the network's runtime".
 * **Sources:** maintainer requests 2026-12-01 (Nexus over the Ollama distributed path when detected, Nexus used across
   the network, P2P-AI gateway and node with every desktop-app capability inside nexus-engine, a separate P2P-AI tab
@@ -951,7 +951,7 @@ TandemForge and Nexus advert parsers refuse the ADR-037 fields `offers` and `tls
 
 ### Decision (proposed, recommended answers)
 
-1. **X1:** Go node `backend: auto` (default) finds Nexus only at owner-set or fixed local addresses by the token
+1. **X1 (answered 2026-12-01):** Go node `backend: auto` (default) finds Nexus only at owner-set or fixed local addresses by the token
    handshake, prefers the Nexus proxy for every model, uses the native runtime only for models on the parity-gate pass
    list, and falls back to Ollama when Nexus is down.
 2. **X2:** a Nexus stage worker (`nexus-runtime stage`) built on RCR-1 that speaks `P2PG` v0.1 and verifies
