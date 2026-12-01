@@ -11,6 +11,11 @@
 - Deprecated Python, TypeScript, Rust and C++ nodes (minimal compat, ADR-034): accept `role: gateway` and
   `offers.sandbox_os`, refuse dev-orchestrator records.
 
+### Fixed
+- Go gateway test `TestWorkspaceSyncNodeRestart`: the fake node "restart" now stops the old node's heartbeat loop.
+  Its superseded token caused ~29 failed authentications from 127.0.0.1 (limit 10 per minute), so on a busy PC the
+  owner's next request was refused with 429 `locked_out`. Test-only change.
+
 ## 2026-12-01 - Go node prefers NEXUS Engine when found (ADR-038 phases E1a and E1b, EXPERIMENTAL)
 
 ### Added
