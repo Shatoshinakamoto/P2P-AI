@@ -25,14 +25,14 @@
 #        with SANDBOX_TOOLKIT=dev-systems-ubi9, or scripts/release.py build.
 
 # Build stage: the same pinned Go toolchain image as deploy/Dockerfile.sandbox.
-FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+FROM docker.io/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS build
 WORKDIR /src
 COPY P2P-AI-Nodes/Go/ ./
 # CGO off: a static binary with no dependency on the runtime image's libc.
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
 
 # Node.js 22, from the same pinned image as deploy/Dockerfile.node.typescript.
-FROM docker.io/library/node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS node
+FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS node
 # SECURITY: the npm bundled with node 22 carries fixable HIGH findings in its own packages (brace-expansion,
 # picomatch, pacote, sigstore, ip-address; found by the trivy scan of 2026-11-10). npm stays, but is replaced
 # with 11.21.2, whose bundled packages are fixed and which supports node 22.9+. The tarball is checked against
@@ -47,7 +47,7 @@ RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null; \
 # Runtime: Red Hat UBI 9 minimal (9.8), pinned by digest.
 # Go toolchain: the official image's /usr/local/go (the same version as the pinned build stage's major).
 # SECURITY: pinned by digest (CWE-494, SLSA); only the toolchain directory is copied into the runtime.
-FROM docker.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS gotool
+FROM docker.io/library/golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS gotool
 
 # Rust toolchain: rustup keeps it under /usr/local/rustup/toolchains/<name>/; flatten that one directory
 # so it can be copied to /usr/local (rustc finds its sysroot from its own path, so no RUSTUP_HOME or

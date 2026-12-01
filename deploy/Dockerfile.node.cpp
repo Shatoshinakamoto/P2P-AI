@@ -10,7 +10,7 @@ ARG APT_SNAPSHOT=20261109T000000Z
 FROM scratch AS apt-installer
 COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
 
-FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS build
+FROM docker.io/library/ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db AS build
 ARG APT_SNAPSHOT
 ENV DEBIAN_FRONTEND=noninteractive
 # SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
@@ -24,7 +24,7 @@ WORKDIR /src
 COPY P2P-AI-Nodes/CPP/ ./
 RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --target p2pnode
 
-FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+FROM docker.io/library/ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
 ARG APT_SNAPSHOT
 # SECURITY: packages from the APT_SNAPSHOT date, signature- and hash-checked by apt against the
 # distribution keyring (CWE-494). The installer is bind-mounted, so it is not left in a layer.
