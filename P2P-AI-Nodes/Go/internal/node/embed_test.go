@@ -171,6 +171,7 @@ func TestEmbedCountsAsJob(t *testing.T) {
 	ol.mu.Unlock()
 	cycle(t, n)
 	n.Exec.cfg.MaxConcurrentJobs = 0
+	n.Exec.Sched.setCap(0)
 	gw.Send(embedCmd("busy", map[string]any{"input": []any{"a"}}), EnvOpts{})
 	cycle(t, n)
 	waitFor(t, func() bool { return gw.Result("busy") != nil })

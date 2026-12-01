@@ -301,6 +301,7 @@ func TestInferencePolicyAndBomb(t *testing.T) {
 func TestConcurrencyLimitAndCancel(t *testing.T) {
 	_, _, n := setup(t)
 	n.Exec.cfg.MaxConcurrentJobs = 1
+	n.Exec.Sched.setCap(1)
 	if n.Exec.Admit("a") != "" || n.Exec.Admit("b") != "resource_exhausted" {
 		t.Fatal("limit")
 	}

@@ -1,3 +1,16 @@
+## 2026-12-01 - Go node upstream scheduler (ADR-039 phase M1a)
+
+### Added
+- Go node: upstream scheduler (`internal/node/scheduler.go`). One `max_concurrent_jobs` cap for every upstream,
+  bounded per-upstream queues, modes `main-first` (default) and `parallel`, and a model-load guard for standby
+  upstreams. Config keys `upstream_mode`, `max_upstreams`, `queue_depth`, `queue_wait_s`, `main_idle_s`,
+  `reserve_for_main` ([features/multi-upstream-nodes.md](features/multi-upstream-nodes.md), NODE-SPEC sections 7, 10).
+- Go node heartbeat `status`: `available_slots`, `queued`, `standby` (ignored by gateways until M2).
+
+### Changed
+- Go node `run_inference` admission goes through the scheduler. With one upstream (all nodes today) behaviour is
+  unchanged: admit, or refuse with `resource_exhausted`.
+
 ## 2026-12-01 - Advert fields for Dev-Orchestrators and sandbox OSes (ADR-039 phase M0)
 
 ### Added
