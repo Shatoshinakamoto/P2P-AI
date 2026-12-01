@@ -2,7 +2,8 @@
 
 Status: **accepted 2026-12-01, nothing built.** The maintainer answered every choice (section 8): O1 05:47Z (mode of
 the Go gateway), O2 05:47Z (under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default), O4 05:48Z (a multi-OS
-tool node fills a place in each OS), O5 05:48Z (signed-in account, one each, leases, standby list). Decision
+tool node fills a place in each OS), O5 05:48Z (signed-in account, one each, leases, standby list). Pheonix added Part F (the Dev-Orchestrator inside
+the P2P-AI IDE with the owner's own sandbox OSes) at 05:50Z; its choices O6-O7 are open. Decision
 record: [ADR-039](../DECISIONS.md) (accepted). This plan **extends** ADR-037 (desktop setup, auto-join with the
 certificate pin in the signed advert, node roles `models | tools | both`, `offers.sandbox`), ADR-026 (STUN, rendezvous
 and relay) and ADR-038 (Nexus as the network's runtime: Nexus proxy and native backends, stage worker, swarm protocol).
@@ -36,6 +37,7 @@ Requested by Pheonix on 2026-12-01 (shortened):
 3. [Part B: the Dev-Orchestrator role](#3-part-b-the-dev-orchestrator-role)
 4. [Part C: slots and classes](#4-part-c-slots-and-classes)
 5. [Part D: setup, desktop app and adverts](#5-part-d-setup-desktop-app-and-adverts)
+5a. [Part F: the Dev-Orchestrator inside the P2P-AI IDE](#5a-part-f-the-dev-orchestrator-inside-the-p2p-ai-ide)
 6. [How it is secure](#6-how-it-is-secure)
 7. [Phases](#7-phases)
 8. [Decisions for the maintainer](#8-decisions-for-the-maintainer)
@@ -238,6 +240,69 @@ node names). Gateways' adverts are unchanged. **Every strict advert parser must 
 Dev-Orchestrator advertises**: the Go gateway and node, and the IDE, TandemForge and Nexus parsers (same catch-up as
 ADR-038 E0b for `offers` and `tls_pin_sha256`). Non-Go nodes get only that minimal parser edit (ADR-034, Go-only rule).
 
+## 5a. Part F: the Dev-Orchestrator inside the P2P-AI IDE
+
+Added by Pheonix on 2026-12-01 05:50Z (shortened): build the Dev-Orchestrator **into the P2P-AI IDE**, and let the
+IDE user **supply their own sandbox container OSes with bundled toolkits**, using the configurable sandbox options the
+P2P-AI desktop setup app already has.
+
+### 5a.1 What exists today (IDE `main`, checked 2026-12-01)
+
+* The IDE is a **client** of gateways (Gateways view, keys in the keychain, account sign-in, public gateway list from
+  signed adverts). It runs no gateway or node.
+* It has two **local runners** for Run and test and chat runs: the local OS sandbox (`core/src/localbox.rs`, Linux
+  namespaces + Landlock + seccomp, Windows AppContainer) and a local Docker/Podman container runner
+  (`core/src/container.rs`, pinned UBI 9 images). Both are no-network, throw-away, for this computer only.
+* The P2P-AI desktop setup app already configures the sandboxes the Dev-Orchestrator would use: `--gateway-sandbox
+  local` (a tools node inside the gateway process), `--linux` image kinds with their toolkits (`base`, `dev-core-*`,
+  `dev-web`, `dev-data`, `dev-systems`, `desktop-commander`, `dev-all`), `--universal` (universal-lite Debian 12 image
+  with pinned tools), `--windows` / `--windows-auto` (Windows VM) and `--windows-jobs codex-elevated` (Codex sandbox),
+  `--engine auto|docker|podman`, `--web` and `--browser`.
+
+### 5a.2 How it works
+
+```mermaid
+flowchart LR
+  subgraph IDE["P2P-AI IDE (Tauri)"]
+    UI["Dev-Orchestrator page<br/>(slot board, my sandboxes)"] --> Core["shared P2P-AI desktop core crate<br/>(options allow-list, argv builder)"]
+    Core --> GW["Go gateway sidecar<br/>GATEWAY_ROLE=dev-orchestrator<br/>GATEWAY_SANDBOX=local"]
+  end
+  GW --> L["Linux runner container<br/>(chosen image kind + toolkits)"]
+  GW --> U["universal container"]
+  GW --> W["Windows VM or Codex sandbox"]
+  GW <--> N["volunteer nodes in slots<br/>(p2preach: STUN, hole punch, relay)"]
+  Chat["IDE chat / agent runs / Run and test"] --> GW
+```
+
+* **One switch in the IDE:** "Be a Dev-Orchestrator" starts the Go gateway in dev-orchestrator mode as a **sidecar**
+  (argument arrays only, owner-only secrets folder, loopback admin port), the same pattern ADR-038 X3 chose for NEXUS
+  Desktop. No Rust re-implementation of the gateway (ADR-031 Go-only gateway). The IDE adds it to its Gateways view as
+  the active gateway, signed in with the owner's own key.
+* **My sandboxes:** the IDE shows the desktop setup app's sandbox options through the **shared desktop core crate and
+  setup pages** (one allow-list, one argument builder, so the IDE and the desktop app never drift): which Linux image
+  kind (and so which toolkits), universal on/off, Windows VM or Codex, engine, web mode and browser. These run as the
+  gateway's own tools node (`GATEWAY_SANDBOX=local`) plus its runner containers, at `private` trust, for the owner only.
+* **macOS:** there is no macOS container. A macOS "own sandbox" needs the IDE running on a Mac with a host-OS sandbox,
+  which P2P-AI does not have yet (the IDE's local runner also lists macOS as unavailable). Until then macOS places come
+  only from volunteer nodes; this is marked as a later phase, not promised.
+* **Where tools run:** the owner picks with the existing `--tool-host` setting: `gateway` (own sandboxes only), `any`
+  (own first, then slot nodes), or `tools-node`. Own sandboxes are always tried first for the owner's private work,
+  because files then never leave the computer.
+* **Run and test:** the IDE's two local runners stay as they are. Run and test gains a third choice, "My
+  Dev-Orchestrator", which sends the run to the gateway sidecar so it can use the Windows or universal sandboxes too.
+* **Choice O6** decides whether the owner's own sandboxes take some of the 12 tools places; **choice O7** decides how
+  the IDE carries the gateway.
+
+### 5a.3 Security of Part F
+
+| Threat | Control | Reference |
+|---|---|---|
+| Sidecar started with attacker-controlled arguments | Argument arrays from the shared allow-list only, never a shell string; paths chosen in a picker | CWE-78, CWE-88, NIST SI-10 |
+| Gateway secrets readable by IDE extensions (Node extension host) | Secrets folder owner-only; never in the environment passed to the extension host (`node_host::ENV_ALLOW` unchanged) | CWE-522, NIST SC-28 |
+| Admin port reachable from the network | Loopback only, owner key; the node-facing port is the only outside port, behind p2preach | NIST SC-7, AC-3 |
+| Volunteer work landing in the owner's own sandboxes | Own sandboxes are the gateway's private tools node; volunteer nodes never get tool calls into them, and slot nodes never see own-sandbox files | NIST AC-4, CWE-200 |
+| Own sandbox escapes | Same hardening as the desktop app (no network unless `--web`, read-only root, no capabilities, own UID; Codex/VM rules of ADR-036) | CIS Docker 5.x, NIST SC-39 |
+
 ## 6. How it is secure
 
 | Threat (STRIDE) | Control | Reference |
@@ -267,6 +332,8 @@ Writing to these standards does not by itself make a deployment compliant; forma
 | M4 | Setup and desktop: `--also-join`, `--upstream-mode`, `--help-dev-orchestrators`, `--role dev-orchestrator`, Upstreams page, slot board | P2P-AI | M3 |
 | M5 | Directory and master listing of Dev-Orchestrators with account and rate limits | P2P-AI, P2P-AI-Private | M3 |
 | M6 | Big Nexus slots hold swarms (with ADR-038 E4 / E10) | P2P-AI, nexus-engine | ADR-038 E4, E10 |
+| M7 | IDE: Dev-Orchestrator switch, Go gateway sidecar, shared core crate and sandbox setup pages, "My sandboxes", slot board, Run and test "My Dev-Orchestrator" | P2P-AI-IDE, P2P-AI | M3, M4, O6, O7 (shares the core crate work of ADR-038 E6) |
+| M8 | macOS own sandbox (host-OS sandbox on a Mac) | P2P-AI, P2P-AI-IDE | later, needs its own design |
 
 Tests run only on Pheonix's PC (no GitHub Actions), short rounds: two loopback gateways and one node (main-first,
 parallel, overload with queue full, main offline, model-load guard), a Dev-Orchestrator with fake class claims and a
@@ -280,6 +347,8 @@ full tools pool, and the relay list. Records go to `HistoryTest/`. PRs merge in 
 | O2 | Where are the model class lines? | **Answered 2026-12-01 05:47Z:** small under 30B, medium 30B to under 600B, big 600B+ or Nexus stage/swarm nodes | Small up to 14B, medium 14B-200B, big over 200B |
 | O3 | Default for nodes with several upstreams? | **Answered 2026-12-01 05:48Z:** main first, others on standby (both modes available) | Parallel by default |
 | O4 | How does a Linux + Windows tool node count? | **Answered 2026-12-01 05:48Z:** it fills a place in each OS it offers (node capacity counted once) | One slot, counted toward the OS that needs it |
+| O6 | Do the owner's own sandboxes in the IDE take tools places? | Outside the caps: own sandboxes are extra and private; the 12 places stay for volunteer nodes | Own sandboxes fill their OS's places first, so fewer volunteers are taken |
+| O7 | How does the IDE carry the Dev-Orchestrator? | Bundle the Go gateway as a sidecar plus the shared desktop core crate and sandbox pages (one install) | The IDE drives the P2P-AI desktop app when it is installed (two apps) |
 | O5 | Who can advertise a Dev-Orchestrator? | **Answered 2026-12-01 05:48Z:** signed-in account (ADR-030), one per account, standby nodes on a separate list, idle slots released after 30 min | Anyone with a signing key |
 
 ## 9. Dependencies, limitations, troubleshooting, test evidence

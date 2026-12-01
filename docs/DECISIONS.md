@@ -936,7 +936,8 @@ run's trust level (NIST AC-4, AC-6, CWE-269); allow-listed setup values (CWE-20)
 
 * **Status:** Accepted 2026-12-01. O1 05:47Z (Dev-Orchestrator is a mode of the Go gateway), O2 05:47Z (classes
   under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default), O4 05:48Z (a multi-OS tool node fills a place in
-  each OS it offers), O5 05:48Z (signed-in account, one per account, leases, standby list). Nothing is built.
+  each OS it offers), O5 05:48Z (signed-in account, one per account, leases, standby list). Part F (the Dev-Orchestrator inside
+  the P2P-AI IDE with the owner's own sandbox OSes) added 05:50Z; its choices O6-O7 are open. Nothing is built.
 * **Deciders:** the maintainer; thread "Plan multi-gateway nodes and orchestrators".
 * **Sources:** maintainer request 2026-12-01; ADR-026 (NAT traversal), ADR-030 (accounts), ADR-034 (Go-only nodes),
   ADR-037 (auto-join, node roles, `offers.sandbox`), ADR-038 (Nexus backends, stage worker, swarm grants);
@@ -963,6 +964,10 @@ gateway.
    to under 600B, big 600B+ or Nexus stage/swarm nodes. Slots are leases released after 30 min idle; standby nodes
    wait on a separate list; a Dev-Orchestrator is listed only for a signed-in account (ADR-030), one per account.
 4. Advert fields `role` and `open_slots` are accepted by every strict parser before any Dev-Orchestrator advertises.
+5. **In the P2P-AI IDE** (Part F, added 2026-12-01): a "Be a Dev-Orchestrator" switch runs the Go gateway in that
+   mode, and the owner supplies their own sandbox OSes and toolkits with the desktop setup app's sandbox options
+   (Linux image kinds, universal, Windows VM or Codex, engine, web). How the IDE carries it (O7) and whether own
+   sandboxes use tools places (O6) are open.
 
 ### Consequences
 
