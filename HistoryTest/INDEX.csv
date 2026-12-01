@@ -1497,3 +1497,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_231433Z_p2-runner-key_b023622,2026-11-30T23:14:33Z,p2-runner-key,b023622,642,cloud container,pass,9,0,0,Runner key copy + panel check kept: unit tests
 2026-11-30_231532Z_p2-click-through_b023622,2026-11-30T23:15:32Z,p2-click-through,b023622,642,user PC (Windows),pass,7,0,,"Desktop app click-through: Windows jobs on this computer (Codex sandbox), job end to end"
 2026-12-01_000517Z_p3a-node-roles_5f6fe4c,2026-12-01T00:05:17Z,p3a-node-roles,5f6fe4c,claude/project-thread-1nk409,cloud container,pass,135,0,7,"ADR-037 P3a: node roles, tool host, gateway tools node (cloud)"
+2026-12-01_002247Z_p3b-gateway-sandbox_3971da4,2026-12-01T00:22:47Z,p3b-gateway-sandbox,3971da4,claude/project-thread-1nk409 (PR 643),cloud container,fail,136,0,7,ADR-037 P3b: built-in tools node in the gateway (cloud)
+2026-12-01_002633Z_p3b-gateway-sandbox_3de32af,2026-12-01T00:26:33Z,p3b-gateway-sandbox,3de32af,claude/project-thread-1nk409 (PR 643),cloud container,pass,136,0,7,"ADR-037 P3b: built-in tools node in the gateway (cloud, re-run after bundle list fix)"

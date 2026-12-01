@@ -15,7 +15,7 @@
   boundary protection for code execution (SC-7). The gateway's memory limit rises to 1 GiB in the overlay only.
   **Accepted risk:** a fault in the node code now shares the gateway's process (crash or memory use); the
   container-based `tools-node` choice remains for operators who prefer full separation.
-- **Verification:** see the P3b HistoryTest run linked from features/desktop-config-gateway-sandbox.md section 8.
+- **Verification:** all checks passed in HistoryTest/runs/2026-12-01_002633Z_p3b-gateway-sandbox_3de32af (cloud); gateway image build and PC run pending.
 
 ## 2026-12-01 — Node roles, where tools run, and the gateway's own tools node (ADR-037 P3a)
 - **Type:** hardening (new, opt-in routing controls)

@@ -1,0 +1,11 @@
+id: 2026-12-01_002247Z_p3b-gateway-sandbox_3971da4
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 136
+failed: 0
+skipped: 7
+count_unit: tests
+exit_code: 1
+duration_s: 212.4
+commit: 3971da49d8a84f89fe4be24d866862459d300aec
+machine: cloud
