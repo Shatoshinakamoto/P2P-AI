@@ -1519,7 +1519,18 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_044536Z_p4-pc-manual-rerun_217e48f,2026-12-01T04:45:36Z,p4-pc-manual-rerun,217e48f,644,user PC (Windows),invalid,,10,,INVALID: manual test-all re-runs on 217e48f2 and main 5a129d54 with a wrong PATH
 2026-12-01_070117Z_node-go_04ba90c,2026-12-01T07:01:17Z,node-go,04ba90c,claude/project-thread-o4myjw,cloud container,pass,12,0,7,E1a Go node suite incl. Nexus model engine
 2026-12-01_070209Z_gateway-go_04ba90c,2026-12-01T07:02:09Z,gateway-go,04ba90c,claude/project-thread-o4myjw,cloud container,pass,6,0,2,E1a Go gateway suite incl. model_engine parsing
+2026-12-01_070335Z_protocol_ba4a8cc,2026-12-01T07:03:35Z,protocol,ba4a8cc,,cloud container,pass,111,0,0,decentralized protocol + gateway + directory tests after ADR-039 M0 advert fields
 2026-12-01_070415Z_entrypoint_04ba90c,2026-12-01T07:04:15Z,entrypoint,04ba90c,claude/project-thread-o4myjw,cloud container,pass,28,0,1,E1a node entrypoint tests incl. ModelEngine
+2026-12-01_070418Z_gateway_ba4a8cc,2026-12-01T07:04:18Z,gateway,ba4a8cc,,cloud container,pass,6,0,2,Go gateway full suite after ADR-039 M0
+2026-12-01_070636Z_node-go_ba4a8cc,2026-12-01T07:06:36Z,node-go,ba4a8cc,,cloud container,pass,12,0,7,Go node full suite after ADR-039 M0
+2026-12-01_070721Z_node-compat_ba4a8cc,2026-12-01T07:07:21Z,node-compat,ba4a8cc,,cloud container,pass,343,0,0,"Deprecated node parsers (TS, Python, Rust discovery) after ADR-039 M0"
 2026-12-01_071148Z_nexus-live_3946d1b,2026-12-01T07:11:48Z,nexus-live,3946d1b,PR 648,cloud container,pass,1,0,0,"E1b Go node against a real nexus-proxy (P2P-AI profile, mock upstream)"
 2026-12-01_071158Z_volunteer-setup_3946d1b,2026-12-01T07:11:58Z,volunteer-setup,3946d1b,PR 648,cloud container,pass,102,0,6,E1b volunteer setup tests incl. --nexus
 2026-12-01_071237Z_desktop-core_3946d1b,2026-12-01T07:12:37Z,desktop-core,3946d1b,PR 648,cloud container,pass,,,,"E1b desktop core tests (options.json with the nexus option, bundled setup list)"
+2026-12-01_082827Z_protocol_ec1fbbb,2026-12-01T08:28:27Z,protocol,ec1fbbb,,cloud container,pass,111,0,0,decentralized protocol + gateway + directory at 649 merge head
+2026-12-01_082909Z_gateway_ec1fbbb,2026-12-01T08:29:09Z,gateway,ec1fbbb,,cloud container,pass,6,0,2,Go gateway full suite at 649 merge head
+2026-12-01_083153Z_node-go_ec1fbbb,2026-12-01T08:31:53Z,node-go,ec1fbbb,,cloud container,pass,12,0,7,Go node full suite at 649 merge head
+2026-12-01_113605Z_local-ci_ee396db,2026-12-01T11:36:05Z,local-ci,ee396db,PR 649,user PC (Windows),fail,3,1,,PC local-ci on PR 649 head ee396db5
+2026-12-01_144515Z_gateway_9916eb1,2026-12-01T14:45:15Z,gateway,9916eb1,,cloud container,pass,6,0,2,Go gateway full suite after TestWorkspaceSyncNodeRestart fix
+2026-12-01_145404Z_local-ci_5723a50,2026-12-01T14:54:04Z,local-ci,5723a50,PR 649,user PC (Windows),fail,0,1,,PC local-ci on PR 649 head 5723a50c
+2026-12-01_150151Z_node-go_c3f9a12,2026-12-01T15:01:51Z,node-go,c3f9a12,PR 649,user PC (Windows),pass,60,0,,PC: TestJobLimitsHold x60 with the live-children probe fix

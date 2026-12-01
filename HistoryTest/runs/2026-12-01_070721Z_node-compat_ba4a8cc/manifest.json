@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bdf1237f6257aa3efe2900246df0291b061673e832f362c05a6cfa4ffc15d1ce",
+   "size": 1502
+  },
+  "command.txt": {
+   "sha256": "298faab7dd2ceab62d3f846a9a3b7f02cc51f18ffad54cc203ab88d73817bfb7",
+   "size": 219
+  },
+  "environment.md": {
+   "sha256": "81a5a849d8f7a6ddb540c8b111b1530b5dba35fdcc5045fd1267a56227ec72fb",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "37929bfd150bbd65d0cd27dbee308c43a237051f5f8e23a13198042074f3ec4e",
+   "size": 56767
+  },
+  "results/summary.txt": {
+   "sha256": "5201c51f19535ed578414ccfe21e9398bcc76c1080232780b4248cea69af87f0",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0faba64c20832736a007754e3fae77a4ab4fcfdd09678bab5b3cf034a43e695a",
+  "run_id": "2026-12-01_070636Z_node-go_ba4a8cc"
+ },
+ "run": {
+  "area": "node-compat",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ba4a8ccdd169e46bbd08724cf7d689656ecce2e2",
+  "count_unit": "packages",
+  "date_utc": "2026-12-01T07:07:21Z",
+  "dirty": false,
+  "duration_s": 17.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_070721Z_node-compat_ba4a8cc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 343,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Deprecated node parsers (TS, Python, Rust discovery) after ADR-039 M0",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

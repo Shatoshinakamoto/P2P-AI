@@ -121,13 +121,21 @@ func probe(a []string) int {
 	case "spawn": // try to start a[1] sleeping children
 		n, _ := strconv.Atoi(a[1])
 		exe, _ := os.Executable()
+		// A successful Start is not proof the child is running: when a child would exceed the job's
+		// active-process limit, Windows may let CreateProcess return and then end the child at once.
+		// Count only children still alive after a short settle time, so the limit check measures
+		// what the job object actually allowed to run.
+		exited := make(chan struct{}, n)
 		started := 0
 		for i := 0; i < n; i++ {
-			if exec.Command(exe, probeArg, "sleep").Start() == nil {
+			c := exec.Command(exe, probeArg, "sleep")
+			if c.Start() == nil {
 				started++
+				go func() { _ = c.Wait(); exited <- struct{}{} }()
 			}
 		}
-		fmt.Printf("started=%d\n", started)
+		time.Sleep(time.Second)
+		fmt.Printf("started=%d\n", started-len(exited))
 	case "sleep":
 		time.Sleep(30 * time.Second)
 	case "protected": // protect this process as the runner protects itself, then wait for stdin to close

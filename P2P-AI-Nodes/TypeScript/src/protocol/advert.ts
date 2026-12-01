@@ -19,6 +19,13 @@
 //   stranger's node can check against a public root; the pin sits inside the signed body, so a directory or a network
 //   attacker cannot change it without breaking the signature (CWE-345), and a node that auto-joins checks the served
 //   leaf against it (CWE-295). Exact format only (CWE-20).
+//   Optional `role` and `open_slots` (ADR-039 M0, 2026-12-01): `role` is "gateway" (the default when absent) or
+//   "dev-orchestrator", an owner-only hub for one developer that gathers nodes into capped class slots. `open_slots`
+//   is present exactly when the role is dev-orchestrator: SLOT_KEYS, each an integer from 0 to its cap in SLOT_CAPS
+//   (Pheonix's limits), counts only, never node names (CWE-200). A dev-orchestrator advert must not offer federation
+//   or client access (offers_public false, empty hub fields, no client_access): it is not a public gateway (NIST
+//   AC-6). Parsers that only join gateways skip dev-orchestrator records (a node joins one only by opt-in).
+//   Optional `offers.sandbox_os` (ADR-039 M0): 1-4 distinct values of SANDBOX_OS, allowed only with sandbox true.
 import { canonicalize, parseStrict } from "./canonical.js";
 import { GatewayKey, gatewayIdOf, verifySig, b64decode } from "./keys.js";
 import { validateEndpoint } from "./endpoint.js";
@@ -62,14 +69,33 @@ export interface Advert {
   // ADR-037 P4: SHA-256 (64 lowercase hex) of the DER leaf certificate on the attach and API endpoints. Parsers older
   // than 2026-12-01 refuse a record that carries it, so gateways emit it only when configured.
   tls_pin_sha256?: string;
+  // ADR-039 M0: "gateway" (default when absent) or "dev-orchestrator". Parsers older than 2026-12-01 refuse a record
+  // that carries it, so gateways emit it only for a dev-orchestrator.
+  role?: (typeof ROLES)[number];
+  // ADR-039 M0: present exactly when role is "dev-orchestrator": free places per slot pool (counts only).
+  open_slots?: Record<(typeof SLOT_KEYS)[number], number>;
   sig?: string;
 }
+
+export const ROLES = ["gateway", "dev-orchestrator"] as const;
+/** Slot pools of a dev-orchestrator (ADR-039 section 4.2) and the most free places each may announce. */
+export const SLOT_CAPS = {
+  big_nexus: 10, big_ollama: 5, medium_nexus: 20, medium_ollama: 10, small_nexus: 40, small_ollama: 20,
+  // up to half of each Nexus pool may be swarm entry nodes (ADR-039 O9)
+  swarm_big: 5, swarm_medium: 10, swarm_small: 20,
+  // 3 places per sandbox OS (ADR-039 O4)
+  tools_linux: 3, tools_windows: 3, tools_mac: 3, tools_universal: 3,
+} as const;
+export const SLOT_KEYS = Object.keys(SLOT_CAPS) as (keyof typeof SLOT_CAPS)[];
+export const SANDBOX_OS = ["linux", "windows", "mac", "universal"] as const;
 
 /** What the gateway offers (ADR-037 P3c): exactly OFFER_KEYS. */
 export interface Offers {
   sandbox: boolean; // the gateway runs its own sandbox (GATEWAY_SANDBOX=local or its own tools node)
+  sandbox_os?: (typeof SANDBOX_OS)[number][]; // ADR-039 M0: which sandbox OSes it runs (only with sandbox true)
 }
 export const OFFER_KEYS = ["sandbox"] as const;
+const OFFER_OPTIONAL = ["sandbox_os"] as const;
 
 /** How a person gets access to this gateway as a client, and what it does with their prompts. */
 export interface ClientAccess {
@@ -97,7 +123,7 @@ export type AdvertError =
   | "too_large" | "bad_json" | "bad_shape" | "bad_key" | "bad_id" | "bad_endpoint" | "bad_time" | "expired"
   | "bad_enrollment" | "bad_signature";
 
-const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "offers", "tls_pin_sha256", "sig"];
+const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "reach", "client_access", "offers", "tls_pin_sha256", "role", "open_slots", "sig"];
 
 function signedBytes(a: Advert): Buffer {
   const { sig: _s, ...body } = a;
@@ -159,8 +185,36 @@ function checkClientAccess(c: unknown, allowPrivate: boolean): boolean {
 function checkOffers(o: unknown): boolean {
   if (!o || typeof o !== "object" || Array.isArray(o)) return false;
   const keys = Object.keys(o);
-  if (keys.length !== OFFER_KEYS.length || !OFFER_KEYS.every((k) => keys.includes(k))) return false;
-  return typeof (o as Offers).sandbox === "boolean";
+  if (!OFFER_KEYS.every((k) => keys.includes(k))) return false;
+  if (!keys.every((k) => (OFFER_KEYS as readonly string[]).includes(k) || (OFFER_OPTIONAL as readonly string[]).includes(k))) return false;
+  const x = o as Offers;
+  if (typeof x.sandbox !== "boolean") return false;
+  if (x.sandbox_os === undefined) return true;
+  // SECURITY: 1-4 distinct values of a closed set, and only when a sandbox is offered at all (CWE-20).
+  const v = x.sandbox_os as unknown;
+  return x.sandbox && Array.isArray(v) && v.length >= 1 && v.length <= SANDBOX_OS.length && new Set(v).size === v.length &&
+    v.every((e) => (SANDBOX_OS as readonly string[]).includes(e as string));
+}
+
+/**
+ * Checks the role and open_slots pair (ADR-039 M0). SECURITY: closed value sets and integer caps (CWE-20, CWE-400);
+ * open_slots only with role dev-orchestrator, and a dev-orchestrator never offers federation or client access, so a
+ * record cannot pass as both a private hub and a public gateway (NIST AC-6).
+ */
+function checkRole(a: Advert): boolean {
+  if (a.role !== undefined && !(ROLES as readonly string[]).includes(a.role)) return false;
+  const orch = a.role === "dev-orchestrator";
+  if (!orch) return a.open_slots === undefined;
+  if (a.offers_public !== false || a.hub_url !== "" || a.hub_public_key !== "" || a.client_access !== undefined) return false;
+  const o = a.open_slots as unknown;
+  if (!o || typeof o !== "object" || Array.isArray(o)) return false;
+  const keys = Object.keys(o);
+  if (keys.length !== SLOT_KEYS.length || !SLOT_KEYS.every((k) => keys.includes(k))) return false;
+  const n = o as Record<string, unknown>;
+  if (!SLOT_KEYS.every((k) => isInt(n[k]) && (n[k] as number) <= SLOT_CAPS[k])) return false;
+  // swarm entry places are part of their Nexus pool, so never more free than the pool itself
+  return (n.swarm_big as number) <= (n.big_nexus as number) && (n.swarm_medium as number) <= (n.medium_nexus as number) &&
+    (n.swarm_small as number) <= (n.small_nexus as number);
 }
 
 /** True when the URL's host is a relay name (any id). */
@@ -187,6 +241,7 @@ function checkShape(a: Advert, allowPrivate: boolean): AdvertError | null {
   if (a.reach !== undefined && !checkReach(a.reach, allowPrivate)) return "bad_shape";
   if (a.client_access !== undefined && !checkClientAccess(a.client_access, allowPrivate)) return "bad_shape";
   if (a.offers !== undefined && !checkOffers(a.offers)) return "bad_shape";
+  if (!checkRole(a)) return "bad_shape";
   // SECURITY: exactly 64 lowercase hex; the pin is only as good as its exact form (CWE-20, CWE-295).
   if (a.tls_pin_sha256 !== undefined && (typeof a.tls_pin_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(a.tls_pin_sha256))) return "bad_shape";
   for (const k of ["api", "attach", "probe"] as const) if (!endpointOK(a.endpoints[k], allowPrivate, a)) return "bad_endpoint";
@@ -239,6 +294,11 @@ export function verifyAdvert(text: string, now: number, allowPrivate = false): {
  * Directory replace rule: keep the record with the higher seq per gateway id; an equal or lower seq is refused
  * (replay of an old record, CWE-294). A new key under the same id is impossible because the id derives from the key.
  */
+/** True when the advert is a dev-orchestrator (ADR-039); gateway-only joiners skip these unless the owner opted in. */
+export function isDevOrchestrator(a: Advert): boolean {
+  return a.role === "dev-orchestrator";
+}
+
 export function shouldReplace(existing: Advert | undefined, incoming: Advert): boolean {
   return !existing || incoming.seq > existing.seq;
 }

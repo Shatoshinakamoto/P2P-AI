@@ -434,7 +434,7 @@ fn ad_client(v: &Value, allow_private: bool) -> bool {
     (0..=3650).contains(&days) && (logs || days == 0)
 }
 
-const FIELDS: [&str; 21] = [
+const FIELDS: [&str; 23] = [
     "v",
     "gateway_id",
     "public_key",
@@ -454,6 +454,8 @@ const FIELDS: [&str; 21] = [
     "contact",
     "client_access",
     "offers",
+    "role",
+    "open_slots",
     "tls_pin_sha256",
     "sig",
 ];
@@ -520,15 +522,42 @@ pub fn verify_advert(t: &str, now: i64, allow_private: bool) -> Result<Advert, &
         Some(_) => return Err("bad_shape"),
         None => false,
     };
-    // SECURITY: offers is exactly {"sandbox": bool} (decentralized/protocol/src/advert.ts checkOffers, CWE-20).
+    // SECURITY: offers is {"sandbox": bool} plus optional sandbox_os (decentralized/protocol/src/advert.ts
+    // checkOffers, ADR-039 M0, CWE-20).
     let offers_sandbox = match m.get("offers") {
-        Some(Value::Object(o)) if o.len() == 1 => match o.get("sandbox") {
-            Some(Value::Bool(b)) => *b,
-            _ => return Err("bad_shape"),
-        },
+        Some(Value::Object(o)) if !o.is_empty() && o.len() <= 2 => {
+            let sb = match o.get("sandbox") {
+                Some(Value::Bool(b)) => *b,
+                _ => return Err("bad_shape"),
+            };
+            match o.get("sandbox_os") {
+                None if o.len() == 1 => {}
+                Some(Value::Array(list)) if sb && !list.is_empty() && list.len() <= 4 => {
+                    let mut seen = std::collections::HashSet::new();
+                    for e in list {
+                        match e.as_str() {
+                            Some(x) if ["linux", "windows", "mac", "universal"].contains(&x) && seen.insert(x) => {}
+                            _ => return Err("bad_shape"),
+                        }
+                    }
+                }
+                _ => return Err("bad_shape"),
+            }
+            sb
+        }
         Some(_) => return Err("bad_shape"),
         None => false,
     };
+    // ADR-039 M0 (minimal compat, ADR-034 deprecated node): role "gateway" is accepted; a dev-orchestrator record and
+    // any open_slots are refused, so this node never joins one.
+    if m.contains_key("open_slots") {
+        return Err("bad_shape");
+    }
+    match m.get("role") {
+        None => {}
+        Some(Value::String(r)) if r == "gateway" => {}
+        Some(_) => return Err("bad_shape"),
+    }
     // SECURITY: tls_pin_sha256 is exactly 64 lowercase hex (ADR-037 P4, advert.ts, CWE-20). Accepted so pinned
     // adverts still parse; this deprecated node does not pin with it (ADR-034).
     match m.get("tls_pin_sha256") {

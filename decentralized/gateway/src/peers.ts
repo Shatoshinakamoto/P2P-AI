@@ -17,7 +17,7 @@ import http from "node:http";
 import https from "node:https";
 import dns from "node:dns";
 import net from "node:net";
-import { verifyAdvert, verifyProbe, newNonce, type Advert } from "p2p-decentralized-protocol";
+import { verifyAdvert, verifyProbe, newNonce, isDevOrchestrator, type Advert } from "p2p-decentralized-protocol";
 
 export interface Peer {
   gateway_id: string; api: string; region: string; enrollment: string; offers_public: boolean; terms_url: string;
@@ -135,6 +135,8 @@ export class PeerView {
         if (typeof text !== "string") continue;
         const v = verifyAdvert(text, this.clock(), this.allowPrivate);
         if (!v.ok) { const k = "advert from " + d; errors[k] = errors[k] && !errors[k].split(",").includes(v.error) ? errors[k] + "," + v.error : (errors[k] ?? v.error); continue; } // reason codes only, never record text
+        // ADR-039: a dev-orchestrator is one developer's private hub, never a peer gateway; skip it.
+        if (isDevOrchestrator(v.advert)) continue;
         const cur = best.get(v.advert.gateway_id);
         if (!cur || v.advert.seq > cur.seq) best.set(v.advert.gateway_id, v.advert);
       }

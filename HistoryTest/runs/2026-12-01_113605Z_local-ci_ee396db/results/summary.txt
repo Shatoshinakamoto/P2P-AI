@@ -1,0 +1,11 @@
+id: 2026-12-01_113605Z_local-ci_ee396db
+verdict: fail
+verdict_reason: not recorded
+passed: 3
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ee396db51188f25efd2cc39a0d38d7308b95d793
+machine: pc

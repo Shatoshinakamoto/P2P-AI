@@ -1,0 +1,11 @@
+id: 2026-12-01_070335Z_protocol_ba4a8cc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 111
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 42.3
+commit: ba4a8ccdd169e46bbd08724cf7d689656ecce2e2
+machine: cloud

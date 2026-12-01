@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "467656421e02fa08332f00d739033b96fbf1504d234866125a7b0862ebc018c3",
+   "size": 1494
+  },
+  "command.txt": {
+   "sha256": "33e9a8ed130eb2359c5616b23e0bb990afe74e9e0795908e7140a065ed72f16f",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "9fcd2d1cdab583ebdfabee5ca2ebf869aa4bde76bbcd693d6655136b71b9a0a5",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "545f7710fbff1a0df2f645ab7c99a318721859d18a230ba6170ad3bf54853f56",
+   "size": 43349
+  },
+  "results/summary.txt": {
+   "sha256": "4d5e0a5d82eb9230880c6b17abb6caa3afbb2fee5752bb43b663115aa5907cd8",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d11335643bee359f3286c33684aa9e52ecdad0366df0fa282443e616b8ee348a",
+  "run_id": "2026-12-01_044536Z_p4-pc-manual-rerun_217e48f"
+ },
+ "run": {
+  "area": "protocol",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ba4a8ccdd169e46bbd08724cf7d689656ecce2e2",
+  "count_unit": "packages",
+  "date_utc": "2026-12-01T07:03:35Z",
+  "dirty": false,
+  "duration_s": 42.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_070335Z_protocol_ba4a8cc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 111,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "decentralized protocol + gateway + directory tests after ADR-039 M0 advert fields",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

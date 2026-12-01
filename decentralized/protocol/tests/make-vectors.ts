@@ -88,4 +88,36 @@ const advert_tls_pin_refused = [
   { name: "pin_empty", error: "bad_shape", text: pin("") },
   { name: "pin_not_string", error: "bad_shape", text: pin(1) },
 ];
-writeFileSync(new URL("../../vectors/vectors.json", import.meta.url), JSON.stringify({ seed_hex: "07".repeat(32), now: 1800000100, advert, probe, advert_reach, advert_reach_refused, advert_client, advert_client_refused, advert_offers, advert_offers_refused, advert_tls_pin, advert_tls_pin_refused }, null, 2) + "\n");
+// ADR-039 M0 (2026-12-01): a gateway naming its sandbox OSes; a dev-orchestrator with open slots; records every parser must refuse.
+const osBody: Record<string, any> = { ...pinBody, seq: 6, offers: { sandbox: true, sandbox_os: ["linux", "universal"] } };
+const advert_sandbox_os = signAdvert(key, osBody as any);
+const sos = (offers: unknown) => signRaw({ ...osBody, offers });
+const advert_sandbox_os_refused = [
+  { name: "sandbox_os_without_sandbox", error: "bad_shape", text: sos({ sandbox: false, sandbox_os: ["linux"] }) },
+  { name: "sandbox_os_empty", error: "bad_shape", text: sos({ sandbox: true, sandbox_os: [] }) },
+  { name: "sandbox_os_unknown", error: "bad_shape", text: sos({ sandbox: true, sandbox_os: ["bsd"] }) },
+  { name: "sandbox_os_repeat", error: "bad_shape", text: sos({ sandbox: true, sandbox_os: ["linux", "linux"] }) },
+  { name: "sandbox_os_not_array", error: "bad_shape", text: sos({ sandbox: true, sandbox_os: "linux" }) },
+  { name: "sandbox_os_too_many", error: "bad_shape", text: sos({ sandbox: true, sandbox_os: ["linux", "windows", "mac", "universal", "linux"] }) },
+];
+const slots = { big_nexus: 10, big_ollama: 5, medium_nexus: 20, medium_ollama: 10, small_nexus: 40, small_ollama: 20, swarm_big: 5, swarm_medium: 10, swarm_small: 20, tools_linux: 3, tools_windows: 3, tools_mac: 3, tools_universal: 3 };
+const orchBody: Record<string, any> = { ...pinBody, seq: 7, enrollment: "open", role: "dev-orchestrator", open_slots: slots };
+const advert_dev_orchestrator = signAdvert(key, orchBody as any);
+const orch = (patch: Record<string, unknown>) => { const b: Record<string, any> = { ...orchBody, ...patch }; for (const k of Object.keys(patch)) if (patch[k] === undefined) delete b[k]; return signRaw(b); };
+const advert_gateway_role = signAdvert(key, { ...pinBody, seq: 8, role: "gateway" } as any);
+const advert_role_refused = [
+  { name: "role_unknown", error: "bad_shape", text: orch({ role: "hub" }) },
+  { name: "role_not_string", error: "bad_shape", text: orch({ role: 1 }) },
+  { name: "orchestrator_without_slots", error: "bad_shape", text: orch({ open_slots: undefined }) },
+  { name: "slots_on_gateway", error: "bad_shape", text: orch({ role: "gateway" }) },
+  { name: "slots_without_role", error: "bad_shape", text: orch({ role: undefined }) },
+  { name: "slots_over_cap", error: "bad_shape", text: orch({ open_slots: { ...slots, big_ollama: 6 } }) },
+  { name: "slots_negative", error: "bad_shape", text: orch({ open_slots: { ...slots, tools_mac: -1 } }) },
+  { name: "slots_not_integer", error: "bad_shape", text: orch({ open_slots: { ...slots, small_nexus: "1" } }) },
+  { name: "slots_missing_key", error: "bad_shape", text: orch({ open_slots: Object.fromEntries(Object.entries(slots).filter(([k]) => k !== "tools_universal")) }) },
+  { name: "slots_unknown_key", error: "bad_shape", text: orch({ open_slots: { ...slots, gpu: 1 } }) },
+  { name: "swarm_over_pool", error: "bad_shape", text: orch({ open_slots: { ...slots, big_nexus: 2, swarm_big: 3 } }) },
+  { name: "orchestrator_offers_public", error: "bad_shape", text: orch({ offers_public: true }) },
+  { name: "orchestrator_hub", error: "bad_shape", text: orch({ hub_url: "https://hub.example.org", hub_public_key: "22".repeat(32) }) },
+];
+writeFileSync(new URL("../../vectors/vectors.json", import.meta.url), JSON.stringify({ seed_hex: "07".repeat(32), now: 1800000100, advert, probe, advert_reach, advert_reach_refused, advert_client, advert_client_refused, advert_offers, advert_offers_refused, advert_tls_pin, advert_tls_pin_refused, advert_sandbox_os, advert_sandbox_os_refused, advert_dev_orchestrator, advert_gateway_role, advert_role_refused }, null, 2) + "\n");

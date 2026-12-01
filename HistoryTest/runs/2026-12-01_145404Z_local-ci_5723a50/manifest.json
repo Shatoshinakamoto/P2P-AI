@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ffa9b410fc092ca552eef6b0939c283b61125405d5fe038b63ebcd5407dd6bf2",
+   "size": 1738
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b0fabe09252d1fa198b137f319590acd89fcfa94af1755f785b2d400c71990be",
+   "size": 129
+  },
+  "results/summary.txt": {
+   "sha256": "87dd4940dff9a8390ff9d52f6f27dfd225c81bff65ff377868b686a75ea0842b",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1af8855193fbd56c9d16b00a4f819cb1c6ae936c3c82a2df24f98d9ccc80d86f",
+  "run_id": "2026-12-01_144515Z_gateway_9916eb1"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "PR 649",
+  "collected_utc": "2026-12-01T15:12:07Z",
+  "commit": "5723a50cc65443daf5c100a3c0b5c8f30adea59d",
+  "count_unit": "",
+  "date_utc": "2026-12-01T14:54:04Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_145404Z_local-ci_5723a50",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 0,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:/p2p-ai-ci/local-ci/runs/2026-12-01_145404Z_Shatoshinakamoto__P2P-AI_5723a50cc654",
+  "title": "PC local-ci on PR 649 head 5723a50c",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

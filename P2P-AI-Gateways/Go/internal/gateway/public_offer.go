@@ -164,7 +164,7 @@ func offerDecode(dec *json.Decoder, depth int) (any, error) {
 
 var offerFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true,
 	"issued_at": true, "expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true,
-	"offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "offers": true, "tls_pin_sha256": true, "sig": true}
+	"offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "offers": true, "tls_pin_sha256": true, "role": true, "open_slots": true, "sig": true}
 
 // offerAdvert is the part of a verified advert the hub choice needs.
 type offerAdvert struct {
@@ -173,7 +173,10 @@ type offerAdvert struct {
 	// Relayed is true when the endpoints name the relay host (ADR-026). The hub choice skips such a gateway until
 	// members can dial through a relay (phase 3 of docs/features/nat-traversal-design.md).
 	Relayed bool
-	key     ed25519.PublicKey
+	// DevOrchestrator is true for a record with role "dev-orchestrator" (ADR-039): one developer's private hub, which
+	// the hub choice never picks.
+	DevOrchestrator bool
+	key             ed25519.PublicKey
 }
 
 // offerReachOK checks the optional reach object with the node parsers' rules: exactly relays (1-4) and rendezvous
@@ -203,15 +206,10 @@ func offerReachOK(v any, urlOK func(string) bool) bool {
 // offerPinRe is the exact form of tls_pin_sha256 (ADR-037 P4): SHA-256 as 64 lowercase hex.
 var offerPinRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
-// offerOffersOK checks the optional offers object (ADR-037 P3c, decentralized/protocol/src/advert.ts checkOffers):
-// exactly the key "sandbox", a boolean. SECURITY: closed key set and type (CWE-20); a signed hint, never a right.
+// offerOffersOK checks the optional offers object (ADR-037 P3c, ADR-039 M0 sandbox_os); see advertOffersOK.
 func offerOffersOK(v any) bool {
-	o, ok := v.(map[string]any)
-	if !ok || len(o) != 1 {
-		return false
-	}
-	_, isBool := o["sandbox"].(bool)
-	return isBool
+	_, ok := advertOffersOK(v)
+	return ok
 }
 
 // offerClientOK checks the optional client_access object with the node parsers' rules (ADR-028 client side): exactly
@@ -326,6 +324,12 @@ func verifyOfferAdvert(text string, now int64, allowPrivate bool) (*offerAdvert,
 	}
 	if ov, has := m["offers"]; has && !offerOffersOK(ov) {
 		return nil, "bad_shape"
+	}
+	// ADR-039 M0: role and open_slots (advert_role.go); a dev-orchestrator never becomes a federation hub.
+	if orch, ok := advertRoleOK(m); !ok {
+		return nil, "bad_shape"
+	} else {
+		a.DevOrchestrator = orch
 	}
 	if pv, has := m["tls_pin_sha256"]; has {
 		// SECURITY: exactly 64 lowercase hex (ADR-037 P4, decentralized/protocol/src/advert.ts, CWE-20).
@@ -562,6 +566,9 @@ func rankOfferHubs(ctx context.Context, c *Config, selfID string, now func() tim
 			if a == nil {
 				rejected["advert from "+d] = code
 				continue
+			}
+			if a.DevOrchestrator {
+				continue // ADR-039: a dev-orchestrator is never a federation hub
 			}
 			if cur := best[a.GatewayID]; cur == nil || a.Seq > cur.Seq {
 				best[a.GatewayID] = a

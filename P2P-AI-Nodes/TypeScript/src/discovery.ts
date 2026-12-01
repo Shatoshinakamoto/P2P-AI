@@ -160,7 +160,9 @@ export async function discover(cfg: DiscoveryConfig, now: () => number = Date.no
   }
   const out: DiscoveryEntry[] = [];
   for (const [id, a] of best) {
-    if (cfg.discovery_denylist.includes(id)) rejected[id] = "denylisted";
+    // ADR-039 M0: a dev-orchestrator is not a gateway; this deprecated node never joins one (ADR-034).
+    if (a.role === "dev-orchestrator") rejected[id] = "dev-orchestrator (opt-in only)";
+    else if (cfg.discovery_denylist.includes(id)) rejected[id] = "denylisted";
     else if (a.enrollment === "closed") rejected[id] = "enrollment closed (no token)";
     else if (cfg.discovery_allow_regions.length > 0 && !cfg.discovery_allow_regions.includes(a.summary.region)) rejected[id] = "region not allowed";
     else if (cfg.discovery_require_terms && a.terms_url === "") rejected[id] = "no terms published";

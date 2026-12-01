@@ -1,0 +1,11 @@
+id: 2026-12-01_082827Z_protocol_ec1fbbb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 111
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 42.1
+commit: ec1fbbbeca6180ff4aaedc9d0390d136994b1cf8
+machine: cloud

@@ -397,6 +397,15 @@ func TestWorkspaceSyncFailures(t *testing.T) {
 // does. The old one keeps heartbeating with its dead session and gets 401.
 func restartNode(t *testing.T, f *fakeNode) (*fakeNode, *materializer) {
 	t.Helper()
+	// A real restart ends the old process. Stop the old fake node's heartbeat loop now (without
+	// waiting: it may be parked in a held command) so it stops sending its superseded session
+	// token. Each of those 401s counts as a failed authentication for 127.0.0.1, and on a slow
+	// machine they reached the lockout and refused the owner's next request (429 locked_out).
+	select {
+	case <-f.stop:
+	default:
+		close(f.stop)
+	}
 	n := &fakeNode{t: t, url: f.url, gwPub: f.gwPub, gwID: f.gwID, priv: f.priv, pub: f.pub, peer: f.peer,
 		reply: f.reply, stop: make(chan struct{}), done: make(chan struct{})}
 	m := &materializer{f: n}

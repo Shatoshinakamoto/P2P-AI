@@ -341,7 +341,10 @@ type advert struct {
 	OffersSandbox bool
 	// TLSPin is the advert's signed tls_pin_sha256 (ADR-037 P4): SHA-256 (64 lowercase hex) of the DER leaf the
 	// gateway serves; "" when absent. Signed, so a directory cannot swap it (CWE-345).
-	TLSPin                   string
+	TLSPin string
+	// DevOrchestrator is true for a signed record with role "dev-orchestrator" (ADR-039): one developer's private hub.
+	// Auto-join never picks it; helping one is an owner opt-in (a later phase).
+	DevOrchestrator          bool
 	API, Attach, Probe       string
 	Seq, IssuedAt, ExpiresAt int64
 	Models                   []string
@@ -349,7 +352,7 @@ type advert struct {
 }
 
 var advertFields = map[string]bool{"v": true, "gateway_id": true, "public_key": true, "endpoints": true, "seq": true, "issued_at": true,
-	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "offers": true, "tls_pin_sha256": true, "sig": true}
+	"expires_at": true, "node_gateway_id": true, "node_public_key": true, "enrollment": true, "offers_public": true, "hub_url": true, "hub_public_key": true, "summary": true, "terms_url": true, "contact": true, "reach": true, "client_access": true, "offers": true, "tls_pin_sha256": true, "role": true, "open_slots": true, "sig": true}
 
 // clientAccess is the optional client_access object (decentralized/protocol/src/advert.ts is the reference).
 type clientAccess struct {
@@ -533,13 +536,19 @@ func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
 		}
 	}
 	if ov, has := m["offers"]; has {
-		// SECURITY: exactly {"sandbox": bool} (decentralized/protocol/src/advert.ts checkOffers, CWE-20).
-		o, isMap := ov.(map[string]any)
-		sb, isBool := o["sandbox"].(bool)
-		if !isMap || len(o) != 1 || !isBool {
+		// SECURITY: {"sandbox": bool} plus optional sandbox_os (ADR-039 M0), as decentralized/protocol/src/advert.ts
+		// checkOffers (advert_role.go, CWE-20).
+		sb, ok := advertOffersOK(ov)
+		if !ok {
 			return nil, "bad_shape"
 		}
 		a.OffersSandbox = sb
+	}
+	// ADR-039 M0: role and open_slots (advert_role.go). A dev-orchestrator record is valid but never auto-joined.
+	if orch, ok := advertRoleOK(m); !ok {
+		return nil, "bad_shape"
+	} else {
+		a.DevOrchestrator = orch
 	}
 	if pv, has := m["tls_pin_sha256"]; has {
 		// SECURITY: exactly 64 lowercase hex (advert.ts, CWE-20); the pin is only as good as its exact form (CWE-295).
@@ -783,6 +792,9 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 		switch {
 		case contains(cfg.DiscoveryDenylist, id):
 			rejected[id] = "denylisted"
+		case a.DevOrchestrator:
+			// ADR-039: a dev-orchestrator is not a gateway; a node joins one only when its owner opts in.
+			rejected[id] = "dev-orchestrator (opt-in only)"
 		case a.Enrollment == "closed":
 			rejected[id] = "enrollment closed (no token)"
 		case len(cfg.DiscoveryRegions) > 0 && !contains(cfg.DiscoveryRegions, a.Region):

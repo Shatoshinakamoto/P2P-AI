@@ -1,0 +1,11 @@
+id: 2026-12-01_145404Z_local-ci_5723a50
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5723a50cc65443daf5c100a3c0b5c8f30adea59d
+machine: pc

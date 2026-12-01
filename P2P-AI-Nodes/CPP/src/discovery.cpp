@@ -25,6 +25,7 @@
 #include <map>
 #include <mutex>
 #include <random>
+#include <set>
 #include "p2p.hpp"
 
 namespace p2p {
@@ -34,7 +35,7 @@ constexpr int64_t AD_MAX_LIFETIME = 86400, AD_MAX_SKEW = 120;
 constexpr double SWITCH_MIN_GAIN_MS = 20.0, SWITCH_MIN_GAIN_PCT = 0.25;
 const char* const FIELDS[] = {"v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id",
                               "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url",
-                              "contact", "reach", "client_access", "offers", "tls_pin_sha256", "sig"};
+                              "contact", "reach", "client_access", "offers", "tls_pin_sha256", "role", "open_slots", "sig"};
 // ADR-026 (2026-11-16): an endpoint host <gateway_id>.reach.p2p-ai.invalid means "reach this gateway through a relay".
 const std::string REACH_SUFFIX = ".reach.p2p-ai.invalid";
 
@@ -289,11 +290,28 @@ std::string verify_advert(const std::string& text, int64_t now, bool allow_priva
     a.client_access = true;
   }
   if (m.contains("offers")) {
-    // SECURITY: exactly {"sandbox": bool} (decentralized/protocol/src/advert.ts checkOffers, CWE-20); a hint only.
+    // SECURITY: {"sandbox": bool} plus optional sandbox_os (decentralized/protocol/src/advert.ts checkOffers,
+    // ADR-039 M0, CWE-20); a hint only.
     const json& o = m["offers"];
-    if (!o.is_object() || o.size() != 1 || !o.contains("sandbox") || !o["sandbox"].is_boolean()) return "bad_shape";
-    a.offers_sandbox = o["sandbox"].get<bool>();
+    if (!o.is_object() || o.empty() || o.size() > 2 || !o.contains("sandbox") || !o["sandbox"].is_boolean()) return "bad_shape";
+    const bool sb = o["sandbox"].get<bool>();
+    if (o.size() == 2) {
+      if (!o.contains("sandbox_os") || !sb) return "bad_shape";
+      const json& so = o["sandbox_os"];
+      if (!so.is_array() || so.empty() || so.size() > 4) return "bad_shape";
+      std::set<std::string> seen;
+      for (const auto& e : so) {
+        if (!e.is_string()) return "bad_shape";
+        const std::string x = e.get<std::string>();
+        if ((x != "linux" && x != "windows" && x != "mac" && x != "universal") || !seen.insert(x).second) return "bad_shape";
+      }
+    }
+    a.offers_sandbox = sb;
   }
+  // ADR-039 M0 (minimal compat, ADR-034 deprecated node): role "gateway" is accepted; a dev-orchestrator record and any
+  // open_slots are refused, so this node never joins one.
+  if (m.contains("open_slots")) return "bad_shape";
+  if (m.contains("role") && (!m["role"].is_string() || m["role"].get<std::string>() != "gateway")) return "bad_shape";
   if (m.contains("tls_pin_sha256")) {
     // SECURITY: exactly 64 lowercase hex (ADR-037 P4, advert.ts, CWE-20). Accepted so pinned adverts still parse;
     // this deprecated node does not pin with it (ADR-034).

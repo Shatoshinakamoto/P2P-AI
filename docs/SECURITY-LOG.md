@@ -1,3 +1,23 @@
+## 2026-12-01 — Strict `role`, `open_slots` and `offers.sandbox_os` advert fields; auto-join never picks a Dev-Orchestrator (ADR-039 M0)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400
+- **Severity:** none (new optional fields, refused before this change)
+- **Affected:** decentralized/protocol (reference + vectors), decentralized/gateway peer list, Go gateway hub choice
+  (`advert_role.go`, `public_offer.go`), Go node discovery (`advert_role.go`, `discovery.go`), deprecated Python,
+  TypeScript, Rust and C++ node parsers
+- **What changed:** closed value sets for `role` and `offers.sandbox_os`; `open_slots` exactly 13 integer keys with
+  caps (no node names), only with role `dev-orchestrator`; a dev-orchestrator record may not offer federation or
+  client access (NIST AC-6). The Go gateway's hub choice and the decentralized gateway's peer list skip
+  dev-orchestrators; the Go node's auto-join skips them (helping one becomes an explicit owner opt-in in a later phase);
+  deprecated nodes refuse them.
+- **Why it is secure now:** a stranger's record cannot make a node join a private hub by default, cannot pose as both a
+  private hub and a public gateway, and cannot push unbounded slot numbers through the parsers (NIST SI-10, AC-6).
+  All fields are inside the signed body (CWE-345).
+- **Verification:** protocol tests 17/17; decentralized gateway 81/81, directory 13/13; Go gateway and Go node vector
+  tests (`TestAdvertRoleVectors`, `TestAdvertRoleSharedVectors`, `TestDiscoverSkipsDevOrchestrators`); TypeScript node
+  339 pass / 0 fail; Python node discovery 39/39; Rust node discovery tests pass. C++ not built (ADR-034). HistoryTest
+  runs linked in the PR.
+
 ## 2026-12-01 — Go node model engine: NEXUS Engine proxy with token and handshake (ADR-038 E1a)
 - **Type:** hardening (new opt-in backend with fail-closed checks)
 - **CVE / CWE / advisory:** none; CWE-918, CWE-798, CWE-532, CWE-113, CWE-20, CWE-117, CWE-636
