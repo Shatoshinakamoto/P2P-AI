@@ -27,14 +27,14 @@ ARG APT_SNAPSHOT=20261109T000000Z
 FROM scratch AS apt-installer
 COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
 
-FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+FROM docker.io/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS build
 WORKDIR /src
 COPY P2P-AI-Nodes/Go/ ./
 # CGO off: a static binary with no dependency on the runtime image's libc.
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
 
 # Runtime: the same pinned Debian slim Python base as deploy/Dockerfile.node.python.
-FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 ARG APT_SNAPSHOT
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
 # SECURITY: no packages are added; the script only upgrades the base image's own packages (apt,
