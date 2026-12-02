@@ -223,5 +223,7 @@ module.
 - PC: `HistoryTest/runs/2026-12-02_000904Z_local-ci_0ffec26` (3/4; go vet toolchain panic in the untouched gateway package) and re-run `HistoryTest/runs/2026-12-02_001430Z_local-ci_0ffec26` (test-all pass), so all 4 PC checks pass.
 - M1b cloud: `HistoryTest/runs/2026-12-02_005232Z_node-go_75c3a9e` (63 pass: M1b and scheduler tests, race, x3) and
   `HistoryTest/runs/2026-12-02_005234Z_node-go_75c3a9e` (12 packages pass, vet clean). M1b PC run: linked in its PR.
-- M1c cloud: Go join-file and `upstreams_file` tests, `scripts/test_volunteer_upstreams.py` (setup `--also-join`),
-  `scripts/test_node_entrypoint.py` and the other volunteer setup tests: the HistoryTest runs linked in the M1c PR.
+- M1c cloud: `HistoryTest/runs/2026-12-02_010720Z_node-go_f0550e1` (12 Go packages pass with `-race`, vet clean),
+  `HistoryTest/runs/2026-12-02_010831Z_volunteer_f0550e1` (91 setup and entrypoint tests pass, options and bundle
+  lists current) and `HistoryTest/runs/2026-12-02_010902Z_volunteer_f0550e1` (`docker compose config` of a generated
+  stack). M1c PC run: linked in its PR.

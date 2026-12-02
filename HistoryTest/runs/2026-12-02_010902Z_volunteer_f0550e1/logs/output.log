@@ -1,0 +1,4 @@
+node secrets: ['enroll_token', 'upstream_token_1', 'upstream_token_2', 'upstream_token_3', 'upstream_token_4', 'upstream_token_5', 'upstream_token_6', 'upstream_token_7']
+node env: {'P2P_NODE_HELP_DEV_ORCHESTRATORS': 'off', 'P2P_NODE_UPSTREAMS_FILE': '/gateway/upstreams.json', 'P2P_NODE_UPSTREAM_MODE': 'main-first'}
+relay targets: gw.example.org:8090,gw2.example.org:8090
+compose config: OK

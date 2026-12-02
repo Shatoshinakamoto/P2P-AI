@@ -18,7 +18,9 @@
   CWE-918); one job cap for all gateways (CWE-770); opt-in features off by default (NIST CM-7).
 - **Verification:** `go test ./internal/node -run 'Join|UpstreamsFile'`, `scripts/test_volunteer_upstreams.py` (7, incl.
   14 refusals and a check that the token never reaches stdout, stderr, `.env` or `upstreams.json`),
-  `scripts/test_node_entrypoint.py`, `docker compose config` of a generated stack; HistoryTest runs linked in the PR.
+  `scripts/test_node_entrypoint.py`, `docker compose config` of a generated stack:
+  `HistoryTest/runs/2026-12-02_010720Z_node-go_f0550e1`, `HistoryTest/runs/2026-12-02_010831Z_volunteer_f0550e1`,
+  `HistoryTest/runs/2026-12-02_010902Z_volunteer_f0550e1` (all pass).
 
 ## 2026-12-02 — Upstreams kept apart in a node serving several gateways (ADR-039 M1b)
 - **Type:** hardening

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "47623608e3a31a735820418f36e021310c3337ec081a7e7fbe4d47ed7492ef20",
+   "size": 2023
+  },
+  "command.txt": {
+   "sha256": "fdc56c9735215f340030498195817da165ffac673a2532ebf5cd5dfdceeea7ad",
+   "size": 400
+  },
+  "environment.md": {
+   "sha256": "d5a782917a0e6f9c2223e97df4fd983f37e24b3fde10a353b573d8a1f844c2d8",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "61d1012acdd5404ccde31b1029e0092f3af5705b291885343ab30daf6e13361a",
+   "size": 6620
+  },
+  "results/summary.txt": {
+   "sha256": "97d29238c333ec04112e5ce89b44fd8adef642b734620899d9e04fbf43a93993",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9c9783f8527f83be1a676bb62d3c546dd0566288daccbd64d6b5a09ab7682396",
+  "run_id": "2026-12-02_010720Z_node-go_f0550e1"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "M1c (branch claude/project-thread-b9erpn)",
+  "collected_utc": "",
+  "commit": "f0550e1bd165dc3a70579fc4826c9e3be77cb503",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T01:08:31Z",
+  "dirty": false,
+  "duration_s": 20.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_010831Z_volunteer_f0550e1",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 91,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer setup --also-join, entrypoint upstream settings, options list (ADR-039 M1c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2b69e975c319863b78d55f65a6a8897a209ca726dcc7aff1675eb12c7c984708",
+   "size": 1776
+  },
+  "artifacts/compose_check.py": {
+   "sha256": "0d2251ac1a77abba4d34d3613a2a81c91d5e84435cfbb6aacf22ebd77e83e2f5",
+   "size": 1138
+  },
+  "command.txt": {
+   "sha256": "2c2fa4cde04dec46b7e864ae240ceff5f16859bee4d60900bf3cee9bd736a42a",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "3e2a9243c6cb90a54baed8e0f055d1d93eacad880a0ed8dad72fe007cef8f88c",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "6bf709606e4d297b254e419333a9adc2ec7b2687a01ec3a895a4a1f97b482221",
+   "size": 393
+  },
+  "results/summary.txt": {
+   "sha256": "1560f0cdc501c8fcbf6f07003d6bfc7e4f01605338699c4d372a5fae1b827db5",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "55a5d8cd0507a509bc9bd855cd459c12920068beee4e5e95d01dd39b7729e64a",
+  "run_id": "2026-12-02_010831Z_volunteer_f0550e1"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "M1c (branch claude/project-thread-b9erpn)",
+  "collected_utc": "",
+  "commit": "f0550e1bd165dc3a70579fc4826c9e3be77cb503",
+  "count_unit": "",
+  "date_utc": "2026-12-02T01:09:02Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_010902Z_volunteer_f0550e1",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/compose_check.py": {
+    "secret": 1
+   }
+  },
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compose renders a setup.sh --also-join stack (ADR-039 M1c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
