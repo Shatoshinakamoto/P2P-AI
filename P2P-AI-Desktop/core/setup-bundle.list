@@ -491,6 +491,8 @@
 644 P2P-AI-Nodes/Go/internal/node/sandbox_session_test.go
 644 P2P-AI-Nodes/Go/internal/node/sandbox_workspace.go
 644 P2P-AI-Nodes/Go/internal/node/sandbox_workspace_test.go
+644 P2P-AI-Nodes/Go/internal/node/scheduler.go
+644 P2P-AI-Nodes/Go/internal/node/scheduler_test.go
 644 P2P-AI-Nodes/Go/internal/node/selftrain.go
 644 P2P-AI-Nodes/Go/internal/node/selftrain_eval.go
 644 P2P-AI-Nodes/Go/internal/node/selftrain_eval_test.go

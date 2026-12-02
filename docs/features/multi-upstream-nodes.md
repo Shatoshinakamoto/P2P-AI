@@ -1,21 +1,22 @@
-# Go node upstream scheduler (several gateways or Dev-Orchestrators)
+# Go node serving several gateways or Dev-Orchestrators
 
-ADR-039 phase M1a, built 2026-12-01. Plan: [multi-upstream-dev-orchestrators-plan.md](multi-upstream-dev-orchestrators-plan.md).
+ADR-039 phases M1a (scheduler, built 2026-12-01) and M1b (one session per upstream, built 2026-12-02). Plan: [multi-upstream-dev-orchestrators-plan.md](multi-upstream-dev-orchestrators-plan.md).
 Spec: `P2P-AI-Nodes/spec/NODE-SPEC.md` sections 7 and 10.
 
 ## 1. Overview
 
-A Go node will be able to serve more than one upstream: its main gateway plus other gateways or the owner's
-Dev-Orchestrators. Serving more upstreams must never overload the computer. M1a adds the part that decides which
-upstream's job runs next: one shared job cap, a small bounded queue per upstream, and two modes.
+A Go node can serve more than one upstream: its main gateway plus up to seven other gateways or the owner's
+Dev-Orchestrators, listed in `upstreams`. Serving more upstreams must never overload the computer, and upstreams must
+not see each other's work. M1a added the part that decides which upstream's job runs next: one shared job cap, a small
+bounded queue per upstream, and two modes. M1b added one session per upstream, each with its own pin, node key, trust
+mode and work folder.
 
 - **main-first** (default): the main upstream always wins. Other upstreams are standby and only get work while the
   main one is quiet or offline.
 - **parallel**: upstreams share the slots fairly by weight.
 
-M1a does not yet open extra connections; the node still has one gateway, its main upstream. With one upstream the
-queue is off and the node behaves exactly as before (admit, or refuse with `resource_exhausted`). M1b adds the extra
-sessions, M1c the setup flags.
+With no `upstreams` the queue is off and the node behaves exactly as before (admit, or refuse with
+`resource_exhausted`). M1c adds the setup flags (`--also-join`, `--upstream-mode`, `--help-dev-orchestrators`).
 
 ## 2. How it works
 
@@ -42,7 +43,17 @@ flowchart LR
 - `executor.go`: `Submit(up, id, start, expire)` checks rate limit, duplicates and shutdown first, then asks the
   scheduler. `Release` frees the slot when `Run` ends; `Cancel` removes a queued job. `Shutdown` expires every queued
   job (`unavailable`).
-- `node.go`: `run_inference` goes through `Exec.Submit` for the main upstream. The heartbeat `status` adds
+- `upstreams.go` (M1b): `NewNode` builds the main session, then one more session per `upstreams` entry. Each session
+  signs in to its own gateway with its own TLS pin and enrollment token, verifies commands with that gateway's id and
+  key, and by default uses its own node key (`identity_key_file` + `.` + name, made on first start). Sessions share the
+  model backend, the executor and scheduler, the model lock and the activity list. `Run` on the main session starts a
+  loop per extra session; `Shutdown` stops them all and the main session drains the shared executor once.
+- Executor keys: the main upstream's job ids are used as they are; an extra upstream's are `<name>\x1f<job id>`. Job
+  ids with control characters are refused, so no upstream can forge another's key. Events are routed by the name in
+  the key to the right session (`RegisterEmit`), and `cancel_job` only reaches the sender's own jobs.
+- Extra sessions do not run model housekeeping (Reconcile, auto-load) or idle-time self-training, and get no sandbox,
+  web or compose runner and no status server: those stay with the main session.
+- `node.go`: `run_inference` and `embed` go through the executor with the session's upstream name. The heartbeat `status` adds
   `available_slots`, `queued` and `standby` (gateways ignore unknown status keys until M2 reads them).
 
 ## 3. How it is secure
@@ -56,8 +67,16 @@ flowchart LR
 | Bad config values (huge queues, waits) | `validateUpstreamPolicy` allow-lists every key; out of range is a config error at start | CWE-20, ASVS V5.1 |
 | Jobs lost or leaked on shutdown | Queued jobs expire with `unavailable` and leave the drain wait group | CWE-404 |
 | Race conditions between timers and slot release | All state under one mutex; callbacks run outside the lock; tests run with `-race` | CWE-362 |
+| One upstream reads another's tokens or results | Events routed by the upstream name in the executor key; an unknown name is dropped, never sent to main | NIST AC-4, CWE-200 |
+| One upstream cancels or blocks another's job by reusing its id | Keys carry the upstream name; ids with control characters refused | CWE-20, NIST AC-4 |
+| One upstream reads or prunes another's work copies | Extra upstreams' copies in `<workspace_root>.upstreams/<name>`, outside the main root (a folder inside could be named as a workspace id) | CWE-22, CWE-200, NIST SC-4 |
+| Shared runner mixes upstreams' files | Sandbox, web and compose runners are not offered to extra upstreams | NIST AC-4 |
+| Upstreams link the node across networks | Separate node key per upstream by default (`separate_node_keys`) | CWE-359 |
+| A stranger's Dev-Orchestrator gets the node | Dev-Orchestrator entries refused unless `help_dev_orchestrators` is `ask` or `auto` | NIST AC-6, CWE-636 |
+| One gateway listed twice to get two shares | Same gateway id or URL twice is a config error | CWE-770 |
+| Weak transport to an extra upstream | Same TLS and pin checks as the main gateway; a relay only with https | CWE-295, CWE-319 |
 
-No new network input, credentials or files. No new dependencies.
+New files written: one node key per extra upstream (same handling as the main key). No new dependencies.
 
 ## 4. How to use it
 
@@ -86,6 +105,46 @@ Defaults need no change. To tune, add keys to `node.json` (Go node only):
 
 With a single upstream, `queue_depth` and `reserve_for_main` are ignored (behaviour as before M1).
 
+To serve a second gateway (M1b), add it to `upstreams`:
+
+```json
+{
+  "upstream_mode": "main-first",
+  "help_dev_orchestrators": "off",
+  "separate_node_keys": true,
+  "upstreams": [
+    {
+      "name": "gw2",
+      "kind": "gateway",
+      "gateway_url": "https://gateway-2.example:8443",
+      "gateway_id": "gw-2",
+      "gateway_public_key_hex": "<64 hex chars from the gateway's advert or operator>",
+      "enroll_token_file": "gw2-enroll.token",
+      "tls": {"pin_sha256": "<the gateway certificate pin>"},
+      "weight": 1,
+      "mode": "PUBLIC"
+    }
+  ]
+}
+```
+
+| Key | Type | Default | Allowed | Meaning | Security note |
+|---|---|---|---|---|---|
+| `upstreams` | list | `[]` | at most `max_upstreams` - 1 entries | Extra gateways or Dev-Orchestrators | Each gets its own session and checks |
+| `upstreams[].name` | string | required | 1-32 of `a-z0-9-`, unique, not `main` | Name in logs, keys and folders | Allow-listed (CWE-22, CWE-117) |
+| `upstreams[].kind` | string | `gateway` | `gateway`, `dev-orchestrator` | What the upstream is | Dev-Orchestrator needs opt-in |
+| `upstreams[].gateway_url` | string | required | `http://` or `https://` | Where to connect | Use https with a pin |
+| `upstreams[].gateway_id` | string | required | 1-128 visible characters, not used twice | Command signer id | Commands verified against it |
+| `upstreams[].gateway_public_key_hex` | string | required | 64 hex | Command signing key | Wrong key = every command refused |
+| `upstreams[].enroll_token_file` | path | none | file with 16-512 visible ASCII | This upstream's enrollment token | Secret: file mode 0600, never shared between upstreams |
+| `upstreams[].tls` | object | none | like top-level `tls` | CA, client cert, pin | Pin each upstream (CWE-295) |
+| `upstreams[].gateway_proxy` | string | none | like top-level `gateway_proxy`, https only | CONNECT relay | Relay sees only TLS bytes |
+| `upstreams[].weight` | int | 1 | 1-100 | Parallel-mode share | - |
+| `upstreams[].mode` | string | node `mode` | `PUBLIC`, `PRIVATE`, `TRUSTED`, `ADMIN_ONLY`, `DISABLED` | Trust mode for this upstream | Use `PRIVATE` for your own hub |
+| `main_weight` | int | 1 | 1-100 | Main upstream's parallel-mode share | - |
+| `help_dev_orchestrators` | string | `off` | `off`, `ask`, `auto` | Owner opt-in for Dev-Orchestrator entries | `off` refuses them (NIST AC-6) |
+| `separate_node_keys` | bool | `true` | `true`, `false` | Own node key per extra upstream | `true` keeps upstreams from linking the node |
+
 ## 5. Dependencies
 
 None added (Go standard library `sync`, `time`). CVE check: not applicable for new code; `govulncheck ./...` covers the
@@ -93,9 +152,14 @@ module.
 
 ## 6. Limitations and known risks
 
-- Until M1b the node has one upstream, so modes and queues have no visible effect yet.
-- Weights per upstream are fixed at 1 until M1b adds the `upstreams` list.
-- The heartbeat fields are informational until the Go gateway reads them (M2).
+- The heartbeat fields are informational until the Go gateway reads them (M2): until then a gateway may still send
+  jobs to a node that is on standby for it, and they wait in the bounded queue or are refused.
+- Extra upstreams get inference and embeddings, and work copies; sandbox jobs, web fetch and compose tests stay with
+  the main gateway until per-upstream runners exist.
+- The status page and activity list on the loopback status server cover all sessions together, without naming the
+  upstream of each entry.
+- With `discovery: auto` the picked main gateway is not checked against `upstreams`; list a gateway only once.
+- Container nodes' relay is still locked to one gateway; the exact list for several upstreams comes with M1c.
 
 ## 7. Troubleshooting
 
@@ -105,10 +169,14 @@ module.
 | `config: reserve_for_main must be 0 to 64` | Out of range; values above `max_concurrent_jobs - 1` are lowered to it automatically |
 | Jobs fail `resource_exhausted` after a wait | Queue full or `queue_wait_s` passed; raise `max_concurrent_jobs` only if the hardware has room |
 | Standby work never starts | Main gateway keeps sending work, or `main_idle_s` is high; use `parallel` if both should share |
+| `upstreams[N]: a dev-orchestrator needs help_dev_orchestrators ask or auto` | Set `help_dev_orchestrators` to say you want to help your own Dev-Orchestrator |
+| `upstreams[N]: the same gateway is listed twice` | The id or URL equals the main gateway's or another entry's |
+| A standby `load_model` fails `resource_exhausted` "main upstream busy" | main-first model-load guard; it works once main is idle |
+| `upstream gw2: ...` at start | That upstream's key, token or TLS settings are wrong; the node does not start (fail closed) |
 
 ## 8. Test evidence
 
 - Cloud: `go test ./internal/node -run 'Sched|ValidateUpstream' -race -count=3` and full `go test ./...`, `go vet ./...`
   (2026-12-01) — see the HistoryTest run linked in the PR.
 - Cloud runs: `HistoryTest/runs/2026-12-02_000001Z_node-go_4a9ddce` (33 pass), `HistoryTest/runs/2026-12-02_000005Z_node-go_4a9ddce` (12 packages pass).
-- PC: local-ci run pending.
+- PC: `HistoryTest/runs/2026-12-02_000904Z_local-ci_0ffec26` (3/4; go vet toolchain panic in the untouched gateway package) and re-run `HistoryTest/runs/2026-12-02_001430Z_local-ci_0ffec26` (test-all pass), so all 4 PC checks pass.

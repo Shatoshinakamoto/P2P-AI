@@ -318,7 +318,7 @@ func (s *Scheduler) SetOnline(up string, on bool) {
 }
 
 // AllowLoad is the model-load guard: a standby upstream (main-first mode) may make the node load a model only while
-// main is idle, so two upstreams cannot make the backend swap big models back and forth (CWE-400). Main, and every
+// main runs nothing, has nothing queued and is idle (or offline), so two upstreams cannot make the backend swap big models back and forth (CWE-400). Main, and every
 // upstream in parallel mode, may always ask (the node's own model rules still apply).
 func (s *Scheduler) AllowLoad(up string) bool {
 	s.mu.Lock()
@@ -329,7 +329,8 @@ func (s *Scheduler) AllowLoad(up string) bool {
 	if s.pol.Mode == UpstreamParallel || up == s.order[0] {
 		return true
 	}
-	return s.mainIdle()
+	// Main must be neither running nor waiting for work, and quiet for main_idle_s (or offline).
+	return s.running[s.order[0]] == 0 && s.mainIdle()
 }
 
 // UpstreamLoad is what one upstream's heartbeat reports (NODE-SPEC 3.4 heartbeat status, ADR-039): how many jobs it

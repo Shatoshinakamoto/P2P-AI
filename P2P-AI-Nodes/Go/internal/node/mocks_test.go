@@ -289,6 +289,9 @@ type MockGateway struct {
 	*httptest.Server
 	mu           sync.Mutex
 	GatewayIDRep string
+	// ID is the gateway id the mock signs with and expects in the node's auth (default "gw-1"); a second mock
+	// gateway of a multi-upstream test sets another one.
+	ID           string
 	token        string
 	Queue        []Envelope
 	RawQueue     []any // sent after Queue as they are: forged or malformed envelopes
@@ -328,7 +331,7 @@ type MockGateway struct {
 
 func NewMockGateway() *MockGateway {
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
-	g := &MockGateway{GatewayIDRep: "gw-1", Events: map[string][]map[string]any{}, Results: map[string]map[string]any{}, Priv: priv, Pub: pub,
+	g := &MockGateway{GatewayIDRep: "gw-1", ID: "gw-1", Events: map[string][]map[string]any{}, Results: map[string]map[string]any{}, Priv: priv, Pub: pub,
 		FailStatus: 503, TerminalAttempts: map[string]int{}, ResultAttempts: map[string]int{}}
 	g.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		g.mu.Lock()
@@ -348,7 +351,7 @@ func NewMockGateway() *MockGateway {
 			return
 		case "/v1/node/auth":
 			sig, _ := hex.DecodeString(b["signature_hex"].(string))
-			g.AuthOK = VerifySignature(g.npub, AuthBytes(g.cn, g.sn, "gw-1"), sig)
+			g.AuthOK = VerifySignature(g.npub, AuthBytes(g.cn, g.sn, g.ID), sig)
 			if !g.AuthOK {
 				w.WriteHeader(401)
 				return
@@ -506,7 +509,7 @@ func (g *MockGateway) Envelope(cmd map[string]any, o EnvOpts) Envelope {
 		o.Key = g.Priv
 	}
 	if o.GatewayID == "" {
-		o.GatewayID = "gw-1"
+		o.GatewayID = g.ID
 	}
 	nonce := make([]byte, 16)
 	_, _ = rand.Read(nonce)

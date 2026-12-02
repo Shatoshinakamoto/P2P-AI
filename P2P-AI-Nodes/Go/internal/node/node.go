@@ -67,7 +67,14 @@ type Node struct {
 	nexusSent  atomic.Value
 	mu         sync.Mutex // guards token/registered
 	registered bool
-	modelMu    sync.Mutex
+	// modelMu serializes model loads and unloads; shared by every upstream session of one node (ADR-039 M1b).
+	modelMu *sync.Mutex
+	// up is this session's scheduler name ("" = main); parent is the main session of an extra one; subs are the
+	// main session's extra upstream sessions and subWG waits for their loops (upstreams.go).
+	up     string
+	parent *Node
+	subs   []*Node
+	subWG  sync.WaitGroup
 	// modelQ holds verified load_model/unload_model commands waiting for the model worker (modelwork.go);
 	// modelBusy is true while that worker runs. Both are guarded by modelQMu.
 	modelQMu  sync.Mutex
@@ -96,27 +103,7 @@ type Node struct {
 }
 
 func NewNode(cfg Config) (*Node, error) {
-	id, err := LoadOrCreateIdentity(cfg.IdentityKeyFile)
-	if err != nil {
-		return nil, err
-	}
-	enrollTok, err := ReadEnrollToken(cfg.EnrollTokenFile)
-	if err != nil {
-		return nil, err
-	}
-	if cfg.EnrollTokenFile == "" && cfg.EnrollTokenValue != "" {
-		// SECURITY: an embedder's in-memory token gets the same allow-list as a token file (16-512 visible ASCII,
-		// CWE-113); it is never written anywhere.
-		if !enrollTokenRe.MatchString(cfg.EnrollTokenValue) {
-			return nil, cfgErr("enroll token must be 16-512 visible ASCII characters")
-		}
-		enrollTok = cfg.EnrollTokenValue
-	}
 	platform, err := ReadPlatform(cfg.PlatformFile)
-	if err != nil {
-		return nil, err
-	}
-	pub, err := hex.DecodeString(cfg.GatewayPublicKeyHex)
 	if err != nil {
 		return nil, err
 	}
@@ -137,27 +124,69 @@ func NewNode(cfg Config) (*Node, error) {
 		}
 		ol.SetNexus(nx)
 	}
-	gw, err := NewGatewayClient(cfg.GatewayURL, cfg.TLS, 30*time.Second, cfg.GatewayProxy)
+	n, err := newSession(cfg, ol, platform)
 	if err != nil {
 		return nil, err
 	}
-	workspaceRoot := cfg.WorkspaceRoot
-	if workspaceRoot == "" {
-		workspaceRoot = filepath.Join(os.TempDir(), "p2pnode-workspaces")
-	}
-	wm, err := NewWorkspaceManager(workspaceRoot, DefaultWorkspaceLimits())
-	if err != nil {
-		return nil, err
-	}
-	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, platform: platform, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{}), act: NewActivity()}
+	n.modelMu, n.act = &sync.Mutex{}, NewActivity()
+	// One executor (and scheduler) for the main session and every extra upstream: max_concurrent_jobs is the cap for
+	// all of them together (ADR-039 M1, CWE-770).
 	n.Exec = NewExecutor(cfg, ol, n.postEvent)
 	if cfg.AllowPull && QuotaBytes(cfg.MaxModelDiskGB) == 0 {
 		// NODE-SPEC section 4.1: without a quota every pull is refused; say so once instead of failing silently.
 		fmt.Fprintln(os.Stderr, "warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set")
 	}
+	if err := newUpstreamSessions(n, workspaceRootOf(cfg)); err != nil {
+		return nil, err
+	}
+	return n, nil
+}
+
+// workspaceRootOf is the work-copy root of the config (a temp folder when unset).
+func workspaceRootOf(cfg Config) string {
+	if cfg.WorkspaceRoot == "" {
+		return filepath.Join(os.TempDir(), "p2pnode-workspaces")
+	}
+	return cfg.WorkspaceRoot
+}
+
+// newSession builds the parts of one upstream session: node key, enrollment token, gateway client and pin, command
+// verifier, work copies and tool host. The backend (ol) and the platform record are shared; the caller sets Exec,
+// modelMu and act.
+//
+// SECURITY: each session verifies commands with its own gateway id and key (CWE-345) and keeps its work copies in
+// its own folder (CWE-200); an enabled but broken tool host stops the node from starting (fail closed).
+func newSession(cfg Config, ol *Ollama, platform map[string]any) (*Node, error) {
+	id, err := LoadOrCreateIdentity(cfg.IdentityKeyFile)
+	if err != nil {
+		return nil, err
+	}
+	enrollTok, err := ReadEnrollToken(cfg.EnrollTokenFile)
+	if err != nil {
+		return nil, err
+	}
+	if cfg.EnrollTokenFile == "" && cfg.EnrollTokenValue != "" {
+		// SECURITY: an embedder's in-memory token gets the same allow-list as a token file (16-512 visible ASCII,
+		// CWE-113); it is never written anywhere.
+		if !enrollTokenRe.MatchString(cfg.EnrollTokenValue) {
+			return nil, cfgErr("enroll token must be 16-512 visible ASCII characters")
+		}
+		enrollTok = cfg.EnrollTokenValue
+	}
+	pub, err := hex.DecodeString(cfg.GatewayPublicKeyHex)
+	if err != nil {
+		return nil, err
+	}
+	gw, err := NewGatewayClient(cfg.GatewayURL, cfg.TLS, 30*time.Second, cfg.GatewayProxy)
+	if err != nil {
+		return nil, err
+	}
+	wm, err := NewWorkspaceManager(workspaceRootOf(cfg), DefaultWorkspaceLimits())
+	if err != nil {
+		return nil, err
+	}
+	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, platform: platform, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{})}
 	if cfg.MCPHost.Enabled {
-		// SECURITY: fail closed; an enabled but broken tool host stops the node from
-		// starting instead of running with tools silently missing.
 		th, err := NewToolHost(cfg.MCPHost, wm, fsWorkspaceKit())
 		if err != nil {
 			return nil, err
@@ -418,7 +447,7 @@ func (n *Node) workerStatus() map[string]any {
 		"loaded": loadedWire(n.loaded()), "active_jobs": n.Exec.ActiveJobs()}
 	// ADR-039 M1 (NODE-SPEC 3.4): what this upstream can send now. A gateway that understands these fields does not
 	// count a node that is busy or on standby for someone else; older gateways ignore unknown status keys.
-	ld := n.Exec.Sched.Load(MainUpstream)
+	ld := n.Exec.Sched.Load(n.Upstream())
 	st["available_slots"], st["queued"], st["standby"] = ld.Available, ld.Queued, ld.Standby
 	if n.Cfg.SelfTraining.Enabled {
 		// Idle-time self-training (ADR-023): the node, not the gateway, decides when it is idle; the gateway may
@@ -561,6 +590,14 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 		n.act.Settle(actID) // the runner sends the result: recorded as forwarded unless refused here
 		return
 	case "load_model", "unload_model":
+		// ADR-039 M1: a standby upstream may not load a model while the main upstream is busy, or the two could make
+		// the backend swap big models back and forth (CWE-400). Unloads need no guard: the main session's
+		// Reconcile keeps max_loaded_models.
+		if str(cmd, "type") == "load_model" && !n.Exec.Sched.AllowLoad(n.Upstream()) {
+			n.result(str(cmd, "command_id"), false, "resource_exhausted", "main upstream busy", nil)
+			n.act.Settle(actID)
+			return
+		}
 		// A pull or a large load can take minutes: run it on the model worker so heartbeats go on (modelwork.go).
 		n.enqueueModel(cmd)
 		return
@@ -638,7 +675,10 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 	case "health_check":
 		n.result(cid, true, "", "", map[string]any{"capabilities": n.Capabilities()})
 	case "cancel_job":
-		n.Exec.Cancel(str(body, "job_id"))
+		// SECURITY: the key carries this session's upstream, so one upstream can never cancel another's job (AC-4).
+		if key, ok := execKey(n.Upstream(), str(body, "job_id")); ok {
+			n.Exec.Cancel(key)
+		}
 		n.result(cid, true, "", "", nil)
 	case "load_model":
 		n.load(cid, sub(body, "model"), tags)
@@ -692,7 +732,10 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 			n.result(cid, false, "unavailable", "backend unreachable", nil)
 			return
 		}
-		if jobID == "" || name == "" {
+		// SECURITY: the executor key carries this session's upstream; an id with control characters is refused so
+		// it cannot forge another upstream's key (ADR-039 M1b, CWE-20).
+		key, okID := execKey(n.Upstream(), jobID)
+		if !okID || name == "" {
 			n.result(cid, false, "invalid_argument", "bad job", nil)
 			return
 		}
@@ -703,8 +746,8 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 		if !n.stopping() {
 			// ADR-039 M1: the scheduler shares the slots between upstreams. With one upstream (today) it never
 			// queues, so this is the pre-M1 admit-or-refuse. A queued job starts or expires later on its own.
-			code = n.Exec.Submit(MainUpstream, jobID,
-				func() { defer n.wg.Done(); n.Exec.Run(jobID, name, body) },
+			code = n.Exec.Submit(n.Upstream(), key,
+				func() { defer n.wg.Done(); n.Exec.Run(key, name, body) },
 				func(c string) {
 					defer n.wg.Done()
 					n.postEvent(jobID, map[string]any{"type": "error", "error": map[string]any{"code": c, "message": "busy"}})
@@ -724,7 +767,7 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 		}
 		logJobAccepted(jobID, body) // NODE-SPEC 12: ties this job to the gateway's request id (joblog.go)
 		n.postEvent(jobID, map[string]any{"type": "queued"})
-		go func() { defer n.wg.Done(); n.Exec.Run(jobID, name, body) }()
+		go func() { defer n.wg.Done(); n.Exec.Run(key, name, body) }()
 		n.result(cid, true, "", "", nil)
 	}
 }
@@ -969,7 +1012,9 @@ func (n *Node) cycle(wait int) (bool, int, error) {
 			return false, 0, err
 		}
 	}
-	if wait <= 0 || time.Since(n.lastHousekeeping) >= time.Duration(n.Cfg.HeartbeatIntervalS*float64(time.Second)) {
+	// Model housekeeping is the main session's job; extra upstream sessions share its backend (ADR-039 M1b), so
+	// running it once per session would only repeat the same loads and unloads.
+	if n.parent == nil && (wait <= 0 || time.Since(n.lastHousekeeping) >= time.Duration(n.Cfg.HeartbeatIntervalS*float64(time.Second))) {
 		n.Reconcile()
 		n.AutoLoad()
 		n.lastHousekeeping = time.Now()
@@ -1036,6 +1081,9 @@ func (n *Node) Run(once bool) int {
 			return 1
 		}
 	}
+	if !once && n.parent == nil {
+		n.runUpstreams() // ADR-039 M1b: one loop per extra upstream (upstreams.go)
+	}
 	backoff := 1.0
 	wait := waitMs(n.Cfg.HeartbeatIntervalS)
 	if once {
@@ -1044,6 +1092,8 @@ func (n *Node) Run(once bool) int {
 	for !n.stopping() {
 		start := time.Now()
 		held, got, err := n.cycle(wait)
+		// The scheduler lets standby upstreams work while the main one is offline (main-first, ADR-039 M1).
+		n.Exec.Sched.SetOnline(n.Upstream(), err == nil)
 		if err != nil {
 			if once {
 				return 1
@@ -1074,7 +1124,12 @@ func (n *Node) Run(once bool) int {
 			break
 		}
 	}
+	if n.parent != nil {
+		// An extra upstream session shares the main session's executor: the main session drains it once for all.
+		return 0
+	}
 	n.drained.Store(n.drain())
+	n.subWG.Wait()
 	return 0
 }
 
@@ -1083,6 +1138,9 @@ func (n *Node) Run(once bool) int {
 func (n *Node) Shutdown() {
 	n.once.Do(func() {
 		close(n.stop)
+		for _, s := range n.subs {
+			s.Shutdown()
+		}
 		if n.srv != nil {
 			_ = n.srv.Close()
 		}

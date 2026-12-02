@@ -1,3 +1,18 @@
+## 2026-12-02 - Go node serves several gateways (ADR-039 phase M1b)
+
+### Added
+- Go node: config `upstreams` (up to `max_upstreams` - 1 extra gateways or Dev-Orchestrators), `main_weight`,
+  `help_dev_orchestrators` (`off` default, `ask`, `auto`) and `separate_node_keys` (default true). Each extra upstream
+  is its own session (hello, sign-in, heartbeats, command checks) with its own pin, enrollment token, trust mode, node
+  key and work folder (`<workspace_root>.upstreams/<name>`); all share one job cap and scheduler
+  ([features/multi-upstream-nodes.md](features/multi-upstream-nodes.md), NODE-SPEC section 10).
+
+### Changed
+- Go node: job ids with control characters are refused (`invalid_argument`), so executor keys of different upstreams
+  can never collide.
+- Go node: the main-first model-load guard now also refuses a standby upstream's load while a main job is still
+  running (before: only while main had work queued or had sent work within `main_idle_s`), as NODE-SPEC section 7 says.
+
 ## 2026-12-01 - Go node upstream scheduler (ADR-039 phase M1a)
 
 ### Added

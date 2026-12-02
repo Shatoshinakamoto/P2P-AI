@@ -113,11 +113,15 @@ func TestSchedMainFirstStandbyWaitsForMainIdle(t *testing.T) {
 	clk.add(31 * time.Second)
 	s.Kick()
 	waitUntil(t, func() bool { st, _ := r.get(); return len(st) == 1 && st[0] == "s1" })
-	if !s.AllowLoad("g2") {
-		t.Fatal("standby may load once main is idle")
+	if s.AllowLoad("g2") {
+		t.Fatal("standby may not load while a main job still runs")
 	}
 	if s.Running() != 2 {
 		t.Fatalf("running %d", s.Running())
+	}
+	s.Done("main") // the main job ends: main runs nothing, queues nothing and has been quiet
+	if !s.AllowLoad("g2") {
+		t.Fatal("standby may load once main is idle")
 	}
 }
 

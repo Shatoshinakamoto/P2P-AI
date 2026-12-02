@@ -1,3 +1,20 @@
+## 2026-12-02 — Upstreams kept apart in a node serving several gateways (ADR-039 M1b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-200, CWE-22, CWE-20, CWE-359, CWE-636, CWE-770
+- **Severity:** none (new feature; isolation built in before release)
+- **Affected:** Go node `internal/node/upstreams.go`, `executor.go`, `node.go`, `embed.go`, `config.go`, `scheduler.go`
+- **What changed:** each extra upstream verifies commands with its own gateway key, is pinned on its own and by default
+  uses its own node key; executor keys carry the upstream name and job ids with control characters are refused, so one
+  upstream cannot read events of, cancel or block another's job; events of an unknown upstream are dropped, never
+  sent to the main gateway; work copies of extra upstreams live outside the main root (found in review: a folder
+  inside it could be named as a workspace id or pruned by the main gateway); sandbox, web and compose runners are not
+  offered to extra upstreams; Dev-Orchestrator entries need `help_dev_orchestrators`; a gateway listed twice is
+  refused; the standby model-load guard also covers a running main job.
+- **Why it is secure now:** information flow between upstreams is limited to the shared slot count (NIST AC-4, SC-4);
+  secondary upstreams get least privilege (AC-6); configuration fails closed (SI-10).
+- **Verification:** cloud `go test ./internal/node` M1b tests with `-race -count=3`, full `go test ./...`, `go vet`;
+  HistoryTest runs linked in the PR.
+
 ## 2026-12-01 — Shared job cap and bounded queues for several upstreams (ADR-039 M1a)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-20, CWE-362
@@ -10,7 +27,7 @@
 - **Why it is secure now:** adding upstreams cannot raise the node's load or let a secondary upstream starve or evict the
   main one (NIST SC-5, AC-6; CWE-400, CWE-770); bad config fails closed (NIST SI-10).
 - **Verification:** `go test ./internal/node -run 'Sched|ValidateUpstream' -race -count=3` pass, full `go test ./...`
-  and `go vet ./...` pass (cloud, 2026-12-01); HistoryTest run linked in the PR. PC local-ci pending.
+  and `go vet ./...` pass (cloud, 2026-12-01); HistoryTest run linked in the PR. PC local-ci 4/4 (test-all after one re-run; the first try hit a go vet toolchain panic).
 
 ## 2026-12-01 — Strict `role`, `open_slots` and `offers.sandbox_os` advert fields; auto-join never picks a Dev-Orchestrator (ADR-039 M0)
 - **Type:** hardening
