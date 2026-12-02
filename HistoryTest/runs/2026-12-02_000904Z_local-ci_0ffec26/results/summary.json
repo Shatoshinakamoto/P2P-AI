@@ -1,0 +1,5 @@
+{"repo":"Shatoshinakamoto/P2P-AI","sha":"0ffec26dd46878f848bafc41015e97714dfe222c","label":"PR #653","finished":"2026-12-02T00:14:20Z","os":"windows","summary":"failure","checks":[
+{"name":"test-all","state":"failure","description":"failed at step 2: powershell -NoProfile -NonInteractive (exit 1) (37s)","seconds":37.771451000000525},
+{"name":"desktop","state":"success","description":"passed 8 steps (3m22s)","seconds":202.04564499999833},
+{"name":"volunteer-setup-ps1","state":"success","description":"passed 1 steps (13s)","seconds":13.354178900000989},
+{"name":"scripts","state":"success","description":"passed 1 steps (5s)","seconds":5.063999300000432}]}

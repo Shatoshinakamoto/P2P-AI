@@ -684,8 +684,17 @@ in use, `nexus{profile_version, engine_version, features[]}`. Guide: `docs/featu
 Go node only (ADR-039 M1a, added 2026-12-01): upstream_mode (`main-first` default | `parallel`), max_upstreams (1-8,
 default 4), queue_depth (0-16, default 2), queue_wait_s (1-300, default 20), main_idle_s (0-3600, default 30),
 reserve_for_main (0-64, default 1; lowered to max_concurrent_jobs - 1 when larger). Any other value is a config error. Section 7
-says what they do. Until M1b the node still connects to one gateway, which is the main upstream, so these keys change
-nothing yet. Guide: `docs/features/multi-upstream-nodes.md`.
+says what they do. Guide: `docs/features/multi-upstream-nodes.md`.
+Go node only (ADR-039 M1b, added 2026-12-02): upstreams (list, at most max_upstreams - 1 entries) of
+`{name, kind, gateway_url, gateway_id, gateway_public_key_hex, enroll_token_file, tls{...}, gateway_proxy, weight, mode}`
+(name 1-32 of `a-z0-9-`, unique, not `main`; kind `gateway` (default) | `dev-orchestrator`; the same gateway id or URL
+twice, including the main one, is a config error; other fields like the top-level keys; weight 1-100, default 1),
+main_weight (1-100, default 1), help_dev_orchestrators (`off` default | `ask` | `auto`; `off` refuses dev-orchestrator
+entries), separate_node_keys (boolean, default true: each extra upstream uses `identity_key_file` + `.` + name). Each
+entry is one more session with its own hello, sign-in, heartbeats and command verification. All sessions share
+max_concurrent_jobs and the rate limit (section 7). Job ids with control characters are refused (`invalid_argument`).
+Extra upstreams keep work copies in `<workspace_root>.upstreams/<name>` and are not offered the sandbox, web or compose
+runners.
 
 `workspace_root` on the **Python node** (string, default empty = project copies off; added 2026-11-17 for ADR-028
 phase 5b): an absolute, normalized folder (no NUL, at most 4096 characters) that holds the copies, mode 0700. Setting

@@ -1,0 +1,11 @@
+id: 2026-12-02_000904Z_local-ci_0ffec26
+verdict: fail
+verdict_reason: not recorded
+passed: 3
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 316.0
+commit: 0ffec26dd46878f848bafc41015e97714dfe222c
+machine: pc

@@ -1,0 +1,8 @@
+==> Gateway Go
+# github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway
+panic: runtime error: invalid memory address or nil pointer dereference
+cmd/vendor/golang.org/x/tools/internal/typeparams.CoreType({0x0?, 0x0?}) coretype.go:18
+cmd/vendor/golang.org/x/tools/refactor/satisfy.(*Finder).expr find.go:360
+cmd/vendor/golang.org/x/tools/go/analysis/passes/printf.methodImplementations printf.go:387
+FAILED: Gateway Go
+(go1.27.4 windows/amd64; manual `go vet ./internal/gateway` on the same commit afterwards: exit 0)
