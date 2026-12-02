@@ -157,7 +157,7 @@ func TestUpstreamsFile(t *testing.T) {
 
 // TestUpstreamsFileFromSetup loads an upstreams.json in the exact shape deploy/volunteer/setup.sh --also-join writes
 // (a join file with a CA, an auto pick trusted by its pin alone, and one with no pin), so the two sides stay in step.
-// Absolute paths (/run/secrets, /gateway inside the container) are kept as they are.
+// Absolute paths (/run/secrets, /gateway inside the container) are kept as they are (on Linux).
 func TestUpstreamsFileFromSetup(t *testing.T) {
 	dir := t.TempDir()
 	k, p := strings.Repeat("b", 64), strings.Repeat("c", 64)
@@ -180,8 +180,16 @@ func TestUpstreamsFileFromSetup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(c.Upstreams) != 3 || c.Upstreams[0].EnrollTokenFile != "/run/secrets/upstream_token_1" ||
-		c.Upstreams[0].TLS.CAFile != "/gateway/upstream-up2-ca.pem" || !c.Upstreams[1].TLS.PinOnly || c.Upstreams[2].EnrollTokenFile != "" {
+	// The container paths are absolute on Linux, where the node runs in the stack; on Windows "/run/..." is not absolute
+	// (it has no drive), so it resolves against the file's folder like any relative path.
+	abs := func(p string) string {
+		if filepath.IsAbs(p) {
+			return p
+		}
+		return filepath.Join(dir, p)
+	}
+	if len(c.Upstreams) != 3 || c.Upstreams[0].EnrollTokenFile != abs("/run/secrets/upstream_token_1") ||
+		c.Upstreams[0].TLS.CAFile != abs("/gateway/upstream-up2-ca.pem") || !c.Upstreams[1].TLS.PinOnly || c.Upstreams[2].EnrollTokenFile != "" {
 		t.Fatalf("%+v", c.Upstreams)
 	}
 }
