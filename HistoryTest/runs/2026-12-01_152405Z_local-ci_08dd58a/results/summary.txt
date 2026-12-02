@@ -1,0 +1,11 @@
+id: 2026-12-01_152405Z_local-ci_08dd58a
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 3967.0
+commit: 08dd58adb0accdd52619675c8211aed5534e0b15
+machine: pc

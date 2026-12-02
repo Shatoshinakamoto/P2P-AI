@@ -1,0 +1,68 @@
+=== RUN   TestSchedSingleUpstreamNeverQueues
+--- PASS: TestSchedSingleUpstreamNeverQueues (0.00s)
+=== RUN   TestSchedUnknownUpstreamRefused
+--- PASS: TestSchedUnknownUpstreamRefused (0.00s)
+=== RUN   TestSchedMainFirstStandbyWaitsForMainIdle
+--- PASS: TestSchedMainFirstStandbyWaitsForMainIdle (0.01s)
+=== RUN   TestSchedReserveForMain
+--- PASS: TestSchedReserveForMain (0.00s)
+=== RUN   TestSchedMainQueuedFirst
+--- PASS: TestSchedMainQueuedFirst (0.01s)
+=== RUN   TestSchedQueueBoundedAndExpires
+--- PASS: TestSchedQueueBoundedAndExpires (0.05s)
+=== RUN   TestSchedMainOfflineLetsStandbyRun
+--- PASS: TestSchedMainOfflineLetsStandbyRun (0.00s)
+=== RUN   TestSchedParallelFairShare
+--- PASS: TestSchedParallelFairShare (0.01s)
+=== RUN   TestSchedCancelAndClose
+--- PASS: TestSchedCancelAndClose (0.01s)
+=== RUN   TestSchedNeverPassesCap
+--- PASS: TestSchedNeverPassesCap (0.02s)
+=== RUN   TestValidateUpstreamPolicy
+--- PASS: TestValidateUpstreamPolicy (0.00s)
+=== RUN   TestSchedSingleUpstreamNeverQueues
+--- PASS: TestSchedSingleUpstreamNeverQueues (0.00s)
+=== RUN   TestSchedUnknownUpstreamRefused
+--- PASS: TestSchedUnknownUpstreamRefused (0.00s)
+=== RUN   TestSchedMainFirstStandbyWaitsForMainIdle
+--- PASS: TestSchedMainFirstStandbyWaitsForMainIdle (0.01s)
+=== RUN   TestSchedReserveForMain
+--- PASS: TestSchedReserveForMain (0.00s)
+=== RUN   TestSchedMainQueuedFirst
+--- PASS: TestSchedMainQueuedFirst (0.01s)
+=== RUN   TestSchedQueueBoundedAndExpires
+--- PASS: TestSchedQueueBoundedAndExpires (0.05s)
+=== RUN   TestSchedMainOfflineLetsStandbyRun
+--- PASS: TestSchedMainOfflineLetsStandbyRun (0.00s)
+=== RUN   TestSchedParallelFairShare
+--- PASS: TestSchedParallelFairShare (0.01s)
+=== RUN   TestSchedCancelAndClose
+--- PASS: TestSchedCancelAndClose (0.01s)
+=== RUN   TestSchedNeverPassesCap
+--- PASS: TestSchedNeverPassesCap (0.10s)
+=== RUN   TestValidateUpstreamPolicy
+--- PASS: TestValidateUpstreamPolicy (0.00s)
+=== RUN   TestSchedSingleUpstreamNeverQueues
+--- PASS: TestSchedSingleUpstreamNeverQueues (0.00s)
+=== RUN   TestSchedUnknownUpstreamRefused
+--- PASS: TestSchedUnknownUpstreamRefused (0.00s)
+=== RUN   TestSchedMainFirstStandbyWaitsForMainIdle
+--- PASS: TestSchedMainFirstStandbyWaitsForMainIdle (0.01s)
+=== RUN   TestSchedReserveForMain
+--- PASS: TestSchedReserveForMain (0.00s)
+=== RUN   TestSchedMainQueuedFirst
+--- PASS: TestSchedMainQueuedFirst (0.01s)
+=== RUN   TestSchedQueueBoundedAndExpires
+--- PASS: TestSchedQueueBoundedAndExpires (0.05s)
+=== RUN   TestSchedMainOfflineLetsStandbyRun
+--- PASS: TestSchedMainOfflineLetsStandbyRun (0.00s)
+=== RUN   TestSchedParallelFairShare
+--- PASS: TestSchedParallelFairShare (0.01s)
+=== RUN   TestSchedCancelAndClose
+--- PASS: TestSchedCancelAndClose (0.01s)
+=== RUN   TestSchedNeverPassesCap
+--- PASS: TestSchedNeverPassesCap (0.02s)
+=== RUN   TestValidateUpstreamPolicy
+--- PASS: TestValidateUpstreamPolicy (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	1.428s

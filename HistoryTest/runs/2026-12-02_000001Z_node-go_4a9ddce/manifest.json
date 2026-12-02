@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "09142a8f46934cf5ed5aa21ca50df8ad348211a5fc0d8f52fa92ca991e31b885",
+   "size": 1527
+  },
+  "command.txt": {
+   "sha256": "0be52eb083a1192bdc1408fc3f758b3dccdc23006015829a485ef42a793dbbd9",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "6ecbd848d93f94d8006f55a5f8b16b5a5fd53c289d8140170c691f992b417898",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ccc4258bba185dd579e50cb891fdaefb36428f16d8a26cb35b24958623934740",
+   "size": 2961
+  },
+  "results/summary.txt": {
+   "sha256": "31258ef9c21a2678af1e247fa181bcdf5afce938d47011d6cd8c658d66e7ca4d",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd3456249f521a8797a250826548c9d39d57252833489dfb9ce721cc2a5775b5",
+  "run_id": "2026-12-01_150151Z_node-go_c3f9a12"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "4a9ddce9630a6919ac17e8b7815789335b481a4c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T00:00:01Z",
+  "dirty": false,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_000001Z_node-go_4a9ddce",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 33,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan multi-gateway nodes and orchestrators / M1a",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 M1a scheduler tests (race, x3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

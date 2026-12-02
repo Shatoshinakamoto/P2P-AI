@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11469d3369d323605cc9a5dc093e27b1e6a69ae77e6a34f75b2ab3137eef5166",
+   "size": 1629
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "f51de52cd3bc11af18642cdbc96b5d7f6df5b093e420731436c5ce5e4bf3ad0f",
+   "size": 129
+  },
+  "results/summary.json": {
+   "sha256": "6c6339680bfd611369b270aefada16681d098ff9a7e0c8132a9ff4eb71805d0e",
+   "size": 674
+  },
+  "results/summary.txt": {
+   "sha256": "469db4a5be4f5d0250f4b24cb62e41d74a4f410895f23863fb03f5c1fe3dd4f3",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9278d53e012df63395845af01c716d6857fd9f2e37be96e7ecebe1193d769bdd",
+  "run_id": "2026-12-02_000005Z_node-go_4a9ddce"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "649",
+  "collected_utc": "2026-12-02T00:01:12Z",
+  "commit": "08dd58adb0accdd52619675c8211aed5534e0b15",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:24:05Z",
+  "dirty": false,
+  "duration_s": 3967.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_152405Z_local-ci_08dd58a",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Plan multi-gateway nodes and orchestrators / M0",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci for PR 649 (ADR-039 M0) at 08dd58ad",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

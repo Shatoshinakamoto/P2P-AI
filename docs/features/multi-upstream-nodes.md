@@ -110,4 +110,5 @@ module.
 
 - Cloud: `go test ./internal/node -run 'Sched|ValidateUpstream' -race -count=3` and full `go test ./...`, `go vet ./...`
   (2026-12-01) — see the HistoryTest run linked in the PR.
+- Cloud runs: `HistoryTest/runs/2026-12-02_000001Z_node-go_4a9ddce` (33 pass), `HistoryTest/runs/2026-12-02_000005Z_node-go_4a9ddce` (12 packages pass).
 - PC: local-ci run pending.

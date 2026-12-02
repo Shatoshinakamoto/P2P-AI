@@ -1534,3 +1534,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_144515Z_gateway_9916eb1,2026-12-01T14:45:15Z,gateway,9916eb1,,cloud container,pass,6,0,2,Go gateway full suite after TestWorkspaceSyncNodeRestart fix
 2026-12-01_145404Z_local-ci_5723a50,2026-12-01T14:54:04Z,local-ci,5723a50,PR 649,user PC (Windows),fail,0,1,,PC local-ci on PR 649 head 5723a50c
 2026-12-01_150151Z_node-go_c3f9a12,2026-12-01T15:01:51Z,node-go,c3f9a12,PR 649,user PC (Windows),pass,60,0,,PC: TestJobLimitsHold x60 with the live-children probe fix
+2026-12-01_152405Z_local-ci_08dd58a,2026-12-01T15:24:05Z,local-ci,08dd58a,649,user PC (Windows),pass,4,0,,PC local-ci for PR 649 (ADR-039 M0) at 08dd58ad
+2026-12-02_000001Z_node-go_4a9ddce,2026-12-02T00:00:01Z,node-go,4a9ddce,claude/project-thread-b9erpn,cloud container,pass,33,0,0,"ADR-039 M1a scheduler tests (race, x3)"
+2026-12-02_000005Z_node-go_4a9ddce,2026-12-02T00:00:05Z,node-go,4a9ddce,claude/project-thread-b9erpn,cloud container,pass,12,0,7,ADR-039 M1a full Go node suite + vet
