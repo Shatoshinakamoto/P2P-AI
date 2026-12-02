@@ -1544,3 +1544,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_005549Z_nexus-parity-script_7e8a570,2026-12-02T00:55:49Z,nexus-parity-script,7e8a570,claude/project-thread-o4myjw,cloud container,pass,24,0,0,"nexus_parity_gate.py unit tests (fake engines, pass list rules)"
 2026-12-02_005559Z_node-go_7e8a570,2026-12-02T00:55:59Z,node-go,7e8a570,claude/project-thread-o4myjw,cloud container,pass,12,0,7,Go node full suite with the Nexus parity pass list reader (ADR-038 E3)
 2026-12-02_005958Z_gateway-go_1220d1a,2026-12-02T00:59:58Z,gateway-go,1220d1a,claude/project-thread-o4myjw,cloud container,pass,6,0,2,Go gateway full suite with the Nexus parity pass list (ADR-038 E3)
+2026-12-02_033436Z_node-go_3452118,2026-12-02T03:34:36Z,node-go,3452118,claude/project-thread-o4myjw,cloud container,pass,12,0,7,Go node full suite after merging main (ADR-039 M1b) into the E3 branch

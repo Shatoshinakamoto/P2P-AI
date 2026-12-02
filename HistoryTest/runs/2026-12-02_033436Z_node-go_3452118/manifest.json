@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1e81b15a0f8bdb2191787af32f4417dd82e055f96606f7dd332bd709d5f93ada",
+   "size": 1573
+  },
+  "command.txt": {
+   "sha256": "cc72eec968c4d0e7946aedbf302308e843b9ff26411256222703fdc19200dac0",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "221f42f65a5ed116a8e478687c38e898a2e909501275fac86276e83770f372f3",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "651dd8ffddc64b2d4ea7dfaaa17eb6fe90f989b1fa929c81998d0ef7554618b8",
+   "size": 1422
+  },
+  "results/summary.txt": {
+   "sha256": "2456bc3bc7700cc6505c3858330598f2b8ff2d398e0f3f323fa23fb8bde960f4",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "36542da56ac304ddb7c99170c3868049b00ac20a005723088e799946f82bf264",
+  "run_id": "2026-12-02_005958Z_gateway-go_1220d1a"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-o4myjw",
+  "collected_utc": "",
+  "commit": "345211882196dc2a06011612e8672e52247eb5a1",
+  "count_unit": "packages",
+  "date_utc": "2026-12-02T03:34:36Z",
+  "dirty": false,
+  "duration_s": 50.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_033436Z_node-go_3452118",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node full suite after merging main (ADR-039 M1b) into the E3 branch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
