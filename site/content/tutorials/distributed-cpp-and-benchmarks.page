@@ -1,0 +1,88 @@
+---
+title: C++20 Distributed Runtime & Benchmarks
+description: Build P2P-AI-Distributed/CPP with CMake, Ninja, hardening flags, and SHA-256-pinned dependencies; run unit, mTLS, and two-stage Vulkan/CPU sharded tests; and reproduce TandemForge GPU vs CPU speed benchmarks archived in HistoryTest.
+group: Operations, C++ & Agents
+order: 20
+---
+# C++20 Distributed Runtime &amp; Benchmarks
+
+This tutorial walks through building **`P2P-AI-Distributed/CPP`** — the C++20 sharded tensor data plane — running its unit, mTLS, and multi-slot stage tests, and reproducing real benchmark evidence recorded in `HistoryTest/`.
+
+:::plain In plain English
+Ordinary P2P-AI nodes run complete models on Ollama. When a model is too big for one GPU, `P2P-AI-Distributed/CPP` splits its GGUF layers across separate stages (`Stage 0` → `p2p_stage_worker`) communicating directly over encrypted mTLS frames. Because this is low-level C++20 touching untrusted network frames, it compiles with strict security flags (`-Werror`, stack protector, PIE, full RELRO) and SHA-256-pinned dependency tarballs.
+:::
+
+::::step Install the C++20 build toolchain
+You need CMake, Ninja, GCC 12+ (or MSYS2 MinGW64 GCC on Windows), and OpenSSL 3 + libsodium headers (CMake fetches pinned tarballs by SHA-256 on first configure).
+
+:::tabs
+```sh title="Ubuntu / Debian Linux"
+sudo apt-get update && sudo apt-get install -y cmake ninja-build g++ libssl-dev libsodium-dev
+```
+
+```powershell title="Windows (MSYS2 / WinLibs)"
+# Use scripts/setup-toolchains.ps1 to check installed toolchains
+pwsh scripts\setup-toolchains.ps1
+```
+:::
+::::
+
+::::step Build and run the C++20 runtime core test suite
+Configure with Ninja and run `ctest` (verifies framing v0.2, CRC32, sequence replay guard, Ed25519 signed ExecutionPlan verification, PipelinePlanner, GGUF v3 parser, and two-stage smoke):
+
+```sh
+cd P2P-AI-Distributed/CPP
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Every target builds with `-Wall -Wextra -Werror`, `-fstack-protector-strong`, `-D_FORTIFY_SOURCE=3`, PIE, and full RELRO (`CLAUDE.md §3`).
+::::
+
+::::step Enable GGML/Vulkan sharded inference & multi-slot mTLS tests
+To reproduce the real Vulkan split and Rank 10 multi-slot KV-isolation test (`HistoryTest/runs/2026-11-23_110642Z_sharded_c685296`), enable `P2PGPU_WITH_LLAMA=ON`, `P2PGPU_LLAMA_VULKAN=ON`, and `P2PGPU_ENABLE_MTLS=ON`, and pin your GGUF model's SHA-256 digest:
+
+```sh
+cmake -S P2P-AI-Distributed/CPP -B build-vulkan -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DP2PGPU_WITH_LLAMA=ON \
+  -DP2PGPU_LLAMA_VULKAN=ON \
+  -DP2PGPU_ENABLE_MTLS=ON
+
+cmake --build build-vulkan --target test_sharded test_mtls p2p_stage_worker
+
+# Run mTLS + rendezvous slot guards (378 checks on Windows, full POSIX suite on Linux)
+./build-vulkan/test_mtls
+
+# Run real 18:18 split + 2 interleaved session slots against single-node llama.cpp baseline
+P2PGPU_TEST_MODEL=/home/user/models/qwen2.5-3b.gguf \
+P2PGPU_TEST_MODEL_SHA256=<64-hex-sha256-of-gguf> \
+P2PGPU_TEST_STAGE_BACKEND=vulkan \
+./build-vulkan/test_sharded
+```
+
+Expected output verifies token-for-token parity against single-node `llama.cpp` and exact 2-slot KV allocation (`18,874,368 bytes` for 2 interleaved slots on the 18-layer tail stage).
+::::
+
+::::step Archive benchmark and test runs with HistoryTest
+Whenever you run benchmarks or component tests, record them using the shared SHA-256-chained archiver (`scripts/history_test.py`) and verify zero secret/privacy leaks before committing:
+
+```sh
+# Run and archive a component check
+python3 scripts/history_test.py run --area sharded -- \
+  ctest --test-dir P2P-AI-Distributed/CPP/build --output-on-failure
+
+# Verify SHA-256 manifest chain and run gitleaks on the archived snapshot
+python3 scripts/history_test.py verify
+gitleaks detect --no-git --source HistoryTest/runs/
+```
+
+Browse all archived benchmark comparisons (including RX 7900 XT `113.6 tok/s` vs. Ryzen 9 5900X `9.3 tok/s` on `qwen2.5-coder:7b`) on [Benchmarks](../benchmarks/index.html).
+::::
+
+:::honest Multi-host WAN sharding status
+Single-machine Vulkan splits (`Qwen2.5-32B` 46:18, `qwen3-coder:30b` MoE, and `qwen2.5:3b` 18:18 2-slot) pass locally, while live two-machine WAN sharding wired through the Go Gateway head driver remains an open Phase P1 deliverable. Never represent single-machine splits as two-host WAN proof.
+:::
+
+Next: [Workspaces, Drafts, Agent Runs &amp; Sandboxes](workspaces-agents-and-sandbox.html).

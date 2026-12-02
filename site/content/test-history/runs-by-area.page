@@ -1,0 +1,16 @@
+---
+title: Runs by Subsystem Area
+description: Complete pass, partial, fail, and invalid verdict breakdown across all P2P-AI subsystem areas archived in HistoryTest/.
+group: Views
+order: 10
+layout: wide
+---
+# Runs by Subsystem Area
+
+Complete pass, partial, fail, and invalid tally across all **{{history.areas}}** subsystem areas indexed from `HistoryTest/` (`{{history.runs}}` total runs at commit `{{build.commit}}`).
+
+```gen history-stats
+```
+
+```gen history-areas
+```

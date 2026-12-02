@@ -1,0 +1,43 @@
+---
+title: P2P Streaming Web Chat
+description: Standalone vanilla HTML + ES2022 streaming chat client calling GET /v1/models and POST /v1/chat/completions on a local P2P-AI Go Gateway with memory-only API keys, X-P2P-Trust selection, Stop cancellation, and live SSE wire inspection.
+group: Runnable Web Apps
+order: 10
+---
+# P2P Streaming Web Chat
+
+A complete, copy-and-run browser chat client for the P2P-AI Go Gateway (`http://127.0.0.1:8080`). It loads the live entitlement-filtered catalog from `GET /v1/models`, streams multi-turn OpenAI Server-Sent Events from `POST /v1/chat/completions`, exposes optional `X-P2P-Trust` escalation, shows `X-Request-Id` and `X-P2P-Job-Id` correlation headers alongside `: p2p {...}` progress frames, and cancels mid-stream via `AbortController`.
+
+[Open runnable app](apps/p2p-web-chat/index.html) · Walkthrough: [Build Your First P2P Web Client](../tutorials/web-client-hello.html)
+
+:::plain What it connects to
+When you click **Send**, your browser streams a `POST /v1/chat/completions` request to your local Go Gateway on `127.0.0.1:8080`. The gateway checks your key's model allow-list, quota, and `X-P2P-Trust`, reserves VRAM on the winning P2P node, queues an Ed25519-signed `run_inference` job over `:8090`, and streams tokens back as `text/event-stream`. Clicking **Stop** closes the HTTP stream so the gateway queues a signed `cancel_job` to the node immediately.
+:::
+
+## How the streaming pipeline works
+
+```mermaid alt="Browser Fetch ReadableStream parsing P2P-AI Gateway SSE deltas and p2p progress comments"
+flowchart LR
+  Send["fetch POST /v1/chat/completions\nstream: true, redirect: error"] --> Reader["res.body.getReader()"]
+  Reader --> Decode["TextDecoder({stream: true})"]
+  Decode --> Split["Split on blank line (\\n\\n)"]
+  Split -->|": p2p {...}"| Wire["Append to bounded wire log"]
+  Split -->|"data: [DONE]"| Done["Push reply to bounded history"]
+  Split -->|"data: {json}"| Text["choices[0].delta.content\n-> element.textContent (no innerHTML)"]
+  Stop["Stop button -> AbortController.abort()"] -.->|"Gateway sends signed cancel_job"| Reader
+```
+
+## Complete `index.html`
+
+```gen source path=site/examples/apps/p2p-web-chat/index.html lang=html
+```
+
+## Complete `app.js`
+
+```gen source path=site/examples/apps/p2p-web-chat/app.js lang=javascript
+```
+
+## Complete `style.css`
+
+```gen source path=site/examples/apps/p2p-web-chat/style.css lang=css
+```

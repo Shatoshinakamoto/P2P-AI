@@ -1,0 +1,123 @@
+---
+title: Full-Stack Architecture
+description: Complete system topology of P2P-AI — Go Gateway, Universal Accounts, Federation Hub, outbound P2P nodes, p2p-winbox-codex, C++20 sharded runtime, multi-language clients, Desktop and Web UIs, and segmented Docker networks.
+group: Core Architecture
+order: 10
+---
+# Full-Stack Architecture
+
+P2P-AI separates **control-plane coordination** (authentication, API compatibility, quotas, model catalogs, trust domains, scheduling, workspaces, and signed command dispatch) from **compute-plane execution** (local model inference behind volunteer-owned nodes and direct worker-to-worker C++20 tensor pipelines). Since ADR-031 (2026-11-17), the **Go Gateway** (`P2P-AI-Gateways/Go`) is the sole canonical gateway implementation, accepting nodes directly on its native NODE-SPEC attachment port (`:8090`) without any transitional NodeBridge process.
+
+:::plain In plain English
+Think of P2P-AI as a secure dispatch office paired with independent volunteer workshops:
+1. **Your app or browser** talks to one **Go Gateway** (`:8080`) using standard OpenAI or Ollama APIs.
+2. **Volunteer computers** run a **P2P Node** next to their own Ollama (or NEXUS Engine proxy). Each node dials **out** to the gateway's node port (`:8090`), proves its identity, and asks for signed jobs.
+3. **Universal Accounts** (`p2p-accounts`) and **Federation Hubs** let users sign in once with OAuth 2.0 + PKCE/Passkeys and let independent gateways pool capacity without exposing private user data.
+4. **Segmented Docker networks** make it physically impossible at the kernel routing layer for the gateway or web server to bypass a node and reach a volunteer's Ollama or host LAN directly.
+5. **For giant models** that do not fit on one GPU, the **C++20 Distributed Runtime** (`P2P-AI-Distributed/CPP`) sends activation tensors directly between workers over mTLS — never through the gateway.
+:::
+
+## End-to-end system topology
+
+```mermaid alt="P2P-AI full-stack control, compute, identity, federation, and data-plane topology"
+flowchart TB
+  subgraph Clients["Clients & User Surfaces"]
+    Web["P2P-AI-Web (Next.js 16, :3000)\nSQLite sessions, CSRF, per-user keys"]
+    Desktop["P2P-AI Desktop App\n(Rust + TypeScript: Node / Gateway / Both)"]
+    SDKs["P2P-AI-Clients\n(Go p2pai CLI, Python, TypeScript, Hermes)"]
+  end
+
+  subgraph IdentityFed["Identity & Federation Plane (Go)"]
+    Accounts["p2p-accounts (:8443)\nOAuth 2.0 PKCE, Passkeys, TOTP, EdDSA JWT"]
+    FedHub["Federation Hub\nSigned fed_infer, clusters, nested hubs <= 4"]
+  end
+
+  subgraph ControlPlane["Canonical Control Plane (P2P-AI-Gateways/Go)"]
+    Ingress["Fixed-Upstream Ingress\nLoopback :3000 / :8080 only"]
+    GW["Go Gateway\nAPI :8080 | Node Port :8090\nOpenAI + Ollama APIs, Scheduler, Drafts, Agents"]
+    Redis[("Optional Redis\nShared keys, rate limits, reservations")]
+  end
+
+  subgraph VolunteerHost["Volunteer Compute Plane (Zero Inbound Ports)"]
+    Node["P2P Node (Go canonical; Py/TS/Rust/C++ parity)\nEd25519 verify, Local Policy, Multi-Upstream"]
+    Nexus["Optional NEXUS Engine Proxy (:11435)\n--profile p2p-ai handshake + fallback"]
+    Ollama[("Provider-Local Ollama (:11434)\nPrivate backend network only")]
+    Sandbox["Linux p2psandbox (network_mode: none)\nor Windows p2p-winbox-codex (WFP netblock)"]
+  end
+
+  subgraph DataPlane["Sharded Tensor Data Plane (P2P-AI-Distributed/CPP)"]
+    W0["Stage 0 Worker (C++20 + GGML/Vulkan)\nLayers 0..k-1"]
+    W1["Stage 1 Tail Worker (p2p_stage_worker)\nLayers k..L-1, mTLS + Ed25519 Plan"]
+  end
+
+  Web --> Ingress
+  Desktop --> GW
+  SDKs --> Ingress
+  Ingress --> GW
+  Accounts -.->|"JWK / pairwise JWT"| GW
+  GW <-->|"Outbound member TLS"| FedHub
+  GW --- Redis
+
+  Node -->|"Outbound HTTPS/mTLS or p2preach\nEnroll, Heartbeat, Stream Results"| GW
+  GW -.->|"Ed25519-signed commands\n(in heartbeat response)"| Node
+  Node --> Nexus
+  Nexus --> Ollama
+  Node --> Ollama
+  Node -.->|"Unix socket / 127.0.0.1:7400"| Sandbox
+
+  GW -.->|"Signed ExecutionPlan (P2PGPU-PLAN-V1)\nNo tensors relayed (ADR-001)"| W0
+  GW -.->|"Signed ExecutionPlan"| W1
+  W0 ==>|"Direct mTLS framed activations\n32B header + CRC32 + credits"| W1
+```
+
+## Subsystem ownership and repository layout
+
+Each subsystem uses the language best suited to its trust boundary and performance requirements (ADR-012):
+
+| Subsystem | Canonical Path | Language / Runtime | Primary Responsibility |
+|---|---|---|---|
+| **Go Gateway** | `P2P-AI-Gateways/Go/` | Go (standard library + optional `go-redis`) | OpenAI &amp; Ollama APIs (`:8080`), native NODE-SPEC attachment (`:8090`), per-device VRAM scheduler, trust levels, projects/drafts, agent runs, remote MCP, federation hub |
+| **Universal Accounts** | `P2P-AI-Gateways/Go/cmd/p2p-accounts/` | Go (standard library only) | OAuth 2.0 Authorization Code + PKCE (`S256`), WebAuthn Passkeys (`ES256`/`EdDSA`/`RS256`), PBKDF2-HMAC-SHA-256 (600,000 iterations), TOTP MFA, 5-minute pairwise EdDSA JWTs |
+| **Federation Hub** | `P2P-AI-Gateways/Go/cmd/federation-hub/` | Go | Multi-gateway compute pooling, signed `fed_infer`, weighted rendezvous project placement (`X-P2P-Project`), named clusters, nested hubs up to depth 3 (4 hops), revocation relay |
+| **Compute Nodes** | `P2P-AI-Nodes/{Go,Python,TypeScript,Rust,CPP}/` | Go (reference); Py/TS/Rust/C++ parity | Outbound Ed25519 peer identity, signed command verification, local policy gate, model allowlist &amp; SHA-256 digest enforcement, Ollama/NEXUS execution, multi-upstream scheduling |
+| **Windows Sandbox Helper** | `P2P-AI-Nodes/winbox-codex/` | Rust (`p2p-winbox-codex.exe`) | Opt-in Windows `codex-elevated` sandbox running under a separate local account (`CodexSandboxOffline`) with P2P-AI WFP filters blocking all outbound and loopback connects |
+| **Connectivity Agent** | `P2P-AI-Nodes/Go/cmd/p2preach/` | Go | NAT traversal without port forwarding (`p2preach dial`, `serve`, `relay`, `rendezvous`, `stuns`), RFC 5389 STUN, QUIC (RFC 9000) hole punching, TLS-end-to-end relay fallback |
+| **Distributed Sharded Runtime** | `P2P-AI-Distributed/CPP/` | C++20 + CMake/Ninja + libsodium + OpenSSL + GGML/llama.cpp | Pipeline-parallel layer partitioning across GPUs/hosts, GGUF v3 parsing, 32-byte framed activation protocol (`v0.2`), mTLS worker transport, replay ledger, multi-slot KV isolation |
+| **Clients &amp; CLI** | `P2P-AI-Clients/{Go,Python,TypeScript}/` | Go (`p2pai` CLI), Python, TypeScript | Typed gateway SDKs enforcing redirect refusal, TLS pinning, streaming SSE parsing, and project/workspace commands |
+| **Web Frontend** | `P2P-AI-Web/TypeScript/` | Next.js 16, Node.js 22 (`node:sqlite`) | Chat UI, user management, CSRF-protected sessions, TOTP MFA, AES-256-GCM sealed per-user gateway keys (`key_issuer` role), admin cluster &amp; peer dashboards |
+| **Desktop App** | `desktop/` / `deploy/volunteer/` | Rust core + TypeScript UI | Single-window Node / Gateway / Both launcher, automatic local CA and Ed25519 key generation, P2P-AI-Stuns verification, NEXUS toggle, and Windows sandbox setup |
+| **Decentralized Gateway** | `decentralized/` | TypeScript (`gateway-core`, `directory`, mobile web) | Phone-friendly gateway and signed advert discovery directory (`:8787`) |
+
+## Segmented Docker network topology
+
+In both the root development P2P stack (`docker-compose.yml --profile p2p-node`) and the all-in-one volunteer stack (`deploy/volunteer/compose.yml`), containers are partitioned across isolated Docker networks with `internal: true` and `com.docker.network.bridge.inhibit_ipv4: "true"` so the Linux host bridge cannot even be addressed from inside the container:
+
+| Network | Members | Outbound Internet? | Purpose &amp; Enforcement |
+|---|---|---|---|
+| `host_access` / `gateway_public` | Fixed-upstream ingress (or volunteer TLS gateway) | Loopback publish (`127.0.0.1:8080`, `:3000`, `:8090`) | Sole host boundary; node protocol (`:8090`) is never routed through API ingress (verified `404`) |
+| `web_control` | Ingress, Web (`:3000`), Go Gateway (`:8080`) | No (`internal: true`) | Carries authenticated API/web traffic; web container has `OLLAMA_URL` unset |
+| `gw_internal` / `provider_control` | Go Gateway (`:8090`), P2P Node | No (`internal: true`, `inhibit_ipv4`) | Outbound NODE-SPEC attachment, heartbeats, and Ed25519-signed commands |
+| `backend` / `provider_backend` | P2P Node, Provider Ollama (or `ollama-guard` / NEXUS proxy) | No (`internal: true`, `inhibit_ipv4`) | Only the node can reach provider Ollama; gateway has zero membership on this network |
+| `sandbox` (`network_mode: none`) | `p2psandbox` runner | Zero interfaces (loopback only, no NIC) | Reaches node exclusively via mounted Unix domain socket; re-verifies Ed25519 command signature |
+| `web_internal` + `web_out` | Web runner + `p2pegress` proxy (`:3128`) | Public ports 80/443 only via `p2pegress` | Refuses private RFC 1918, loopback, link-local, and cloud metadata IPs (`CWE-918`) |
+| `relay_internal` + `gateway_egress` | Remote-mode P2P Node + `gateway-relay` (`p2pegress`) | Single configured `host:port` only | Keeps remote volunteer nodes off ordinary Docker bridges while tunnelling TLS end to end |
+| `model_egress` | One-shot `p2p-model-init` container | Temporary during model download only | Exits immediately after pulling and warming the model digest |
+
+## Two execution modes, never conflated
+
+P2P-AI strictly distinguishes two execution architectures so operators and users always know how VRAM and latency behave:
+
+1. **Ordinary P2P replica &amp; tiered inference (live in Docker today):** A complete model resides on one node's GPU (or CPU RAM). Requests route through the Go Gateway to the highest-scoring eligible node (or climb across tiers from standard GPUs up to an apex tier in `tiered` mode). Aggregate VRAM across peers is **never** summed to pretend a 4 × 24 GiB cluster can load a 70B unsharded checkpoint on Ollama.
+2. **Sharded single-model pipeline inference (`P2P-AI-Distributed/CPP`, experimental):** A single GGUF model is split contiguously by transformer layers across $p$ workers. Each worker holds only its assigned slice of weights and KV cache, and streams activations directly over mTLS using Protocol v0.2 framing. The gateway issues a signed `ExecutionPlan` (`P2PGPU-PLAN-V1`) and never touches activation tensors (ADR-001).
+
+:::secure Key architectural security guarantees
+- **Fail-closed P2P-only startup (`GATEWAY_P2P_ONLY=true`)**: the Go gateway refuses to start if `GATEWAY_OLLAMA_URL` is non-empty, preventing silent fallback to a local daemon.
+- **No redirects anywhere**: both the Go gateway and Go node HTTP clients refuse `3xx` redirects (`CWE-601`), stopping rogue nodes or proxies from redirecting prompts or bearer tokens.
+- **Zero-trust verification at every hop**: the node verifies the gateway's Ed25519 signature, gateway ID, expiry, and replay nonce — and when code runs, `p2psandbox` or `p2p-winbox-codex` verifies the gateway's signature a second time independently of the node.
+:::
+
+:::honest Current boundaries of the full stack
+- The Go gateway + all five node container images + provider Ollama + Next.js web app pass 189/189 end-to-end Docker integration and negative network-isolation probes on Windows 11 Docker Desktop.
+- The C++20 distributed runtime passes real Vulkan two-GPU splits (`Qwen2.5-32B` 46:18 and `qwen2.5:3b` 18:18 with 2 interleaved session slots) on a single machine, but wiring the head-side driver into the live gateway scheduler across two physical hosts remains open work.
+- See [P2P Protocol &amp; NAT Traversal](p2p-protocol-and-nat-traversal.html) next for the exact wire contracts between these components.
+:::

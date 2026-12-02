@@ -1,0 +1,36 @@
+---
+title: Repository Reference
+description: All allow-listed repository documentation rendered directly from docs/ and component specifications — features, commands, Compose configurations, architecture decisions, protocols, and the build-time environment variable index.
+layout: wide
+---
+# Repository Reference ({{docs.count}} documents)
+
+Every page in this section is rendered directly from the canonical Markdown files living beside the source code in P2P-AI (`{{docs.count}}` allow-listed documents at commit `{{build.commit}}`). Where [Learn](../learn/index.html) explains concepts in plain English first, the Reference preserves every CLI flag, configuration key, protocol field, security control table, and decision record in full.
+
+:::plain In plain English
+Browse by documentation group below — **Features**, **Commands**, **Configuration**, **Architecture &amp; Specs**, **Guides**, and **Testing &amp; Evidence** — or jump directly to the build-generated **HTTP API Reference** (`{{routes.total}}` routes), **Environment Variable Index** (`{{env.count}}` variables), or **Roadmap**.
+:::
+
+## Published documentation groups
+
+```gen reference-groups
+```
+
+## Generated directly from source code
+
+<div class="cards">
+
+<a class="card" href="../api/index.html"><span class="card-kicker">{{routes.total}} Go routes</span><span class="card-title">HTTP API Reference</span><span class="card-text">Parsed live from P2P-AI-Gateways/Go: Gateway ({{routes.gateway}}), Universal Accounts ({{routes.accounts}}), and Federation Hub ({{routes.federation}}).</span></a>
+<a class="card" href="environment-index.html"><span class="card-kicker">{{env.count}} variables</span><span class="card-title">Environment Variable Index</span><span class="card-text">Every GATEWAY_*, P2P_*, WEB_*, ACCOUNTS_*, and STUNS_* environment variable scanned directly from the codebase with its source locations.</span></a>
+<a class="card" href="../roadmap/index.html"><span class="card-kicker">P0–P4 &amp; G0–G9</span><span class="card-title">Roadmap &amp; Release Gates</span><span class="card-text">Live checkbox and milestone counts extracted from NEXT_TODO.md, STATUS.md, MASTER-TODO.md, and P2P-AI-Distributed/CPP.</span></a>
+
+</div>
+
+:::secure Allow-list publishing policy
+Not every file in the repository belongs on a public website. `site/tools/lib/docs.mjs` publishes strictly allow-listed documentation, omits `docs/SECURITY-LOG.md` and raw unredacted `HistoryTest/runs/*/logs/`, and scrubs every published page through `site/tools/lib/scrub.mjs` before `site/tools/check.mjs` runs its final privacy and CSP audit (`CWE-200`, `CWE-532`).
+:::
+
+## Build stamp
+
+```gen build-stamp
+```

@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gateway API (Go reference gateway, plus the Python, TypeScript and Rust gateways) · P2P-AI</title>
+<meta name="description" content="P2P-AI: peer-to-peer AI inference network with federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Gateway API (Go reference gateway, plus the Python, TypeScript and Rust gateways)">
+<meta property="og:description" content="P2P-AI: peer-to-peer AI inference network with federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (146)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (105)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (30)</a>
+<a class="side-link" href="../../reference/files/index.html">Files &amp; Schemas (39)</a>
+<details class="side-group" open><summary>API Guides <span class="count">7</span></summary><ul><li><a href="../../reference/api/index.html">API Guides: overview</a></li><li><a href="../../reference/api/decentralized.html">Decentralized gateway and discovery directory API</a></li><li><a href="../../reference/api/readme.html">Developer API reference</a></li><li><a href="../../reference/api/gateway.html" aria-current="page">Gateway API (Go reference gateway, plus the Python, TypeScript …</a></li><li><a href="../../reference/api/node-port.html">Node port and federation hub port</a></li><li><a href="../../reference/api/node-local.html">Node-side and helper APIs</a></li><li><a href="../../reference/api/web.html">Web app API</a></li></ul></details>
+<a class="side-link" href="../../reference/tutorials/index.html">Repo Tutorials (8)</a>
+<a class="side-link" href="../../reference/policies/index.html">Policies (4)</a>
+<a class="side-link" href="../../reference/testing/index.html">Testing Plans (3)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specs &amp; Distributed (9)</a>
+<a class="side-link" href="../../reference/project/index.html">Project &amp; Guides (28)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/api/index.html">API Guides</a><span class="sep">/</span><span>Gateway API (Go reference gateway, plus the Python, TypeScript and Rust gateways)</span></p>
+<article class="content prose">
+<h1 id="gateway-api-go-reference-gateway-plus-the-python-typescript-and-rust-gateways">Gateway API (Go reference gateway, plus the Python, TypeScript and Rust gateways)</h1>
+<p>The gateway is the front door of the network. Apps, the web app and stock OpenAI or Ollama clients call it. It checks
+the key, applies limits, picks a node and streams the answer back. This page lists <strong>every route on the gateway's main
+port</strong>. The node port and the federation hub port are on <a href="node-port.html">node-port.md</a>.</p>
+<ul>
+<li><strong>Base URL:</strong> <code>http://127.0.0.1:8080</code> in development (<code>GATEWAY_LISTEN</code>). Any non-loopback listener needs TLS
+(<code>GATEWAY_TLS_CERT</code>, <code>GATEWAY_TLS_KEY</code>).</li>
+<li><strong>Auth:</strong> <code>Authorization: Bearer &lt;key&gt;</code> or <code>x-api-key: &lt;key&gt;</code>. &quot;key&quot; below means any valid API key, &quot;admin&quot; means a key
+with the admin role. Conventions, errors and limits: <a href="readme.html#conventions-shared-by-the-gateways">README.md</a>.</li>
+<li><strong>Field-level detail:</strong> <a href="../specs/gateway-spec.html">P2P-AI-Gateways/SPEC.md</a> section 3, and the feature page linked in
+each row. This page says what each route is for. The spec and the feature pages say every field.</li>
+<li><strong>Source:</strong> <code>P2P-AI-Gateways/Go/internal/gateway/</code> (<code>server.go</code> holds the main router; each <code>*_api.go</code> file holds one
+group).</li>
+</ul>
+<p>The &quot;Needs&quot; column names the <code>GATEWAY_*</code> setting that must be on, when the route is not always available. With the
+setting off, the route answers 404 or 503.</p>
+<h2 id="health-metrics-and-the-admin-page">Health, metrics and the admin page</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/health</code></td>
+<td>none</td>
+<td><code>{&quot;status&quot;:&quot;ok&quot;,&quot;nodes_online&quot;:N}</code> for load balancers and Compose health checks</td>
+<td><a href="../features/health-endpoints.html">health-endpoints.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/metrics</code></td>
+<td>metrics token</td>
+<td>Prometheus text: requests, errors, latency, node counts, scheduler state</td>
+<td><code>METRICS_TOKEN</code>; <a href="../features/gateway-metrics.html">gateway-metrics.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/version</code></td>
+<td>key</td>
+<td>Ollama-style <code>{&quot;version&quot;: ...}</code> so Ollama clients start</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/admin</code></td>
+<td>none (the page asks for the admin key)</td>
+<td>Operator page: overview, cluster map, live jobs, approvals, keys, federation, discovery, tool calls, config wizard</td>
+<td><a href="../features/gateway-admin-gui.html">gateway-admin-gui.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/admin/app.js</code></td>
+<td>none</td>
+<td>Script of the admin page (no inline scripts, strict CSP)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/admin/app.css</code></td>
+<td>none</td>
+<td>Style sheet of the admin page</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="models-and-inference-openai-and-ollama-compatible">Models and inference (OpenAI and Ollama compatible)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/models</code></td>
+<td>key</td>
+<td>OpenAI model list: the live catalog of models some node can serve now, filtered by the key's allow-list, with <code>ETag</code>. <code>?requirements=</code> filters by node capabilities</td>
+<td><a href="../features/gateway-api-routes.html">gateway-api-routes.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/models/{id}</code></td>
+<td>key</td>
+<td>One catalog entry; 404 when nobody serves it or the key may not use it</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/tags</code></td>
+<td>key</td>
+<td>Ollama model list, same catalog</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/ps</code></td>
+<td>key</td>
+<td>Ollama &quot;running models&quot;: what online nodes have loaded</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/show</code></td>
+<td>key</td>
+<td>Ollama model metadata</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/chat/completions</code></td>
+<td>key</td>
+<td>OpenAI chat: streaming (SSE), tools and tool calls, optional <code>requirements</code> (languages, OS, toolkits) and inline tool use through the <code>p2p</code> field</td>
+<td><a href="../features/gateway-scheduler.html">gateway-scheduler.md</a>, <a href="../features/peer-capabilities.html">peer-capabilities.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/chat</code></td>
+<td>key</td>
+<td>Ollama chat, NDJSON streaming</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/generate</code></td>
+<td>key</td>
+<td>Ollama generate (prompt in, text out)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/completions</code></td>
+<td>key</td>
+<td>Legacy OpenAI text completion, SSE streaming</td>
+<td><a href="../features/gateway-api-routes.html">gateway-api-routes.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/embeddings</code></td>
+<td>key</td>
+<td>OpenAI embeddings (<code>float</code> or <code>base64</code>), up to 256 inputs</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/embed</code></td>
+<td>key</td>
+<td>Ollama embeddings (current form)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/embeddings</code></td>
+<td>key</td>
+<td>Ollama embeddings (older form)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/pull</code></td>
+<td>admin</td>
+<td>Ask chosen nodes (or the gateway's own Ollama) to download and load a model, digest checked</td>
+<td><a href="../features/model-catalog.html">model-catalog.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/peers/capabilities</code></td>
+<td>key</td>
+<td>Online routable peers with their self-reported platform record (languages, tools, OS) and sandbox probe state. No peer ids or hardware</td>
+<td><a href="../features/peer-capabilities.html">peer-capabilities.md</a>, <a href="../features/probe-jobs.html">probe-jobs.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Every inference route takes the optional header <code>X-P2P-Trust: private|trusted|public</code>, the lowest node trust level the
+request may use (<a href="../features/gateway-trust-levels.html">gateway-trust-levels.md</a>). Answers carry <code>X-P2P-Job-Id</code>.
+On a Federation Hub the chat routes also take <code>X-P2P-Project</code>: the site's project pseudonym (32 lowercase hex, else
+400), which makes the hub try that project's placed members first, and optionally <code>X-P2P-Project-Cluster</code> (a cluster
+pin, empty or a cluster name) (<a href="../features/federation-hub.html">federation-hub.md</a> section 2.7). Other gateways ignore
+both.</p>
+<h2 id="jobs-and-usage">Jobs and usage</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/jobs/{id}</code></td>
+<td>the job's key or admin</td>
+<td>Job progress: state, stage, progress, ETA, tier, bytes. Admins also see the scheduler's score breakdown</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/jobs/{id}/files</code></td>
+<td>the job's key</td>
+<td>The caller's artifacts of one job</td>
+<td><a href="../features/artifacts-and-exports.html">artifacts-and-exports.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/usage</code></td>
+<td>key</td>
+<td>The key's own usage, cap and what is left this month</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="node-registration-over-http-older-gateway-contract">Node registration over HTTP (older gateway contract)</h2>
+<p>Nodes that speak the older contract register over plain HTTP calls on the main port. The five P2P nodes in this
+repository use the node port instead (<a href="node-port.html">node-port.md</a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nodes/register</code></td>
+<td>enroll token</td>
+<td>Register a node <code>{name, kind, vram_gb, ram_gb, cpu_cores, endpoint, models}</code>; answers <code>{node_id, node_token, cluster}</code></td>
+<td>SPEC.md section 3</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nodes/heartbeat</code></td>
+<td>node token</td>
+<td>Keep the registration alive, update the model list</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/nodes/{id}</code></td>
+<td>the node's token or admin</td>
+<td>Deregister a node</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="files-uploads-artifacts-and-exports">Files, uploads, artifacts and exports</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/files</code></td>
+<td>key</td>
+<td>Upload a small file in one request (OpenAI-style file object), scanned and hashed</td>
+<td><code>ATTACHMENT_DIR</code>; <a href="../features/file-attachments-and-agentic-workspaces.html">file-attachments-and-agentic-workspaces.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/files</code></td>
+<td>key</td>
+<td>The key's own files</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/files/{id}</code></td>
+<td>the file's key</td>
+<td>One file's metadata and state</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code> · <code>HEAD</code></td>
+<td><code>/v1/files/{id}/content</code></td>
+<td>the file's key</td>
+<td>Download the content (Range, ETag, attachment headers)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/files/{id}</code></td>
+<td>the file's key</td>
+<td>Delete a file</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/uploads</code></td>
+<td>key</td>
+<td>Start a resumable upload session <code>{filename, bytes, sha256, purpose?}</code></td>
+<td><code>UPLOAD_DIR</code>; <a href="../features/upload-sessions.html">upload-sessions.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/uploads/{id}</code></td>
+<td>the session's key</td>
+<td>Received parts and expiry</td>
+<td></td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/v1/uploads/{id}/parts/{n}</code></td>
+<td>the session's key</td>
+<td>Upload part <code>n</code> (raw body, <code>X-Content-SHA256</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/uploads/{id}/complete</code></td>
+<td>the session's key</td>
+<td>Verify size, SHA-256 and type; create the file record</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/uploads/{id}</code></td>
+<td>the session's key</td>
+<td>Abort and reclaim staged data</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/artifacts</code></td>
+<td>key</td>
+<td>The key's artifacts (run outputs, exports), <code>?job_id=</code> filter</td>
+<td><a href="../features/artifacts-and-exports.html">artifacts-and-exports.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/artifacts/{id}</code></td>
+<td>the artifact's key</td>
+<td>Metadata</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code> · <code>HEAD</code></td>
+<td><code>/v1/artifacts/{id}/download</code></td>
+<td>the artifact's key</td>
+<td>Content (Range, ETag), same safe headers as files</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/artifacts/{id}</code></td>
+<td>the artifact's key</td>
+<td>Delete</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/exports</code></td>
+<td>key</td>
+<td>Build a ZIP artifact from the key's file ids <code>{file_ids, filename?}</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="workspaces-session-workspaces">Workspaces (session workspaces)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/workspaces</code></td>
+<td>key</td>
+<td>Create or resume a workspace for an owner and session</td>
+<td><code>WORKSPACE_DIR</code>; <a href="../features/file-attachments-and-agentic-workspaces.html">file-attachments-and-agentic-workspaces.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/workspaces</code></td>
+<td>key</td>
+<td>The key's workspaces</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/workspaces/{id}</code></td>
+<td>the workspace's key</td>
+<td>One workspace</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/workspaces/{id}</code></td>
+<td>the workspace's key</td>
+<td>Delete it</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="projects">Projects</h2>
+<p>Projects hold a versioned workspace of files, members with roles (owner, editor, viewer), snapshots and chat sessions.
+A project the key cannot see answers 404. Guide: <a href="../features/projects-and-workspaces.html">projects-and-workspaces.md</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects</code></td>
+<td>key</td>
+<td>Create <code>{name, description?}</code>; the key becomes owner</td>
+<td><code>ATTACHMENT_DIR</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects</code></td>
+<td>key</td>
+<td>Projects the key can access</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}</code></td>
+<td>viewer</td>
+<td>The project</td>
+<td></td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><code>/v1/projects/{id}</code></td>
+<td>owner</td>
+<td>Rename, describe, change <code>members</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/projects/{id}</code></td>
+<td>owner</td>
+<td>Delete the project, its snapshots and files</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/workspace</code></td>
+<td>viewer</td>
+<td>Workspace summary: version, file count, bytes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/workspace/files</code></td>
+<td>viewer</td>
+<td>Manifest entries, <code>?prefix=</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code> · <code>HEAD</code></td>
+<td><code>/v1/projects/{id}/workspace/files/{path}</code></td>
+<td>viewer</td>
+<td>Entry metadata; <code>?download=1</code> returns the content</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/workspace/commit</code></td>
+<td>editor</td>
+<td>Commit changes <code>{base_version, changes[]}</code>; each change adds a file id, copies a path or deletes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/workspace/sync</code></td>
+<td>editor</td>
+<td>Copy the current version to an attached Go node; optional body <code>{&quot;os&quot;: &quot;windows&quot;}</code> puts it on a confirmed Windows sandbox runner (only then); <code>{&quot;draft_id&quot;}</code> copies a draft instead of main</td>
+<td><code>WORKSPACE_SYNC</code>; <a href="../features/node-workspace-sync.html">node-workspace-sync.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/workspace/sync</code></td>
+<td>viewer</td>
+<td>State of the copy and its delta; <code>?os=windows</code> names the Windows copy</td>
+<td><code>WORKSPACE_SYNC</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/copies</code></td>
+<td>viewer</td>
+<td>Every node copy of the project, one per kind (default, windows), with state, version and <code>behind_main</code></td>
+<td><code>WORKSPACE_SYNC</code>; <a href="../features/node-workspace-sync.html#one-copy-per-kind-adr-035-u1b-2026-11-24">node-workspace-sync.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/workspace/sync/delta</code></td>
+<td>editor</td>
+<td>Bring the node copy's changes back as the next version, when nothing conflicts; optional <code>{&quot;os&quot;: &quot;windows&quot;}</code>; a copy made from a draft commits into that draft (<code>draft_id</code> may name it)</td>
+<td><code>WORKSPACE_SYNC</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/workspace/tools</code></td>
+<td>viewer</td>
+<td>The workspace tools of the node copy; <code>?names=os</code> lists OS-named tools for every ready copy</td>
+<td><code>WORKSPACE_TOOLS</code>; <a href="../features/node-workspace-tools.html">node-workspace-tools.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/workspace/tools/{tool}</code></td>
+<td>viewer (read tools), editor (write and exec tools)</td>
+<td>Run one tool on the node copy <code>{arguments?, timeout_ms?, os?}</code> (<code>os: &quot;windows&quot;</code> picks the Windows copy); <code>{tool}</code> may be OS-named (<code>linux.filesystem.read_file</code>, <code>windows.exec.run_command</code>), which picks the copy strictly (<code>copy_os_unavailable</code>, <code>os_prefix_required</code>); exec tools also need <code>EXEC</code> for the key</td>
+<td><code>WORKSPACE_TOOLS</code>; <a href="../features/sandbox-workspace-tools.html">sandbox-workspace-tools.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/context</code></td>
+<td>viewer</td>
+<td>Context pool state: index version, staleness, build progress</td>
+<td><code>CONTEXT_POOL</code>; <a href="../features/context-pool.html">context-pool.md</a></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/projects/{id}/context</code></td>
+<td>editor</td>
+<td>Delete the pool's index</td>
+<td><code>CONTEXT_POOL</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/context/build</code></td>
+<td>editor</td>
+<td>Build the index (202), optionally with model-built summaries</td>
+<td><code>CONTEXT_POOL</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/projects/{id}/context/build</code></td>
+<td>editor</td>
+<td>Cancel a running build</td>
+<td><code>CONTEXT_POOL</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/context/search</code></td>
+<td>viewer</td>
+<td>Ranked chunks for <code>{query, max_results?, path_prefix?}</code>, marked untrusted</td>
+<td><code>CONTEXT_POOL</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/flow</code></td>
+<td>viewer</td>
+<td>The effective flow of the main version and where each value came from; <code>?name=</code> reads <code>.p2p-ai/flows/&lt;name&gt;.*</code>, <code>?preset=</code> previews a preset; notes and <code>AGENTS.md</code> come back marked untrusted. Flow problems are 422 with <code>code</code>, <code>path</code>, <code>line</code>, <code>files</code></td>
+<td><a href="../files/flow-file.html">files/flow-file.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/flow/validate</code></td>
+<td>viewer</td>
+<td>Check a candidate file <code>{text, path? | format?, convert_to?}</code> against this project's policy; optional conversion to another form</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/flow/settings</code></td>
+<td>viewer</td>
+<td>The owner's flow settings, the gateway ceiling and the effective result</td>
+<td></td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/v1/projects/{id}/flow/settings</code></td>
+<td>owner</td>
+<td>Replace the owner's flow settings (<code>copy_kinds</code>, <code>sync_methods</code>, <code>public</code>, <code>allow_registries</code>, <code>auto_writes</code>, <code>auto_exec</code>, <code>default_preset</code>, <code>persist_universal</code>, <code>windows_backends</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/drafts</code></td>
+<td>editor</td>
+<td>Start a draft line from the current main version <code>{label?}</code>; at most 16 per project</td>
+<td><a href="../features/project-drafts.html">project-drafts.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/drafts</code></td>
+<td>viewer</td>
+<td>List drafts, newest first, with <code>main_version</code> and <code>main_moved</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/drafts/{draft_id}</code></td>
+<td>viewer</td>
+<td>One draft</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/projects/{id}/drafts/{draft_id}</code></td>
+<td>editor</td>
+<td>Delete a draft; main is unchanged</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/drafts/{draft_id}/files</code></td>
+<td>viewer</td>
+<td>The draft's manifest entries, <code>?prefix=</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code> · <code>HEAD</code></td>
+<td><code>/v1/projects/{id}/drafts/{draft_id}/files/{path}</code></td>
+<td>viewer</td>
+<td>Entry metadata; <code>?download=1</code> returns the content</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/drafts/{draft_id}/commit</code></td>
+<td>editor</td>
+<td>Commit changes to the draft <code>{base_version, changes[]}</code> (draft version, same change shapes as workspace commit)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/drafts/{draft_id}/promote</code></td>
+<td>editor; owner when flow files change</td>
+<td>Make the draft the next main version <code>{base_version?, confirm_flow_change?}</code>; 409 <code>version_conflict</code> if main moved, 403 <code>flow_change_needs_owner</code>, 409 <code>flow_change_needs_confirmation</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/snapshots</code></td>
+<td>editor</td>
+<td>Take a snapshot <code>{label?}</code></td>
+<td><a href="../features/workspace-snapshots.html">workspace-snapshots.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/snapshots</code></td>
+<td>viewer</td>
+<td>List snapshots</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/projects/{id}/snapshots/{snapshot_id}</code></td>
+<td>editor</td>
+<td>Delete a snapshot</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/restore</code></td>
+<td>editor</td>
+<td>Restore <code>{snapshot_id, base_version}</code> as the next version</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/exports</code></td>
+<td>viewer</td>
+<td>ZIP of the workspace or a snapshot <code>{snapshot_id?, filename?}</code></td>
+<td><a href="../features/artifacts-and-exports.html">artifacts-and-exports.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/sessions</code></td>
+<td>editor</td>
+<td>Start a chat session <code>{title?}</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/sessions</code></td>
+<td>viewer</td>
+<td>List sessions</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/sessions/{id}</code></td>
+<td>viewer of its project</td>
+<td>One session and its project id</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/mcp</code></td>
+<td>viewer; <code>?access=write</code> needs editor; <code>?access=exec</code> needs editor, <code>MCP_EXEC</code> and the exec policy</td>
+<td>Remote MCP endpoint (Streamable HTTP, JSON-RPC 2.0): <code>initialize</code>, <code>tools/list</code>, <code>tools/call</code> on the project's workspace tools. Requests with an <code>Origin</code> header are refused</td>
+<td><code>MCP_ENDPOINT</code>; <a href="../features/remote-mcp-endpoint.html">remote-mcp-endpoint.md</a></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/projects/{id}/mcp</code></td>
+<td>the session's key</td>
+<td>End the MCP session named by <code>Mcp-Session-Id</code></td>
+<td><code>MCP_ENDPOINT</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/mcp/approvals</code></td>
+<td>the exec session's key (<code>Mcp-Session-Id</code>)</td>
+<td>Pending calls of an <code>?access=exec</code> session that wait for approval, with their arguments and <code>arguments_sha256</code></td>
+<td><code>MCP_EXEC</code>; <a href="../features/remote-mcp-endpoint.html#exec-sessions-sandbox-tools-with-approvals">remote-mcp-endpoint.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/mcp/approvals</code></td>
+<td>the exec session's key; editor and exec policy</td>
+<td><code>{approval_id, decision: approve|reject, arguments_sha256}</code>; the model's next identical call then runs once</td>
+<td><code>MCP_EXEC</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/experimental</code></td>
+<td>any member</td>
+<td>The project's Auto Improve and Autopilot toggles</td>
+<td><code>AUTO_IMPROVE</code> or <code>AUTOPILOT</code>; <a href="../features/autopilot-and-auto-improve.html">autopilot-and-auto-improve.md</a></td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/v1/projects/{id}/experimental</code></td>
+<td>owner</td>
+<td>Switch Auto Improve, experience sharing, resource scope and Autopilot for the project</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/projects/{id}/proposals</code></td>
+<td>any member</td>
+<td>Auto Improve results</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/proposals/{proposal_id}/accept</code></td>
+<td>editor</td>
+<td>Accept a proposal</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/proposals/{proposal_id}/dismiss</code></td>
+<td>editor</td>
+<td>Dismiss a proposal</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/projects/{id}/proposals/{proposal_id}/snooze</code></td>
+<td>editor</td>
+<td>Snooze a proposal</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="agent-runs-toolkits-and-sandbox-runs">Agent runs, toolkits and sandbox runs</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/agents/runs</code></td>
+<td>project viewer; editor for write tools</td>
+<td>Start a durable agent run <code>{project_id, model, messages, tools?, bundle?, os?, max_steps?}</code>; answers 202; <code>os</code> is <code>linux</code>, <code>windows</code> or <code>macos</code> (a Linux baseline, labelled <code>os_baseline</code> in the run view); 409 <code>copy_os_mismatch</code> when <code>os</code> is not the copy's system</td>
+<td><code>AGENT_RUNS</code>; <a href="../features/agent-runs.html">agent-runs.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/agents/runs</code></td>
+<td>key</td>
+<td>The key's runs, newest first, <code>?limit=</code></td>
+<td><code>AGENT_RUNS</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/agents/runs/{id}</code></td>
+<td>the run's key or admin</td>
+<td>State, counters, final answer</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/agents/runs/{id}/events</code></td>
+<td>the run's key or admin</td>
+<td>Event log as SSE, replay with <code>Last-Event-ID</code> or <code>?after=</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/agents/runs/{id}/cancel</code></td>
+<td>the run's key or admin</td>
+<td>Stop the run and the node job it waits on</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/agents/runs/{id}/tools</code></td>
+<td>the run's key or admin</td>
+<td>Tool policy and every call's outcome</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/agents/runs/{id}/approvals</code></td>
+<td>the run's key</td>
+<td>The write call waiting for a decision</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/agents/runs/{id}/approvals</code></td>
+<td>the run's key</td>
+<td>Approve or reject it <code>{approval_id, decision, arguments_sha256}</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/agents/runs/{id}/artifacts</code></td>
+<td>the run's key</td>
+<td>Files the run kept</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/agents/bundles</code></td>
+<td>key</td>
+<td>Named tool bundles (dev-core, dev-services, dev-multi-os, review, desktop-commander) and why tools are skipped</td>
+<td><a href="../features/tool-bundles.html">tool-bundles.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/toolkits</code></td>
+<td>key</td>
+<td>Toolkits whose tools a model may call here: names, versions, access classes, argument schemas</td>
+<td><a href="../files/mcp-toolkits.html">mcp-toolkits.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/toolkits/stats</code></td>
+<td>admin</td>
+<td>Tool-call counters and timings since start</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/runs</code></td>
+<td>key (<code>EXEC=all</code>) or admin (<code>EXEC=admin</code>)</td>
+<td>Run steps in one attached peer's sandbox runner and wait: <code>{steps, files?, inputs?, collect?, wall_s?, requirements?}</code>; returns evidence and an artifact. A Windows runner takes only runs whose <code>requirements</code> name <code>&quot;os&quot;: &quot;windows&quot;</code></td>
+<td><code>EXEC</code>; <a href="../features/sandbox-runner.html">sandbox-runner.md</a>, <a href="../features/probe-jobs.html">probe-jobs.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="experimental-features-auto-improve-autopilot-experience-self-training">Experimental features (Auto Improve, Autopilot, experience, self-training)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/experimental</code></td>
+<td>key</td>
+<td>What this gateway offers, global caps, the key's use today</td>
+<td><a href="../features/autopilot-and-auto-improve.html">autopilot-and-auto-improve.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/missions</code></td>
+<td>project editor or owner</td>
+<td>Start a mission (Auto Improve or Autopilot)</td>
+<td><code>AUTO_IMPROVE</code> or <code>AUTOPILOT</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/missions</code></td>
+<td>key</td>
+<td>The key's missions (admin: all)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/missions/stats</code></td>
+<td>key</td>
+<td>Counters for the dashboards</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/missions/{id}</code></td>
+<td>the mission's key, project owner or admin</td>
+<td>One mission</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/missions/{id}/events</code></td>
+<td>same</td>
+<td>Status log, <code>?after=N</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/missions/{id}/dossier</code></td>
+<td>same</td>
+<td>Autopilot completion record (404 until its checks pass)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/missions/{id}/pause</code></td>
+<td>the delegate key, project owner or admin</td>
+<td>Pause</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/missions/{id}/resume</code></td>
+<td>same</td>
+<td>Resume</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/missions/{id}/stop</code></td>
+<td>same</td>
+<td>Stop</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/experimental/experience</code></td>
+<td>key</td>
+<td>Shared experience records, <code>?kind=&amp;task_type=&amp;limit=&amp;origin=</code></td>
+<td><code>EXPERIENCE</code>; <a href="../files/experience-store.html">experience-store.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/experimental/experience</code></td>
+<td>admin</td>
+<td>Add a <code>fact</code> record</td>
+<td><code>EXPERIENCE</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/experimental/experience/{id}</code></td>
+<td>admin</td>
+<td>Remove one record</td>
+<td></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/experimental/experience/origin/{member}</code></td>
+<td>admin</td>
+<td>Remove every record one federation member shared</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/experimental/self-training</code></td>
+<td>key</td>
+<td>Self-training settings, counters and stored scores</td>
+<td><code>SELF_TRAINING</code>; <a href="../features/network-self-training.html">network-self-training.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="discovery">Discovery</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/probe</code></td>
+<td>none</td>
+<td>Signed latency probe <code>?nonce=&lt;32 hex&gt;</code>: <code>{gateway_id, nonce, ts, sig}</code> so a node can measure latency itself</td>
+<td><code>DISCOVERY_ADVERTISE</code>; <a href="../features/discovery-advertise.html">discovery-advertise.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/discovery</code></td>
+<td>admin</td>
+<td>Advertising state: gateway id, public key, directories and last results</td>
+<td><code>DISCOVERY_ADVERTISE</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="reach-rendezvous-hole-punch-signaling">Reach rendezvous (hole-punch signaling)</h2>
+<p>HTTPS fallback beside the relays for gateways behind NAT (ADR-026 phase 3b). The same four routes are served on the
+federation hub's member port when the hub runs with the setting on, so members and nodes need one public address.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/reach/register</code></td>
+<td>the gateway key's signature in the body</td>
+<td>A gateway behind NAT registers for this host name; answers a 256-bit poll token</td>
+<td><code>REACH_RENDEZVOUS=on</code> (needs TLS); <a href="../features/reach-rendezvous.html">reach-rendezvous.md</a> section 2.1</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/reach/inbox</code></td>
+<td>Bearer poll token</td>
+<td>Long poll (up to 25 s) for dial offers to that gateway; 204 when none</td>
+<td><code>REACH_RENDEZVOUS=on</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/reach/answer</code></td>
+<td>Bearer poll token</td>
+<td>The gateway's signed punch answer to one of its own offers</td>
+<td><code>REACH_RENDEZVOUS=on</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/reach/connect</code></td>
+<td>none (the answer is signed by the gateway key, the dialer checks it)</td>
+<td>A dialer asks for a gateway's punch answer; waits up to 6 s; 30 per minute per address</td>
+<td><code>REACH_RENDEZVOUS=on</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="administration">Administration</h2>
+<p>All <code>/v1/admin/*</code> routes need the admin key and are refused before routing otherwise. <code>GATEWAY_ADMIN_ALLOW_CIDRS</code> can
+also limit them to listed networks. Every change is written to the audit log.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Auth</th>
+<th>What it does</th>
+<th>Needs / more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/status</code></td>
+<td>admin</td>
+<td>Build info, clusters, every node with state, devices, resident models, speed and failure rate</td>
+<td><a href="../features/gateway-scheduler.html">gateway-scheduler.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/keys</code></td>
+<td>admin or <code>key_issuer</code></td>
+<td>Create a key <code>{name, role?, monthly_token_cap?, rps?, models?, min_trust?}</code>; <code>role</code> is <code>user</code> (default), <code>admin</code>, <code>monitor</code> (read-only federation hub routes, <a href="../features/federation-hub.html">federation-hub.md</a> 2.6) or <code>key_issuer</code> (Go gateway: may only create <code>user</code> keys and delete the ones it created; its keys carry <code>issuer</code>); a <code>key_issuer</code> key may ask only for <code>user</code> (403 otherwise, 429 above 5 per second); the secret is shown once</td>
+<td><a href="../features/per-user-gateway-keys.html">per-user-gateway-keys.md</a></td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><code>/v1/admin/keys/{id}</code></td>
+<td>admin</td>
+<td><strong>Go gateway only.</strong> Change a user key's limits in place: <code>{monthly_token_cap?, min_trust?}</code> (a whole number from 0 up or <code>null</code> for the default cap; <code>private</code>, <code>trusted</code>, <code>public</code> or <code>&quot;&quot;</code> for the default level). Any other field is refused with 400; admin and monitor keys and <code>admin-root</code> are refused; the id, secret and usage stay. Answers the key's public record (desktop app redesign R2)</td>
+<td><a href="../features/per-user-gateway-keys.html">per-user-gateway-keys.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/keys</code></td>
+<td>admin</td>
+<td>List keys (never the secrets)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/agents/runs?limit=N</code></td>
+<td>admin</td>
+<td><strong>Go gateway only</strong> (2026-11-17). Every key's agent runs, newest first (<code>limit</code> 1 to 1000, default 200): state, key id, model, step counts, approvals waiting, timestamps, plus <code>states</code> (counts) and <code>waiting_approval</code>. Never a run's result or a tool call's arguments. 404 when <code>AGENT_RUNS</code> is off; 400 for a bad <code>limit</code> (desktop app Agent runs page)</td>
+<td><a href="../features/agent-runs.html">agent-runs.md</a></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/admin/keys/{id}</code></td>
+<td>admin or <code>key_issuer</code></td>
+<td>Revoke a key; answers what data the key still holds. A <code>key_issuer</code> key may revoke only the <code>user</code> keys it created; any other id answers 404</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/keys/{id}/data</code></td>
+<td>admin</td>
+<td>What a key (also a deleted one, or <code>admin-root</code>) holds: uploads, files, artifacts, projects, memberships</td>
+<td><a href="../features/retention-and-data-deletion.html">retention-and-data-deletion.md</a></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/admin/keys/{id}/data</code></td>
+<td>admin</td>
+<td>Delete all of it</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/projects</code></td>
+<td>admin</td>
+<td>Every project's metadata, <code>?owner=&amp;orphaned=1&amp;limit=&amp;offset=</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/projects/{id}/owner</code></td>
+<td>admin</td>
+<td>Give a project to another user key <code>{owner_key_id}</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/usage</code></td>
+<td>admin</td>
+<td>Usage per key</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/usage/history</code></td>
+<td>admin</td>
+<td>Hourly token and request buckets, top keys, and (Go gateway, 2026-11-17) <code>top_models</code>, <code>?hours=1..168</code></td>
+<td><a href="../features/gateway-admin-gui.html">gateway-admin-gui.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/audit</code></td>
+<td>admin</td>
+<td>Audit events, newest first: changes and denials with key id and IP, no bodies</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/jobs</code></td>
+<td>admin</td>
+<td>Newest 100 jobs across replicas</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/config/schema</code></td>
+<td>admin</td>
+<td>Every <code>GATEWAY_*</code> setting with type, default, range and help, plus presets</td>
+<td><a href="../features/gateway-presets.html">gateway-presets.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/config/validate</code></td>
+<td>admin</td>
+<td>Check a proposed <code>{env:{...}}</code> with the start-up rules; never echoes values. <strong>Go gateway, 2026-11-17:</strong> with <code>&quot;overlay&quot;: true</code> the proposal is laid over the gateway's own running environment (secret files resolved as at start-up), so one change is judged against the real configuration; a proposed key wins even when empty (a removal); a base that cannot be read answers <code>valid: false</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/scheduler/explain</code></td>
+<td>admin</td>
+<td>Dry-run a placement <code>{model, context_tokens?, trust?}</code>: every candidate's score and every excluded node with the reason</td>
+<td><a href="../features/gateway-scheduler.html">gateway-scheduler.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/rebalance</code></td>
+<td>admin</td>
+<td>Move nodes between clusters now</td>
+<td><a href="../features/cluster-architecture.html">cluster-architecture.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/nodes/state</code></td>
+<td>admin</td>
+<td>Set a node to <code>draining</code>, <code>quarantined</code> or <code>ready</code></td>
+<td><a href="../features/node-lifecycle.html">node-lifecycle.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/nodes/{peer}/trust</code></td>
+<td>admin</td>
+<td>Set one node's trust level</td>
+<td><a href="../features/gateway-trust-levels.html">gateway-trust-levels.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/nodes/attached</code></td>
+<td>admin</td>
+<td>Nodes on the node port: peer id, name, claimed hardware, approval</td>
+<td><code>NODE_LISTEN</code>; <a href="../features/node-approval.html">node-approval.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/nodes/approve</code></td>
+<td>admin</td>
+<td>Approve a node with hardware limits <code>{peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?}</code></td>
+<td><code>NODE_REQUIRE_APPROVAL</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/admin/nodes/approved/{peer_id}</code></td>
+<td>admin</td>
+<td>Revoke an approval; the node leaves routing at once</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/models/catalog</code></td>
+<td>admin</td>
+<td>The operator's model allow-list and provisioning in progress</td>
+<td><code>MODEL_CATALOG_FILE</code>; <a href="../features/model-catalog.html">model-catalog.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/plans</code></td>
+<td>admin</td>
+<td>Sign a sharded-inference plan (stages over layers) for stage workers</td>
+<td><code>PLAN_KEY_FILE</code>; <a href="../features/gateway-plan-signing.html">gateway-plan-signing.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/plans/key</code></td>
+<td>admin</td>
+<td>The plan-signing public key and trust line for stage-worker trust files</td>
+<td><code>PLAN_KEY_FILE</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/federation</code></td>
+<td>admin</td>
+<td>This gateway's federation member state and counters</td>
+<td><code>FEDERATION</code>; <a href="../features/federation-member.html">federation-member.md</a></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/federation/leave</code></td>
+<td>admin</td>
+<td>Leave the federation now and stay out after restarts</td>
+<td><code>FEDERATION</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/federation/hub</code></td>
+<td>admin, monitor</td>
+<td>Hub status: members pending, approved, revoked; tokens</td>
+<td><code>FEDERATION_HUB</code>; <a href="../features/federation-hub.html">federation-hub.md</a></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/federation/members</code></td>
+<td>admin, monitor</td>
+<td>Members with status, trust, link state, last capacity, cluster, kind, gateways, depth and reliability</td>
+<td><code>FEDERATION_HUB</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/federation/members/approve</code></td>
+<td>admin</td>
+<td>Approve a member <code>{member_id, trust?, label?}</code></td>
+<td><code>FEDERATION_HUB</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/admin/federation/members/{member_id}</code></td>
+<td>admin</td>
+<td>Revoke a member and its token</td>
+<td><code>FEDERATION_HUB</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/federation/tokens</code></td>
+<td>admin</td>
+<td>Create a member enrollment token (shown once)</td>
+<td><code>FEDERATION_HUB</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/federation/tokens</code></td>
+<td>admin</td>
+<td>List tokens (never the secrets)</td>
+<td><code>FEDERATION_HUB</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/admin/federation/tokens/{token_id}</code></td>
+<td>admin</td>
+<td>Revoke a token</td>
+<td><code>FEDERATION_HUB</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/federation/clusters</code></td>
+<td>admin, monitor</td>
+<td>Clusters with their member ids and which one takes open-joined members</td>
+<td><code>FEDERATION_HUB</code>; <a href="../features/federation-hub.html">federation-hub.md</a> section 2.6</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/federation/clusters</code></td>
+<td>admin</td>
+<td>Create a cluster <code>{name, label?}</code> (201)</td>
+<td><code>FEDERATION_HUB</code></td>
+</tr>
+<tr>
+<td><code>PATCH</code></td>
+<td><code>/v1/admin/federation/clusters/{name}</code></td>
+<td>admin</td>
+<td>Change a cluster's label <code>{label}</code></td>
+<td><code>FEDERATION_HUB</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/admin/federation/clusters/{name}</code></td>
+<td>admin</td>
+<td>Delete an empty cluster (409 while it has members)</td>
+<td><code>FEDERATION_HUB</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/federation/members/cluster</code></td>
+<td>admin</td>
+<td>Move a member <code>{member_id, cluster}</code>; <code>&quot;&quot;</code> takes it out</td>
+<td><code>FEDERATION_HUB</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/admin/federation/placement</code></td>
+<td>admin, monitor</td>
+<td>Project placement view: pool power, share per project and per-member counts (never pseudonyms)</td>
+<td><code>FEDERATION_HUB</code>; <a href="../features/federation-hub.html">federation-hub.md</a> section 2.7</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/experimental/disable</code></td>
+<td>admin</td>
+<td>Kill switch: stop all missions</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/experimental/enable</code></td>
+<td>admin</td>
+<td>Turn missions back on</td>
+<td></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/self-training/pause</code></td>
+<td>admin</td>
+<td>Stop sending idle-time evaluations (kept after restart)</td>
+<td><code>SELF_TRAINING</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/admin/self-training/resume</code></td>
+<td>admin</td>
+<td>Send them again</td>
+<td><code>SELF_TRAINING</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="other-gateway-languages-removed">Other gateway languages (removed)</h2>
+<p>The Python, TypeScript and Rust gateways were removed on 2026-11-17
+(<a href="../project/decisions.html#adr-031--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge">ADR-031</a>).
+The Go gateway is the only gateway. The TypeScript gateway's code is now <code>decentralized/gateway-core</code>, the base library of
+the decentralized gateway (<a href="decentralized.html">decentralized.md</a>), which serves the base routes of this page.</p>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<ul>
+<li><strong>Deny by default for admin.</strong> <code>adminGuard</code> refuses every <code>/v1/admin/*</code> path without the admin key before any route
+runs, and each admin route checks again (CWE-862, NIST AC-3). Optional network allow-list <code>ADMIN_ALLOW_CIDRS</code>.</li>
+<li><strong>Object ownership.</strong> Files, uploads, artifacts, runs, missions and sessions answer 404 to any key but their owner.
+Project routes check the member's role on every request (OWASP API1:2023, CWE-639).</li>
+<li><strong>Validation.</strong> Ids must match fixed formats (<code>[0-9a-f]{32}</code> and similar), model names an allow-list pattern, bodies are
+type-checked and size-capped. <code>/v1/runs</code> refuses unknown fields (CWE-20, CWE-400).</li>
+<li><strong>Limits.</strong> Per-IP and per-key rate limits, concurrency slots, monthly token caps, auth-failure lockout (CWE-307,
+CWE-770).</li>
+<li><strong>Downloads.</strong> Content is served as an attachment with <code>X-Content-Type-Options: nosniff</code> and a sandbox CSP, so an
+uploaded file cannot run script in the browser (CWE-79).</li>
+<li><strong>Untrusted model input.</strong> Context search results and tool output are marked <code>untrusted</code> and are passed to models as
+tool messages, never as system messages (OWASP LLM01).</li>
+<li><strong>MCP endpoint.</strong> Browser requests (any <code>Origin</code>) are refused, the session is bound to its key, project and access
+value, and role is re-checked on every message (CWE-352, CWE-639).</li>
+<li><strong>Audit.</strong> Admin changes and denials go to the audit log with key ids only (NIST AU-2, AU-3, CWE-532).</li>
+</ul>
+<h2 id="test-evidence">Test evidence</h2>
+<ul>
+<li>Gateway unit and conformance tests: <code>go test ./... -race</code> in <code>P2P-AI-Gateways/Go</code>, and <code>scripts/test-all.sh</code> (all four
+gateways and the conformance suite). Runs are archived under <code>HistoryTest/runs/</code>; see
+<a href="../project/history-test-rules.html">HistoryTest/README.md</a>.</li>
+<li>Route coverage of this page: <a href="../commands/check-api-docs.html#test-evidence">check-api-docs.md</a>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/api/gateway.md"><code>docs/api/gateway.md</code></a> in the P2P-AI repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/api/readme.html"><span>Previous</span>Developer API reference</a><a class="pager-next" href="../../reference/api/node-port.html"><span>Next</span>Node port and federation hub port</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#health-metrics-and-the-admin-page">Health, metrics and the admin page</a></li><li class="toc-l2"><a href="#models-and-inference-openai-and-ollama-compatible">Models and inference (OpenAI and Ollama compatible)</a></li><li class="toc-l2"><a href="#jobs-and-usage">Jobs and usage</a></li><li class="toc-l2"><a href="#node-registration-over-http-older-gateway-contract">Node registration over HTTP (older gateway contract)</a></li><li class="toc-l2"><a href="#files-uploads-artifacts-and-exports">Files, uploads, artifacts and exports</a></li><li class="toc-l2"><a href="#workspaces-session-workspaces">Workspaces (session workspaces)</a></li><li class="toc-l2"><a href="#projects">Projects</a></li><li class="toc-l2"><a href="#agent-runs-toolkits-and-sandbox-runs">Agent runs, toolkits and sandbox runs</a></li><li class="toc-l2"><a href="#experimental-features-auto-improve-autopilot-experience-self-training">Experimental features (Auto Improve, Autopilot, experience, self-training)</a></li><li class="toc-l2"><a href="#discovery">Discovery</a></li><li class="toc-l2"><a href="#reach-rendezvous-hole-punch-signaling">Reach rendezvous (hole-punch signaling)</a></li><li class="toc-l2"><a href="#administration">Administration</a></li><li class="toc-l2"><a href="#other-gateway-languages-removed">Other gateway languages (removed)</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Architecture guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../../api/index.html">HTTP API overview</a><a href="../../api/gateway.html">Gateway API</a><a href="../../api/accounts.html">Accounts API</a><a href="../../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../reference/index.html">Reference docs</a><a href="../../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

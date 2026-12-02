@@ -1,3 +1,12 @@
+## 2026-12-02 - Public Vercel documentation website (`site/`)
+
+### Added
+- `site/` static public documentation website built on the NEXUS Engine site generator architecture and populated from the P2P-AI codebase (`site/tools/build.mjs`, `site/tools/check.mjs`, `site/tools/serve.mjs`, `site/vercel.json`, `site/.vercelignore`, `site/README.md`).
+- Full-stack architecture, P2P protocol & NAT traversal, C++20 distributed sharded runtime math, multi-language parity & Hermes, security & isolation, and configuration guides under `site/content/learn/`.
+- Dual-engine Three.js Visual Lab (`site/assets/lab/boot.js`, `site/assets/lab/scenes/*.js`, `site/assets/lab/scenes-gemini/*.js`) with 6 interactive 3D scenes (`mandatory-p2p-inference`, `distributed-tensor-pipeline`, `stun-nat-hole-punching`, `drafts-node-consensus`, `segmented-docker-sandbox`, `tandemforge-quorum-scheduler`) and a live switcher between the Structural Visualizer and Gemini 3D Packet & Math Simulation engines.
+- Interactive follow-along tutorials (`site/content/tutorials/`) and 2 zero-mock standalone runnable web apps (`site/examples/apps/p2p-web-chat/`, `site/examples/apps/peer-mesh-console/`) calling a local loopback Go gateway (`:8080`).
+- Live Go HTTP API extractor (`site/tools/lib/api.mjs`, 228 deduplicated routes across `gateway`, `accounts`, and `federation`), environment variable scanner (`site/tools/lib/envscan.mjs`, 703 names, never values), `Benchmarks` tab (`site/content/benchmarks/`, TandemForge & perf `HistoryTest` runs with honest invalidation badges), `TestHistory` interactive explorer (`site/content/test-history/`, `site/assets/history-explorer.js`, all 1,546 `HistoryTest` runs across 230 areas), 378 allow-listed reference docs (`site/tools/lib/docs.mjs`), and Roadmap dashboard (`site/content/roadmap/`).
+
 ## 2026-12-02 - NEXUS Engine parity gate and pass list (ADR-038 phase E3)
 
 ### Added

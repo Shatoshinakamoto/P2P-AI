@@ -1,3 +1,12 @@
+## 2026-12-02 — Public static documentation website (`site/`) CSP, loopback isolation, and publication redaction
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-79, CWE-200, CWE-522, CWE-532, CWE-918, CWE-22, CWE-400
+- **Severity:** none (new public static documentation surface; security controls enforced at build and verification time)
+- **Affected:** `site/vercel.json`, `site/tools/check.mjs`, `site/tools/lib/scrub.mjs`, `site/tools/lib/docs.mjs`, `site/tools/lib/envscan.mjs`, `site/assets/live.js`, `site/assets/lab/boot.js`, `site/assets/history-explorer.js`, `site/examples/apps/{p2p-web-chat,peer-mesh-console}/`
+- **What changed:** published the static P2P-AI documentation website with strict `vercel.json` headers (`Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' http://127.0.0.1:* http://localhost:*; frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`), vendored Three.js r187 (zero third-party origins), strict allow-list in `docs.mjs` explicitly denying `docs/SECURITY-LOG.md`, `P2P-AI-Distributed/CPP/docs/SECURITY-LOG.md`, `docs/history/`, and `DOCUMENTATION.md`, mandatory `scrubText()` redaction across all rendered docs/benchmarks/HistoryTest metadata, env-var name-only scanning, loopback-only origin allow-listing (`/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/`) with memory-only API keys in `live.js` and example apps, and zero `innerHTML`/inline scripts/inline styles enforced by `site/tools/check.mjs`.
+- **Why it is secure now:** prevents stored/DOM XSS (OWASP ASVS V5.3, CWE-79), blocks browser SSRF against non-loopback targets (NIST SC-7, CWE-918), prevents leaking internal security logs, workstation paths, private IPs, or secrets into the public site (NIST AC-3/SI-12, CWE-200/CWE-532), and bounds client rendering (CWE-400).
+- **Verification:** `node site/tools/build.mjs` (425 pages, 204 diagrams), `node site/tools/check.mjs` (854 files, 427 pages, 62,621 internal links: 0 problems across CSP, DOM-sink, link, anchor, and privacy-scrubber checks), plus 10-page headless Chrome smoke test against `site/tools/serve.mjs` verifying 0 JS/CSP/404 errors.
+
 ## 2026-12-02 — Upstreams kept apart in a node serving several gateways (ADR-039 M1b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-22, CWE-20, CWE-359, CWE-636, CWE-770

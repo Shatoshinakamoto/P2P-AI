@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security &amp; Network Isolation · P2P-AI</title>
+<meta name="description" content="Defense-in-depth security model of P2P-AI — GATEWAY_P2P_ONLY, segmented Docker internal networks with inhibit_ipv4, Windows p2p-winbox-codex WFP netblock sandbox, OAuth PKCE/Passkeys/TOTP, trust levels (private/trusted/public), and RBAC (admin/monitor/key_issuer/user).">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Security &amp; Network Isolation">
+<meta property="og:description" content="Defense-in-depth security model of P2P-AI — GATEWAY_P2P_ONLY, segmented Docker internal networks with inhibit_ipv4, Windows p2p-winbox-codex WFP netblock sandbox, OAuth PKCE/Passkeys/TOTP, trust levels (private/trusted/public), and RBAC (admin/monitor/key_issuer/user).">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Core Architecture <span class="count">2</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-Stack Architecture</a></li><li><a href="../learn/p2p-protocol-and-nat-traversal.html">P2P Protocol &amp; NAT Traversal</a></li></ul></details>
+<details class="side-group" open><summary>Distributed Runtime &amp; Parity <span class="count">2</span></summary><ul><li><a href="../learn/distributed-cpp-runtime-and-math.html">C++20 Distributed Runtime &amp; Math</a></li><li><a href="../learn/multi-language-parity-and-hermes.html">Multi-Language Parity, Workspaces &amp; Hermes Integration</a></li></ul></details>
+<details class="side-group" open><summary>Security &amp; Operations <span class="count">3</span></summary><ul><li><a href="../learn/security-and-network-isolation.html" aria-current="page">Security &amp; Network Isolation</a></li><li><a href="../learn/configuration-and-deployment.html">Configuration &amp; Deployment</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Security &amp; Operations</span><span class="sep">/</span><span>Security &amp; Network Isolation</span></p>
+<article class="content prose">
+<h1 id="security--network-isolation">Security &amp; Network Isolation</h1>
+<p>P2P-AI treats every layer as a hostile boundary: volunteer nodes do not trust untrusted prompts or unsigned jobs; gateways do not trust volunteer capability claims or model outputs; sandboxes do not trust the node process; and host networks must remain unreachable even if a container or model tool is compromised. Controls align with <strong>NIST SP 800-53 Rev. 5</strong>, <strong>NIST SP 800-63B</strong>, <strong>OWASP ASVS / API Security Top 10</strong>, <strong>CIS Docker Benchmark</strong>, and <strong>CWE Top 25</strong> (formal compliance requires an independent assessment).</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Security in P2P-AI works like watertight compartments in a ship:</p>
+<ol>
+<li><strong>No shortcut around the P2P node</strong>: in P2P mode, the gateway cannot physically connect to Ollama even if a bug tried to make it do so.</li>
+<li><strong>No path from containers to your home Wi-Fi/LAN</strong>: internal Docker bridges disable host IPv4 addresses (<code>inhibit_ipv4: true</code>) and an automatic probe shuts down the whole stack if any container can ping your router, host, or cloud metadata IP.</li>
+<li><strong>Code jobs run in double-checked sandboxes</strong>: Linux jobs run in <code>network_mode: none</code> containers; Windows jobs run in <strong><code>p2p-winbox-codex</code></strong> under a separate OS account blocked from both the internet and <code>127.0.0.1</code> via Windows Filtering Platform (WFP) kernel rules.</li>
+<li><strong>Trust levels keep sensitive prompts off strangers' GPUs</strong>: you mark nodes <code>private</code>, <code>trusted</code>, or <code>public</code>, and keys never silently fall back to a weaker tier.</li>
+<li><strong>Least-privilege roles</strong> (<code>admin</code>, <code>monitor</code>, <code>key_issuer</code>, <code>user</code>) ensure dashboards and web apps hold only the narrow authority they actually need.</li>
+</ol>
+</div></aside>
+<h2 id="1-mandatory-p2p-routing-gateway_p2p_only--docker-segmentation">1. Mandatory P2P routing (<code>GATEWAY_P2P_ONLY</code>) &amp; Docker segmentation</h2>
+<p>Two complementary layers stop direct-Ollama bypasses and lateral movement:</p>
+<ol>
+<li><strong>Config-layer fail-closed guard (<code>GATEWAY_P2P_ONLY=true</code>)</strong>: the Go gateway refuses to start if <code>GATEWAY_OLLAMA_URL</code> is non-empty (<code>docker-compose.yml</code> enables <code>GATEWAY_P2P_ONLY=true</code>; only the explicit legacy <code>docker-compose.direct.yml</code> overlay disables it). Similarly, <code>P2P-AI-Web</code> has <code>OLLAMA_URL</code> removed in P2P profiles.</li>
+<li><strong>Kernel network segmentation + <code>inhibit_ipv4</code></strong>:
+<ul>
+<li>During testing on 2026-11-12, P2P-AI discovered that Docker's <code>internal: true</code> removes the default gateway route, <strong>but still leaves a host bridge IP (<code>x.y.z.1</code>) reachable from containers</strong>.</li>
+<li>Adding <code>com.docker.network.bridge.inhibit_ipv4: &quot;true&quot;</code> on <code>backend</code>, <code>gw_internal</code>, <code>web_internal</code>, and <code>relay_internal</code> removes the host IP from the bridge completely, yielding <code>ENETUNREACH</code>.</li>
+<li>Every volunteer startup runs <code>isolation_probe.py</code> on every internal network; if <strong>any</strong> probe reaches the default route, cloud metadata (<code>169.254.169.254</code>), LAN/router, <code>host.docker.internal</code>, or the bridge gateway, <code>setup.sh</code> halts and tears down the stack (exit code <code>5</code>).</li>
+<li>In <code>scripts/p2p.py docker-p2p</code>, a live legacy Ollama canary runs on <code>direct_ollama</code> while provider Ollama runs on <code>provider_backend</code>; <code>scripts/p2p-network-check.py</code> verifies exact per-container network membership and proves gateway, web, ingress, and node fail to reach the canary while only the node reaches provider Ollama.</li>
+</ul>
+</li>
+</ol>
+<figure class="diagram"><a class="only-dark" href="../diagrams/2f756109cb6264fa-dark.svg" title="Open the diagram at full size"><img src="../diagrams/2f756109cb6264fa-dark.svg" alt="Segmented Docker networks and host boundary isolation" loading="lazy"></a><a class="only-light" href="../diagrams/2f756109cb6264fa-light.svg" title="Open the diagram at full size"><img src="../diagrams/2f756109cb6264fa-light.svg" alt="Segmented Docker networks and host boundary isolation" loading="lazy"></a></figure>
+<p>All container images are hardened per CIS Docker Benchmarks: non-root UIDs, <code>cap_drop: [ALL]</code>, <code>no-new-privileges</code>, read-only root filesystems, explicit memory/CPU/PID limits, and base images pinned by immutable <code>@sha256:</code> digests.</p>
+<h2 id="2-windows-sandbox-hardening-p2p-winbox-codex-adr-036">2. Windows sandbox hardening (<code>p2p-winbox-codex</code>, ADR-036)</h2>
+<p>Linux volunteers run code jobs inside <code>network_mode: none</code> Docker containers (<code>p2psandbox</code>). On Windows hosts, P2P-AI ships <strong><code>p2p-winbox-codex.exe</code></strong> (Rust, pinning OpenAI's Apache-2.0 <code>codex-windows-sandbox</code> crate at <code>rust-v0.172.0</code> behind a narrow JSON stdin/stdout contract) alongside native AppContainer sandboxes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Isolation Mechanism</th>
+<th>Network Blocking</th>
+<th>Allowed for Model / Gateway Work?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>vm</code></strong></td>
+<td>Isolated Windows 11 VM container (<code>setup.sh --windows</code>, KVM)</td>
+<td>Zero outbound after install; socket bridge only</td>
+<td><strong>Yes</strong> (<code>isolation: container</code>)</td>
+</tr>
+<tr>
+<td><strong><code>appcontainer</code></strong></td>
+<td>Native Windows AppContainer SID + Job Object</td>
+<td>No AppContainer network capability</td>
+<td><strong>Yes</strong> (<code>isolation: host-os</code>, requires <code>GATEWAY_ACCEPT_HOST_RUNNERS</code>)</td>
+</tr>
+<tr>
+<td><strong><code>codex-elevated</code></strong></td>
+<td>Separate local OS account (<code>CodexSandboxOffline</code>) + restricted write ACLs + read-only <code>.git</code>/<code>.codex</code></td>
+<td>Windows Firewall + <strong>P2P-AI top-sublayer WFP hard block</strong> blocking <em>every</em> connect and accept, <strong>including <code>127.0.0.1</code> loopback</strong></td>
+<td><strong>Yes</strong> (<code>isolation: host-os</code>, requires <code>--setup</code> + start-up self-test proof)</td>
+</tr>
+<tr>
+<td><strong><code>codex-restricted</code></strong></td>
+<td>Write-restricted token of current user</td>
+<td>Reads &amp; network <strong>not</strong> blocked by OS</td>
+<td><strong>Refused</strong> for <code>origin: &quot;model&quot;</code>, agent runs, workspace tools, MCP, public/master jobs</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Critical defense found and closed on 2026-11-30:</strong> PC testing revealed that stock Codex firewall rules blocked internet egress but allowed a sandboxed job to connect to <code>127.0.0.1</code> (reaching local Ollama or the gateway). P2P-AI closed this with <code>p2p-winbox-codex --install-netblock</code>, adding top-sublayer <strong>Windows Filtering Platform (WFP)</strong> filters that drop all outbound connects and inbound accepts for the sandbox account — and <code>p2psandbox.exe</code> refuses to start if its live start-up probe can connect to a loopback listener OR if its work directory grants <code>Everyone</code> write access (<code>HistoryTest/runs/2026-11-30_111852Z_winbox-codex_de98a60</code>).</p>
+<p>Additional contract guards (<code>contract.rs</code>):</p>
+<ul>
+<li>Only absolute <code>X:\</code> paths and <code>.exe</code> binaries (<code>.bat</code>/<code>.cmd</code> refused to prevent <code>cmd.exe</code> argument injection, <code>CWE-78</code>).</li>
+<li>Refuses <code>..</code>, UNC paths, <code>\\?\</code>, <code>\\.\</code>, alternate data streams, and drive roots as writable roots (<code>CWE-22</code>).</li>
+<li>Refuses environment override attacks (<code>CODEX_HOME</code>, <code>COMSPEC</code>, <code>PATHEXT</code>, <code>SystemRoot</code>, <code>windir</code>, <code>__COMPAT_LAYER</code>).</li>
+<li>Strict size limits: request <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>1</mn><mtext> MiB</mtext></mrow><annotation encoding="application/x-tex">\le 1\text{ MiB}</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>256</mn></mrow><annotation encoding="application/x-tex">\le 256</annotation></semantics></math></span> args, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>128</mn></mrow><annotation encoding="application/x-tex">\le 128</annotation></semantics></math></span> env vars, output cap <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>64</mn><mtext> MiB</mtext></mrow><annotation encoding="application/x-tex">\le 64\text{ MiB}</annotation></semantics></math></span>/stream (<code>CWE-400</code>).</li>
+</ul>
+<h2 id="3-universal-accounts-oauth-20-pkce-passkeys-webauthn-and-totp">3. Universal Accounts: OAuth 2.0 PKCE, Passkeys (WebAuthn), and TOTP</h2>
+<p>The <strong><code>p2p-accounts</code></strong> service (<code>P2P-AI-Gateways/Go/cmd/p2p-accounts/</code>, Go standard library only) provides phishing-resistant single sign-on across desktop, CLI, IDE, TandemForge, and web apps (ADR-030):</p>
+<ul>
+<li><strong>OAuth 2.0 Authorization Code + mandatory PKCE (<code>S256</code>)</strong>: 256-bit single-use codes expiring in <code>60 s</code>, bound to <code>client_id</code>, <code>redirect_uri</code>, and <code>code_challenge</code>, returning <code>iss</code> (RFC 9207). Native apps are restricted to loopback IP literals (<code>http://127.0.0.1:&lt;port&gt;</code> or <code>http://[::1]:&lt;port&gt;</code>); <code>localhost</code> is refused for native redirects (RFC 8252 §7.3).</li>
+<li><strong>WebAuthn Passkeys (<code>ES256</code>, <code>EdDSA</code>, <code>RS256 &gt;= 3072-bit</code>)</strong>: discoverable credentials with mandatory User Presence (UP), User Verification (UV), monotonic sign-counter checks, and a fuzz-tested definite-length CBOR parser (depth 8, max 64 entries). Passkey login is verifier-impersonation resistant (NIST SP 800-63B AAL2/AAL3) and satisfies MFA without prompting for TOTP.</li>
+<li><strong>Passwords &amp; TOTP</strong>: PBKDF2-HMAC-SHA-256 with <strong>600,000 iterations</strong> and 16-byte random salt (NIST SP 800-132), 10–128 char length + blocklist, constant-time/equal-response lookup (<code>CWE-208</code>), lockout after 5 failures in 15 min, and optional TOTP with replay refusal.</li>
+<li><strong>Short-lived pairwise EdDSA JWTs (RFC 9068)</strong>: <code>5 minute</code> expiry, single <code>aud</code> (one gateway ID), strict header allow-list (<code>alg: EdDSA</code>, <code>typ: at+jwt</code>), and <strong>pairwise subject</strong> <code>sub = &quot;u_&quot; + base32(HMAC-SHA-256(pairwise_key, account_id, gateway_id))[:26]</code> so separate gateways cannot track or correlate the same person (<code>CWE-359</code>).</li>
+<li><strong>Refresh token rotation with reuse detection</strong>: every refresh rotates the token (stored as SHA-256 only); presenting any of the last 16 retired tokens immediately revokes the entire session and writes an audit record (RFC 9700 §4.14.2).</li>
+</ul>
+<h2 id="4-trust-levels-private--trusted--public">4. Trust levels (<code>private</code> &gt; <code>trusted</code> &gt; <code>public</code>)</h2>
+<p>When a network mixes operator hardware, known contributors, and open public volunteers, trust levels control information flow (<code>NIST AC-4</code>, <code>docs/features/gateway-trust-levels.md</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Trust Level</th>
+<th>Typical Node Operator</th>
+<th>Who Can See Prompts</th>
+<th>Assignment Authority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>private</code></strong></td>
+<td>Gateway operator (<code>GATEWAY_OLLAMA_URL</code> or explicitly admin-promoted node)</td>
+<td>Operator only</td>
+<td>Gateway config / admin only (<code>GATEWAY_NODE_TRUST=private</code> refused at startup)</td>
+</tr>
+<tr>
+<td><strong><code>trusted</code></strong></td>
+<td>Vetted contributor holding enrollment token or approved at <code>trusted</code></td>
+<td>Operator + vetted contributor</td>
+<td>Default <code>GATEWAY_NODE_TRUST=trusted</code></td>
+</tr>
+<tr>
+<td><strong><code>public</code></strong></td>
+<td>Open volunteer network peer</td>
+<td>Any approved public volunteer</td>
+<td><code>GATEWAY_NODE_TRUST=public</code> or admin approval <code>{&quot;trust&quot;: &quot;public&quot;}</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="information-flow-invariant">Information-flow invariant</h3>
+<p>Let <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>level</mtext><mo stretchy="false">(</mo><mtext>private</mtext><mo stretchy="false">)</mo><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\text{level}(\text{private}) = 3</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>level</mtext><mo stretchy="false">(</mo><mtext>trusted</mtext><mo stretchy="false">)</mo><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\text{level}(\text{trusted}) = 2</annotation></semantics></math></span>, and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>level</mtext><mo stretchy="false">(</mo><mtext>public</mtext><mo stretchy="false">)</mo><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\text{level}(\text{public}) = 1</annotation></semantics></math></span>. For a request authenticated by API key <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> with optional header <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>=</mo><mtext>X-P2P-Trust</mtext></mrow><annotation encoding="application/x-tex">h = \text{X-P2P-Trust}</annotation></semantics></math></span>:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>R</mi><mtext>req</mtext></msub><mo>=</mo><mi>max</mi><mo>⁡</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mtext>level</mtext><mo stretchy="false">(</mo><mi>k</mi><mi mathvariant="normal">.</mi><mtext>min_trust</mtext><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext>  </mtext><mtext>level</mtext><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">R_{\text{req}} = \max\bigl(\text{level}(k.\text{min\_trust}),\; \text{level}(h)\bigr)</annotation></semantics></math></span></div>
+<p>A node <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span> is eligible <strong>if and only if</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>level</mtext><mo stretchy="false">(</mo><mi>n</mi><mi mathvariant="normal">.</mi><mtext>trust</mtext><mo stretchy="false">)</mo><mo>≥</mo><msub><mi>R</mi><mtext>req</mtext></msub></mrow><annotation encoding="application/x-tex">\text{level}(n.\text{trust}) \ge R_{\text{req}}</annotation></semantics></math></span> — enforced identically across chat, completions, embeddings, tiered drafts, failover, model catalogs, automatic provisioning, workspace sync, workspace tools, agent runs, remote MCP sessions, and sandbox runs.</p>
+<ul>
+<li><code>X-P2P-Trust</code> can <strong>only raise</strong> the requirement; lower values are ignored and unknown/repeated headers return <code>400</code>.</li>
+<li>If no node meets <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext>req</mtext></msub></mrow><annotation encoding="application/x-tex">R_{\text{req}}</annotation></semantics></math></span> while lower-trust nodes exist, the gateway <strong>fails closed</strong> with <code>503 no_eligible_node</code> (never falling back to a lower trust tier).</li>
+<li>In Federation Hubs, a member's effective trust is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><mtext>member_trust_at_hub</mtext><mo separator="true">,</mo><mtext>  </mtext><mtext>node_trust_on_member</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\min(\text{member\_trust\_at\_hub},\; \text{node\_trust\_on\_member})</annotation></semantics></math></span> and federated members are <strong>never</strong> <code>private</code>.</li>
+</ul>
+<h2 id="5-role-based-access-control-rbac-across-gateway-keys">5. Role-Based Access Control (RBAC) across gateway keys</h2>
+<p>The Go Gateway enforces four distinct API key roles (stored only as SHA-256 digests and shown once at creation):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Permitted Routes</th>
+<th>Explicit Prohibitions &amp; Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>admin</code></strong></td>
+<td>Full <code>/v1/admin/*</code>, <code>/v1/status</code>, <code>/api/pull</code>, node approvals, trust promotion, federation management, key lifecycle</td>
+<td>Root admin key (<code>GATEWAY_ADMIN_KEY</code>) stays out of web/dashboard containers when narrower roles suffice (<code>NIST AC-6</code>).</td>
+</tr>
+<tr>
+<td><strong><code>monitor</code></strong></td>
+<td><code>GET</code> only on <code>/v1/admin/federation/hub</code>, <code>/members</code>, <code>/clusters</code>, and <code>/placement</code></td>
+<td>Every other route (admin or inference) returns <code>403</code> before hitting any handler; built for read-only Federation Hub status sites.</td>
+</tr>
+<tr>
+<td><strong><code>key_issuer</code></strong></td>
+<td>Create <code>user</code>-role keys only (<code>POST /v1/admin/keys</code>) and delete <strong>only keys it created</strong> (<code>DELETE /v1/admin/keys/{id}</code>)</td>
+<td>Cannot mint <code>admin</code>/<code>monitor</code>/<code>key_issuer</code> keys, cannot delete other keys (<code>404</code>), rate-limited to <code>5 req/s</code>. Used by <code>P2P-AI-Web</code> (<code>WEB_GATEWAY_KEY_ISSUER_KEY</code>) to seal per-user keys in SQLite with AES-256-GCM bound to <code>gateway-key:&lt;user_id&gt;</code> AAD.</td>
+</tr>
+<tr>
+<td><strong><code>user</code></strong></td>
+<td>Inference (<code>/v1/chat/completions</code>, <code>/v1/completions</code>, <code>/v1/embeddings</code>, <code>/api/*</code>), <code>/v1/models</code> (filtered by key allow-list &amp; <code>min_trust</code>), owned <code>/v1/jobs/{id}</code>, <code>/v1/files</code>, <code>/v1/projects</code>, <code>/v1/agents/runs</code></td>
+<td>Zero access to <code>/v1/admin/*</code>, <code>/v1/status</code>, or other users' objects (<code>404</code> on foreign IDs, <code>CWE-639</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Separately, <code>/metrics</code> uses its own dedicated <code>GATEWAY_METRICS_TOKEN</code> with bounded Prometheus label cardinality (no peer names or attacker-controlled labels), and node attachment uses <code>GATEWAY_ENROLL_TOKEN</code> (passed to peer nodes exclusively via <code>0600</code> secret files).</p>
+<aside class="callout secure"><p class="callout-title">Audit logging without secret leakage</p><div class="callout-body">
+<p>Every access line includes a gateway-generated <code>X-Request-Id</code> (<code>req-</code> + 16 hex), key ID (never key material), status code, and security events (401/403/429 lockouts, trust changes, draft promotions, pull verifications, token reuse). Prompts, completions, bearer headers, private key seeds, and file contents are never written to logs (<code>NIST AU-2</code>, <code>AU-3</code>, <code>AU-9</code>, <code>CWE-532</code>).</p>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/multi-language-parity-and-hermes.html"><span>Previous</span>Multi-Language Parity, Workspaces &amp; Hermes Integration</a><a class="pager-next" href="../learn/configuration-and-deployment.html"><span>Next</span>Configuration &amp; Deployment</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-mandatory-p2p-routing-gateway_p2p_only--docker-segmentation">1. Mandatory P2P routing (GATEWAY_P2P_ONLY) &amp; Docker segmentation</a></li><li class="toc-l2"><a href="#2-windows-sandbox-hardening-p2p-winbox-codex-adr-036">2. Windows sandbox hardening (p2p-winbox-codex, ADR-036)</a></li><li class="toc-l2"><a href="#3-universal-accounts-oauth-20-pkce-passkeys-webauthn-and-totp">3. Universal Accounts: OAuth 2.0 PKCE, Passkeys (WebAuthn), and TOTP</a></li><li class="toc-l2"><a href="#4-trust-levels-private--trusted--public">4. Trust levels (private &gt; trusted &gt; public)</a></li><li class="toc-l3"><a href="#information-flow-invariant">Information-flow invariant</a></li><li class="toc-l2"><a href="#5-role-based-access-control-rbac-across-gateway-keys">5. Role-Based Access Control (RBAC) across gateway keys</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Architecture guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../api/index.html">HTTP API overview</a><a href="../api/gateway.html">Gateway API</a><a href="../api/accounts.html">Accounts API</a><a href="../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../reference/index.html">Reference docs</a><a href="../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>
