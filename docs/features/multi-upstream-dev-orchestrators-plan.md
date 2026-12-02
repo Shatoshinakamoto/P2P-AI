@@ -1,6 +1,6 @@
 # Nodes serving several gateways, and Dev-Orchestrators (plan)
 
-Status: **accepted 2026-12-01, nothing built.** The maintainer answered every choice (section 8): O1 05:47Z (mode of
+Status: **accepted 2026-12-01; M0, M1a, and M1b built & verified 2026-12-01–2026-12-02; M1c–M12 planned.** The maintainer answered every choice (section 8): O1 05:47Z (mode of
 the Go gateway), O2 05:47Z (under 30B / 30B-600B / 600B+), O3 05:48Z (main first by default), O4 05:48Z (a multi-OS
 tool node fills a place in each OS), O5 05:48Z (signed-in account, one each, leases, standby list). Pheonix added Part F (the Dev-Orchestrator inside
 the P2P-AI IDE with the owner's own sandbox OSes) at 05:50Z; O6 answered 05:53Z (own sandboxes are extra, outside the caps), O7 05:54Z (the IDE bundles the Go gateway as a
@@ -504,4 +504,7 @@ full tools pool, and the relay list. Records go to `HistoryTest/`. PRs merge in 
 * **Troubleshooting (planned):** "standby" on the Upstreams page means the main upstream is busy or recently active;
   `resource_exhausted` from a node with several upstreams means its queue was full; "class refused" on the slot board
   means the measured model did not match the claim.
-* **Test evidence:** none yet (plan only). PC runs will be linked here as they happen.
+* **Test evidence:**
+  * **M0** (advert schema, shared vectors, parser catch-up): cloud [protocol `2026-12-01_082827Z_protocol_ec1fbbb`](../../HistoryTest/runs/2026-12-01_082827Z_protocol_ec1fbbb/RUN.md) (111/111 pass), [gateway `2026-12-01_082909Z_gateway_ec1fbbb`](../../HistoryTest/runs/2026-12-01_082909Z_gateway_ec1fbbb/RUN.md), [node-go `2026-12-01_083153Z_node-go_ec1fbbb`](../../HistoryTest/runs/2026-12-01_083153Z_node-go_ec1fbbb/RUN.md), and Windows PC `local-ci` [`2026-12-01_152405Z_local-ci_08dd58a`](../../HistoryTest/runs/2026-12-01_152405Z_local-ci_08dd58a/RUN.md) (4/4 pass).
+  * **M1a** (node upstream scheduler, bounded queues, model-load guard, heartbeat fields): cloud [`2026-12-02_000001Z_node-go_4a9ddce`](../../HistoryTest/runs/2026-12-02_000001Z_node-go_4a9ddce/RUN.md) (33 pass) and [`2026-12-02_000005Z_node-go_4a9ddce`](../../HistoryTest/runs/2026-12-02_000005Z_node-go_4a9ddce/RUN.md) (12 packages pass); Windows PC `local-ci` [`2026-12-02_000904Z_local-ci_0ffec26`](../../HistoryTest/runs/2026-12-02_000904Z_local-ci_0ffec26/RUN.md) + rerun [`2026-12-02_001430Z_local-ci_0ffec26`](../../HistoryTest/runs/2026-12-02_001430Z_local-ci_0ffec26/RUN.md) (all 4 PC checks pass).
+  * **M1b** (one session per upstream, per-upstream keys/pins/trust/work copies, `help_dev_orchestrators`): cloud [`2026-12-02_005232Z_node-go_75c3a9e`](../../HistoryTest/runs/2026-12-02_005232Z_node-go_75c3a9e/RUN.md) (63/63 pass, `-race -count=3`), [`2026-12-02_005234Z_node-go_75c3a9e`](../../HistoryTest/runs/2026-12-02_005234Z_node-go_75c3a9e/RUN.md) (12 packages pass, `go vet` clean), and post-merge full suite [`2026-12-02_033436Z_node-go_3452118`](../../HistoryTest/runs/2026-12-02_033436Z_node-go_3452118/RUN.md). Further PC runs for M1c–M12 will be linked here as they happen.

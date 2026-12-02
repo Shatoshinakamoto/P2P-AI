@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hermes Remote MCP &amp; Workspace Sync · P2P-AI</title>
+<meta name="description" content="Interactive 3D scene illustrating P2P-AI&#39;s file, workspace, agent, and Hermes MCP pipeline (GO_FILE_AGENT_HERMES_API Slices A-H) — resumable SHA-256 chunked uploads, clamd quarantine, signed workspace_materialize grants, hardened ZIP guards, supervised Node.js 22 --permission MCP host, arguments_sha256 write approvals, and Streamable HTTP /v1/projects/{id}/mcp.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Hermes Remote MCP &amp; Workspace Sync">
+<meta property="og:description" content="Interactive 3D scene illustrating P2P-AI&#39;s file, workspace, agent, and Hermes MCP pipeline (GO_FILE_AGENT_HERMES_API Slices A-H) — resumable SHA-256 chunked uploads, clamd quarantine, signed workspace_materialize grants, hardened ZIP guards, supervised Node.js 22 --permission MCP host, arguments_sha256 write approvals, and Streamable HTTP /v1/projects/{id}/mcp.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Visual Lab <span class="count">1</span></summary><ul><li><a href="../lab/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Inference &amp; Pipelines <span class="count">3</span></summary><ul><li><a href="../lab/mandatory-p2p-inference.html">Mandatory P2P Inference Routing</a></li><li><a href="../lab/distributed-tensor-pipeline.html">Distributed C++20 Tensor Pipeline</a></li><li><a href="../lab/nexus-parity-and-dual-router.html">NEXUS Parity Gate &amp; Dual Ollama/NEXUS Router</a></li></ul></details>
+<details class="side-group" open><summary>Networking &amp; Consensus <span class="count">3</span></summary><ul><li><a href="../lab/stun-nat-hole-punching.html">STUN / ICE NAT Hole Punching &amp; Relay Upgrade</a></li><li><a href="../lab/drafts-node-consensus.html">Project Drafts &amp; Cross-Node Workspace Sync</a></li><li><a href="../lab/ed25519-federation-hub-mesh.html">Ed25519 Federation Hub Mesh &amp; Universal Accounts</a></li></ul></details>
+<details class="side-group" open><summary>Isolation &amp; Scheduling <span class="count">4</span></summary><ul><li><a href="../lab/segmented-docker-sandbox.html">Segmented Docker &amp; Windows WFP Sandbox Isolation</a></li><li><a href="../lab/tandemforge-quorum-scheduler.html">Peer Scheduler, VRAM Ledger &amp; Multi-Upstream Quorum</a></li><li><a href="../lab/multi-upstream-dev-orchestrator.html">Multi-Upstream Nodes &amp; Dev-Orchestrators</a></li><li><a href="../lab/hermes-mcp-and-workspace-sync.html" aria-current="page">Hermes Remote MCP &amp; Workspace Sync</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Isolation &amp; Scheduling</span><span class="sep">/</span><span>Hermes Remote MCP &amp; Workspace Sync</span></p>
+<article class="content prose">
+<h1 id="hermes-remote-mcp--workspace-sync">Hermes Remote MCP &amp; Workspace Sync</h1>
+<div class="lab-embed" data-lab-scene="hermes-mcp-and-workspace-sync"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Real coding and document workflows need more than plain text prompts — they need safe file uploads, persistent workspaces, durable agent tool calls, and standard MCP integration for clients like <strong>Hermes</strong>. P2P-AI builds this entire pipeline without letting untrusted files or models touch the host OS:</p>
+<ol>
+<li><strong>Resumable Chunked Uploads (<code>POST /v1/uploads</code> -&gt; <code>PUT .../parts/{n}</code> -&gt; <code>/complete</code>):</strong> fixed server-chosen parts verified by per-part and whole-file SHA-256, content-sniffed against a strict extension allow-list (blocking HTML, SVG, and macro Office files), and optionally scanned through ClamAV (<code>INSTREAM</code>) while quarantined.</li>
+<li><strong>Signed Workspace Materialization &amp; Hardened ZIP Guard:</strong> the Go gateway sends a short-lived Ed25519 <code>workspace_materialize</code> grant to the Go node, which enforces strict path confinement and blocks ZIP traversal (<code>../</code>), symlinks, case-folded duplicates, XML DTDs (XXE), and zip bombs.</li>
+<li><strong>Supervised Node.js 22 MCP Host (<code>fs-workspace</code>):</strong> zero npm dependencies, embedded inside the Go node binary, executed under Node.js 22 <code>--permission</code> (read/write confined strictly to <code>workspace_root</code>, zero child processes, zero network).</li>
+<li><strong>Durable Agent Approvals &amp; Hermes Streamable HTTP MCP:</strong> agent write tools pause on SSE <code>tool.approval_required</code> until the owning key confirms the exact <code>arguments_sha256</code>; Hermes connects over <code>POST /v1/projects/{id}/mcp</code> bound to one API key, one project, and an explicit <code>read</code> or <code>write</code> access scope.</li>
+</ol>
+</div></aside>
+<h2 id="end-to-end-file-agent--hermes-mcp-flow">End-to-end file, agent &amp; Hermes MCP flow</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/eaa30abc9ba21670-dark.svg" title="Open the diagram at full size"><img src="../diagrams/eaa30abc9ba21670-dark.svg" alt="Chunked SHA-256 uploads, quarantine, workspace sync, supervised Node.js 22 MCP host, approvals, and Hermes HTTP MCP" loading="lazy"></a><a class="only-light" href="../diagrams/eaa30abc9ba21670-light.svg" title="Open the diagram at full size"><img src="../diagrams/eaa30abc9ba21670-light.svg" alt="Chunked SHA-256 uploads, quarantine, workspace sync, supervised Node.js 22 MCP host, approvals, and Hermes HTTP MCP" loading="lazy"></a></figure>
+<h2 id="integrity-approval-binding--optimistic-delta-cas-math">Integrity, approval binding &amp; optimistic delta CAS math</h2>
+<aside class="callout formula"><p class="callout-title">End-to-end cryptographic and concurrency invariants</p><div class="callout-body">
+<ol>
+<li><strong>Chunked upload integrity</strong> across <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> fixed-size parts <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mn>1</mn></msub><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><msub><mi>B</mi><mi>N</mi></msub></mrow><annotation encoding="application/x-tex">B_1, \dots, B_N</annotation></semantics></math></span> with declared byte size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi></mrow><annotation encoding="application/x-tex">L</annotation></semantics></math></span> and digest <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mtext>file</mtext></msub></mrow><annotation encoding="application/x-tex">H_{\text{file}}</annotation></semantics></math></span>:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">∀</mi><mi>k</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>1</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>N</mi><mo stretchy="false">}</mo><mo>:</mo><mtext>  </mtext><mtext>SHA256</mtext><mo stretchy="false">(</mo><msub><mi>B</mi><mi>k</mi></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>H</mi><mi>k</mi></msub><mo separator="true">,</mo><mspace width="2em"/><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mi mathvariant="normal">∣</mi><msub><mi>B</mi><mi>k</mi></msub><mi mathvariant="normal">∣</mi><mo>=</mo><mi>L</mi><mo separator="true">,</mo><mspace width="2em"/><mtext>SHA256</mtext><mo stretchy="false">(</mo><msub><mi>B</mi><mn>1</mn></msub><mo>∥</mo><mo>⋯</mo><mo>∥</mo><msub><mi>B</mi><mi>N</mi></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>H</mi><mtext>file</mtext></msub></mrow><annotation encoding="application/x-tex">\forall k \in \{1,\dots,N\}:\; \text{SHA256}(B_k) = H_k, \qquad \sum_{k=1}^{N} |B_k| = L, \qquad \text{SHA256}(B_1 \parallel \dots \parallel B_N) = H_{\text{file}}</annotation></semantics></math></span></div>
+<ol start="2">
+<li><strong>Human write-approval tamper binding</strong> (<code>POST /v1/agents/runs/{id}/approvals</code>): an approval executes tool call <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> only if the owning key submits digest <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mtext>sub</mtext></msub></mrow><annotation encoding="application/x-tex">h_{\text{sub}}</annotation></semantics></math></span> matching canonical tool arguments <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">A_c</annotation></semantics></math></span> <strong>and</strong> role/quota re-verification still succeeds:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Execute</mtext><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo><mtext>  </mtext><mo>⟺</mo><mtext>  </mtext><msub><mi>h</mi><mtext>sub</mtext></msub><mo>=</mo><mtext>SHA256</mtext><mo stretchy="false">(</mo><msub><mi>A</mi><mi>c</mi></msub><mo stretchy="false">)</mo><mtext>  </mtext><mo>∧</mo><mtext>  </mtext><mtext>OwnerKey</mtext><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo><mtext>  </mtext><mo>∧</mo><mtext>  </mtext><mtext>Role</mtext><mo stretchy="false">(</mo><mi>k</mi><mo separator="true">,</mo><mtext>proj</mtext><mo stretchy="false">)</mo><mo>∈</mo><mo stretchy="false">{</mo><mtext>owner</mtext><mo separator="true">,</mo><mtext>editor</mtext><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\text{Execute}(c) \iff h_{\text{sub}} = \text{SHA256}(A_c) \;\wedge\; \text{OwnerKey}(k) \;\wedge\; \text{Role}(k, \text{proj}) \in \{\text{owner}, \text{editor}\}</annotation></semantics></math></span></div>
+<ol start="3">
+<li><strong>Optimistic per-path delta commit</strong> (<code>POST /v1/projects/{id}/workspace/sync/delta</code>) from base manifest version <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">v_0</annotation></semantics></math></span> to current head <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>h</mi></msub></mrow><annotation encoding="application/x-tex">v_h</annotation></semantics></math></span>:</li>
+</ol>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Commit</mtext><mo stretchy="false">(</mo><mi mathvariant="normal">Δ</mi><mo stretchy="false">)</mo><mtext>  </mtext><mo>⟺</mo><mtext>  </mtext><mtext>Paths</mtext><mo stretchy="false">(</mo><mi mathvariant="normal">Δ</mi><mo stretchy="false">)</mo><mo>∩</mo><mtext>ChangedPaths</mtext><mo stretchy="false">(</mo><msub><mi>v</mi><mn>0</mn></msub><mo separator="true">,</mo><msub><mi>v</mi><mi>h</mi></msub><mo stretchy="false">)</mo><mo>=</mo><mi mathvariant="normal">∅</mi></mrow><annotation encoding="application/x-tex">\text{Commit}(\Delta) \iff \text{Paths}(\Delta) \cap \text{ChangedPaths}(v_0, v_h) = \emptyset</annotation></semantics></math></span></div>
+<p>If even one path overlaps, the entire delta aborts atomically with <code>409 Conflict</code> so no silent overwrite occurs.</p>
+</div></aside>
+<h2 id="delivered-slices-go_file_agent_hermes_api-ah">Delivered slices (<code>GO_FILE_AGENT_HERMES_API</code> A–H)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Slice</th>
+<th>Routes / Component</th>
+<th>Key Hardening</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A &amp; B</td>
+<td><code>/v1/uploads/*</code>, <code>/v1/artifacts/*</code>, <code>/v1/exports</code></td>
+<td>Fixed part sizes, SHA-256 per part, ClamAV <code>INSTREAM</code>, <code>Content-Disposition: attachment</code>, Range/ETag, <code>SHA256SUMS</code> ZIP</td>
+</tr>
+<tr>
+<td>C &amp; D</td>
+<td><code>/v1/projects/*</code>, <code>workspace_materialize</code>, <code>workspace_delta</code></td>
+<td>Owner/editor/viewer RBAC, expiring fetch grants, per-path optimistic delta merge</td>
+</tr>
+<tr>
+<td>E1–E3</td>
+<td><code>/v1/agents/runs/*</code>, <code>/approvals</code>, <code>/artifacts</code></td>
+<td>Append-only SSE event log (<code>Last-Event-ID</code>, <code>&lt;=1024</code> events), <code>arguments_sha256</code> lock, provenance-checked write artifacts</td>
+</tr>
+<tr>
+<td>F &amp; G</td>
+<td>Supervised Node 22 <code>fs-workspace</code>, <code>/v1/projects/{id}/mcp</code></td>
+<td>Embedded zero-npm JS, Node <code>--permission</code>, no DTD/XXE Office/ODF parser, read-only default MCP sessions (<code>8/key</code>, <code>256/gw</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout secure"><p class="callout-title">Security controls demonstrated</p><div class="callout-body">
+<ul>
+<li><strong>CWE-434 / CWE-79</strong>: content sniffing bound to extension allow-list rejects HTML, SVG, macro Office, and OLE/ActiveX uploads; document extractors refuse XML <code>&lt;!DOCTYPE</code> / <code>&lt;!ENTITY</code> (XXE).</li>
+<li><strong>CWE-22 / CWE-409</strong>: Go node archive extraction blocks <code>../</code> traversal, symlinks, case-folded collisions, encrypted/nested archives, and decompression-ratio zip bombs.</li>
+<li><strong>CWE-345 / CWE-362 / CWE-639</strong>: <code>arguments_sha256</code> binds write approvals against stale UI swaps; tool outputs return wrapped as <code>{&quot;untrusted&quot;: true}</code>; cross-tenant object IDs return uniform <code>404</code> (<code>OWASP API1</code>).</li>
+</ul>
+</div></aside>
+<h2 id="explore-more-scenes">Explore more scenes</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="mandatory-p2p-inference.html" data-scene-thumb="mandatory-p2p-inference"><span class="card-kicker">Inference &amp; Pipelines</span><span class="card-title">Mandatory P2P Inference Routing</span><span class="card-text">Interactive 3D scene showing P2P-AI's mandatory outbound-only inference path from client and web app through fixed-upstream ingress, Go Gateway (:8080/:8090), Ed25519-authenticated P2P node, and isolated provider Ollama — with fail-closed 503 behavior and zero direct fallback.</span></a><a class="card card-lab" href="distributed-tensor-pipeline.html" data-scene-thumb="distributed-tensor-pipeline"><span class="card-kicker">Inference &amp; Pipelines</span><span class="card-title">Distributed C++20 Tensor Pipeline</span><span class="card-text">Interactive 3D scene illustrating P2P-AI-Distributed/CPP pipeline parallelism — gateway-signed ExecutionPlan (P2PGPU-PLAN-V1), direct worker-to-worker mTLS Protocol v0.2 framed activations, micro-batch bubble fill/drain, and multi-slot KV isolation.</span></a><a class="card card-lab" href="nexus-parity-and-dual-router.html" data-scene-thumb="nexus-parity-and-dual-router"><span class="card-kicker">Inference &amp; Pipelines</span><span class="card-title">NEXUS Parity Gate &amp; Dual Ollama/NEXUS Router</span><span class="card-text">Interactive 3D scene illustrating ADR-038 (E1-E10) nexus_parity_gate.py greedy 6-prompt + tool-call verification against Ollama, reviewed parity-pass-list.json pinning, and ADR-039 Part G simultaneous dual routing (9router-style Ollama combos with RTK compression alongside NEXUS routing and signed mid-prompt injection relay).</span></a><a class="card card-lab" href="stun-nat-hole-punching.html" data-scene-thumb="stun-nat-hole-punching"><span class="card-kicker">Networking &amp; Consensus</span><span class="card-title">STUN / ICE NAT Hole Punching &amp; Relay Upgrade</span><span class="card-text">Interactive 3D scene of p2preach (ADR-026) and P2P-AI-Stuns (ADR-032) — RFC 5389 STUN external port discovery, symmetric NAT detection, relay/rendezvous candidate signaling, direct QUIC UDP hole punching, and end-to-end TLS upgrade.</span></a><a class="card card-lab" href="drafts-node-consensus.html" data-scene-thumb="drafts-node-consensus"><span class="card-kicker">Networking &amp; Consensus</span><span class="card-title">Project Drafts &amp; Cross-Node Workspace Sync</span><span class="card-text">Interactive 3D scene visualizing ADR-035 Project Drafts — copy-on-write manifest branching, isolated Linux/Windows node copies, delta commits, optimistic compare-and-swap promotion, SnapRefs garbage collection, and owner-gated flow-file protection.</span></a><a class="card card-lab" href="ed25519-federation-hub-mesh.html" data-scene-thumb="ed25519-federation-hub-mesh"><span class="card-kicker">Networking &amp; Consensus</span><span class="card-title">Ed25519 Federation Hub Mesh &amp; Universal Accounts</span><span class="card-text">Interactive 3D scene illustrating nested Federation Hubs (ADR-021/ADR-024), Ed25519 signed P2PFED-CMD-V1 envelopes, Universal Accounts (p2p-accounts :8081 OAuth PKCE/Passkeys/TOTP + encrypted memory-keyed visited copies, ADR-030), and opt-in Master Gateway / P2P-AI-Stuns (ADR-032/ADR-037).</span></a><a class="card card-lab" href="segmented-docker-sandbox.html" data-scene-thumb="segmented-docker-sandbox"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Segmented Docker &amp; Windows WFP Sandbox Isolation</span><span class="card-text">Interactive 3D scene illustrating P2P-AI's multi-ring container and host isolation — inhibit_ipv4 internal Docker bridges, zero-NIC p2psandbox Unix-socket runners, egress allowlist proxies, and Windows p2p-winbox-codex top-sublayer WFP loopback/outbound blocks.</span></a><a class="card card-lab" href="tandemforge-quorum-scheduler.html" data-scene-thumb="tandemforge-quorum-scheduler"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Peer Scheduler, VRAM Ledger &amp; Multi-Upstream Quorum</span><span class="card-text">Interactive 3D scene modeling P2P-AI's deterministic Go Gateway scheduler (0–120 score breakdown, per-device VRAM + KV reservation, quarantine/busy separation, failover wait) alongside multi-upstream node slot arbitration (main-first vs. parallel weights) and TandemForge cluster placement.</span></a><a class="card card-lab" href="multi-upstream-dev-orchestrator.html" data-scene-thumb="multi-upstream-dev-orchestrator"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Multi-Upstream Nodes &amp; Dev-Orchestrators</span><span class="card-text">Interactive 3D scene illustrating ADR-039 M0/M1a/M1b — one Go node serving multiple gateways and personal Dev-Orchestrators with main-first vs. parallel weighted round-robin, reserve_for_main, standby model-load guards, per-upstream Ed25519 keys/pins/workdirs, and capped Big/Medium/Small + 4-OS tool slot pools.</span></a><a class="card card-lab" href="hermes-mcp-and-workspace-sync.html" data-scene-thumb="hermes-mcp-and-workspace-sync"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Hermes Remote MCP &amp; Workspace Sync</span><span class="card-text">Interactive 3D scene illustrating P2P-AI's file, workspace, agent, and Hermes MCP pipeline (GO_FILE_AGENT_HERMES_API Slices A-H) — resumable SHA-256 chunked uploads, clamd quarantine, signed workspace_materialize grants, hardened ZIP guards, supervised Node.js 22 --permission MCP host, arguments_sha256 write approvals, and Streamable HTTP /v1/projects/{id}/mcp.</span></a></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/multi-upstream-dev-orchestrator.html"><span>Previous</span>Multi-Upstream Nodes &amp; Dev-Orchestrators</a><span></span></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#end-to-end-file-agent--hermes-mcp-flow">End-to-end file, agent &amp; Hermes MCP flow</a></li><li class="toc-l2"><a href="#integrity-approval-binding--optimistic-delta-cas-math">Integrity, approval binding &amp; optimistic delta CAS math</a></li><li class="toc-l2"><a href="#delivered-slices-go_file_agent_hermes_api-ah">Delivered slices (GO_FILE_AGENT_HERMES_API A–H)</a></li><li class="toc-l2"><a href="#explore-more-scenes">Explore more scenes</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Architecture guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../api/index.html">HTTP API overview</a><a href="../api/gateway.html">Gateway API</a><a href="../api/accounts.html">Accounts API</a><a href="../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../reference/index.html">Reference docs</a><a href="../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

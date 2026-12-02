@@ -1,0 +1,108 @@
+---
+title: Federation Hub, Universal Accounts & NEXUS Parity Gate
+description: Probe live Universal Accounts (p2p-accounts :8081) OIDC/JWKS discovery, inspect Federation Hub (:8082) identity and cluster status on loopback, enable public-node reputation and canary checks, and run the ADR-038 E3 NEXUS parity gate against Ollama.
+group: Operations, C++ & Agents
+order: 50
+---
+# Federation Hub, Universal Accounts &amp; NEXUS Parity Gate
+
+Walk through three production-track subsystems of P2P-AI on your local loopback interface: **Universal Accounts** (`p2p-accounts` `:8081`, ADR-030), **Federation Hub** (`:8082` + `:8080` monitor/admin APIs, ADR-024), and the **NEXUS Engine Parity Gate** (`scripts/nexus_parity_gate.py`, ADR-038 `E3`).
+
+:::plain In plain English
+You can inspect all three services without risking any production data:
+1. Hit `p2p-accounts` (`:8081`) for its RFC 8414 OAuth 2.0 metadata and Ed25519 JWKS public key.
+2. Query your local Go Gateway (`:8080`) or Federation Hub (`:8082`) for hub identity, cluster membership, and 24-hour reliability scores.
+3. Run `scripts/nexus_parity_gate.py` locally to see how P2P-AI proves greedy token and tool-call parity before allowing `nexus-runtime` to serve a model.
+:::
+
+::::step Verify `p2p-accounts` (:8081) health, OAuth metadata, and Ed25519 JWKS
+When `cmd/p2p-accounts` is running on loopback (`http://127.0.0.1:8081`), test its public unauthenticated discovery routes directly — notice accounts exposes `/healthz` (not `/health`), RFC 8414 metadata at `/.well-known/oauth-authorization-server`, and its EdDSA public signing key at `/v1/keys`:
+
+```live GET accounts /healthz
+```
+
+```live GET accounts /.well-known/oauth-authorization-server
+```
+
+```live GET accounts /v1/keys
+```
+
+:::tabs
+```sh title="curl (all three accounts discovery endpoints)"
+curl -s http://127.0.0.1:8081/healthz
+curl -s http://127.0.0.1:8081/.well-known/oauth-authorization-server | jq '{issuer, code_challenge_methods_supported, scopes_supported, access_token_lifetime}'
+curl -s http://127.0.0.1:8081/v1/keys | jq '.keys[] | {kty, crv, alg, kid}'
+```
+
+```sh title="Run Go accounts unit & OAuth PKCE/Passkey tests"
+cd P2P-AI-Gateways/Go
+go test ./internal/accounts/... -race -v
+```
+:::
+::::
+
+::::step Inspect Federation Hub (:8082) identity and `:8080` monitor/admin cluster routes
+On a gateway running with `GATEWAY_FEDERATION_HUB=on`, query the hub listener's public identity endpoint (note: production hubs enforce HTTPS on `:8082`), and use either `GATEWAY_ADMIN_KEY` or a least-privilege **`monitor`** key on `:8080` to inspect hub status, members, and clusters:
+
+```live GET federation /health
+```
+
+```live GET federation /v1/member/identity
+```
+
+```live GET gateway /v1/admin/federation/members token
+```
+
+```live GET gateway /v1/admin/federation/clusters token
+```
+
+:::tabs
+```sh title="Run segmented Docker federation smoke (52 checks)"
+python3 scripts/p2p.py docker-federation --node-lang go
+```
+
+```sh title="Enable public-node reputation, canaries & credits on a gateway"
+export GATEWAY_NODE_REQUIRE_APPROVAL=true
+export GATEWAY_NODE_TRUST=public
+export GATEWAY_REPUTATION=on
+export GATEWAY_CANARY_FILE=/data/canaries.json
+export GATEWAY_CANARY_EVERY=50
+export GATEWAY_CREDITS=on
+export GATEWAY_CREDITS_HOLD_DAYS=7
+```
+:::
+
+You can also open our standalone zero-mock [Accounts, Federation &amp; Hub Inspector](../examples/accounts-and-federation.html) web app on loopback to view Gateway, Accounts, and Federation side by side.
+::::
+
+::::step Verify the ADR-038 E3 NEXUS Parity Gate (`scripts/nexus_parity_gate.py`)
+`nexus-proxy` fronts Ollama for every model (`E1a`/`E1b`), whereas the native `nexus-runtime` only serves models that pass all 6 greedy prompts (`temperature=0`, `top_k=1`, `seed=42`, 32 tokens) plus the `get_weather` tool-call check and enter `deploy/nexus/parity-pass-list.json` via a reviewed PR. Run the gate's self-test suite and validate the current pass list:
+
+:::tabs
+```sh title="Run parity gate unit tests & check pass list"
+python3 -I -m unittest scripts/test_nexus_parity_gate.py -v
+python3 -I scripts/nexus_parity_gate.py check deploy/nexus/parity-pass-list.json
+```
+
+```sh title="Run live parity comparison against local Ollama & nexus-runtime"
+python3 -I scripts/nexus_parity_gate.py run \
+  --model qwen2.5:0.5b \
+  --runtime-model qwen2.5-0.5b-q8_0 \
+  --runtime-url http://127.0.0.1:11436 \
+  --out /tmp/parity-qwen.json
+```
+
+```sh title="Run Go node & gateway parity-list verification tests"
+cd P2P-AI-Nodes/Go && go test ./internal/node -run Parity -race -v
+cd ../../P2P-AI-Gateways/Go && go test ./internal/gateway -run Parity -race -v
+```
+:::
+::::
+
+:::secure Always check gateway-side confirmation, never trust self-claims
+1. **Monitor keys (`NIST AC-6`):** Create a `monitor`-role key for dashboards so read-only UIs can only call the 4 federation `GET` routes and receive `403` on all write/admin endpoints.
+2. **Parity gate fail-closed (`CWE-636`, `CWE-807`):** A node advertising `nexus.parity_models` grants nothing unless the gateway's own `GATEWAY_NEXUS_PARITY_LIST_FILE` confirms the exact `(model, ollama_sha256, engine_version)` tuple and unexpired date (`<= 180 d`).
+3. **Master opt-in (`ADR-037`):** `GATEWAY_MASTER` defaults to `off` and node `serve_master` defaults to `false`; enabling master sharing is always an explicit operator choice.
+:::
+
+Explore the interactive 3D scenes: [Ed25519 Federation Hub Mesh](../lab/ed25519-federation-hub-mesh.html) · [NEXUS Parity Gate &amp; Dual Router](../lab/nexus-parity-and-dual-router.html).

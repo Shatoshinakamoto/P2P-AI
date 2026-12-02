@@ -24,6 +24,13 @@ P2P-AI is **in active pre-release development**. The core Go gateway, outbound P
 
 </div>
 
+## Cross-track roadmap index (`P#`, `M#`, and `E#` series)
+
+Looking for the disaggregated ADR milestone ledgers — **ADR-039** Multi-Upstream &amp; Dev-Orchestrators (`M0`, `M1a`–`M1c`, `M2`–`M12`), **ADR-038** NEXUS Engine Runtime (`E0a`–`E11`), **ADR-032/037** Master Gateway &amp; P2P-AI-Stuns (Phases 1–6 &amp; `M1`–`M7`), and the live **C++20 Distributed Runtime** `TODO.md` counts? Open [Milestones &amp; `M`-Variant Roadmaps](milestones-and-m-variants.html).
+
+```gen roadmap-tracks
+```
+
 ## Canonical status summary (`NEXT_TODO.md`, `MASTER-TODO.md`, `STATUS.md`, C++ `M0`–`M8`)
 
 ```gen roadmap-summary

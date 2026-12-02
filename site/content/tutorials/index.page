@@ -1,6 +1,6 @@
 ---
 title: Interactive Tutorials
-description: Six step-by-step follow-along tutorials for P2P-AI — starting the segmented P2P Docker stack, building a loopback web client, streaming OpenAI/Ollama chat, inspecting peer health and scheduler placement, building the C++20 distributed runtime, and running sandboxed agent workspaces.
+description: Eight step-by-step follow-along tutorials for P2P-AI — starting the segmented P2P Docker stack, building a loopback web client, streaming OpenAI/Ollama chat, inspecting peer health and scheduler placement, building the C++20 distributed runtime, running sandboxed agent workspaces, configuring multi-upstream Go nodes, and operating Federation Hubs, Universal Accounts, and the NEXUS parity gate.
 ---
 # Interactive Tutorials ({{tutorials.count}} hands-on guides)
 

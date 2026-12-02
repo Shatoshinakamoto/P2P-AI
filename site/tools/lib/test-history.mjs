@@ -3,7 +3,9 @@
  * Purpose: Parse `HistoryTest/INDEX.csv` and all `1,546+` archived run folders
  *          under `HistoryTest/runs/` to build the public P2P-AI TestHistory
  *          archive pages and the scrubbed JSON dataset (`assets/history-runs.json`)
- *          consumed by the client-side `assets/history-explorer.js`.
+ *          consumed by the client-side `assets/history-explorer.js` — including
+ *          scrubbed `RUN.md` scope/results excerpts and archived artifact filenames
+ *          for inline expandable run cards.
  *
  * Inputs:  `HistoryTest/INDEX.csv` and `HistoryTest/runs/<id>/{RUN.md,command.txt,
  *          manifest.json,INVALID.md}` (read only).
@@ -20,6 +22,7 @@
  *   - CWE-79 (XSS): all emitted HTML values are escaped via `esc`/`escAttr`.
  *   - CWE-200 / CWE-532: mandatory `scrubText()` redaction and bounded field
  *     slices; raw unredacted logs are never published.
+ *   - CWE-400: compact JSON schema caps excerpt lengths and artifact lists per run.
  *   - Honest evidence: runs carrying `INVALID.md` are always flagged as `invalid`.
  *
  * Dependencies: Node standard library (`fs`, `path`), `./md.mjs`, `./scrub.mjs`.
@@ -31,7 +34,7 @@ import { esc, escAttr } from './md.mjs';
 import { scrubText } from './scrub.mjs';
 
 /** Recognise P2P-AI ADR, phase, gate, and requirement IDs referenced in RUN.md. */
-const TASK_RE = /\b(?:ADR-\d{3}|P[0-4]\.\d+|G[0-9]\b|R-\d{3}|U[1-4]\b|M[0-8][a-z]?\b)/g;
+const TASK_RE = /\b(?:ADR-\d{3}|P[0-4]\.\d+|G[0-9]\b|R-\d{3}|U[1-4]\b|M[0-9][0-2]?[a-z]?\b|E[0-9][0-1]?[a-z]?\b)/g;
 
 /** Parse one RFC-4180 CSV line cleanly (handles quoted fields and escaped quotes). */
 function parseCsvLine(line) {
@@ -54,6 +57,45 @@ function parseCsvLine(line) {
   }
   out.push(cur);
   return out;
+}
+
+/**
+ * Extract scrubbed compact metadata (`what`, `results`, `duration`) from `RUN.md`.
+ * Security: every returned field passes through `scrubText()` and is strictly length-bounded (CWE-200, CWE-400).
+ */
+function parseRunMdMeta(rawMd) {
+  const lines = rawMd.replace(/\r\n/g, '\n').split('\n');
+  let duration = '';
+  let section = '';
+  const whatParts = [];
+  const resParts = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!duration && trimmed.startsWith('- **Date (UTC) / duration:**')) {
+      const dm = /\/\s*(.+)$/.exec(trimmed);
+      if (dm && dm[1].trim() && dm[1].trim() !== 'not recorded') {
+        duration = dm[1].trim().slice(0, 32);
+      }
+      continue;
+    }
+    if (trimmed.startsWith('## ')) {
+      const heading = trimmed.slice(3).trim().toLowerCase();
+      if (heading.startsWith('what was tested')) section = 'what';
+      else if (heading.startsWith('results')) section = 'results';
+      else section = '';
+      continue;
+    }
+    if (!section || !trimmed || trimmed.startsWith('```') || trimmed.startsWith('Check this folder:')) continue;
+    if (section === 'what' && whatParts.length < 2) whatParts.push(trimmed);
+    else if (section === 'results' && resParts.length < 2) resParts.push(trimmed);
+  }
+
+  return {
+    duration: scrubText(duration).slice(0, 32),
+    what: scrubText(whatParts.join(' ')).replace(/\s+/g, ' ').slice(0, 200),
+    results: scrubText(resParts.join(' ')).replace(/\s+/g, ' ').slice(0, 220),
+  };
 }
 
 /**
@@ -120,19 +162,25 @@ export function loadTestHistory(repo) {
       : '';
 
     let filesCount = 0;
+    let artifactFiles = [];
     const manifestPath = join(abs, 'manifest.json');
     if (existsSync(manifestPath)) {
       try {
         const mj = JSON.parse(readFileSync(manifestPath, 'utf8'));
-        filesCount = Object.keys(mj.files || {}).length;
+        const keys = Object.keys(mj.files || {}).sort();
+        filesCount = keys.length;
+        // SECURITY: scrub artifact filenames and cap count per run to keep JSON compact (CWE-200, CWE-400).
+        artifactFiles = keys.slice(0, 12).map((k) => scrubText(k).slice(0, 96));
       } catch { /* ignore malformed manifest */ }
     }
 
     let tasks = [];
+    let runMeta = { duration: '', what: '', results: '' };
     const runMdPath = join(abs, 'RUN.md');
     if (existsSync(runMdPath)) {
       const md = readFileSync(runMdPath, 'utf8');
       tasks = [...new Set(md.match(TASK_RE) || [])].slice(0, 12);
+      runMeta = parseRunMdMeta(md);
     }
 
     // SECURITY/honesty: INVALID.md overrides any missing/recorded verdict.
@@ -146,6 +194,10 @@ export function loadTestHistory(repo) {
       command,
       invalidNote,
       filesCount,
+      artifactFiles,
+      duration: runMeta.duration,
+      what: runMeta.what,
+      results: runMeta.results,
       tasks,
     });
   }
@@ -175,21 +227,28 @@ export function loadTestHistory(repo) {
     total: runs.length,
     verdicts,
     areas: areas.map((a) => ({ area: a.area, total: a.total, pass: a.pass, fail: a.fail })),
-    runs: runs.map((r) => ({
-      id: r.id,
-      d: r.date.slice(0, 10),
-      a: r.area,
-      c: r.commit,
-      m: r.machine,
-      v: r.verdict,
-      p: r.passed,
-      f: r.failed,
-      s: r.summary.slice(0, 220),
-      cmd: r.command,
-      fc: r.filesCount,
-      inv: r.invalidNote,
-      t: r.tasks,
-    })),
+    runs: runs.map((r) => {
+      const entry = {
+        id: r.id,
+        d: r.date.slice(0, 10),
+        a: r.area,
+        c: r.commit,
+        m: r.machine,
+        v: r.verdict,
+        p: r.passed,
+        f: r.failed,
+        s: r.summary.slice(0, 220),
+        cmd: r.command,
+        fc: r.filesCount,
+        t: r.tasks,
+      };
+      if (r.invalidNote) entry.inv = r.invalidNote;
+      if (r.duration) entry.du = r.duration;
+      if (r.what) entry.w = r.what;
+      if (r.results) entry.rs = r.results;
+      if (r.artifactFiles.length) entry.fl = r.artifactFiles;
+      return entry;
+    }),
   };
 
   return { runs, verdicts, areas, clientJson: JSON.stringify(clientData) };
@@ -210,7 +269,7 @@ export function testHistoryGenerators(ctx) {
 
     'history-explorer': () => `<div class="history-app" data-history-explorer data-repo-url="${escAttr(ctx.repoUrl)}">` +
       `<div class="filter-bar">` +
-      `<input type="search" data-h-search placeholder="Filter by run ID, commit SHA, area, ADR/gate (ADR-035, tandemforge, gateway) or summary…" aria-label="Search HistoryTest runs">` +
+      `<input type="search" data-h-search placeholder="Filter by run ID, commit SHA, area, ADR/gate (ADR-039, sharded, nexus) or RUN.md text…" aria-label="Search HistoryTest runs">` +
       `<select data-h-area aria-label="Filter by area"><option value="all">All areas (${th.areas.length})</option>` +
       th.areas.map((a) => `<option value="${escAttr(a.area)}">${esc(a.area)} (${a.total})</option>`).join('') +
       `</select>` +

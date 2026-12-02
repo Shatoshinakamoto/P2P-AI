@@ -5,19 +5,24 @@
  *            - `STATUS.md` (dated verification headlines)
  *            - `docs/MASTER-TODO.md` (section-level completed/partial/open task census)
  *            - `P2P-AI-Distributed/CPP/docs/ROADMAP.md` (`M0`–`M8` distributed runtime milestones)
+ *            - `P2P-AI-Distributed/CPP/docs/TODO.md` (live C++20 distributed checklist counts)
+ *            - `docs/features/multi-upstream-dev-orchestrators-plan.md` (`ADR-039` `M0`, `M1a`–`M1c`, `M2`–`M12`)
+ *            - `docs/features/nexus-network-runtime-plan.md` & `docs/features/nexus-parity-gate.md` (`ADR-038` `E0a`–`E11`)
+ *            - `docs/features/master-gateway-design.md` (`ADR-032`/`ADR-037` Phases 1–6 & `M1`–`M7` decisions)
  *          Produces structured status counts and CSP-safe HTML generators
- *          (`roadmap-summary`, `roadmap-phases`) for the public Roadmap section.
+ *          (`roadmap-summary`, `roadmap-phases`, `roadmap-m-variants`) for the public Roadmap section.
  *
- * Inputs:  `NEXT_TODO.md`, `STATUS.md`, `docs/MASTER-TODO.md`,
- *          `P2P-AI-Distributed/CPP/docs/ROADMAP.md` (read only).
- * Outputs: `{ phases, masterSections, cppMilestones, statusUpdates, gates, totals }`
- *          plus `STATUS` vocabulary and `roadmapGenerators(ctx)`.
+ * Inputs:  Fixed repository-relative Markdown files (read only).
+ * Outputs: `{ phases, masterSections, cppMilestones, cppTodoSections, cppTodoTotals,
+ *             adr039Phases, adr039Totals, adr038Phases, adr038Totals, parityNote,
+ *             masterPhases, masterPhaseTotals, masterDecisions, statusUpdates,
+ *             gates, totals, masterTotals }` plus `STATUS` vocabulary and `roadmapGenerators(ctx)`.
  *
  * Trust boundary: repository markdown files may include developer notes or local
  *          references; every string emitted to HTML passes through `scrubText()`.
  *
  * Security controls:
- *   - CWE-22: reads only four fixed repository-relative Markdown paths.
+ *   - CWE-22: reads only fixed repository-relative Markdown paths.
  *   - CWE-79 / CSP (`style-src 'self'`): all text escaped with `esc`/`escAttr`;
  *     stacked progress bars use SVG attributes and CSS classes, zero inline styles.
  *   - CWE-200: `scrubText()` applied to all extracted headings, items, and notes.
@@ -56,7 +61,27 @@ function boxStatus(mark) {
   return 'planned';
 }
 
-/** Parse `NEXT_TODO.md` into `P0`–`P4` phases (plus Section 0 architecture gates) and G0–G9 gates. */
+/** Strip Markdown formatting (`**`, `` ` ``, `[label](url)`) cleanly for plain table display. */
+function cleanMd(s) {
+  return String(s || '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Count status totals across items carrying `.status`. */
+function countStatuses(items) {
+  const c = { verified: 0, partial: 0, planned: 0, blocked: 0, total: items.length };
+  for (const it of items) {
+    if (it.status in c) c[it.status] += 1;
+    else c.planned += 1;
+  }
+  return c;
+}
+
+/** Parse `NEXT_TODO.md` into `P0`–`P4` phases and G0–G9 gates. */
 function parseNextTodo(text) {
   const phases = [];
   const gates = [];
@@ -64,7 +89,6 @@ function parseNextTodo(text) {
   let curSub = '';
 
   for (const line of text.split('\n')) {
-    // Match `## 2. P0 — ...`, `## 3. P1 — ...`, `## 4. P2 — ...`, `## 5. P3 — ...`, `## 6. P4 — ...`
     const pm = /^##\s+(?:\d+\.\s+)?(P[0-4])\s+[—–-]\s+(.+)$/.exec(line);
     if (pm) {
       curPhase = { id: pm[1], title: pm[2].trim(), items: [], counts: { verified: 0, partial: 0, planned: 0 } };
@@ -72,7 +96,6 @@ function parseNextTodo(text) {
       curSub = '';
       continue;
     }
-    // Stop collecting phase checkboxes once we reach Section 7+ (gates / profiles).
     if (/^##\s+[7-9]\./.test(line)) {
       curPhase = null;
       curSub = '';
@@ -93,7 +116,6 @@ function parseNextTodo(text) {
       }
     }
 
-    // Parse G0..G9 release gate table rows: `| G0 | Static/unit | ... | Yes |`
     const gm = /^\|\s*(G\d)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|/.exec(line);
     if (gm) {
       gates.push({ id: gm[1].trim(), level: gm[2].trim(), proof: gm[3].trim(), blocks: gm[4].trim() });
@@ -140,10 +162,167 @@ function parseCppRoadmap(text) {
     if (!cur) continue;
     const gm = /^Goal:\s*(.+)$/.exec(line.trim());
     if (gm) { cur.goal = gm[1].trim(); continue; }
+    if (cur.goal === '' && line.trim() && !line.trim().startsWith('Deliverables:') && !line.trim().startsWith('Topology:') && !line.trim().startsWith('-') && !line.trim().startsWith('GPU ')) {
+      cur.goal = line.trim();
+      continue;
+    }
     const dm = /^-\s+(.+)$/.exec(line.trim());
     if (dm) cur.deliverables.push(dm[1].trim());
   }
   return milestones;
+}
+
+/** Parse `P2P-AI-Distributed/CPP/docs/TODO.md` live checklist sections and counts. */
+function parseCppTodo(text) {
+  const sections = [];
+  let cur = null;
+  for (const line of text.split('\n')) {
+    const hm = /^##\s+(.+)$/.exec(line);
+    if (hm) {
+      cur = { title: hm[1].trim(), verified: 0, partial: 0, planned: 0, total: 0, items: [] };
+      sections.push(cur);
+      continue;
+    }
+    if (!cur) continue;
+    const bm = /^-\s+\[([ xX~])\]\s+(.+)$/.exec(line);
+    if (bm) {
+      const status = boxStatus(bm[1]);
+      cur[status] += 1;
+      cur.total += 1;
+      cur.items.push({ status, text: cleanMd(bm[2]) });
+    }
+  }
+  return sections.filter((s) => s.total > 0);
+}
+
+/** Parse `docs/features/multi-upstream-dev-orchestrators-plan.md` Section 7 (`ADR-039` M0, M1a–M1c, M2–M12). */
+function parseAdr039Phases(text) {
+  const phases = [];
+  let inSection = false;
+  for (const line of text.split('\n')) {
+    if (/^##\s+7\.\s+Phases/.test(line)) { inSection = true; continue; }
+    if (inSection && /^##\s+/.test(line)) break;
+    if (!inSection) continue;
+    const m = /^\|\s*(M\d+[a-z]?)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|/.exec(line);
+    if (!m) continue;
+    const id = m[1].trim();
+    const rawWhat = m[2].trim();
+    const repos = cleanMd(m[3]);
+    const needs = cleanMd(m[4]);
+
+    // Expand M1 into its explicit sub-milestones (M1a, M1b, M1c) recorded in the Split text.
+    if (id === 'M1' && rawWhat.includes('M1a') && rawWhat.includes('M1b') && rawWhat.includes('M1c')) {
+      const subRe = /\*\*(M1[abc])\*\*\s*([\s\S]*?)(?=;\s*\*\*M1[abc]\*\*|$)/g;
+      let sm;
+      while ((sm = subRe.exec(rawWhat)) !== null) {
+        const subId = sm[1];
+        const rawDesc = sm[2].trim().replace(/;+$/, '');
+        const desc = cleanMd(rawDesc);
+        const built = /built\s+\d{4}-\d{2}-\d{2}/i.test(rawDesc);
+        phases.push({
+          id: subId,
+          what: desc,
+          repos,
+          needs: subId === 'M1a' ? needs : (subId === 'M1b' ? 'M1a' : 'M1b'),
+          status: built ? 'verified' : 'planned',
+        });
+      }
+      continue;
+    }
+
+    const built = /\*\*Built\s+\d{4}-\d{2}-\d{2}/i.test(rawWhat) || /built\s+\d{4}-\d{2}-\d{2}/i.test(rawWhat);
+    phases.push({
+      id,
+      what: cleanMd(rawWhat),
+      repos,
+      needs,
+      status: built ? 'verified' : 'planned',
+    });
+  }
+  return phases;
+}
+
+/** Parse `docs/features/nexus-network-runtime-plan.md` Section 8 (`ADR-038` E0a–E11). */
+function parseAdr038Phases(text) {
+  const phases = [];
+  let inSection = false;
+  for (const line of text.split('\n')) {
+    if (/^##\s+8\.\s+Phases/.test(line)) { inSection = true; continue; }
+    if (inSection && /^##\s+/.test(line)) break;
+    if (!inSection) continue;
+    // Note: rows may contain escaped pipes `\|` inside code spans; split safely on unescaped `|`.
+    if (!line.startsWith('|')) continue;
+    const cells = [];
+    let cur = '';
+    for (let i = 1; i < line.length; i += 1) {
+      if (line[i] === '\\' && line[i + 1] === '|') { cur += '|'; i += 1; }
+      else if (line[i] === '|') { cells.push(cur.trim()); cur = ''; }
+      else cur += line[i];
+    }
+    if (cells.length < 4 || !/^E\d+[a-z]?$/.test(cells[0])) continue;
+    const id = cells[0];
+    const rawWhat = cells[1];
+    const repos = cleanMd(cells[2]);
+    const needs = cleanMd(cells[3]);
+    let status = 'planned';
+    if (id === 'E0a' || /\*\*Built\s+\d{4}-\d{2}-\d{2}/i.test(rawWhat)) status = 'verified';
+    phases.push({ id, what: cleanMd(rawWhat), repos, needs, status });
+  }
+  return phases;
+}
+
+/** Parse `docs/features/master-gateway-design.md` Section 7 (Phases 1–6) and Section 8 (M1–M7 decisions). */
+function parseMasterGateway(text) {
+  const phases = [];
+  const decisions = [];
+  let section = '';
+  for (const line of text.split('\n')) {
+    if (/^##\s+7\.\s+Phases/.test(line)) { section = 'phases'; continue; }
+    if (/^##\s+8\.\s+Decisions/.test(line)) { section = 'decisions'; continue; }
+    if (/^##\s+/.test(line)) { section = ''; continue; }
+
+    if (section === 'phases') {
+      const m = /^\|\s*(\d+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|/.exec(line);
+      if (!m) continue;
+      const num = m[1].trim();
+      const rawStatus = cleanMd(m[4]);
+      let status = 'planned';
+      if (/^built\b|built and merged/i.test(rawStatus)) status = 'verified';
+      else if (/needs\b/i.test(rawStatus)) status = 'blocked';
+      phases.push({
+        id: `Phase ${num}`,
+        what: cleanMd(m[2]),
+        where: cleanMd(m[3]),
+        note: rawStatus,
+        status,
+      });
+    } else if (section === 'decisions') {
+      const m = /^\|\s*(M\d+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|/.exec(line);
+      if (!m) continue;
+      const id = m[1].trim();
+      let chosen = cleanMd(m[3]);
+      if (id === 'M1') {
+        chosen += ' (Updated 2026-11-30 by ADR-037: switched to opt-in, GATEWAY_MASTER=off by default)';
+      } else if (id === 'M5') {
+        chosen += ' (Updated 2026-11-30 by ADR-037: serve_master default changed to false / opt-in)';
+      }
+      decisions.push({
+        id,
+        question: cleanMd(m[2]),
+        chosen,
+        alternative: cleanMd(m[4]),
+      });
+    }
+  }
+  return { phases, decisions };
+}
+
+/** Extract concise status line from `docs/features/nexus-parity-gate.md`. */
+function parseParityNote(text) {
+  for (const line of text.split('\n')) {
+    if (line.startsWith('Status:')) return cleanMd(line.slice(7));
+  }
+  return '';
 }
 
 /** Parse dated milestone headlines from `STATUS.md`. */
@@ -164,6 +343,13 @@ export function loadRoadmap(repo) {
   const { phases, gates } = parseNextTodo(readScrubbed(repo, 'NEXT_TODO.md'));
   const masterSections = parseMasterTodo(readScrubbed(repo, 'docs/MASTER-TODO.md'));
   const cppMilestones = parseCppRoadmap(readScrubbed(repo, 'P2P-AI-Distributed/CPP/docs/ROADMAP.md'));
+  const cppTodoSections = parseCppTodo(readScrubbed(repo, 'P2P-AI-Distributed/CPP/docs/TODO.md'));
+  const adr039Phases = parseAdr039Phases(readScrubbed(repo, 'docs/features/multi-upstream-dev-orchestrators-plan.md'));
+  const adr038Phases = parseAdr038Phases(readScrubbed(repo, 'docs/features/nexus-network-runtime-plan.md'));
+  const parityNote = parseParityNote(readScrubbed(repo, 'docs/features/nexus-parity-gate.md'));
+  const { phases: masterPhases, decisions: masterDecisions } = parseMasterGateway(
+    readScrubbed(repo, 'docs/features/master-gateway-design.md'),
+  );
   const statusUpdates = parseStatusHeadlines(readScrubbed(repo, 'STATUS.md'));
 
   const totals = { verified: 0, partial: 0, planned: 0, total: 0 };
@@ -182,11 +368,33 @@ export function loadRoadmap(repo) {
     masterTotals.total += s.total;
   }
 
+  const cppTodoTotals = { verified: 0, partial: 0, planned: 0, total: 0 };
+  for (const s of cppTodoSections) {
+    cppTodoTotals.verified += s.verified;
+    cppTodoTotals.partial += s.partial;
+    cppTodoTotals.planned += s.planned;
+    cppTodoTotals.total += s.total;
+  }
+
+  const adr039Totals = countStatuses(adr039Phases);
+  const adr038Totals = countStatuses(adr038Phases);
+  const masterPhaseTotals = countStatuses(masterPhases);
+
   return {
     phases,
     gates,
     masterSections,
     cppMilestones,
+    cppTodoSections,
+    cppTodoTotals,
+    adr039Phases,
+    adr039Totals,
+    adr038Phases,
+    adr038Totals,
+    parityNote,
+    masterPhases,
+    masterPhaseTotals,
+    masterDecisions,
     statusUpdates,
     totals,
     masterTotals,
@@ -195,7 +403,7 @@ export function loadRoadmap(repo) {
 
 /** Render a CSP-safe stacked SVG progress bar (zero inline styles). */
 function phaseBar(counts, label) {
-  const keys = ['verified', 'partial', 'planned'];
+  const keys = ['verified', 'partial', 'blocked', 'planned'];
   const total = keys.reduce((n, k) => n + (counts[k] || 0), 0) || 1;
   let x = 0;
   let rects = '';
@@ -220,7 +428,7 @@ function badge(key) {
   return s ? `<span class="status status-${s.key}" title="${escAttr(s.help)}">${esc(s.label)}</span>` : '';
 }
 
-/** Build-time HTML generators for the Roadmap section (`roadmap-summary`, `roadmap-phases`). */
+/** Build-time HTML generators for the Roadmap section (`roadmap-summary`, `roadmap-phases`, `roadmap-m-variants`). */
 export function roadmapGenerators(ctx) {
   const rm = ctx.roadmap;
 
@@ -232,8 +440,9 @@ export function roadmapGenerators(ctx) {
         `<span class="stat"><b>${rm.phases.length}</b> engineering phases (P0–P4) in <code>NEXT_TODO.md</code></span>` +
         `<span class="stat"><b>${m.verified}</b> done <code>[x]</code> in <code>docs/MASTER-TODO.md</code></span>` +
         `<span class="stat"><b>${m.partial}</b> partial <code>[~]</code> in <code>docs/MASTER-TODO.md</code></span>` +
-        `<span class="stat"><b>${m.planned}</b> open <code>[ ]</code> in <code>docs/MASTER-TODO.md</code></span>` +
-        `<span class="stat"><b>${rm.cppMilestones.length}</b> C++ distributed milestones (M0–M8)</span>` +
+        `<span class="stat"><b>${rm.adr039Totals.verified}/${rm.adr039Totals.total}</b> ADR-039 multi-upstream phases built</span>` +
+        `<span class="stat"><b>${rm.adr038Totals.verified}/${rm.adr038Totals.total}</b> ADR-038 NEXUS runtime phases built</span>` +
+        `<span class="stat"><b>${rm.cppTodoTotals.verified}/${rm.cppTodoTotals.total}</b> C++20 distributed TODO items verified</span>` +
         `</div>\n`;
 
       html += phaseBar(m, `Master TODO progress across ${m.total} tracked goals`);
@@ -317,6 +526,115 @@ export function roadmapGenerators(ctx) {
           `<div class="table-wrap"><table class="fields"><thead><tr>` +
           `<th>Milestone</th><th>Title</th><th>Goal</th><th>Deliverables (<code>P2P-AI-Distributed/CPP/docs/ROADMAP.md</code>)</th>` +
           `</tr></thead><tbody>${cRows}</tbody></table></div>\n`;
+      }
+
+      return html;
+    },
+
+    'roadmap-m-variants': () => {
+      const totalRows = rm.adr039Totals.total + rm.adr038Totals.total + rm.masterPhaseTotals.total;
+      const doneRows = rm.adr039Totals.verified + rm.adr038Totals.verified + rm.masterPhaseTotals.verified;
+      const blockedRows = rm.masterPhaseTotals.blocked;
+      const plannedRows = totalRows - doneRows - blockedRows;
+
+      let html = `<div class="stats">` +
+        `<span class="stat"><b>${rm.adr039Totals.verified} / ${rm.adr039Totals.total}</b> ADR-039 Multi-Upstream &amp; Dev-Orchestrator phases (<code>M0</code>–<code>M12</code>)</span>` +
+        `<span class="stat"><b>${rm.adr038Totals.verified} / ${rm.adr038Totals.total}</b> ADR-038 NEXUS Runtime phases (<code>E0a</code>–<code>E11</code>)</span>` +
+        `<span class="stat"><b>${rm.masterPhaseTotals.verified} / ${rm.masterPhaseTotals.total}</b> ADR-032/037 Master Gateway &amp; Stuns phases (Phases 1–6)</span>` +
+        `<span class="stat"><b>${rm.cppMilestones.length}</b> C++20 distributed milestones (<code>M0</code>–<code>M8</code>)</span>` +
+        `<span class="stat"><b>${rm.cppTodoTotals.verified} / ${rm.cppTodoTotals.total}</b> C++20 <code>TODO.md</code> items verified <code>[x]</code></span>` +
+        `</div>\n`;
+
+      html += `<div class="filter-bar" data-filter-table>` +
+        `<button class="btn is-on" type="button" data-filter="all">All ADR phases (${totalRows})</button>` +
+        `<button class="btn" type="button" data-filter="verified">Built / verified (${doneRows})</button>` +
+        `<button class="btn" type="button" data-filter="blocked">Blocked (${blockedRows})</button>` +
+        `<button class="btn" type="button" data-filter="planned">Planned (${plannedRows})</button>` +
+        `<span class="muted" data-filter-count></span></div>\n`;
+
+      // 1. ADR-039 Multi-Upstream & Dev-Orchestrator (M0, M1a..M1c, M2..M12)
+      html += `<h2 id="adr-039-multi-upstream">ADR-039: Multi-Upstream Nodes &amp; Dev-Orchestrators (<code>M0</code>, <code>M1a</code>–<code>M1c</code>, <code>M2</code>–<code>M12</code>) <span class="count">${rm.adr039Phases.length}</span></h2>\n`;
+      html += phaseBar(rm.adr039Totals, 'ADR-039 milestone progress');
+      const a39Rows = rm.adr039Phases.map((p) => (
+        `<tr data-status="${escAttr(p.status)}">` +
+        `<td><code>${esc(p.id)}</code></td>` +
+        `<td>${badge(p.status)}</td>` +
+        `<td>${esc(p.what)}</td>` +
+        `<td><code>${esc(p.repos)}</code></td>` +
+        `<td>${esc(p.needs)}</td></tr>`
+      )).join('');
+      html += `<div class="table-wrap"><table class="fields tasks"><thead><tr>` +
+        `<th>Phase</th><th>Status</th><th>Deliverable (<code>docs/features/multi-upstream-dev-orchestrators-plan.md</code>)</th><th>Repos</th><th>Depends On</th>` +
+        `</tr></thead><tbody>${a39Rows}</tbody></table></div>\n`;
+
+      // 2. ADR-038 NEXUS Engine Integration (E0a..E11)
+      html += `<h2 id="adr-038-nexus-runtime">ADR-038: NEXUS Engine Network Runtime &amp; Parity Gate (<code>E0a</code>–<code>E11</code>) <span class="count">${rm.adr038Phases.length}</span></h2>\n`;
+      html += phaseBar(rm.adr038Totals, 'ADR-038 milestone progress');
+      if (rm.parityNote) {
+        html += `<p class="muted"><strong>Parity Gate Status (<code>docs/features/nexus-parity-gate.md</code>):</strong> ${esc(rm.parityNote)}</p>\n`;
+      }
+      const a38Rows = rm.adr038Phases.map((p) => (
+        `<tr data-status="${escAttr(p.status)}">` +
+        `<td><code>${esc(p.id)}</code></td>` +
+        `<td>${badge(p.status)}</td>` +
+        `<td>${esc(p.what)}</td>` +
+        `<td><code>${esc(p.repos)}</code></td>` +
+        `<td>${esc(p.needs)}</td></tr>`
+      )).join('');
+      html += `<div class="table-wrap"><table class="fields tasks"><thead><tr>` +
+        `<th>Phase</th><th>Status</th><th>Deliverable (<code>docs/features/nexus-network-runtime-plan.md</code>)</th><th>Repos</th><th>Depends On</th>` +
+        `</tr></thead><tbody>${a38Rows}</tbody></table></div>\n`;
+
+      // 3. ADR-032 / ADR-037 Master Gateway & P2P-AI-Stuns (Phases 1-6 + M1-M7)
+      html += `<h2 id="adr-032-master-gateway">ADR-032 &amp; ADR-037: Master Gateway &amp; P2P-AI-Stuns (Phases 1–6 &amp; <code>M1</code>–<code>M7</code>) <span class="count">${rm.masterPhases.length}</span></h2>\n`;
+      html += phaseBar(rm.masterPhaseTotals, 'ADR-032 Master Gateway & Stuns progress');
+      const mpRows = rm.masterPhases.map((p) => (
+        `<tr data-status="${escAttr(p.status)}">` +
+        `<td><code>${esc(p.id)}</code></td>` +
+        `<td>${badge(p.status)}</td>` +
+        `<td>${esc(p.what)}</td>` +
+        `<td><code>${esc(p.where)}</code></td>` +
+        `<td>${esc(p.note)}</td></tr>`
+      )).join('');
+      html += `<div class="table-wrap"><table class="fields tasks"><thead><tr>` +
+        `<th>Phase</th><th>Status</th><th>Deliverable (<code>docs/features/master-gateway-design.md</code>)</th><th>Repo</th><th>Recorded State</th>` +
+        `</tr></thead><tbody>${mpRows}</tbody></table></div>\n`;
+
+      if (rm.masterDecisions.length) {
+        const mdRows = rm.masterDecisions.map((d) => (
+          `<tr><td><code>${esc(d.id)}</code></td><td>${esc(d.question)}</td><td>${esc(d.chosen)}</td><td>${esc(d.alternative)}</td></tr>`
+        )).join('');
+        html += `<h3 id="adr-032-m1-m7-decisions">Maintainer Design Decisions (<code>M1</code>–<code>M7</code>, updated by ADR-037 opt-in rule)</h3>\n` +
+          `<div class="table-wrap"><table class="fields"><thead><tr>` +
+          `<th>ID</th><th>Design Question</th><th>Adopted Rule</th><th>Alternative Considered</th>` +
+          `</tr></thead><tbody>${mdRows}</tbody></table></div>\n`;
+      }
+
+      // 4. C++20 Distributed Runtime (M0-M8 + live TODO.md census)
+      html += `<h2 id="cpp-distributed-roadmap">C++20 Distributed Runtime (<code>M0</code>–<code>M8</code> &amp; Live <code>TODO.md</code> Census)</h2>\n`;
+      html += phaseBar(rm.cppTodoTotals, `C++20 distributed TODO progress (${rm.cppTodoTotals.total} items)`);
+      const cppSecRows = rm.cppTodoSections.map((s) => (
+        `<tr><td><strong>${esc(s.title)}</strong></td><td class="num">${s.total}</td>` +
+        `<td class="num${s.verified ? '' : ' zero'}">${s.verified}</td>` +
+        `<td class="num${s.partial ? '' : ' zero'}">${s.partial}</td>` +
+        `<td class="num${s.planned ? '' : ' zero'}">${s.planned}</td></tr>`
+      )).join('');
+      html += `<div class="table-wrap"><table class="fields status-table"><thead><tr>` +
+        `<th>C++20 Runtime Track (<code>P2P-AI-Distributed/CPP/docs/TODO.md</code>)</th><th>Items</th><th>Done <code>[x]</code></th><th>Partial <code>[~]</code></th><th>Open <code>[ ]</code></th>` +
+        `</tr></thead><tbody>${cppSecRows}` +
+        `<tr class="total"><td><strong>Total C++20 distributed checklist items</strong></td><td class="num">${rm.cppTodoTotals.total}</td>` +
+        `<td class="num">${rm.cppTodoTotals.verified}</td><td class="num">${rm.cppTodoTotals.partial}</td><td class="num">${rm.cppTodoTotals.planned}</td></tr>` +
+        `</tbody></table></div>\n`;
+
+      if (rm.cppMilestones.length) {
+        const cmRows = rm.cppMilestones.map((m) => (
+          `<tr><td><code>${esc(m.id)}</code></td><td><strong>${esc(m.title)}</strong></td>` +
+          `<td>${esc(m.goal)}</td><td>${esc(m.deliverables.join(' · '))}</td></tr>`
+        )).join('');
+        html += `<h3 id="cpp-m0-m8-milestones">C++20 Architectural Milestones (<code>M0</code>–<code>M8</code>)</h3>\n` +
+          `<div class="table-wrap"><table class="fields"><thead><tr>` +
+          `<th>Milestone</th><th>Title</th><th>Goal</th><th>Deliverables (<code>P2P-AI-Distributed/CPP/docs/ROADMAP.md</code>)</th>` +
+          `</tr></thead><tbody>${cmRows}</tbody></table></div>\n`;
       }
 
       return html;

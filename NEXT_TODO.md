@@ -137,7 +137,7 @@ Development stack: **gateway, p2p-node, ollama, web** only (PostgreSQL optional 
 - [x] One node entrypoint for all five node images (`deploy/node-native-entrypoint.sh`); Docker runner (`--node-lang`), network checker and smoke updated for the new layout. Docker-verified with every image (2026-11-07).
 - [x] DOCKER-INTEGRATION run with each node language: 189 PASS / 0 FAIL for each of the Python, Go, Rust, TypeScript and C++ nodes (python, rust, typescript, cpp on `2d30100`; go on `f8a9305` after the musl regex fix). Windows 11 / Docker Desktop.
 - [ ] MULTI-HOST run (gateway and node on different machines, TLS on the node port).
-- [ ] ADR: port built-in attachment to the Python/TypeScript/Rust gateways or retire NodeBridge.
+- [x] ADR: port built-in attachment to the Python/TypeScript/Rust gateways or retire NodeBridge. *(Resolved & superseded by ADR-031, 2026-11-17: Go is the sole gateway; Python/TS/Rust gateways and NodeBridge retired.)*
 - [ ] Design attached nodes across several gateway replicas (attachment state is per replica today).
 
 **Ordering constraint:** finish ordinary Ollama-backed distributed worker inference and all Go reference acceptance gates first. Model sharding / tensor or pipeline parallelism remains a later phase and must use the separate C++ data plane; do not fake it by splitting requests across ordinary Ollama workers.

@@ -1,0 +1,38 @@
+---
+title: Accounts, Federation & Hub Inspector
+description: Zero-mock vanilla HTML and ES2022 loopback web app inspecting live Go Gateway (:8080 /health, /v1/status, /v1/admin/federation/*), Universal Accounts p2p-accounts (:8081 /healthz, /.well-known/oauth-authorization-server, /v1/keys, /v1/config), and Federation Hub (:8082 /health, /v1/member/identity).
+group: Runnable Web Apps
+order: 30
+---
+# Accounts, Federation &amp; Hub Inspector
+
+A zero-dependency, zero-mock operator dashboard inspecting all three P2P-AI Go control-plane services simultaneously on loopback:
+
+- **Go Gateway (`http://127.0.0.1:8080`)**: `GET /health`, `GET /v1/status` (attached nodes, public-node reputation scores, confirmed `nexus_parity_models`), and `GET /v1/admin/federation/{hub,members,clusters}` (compatible with both `GATEWAY_ADMIN_KEY` and least-privilege `monitor` keys).
+- **Universal Accounts `p2p-accounts` (`http://127.0.0.1:8081`)**: `GET /healthz`, `GET /.well-known/oauth-authorization-server`, `GET /v1/config`, `GET /v1/keys` (Ed25519 OKP JWKS), and optional admin account/revocation counts.
+- **Federation Hub listener (`http://127.0.0.1:8082`)**: `GET /health` and `GET /v1/member/identity` (`hub_id`, `hub_public_key_hex`).
+
+[Open runnable app](apps/accounts-and-federation/index.html) · Walkthrough: [Federation Hub, Universal Accounts &amp; NEXUS Parity Gate](../tutorials/federation-accounts-and-nexus-parity.html)
+
+:::plain In plain English
+Need to verify that your local `p2p-accounts` service publishes its Ed25519 JWKS key with `S256` PKCE enabled, inspect your Federation Hub's connected members and 24-hour reliability scores using a read-only `monitor` key, or confirm which NEXUS models passed the gateway parity list? Serve this folder on loopback HTTP and click **Probe All 3 Services**. Offline services are reported honestly with zero fake data.
+:::
+
+:::secure Loopback enforcement &amp; least-privilege keys
+All three target URLs are validated against `/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/` (port `1..65535`) with `redirect: 'error'` and `credentials: 'omit'` (`CWE-918`, `CWE-601`). Use a read-only **`monitor`** key whenever you only need Federation Hub visibility (`NIST AC-6`); keys stay strictly in browser memory (`CWE-522`, `CWE-798`).
+:::
+
+## Complete `index.html`
+
+```gen source path=site/examples/apps/accounts-and-federation/index.html lang=html
+```
+
+## Complete `app.js`
+
+```gen source path=site/examples/apps/accounts-and-federation/app.js lang=javascript
+```
+
+## Complete `style.css`
+
+```gen source path=site/examples/apps/accounts-and-federation/style.css lang=css
+```

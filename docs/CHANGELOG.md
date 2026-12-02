@@ -1,3 +1,14 @@
+## 2026-12-02 - Public Vercel documentation website Pass 2 (`site/`) & `M#` roadmap reconciliation
+
+### Added
+- 4 new dual-engine Three.js Visual Lab topics (8 new 3D scenes across `site/assets/lab/scenes/` and `site/assets/lab/scenes-gemini/` -> 10 topics / 20 scenes total): `multi-upstream-dev-orchestrator`, `ed25519-federation-hub-mesh`, `hermes-mcp-and-workspace-sync`, and `nexus-parity-and-dual-router`, with live Structural ↔ Gemini 3D switcher in `site/assets/lab/boot.js`.
+- 2 new full-stack Learn guides (`multi-upstream-and-dev-orchestrators.page`, `accounts-federation-and-reputation.page`), 2 interactive follow-along Tutorials (`multi-upstream-node-and-slots.page`, `federation-accounts-and-nexus-parity.page`), 1 standalone zero-mock loopback web app (`site/examples/apps/accounts-and-federation/` inspecting Gateway `:8080`, Accounts `:8081`, and Federation `:8082`), and `site/content/benchmarks/sharded-vulkan-and-soak.page` (verified RX 7900 XT + RX 580 Vulkan sharded splits, chaos failover latencies, and invalidated 24 h soak accounting).
+- Inline expandable `<details class="fold">` run-detail cards in `site/assets/history-explorer.js` and `site/tools/lib/test-history.mjs` exposing scrubbed `RUN.md` scope, results, duration, command, invalidation note, and artifact filenames across all 1,546 archived `HistoryTest` runs.
+- `site/content/roadmap/milestones-and-m-variants.page` + extended `site/tools/lib/roadmap.mjs` tracking `ADR-039` (`M0`–`M12`), `ADR-038` (`E0a`–`E10`), `ADR-032`/`ADR-037` (`M1`–`M7`, Phases 1–6), `P2P-AI-Distributed/CPP` (`M0`–`M8` + `TODO.md`), `NEXT_TODO.md` (`P0`–`P4` + `G0`–`G9`), and `docs/MASTER-TODO.md`.
+
+### Changed
+- Reconciled stale/superseded roadmap items honestly: marked completed C++ sharded KV-cache session slots and real-GGUF stage loading in `P2P-AI-Distributed/CPP/docs/TODO.md` citing 2026-11-23 Vulkan runs; updated `docs/features/multi-upstream-dev-orchestrators-plan.md` status/evidence for shipped `M0`, `M1a`, and `M1b`; marked retired Python/TS/Rust gateway and NodeBridge items in `NEXT_TODO.md` and `docs/MASTER-TODO.md` as superseded by `ADR-031` (2026-11-17).
+
 ## 2026-12-02 - Public Vercel documentation website (`site/`)
 
 ### Added

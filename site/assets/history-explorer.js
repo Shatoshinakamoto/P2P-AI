@@ -2,8 +2,11 @@
  * File: site/assets/history-explorer.js
  * Purpose: Interactive browser explorer for the complete HistoryTest archive
  *          (`assets/history-runs.json`). Supports live text search across run
- *          IDs, commits, areas, task IDs, commands and summaries, area dropdown
- *          filtering, verdict buttons, and paginated card rendering.
+ *          IDs, commits, areas, task IDs, commands, summaries, and scrubbed
+ *          `RUN.md` scope/results metadata, area dropdown filtering, verdict
+ *          buttons, paginated card rendering, and inline expandable `<details
+ *          class="fold">` panels showing scrubbed `RUN.md` metadata, commands,
+ *          invalidation notes, and archived artifact filenames for every run.
  *
  * Inputs:  same-origin JSON dataset `assets/history-runs.json` written by
  *          `site/tools/build.mjs` (already scrubbed via `scrub.mjs`).
@@ -12,8 +15,8 @@
  *
  * Security controls:
  *   - CWE-79: zero `innerHTML`; every string is rendered via `textContent`.
- *   - CSP `script-src 'self'; connect-src 'self'`: fetches only same-origin
- *     `assets/history-runs.json`; zero inline styles.
+ *   - CSP `script-src 'self'; style-src 'self'; connect-src 'self'`: fetches
+ *     only same-origin `assets/history-runs.json`; zero inline styles.
  *   - CWE-400: paginated rendering (40 runs/page) keeps DOM bounded even over
  *     1,500+ archived runs.
  *
@@ -27,6 +30,13 @@ function el(tag, cls, text) {
   if (cls) n.className = cls;
   if (text !== undefined && text !== null) n.textContent = String(text);
   return n;
+}
+
+/** Build a labeled paragraph with bold lead-in using safe DOM nodes (CWE-79). */
+function labeledLine(label, value, cls = '') {
+  const p = el('p', cls);
+  p.append(el('strong', '', `${label}: `), document.createTextNode(String(value)));
+  return p;
 }
 
 async function initExplorer(rootEl) {
@@ -54,7 +64,7 @@ async function initExplorer(rootEl) {
   // Precompute lowercase searchable text once for instant filtering.
   const indexed = runs.map((r) => ({
     r,
-    hay: `${r.id} ${r.a} ${r.c} ${r.m} ${r.v} ${r.s} ${r.cmd} ${(r.t || []).join(' ')} ${r.inv || ''}`.toLowerCase(),
+    hay: `${r.id} ${r.a} ${r.c} ${r.m} ${r.v} ${r.s} ${r.cmd || ''} ${r.w || ''} ${r.rs || ''} ${(r.t || []).join(' ')} ${r.inv || ''}`.toLowerCase(),
   }));
 
   let verdict = 'all';
@@ -99,8 +109,7 @@ async function initExplorer(rootEl) {
       link.href = /^https:\/\/github\.com\//.test(repoUrl)
         ? `${repoUrl}/tree/main/HistoryTest/runs/${encodeURIComponent(r.id)}`
         : '#';
-      const codeId = el('code', '', r.id);
-      link.append(codeId);
+      link.append(el('code', '', r.id));
       head.append(link);
 
       head.append(el('span', 'chip', r.a));
@@ -115,23 +124,43 @@ async function initExplorer(rootEl) {
 
       const meta = el('div', 'history-card-meta');
       if (r.d) meta.append(el('span', '', `Date: ${r.d}`));
+      if (r.du) meta.append(el('span', '', `Duration: ${r.du}`));
       if (r.m) meta.append(el('span', '', `Env: ${r.m}`));
       if (r.t && r.t.length) meta.append(el('span', '', `Tasks: ${r.t.join(', ')}`));
       if (meta.childNodes.length) card.append(meta);
 
+      // Every run card carries an inline expandable details panel with scrubbed RUN.md metadata & artifact filenames.
+      const det = el('details', 'fold');
+      const artifactLabel = r.fc ? `${r.fc} artifacts` : 'RUN.md details';
+      det.append(el('summary', '', `Run details, command & ${artifactLabel}`));
+      const body = el('div', 'fold-body');
+
+      if (r.w) body.append(labeledLine('Tested', r.w));
+      if (r.rs) body.append(labeledLine('Results', r.rs));
+      if (r.inv) body.append(labeledLine('Invalidation note', r.inv, 'muted'));
+
       if (r.cmd) {
-        const det = el('details', 'fold');
-        det.append(el('summary', '', 'Command & artifacts'));
-        const body = el('div', 'fold-body');
         const pre = el('pre', '');
         pre.append(el('code', '', r.cmd));
         body.append(pre);
-        if (r.inv) body.append(el('p', 'muted', `Invalidation note: ${r.inv}`));
-        det.append(body);
-        card.append(det);
-      } else if (r.inv) {
-        card.append(el('p', 'muted', `Invalidation note: ${r.inv}`));
       }
+
+      if (Array.isArray(r.fl) && r.fl.length) {
+        const filesRow = el('div', 'history-card-meta');
+        filesRow.append(el('strong', '', 'Archived files:'));
+        for (const fn of r.fl) {
+          filesRow.append(el('code', '', fn));
+        }
+        if (r.fc && r.fc > r.fl.length) {
+          filesRow.append(el('span', 'muted', `+${r.fc - r.fl.length} more`));
+        }
+        body.append(filesRow);
+      } else if (!r.w && !r.rs && !r.cmd && !r.inv) {
+        body.append(el('p', 'muted', 'Metadata recorded in HistoryTest/INDEX.csv; open the GitHub snapshot link above for raw files.'));
+      }
+
+      det.append(body);
+      card.append(det);
       frag.append(card);
     }
     listEl.replaceChildren(frag);

@@ -14,6 +14,7 @@
  *   - `api-summary`      (Gateway, Accounts, and Federation Hub route table)
  *   - `routes`           (service=gateway|accounts|federation, prefix)
  *   - `status-legend`
+ *   - `roadmap-tracks`   (cross-track M# / E# / P# milestone overview table)
  *   - `publication-report`
  *   - `transcript`       (id)
  *
@@ -239,6 +240,51 @@ export function makeGenerators(ctx) {
     /** Legend of the status vocabulary. */
     'status-legend': () => `<div class="table-wrap"><table class="fields"><thead><tr><th>Label</th><th>What it means</th></tr></thead><tbody>${
       STATUS.map((s) => `<tr><td>${statusBadge(s.key)}</td><td>${esc(s.help)}</td></tr>`).join('')}</tbody></table></div>\n`,
+
+    /** Cross-track overview table covering P0–P4, ADR-039 M0–M12, ADR-038 E0a–E11, ADR-032/037, and C++20 M0–M8. */
+    'roadmap-tracks': (_i, _b, env) => {
+      const rm = ctx.roadmap;
+      const mv = relUrl(env.pageUrl, 'roadmap/milestones-and-m-variants.html');
+      const idx = relUrl(env.pageUrl, 'roadmap/index.html');
+      const rows = [
+        [
+          'Core Engineering Plan (P0–P4)',
+          'NEXT_TODO.md',
+          `${rm.totals.verified} done / ${rm.totals.partial} partial / ${rm.totals.planned} open`,
+          `${idx}#phase-p0`,
+        ],
+        [
+          'ADR-039 Multi-Upstream & Dev-Orchestrator (M0, M1a–M1c, M2–M12)',
+          'docs/features/multi-upstream-dev-orchestrators-plan.md',
+          `${rm.adr039Totals.verified} built / ${rm.adr039Totals.planned} planned`,
+          `${mv}#adr-039-multi-upstream`,
+        ],
+        [
+          'ADR-038 NEXUS Engine Integration (E0a–E11)',
+          'docs/features/nexus-network-runtime-plan.md',
+          `${rm.adr038Totals.verified} built / ${rm.adr038Totals.planned} planned`,
+          `${mv}#adr-038-nexus-runtime`,
+        ],
+        [
+          'ADR-032 / ADR-037 Master Gateway & P2P-AI-Stuns (Phases 1–6, M1–M7)',
+          'docs/features/master-gateway-design.md',
+          `${rm.masterPhaseTotals.verified} built / ${rm.masterPhaseTotals.blocked} blocked`,
+          `${mv}#adr-032-master-gateway`,
+        ],
+        [
+          'C++20 Distributed Sharded Runtime (M0–M8 & TODO.md)',
+          'P2P-AI-Distributed/CPP/docs/{ROADMAP,TODO}.md',
+          `${rm.cppTodoTotals.verified} done / ${rm.cppTodoTotals.partial} partial / ${rm.cppTodoTotals.planned} open`,
+          `${mv}#cpp-distributed-roadmap`,
+        ],
+      ];
+      return `<div class="table-wrap"><table class="fields"><thead><tr>` +
+        `<th>Roadmap Track</th><th>Canonical Source</th><th>Build-Time Tally</th><th>Inspect</th>` +
+        `</tr></thead><tbody>${rows.map(([name, src, tally, href]) => (
+          `<tr><td><strong>${esc(name)}</strong></td><td><code>${esc(src)}</code></td><td>${esc(tally)}</td>` +
+          `<td><a href="${escAttr(href)}">View track</a></td></tr>`
+        )).join('')}</tbody></table></div>\n`;
+    },
 
     /** Publication transparency report (what is published vs withheld). */
     'publication-report': () => {

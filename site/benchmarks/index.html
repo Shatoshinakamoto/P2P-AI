@@ -35,7 +35,7 @@
 <p class="crumbs"><a href="../benchmarks/index.html">Benchmarks</a></p>
 <article class="content prose">
 <h1 id="benchmarks--measured-performance">Benchmarks &amp; Measured Performance</h1>
-<p>Every chart, table, and run verdict below is parsed straight from archived JSON/JSONL benchmark artifacts inside <code>HistoryTest/runs/</code> at commit <code>e5959d66</code> (2026-12-02). Nothing is fabricated, extrapolated, or silently hidden — runs marked with <code>INVALID.md</code> remain visible and explicitly labelled <code>invalid</code>.</p>
+<p>Every chart, table, and run verdict below is parsed straight from archived JSON/JSONL benchmark artifacts inside <code>HistoryTest/runs/</code> at commit <code>d6ec9f98</code> (2026-12-02). Nothing is fabricated, extrapolated, or silently hidden — runs marked with <code>INVALID.md</code> remain visible and explicitly labelled <code>invalid</code>.</p>
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>Benchmarks answer a simple question: <strong>how fast does real hardware run real models under P2P-AI and TandemForge?</strong> Below you can compare AMD RX 7900 XT GPU execution against Ryzen 9 5900X CPU-only execution on the exact same <code>qwen2.5-coder:7b</code> checkpoint (<code>num_ctx=8192</code>, prompt-cache reuse prevented), inspect memory footprints, and browse every archived benchmark and performance snapshot in the repository.</p>
 </div></aside>
@@ -59,7 +59,7 @@
 <h3>Autopilot CPU Prefix-Cache Benchmark (<code>f1-bench.jsonl</code>)</h3>
 <div class="table-wrap"><table class="fields"><thead><tr><th>Profile</th><th>Phase</th><th>Model</th><th>Prompt Tokens</th><th>Prefill</th><th>Decode</th><th>Wall Time</th><th>Run</th></tr></thead><tbody><tr><td><code>F0-native-after-ram</code></td><td><span class="chip">warm</span></td><td><code>qwen2.5-coder:7b</code></td><td class="num">33</td><td class="num">89.9 tok/s</td><td class="num"><strong>10.84</strong> tok/s</td><td class="num">5.35 s</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI/tree/main/HistoryTest/runs/2026-11-15_064806Z_autopilot_86b6177"><code>2026-11-15_064806Z_</code></a></td></tr><tr><td><code>F0-native-after-ram</code></td><td><span class="chip">cold</span></td><td><code>qwen2.5-coder:7b</code></td><td class="num">1864</td><td class="num">114.5 tok/s</td><td class="num"><strong>5.09</strong> tok/s</td><td class="num">41.51 s</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI/tree/main/HistoryTest/runs/2026-11-15_064806Z_autopilot_86b6177"><code>2026-11-15_064806Z_</code></a></td></tr><tr><td><code>F0-native-after-ram</code></td><td><span class="chip">prefix</span></td><td><code>qwen2.5-coder:7b</code></td><td class="num">2017</td><td class="num">4099.8 tok/s</td><td class="num"><strong>4.89</strong> tok/s</td><td class="num">26.70 s</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI/tree/main/HistoryTest/runs/2026-11-15_064806Z_autopilot_86b6177"><code>2026-11-15_064806Z_</code></a></td></tr></tbody></table></div>
 <h2 id="c20-sharded-vulkan-split-verification-single-host-dual-slot">C++20 sharded Vulkan split verification (single-host dual-slot)</h2>
-<p>Separately from single-node Ollama throughput above, <code>P2P-AI-Distributed/CPP</code> verifies pipeline-parallel layer splitting on real AMD Vulkan hardware (see <a href="../learn/distributed-cpp-runtime-and-math.html">C++20 Distributed Runtime &amp; Math</a> for the roofline and pipeline-bubble equations):</p>
+<p>Separately from single-node Ollama throughput above, <code>P2P-AI-Distributed/CPP</code> verifies pipeline-parallel layer splitting on real AMD Vulkan hardware. See the full breakdown — including <code>Qwen2.5-32B Q4_K_M</code> <code>46:18</code> at <code>4.92 tok/s</code>, <code>qwen3-coder:30b</code> MoE 12-token exact match, <code>1.4–2.4 s</code> chaos failover latencies, and transparent reporting of the two invalidated 24 h soak runs — in <a href="sharded-vulkan-and-soak.html">Sharded Vulkan Splits, Chaos Failover &amp; Soak Evidence</a>, and read the equations in <a href="../learn/distributed-cpp-runtime-and-math.html">C++20 Distributed Runtime &amp; Math</a>:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -95,7 +95,7 @@
 
 </article>
 
-
+<nav class="pager" aria-label="Previous and next page"><span></span><a class="pager-next" href="../benchmarks/sharded-vulkan-and-soak.html"><span>Next</span>Sharded Vulkan Splits, Chaos Failover &amp; Soak Evidence</a></nav>
 </main>
 
 </div>

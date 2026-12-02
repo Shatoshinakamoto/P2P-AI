@@ -2,33 +2,44 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://p2p-ai-docs.vercel.app/api/</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/benchmarks/</loc></url>
+  <url><loc>https://p2p-ai-docs.vercel.app/benchmarks/sharded-vulkan-and-soak</loc></url>
+  <url><loc>https://p2p-ai-docs.vercel.app/examples/accounts-and-federation</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/examples/</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/examples/p2p-web-chat</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/examples/peer-mesh-console</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/lab/distributed-tensor-pipeline</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/lab/drafts-node-consensus</loc></url>
+  <url><loc>https://p2p-ai-docs.vercel.app/lab/ed25519-federation-hub-mesh</loc></url>
+  <url><loc>https://p2p-ai-docs.vercel.app/lab/hermes-mcp-and-workspace-sync</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/lab/</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/lab/mandatory-p2p-inference</loc></url>
+  <url><loc>https://p2p-ai-docs.vercel.app/lab/multi-upstream-dev-orchestrator</loc></url>
+  <url><loc>https://p2p-ai-docs.vercel.app/lab/nexus-parity-and-dual-router</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/lab/segmented-docker-sandbox</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/lab/stun-nat-hole-punching</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/lab/tandemforge-quorum-scheduler</loc></url>
+  <url><loc>https://p2p-ai-docs.vercel.app/learn/accounts-federation-and-reputation</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/learn/configuration-and-deployment</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/learn/distributed-cpp-runtime-and-math</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/learn/full-stack-architecture</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/learn/glossary</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/learn/</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/learn/multi-language-parity-and-hermes</loc></url>
+  <url><loc>https://p2p-ai-docs.vercel.app/learn/multi-upstream-and-dev-orchestrators</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/learn/p2p-protocol-and-nat-traversal</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/learn/security-and-network-isolation</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/reference/environment-index</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/reference/</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/roadmap/</loc></url>
+  <url><loc>https://p2p-ai-docs.vercel.app/roadmap/milestones-and-m-variants</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/test-history/</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/test-history/recent-runs</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/test-history/runs-by-area</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/tutorials/distributed-cpp-and-benchmarks</loc></url>
+  <url><loc>https://p2p-ai-docs.vercel.app/tutorials/federation-accounts-and-nexus-parity</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/tutorials/</loc></url>
+  <url><loc>https://p2p-ai-docs.vercel.app/tutorials/multi-upstream-node-and-slots</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/tutorials/peer-health-and-scheduler-explain</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/tutorials/run-segmented-stack</loc></url>
   <url><loc>https://p2p-ai-docs.vercel.app/tutorials/streaming-chat-and-models</loc></url>

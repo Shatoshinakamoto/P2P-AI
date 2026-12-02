@@ -30,25 +30,26 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html" aria-current="page">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Runnable Web Apps <span class="count">2</span></summary><ul><li><a href="../examples/p2p-web-chat.html">P2P Streaming Web Chat</a></li><li><a href="../examples/peer-mesh-console.html">Peer Mesh &amp; Scheduler Explain Console</a></li></ul></details></nav>
+<details class="side-group" open><summary>Runnable Web Apps <span class="count">3</span></summary><ul><li><a href="../examples/p2p-web-chat.html">P2P Streaming Web Chat</a></li><li><a href="../examples/peer-mesh-console.html">Peer Mesh &amp; Scheduler Explain Console</a></li><li><a href="../examples/accounts-and-federation.html">Accounts, Federation &amp; Hub Inspector</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../examples/index.html">Examples</a></p>
 <article class="content prose">
-<h1 id="runnable-web-examples-2-real-stack-apps">Runnable Web Examples (2 real-stack apps)</h1>
+<h1 id="runnable-web-examples-3-real-stack-apps">Runnable Web Examples (3 real-stack apps)</h1>
 <p>Every application here is a standalone static folder (<code>index.html</code>, <code>app.js</code>, <code>style.css</code>) with <strong>zero frameworks, zero npm build steps, and zero mock engines</strong>. If your local P2P-AI Go Gateway is not running on loopback, the page tells you clearly instead of inventing fake model answers.</p>
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>You can copy any example folder straight onto your computer, start your local P2P-AI Go Gateway on <code>http://127.0.0.1:8080</code>, serve the folder over local HTTP, and watch real requests flow through the gateway to an attached P2P node and back. Every line of JavaScript is commented to explain both what it does and which security threat it stops.</p>
 </div></aside>
 <h2 id="runnable-web-apps">Runnable web apps</h2>
-<div class="cards"><a class="card" href="p2p-web-chat.html"><span class="card-title">P2P Streaming Web Chat</span><span class="card-text">Standalone vanilla HTML + ES2022 streaming chat client calling GET /v1/models and POST /v1/chat/completions on a local P2P-AI Go Gateway with memory-only API keys, X-P2P-Trust selection, Stop cancellation, and live SSE wire inspection.</span></a><a class="card" href="peer-mesh-console.html"><span class="card-title">Peer Mesh &amp; Scheduler Explain Console</span><span class="card-text">Live loopback operator dashboard inspecting GET /health, GET /v1/models, GET /v1/status per-device VRAM ledgers, and dry-run POST /v1/admin/scheduler/explain scoring tables against a real P2P-AI Go Gateway.</span></a></div><h2 id="how-to-run-either-example-locally">How to run either example locally</h2>
+<div class="cards"><a class="card" href="p2p-web-chat.html"><span class="card-title">P2P Streaming Web Chat</span><span class="card-text">Standalone vanilla HTML + ES2022 streaming chat client calling GET /v1/models and POST /v1/chat/completions on a local P2P-AI Go Gateway with memory-only API keys, X-P2P-Trust selection, Stop cancellation, and live SSE wire inspection.</span></a><a class="card" href="peer-mesh-console.html"><span class="card-title">Peer Mesh &amp; Scheduler Explain Console</span><span class="card-text">Live loopback operator dashboard inspecting GET /health, GET /v1/models, GET /v1/status per-device VRAM ledgers, and dry-run POST /v1/admin/scheduler/explain scoring tables against a real P2P-AI Go Gateway.</span></a><a class="card" href="accounts-and-federation.html"><span class="card-title">Accounts, Federation &amp; Hub Inspector</span><span class="card-text">Zero-mock vanilla HTML and ES2022 loopback web app inspecting live Go Gateway (:8080 /health, /v1/status, /v1/admin/federation/*), Universal Accounts p2p-accounts (:8081 /healthz, /.well-known/oauth-authorization-server, /v1/keys, /v1/config), and Federation Hub (:8082 /health, /v1/member/identity).</span></a></div><h2 id="how-to-run-any-example-locally">How to run any example locally</h2>
 <ol>
-<li>Start the segmented P2P-AI stack (Go gateway on <code>http://127.0.0.1:8080</code> + an attached P2P node):<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># See Tutorial 1 (Run the Segmented P2P Stack) for secret exports</span>
+<li>Start the segmented P2P-AI stack (Go gateway on <code>http://127.0.0.1:8080</code> + an attached P2P node, plus optional <code>p2p-accounts</code> on <code>:8081</code> and Federation Hub on <code>:8082</code>):<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># See Tutorial 1 (Run the Segmented P2P Stack) for secret exports</span>
 NODE_LANG=go docker compose --profile p2p-node up --build --<span class="hljs-built_in">wait</span> -d p2p-ollama gateway web p2p-node ingress</code></pre></div>
 </li>
 <li>Serve the built site (or a single example folder) over <strong>loopback HTTP</strong> so the browser sends a local <code>Origin</code>:<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node site/tools/serve.mjs --port 8099
 <span class="hljs-comment"># Open http://127.0.0.1:8099/examples/apps/p2p-web-chat/index.html</span>
-<span class="hljs-comment"># Or   http://127.0.0.1:8099/examples/apps/peer-mesh-console/index.html</span></code></pre></div>
+<span class="hljs-comment"># Or   http://127.0.0.1:8099/examples/apps/peer-mesh-console/index.html</span>
+<span class="hljs-comment"># Or   http://127.0.0.1:8099/examples/apps/accounts-and-federation/index.html</span></code></pre></div>
 Or serve one folder directly with Python:<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> site/examples/apps/p2p-web-chat
 python3 -m http.server 8099 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
 </li>
@@ -101,7 +102,7 @@ python3 -m http.server 8099 --<span class="hljs-built_in">bind</span> 127.0.0.1<
 
 <nav class="pager" aria-label="Previous and next page"><span></span><a class="pager-next" href="../examples/p2p-web-chat.html"><span>Next</span>P2P Streaming Web Chat</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#runnable-web-apps">Runnable web apps</a></li><li class="toc-l2"><a href="#how-to-run-either-example-locally">How to run either example locally</a></li><li class="toc-l2"><a href="#shared-security-invariants-across-all-examples">Shared security invariants across all examples</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#runnable-web-apps">Runnable web apps</a></li><li class="toc-l2"><a href="#how-to-run-any-example-locally">How to run any example locally</a></li><li class="toc-l2"><a href="#shared-security-invariants-across-all-examples">Shared security invariants across all examples</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

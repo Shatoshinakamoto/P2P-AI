@@ -27,7 +27,7 @@
 - [~] Prompt verifier (prompt_verifier.hpp/cpp): original prompt vs cluster
       response drift check as messages climb the ladder
 - [ ] Control channel to gateway (Protobuf/gRPC)
-- [ ] Local KV-cache ownership per stage
+- [x] Local KV-cache ownership per stage (done 2026-11-23 via session slots, `p2p_stage_worker --sessions 1-16`, weights loaded once and one isolated KV cache per slot per stage; verified on RX 7900 XT Vulkan in `HistoryTest/runs/2026-11-23_110642Z_sharded_c685296`, `test_sharded` 156/156 + `test_mtls` 378/378, tail KV 18,874,368 bytes for 2 interleaved slots)
 - [ ] Token streaming, cancellation over network
 - [x] Tail-stage worker binary `p2p_stage_worker` (StageServer behind MtlsListener, 2026-11-02)
 - [~] Head-side binary or gateway integration that issues plans and drives `StageHead`: plan issuing done in the Go gateway (`POST /v1/admin/plans`) and the head binary `p2p_stage_head` (2026-11-08, tested with mock stages over loopback mTLS). Gateway integration done 2026-11-23: the gateway signs a plan per request for split models and the `p2pshard` node runs the head (docs/features/split-sessions.md). Long-running head done 2026-11-23 (`p2p_stage_head --mode serve`, p2pshard `head.mode` resident by default). Open: a real-model run on two machines
@@ -40,10 +40,10 @@
 - [~] GGUF parser (gguf.hpp/cpp): tensor enumeration, bounds-checked reads
 - [x] Ed25519 signatures (ed25519_verifier.hpp/cpp): libsodium-backed plan verification, checked against a Go-signed vector (2026-11-08)
 - [~] mTLS transport (mtls_transport.hpp/cpp): OpenSSL TLS 1.3 mutual authentication; `MtlsListener` server side + ctest `mtls_loopback` (2026-11-02). Two-stage protocol runs over it with certificate-to-plan identity binding, and send() has a deadline (2026-11-02). Stage server binary done; Windows build done 2026-11-23 (Winsock, DACL file checks)
-- [ ] Load model metadata (done structurally; verify with real GGUF files)
-- [ ] Enumerate model tensors/layers (done structurally; verify with real GGUF files)
-- [ ] Map layers to runtime stages (llama_adapter::collect_stage_tensors)
-- [ ] Load stage-specific model tensors (llama_adapter::load_stage)
+- [x] Load model metadata (verified 2026-11-23 on real `Qwen2.5-0.5B`, `qwen3-coder:30b` MoE, and `Qwen2.5-32B Q4_K_M` GGUFs on RX 7900 XT + RX 580 Vulkan: `HistoryTest/runs/2026-11-23_034600Z_sharded_901474c`, `2026-11-23_035000Z_sharded_901474c`, `2026-11-23_035300Z_sharded_901474c`)
+- [x] Enumerate model tensors/layers (verified 2026-11-23 on real `Qwen2.5-0.5B`, `qwen3-coder:30b` MoE, and `Qwen2.5-32B Q4_K_M` GGUFs on RX 7900 XT + RX 580 Vulkan, run `2026-11-23_035300Z_sharded_901474c`)
+- [x] Map layers to runtime stages (`llama_adapter::collect_stage_tensors`, verified 2026-11-23 on real `Qwen2.5-0.5B` 12:12, `Qwen2.5-32B Q4_K_M` 46:18, and `qwen3-coder:30b` MoE 36:12 splits on RX 7900 XT + RX 580 Vulkan, run `2026-11-23_035300Z_sharded_901474c`)
+- [x] Load stage-specific model tensors (`llama_adapter::load_stage`, verified 2026-11-23 on real `Qwen2.5-0.5B`, `qwen3-coder:30b` MoE, and `Qwen2.5-32B Q4_K_M` GGUFs with 0 host-memory fallback bytes on RX 7900 XT + RX 580 Vulkan, runs `2026-11-23_035000Z_sharded_901474c` and `2026-11-23_035300Z_sharded_901474c`)
 - [x] GPU backends for the stage executor: one device per stage through ggml (`--backend`, `--gpu-device`), 2026-11-17. Vulkan on real GPUs 2026-11-23 (RX 7900 XT head + RX 580 tail in one PC): Qwen2.5-0.5B and qwen3-coder:30b (MoE) splits equal single-node llama.cpp, Qwen2.5-32B Q4_K_M runs split 46:18 at 4.92 tokens/s. ROCm and CUDA builds not run. Qwen3 dense and Qwen3 MoE (`qwen3moe`) stages since 2026-11-17.
 - [x] Qwen3 MoE quantized check: the tiny random Q8_0 MoE fixtures drift from llama.cpp after a few tokens (runs 2026-11-17_131828Z and 2026-11-17_132529Z, both recorded as fail). The f32-KV diagnostic (run 2026-11-17_132313Z) matches, so the cause is likely llama.cpp's f16 KV cache on near-tied logits. Closed 2026-11-23: the real quantized qwen3-coder:30b split on two GPUs equals single-node llama.cpp for all 12 tokens (run 2026-11-23_035300Z).
 - [ ] Open: benchmark 1 GPU vs 2 GPU; the two-machine run (S4, deferred by the maintainer); ROCm/CUDA stage builds

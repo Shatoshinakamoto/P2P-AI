@@ -1,7 +1,7 @@
 /**
  * File: site/assets/lab/boot.js
  * Purpose: Lazy-load and mount every P2P-AI Three.js Visual Lab scene
- *          (`.lab-embed[data-lab-scene]`). Every one of the 6 P2P-AI scenes
+ *          (`.lab-embed[data-lab-scene]`). Every one of the 10 P2P-AI scenes
  *          ships BOTH a Structural Visualizer (`./scenes/<id>.js`) and a
  *          deeper Gemini 3D Packet & Math Simulation (`./scenes-gemini/<id>.js`),
  *          with a live toolbar switcher so readers can compare both engines
@@ -39,6 +39,10 @@ const CLAUDE_SCENES = new Set([
   'drafts-node-consensus',
   'segmented-docker-sandbox',
   'tandemforge-quorum-scheduler',
+  'multi-upstream-dev-orchestrator',
+  'ed25519-federation-hub-mesh',
+  'hermes-mcp-and-workspace-sync',
+  'nexus-parity-and-dual-router',
 ]);
 
 /** Gemini 3D Packet & Math Simulation scenes (`./scenes-gemini/<id>.js`). */
@@ -49,6 +53,10 @@ const GEMINI_SCENES = new Set([
   'drafts-node-consensus',
   'segmented-docker-sandbox',
   'tandemforge-quorum-scheduler',
+  'multi-upstream-dev-orchestrator',
+  'ed25519-federation-hub-mesh',
+  'hermes-mcp-and-workspace-sync',
+  'nexus-parity-and-dual-router',
 ]);
 
 /** Read preferred visualizer engine ('claude' | 'gemini'), validated strictly. */

@@ -1,3 +1,12 @@
+## 2026-12-02 — Public site Pass 2 (`site/`) expandable TestHistory redaction, multi-service loopback example, and 8 new Three.js scenes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-79, CWE-200, CWE-522, CWE-532, CWE-918, CWE-829, CWE-400
+- **Severity:** none (preventive controls built into Pass-2 static site additions)
+- **Affected:** `site/assets/lab/boot.js`, `site/assets/lab/scenes/*.js`, `site/assets/lab/scenes-gemini/*.js`, `site/assets/history-explorer.js`, `site/tools/lib/{test-history.mjs,roadmap.mjs}`, `site/examples/apps/accounts-and-federation/`
+- **What changed:** extended `boot.js` allow-listed scene sets (`CLAUDE_SCENES` & `GEMINI_SCENES`) to 10 topics (20 scenes) with zero dynamic arbitrary module imports (`CWE-829`), added inline `<details class="fold">` run-detail cards in `history-explorer.js` built exclusively with `document.createElement` + `textContent` (zero `innerHTML`, zero inline styles — `CWE-79`) over strictly `scrubText()`-redacted `assets/history-runs.json` (`CWE-200`/`CWE-532`), and enforced strict loopback regex (`/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/`) plus memory-only admin/bearer keys across all three service inputs (`:8080`, `:8081`, `:8082`) in `site/examples/apps/accounts-and-federation/` (`CWE-918`/`CWE-522`).
+- **Why it is secure now:** preserves strict CSP (`script-src 'self'; style-src 'self'`), eliminates DOM XSS and non-loopback SSRF in the expanded multi-service web example, and verifies zero leaked local paths/IPs/tokens across all 1,546 expanded `HistoryTest` run cards.
+- **Verification:** `node site/tools/build.mjs` (436 pages, 210 diagrams), `node site/tools/check.mjs` (888 files, 439 pages, 63,296 internal links: 0 problems across CSP, DOM-sink, link, anchor, and privacy-scrubber checks), plus headless Chrome smoke testing across all new Lab scenes, expandable `TestHistory` cards, Benchmarks, Roadmap, and standalone web apps.
+
 ## 2026-12-02 — Public static documentation website (`site/`) CSP, loopback isolation, and publication redaction
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-79, CWE-200, CWE-522, CWE-532, CWE-918, CWE-22, CWE-400

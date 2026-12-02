@@ -33,7 +33,7 @@ Benchmarks answer a simple question: **how fast does real hardware run real mode
 
 ## C++20 sharded Vulkan split verification (single-host dual-slot)
 
-Separately from single-node Ollama throughput above, `P2P-AI-Distributed/CPP` verifies pipeline-parallel layer splitting on real AMD Vulkan hardware (see [C++20 Distributed Runtime &amp; Math](../learn/distributed-cpp-runtime-and-math.html) for the roofline and pipeline-bubble equations):
+Separately from single-node Ollama throughput above, `P2P-AI-Distributed/CPP` verifies pipeline-parallel layer splitting on real AMD Vulkan hardware. See the full breakdown — including `Qwen2.5-32B Q4_K_M` `46:18` at `4.92 tok/s`, `qwen3-coder:30b` MoE 12-token exact match, `1.4–2.4 s` chaos failover latencies, and transparent reporting of the two invalidated 24 h soak runs — in [Sharded Vulkan Splits, Chaos Failover &amp; Soak Evidence](sharded-vulkan-and-soak.html), and read the equations in [C++20 Distributed Runtime &amp; Math](../learn/distributed-cpp-runtime-and-math.html):
 
 | Run Snapshot | Model &amp; Split | Hardware &amp; Backend | Measured Result |
 |---|---|---|---|
