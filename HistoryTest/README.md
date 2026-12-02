@@ -155,6 +155,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-02 00:59:58 | gateway-go | `1220d1a` | pass | [Go gateway full suite with the Nexus parity pass list (ADR-038 E3)](runs/2026-12-02_005958Z_gateway-go_1220d1a/RUN.md) |
 | 2026-12-02 00:55:59 | node-go | `7e8a570` | pass | [Go node full suite with the Nexus parity pass list reader (ADR-038 E3)](runs/2026-12-02_005559Z_node-go_7e8a570/RUN.md) |
 | 2026-12-02 00:55:49 | nexus-parity-script | `7e8a570` | pass | [nexus_parity_gate.py unit tests (fake engines, pass list rules)](runs/2026-12-02_005549Z_nexus-parity-script_7e8a570/RUN.md) |
+| 2026-12-02 00:52:34 | node-go | `75c3a9e` | pass | [ADR-039 M1b full Go node module + vet](runs/2026-12-02_005234Z_node-go_75c3a9e/RUN.md) |
+| 2026-12-02 00:52:32 | node-go | `75c3a9e` | pass | [ADR-039 M1b upstream session + scheduler tests (race, x3)](runs/2026-12-02_005232Z_node-go_75c3a9e/RUN.md) |
+| 2026-12-02 00:14:30 | local-ci | `0ffec26` | pass | [PC local-ci PR 653 (M1a): test-all re-run pass](runs/2026-12-02_001430Z_local-ci_0ffec26/RUN.md) |
+| 2026-12-02 00:09:04 | local-ci | `0ffec26` | fail | [PC local-ci PR 653 (M1a): 3/4, test-all hit go vet toolchain panic](runs/2026-12-02_000904Z_local-ci_0ffec26/RUN.md) |
 | 2026-12-02 00:00:05 | node-go | `4a9ddce` | pass | [ADR-039 M1a full Go node suite + vet](runs/2026-12-02_000005Z_node-go_4a9ddce/RUN.md) |
 | 2026-12-02 00:00:01 | node-go | `4a9ddce` | pass | [ADR-039 M1a scheduler tests (race, x3)](runs/2026-12-02_000001Z_node-go_4a9ddce/RUN.md) |
 | 2026-12-01 15:24:05 | local-ci | `08dd58a` | pass | [PC local-ci for PR 649 (ADR-039 M0) at 08dd58ad](runs/2026-12-01_152405Z_local-ci_08dd58a/RUN.md) |

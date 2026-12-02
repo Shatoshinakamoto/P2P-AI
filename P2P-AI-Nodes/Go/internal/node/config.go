@@ -191,6 +191,16 @@ type Config struct {
 	MainIdleS int `json:"main_idle_s"`
 	// ReserveForMain: main-first only; slots kept free for main, 0 to max_concurrent_jobs-1, default 1.
 	ReserveForMain int `json:"reserve_for_main"`
+	// ADR-039 M1b (Go node only; upstreams.go). Upstreams: extra gateways or Dev-Orchestrators, each with its own
+	// session, pin, node key and work folder; at most max_upstreams-1 entries; default none.
+	Upstreams []UpstreamConfig `json:"upstreams"`
+	// MainWeight: the main upstream's weight in parallel mode, 1-100, default 1.
+	MainWeight int `json:"main_weight"`
+	// HelpDevOrchestrators: "off" (default; dev-orchestrator upstreams refused), "ask" or "auto" (owner opt-in).
+	HelpDevOrchestrators string `json:"help_dev_orchestrators"`
+	// SeparateNodeKeys: each extra upstream gets its own node key (identity_key_file + "." + name) so upstreams
+	// cannot link the node; default true (nil = true). false shares the main key.
+	SeparateNodeKeys *bool `json:"separate_node_keys"`
 }
 
 var ErrConfig = errors.New("config error")
@@ -205,7 +215,7 @@ func Defaults() Config {
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
 		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
 		ServeMaster: false, Discovery: "off", DiscoveryProbes: 5, SelfTraining: defaultSelfTraining(),
-		UpstreamMode: UpstreamMainFirst, MaxUpstreams: 4, QueueDepth: 2, QueueWaitS: 20, MainIdleS: 30, ReserveForMain: 1, MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
+		UpstreamMode: UpstreamMainFirst, MaxUpstreams: 4, QueueDepth: 2, QueueWaitS: 20, MainIdleS: 30, ReserveForMain: 1, MainWeight: 1, HelpDevOrchestrators: HelpDevOff, MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
 	}
 }
 
@@ -330,6 +340,9 @@ func ParseConfig(data []byte) (Config, error) {
 		return c, err
 	}
 	if err := validateUpstreamPolicy(c); err != nil {
+		return c, err
+	}
+	if err := validateUpstreams(&c); err != nil {
 		return c, err
 	}
 	if !auto && !hex64.MatchString(c.GatewayPublicKeyHex) {
@@ -549,5 +562,6 @@ func LoadConfig(file string) (Config, error) {
 	resolveTLSPaths(&c.TLS)
 	resolveTLSPaths(&c.OllamaTLS)
 	resolveTLSPaths(&c.NexusTLS)
+	resolveUpstreamPaths(&c, baseDir)
 	return c, nil
 }

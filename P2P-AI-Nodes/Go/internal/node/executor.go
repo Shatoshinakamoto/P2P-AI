@@ -164,15 +164,20 @@ type job struct {
 // stopMessages are the fixed messages for the two ways a running job is stopped (no internals, ASVS V7.4).
 var stopMessages = map[string]string{"cancelled": "job cancelled", "unavailable": "node shutting down"}
 
-// MainUpstream is the scheduler id of the node's one gateway until sessions per upstream arrive (ADR-039 M1b).
+// MainUpstream is the scheduler id of the node's main gateway session. Extra upstreams (ADR-039 M1b, upstreams.go)
+// use their configured names, and their job keys are "<name>\x1f<job id>" (execKey).
 const MainUpstream = "main"
 
 // Executor runs admitted jobs. Slots are owned by Sched (scheduler.go): one cap, max_concurrent_jobs, for every
 // upstream together (ADR-039 M1, CWE-770).
 type Executor struct {
-	cfg     Config
-	ol      *Ollama
-	emit    Emit
+	cfg  Config
+	ol   *Ollama
+	emit Emit
+	// emits routes events of an extra upstream's jobs to that upstream's session (RegisterEmit; ADR-039 M1b).
+	// SECURITY: routing uses the upstream name in the job key, so one upstream's tokens never reach another
+	// (NIST AC-4, CWE-200). Read without the lock: filled before any session runs.
+	emits   map[string]Emit
 	Limiter *RateLimiter
 	Sched   *Scheduler
 	mu      sync.Mutex
@@ -183,14 +188,33 @@ type Executor struct {
 	Counters map[string]int
 }
 
-// NewExecutor builds the executor for the node's upstreams (nil or empty = just MainUpstream).
+// NewExecutor builds the executor for the node's upstreams: the given names, or (none given) main plus every entry of
+// cfg.upstreams with its weight. emit receives the main upstream's events; RegisterEmit adds the others.
 func NewExecutor(cfg Config, ol *Ollama, emit Emit, upstreams ...string) *Executor {
+	var weights map[string]int
 	if len(upstreams) == 0 {
-		upstreams = []string{MainUpstream}
+		upstreams, weights = upstreamNames(cfg)
 	}
-	return &Executor{cfg: cfg, ol: ol, emit: emit, Limiter: NewRateLimiter(cfg.RateLimitPerMin, nil),
-		Sched: NewScheduler(schedPolicy(cfg), upstreams, nil), active: map[string]*job{}, queued: map[string]string{},
+	return &Executor{cfg: cfg, ol: ol, emit: emit, emits: map[string]Emit{}, Limiter: NewRateLimiter(cfg.RateLimitPerMin, nil),
+		Sched: NewScheduler(schedPolicy(cfg), upstreams, weights), active: map[string]*job{}, queued: map[string]string{},
 		Counters: map[string]int{"jobs_ok": 0, "jobs_failed": 0, "jobs_rejected": 0}}
+}
+
+// RegisterEmit sets where events of extra upstream up's jobs go (its session's postEvent). Call before any job runs.
+func (e *Executor) RegisterEmit(up string, emit Emit) { e.emits[up] = emit }
+
+// send delivers an event of the job with executor key key to the session of the upstream that sent it, with the
+// gateway's own job id. SECURITY: an event of an extra upstream with no registered session is dropped rather than
+// sent to the main gateway (fail closed, CWE-200).
+func (e *Executor) send(key string, ev map[string]any) {
+	up, id := splitExecKey(key)
+	if up == MainUpstream {
+		e.emit(id, ev)
+		return
+	}
+	if fn := e.emits[up]; fn != nil {
+		fn(id, ev)
+	}
 }
 
 func (e *Executor) count(k string) { e.mu.Lock(); e.Counters[k]++; e.mu.Unlock() }
@@ -353,7 +377,7 @@ func (e *Executor) stopCode(id string) string {
 
 func (e *Executor) fail(id, code, msg string) {
 	e.count("jobs_failed")
-	e.emit(id, map[string]any{"type": "error", "error": map[string]any{"code": code, "message": msg}})
+	e.send(id, map[string]any{"type": "error", "error": map[string]any{"code": code, "message": msg}})
 }
 
 // backendTimingFields are the backend timings a completed event may carry (NODE-SPEC 3.3): Ollama's
@@ -386,7 +410,7 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 		e.fail(id, c, stopMessages[c])
 		return
 	}
-	e.emit(id, map[string]any{"type": "scheduled"})
+	e.send(id, map[string]any{"type": "scheduled"})
 	prompt, err := PreparePrompt(body, e.cfg.MaxDecompressedBytes, e.cfg.MaxPromptBytes)
 	if err != nil {
 		e.fail(id, "invalid_argument", err.Error())
@@ -409,7 +433,7 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	last := time.Now()
 	flush := func() {
 		if len(pending) > 0 {
-			e.emit(id, map[string]any{"type": "token", "token": strings.Join(pending, "")})
+			e.send(id, map[string]any{"type": "token", "token": strings.Join(pending, "")})
 			sent++
 			pending = nil
 			last = time.Now()
@@ -428,7 +452,7 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 			tok = str(msg, "content")
 		}
 		if tc, ok := msg["tool_calls"].([]any); ok && len(tc) > 0 {
-			e.emit(id, map[string]any{"type": "token", "token": "", "tool_calls": tc})
+			e.send(id, map[string]any{"type": "token", "token": "", "tool_calls": tc})
 			sent++
 		}
 		if tok != "" {
@@ -468,6 +492,6 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	if e.cfg.CompressResults && len(raw) >= e.cfg.CompressMinBytes {
 		ev["result_gzip_b64"] = CompressB64(raw)
 	}
-	e.emit(id, ev)
+	e.send(id, ev)
 	e.count("jobs_ok")
 }

@@ -1,0 +1,146 @@
+=== RUN   TestSchedSingleUpstreamNeverQueues
+--- PASS: TestSchedSingleUpstreamNeverQueues (0.00s)
+=== RUN   TestSchedUnknownUpstreamRefused
+--- PASS: TestSchedUnknownUpstreamRefused (0.00s)
+=== RUN   TestSchedMainFirstStandbyWaitsForMainIdle
+--- PASS: TestSchedMainFirstStandbyWaitsForMainIdle (0.01s)
+=== RUN   TestSchedReserveForMain
+--- PASS: TestSchedReserveForMain (0.00s)
+=== RUN   TestSchedMainQueuedFirst
+--- PASS: TestSchedMainQueuedFirst (0.01s)
+=== RUN   TestSchedQueueBoundedAndExpires
+--- PASS: TestSchedQueueBoundedAndExpires (0.05s)
+=== RUN   TestSchedMainOfflineLetsStandbyRun
+--- PASS: TestSchedMainOfflineLetsStandbyRun (0.00s)
+=== RUN   TestSchedParallelFairShare
+--- PASS: TestSchedParallelFairShare (0.01s)
+=== RUN   TestSchedCancelAndClose
+--- PASS: TestSchedCancelAndClose (0.01s)
+=== RUN   TestSchedNeverPassesCap
+--- PASS: TestSchedNeverPassesCap (0.02s)
+=== RUN   TestValidateUpstreamPolicy
+--- PASS: TestValidateUpstreamPolicy (0.00s)
+=== RUN   TestUpstreamsConfigValid
+--- PASS: TestUpstreamsConfigValid (0.00s)
+=== RUN   TestUpstreamsConfigRefused
+--- PASS: TestUpstreamsConfigRefused (0.01s)
+=== RUN   TestExecKeys
+--- PASS: TestExecKeys (0.00s)
+=== RUN   TestUpstreamConfigDerived
+--- PASS: TestUpstreamConfigDerived (0.00s)
+=== RUN   TestExecutorKeepsUpstreamsApart
+--- PASS: TestExecutorKeepsUpstreamsApart (0.00s)
+=== RUN   TestTwoUpstreamsInference
+2026/12/02 00:52:33 job j1 accepted (gateway request -)
+2026/12/02 00:52:33 job j1 ended: completed
+2026/12/02 00:52:33 job j1 accepted (gateway request -)
+2026/12/02 00:52:33 job j1 ended: completed
+--- PASS: TestTwoUpstreamsInference (0.06s)
+=== RUN   TestMainFirstStandbyWaitsForMain
+2026/12/02 00:52:33 job j2 accepted (gateway request -)
+2026/12/02 00:52:33 job j2 ended: completed
+--- PASS: TestMainFirstStandbyWaitsForMain (0.05s)
+=== RUN   TestUpstreamRefusesControlCharJobID
+--- PASS: TestUpstreamRefusesControlCharJobID (0.02s)
+=== RUN   TestRunServesEveryUpstream
+--- PASS: TestRunServesEveryUpstream (0.03s)
+=== RUN   TestUpstreamCopiesOutsideMainRoot
+--- PASS: TestUpstreamCopiesOutsideMainRoot (0.01s)
+=== RUN   TestSchedSingleUpstreamNeverQueues
+--- PASS: TestSchedSingleUpstreamNeverQueues (0.00s)
+=== RUN   TestSchedUnknownUpstreamRefused
+--- PASS: TestSchedUnknownUpstreamRefused (0.00s)
+=== RUN   TestSchedMainFirstStandbyWaitsForMainIdle
+--- PASS: TestSchedMainFirstStandbyWaitsForMainIdle (0.01s)
+=== RUN   TestSchedReserveForMain
+--- PASS: TestSchedReserveForMain (0.00s)
+=== RUN   TestSchedMainQueuedFirst
+--- PASS: TestSchedMainQueuedFirst (0.01s)
+=== RUN   TestSchedQueueBoundedAndExpires
+--- PASS: TestSchedQueueBoundedAndExpires (0.05s)
+=== RUN   TestSchedMainOfflineLetsStandbyRun
+--- PASS: TestSchedMainOfflineLetsStandbyRun (0.00s)
+=== RUN   TestSchedParallelFairShare
+--- PASS: TestSchedParallelFairShare (0.01s)
+=== RUN   TestSchedCancelAndClose
+--- PASS: TestSchedCancelAndClose (0.01s)
+=== RUN   TestSchedNeverPassesCap
+--- PASS: TestSchedNeverPassesCap (0.02s)
+=== RUN   TestValidateUpstreamPolicy
+--- PASS: TestValidateUpstreamPolicy (0.00s)
+=== RUN   TestUpstreamsConfigValid
+--- PASS: TestUpstreamsConfigValid (0.00s)
+=== RUN   TestUpstreamsConfigRefused
+--- PASS: TestUpstreamsConfigRefused (0.01s)
+=== RUN   TestExecKeys
+--- PASS: TestExecKeys (0.00s)
+=== RUN   TestUpstreamConfigDerived
+--- PASS: TestUpstreamConfigDerived (0.00s)
+=== RUN   TestExecutorKeepsUpstreamsApart
+--- PASS: TestExecutorKeepsUpstreamsApart (0.00s)
+=== RUN   TestTwoUpstreamsInference
+2026/12/02 00:52:33 job j1 accepted (gateway request -)
+2026/12/02 00:52:33 job j1 ended: completed
+2026/12/02 00:52:33 job j1 accepted (gateway request -)
+2026/12/02 00:52:33 job j1 ended: completed
+--- PASS: TestTwoUpstreamsInference (0.05s)
+=== RUN   TestMainFirstStandbyWaitsForMain
+2026/12/02 00:52:33 job j2 accepted (gateway request -)
+2026/12/02 00:52:33 job j2 ended: completed
+--- PASS: TestMainFirstStandbyWaitsForMain (0.05s)
+=== RUN   TestUpstreamRefusesControlCharJobID
+--- PASS: TestUpstreamRefusesControlCharJobID (0.02s)
+=== RUN   TestRunServesEveryUpstream
+--- PASS: TestRunServesEveryUpstream (0.03s)
+=== RUN   TestUpstreamCopiesOutsideMainRoot
+--- PASS: TestUpstreamCopiesOutsideMainRoot (0.01s)
+=== RUN   TestSchedSingleUpstreamNeverQueues
+--- PASS: TestSchedSingleUpstreamNeverQueues (0.00s)
+=== RUN   TestSchedUnknownUpstreamRefused
+--- PASS: TestSchedUnknownUpstreamRefused (0.00s)
+=== RUN   TestSchedMainFirstStandbyWaitsForMainIdle
+--- PASS: TestSchedMainFirstStandbyWaitsForMainIdle (0.01s)
+=== RUN   TestSchedReserveForMain
+--- PASS: TestSchedReserveForMain (0.00s)
+=== RUN   TestSchedMainQueuedFirst
+--- PASS: TestSchedMainQueuedFirst (0.01s)
+=== RUN   TestSchedQueueBoundedAndExpires
+--- PASS: TestSchedQueueBoundedAndExpires (0.05s)
+=== RUN   TestSchedMainOfflineLetsStandbyRun
+--- PASS: TestSchedMainOfflineLetsStandbyRun (0.00s)
+=== RUN   TestSchedParallelFairShare
+--- PASS: TestSchedParallelFairShare (0.01s)
+=== RUN   TestSchedCancelAndClose
+--- PASS: TestSchedCancelAndClose (0.01s)
+=== RUN   TestSchedNeverPassesCap
+--- PASS: TestSchedNeverPassesCap (0.02s)
+=== RUN   TestValidateUpstreamPolicy
+--- PASS: TestValidateUpstreamPolicy (0.00s)
+=== RUN   TestUpstreamsConfigValid
+--- PASS: TestUpstreamsConfigValid (0.00s)
+=== RUN   TestUpstreamsConfigRefused
+--- PASS: TestUpstreamsConfigRefused (0.01s)
+=== RUN   TestExecKeys
+--- PASS: TestExecKeys (0.00s)
+=== RUN   TestUpstreamConfigDerived
+--- PASS: TestUpstreamConfigDerived (0.00s)
+=== RUN   TestExecutorKeepsUpstreamsApart
+--- PASS: TestExecutorKeepsUpstreamsApart (0.00s)
+=== RUN   TestTwoUpstreamsInference
+2026/12/02 00:52:33 job j1 accepted (gateway request -)
+2026/12/02 00:52:33 job j1 ended: completed
+2026/12/02 00:52:33 job j1 accepted (gateway request -)
+2026/12/02 00:52:33 job j1 ended: completed
+--- PASS: TestTwoUpstreamsInference (0.05s)
+=== RUN   TestMainFirstStandbyWaitsForMain
+2026/12/02 00:52:33 job j2 accepted (gateway request -)
+2026/12/02 00:52:33 job j2 ended: completed
+--- PASS: TestMainFirstStandbyWaitsForMain (0.05s)
+=== RUN   TestUpstreamRefusesControlCharJobID
+--- PASS: TestUpstreamRefusesControlCharJobID (0.02s)
+=== RUN   TestRunServesEveryUpstream
+--- PASS: TestRunServesEveryUpstream (0.03s)
+=== RUN   TestUpstreamCopiesOutsideMainRoot
+--- PASS: TestUpstreamCopiesOutsideMainRoot (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	1.933s

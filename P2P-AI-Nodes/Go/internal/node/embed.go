@@ -115,10 +115,15 @@ func (n *Node) handleEmbed(cid string, body map[string]any, name string) {
 		return
 	}
 	// NODE-SPEC 11: no work starts once shutdown has begun; Admit also applies max_concurrent_jobs and the rate limit.
-	jobID := embedJobPrefix + a.id
+	// ADR-039 M1b: the executor key carries this session's upstream (execKey), so ids never clash across upstreams.
+	jobID, ok := execKey(n.Upstream(), embedJobPrefix+a.id)
+	if !ok {
+		n.result(cid, false, "invalid_argument", "bad id", nil)
+		return
+	}
 	code := "unavailable"
 	if !n.stopping() {
-		code = n.Exec.Admit(jobID)
+		code = n.Exec.AdmitFrom(n.Upstream(), jobID)
 	}
 	if code != "" {
 		n.result(cid, false, code, "busy", nil)

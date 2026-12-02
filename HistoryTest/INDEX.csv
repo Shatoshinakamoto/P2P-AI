@@ -1537,6 +1537,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_152405Z_local-ci_08dd58a,2026-12-01T15:24:05Z,local-ci,08dd58a,649,user PC (Windows),pass,4,0,,PC local-ci for PR 649 (ADR-039 M0) at 08dd58ad
 2026-12-02_000001Z_node-go_4a9ddce,2026-12-02T00:00:01Z,node-go,4a9ddce,claude/project-thread-b9erpn,cloud container,pass,33,0,0,"ADR-039 M1a scheduler tests (race, x3)"
 2026-12-02_000005Z_node-go_4a9ddce,2026-12-02T00:00:05Z,node-go,4a9ddce,claude/project-thread-b9erpn,cloud container,pass,12,0,7,ADR-039 M1a full Go node suite + vet
+2026-12-02_000904Z_local-ci_0ffec26,2026-12-02T00:09:04Z,local-ci,0ffec26,653,user PC (Windows),fail,3,1,,"PC local-ci PR 653 (M1a): 3/4, test-all hit go vet toolchain panic"
+2026-12-02_001430Z_local-ci_0ffec26,2026-12-02T00:14:30Z,local-ci,0ffec26,653,user PC (Windows),pass,1,0,,PC local-ci PR 653 (M1a): test-all re-run pass
+2026-12-02_005232Z_node-go_75c3a9e,2026-12-02T00:52:32Z,node-go,75c3a9e,claude/project-thread-b9erpn,cloud container,pass,63,0,0,"ADR-039 M1b upstream session + scheduler tests (race, x3)"
+2026-12-02_005234Z_node-go_75c3a9e,2026-12-02T00:52:34Z,node-go,75c3a9e,claude/project-thread-b9erpn,cloud container,pass,12,0,7,ADR-039 M1b full Go node module + vet
 2026-12-02_005549Z_nexus-parity-script_7e8a570,2026-12-02T00:55:49Z,nexus-parity-script,7e8a570,claude/project-thread-o4myjw,cloud container,pass,24,0,0,"nexus_parity_gate.py unit tests (fake engines, pass list rules)"
 2026-12-02_005559Z_node-go_7e8a570,2026-12-02T00:55:59Z,node-go,7e8a570,claude/project-thread-o4myjw,cloud container,pass,12,0,7,Go node full suite with the Nexus parity pass list reader (ADR-038 E3)
 2026-12-02_005958Z_gateway-go_1220d1a,2026-12-02T00:59:58Z,gateway-go,1220d1a,claude/project-thread-o4myjw,cloud container,pass,6,0,2,Go gateway full suite with the Nexus parity pass list (ADR-038 E3)

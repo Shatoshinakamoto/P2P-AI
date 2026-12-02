@@ -102,7 +102,6 @@ func TestParityStrictParsing(t *testing.T) {
 	}
 }
 
-
 func TestParityMatchIsExact(t *testing.T) {
 	l, err := ParseParityList(parityDoc(parityEntryJSON(nil)))
 	if err != nil {
