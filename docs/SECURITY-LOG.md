@@ -12,6 +12,23 @@
 - **Verification:** `go test ./internal/node -run 'Sched|ValidateUpstream' -race -count=3` pass, full `go test ./...`
   and `go vet ./...` pass (cloud, 2026-12-01); HistoryTest run linked in the PR. PC local-ci pending.
 
+## 2026-12-02 — NEXUS Engine parity gate and pass list (ADR-038 E3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-807, CWE-918, CWE-522, CWE-532, CWE-117, CWE-636
+- **Severity:** none (preventive; no model on the list and no native backend yet)
+- **Affected:** new `scripts/nexus_parity_gate.py`, `deploy/nexus/parity-pass-list.json`; Go node `nexus_parity.go`,
+  `config.go`, `node.go`, `nexus_backend.go` (message only); Go gateway `nexus_parity.go`, `config.go`, `core.go`,
+  `node_attach.go`, `server.go`
+- **What changed:** a per-model parity gate against Ollama (greedy outputs, answers, a tool call; every check must
+  pass, a missing baseline fails) and a reviewed pass list pinned to model, Ollama digest and engine version with at
+  most 180 days validity. The node reports parity-passed models; the gateway believes them only when its own list
+  confirms them. Lists are strictly parsed and a bad file stops the start. The script allows loopback URLs only
+  (https with `--allow-remote`), follows no redirects, bounds reads and never writes the token.
+- **Why it is secure now:** the native runtime can only ever be used for builds proven equal to Ollama (NIST SI-7,
+  SA-11, ADR-038 X1); node claims never widen rights (NIST AC-6); malformed data fails closed (NIST CM-6, SI-10).
+- **Verification:** `python3 -I scripts/test_nexus_parity_gate.py`, Go node and gateway suites; HistoryTest runs are
+  listed in [features/nexus-parity-gate.md](features/nexus-parity-gate.md) and the pull request.
+
 ## 2026-12-01 — Strict `role`, `open_slots` and `offers.sandbox_os` advert fields; auto-join never picks a Dev-Orchestrator (ADR-039 M0)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400

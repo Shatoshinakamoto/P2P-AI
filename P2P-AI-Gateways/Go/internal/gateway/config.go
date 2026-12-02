@@ -400,6 +400,11 @@ type Config struct {
 	// registered "distributed" head node and the plan template (sharded_pipelines.go). The gateway then signs a
 	// fresh single-use plan for every request it sends to that head. Needs PlanKeyFile. Empty = off.
 	ShardedPipelinesFile string
+	// NexusParityListFile (GATEWAY_NEXUS_PARITY_LIST_FILE, optional) is the NEXUS Engine parity pass list
+	// (nexus_parity.go, ADR-038 E3; the repository's copy is deploy/nexus/parity-pass-list.json). The gateway
+	// believes a node's parity-passed models only when this list confirms them. Empty = no list: no model counts as
+	// parity-passed. A bad file stops the start (fail closed). Read once at start.
+	NexusParityListFile string
 	// Exec (GATEWAY_EXEC: "off" default, "admin" or "all") turns on POST /v1/runs (runs.go):
 	// a job runs in the sandbox runner of an attached peer. "off" answers 404. Needs
 	// GATEWAY_NODE_LISTEN. RunMaxRequestBytes (GATEWAY_RUN_MAX_REQUEST_BYTES, 12 MiB) bounds the
@@ -1059,6 +1064,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.FlowWindowsBackends = splitList(g("FLOW_WINDOWS_BACKENDS", "vm,appcontainer,codex-elevated"))
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.ShardedPipelinesFile = strings.TrimSpace(g("SHARDED_PIPELINES_FILE", ""))
+	c.NexusParityListFile = strings.TrimSpace(g("NEXUS_PARITY_LIST_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
 	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
 	c.RunMaxResultBytes = int64(num("RUN_MAX_RESULT_BYTES", float64(c.RunMaxResultBytes)))

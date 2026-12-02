@@ -681,6 +681,12 @@ a token, inference (run_inference, embed, eval jobs) goes to a NEXUS Engine prox
 answers profile `p2p-ai`, version 1, service `nexus-proxy`; an early Nexus failure falls back to ollama_url. Model
 management stays on ollama_url. Capabilities then carry `model_engine` (`ollama` | `nexus-proxy`) and, while Nexus is
 in use, `nexus{profile_version, engine_version, features[]}`. Guide: `docs/features/nexus-model-engine.md`.
+Go node only (ADR-038 E3, added 2026-12-02): nexus_parity_list (path, default empty = no list): the NEXUS Engine parity
+pass list (`deploy/nexus/parity-pass-list.json`, format in `docs/files/nexus-parity-pass-list.md`), strictly parsed at
+start; a bad file is a start error. While Nexus is in use, `nexus` then also carries `parity_models[{model, digest}]`:
+the servable installed models whose name, Ollama digest and the handshake's engine_version match an unexpired entry.
+The gateway re-checks every claim against its own list; the claim grants nothing by itself. `nexus-runtime` stays
+refused until the native backend exists (ADR-038 E4).
 Go node only (ADR-039 M1a, added 2026-12-01): upstream_mode (`main-first` default | `parallel`), max_upstreams (1-8,
 default 4), queue_depth (0-16, default 2), queue_wait_s (1-300, default 20), main_idle_s (0-3600, default 30),
 reserve_for_main (0-64, default 1; lowered to max_concurrent_jobs - 1 when larger). Any other value is a config error. Section 7

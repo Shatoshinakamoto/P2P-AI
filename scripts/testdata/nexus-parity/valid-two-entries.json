@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "comment": "Shared test vector (ADR-038 E3): read by scripts/test_nexus_parity_gate.py and the Go node and gateway tests.",
+  "entries": [
+    {"model": "qwen2.5:0.5b", "ollama_digest": "abababababababababababababababababababababababababababababababab", "engine_version": "0.1.0", "nexus_ref": "cccccccccccccccccccccccccccccccccccccccc", "policy": "q8_0", "passed": "2026-12-02", "expires": "2027-03-02", "evidence": "2026-12-02_101500Z_nexus-parity_abcdef1"},
+    {"model": "qwen2.5:0.5b", "ollama_digest": "abababababababababababababababababababababababababababababababab", "engine_version": "0.2.0", "nexus_ref": "cccccccccccccccccccccccccccccccccccccccc", "policy": "q8_0", "passed": "2026-01-01", "expires": "2026-02-01", "evidence": "2026-01-01_101500Z_nexus-parity_abcdef1"}
+  ]
+}

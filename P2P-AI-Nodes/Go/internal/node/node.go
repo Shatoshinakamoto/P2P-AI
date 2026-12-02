@@ -65,6 +65,8 @@ type Node struct {
 	// model_engine (string) in the last capabilities sent. See refreshNexus (nexus_backend.go).
 	nexusCheck atomic.Int64
 	nexusSent  atomic.Value
+	// parity is the NEXUS Engine parity pass list from nexus_parity_list (nexus_parity.go, ADR-038 E3), or nil.
+	parity     *ParityList
 	mu         sync.Mutex // guards token/registered
 	registered bool
 	modelMu    sync.Mutex
@@ -137,6 +139,11 @@ func NewNode(cfg Config) (*Node, error) {
 		}
 		ol.SetNexus(nx)
 	}
+	// ADR-038 E3: SECURITY: a malformed pass list stops the start instead of being half-read (fail closed, CM-6).
+	parity, err := LoadParityList(cfg.NexusParityList)
+	if err != nil {
+		return nil, err
+	}
 	gw, err := NewGatewayClient(cfg.GatewayURL, cfg.TLS, 30*time.Second, cfg.GatewayProxy)
 	if err != nil {
 		return nil, err
@@ -149,7 +156,7 @@ func NewNode(cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, platform: platform, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{}), act: NewActivity()}
+	n := &Node{Cfg: cfg, Ident: id, enroll: enrollTok, platform: platform, Ol: ol, gw: gw, Workspaces: wm, verifier: NewEnvelopeVerifier(cfg.GatewayID, pub), HW: DetectHardware(cfg.Hardware), stop: make(chan struct{}), act: NewActivity(), parity: parity}
 	n.Exec = NewExecutor(cfg, ol, n.postEvent)
 	if cfg.AllowPull && QuotaBytes(cfg.MaxModelDiskGB) == 0 {
 		// NODE-SPEC section 4.1: without a quota every pull is refused; say so once instead of failing silently.
@@ -347,7 +354,13 @@ func (n *Node) Capabilities() map[string]any {
 		engine := n.Ol.Engine()
 		caps["model_engine"] = engine
 		if info := n.Ol.NexusInfo(); info != nil {
-			caps["nexus"] = info.wire()
+			rec := info.wire()
+			if n.parity != nil {
+				// ADR-038 E3: which installed models passed the parity gate with this engine version. The gateway
+				// checks each claim against its own pass list; the claim alone grants nothing (NIST AC-6).
+				rec["parity_models"] = parityModelsWire(n.parity, tags, servable, info.EngineVersion, time.Now())
+			}
+			caps["nexus"] = rec
 		}
 		n.nexusSent.Store(engine)
 	}

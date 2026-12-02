@@ -1074,6 +1074,10 @@ type Node struct {
 	// Engine version from the node's validated `nexus` record, or empty. Both are shown to operators only; routing
 	// does not use them yet. Set once when the entry is built.
 	ModelEngine, NexusVersion string
+	// NexusParity lists the node's models that passed the NEXUS Engine parity gate with its engine version, as
+	// confirmed by the gateway's own pass list (GATEWAY_NEXUS_PARITY_LIST_FILE, nexus_parity.go, ADR-038 E3); the
+	// node's claim alone never counts. Shown to operators only; routing does not use it yet (E5).
+	NexusParity []string
 	// Attached marks a node connected to this replica's node attachment listener
 	// (node_attach.go). Such nodes are replica-local (never written to Redis) and are called
 	// in-process through attachPeer instead of over HTTP at Endpoint.
