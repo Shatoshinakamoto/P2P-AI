@@ -1,0 +1,11 @@
+id: 2026-12-02_013904Z_local-ci_9f2d0ee
+verdict: fail
+verdict_reason: not recorded
+passed: 3
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1023.0
+commit: 9f2d0eeafbc21c560fcd04d7c1cc99e35dccef58
+machine: pc

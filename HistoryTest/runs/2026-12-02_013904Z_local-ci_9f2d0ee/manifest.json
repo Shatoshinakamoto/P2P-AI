@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9cdc52eb67835d89d4efc2779386d550b670f587fb9808e54e852546a8a0d0cd",
+   "size": 1754
+  },
+  "command.txt": {
+   "sha256": "69352e2d8d9811f0959f0e070fd0f0775a43f3176ebf0cdfd12fff16cffd67a7",
+   "size": 41
+  },
+  "environment.md": {
+   "sha256": "30ba014a969fefc111f885fd054d0b2ee82f9b82f9c2f0bb732f120ef628b77b",
+   "size": 129
+  },
+  "logs/test-all-excerpt-1.log": {
+   "sha256": "8841fa15ba9d4a4f6510e5113f804320efe474dee2c9249f965ca9ab98cde8bd",
+   "size": 780
+  },
+  "results/summary-1.json": {
+   "sha256": "0dfcf570272485b31d4809a6b3bac43c7b3c8044e6a57cd70183379ea3bf660d",
+   "size": 545
+  },
+  "results/summary.txt": {
+   "sha256": "fe40f27c979ecb288e751a84cfb04bba99cd9bd89eab3dbedddc7ce70abdd158",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a09217497cced8c4b8143af15a82ec6ed43c9c869e5ef10a190d80742314ac5e",
+  "run_id": "2026-12-02_010902Z_volunteer_f0550e1"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "PR 654",
+  "collected_utc": "2026-12-02T02:41:33Z",
+  "commit": "9f2d0eeafbc21c560fcd04d7c1cc99e35dccef58",
+  "count_unit": "",
+  "date_utc": "2026-12-02T01:39:04Z",
+  "dirty": false,
+  "duration_s": 1023.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_013904Z_local-ci_9f2d0ee",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "local-ci (owner's Windows PC)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 654 PC local-ci: 3 of 4 (gcc internal compiler error in untouched zstd C code)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -222,7 +222,7 @@ module.
 - Cloud runs: `HistoryTest/runs/2026-12-02_000001Z_node-go_4a9ddce` (33 pass), `HistoryTest/runs/2026-12-02_000005Z_node-go_4a9ddce` (12 packages pass).
 - PC: `HistoryTest/runs/2026-12-02_000904Z_local-ci_0ffec26` (3/4; go vet toolchain panic in the untouched gateway package) and re-run `HistoryTest/runs/2026-12-02_001430Z_local-ci_0ffec26` (test-all pass), so all 4 PC checks pass.
 - M1b cloud: `HistoryTest/runs/2026-12-02_005232Z_node-go_75c3a9e` (63 pass: M1b and scheduler tests, race, x3) and
-  `HistoryTest/runs/2026-12-02_005234Z_node-go_75c3a9e` (12 packages pass, vet clean). M1b PC run: linked in its PR.
+  `HistoryTest/runs/2026-12-02_005234Z_node-go_75c3a9e` (12 packages pass, vet clean). M1b PC: `HistoryTest/runs/2026-12-02_013904Z_local-ci_9f2d0ee` (3/4; gcc internal compiler error in untouched zstd C code) and re-run `HistoryTest/runs/2026-12-02_021911Z_local-ci_9f2d0ee` (test-all pass), so all 4 PC checks pass.
 - M1c cloud: `HistoryTest/runs/2026-12-02_010720Z_node-go_f0550e1` (12 Go packages pass with `-race`, vet clean),
   `HistoryTest/runs/2026-12-02_010831Z_volunteer_f0550e1` (91 setup and entrypoint tests pass, options and bundle
   lists current) and `HistoryTest/runs/2026-12-02_010902Z_volunteer_f0550e1` (`docker compose config` of a generated
