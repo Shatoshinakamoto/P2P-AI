@@ -1,3 +1,19 @@
+## 2026-12-02 - NEXUS Engine parity gate and pass list (ADR-038 phase E3)
+
+### Added
+- `scripts/nexus_parity_gate.py` (`run`, `check`, `add`): compares a NEXUS Engine native runtime with Ollama on one
+  model (six greedy prompts with known answers, 32 tokens, plus one tool call) and keeps the pass list
+  ([features/nexus-parity-gate.md](features/nexus-parity-gate.md), [commands/nexus-parity-gate.md](commands/nexus-parity-gate.md)).
+- `deploy/nexus/parity-pass-list.json`, empty: no model has passed yet ([files/nexus-parity-pass-list.md](files/nexus-parity-pass-list.md)).
+  Shared test vectors in `scripts/testdata/nexus-parity/`.
+- Go node: config key `nexus_parity_list`; while Nexus is in use, capability `nexus.parity_models[{model, digest}]`.
+- Go gateway: `GATEWAY_NEXUS_PARITY_LIST_FILE`; a node's parity claim counts only when the gateway's list confirms
+  it; confirmed models appear per node as `nexus_parity_models` in `GET /v1/status`. Routing does not use it yet (E5).
+
+### Changed
+- Go node: the `model_engine nexus-runtime` refusal now names the missing native backend (ADR-038 E4) instead of the
+  parity gate.
+
 ## 2026-12-02 - Go node serves several gateways (ADR-039 phase M1b)
 
 ### Added

@@ -139,6 +139,8 @@ type Gateway struct {
 	plans *planSigner
 	// pipelines are the split models (GATEWAY_SHARDED_PIPELINES_FILE, sharded_pipelines.go); nil when off.
 	pipelines map[string]*shardedPipeline
+	// parity is the NEXUS Engine parity pass list (GATEWAY_NEXUS_PARITY_LIST_FILE, nexus_parity.go); nil when off.
+	parity *parityList
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
 	agents *agentStore
 	// missions holds experimental missions and proposals when GATEWAY_AUTO_IMPROVE or GATEWAY_AUTOPILOT is on (missions.go).
@@ -380,6 +382,18 @@ func New(cfg Config) *Gateway {
 			}
 			sort.Strings(names)
 			log.Printf("sharded pipelines on: %s", strings.Join(names, ", "))
+		}
+	}
+	if cfg.NexusParityListFile != "" {
+		// ADR-038 E3. SECURITY: operator-reviewed list, strictly parsed; a bad file stops the start (fail closed, CM-6).
+		pl, err := loadParityList(cfg.NexusParityListFile)
+		if err != nil {
+			if g.initErr == nil {
+				g.initErr = fmt.Errorf("nexus parity pass list (GATEWAY_NEXUS_PARITY_LIST_FILE): %w", err)
+			}
+		} else {
+			g.parity = pl
+			log.Printf("nexus parity pass list on: %d entries", len(pl.entries))
 		}
 	}
 	// ADR-032: say at start which master mode runs, so an operator can see the opt-out holds (NIST AU-2, CM-7).
@@ -1725,6 +1739,9 @@ func (g *Gateway) Status() Map {
 			e["model_engine"] = n.ModelEngine // ADR-038 E1 (node_model_engine.go)
 			if n.NexusVersion != "" {
 				e["nexus_version"] = n.NexusVersion
+			}
+			if len(n.NexusParity) > 0 {
+				e["nexus_parity_models"] = n.NexusParity // ADR-038 E3, confirmed by the gateway's list (nexus_parity.go)
 			}
 		}
 		// state, per-device reserved/free memory, resident models, measured speed (scheduler.go)

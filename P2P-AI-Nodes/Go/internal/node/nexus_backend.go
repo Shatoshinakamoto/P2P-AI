@@ -22,8 +22,8 @@ package node
 //   - Nexus is used only after a handshake that names the p2p-ai profile, version 1 and the nexus-proxy service with
 //     strictly shaped fields; anything else means "no Nexus" (fail closed to Ollama, CWE-20, CWE-636);
 //   - redirects are off for every backend client (httpc.go), so the token is never forwarded elsewhere;
-//   - "nexus-runtime" is refused until the ADR-038 parity gate exists (decision X1), so no unproven runtime serves
-//     network traffic;
+//   - "nexus-runtime" is refused until the native backend exists (ADR-038 E4); it will then serve only models on the
+//     parity pass list (E3, nexus_parity.go, decision X1), so no unproven runtime serves network traffic;
 //   - in "auto", a Nexus failure before the first answer chunk falls back to Ollama for that request; a transport
 //     error, 401/403 or 5xx (other than 503 busy) also takes Nexus out of use until the next handshake succeeds, so
 //     a broken proxy does not add a failed round trip to every request (NIST SC-5).
@@ -49,7 +49,7 @@ const (
 	ModelEngineAuto         = "auto"
 	ModelEngineOllama       = "ollama"
 	ModelEngineNexusProxy   = "nexus-proxy"
-	ModelEngineNexusRuntime = "nexus-runtime" // reserved: refused until the E3 parity gate
+	ModelEngineNexusRuntime = "nexus-runtime" // reserved: refused until the native backend (E4); E3 pass list is read
 )
 
 // Handshake values the node accepts (nexus-engine docs/features/p2p-ai-profile.md, C6).
@@ -88,9 +88,10 @@ func validateModelEngine(c Config) error {
 			return cfgErr("model_engine nexus-proxy needs nexus_token_file")
 		}
 	case ModelEngineNexusRuntime:
-		// SECURITY: ADR-038 X1: the native runtime serves only models that passed the parity gate, which is not
-		// built yet, so it is not offered at all.
-		return cfgErr("model_engine nexus-runtime is reserved until the Nexus parity gate (ADR-038 E3)")
+		// SECURITY: ADR-038 X1: the native runtime serves only models that passed the parity gate. The gate and its
+		// pass list exist (E3, nexus_parity.go), but the node has no native-runtime backend yet (E4), so the engine
+		// is not offered at all.
+		return cfgErr("model_engine nexus-runtime is reserved until the Nexus native backend (ADR-038 E4)")
 	default:
 		return cfgErr("model_engine must be auto, ollama or nexus-proxy")
 	}

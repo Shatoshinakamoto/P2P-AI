@@ -65,6 +65,8 @@ type Node struct {
 	// model_engine (string) in the last capabilities sent. See refreshNexus (nexus_backend.go).
 	nexusCheck atomic.Int64
 	nexusSent  atomic.Value
+	// parity is the NEXUS Engine parity pass list from nexus_parity_list (nexus_parity.go, ADR-038 E3), or nil.
+	parity     *ParityList
 	mu         sync.Mutex // guards token/registered
 	registered bool
 	// modelMu serializes model loads and unloads; shared by every upstream session of one node (ADR-039 M1b).
@@ -129,6 +131,10 @@ func NewNode(cfg Config) (*Node, error) {
 		return nil, err
 	}
 	n.modelMu, n.act = &sync.Mutex{}, NewActivity()
+	// ADR-038 E3: SECURITY: a malformed pass list stops the start instead of being half-read (fail closed, CM-6).
+	if n.parity, err = LoadParityList(cfg.NexusParityList); err != nil {
+		return nil, err
+	}
 	// One executor (and scheduler) for the main session and every extra upstream: max_concurrent_jobs is the cap for
 	// all of them together (ADR-039 M1, CWE-770).
 	n.Exec = NewExecutor(cfg, ol, n.postEvent)
@@ -376,7 +382,13 @@ func (n *Node) Capabilities() map[string]any {
 		engine := n.Ol.Engine()
 		caps["model_engine"] = engine
 		if info := n.Ol.NexusInfo(); info != nil {
-			caps["nexus"] = info.wire()
+			rec := info.wire()
+			if n.parity != nil {
+				// ADR-038 E3: which installed models passed the parity gate with this engine version. The gateway
+				// checks each claim against its own pass list; the claim alone grants nothing (NIST AC-6).
+				rec["parity_models"] = parityModelsWire(n.parity, tags, servable, info.EngineVersion, time.Now())
+			}
+			caps["nexus"] = rec
 		}
 		n.nexusSent.Store(engine)
 	}

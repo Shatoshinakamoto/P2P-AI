@@ -253,6 +253,7 @@ func newUpstreamSessions(m *Node, workspaceRoot string) error {
 		}
 		s.up, s.parent = u.Name, m
 		s.Exec, s.modelMu, s.act = m.Exec, m.modelMu, m.act
+		s.parity = m.parity // ADR-038 E3: one pass list for every session of this node
 		m.Exec.RegisterEmit(u.Name, s.postEvent)
 		m.subs = append(m.subs, s)
 	}

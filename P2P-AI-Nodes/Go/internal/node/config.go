@@ -139,10 +139,14 @@ type Config struct {
 	NexusURL string `json:"nexus_url"`
 	// NexusTokenFile holds the profile's bearer token (32-4096 visible ASCII characters). Without it "auto" stays on
 	// Ollama, because the Nexus profile answers nothing without the token. Never in the JSON itself (CWE-798).
-	NexusTokenFile string         `json:"nexus_token_file"`
-	NexusTLS       TLSConfig      `json:"nexus_tls"`
-	StatusListen   string         `json:"status_listen"`
-	Hardware       HardwareConfig `json:"hardware"`
+	NexusTokenFile string    `json:"nexus_token_file"`
+	NexusTLS       TLSConfig `json:"nexus_tls"`
+	// NexusParityList is the NEXUS Engine parity pass list (nexus_parity.go, ADR-038 E3; the repository's copy is
+	// deploy/nexus/parity-pass-list.json). Empty (default) = no list: no model counts as parity-passed. A bad file
+	// stops the node at start (fail closed). Read once; changes take effect on restart.
+	NexusParityList string         `json:"nexus_parity_list"`
+	StatusListen    string         `json:"status_listen"`
+	Hardware        HardwareConfig `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
 	// ServePublicNetwork (default false) lets this node run requests that came from the public network
@@ -544,6 +548,9 @@ func LoadConfig(file string) (Config, error) {
 	}
 	if c.NexusTokenFile != "" && !filepath.IsAbs(c.NexusTokenFile) {
 		c.NexusTokenFile = filepath.Join(baseDir, c.NexusTokenFile)
+	}
+	if c.NexusParityList != "" && !filepath.IsAbs(c.NexusParityList) {
+		c.NexusParityList = filepath.Join(baseDir, c.NexusParityList)
 	}
 	resolveTLSPaths := func(t *TLSConfig) {
 		for _, p := range []*string{&t.CAFile, &t.ClientCertFile, &t.ClientKeyFile} {

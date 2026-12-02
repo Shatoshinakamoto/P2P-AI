@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a6b0bab169badb2d336b4ab22ebf02182c33868e39d4b0a1150e347653ad4c58",
+   "size": 1584
+  },
+  "command.txt": {
+   "sha256": "cc72eec968c4d0e7946aedbf302308e843b9ff26411256222703fdc19200dac0",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "36deafbc14566b6c89262ab1af93c273445eb9cc80d344339a58d144e431848a",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ad8bee9379d208d3f6b61b23b3e25235e9cf2f67103f7e26b9c86fe81ee7c6c5",
+   "size": 1420
+  },
+  "results/summary.txt": {
+   "sha256": "6ea2eb2eb2c96ee8781814f495d93a3b10d3301d952dcc0c7bcd1939597711f4",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06a87d1ad5486a620b796feb4891cf3b464969f9b734cf64f88d85e39fd81991",
+  "run_id": "2026-12-02_005549Z_nexus-parity-script_7e8a570"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-o4myjw",
+  "collected_utc": "",
+  "commit": "7e8a57070dc9c40fa53543c8af5130a3ac62e991",
+  "count_unit": "packages",
+  "date_utc": "2026-12-02T00:55:59Z",
+  "dirty": false,
+  "duration_s": 42.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_005559Z_node-go_7e8a570",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node full suite with the Nexus parity pass list reader (ADR-038 E3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
