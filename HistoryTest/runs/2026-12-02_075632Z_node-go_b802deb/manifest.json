@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "793b341b875a5c0010062b702eec5e413b52fa2258f5747a4dea54736dc73ec2",
+   "size": 1667
+  },
+  "command.txt": {
+   "sha256": "34eab1f33196dc4818b11d89746b43180d5aa67184a25639064ac8b60fb772ab",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "63bf2f4e1dadf00792d1afc5829a2158e690f1a77e3adb0487cdeae29901a1b4",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "970906e155a18ddb5ab064f77d21ff3d8fe7f17504d93ad66e94ae385b6faffa",
+   "size": 1422
+  },
+  "results/summary.txt": {
+   "sha256": "ec826da60c3e66b0aa18bec42f06eedda75992c576d756aed6d40fcbe5fb5ce3",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1df0663549ca814419d2e16e7eebce7904aa92237f085bb6226d68eaaee00dfe",
+  "run_id": "2026-12-02_021911Z_local-ci_9f2d0ee"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "PR 656",
+  "collected_utc": "",
+  "commit": "b802debd3d41cbf2fae9b1f98078ef6b2a8494e4",
+  "count_unit": "packages",
+  "date_utc": "2026-12-02T07:56:32Z",
+  "dirty": false,
+  "duration_s": 64.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_075632Z_node-go_b802deb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node: fixed upstreams_file and reselect tests, full module",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-02_075632Z_node-go_b802deb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 7
+count_unit: packages
+exit_code: 0
+duration_s: 64.6
+commit: b802debd3d41cbf2fae9b1f98078ef6b2a8494e4
+machine: cloud

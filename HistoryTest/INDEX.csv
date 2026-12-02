@@ -1546,3 +1546,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_010902Z_volunteer_f0550e1,2026-12-02T01:09:02Z,volunteer,f0550e1,M1c (branch claude/project-thread-b9erpn),cloud container,pass,,,,Compose renders a setup.sh --also-join stack (ADR-039 M1c)
 2026-12-02_013904Z_local-ci_9f2d0ee,2026-12-02T01:39:04Z,local-ci,9f2d0ee,PR 654,user PC (Windows),fail,3,1,,PR 654 PC local-ci: 3 of 4 (gcc internal compiler error in untouched zstd C code)
 2026-12-02_021911Z_local-ci_9f2d0ee,2026-12-02T02:19:11Z,local-ci,9f2d0ee,PR 654,user PC (Windows),pass,1,0,,PR 654 PC local-ci: test-all re-run passes
+2026-12-02_075632Z_node-go_b802deb,2026-12-02T07:56:32Z,node-go,b802deb,PR 656,cloud container,pass,12,0,7,"Go node: fixed upstreams_file and reselect tests, full module"
