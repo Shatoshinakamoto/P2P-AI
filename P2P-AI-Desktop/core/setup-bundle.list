@@ -527,6 +527,8 @@
 644 P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/tools.mjs
 644 P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/zip.mjs
 644 P2P-AI-Nodes/Go/internal/node/unit_test.go
+644 P2P-AI-Nodes/Go/internal/node/upstreams.go
+644 P2P-AI-Nodes/Go/internal/node/upstreams_test.go
 644 P2P-AI-Nodes/Go/internal/node/web_client.go
 644 P2P-AI-Nodes/Go/internal/node/web_client_test.go
 644 P2P-AI-Nodes/Go/internal/node/workspace.go
