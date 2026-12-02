@@ -555,6 +555,18 @@ is verified after inflate.
 Token bucket for `run_inference` (`rate_limit_per_min`, default 60) and `max_concurrent_jobs` (default 2); excess ⇒
 `resource_exhausted`. `max_prompt_bytes` (default 1 MiB) caps the aggregate UTF-8 prompt, serialized chat messages, tool definitions and inflated file attachments. When files or an additional prompt accompany chat messages, the node appends that context to the final user turn; it must not silently drop attachments because the Ollama chat endpoint ignores a separate prompt field. Local limits apply regardless of gateway signature.
 
+**Several upstreams** (ADR-039 M1, Go node only, added 2026-12-01). One `max_concurrent_jobs` cap covers every
+upstream (gateway or Dev-Orchestrator) together, so serving more upstreams never runs more jobs at once (CWE-400,
+CWE-770; NIST SC-5). Each upstream has a bounded queue (`queue_depth`, default 2; a job waits at most `queue_wait_s`,
+default 20 s, then fails `resource_exhausted`; a node shutting down fails it `unavailable`). `upstream_mode`
+`main-first` (default): the main upstream always goes first; a standby upstream starts a job only while the main one
+has nothing queued and sent no job for `main_idle_s` (default 30 s) or is offline, and only while `reserve_for_main`
+(default 1) slots stay free. `parallel`: each upstream gets a weighted fair share `ceil(cap * weight / total)` and may
+go over it only while no other upstream waits; queued work starts in turn. With one upstream, queues are off and the
+node admits or refuses exactly as before. A model load for a standby upstream is refused while the main upstream is
+running or waiting for work. Heartbeat `status` (Go node) adds `available_slots`, `queued` and `standby` for the
+upstream it is sent to; gateways ignore status keys they do not know.
+
 **Output-token cap** (vectors `max_tokens`; CWE-770). Config `max_output_tokens` (integer 1-1048576, default 4096; anything else
 is a config error) bounds every generation. `options.max_tokens` absent or `null` ⇒ the limit; an integer ≥ 1 (an integral JSON number such as
 `5.0` counts) ⇒ `min(value, limit)`; anything else (0, negative, fractional, string, boolean, array, object) ⇒
@@ -669,6 +681,11 @@ a token, inference (run_inference, embed, eval jobs) goes to a NEXUS Engine prox
 answers profile `p2p-ai`, version 1, service `nexus-proxy`; an early Nexus failure falls back to ollama_url. Model
 management stays on ollama_url. Capabilities then carry `model_engine` (`ollama` | `nexus-proxy`) and, while Nexus is
 in use, `nexus{profile_version, engine_version, features[]}`. Guide: `docs/features/nexus-model-engine.md`.
+Go node only (ADR-039 M1a, added 2026-12-01): upstream_mode (`main-first` default | `parallel`), max_upstreams (1-8,
+default 4), queue_depth (0-16, default 2), queue_wait_s (1-300, default 20), main_idle_s (0-3600, default 30),
+reserve_for_main (0-64, default 1; lowered to max_concurrent_jobs - 1 when larger). Any other value is a config error. Section 7
+says what they do. Until M1b the node still connects to one gateway, which is the main upstream, so these keys change
+nothing yet. Guide: `docs/features/multi-upstream-nodes.md`.
 
 `workspace_root` on the **Python node** (string, default empty = project copies off; added 2026-11-17 for ADR-028
 phase 5b): an absolute, normalized folder (no NUL, at most 4096 characters) that holds the copies, mode 0700. Setting

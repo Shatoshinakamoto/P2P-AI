@@ -416,6 +416,10 @@ func (n *Node) workerStatus() map[string]any {
 	u, t, f := n.liveGPU()
 	st := map[string]any{"cpu_util_pct": cpuUtilPct(), "gpu_util_pct": u, "temperature_c": t, "vram_free_bytes": int64(f * gb),
 		"loaded": loadedWire(n.loaded()), "active_jobs": n.Exec.ActiveJobs()}
+	// ADR-039 M1 (NODE-SPEC 3.4): what this upstream can send now. A gateway that understands these fields does not
+	// count a node that is busy or on standby for someone else; older gateways ignore unknown status keys.
+	ld := n.Exec.Sched.Load(MainUpstream)
+	st["available_slots"], st["queued"], st["standby"] = ld.Available, ld.Queued, ld.Standby
 	if n.Cfg.SelfTraining.Enabled {
 		// Idle-time self-training (ADR-023): the node, not the gateway, decides when it is idle; the gateway may
 		// send idle work only after idle_ready and only of a kind the capabilities listed.
@@ -694,17 +698,32 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 		}
 		// NODE-SPEC 11: once shutdown has begun no job starts, even from the last heartbeat's commands.
 		code := "unavailable"
+		// The wait group covers a queued job from now until it has run or expired, so drain never misses it.
+		n.wg.Add(1)
 		if !n.stopping() {
-			code = n.Exec.Admit(jobID)
+			// ADR-039 M1: the scheduler shares the slots between upstreams. With one upstream (today) it never
+			// queues, so this is the pre-M1 admit-or-refuse. A queued job starts or expires later on its own.
+			code = n.Exec.Submit(MainUpstream, jobID,
+				func() { defer n.wg.Done(); n.Exec.Run(jobID, name, body) },
+				func(c string) {
+					defer n.wg.Done()
+					n.postEvent(jobID, map[string]any{"type": "error", "error": map[string]any{"code": c, "message": "busy"}})
+				})
+		}
+		if code == "queued" {
+			logJobAccepted(jobID, body)
+			n.postEvent(jobID, map[string]any{"type": "queued"})
+			n.result(cid, true, "", "", nil)
+			return
 		}
 		if code != "" {
+			n.wg.Done()
 			n.postEvent(jobID, map[string]any{"type": "error", "error": map[string]any{"code": code, "message": "busy"}})
 			n.result(cid, false, code, "busy", nil)
 			return
 		}
 		logJobAccepted(jobID, body) // NODE-SPEC 12: ties this job to the gateway's request id (joblog.go)
 		n.postEvent(jobID, map[string]any{"type": "queued"})
-		n.wg.Add(1)
 		go func() { defer n.wg.Done(); n.Exec.Run(jobID, name, body) }()
 		n.result(cid, true, "", "", nil)
 	}

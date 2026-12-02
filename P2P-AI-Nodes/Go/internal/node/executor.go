@@ -154,64 +154,169 @@ func appendPromptToMessages(body map[string]any, prompt string) error {
 type Emit func(jobID string, ev map[string]any)
 
 // job is the cancellation state of one admitted job: cancelled stops it, code says why ("cancelled" for cancel_job,
-// "unavailable" for shutdown; NODE-SPEC 11).
+// "unavailable" for shutdown; NODE-SPEC 11). up is the upstream that sent it (its slot is returned there).
 type job struct {
 	cancelled bool
 	code      string
+	up        string
 }
 
 // stopMessages are the fixed messages for the two ways a running job is stopped (no internals, ASVS V7.4).
 var stopMessages = map[string]string{"cancelled": "job cancelled", "unavailable": "node shutting down"}
 
+// MainUpstream is the scheduler id of the node's one gateway until sessions per upstream arrive (ADR-039 M1b).
+const MainUpstream = "main"
+
+// Executor runs admitted jobs. Slots are owned by Sched (scheduler.go): one cap, max_concurrent_jobs, for every
+// upstream together (ADR-039 M1, CWE-770).
 type Executor struct {
-	cfg      Config
-	ol       *Ollama
-	emit     Emit
-	Limiter  *RateLimiter
-	mu       sync.Mutex
-	active   map[string]*job
+	cfg     Config
+	ol      *Ollama
+	emit    Emit
+	Limiter *RateLimiter
+	Sched   *Scheduler
+	mu      sync.Mutex
+	active  map[string]*job
+	// queued maps a job id waiting in the scheduler to its upstream (for duplicate checks and cancel_job).
+	queued   map[string]string
 	closing  bool // set by Shutdown: every new job is refused
 	Counters map[string]int
 }
 
-func NewExecutor(cfg Config, ol *Ollama, emit Emit) *Executor {
-	return &Executor{cfg: cfg, ol: ol, emit: emit, Limiter: NewRateLimiter(cfg.RateLimitPerMin, nil), active: map[string]*job{},
+// NewExecutor builds the executor for the node's upstreams (nil or empty = just MainUpstream).
+func NewExecutor(cfg Config, ol *Ollama, emit Emit, upstreams ...string) *Executor {
+	if len(upstreams) == 0 {
+		upstreams = []string{MainUpstream}
+	}
+	return &Executor{cfg: cfg, ol: ol, emit: emit, Limiter: NewRateLimiter(cfg.RateLimitPerMin, nil),
+		Sched: NewScheduler(schedPolicy(cfg), upstreams, nil), active: map[string]*job{}, queued: map[string]string{},
 		Counters: map[string]int{"jobs_ok": 0, "jobs_failed": 0, "jobs_rejected": 0}}
 }
 
 func (e *Executor) count(k string) { e.mu.Lock(); e.Counters[k]++; e.mu.Unlock() }
 
-// Admit returns "" or an error code ("resource_exhausted", or "unavailable" after Shutdown).
-func (e *Executor) Admit(id string) string {
-	e.mu.Lock()
+// Admit admits a job from the main upstream only if a slot is free now. It returns "" or an error code
+// ("resource_exhausted", or "unavailable" after Shutdown).
+func (e *Executor) Admit(id string) string { return e.AdmitFrom(MainUpstream, id) }
+
+// precheck refuses a job before the scheduler is asked: shutdown, a duplicate id (running or queued) or the rate
+// limit. Caller holds e.mu. SECURITY: a duplicate job id is refused so one id can never hold two slots (CWE-770).
+func (e *Executor) precheck(id string) string {
 	if e.closing {
-		e.Counters["jobs_rejected"]++
-		e.mu.Unlock()
 		return "unavailable"
 	}
 	_, dup := e.active[id]
-	if len(e.active) >= e.cfg.MaxConcurrentJobs || dup || !e.Limiter.Allow() {
-		e.Counters["jobs_rejected"]++
-		e.mu.Unlock()
+	_, dupQ := e.queued[id]
+	if dup || dupQ || !e.Limiter.Allow() {
 		return "resource_exhausted"
 	}
-	e.active[id] = &job{code: "cancelled"}
-	e.mu.Unlock()
 	return ""
 }
 
-// Release ends an admitted job that does not run through Run (an embed request, embed.go).
-func (e *Executor) Release(id string) { e.mu.Lock(); delete(e.active, id); e.mu.Unlock() }
+// AdmitFrom admits a job from upstream up only if a slot is free now (never queues). Returns "" or an error code.
+func (e *Executor) AdmitFrom(up, id string) string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	code := e.precheck(id)
+	if code == "" {
+		if r := e.Sched.TryStart(up); r != "run" {
+			code = r
+		}
+	}
+	if code != "" {
+		e.Counters["jobs_rejected"]++
+		return code
+	}
+	e.active[id] = &job{code: "cancelled", up: up}
+	return ""
+}
 
-func (e *Executor) Cancel(id string) {
+// Submit admits a job from upstream up, queueing it when the scheduler allows (two or more upstreams). It returns
+// "" (admitted now: the caller runs it with Run), "queued" (start runs it later, from another goroutine, once a slot
+// is free; or expire is called with "resource_exhausted" after queue_wait_s, or "unavailable" at shutdown, or
+// "cancelled" for cancel_job), or a refusal code.
+func (e *Executor) Submit(up, id string, start func(), expire func(code string)) string {
+	e.mu.Lock()
+	code := e.precheck(id)
+	if code != "" {
+		e.Counters["jobs_rejected"]++
+		e.mu.Unlock()
+		return code
+	}
+	// The slot taken by a queued job's start is recorded before start runs, so Run's release is always matched.
+	onStart := func() {
+		e.mu.Lock()
+		delete(e.queued, id)
+		e.active[id] = &job{code: "cancelled", up: up}
+		e.mu.Unlock()
+		start()
+	}
+	onExpire := func() {
+		e.mu.Lock()
+		delete(e.queued, id)
+		e.Counters["jobs_rejected"]++
+		closing := e.closing
+		e.mu.Unlock()
+		if closing {
+			expire("unavailable")
+		} else {
+			expire("resource_exhausted")
+		}
+	}
+	// Recorded before Submit so a fast start/expire from the scheduler always finds it.
+	e.queued[id] = up
+	r := e.Sched.Submit(up, id, onStart, onExpire)
+	switch r {
+	case "run":
+		delete(e.queued, id)
+		e.active[id] = &job{code: "cancelled", up: up}
+		e.mu.Unlock()
+		return ""
+	case "queued":
+		e.mu.Unlock()
+		return "queued"
+	default:
+		delete(e.queued, id)
+		e.Counters["jobs_rejected"]++
+		e.mu.Unlock()
+		return r
+	}
+}
+
+// Release ends an admitted job and returns its slot to the scheduler (an embed request, embed.go; Run calls it too).
+func (e *Executor) Release(id string) {
+	e.mu.Lock()
+	j := e.active[id]
+	delete(e.active, id)
+	e.mu.Unlock()
+	if j != nil {
+		e.Sched.Done(j.up)
+	}
+}
+
+// Cancel stops a running job, or takes a queued one out of the queue (it then ends with "cancelled"). It reports
+// whether the job was queued.
+func (e *Executor) Cancel(id string) bool {
 	e.mu.Lock()
 	if j := e.active[id]; j != nil {
 		j.cancelled, j.code = true, "cancelled"
+		e.mu.Unlock()
+		return false
 	}
+	up, q := e.queued[id]
 	e.mu.Unlock()
+	if q && e.Sched.Cancel(up, id) {
+		e.mu.Lock()
+		delete(e.queued, id)
+		e.mu.Unlock()
+		e.fail(id, "cancelled", stopMessages["cancelled"])
+		return true
+	}
+	return false
 }
 
-// Shutdown refuses new jobs and stops every admitted one with "unavailable" (NODE-SPEC 11, shutdown step 2).
+// Shutdown refuses new jobs, ends every queued one with "unavailable" and stops every admitted one with
+// "unavailable" (NODE-SPEC 11, shutdown step 2).
 func (e *Executor) Shutdown() {
 	e.mu.Lock()
 	e.closing = true
@@ -219,6 +324,7 @@ func (e *Executor) Shutdown() {
 		j.cancelled, j.code = true, "unavailable"
 	}
 	e.mu.Unlock()
+	e.Sched.Close()
 }
 
 // WaitIdle waits until no job is active, at most d. It reports whether the executor is idle.
@@ -274,7 +380,7 @@ func addBackendTimings(ev, final map[string]any) {
 
 // Run executes an admitted job; it always releases the slot.
 func (e *Executor) Run(id, model string, body map[string]any) {
-	defer func() { e.mu.Lock(); delete(e.active, id); e.mu.Unlock() }()
+	defer e.Release(id)
 	// Cancelled or shutting down before it started: never call Ollama (NODE-SPEC 11).
 	if c := e.stopCode(id); c != "" {
 		e.fail(id, c, stopMessages[c])

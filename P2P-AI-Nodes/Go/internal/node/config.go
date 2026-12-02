@@ -172,6 +172,21 @@ type Config struct {
 	// SelfTraining (selftrain.go, ADR-023 slice S2a): the operator's opt-in to idle-time self-training with its
 	// caps. Default off; see docs/features/network-self-training.md section 4.1.
 	SelfTraining SelfTrainingConfig `json:"self_training"`
+	// Upstream scheduler (scheduler.go, ADR-039 M1): how jobs from several upstreams share max_concurrent_jobs.
+	// With one upstream (today's only case until M1b adds sessions) the queue is off and nothing changes.
+	// UpstreamMode: "main-first" (default, choice O3) or "parallel".
+	UpstreamMode string `json:"upstream_mode"`
+	// MaxUpstreams: 1-8, default 4. Caps how many upstreams the node will serve.
+	MaxUpstreams int `json:"max_upstreams"`
+	// QueueDepth: jobs one upstream may have waiting, 0-16, default 2 (only with two or more upstreams).
+	QueueDepth int `json:"queue_depth"`
+	// QueueWaitS: longest a queued job waits before it is refused, 1-300 s, default 20.
+	QueueWaitS int `json:"queue_wait_s"`
+	// MainIdleS: main-first only; standby jobs and model loads start after main sent nothing for this long,
+	// 0-3600 s, default 30.
+	MainIdleS int `json:"main_idle_s"`
+	// ReserveForMain: main-first only; slots kept free for main, 0 to max_concurrent_jobs-1, default 1.
+	ReserveForMain int `json:"reserve_for_main"`
 }
 
 var ErrConfig = errors.New("config error")
@@ -185,7 +200,8 @@ func Defaults() Config {
 		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85, MaxRAMUtilPct: 95,
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
 		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
-		ServeMaster: false, Discovery: "off", DiscoveryProbes: 5, SelfTraining: defaultSelfTraining(), MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
+		ServeMaster: false, Discovery: "off", DiscoveryProbes: 5, SelfTraining: defaultSelfTraining(),
+		UpstreamMode: UpstreamMainFirst, MaxUpstreams: 4, QueueDepth: 2, QueueWaitS: 20, MainIdleS: 30, ReserveForMain: 1, MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
 	}
 }
 
@@ -307,6 +323,9 @@ func ParseConfig(data []byte) (Config, error) {
 		return c, cfgErr("ollama_tls: %v", err)
 	}
 	if err := validateModelEngine(c); err != nil {
+		return c, err
+	}
+	if err := validateUpstreamPolicy(c); err != nil {
 		return c, err
 	}
 	if !auto && !hex64.MatchString(c.GatewayPublicKeyHex) {

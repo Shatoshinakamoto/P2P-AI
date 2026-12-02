@@ -1,3 +1,17 @@
+## 2026-12-01 — Shared job cap and bounded queues for several upstreams (ADR-039 M1a)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-20, CWE-362
+- **Severity:** none (preventive; no upstream other than the main gateway exists yet)
+- **Affected:** Go node `internal/node/scheduler.go`, `executor.go`, `node.go`, `config.go`
+- **What changed:** every upstream shares one `max_concurrent_jobs` cap; queues are bounded (0-16 jobs, 1-300 s wait);
+  main-first keeps `reserve_for_main` slots for the main gateway and refuses standby model loads while main is busy;
+  unknown upstream names are refused; all new config keys are allow-listed and range-checked at start; queued jobs
+  expire with `unavailable` on shutdown.
+- **Why it is secure now:** adding upstreams cannot raise the node's load or let a secondary upstream starve or evict the
+  main one (NIST SC-5, AC-6; CWE-400, CWE-770); bad config fails closed (NIST SI-10).
+- **Verification:** `go test ./internal/node -run 'Sched|ValidateUpstream' -race -count=3` pass, full `go test ./...`
+  and `go vet ./...` pass (cloud, 2026-12-01); HistoryTest run linked in the PR. PC local-ci pending.
+
 ## 2026-12-01 — Strict `role`, `open_slots` and `offers.sandbox_os` advert fields; auto-join never picks a Dev-Orchestrator (ADR-039 M0)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400
