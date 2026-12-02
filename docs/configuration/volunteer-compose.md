@@ -18,6 +18,7 @@ Added 2026-11-12.
 | `deploy/volunteer/compose.windows-host.yml` | Compose YAML overlay | **EXPERIMENTAL**, Docker Desktop on Windows only: Windows jobs on the host computer through the Codex sandbox (ADR-036): `windows-host-bridge`, `p2p-node-windows-host`, the network `winhost_out`, the volumes `windows_host_sock` and `node_windows_host_data`; added by `setup.sh --windows-jobs codex-elevated` (ADR-037 P2) or by hand to `COMPOSE_FILE` (added 2026-11-30; see "Windows host runner overlay" below) |
 | `deploy/volunteer/compose.windows-host-local.yml` | Compose YAML overlay | with `compose.windows-host.yml` and this computer's own gateway (`setup.sh --windows-jobs codex-elevated`): sets `GATEWAY_ACCEPT_HOST_RUNNERS=true` on the gateway so it accepts the Codex runner's isolation `host-os`. Policy-only runners and public or master code on host runners stay refused. Added 2026-11-30 (found in the PC click-through, ADR-037 P2) |
 | `deploy/volunteer/compose.windows-host-remote.yml` | Compose YAML overlay | with a remote gateway and `compose.windows-host.yml`: the host-runner node's way to the gateway relay (`relay_internal`, `P2P_NODE_GATEWAY_PROXY`), nothing more; list it after `compose.remote-gateway.yml` and `compose.windows-host.yml` (added 2026-11-30) |
+| `deploy/volunteer/compose.upstreams.yml` | Compose YAML overlay | **EXPERIMENTAL** (ADR-039 M1c, added 2026-12-02): with a remote gateway and `setup.sh --also-join`: the node's `P2P_NODE_UPSTREAMS_FILE=/gateway/upstreams.json`, `P2P_NODE_UPSTREAM_MODE`, `P2P_NODE_HELP_DEV_ORCHESTRATORS` and the secrets `upstream_token_1`..`7`; no new network, port, capability or mount; setup lists it after `compose.remote-gateway.yml` |
 | `deploy/volunteer/compose.gateway-sandbox.yml` | Compose YAML overlay | **EXPERIMENTAL** (ADR-037 P3, added 2026-12-01): the gateway's own Linux runner, profile `gateway-sandbox`: `gateway-sandbox` (`p2psandbox`, no network) and the volume `gateway_sandbox_sock`; always with one of the two files below (see "Gateway sandbox overlay") |
 | `deploy/volunteer/compose.gateway-sandbox-node.yml` | Compose YAML overlay | with `compose.gateway-sandbox.yml` (`setup.sh --gateway-sandbox tools-node`, P3a): `p2p-node-gateway-tools` (the Go node with `P2P_NODE_ROLE=tools` on `gw_internal`) and its key volume `gateway_tools_data` (named by `P2P_GATEWAY_TOOLS_VOLUME`) |
 | `deploy/volunteer/compose.gateway-sandbox-local.yml` | Compose YAML overlay | with `compose.gateway-sandbox.yml` (`setup.sh --gateway-sandbox local`, P3b): `GATEWAY_SANDBOX=local` and its settings on the `gateway` service, the runner's socket and the local CA certificate mounted read-only, memory 1 GiB |
@@ -452,6 +453,31 @@ flowchart LR
   `--gateway-sandbox`. With `--dev-tools`, `GATEWAY_EXEC=admin` also when the gateway's sandbox is the only
   environment.
 
+### More gateways for the same node (`compose.upstreams.yml`, `setup.sh --also-join`, added 2026-12-02, EXPERIMENTAL)
+
+ADR-039 M1c. With `--also-join` (role `node`, a remote main gateway), setup writes `gateway/upstreams.json`, one
+token file per extra gateway and the CA of each join file that has one, adds `compose.upstreams.yml`, and extends
+`P2P_RELAY_TARGETS` to exactly the main gateway and these gateways. The node keeps one connection per gateway, all
+through the same `gateway-relay`; every gateway shares the node's one job limit
+([features/multi-upstream-nodes.md](../features/multi-upstream-nodes.md)).
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_NODE_UPSTREAM_MODE` | word | `main-first` | `main-first`, `parallel` | no | how the gateways share the node (`setup.sh --upstream-mode`; the node's `upstream_mode`) | one job limit for all (CWE-770); `main-first` keeps the owner's main gateway first |
+| `P2P_NODE_HELP_DEV_ORCHESTRATORS` | word | `off` | `off`, `ask`, `auto` | no | may the node serve Dev-Orchestrators (`setup.sh --help-dev-orchestrators`; the node's `help_dev_orchestrators`, used from M3) | off by default (NIST CM-7) |
+| `P2P_NODE_UPSTREAMS_FILE` | path | set by the overlay | `/gateway/upstreams.json` | with the overlay | the node's `upstreams_file`; fixed in `compose.upstreams.yml`, not in `.env` | the file holds no secret; the node parses it strictly (64 KiB, unknown keys refused, every field checked; CWE-20) |
+
+Files (all written by setup; never edit them by hand, run setup again with `--force`):
+
+| File | Mode | Contents |
+|---|---|---|
+| `gateway/upstreams.json` | 0644, mounted read-only at `/gateway` | a JSON array, one entry per extra gateway: `name` (`up2`..`up8`), `kind` `gateway`, `gateway_url`, `gateway_id`, `gateway_public_key_hex`, `enroll_token_file` (`/run/secrets/upstream_token_N`, absent for an open join), `gateway_proxy` `http://gateway-relay:3128`, `tls` (`pin_sha256`, `pin_only` for a discovered gateway, `ca_file`). Keys: [features/multi-upstream-nodes.md](../features/multi-upstream-nodes.md) |
+| `gateway/upstream-upN-ca.pem` | 0644 | the CA certificate from that gateway's join file, decoded and checked to be one PEM certificate (NIST SC-12) |
+| `secrets/upstream_token_1`..`7` | 0644 inside the owner-only `secrets/` | that gateway's enrollment token; all seven always exist (Compose needs every declared secret) and an unused one is empty |
+
+Refused by setup: another role than `node`, more than 7, a main gateway behind NAT (`--gateway-relays`), and an extra
+gateway that is the main one or listed twice, behind NAT, loopback, link-local or private without `--gateway-on-lan`.
+
 ### Saved gateway settings (`gateway-settings.env`, added 2026-11-17)
 
 The gateway service loads an optional `gateway-settings.env` from this folder (`env_file`, `required: false`). The
@@ -592,7 +618,7 @@ Written by setup in remote mode (`--gateway-url`) only. Every setting of the rel
 
 | Key | Type | Default | Allowed | Required | Description | Security |
 |---|---|---|---|---|---|---|
-| `P2P_RELAY_TARGETS` | `host:port` | from `--gateway-url` (port 443 when the URL has none) | 1-8 `host:port` entries | yes (remote) | the only address the relay connects to (`P2P_EGRESS_GATEWAY_TARGETS`) | every entry is a way out of the stack; list the gateway only |
+| `P2P_RELAY_TARGETS` | `host:port` | from `--gateway-url` (port 443 when the URL has none), then each `--also-join` gateway | 1-8 `host:port` entries | yes (remote) | the only address the relay connects to (`P2P_EGRESS_GATEWAY_TARGETS`) | every entry is a way out of the stack; list the gateway only |
 | `P2P_RELAY_ALLOW_PRIVATE` | `0`/`1` | `0` (`1` with `--gateway-on-lan`) | `0`, `1` | no | `1` lets the target resolve to a private address (LAN, VPN, this host) | **leave `0`** unless the gateway is on your LAN; loopback, link-local and metadata stay closed even with `1` (CWE-918) |
 | `P2P_RELAY_RATE_PER_MIN` | integer | `120` | 1-6000 | optional | new tunnels per minute | CWE-400 |
 | `P2P_RELAY_MAX_CONNS` | integer | `16` | 1-256 | optional | tunnels open at once | CWE-770 |
@@ -657,6 +683,7 @@ See [isolation-probe](../commands/isolation-probe.md) for the fixed targets.
 | `secrets/website_admin_password` | setup with `--website` (CSPRNG; kept across `--force`; never printed) | website: the first admin's password |
 | `secrets/accounts_key` | setup with `--accounts-homes` (32 CSPRNG bytes, URL-safe base64; kept across `--force`, or every account would get a new, empty user key) | gateway: turns each account into its own user key (HMAC-SHA-256); never leaves the gateway |
 | `secrets/nexus_token` | setup with `--nexus` (32 CSPRNG bytes, URL-safe base64; kept across `--force`) | NEXUS Engine proxy and node: the P2P-AI profile's bearer token |
+| `secrets/upstream_token_1`..`7` | setup with `--also-join` (the token from each join file; empty when unused or for an open join; replaced by `--force`) | node: each extra gateway's enrollment token (ADR-039 M1c) |
 | `secrets/windows_password` | setup with `--windows` (32 CSPRNG bytes, URL-safe base64) | the Windows VM's entry wrapper: the VM's admin password, set once at install, and the basic-auth password of dockur's page on port 8006 |
 
 Rotate them by running `setup.sh --force`, which stops the stack first. `--force` keeps four kinds of secret, because something

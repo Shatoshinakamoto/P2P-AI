@@ -1,3 +1,20 @@
+## 2026-12-02 - Volunteer node serves more gateways from join files (ADR-039 phase M1c, EXPERIMENTAL)
+
+### Added
+- `setup.sh --also-join FILE|auto` (repeatable, up to 7; role `node`): the node also serves these gateways. A join file
+  (`p2p-join/1`) is checked by the new `p2pnode --join-check` in the node image with no network; `auto` makes one more
+  discovery pick. Setup writes `gateway/upstreams.json`, `gateway/upstream-upN-ca.pem`, `secrets/upstream_token_1`..`7`
+  and adds the overlay `compose.upstreams.yml`; `P2P_RELAY_TARGETS` lists the main gateway and these gateways only.
+- `setup.sh --upstream-mode main-first|parallel` and `--help-dev-orchestrators off|ask|auto` (need `--also-join`);
+  `.env` keys `P2P_NODE_UPSTREAM_MODE`, `P2P_NODE_HELP_DEV_ORCHESTRATORS`; entrypoint variables
+  `P2P_NODE_UPSTREAMS_FILE`, `P2P_NODE_UPSTREAM_MODE`, `P2P_NODE_HELP_DEV_ORCHESTRATORS` (Go node only).
+- Go node: config key `upstreams_file` (the `upstreams` array in its own file, not with `upstreams`) and
+  `p2pnode --join-check` ([features/multi-upstream-nodes.md](features/multi-upstream-nodes.md), NODE-SPEC section 10).
+- `deploy/volunteer/options.json`: the three new options (EXPERIMENTAL, role node); `docs/run-without-the-app.md`
+  regenerated.
+- Tests: `scripts/test_volunteer_upstreams.py`, new cases in `scripts/test_node_entrypoint.py`,
+  `internal/node/joinfile_test.go`.
+
 ## 2026-12-02 - Go node serves several gateways (ADR-039 phase M1b)
 
 ### Added

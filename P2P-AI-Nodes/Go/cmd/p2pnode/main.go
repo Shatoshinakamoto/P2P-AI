@@ -12,6 +12,12 @@
 //	                        and locks the node's relay to the gateway it picked. Exit 0 picked, 1 none qualifies,
 //	                        2 bad config. Every printed value comes from a verified, signed advert and was checked
 //	                        again here against its exact format, so a line cannot carry extra text (CWE-93, CWE-345).
+//	p2pnode --join-check    ADR-039 M1c: read a gateway's join file (p2p-join/1) on stdin, check every field (the
+//	                        rules of the desktop app's join.rs) and print key=value lines (gateway_url, gateway_id,
+//	                        public_key, tls_pins, ca_pem_b64, relays, rendezvous, expires, enroll_token), then exit.
+//	                        Needs no config and no network. The volunteer setup (--also-join FILE) runs it in a
+//	                        container with no network and writes the token into an owner-only secret file. Exit 0
+//	                        valid, 2 invalid (the error names the field, never a value; CWE-117, CWE-532).
 package main
 
 import (
@@ -37,6 +43,7 @@ func run() int {
 	ver := fs.Bool("version", false, "print version")
 	keygen := fs.String("keygen", "", "create (or read) the identity key in this file, print the peer id and exit")
 	joinPick := fs.Bool("join-pick", false, "pick the best open gateway once (needs discovery=auto), print it as key=value lines and exit")
+	joinCheck := fs.Bool("join-check", false, "check a gateway join file (p2p-join/1) on stdin and print it as key=value lines")
 	disc := fs.Bool("discover", false, "list gateways found through the configured discovery directories, ranked by latency, and exit (needs discovery=suggest)")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return 2
@@ -53,6 +60,15 @@ func run() int {
 			return 2
 		}
 		fmt.Println(id.PeerID)
+		return 0
+	}
+	if *joinCheck {
+		jf, err := node.ParseJoinFile(os.Stdin, time.Now())
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "join file:", err)
+			return 2
+		}
+		fmt.Print(jf.JoinCheckLines())
 		return 0
 	}
 	cfg, err := node.LoadConfig(*cfgPath)

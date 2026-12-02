@@ -1160,6 +1160,95 @@
       ]
     },
     {
+      "id": "also-join",
+      "flag": "--also-join",
+      "type": "file",
+      "group": "join",
+      "default": "",
+      "label": "Also serve another gateway",
+      "hint": "A join file from one more gateway's operator (up to 7; setup.sh also takes auto to pick one from the directories). The node keeps one connection per gateway and shares its job slots between them.",
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": "This node also takes work from the gateways in these join files, through the same gateway relay, which reaches only those addresses.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "upstream-mode",
+      "flag": "--upstream-mode",
+      "type": "choice",
+      "group": "join",
+      "default": "main-first",
+      "label": "How gateways share this node",
+      "hint": "Main first (the default): the other gateways only get work while the main gateway leaves the node idle. Parallel: every gateway gets a share of the job slots by its weight.",
+      "choices": [
+        {
+          "value": "main-first",
+          "label": "Main gateway first (default)",
+          "hint": "Others wait while the main gateway has work."
+        },
+        {
+          "value": "parallel",
+          "label": "Share in parallel",
+          "hint": "Each gateway gets a fair share of the slots."
+        }
+      ],
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "also-join",
+          "not": ""
+        }
+      ]
+    },
+    {
+      "id": "help-dev-orchestrators",
+      "flag": "--help-dev-orchestrators",
+      "type": "choice",
+      "group": "join",
+      "default": "off",
+      "label": "Help Dev-Orchestrators",
+      "hint": "Whether this node may also serve a Dev-Orchestrator (a person's own coding orchestrator). Off (the default) never; ask lets the owner approve each one; auto serves those listed.",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off (default)",
+          "hint": "Never serve a Dev-Orchestrator."
+        },
+        {
+          "value": "ask",
+          "label": "Ask me",
+          "hint": "The owner approves each Dev-Orchestrator first."
+        },
+        {
+          "value": "auto",
+          "label": "Automatic",
+          "hint": "Serve the Dev-Orchestrators that are listed, without asking."
+        }
+      ],
+      "roles": [
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": [],
+      "requires": [
+        {
+          "option": "also-join",
+          "not": ""
+        }
+      ]
+    },
+    {
       "id": "master",
       "flag": "--master",
       "type": "choice",

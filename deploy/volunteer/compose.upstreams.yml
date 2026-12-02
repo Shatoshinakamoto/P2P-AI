@@ -1,0 +1,36 @@
+# deploy/volunteer/compose.upstreams.yml -- overlay: one node serving more gateways (ADR-039 M1c, EXPERIMENTAL).
+#
+# Purpose: setup.sh --also-join (role node) adds this file to COMPOSE_FILE after compose.remote-gateway.yml. The node
+# then reads gateway/upstreams.json (its extra upstreams: address, id, key, pins, the path of each token) and keeps one
+# connection per gateway, all through the same gateway relay, whose list of allowed targets setup.sh extended to exactly
+# these gateways (P2P_RELAY_TARGETS). Every gateway shares the node's one job limit (docs/features/multi-upstream-nodes.md).
+#
+# Security:
+#   - No new network, port, capability or mount except the read-only gateway/ folder the node already has: the node
+#     stays on internal networks and its only way out is still the relay, which tunnels to the listed host:port pairs
+#     and nothing else (NIST SC-7, AC-4; CWE-918).
+#   - Tokens are Compose secrets (files in the owner-only secrets/ folder), one per extra upstream, never environment
+#     values (CWE-214, CWE-522). An unused slot is an empty file that upstreams.json does not name.
+#   - upstreams.json holds no secret; the node parses it strictly (unknown keys, size and every field; CWE-20).
+# Every setting: docs/configuration/volunteer-compose.md.
+services:
+  p2p-node:
+    environment:
+      # The node's `upstreams_file` (gateway/ is mounted read-only at /gateway by compose.yml).
+      P2P_NODE_UPSTREAMS_FILE: /gateway/upstreams.json
+      # main-first (default) or parallel; off (default), ask or auto. setup.sh writes both to .env.
+      P2P_NODE_UPSTREAM_MODE: ${P2P_NODE_UPSTREAM_MODE:-main-first}
+      P2P_NODE_HELP_DEV_ORCHESTRATORS: ${P2P_NODE_HELP_DEV_ORCHESTRATORS:-off}
+    # The main gateway's token plus one per extra upstream (up to 7).
+    secrets: [enroll_token, upstream_token_1, upstream_token_2, upstream_token_3, upstream_token_4, upstream_token_5,
+              upstream_token_6, upstream_token_7]
+
+secrets:
+  # SECURITY: owner-only files written by setup.sh --also-join; empty when the slot is unused or the join was open.
+  upstream_token_1: { file: ./secrets/upstream_token_1 }
+  upstream_token_2: { file: ./secrets/upstream_token_2 }
+  upstream_token_3: { file: ./secrets/upstream_token_3 }
+  upstream_token_4: { file: ./secrets/upstream_token_4 }
+  upstream_token_5: { file: ./secrets/upstream_token_5 }
+  upstream_token_6: { file: ./secrets/upstream_token_6 }
+  upstream_token_7: { file: ./secrets/upstream_token_7 }

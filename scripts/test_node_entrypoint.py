@@ -469,5 +469,49 @@ class ModelEngine(unittest.TestCase):
         self.assertIsNone(cfg)
 
 
+class Upstreams(unittest.TestCase):
+    """ADR-039 M1c: P2P_NODE_UPSTREAMS_FILE / P2P_NODE_UPSTREAM_MODE / P2P_NODE_HELP_DEV_ORCHESTRATORS (Go only)."""
+
+    def _file(self) -> str:
+        d = tempfile.mkdtemp(prefix="upstreams-")
+        self.addCleanup(shutil.rmtree, d)
+        p = Path(d) / "upstreams.json"
+        p.write_text("[]\n", encoding="utf-8")
+        return str(p)
+
+    def test_go_node_gets_the_keys(self):
+        f = self._file()
+        code, err, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_UPSTREAMS_FILE": f,
+                                         "P2P_NODE_UPSTREAM_MODE": "parallel", "P2P_NODE_HELP_DEV_ORCHESTRATORS": "ask"})
+        self.assertIsNotNone(cfg, err)
+        self.assertEqual((cfg["upstreams_file"], cfg["upstream_mode"], cfg["help_dev_orchestrators"]),
+                         (f, "parallel", "ask"))
+
+    def test_unset_writes_nothing(self):
+        code, err, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_UPSTREAMS_FILE": "",
+                                         "P2P_NODE_UPSTREAM_MODE": "", "P2P_NODE_HELP_DEV_ORCHESTRATORS": ""})
+        self.assertIsNotNone(cfg, err)
+        for k in ("upstreams_file", "upstream_mode", "help_dev_orchestrators"):
+            self.assertNotIn(k, cfg)
+
+    def test_refused_values_and_other_languages(self):
+        f = self._file()
+        bad = [{"P2P_NODE_UPSTREAM_MODE": v} for v in ("Parallel", "round-robin", 'parallel",\"x":"1')] + [
+            {"P2P_NODE_HELP_DEV_ORCHESTRATORS": v} for v in ("yes", "on", "auto ")] + [
+            {"P2P_NODE_UPSTREAMS_FILE": "relative/upstreams.json"},
+            {"P2P_NODE_UPSTREAMS_FILE": "/no/such/upstreams.json"},
+            {"P2P_NODE_UPSTREAMS_FILE": f + '",\"x":"1'},
+        ]
+        for extra in bad:
+            code, _, cfg = run_entrypoint({"P2P_NODE_LANG": "go", **extra})
+            self.assertNotEqual(code, 0, extra)
+            self.assertIsNone(cfg, extra)
+        for extra in ({"P2P_NODE_UPSTREAMS_FILE": f}, {"P2P_NODE_UPSTREAM_MODE": "parallel"},
+                      {"P2P_NODE_HELP_DEV_ORCHESTRATORS": "off"}):
+            code, _, cfg = run_entrypoint(extra)  # python node
+            self.assertNotEqual(code, 0, extra)
+            self.assertIsNone(cfg, extra)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

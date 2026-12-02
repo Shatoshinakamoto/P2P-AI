@@ -452,6 +452,8 @@
 644 P2P-AI-Nodes/Go/internal/node/integration_test.go
 644 P2P-AI-Nodes/Go/internal/node/joblog.go
 644 P2P-AI-Nodes/Go/internal/node/joblog_test.go
+644 P2P-AI-Nodes/Go/internal/node/joinfile.go
+644 P2P-AI-Nodes/Go/internal/node/joinfile_test.go
 644 P2P-AI-Nodes/Go/internal/node/keyfile.go
 644 P2P-AI-Nodes/Go/internal/node/keyfile_test.go
 644 P2P-AI-Nodes/Go/internal/node/keyfile_unix.go
@@ -847,6 +849,7 @@
 644 deploy/volunteer/compose.tracing.yml
 644 deploy/volunteer/compose.universal-remote.yml
 644 deploy/volunteer/compose.universal.yml
+644 deploy/volunteer/compose.upstreams.yml
 644 deploy/volunteer/compose.website.yml
 644 deploy/volunteer/compose.windows-host-local.yml
 644 deploy/volunteer/compose.windows-host-remote.yml
