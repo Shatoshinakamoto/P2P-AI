@@ -135,7 +135,9 @@ None added. The script uses the Python standard library; node and gateway use th
 
 - Script: `scripts/test_nexus_parity_gate.py` (fake engines on loopback: pass, every fail path, token handling,
   redirects, URL policy, list rules, `add`), plus the node (`nexus_parity_test.go`) and gateway (`nexus_parity_test.go`)
-  readers on the shared vectors, and the full Go node and gateway suites. Runs are listed in the pull request and in
-  [../../HistoryTest/README.md](../../HistoryTest/README.md).
+  readers on the shared vectors, and the full Go node and gateway suites. Cloud runs, all pass:
+  - [HistoryTest/runs/2026-12-02_005549Z_nexus-parity-script_7e8a570](../../HistoryTest/runs/2026-12-02_005549Z_nexus-parity-script_7e8a570/RUN.md) (script, 24 tests)
+  - [HistoryTest/runs/2026-12-02_005559Z_node-go_7e8a570](../../HistoryTest/runs/2026-12-02_005559Z_node-go_7e8a570/RUN.md) (Go node, all packages)
+  - [HistoryTest/runs/2026-12-02_005958Z_gateway-go_1220d1a](../../HistoryTest/runs/2026-12-02_005958Z_gateway-go_1220d1a/RUN.md) (Go gateway, all packages, after the config-schema fix)
 - Not yet run: a real model through `run` (needs a native-runtime build serving a `.nexus` copy; first candidate
   qwen2.5 0.5B on the PC CPU, same model as earlier rounds).
