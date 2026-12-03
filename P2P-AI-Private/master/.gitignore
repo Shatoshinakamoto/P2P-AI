@@ -1,0 +1,9 @@
+# Build output and installed packages: never committed (CLAUDE.md size rule).
+node_modules/
+dist/
+# The public protocol, fetched at the pinned commit by scripts/sync_protocol.sh (ADR-032 M4: not copied here).
+/protocol/
+# Local test runs: keys, certificates and logs are per run (secrets; CWE-532).
+/local-run/
+# Python bytecode from running the local test script (build output).
+__pycache__/

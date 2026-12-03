@@ -330,6 +330,18 @@ Source audit and designs: [brainstorm/09](brainstorm/09-source-audit-hot-path.md
 - [ ] D30 / ADR-049: `BenchmarkRank1024`, then R-1 (facade + CI grep guard), R-2 (snapshot), R-3 (package seams).
 - [ ] EV-5, EV-6: offline mutation-only EP for routing FSMs; opt-in merge-recipe evaluation (research targets, proposals only).
 
+### 16.2 Pass 7 (P2P-AI-Private mirror, proposed ADR-050 and ADR-051, 2026-12-03)
+
+Audit and designs: [brainstorm/12](brainstorm/12-private-master-audit-and-routing-studio.md). Built: directory/registry fixes P7-S1 to P7-S3, the protocol pin bump (P7-F2), the routing studio (private web), `capacity_model.py` section 17 (40 tests).
+
+- [x] P7-S1: directory client address only from trusted proxies (`client_ip.ts`), fail-closed start-up, limiter evicts oldest.
+- [x] P7-S3: rendezvous connect budget never clears; IPv6 /64 is one source (`rateKey`).
+- [ ] Maintainer review of ADR-050 (climb from per-class best start) and ADR-051 (evict or refuse, never clear).
+- [ ] ADR-051 step 4: audit the Go gateway's limiters and caches for `clear()` resets and per-address IPv6 keys (needs Go).
+- [ ] Queue row 16: measure per-attempt overhead V and "previous task's class" accuracy from `route` records; replay through section 17.
+- [ ] Sync `P2P-AI-Private/` back to the real repository (LOCAL-MIRROR.md), then keep the mirror or drop it.
+- [ ] RS-5 hard gate: remove `P2P-AI-Private/` and `P2P-AI-Private-main.zip` and rewrite history before P2P-AI goes public.
+
 ## Verification protocol (manual while Actions minutes are unavailable)
 
 1. Narrowest component tests for what changed (`go test -race`, `cargo test`, `npm test`, `pytest`, CTest).

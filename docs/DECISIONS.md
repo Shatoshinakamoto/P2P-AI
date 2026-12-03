@@ -1263,3 +1263,56 @@ mutex directly (29 sites) and read its node map (13 sites). Each request ranks e
 
 Requests rank in parallel. Routing data is at most 50 ms stale, and the lease CAS keeps capacity exact. The
 public binary contains no master-only code. The moves are large but mechanical, and each step merges alone.
+
+## ADR-050 — Routing Default: Climb from a Per-Class Best Start, Not the Yo-Yo Ladder (Proposed)
+
+* **Status:** Proposed 2026-12-03 (Pass 7). It amends the default in proposed ADR-045 / [brainstorm 08](brainstorm/08-private-frontend-and-routing-studio.md) §4.5. The math is built: `scripts/capacity_model.py` section 17 and the private routing studio (`P2P-AI-Private/master/web/src/routing.ts`). Design: [brainstorm/12](brainstorm/12-private-master-audit-and-routing-studio.md) §4.
+
+### Context
+
+Page 08 proposed `ladder_updown` (the "yo-yo": down one rung after `s` straight successes, up after a failure) as
+the default routing strategy. The ladder was then modelled exactly as a Markov chain over difficulty, start rung
+and streak, on a 50/50 easy/hard stream with costs 1/4/16/64 and a fixed per-attempt overhead V:
+* the yo-yo costs **26.5–43.1** units per task at V = 0, against **22.5** for climbing from the edge;
+* it wins only at large V (32) with long runs of one task kind (rho 0.99): 67.8 against 90.8;
+* choosing the start rung per task class costs 22.5 / 35.2 / 66.4 at V = 0 / 8 / 32;
+* the previous task's class used as the class signal still beats the best yo-yo at rho 0.9 and 0.99.
+
+### Decision (proposed)
+
+1. The default strategy is `climb`, starting at `bestStart(posteriorP(class), V)`. The posteriors are the Beta
+   posteriors per (task class, rung) from the experience store's `route` records. V is the measured per-attempt
+   overhead (prompt re-read plus verifier).
+2. In a session, the rung that solved the previous task is a class feature.
+3. `ladder_updown` stays a selectable strategy for long runs of one task kind with expensive attempts.
+4. The studio and any profile editor show the best start beside the strategy table.
+
+### Consequences
+
+Expected cost falls by 15–48 % against the yo-yo default at V ≤ 8 on the model stream. The result rests on
+illustrative p values. Experiment queue row 16 (Brainstormed.md) replays measured `route` records before this
+becomes Accepted.
+
+## ADR-051 — Bounded Security State Evicts or Refuses, Never Clears (Proposed for Go; Built in TypeScript)
+
+* **Status:** Proposed 2026-12-03 (Pass 7) as a codebase rule. Built in `decentralized/directory` and the private master registry (findings P7-S1, P7-S2, P7-S3). The Go gateway is not audited yet. Design: [brainstorm/12](brainstorm/12-private-master-audit-and-routing-studio.md) §2.
+
+### Context
+
+Three bounded maps holding security state used `if (map.size > N) map.clear()`: the directory and registry rate
+limiter, the Stuns probe pacing, and the rendezvous connect budget. It bounds memory (CWE-770), but filling the map
+with fresh keys reset every client's limits at once. Every IPv6 address also counted as a separate source,
+although one client usually holds a /64.
+
+### Decision (proposed)
+
+1. A bounded map of rate, pacing or quota state may **evict** entries that no longer matter, or the oldest or
+   least recently used ones, and may **refuse** new keys (fail closed). It may never clear.
+2. Per-source accounting keys an IPv6 address by its /64 (`rateKey`); exact-address checks keep the full address.
+3. Each such map gets a test that fills it and checks that an earlier client's state survives.
+4. Audit the Go gateway's limiters and caches for the same idiom on a machine with Go.
+
+### Consequences
+
+Floods cost an attacker one budget per real /64 instead of resetting everyone. Memory bounds are unchanged. The
+pacing map can refuse probes for up to one minute under a genuine flood of 4,096 targets, and that is intended.

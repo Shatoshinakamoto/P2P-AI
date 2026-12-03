@@ -1,0 +1,50 @@
+sync_protocol: master/protocol is decentralized/protocol at 29eced744d6e45dc38270bdcfc7875268e0fbe9a
+
+added 3 packages in 465ms
+== npm audit
+found 0 vulnerabilities
+== registry tests
+ok 1 - store: valid record kept, higher seq replaces, lower or equal refused, expired dropped
+ok 2 - store: forged, tampered and garbage records are refused; cap blocks new ids but not refresh
+ok 3 - limiter: burst then refuse, refill over time, bounded keys
+ok 4 - http: publish, list with ETag, size cap, content type, unknown route
+ok 5 - http: rate limit returns 429
+ok 6 - store: one source cannot hold more than its share of ids; others, refreshes and expiry are unaffected
+ok 7 - store accepts the advert the original Go gateway signs (shared vector)
+ok 8 - serves HTTPS directly when given a certificate (DIRECTORY_TLS_*), TLS 1.2 or newer only
+ok 9 - signed list: verifies with the pinned root; tampering, other roots, wrong kind and expiry are refused
+ok 10 - signed list: certificate rules (no key mismatch, at most 120 days)
+ok 11 - registration: signature, exact fields, lifetime, host form
+ok 12 - stuns store: project keys only by default, volunteers when open, replay and private targets refused
+ok 13 - stuns store: failed probe is not listed; one probe per target per minute; per-source and total caps
+ok 14 - stun probe: a real Binding answer passes; a wrong transaction id or silence fails
+ok 15 - http: register, signed /v1/stuns and /v1/gateways, 503 without a signer, 403 for unknown keys
+ok 16 - shared vectors: payload, key and signature match, and the server accepts them
+ok 17 - exchange: register, long poll, connect, answer
+ok 18 - refusals fail closed
+ok 19 - candidate text must be canonical
+ok 20 - rendezvous host setting
+# tests 20
+# pass 20
+# fail 0
+== local master run
+building ...
+PASS: registry: a Stuns server that does not answer STUN is refused (422)
+PASS: registry: the running P2P-AI-Stuns server answered the STUN probe and was listed
+PASS: registry: /v1/stuns verifies with the pinned root key and lists exactly that server
+PASS: app check: a tampered Stuns list is refused (bad_sig)
+PASS: app check: a list is refused under any other root key (bad_cert)
+PASS: nodes: A2 (serve_master off) and B1 online with the model
+PASS: gateway A (sharing on): member link to the master is connected
+PASS: master: exactly one member, approved by open joining at trust public ([('ded719b7', 'approved', 'public')])
+PASS: gateway A log says it is joining the master
+PASS: gateway B: no member link (admin federation 404) and the log says 'master gateway sharing off'
+PASS: gateway C: no member link (admin federation 404) and the log says 'dormant: set GATEWAY_FEDERATION_KEY_FILE'
+PASS: master work with only A2 (serve_master off): not served ([503, 503]) and A2 ran nothing
+PASS: owner first: A's own key is still served by A2 ([200])
+PASS: node A1 (serve_master on) online
+PASS: master: after A1 joined, the hub's work is answered
+PASS: master work runs on A1 only ([200, 200, 200, 200]; A1 new jobs 4, A2 new jobs 0)
+PASS: master: still exactly one member after the run (1)
+PASS: master log: no trace of gateways B or C
+master-local: 18 passed, 0 failed

@@ -1,0 +1,59 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "679051c7a18c3344e05b8aa48c8e16b146ef7e2eeae0abec58c49ebb1e1281d9",
+   "size": 2335
+  },
+  "artifacts/master-local-tests.sh": {
+   "sha256": "49fbe3cab8ee321375f7f7b0126dde79433ddcd5d0f18c4544f76ad19e7cd086",
+   "size": 482
+  },
+  "command.txt": {
+   "sha256": "3570e08de742d7b43ceb2a1ac1e59d11560272c3b3dbac9a31a404a85f295422",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "2eed4ccfc5e344d06de959a9fe89cb6fb75c9d9ffe14026a84ac53ae9301b08e",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "08044252e70c30ce71f8f06e7b5a23b5a092974f62e56c2757ec179c522f63c2",
+   "size": 3172
+  },
+  "results/summary.txt": {
+   "sha256": "c43063224f0b9376e8d6c59fa66849a86a56d0961af32b28496b3031d6c543d0",
+   "size": 261
+  }
+ },
+ "previous": null,
+ "run": {
+  "area": "master-local",
+  "branch_or_pr": "claude/project-thread-o1gemy",
+  "collected_utc": "",
+  "commit": "eb8fab45afcc43df6ea5ebd49d89341db7091027",
+  "count_unit": "",
+  "date_utc": "2026-11-21T15:32:24Z",
+  "dirty": true,
+  "duration_s": 45.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_153224Z_master-local_eb8fab4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 38,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan master gateway and STUN opt-out",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-032 phase 3: master registry tests and the first local master run",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

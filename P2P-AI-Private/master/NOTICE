@@ -1,0 +1,13 @@
+P2P-AI (Distributed AI Inference Network)
+Copyright 2026 Johnathan Edward Brown
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components keep their own licenses. Notable ones fetched or
+linked at build time include zstd (BSD-3-Clause or GPL-2.0), lz4 (BSD-2-Clause),
+libsodium (ISC), OpenSSL (Apache-2.0) and, when enabled with
+P2PGPU_WITH_LLAMA=ON, llama.cpp (MIT). The CycloneDX SBOM produced by the CI
+"security-scans" job lists every dependency and its declared license.
+
+Model weights used with this software are licensed separately by their
+publishers; this license does not grant any rights to them.

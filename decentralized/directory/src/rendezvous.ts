@@ -23,6 +23,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { IncomingMessage, ServerResponse } from "node:http";
 import { isIP } from "node:net";
 import { b64decode, gatewayIdOf, verifySig } from "../../protocol/src/keys.js";
+import { rateKey } from "./client_ip.js";
 
 const REG_PREFIX = "P2PREACH-RV-REG-V1";
 const MAX_BODY = 4096, MAX_ANSWER = 3072, TOKEN_TTL_S = 600, MAX_EXPIRY_S = 120, OFFERS_PER_GW = 8, MAX_CANDS = 8;
@@ -85,6 +86,9 @@ function candAllowed(a: Addr, allowLoopback: boolean): boolean {
 }
 
 /** The request's source address as a candidate address (IPv4-mapped forms are unmapped, as Go's Unmap). */
+/** Most sources the connect budget tracks at once (bounded memory, CWE-770); see allowConnect. */
+export const RATE_MAX_SOURCES = 10000;
+
 function srcAddr(src: string): string {
   const s = src.startsWith("::ffff:") && v4(src.slice(7)) ? src.slice(7) : src;
   return s;
@@ -255,10 +259,19 @@ export class Rendezvous {
   /** The per-source budget for connect requests (sliding minute); bounded map (CWE-770). */
   private allowConnect(src: string): boolean {
     const now = this.o.now();
-    if (this.rate.size > 10000) this.rate.clear(); // SECURITY: a flood resets budgets, never grows state
-    const keep = (this.rate.get(src) ?? []).filter((t) => now - t < 60000);
-    if (keep.length >= this.o.connectPerMin) { this.rate.set(src, keep); return false; }
-    keep.push(now); this.rate.set(src, keep);
+    // SECURITY (P7-S3, 2026-12-03, CWE-770, NIST SC-5): an IPv6 /64 counts as one source (rateKey), and a full map is
+    // never cleared. The old `clear()` at 10,000 sources let one client with fresh addresses reset every budget at once.
+    // Now sources whose last request is over a minute old are dropped first (the map is kept ordered by last use), and
+    // if it is still full the least recently used source loses its budget, never everyone's.
+    const key = rateKey(src);
+    const keep = (this.rate.get(key) ?? []).filter((t) => now - t < 60000);
+    this.rate.delete(key); // re-inserted below: Map order is then least recently used first
+    if (this.rate.size >= RATE_MAX_SOURCES) {
+      for (const [k, ts] of this.rate) { if (now - ts[ts.length - 1] < 60000) break; this.rate.delete(k); }
+      if (this.rate.size >= RATE_MAX_SOURCES) { const lru = this.rate.keys().next().value; if (lru !== undefined) this.rate.delete(lru); }
+    }
+    if (keep.length >= this.o.connectPerMin) { this.rate.set(key, keep); return false; }
+    keep.push(now); this.rate.set(key, keep);
     return true;
   }
 

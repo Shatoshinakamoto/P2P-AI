@@ -1,4 +1,39 @@
 ## 2026-12-03 — Pass 4: Gateway tool loops on NEXUS nodes (`ADR-038 Phase E2`) bounds, trust invariance, and least disclosure
+
+## 2026-12-03 — Pass 7: rendezvous connect budget flushed by a source flood; IPv6 counted per address (P7-S3)
+- **Type:** security fix (hardening)
+- **CVE / CWE / advisory:** none (found in review). CWE-770, CWE-799; NIST SC-5
+- **Severity:** low. `/v1/reach/*` is opt-in, and every request still passes the per-source limiter first. KEV no
+- **Affected:** `decentralized/directory/src/{rendezvous.ts,server.ts,client_ip.ts}` (the master registry copy too)
+- **What changed:**
+  - `allowConnect` cleared its whole map at 10,000 sources. One client with many addresses could reset every connect budget at once.
+  - Every per-source count (limiter, per-source record cap, connect budget) treated each IPv6 address as its own source. One IPv6 /64, which is what one subscriber or VPS usually gets, has 2^64 addresses.
+  - The connect map now drops idle sources first and then the least recently used one. It never clears.
+  - New `rateKey()` counts an IPv6 /64 as one source. The rendezvous' own-address check still uses the full address.
+- **Why it is secure now:** a flood can no longer reset other clients' budgets, and memory stays bounded at 10,000 sources (CWE-770). One IPv6 client gets one budget, not 2^64.
+- **Verification:** `npm test` in `decentralized/directory`: 24/24. The new connect-budget test fails against the old `clear()` code (checked by reverting it locally) and passes now.
+
+## 2026-12-03 — Pass 7: discovery directory believed a client-chosen X-Forwarded-For (P7-S1)
+- **Type:** security fix
+- **CVE / CWE / advisory:** none (found in review). CWE-348 (use of less trusted source), CWE-290, CWE-406, CWE-770
+- **Severity:** medium when `DIRECTORY_TRUST_PROXY=1` (default 0, so default installs were not affected); KEV no
+- **Affected:** `decentralized/directory/src/server.ts`, `src/main.ts`; the same code in P2P-AI-Private's master registry (copied from here)
+- **What changed:**
+  - With `DIRECTORY_TRUST_PROXY=1` the directory took the **leftmost** `X-Forwarded-For` entry from **any** peer. Cloudflare and most proxies append to a header the client already sent, so that entry is chosen by the client.
+  - A client could then:
+    - skip the per-source rate limit;
+    - cycle 10,000 invented addresses to make the limiter's map clear itself, resetting everyone's limit;
+    - dodge the per-source record cap;
+    - name a victim as its own reach-rendezvous candidate (steering hole-punch packets, CWE-406).
+  - New `src/client_ip.ts` ports the Go gateway's `client_ip.go`:
+    - forwarded addresses are believed only from `DIRECTORY_TRUSTED_PROXIES` (no `/0`, at most 32);
+    - `X-Forwarded-For` is read right to left, or `cf-connecting-ip` / `x-real-ip` are used via `DIRECTORY_CLIENT_IP_HEADER`;
+    - malformed or oversized headers fall back to the peer.
+  - `DIRECTORY_TRUST_PROXY=1` without trusted proxies now stops start-up.
+  - The limiter drops its oldest key when full instead of clearing all keys.
+- **Why it is secure now:** a client can no longer choose the address its limits are counted against (CWE-348, OWASP ASVS V14). The hub and the directory use one rule. Default-off behaviour is unchanged.
+- **Verification:** `npm test` in `decentralized/directory`: 24/24 (after P7-S3), including the new `tests/client_ip.test.ts`. Master registry copy: 34/34. HistoryTest run ids in docs/CHANGELOG.md (Pass 7).
+
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-400, CWE-522, CWE-532, CWE-636, CWE-798, CWE-918
 - **Severity:** none (new Phase E2 capabilities built with fail-closed controls)

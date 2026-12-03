@@ -6,7 +6,7 @@
   idea"), oriented to the P2P network: gateways, volunteer nodes, clusters, federation, the master and the IDE.
   Trust boundaries: none (planning document). Each idea names the boundary it would touch on its own page.
   Status: brainstorm. Nothing here is built unless its label says "existing". Proposed ADR-040 to ADR-045 (Pass 5)
-  and ADR-046 to ADR-049 (Pass 6) are recorded in docs/DECISIONS.md as Proposed.
+  ADR-046 to ADR-049 (Pass 6) and ADR-050 to ADR-051 (Pass 7) are recorded in docs/DECISIONS.md as Proposed.
 -->
 
 This is a working idea notebook, not a list of implemented or proven features. It records ambitious directions,
@@ -32,7 +32,8 @@ The deep-dive pages:
 | [09 Source audit of the hot path](09-source-audit-hot-path.md) (Pass 6) | Line-level audit of the stream, ctx, scheduler and cancel paths: the 8-token-per-round-trip streaming cap, `num_ctx` reload thrash, mixed-model speed score, tier-first sort, the scheduler's serial section, duplicate results, cancel not reaching prefill; prefix-affinity routing | A1 to A9, proposed ADR-046 to ADR-048 |
 | [10 Quantum gates, tensor networks and evolution](10-quantum-gates-tensor-networks-and-evolution.md) (Pass 6) | Hadamard/rotation quantization (QuaRot, SpinQuant, TurboQuant KV); MPO / tensor-train compression (CompactifAI); universal gate sets → a closed operation set for the UMD; circuits → commit points; teleportation → exact session migration; Pauli syndromes; mutation-only EP for routing FSMs; evolutionary model merging (Sakana) | QG-1 to QG-7, EVO-1, EVO-2 |
 | [11 Restructure: registry snapshot and package seams](11-restructure-registry-snapshot-and-packages.md) (Pass 6) | Measured: 143 files and 63k lines in one gateway package, 29 outside uses of the registry lock. A registry facade, a lock-free copy-on-write routing snapshot, package seams along trust lines so P2P-AI-Private depends on the public module, a node `jobstream` type | R-1 to R-4, proposed ADR-049 |
-| [calculations.md](calculations.md) | The 16 generated tables every page cites | — |
+| [12 Private master audit and routing studio](12-private-master-audit-and-routing-studio.md) (Pass 7) | P2P-AI-Private's real code, read from its local mirror: findings P7-S1 to P7-S3 (fixed) and P7-F2 (protocol pin drift, fixed); the evict-or-refuse rule for bounded security maps; the routing studio, built; the yo-yo ladder measured as a Markov chain, which replaces page 08's default with per-class best start; the RS-2 admin-scope plan from the existing admin API | D31 to D34, proposed ADR-050, ADR-051 |
+| [calculations.md](calculations.md) | The 17 generated tables every page cites | — |
 | [research-sources.md](research-sources.md) | Every source read and what it changed | — |
 
 Credits for the projects whose ideas shaped these designs are in [CREDITS.md](../../CREDITS.md).
@@ -142,6 +143,15 @@ used (RT-4).
 | D29 | **MPO / tensor-train weight compression** in the NEXUS converter, stacked with ternary; a closed operation set in the UMD | research target | 10 QG-2, QG-3 |
 | D30 | **Registry facade and copy-on-write routing snapshot**, then package seams so P2P-AI-Private imports the public module | proposed, ADR-049 | 11 |
 
+## 7c. Pass 7: the private master's code (D31–D34)
+
+| Id | Idea | Label | Page |
+|---|---|---|---|
+| D31 | **Client address only from trusted proxies** in the directory and master registry (port of `client_ip.go`). Per-source counts treat an IPv6 /64 as one source | **built** (P7-S1, P7-S3) | 12 §2 |
+| D32 | **Evict or refuse, never clear:** a bounded map of security state must not have a reset button (limiter, Stuns probe pacing, rendezvous budget fixed; Go gateway to audit) | **built** in TS / proposed for Go, ADR-051 | 12 §2 |
+| D33 | **Per-class best start replaces the yo-yo default:** `climb` from `bestStart(posteriorP(class), V)`; the yo-yo costs 26.5–43.1 vs 22.5 at V = 0 and only wins with large V and long runs. The previous task's class is a strong feature | proposed, ADR-050 | 12 §4, 08 §4 |
+| D34 | **The routing studio** in the private web app: every strategy side by side, best start, rounds, a strict profile schema; no network calls until ADR-045 | **built** (dry run) | 12 §3 |
+
 ## 8. Quantum and physics, used honestly
 
 RT-5 and RT-7 map physics and quantum ideas onto classical techniques:
@@ -183,6 +193,7 @@ precision; they help only because the numbers are later quantized ([10](10-quant
 | 13 | D27: cancel during a 30 s fake prefill | Upstream closed within 1 s | Proposed |
 | 14 | D28: `q8_0` KV with exact accounting on the PC | 2x slots at 8k; parity set unchanged | Proposed |
 | 15 | D30: `BenchmarkRank1024` before and after the snapshot | p99 −2x; golden explain identical; `-race` clean | Proposed |
+| 16 (Pass 7) | D33: measure per-attempt overhead V and the accuracy of "previous task's class" from `route` records; replay them through `capacity_model.py` section 17 | Per-class best start ≤ best yo-yo on the replay; class accuracy ≥ 0.8 at V ≤ 8 | Proposed |
 
 ### Adding an idea
 

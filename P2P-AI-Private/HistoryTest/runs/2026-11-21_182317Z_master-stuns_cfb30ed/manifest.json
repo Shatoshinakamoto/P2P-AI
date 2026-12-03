@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dc817fce210c87163f44334e3339e4fade3c23c6866d44d781dc1e855c0d8a61",
+   "size": 2484
+  },
+  "command.txt": {
+   "sha256": "bb78b99a5796b59ef68579a82e4aade747a18e4df80c9897fe0e7b5ff1ae387a",
+   "size": 8
+  },
+  "environment.md": {
+   "sha256": "db442a126aec2279074fe29d63d7fa7556480bd38503c06def3318537cf224ed",
+   "size": 131
+  },
+  "logs/private-master-compose.log": {
+   "sha256": "24141f56c35dadedefb3befe99a74be141847c30e6bab9d661175c3558c1b376",
+   "size": 1341
+  },
+  "logs/private-master-native.log": {
+   "sha256": "f1713bdb1aaa94351f99b25fae9c4a912d2a3e79a8c21adcf610e8e121c6fcdd",
+   "size": 1443
+  },
+  "logs/private-stuns-container-inspect.txt": {
+   "sha256": "0196c6e0aa38c6a89beda27039a87ce3212f1a5fd9c79f89487afb8e84352726",
+   "size": 130
+  },
+  "results/summary.txt": {
+   "sha256": "2f05d06d3c4787b94a42f7e19a0d9ba2320423830bf3cc4fbdcda2e77bb5a35e",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b584f49918d8d906105563f26c1251b7b6035c7620d21a343ba2c271ddc57a93",
+  "run_id": "2026-11-21_161401Z_master-proxy_10f4cad"
+ },
+ "run": {
+  "area": "master-stuns",
+  "branch_or_pr": "claude/project-thread-o1gemy",
+  "collected_utc": "2026-11-21T18:23:17Z",
+  "commit": "cfb30edb631b9d359a3b0c245f1d6f1e1d93ccd9",
+  "count_unit": "",
+  "date_utc": "2026-11-21T18:23:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_182317Z_master-stuns_cfb30ed",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 36,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Plan master gateway and STUN opt-out",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Master with the public P2P-AI-Stuns image (p2preach stuns, ADR-032 phase 4)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

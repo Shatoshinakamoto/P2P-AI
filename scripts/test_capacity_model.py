@@ -178,6 +178,57 @@ class Pass6Tests(unittest.TestCase):
         self.assertGreater(cm.prefill_tps(a, "rtx4090-24gb"), cm.prefill_tps(a, "rtx3060-12gb"))
 
 
+class Pass7Tests(unittest.TestCase):
+    """Section 17 (Pass 7): ladder strategies as Markov chains."""
+
+    def test_climb_cost_matches_section_6(self):
+        self.assertAlmostEqual(cm.climb_cost((0.45, 0.60, 0.75, 0.90)), 10.24, places=6)
+        self.assertAlmostEqual(cm.climb_cost((0.45, 0.60, 0.75, 0.90), start=1), 16.8, places=6)
+
+    def test_overhead_adds_to_every_attempt(self):
+        # p = 1 on the first rung: exactly one attempt, so the cost is c_0 + overhead.
+        self.assertAlmostEqual(cm.climb_cost((1, 1, 1, 1), overhead=5), 6.0)
+
+    def test_yoyo_never_beats_per_class_best_start(self):
+        for v in (0, 8, 32):
+            best = cm.best_start_cost(v)
+            for rho in (0.0, 0.9, 0.99):
+                for down in (1, 3):
+                    self.assertGreaterEqual(cm.yoyo_cost(rho, down, overhead=v) + 1e-9, best)
+
+    def test_yoyo_loses_to_climbing_without_overhead(self):
+        climb = 0.5 * cm.climb_cost(cm.P_EASY) + 0.5 * cm.climb_cost(cm.P_HARD)
+        self.assertGreater(cm.yoyo_cost(0.0, 3), climb)
+        self.assertGreater(cm.yoyo_cost(0.99, 3), climb)
+
+    def test_yoyo_wins_over_climbing_with_big_overhead_and_runs(self):
+        climb = 0.5 * cm.climb_cost(cm.P_EASY, 0, 32) + 0.5 * cm.climb_cost(cm.P_HARD, 0, 32)
+        self.assertLess(cm.yoyo_cost(0.99, 3, overhead=32), climb)
+
+    def test_classifier_endpoints_and_monotone(self):
+        for v in (0, 8, 32):
+            self.assertAlmostEqual(cm.classifier_start_cost(1.0, v), cm.best_start_cost(v))
+            self.assertAlmostEqual(cm.classifier_start_cost(0.5, v), cm.best_start_cost(v, know_class=False))
+            costs = [cm.classifier_start_cost(a, v) for a in (1.0, 0.9, 0.8, 0.7, 0.5)]
+            for lo, hi in zip(costs, costs[1:]):
+                self.assertLessEqual(lo, hi + 1e-9)
+        with self.assertRaises(ValueError):
+            cm.classifier_start_cost(0.4)
+
+    def test_last_task_class_beats_yoyo_on_runs(self):
+        # Knowing the previous task's class is a classifier with accuracy rho + (1 - rho) / 2 (brainstorm 12 section 4).
+        for rho in (0.9, 0.99):
+            for v in (8, 32):
+                best_yoyo = min(cm.yoyo_cost(rho, d, overhead=v) for d in (1, 2, 3, 5))
+                self.assertLess(cm.classifier_start_cost(rho + (1 - rho) / 2, v), best_yoyo)
+
+    def test_yoyo_refuses_bad_input(self):
+        with self.assertRaises(ValueError):
+            cm.yoyo_cost(1.5, 3)
+        with self.assertRaises(ValueError):
+            cm.yoyo_cost(0.5, 0)
+
+
 class CliTests(unittest.TestCase):
     def test_bad_ctx_exits_2(self):
         self.assertEqual(cm.main(["kv", "--ctx", "10"]), 2)

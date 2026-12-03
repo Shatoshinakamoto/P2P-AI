@@ -24,6 +24,7 @@ Commands (all print plain text or Markdown; nothing is written unless --out is g
   kvfmt       KV-cache size and slots per copy for f16, q8_0, q4_0 and rotated 3.5 / 2.5-bit KV (TurboQuant-style)
   tensor      parameters of a dense matrix vs low-rank vs tensor-train / MPO factorisation (quantum-inspired)
   prefix      prefill seconds a prefix-affinity route saves per agent step (re-reading the shared prompt)
+  yoyo        ladder strategies as Markov chains: climb vs yo-yo (AIMD) vs best start, with correlated tasks and per-attempt overhead
   report      all of the above as one Markdown page (docs/brainstorm/calculations.md is generated with it)
 
 Inputs / trust boundaries: command-line numbers only (operator, trusted but validated: every numeric argument is
@@ -564,6 +565,102 @@ def prefix_table(model="qwen2.5:7b") -> str:
     return "\n".join(rows)
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# 17. Ladder strategies as Markov chains: climb vs yo-yo vs best start (Pass 7, docs/brainstorm/12)
+# ---------------------------------------------------------------------------------------------------------------
+LADDER_COSTS = (1, 4, 16, 64)               # same relative costs as section 6 (edge, mid, apex, distributed)
+P_EASY = (0.90, 0.95, 0.97, 0.99)           # verifier acceptance per rung on an easy task (illustrative)
+P_HARD = (0.05, 0.15, 0.50, 0.90)           # ... on a hard task (illustrative)
+
+
+def climb_cost(p, start: int = 0, overhead: float = 0.0, costs=LADDER_COSTS) -> float:
+    """E[cost] of climbing from `start`: sum_i (c_i + overhead) * prod_{j<i} (1 - p_j)."""
+    c, reach = 0.0, 1.0
+    for i in range(start, len(costs)):
+        c += reach * (costs[i] + overhead)
+        reach *= 1 - p[i]
+    return c
+
+
+def yoyo_cost(rho: float, down: int, up: int = 1, overhead: float = 0.0, w_easy: float = 0.5,
+              p_easy=P_EASY, p_hard=P_HARD, costs=LADDER_COSTS) -> float:
+    """Stationary E[cost per task] of the yo-yo ladder (brainstorm 08 ladder_updown) on a task stream whose difficulty
+    is a two-state Markov chain: it stays the same with probability rho, else is redrawn (easy with w_easy).
+    Each task climbs from its start rung. `down` first-try successes in a row move the next start one rung down; a
+    first-try failure moves it `up` rungs up and resets the streak. Solved exactly by (lazy) power iteration."""
+    check_range("rho", rho, 0, 1)
+    check_range("down", down, 1, 10)
+    n = len(costs)
+    states = [(d, r, k) for d in (0, 1) for r in range(n) for k in range(down)]
+    ix = {s: i for i, s in enumerate(states)}
+    pi = [0.0] * len(states)
+    pi[0] = 1.0
+    for _ in range(20000):
+        q = [0.0] * len(states)
+        for (d, r, k), w in zip(states, pi):
+            if w == 0:
+                continue
+            p = (p_easy if d == 0 else p_hard)[r]
+            moves = [((max(0, r - 1), 0) if k + 1 >= down else (r, k + 1), p), ((min(n - 1, r + up), 0), 1 - p)]
+            for (r2, k2), pw in moves:
+                for d2 in (0, 1):
+                    pd = rho * (d2 == d) + (1 - rho) * (w_easy if d2 == 0 else 1 - w_easy)
+                    q[ix[(d2, r2, k2)]] += w * pw * pd
+        diff = sum(abs(a - b) for a, b in zip(q, pi))
+        pi = [(a + b) / 2 for a, b in zip(q, pi)]     # lazy chain: same stationary law, no periodicity
+        if diff < 1e-12:
+            break
+    return sum(w * climb_cost(p_easy if d == 0 else p_hard, r, overhead, costs) for (d, r, _), w in zip(states, pi))
+
+
+def best_start_cost(overhead: float = 0.0, w_easy: float = 0.5, p_easy=P_EASY, p_hard=P_HARD, costs=LADDER_COSTS,
+                    know_class: bool = True) -> float:
+    """E[cost] with the start rung chosen to minimise expected climbing cost. know_class=True: per task class (easy or
+    hard, e.g. from a classifier or the per-class posterior); False: one start rung for the mixed stream."""
+    n = len(costs)
+    if know_class:
+        return (w_easy * min(climb_cost(p_easy, r, overhead, costs) for r in range(n))
+                + (1 - w_easy) * min(climb_cost(p_hard, r, overhead, costs) for r in range(n)))
+    return min(w_easy * climb_cost(p_easy, r, overhead, costs) + (1 - w_easy) * climb_cost(p_hard, r, overhead, costs)
+               for r in range(n))
+
+
+def classifier_start_cost(accuracy: float, overhead: float = 0.0, p_easy=P_EASY, p_hard=P_HARD,
+                          costs=LADDER_COSTS) -> float:
+    """E[cost] when an imperfect classifier labels each task easy or hard (50/50 stream, symmetric `accuracy`) and the
+    start rung is the best one for the label's posterior mix. accuracy 1 = best start per class; 0.5 = no information
+    (equals the best single start)."""
+    check_range("accuracy", accuracy, 0.5, 1.0)
+    n = len(costs)
+
+    def best(w_e: float) -> float:
+        return min(w_e * climb_cost(p_easy, r, overhead, costs) + (1 - w_e) * climb_cost(p_hard, r, overhead, costs)
+                   for r in range(n))
+    return 0.5 * best(accuracy) + 0.5 * best(1 - accuracy)
+
+
+def classifier_table() -> str:
+    accs = (1.0, 0.9, 0.8, 0.7, 0.5)
+    rows = ["| Per-attempt overhead | " + " | ".join(f"accuracy {a:.0%}" for a in accs) + " | best yo-yo (rho 0.99) |",
+            "|---:|" + "---:|" * (len(accs) + 1)]
+    for v in (0, 8, 32):
+        yo = min(yoyo_cost(0.99, d, overhead=v) for d in (1, 2, 3, 5))
+        rows.append(f"| {v} | " + " | ".join(f"{classifier_start_cost(a, v):.1f}" for a in accs) + f" | {yo:.1f} |")
+    return "\n".join(rows)
+
+
+def yoyo_table() -> str:
+    rows = ["| Per-attempt overhead | climb from edge | best single start | best start per task class | "
+            "yo-yo down=1, rho 0 / 0.9 / 0.99 | yo-yo down=3, rho 0 / 0.9 / 0.99 |",
+            "|---:|---:|---:|---:|---:|---:|"]
+    for v in (0, 8, 32):
+        climb = 0.5 * climb_cost(P_EASY, 0, v) + 0.5 * climb_cost(P_HARD, 0, v)
+        y1 = " / ".join(f"{yoyo_cost(r, 1, overhead=v):.1f}" for r in (0.0, 0.9, 0.99))
+        y3 = " / ".join(f"{yoyo_cost(r, 3, overhead=v):.1f}" for r in (0.0, 0.9, 0.99))
+        rows.append(f"| {v} | {climb:.1f} | {best_start_cost(v, know_class=False):.1f} | {best_start_cost(v):.1f} | {y1} | {y3} |")
+    return "\n".join(rows)
+
+
 def report() -> str:
     parts = [
         "# Capacity calculations for the P2P-AI brainstorm",
@@ -682,6 +779,25 @@ def report() -> str:
         "",
         prefix_table(),
         "",
+        "## 17. Ladder strategies as Markov chains: climb, yo-yo and best start",
+        "",
+        "Half the tasks are easy (acceptance 0.90 / 0.95 / 0.97 / 0.99 from edge to distributed), half hard",
+        "(0.05 / 0.15 / 0.50 / 0.90); costs 1 / 4 / 16 / 64 as in section 6. rho is the chance the next task has the same",
+        "difficulty (runs of similar tasks). The overhead is a fixed cost every attempt pays on top of the answer:",
+        "re-reading a long prompt (section 16) or running the tests. Exact stationary values, no simulation.",
+        "",
+        yoyo_table(),
+        "",
+        "Reading: with little overhead, climbing from the cheapest rung wins and the yo-yo's hysteresis (down only after",
+        "`down` straight successes) traps it on expensive rungs. The yo-yo beats climbing only when each attempt carries a",
+        "large overhead and tasks come in runs (rho near 1); choosing the start rung per task class beats both.",
+        "",
+        "**How good must the task classifier be?** Same stream; each task is labelled easy or hard with the given",
+        "accuracy, and the start rung is the best one for the label's posterior mix. 50 % accuracy is no information (the",
+        "best single start). The last column is the best yo-yo setting (down 1, 2, 3 or 5) on long runs of similar tasks.",
+        "",
+        classifier_table(),
+        "",
     ]
     return "\n".join(parts)
 
@@ -702,6 +818,7 @@ COMMANDS = {
     "kvfmt": lambda a: kvfmt_table(budget_gb=a.budget, ctx=a.ctx),
     "tensor": lambda a: tensor_table(),
     "prefix": lambda a: prefix_table(),
+    "yoyo": lambda a: yoyo_table() + "\n\n" + classifier_table(),
     "report": lambda a: report(),
 }
 

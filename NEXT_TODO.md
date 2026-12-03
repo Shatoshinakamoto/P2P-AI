@@ -1,7 +1,7 @@
 # P2P-AI — Master Engineering TODO and Test Plan
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
-**Last reconciled:** **2026-12-03** (Pass 5 and Pass 6 brainstorm follow-ups added in sections 9.1 and 9.1.1; earlier reconciliation **2026-12-02**) (reconciled against [docs/MASTER-TODO.md](docs/MASTER-TODO.md), [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-025`–`ADR-039`), and 1,548 archived snapshots in [HistoryTest/README.md](HistoryTest/README.md); originally drafted `2026-11-04`–`2026-11-08`).
+**Last reconciled:** **2026-12-03** (Pass 5, 6 and 7 brainstorm follow-ups added in sections 9.1, 9.1.1 and 9.1.2; earlier reconciliation **2026-12-02**) (reconciled against [docs/MASTER-TODO.md](docs/MASTER-TODO.md), [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-025`–`ADR-039`), and 1,548 archived snapshots in [HistoryTest/README.md](HistoryTest/README.md); originally drafted `2026-11-04`–`2026-11-08`).
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](P2P-AI-Distributed/CPP/docs/TODO.md), [sharded inference design](P2P-AI-Distributed/CPP/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **2026-12-02 Reconciliation Banner (ADR-025 / ADR-027 / ADR-031 / ADR-034 / ADR-038 / ADR-039):**
@@ -531,6 +531,16 @@ Mirrors MASTER-TODO section 16.1. Source audit: [docs/brainstorm/09-source-audit
 - [ ] Node hot path first (queue 11-13): adaptive event batching (A1), ctx buckets (A2), cancel reaches prefill (A9), each with its fake-gateway test.
 - [ ] `q8_0` KV with exact accounting on the PC (D28, queue 14).
 - [ ] `BenchmarkRank1024`, then the registry facade (R-1) and the routing snapshot (R-2) (queue 15).
+
+### 9.1.2 Pass 7 follow-ups (2026-12-03)
+
+Mirrors MASTER-TODO section 16.2. Audit: [docs/brainstorm/12-private-master-audit-and-routing-studio.md](docs/brainstorm/12-private-master-audit-and-routing-studio.md).
+
+- [x] Directory client-address fixes (P7-S1, P7-S3), directory tests 24/24.
+- [ ] Maintainer decision on proposed ADR-050 and ADR-051.
+- [ ] Go audit for map-clear resets (ADR-051 step 4, needs Go).
+- [ ] Queue row 16 (overhead and class-signal measurement).
+- [ ] RS-5: remove the `P2P-AI-Private/` mirror and the zip before going public.
 
 ## 10. Completion tracking and evidence format
 

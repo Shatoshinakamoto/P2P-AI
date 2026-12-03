@@ -1,3 +1,31 @@
+## 2026-12-03 - Pass 7: P2P-AI-Private's code audited from a local mirror; directory client-address fixes; routing math
+
+### Security
+- **P7-S1 (CWE-348):** `decentralized/directory` used the leftmost `X-Forwarded-For` entry from any peer when `DIRECTORY_TRUST_PROXY=1`.
+  - New `src/client_ip.ts` (a port of the gateway's `client_ip.go`) believes forwarded addresses only from `DIRECTORY_TRUSTED_PROXIES`, read right to left. `DIRECTORY_CLIENT_IP_HEADER` selects the header.
+  - Trust-proxy without a list stops start-up.
+  - The limiter evicts its oldest key instead of clearing.
+- **P7-S3 (CWE-770):** the rendezvous connect budget no longer clears at 10,000 sources. New `rateKey()` counts an IPv6 /64 as one source for the limiter, the per-source cap and the connect budget.
+- Details in [SECURITY-LOG.md](SECURITY-LOG.md), feature pages [decentralized-directory.md](features/decentralized-directory.md) and [reach-rendezvous.md](features/reach-rendezvous.md). Directory tests 24/24 (`tests/client_ip.test.ts` new, `rendezvous.test.ts` extended).
+
+### Added
+- `P2P-AI-Private/`: a local mirror of the private repository, imported from `P2P-AI-Private-main.zip` (commit `bcbec64`) because agent sessions get HTTP 403 on the real repository.
+  - Provenance, sync-back steps and the **remove-before-public** gate (RS-5) are in `P2P-AI-Private/LOCAL-MIRROR.md`.
+  - `.gitattributes` marks the folder and the zip `export-ignore`, so release archives never contain them.
+  - `scripts/build_docs_bundle.py` skips the folder, so its private pages stay out of `DOCUMENTATION.md`.
+  - Private work in it, recorded in its own CHANGELOG and SECURITY-LOG: the registry got P7-S1 to P7-S3, a protocol pin bump with a drift test (P7-F2), and the routing studio in the master web app. Registry 34/34, web 70/70.
+- [brainstorm/12-private-master-audit-and-routing-studio.md](brainstorm/12-private-master-audit-and-routing-studio.md): the private code measured; findings and fixes; the "evict or refuse, never clear" rule; the routing studio; the ladder result; RS-2 admin scopes planned from the existing admin API.
+- `scripts/capacity_model.py` section 17 (`yoyo` command): ladder strategies as exact Markov chains (`climb_cost`, `yoyo_cost`, `best_start_cost`, `classifier_start_cost`).
+  - The yo-yo ladder costs 26.5–43.1 per task against 22.5 for climbing at no overhead.
+  - Per-class best start wins: 22.5 / 35.2 / 66.4 at overhead 0 / 8 / 32.
+  - calculations.md regenerated (17 tables), 8 new tests (40/40).
+- Proposed [ADR-050](DECISIONS.md) (routing default: climb from a per-class best start) and [ADR-051](DECISIONS.md) (bounded security state evicts or refuses, never clears).
+- Brainstormed.md D31–D34 and experiment queue row 16.
+
+### Changed
+- [brainstorm/08](brainstorm/08-private-frontend-and-routing-studio.md) §4: the default strategy is `climb` from `bestStart` instead of `ladder_updown`. The per-attempt overhead formula was added.
+- `P2P-AI-Desktop/core/setup-bundle.list` refreshed (`setup_bundle.py update`). It was already stale on `main` at `0a0ef43`, which added `nexus_parity*.go` and `nexus_tool_loop_test.go`.
+
 ## 2026-12-03 - Pass 6: Brainstorm deepened (hot-path source audit, rotation/tensor-network compression, evolution, restructure)
 
 ### Added

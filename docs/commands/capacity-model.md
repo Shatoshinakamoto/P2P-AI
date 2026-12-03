@@ -42,6 +42,7 @@ python3 -I scripts/capacity_model.py COMMAND [--ctx 32768] [--fmt q4_k_m] [--bud
 | `kvfmt` | `--budget`, `--ctx` | 32k-context (or `--ctx`) slots next to one Q4_K_M llama3.1:8b copy per KV-cache format: f16, q8_0, q4_0 and rotated 3.5 / 2.5-bit ([10](../brainstorm/10-quantum-gates-tensor-networks-and-evolution.md) QG-1) |
 | `tensor` | — | Parameter counts of a 4096 × 4096 matrix as low rank `2·d·χ` against a 4-core tensor train (MPO) for bond dimension χ = 16 to 512 ([10](../brainstorm/10-quantum-gates-tensor-networks-and-evolution.md) QG-2) |
 | `prefix` | — | Prefill tok/s per device at 40 % of peak compute, and the seconds a re-sent 2k–32k prefix costs; what prefix-affinity routing saves ([09](../brainstorm/09-source-audit-hot-path.md) §6) |
+| `yoyo` | — | Ladder strategies as exact Markov chains (section 17): climbing, best single start, best start per task class and the yo-yo ladder (down 1 and 3) on a 50/50 easy/hard stream at per-attempt overhead 0 / 8 / 32 and run lengths rho 0 / 0.9 / 0.99; then the cost of an imperfect task classifier ([12](../brainstorm/12-private-master-audit-and-routing-studio.md) §4) |
 | `report` | — | All of the above as one Markdown page |
 
 ## Options

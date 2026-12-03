@@ -205,3 +205,30 @@ next step lands on a node that already holds the prefix in its KV cache, these s
 | 2048 tokens | 52.0 s | 3.1 s | 1.5 s | 0.5 s |
 | 8192 tokens | 208.1 s | 12.5 s | 6.0 s | 1.9 s |
 | 32768 tokens | 832.3 s | 49.9 s | 24.2 s | 7.6 s |
+
+## 17. Ladder strategies as Markov chains: climb, yo-yo and best start
+
+Half the tasks are easy (acceptance 0.90 / 0.95 / 0.97 / 0.99 from edge to distributed), half hard
+(0.05 / 0.15 / 0.50 / 0.90); costs 1 / 4 / 16 / 64 as in section 6. rho is the chance the next task has the same
+difficulty (runs of similar tasks). The overhead is a fixed cost every attempt pays on top of the answer:
+re-reading a long prompt (section 16) or running the tests. Exact stationary values, no simulation.
+
+| Per-attempt overhead | climb from edge | best single start | best start per task class | yo-yo down=1, rho 0 / 0.9 / 0.99 | yo-yo down=3, rho 0 / 0.9 / 0.99 |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 22.5 | 22.5 | 22.5 | 28.1 / 26.8 / 26.5 | 43.1 / 33.1 / 30.9 |
+| 8 | 39.6 | 38.2 | 35.2 | 41.8 / 38.2 / 37.5 | 53.2 / 42.7 / 40.1 |
+| 32 | 90.8 | 73.4 | 66.4 | 82.9 / 72.4 / 70.6 | 83.3 / 71.4 / 67.8 |
+
+Reading: with little overhead, climbing from the cheapest rung wins and the yo-yo's hysteresis (down only after
+`down` straight successes) traps it on expensive rungs. The yo-yo beats climbing only when each attempt carries a
+large overhead and tasks come in runs (rho near 1); choosing the start rung per task class beats both.
+
+**How good must the task classifier be?** Same stream; each task is labelled easy or hard with the given
+accuracy, and the start rung is the best one for the label's posterior mix. 50 % accuracy is no information (the
+best single start). The last column is the best yo-yo setting (down 1, 2, 3 or 5) on long runs of similar tasks.
+
+| Per-attempt overhead | accuracy 100% | accuracy 90% | accuracy 80% | accuracy 70% | accuracy 50% | best yo-yo (rho 0.99) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 22.5 | 22.5 | 22.5 | 22.5 | 22.5 | 26.5 |
+| 8 | 35.2 | 36.4 | 37.5 | 38.0 | 38.2 | 37.5 |
+| 32 | 66.4 | 69.0 | 70.7 | 72.4 | 73.4 | 67.8 |

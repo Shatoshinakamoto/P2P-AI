@@ -50,7 +50,10 @@ OUT_DEFAULT = "DOCUMENTATION.md"
 
 # Never part of the bundle: test records, dependencies, build output, the bundle itself.
 SKIP_DIRS = {".git", "node_modules", "HistoryTest", "target", "build", "build-ci", "dist", ".next", ".venv", "venv",
-             "__pycache__", ".dev"}
+             "__pycache__", ".dev",
+             # The private repository's local mirror (P2P-AI-Private/LOCAL-MIRROR.md): private pages never go into the
+             # public bundle (CWE-200). Removed from the tree before the public switch (gate RS-5).
+             "P2P-AI-Private"}
 HISTORY = ["docs/CHANGELOG.md", "docs/SECURITY-LOG.md", "docs/history/*.md", "docs/history/**/*.md"]
 
 

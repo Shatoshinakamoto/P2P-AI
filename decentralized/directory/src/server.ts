@@ -9,6 +9,7 @@ import { createServer as createTlsServer } from "node:https";
 import { createHash } from "node:crypto";
 import { Store } from "./store.js";
 import { Rendezvous } from "./rendezvous.js";
+import { clientIp, ClientIpHeader, rateKey, TrustedProxies } from "./client_ip.js";
 
 const MAX_BODY = 4096;
 
@@ -19,7 +20,10 @@ export class Limiter {
   allow(key: string, nowMs: number): boolean {
     let e = this.b.get(key);
     if (!e) {
-      if (this.b.size >= this.maxKeys) this.b.clear(); // SECURITY: bounded memory; a flood only resets limits, never grows state
+      // SECURITY: bounded memory (CWE-770). When full, drop the OLDEST key (Map keeps insertion order) instead of clearing
+      // the whole map: a flood of new sources then only refreshes the least recently created buckets, it no longer
+      // resets every client's limit at once (finding P7-S1, docs/brainstorm/12).
+      if (this.b.size >= this.maxKeys) { const oldest = this.b.keys().next().value; if (oldest !== undefined) this.b.delete(oldest); }
       e = { t: this.rate, at: nowMs }; this.b.set(key, e);
     }
     e.t = Math.min(this.rate, e.t + ((nowMs - e.at) / 60000) * this.rate); e.at = nowMs;
@@ -35,16 +39,21 @@ function send(res: ServerResponse, code: number, body: unknown, extra: Record<st
 }
 
 /**
- * Builds the server. @param opts.now clock (seconds) for tests; @param opts.trustProxy use X-Forwarded-For only behind a proxy
- * you run; @param opts.tls PEM certificate and key to serve HTTPS directly (TLS 1.2 minimum, NIST SC-8), else plain HTTP for a
+ * Builds the server. @param opts.now clock (seconds) for tests; @param opts.trusted proxies whose forwarded client address
+ * is believed (client_ip.ts; null or absent = always the TCP peer); @param opts.clientIpHeader where they put it; @param opts.tls PEM certificate and key to serve HTTPS directly (TLS 1.2 minimum, NIST SC-8), else plain HTTP for a
  * TLS-terminating reverse proxy; @param opts.rendezvous serve the reach rendezvous on /v1/reach/* (off when absent).
  */
-export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () => number; trustProxy?: boolean; tls?: { cert: Buffer; key: Buffer }; rendezvous?: Rendezvous } = {}): Server {
+export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () => number; trusted?: TrustedProxies | null; clientIpHeader?: ClientIpHeader; tls?: { cert: Buffer; key: Buffer }; rendezvous?: Rendezvous } = {}): Server {
   const now = opts.now ?? (() => Math.floor(Date.now() / 1000));
   const lim = new Limiter(opts.ratePerMin ?? 60);
   const handler = (req: IncomingMessage, res: ServerResponse) => {
-    const src = (opts.trustProxy ? String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() : "") || req.socket.remoteAddress || "?";
-    if (!lim.allow(src, Date.now())) return send(res, 429, { error: "rate_limited" }, { "retry-after": "60" });
+    // SECURITY: the forwarded address is believed only from a trusted proxy peer, read right to left (client_ip.ts,
+    // CWE-348); it feeds the limiter, the per-source caps and the rendezvous' own-address check.
+    const src = clientIp(req.socket.remoteAddress, req.headers, opts.trusted ?? null, opts.clientIpHeader);
+    // SECURITY: limits and per-source caps count an IPv6 /64 as one source (rateKey, P7-S3, CWE-770); the
+    // rendezvous still gets the full address for its own-address check.
+    const key = rateKey(src);
+    if (!lim.allow(key, Date.now())) return send(res, 429, { error: "rate_limited" }, { "retry-after": "60" });
     // SECURITY: after the per-source limiter (NIST SC-5); the rendezvous adds its own limits (rendezvous.ts).
     if (opts.rendezvous && opts.rendezvous.handle(req, res, src)) return;
     const path = (req.url ?? "").split("?")[0];
@@ -67,7 +76,7 @@ export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () =
       });
       req.on("end", () => {
         if (done) return; done = true;
-        const r = store.publish(Buffer.concat(chunks).toString("utf8"), now(), src);
+        const r = store.publish(Buffer.concat(chunks).toString("utf8"), now(), key);
         if (r.ok) return send(res, 200, { ok: true, gateway_id: r.id });
         // 409 for a replayed seq so a publisher knows to increase it; 507 when full; 400 otherwise.
         return send(res, r.error === "stale_seq" ? 409 : r.error === "full" ? 507 : r.error === "source_limit" ? 429 : 400, { error: r.error });

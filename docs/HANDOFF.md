@@ -28,7 +28,8 @@ Copy one of these into the new session.
 > https://github.com/Shatoshinakamoto/P2P-AI/pull/658; Pass 5 was #657, already merged) is not merged into your base yet, fetch it first: `git fetch origin arena/ba6119b1-p2p-ai`, then read its
 > files with `git show origin/arena/ba6119b1-p2p-ai:docs/HANDOFF.md`. Check the "Open next" list against the
 > repository, tell me what is done and what is next, then do the first unblocked item. Follow CLAUDE.md and
-> AI_INSTRUCTIONS.md. Update `docs/HANDOFF.md`, the TODO lists and the CHANGELOG before you finish.
+> AI_INSTRUCTIONS.md. Update `docs/HANDOFF.md`, the TODO lists and the CHANGELOG before you finish. Private code is
+> mirrored in `P2P-AI-Private/` (read `P2P-AI-Private/LOCAL-MIRROR.md` and its `CLAUDE.MD` before changing it).
 
 **In P2P-AI-Private** (the agent must also be able to read the public repository):
 
@@ -41,6 +42,49 @@ Copy one of these into the new session.
 > there.
 
 ## Entries (newest first)
+
+### 2026-12-03: Pass 7, P2P-AI-Private's code read and changed through a local mirror (same branch, draft PR #658)
+
+**State.** Done and tested in TypeScript and Python. Go is still not available in the sandbox. The private
+repository's code now sits in this repository at `P2P-AI-Private/`, imported from the maintainer's
+`P2P-AI-Private-main.zip` (commit `bcbec64`), because the Arena GitHub app gets HTTP 403 on the real repository.
+**Read `P2P-AI-Private/LOCAL-MIRROR.md` first** when you touch it. **Open next below is the current list**; it
+replaces Pass 6's list.
+
+**What Pass 7 added:**
+
+| Item | Where | Evidence |
+|---|---|---|
+| Local mirror of P2P-AI-Private, export-ignored, kept out of the docs bundle | `P2P-AI-Private/`, `.gitattributes`, `scripts/build_docs_bundle.py` | secret scan on import; LOCAL-MIRROR.md |
+| P7-S1: directory and registry believe forwarded client addresses only from trusted proxies | `decentralized/directory/src/client_ip.ts` (same file in the registry) | directory 24/24, registry 34/34 |
+| P7-S2: Stuns probe pacing never flushed (private) | `P2P-AI-Private/master/registry/src/stuns.ts` | test fails on the old code |
+| P7-S3: rendezvous budget never cleared; IPv6 /64 is one source | `rendezvous.ts`, `client_ip.ts` `rateKey` (both repos) | test fails on the old code (reverted locally to check) |
+| P7-F2: private protocol pin `29eced7` → `0a0ef43`, with a drift test | `P2P-AI-Private/master/PROTOCOL_PIN`, `registry/tests/protocol_pin.test.ts` | `bad_shape` with the old pin |
+| Routing studio (Routing tab, dry run, no network) | `P2P-AI-Private/master/web/src/{routing.ts,pages/RoutingStudio.tsx}`, `docs/master-routing-studio.md` | web 70/70, `tsc` clean, build OK |
+| Ladder Markov chains, classifier cost; calculations.md §17 | `scripts/capacity_model.py` (`yoyo`), 40/40 tests | calculations.md |
+| Audit page; ADR-050 (climb from per-class best start), ADR-051 (evict or refuse, never clear); D31–D34; queue row 16; page 08 default changed | [brainstorm/12](brainstorm/12-private-master-audit-and-routing-studio.md), [DECISIONS.md](DECISIONS.md) | — |
+
+**Open next** (current list, in order):
+
+1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-051.
+2. ☐ **Sync the mirror back** to the real P2P-AI-Private (LOCAL-MIRROR.md, "Syncing back"). It needs a session
+   or machine that can push there. Record the sync in the table on that page.
+3. ☐ **ADR-046, node only, the first Go code** (unchanged from Pass 6 item 2): A1 one sender goroutine per job, A9
+   per-job context into `Ollama.Stream`, A6 result copy on request. Prefer page 11 R-4 `jobstream`.
+4. ☐ **ADR-051 step 4 (needs Go):** grep the gateway's limiters and caches for map resets and per-address IPv6
+   keys, then apply evict-or-refuse with a fill test.
+5. ☐ **A2 ctx buckets**, then gateway ctx affinity.
+6. ☐ **Experiments 1 and 2** (D2 KV accounting and D28 `q8_0`; D1 `--parallel` sweep and A7).
+7. ☐ **`BenchmarkRank1024`**, then ADR-049 R-1 and R-2.
+8. ☐ **Queue row 16 (ADR-050):** measure per-attempt overhead and "previous task's class" accuracy from `route`
+   records; replay through `capacity_model.py yoyo`.
+9. ☐ **ADR-047 and ADR-048** after trace replays.
+10. ☐ **RS-1 / R-3 package seams**, then RS-2a–d (page 12 §5) in the private web app and gateway.
+11. ☐ **RS-5 hard gate:** before P2P-AI goes public, delete `P2P-AI-Private/` and `P2P-AI-Private-main.zip`
+    **and** remove them from history (`git filter-repo ... --invert-paths`), then run the history and secrets
+    scan.
+12. ☐ **Merge PR #658 into `main`.**
+
 
 ### 2026-12-03: Pass 6, brainstorm deepened (same branch, draft PR #658; Pass 5's #657 is merged)
 
@@ -59,7 +103,7 @@ the current list**; it replaces Pass 5's list, which is kept for history.
 | Proposed ADR-046 to ADR-049 | [DECISIONS.md](DECISIONS.md) |
 | D23–D30, EV-5, EV-6, queue rows 11–15 | [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md) |
 
-**Open next** (current list, in order; the line numbers are at commit e5e7b4e):
+**Open next** (Pass 6 list, superseded by Pass 7's list above; the line numbers are at commit e5e7b4e):
 
 1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-049.
 2. ☐ **ADR-046, node only, the first code to write** (needs Go):

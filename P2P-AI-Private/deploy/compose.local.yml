@@ -1,0 +1,18 @@
+# File: deploy/compose.local.yml
+# Purpose: local test runs of the master (Pheonix 2026-11-21: test locally before the real domain). Publishes the hub
+#   and registry on LOOPBACK only, so gateways on this machine can join without a tunnel, and lets the registry list
+#   a Stuns server on the private Compose network.
+# Use: docker compose -f deploy/compose.yml -f deploy/compose.local.yml [--profile stuns] up -d --build
+# SECURITY-WARNING: REGISTRY_ALLOW_PRIVATE=1 is INSECURE — DEV ONLY (private and loopback addresses are accepted).
+#   Never use this file on the internet-facing master; ports bind 127.0.0.1 so nothing else on the network reaches them.
+services:
+  hub:
+    ports: ["127.0.0.1:${MASTER_LOCAL_HUB_PORT:-18080}:8080", "127.0.0.1:${MASTER_LOCAL_MEMBER_PORT:-18443}:8443"]
+  registry:
+    ports: ["127.0.0.1:${MASTER_LOCAL_REGISTRY_PORT:-18787}:8787"]
+    environment:
+      REGISTRY_ALLOW_PRIVATE: "1"
+  stuns:
+    environment:
+      STUNS_PUBLIC_HOST: stuns
+    ports: !override ["127.0.0.1:${MASTER_STUNS_PUBLIC_PORT:-3478}:3478/udp"]
