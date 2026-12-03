@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "09ff1cbe7b3a684087645990dde532bdceb02e97198a252b44ae0198f5826e24",
+   "size": 1437
+  },
+  "command.txt": {
+   "sha256": "fc6670bc79da3cf50d02a0758d26386bb6769066fd3eb7cc15b5801c8c2074cc",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "eef15dba56219077b3410bef35460dc3c2a6bc774632252c92c927ef559cb6c5",
+   "size": 165
+  },
+  "logs/output.log": {
+   "sha256": "017777a8a0aa4ae3e2a0e5e76e80f61994ea3d7ce4ebec32c28821ecdb6523b7",
+   "size": 64
+  },
+  "results/summary.txt": {
+   "sha256": "c54c88e36b4bc8f5ee9f7bfff587035a3a5026fc3538f2db18d4cd24b6352762",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "339f4a567dca079162bb170062dfa2550d0bbb266100ce7c2aa2e300080a50ae",
+  "run_id": "2026-12-02_204606Z_node-go_38466eb"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "38466ebd4d7a8e2cb6ad715b3c1c5609839f98d6",
+  "count_unit": "",
+  "date_utc": "2026-12-03T03:00:51Z",
+  "dirty": true,
+  "duration_s": 27.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_030051Z_site_38466eb",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pass 3 M# reconciliation verification",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "P2P-AI site build and link/privacy check after Pass 3 M# reconciliation (2026-12-02)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

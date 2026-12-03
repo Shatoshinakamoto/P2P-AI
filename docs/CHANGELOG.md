@@ -1,3 +1,10 @@
+## 2026-12-02 - Pass 3: `NEXT_TODO.md`, `MASTER-TODO.md`, and C++ `M0`–`M8` reconciliation + Windows Go archived verification
+
+### Changed
+- **Full `NEXT_TODO.md` reconciliation (`218` -> `27` genuinely open items)**: Marked completed/verified items `[x]` with `docs/MASTER-TODO.md` and `HistoryTest/runs/` evidence, marked retired non-Go gateway (`Python`/`TS`/`Rust`), `NodeBridge`, 4×5 matrix, Python Node Manager, and deprecated Compose items `[x]` as superseded under `ADR-025`, `ADR-027`, `ADR-031`, and `ADR-034`, and rewrote `G0`–`G9` status lines for the Go-only gateway architecture (closing `docs/MASTER-TODO.md:281`). Kept multi-host LAN S2, real AMD/Intel/Apple GPU hardware runs, 24 h soak, CI Docker minutes block, and paused releases honestly open.
+- **Refreshed `docs/MASTER-TODO.md` and `P2P-AI-Distributed/CPP/docs/ROADMAP.md` (`M0`–`M8`)**: Updated `"Where we are"` to `2026-12-02` aligned with active Claude tracks `ADR-038` (`E4`–`E10`) and `ADR-039` (`M1c`–`M12`), annotated `M0` Done, `M1` single-host 2-GPU Vulkan verified (`2026-11-23_110642Z_sharded_c685296`) with two-machine LAN S2 open, `M2`–`M6` open, and `M7`–`M8` superseded into Go Gateway + `P2P-AI-Desktop` + `p2p-accounts` + Federation Hub.
+- **Archived Windows Go verification runs (`HistoryTest/runs/`)**: `2026-12-02_204138Z_gateway_38466eb` (`P2P-AI-Gateways/Go` `5/5` packages PASS) and `2026-12-02_204606Z_node-go_38466eb` (`P2P-AI-Nodes/Go` `6/8` packages PASS; 5 Windows AppContainer isolation tests exited `0xC0000142` in non-interactive subshell vs. interactive desktop pass `2026-12-02_033436Z_node-go_3452118`).
+
 ## 2026-12-02 - Public Vercel documentation website Pass 2 (`site/`) & `M#` roadmap reconciliation
 
 ### Added

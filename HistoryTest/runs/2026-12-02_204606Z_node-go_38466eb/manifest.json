@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "212d013285a929f56c04c18e7a88d7d029a43c3915dd890c1511ed5b66ed10e9",
+   "size": 1547
+  },
+  "command.txt": {
+   "sha256": "2742d7af11000873274a36559cdead5dfed0ce701af6c3b5d2d42129b8932697",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "5b15e33afe1a923926f3bd0bfc90e07d70778bbbe8c97e84066ad10431784f42",
+   "size": 168
+  },
+  "logs/output.log": {
+   "sha256": "2c811770eba8f5530b2f77f6a740f4e8b44046d7e9228b95a6e77b38e95727d2",
+   "size": 22709
+  },
+  "results/summary.txt": {
+   "sha256": "74ad0aa044d0c2b57a84232a28ca2e019e3aaa3cf381e7c1c26ab0d0c1c6fec8",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "71163f3fabb71e59c87dd89cac9c6e7d5299fd2dcb56019871c7b6afb32646e2",
+  "run_id": "2026-12-02_204138Z_gateway_38466eb"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "38466ebd4d7a8e2cb6ad715b3c1c5609839f98d6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T20:46:06Z",
+  "dirty": false,
+  "duration_s": 50.6,
+  "exit_code": 1,
+  "failed": 16,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_204606Z_node-go_38466eb",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Pass 3 M# reconciliation verification",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node full internal unit test suite (Windows pc, 2026-12-02)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -1,3 +1,12 @@
+## 2026-12-02 — Pass 3 Windows Go gateway/node archived verification and roadmap reconciliation
+- **Type:** verification & documentation reconciliation
+- **CVE / CWE / advisory:** none; CWE-200, CWE-532, CWE-693
+- **Severity:** none (no production code or security boundary changes)
+- **Affected:** `NEXT_TODO.md`, `docs/MASTER-TODO.md`, `P2P-AI-Distributed/CPP/docs/ROADMAP.md`, `site/content/roadmap/milestones-and-m-variants.page`, `HistoryTest/runs/2026-12-02_204138Z_gateway_38466eb`, `HistoryTest/runs/2026-12-02_204606Z_node-go_38466eb`
+- **What changed:** Ran and archived Windows Go unit test suites with `--redact $env:COMPUTERNAME` and reconciled legacy `NEXT_TODO.md` / `MASTER-TODO.md` / `CPP/docs/ROADMAP.md` items against `ADR-025`, `ADR-027`, `ADR-031`, `ADR-034`, `ADR-038`, and `ADR-039`.
+- **Why it is secure now:** Go gateway internal security, accounts, contextpool, flow, and upload controls passed `5/5` packages (`2026-12-02_204138Z_gateway_38466eb`). In `2026-12-02_204606Z_node-go_38466eb`, `6/8` Go node packages passed while 5 Windows AppContainer isolation tests (`TestToolHostAppContainerRequired`, `TestToolHostAutoRefusalNoFallback`, `TestGatewayProbeOSCommand`, `TestGatewayOSToolScripts`, `TestJobEnvironmentIsTheRunners/confined=true`) exited `0xC0000142` (`STATUS_DLL_INIT_FAILED`) because AppContainer child processes cannot initialize desktop/window-station DLLs from a non-interactive nested subshell; the isolation boundary failed closed rather than falling back silently, and interactive desktop verification remains archived at `2026-12-02_033436Z_node-go_3452118`. All newly archived runs passed `history_test.py verify --base origin/main` secret & hash-chain checks.
+- **Verification:** `python scripts/history_test.py verify --base origin/main` (all `2026-12-02` runs `ok`; only pre-existing Nov 16–17 `ui-smoke-shots` missing-artifact notices), `node site/tools/build.mjs && node site/tools/check.mjs` (`0` problems).
+
 ## 2026-12-02 — Public site Pass 2 (`site/`) expandable TestHistory redaction, multi-service loopback example, and 8 new Three.js scenes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-79, CWE-200, CWE-522, CWE-532, CWE-918, CWE-829, CWE-400

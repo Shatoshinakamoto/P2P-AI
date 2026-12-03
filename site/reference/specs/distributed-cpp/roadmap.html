@@ -46,7 +46,66 @@
 <p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/specs/index.html">Specs &amp; Distributed</a><span class="sep">/</span><span>P2P Network GPU — Roadmap</span></p>
 <article class="content prose">
 <h1 id="p2p-network-gpu--roadmap">P2P Network GPU — Roadmap</h1>
-<h2 id="m0--foundation">M0 — Foundation</h2>
+<blockquote>
+<p><strong>2026-12-02 Reconciliation Status (Truth Rule):</strong> Active gateway, desktop, accounts, and federation deliverables moved to the Go-only gateway (<code>ADR-031</code>), Go-only active node (<code>ADR-034</code>), <code>P2P-AI-Desktop</code> (<code>ADR-025</code>), <code>p2p-accounts</code>, and Federation Hub (<code>ADR-024</code>, <code>ADR-032</code>, <code>ADR-037</code>, <code>ADR-038</code>, <code>ADR-039</code>). Per-milestone status as of <code>2026-12-02</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>Status (2026-12-02)</th>
+<th>Evidence / Disposition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>M0 — Foundation</strong></td>
+<td><code>[x]</code> <strong>Done</strong></td>
+<td>Protocol, schema, security model, versioning, and architecture docs shipped and verified (<code>HistoryTest/runs/2026-12-01_082827Z_protocol_ec1fbbb</code>).</td>
+</tr>
+<tr>
+<td><strong>M1 — Two-Worker Pipeline</strong></td>
+<td><code>[~]</code> <strong>Partial — Single-Host 2-GPU Vulkan Verified; Two-Machine LAN S2 Open</strong></td>
+<td>Real 2-GPU Vulkan pipeline runs archived <code>2026-11-23</code> (<code>HistoryTest/runs/2026-11-23_110642Z_sharded_c685296</code>, Windows C++ mTLS <code>378/378</code> + <code>Qwen2.5-32B</code> 46:18 &amp; <code>qwen3-coder:30b</code> MoE 36:12); two-machine LAN S2 remains honestly open (<code>docs/MASTER-TODO.md</code> §10).</td>
+</tr>
+<tr>
+<td><strong>M2 — Practical Multi-GPU Pipeline</strong></td>
+<td><code>[ ]</code> <strong>Planned / Open</strong></td>
+<td>3+ heterogeneous stage scheduler and failure recovery remain open.</td>
+</tr>
+<tr>
+<td><strong>M3 — Tensor Parallelism</strong></td>
+<td><code>[ ]</code> <strong>Planned / Open</strong></td>
+<td>Intra-layer distributed collectives (<code>all-reduce</code>/<code>all-gather</code>) remain open (deferred until pipeline parallelism is measured across LAN).</td>
+</tr>
+<tr>
+<td><strong>M4 — Hybrid Distributed Runtime</strong></td>
+<td><code>[ ]</code> <strong>Planned / Open</strong></td>
+<td>Pipeline + tensor hybrid runtime remains open.</td>
+</tr>
+<tr>
+<td><strong>M5 — High-Performance Transport</strong></td>
+<td><code>[ ]</code> <strong>Planned / Open</strong></td>
+<td>QUIC/RDMA/GPU-direct and adaptive compression remain open.</td>
+</tr>
+<tr>
+<td><strong>M6 — Reliability</strong></td>
+<td><code>[ ]</code> <strong>Planned / Open</strong></td>
+<td>Stage checkpoints, KV recovery, and session migration remain open.</td>
+</tr>
+<tr>
+<td><strong>M7 — Network Product</strong></td>
+<td><code>[x]</code> <strong>Superseded as separate C++ deliverable</strong></td>
+<td>Implemented in Go Gateway (<code>P2P-AI-Gateways/Go</code>, <code>2026-12-02_204138Z_gateway_38466eb</code> 5/5 packages PASS), <code>P2P-AI-Desktop</code>, CLI, SDK, model registry, and observability per <code>ADR-025</code> / <code>ADR-031</code> / <code>ADR-034</code>.</td>
+</tr>
+<tr>
+<td><strong>M8 — Public Network</strong></td>
+<td><code>[x]</code> <strong>Superseded as separate C++ deliverable</strong></td>
+<td>Implemented via <code>p2p-accounts</code>, Federation Hub (<code>ADR-024</code>), Master Gateway &amp; <code>P2P-AI-Stuns</code> (<code>ADR-032</code> / <code>ADR-037</code>), NEXUS parity gate (<code>ADR-038</code>), and Multi-Upstream Dev-Orchestrators (<code>ADR-039</code>).</td>
+</tr>
+</tbody>
+</table></div>
+</blockquote>
+<h2 id="m0--foundation-x-done">M0 — Foundation (<code>[x]</code> Done)</h2>
 <p>Goal: establish a stable protocol and repository conventions.</p>
 <p>Deliverables:</p>
 <ul>
@@ -56,7 +115,7 @@
 <li>architecture documentation</li>
 <li>compatibility/versioning rules</li>
 </ul>
-<h2 id="m1--two-worker-pipeline">M1 — Two-Worker Pipeline</h2>
+<h2 id="m1--two-worker-pipeline--single-host-2-gpu-vulkan-verified-2026-11-23-two-machine-lan-s2-open">M1 — Two-Worker Pipeline (<code>[~]</code> Single-Host 2-GPU Vulkan Verified 2026-11-23; Two-Machine LAN S2 Open)</h2>
 <p>Goal: one model executes across two physical GPUs.</p>
 <p>Topology:</p>
 <p>GPU A -&gt; activation -&gt; GPU B</p>
@@ -70,7 +129,7 @@
 <li>distributed session</li>
 <li>token streaming</li>
 </ul>
-<h2 id="m2--practical-multi-gpu-pipeline">M2 — Practical Multi-GPU Pipeline</h2>
+<h2 id="m2--practical-multi-gpu-pipeline---planned--open">M2 — Practical Multi-GPU Pipeline (<code>[ ]</code> Planned / Open)</h2>
 <p>Goal: support 3+ devices and heterogeneous GPUs.</p>
 <p>Deliverables:</p>
 <ul>
@@ -81,7 +140,7 @@
 <li>queue management</li>
 <li>basic failure recovery</li>
 </ul>
-<h2 id="m3--tensor-parallelism">M3 — Tensor Parallelism</h2>
+<h2 id="m3--tensor-parallelism---planned--open">M3 — Tensor Parallelism (<code>[ ]</code> Planned / Open)</h2>
 <p>Goal: multiple GPUs cooperate inside model layers.</p>
 <p>Deliverables:</p>
 <ul>
@@ -93,7 +152,7 @@
 <li>synchronization</li>
 <li>topology-aware collective planning</li>
 </ul>
-<h2 id="m4--hybrid-distributed-runtime">M4 — Hybrid Distributed Runtime</h2>
+<h2 id="m4--hybrid-distributed-runtime---planned--open">M4 — Hybrid Distributed Runtime (<code>[ ]</code> Planned / Open)</h2>
 <p>Goal:</p>
 <p>pipeline parallelism + tensor parallelism</p>
 <p>Deliverables:</p>
@@ -103,7 +162,7 @@
 <li>optimized collective routing</li>
 <li>heterogeneous topology planning</li>
 </ul>
-<h2 id="m5--high-performance-transport">M5 — High-Performance Transport</h2>
+<h2 id="m5--high-performance-transport---planned--open">M5 — High-Performance Transport (<code>[ ]</code> Planned / Open)</h2>
 <p>Goal: reduce distributed execution overhead.</p>
 <p>Deliverables:</p>
 <ul>
@@ -114,7 +173,7 @@
 <li>adaptive compression</li>
 <li>transport benchmarking</li>
 </ul>
-<h2 id="m6--reliability">M6 — Reliability</h2>
+<h2 id="m6--reliability---planned--open">M6 — Reliability (<code>[ ]</code> Planned / Open)</h2>
 <p>Goal: tolerate worker failures.</p>
 <p>Deliverables:</p>
 <ul>
@@ -124,7 +183,7 @@
 <li>session migration</li>
 <li>deterministic restart semantics</li>
 </ul>
-<h2 id="m7--network-product">M7 — Network Product</h2>
+<h2 id="m7--network-product-x-superseded-as-c-deliverable--shipped-in-go-gateway--p2p-ai-desktop-per-adr-025adr-031">M7 — Network Product (<code>[x]</code> Superseded as C++ Deliverable — Shipped in Go Gateway &amp; <code>P2P-AI-Desktop</code> per ADR-025/ADR-031)</h2>
 <p>Goal: usable open-source P2P network.</p>
 <p>Deliverables:</p>
 <ul>
@@ -136,7 +195,7 @@
 <li>model registry</li>
 <li>observability</li>
 </ul>
-<h2 id="m8--public-network">M8 — Public Network</h2>
+<h2 id="m8--public-network-x-superseded-as-c-deliverable--shipped-in-p2p-accounts--federation-hub-per-adr-024adr-032adr-037adr-038adr-039">M8 — Public Network (<code>[x]</code> Superseded as C++ Deliverable — Shipped in <code>p2p-accounts</code> &amp; Federation Hub per ADR-024/ADR-032/ADR-037/ADR-038/ADR-039)</h2>
 <p>Goal: safely support peers operated by unrelated parties.</p>
 <p>Deliverables:</p>
 <ul>
@@ -160,7 +219,7 @@
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/P2P-AI-Distributed/CPP/docs/ROADMAP.md"><code>P2P-AI-Distributed/CPP/docs/ROADMAP.md</code></a> in the P2P-AI repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/specs/distributed-cpp/changelog.html"><span>Previous</span>Changelog (Keep a Changelog)</a><a class="pager-next" href="../../../reference/specs/distributed-cpp/project-memory.html"><span>Next</span>P2P-AI-Distributed/CPP (was distributed-ai-model-network) -- Me…</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#m0--foundation">M0 — Foundation</a></li><li class="toc-l2"><a href="#m1--two-worker-pipeline">M1 — Two-Worker Pipeline</a></li><li class="toc-l2"><a href="#m2--practical-multi-gpu-pipeline">M2 — Practical Multi-GPU Pipeline</a></li><li class="toc-l2"><a href="#m3--tensor-parallelism">M3 — Tensor Parallelism</a></li><li class="toc-l2"><a href="#m4--hybrid-distributed-runtime">M4 — Hybrid Distributed Runtime</a></li><li class="toc-l2"><a href="#m5--high-performance-transport">M5 — High-Performance Transport</a></li><li class="toc-l2"><a href="#m6--reliability">M6 — Reliability</a></li><li class="toc-l2"><a href="#m7--network-product">M7 — Network Product</a></li><li class="toc-l2"><a href="#m8--public-network">M8 — Public Network</a></li><li class="toc-l2"><a href="#non-goals-for-early-milestones">Non-Goals for Early Milestones</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#m0--foundation-x-done">M0 — Foundation ([x] Done)</a></li><li class="toc-l2"><a href="#m1--two-worker-pipeline--single-host-2-gpu-vulkan-verified-2026-11-23-two-machine-lan-s2-open">M1 — Two-Worker Pipeline ([~] Single-Host 2-GPU Vulkan Verified 2026-11-23; Two-Machine LAN S2 Open)</a></li><li class="toc-l2"><a href="#m2--practical-multi-gpu-pipeline---planned--open">M2 — Practical Multi-GPU Pipeline ([ ] Planned / Open)</a></li><li class="toc-l2"><a href="#m3--tensor-parallelism---planned--open">M3 — Tensor Parallelism ([ ] Planned / Open)</a></li><li class="toc-l2"><a href="#m4--hybrid-distributed-runtime---planned--open">M4 — Hybrid Distributed Runtime ([ ] Planned / Open)</a></li><li class="toc-l2"><a href="#m5--high-performance-transport---planned--open">M5 — High-Performance Transport ([ ] Planned / Open)</a></li><li class="toc-l2"><a href="#m6--reliability---planned--open">M6 — Reliability ([ ] Planned / Open)</a></li><li class="toc-l2"><a href="#m7--network-product-x-superseded-as-c-deliverable--shipped-in-go-gateway--p2p-ai-desktop-per-adr-025adr-031">M7 — Network Product ([x] Superseded as C++ Deliverable — Shipped in Go Gateway &amp; P2P-AI-Desktop per ADR-025/ADR-031)</a></li><li class="toc-l2"><a href="#m8--public-network-x-superseded-as-c-deliverable--shipped-in-p2p-accounts--federation-hub-per-adr-024adr-032adr-037adr-038adr-039">M8 — Public Network ([x] Superseded as C++ Deliverable — Shipped in p2p-accounts &amp; Federation Hub per ADR-024/ADR-032/ADR-037/ADR-038/ADR-039)</a></li><li class="toc-l2"><a href="#non-goals-for-early-milestones">Non-Goals for Early Milestones</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

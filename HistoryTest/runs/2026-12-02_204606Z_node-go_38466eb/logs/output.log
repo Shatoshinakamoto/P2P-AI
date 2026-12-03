@@ -1,0 +1,271 @@
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.703s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	1.555s
+auto-loaded llama3.2:3b
+auto-loaded llama3.2:3b
+auto-loaded llama3.2:3b
+auto-loaded embeddinggemma:latest
+auto-loaded llama3.2:3b
+2026/12/02 15:46:13 http: TLS handshake error from 127.0.0.1:52346: remote error: tls: bad certificate
+2026/12/02 15:46:14 http: TLS handshake error from 127.0.0.1:52347: remote error: tls: bad certificate
+2026/12/02 15:46:14 http: TLS handshake error from 127.0.0.1:52373: remote error: tls: bad certificate
+2026/12/02 15:46:14 job jtime accepted (gateway request -)
+2026/12/02 15:46:14 job jtime ended: completed
+2026/12/02 15:46:14 job jbad accepted (gateway request -)
+2026/12/02 15:46:14 job jbad ended: completed
+2026/12/02 15:46:14 job jcap accepted (gateway request -)
+2026/12/02 15:46:14 job jcap ended: completed
+2026/12/02 15:46:15 file history: .hist-prj-11111111111111111111111111111111.jsonl is not a regular file; not written
+2026/12/02 15:46:15 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:15 workspace tools: fs-workspace 1.4.0 ready (Node.js v24.21.0, 16 tools, read-only false, network isolated false)
+2026/12/02 15:46:15 workspace tool: make_directory in prj-0123456789abcdef0123456789abcdef: ok in 1 ms
+2026/12/02 15:46:15 workspace tool: write_file in prj-0123456789abcdef0123456789abcdef: ok in 5 ms
+2026/12/02 15:46:15 workspace tool: write_file in prj-0123456789abcdef0123456789abcdef: ok in 4 ms
+2026/12/02 15:46:15 workspace tool: move_path in prj-0123456789abcdef0123456789abcdef: ok in 1 ms
+2026/12/02 15:46:15 workspace tool: delete_path in prj-0123456789abcdef0123456789abcdef: ok in 0 ms
+2026/12/02 15:46:15 workspace tool: write_file in ws1: ok in 3 ms
+2026/12/02 15:46:15 workspace sync: workspace prj-0123456789abcdef0123456789abcdef dropped
+2026/12/02 15:46:15 http: TLS handshake error from 127.0.0.1:52523: remote error: tls: bad certificate
+2026/12/02 15:46:15 http: TLS handshake error from 127.0.0.1:52526: remote error: tls: bad certificate
+2026/12/02 15:46:15 http: TLS handshake error from 127.0.0.1:52535: remote error: tls: bad certificate
+2026/12/02 15:46:15 http: TLS handshake error from 127.0.0.1:52536: remote error: tls: bad certificate
+2026/12/02 15:46:15 job j1 accepted (gateway request -)
+2026/12/02 15:46:15 job j1 ended: completed
+2026/12/02 15:46:16 job jt accepted (gateway request -)
+2026/12/02 15:46:16 job jc accepted (gateway request -)
+2026/12/02 15:46:16 job jt ended: completed
+2026/12/02 15:46:16 job jc ended: completed
+2026/12/02 15:46:16 job jn ended: error permission_denied
+2026/12/02 15:46:16 job jctx ended: error invalid_argument
+2026/12/02 15:46:16 job jbomb accepted (gateway request -)
+2026/12/02 15:46:16 job jbomb ended: error invalid_argument
+2026/12/02 15:46:16 job jram ended: error resource_exhausted
+2026/12/02 15:46:16 job jcap accepted (gateway request -)
+2026/12/02 15:46:16 job jdef accepted (gateway request -)
+2026/12/02 15:46:16 job jcap ended: completed
+2026/12/02 15:46:16 job jdef ended: completed
+2026/12/02 15:46:16 job jbad accepted (gateway request -)
+2026/12/02 15:46:16 job jbad ended: error invalid_argument
+warning: identity key file C:\Users\[REDACTED:username]\AppData\Local\Temp\TestWindowsKeyFileTightenedWhenInheritedACL263734561\001\node.key was readable by other accounts; its ACL is now owner-only. If other users could read it, rotate the key (this changes the node's peer id).
+2026/12/02 15:46:16 job jc accepted (gateway request -)
+2026/12/02 15:46:16 job jc ended: error cancelled
+2026/12/02 15:46:16 job js accepted (gateway request -)
+2026/12/02 15:46:16 job js ended: error unavailable
+2026/12/02 15:46:17 job jl ended: error unavailable
+2026/12/02 15:46:17 job jh accepted (gateway request -)
+shutdown: 1 job(s) still waiting for Ollama, abandoning them
+2026/12/02 15:46:19 job jh ended: error unavailable
+2026/12/02 15:46:19 job j1 accepted (gateway request -)
+2026/12/02 15:46:19 job j1 ended: completed
+2026/12/02 15:46:19 job j2 accepted (gateway request -)
+2026/12/02 15:46:19 job j2 ended: completed
+2026/12/02 15:46:19 job j3 accepted (gateway request -)
+2026/12/02 15:46:19 job j3 ended: completed
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy not reachable or refused (http 404)
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy failed (http 500); using Ollama until it answers the handshake again
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy failed (http 401); using Ollama until it answers the handshake again
+2026/12/02 15:46:22 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+2026/12/02 15:46:23 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+model pull failed
+model pull failed
+2026/12/02 15:46:38 self-training: eval of "llama3.2:1b" started (16 tasks)
+2026/12/02 15:46:38 self-training: eval of "llama3.2:1b" ended after 10ms: completed
+2026/12/02 15:46:38 self-training: eval of "llama3.2:1b" started (2 tasks)
+2026/12/02 15:46:38 self-training: eval of "llama3.2:1b" ended after 1ms: completed
+2026/12/02 15:46:38 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/12/02 15:46:38 self-training: eval of "llama3.2:1b" ended after 2ms: completed
+2026/12/02 15:46:38 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/12/02 15:46:38 job jr accepted (gateway request -)
+2026/12/02 15:46:38 self-training: eval of "llama3.2:1b" ended after 101ms: aborted / preempted
+2026/12/02 15:46:40 job jr ended: completed
+2026/12/02 15:46:40 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/12/02 15:46:40 self-training: eval of "llama3.2:1b" ended after 502ms: aborted / idle_lost
+2026/12/02 15:46:40 self-training: eval of "llama3.2:1b" started (2 tasks)
+2026/12/02 15:46:40 self-training: eval of "llama3.2:1b" ended after 304ms: aborted / model_unloaded
+2026/12/02 15:46:41 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/12/02 15:46:41 self-training: eval of "llama3.2:1b" ended after 201ms: unavailable / backend unavailable
+2026/12/02 15:46:41 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/12/02 15:46:41 self-training: eval of "llama3.2:1b" ended after 101ms: aborted / shutdown
+auto-loaded llama3.2:1b
+2026/12/02 15:46:41 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:41 workspace tools: fs-workspace 1.4.0 ready (Node.js v24.21.0, 16 tools, read-only false, network isolated false)
+2026/12/02 15:46:41 workspace tool: find_files in ws1: ok in 2 ms
+2026/12/02 15:46:41 workspace tool: find_files in ws1: ok in 2 ms
+2026/12/02 15:46:41 workspace tool: find_files in ws1: tool error in 0 ms
+2026/12/02 15:46:41 workspace tool: file_info in ws1: ok in 4 ms
+2026/12/02 15:46:41 workspace tool: file_info in ws1: ok in 2 ms
+2026/12/02 15:46:41 workspace tool: extract_text in ws1: ok in 3 ms
+2026/12/02 15:46:41 workspace tool: extract_text in ws1: ok in 2 ms
+2026/12/02 15:46:41 workspace tool: extract_text in ws1: ok in 3 ms
+2026/12/02 15:46:41 workspace tool: extract_text in ws1: tool error in 2 ms
+2026/12/02 15:46:41 workspace tool: extract_text in ws1: tool error in 2 ms
+2026/12/02 15:46:41 workspace tool: file_info in ws1: ok in 2 ms
+2026/12/02 15:46:41 workspace tool: extract_text in ws1: tool error in 2 ms
+2026/12/02 15:46:41 workspace tool: search_text in ws1: ok in 6 ms
+2026/12/02 15:46:41 workspace tool: search_text in ws1: ok in 8 ms
+2026/12/02 15:46:42 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:42 workspace tools: fs-workspace 1.4.0 ready (Node.js v24.21.0, 16 tools, read-only true, network isolated false)
+2026/12/02 15:46:42 workspace tool: find_files in ws1: ok in 1 ms
+2026/12/02 15:46:42 workspace tool: file_info in ws1: ok in 3 ms
+2026/12/02 15:46:42 workspace tool: extract_text in ws1: ok in 3 ms
+2026/12/02 15:46:42 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:42 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:42 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:42 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:42 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:42 workspace tools: fake 9.9.9 ready (Node.js v24.21.0, 14 tools, read-only false, network isolated false)
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:43 workspace tools: toolkit: linewithcontrol
+2026/12/02 15:46:44 workspace tools: 3 calls in a row timed out; restarting the toolkit
+2026/12/02 15:46:44 workspace tools: the toolkit stopped; restarting in 20ms
+2026/12/02 15:46:44 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:44 workspace tools: toolkit restarted
+2026/12/02 15:46:44 workspace tools: the toolkit sent a message over 69632 bytes; restarting it
+2026/12/02 15:46:44 workspace tools: the toolkit stopped; restarting in 40ms
+2026/12/02 15:46:44 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:44 workspace tools: toolkit restarted
+2026/12/02 15:46:44 workspace tools: the toolkit stopped; restarting in 80ms
+2026/12/02 15:46:44 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:44 workspace tools: toolkit restarted
+2026/12/02 15:46:44 workspace tools: the toolkit stopped; restarting in 160ms
+2026/12/02 15:46:45 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:45 workspace tools: toolkit restarted
+2026/12/02 15:46:45 workspace tools: the toolkit stopped; restarting in 320ms
+2026/12/02 15:46:45 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:45 workspace tools: toolkit restarted
+2026/12/02 15:46:45 workspace tools: the toolkit stopped; restarting in 640ms
+2026/12/02 15:46:46 workspace tools: the toolkit failed 5 times in 10m0s; workspace tools stay off until the node restarts
+2026/12/02 15:46:46 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:46 workspace tools: fake 9.9.9 ready (Node.js v24.21.0, 14 tools, read-only false, network isolated false)
+2026/12/02 15:46:47 workspace tools: the toolkit did not answer a ping; restarting it
+2026/12/02 15:46:47 workspace tools: the toolkit did not answer a ping; restarting it
+2026/12/02 15:46:47 workspace tools: the toolkit stopped; restarting in 2s
+2026/12/02 15:46:49 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:49 workspace tools: toolkit restarted
+2026/12/02 15:46:49 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:49 workspace tools: fs-workspace 1.4.0 ready (Node.js v24.21.0, 16 tools, read-only false, network isolated false)
+2026/12/02 15:46:49 workspace tool: write_file in ws1: ok in 5 ms
+2026/12/02 15:46:49 workspace tool: read_file in ws1: ok in 2 ms
+2026/12/02 15:46:49 workspace tool: search_text in ws1: ok in 2 ms
+2026/12/02 15:46:49 workspace tool: read_file in ws1: tool error in 0 ms
+2026/12/02 15:46:49 workspace tool: list_files in ws1: ok in 2 ms
+2026/12/02 15:46:49 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:49 workspace tools: fs-workspace 1.4.0 ready (Node.js v24.21.0, 16 tools, read-only true, network isolated false)
+2026/12/02 15:46:49 workspace tool: list_files in ws1: ok in 1 ms
+2026/12/02 15:46:50 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:50 workspace tools: fs-workspace 1.4.0 ready (Node.js v24.21.0, 16 tools, read-only false, network isolated false)
+2026/12/02 15:46:50 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:50 workspace tools: fs-workspace 1.4.0 ready (Node.js v24.21.0, 16 tools, read-only false, network isolated false)
+2026/12/02 15:46:50 workspace sync: workspace prj-cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/12/02 15:46:50 workspace tool: write_file in prj-cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd: ok in 7 ms
+2026/12/02 15:46:50 workspace sync: workspace prj-cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd version 1: sent 1 changed file(s), 0 deleted
+--- FAIL: TestToolHostAppContainerRequired (0.07s)
+    toolhost_windows_test.go:159: toolkit with required isolation: workspace tools: the toolkit did not complete initialize
+--- FAIL: TestToolHostAutoRefusalNoFallback (0.13s)
+    toolhost_windows_test.go:227: refused toolkit was retried without isolation:
+        2026/12/02 15:46:51 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:51 job j1 accepted (gateway request -)
+2026/12/02 15:46:51 job j1 ended: completed
+2026/12/02 15:46:51 job j1 accepted (gateway request -)
+2026/12/02 15:46:51 job j1 ended: completed
+2026/12/02 15:46:51 job j2 accepted (gateway request -)
+2026/12/02 15:46:51 job j2 ended: completed
+2026/12/02 15:46:52 workspace sync: workspace prj-abababababababababababababababab version 3 ready (3 file(s), 3 fetched, 0 reused)
+2026/12/02 15:46:52 workspace sync: workspace prj-abababababababababababababababab version 3: sent 0 changed file(s), 0 deleted
+2026/12/02 15:46:52 workspace sync: workspace prj-abababababababababababababababab version 3: sent 4 changed file(s), 1 deleted
+2026/12/02 15:46:54 workspace sync: workspace prj-abababababababababababababababab version 3: sent 4 changed file(s), 1 deleted
+2026/12/02 15:46:54 workspace sync: workspace prj-abababababababababababababababab version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/12/02 15:46:54 workspace sync: workspace prj-abababababababababababababababab version 1: sent 0 changed file(s), 0 deleted
+2026/12/02 15:46:54 workspace sync: workspace prj-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/12/02 15:46:54 workspace sync: workspace prj-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/12/02 15:46:54 workspace sync: workspace prj-cccccccccccccccccccccccccccccccc version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/12/02 15:46:54 workspace sync: prune removed 2 copy(ies), kept 1, skipped 1 busy
+2026/12/02 15:46:54 workspace sync: prune removed 2 copy(ies), kept 0, skipped 0 busy
+2026/12/02 15:46:54 workspace sync: workspace prj-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa version 2 ready (1 file(s), 1 fetched, 0 reused)
+2026/12/02 15:46:54 workspace sync: prune removed 1 copy(ies), kept 0, skipped 0 busy
+2026/12/02 15:46:54 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:54 workspace tools: fs-workspace 1.4.0 ready (Node.js v24.21.0, 16 tools, read-only false, network isolated false)
+2026/12/02 15:46:54 workspace sync: workspace prj-abababababababababababababababab version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/12/02 15:46:54 workspace tool: workspace_snapshot in prj-abababababababababababababababab: ok in 10 ms
+2026/12/02 15:46:55 workspace tool: write_file in prj-abababababababababababababababab: ok in 5 ms
+2026/12/02 15:46:55 workspace tool: write_file in prj-abababababababababababababababab: ok in 4 ms
+2026/12/02 15:46:55 workspace tool: workspace_diff in prj-abababababababababababababababab: ok in 5 ms
+2026/12/02 15:46:55 workspace tool: workspace_restore in prj-abababababababababababababababab: ok in 8 ms
+2026/12/02 15:46:55 workspace sync: workspace prj-abababababababababababababababab version 1: sent 0 changed file(s), 0 deleted
+2026/12/02 15:46:55 workspace sync: workspace prj-abababababababababababababababab version 2 ready (1 file(s), 1 fetched, 0 reused)
+2026/12/02 15:46:55 workspace tool: workspace_snapshots in prj-abababababababababababababababab: ok in 1 ms
+2026/12/02 15:46:55 workspace tool: workspace_snapshot in prj-abababababababababababababababab: ok in 8 ms
+2026/12/02 15:46:55 workspace sync: workspace prj-abababababababababababababababab dropped
+2026/12/02 15:46:55 workspace sync: prune removed 1 copy(ies), kept 0, skipped 0 busy
+2026/12/02 15:46:55 workspace tools: the toolkit did not start with network isolation; running it without (network_isolation auto)
+2026/12/02 15:46:55 workspace tools: fs-workspace 1.4.0 ready (Node.js v24.21.0, 16 tools, read-only true, network isolated false)
+2026/12/02 15:46:55 workspace sync: workspace prj-12121212121212121212121212121212 version 1 ready (1 file(s), 1 fetched, 0 reused)
+2026/12/02 15:46:55 workspace tool: workspace_snapshots in prj-12121212121212121212121212121212: ok in 1 ms
+2026/12/02 15:46:55 workspace tool: workspace_diff in prj-12121212121212121212121212121212: tool error in 2 ms
+2026/12/02 15:46:55 workspace sync: workspace prj-abababababababababababababababab version 1 ready (2 file(s), 2 fetched, 0 reused)
+2026/12/02 15:46:55 workspace sync: workspace prj-abababababababababababababababab version 1 ready (2 file(s), 1 fetched, 1 reused)
+2026/12/02 15:46:55 workspace sync: workspace prj-abababababababababababababababab version 2 ready (2 file(s), 1 fetched, 1 reused)
+2026/12/02 15:46:56 workspace sync: workspace prj-abababababababababababababababab version 4 ready (3 file(s), 1 fetched, 2 reused)
+2026/12/02 15:46:56 workspace sync: workspace prj-abababababababababababababababab dropped
+2026/12/02 15:46:57 workspace sync: workspace prj-cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd version 1 ready (1 file(s), 1 fetched, 0 reused)
+FAIL
+FAIL	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	46.815s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	25.163s
+--- FAIL: TestGatewayProbeOSCommand (0.11s)
+    sys_windows_test.go:704: probe step: exit 3221225794, timed out false, start error "", stdout "", stderr "" (want Win32NT and X64)
+--- FAIL: TestGatewayOSToolScripts (0.56s)
+    --- FAIL: TestGatewayOSToolScripts/os_info (0.05s)
+        sys_windows_test.go:782: exit 3221225794, timed out false, start error "", stdout "", stderr ""
+    --- FAIL: TestGatewayOSToolScripts/disk_usage (0.05s)
+        sys_windows_test.go:782: exit 3221225794, timed out false, start error "", stdout "", stderr ""
+    --- FAIL: TestGatewayOSToolScripts/processes (0.05s)
+        sys_windows_test.go:782: exit 3221225794, timed out false, start error "", stdout "", stderr ""
+    --- FAIL: TestGatewayOSToolScripts/toolchains (0.05s)
+        sys_windows_test.go:782: exit 3221225794, timed out false, start error "", stdout "", stderr ""
+    --- FAIL: TestGatewayOSToolScripts/packages_list (0.05s)
+        sys_windows_test.go:782: exit 3221225794, timed out false, start error "", stdout "", stderr ""
+    --- FAIL: TestGatewayOSToolScripts/packages_list_filtered (0.05s)
+        sys_windows_test.go:782: exit 3221225794, timed out false, start error "", stdout "", stderr ""
+    --- FAIL: TestGatewayOSToolScripts/services_status (0.05s)
+        sys_windows_test.go:782: exit 3221225794, timed out false, start error "", stdout "", stderr ""
+    --- FAIL: TestGatewayOSToolScripts/services_status_filtered (0.05s)
+        sys_windows_test.go:782: exit 3221225794, timed out false, start error "", stdout "", stderr ""
+    --- FAIL: TestGatewayOSToolScripts/event_log_tail_system (0.05s)
+        sys_windows_test.go:782: exit 3221225794, timed out false, start error "", stdout "", stderr ""
+    --- FAIL: TestGatewayOSToolScripts/event_log_tail_application (0.05s)
+        sys_windows_test.go:782: exit 3221225794, timed out false, start error "", stdout "", stderr ""
+--- FAIL: TestJobEnvironmentIsTheRunners (0.28s)
+    --- FAIL: TestJobEnvironmentIsTheRunners/confined=true (0.10s)
+        sys_windows_test.go:852: exit 3221225794, timed out false, start error "", stdout "", stderr ""
+FAIL
+FAIL	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	17.811s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/shard	6.318s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/splitlocal	1.253s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	5.221s
+FAIL
