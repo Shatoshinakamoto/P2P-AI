@@ -11,7 +11,7 @@
   - The connect map now drops idle sources first and then the least recently used one. It never clears.
   - New `rateKey()` counts an IPv6 /64 as one source. The rendezvous' own-address check still uses the full address.
 - **Why it is secure now:** a flood can no longer reset other clients' budgets, and memory stays bounded at 10,000 sources (CWE-770). One IPv6 client gets one budget, not 2^64.
-- **Verification:** `npm test` in `decentralized/directory`: 24/24. The new connect-budget test fails against the old `clear()` code (checked by reverting it locally) and passes now.
+- **Verification:** `npm test` in `decentralized/directory`: 24/24. The new connect-budget test fails against the old `clear()` code (checked by reverting it locally) and passes now. Archived: [HistoryTest/runs/2026-12-03_233011Z_directory_df710fd](../HistoryTest/runs/2026-12-03_233011Z_directory_df710fd/RUN.md).
 
 ## 2026-12-03 — Pass 7: discovery directory believed a client-chosen X-Forwarded-For (P7-S1)
 - **Type:** security fix
@@ -32,7 +32,7 @@
   - `DIRECTORY_TRUST_PROXY=1` without trusted proxies now stops start-up.
   - The limiter drops its oldest key when full instead of clearing all keys.
 - **Why it is secure now:** a client can no longer choose the address its limits are counted against (CWE-348, OWASP ASVS V14). The hub and the directory use one rule. Default-off behaviour is unchanged.
-- **Verification:** `npm test` in `decentralized/directory`: 24/24 (after P7-S3), including the new `tests/client_ip.test.ts`. Master registry copy: 34/34. HistoryTest run ids in docs/CHANGELOG.md (Pass 7).
+- **Verification:** `npm test` in `decentralized/directory`: 24/24 (after P7-S3), including the new `tests/client_ip.test.ts`. Master registry copy: 34/34. Archived: [HistoryTest/runs/2026-12-03_233011Z_directory_df710fd](../HistoryTest/runs/2026-12-03_233011Z_directory_df710fd/RUN.md).
 
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-400, CWE-522, CWE-532, CWE-636, CWE-798, CWE-918

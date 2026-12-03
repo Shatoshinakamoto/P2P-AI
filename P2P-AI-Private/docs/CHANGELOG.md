@@ -14,6 +14,8 @@
   - a strictly validated profile JSON.
 - Tests: `tests/routing.test.ts`, `tests/RoutingStudio.test.tsx` (web 70/70); `registry/tests/client_ip.test.ts`, `registry/tests/protocol_pin.test.ts` (registry 34/34).
 
+- Tests: [HistoryTest/runs/2026-12-03_233030Z_master-registry_df710fd](../HistoryTest/runs/2026-12-03_233030Z_master-registry_df710fd/RUN.md) (registry 34/34), [HistoryTest/runs/2026-12-03_233132Z_master-web_df710fd](../HistoryTest/runs/2026-12-03_233132Z_master-web_df710fd/RUN.md) (web 70/70).
+
 ### Changed
 - `master/PROTOCOL_PIN` moves to P2P-AI `0a0ef43` (see SECURITY-LOG).
 - `master/registry`: forwarded client addresses are believed only from `DIRECTORY_TRUSTED_PROXIES` (new `src/client_ip.ts`). `deploy/compose.yml` sets them, and `quick-registry` gets a fixed address.

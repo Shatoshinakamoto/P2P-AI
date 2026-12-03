@@ -21,6 +21,7 @@
   - calculations.md regenerated (17 tables), 8 new tests (40/40).
 - Proposed [ADR-050](DECISIONS.md) (routing default: climb from a per-class best start) and [ADR-051](DECISIONS.md) (bounded security state evicts or refuses, never clears).
 - Brainstormed.md D31–D34 and experiment queue row 16.
+- Tests: [HistoryTest/runs/2026-12-03_233011Z_directory_df710fd](../HistoryTest/runs/2026-12-03_233011Z_directory_df710fd/RUN.md) (directory 24/24), [HistoryTest/runs/2026-12-03_233018Z_docs_df710fd](../HistoryTest/runs/2026-12-03_233018Z_docs_df710fd/RUN.md) (capacity_model 40/40); private runs `HistoryTest/runs/2026-12-03_233030Z_master-registry_df710fd` (34/34) and `HistoryTest/runs/2026-12-03_233132Z_master-web_df710fd` (70/70) in `P2P-AI-Private/HistoryTest/`.
 
 ### Changed
 - [brainstorm/08](brainstorm/08-private-frontend-and-routing-studio.md) §4: the default strategy is `climb` from `bestStart` instead of `ladder_updown`. The per-attempt overhead formula was added.

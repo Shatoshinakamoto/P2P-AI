@@ -1,0 +1,11 @@
+id: 2026-12-03_233132Z_master-web_df710fd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 70
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 11.9
+commit: df710fde
+machine: cloud

@@ -11,7 +11,7 @@
     - If 4,096 targets really were probed inside one minute, new probes are refused (`probe_busy`, fail closed).
   - **P7-S3:** the same fix for the rendezvous connect budget (idle sources, then the least recently used one; never a clear). An IPv6 /64 now counts as one source for the limiter, the per-source caps and Stuns sign-up (`rateKey`).
 - **Why it is secure now:** pacing and budgets survive floods, and memory stays bounded (CWE-770).
-- **Verification:** `npm test` in `master/registry` 34/34. The new tests in `master.test.ts` and `rendezvous.test.ts` fail against the old code.
+- **Verification:** `npm test` in `master/registry` 34/34. The new tests in `master.test.ts` and `rendezvous.test.ts` fail against the old code. Archived: [HistoryTest/runs/2026-12-03_233030Z_master-registry_df710fd](../HistoryTest/runs/2026-12-03_233030Z_master-registry_df710fd/RUN.md).
 
 ## 2026-12-03 — Registry: forwarded client address only from the tunnel; protocol pin brought current
 - **Type:** security fix
@@ -25,7 +25,7 @@
   - The limiter evicts its oldest key instead of clearing all keys.
   - `PROTOCOL_PIN` moves from `29eced7` (2026-11-21) to `0a0ef43` (2026-12-03). The old parser refused adverts with `offers.sandbox`, `tls_pin_sha256` or a dev-orchestrator `role` as `bad_shape`, which hid tool-offering gateways and dev-orchestrators from the master's lists.
 - **Why it is secure now:** per-source limits and caps count real clients (CWE-348). The parser knows every field the public gateways sign today; all signature, expiry and field rules still apply (CWE-345).
-- **Verification:** `npm test` in `master/registry` 34/34 (new `client_ip.test.ts`, `protocol_pin.test.ts`); `master/web` 70/70.
+- **Verification:** `npm test` in `master/registry` 34/34 (new `client_ip.test.ts`, `protocol_pin.test.ts`); `master/web` 70/70. Archived: [HistoryTest/runs/2026-12-03_233030Z_master-registry_df710fd](../HistoryTest/runs/2026-12-03_233030Z_master-registry_df710fd/RUN.md), [HistoryTest/runs/2026-12-03_233132Z_master-web_df710fd](../HistoryTest/runs/2026-12-03_233132Z_master-web_df710fd/RUN.md).
 
 ## 2026-11-21 — Stuns container: one static binary instead of Node.js
 - **Type:** hardening

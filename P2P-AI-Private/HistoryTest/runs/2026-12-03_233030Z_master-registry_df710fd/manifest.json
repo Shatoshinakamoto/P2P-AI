@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9b432c74e7185087ca6ae10d3f81c147608ffad27cd31bde0159c32a842f7b35",
+   "size": 1550
+  },
+  "command.txt": {
+   "sha256": "9fb1833ed779997ec6b891289fd77dd0fec9c4001cf7b0255f92790326f83f02",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "ee0ab881c53fe616218c28f40ac27b2830a51d59d622e927da5704f1bb1968f4",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "93ae90ed522de704dcd2cbf09e7c10a8945b4c60069341ff3df3137811157575",
+   "size": 8032
+  },
+  "results/summary.txt": {
+   "sha256": "e4f46eb775b8d9ddc6553bfd9fe0003741b587e9e370060edbf582766b7b8774",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d2505f5d3bbe882ea93f155c5b8b3a9fe2981ac535320c6fb653f5a95086ab0b",
+  "run_id": "2026-11-21_182317Z_master-stuns_cfb30ed"
+ },
+ "run": {
+  "area": "master-registry",
+  "branch_or_pr": "P2P-AI#658",
+  "collected_utc": "",
+  "commit": "df710fde",
+  "count_unit": "packages",
+  "date_utc": "2026-12-03T23:30:30Z",
+  "dirty": false,
+  "duration_s": 9.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_233030Z_master-registry_df710fd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "P2P-AI brainstorm Pass 7 (local mirror)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Master registry: P7-S1..S3, protocol pin 0a0ef43 (P7-F2)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

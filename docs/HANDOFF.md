@@ -56,12 +56,12 @@ replaces Pass 6's list.
 | Item | Where | Evidence |
 |---|---|---|
 | Local mirror of P2P-AI-Private, export-ignored, kept out of the docs bundle | `P2P-AI-Private/`, `.gitattributes`, `scripts/build_docs_bundle.py` | secret scan on import; LOCAL-MIRROR.md |
-| P7-S1: directory and registry believe forwarded client addresses only from trusted proxies | `decentralized/directory/src/client_ip.ts` (same file in the registry) | directory 24/24, registry 34/34 |
+| P7-S1: directory and registry believe forwarded client addresses only from trusted proxies | `decentralized/directory/src/client_ip.ts` (same file in the registry) | directory 24/24 `HistoryTest/runs/2026-12-03_233011Z_directory_df710fd`; registry 34/34 `P2P-AI-Private/HistoryTest/runs/2026-12-03_233030Z_master-registry_df710fd` |
 | P7-S2: Stuns probe pacing never flushed (private) | `P2P-AI-Private/master/registry/src/stuns.ts` | test fails on the old code |
 | P7-S3: rendezvous budget never cleared; IPv6 /64 is one source | `rendezvous.ts`, `client_ip.ts` `rateKey` (both repos) | test fails on the old code (reverted locally to check) |
 | P7-F2: private protocol pin `29eced7` → `0a0ef43`, with a drift test | `P2P-AI-Private/master/PROTOCOL_PIN`, `registry/tests/protocol_pin.test.ts` | `bad_shape` with the old pin |
-| Routing studio (Routing tab, dry run, no network) | `P2P-AI-Private/master/web/src/{routing.ts,pages/RoutingStudio.tsx}`, `docs/master-routing-studio.md` | web 70/70, `tsc` clean, build OK |
-| Ladder Markov chains, classifier cost; calculations.md §17 | `scripts/capacity_model.py` (`yoyo`), 40/40 tests | calculations.md |
+| Routing studio (Routing tab, dry run, no network) | `P2P-AI-Private/master/web/src/{routing.ts,pages/RoutingStudio.tsx}`, `docs/master-routing-studio.md` | web 70/70 `P2P-AI-Private/HistoryTest/runs/2026-12-03_233132Z_master-web_df710fd`, `tsc` clean, build OK |
+| Ladder Markov chains, classifier cost; calculations.md §17 | `scripts/capacity_model.py` (`yoyo`) | 40/40 `HistoryTest/runs/2026-12-03_233018Z_docs_df710fd` |
 | Audit page; ADR-050 (climb from per-class best start), ADR-051 (evict or refuse, never clear); D31–D34; queue row 16; page 08 default changed | [brainstorm/12](brainstorm/12-private-master-audit-and-routing-studio.md), [DECISIONS.md](DECISIONS.md) | — |
 
 **Open next** (current list, in order):

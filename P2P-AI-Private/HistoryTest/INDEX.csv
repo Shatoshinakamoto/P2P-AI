@@ -3,3 +3,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-21_155126Z_master-compose_cdd7b5c,2026-11-21T15:51:26Z,master-compose,cdd7b5c,claude/project-thread-o1gemy,cloud container,pass,59,0,,"ADR-032 phase 3: the Compose master (hub, registry, Stuns) on loopback, plus both local-run modes"
 2026-11-21_161401Z_master-proxy_10f4cad,2026-11-21T16:14:01Z,master-proxy,10f4cad,claude/project-thread-o1gemy,cloud container,pass,20,0,,Compose master: hub believes CF-Connecting-IP only from the tunnel's fixed address
 2026-11-21_182317Z_master-stuns_cfb30ed,2026-11-21T18:23:17Z,master-stuns,cfb30ed,claude/project-thread-o1gemy,cloud container,pass,36,0,,"Master with the public P2P-AI-Stuns image (p2preach stuns, ADR-032 phase 4)"
+2026-12-03_233030Z_master-registry_df710fd,2026-12-03T23:30:30Z,master-registry,df710fd,P2P-AI#658,cloud container,pass,34,0,0,"Master registry: P7-S1..S3, protocol pin 0a0ef43 (P7-F2)"
+2026-12-03_233132Z_master-web_df710fd,2026-12-03T23:31:32Z,master-web,df710fd,P2P-AI#658,cloud container,pass,70,0,,"Master web: routing studio (Routing tab), default strategy climb (ADR-050)"
