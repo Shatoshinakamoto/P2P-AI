@@ -40718,7 +40718,8 @@ python3 -I scripts/capacity_model.py decode --fmt tq1_0
 * argument range errors and exit code 2;
 * a check that calculations.md is current.
 
-Results are archived with `scripts/history_test.py` under `HistoryTest/`.
+Results are archived with `scripts/history_test.py` under `HistoryTest/`. The first run is
+`HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783`: 27 passed, run in a cloud container.
 
 
 <!-- source: docs/commands/check-api-docs.md -->

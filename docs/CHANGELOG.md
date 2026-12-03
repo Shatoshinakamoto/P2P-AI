@@ -17,6 +17,7 @@
 - **`scripts/capacity_model.py`** ([command page](commands/capacity-model.md)): an offline, stdlib-only calculator that generates [brainstorm/calculations.md](brainstorm/calculations.md).
   - It covers KV per token, the decode roofline, slots on one copy, model fit by format, the Auto score, tier ladders, pipeline balance, k-of-n voting, Erlang C, Strassen, golden-section and speculative decoding.
   - `scripts/test_capacity_model.py` has 27 tests, including a check that the generated page is current.
+  - Archived run: `HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783` (27/0, cloud container).
 - **Proposed ADR-040 to ADR-045** in [DECISIONS.md](DECISIONS.md) (all Proposed, none accepted):
   - 040 Auto/UMD; 041 NEXUS engine classes and routing; 042 auto-clustering;
   - 043 repo split and admin scopes; 044 tool-only orchestrators and sync; 045 routing profiles.

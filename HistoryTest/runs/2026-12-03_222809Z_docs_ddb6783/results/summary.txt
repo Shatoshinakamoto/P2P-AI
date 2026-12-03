@@ -1,0 +1,11 @@
+id: 2026-12-03_222809Z_docs_ddb6783
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 27
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.1
+commit: ddb67834e4204c4a2d061c15c61caea863435c3d
+machine: cloud
