@@ -25,6 +25,9 @@
   - It credits FocusQueue as inspiration only: no licence is published, so no code was copied.
   - It also credits google-research repos (ERA, paper-orchestra, OO-Harness and others), NEXUS Engine and the papers used.
 
+### Corrected
+- [brainstorm/06](brainstorm/06-repo-split-private-master.md), ADR-043 and both TODO lists now record that P2P-AI-Private **already exists**. It holds ADR-032 phase 3 (P2P-AI-Private #1, 2026-11-21), as the maintainer confirmed on 2026-12-03. The first draft said it did not exist, because the sandbox's GitHub integration cannot see the repository (HTTP 403). RS-2 is now "add `cmd/master-gateway` and the admin frontend to the existing repository".
+
 ### Findings (audit, for later code changes)
 - **KV size estimate.** The gateway's fixed KV rule of thumb is between 0.63x and 4.91x the architecture-exact value at 32k context, depending on the model. Brainstorm RT-2 proposes node-reported `kv_bytes_per_token`.
 - **Setup profiles.** Every `deploy/volunteer/setup.sh` profile uses `OLLAMA_NUM_PARALLEL=2` regardless of the device. The roofline suggests a measured per-device slot count (RT-1); this must be measured first.

@@ -3120,7 +3120,7 @@ churn, and they are off by default until the simulation and Docker experiments p
 
 ### ADR-043 — Repository Split: P2P-AI-Private for the Master Gateway and Frontend, Admin Scopes on Opted-In Gateways (Proposed)
 
-* **Status:** Proposed 2026-12-03. Nothing is built; the maintainer creates the P2P-AI-Private repository. Design: [brainstorm/06-repo-split-private-master.md](docs/brainstorm/06-repo-split-private-master.md). Builds on ADR-032 and ADR-037.
+* **Status:** Proposed 2026-12-03. Nothing is built. P2P-AI-Private already exists and holds ADR-032 phase 3 (P2P-AI-Private #1, 2026-11-21), as the maintainer confirmed on 2026-12-03. Design: [brainstorm/06-repo-split-private-master.md](docs/brainstorm/06-repo-split-private-master.md). Builds on ADR-032 and ADR-037.
 
 #### Context
 
@@ -6014,7 +6014,9 @@ All Proposed. Nothing is built. Detail and experiments: [brainstorm/Brainstormed
 - [ ] D22 / ADR-045: compare `ladder_updown`, `climb` and apex-only on the project eval set.
 - [ ] D19 / ADR-044: CRDT board property fuzz.
 - [ ] EV-1: offline evolved scheduler weights against a held-out replay (proposal only).
-- [ ] RS-2 (maintainer): create the P2P-AI-Private repository; RS-5 history scan before P2P-AI goes public.
+- [x] P2P-AI-Private repository exists (holds ADR-032 phase 3, P2P-AI-Private #1, 2026-11-21; confirmed by the maintainer 2026-12-03).
+- [ ] RS-2: in P2P-AI-Private, `cmd/master-gateway` on the RS-1 extension package and the admin frontend skeleton (after RS-1 in the public repo). Needs the Arena GitHub integration to have access to P2P-AI-Private, or the work done there directly.
+- [ ] RS-5: history and secrets scan before P2P-AI goes public.
 
 ### Verification protocol (manual while Actions minutes are unavailable)
 
@@ -65130,7 +65132,8 @@ Mirrors [docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 16. Design: [docs/bra
 - [ ] Maintainer decision on proposed ADR-040 to ADR-045 ([docs/DECISIONS.md](docs/DECISIONS.md)).
 - [ ] Experiment queue priorities 1-3 first: exact KV accounting (D2), slot sweep (D1), `eta` probe (D6).
 - [ ] Remaining queue items (D9, D14, D17, D22, D19, EV-1, D4) after the first three report.
-- [ ] Maintainer creates P2P-AI-Private (RS-2); history and secrets scan (RS-5) before the public switch.
+- [x] P2P-AI-Private exists (ADR-032 phase 3 merged there 2026-11-21; confirmed 2026-12-03).
+- [ ] RS-1 (public) then RS-2 (private: `cmd/master-gateway` + admin frontend skeleton); history and secrets scan (RS-5) before the public switch.
 
 ### 10. Completion tracking and evidence format
 
@@ -66977,14 +66980,15 @@ N = max(3, ceil(slots_needed / slots_per_node))
 
 <!--
   Purpose: plan how the master gateway, its admin frontend and the later autopilot/auto-improve IDE move into the
-  private repository P2P-AI-Private (the maintainer creates it), while P2P-AI becomes the public release repository.
+  existing private repository P2P-AI-Private, while P2P-AI becomes the public release repository.
   Covers what moves, what must stay public, the mechanism that avoids a drifting fork, the history clean-up before
   P2P-AI goes public, and the scoped admin access to opted-in gateways. Extends ADR-032 and ADR-037.
   Part of the Brainstormed.md notebook.
   Trust boundaries touched (when built): master -> member gateway admin commands (new, signed, scoped), the module
   and package boundary between the two repositories, repository visibility.
-  Status: brainstorm 2026-12-03, proposed ADR-043. Nothing here is built. P2P-AI-Private does not exist yet in the
-  account listing (checked with `gh repo list` on 2026-12-03); the maintainer will create it.
+  Status: brainstorm 2026-12-03, proposed ADR-043. Nothing on this page is built. P2P-AI-Private exists (confirmed by
+  the maintainer on 2026-12-03) and already holds ADR-032 phase 3 (P2P-AI-Private #1, 2026-11-21). An earlier draft of
+  this page said it did not exist, because the sandbox's GitHub integration has no access to it (HTTP 403, not 404).
 -->
 
 ### 1. What the decisions already say
@@ -66997,6 +67001,16 @@ ADR-032 decided four things that this page keeps:
    its protocol.
 3. Private parts live in P2P-AI-Private: hosting, key custody and the Cloudflare setup.
 4. The master URL and its public key ship in releases.
+
+**The private repository already exists.** According to [master-gateway-design.md](docs/features/master-gateway-design.md)
+section 7, ADR-032 phase 3 was built and merged there on 2026-11-21 (P2P-AI-Private #1):
+
+* the master registry service (`POST /v1/register`, signed `GET /v1/stuns` and `GET /v1/gateways`);
+* the Compose deploy of the Go gateway as the open root hub;
+* the copied `decentralized/` code (`gateway`, `gateway-core`, `web`, `directory`).
+
+Phase 6, the live Cloudflare domain, is still open. This page builds on that repository; it does not start a new one.
+Its contents were not inspected for this brainstorm, because the sandbox's GitHub integration has no access to it.
 
 ADR-037 then made master sharing **opt in** (`GATEWAY_MASTER` default `off`, node `serve_master` default `false`).
 
@@ -67130,7 +67144,7 @@ Changing a repository from private to public publishes **its whole history**. Be
 |---|---|---|
 | RS-0 | Freeze the move list (section 2); agree scopes (section 4) | both (this page → ADR-043) |
 | RS-1 | Extension package in the public gateway; `@p2p-ai/ui` package | public |
-| RS-2 | The maintainer creates P2P-AI-Private; scaffold `cmd/master-gateway` + frontend skeleton importing RS-1 | private |
+| RS-2 | P2P-AI-Private exists (phase 3 of ADR-032 merged there 2026-11-21). Add `cmd/master-gateway` on the RS-1 extension package and the admin frontend skeleton on `@p2p-ai/ui` beside the existing registry | private |
 | RS-3 | Member-side admin scopes `observe` then `propose` (public code, tests, vectors) | public |
 | RS-4 | Master console: opted-in gateways, shard map, proposals | private |
 | RS-5 | History scan and the public switch (section 5) | public |
@@ -67604,7 +67618,7 @@ used (RT-4).
 
 | Id | Idea | Label | Page |
 |---|---|---|---|
-| D20 | **Repo split:** P2P-AI-Private consumes the public gateway module and does not fork it; admin scopes `observe`, `propose` and `apply` | proposed, ADR-043 | RS-0 to RS-7 |
+| D20 | **Repo split:** the existing P2P-AI-Private (registry and root-hub deploy since 2026-11-21) consumes the public gateway module and does not fork it; admin scopes `observe`, `propose` and `apply` | proposed, ADR-043 | RS-0 to RS-7 |
 | D21 | **The private frontend:** mission control, plan graph, prompt anatomy, compare mode, goals and roadmaps | proposed | 08 |
 | D22 | **Routing profiles:** every engine combination; `till_solved`, `ladder_up`, `ladder_updown` and `search` beside today's `climb` and `tiered`. Climbing costs about 1/6 of apex-only | proposed, ADR-045 | 08 |
 

@@ -122,7 +122,7 @@ used (RT-4).
 
 | Id | Idea | Label | Page |
 |---|---|---|---|
-| D20 | **Repo split:** P2P-AI-Private consumes the public gateway module and does not fork it; admin scopes `observe`, `propose` and `apply` | proposed, ADR-043 | RS-0 to RS-7 |
+| D20 | **Repo split:** the existing P2P-AI-Private (registry and root-hub deploy since 2026-11-21) consumes the public gateway module and does not fork it; admin scopes `observe`, `propose` and `apply` | proposed, ADR-043 | RS-0 to RS-7 |
 | D21 | **The private frontend:** mission control, plan graph, prompt anatomy, compare mode, goals and roadmaps | proposed | 08 |
 | D22 | **Routing profiles:** every engine combination; `till_solved`, `ladder_up`, `ladder_updown` and `search` beside today's `climb` and `tiered`. Climbing costs about 1/6 of apex-only | proposed, ADR-045 | 08 |
 

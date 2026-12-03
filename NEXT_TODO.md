@@ -520,7 +520,8 @@ Mirrors [docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 16. Design: [docs/bra
 - [ ] Maintainer decision on proposed ADR-040 to ADR-045 ([docs/DECISIONS.md](docs/DECISIONS.md)).
 - [ ] Experiment queue priorities 1-3 first: exact KV accounting (D2), slot sweep (D1), `eta` probe (D6).
 - [ ] Remaining queue items (D9, D14, D17, D22, D19, EV-1, D4) after the first three report.
-- [ ] Maintainer creates P2P-AI-Private (RS-2); history and secrets scan (RS-5) before the public switch.
+- [x] P2P-AI-Private exists (ADR-032 phase 3 merged there 2026-11-21; confirmed 2026-12-03).
+- [ ] RS-1 (public) then RS-2 (private: `cmd/master-gateway` + admin frontend skeleton); history and secrets scan (RS-5) before the public switch.
 
 ## 10. Completion tracking and evidence format
 

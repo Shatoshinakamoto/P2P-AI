@@ -310,7 +310,9 @@ All Proposed. Nothing is built. Detail and experiments: [brainstorm/Brainstormed
 - [ ] D22 / ADR-045: compare `ladder_updown`, `climb` and apex-only on the project eval set.
 - [ ] D19 / ADR-044: CRDT board property fuzz.
 - [ ] EV-1: offline evolved scheduler weights against a held-out replay (proposal only).
-- [ ] RS-2 (maintainer): create the P2P-AI-Private repository; RS-5 history scan before P2P-AI goes public.
+- [x] P2P-AI-Private repository exists (holds ADR-032 phase 3, P2P-AI-Private #1, 2026-11-21; confirmed by the maintainer 2026-12-03).
+- [ ] RS-2: in P2P-AI-Private, `cmd/master-gateway` on the RS-1 extension package and the admin frontend skeleton (after RS-1 in the public repo). Needs the Arena GitHub integration to have access to P2P-AI-Private, or the work done there directly.
+- [ ] RS-5: history and secrets scan before P2P-AI goes public.
 
 ## Verification protocol (manual while Actions minutes are unavailable)
 

@@ -1110,7 +1110,7 @@ churn, and they are off by default until the simulation and Docker experiments p
 
 ## ADR-043 — Repository Split: P2P-AI-Private for the Master Gateway and Frontend, Admin Scopes on Opted-In Gateways (Proposed)
 
-* **Status:** Proposed 2026-12-03. Nothing is built; the maintainer creates the P2P-AI-Private repository. Design: [brainstorm/06-repo-split-private-master.md](brainstorm/06-repo-split-private-master.md). Builds on ADR-032 and ADR-037.
+* **Status:** Proposed 2026-12-03. Nothing is built. P2P-AI-Private already exists and holds ADR-032 phase 3 (P2P-AI-Private #1, 2026-11-21), as the maintainer confirmed on 2026-12-03. Design: [brainstorm/06-repo-split-private-master.md](brainstorm/06-repo-split-private-master.md). Builds on ADR-032 and ADR-037.
 
 ### Context
 

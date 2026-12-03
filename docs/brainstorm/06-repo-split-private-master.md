@@ -2,14 +2,15 @@
 
 <!--
   Purpose: plan how the master gateway, its admin frontend and the later autopilot/auto-improve IDE move into the
-  private repository P2P-AI-Private (the maintainer creates it), while P2P-AI becomes the public release repository.
+  existing private repository P2P-AI-Private, while P2P-AI becomes the public release repository.
   Covers what moves, what must stay public, the mechanism that avoids a drifting fork, the history clean-up before
   P2P-AI goes public, and the scoped admin access to opted-in gateways. Extends ADR-032 and ADR-037.
   Part of the Brainstormed.md notebook.
   Trust boundaries touched (when built): master -> member gateway admin commands (new, signed, scoped), the module
   and package boundary between the two repositories, repository visibility.
-  Status: brainstorm 2026-12-03, proposed ADR-043. Nothing here is built. P2P-AI-Private does not exist yet in the
-  account listing (checked with `gh repo list` on 2026-12-03); the maintainer will create it.
+  Status: brainstorm 2026-12-03, proposed ADR-043. Nothing on this page is built. P2P-AI-Private exists (confirmed by
+  the maintainer on 2026-12-03) and already holds ADR-032 phase 3 (P2P-AI-Private #1, 2026-11-21). An earlier draft of
+  this page said it did not exist, because the sandbox's GitHub integration has no access to it (HTTP 403, not 404).
 -->
 
 ## 1. What the decisions already say
@@ -22,6 +23,16 @@ ADR-032 decided four things that this page keeps:
    its protocol.
 3. Private parts live in P2P-AI-Private: hosting, key custody and the Cloudflare setup.
 4. The master URL and its public key ship in releases.
+
+**The private repository already exists.** According to [master-gateway-design.md](../features/master-gateway-design.md)
+section 7, ADR-032 phase 3 was built and merged there on 2026-11-21 (P2P-AI-Private #1):
+
+* the master registry service (`POST /v1/register`, signed `GET /v1/stuns` and `GET /v1/gateways`);
+* the Compose deploy of the Go gateway as the open root hub;
+* the copied `decentralized/` code (`gateway`, `gateway-core`, `web`, `directory`).
+
+Phase 6, the live Cloudflare domain, is still open. This page builds on that repository; it does not start a new one.
+Its contents were not inspected for this brainstorm, because the sandbox's GitHub integration has no access to it.
 
 ADR-037 then made master sharing **opt in** (`GATEWAY_MASTER` default `off`, node `serve_master` default `false`).
 
@@ -155,7 +166,7 @@ Changing a repository from private to public publishes **its whole history**. Be
 |---|---|---|
 | RS-0 | Freeze the move list (section 2); agree scopes (section 4) | both (this page → ADR-043) |
 | RS-1 | Extension package in the public gateway; `@p2p-ai/ui` package | public |
-| RS-2 | The maintainer creates P2P-AI-Private; scaffold `cmd/master-gateway` + frontend skeleton importing RS-1 | private |
+| RS-2 | P2P-AI-Private exists (phase 3 of ADR-032 merged there 2026-11-21). Add `cmd/master-gateway` on the RS-1 extension package and the admin frontend skeleton on `@p2p-ai/ui` beside the existing registry | private |
 | RS-3 | Member-side admin scopes `observe` then `propose` (public code, tests, vectors) | public |
 | RS-4 | Master console: opted-in gateways, shard map, proposals | private |
 | RS-5 | History scan and the public switch (section 5) | public |
