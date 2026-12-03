@@ -5492,7 +5492,7 @@ the current list**; it replaces Pass 5's list, which is kept for history.
 | Hot-path audit A1–A9 (streaming cap, ctx reload thrash, mixed-model speed score, tier-first sort, serial section, duplicate result, slot coupling, cancel not reaching prefill) and prefix affinity | [brainstorm/09](docs/brainstorm/09-source-audit-hot-path.md) |
 | Rotation quantization and rotated KV, MPO compression, operation sets, session migration, EP and model merging | [brainstorm/10](docs/brainstorm/10-quantum-gates-tensor-networks-and-evolution.md) |
 | Restructure: registry facade, routing snapshot, package seams, node `jobstream` | [brainstorm/11](docs/brainstorm/11-restructure-registry-snapshot-and-packages.md) |
-| `capacity_model.py` commands `stream`, `kvfmt`, `tensor`, `prefix`; calculations.md §13–16; 32 tests | `scripts/`, [calculations.md](docs/brainstorm/calculations.md) |
+| `capacity_model.py` commands `stream`, `kvfmt`, `tensor`, `prefix`; calculations.md §13–16; 32/32 tests, `HistoryTest/runs/2026-12-03_225701Z_docs_d48eb1e` | `scripts/`, [calculations.md](docs/brainstorm/calculations.md) |
 | Proposed ADR-046 to ADR-049 | [DECISIONS.md](docs/DECISIONS.md) |
 | D23–D30, EV-5, EV-6, queue rows 11–15 | [brainstorm/Brainstormed.md](docs/brainstorm/Brainstormed.md) |
 
@@ -40972,8 +40972,8 @@ python3 -I scripts/capacity_model.py decode --fmt tq1_0
 * a check that calculations.md is current.
 
 Results are archived with `scripts/history_test.py` under `HistoryTest/`. The first run is
-`HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783`: 27 passed, run in a cloud container. Pass 6 runs (32 tests)
-are archived the same way.
+`HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783`: 27 passed, run in a cloud container. The Pass 6 run is
+`HistoryTest/runs/2026-12-03_225701Z_docs_d48eb1e`: 32 passed.
 
 
 <!-- source: docs/commands/check-api-docs.md -->

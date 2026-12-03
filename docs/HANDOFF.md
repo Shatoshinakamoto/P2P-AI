@@ -55,7 +55,7 @@ the current list**; it replaces Pass 5's list, which is kept for history.
 | Hot-path audit A1–A9 (streaming cap, ctx reload thrash, mixed-model speed score, tier-first sort, serial section, duplicate result, slot coupling, cancel not reaching prefill) and prefix affinity | [brainstorm/09](brainstorm/09-source-audit-hot-path.md) |
 | Rotation quantization and rotated KV, MPO compression, operation sets, session migration, EP and model merging | [brainstorm/10](brainstorm/10-quantum-gates-tensor-networks-and-evolution.md) |
 | Restructure: registry facade, routing snapshot, package seams, node `jobstream` | [brainstorm/11](brainstorm/11-restructure-registry-snapshot-and-packages.md) |
-| `capacity_model.py` commands `stream`, `kvfmt`, `tensor`, `prefix`; calculations.md §13–16; 32 tests | `scripts/`, [calculations.md](brainstorm/calculations.md) |
+| `capacity_model.py` commands `stream`, `kvfmt`, `tensor`, `prefix`; calculations.md §13–16; 32/32 tests, `HistoryTest/runs/2026-12-03_225701Z_docs_d48eb1e` | `scripts/`, [calculations.md](brainstorm/calculations.md) |
 | Proposed ADR-046 to ADR-049 | [DECISIONS.md](DECISIONS.md) |
 | D23–D30, EV-5, EV-6, queue rows 11–15 | [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md) |
 

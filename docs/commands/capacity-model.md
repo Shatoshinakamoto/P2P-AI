@@ -116,5 +116,5 @@ python3 -I scripts/capacity_model.py decode --fmt tq1_0
 * a check that calculations.md is current.
 
 Results are archived with `scripts/history_test.py` under `HistoryTest/`. The first run is
-`HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783`: 27 passed, run in a cloud container. Pass 6 runs (32 tests)
-are archived the same way.
+`HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783`: 27 passed, run in a cloud container. The Pass 6 run is
+`HistoryTest/runs/2026-12-03_225701Z_docs_d48eb1e`: 32 passed.

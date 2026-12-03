@@ -1553,3 +1553,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_092240Z_nexus-tool-savings_960f50e,2026-12-03T09:22:40Z,nexus-tool-savings,960f50e,,user PC (Windows),pass,,,,nexus-tool-savings
 2026-12-03_092509Z_site_960f50e,2026-12-03T09:25:09Z,site,960f50e,,user PC (Windows),pass,,,,site
 2026-12-03_222809Z_docs_ddb6783,2026-12-03T22:28:09Z,docs,ddb6783,arena/ba6119b1-p2p-ai,cloud container,pass,27,0,0,capacity_model.py unit tests and calculations.md currency (Pass 5 brainstorm)
+2026-12-03_225701Z_docs_d48eb1e,2026-12-03T22:57:01Z,docs,d48eb1e,"arena/ba6119b1-p2p-ai, PR #657",cloud container,pass,32,0,0,"Pass 6 capacity model tests (stream, kvfmt, tensor, prefix)"
