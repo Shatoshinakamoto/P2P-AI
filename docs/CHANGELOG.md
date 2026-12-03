@@ -25,6 +25,9 @@
   - It credits FocusQueue as inspiration only: no licence is published, so no code was copied.
   - It also credits google-research repos (ERA, paper-orchestra, OO-Harness and others), NEXUS Engine and the papers used.
 
+### Added (handoff)
+- [HANDOFF.md](HANDOFF.md): a session handoff page with the in-flight state, the ordered "Open next" list and prompts for new sessions in P2P-AI and P2P-AI-Private. Rule 0 in `AI_INSTRUCTIONS.md` points every session to it.
+
 ### Corrected
 - [brainstorm/06](brainstorm/06-repo-split-private-master.md), ADR-043 and both TODO lists now record that P2P-AI-Private **already exists**. It holds ADR-032 phase 3 (P2P-AI-Private #1, 2026-11-21), as the maintainer confirmed on 2026-12-03. The first draft said it did not exist, because the sandbox's GitHub integration cannot see the repository (HTTP 403). RS-2 is now "add `cmd/master-gateway` and the admin frontend to the existing repository".
 

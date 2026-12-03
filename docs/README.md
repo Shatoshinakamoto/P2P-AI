@@ -13,6 +13,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [api/README.md](api/README.md) | **Developer API reference**: every HTTP route of every service, with auth and a plain description, kept complete by `scripts/check_api_docs.py` |
 | [../DOCUMENTATION.md](../DOCUMENTATION.md) | All the documentation in one generated file, in parts with a table of contents ([how it is built](commands/build-docs-bundle.md)) |
 | [glossary.md](glossary.md) | Plain-English terms |
+| [HANDOFF.md](HANDOFF.md) | **Session handoff**: in-flight work, the ordered "Open next" list and copy-paste prompts so a new agent session (P2P-AI or P2P-AI-Private) picks up immediately |
 
 ## Developer API reference
 
