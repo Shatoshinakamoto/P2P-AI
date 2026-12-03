@@ -1,7 +1,7 @@
 # P2P-AI — Master Engineering TODO and Test Plan
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
-**Last reconciled:** **2026-12-02** (reconciled against [docs/MASTER-TODO.md](docs/MASTER-TODO.md), [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-025`–`ADR-039`), and 1,548 archived snapshots in [HistoryTest/README.md](HistoryTest/README.md); originally drafted `2026-11-04`–`2026-11-08`).
+**Last reconciled:** **2026-12-03** (Pass 5 brainstorm follow-ups added in section 9.1; earlier reconciliation **2026-12-02**) (reconciled against [docs/MASTER-TODO.md](docs/MASTER-TODO.md), [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-025`–`ADR-039`), and 1,548 archived snapshots in [HistoryTest/README.md](HistoryTest/README.md); originally drafted `2026-11-04`–`2026-11-08`).
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](P2P-AI-Distributed/CPP/docs/TODO.md), [sharded inference design](P2P-AI-Distributed/CPP/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **2026-12-02 Reconciliation Banner (ADR-025 / ADR-027 / ADR-031 / ADR-034 / ADR-038 / ADR-039):**
@@ -512,6 +512,15 @@ All real profiles must:
 **Do not start distributed sharding implementation until A1–A8 are stable.** The sharded runtime design is already present; first we need a trustworthy provider and orchestration path to attach it to.
 
 ---
+
+## 9.1 Pass 5 brainstorm follow-ups (2026-12-03, all proposed)
+
+Mirrors [docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 16. Design: [docs/brainstorm/Brainstormed.md](docs/brainstorm/Brainstormed.md). Measure before optimizing: each item starts with its experiment.
+
+- [ ] Maintainer decision on proposed ADR-040 to ADR-045 ([docs/DECISIONS.md](docs/DECISIONS.md)).
+- [ ] Experiment queue priorities 1-3 first: exact KV accounting (D2), slot sweep (D1), `eta` probe (D6).
+- [ ] Remaining queue items (D9, D14, D17, D22, D19, EV-1, D4) after the first three report.
+- [ ] Maintainer creates P2P-AI-Private (RS-2); history and secrets scan (RS-5) before the public switch.
 
 ## 10. Completion tracking and evidence format
 

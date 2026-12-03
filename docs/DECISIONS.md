@@ -1029,3 +1029,147 @@ gateway.
 Volunteers can share spare capacity safely; developers get a capped, balanced pool without a public gateway. New
 abuse surfaces (slot hogging, fake classes, fake adverts, Sybil orchestrators) are handled by caps, leases,
 measurement, signed adverts with pins and account-bound listing (plan section 6).
+
+## ADR-040 — Auto Benchmark, Universal Recommendation Score and a Signed Universal Model Descriptor (Proposed)
+
+* **Status:** Proposed 2026-12-03 (Pass 5 brainstorm). Nothing is built. Design: [brainstorm/02-auto-benchmark-and-recommendation.md](brainstorm/02-auto-benchmark-and-recommendation.md); numbers: [brainstorm/calculations.md](brainstorm/calculations.md).
+
+### Context
+
+The node recommender (`P2P-AI-Nodes/Go/internal/node/models.go`, `SelectModels`) picks from a static dense catalog
+using 0.9 × VRAM (0.5 × RAM on CPU, ≤ 14B). Every `setup.sh` profile sets `OLLAMA_NUM_PARALLEL=2`. Nothing measures
+the machine, so average users get the same settings whether they have a DDR4 laptop or an RTX 4090.
+
+### Decision (proposed)
+
+1. **Auto mode** in setup and the desktop app: detect → probe a tiny model (≤ 60 s) to get `eta` = measured /
+   roofline → predict every catalog entry → score → confirm the top pick for 60 s → tune one knob at a time by
+   golden-section search (optional Bayesian optimisation for interacting knobs) → advertise.
+2. **Score** `U = Q · min(1, T/T_target)^0.5` (targets: chat 15, agent 30, batch 5 tok/s), with knapsack packing
+   when several models share one machine.
+3. **Advertised bench numbers** are optional capability fields. They are a prior for the scheduler's speed score,
+   capped at 2x the gateway's fastest measured node of that model, and never raise trust.
+4. **UMD**: a signed JSON descriptor (canonicalised like P2PAD-V1) that maps one model identity across Ollama, GGUF
+   and NEXUS formats. It is not a new weight format.
+
+### Consequences
+
+Better default placements and slot counts, at the cost of a probe on first run and new strict-parser fields.
+Predictions are models, so confirmation runs are mandatory before any code relies on them.
+
+## ADR-041 — NEXUS Engine Classes in Adverts, Heavy/Light Engine Routing, Conversion Jobs and the Multi-OS Dev Profile (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/04-nexus-integration-and-engine-routing.md](brainstorm/04-nexus-integration-and-engine-routing.md). Builds on ADR-033 and ADR-038.
+
+### Context
+
+ADR-038 prefers NEXUS when it is found (`preferNexusInCluster`, `filterNodesByEngine` in `agent_runs_exec.go`), but
+adverts do not tell clients which kind of NEXUS lane a node offers, and no rule decides which requests benefit
+from NEXUS (ToolCards save 47–52 % of tool-run tokens) and which are better served by Ollama.
+
+### Decision (proposed)
+
+1. Engine classes `ollama`, `nexus-proxy`, `nexus-native` and `nexus-swarm` in signed adverts. NEXUS-only models live
+   in the `nexus/` namespace, and models are only labelled native after parity.
+2. A heaviness score `h` per request: NEXUS at ≥ 0.45, Ollama at ≤ 0.30, hysteresis between them, scheduler weight
+   `wEngine = 15`. The trust filter always runs first.
+3. Dual-engine volunteers keep one memory ledger per device, and the ADR-039 caps remain upper bounds.
+4. `convert` is a typed job, verified by re-conversion on a second node or by parity, and it respects licence flags.
+5. A `dev` profile (`python3 scripts/p2p.py dev up`) for Windows and Linux Docker, with one owner-only named volume
+   `p2p-projects`.
+
+### Consequences
+
+Fewer prompt tokens network-wide for tool-heavy runs. New advert fields and a classifier that must be measured on a
+replayed trace before it becomes the default.
+
+## ADR-042 — Automatic Gateway Clustering by Tier × Pool × Shard (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/05-auto-clustering.md](brainstorm/05-auto-clustering.md).
+
+### Context
+
+`GATEWAY_CLUSTERS` defaults to `edge:0,mid:16,apex:64`, and `Registry.assign` is static. Clusters are never created
+as volunteers join.
+
+### Decision (proposed)
+
+1. A cluster is identified by (tier, pool, trust, shard). Setting `GATEWAY_AUTO_CLUSTERS=off|engine|total` (default
+   `off`).
+2. Sizes `GATEWAY_CLUSTER_SIZE_{OLLAMA,NEXUS,MIXED,TOTAL}` (default 8). A new shard opens when one is full, and
+   shards merge below 0.5 N for longer than `MERGE_AFTER` (900 s). Shard count is capped at 64, and nodes with
+   in-flight work never move.
+3. N is sized by Erlang C, using `N = max(3, ceil(slots / slots_per_node))`.
+4. The scheduler still ranks nodes. Shards add locality, failure isolation and per-shard inventories for
+   federation and sync.
+
+### Consequences
+
+The network organises itself as it grows. Shard names and membership are new state that must stay stable under
+churn, and they are off by default until the simulation and Docker experiments pass.
+
+## ADR-043 — Repository Split: P2P-AI-Private for the Master Gateway and Frontend, Admin Scopes on Opted-In Gateways (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built; the maintainer creates the P2P-AI-Private repository. Design: [brainstorm/06-repo-split-private-master.md](brainstorm/06-repo-split-private-master.md). Builds on ADR-032 and ADR-037.
+
+### Context
+
+The master gateway (ADR-032) and its frontend are planned to be private, while P2P-AI becomes the public release
+repository. A fork would drift, and member-side code must stay auditable.
+
+### Decision (proposed)
+
+1. P2P-AI-Private **consumes** the public gateway Go module through a `gateway/ext` extension package, plus a shared
+   `@p2p-ai/ui` package. It does not fork the gateway.
+2. Member-side code (what an opted-in gateway runs) stays public. `GATEWAY_MASTER_ADMIN=off|observe|propose|apply`
+   (default `off`). `apply` needs two signatures, an allow-list without node execution or trust changes, a nonce,
+   an expiry and a target id.
+3. Before the public switch: run `gitleaks --all`, then either `git filter-repo` or a fresh history.
+4. P2P-AI-IDE-Private is a mirror, not a GitHub fork (a private fork of a public repo is not possible), and it runs
+   autopilot as proposals only (ADR-022).
+
+### Consequences
+
+Clear open/closed boundary; the private repo must track public module versions.
+
+## ADR-044 — Tool-Only Nodes as Run Orchestrators and One Sync Fabric (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/07-tool-only-nodes-and-sync.md](brainstorm/07-tool-only-nodes-and-sync.md). Builds on ADR-037, ADR-039 and ADR-024.
+
+### Decision (proposed)
+
+1. A tools node (no model) may run an agent loop under a **run grant** that is signed and scoped: project version,
+   token and time budget, search width and depth, trust floor, routing profile, expiry. Every model call still goes
+   through the gateway scheduler, and the tools node never contacts model nodes directly.
+2. One `syncfabric` package with four layers:
+   * L1: signed Merkle anti-entropy for inventories.
+   * L2: content-addressed workspaces (existing), extended to gateway ↔ gateway.
+   * L3: CRDT boards (LWW, OR-Set, sequence) with hybrid logical clocks.
+   * L4: swarm artifacts by digest.
+
+   Federation sync of projects and boards is opt-in per project.
+
+### Consequences
+
+Sandbox capacity scales separately from model memory, and dev orchestrators can share boards. Signed deltas,
+size caps and CRDT property tests are required.
+
+## ADR-045 — Routing Profiles: Engine Combinations and Ladder Strategies (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/08-private-frontend-and-routing-studio.md](brainstorm/08-private-frontend-and-routing-studio.md). The routing studio UI is private (ADR-043); the profile schema and its evaluation are public gateway code.
+
+### Decision (proposed)
+
+1. A strictly validated `routing_profile` JSON per project or request. It names the allowed engine lanes per role
+   (planner, worker, verifier, summariser) over every combination of `ollama`, `nexus-proxy`, `nexus-native`
+   (static or dynamic slicing) and tools nodes.
+2. Strategies `fixed`, `tiered` and `climb` (existing `ROUTING_MODE`), plus `till_solved`, `ladder_up`,
+   `ladder_updown` (AIMD with hysteresis), `council` (best of N) and `search` (ERA-style). The rungs are edge, mid,
+   apex and distributed (tier 4).
+3. Budgets are mandatory. Escalation signals: verifier failure, tool error loops, token entropy, timeouts. The ladder
+   learns `P(solved | tier, task class)` from experience-store `route` records.
+
+### Consequences
+
+Illustrative numbers put climbing at about 1/6 of apex-only cost with a higher success rate. The real numbers must
+come from the project eval set.
