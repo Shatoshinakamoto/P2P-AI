@@ -5461,8 +5461,8 @@ Copy one of these into the new session.
 
 **In P2P-AI:**
 
-> Continue the work recorded in `docs/HANDOFF.md`. If the branch `arena/ba6119b1-p2p-ai` (pull request #657
-> https://github.com/Shatoshinakamoto/P2P-AI/pull/657) is not merged into your base yet, fetch it first: `git fetch origin arena/ba6119b1-p2p-ai`, then read its
+> Continue the work recorded in `docs/HANDOFF.md`. If the branch `arena/ba6119b1-p2p-ai` (pull request #658
+> https://github.com/Shatoshinakamoto/P2P-AI/pull/658; Pass 5 was #657, already merged) is not merged into your base yet, fetch it first: `git fetch origin arena/ba6119b1-p2p-ai`, then read its
 > files with `git show origin/arena/ba6119b1-p2p-ai:docs/HANDOFF.md`. Check the "Open next" list against the
 > repository, tell me what is done and what is next, then do the first unblocked item. Follow CLAUDE.md and
 > AI_INSTRUCTIONS.md. Update `docs/HANDOFF.md`, the TODO lists and the CHANGELOG before you finish.
@@ -5479,7 +5479,7 @@ Copy one of these into the new session.
 
 ### Entries (newest first)
 
-#### 2026-12-03: Pass 6, brainstorm deepened (same branch and PR #657)
+#### 2026-12-03: Pass 6, brainstorm deepened (same branch, draft PR #658; Pass 5's #657 is merged)
 
 **State.** Docs and the offline script are finished. No Go code was changed, because there is no Go toolchain in
 the sandbox. This pass added a line-level source audit, new research and a restructure plan. **Open next below is
@@ -5515,7 +5515,7 @@ the current list**; it replaces Pass 5's list, which is kept for history.
 8. ☐ **RS-1 / R-3 (public package seams)**, then RS-2 in P2P-AI-Private. RS-2 is blocked on repository access.
 9. ☐ **Experiment 3 (D6 `eta` probe)** and the remaining queue: D9, D14, D17, D22, D19, EV-1, EV-5, D4.
 10. ☐ **RS-5:** history and secrets scan before going public.
-11. ☐ **Merge PR #657 into `main`.**
+11. ☐ **Merge PR #658 into `main`.** (✅ PR #657, Pass 5, was merged as `cd7848b8`.)
 
 #### 2026-12-03: Pass 5 deep-research brainstorm (branch `arena/ba6119b1-p2p-ai`, draft PR #657)
 
