@@ -15,6 +15,7 @@ Immediate objective:
 
 ## Engineering Rules
 
+0. At the start of a session, read `docs/HANDOFF.md` for in-flight work and its "Open next" list. Before ending a session that leaves work in flight, update that file.
 1. Do not silently change architectural decisions.
 2. Prefer small, testable increments.
 3. Record significant architectural decisions in `docs/DECISIONS.md` (one copy for the whole repository).

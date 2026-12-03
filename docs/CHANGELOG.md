@@ -1,3 +1,41 @@
+## 2026-12-03 - Pass 5: Deep-research brainstorm for P2P-AI (runtime math, Auto, NEXUS routing, auto-clustering, repo split, sync, private frontend)
+
+### Added
+- **[brainstorm/Brainstormed.md](brainstorm/Brainstormed.md)**: a living idea notebook in the style of nexus-engine's `Brainstormed.md`.
+  - Contents: north star, evidence labels, ideas D1-D22, EV-1 to EV-4 (evolve and learn the control plane, proposals only) and an experiment queue.
+  - It links pages 01-08, `calculations.md` and `research-sources.md`.
+  - Nothing on these pages is built. Every page says what exists, cites the code it would change, and ends with its security table and experiments.
+- **The deep-dive pages:**
+  - [01](brainstorm/01-runtime-math-and-throughput.md) Runtime math (RT-1 to RT-8).
+  - [02](brainstorm/02-auto-benchmark-and-recommendation.md) Auto benchmark and the UMD.
+  - [03](brainstorm/03-mid-prompt-and-long-horizon-agents.md) Mid-prompt and long-horizon agents (MP-1 to MP-6).
+  - [04](brainstorm/04-nexus-integration-and-engine-routing.md) NEXUS integration (NX-1 to NX-6).
+  - [05](brainstorm/05-auto-clustering.md) Auto-clustering.
+  - [06](brainstorm/06-repo-split-private-master.md) The repo split and P2P-AI-Private (RS-0 to RS-7).
+  - [07](brainstorm/07-tool-only-nodes-and-sync.md) Tool-only nodes and the sync fabric (TN-1 to TN-3).
+  - [08](brainstorm/08-private-frontend-and-routing-studio.md) The private frontend and routing studio.
+- **`scripts/capacity_model.py`** ([command page](commands/capacity-model.md)): an offline, stdlib-only calculator that generates [brainstorm/calculations.md](brainstorm/calculations.md).
+  - It covers KV per token, the decode roofline, slots on one copy, model fit by format, the Auto score, tier ladders, pipeline balance, k-of-n voting, Erlang C, Strassen, golden-section and speculative decoding.
+  - `scripts/test_capacity_model.py` has 27 tests, including a check that the generated page is current.
+  - Archived run: `HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783` (27/0, cloud container).
+- **Proposed ADR-040 to ADR-045** in [DECISIONS.md](DECISIONS.md) (all Proposed, none accepted):
+  - 040 Auto/UMD; 041 NEXUS engine classes and routing; 042 auto-clustering;
+  - 043 repo split and admin scopes; 044 tool-only orchestrators and sync; 045 routing profiles.
+- **Root [`CREDITS.md`](../CREDITS.md)**, with a pointer in `NOTICE`.
+  - It credits FocusQueue as inspiration only: no licence is published, so no code was copied.
+  - It also credits google-research repos (ERA, paper-orchestra, OO-Harness and others), NEXUS Engine and the papers used.
+
+### Added (handoff)
+- [HANDOFF.md](HANDOFF.md): a session handoff page with the in-flight state, the ordered "Open next" list and prompts for new sessions in P2P-AI and P2P-AI-Private. Rule 0 in `AI_INSTRUCTIONS.md` points every session to it.
+
+### Corrected
+- [brainstorm/06](brainstorm/06-repo-split-private-master.md), ADR-043 and both TODO lists now record that P2P-AI-Private **already exists**. It holds ADR-032 phase 3 (P2P-AI-Private #1, 2026-11-21), as the maintainer confirmed on 2026-12-03. The first draft said it did not exist, because the sandbox's GitHub integration cannot see the repository (HTTP 403). RS-2 is now "add `cmd/master-gateway` and the admin frontend to the existing repository".
+
+### Findings (audit, for later code changes)
+- **KV size estimate.** The gateway's fixed KV rule of thumb is between 0.63x and 4.91x the architecture-exact value at 32k context, depending on the model. Brainstorm RT-2 proposes node-reported `kv_bytes_per_token`.
+- **Setup profiles.** Every `deploy/volunteer/setup.sh` profile uses `OLLAMA_NUM_PARALLEL=2` regardless of the device. The roofline suggests a measured per-device slot count (RT-1); this must be measured first.
+- **Clusters.** `Registry.assign` maps nodes to static clusters, and no cluster is ever created automatically (ADR-042 proposal).
+
 ## 2026-12-03 - Pass 4: Gateway tool loops on NEXUS nodes & real PC token-savings measurement (ADR-038 Phase E2)
 
 ### Added

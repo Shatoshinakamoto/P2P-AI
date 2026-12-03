@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "95a0a0f96a4277a582e9ad0ae8730f94046d2337d20e061e1c9473192a6aec4b",
+   "size": 1768
+  },
+  "command.txt": {
+   "sha256": "bceeac6dc54fcd29dd454f09d26bcb91455cca3441dd708740c2929bbd8330a5",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "2119e2f7eebdfabd7c3473e31253e1e4b4818ee52872f56832952b3c31a55a2b",
+   "size": 184
+  },
+  "logs/output.log": {
+   "sha256": "62a935118771a510105de4d0bb763076d66c6264a4a35eb4f4d4a3b5eb5a7996",
+   "size": 3228
+  },
+  "results/summary.txt": {
+   "sha256": "883684dcdb2908a4ce9fda3ddbec42cf32d28dbba34e2a1819a182cfff2f7f5c",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f4b84304b9be365625e6bca435e69dc45eedacc7b1384810634ae3d1513c82fe",
+  "run_id": "2026-12-03_092509Z_site_960f50e"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "arena/ba6119b1-p2p-ai",
+  "collected_utc": "",
+  "commit": "ddb67834e4204c4a2d061c15c61caea863435c3d",
+  "count_unit": "",
+  "date_utc": "2026-12-03T22:28:09Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_222809Z_docs_ddb6783",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 27,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "pass-5-brainstorm",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "capacity_model.py unit tests and calculations.md currency (Pass 5 brainstorm)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
