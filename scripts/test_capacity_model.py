@@ -5,7 +5,7 @@ change a number in Brainstormed.md or docs/brainstorm/calculations.md fails here
 arguments are refused (CWE-20) and that the generated page is up to date.
 
 Security: offline; no network, no subprocess. Dependencies: Python standard library (unittest).
-Run: python3 -I -m unittest scripts/test_capacity_model.py   (from the repository root)
+Run: python3 -I -m unittest discover -s scripts -p test_capacity_model.py   (from the repository root)
 """
 import math
 import os
@@ -142,6 +142,40 @@ class SpeculativeTests(unittest.TestCase):
     def test_alpha_one_is_refused(self):
         with self.assertRaises(ValueError):
             cm.spec_tokens(1.0, 4)
+
+
+class Pass6Tests(unittest.TestCase):
+    """Sections 13-16 (Pass 6): streaming ceiling, KV formats, tensor trains, prefix affinity."""
+
+    def test_stream_ceiling_is_batch_over_rtt(self):
+        self.assertAlmostEqual(cm.stream_ceiling(169, 0.1), 80.0)
+        self.assertAlmostEqual(cm.stream_ceiling(19, 0.1), 19.0)   # slow decode is not capped
+        self.assertAlmostEqual(cm.stream_ceiling(213, 0.05, batch=16), 213.0)
+
+    def test_stream_ceiling_refuses_bad_input(self):
+        with self.assertRaises(ValueError):
+            cm.stream_ceiling(100, 0.0)
+        with self.assertRaises(ValueError):
+            cm.stream_ceiling(100, 0.05, batch=0)
+
+    def test_fewer_kv_bits_never_give_fewer_slots(self):
+        a = cm.ARCHS["llama3.1:8b"]
+        slots = [cm.kv_slots(a, "q4_k_m", 21.6, 32768, bits) for _, bits in cm.KV_FORMATS]
+        self.assertEqual(slots, sorted(slots))
+        self.assertEqual(slots[0], 3)
+
+    def test_tt_params_hand_checked(self):
+        # d = 4096 = 8^4, n*n = 64: 64*chi + 64*chi^2 + 64*chi^2 + 64*chi
+        self.assertEqual(cm.tt_params(4096, 4, 64), 64 * 64 + 2 * 64 * 64 * 64 + 64 * 64)
+        # a full-rank two-core train (rank capped at n*n) stores twice the dense matrix: no saving without truncation
+        self.assertEqual(cm.tt_params(4096, 2, 10 ** 6), 4096 * 4096 * 2)
+        with self.assertRaises(ValueError):
+            cm.tt_params(4096, 5, 8)
+
+    def test_prefill_is_compute_bound(self):
+        a = cm.ARCHS["qwen2.5:7b"]
+        self.assertAlmostEqual(cm.prefill_tps(a, "rtx3060-12gb"), 25e12 * 0.4 / (2 * 7.62e9))
+        self.assertGreater(cm.prefill_tps(a, "rtx4090-24gb"), cm.prefill_tps(a, "rtx3060-12gb"))
 
 
 class CliTests(unittest.TestCase):

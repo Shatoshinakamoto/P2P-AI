@@ -42,6 +42,44 @@ Copy one of these into the new session.
 
 ## Entries (newest first)
 
+### 2026-12-03: Pass 6, brainstorm deepened (same branch and PR #657)
+
+**State.** Docs and the offline script are finished. No Go code was changed, because there is no Go toolchain in
+the sandbox. This pass added a line-level source audit, new research and a restructure plan. **Open next below is
+the current list**; it replaces Pass 5's list, which is kept for history.
+
+**What Pass 6 added:**
+
+| Item | Where |
+|---|---|
+| Hot-path audit A1–A9 (streaming cap, ctx reload thrash, mixed-model speed score, tier-first sort, serial section, duplicate result, slot coupling, cancel not reaching prefill) and prefix affinity | [brainstorm/09](brainstorm/09-source-audit-hot-path.md) |
+| Rotation quantization and rotated KV, MPO compression, operation sets, session migration, EP and model merging | [brainstorm/10](brainstorm/10-quantum-gates-tensor-networks-and-evolution.md) |
+| Restructure: registry facade, routing snapshot, package seams, node `jobstream` | [brainstorm/11](brainstorm/11-restructure-registry-snapshot-and-packages.md) |
+| `capacity_model.py` commands `stream`, `kvfmt`, `tensor`, `prefix`; calculations.md §13–16; 32 tests | `scripts/`, [calculations.md](brainstorm/calculations.md) |
+| Proposed ADR-046 to ADR-049 | [DECISIONS.md](DECISIONS.md) |
+| D23–D30, EV-5, EV-6, queue rows 11–15 | [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md) |
+
+**Open next** (current list, in order; the line numbers are at commit e5e7b4e):
+
+1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-049.
+2. ☐ **ADR-046, node only, the first code to write** (needs Go):
+   * A1: one sender goroutine per job (`executor.go:472`, `node.go:140`, `:277`);
+   * A9: a per-job context into `Ollama.Stream` (`ollama.go:376`, `:378`), cancelled from `Executor.Cancel`;
+   * A6: the result copy only on request.
+
+   Prefer the single `jobstream` type of page 11 R-4. Test against a fake gateway with 100 ms delay (page 09 §8).
+3. ☐ **A2, ctx buckets** (`node_attach.go:1336` → `ollama.go:360`), then gateway ctx affinity.
+4. ☐ **Experiment 1 (D2):** node-reported `kv_bytes_per_token`; also D28 `q8_0` KV with that accounting.
+5. ☐ **Experiment 2 (D1):** `cpu_bench.py --parallel` sweep; A7 couples `max_concurrent_jobs` to
+   `OLLAMA_NUM_PARALLEL` in `setup.sh`.
+6. ☐ **`BenchmarkRank1024`**, then ADR-049 R-1 (registry facade with a CI grep guard on `.Reg.mu`) and R-2
+   (snapshot).
+7. ☐ **ADR-047 and ADR-048** (`B_eff` score, tier spill, prefix affinity), after trace replays.
+8. ☐ **RS-1 / R-3 (public package seams)**, then RS-2 in P2P-AI-Private. RS-2 is blocked on repository access.
+9. ☐ **Experiment 3 (D6 `eta` probe)** and the remaining queue: D9, D14, D17, D22, D19, EV-1, EV-5, D4.
+10. ☐ **RS-5:** history and secrets scan before going public.
+11. ☐ **Merge PR #657 into `main`.**
+
 ### 2026-12-03: Pass 5 deep-research brainstorm (branch `arena/ba6119b1-p2p-ai`, draft PR #657)
 
 **State.** Docs and one offline script are finished. No Go code was changed, because the sandbox has no Go
@@ -71,7 +109,7 @@ toolchain. Nothing designed here is built.
 * **Measure before building.** The repo rules apply: every brainstorm number is an upper bound until an experiment
   measures it.
 
-**Open next** (in order; ✅ means done, with evidence):
+**Open next at the end of Pass 5** (superseded by the Pass 6 list above):
 
 1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-045. Each item below that depends on an ADR waits
    for that decision.

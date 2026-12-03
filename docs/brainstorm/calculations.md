@@ -150,3 +150,58 @@ parallelism claims without measurement; this table is why the brainstorm keeps s
 | 0.7 | 4 | 2.77 | 2.31x | 1.73x | 0.72x |
 | 0.8 | 5 | 3.69 | 2.95x | 2.11x | 0.94x |
 | 0.9 | 6 | 5.22 | 4.01x | 2.75x | 1.32x |
+
+## 13. Streaming ceiling of the node's event posts (audit finding)
+
+`executor.go` sends at most 8 tokens per `token` event and `node.go` `postEvent` waits for each HTTPS POST
+before the stream callback continues, so a job can stream at most `min(decode, 8 / round trip)` tok/s to the
+gateway. Adaptive batching (send everything pending while one post is in flight) removes the cap. Decode
+rates are qwen2.5:7b Q4_K_M upper bounds from section 2.
+
+| Round trip node -> gateway | CPU DDR5 (19 tok/s) | RTX 3060 (76 tok/s) | RX 7900 XT (169 tok/s) | RTX 4090 (213 tok/s) | adaptive batching (any device) |
+|---:|---:|---:|---:|---:|---:|
+| 1 ms | 19 | 76 | 169 | 213 | full decode rate |
+| 20 ms | 19 | 76 | 169 | 213 | full decode rate |
+| 50 ms | 19 | 76 | 160 | 160 | full decode rate |
+| 100 ms | 19 | 76 | 80 | 80 | full decode rate |
+| 150 ms | 19 | 53 | 53 | 53 | full decode rate |
+| 250 ms | 19 | 32 | 32 | 32 | full decode rate |
+
+## 14. KV-cache formats, including rotation-based ~3.5 / 2.5-bit KV
+
+f16, q8_0 and q4_0 are what Ollama's `OLLAMA_KV_CACHE_TYPE` offers. The rotated rows model a TurboQuant-style
+cache (random rotation, per-coordinate scalar quantizer, 1-bit residual sketch; Zandieh et al., arXiv
+2504.19874), which reports quality neutrality at 3.5 bits per channel; it is not in Ollama.
+
+| KV format (llama3.1:8b, 32768 ctx) | bits/value | KV per slot | slots of 32768 on one q4_k_m copy in 21.6 GB | vs f16 |
+|---|---:|---:|---:|---:|
+| f16 | 16 | 4.29 GB | 3 | 1.0x |
+| q8_0 | 8.5 | 2.28 GB | 7 | 2.3x |
+| q4_0 | 4.5 | 1.21 GB | 13 | 4.3x |
+| rotated 3.5-bit | 3.5 | 0.94 GB | 17 | 5.7x |
+| rotated 2.5-bit | 2.5 | 0.67 GB | 24 | 8.0x |
+
+## 15. Tensor-train (MPO) factorisation versus a dense 4096 x 4096 matrix
+
+Counts only. How much quality survives depends on how fast the singular values fall and needs a healing
+fine-tune (CompactifAI, arXiv 2401.14109, reports 70 % fewer parameters on LlaMA-2 7B with a 2-3 % accuracy
+drop). Not every layer tolerates it; the converter must measure per layer.
+
+| Bond dimension chi | low-rank (2 x d x chi) | tensor train, 4 cores | TT vs dense 4096x4096 |
+|---:|---:|---:|---:|
+| 16 | 131,072 (128x smaller) | 34,816 | 481.9x smaller |
+| 64 | 524,288 (32x smaller) | 532,480 | 31.5x smaller |
+| 128 | 1,048,576 (16x smaller) | 1,056,768 | 15.9x smaller |
+| 256 | 2,097,152 (8x smaller) | 2,105,344 | 8.0x smaller |
+| 512 | 4,194,304 (4x smaller) | 4,202,496 | 4.0x smaller |
+
+## 16. Prefix-affinity routing: prefill a node avoids by keeping a conversation's prefix
+
+Compute-bound prefill at 40 % of the FP16 peak. An agent loop resends its whole history every step; when the
+next step lands on a node that already holds the prefix in its KV cache, these seconds are skipped.
+
+| Shared prefix re-read (qwen2.5:7b) | ddr5-5600-2ch (39 tok/s) | rtx3060-12gb (656 tok/s) | rx7900xt-20gb (1354 tok/s) | rtx4090-24gb (4331 tok/s) |
+|---:|---:|---:|---:|---:|
+| 2048 tokens | 52.0 s | 3.1 s | 1.5 s | 0.5 s |
+| 8192 tokens | 208.1 s | 12.5 s | 6.0 s | 1.9 s |
+| 32768 tokens | 832.3 s | 49.9 s | 24.2 s | 7.6 s |

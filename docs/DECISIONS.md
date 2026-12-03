@@ -1173,3 +1173,93 @@ size caps and CRDT property tests are required.
 
 Illustrative numbers put climbing at about 1/6 of apex-only cost with a higher success rate. The real numbers must
 come from the project eval set.
+
+## ADR-046 — Node Streaming and Context Hygiene: Adaptive Event Batching, Context Buckets, Cancel Reaches Prefill (Proposed)
+
+* **Status:** Proposed 2026-12-03 (brainstorm Pass 6). Nothing is built. Evidence: [brainstorm/09-source-audit-hot-path.md](brainstorm/09-source-audit-hot-path.md) A1, A2, A6, A9; numbers in [brainstorm/calculations.md](brainstorm/calculations.md) §13 and §16.
+
+### Context
+
+* The node flushes token events at 8 tokens or 200 ms (`executor.go:472`), and posts each batch synchronously
+  (`node.go:277`). So per-job streaming is capped at `min(decode, 8 / round trip)`: 80 tok/s at 100 ms.
+* Client `num_ctx` reaches Ollama unchanged (`node_attach.go:1336` → `ollama.go:360`). Any change of value reloads
+  the model, which takes 55–62 s for Qwen2.5-32B on the reference PC.
+* `Ollama.Stream` uses `context.Background()` (`ollama.go:376`, `:378`), so a cancel cannot stop prefill.
+
+### Decision (proposed)
+
+1. **One sender goroutine per job.** Each POST carries every token that accumulated while the previous one was in
+   flight, bounded by `maxJobEvents` and the 8 MiB result cap. Hash and count checks are unchanged.
+2. **Context buckets.** The node rounds `num_ctx` **up** to {2048, 4096, 8192, 16384, 32768, 65536, 131072},
+   capped by the model's maximum. It reuses a loaded runner whose ctx is at least the request. The gateway prefers
+   nodes already at that bucket (ctx affinity).
+3. **Per-job cancellable context** passed into `Stream`, cancelled by `Executor.Cancel` and on gateway disconnect.
+4. **The result copy (`result_gzip_b64`) is sent only on request.**
+
+### Consequences
+
+* Per-job streaming reaches the decode rate on WAN links. Reload thrash from near-equal ctx values disappears.
+  Cancelled best-of-N branches free their slot at once.
+* Rounding up uses more KV per slot. D2's exact accounting must see the bucket, not the request.
+* Each part is node-local and measured by the fake-gateway tests in page 09 §8 before merging.
+
+## ADR-047 — Bandwidth-Normalised Speed Score and Opt-In Tier Spill (Proposed)
+
+* **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Evidence: [brainstorm/09-source-audit-hot-path.md](brainstorm/09-source-audit-hot-path.md) A3, A4, A5.
+
+### Decision (proposed)
+
+1. Replace the per-node tok/s EWMA in the speed score (`scheduler.go:881`, `:556`) with
+   `B_eff = tok/s × active bytes per token` of the model that produced the sample. Nodes are then compared by
+   delivered memory bandwidth, not by how small their last model was.
+2. Add `GATEWAY_TIER_SPILL_SEC` (default 0 = off). When a tier's best candidate has an expected wait above the
+   threshold and a higher tier has an idle eligible node, the higher tier may take the job. Trust floors still apply
+   first.
+3. Build `why` explanation maps only when `explain` is requested, and cache `maxTPS` per ranking pass.
+
+### Consequences
+
+Big-model nodes stop losing up to 25 points for doing harder work. Spill trades a little apex capacity for lower
+p95 wait, and it stays off until a trace replay shows the gain.
+
+## ADR-048 — Prefix-Affinity Routing (Proposed)
+
+* **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Design: [brainstorm/09-source-audit-hot-path.md](brainstorm/09-source-audit-hot-path.md) §6 and [brainstorm/10-quantum-gates-tensor-networks-and-evolution.md](brainstorm/10-quantum-gates-tensor-networks-and-evolution.md) QG-5.
+
+### Decision (proposed)
+
+1. The gateway computes chained SHA-256 hashes of the request's prefix blocks with a per-gateway secret salt. It
+   keeps an LRU map from hash to the nodes that recently served that prefix with the same model digest.
+2. A `wPrefix` term (proposal: 20) is added to the score for nodes that hold the longest matching prefix.
+   Rendezvous hashing spreads new prefixes evenly.
+3. Only hashes are stored, never prompt text. The salt stops cross-gateway correlation (CWE-200).
+
+### Consequences
+
+Multi-step agent runs and shared system prompts stop re-reading their prefix: 12.5 s per step for 8k tokens on an
+RTX 3060, 208 s on a CPU (calculations.md §16). Affinity can concentrate load, so the queue term still dominates
+when a node is busy.
+
+## ADR-049 — Registry Facade, Copy-on-Write Routing Snapshot and Gateway Package Seams (Proposed)
+
+* **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Design: [brainstorm/11-restructure-registry-snapshot-and-packages.md](brainstorm/11-restructure-registry-snapshot-and-packages.md).
+
+### Context
+
+The gateway is one Go package of 143 non-test files and 63,276 lines. Seven files outside the registry take its
+mutex directly (29 sites) and read its node map (13 sites). Each request ranks every node under that one lock.
+
+### Decision (proposed)
+
+1. **R-1:** every outside reader uses registry methods. A CI grep guard forbids `.Reg.mu` outside the registry.
+2. **R-2:** routing reads an immutable snapshot behind an `atomic.Pointer`, rebuilt at most every 50 ms or on a
+   lease change. Leases use a per-node compare-and-swap on the in-flight count.
+3. **R-3:** split the package along trust lines (`registry`, `sched`, `attach`, `api`, `agent`, `federation`,
+   `master`). P2P-AI-Private then imports a tagged public module and adds `master` through a registration hook,
+   instead of forking (refines ADR-043).
+4. **R-4:** a node `jobstream` type owns the ADR-046 changes.
+
+### Consequences
+
+Requests rank in parallel. Routing data is at most 50 ms stale, and the lease CAS keeps capacity exact. The
+public binary contains no master-only code. The moves are large but mechanical, and each step merges alone.

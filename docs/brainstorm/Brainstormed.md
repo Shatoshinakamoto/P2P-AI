@@ -5,8 +5,8 @@
   nexus-engine's Brainstormed.md (north star, evidence labels, numbered sections, experiment queue, "adding an
   idea"), oriented to the P2P network: gateways, volunteer nodes, clusters, federation, the master and the IDE.
   Trust boundaries: none (planning document). Each idea names the boundary it would touch on its own page.
-  Status: brainstorm. Nothing here is built unless its label says "existing". Proposed ADR-040 to ADR-045 are
-  recorded in docs/DECISIONS.md as Proposed.
+  Status: brainstorm. Nothing here is built unless its label says "existing". Proposed ADR-040 to ADR-045 (Pass 5)
+  and ADR-046 to ADR-049 (Pass 6) are recorded in docs/DECISIONS.md as Proposed.
 -->
 
 This is a working idea notebook, not a list of implemented or proven features. It records ambitious directions,
@@ -29,7 +29,10 @@ The deep-dive pages:
 | [06 Repo split and the private master](06-repo-split-private-master.md) | P2P-AI-Private (master gateway and frontend), admin scopes on opted-in gateways, the history scan, the private IDE | RS-0 to RS-7, proposed ADR-043 |
 | [07 Tool-only nodes and sync](07-tool-only-nodes-and-sync.md) | Model-less nodes that orchestrate model nodes; one sync fabric for clusters, dev orchestrators, gateways and federations | TN-1 to TN-3, proposed ADR-044 |
 | [08 Private frontend and routing studio](08-private-frontend-and-routing-studio.md) | The P2P-AI-Private web app; goals, tasks and roadmaps; routing profiles over every engine combination; till-solved, tiered, climb and up/down ladders | Proposed ADR-045 |
-| [calculations.md](calculations.md) | The 12 generated tables every page cites | — |
+| [09 Source audit of the hot path](09-source-audit-hot-path.md) (Pass 6) | Line-level audit of the stream, ctx, scheduler and cancel paths: the 8-token-per-round-trip streaming cap, `num_ctx` reload thrash, mixed-model speed score, tier-first sort, the scheduler's serial section, duplicate results, cancel not reaching prefill; prefix-affinity routing | A1 to A9, proposed ADR-046 to ADR-048 |
+| [10 Quantum gates, tensor networks and evolution](10-quantum-gates-tensor-networks-and-evolution.md) (Pass 6) | Hadamard/rotation quantization (QuaRot, SpinQuant, TurboQuant KV); MPO / tensor-train compression (CompactifAI); universal gate sets → a closed operation set for the UMD; circuits → commit points; teleportation → exact session migration; Pauli syndromes; mutation-only EP for routing FSMs; evolutionary model merging (Sakana) | QG-1 to QG-7, EVO-1, EVO-2 |
+| [11 Restructure: registry snapshot and package seams](11-restructure-registry-snapshot-and-packages.md) (Pass 6) | Measured: 143 files and 63k lines in one gateway package, 29 outside uses of the registry lock. A registry facade, a lock-free copy-on-write routing snapshot, package seams along trust lines so P2P-AI-Private depends on the public module, a node `jobstream` type | R-1 to R-4, proposed ADR-049 |
+| [calculations.md](calculations.md) | The 16 generated tables every page cites | — |
 | [research-sources.md](research-sources.md) | Every source read and what it changed | — |
 
 Credits for the projects whose ideas shaped these designs are in [CREDITS.md](../../CREDITS.md).
@@ -126,6 +129,19 @@ used (RT-4).
 | D21 | **The private frontend:** mission control, plan graph, prompt anatomy, compare mode, goals and roadmaps | proposed | 08 |
 | D22 | **Routing profiles:** every engine combination; `till_solved`, `ladder_up`, `ladder_updown` and `search` beside today's `climb` and `tiered`. Climbing costs about 1/6 of apex-only | proposed, ADR-045 | 08 |
 
+## 7b. Pass 6: hot path, compression and restructure (D23–D30)
+
+| Id | Idea | Label | Page |
+|---|---|---|---|
+| D23 | **Adaptive event batching:** one sender goroutine per job, batching whatever accumulated during the last POST, removes the 8-tokens-per-round-trip cap. At 100 ms a 7900 XT streams up to 169 tok/s, not 80 | proposed, ADR-046 | 09 A1 |
+| D24 | **Context buckets and ctx affinity:** round `num_ctx` up to {2k, 4k, 8k, 16k, 32k, 64k, 128k}, reuse a loaded larger ctx, prefer nodes already at that ctx. Avoids 55–62 s reloads | proposed, ADR-046 | 09 A2 |
+| D25 | **Bandwidth-normalised speed score** `B_eff = tok/s × active bytes per token`, and an opt-in tier spill | proposed, ADR-047 | 09 A3, A4 |
+| D26 | **Prefix-affinity routing:** salted chained prefix hashes, `wPrefix` 20; saves 12.5 s per step of an 8k prefix on an RTX 3060 | proposed, ADR-048 | 09 §6, 10 QG-5 |
+| D27 | **Cancel reaches prefill:** per-job context into `Ollama.Stream`; a cancelled 32k prompt frees the slot at once instead of after 49.9 s (3060) | proposed | 09 A9 |
+| D28 | **Rotated low-bit KV:** `q8_0` KV now where parity holds (2.3x slots); a Walsh–Hadamard rotated 3.5-bit KV in NEXUS (5.7x slots at 32k) | proposed (q8_0) / research target (rotated) | 10 QG-1 |
+| D29 | **MPO / tensor-train weight compression** in the NEXUS converter, stacked with ternary; a closed operation set in the UMD | research target | 10 QG-2, QG-3 |
+| D30 | **Registry facade and copy-on-write routing snapshot**, then package seams so P2P-AI-Private imports the public module | proposed, ADR-049 | 11 |
+
 ## 8. Quantum and physics, used honestly
 
 RT-5 and RT-7 map physics and quantum ideas onto classical techniques:
@@ -140,7 +156,13 @@ RT-5 and RT-7 map physics and quantum ideas onto classical techniques:
 | Annealing | Temperature schedules in search |
 | Entropy | An escalation signal |
 
-None of these claims a quantum speed-up. Classical hardware gets no Grover speed-up.
+| Hadamard / rotation gates (Pass 6) | Rotations that spread outliers before 3–4-bit quantization (QuaRot, SpinQuant, TurboQuant) |
+| Entanglement and bond dimension (Pass 6) | Tensor-train / MPO weight compression (CompactifAI); shared-prefix KV |
+| Universal gate sets (Pass 6) | A small closed operation set that runtimes advertise |
+| Pauli errors and syndromes (Pass 6) | Cheap checks first, the full vote only on failure |
+
+None of these claims a quantum speed-up. Classical hardware gets no Grover speed-up. Rotations are exact in full
+precision; they help only because the numbers are later quantized ([10](10-quantum-gates-tensor-networks-and-evolution.md)).
 
 ## 9. Near-term experiment queue
 
@@ -156,6 +178,11 @@ None of these claims a quantum speed-up. Classical hardware gets no Grover speed
 | 8 | D19: CRDT board fuzz (two writers, 1,000 operations) | Identical state in every interleaving | Proposed |
 | 9 | EV-1: evolved scheduler weights replayed offline | Lower p95 wait and fewer misroutes than the hand-set weights on a held-out trace; proposal only | Research target |
 | 10 | D4: 49:15 split vs 46:18 | +10 % aggregate with 4 sessions; greedy-token parity | Proposed |
+| 11 (Pass 6, first) | D23: adaptive event batching against a fake gateway with 100 ms delay | Per-job tok/s ≥ 95 % of local decode; hash and count checks pass | Proposed |
+| 12 | D24: ctx buckets with alternating 8000/8192 requests | 1 load instead of N; prompt tokens unchanged | Proposed |
+| 13 | D27: cancel during a 30 s fake prefill | Upstream closed within 1 s | Proposed |
+| 14 | D28: `q8_0` KV with exact accounting on the PC | 2x slots at 8k; parity set unchanged | Proposed |
+| 15 | D30: `BenchmarkRank1024` before and after the snapshot | p99 −2x; golden explain identical; `-race` clean | Proposed |
 
 ### Adding an idea
 
@@ -164,7 +191,7 @@ Record: **problem**, **hypothesis**, **smallest safe experiment**, **baseline**,
 next D-number here and an id on its page. Keep ambitious ideas visible even when their feasibility is unknown, and
 change their label only when the evidence exists.
 
-## 10. Evolve and learn the control plane (EV-1 to EV-4)
+## 10. Evolve and learn the control plane (EV-1 to EV-6)
 
 The AlphaEvolve, AlphaDev, AlphaTensor and AlphaProof results share one pattern: a generator proposes, a hard
 evaluator scores, and only measured winners survive. P2P-AI's control plane has the evaluators already. The
@@ -177,9 +204,11 @@ replay traces.
 | EV-2 | **Learned model eviction** instead of LRU, by imitation of Belady's optimal policy on traces (google-research `cache_replacement`) | Reload count and cold-start latency in replay | research target |
 | EV-3 | **Learned cost model for Auto:** predict tok/s for unmeasured (device, model, format) triples and measure only the top few (AlphaDev's estimator lesson) | Prediction error against Auto confirmations | proposed (follows D6) |
 | EV-4 | **Harness evolution:** OO-Harness-style seams (`format_tool_result`, `manage_context`, `verify_before_finish`) proposed from the experience store's anti-patterns | Project eval set pass rate per failure cluster | research target (MP-5) |
+| EV-5 (Pass 6) | **Mutation-only evolutionary programming** (Fogel) of the `ladder_updown` finite-state machine and spill thresholds; mixed Gaussian/Cauchy steps with 1/5-rule step sizes | Trace replay: pass rate, p95 wait, cost; held-out trace | research target ([10](10-quantum-gates-tensor-networks-and-evolution.md) EVO-1) |
+| EV-6 (Pass 6) | **Evolutionary model merging** (Sakana): opted-in volunteers score merge recipes with forward passes only; recipes travel as digests plus weights | Held-out eval beats both sources; rebuilt digest identical; licence flags | research target ([10](10-quantum-gates-tensor-networks-and-evolution.md) EVO-2) |
 
 **Guardrails, from recursive self-improvement research.**
-* All four stay **proposals**. An evolved weight set or code variant becomes a pull request or a signed config
+* All six stay **proposals**. An evolved weight set or code variant becomes a pull request or a signed config
   proposal that a person reviews (ADR-022: autopilot proposals only).
 * The evaluator, the replay data and the acceptance thresholds are not editable by the proposer.
 * Generated code runs only in the sandbox.

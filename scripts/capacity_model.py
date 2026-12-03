@@ -20,6 +20,10 @@ Commands (all print plain text or Markdown; nothing is written unless --out is g
   strassen    multiplication counts: naive vs Strassen vs AlphaTensor-style, and why decode (GEMV) gains nothing
   golden      benchmark probes needed: grid search vs golden-section (Fibonacci) search
   speculative expected tokens per target pass and speed-up of draft/target speculative decoding, same node vs WAN
+  stream      per-job streaming ceiling of the node's event posts: fixed 8-token batches per round trip vs adaptive
+  kvfmt       KV-cache size and slots per copy for f16, q8_0, q4_0 and rotated 3.5 / 2.5-bit KV (TurboQuant-style)
+  tensor      parameters of a dense matrix vs low-rank vs tensor-train / MPO factorisation (quantum-inspired)
+  prefix      prefill seconds a prefix-affinity route saves per agent step (re-reading the shared prompt)
   report      all of the above as one Markdown page (docs/brainstorm/calculations.md is generated with it)
 
 Inputs / trust boundaries: command-line numbers only (operator, trusted but validated: every numeric argument is
@@ -453,6 +457,113 @@ def spec_table() -> str:
 # ---------------------------------------------------------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------------------------------------------
+# 13. Streaming ceiling of the node -> gateway event path (audit finding, docs/brainstorm/09)
+# ---------------------------------------------------------------------------------------------------------------
+def stream_ceiling(decode_tps: float, rtt_s: float, batch: int = 8) -> float:
+    """Per-job tokens/s the gateway can receive when events are posted synchronously, one at a time.
+
+    executor.go flushes at most `batch` tokens per event and node.go postEvent waits for each POST to finish before
+    the stream callback reads on, so one batch takes max(batch / decode, rtt): rate = min(decode, batch / rtt).
+    """
+    check_range("decode_tps", decode_tps, 0.01, 1e6)
+    check_range("rtt_s", rtt_s, 1e-5, 10)
+    if batch < 1:
+        raise ValueError("batch must be at least 1")
+    return min(decode_tps, batch / rtt_s)
+
+
+def stream_table() -> str:
+    devs = [("ddr5-5600-2ch", "CPU DDR5"), ("rtx3060-12gb", "RTX 3060"), ("rx7900xt-20gb", "RX 7900 XT"),
+            ("rtx4090-24gb", "RTX 4090")]
+    a = ARCHS["qwen2.5:7b"]
+    dec = [decode_tps_upper(a, "q4_k_m", DEVICES[d], ctx=2048) for d, _ in devs]
+    rows = ["| Round trip node -> gateway | " + " | ".join(f"{n} ({t:.0f} tok/s)" for (_, n), t in zip(devs, dec)) +
+            " | adaptive batching (any device) |",
+            "|---:|" + "---:|" * (len(devs) + 1)]
+    for rtt_ms in (1, 20, 50, 100, 150, 250):
+        cells = [f"{stream_ceiling(t, rtt_ms / 1000):.0f}" for t in dec]
+        rows.append(f"| {rtt_ms} ms | " + " | ".join(cells) + " | full decode rate |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 14. KV-cache formats, including rotation-based ~3.5 / 2.5-bit KV (docs/brainstorm/10)
+# ---------------------------------------------------------------------------------------------------------------
+KV_FORMATS = (("f16", 16.0), ("q8_0", 8.5), ("q4_0", 4.5), ("rotated 3.5-bit", 3.5), ("rotated 2.5-bit", 2.5))
+
+
+def kv_slots(a: Arch, weight_fmt: str, budget_gb: float, ctx: int, kv_bits: float) -> int:
+    """Context slots of ctx tokens that fit next to one copy of the weights in budget_gb."""
+    free = budget_gb - weights_gb(a, weight_fmt)
+    per = ctx * kv_bytes_per_token(a, kv_bits) / GB
+    return int(max(0.0, free) // per) if per > 0 else 0
+
+
+def kvfmt_table(model="llama3.1:8b", weight_fmt="q4_k_m", budget_gb=24 * 0.9, ctx=32768) -> str:
+    a = ARCHS[model]
+    rows = [f"| KV format ({model}, {ctx} ctx) | bits/value | KV per slot | slots of {ctx} on one {weight_fmt} copy in "
+            f"{budget_gb:.1f} GB | vs f16 |",
+            "|---|---:|---:|---:|---:|"]
+    base = kv_slots(a, weight_fmt, budget_gb, ctx, 16.0)
+    for name, bits in KV_FORMATS:
+        gb = ctx * kv_bytes_per_token(a, bits) / GB
+        n = kv_slots(a, weight_fmt, budget_gb, ctx, bits)
+        rows.append(f"| {name} | {bits:g} | {gb:.2f} GB | {n} | {n / base:.1f}x |" if base else
+                    f"| {name} | {bits:g} | {gb:.2f} GB | {n} | - |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 15. Tensor-train / matrix product operator parameter counts (quantum-inspired compression, docs/brainstorm/10)
+# ---------------------------------------------------------------------------------------------------------------
+def tt_params(d: int, cores: int, bond: int) -> int:
+    """Parameters of a d x d matrix written as a tensor train (MPO) of `cores` cores with bond dimension `bond`.
+
+    The row and column index are each split into `cores` factors of n = d ** (1/cores); core i holds
+    r_(i-1) * n * n * r_i numbers with r_0 = r_cores = 1 and every inner rank = bond (ranks are capped by what the
+    unfolding allows, min(n^(2i), n^(2(cores-i))), as an exact SVD would).
+    """
+    if cores < 2:
+        raise ValueError("cores must be at least 2")
+    n = round(d ** (1 / cores))
+    if n ** cores != d:
+        raise ValueError("d must be a perfect power of cores")
+    ranks = [1] + [min(bond, (n * n) ** i, (n * n) ** (cores - i)) for i in range(1, cores)] + [1]
+    return sum(ranks[i] * n * n * ranks[i + 1] for i in range(cores))
+
+
+def tensor_table(d=4096, cores=4) -> str:
+    dense = d * d
+    rows = [f"| Bond dimension chi | low-rank (2 x d x chi) | tensor train, {cores} cores | TT vs dense {d}x{d} |",
+            "|---:|---:|---:|---:|"]
+    for chi in (16, 64, 128, 256, 512):
+        lr = 2 * d * chi
+        tt = tt_params(d, cores, chi)
+        rows.append(f"| {chi} | {lr:,} ({dense / lr:.0f}x smaller) | {tt:,} | {dense / tt:.1f}x smaller |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 16. Prefix-affinity routing: prefill avoided per agent step (docs/brainstorm/09, 10)
+# ---------------------------------------------------------------------------------------------------------------
+def prefill_tps(a: Arch, dev: str, efficiency: float = 0.4) -> float:
+    """Compute-bound prefill tokens/s: 2 FLOPs per active weight per token at `efficiency` of the FP16 peak."""
+    check_range("efficiency", efficiency, 0.01, 1.0)
+    return TFLOPS[dev] * 1e12 * efficiency / (2 * a.active_b * 1e9)
+
+
+def prefix_table(model="qwen2.5:7b") -> str:
+    a = ARCHS[model]
+    devs = ["ddr5-5600-2ch", "rtx3060-12gb", "rx7900xt-20gb", "rtx4090-24gb"]
+    rows = [f"| Shared prefix re-read ({model}) | " + " | ".join(f"{d} ({prefill_tps(a, d):.0f} tok/s)" for d in devs) + " |",
+            "|---:|" + "---:|" * len(devs)]
+    for pre in (2048, 8192, 32768):
+        rows.append(f"| {pre} tokens | " + " | ".join(f"{pre / prefill_tps(a, d):.1f} s" for d in devs) + " |")
+    return "\n".join(rows)
+
+
 def report() -> str:
     parts = [
         "# Capacity calculations for the P2P-AI brainstorm",
@@ -539,6 +650,38 @@ def report() -> str:
         "",
         spec_table(),
         "",
+        "## 13. Streaming ceiling of the node's event posts (audit finding)",
+        "",
+        "`executor.go` sends at most 8 tokens per `token` event and `node.go` `postEvent` waits for each HTTPS POST",
+        "before the stream callback continues, so a job can stream at most `min(decode, 8 / round trip)` tok/s to the",
+        "gateway. Adaptive batching (send everything pending while one post is in flight) removes the cap. Decode",
+        "rates are qwen2.5:7b Q4_K_M upper bounds from section 2.",
+        "",
+        stream_table(),
+        "",
+        "## 14. KV-cache formats, including rotation-based ~3.5 / 2.5-bit KV",
+        "",
+        "f16, q8_0 and q4_0 are what Ollama's `OLLAMA_KV_CACHE_TYPE` offers. The rotated rows model a TurboQuant-style",
+        "cache (random rotation, per-coordinate scalar quantizer, 1-bit residual sketch; Zandieh et al., arXiv",
+        "2504.19874), which reports quality neutrality at 3.5 bits per channel; it is not in Ollama.",
+        "",
+        kvfmt_table(),
+        "",
+        "## 15. Tensor-train (MPO) factorisation versus a dense 4096 x 4096 matrix",
+        "",
+        "Counts only. How much quality survives depends on how fast the singular values fall and needs a healing",
+        "fine-tune (CompactifAI, arXiv 2401.14109, reports 70 % fewer parameters on LlaMA-2 7B with a 2-3 % accuracy",
+        "drop). Not every layer tolerates it; the converter must measure per layer.",
+        "",
+        tensor_table(),
+        "",
+        "## 16. Prefix-affinity routing: prefill a node avoids by keeping a conversation's prefix",
+        "",
+        "Compute-bound prefill at 40 % of the FP16 peak. An agent loop resends its whole history every step; when the",
+        "next step lands on a node that already holds the prefix in its KV cache, these seconds are skipped.",
+        "",
+        prefix_table(),
+        "",
     ]
     return "\n".join(parts)
 
@@ -555,6 +698,10 @@ COMMANDS = {
     "strassen": lambda a: strassen_table(),
     "golden": lambda a: golden_table(),
     "speculative": lambda a: spec_table(),
+    "stream": lambda a: stream_table(),
+    "kvfmt": lambda a: kvfmt_table(budget_gb=a.budget, ctx=a.ctx),
+    "tensor": lambda a: tensor_table(),
+    "prefix": lambda a: prefix_table(),
     "report": lambda a: report(),
 }
 

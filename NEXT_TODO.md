@@ -1,7 +1,7 @@
 # P2P-AI — Master Engineering TODO and Test Plan
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
-**Last reconciled:** **2026-12-03** (Pass 5 brainstorm follow-ups added in section 9.1; earlier reconciliation **2026-12-02**) (reconciled against [docs/MASTER-TODO.md](docs/MASTER-TODO.md), [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-025`–`ADR-039`), and 1,548 archived snapshots in [HistoryTest/README.md](HistoryTest/README.md); originally drafted `2026-11-04`–`2026-11-08`).
+**Last reconciled:** **2026-12-03** (Pass 5 and Pass 6 brainstorm follow-ups added in sections 9.1 and 9.1.1; earlier reconciliation **2026-12-02**) (reconciled against [docs/MASTER-TODO.md](docs/MASTER-TODO.md), [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-025`–`ADR-039`), and 1,548 archived snapshots in [HistoryTest/README.md](HistoryTest/README.md); originally drafted `2026-11-04`–`2026-11-08`).
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](P2P-AI-Distributed/CPP/docs/TODO.md), [sharded inference design](P2P-AI-Distributed/CPP/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **2026-12-02 Reconciliation Banner (ADR-025 / ADR-027 / ADR-031 / ADR-034 / ADR-038 / ADR-039):**
@@ -522,6 +522,15 @@ Mirrors [docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 16. Design: [docs/bra
 - [ ] Remaining queue items (D9, D14, D17, D22, D19, EV-1, D4) after the first three report.
 - [x] P2P-AI-Private exists (ADR-032 phase 3 merged there 2026-11-21; confirmed 2026-12-03).
 - [ ] RS-1 (public) then RS-2 (private: `cmd/master-gateway` + admin frontend skeleton); history and secrets scan (RS-5) before the public switch.
+
+### 9.1.1 Pass 6 follow-ups (2026-12-03, all proposed)
+
+Mirrors MASTER-TODO section 16.1. Source audit: [docs/brainstorm/09-source-audit-hot-path.md](docs/brainstorm/09-source-audit-hot-path.md).
+
+- [ ] Maintainer decision on proposed ADR-046 to ADR-049.
+- [ ] Node hot path first (queue 11-13): adaptive event batching (A1), ctx buckets (A2), cancel reaches prefill (A9), each with its fake-gateway test.
+- [ ] `q8_0` KV with exact accounting on the PC (D28, queue 14).
+- [ ] `BenchmarkRank1024`, then the registry facade (R-1) and the routing snapshot (R-2) (queue 15).
 
 ## 10. Completion tracking and evidence format
 

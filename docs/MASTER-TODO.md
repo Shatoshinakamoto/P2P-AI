@@ -298,7 +298,7 @@ Open items of the design records written after this list was first made. Each de
 
 ## 16. Pass 5 brainstorm (proposed ADR-040 to ADR-045, 2026-12-03)
 
-All Proposed. Nothing is built. Detail and experiments: [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md). Numbers: `scripts/capacity_model.py` ([command page](commands/capacity-model.md); 27 tests).
+All Proposed. Nothing is built. Detail and experiments: [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md). Numbers: `scripts/capacity_model.py` ([command page](commands/capacity-model.md); 27 tests in Pass 5, 32 after Pass 6).
 
 - [ ] Maintainer review: accept, change or reject ADR-040 (Auto/UMD), ADR-041 (NEXUS engine classes and routing), ADR-042 (auto-clustering), ADR-043 (repo split, admin scopes), ADR-044 (tool-only orchestrators, sync fabric) and ADR-045 (routing profiles).
 - [ ] D2 / RT-2: node-reported `kv_bytes_per_token` used by the gateway, replacing the fixed rule, which is 0.63x to 4.91x off at 32k (experiment 1 in the queue).
@@ -313,6 +313,22 @@ All Proposed. Nothing is built. Detail and experiments: [brainstorm/Brainstormed
 - [x] P2P-AI-Private repository exists (holds ADR-032 phase 3, P2P-AI-Private #1, 2026-11-21; confirmed by the maintainer 2026-12-03).
 - [ ] RS-2: in P2P-AI-Private, `cmd/master-gateway` on the RS-1 extension package and the admin frontend skeleton (after RS-1 in the public repo). Needs the Arena GitHub integration to have access to P2P-AI-Private, or the work done there directly.
 - [ ] RS-5: history and secrets scan before P2P-AI goes public.
+
+### 16.1 Pass 6 (proposed ADR-046 to ADR-049, 2026-12-03)
+
+Source audit and designs: [brainstorm/09](brainstorm/09-source-audit-hot-path.md), [10](brainstorm/10-quantum-gates-tensor-networks-and-evolution.md), [11](brainstorm/11-restructure-registry-snapshot-and-packages.md). `capacity_model.py` now has 32 tests.
+
+- [ ] Maintainer review of ADR-046 (streaming and ctx hygiene), ADR-047 (bandwidth-normalised score, tier spill), ADR-048 (prefix affinity) and ADR-049 (registry snapshot, package seams).
+- [ ] D23 / A1: one sender goroutine per job with adaptive batching; fake gateway with 100 ms delay reaches ≥ 95 % of local decode.
+- [ ] D24 / A2: `num_ctx` buckets and ctx affinity; alternating 8000/8192 requests cause one load.
+- [ ] D27 / A9: per-job context into `Ollama.Stream`; cancel during prefill closes the upstream request within 1 s.
+- [ ] A6: send `result_gzip_b64` only on request.
+- [ ] A7: `setup.sh` writes `max_concurrent_jobs` from the same profile value as `OLLAMA_NUM_PARALLEL`.
+- [ ] D25 / A3, A4: `B_eff` speed score; `GATEWAY_TIER_SPILL_SEC` (default off) after a trace replay.
+- [ ] D26 / ADR-048: prefix-affinity routing on a replayed agent run (prefill tokens −50 %).
+- [ ] D28: `q8_0` KV with D2 accounting where the parity set holds; rotated 3.5-bit KV in NEXUS as a research target.
+- [ ] D30 / ADR-049: `BenchmarkRank1024`, then R-1 (facade + CI grep guard), R-2 (snapshot), R-3 (package seams).
+- [ ] EV-5, EV-6: offline mutation-only EP for routing FSMs; opt-in merge-recipe evaluation (research targets, proposals only).
 
 ## Verification protocol (manual while Actions minutes are unavailable)
 

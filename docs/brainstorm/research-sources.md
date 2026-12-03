@@ -64,3 +64,20 @@ speed-up claim**.
 | BitNet b1.58 2B4T technical report (Ma, Wang, Huang et al., arXiv 2504.12285) | — | Native ternary training (absmean weights, 8-bit absmax activations); 0.4 GB non-embedding memory; beats INT4-PTQ Qwen2.5-1.5B on their benchmarks; standard `transformers` gives no speed gain without special kernels | [01](01-runtime-math-and-throughput.md) RT-3 item 5 |
 | "The Mamba in the Llama" (Wang et al., NeurIPS 2024, arXiv 2408.15237) | — | Distil a transformer into a hybrid Mamba that keeps a quarter of its attention layers; speculative decoding for hybrids at 1.6 to 1.9x | [01](01-runtime-math-and-throughput.md) RT-3, RT-8 |
 | Speculative decoding (Leviathan et al. 2023) | — | `E[tokens per pass] = (1 − α^(k+1)) / (1 − α)` | calculations.md section 12 |
+
+## Pass 6 sources (2026-12-03)
+
+| Source | Takeaway | Used in |
+|---|---|---|
+| Microsoft Quantum: single-qubit gates, universal gate sets, multi-qubit gates, circuits (re-read in depth) | Pauli gates are 180° rotations; H maps `|0⟩` to the equator; S and T are phase gates; {H, S, T, CNOT} and {Toffoli, H} are universal; a Bell state is H then CNOT; measurement turns quantum wires into classical bits | [10](10-quantum-gates-tensor-networks-and-evolution.md) QG-1 to QG-7 |
+| Wikipedia, *Evolutionary programming* | Fogel (1960s): finite-state machines evolved by mutation only; Gaussian, then Cauchy ("fast EP") and Lévy mutation; self-adaptive step sizes | [10](10-quantum-gates-tensor-networks-and-evolution.md) EVO-1, Brainstormed.md EV-5 |
+| TurboQuant (Zandieh, Daliri, Hadian, Mirrokni; arXiv 2504.19874, ICLR 2026) | Random rotation, a Lloyd-Max scalar codebook and a 1-bit QJL residual; quality neutral at 3.5 bits per channel, small loss at 2.5; no calibration. LongBench on Llama-3.1-8B 50.06 = FP16; needle-in-a-haystack 0.997. Merged into vLLM (PR 38479) | [10](10-quantum-gates-tensor-networks-and-evolution.md) QG-1, calculations.md §14 |
+| SpinQuant (Liu et al., arXiv 2405.16406) and QuaRot (Ashkboos et al.) | Rotations remove outliers before 4-bit quantization. Random rotations vary by up to 13 points, so learned ones help: LLaMA-3 70B W4A4KV4 averages 41.3 (QuaRot) vs 70.1 (SpinQuant). QuIP# also uses Hadamard incoherence | [10](10-quantum-gates-tensor-networks-and-evolution.md) QG-1 |
+| CompactifAI (Tomut et al., arXiv 2401.14109) | MPO by sequential SVD truncated at bond dimension χ, plus a healing retrain: LlaMA-2 7B to 2.1B parameters, 93 % less memory with int4, 2–3 % accuracy drop (MMLU 46.41 → 44.16); deeper layers compress better | [10](10-quantum-gates-tensor-networks-and-evolution.md) QG-2, calculations.md §15 |
+| Evolutionary Optimization of Model Merging Recipes (Akiba et al., Sakana AI; arXiv 2403.13187) | Evolution over parameter space (TIES/DARE with CMA-ES) and data-flow space (layer order); EvoLLM-JP 7B scores 52.0 on MGSM-JA where no source scores above 30.0; no gradient training | [10](10-quantum-gates-tensor-networks-and-evolution.md) EVO-2, EV-6 |
+| SGLang RadixAttention (Zheng et al., arXiv 2312.07104); vLLM automatic prefix caching | A radix tree of cached prefixes with LRU eviction (up to 6.4x throughput on multi-call workloads); vLLM hashes 16-token blocks | [09](09-source-audit-hot-path.md) §6, [10](10-quantum-gates-tensor-networks-and-evolution.md) QG-5, ADR-048 |
+| Johnson–Lindenstrauss lemma | Random projections preserve distances within 1 ± ε at `k = O(log n / ε²)`; 1-bit sketches keep unbiased inner products (QJL) | [10](10-quantum-gates-tensor-networks-and-evolution.md) section 10 |
+| The P2P-AI source itself (commit e5e7b4e) | Line-level audit of `executor.go`, `node.go`, `ollama.go`, `config.go`, `node_attach.go`, `scheduler.go`, `server.go`, `options.go`; package and lock counts for the gateway | [09](09-source-audit-hot-path.md), [11](11-restructure-registry-snapshot-and-packages.md) |
+
+Claims not used, because they could not be traced to a primary source: speed-up figures for TurboQuant on consumer
+GPUs from secondary blogs, and Ollama or llama.cpp support for rotated KV.

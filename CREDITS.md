@@ -45,6 +45,15 @@ trademarks of their owners, and none of them endorses P2P-AI.
   * CRDTs (Shapiro et al. 2011).
   * Hybrid logical clocks (Kulkarni et al. 2014).
   * Merkle trees (Merkle 1987).
+* **Pass 6 research** (ideas and numbers only, no code used):
+  * TurboQuant (Zandieh, Daliri, Hadian, Mirrokni, ICLR 2026), behind rotated low-bit KV in brainstorm 10.
+  * SpinQuant (Liu et al. 2024), QuaRot (Ashkboos et al. 2024) and QuIP# (Tseng et al. 2024), behind rotation
+    before quantization.
+  * CompactifAI (Tomut et al. 2024), behind tensor-network (MPO) compression.
+  * Evolutionary model merging (Akiba et al., Sakana AI, 2024/2025), behind EVO-2.
+  * Evolutionary programming (L. J. Fogel, 1960s, and later fast-EP work), behind EVO-1.
+  * SGLang RadixAttention (Zheng et al. 2024) and vLLM automatic prefix caching (vLLM project, Apache-2.0),
+    behind prefix-affinity routing.
 * **Microsoft Azure Quantum concept pages**: superposition, interference, algorithms, error correction and the
   others. They are background for the classical "quantum mimicry" mapping in 01, which claims no quantum
   speed-up.

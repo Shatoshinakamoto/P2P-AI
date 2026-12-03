@@ -1,3 +1,31 @@
+## 2026-12-03 - Pass 6: Brainstorm deepened (hot-path source audit, rotation/tensor-network compression, evolution, restructure)
+
+### Added
+- [brainstorm/09-source-audit-hot-path.md](brainstorm/09-source-audit-hot-path.md): a line-level audit of the stream, ctx, scheduler and cancel paths.
+  - The findings, A1 to A9, include:
+    - streaming capped at 8 tokens per round trip (80 tok/s at 100 ms);
+    - `num_ctx` reload thrash;
+    - a mixed-model speed score and a tier-first sort;
+    - the scheduler's serial section;
+    - a duplicate result copy;
+    - cancel not reaching prefill.
+  - Also on the page: prefix-affinity routing and a measurement plan.
+- [brainstorm/10-quantum-gates-tensor-networks-and-evolution.md](brainstorm/10-quantum-gates-tensor-networks-and-evolution.md): QG-1 to QG-7, EVO-1 and EVO-2.
+  - Hadamard and rotation quantization (QuaRot, SpinQuant, TurboQuant KV).
+  - MPO / tensor-train compression (CompactifAI).
+  - A closed operation set for the UMD.
+  - Exact session migration.
+  - Mutation-only evolutionary programming, and evolutionary model merging (Sakana).
+- [brainstorm/11-restructure-registry-snapshot-and-packages.md](brainstorm/11-restructure-registry-snapshot-and-packages.md): the restructure, with measured package and lock counts.
+  - A registry facade and a copy-on-write routing snapshot.
+  - Package seams so that P2P-AI-Private imports the public module.
+  - A node `jobstream` type.
+- `scripts/capacity_model.py`: new commands `stream`, `kvfmt`, `tensor` and `prefix`, and report sections 13 to 16.
+  - Tests now number 32.
+  - [calculations.md](brainstorm/calculations.md) was regenerated, and the [command page](commands/capacity-model.md) updated.
+- ADR-046 to ADR-049 (Proposed) in [DECISIONS.md](DECISIONS.md): streaming and ctx hygiene, the bandwidth-normalised score with tier spill, prefix affinity, and the registry snapshot with package seams.
+- Brainstormed.md: D23 to D30, EV-5 and EV-6, and experiment queue rows 11 to 15. Research sources and CREDITS were extended.
+
 ## 2026-12-03 - Pass 5: Deep-research brainstorm for P2P-AI (runtime math, Auto, NEXUS routing, auto-clustering, repo split, sync, private frontend)
 
 ### Added
