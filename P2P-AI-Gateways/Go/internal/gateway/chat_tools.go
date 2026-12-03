@@ -47,7 +47,7 @@ func (g *Gateway) chatWithTools(w http.ResponseWriter, r *http.Request, k *APIKe
 	}
 	for key := range opt {
 		switch key {
-		case "project_id", "tools", "max_steps", "max_tool_calls", "context":
+		case "project_id", "tools", "max_steps", "max_tool_calls", "context", "model_engine":
 		default:
 			return bad("unknown p2p field " + safeField(key))
 		}
@@ -84,6 +84,9 @@ func (g *Gateway) chatWithTools(w http.ResponseWriter, r *http.Request, k *APIKe
 	}
 	if v, present := opt["max_tool_calls"]; present {
 		run["max_tool_calls"] = v // validated by startRunFromBody
+	}
+	if v, present := opt["model_engine"]; present {
+		run["model_engine"] = v // validated by startRunFromBody (ADR-038 E2)
 	}
 	if v, present := b["temperature"]; present {
 		run["temperature"] = v
@@ -122,6 +125,12 @@ func (g *Gateway) chatToolAnswer(w http.ResponseWriter, p string, run *agentRun)
 		return newErr(502, "the tool run did not finish: "+run.State+" ("+run.Error+")", "tool_run_failed")
 	}
 	extra := Map{"run_id": run.ID, "steps": run.Steps, "tool_calls": run.ToolCalls}
+	if run.ModelEngine != "" {
+		extra["model_engine"] = run.ModelEngine
+	}
+	if run.ServedEngine != "" {
+		extra["served_model_engine"] = run.ServedEngine
+	}
 	if p == "/api/chat" {
 		return ok(w, Map{"model": run.Model, "created_at": time.Now().UTC().Format(time.RFC3339Nano),
 			"message": Map{"role": "assistant", "content": run.Result}, "done": true, "done_reason": "stop",

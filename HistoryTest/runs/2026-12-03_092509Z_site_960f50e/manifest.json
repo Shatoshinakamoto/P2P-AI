@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b171dbca906c4830a1129eaa48da130430fe941bacf5616d015dbb49a2bbf65d",
+   "size": 1332
+  },
+  "command.txt": {
+   "sha256": "fc6670bc79da3cf50d02a0758d26386bb6769066fd3eb7cc15b5801c8c2074cc",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "f74771892207bd4e8a174becc5efa11b06ea8f7657e8454164e9703c6d339f1e",
+   "size": 165
+  },
+  "logs/output.log": {
+   "sha256": "2e5fd79a690fcad78d52914f959fe544a5dd873e2d57317d349406e9aa691572",
+   "size": 64
+  },
+  "results/summary.txt": {
+   "sha256": "359f55ae3b218401f4eac0fc1d56e670bc023f8cdccdb2487975ec9cba4b2d65",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9e22690915a1e47909d5a3687fa4e91afaacf1010beae9b3e650d33b4f1fb415",
+  "run_id": "2026-12-03_092240Z_nexus-tool-savings_960f50e"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "960f50e1611ef82185b649cd14bbe84c77f66f4f",
+  "count_unit": "",
+  "date_utc": "2026-12-03T09:25:09Z",
+  "dirty": true,
+  "duration_s": 23.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_092509Z_site_960f50e",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "site",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

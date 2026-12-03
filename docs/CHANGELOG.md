@@ -1,3 +1,13 @@
+## 2026-12-03 - Pass 4: Gateway tool loops on NEXUS nodes & real PC token-savings measurement (ADR-038 Phase E2)
+
+### Added
+- **Real `prompt_eval_count` propagation (`P2P-AI-Nodes/Go/internal/node/executor.go`, `P2P-AI-Gateways/Go/internal/gateway/node_attach.go`)**: Go nodes now forward bounded whole-integer `prompt_eval_count` (`[0, 1e9]`, `CWE-20`) from Ollama / `nexus-proxy` in their `completed` events; gateway `chatChunk` adopts valid positive counts (`[1, 1e9]`) so agent/chat tool metering reflects real NEXUS ToolCard + Data Airlock prompt tokens (fallback estimate also includes serialized `tools` bytes).
+- **Tool-loop `model_engine` selection & automatic `nexus-proxy` cluster preference (`P2P-AI-Gateways/Go/internal/gateway/{server.go,agent_runs.go,agent_runs_api.go,agent_runs_exec.go,chat_tools.go}`)**:
+  - Optional `model_engine` (`"any"` default, `"nexus-proxy"`, `"ollama"`; `400 invalid_request` otherwise) on `/v1/agents/runs` and `/v1/chat/completions` (`p2p.model_engine`).
+  - Automatic cluster-tier `nexus-proxy` preference (`preferNexusInCluster`) for tool-bearing runs (`len(tools) > 0`) strictly after `NIST AC-4` trust and origin filtering; run views, `inference.completed` events, and `p2p` responses report `served_model_engine` (`"nexus-proxy"`, `"ollama"`, or `"mixed"`, never node names — `CWE-200`).
+  - Added `P2P-AI-Gateways/Go/internal/gateway/nexus_tool_loop_test.go`, `scripts/measure_nexus_tool_savings.py`, and [features/nexus-tool-loop.md](features/nexus-tool-loop.md).
+- **Real PC token-savings measurement (`HistoryTest/runs/2026-12-03_092240Z_nexus-tool-savings_960f50e`)**: On live local Ollama fronted by release `nexus-proxy --profile p2p-ai` (`v0.1.0`, 14 `fs-workspace` tools + ~6 KiB `read_file` tool result), Step 2 prompt tokens dropped by **81.19%** (`3,322` -> `625`) on `llama3.2:1b` (**51.77%** 2-step net reduction) and **66.14%** (`4,841` -> `1,639`) on `qwen2.5:3b` (**47.34%** 2-step net reduction). Full gateway tests (`2026-12-03_091854Z_gateway-go_960f50e`) and node E2 tests (`2026-12-03_092239Z_node-go_960f50e`) passed.
+
 ## 2026-12-02 - Pass 3: `NEXT_TODO.md`, `MASTER-TODO.md`, and C++ `M0`–`M8` reconciliation + Windows Go archived verification
 
 ### Changed

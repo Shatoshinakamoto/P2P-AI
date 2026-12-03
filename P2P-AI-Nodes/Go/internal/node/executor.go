@@ -387,18 +387,26 @@ var backendTimingFields = [...]string{"load_duration", "prompt_eval_duration", "
 // maxTimingNs is 2^53-1, the largest whole number every node and gateway language holds exactly.
 const maxTimingNs = 1<<53 - 1
 
-// addBackendTimings copies the backend timings from Ollama's final (done) chunk into the completed
-// event ev, as integers. final may be nil (the stream ended without a final chunk): nothing is added.
+// maxPromptEvalCount caps the reported prompt token count forwarded from the backend (CWE-20).
+const maxPromptEvalCount = 1e9
+
+// addBackendTimings copies the backend timings (and prompt_eval_count, ADR-038 E2) from Ollama's
+// final (done) chunk into the completed event ev, as integers. final may be nil (the stream ended
+// without a final chunk): nothing is added.
 //
-// SECURITY: the backend's answer is input, so a field is copied only when it is a whole number in
-// [0, 2^53-1]; anything else (negative, fractional, too large, a string, a boolean) is left out rather
-// than clamped or guessed (CWE-20). The gateway range-checks the values again.
+// SECURITY: the backend's answer is input, so each field is copied only when it is a whole number
+// in its valid range ([0, 2^53-1] for timings, [0, 1e9] for prompt_eval_count); anything else
+// (negative, fractional, too large, a string, a boolean) is left out rather than clamped or
+// guessed (CWE-20). The gateway range-checks the values again.
 func addBackendTimings(ev, final map[string]any) {
 	for _, f := range backendTimingFields {
 		v, ok := final[f].(float64)
 		if ok && v >= 0 && v <= maxTimingNs && v == math.Trunc(v) {
 			ev[f] = int64(v)
 		}
+	}
+	if v, ok := final["prompt_eval_count"].(float64); ok && v >= 0 && v <= maxPromptEvalCount && v == math.Trunc(v) {
+		ev["prompt_eval_count"] = int64(v)
 	}
 }
 

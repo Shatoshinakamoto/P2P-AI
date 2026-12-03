@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b829ab86cac69e4c35d89ae93ccc9ff47cbf4f1381a0d828c0571431a48a7596",
+   "size": 1387
+  },
+  "command.txt": {
+   "sha256": "e3ec078cee3ce4c79a0251cbba7659efe538b08afb34c18130c83cae80c40bd1",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "0594ad227463779816eb1c1da09136eb8e6099d2b62dc527d0ba2934ac28543c",
+   "size": 179
+  },
+  "logs/output.log": {
+   "sha256": "20851585fcad2c20fd8ef2329966fbcac57c9cb9ed1f01c389c872b7b95278e5",
+   "size": 1228
+  },
+  "results/summary.txt": {
+   "sha256": "1fa0e3f1f1cb05e7959e9ed90dc73929d84dfe713c941c4f82b0256ad11169f7",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba3a095f605a936f5574ea391a3c2ae35c2cbc924735a41db8b4af1e5bb23109",
+  "run_id": "2026-12-03_092239Z_node-go_960f50e"
+ },
+ "run": {
+  "area": "nexus-tool-savings",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "960f50e1611ef82185b649cd14bbe84c77f66f4f",
+  "count_unit": "",
+  "date_utc": "2026-12-03T09:22:40Z",
+  "dirty": true,
+  "duration_s": 2.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_092240Z_nexus-tool-savings_960f50e",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-tool-savings",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

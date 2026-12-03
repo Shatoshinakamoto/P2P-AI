@@ -61,6 +61,9 @@ type job struct {
 	// Trust is the level the request required (trust.go). The owner sees the level, never
 	// which node served it (CWE-200).
 	Trust string
+	// ModelEngine is the serving node's validated model_engine ("nexus-proxy", "ollama", or ""),
+	// recorded on serve for ADR-038 E2 metering. Only the engine kind, never node identity (CWE-200).
+	ModelEngine string
 	// Origin is "" for an ordinary request and originPublicNetwork for one that came from the
 	// public network (federation_member.go in open mode); it picks the node filter and the signed
 	// command origin (node_attach.go dispatchOrigin).
@@ -2386,6 +2389,7 @@ func contextTokens(opts Map) int {
 func (g *Gateway) served(j *job, l *NodeLease) {
 	g.mu.Lock()
 	j.Tier = l.n.Cluster
+	j.ModelEngine = l.n.ModelEngine
 	j.Schedule = l.Why
 	g.mu.Unlock()
 }

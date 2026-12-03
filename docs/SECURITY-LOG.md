@@ -1,3 +1,12 @@
+## 2026-12-03 — Pass 4: Gateway tool loops on NEXUS nodes (`ADR-038 Phase E2`) bounds, trust invariance, and least disclosure
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-400, CWE-522, CWE-532, CWE-636, CWE-798, CWE-918
+- **Severity:** none (new Phase E2 capabilities built with fail-closed controls)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/executor.go`, `P2P-AI-Gateways/Go/internal/gateway/{node_attach.go,server.go,agent_runs.go,agent_runs_api.go,agent_runs_exec.go,chat_tools.go,nexus_tool_loop_test.go}`, `scripts/measure_nexus_tool_savings.py`, `docs/features/nexus-tool-loop.md`
+- **What changed:** Forwarded `prompt_eval_count` from nodes strictly validated as whole integers in `[0, 1e9]` (`executor.go`) and `[1, 1e9]` (`node_attach.go`, `CWE-20`); allow-listed `model_engine` (`"any"`, `"nexus-proxy"`, `"ollama"`, `400 invalid_request` on any other value); enforced `filterNodesByEngine` and `preferNexusInCluster` strictly **after** `g.plan(..., need)` (`NIST AC-4`) and origin checks so untrusted `nexus-proxy` nodes can never serve higher-trust runs (`CWE-636`); kept write-tool `pending_approval` confirmation invariant (`NIST AC-3`, `OWASP LLM06`); exposed only engine kind (`"nexus-proxy"`, `"ollama"`, `"mixed"`) as `served_model_engine`, never node names (`CWE-200`); and built `scripts/measure_nexus_tool_savings.py` with loopback-only URL validation (`CWE-918`), no redirects (`CWE-522`), 16 MiB cap (`CWE-400`), temp token cleanup, and zero printed secrets/paths (`CWE-532`/`CWE-798`).
+- **Why it is secure now:** Tool-loop optimization cannot bypass trust boundaries, origin rules, or write-tool approvals, hostile backend token numbers fall back cleanly to gateway estimates, and node identity stays hidden from API callers.
+- **Verification:** Archived Windows PC runs `2026-12-03_091854Z_gateway-go_960f50e` (`5/5` gateway packages PASS, incl. `TestChatChunkPromptEvalCountBounds` & `TestNexusToolLoop*`), `2026-12-03_092239Z_node-go_960f50e` (node E2 timings & nexus tests PASS), and `2026-12-03_092240Z_nexus-tool-savings_960f50e` (real Ollama + `nexus-proxy --profile p2p-ai` PASS).
+
 ## 2026-12-02 — Pass 3 Windows Go gateway/node archived verification and roadmap reconciliation
 - **Type:** verification & documentation reconciliation
 - **CVE / CWE / advisory:** none; CWE-200, CWE-532, CWE-693

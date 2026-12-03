@@ -42,6 +42,7 @@ import (
 	"errors"
 	"log"
 	"maps"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -341,7 +342,7 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			repair = nil
 		}
 		g.agents.emit(id, "inference.started", "", Map{"step": step}, nil)
-		res, jobID, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, stepOptions, format)
+		res, jobID, servedEngine, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, stepOptions, format)
 		if e != nil {
 			g.agentStop(ctx, id, e.code)
 			return
@@ -356,9 +357,15 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 				textual = true
 			}
 		}
-		g.agents.emit(id, "inference.completed", jobID, Map{"step": step, "prompt_tokens": pt, "completion_tokens": ct,
-			"tool_calls": len(raw)}, func(r *agentRun) {
+		evData := Map{"step": step, "prompt_tokens": pt, "completion_tokens": ct, "tool_calls": len(raw)}
+		if servedEngine != "" {
+			evData["model_engine"] = servedEngine
+		}
+		g.agents.emit(id, "inference.completed", jobID, evData, func(r *agentRun) {
 			r.Steps, r.PromptTokens, r.CompletionTokens = step, r.PromptTokens+pt, r.CompletionTokens+ct
+			if servedEngine != "" {
+				r.ServedEngine = recordRunEngine(r.ServedEngine, servedEngine)
+			}
 		})
 		if textual {
 			g.agents.emit(id, "tool.text_calls", "", Map{"step": step, "calls": len(raw)}, nil)
@@ -602,11 +609,72 @@ func (g *Gateway) agentComplete(ctx context.Context, key *APIKey, need Trust, mo
 	return g.completeOnceFormat(ctx, key, need, model, msgs, tools, opts, format, true)
 }
 
+// recordRunEngine aggregates the engine kind across steps of a run (ADR-038 E2):
+// "nexus-proxy", "ollama", or "mixed" if different steps ran on different engine kinds.
+func recordRunEngine(prev, got string) string {
+	switch got {
+	case "nexus-proxy", "ollama":
+	default:
+		return prev
+	}
+	if prev == "" || prev == got {
+		return got
+	}
+	return "mixed"
+}
+
+// preferNexusInCluster stably moves nexus-proxy nodes ahead of plain Ollama nodes within each
+// contiguous cluster tier of finals (ADR-038 E2), so tool-bearing runs automatically benefit from
+// NEXUS ToolCards + Data Airlock without ever crossing trust or cluster-tier boundaries.
+func preferNexusInCluster(finals []*Node) []*Node {
+	if len(finals) < 2 {
+		return finals
+	}
+	out := append([]*Node(nil), finals...)
+	for i := 0; i < len(out); {
+		j := i + 1
+		for j < len(out) && out[j].Cluster == out[i].Cluster {
+			j++
+		}
+		if j-i > 1 {
+			tier := out[i:j]
+			sort.SliceStable(tier, func(a, b int) bool {
+				return tier[a].ModelEngine == "nexus-proxy" && tier[b].ModelEngine != "nexus-proxy"
+			})
+		}
+		i = j
+	}
+	return out
+}
+
+// filterNodesByEngine enforces an explicit model_engine selection ("nexus-proxy" or "ollama",
+// ADR-038 E2). SECURITY: called after g.plan(need) and origin filtering, so it only narrows the
+// eligible set and never widens trust or origin boundaries (NIST AC-4, CWE-636).
+func filterNodesByEngine(finals []*Node, want string) []*Node {
+	if want == "" {
+		return finals
+	}
+	kept := make([]*Node, 0, len(finals))
+	for _, f := range finals {
+		switch want {
+		case "nexus-proxy":
+			if f.ModelEngine == "nexus-proxy" {
+				kept = append(kept, f)
+			}
+		case "ollama":
+			if f.ModelEngine == "ollama" || (f.ModelEngine == "" && !f.Attached) {
+				kept = append(kept, f)
+			}
+		}
+	}
+	return kept
+}
+
 // loggedAgentComplete is agentComplete with log lines that make a stuck model call visible:
 // one when the call starts, one every agentSlowLog while it waits, one when it ends (with its
 // duration and error code). SECURITY: the lines hold the run id, step, model name, counts and
 // codes only: never prompts, answers, tool arguments or keys (CWE-532).
-func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step int, key *APIKey, msgs, defs []Map, opts, format Map) (Map, string, int, int, *apiErr) {
+func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step int, key *APIKey, msgs, defs []Map, opts, format Map) (Map, string, string, int, int, *apiErr) {
 	started := time.Now()
 	log.Printf("agent runs: %s step %d: model call started (model %s, %d messages)", run.ID, step, run.Model, len(msgs))
 	done := make(chan struct{})
@@ -624,14 +692,14 @@ func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step i
 			}
 		}
 	}()
-	res, jobID, pt, ct, e := g.agentComplete(ctx, key, g.agentTrust(run, key), run.Model, msgs, defs, opts, format)
+	res, jobID, servedEngine, pt, ct, e := g.completeOnceEngine(ctx, key, g.agentTrust(run, key), run.Model, run.ModelEngine, msgs, defs, opts, format, true)
 	close(done)
 	code := "ok"
 	if e != nil {
 		code = e.code
 	}
 	log.Printf("agent runs: %s step %d: model call ended after %dms (%s)", run.ID, step, time.Since(started).Milliseconds(), code)
-	return res, jobID, pt, ct, e
+	return res, jobID, servedEngine, pt, ct, e
 }
 
 // completeOnce is agentComplete with a choice: wait for a free slot (wait true, agent runs)
@@ -644,9 +712,17 @@ func (g *Gateway) completeOnce(ctx context.Context, key *APIKey, need Trust, mod
 // completeOnceFormat is completeOnce with an optional JSON Schema for the answer (format; nil = none). Only the
 // repair step of agent runs passes one (agent_repair.go).
 func (g *Gateway) completeOnceFormat(ctx context.Context, key *APIKey, need Trust, model string, msgs, tools []Map, opts, format Map, wait bool) (Map, string, int, int, *apiErr) {
+	res, jid, _, pt, ct, e := g.completeOnceEngine(ctx, key, need, model, "", msgs, tools, opts, format, wait)
+	return res, jid, pt, ct, e
+}
+
+// completeOnceEngine is completeOnceFormat with ADR-038 E2 model_engine filtering ("nexus-proxy",
+// "ollama", or "" for any) and automatic nexus-proxy preference within each cluster tier when
+// tools are present. Returns the winning node's engine kind ("nexus-proxy" or "ollama").
+func (g *Gateway) completeOnceEngine(ctx context.Context, key *APIKey, need Trust, model, enginePref string, msgs, tools []Map, opts, format Map, wait bool) (Map, string, string, int, int, *apiErr) {
 	// SECURITY: the key's model allow-list (CWE-639) and the gateway's output cap (CWE-770).
 	if !key.MayUse(model) {
-		return nil, "", 0, 0, errModelNotFound()
+		return nil, "", "", 0, 0, errModelNotFound()
 	}
 	o := Map{}
 	for k, v := range opts {
@@ -661,10 +737,10 @@ func (g *Gateway) completeOnceFormat(ctx context.Context, key *APIKey, need Trus
 	}
 	if !wait {
 		if e := acquire(); e != nil {
-			return nil, "", 0, 0, e
+			return nil, "", "", 0, 0, e
 		}
 	} else if e := g.agentRetry(ctx, acquire, "overloaded", "concurrency_limit"); e != nil {
-		return nil, "", 0, 0, e
+		return nil, "", "", 0, 0, e
 	}
 	defer release()
 	c := &Canon{Model: model, Messages: msgs, Tools: tools, Options: o, API: "ollama", Format: format}
@@ -673,9 +749,9 @@ func (g *Gateway) completeOnceFormat(ctx context.Context, key *APIKey, need Trus
 		// SECURITY: fail closed, never a lower level (NIST SC-24, CWE-636). As in infer, the
 		// planner is asked again without the filter only to choose the error code.
 		if lower, _ := g.plan(c, g.Cfg.RoutingMode, "", TrustPublic); need != TrustPublic && len(lower) > 0 {
-			return nil, "", 0, 0, errNoEligibleNode()
+			return nil, "", "", 0, 0, errNoEligibleNode()
 		}
-		return nil, "", 0, 0, newErr(503, "no capacity for this model", "no_capacity")
+		return nil, "", "", 0, 0, newErr(503, "no capacity for this model", "no_capacity")
 	}
 	origin := ""
 	if key.ID == fedKeyID {
@@ -692,8 +768,15 @@ func (g *Gateway) completeOnceFormat(ctx context.Context, key *APIKey, need Trus
 			}
 		}
 		if finals = kept; len(finals) == 0 {
-			return nil, "", 0, 0, errNoEligibleNode()
+			return nil, "", "", 0, 0, errNoEligibleNode()
 		}
+	}
+	if enginePref != "" {
+		if finals = filterNodesByEngine(finals, enginePref); len(finals) == 0 {
+			return nil, "", "", 0, 0, errNoEligibleNode()
+		}
+	} else if len(tools) > 0 {
+		finals = preferNexusInCluster(finals)
 	}
 	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: model, State: "running", Stage: "final", Started: time.Now(),
 		Trust: need.String(), Origin: origin}
@@ -701,7 +784,13 @@ func (g *Gateway) completeOnceFormat(ctx context.Context, key *APIKey, need Trus
 	res, e := g.callNonStream(ctx, finals, c.nodeBody(msgs, false, tools, o), j, nil)
 	if e != nil {
 		g.setJobState(j, "failed")
-		return nil, j.ID, 0, 0, e
+		return nil, j.ID, "", 0, 0, e
+	}
+	g.mu.Lock()
+	servedEngine := j.ModelEngine
+	g.mu.Unlock()
+	if servedEngine == "" {
+		servedEngine = "ollama"
 	}
 	msg, _ := res["message"].(Map)
 	p, k := asInt(res["prompt_eval_count"]), asInt(res["eval_count"])
@@ -713,7 +802,7 @@ func (g *Gateway) completeOnceFormat(ctx context.Context, key *APIKey, need Trus
 	}
 	g.Keys.RecordModel(key.ID, model, p, k)
 	g.setJobState(j, "done")
-	return res, j.ID, p, k, nil
+	return res, j.ID, servedEngine, p, k, nil
 }
 
 // agentContextOK reports whether the conversation still fits the run's limits.

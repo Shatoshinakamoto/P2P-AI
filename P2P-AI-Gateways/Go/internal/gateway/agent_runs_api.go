@@ -186,7 +186,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	for key := range body {
 		switch key {
 		case "project_id", "model", "messages", "tools", "bundle", "max_steps", "max_tool_calls", "timeout_s", "approval_timeout_s", "keep_artifacts",
-			"temperature", "max_tokens", "context", "os":
+			"temperature", "max_tokens", "context", "os", "model_engine":
 		default:
 			return nil, bad("unknown field " + safeField(key))
 		}
@@ -342,8 +342,24 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	if EstimateTokens(msgText(msgs)) > g.Cfg.ContextBudgetTokens {
 		return nil, bad("the messages are longer than the gateway's context budget")
 	}
+	modelEngine := ""
+	if v, present := body["model_engine"]; present {
+		s, isStr := v.(string)
+		if !isStr {
+			return nil, bad(`model_engine must be "any", "nexus-proxy" or "ollama"`)
+		}
+		switch s {
+		case "any":
+			modelEngine = ""
+		case "nexus-proxy", "ollama":
+			modelEngine = s
+		default:
+			return nil, bad(`model_engine must be "any", "nexus-proxy" or "ollama"`)
+		}
+	}
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: k.ID, ProjectID: pr.ID, Model: model, Tools: names,
-		State: agentQueued, MaxSteps: steps, MaxToolCalls: budget, TimeoutS: timeout, Trust: trust.String(), CreatedAt: time.Now().Unix()}
+		State: agentQueued, MaxSteps: steps, MaxToolCalls: budget, TimeoutS: timeout, Trust: trust.String(),
+		ModelEngine: modelEngine, CreatedAt: time.Now().Unix()}
 	if asks {
 		run.ApprovalTimeoutS = approval
 	}

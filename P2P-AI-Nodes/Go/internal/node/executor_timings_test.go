@@ -44,6 +44,33 @@ func TestAddBackendTimingsBounds(t *testing.T) {
 	if len(ev) != 0 {
 		t.Fatalf("timings added without a final chunk: %v", ev)
 	}
+
+	// ADR-038 E2: prompt_eval_count is forwarded only when it is a whole number in [0, 1e9] (CWE-20).
+	pecCases := []struct {
+		in   any
+		want any
+	}{
+		{float64(0), int64(0)},
+		{float64(420), int64(420)},
+		{float64(maxPromptEvalCount), int64(maxPromptEvalCount)},
+		{float64(-1), nil},
+		{12.5, nil},
+		{float64(maxPromptEvalCount + 1), nil},
+		{"420", nil},
+		{true, nil},
+		{nil, nil},
+	}
+	for _, c := range pecCases {
+		ev := map[string]any{}
+		addBackendTimings(ev, map[string]any{"prompt_eval_count": c.in})
+		got, ok := ev["prompt_eval_count"]
+		if c.want == nil && ok {
+			t.Fatalf("prompt_eval_count=%v forwarded as %v, want it left out", c.in, got)
+		}
+		if c.want != nil && got != c.want {
+			t.Fatalf("prompt_eval_count=%v forwarded as %v, want %v", c.in, got, c.want)
+		}
+	}
 }
 
 func TestCompletedEventCarriesBackendTimings(t *testing.T) {
@@ -71,11 +98,11 @@ func TestCompletedEventCarriesBackendTimings(t *testing.T) {
 	}
 
 	ol.mu.Lock()
-	ol.Timings = map[string]any{"load_duration": 1500000, "prompt_eval_duration": 2500000, "eval_duration": 3500000}
+	ol.Timings = map[string]any{"load_duration": 1500000, "prompt_eval_duration": 2500000, "eval_duration": 3500000, "prompt_eval_count": 128}
 	ol.mu.Unlock()
 	done := run("jtime", "a b", nil)
 	// The mock gateway decodes the event as JSON, so the integers arrive as float64.
-	for f, want := range map[string]float64{"load_duration": 1500000, "prompt_eval_duration": 2500000, "eval_duration": 3500000} {
+	for f, want := range map[string]float64{"load_duration": 1500000, "prompt_eval_duration": 2500000, "eval_duration": 3500000, "prompt_eval_count": 128} {
 		if done[f] != want {
 			t.Fatalf("%s = %v, want %v (event %v)", f, done[f], want, done)
 		}
@@ -83,10 +110,10 @@ func TestCompletedEventCarriesBackendTimings(t *testing.T) {
 
 	// Hostile or broken backend numbers are left out; the job itself still completes.
 	ol.mu.Lock()
-	ol.Timings = map[string]any{"load_duration": -5, "prompt_eval_duration": "soon", "eval_duration": 0.5}
+	ol.Timings = map[string]any{"load_duration": -5, "prompt_eval_duration": "soon", "eval_duration": 0.5, "prompt_eval_count": -7}
 	ol.mu.Unlock()
 	done = run("jbad", "a b", nil)
-	for _, f := range backendTimingFields {
+	for _, f := range append(backendTimingFields[:], "prompt_eval_count") {
 		if v, ok := done[f]; ok {
 			t.Fatalf("bad %s forwarded as %v", f, v)
 		}

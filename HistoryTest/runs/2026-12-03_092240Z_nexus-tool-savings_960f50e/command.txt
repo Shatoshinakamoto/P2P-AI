@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python scripts/measure_nexus_tool_savings.py --model llama3.2:1b,qwen2.5:3b

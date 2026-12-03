@@ -1,0 +1,44 @@
+{
+  "adr": "ADR-038-E2",
+  "profile": "p2p-ai",
+  "engine_version": "0.1.0",
+  "top_k_tools": 3,
+  "airlock_threshold": 200,
+  "models": [
+    {
+      "model": "llama3.2:1b",
+      "tool_count": 14,
+      "step1_plain_prompt_tokens": 1130,
+      "step1_nexus_prompt_tokens": 1522,
+      "step1_saved_tokens": -392,
+      "step1_saved_pct": -34.69,
+      "step2_plain_prompt_tokens": 3322,
+      "step2_nexus_prompt_tokens": 625,
+      "step2_saved_tokens": 2697,
+      "step2_saved_pct": 81.19,
+      "total_plain_prompt_tokens": 4452,
+      "total_nexus_prompt_tokens": 2147,
+      "total_saved_tokens": 2305,
+      "total_saved_pct": 51.77,
+      "reduced": true
+    },
+    {
+      "model": "qwen2.5:3b",
+      "tool_count": 14,
+      "step1_plain_prompt_tokens": 1093,
+      "step1_nexus_prompt_tokens": 1486,
+      "step1_saved_tokens": -393,
+      "step1_saved_pct": -35.96,
+      "step2_plain_prompt_tokens": 4841,
+      "step2_nexus_prompt_tokens": 1639,
+      "step2_saved_tokens": 3202,
+      "step2_saved_pct": 66.14,
+      "total_plain_prompt_tokens": 5934,
+      "total_nexus_prompt_tokens": 3125,
+      "total_saved_tokens": 2809,
+      "total_saved_pct": 47.34,
+      "reduced": true
+    }
+  ],
+  "passed": true
+}

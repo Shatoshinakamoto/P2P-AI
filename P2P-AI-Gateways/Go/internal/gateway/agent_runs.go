@@ -144,6 +144,11 @@ type agentRun struct {
 	// Trust is the node level the run needs (trust.go): the key's min_trust, raised by the
 	// start request's X-P2P-Trust. Every model call and tool call of the run uses at least it.
 	Trust string `json:"trust,omitempty"`
+	// ModelEngine is the optional requested model engine filter ("nexus-proxy" or "ollama";
+	// empty for "any", ADR-038 E2). ServedEngine records which engine kind actually served the
+	// run's model steps ("nexus-proxy", "ollama", or "mixed"); never node names (CWE-200).
+	ModelEngine  string `json:"model_engine,omitempty"`
+	ServedEngine string `json:"served_model_engine,omitempty"`
 	// KeepArtifacts: the files the run writes are kept as artifacts (slice E3; on by default
 	// for runs with write_file). Artifacts lists them (ids and workspace paths, never
 	// content); the list is replaced, never changed in place (addArtifact).
@@ -209,6 +214,12 @@ func (r *agentRun) view(withResult bool) Map {
 	}
 	if r.Trust != "" {
 		m["trust"] = r.Trust // the level, never which node served the run (CWE-200)
+	}
+	if r.ModelEngine != "" {
+		m["model_engine"] = r.ModelEngine
+	}
+	if r.ServedEngine != "" {
+		m["served_model_engine"] = r.ServedEngine // engine kind only, never node names (CWE-200)
 	}
 	if r.Bundle != nil {
 		m["bundle"] = r.Bundle.view()

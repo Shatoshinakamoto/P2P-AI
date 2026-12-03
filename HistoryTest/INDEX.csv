@@ -1548,3 +1548,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_204138Z_gateway_38466eb,2026-12-02T20:41:38Z,gateway,38466eb,,user PC (Windows),pass,5,0,0,"Go gateway full internal unit test suite (Windows pc, 2026-12-02)"
 2026-12-02_204606Z_node-go_38466eb,2026-12-02T20:46:06Z,node-go,38466eb,,user PC (Windows),fail,0,16,0,"Go node full internal unit test suite (Windows pc, 2026-12-02)"
 2026-12-03_030051Z_site_38466eb,2026-12-03T03:00:51Z,site,38466eb,,user PC (Windows),pass,,,,P2P-AI site build and link/privacy check after Pass 3 M# reconciliation (2026-12-02)
+2026-12-03_091854Z_gateway-go_960f50e,2026-12-03T09:18:54Z,gateway-go,960f50e,,user PC (Windows),pass,5,0,0,gateway-go
+2026-12-03_092239Z_node-go_960f50e,2026-12-03T09:22:39Z,node-go,960f50e,,user PC (Windows),pass,1,0,0,node-go
+2026-12-03_092240Z_nexus-tool-savings_960f50e,2026-12-03T09:22:40Z,nexus-tool-savings,960f50e,,user PC (Windows),pass,,,,nexus-tool-savings
+2026-12-03_092509Z_site_960f50e,2026-12-03T09:25:09Z,site,960f50e,,user PC (Windows),pass,,,,site
