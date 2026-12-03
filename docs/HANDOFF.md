@@ -24,8 +24,8 @@ Copy one of these into the new session.
 
 **In P2P-AI:**
 
-> Continue the work recorded in `docs/HANDOFF.md`. If the branch `arena/ba6119b1-p2p-ai` (pull request linked
-> below) is not merged into your base yet, fetch it first: `git fetch origin arena/ba6119b1-p2p-ai`, then read its
+> Continue the work recorded in `docs/HANDOFF.md`. If the branch `arena/ba6119b1-p2p-ai` (pull request #657
+> https://github.com/Shatoshinakamoto/P2P-AI/pull/657) is not merged into your base yet, fetch it first: `git fetch origin arena/ba6119b1-p2p-ai`, then read its
 > files with `git show origin/arena/ba6119b1-p2p-ai:docs/HANDOFF.md`. Check the "Open next" list against the
 > repository, tell me what is done and what is next, then do the first unblocked item. Follow CLAUDE.md and
 > AI_INSTRUCTIONS.md. Update `docs/HANDOFF.md`, the TODO lists and the CHANGELOG before you finish.
@@ -42,7 +42,7 @@ Copy one of these into the new session.
 
 ## Entries (newest first)
 
-### 2026-12-03: Pass 5 deep-research brainstorm (branch `arena/ba6119b1-p2p-ai`)
+### 2026-12-03: Pass 5 deep-research brainstorm (branch `arena/ba6119b1-p2p-ai`, draft PR #657)
 
 **State.** Docs and one offline script are finished. No Go code was changed, because the sandbox has no Go
 toolchain. Nothing designed here is built.
@@ -87,4 +87,4 @@ toolchain. Nothing designed here is built.
    repository access and RS-1.
 7. ☐ **Remaining experiment queue** (Brainstormed.md section 9): D9, D14, D17, D22, D19, EV-1, D4.
 8. ☐ **RS-5:** history and secrets scan before P2P-AI goes public.
-9. ☐ **Merge the brainstorm branch into `main`**, so that new sessions start from it.
+9. ☐ **Merge PR #657 (the brainstorm branch) into `main`**, so that new sessions start from it.
