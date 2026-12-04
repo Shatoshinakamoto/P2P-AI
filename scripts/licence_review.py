@@ -257,7 +257,15 @@ def collect_npm(component: str, lock: Path) -> list[Package]:
 
 def _run(argv: list[str], cwd: Path, timeout: int = 900) -> str:
     """Run a build tool with an argument list (no shell, CWE-78) and return stdout; raise on failure."""
-    r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False)
+    # SECURITY: decode subprocess output as UTF-8 with replacement. On Windows the
+    # locale is cp1252, and cargo/go metadata can emit UTF-8 with bytes that are
+    # invalid in cp1252 (e.g. 0x81, a UTF-8 continuation byte for a non-ASCII
+    # package name), so the default text=True locale decode raises
+    # UnicodeDecodeError mid-stream and the review dies silently (CWE-20 /
+    # CWE-116: output must be decoded with a declared encoding). errors=
+    # "replace" keeps one odd byte from aborting the whole scan.
+    r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", timeout=timeout, check=False)
     if r.returncode != 0:
         raise RuntimeError(f"{argv[0]} {argv[1]} failed in {cwd.relative_to(ROOT)}: {r.stderr.strip()[-300:]}")
     return r.stdout
