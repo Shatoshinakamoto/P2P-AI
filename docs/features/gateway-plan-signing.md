@@ -104,10 +104,29 @@ Go standard library only (`crypto/ed25519`, `crypto/rand`, `crypto/sha256`, `enc
 * **Key in a file, not an HSM.** The runtime's threat model asks for plan-signing keys to be kept offline or in an HSM. Here the key is an owner-only file on the gateway's volume, so anyone with root on the gateway host or access to that volume can sign plans. KMS or HSM signing is a to-do; until then keep the volume gateway-only and encrypted at rest.
 * On Windows (native gateway) the file mode check is skipped; protect the key file with an ACL.
 
+## 6a. The plan journal (leases across a restart)
+
+`GATEWAY_PLAN_JOURNAL_FILE` (optional) turns on the gateway-side half of the
+worker's plan ledger. Every plan the gateway signs is appended to it as one JSON
+line (the gateway's plan id, session id, model name and digest, the peer ids,
+issue and expiry times, and the nonce hex — no key material), and the write is
+fsynced **before** the plan is returned, so the plan is never "issued" to a head
+unless its record is durable. At start the gateway re-loads the file, so it still
+knows which leases are live after a crash: `Live(now)` returns the entries whose
+expiry is later than now. A corrupt or malformed journal stops the start (fail
+closed, `NIST AU-12`), and the file is refused if it is a symlink (`CWE-59`,
+`CWE-22`) and created `0600` when missing (`CWE-377`). A journal is only
+accepted together with a plan key (`GATEWAY_PLAN_JOURNAL_FILE` without
+`GATEWAY_PLAN_KEY_FILE` is refused at config). The remaining gap is the scheduler
+using the journal to re-place a peer whose lease expired and to choose stages from
+approved peers at the request's trust level (MASTER-TODO section 10).
+
 ## 7. Troubleshooting
 | Symptom | Cause and fix |
 |---|---|
 | `404 plan signing is off` | `GATEWAY_PLAN_KEY_FILE` is not set on this gateway. |
+| Gateway exits: `GATEWAY_PLAN_JOURNAL_FILE needs GATEWAY_PLAN_KEY_FILE` | The journal records signed plans; it needs the plan key too. Set both, or drop the journal. |
+| Gateway exits: `plan journal: read ...` | The journal file is corrupt or unreadable. Inspect it; a bad line stops the start on purpose. |
 | Gateway exits: `GATEWAY_PLAN_KEY_FILE must differ from GATEWAY_NODE_KEY_FILE` | Use a separate file. |
 | Gateway exits: `... must hold a different key from GATEWAY_NODE_KEY_FILE` | The two files hold the same seed (for example a copy). Delete the plan key file and let the gateway create a new one. |
 | Gateway exits: `plan key file must not be readable by group or others (chmod 600)` | `chmod 600` the file (owner: the gateway user, UID 10001 in the images). |

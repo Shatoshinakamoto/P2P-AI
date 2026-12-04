@@ -6169,7 +6169,7 @@ From [../NEXT_TODO.md](NEXT_TODO.md) section 4:
 From [../P2P-AI-Distributed/CPP/docs/TODO.md](P2P-AI-Distributed/CPP/docs/TODO.md), its ROADMAP (M1-M8) and NEXT_TODO section 5. Not to start until the P0/P1 gates pass.
 
 - [~] Head-side driver that runs the first stage and drives the tail-stage worker: `p2p_stage_head` takes a gateway-signed plan (`plan_b64` from `POST /v1/admin/plans`) and is tested with mock stages over loopback mTLS (2026-11-08; commands/p2p-stage-head.md). A two-container Docker test with the real model and a gateway-signed plan is written (`scripts/p2p.py docker-sharded`, commands/p2p-docker-sharded.md) and waits for its first run on the maintainer's PC. Open: that run, a real-model run on two machines, and the gateway starting it for the distributed tier. (REQUIREMENTS R-007, R-050)
-- [~] Gateway signs execution plans (Ed25519), with leases and a journal; the gateway never carries tensors. Signing done in the Go gateway (admin endpoint, separate plan key, shared Go/C++ vector, 2026-11-08). Open: the gateway choosing stages from attached and approved nodes (only peers at the request's trust level, public-network.md 2.4), leases, a journal of issued plans, KMS/HSM for the plan key `TODO(security)`. (NEXT_TODO P3.2; features/gateway-plan-signing.md)
+- [~] Gateway signs execution plans (Ed25519), with leases and a journal; the gateway never carries tensors. Signing done in the Go gateway (admin endpoint, separate plan key, shared Go/C++ vector, 2026-11-08). The gateway-side plan journal and lease tracking are built 2026-12-04: `PLAN_JOURNAL_FILE` appends one JSONL record per signed plan (fsynced before it is returned, fail closed), loaded at start so a restarted gateway still knows its live leases (plan id, peers, expiry) and refuses to hand out a lease it already recorded; tests `TestPlanJournal*` (records + reload + corrupt-file closed + needs-key). Still open: the gateway choosing stages from attached and approved nodes (only peers at the request's trust level, public-network.md 2.4), and KMS/HSM for the plan key `TODO(security)`. (NEXT_TODO P3.2; features/gateway-plan-signing.md)
 - [~] Protocol version negotiation (HELLO/CHALLENGE); token streaming and cancellation over the network; error frames on the wire. Error frames done 2026-11-08: the tail signs its refusal code once the head's Open has verified, and the head reports it ([protocol-v0.2.md](P2P-AI-Distributed/CPP/protocol/protocol-v0.2.md) section 7). Open: version negotiation in the stage Open, streaming tokens to the caller, cancellation from the caller. (runtime TODO; protocol-v0.1.md; REQUIREMENTS R-053)
 - [x] KV-cache per stage; several sessions per worker. (runtime TODO) The KV cache per stage already existed; session slots built 2026-11-23: `p2p_stage_worker --sessions 1-16` serves that many sessions at once on one loaded copy of the weights ([P2P-AI-Distributed/CPP/docs/features/sharded-inference.md](P2P-AI-Distributed/CPP/docs/features/sharded-inference.md) "Session slots"). Open: batching sessions into one graph.
 - [x] Verify the GGUF loader and stage tensor loading with real model files; digest check on every worker. *(Verified 2026-11-23 on real `Qwen2.5-0.5B` 12:12, `Qwen2.5-32B Q4_K_M` 46:18, `qwen3-coder:30b` MoE 36:12, and `qwen2.5:3b` 18:18 GGUFs with whole-file SHA-256 checks and 0 host-memory fallback bytes on RX 7900 XT + RX 580 Vulkan: [2026-11-23_034600Z_sharded_901474c](HistoryTest/runs/2026-11-23_034600Z_sharded_901474c/RUN.md), [2026-11-23_035000Z_sharded_901474c](HistoryTest/runs/2026-11-23_035000Z_sharded_901474c/RUN.md), [2026-11-23_035300Z_sharded_901474c](HistoryTest/runs/2026-11-23_035300Z_sharded_901474c/RUN.md), [2026-11-23_110642Z_sharded_c685296](HistoryTest/runs/2026-11-23_110642Z_sharded_c685296/RUN.md); open follow-up in `CPP/docs/TODO.md`: hash-and-load on the same open FD.)* (runtime TODO; gguf-inference.md)
@@ -20526,10 +20526,29 @@ Go standard library only (`crypto/ed25519`, `crypto/rand`, `crypto/sha256`, `enc
 * **Key in a file, not an HSM.** The runtime's threat model asks for plan-signing keys to be kept offline or in an HSM. Here the key is an owner-only file on the gateway's volume, so anyone with root on the gateway host or access to that volume can sign plans. KMS or HSM signing is a to-do; until then keep the volume gateway-only and encrypted at rest.
 * On Windows (native gateway) the file mode check is skipped; protect the key file with an ACL.
 
+### 6a. The plan journal (leases across a restart)
+
+`GATEWAY_PLAN_JOURNAL_FILE` (optional) turns on the gateway-side half of the
+worker's plan ledger. Every plan the gateway signs is appended to it as one JSON
+line (the gateway's plan id, session id, model name and digest, the peer ids,
+issue and expiry times, and the nonce hex — no key material), and the write is
+fsynced **before** the plan is returned, so the plan is never "issued" to a head
+unless its record is durable. At start the gateway re-loads the file, so it still
+knows which leases are live after a crash: `Live(now)` returns the entries whose
+expiry is later than now. A corrupt or malformed journal stops the start (fail
+closed, `NIST AU-12`), and the file is refused if it is a symlink (`CWE-59`,
+`CWE-22`) and created `0600` when missing (`CWE-377`). A journal is only
+accepted together with a plan key (`GATEWAY_PLAN_JOURNAL_FILE` without
+`GATEWAY_PLAN_KEY_FILE` is refused at config). The remaining gap is the scheduler
+using the journal to re-place a peer whose lease expired and to choose stages from
+approved peers at the request's trust level (MASTER-TODO section 10).
+
 ### 7. Troubleshooting
 | Symptom | Cause and fix |
 |---|---|
 | `404 plan signing is off` | `GATEWAY_PLAN_KEY_FILE` is not set on this gateway. |
+| Gateway exits: `GATEWAY_PLAN_JOURNAL_FILE needs GATEWAY_PLAN_KEY_FILE` | The journal records signed plans; it needs the plan key too. Set both, or drop the journal. |
+| Gateway exits: `plan journal: read ...` | The journal file is corrupt or unreadable. Inspect it; a bad line stops the start on purpose. |
 | Gateway exits: `GATEWAY_PLAN_KEY_FILE must differ from GATEWAY_NODE_KEY_FILE` | Use a separate file. |
 | Gateway exits: `... must hold a different key from GATEWAY_NODE_KEY_FILE` | The two files hold the same seed (for example a copy). Delete the plan key file and let the gateway create a new one. |
 | Gateway exits: `plan key file must not be readable by group or others (chmod 600)` | `chmod 600` the file (owner: the gateway user, UID 10001 in the images). |
@@ -65227,7 +65246,7 @@ Development stack: **gateway, p2p-node, ollama, web** only (PostgreSQL optional 
 - [x] Integrate the recovered Ed25519 signing-key store selectively into the canonical Go gateway; keep assignment-signing keys separate from API keys. *(Verified: dedicated plan-signing key in Go gateway, shared Go/C++ `plan-v1.txt` vector, `docs/features/gateway-plan-signing.md`, `docs/MASTER-TODO.md` §10; `NodeBridge` retired by `ADR-031`.)*
 - [x] Add signed plan schema with protocol version, plan/session IDs, model digest, stage assignments, peer IDs, device IDs, layer ranges, memory reservations, expiry, nonce, gateway signer ID and transport requirements. *(Verified: `P2PGPU-PLAN-V1` + shared Go/C++ vector `plan-v1.txt`, `P2P-AI-Distributed/CPP/docs/TODO.md`.)*
 - [x] Gateway signs canonical deterministic plan bytes; head and tail independently verify trusted gateway key, signature, expiry, replay ledger, digest, own stage range, peer identities and resource policy. *(Verified: libsodium Ed25519 + replay ledger + SPIFFE URI SAN identity binding in `test_mtls` 378/378 `2026-11-23_110642Z_sharded_c685296` & `2026-11-23_083000Z_split-sessions_0b11c66`.)*
-- [ ] Use durable worker leases and deployment journal to avoid duplicate stage assignments and stale plans after gateway restart.
+- [~] Use durable worker leases and deployment journal to avoid duplicate stage assignments and stale plans after gateway restart. *(The gateway-side journal is built 2026-12-04: `PLAN_JOURNAL_FILE` records every signed plan (plan id, peers, expiry) as append-only JSONL, fsynced before return and reloaded at start, so a restarted gateway reports live leases and does not reissue one; the worker's persistent `PlanLedger` covers the tail side. Open: choosing stages from approved peers at the request's trust level, and wiring the journal into the scheduler so a peer whose lease expired is re-placed. `TODO(security)` KMS/HSM for the plan key.)*
 - [~] Implement session cancellation and bounded cleanup on either peer disconnecting. *(In-process Cancel frame & slot guards exist; network-path caller cancellation remains open per `P2P-AI-Distributed/CPP/docs/TODO.md`.)*
 - [x] Ensure the gateway sends control messages only; head connects directly to tail over mTLS and activation payloads never traverse the gateway. *(Verified: `p2pshard` -> `p2p_stage_head` -> direct mTLS `P2PG` channel to `p2p_stage_worker` in `2026-11-23_044252Z_split-sessions_d6d61cd` & `2026-11-23_083000Z_split-sessions_0b11c66`.)*
 - [ ] Add a test harness that captures network interfaces/bytes and proves no tensor/activation frame is sent to the gateway.

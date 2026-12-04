@@ -1,3 +1,27 @@
+## 2026-12-04 - Gateway plan journal (durable leases across a restart)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/plan_sign.go`: `PLAN_JOURNAL_FILE`** — an append-only
+  record of every plan the gateway signs. One JSONL line per plan (plan id, session id, model
+  name + digest, peer ids, issue/expiry, nonce hex; no key material) is fsynced **before** the
+  plan is returned, so a plan is never reported issued unless its record is durable. At start the
+  gateway re-loads the file, so `Live(now)` still reports the live leases after a crash (the
+  gateway-side half of the worker's `PlanLedger`). Fail closed: a corrupt or malformed journal
+  stops the start (`NIST AU-12`); a symlinked path is refused (`CWE-59`, `CWE-22`); the file is
+  created `0600` when missing (`CWE-377`); and a journal without a plan key is refused at
+  config. The admin UI config schema gained `PLAN_JOURNAL_FILE`.
+- **Tests** (`TestPlanJournal*`): a record is appended after each sign and survives a reload;
+  live leases are reported and none are live after expiry; a corrupt file fails closed; a
+  journal without a key is refused; and journaling is off when `PLAN_JOURNAL_FILE` is unset.
+- **Docs**: `docs/features/gateway-plan-signing.md` gains section 6a (the journal) and a
+  troubleshooting row; `docs/MASTER-TODO.md` §10 and `NEXT_TODO.md` P3.2 mark the journal and
+  lease-tracking item as built (the scheduler wiring and KMS/HSM for the plan key remain open).
+
+### Verification
+`go build ./...` and `go test ./internal/gateway/` pass on the Go gateway (the full package
+suite, including `TestConfigSchemaMatchesConfig` and the four new `TestPlanJournal*` tests);
+the nodes and clients Go modules build clean.
+
 ## 2026-12-03 - Pass 5: Deep-research brainstorm for P2P-AI (runtime math, Auto, NEXUS routing, auto-clustering, repo split, sync, private frontend)
 
 ### Added

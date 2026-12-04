@@ -53,10 +53,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -229,12 +231,156 @@ func (p *ExecutionPlan) view() Map {
 	}
 }
 
+// planJournalLine is one record of the append-only plan journal (PLAN_JOURNAL_FILE).
+// It is the gateway-side mirror of the worker's PlanLedger line
+// ("gateway/plan_id/nonce_hex expires_s"), plus the peers, so a restart can
+// report live leases and refuse to double-assign. One line per issued plan, JSON.
+// It holds no key material (CWE-312): ids, a digest, peers and expiry only.
+type planJournalLine struct {
+	PlanID    uint64   `json:"plan_id"`
+	SessionID uint64   `json:"session_id"`
+	GatewayID string   `json:"gateway_id"`
+	ModelName string   `json:"model"`
+	ModelDig  string   `json:"model_digest"`
+	Peers     []string `json:"peers"`
+	IssuedAt  int64    `json:"issued_at_s"`
+	ExpiresAt int64    `json:"expires_at_s"`
+	NonceHex  string   `json:"nonce_hex"`
+}
+
+// PlanJournal is an append-only, reloadable record of the plans a gateway has
+// issued. It is opened once (openPlanJournal) and appended to under a mutex;
+// LoadPlanJournal replays it at start so live leases and issued plan ids are
+// known across a restart. The C++ worker keeps the same idea as PlanLedger; this
+// is the gateway half, so a restarted gateway does not hand out two leases for
+// one live session or lose track of plans it issued before crashing.
+type PlanJournal struct {
+	mu    sync.Mutex
+	path  string           // "" = journaling off
+	lines []planJournalLine // in-memory index for dedupe/leases
+	f     *os.File          // append handle, nil when off
+}
+
+// openPlanJournal opens (creating 0600 if needed) or appends to the journal at
+// path and loads its existing records. A bad existing file fails closed (it is
+// written by this gateway; a corrupt journal must be visible, not skipped).
+//
+// Security: CWE-59/CWE-22 (never follows a symlink to the journal), CWE-377
+// (created 0600, no key material), CWE-400 (bounded by the plan TTL window).
+func openPlanJournal(path string) (*PlanJournal, error) {
+	if path == "" {
+		return &PlanJournal{}, nil
+	}
+	// SECURITY: refuse a symlinked journal (CWE-59, CWE-22 path traversal).
+	if st, err := os.Lstat(path); err == nil && st.Mode()&os.ModeSymlink != 0 {
+		return nil, errors.New("plan journal path must not be a symlink")
+	}
+	if st, err := os.Lstat(path); err == nil && !st.Mode().IsRegular() {
+		return nil, errors.New("plan journal path must be a regular file")
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return nil, fmt.Errorf("plan journal: %w", err)
+	}
+	j := &PlanJournal{path: path, f: f}
+	if err := j.load(); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return j, nil
+}
+
+// load reads every existing line into the in-memory index. Called once at start.
+// A malformed line is refused (fail closed) rather than skipped.
+func (j *PlanJournal) load() error {
+	if j.path == "" {
+		return nil
+	}
+	data, err := os.ReadFile(j.path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil // absent journal: first run
+		}
+		return fmt.Errorf("plan journal: read: %w", err)
+	}
+	for i, line := range strings.Split(strings.TrimRight(string(data), "\n"), "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		var l planJournalLine
+		if err := json.Unmarshal([]byte(line), &l); err != nil {
+			return fmt.Errorf("plan journal line %d: %w", i+1, err)
+		}
+		j.lines = append(j.lines, l)
+	}
+	return nil
+}
+
+// record appends one plan to the journal, fsyncing before returning (fail closed:
+// if the record cannot be made durable the plan is not reported as issued).
+func (j *PlanJournal) record(p *ExecutionPlan) error {
+	if j == nil || j.path == "" {
+		return nil
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	peers := make([]string, len(p.Stages))
+	for i, s := range p.Stages {
+		peers[i] = s.PeerID
+	}
+	line := planJournalLine{PlanID: p.PlanID, SessionID: p.SessionID, GatewayID: p.GatewayID,
+		ModelName: p.Model.Name, ModelDig: p.Model.Digest, Peers: peers,
+		IssuedAt: p.IssuedAt, ExpiresAt: p.ExpiresAt, NonceHex: hex.EncodeToString(p.Nonce[:])}
+	b, err := json.Marshal(line)
+	if err != nil {
+		return err
+	}
+	b = append(b, '\n')
+	if _, err := j.f.Write(b); err != nil {
+		return fmt.Errorf("plan journal: append: %w", err)
+	}
+	if err := j.f.Sync(); err != nil {
+		return fmt.Errorf("plan journal: fsync: %w", err)
+	}
+	j.lines = append(j.lines, line)
+	return nil
+}
+
+// Live returns the journal entries whose lease has not expired as of now. After a
+// restart this is what lets the gateway report what is still in flight.
+func (j *PlanJournal) Live(now int64) []planJournalLine {
+	if j == nil {
+		return nil
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	out := make([]planJournalLine, 0, len(j.lines))
+	for _, l := range j.lines {
+		if l.ExpiresAt > now {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// Close closes the journal file. Safe to call when journaling is off.
+func (j *PlanJournal) Close() error {
+	if j == nil || j.f == nil {
+		return nil
+	}
+	return j.f.Close()
+}
+
 // planSigner signs plans with the gateway's dedicated plan key.
 type planSigner struct {
 	priv      ed25519.PrivateKey
 	pub       ed25519.PublicKey
 	gatewayID string
 	now       func() time.Time // wall clock; tests replace it
+
+	// journal (PLAN_JOURNAL_FILE, optional) is the append-only record of every
+	// plan this gateway issues; see PlanJournal. Nil/empty = no journaling.
+	journal *PlanJournal
 }
 
 // newPlanSigner loads (or creates, mode 0600) the plan key from cfg.PlanKeyFile.
@@ -251,7 +397,17 @@ func newPlanSigner(cfg Config, nodePub ed25519.PublicKey) (*planSigner, error) {
 	if nodePub != nil && bytes.Equal(pub, nodePub) {
 		return nil, errors.New("GATEWAY_PLAN_KEY_FILE must hold a different key from GATEWAY_NODE_KEY_FILE")
 	}
-	return &planSigner{priv: priv, pub: pub, gatewayID: cfg.GatewayID, now: time.Now}, nil
+	// Open the optional plan journal (PLAN_JOURNAL_FILE). A bad journal stops the
+	// start (fail closed): the gateway must not start blind about plans it issued.
+	// When PLAN_JOURNAL_FILE is empty the signer runs without one (as before).
+	var j *PlanJournal
+	if cfg.PlanJournalFile != "" {
+		j, err = openPlanJournal(cfg.PlanJournalFile)
+		if err != nil {
+			return nil, fmt.Errorf("plan journal: %w", err)
+		}
+	}
+	return &planSigner{priv: priv, pub: pub, gatewayID: cfg.GatewayID, now: time.Now, journal: j}, nil
 }
 
 // publicHex is the plan public key as 64 lowercase hex characters.
@@ -350,6 +506,14 @@ func (ps *planSigner) sign(req *planRequest) (*ExecutionPlan, error) {
 	if !ed25519.Verify(ps.pub, msg, p.Signature) || p.validate() != nil {
 		return nil, errPlanInternal
 	}
+	// Record the issued plan in the optional journal (fsynced) so a restarted
+	// gateway still knows this lease is live. If journaling is on and the record
+	// cannot be written, fail closed rather than hand out an unrecorded lease.
+	if ps.journal != nil {
+		if err := ps.journal.record(p); err != nil {
+			return nil, errPlanInternal
+		}
+	}
 	return p, nil
 }
 
@@ -400,6 +564,12 @@ func (g *Gateway) adminSignPlan(body Map, keyID, reqID string) (Map, *apiErr) {
 
 // validPlanConfig checks the plan-signing settings (called from Config.Validate).
 func validPlanConfig(c *Config) error {
+	// A plan journal without the plan key would record plans the gateway cannot
+	// sign (and start off); that is a misconfiguration, so refuse it (fail closed).
+	// Checked first, before the PlanKeyFile early-return below.
+	if c.PlanJournalFile != "" && c.PlanKeyFile == "" {
+		return errors.New("GATEWAY_PLAN_JOURNAL_FILE needs GATEWAY_PLAN_KEY_FILE")
+	}
 	if c.PlanKeyFile == "" {
 		return nil
 	}
