@@ -12,3 +12,5 @@ require (
 	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/net v0.62.0 // indirect
 )
+
+toolchain go1.27.4

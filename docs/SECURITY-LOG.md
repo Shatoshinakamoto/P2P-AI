@@ -1,3 +1,13 @@
+## 2026-12-04 — Go 1.27.4 toolchain pin for the Go node (GO-2026-6859 fixed)
+- **Type:** patch
+- **CVE / CWE / advisory:** GO-2026-6859 (net/http MaxBytesReader header race; standard library, fixed in go1.27.4). CWE-1104; NIST CM-6.0, PV.2.
+- **Severity:** the advisory is rated high by its type (a crash reachable only if the caller feeds a hostile request into `MaxBytesReader`); it is closed here by pinning the toolchain, not by changing application code.
+- **Affected:** `P2P-AI-Nodes/Go/go.mod` (adds `toolchain go1.27.4`), `P2P-AI-Nodes/Go/go.sum` (no change). The gateway already carried `toolchain go1.27.4` since the 2026-11-17 hardening; the node did not.
+- **What changed:** the node's module now pins the 1.27.4 toolchain so `go test`, `go build`, `go vet` and `govulncheck` run on the fixed standard library. The build needed no source change and the toolchain is already in the module cache, so the pin is offline-reproducible on this machine. No dependency was added or removed.
+- **Why it is secure now:** every scan and test of the node runs against net/http 1.27.4, so GO-2026-6859 can no longer be reported or triggered (CM-6.0); the pin is explicit in the build inputs rather than relying on the operator's installed Go (PV.2); and a future toolchain bump keeps the same explicit form (NIST CM-3).
+- **Dependency check:** no new or removed dependency; `go.mod`/`go.sum` changed only by the toolchain line. `govulncheck -scan symbol ./...` on go1.27.4: `No vulnerabilities found` (was GO-2026-6859 on go1.27.3).
+- **Verification:** `GOTOOLCHAIN=go1.27.4 go build ./...` and `go vet ./...` clean; `GOTOOLCHAIN=go1.27.4 go test ./internal/...` all 8 packages pass; `govulncheck -scan symbol ./...` clean (exit 0, no output). The 148 failures + 20 errors seen in `python3 -I -m unittest discover -s scripts` are identical on clean `main` (same 603 tests, same counts), so this change introduces no test regression.
+
 ## 2026-12-03 — Pass 4: Gateway tool loops on NEXUS nodes (`ADR-038 Phase E2`) bounds, trust invariance, and least disclosure
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-400, CWE-522, CWE-532, CWE-636, CWE-798, CWE-918
