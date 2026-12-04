@@ -360,6 +360,17 @@ the count against `token_events`. On a mismatch a non-streamed answer is rebuilt
 and the count matches; otherwise the job fails as a node error (the gateway may try another node) and the client never
 gets a cut-off answer as a success (CWE-354). A node that sends neither field is not checked.
 
+**Token batching** (2026-12-04, ADR-053). A `token` event's `token` is any non-empty run of generated text, one token or
+many; the gateway concatenates them, so batching never changes `result_sha256`. A node sends a job's events one at a
+time and in order (one request in flight per job). It should send the first token on its own (time to first token) and
+then everything that accumulated while the previous event was in flight, so a job's token rate is not capped at
+"tokens per event ÷ gateway round trip". The Go node does this with one sender per job: at most 512 tokens and 16 KiB of
+JSON-encoded text per event (a single larger token is sent alone, never split), a tool-call event closes the batch
+before it, and with a gateway on the same machine fewer than 8 tokens wait at most 25 ms for company. The gateway reads
+an authenticated peer's `/v1/node/events` body with a limit of `max(GATEWAY_MAX_BODY_BYTES, 64 KiB)`, so a lowered client
+body limit never fails a job with 413 (CWE-770: the bound stays fixed). Older nodes that send fixed small batches stay
+valid.
+
 **Backend timings** (optional, `completed` only; latency stage 0). `load_duration`, `prompt_eval_duration` and `eval_duration`
 are copied from the backend's final (`done: true`) chunk: Ollama's model load, prompt evaluation and generation times, in
 nanoseconds. A node sends a field only when the backend reported it as a whole JSON number in [0, 2^53−1] (so every language
@@ -917,6 +928,9 @@ lost; the gateway ignores events for a job that has already ended.
 
 **Cancellation.** `cancel_job` ends a running job with `error{code: cancelled, message: "job cancelled"}`. The node checks
 for cancellation before it calls Ollama and after every streamed chunk, and closes the Ollama stream when it stops.
+Since 2026-12-04 (ADR-053) the Go node also closes the backend request at once, also while the backend is still reading
+the prompt and has sent no chunk yet (a long prefill), so the slot is free in about one scheduler tick instead of after
+the prefill; the other ports should do the same (an HTTP request bound to a cancellable context or abort signal).
 
 **Shutdown.** SIGINT or SIGTERM starts it; on Windows also Ctrl+C and Ctrl+Break (Go and TypeScript also handle closing
 the console window, because their runtimes deliver it as a signal). In this order:
@@ -924,8 +938,9 @@ the console window, because their runtimes deliver it as a signal). In this orde
    that would start a job is refused with `unavailable`.
 2. Every admitted job is cancelled and ends with `error{code: unavailable, message: "node shutting down"}`, so the
    gateway can fail over at once instead of waiting for the heartbeat timeout.
-3. The node waits at most 5 s (`shutdown_grace_s`) for its jobs to end, then exits with code 0. A job still waiting
-   for Ollama's first chunk after that is abandoned: its connection closes with the process, and the gateway sees the
+3. The node waits at most 5 s (`shutdown_grace_s`) for its jobs to end, then exits with code 0. A node that closes
+   the backend request on cancel (the Go node since ADR-053) ends a job in its prefill within that time. A job still
+   waiting for the backend's first chunk after that is abandoned: its connection closes with the process, and the gateway sees the
    node stop heartbeating. A background `auto_load` still waiting for Ollama is treated the same way: the node never
    waits for it past the grace period.
 

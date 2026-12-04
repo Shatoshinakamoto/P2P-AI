@@ -531,7 +531,8 @@ func (o *Ollama) inferStream(ctx context.Context, path string, body map[string]a
 	release() // before any fallback, so the slot is not held while Ollama answers
 	if err == nil || started || ctx.Err() != nil || x.forced {
 		// After the first chunk the answer cannot be restarted elsewhere; a forced engine has no fallback.
-		if err != nil && !started && x.forced && nexusTakesDown(err) {
+		// A cancelled job (ctx ended, ADR-046 A9) says nothing about the proxy's health.
+		if err != nil && !started && x.forced && ctx.Err() == nil && nexusTakesDown(err) {
 			x.markDown(err)
 		}
 		return err

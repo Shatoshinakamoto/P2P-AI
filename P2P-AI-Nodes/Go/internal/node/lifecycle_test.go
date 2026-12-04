@@ -227,7 +227,10 @@ func TestShutdownEndsRunningJobsWithUnavailable(t *testing.T) {
 	}
 }
 
-func TestShutdownAbandonsJobsStuckInOllama(t *testing.T) {
+// A job still waiting for Ollama's first chunk (a long prefill) used to be abandoned at shutdown. Since ADR-053 (A9)
+// the job's context closes the Ollama request, so the job ends with unavailable inside the grace period and the
+// node drains; the abandon path stays only as a fallback for a backend that ignores a closed request.
+func TestShutdownStopsJobsStuckInOllama(t *testing.T) {
 	gw, ol, n := setup(t)
 	old := shutdownGrace
 	shutdownGrace = 0.3
@@ -246,8 +249,11 @@ func TestShutdownAbandonsJobsStuckInOllama(t *testing.T) {
 	if code := <-done; code != 0 || time.Since(t0) > 2*time.Second {
 		t.Fatal(code, time.Since(t0))
 	}
-	if n.Drained() || n.Exec.ActiveJobs() != 1 {
-		t.Fatal("expected one abandoned job")
+	if !n.Drained() || n.Exec.ActiveJobs() != 0 {
+		t.Fatal("job stuck in prefill was not stopped")
+	}
+	if e := lastEvent(gw, "jh"); errCode(e) != "unavailable" || errMsg(e) != "node shutting down" {
+		t.Fatal(e)
 	}
 }
 

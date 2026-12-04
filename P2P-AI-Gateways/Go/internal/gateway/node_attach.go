@@ -79,6 +79,12 @@ const (
 	commandsPerHeartbeat = 32
 	// maxJobEvents is the event buffer of one running job.
 	maxJobEvents = 4096
+	// attachEventMinBytes is the smallest body limit /v1/node/events uses for an authenticated peer (ADR-053). A
+	// node's token event carries up to 16 KiB of JSON-encoded text since it sends whatever accumulated during one
+	// round trip (NODE-SPEC 3.3); 64 KiB leaves room for the envelope and a tool call. GATEWAY_MAX_BODY_BYTES may be
+	// as low as 1024 for client requests, which would otherwise fail a node's job on 413 (CWE-770 still holds: the
+	// bound is fixed, and only a peer that passed session auth reaches the read).
+	attachEventMinBytes = 64 << 10
 	// maxResultBytes bounds a decompressed result_gzip_b64 (CWE-409).
 	maxResultBytes = 8 << 20
 )
@@ -916,7 +922,11 @@ func (a *nodeAttach) events(w http.ResponseWriter, r *http.Request, ip string) *
 	if e != nil {
 		return e
 	}
-	b, e := a.g.readBody(w, r)
+	limit := a.g.Cfg.MaxBodyBytes
+	if limit < attachEventMinBytes {
+		limit = attachEventMinBytes
+	}
+	b, e := a.g.readBodyLimit(w, r, limit)
 	if e != nil {
 		return e
 	}
