@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8d94cd0e0832627c959b677122fbcdc9b73112bb17e6e7931f05d7b2a7d35ff5",
+   "size": 1766
+  },
+  "command.txt": {
+   "sha256": "a9e8da7cec70f8c36ee011bad885b661863e00c748865a73209e7ef7104cc001",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "33b3c8a3457fd4d305cf7aa1c29c801d10609be78e6e1dd17a14ef0c4caa9c64",
+   "size": 187
+  },
+  "logs/output.log": {
+   "sha256": "9c8be68e00a680f7e247fcfd3c09e0dcda6fde4e3b637bb53f84f7e474840325",
+   "size": 1421
+  },
+  "results/summary.txt": {
+   "sha256": "c63d618dc13243a543e6fdfc3391e8c8dd52c78d7101b0a5927d3c23bee19b6a",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d89274b0e37cdf21d80c5b068803cf97ce564416be0349972e026ca5b053852a",
+  "run_id": "2026-12-04_002543Z_entrypoint_3ec25b6"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "658",
+  "collected_utc": "",
+  "commit": "fea64e6acdd2efdde1770f879f914cf2ad52e0a1",
+  "count_unit": "packages",
+  "date_utc": "2026-12-04T01:04:15Z",
+  "dirty": false,
+  "duration_s": 55.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-04_010415Z_node-go_fea64e6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pass 9 ADR-053",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node full suite after Pass 9 (A1 per-job sender, A9 cancel reaches prefill)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -43,12 +43,50 @@ Copy one of these into the new session.
 
 ## Entries (newest first)
 
+### 2026-12-04: Pass 9, node streaming and cancel built; brainstorm page 13 (same branch, draft PR #658)
+
+**State.** Done and tested in Go and Python. The maintainer re-sent the Pass 5 brief. This pass continued it: it built
+the two cheapest, largest audit findings and extended the brainstorm with page 13. **Open next below is the current
+list**; it replaces Pass 8's list.
+
+**What Pass 9 added** (ADR-053; [brainstorm/13](brainstorm/13-serving-phases-energy-and-queues.md)):
+
+| Item | Where | Evidence |
+|---|---|---|
+| A1: per-job token sender (first token alone, ≤ 512 tokens and ≤ 16 KiB encoded per event); mock at 100 ms: 78 → 165 tok/s | node `executor_sender.go`, `executor.go` | `HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6`; `executor_stream_test.go` |
+| A9: per-job context; cancel and shutdown close the backend request during prefill (30 s → 0.2 s) | node `executor.go`, `ollama.go` (`StreamCtx`), `nexus_backend.go` | same run; `TestCancelReachesPrefill`, `TestShutdownStopsJobsStuckInOllama` |
+| Gateway: `/v1/node/events` body floor of 64 KiB for authenticated peers | gateway `node_attach.go` | `2026-12-04_010511Z_gateway-go_fea64e6`; `TestNodeEventBodyFloor` |
+| NODE-SPEC 3.3 "Token batching"; §11 cancel and shutdown wording | `P2P-AI-Nodes/spec/NODE-SPEC.md` | — |
+| Page 13 (D35–D44) and calculations §18–23 (`agent`, `migrate`, `queue`, `sketch`, `energy`, `hedge`) | `docs/brainstorm/`, `scripts/capacity_model.py` | `2026-12-04_010723Z_capacity-model_fea64e6` (48 tests) |
+
+**Open next** (current list, in order):
+
+1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-051. ADR-052 and ADR-053 are built; review them like
+   code.
+2. ☐ **A1 live:** run the node on the PC against a remote VPS gateway; per-job tok/s should be ≥ 95 % of local decode.
+   This is queue row 19. Archive the run in HistoryTest.
+3. ☐ **D44:** port A1 and A9 to the Python, TypeScript, Rust and C++ nodes (NODE-SPEC now says "should").
+4. ☐ **Upstream asks to nexus-engine (ADR-052 U1–U3).** Then bump `nexus_ref`.
+5. ☐ **Pass 8 live check** against a real `nexus-proxy` at `a8fd0d7`.
+6. ☐ **D35 experiment** (queue row 17): drafting on/off × prefix affinity on/off on one recorded agent run. Then
+   ADR-048 prefix affinity, the lever page 13 §2 ranks first.
+7. ☐ **ADR-038 E5** (engine-aware scoring), then G5 and G6. D42 (Hedge inside `auto`) fits here.
+8. ☐ **Sync the mirror back** to the real P2P-AI-Private.
+9. ☐ **ADR-046 rest:** A2 ctx buckets, then gateway ctx affinity; A6 result copy on request.
+10. ☐ **ADR-051 step 4:** look for map resets and per-address IPv6 keys in the gateway's limiters and caches.
+11. ☐ **Experiments 1 and 2**; **`BenchmarkRank1024`**, then ADR-049 R-1 and R-2; queue rows 16 and 18 (D39).
+12. ☐ **ADR-047 and ADR-048** after trace replays; **RS-1 / R-3 package seams**, then RS-2a–d.
+13. ☐ **Pass 7 leftovers:** the private SECURITY-LOG entry for the routing studio; the per-/64 note in
+    `P2P-AI-Private/docs/master-registry.md`.
+14. ☐ **RS-5 hard gate** before going public (delete the mirror and the zip and remove them from history).
+15. ☐ **Merge PR #658 into `main`.**
+
 ### 2026-12-04: Pass 8, P2P-AI ↔ NEXUS Engine compatibility (same branch, draft PR #658)
 
 **State.** Done and tested in Go (Go 1.27.4 from PyPI `go-bin` in the sandbox; first Go runs on this branch). Scope
 set by the maintainer: compatibility, communication and API use between P2P-AI and nexus-engine only. The NEXUS
-Desktop work (Develop tab, routing designer, CLI) is **out of scope here**: it lives in another repository. **Open next
-below is the current list**; it replaces Pass 7's list.
+Desktop work (Develop tab, routing designer, CLI) is **out of scope here**: it lives in another repository. Its "Open
+next" list is superseded by Pass 9's list above.
 
 **What Pass 8 added** (ADR-052; guide [features/nexus-model-engine.md](features/nexus-model-engine.md) §2.1):
 

@@ -43,6 +43,12 @@ python3 -I scripts/capacity_model.py COMMAND [--ctx 32768] [--fmt q4_k_m] [--bud
 | `tensor` | — | Parameter counts of a 4096 × 4096 matrix as low rank `2·d·χ` against a 4-core tensor train (MPO) for bond dimension χ = 16 to 512 ([10](../brainstorm/10-quantum-gates-tensor-networks-and-evolution.md) QG-2) |
 | `prefix` | — | Prefill tok/s per device at 40 % of peak compute, and the seconds a re-sent 2k–32k prefix costs; what prefix-affinity routing saves ([09](../brainstorm/09-source-audit-hot-path.md) §6) |
 | `yoyo` | — | Ladder strategies as exact Markov chains (section 17): climbing, best single start, best start per task class and the yo-yo ladder (down 1 and 3) on a 50/50 easy/hard stream at per-attempt overhead 0 / 8 / 32 and run lengths rho 0 / 0.9 / 0.99; then the cost of an imperfect task classifier ([12](../brainstorm/12-private-master-audit-and-routing-studio.md) §4) |
+| `agent` | — | One agent step (4,085 prompt / 48 answer tokens) per device: uncached, prefill share, with a draft model, with a 97.8 % prefix cache, both; the Amdahl check against the TDS measurements ([13](../brainstorm/13-serving-phases-energy-and-queues.md) §2) |
+| `migrate` | — | KV bytes per token, break-even link `kv × prefill_rate`, and seconds to ship a 4k KV cache over 20 Mbit/s to 10 GbE against recomputing it; the fixed Mamba-2.8B state (13 §3) |
+| `queue` | — | Pollaczek–Khinchine / Kingman waits for equal, exponential and 90/10 mixed job sizes, and Cobham's short-job-first waits (13 §4) |
+| `sketch` | — | Bloom filter, Count-Min and HyperLogLog sizes for prefix adverts and gateway statistics (13 §5) |
+| `energy` | — | Joules per token from reading the weights at Horowitz's 45 nm DRAM cost (batch 1 / 8 / 32), against the Landauer floor (13 §6) |
+| `hedge` | — | Hedge regret bound `√(T ln N / 2)` for 2 and 4 engine options (13 §7) |
 | `report` | — | All of the above as one Markdown page |
 
 ## Options
@@ -101,7 +107,8 @@ python3 -I scripts/capacity_model.py decode --fmt tq1_0
 
 ## Tests
 
-`python3 -I -m unittest discover -s scripts -p test_capacity_model.py` runs 32 tests. They cover:
+`python3 -I scripts/test_capacity_model.py` (or `python3 -I -m unittest discover -s scripts -p test_capacity_model.py`)
+runs 48 tests. They cover:
 
 * the KV formula against hand-computed values;
 * roofline monotonicity;
@@ -113,9 +120,13 @@ python3 -I scripts/capacity_model.py decode --fmt tq1_0
 * the speculative formula's limits;
 * Pass 6: the streaming ceiling (`8 / RTT`, bad input refused), KV slots never falling as bits fall, tensor-train
   counts against hand-computed values, and prefill being compute-bound;
+* Pass 9: Amdahl reproduces the TDS tool-call (1.41x) and agent-step (0.94x) results within 0.011, a draft slows
+  uncached agent steps and helps cached ones, the KV break-even formula, the fixed Mamba state, Pollaczek–Khinchine
+  and Cobham waits (with Kleinrock's conservation law as a cross-check), sketch sizes, energy scaling with batch and
+  the Hedge bound;
 * argument range errors and exit code 2;
 * a check that calculations.md is current.
 
 Results are archived with `scripts/history_test.py` under `HistoryTest/`. The first run is
 `HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783`: 27 passed, run in a cloud container. The Pass 6 run is
-`HistoryTest/runs/2026-12-03_225701Z_docs_d48eb1e`: 32 passed.
+`HistoryTest/runs/2026-12-03_225701Z_docs_d48eb1e`: 32 passed. The Pass 9 run is `HistoryTest/runs/2026-12-04_010723Z_capacity-model_fea64e6`: 48 passed.

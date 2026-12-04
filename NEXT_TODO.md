@@ -528,7 +528,7 @@ Mirrors [docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 16. Design: [docs/bra
 Mirrors MASTER-TODO section 16.1. Source audit: [docs/brainstorm/09-source-audit-hot-path.md](docs/brainstorm/09-source-audit-hot-path.md).
 
 - [ ] Maintainer decision on proposed ADR-046 to ADR-049.
-- [ ] Node hot path first (queue 11-13): adaptive event batching (A1), ctx buckets (A2), cancel reaches prefill (A9), each with its fake-gateway test.
+- [~] Node hot path first (queue 11-13): adaptive event batching (A1) **built**, cancel reaches prefill (A9) **built** (ADR-053, 2026-12-04, `HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6`); ctx buckets (A2) open.
 - [ ] `q8_0` KV with exact accounting on the PC (D28, queue 14).
 - [ ] `BenchmarkRank1024`, then the registry facade (R-1) and the routing snapshot (R-2) (queue 15).
 
@@ -541,6 +541,16 @@ Mirrors MASTER-TODO section 16.2. Audit: [docs/brainstorm/12-private-master-audi
 - [ ] Go audit for map-clear resets (ADR-051 step 4, needs Go).
 - [ ] Queue row 16 (overhead and class-signal measurement).
 - [ ] RS-5: remove the `P2P-AI-Private/` mirror and the zip before going public.
+
+### 9.1.3 Pass 9 follow-ups (2026-12-04)
+
+Mirrors MASTER-TODO section 16.3. Page: [docs/brainstorm/13-serving-phases-energy-and-queues.md](docs/brainstorm/13-serving-phases-energy-and-queues.md).
+
+- [x] A1 per-job token sender and A9 cancel into prefill in the Go node; gateway event body floor (ADR-053).
+- [ ] A1 live run PC → VPS gateway (queue row 19).
+- [ ] D44: port A1/A9 to the other node languages.
+- [ ] D35 experiment (queue row 17), then prefix affinity (ADR-048).
+- [ ] D39 size-ordered node queue (queue row 18).
 
 ## 10. Completion tracking and evidence format
 

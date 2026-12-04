@@ -1560,3 +1560,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-04_002249Z_gateway-go_87674d6,2026-12-04T00:22:49Z,gateway-go,87674d6,658,cloud container,pass,6,0,2,"Go gateway full suite after Pass 8 (tool-safe routing, token ledger)"
 2026-12-04_002529Z_nexus-contract_87674d6,2026-12-04T00:25:29Z,nexus-contract,87674d6,658,cloud container,pass,12,0,0,NEXUS profile contract checker: unit tests and two-sided check against nexus-engine a8fd0d7
 2026-12-04_002543Z_entrypoint_3ec25b6,2026-12-04T00:25:43Z,entrypoint,3ec25b6,658,cloud container,pass,29,0,1,Node entrypoint tests incl. P2P_NODE_NEXUS_MAX_TOKENS
+2026-12-04_010415Z_node-go_fea64e6,2026-12-04T01:04:15Z,node-go,fea64e6,658,cloud container,pass,12,0,7,"Go node full suite after Pass 9 (A1 per-job sender, A9 cancel reaches prefill)"
+2026-12-04_010511Z_gateway-go_fea64e6,2026-12-04T01:05:11Z,gateway-go,fea64e6,658,cloud container,pass,6,0,2,Go gateway full suite after Pass 9 (64 KiB node event body floor)
+2026-12-04_010723Z_capacity-model_fea64e6,2026-12-04T01:07:23Z,capacity-model,fea64e6,658,cloud container,pass,48,0,0,"capacity_model sections 18-23 (agent Amdahl, KV migration, queueing, sketches, energy, Hedge)"

@@ -33,7 +33,8 @@ The deep-dive pages:
 | [10 Quantum gates, tensor networks and evolution](10-quantum-gates-tensor-networks-and-evolution.md) (Pass 6) | Hadamard/rotation quantization (QuaRot, SpinQuant, TurboQuant KV); MPO / tensor-train compression (CompactifAI); universal gate sets → a closed operation set for the UMD; circuits → commit points; teleportation → exact session migration; Pauli syndromes; mutation-only EP for routing FSMs; evolutionary model merging (Sakana) | QG-1 to QG-7, EVO-1, EVO-2 |
 | [11 Restructure: registry snapshot and package seams](11-restructure-registry-snapshot-and-packages.md) (Pass 6) | Measured: 143 files and 63k lines in one gateway package, 29 outside uses of the registry lock. A registry facade, a lock-free copy-on-write routing snapshot, package seams along trust lines so P2P-AI-Private depends on the public module, a node `jobstream` type | R-1 to R-4, proposed ADR-049 |
 | [12 Private master audit and routing studio](12-private-master-audit-and-routing-studio.md) (Pass 7) | P2P-AI-Private's real code, read from its local mirror: findings P7-S1 to P7-S3 (fixed) and P7-F2 (protocol pin drift, fixed); the evict-or-refuse rule for bounded security maps; the routing studio, built; the yo-yo ladder measured as a Markov chain, which replaces page 08's default with per-class best start; the RS-2 admin-scope plan from the existing admin API | D31 to D34, proposed ADR-050, ADR-051 |
-| [calculations.md](calculations.md) | The 17 generated tables every page cites | — |
+| [13 Serving phases, energy and queues](13-serving-phases-energy-and-queues.md) (Pass 9) | **Built:** A1 per-job token sender (78 → 165 tok/s at 100 ms) and A9 cancel during prefill (30 s → 0.2 s), plus the 64 KiB event body floor. Then prefill vs decode: prefix cache before speculation (Amdahl), KV-shipping break-even, Mamba state migration, short-job lanes (Cobham), Bloom/Count-Min/HLL sketches, joules per token (Horowitz, Landauer), Hedge engine choice, Kuramoto check | D35 to D44, ADR-053 |
+| [calculations.md](calculations.md) | The 23 generated tables every page cites | — |
 | [research-sources.md](research-sources.md) | Every source read and what it changed | — |
 
 Credits for the projects whose ideas shaped these designs are in [CREDITS.md](../../CREDITS.md).
@@ -134,11 +135,11 @@ used (RT-4).
 
 | Id | Idea | Label | Page |
 |---|---|---|---|
-| D23 | **Adaptive event batching:** one sender goroutine per job, batching whatever accumulated during the last POST, removes the 8-tokens-per-round-trip cap. At 100 ms a 7900 XT streams up to 169 tok/s, not 80 | proposed, ADR-046 | 09 A1 |
+| D23 | **Adaptive event batching:** one sender goroutine per job, batching whatever accumulated during the last POST, removes the 8-tokens-per-round-trip cap. At 100 ms a 7900 XT streams up to 169 tok/s, not 80 | **built** (Pass 9, ADR-053): mock 100 ms RTT 78 → 165 tok/s (2.1x); event bound 512 tokens / 16 KiB encoded | 09 A1, 13 §1 |
 | D24 | **Context buckets and ctx affinity:** round `num_ctx` up to {2k, 4k, 8k, 16k, 32k, 64k, 128k}, reuse a loaded larger ctx, prefer nodes already at that ctx. Avoids 55–62 s reloads | proposed, ADR-046 | 09 A2 |
 | D25 | **Bandwidth-normalised speed score** `B_eff = tok/s × active bytes per token`, and an opt-in tier spill | proposed, ADR-047 | 09 A3, A4 |
 | D26 | **Prefix-affinity routing:** salted chained prefix hashes, `wPrefix` 20; saves 12.5 s per step of an 8k prefix on an RTX 3060 | proposed, ADR-048 | 09 §6, 10 QG-5 |
-| D27 | **Cancel reaches prefill:** per-job context into `Ollama.Stream`; a cancelled 32k prompt frees the slot at once instead of after 49.9 s (3060) | proposed | 09 A9 |
+| D27 | **Cancel reaches prefill:** per-job context into `Ollama.Stream`; a cancelled 32k prompt frees the slot at once instead of after 49.9 s (3060) | **built** (Pass 9, ADR-053): 30 s fake prefill cancelled in ~0.1 s | 09 A9, 13 §1 |
 | D28 | **Rotated low-bit KV:** `q8_0` KV now where parity holds (2.3x slots); a Walsh–Hadamard rotated 3.5-bit KV in NEXUS (5.7x slots at 32k) | proposed (q8_0) / research target (rotated) | 10 QG-1 |
 | D29 | **MPO / tensor-train weight compression** in the NEXUS converter, stacked with ternary; a closed operation set in the UMD | research target | 10 QG-2, QG-3 |
 | D30 | **Registry facade and copy-on-write routing snapshot**, then package seams so P2P-AI-Private imports the public module | proposed, ADR-049 | 11 |
@@ -151,6 +152,21 @@ used (RT-4).
 | D32 | **Evict or refuse, never clear:** a bounded map of security state must not have a reset button (limiter, Stuns probe pacing, rendezvous budget fixed; Go gateway to audit) | **built** in TS / proposed for Go, ADR-051 | 12 §2 |
 | D33 | **Per-class best start replaces the yo-yo default:** `climb` from `bestStart(posteriorP(class), V)`; the yo-yo costs 26.5–43.1 vs 22.5 at V = 0 and only wins with large V and long runs. The previous task's class is a strong feature | proposed, ADR-050 | 12 §4, 08 §4 |
 | D34 | **The routing studio** in the private web app: every strategy side by side, best start, rounds, a strict profile schema; no network calls until ADR-045 | **built** (dry run) | 12 §3 |
+
+## 7d. Pass 9: serving phases, energy and queues (D35–D44)
+
+| Id | Idea | Label | Page |
+|---|---|---|---|
+| D35 | **Prefix cache before speculation:** agent steps are 77–98 % prefill, so a draft model makes uncached steps slower (0.90–0.99x) while the prefix cache gives 5–22x; then the node (never the client) turns Ollama's `draft_num_predict` on for tool/JSON or cached steps (1.2–1.6x more) | proposed | 13 §2 |
+| D36 | **Phase-aware routing by comparative advantage:** a 4090 prefills 6.6x and decodes 2.8x faster than a 3060, so long uncached prompts go to high-FLOPS nodes; per (node, model) prefill/decode EWMA from timings the node already sends | proposed | 13 §3 |
+| D37 | **Prefill/decode disaggregation on a LAN only:** shipping KV beats recomputing above `kv_bytes × prefill_rate` = 0.08–4.3 Gbit/s; never across home links | research target | 13 §3 |
+| D38 | **Recurrent-state session migration and failover** for Mamba/hybrid models (fixed 23.8 MiB, 2 s at 100 Mbit/s) | research target | 13 §3 |
+| D39 | **Short-job lanes:** size-ordered node queue (bounded by `queue_wait_s`) and long-job node preference; at ρ 0.8 short jobs wait 11.8 s instead of 48.5 s | proposed | 13 §4 |
+| D40 | **Keyed Bloom-filter prefix adverts** (1.2 KiB per heartbeat), verified against `prompt_eval_count` | proposed | 13 §5 |
+| D41 | **Count-Min / HyperLogLog routing statistics** at the gateway (< 64 KiB, no raw prompts) | proposed | 13 §5 |
+| D42 | **Hedge over allowed engines** (and draft on/off) inside `auto`; regret ≤ 1.9 % per job after 1,000 jobs | proposed | 13 §7 |
+| D43 | **Joules per token**, optional and owner-enabled, from board counters; tie-breaker and dashboard only | proposed, measure first | 13 §6 |
+| D44 | **A1/A9 in the other node ports** (Python, TypeScript, Rust, C++) | proposed | 13 §1 |
 
 ## 8. Quantum and physics, used honestly
 
@@ -165,11 +181,13 @@ RT-5 and RT-7 map physics and quantum ideas onto classical techniques:
 | Teleportation | Moving a small hybrid-model state between nodes instead of re-reading the prompt |
 | Annealing | Temperature schedules in search |
 | Entropy | An escalation signal |
-
 | Hadamard / rotation gates (Pass 6) | Rotations that spread outliers before 3–4-bit quantization (QuaRot, SpinQuant, TurboQuant) |
 | Entanglement and bond dimension (Pass 6) | Tensor-train / MPO weight compression (CompactifAI); shared-prefix KV |
 | Universal gate sets (Pass 6) | A small closed operation set that runtimes advertise |
 | Pauli errors and syndromes (Pass 6) | Cheap checks first, the full vote only on failure |
+| Teleportation, with numbers (Pass 9) | A mamba-2.8b state is 23.8 MiB at any length (2 s at 100 Mbit/s); a transformer's KV is 56–256 KiB per token and loses to recomputing on home links (D38, [13 §3](13-serving-phases-energy-and-queues.md)) |
+| Landauer limit (Pass 9) | `kT ln 2` = 2.87e-21 J per bit, about 10⁹ below the DRAM-read cost of a token's weights (Horowitz): the lever is fewer bytes moved per token (batching, MoE, low-bit, prefix cache), D43 |
+| Coupled oscillators, Kuramoto (Pass 9) | Heartbeats could phase-lock after a gateway restart; jittered backoff and held long polls keep them apart (checked, no change) |
 
 None of these claims a quantum speed-up. Classical hardware gets no Grover speed-up. Rotations are exact in full
 precision; they help only because the numbers are later quantized ([10](10-quantum-gates-tensor-networks-and-evolution.md)).
@@ -188,12 +206,15 @@ precision; they help only because the numbers are later quantized ([10](10-quant
 | 8 | D19: CRDT board fuzz (two writers, 1,000 operations) | Identical state in every interleaving | Proposed |
 | 9 | EV-1: evolved scheduler weights replayed offline | Lower p95 wait and fewer misroutes than the hand-set weights on a held-out trace; proposal only | Research target |
 | 10 | D4: 49:15 split vs 46:18 | +10 % aggregate with 4 sessions; greedy-token parity | Proposed |
-| 11 (Pass 6, first) | D23: adaptive event batching against a fake gateway with 100 ms delay | Per-job tok/s ≥ 95 % of local decode; hash and count checks pass | Proposed |
+| 11 (Pass 6, first) | D23: adaptive event batching against a fake gateway with 100 ms delay | Per-job tok/s ≥ 95 % of local decode; hash and count checks pass | **Done in the mock** (Pass 9: 1.21 s for a 1 s decode, 12 events); live VPS run open |
 | 12 | D24: ctx buckets with alternating 8000/8192 requests | 1 load instead of N; prompt tokens unchanged | Proposed |
-| 13 | D27: cancel during a 30 s fake prefill | Upstream closed within 1 s | Proposed |
+| 13 | D27: cancel during a 30 s fake prefill | Upstream closed within 1 s | **Done** (Pass 9: 0.20 s test, mutation-checked) |
 | 14 | D28: `q8_0` KV with exact accounting on the PC | 2x slots at 8k; parity set unchanged | Proposed |
 | 15 | D30: `BenchmarkRank1024` before and after the snapshot | p99 −2x; golden explain identical; `-race` clean | Proposed |
 | 16 (Pass 7) | D33: measure per-attempt overhead V and the accuracy of "previous task's class" from `route` records; replay them through `capacity_model.py` section 17 | Per-class best start ≤ best yo-yo on the replay; class accuracy ≥ 0.8 at V ≤ 8 | Proposed |
+| 17 (Pass 9) | D35: one recorded agent run through one node, drafting on/off × prefix affinity on/off | Step time per arm; greedy output identical with drafting (else the draft fails the gate); expect cache ≫ draft | Proposed |
+| 18 | D39: size-ordered node queue on a replayed mixed trace | Chat p95 better; long-job p95 at most +25 %; no job past `queue_wait_s` | Proposed |
+| 19 | D44 / A1 live: the PC → remote VPS gateway with the new sender | Per-job tok/s ≥ 95 % of local decode at the real round trip; hash and count checks pass | Proposed (mock done) |
 
 ### Adding an idea
 

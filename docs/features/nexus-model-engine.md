@@ -39,7 +39,9 @@ flowchart LR
 3. In `auto`, a Nexus failure **before the first answer chunk** falls back to Ollama for that request. A connection
    error, 401/403 or 5xx (other than 503 and 501) also takes Nexus out of use until the next good handshake. A 503 (the
    profile's concurrency cap), a 501 (a route this proxy build does not serve) or another 4xx (token cap 400, unknown
-   model 404, body cap 413) falls back for that request only. A failure after the first chunk ends the request as with Ollama today (the gateway retries).
+   model 404, body cap 413) falls back for that request only. A failure after the first chunk ends the request as with Ollama today (the gateway retries). A request
+   that the node itself closed because the job was cancelled or the node is shutting down (ADR-053, also during
+   prefill) never counts as a Nexus failure.
 4. `model_engine: nexus-proxy` sends inference only to Nexus, with no fallback: for operators who want to be sure.
 5. The node reports the engine in its capabilities: `model_engine` (`ollama` or `nexus-proxy`), and while Nexus is in
    use `nexus{profile_version, engine_version, features}`. A change of the engine, the engine version, the feature

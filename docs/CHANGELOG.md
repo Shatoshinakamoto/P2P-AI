@@ -1,3 +1,34 @@
+## 2026-12-04 - Pass 9: node streams at the model's rate (A1), cancel reaches prefill (A9), brainstorm page 13 (ADR-053)
+
+### Changed
+- **Go node, A1:** new `internal/node/executor_sender.go`, one token sender per job.
+  - Before, the node made one blocking POST every 8 tokens. Now the first token goes alone, and each later event carries everything that accumulated during the previous POST (at most 512 tokens and 16 KiB of JSON-encoded text).
+  - Mock at 100 ms per event: 78 → 165 tok/s, and 2.55 s → 1.21 s for a 1 s decode.
+  - Order, `result_sha256` and `token_events` are unchanged.
+- **Go node, A9:** each job has a context. `cancel_job` and shutdown close the Ollama or NEXUS request at once, also during prefill: a 30 s fake prefill now ends in 0.2 s instead of 30 s.
+  - New `Ollama.StreamCtx`.
+  - A caller-cancelled NEXUS request no longer marks NEXUS down.
+- **Go gateway:** `/v1/node/events` reads an authenticated peer's body with a limit of `max(GATEWAY_MAX_BODY_BYTES, 64 KiB)`. A lowered client body limit can no longer fail a node's job with 413.
+- NODE-SPEC 3.3: new "Token batching" paragraph. §11: Cancellation and Shutdown now describe closing the backend request during prefill.
+- `TestShutdownAbandonsJobsStuckInOllama` is now `TestShutdownStopsJobsStuckInOllama`: the job is stopped and the node drains.
+
+### Added
+- [ADR-053](DECISIONS.md).
+- Brainstorm page [13 Serving phases, energy and queues](brainstorm/13-serving-phases-energy-and-queues.md) with decision rows D35–D44. It covers:
+  - prefix cache before speculative decoding (Amdahl, with a node-side `draft_num_predict` policy);
+  - the KV-shipping break-even and Mamba state migration;
+  - short-job lanes (Cobham);
+  - Bloom, Count-Min and HyperLogLog sketches;
+  - joules per token (Horowitz, Landauer);
+  - Hedge engine choice;
+  - a Kuramoto heartbeat check.
+- `scripts/capacity_model.py` commands `agent`, `migrate`, `queue`, `sketch`, `energy` and `hedge`, which generate calculations.md §18–23. The script now has 48 tests.
+
+### Tests
+- [HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6](../HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6/RUN.md) (Go node, 12 packages, pass), [2026-12-04_010511Z_gateway-go_fea64e6](../HistoryTest/runs/2026-12-04_010511Z_gateway-go_fea64e6/RUN.md) (Go gateway, pass), [2026-12-04_010723Z_capacity-model_fea64e6](../HistoryTest/runs/2026-12-04_010723Z_capacity-model_fea64e6/RUN.md) (48 tests, pass).
+- The node race subset (`-race`, stream, cancel, shutdown, executor and NEXUS tests) passed.
+- Each new test fails when its fix is reverted.
+
 ## 2026-12-04 - Pass 8: P2P-AI ↔ NEXUS Engine compatibility (ADR-052): limits, token ledger, tool-safe routing, profile contract
 
 ### Added

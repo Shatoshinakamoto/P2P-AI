@@ -54,6 +54,17 @@ trademarks of their owners, and none of them endorses P2P-AI.
   * Evolutionary programming (L. J. Fogel, 1960s, and later fast-EP work), behind EVO-1.
   * SGLang RadixAttention (Zheng et al. 2024) and vLLM automatic prefix caching (vLLM project, Apache-2.0),
     behind prefix-affinity routing.
+* **Pass 9 research** (ideas and numbers only, no code used; checked 2026-12-04):
+  * DistServe (Zhong et al., OSDI 2024) and Splitwise (Patel et al., ISCA 2024), behind the KV-shipping break-even
+    and phase-aware routing in brainstorm 13.
+  * Sarathi-Serve (Agrawal et al., OSDI 2024) and lookahead decoding (Fu et al., ICML 2024), background for
+    chunked prefill and draftless speculation.
+  * "Speculative Decoding Speeds Tool Calls, Not Agent Loops" (Towards Data Science, 2026-11-27), whose
+    measurements and Amdahl check put the prefix cache before speculation (D35).
+  * Ollama (MIT) `draft_num_predict` documentation and API types, read to confirm the node-side switch.
+  * M. Horowitz, "Computing's Energy Problem" (ISSCC 2014), behind the joules-per-token table.
+  * Pollaczek–Khinchine, Kingman, Cobham and Kleinrock (queueing); Bloom, Cormode–Muthukrishnan (Count-Min) and
+    Flajolet et al. (HyperLogLog) for sketches; Freund–Schapire (Hedge); Kuramoto (coupled oscillators).
 * **Microsoft Azure Quantum concept pages**: superposition, interference, algorithms, error correction and the
   others. They are background for the classical "quantum mimicry" mapping in 01, which claims no quantum
   speed-up.

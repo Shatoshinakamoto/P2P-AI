@@ -14,6 +14,17 @@
 **Status:** audit of the code at commit `e5e7b4e`. The findings are read from source and are not yet reproduced by
 a measurement. Section 8 lists the measurement for each finding. Line numbers refer to that commit.
 
+**Update, Pass 9 (2026-12-04, ADR-053):** **A1 and A9 are built and tested** in the Go node
+([13 §1](13-serving-phases-energy-and-queues.md)).
+- **A1:** a per-job sender in `executor_sender.go`. The mock measurement at 100 ms is 78 → 165 tok/s, which meets
+  the §8 criterion of "≥ 95 % of local decode": 1.21 s for a 1 s decode, with the remainder in the first and last
+  round trips.
+- **A9:** a per-job context and `Ollama.StreamCtx`. A 30 s fake prefill is cancelled in 0.20 s, which meets the §8
+  criterion of "closed within 1 s".
+- **Gateway:** `/v1/node/events` now reads authenticated peers with a 64 KiB body floor, so batches cannot hit a
+  lowered `GATEWAY_MAX_BODY_BYTES`.
+- **Still open:** the live PC → VPS run, the other node ports (D44), and A2 to A8.
+
 **Scope.** These files make up the hot path:
 
 * `P2P-AI-Gateways/Go/internal/gateway/`: `scheduler.go` (1,271 lines), `node_attach.go` (1,828), `server.go`

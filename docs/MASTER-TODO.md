@@ -320,9 +320,9 @@ All Proposed. Nothing is built. Detail and experiments: [brainstorm/Brainstormed
 Source audit and designs: [brainstorm/09](brainstorm/09-source-audit-hot-path.md), [10](brainstorm/10-quantum-gates-tensor-networks-and-evolution.md), [11](brainstorm/11-restructure-registry-snapshot-and-packages.md). `capacity_model.py` now has 32 tests.
 
 - [ ] Maintainer review of ADR-046 (streaming and ctx hygiene), ADR-047 (bandwidth-normalised score, tier spill), ADR-048 (prefix affinity) and ADR-049 (registry snapshot, package seams).
-- [ ] D23 / A1: one sender goroutine per job with adaptive batching; fake gateway with 100 ms delay reaches ≥ 95 % of local decode.
+- [x] D23 / A1: one sender goroutine per job with adaptive batching; fake gateway with 100 ms delay reaches ≥ 95 % of local decode. *(Built 2026-12-04, ADR-053: 78 → 165 tok/s in the mock; [2026-12-04_010415Z_node-go_fea64e6](../HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6/RUN.md). Live PC → VPS run in 16.3.)*
 - [ ] D24 / A2: `num_ctx` buckets and ctx affinity; alternating 8000/8192 requests cause one load.
-- [ ] D27 / A9: per-job context into `Ollama.Stream`; cancel during prefill closes the upstream request within 1 s.
+- [x] D27 / A9: per-job context into `Ollama.Stream`; cancel during prefill closes the upstream request within 1 s. *(Built 2026-12-04, ADR-053: 0.20 s against a 30 s fake prefill; same run.)*
 - [ ] A6: send `result_gzip_b64` only on request.
 - [ ] A7: `setup.sh` writes `max_concurrent_jobs` from the same profile value as `OLLAMA_NUM_PARALLEL`.
 - [ ] D25 / A3, A4: `B_eff` speed score; `GATEWAY_TIER_SPILL_SEC` (default off) after a trace replay.
@@ -342,6 +342,18 @@ Audit and designs: [brainstorm/12](brainstorm/12-private-master-audit-and-routin
 - [ ] Queue row 16: measure per-attempt overhead V and "previous task's class" accuracy from `route` records; replay through section 17.
 - [ ] Sync `P2P-AI-Private/` back to the real repository (LOCAL-MIRROR.md), then keep the mirror or drop it.
 - [ ] RS-5 hard gate: remove `P2P-AI-Private/` and `P2P-AI-Private-main.zip` and rewrite history before P2P-AI goes public.
+
+### 16.3 Pass 9 (ADR-053 built; page 13 rows D35–D44 proposed, 2026-12-04)
+
+Built and designs: [brainstorm/13](brainstorm/13-serving-phases-energy-and-queues.md), [ADR-053](DECISIONS.md).
+
+- [x] A1 per-job token sender, A9 cancel reaches prefill, gateway node-event body floor of 64 KiB ([2026-12-04_010415Z_node-go_fea64e6](../HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6/RUN.md), [2026-12-04_010511Z_gateway-go_fea64e6](../HistoryTest/runs/2026-12-04_010511Z_gateway-go_fea64e6/RUN.md)).
+- [x] `capacity_model.py` §18–23 (`agent`, `migrate`, `queue`, `sketch`, `energy`, `hedge`), 48 tests ([2026-12-04_010723Z_capacity-model_fea64e6](../HistoryTest/runs/2026-12-04_010723Z_capacity-model_fea64e6/RUN.md)).
+- [ ] A1 live: the PC node against a remote VPS gateway, ≥ 95 % of local decode (queue row 19).
+- [ ] D44: A1 and A9 in the Python, TypeScript, Rust and C++ nodes.
+- [ ] D35: drafting on/off × prefix affinity on/off on a recorded agent run (queue row 17); node-side `draft_num_predict` policy after it.
+- [ ] D39: size-ordered node queue on a replayed trace (queue row 18).
+- [ ] D36, D40, D41, D42, D43 after the measurements they name; D37, D38 are research targets.
 
 ## Verification protocol (manual while Actions minutes are unavailable)
 

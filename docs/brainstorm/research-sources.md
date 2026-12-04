@@ -81,3 +81,19 @@ speed-up claim**.
 
 Claims not used, because they could not be traced to a primary source: speed-up figures for TurboQuant on consumer
 GPUs from secondary blogs, and Ollama or llama.cpp support for rotated KV.
+
+## Pass 9 sources (2026-12-04)
+
+| Source | What it says | Used in |
+|---|---|---|
+| DistServe (Zhong et al., OSDI 2024, arXiv 2401.09670) | Prefill and decode on separate GPUs, goodput under TTFT/TPOT SLOs: 7.4x more requests or 12.6x tighter SLO than vLLM; 2 prefill + 1 decode GPU gives 2.1x per GPU over colocated in its example; KV moves over fast interconnects | [13](13-serving-phases-energy-and-queues.md) §3, D37 |
+| Splitwise (Patel et al., ISCA 2024, arXiv 2311.18677) | Prompt and token machine pools, KV over InfiniBand (layer-wise for prompts ≥ 512 tokens); 1.4x throughput at 20 % lower cost, or 2.35x at equal cost and power; token phase fits cheaper hardware | 13 §3, D36 |
+| Sarathi-Serve (Agrawal et al., OSDI 2024, arXiv 2403.02310) | Chunked prefill with stall-free batching under a token budget; naive mixing raises time-between-tokens up to 28.3x; up to 2.6x (Mistral-7B, one A100) | 13 §4 (head-of-line context) |
+| Lookahead decoding (Fu, Bailis, Stoica, Zhang; ICML 2024, arXiv 2402.02057); llama.cpp `--spec-type ngram-*` | Exact Jacobi-style decoding with n-gram verification, no draft model: up to 1.8x MT-Bench, 4x code with several GPUs; llama.cpp ships draftless n-gram modes | 13 §2 |
+| "Speculative Decoding Speeds Tool Calls, Not Agent Loops" (Towards Data Science, 2026-11-27) | 29,854 timed requests, Qwen3-8B Q4_K_M + Qwen3-0.6B, llama.cpp build 11960: agent steps 77 % prefill, draft 0.94x uncached and 1.10x with cache; tool calls 1.41x, JSON 1.65x; Amdahl within 0.011; cache reuse 92.8 % (97.8 % after step 1); ngram-mod 1.00–1.03x; break-even acceptance 0.43 (0.60 with a 1B draft); k = 4 best for mixed traffic; Qwen3's template breaks the prefix match 4 tokens early | 13 §2, D35, calculations §18 |
+| Ollama `docs/modelfile.mdx`, `api/types.go:722` (commit `e0e7301`, 2026-12-03) | `draft_num_predict`: separate drafts default to 4, embedded MTP heads need it set, 0 disables drafting | 13 §2, D35 |
+| M. Horowitz, "Computing's Energy Problem", ISSCC 2014 | 45 nm: 32-bit add 0.1 pJ, FP32 multiply 3.7 pJ, 8 KB SRAM read 5 pJ, 32-bit DRAM read 640 pJ | 13 §6, calculations §22 |
+| `state-spaces/mamba-2.8b-hf` `config.json` | 64 layers, hidden 2560, expand 2, state_size 16, conv_kernel 4: a fixed recurrent state | 13 §3, D38 |
+| The P2P-AI source (branch at `fea64e6`) | `executor.go`, `executor_sender.go`, `ollama.go`, `nexus_backend.go`, `node.go` heartbeat loop, node `scheduler.go` queues, gateway `node_attach.go` `events()`, `server.go` `readBodyLimit`, `config.go` body-limit floor, `options.go` allow-list | 13 §1, §4, §8 |
+
+Not used: secondary blog figures on Ollama MTP speed-ups (the Ollama source and docs were read instead).

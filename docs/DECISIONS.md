@@ -1373,3 +1373,62 @@ An audit of both repositories (nexus-engine `a8fd0d7`) found that the integratio
 * Drift between the repositories becomes a failing check instead of a production surprise. The regex-based reader
   needs updating after large upstream refactors; it reports those as drift.
 * Not done: the stage tool cards (`p2p.stage`, G5), an engine choice for plain inference (G6), and E5 scoring.
+
+## ADR-053 — Per-Job Token Sender, Cancel Into Prefill, Node Event Body Floor (Built)
+
+* **Status:** Built 2026-12-04 (Pass 9) in the Go node and Go gateway. Builds ADR-046 items A1 and A9
+  ([brainstorm/09](brainstorm/09-source-audit-hot-path.md), [brainstorm/13](brainstorm/13-serving-phases-energy-and-queues.md) §1).
+  The other node ports are not changed yet (D44).
+
+### Context
+
+1. **The streaming cap (A1).** `executor.go` made the stream callback POST every 8 tokens and wait for the answer.
+   A job therefore streamed at most `8 / round trip` tokens per second: 80 tok/s at 100 ms from a GPU that decodes
+   169 tok/s.
+2. **Cancel did not reach prefill (A9).** `Ollama.Stream` ran with `context.Background()`, so `cancel_job` and
+   shutdown were seen only at the next chunk. A cancelled 32k-token prompt kept an RTX 3060 busy for 49.9 s, in a
+   slot the gateway already counted as free.
+3. **The event body limit.** While building A1 we found that the gateway read `/v1/node/events` with
+   `GATEWAY_MAX_BODY_BYTES`, whose floor is 1024. Larger batches could then be refused with 413, which fails the job.
+   One old 8-token event of escaped characters could hit the same limit.
+
+### Decision
+
+* **One sender goroutine per job** (`executor_sender.go`):
+  * The callback queues tokens and returns at once.
+  * The first token is sent alone. After that, each event carries everything that accumulated during the previous
+    POST, with at most 512 tokens and 16 KiB of JSON-encoded text (`encodedLen`, an upper bound) per event.
+  * A tool call closes the batch before it, so order is kept.
+  * With round trip ≈ 0, fewer than 8 tokens wait at most 25 ms.
+  * `finish` drains the queue before `completed`. `abort` drops it on cancel or error.
+  * Exactly one event is in flight per job, so order, `result_sha256` and `token_events` are unchanged.
+* **A context per job:**
+  * `Cancel` and `Shutdown` call `job.stopLocked`, which cancels it.
+  * `Ollama.StreamCtx` and the NEXUS backend close the backend request at once, during prefill too.
+  * A caller-cancelled request does not mark NEXUS down.
+  * An error after a stop is reported with the stop code (`cancelled` or `unavailable`).
+* **Gateway:** an authenticated peer's `/v1/node/events` body is read with `max(GATEWAY_MAX_BODY_BYTES, 64 KiB)`.
+  The bound is fixed and applied only after session auth.
+* **NODE-SPEC:** §3.3 has a "Token batching" paragraph. §11 Cancellation and Shutdown describe closing the request
+  during prefill; the other ports *should* do the same.
+
+### Security
+
+* CWE-354 / NIST SI-7: event order and completeness are unchanged (one sender, ordered retries, hash and count
+  checks).
+* CWE-770 / CWE-400: bounded events (512 tokens, 16 KiB encoded), a queue bounded by the job's output cap, one
+  goroutine per running job that ends on every path, and a fixed 64 KiB event read bound reachable only by
+  authenticated peers.
+* CWE-400: a cancelled or shut-down job no longer holds the GPU through its prefill.
+
+### Consequences
+
+* Measured in the mock (100 ms per event, 200 tokens in 1 s): 2.55 s → 1.21 s, 25 → 12 events, 78 → 165 tok/s. With
+  a local gateway the event count is unchanged (39 vs 38 for 300 tokens). Cancel during a 30 s prefill: 0.20 s.
+* Mutation checks: the old executor fails the rate test, `context.Background()` fails the prefill test, a raw-byte
+  batch bound fails the encoded-size test, and a 1 KiB floor fails the gateway test.
+* `TestShutdownAbandonsJobsStuckInOllama` became `TestShutdownStopsJobsStuckInOllama`: such a job is now stopped and
+  the node drains. Abandoning remains only for a backend that ignores a closed request.
+* Fewer events per job make the gateway's bounded per-job buffer (`maxJobEvents`) harder to overflow.
+* Open: the live PC → VPS run, and the Python, TypeScript, Rust and C++ ports (D44).
+

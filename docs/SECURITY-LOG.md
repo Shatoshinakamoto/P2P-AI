@@ -1,5 +1,25 @@
 ## 2026-12-03 — Pass 4: Gateway tool loops on NEXUS nodes (`ADR-038 Phase E2`) bounds, trust invariance, and least disclosure
 
+## 2026-12-04 — Pass 9: cancelled jobs held the GPU through prefill; node event size bound (ADR-053)
+- **Type:** hardening (resource exhaustion found in review, audit finding A9; no exploit known)
+- **CVE / CWE / advisory:** none. CWE-400, CWE-770, CWE-354; NIST SC-5, SI-7
+- **Severity:** low.
+  - A gateway (or a client that cancels) could keep a volunteer's GPU busy for a whole long prefill after the job was cancelled. The slot was already counted as free.
+  - A lowered `GATEWAY_MAX_BODY_BYTES` could fail jobs.
+  - KEV no.
+- **Affected:** Go node `internal/node/{executor.go,executor_sender.go,ollama.go,nexus_backend.go}`; Go gateway `internal/gateway/node_attach.go`.
+- **What changed:**
+  - Each job owns a context. `cancel_job` and shutdown cancel it, which closes the backend HTTP request at once, also before the first chunk (CWE-400). Before, a cancelled 32k prompt kept an RTX 3060 busy for about 50 s.
+  - Token events come from one sender per job. They are bounded at 512 tokens and 16 KiB of JSON-encoded text, using an upper bound that counts 6 bytes for any byte that might be escaped (CWE-770).
+  - Ordering is kept: one event in flight per job, with ordered retries. The completed event's `result_sha256` and `token_events` still prove completeness (CWE-354, SI-7).
+  - The sender goroutine ends on every path (`finish` or `abort`).
+  - The gateway reads `/v1/node/events` with a fixed bound of `max(GATEWAY_MAX_BODY_BYTES, 64 KiB)`, and only after session authentication. An unauthenticated caller still gets 401 before any read.
+- **Why it is secure now:** cancellation frees the backend in about one scheduler tick, and every new buffer and read has a fixed bound that an authenticated node cannot raise.
+- **Verification:**
+  - Archived runs: `HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6`, `2026-12-04_010511Z_gateway-go_fea64e6`.
+  - Tests: `TestCancelReachesPrefill` (fails with `context.Background()`), `TestBatchBoundCountsEncodedBytes` (fails with a raw-byte bound), `TestNodeEventBodyFloor` (fails with a 1 KiB floor).
+  - The race-detector subset is clean.
+
 ## 2026-12-04 — Pass 8: NEXUS Engine integration hardening (ADR-052)
 - **Type:** hardening (no vulnerability found)
 - **CVE / CWE / advisory:** none. CWE-20, CWE-345, CWE-400, CWE-636, CWE-770, CWE-117; NIST SC-5, AC-6, SA-11

@@ -229,6 +229,64 @@ class Pass7Tests(unittest.TestCase):
             cm.yoyo_cost(0.5, 0)
 
 
+class Pass9Tests(unittest.TestCase):
+    def test_amdahl_reproduces_the_tds_measurements(self):
+        # Tool call 1.41x and agent step 0.94x measured; the study reports its Amdahl fit within 0.011.
+        self.assertAlmostEqual(cm.amdahl(0.31, 0.72, 0.32, 1.75), 1.41, delta=0.011)
+        self.assertAlmostEqual(cm.amdahl(3.33, 0.97, 3.71, 1.16), 0.94, delta=0.011)
+
+    def test_draft_without_cache_slows_agent_steps_and_helps_once_cached(self):
+        a = cm.ARCHS["qwen2.5:7b"]
+        for dev in ("rtx3060-12gb", "rx7900xt-20gb"):
+            pr, dr = cm.prefill_tps(a, dev), cm.decode_tps_upper(a, "q4_k_m", cm.DEVICES[dev], ctx=cm.AGENT_PROMPT)
+            args = (cm.AGENT_PROMPT, cm.AGENT_ANSWER, pr, dr)
+            self.assertGreater(cm.agent_step_s(*args, draft=True), cm.agent_step_s(*args))
+            cached = cm.agent_step_s(*args, cached=cm.AGENT_CACHED)
+            self.assertLess(cm.agent_step_s(*args, cached=cm.AGENT_CACHED, draft=True), cached)
+            self.assertGreater(cm.agent_step_s(*args) / cached, 4)
+
+    def test_kv_breakeven_is_bytes_times_prefill_rate(self):
+        a = cm.ARCHS["llama3.1:8b"]
+        self.assertEqual(cm.kv_bytes_per_token(a), 131072)   # 2 x 32 x 8 x 128 x 2 bytes
+        want = 131072 * cm.prefill_tps(a, "rtx3060-12gb") * 8 / 1e9
+        self.assertAlmostEqual(cm.kv_breakeven_gbps(a, "rtx3060-12gb"), want)
+        self.assertGreater(want, 0.1)   # far above a 20-100 Mbit/s home uplink
+
+    def test_mamba_state_is_fixed_size(self):
+        self.assertEqual(cm.MAMBA_28B_STATE, 64 * (5120 * 16 + 5120 * 3) * 4)
+
+    def test_queueing_formulas(self):
+        self.assertAlmostEqual(cm.kingman_wait(0.8, 1, 1, 4), 16.0)     # M/M/1: rho/(1-rho) E[S]
+        self.assertEqual(cm.kingman_wait(0.5, 1, 0, 2), 1.0)            # M/D/1 is half of M/M/1
+        lam = 0.8 / 4
+        ws, wl = cm.cobham_waits(lam, cm.QUEUE_MIX)
+        fifo = cm.kingman_wait(0.8, 1, sum(sh * m2 for sh, _, m2 in cm.QUEUE_MIX) / 16 - 1, 4)
+        self.assertAlmostEqual(fifo, lam * 97 / (2 * 0.2))              # Pollaczek-Khinchine directly
+        self.assertLess(ws, fifo / 3)
+        self.assertGreater(wl, fifo)
+        # Kleinrock's conservation law: the load-weighted wait is the same for any non-preemptive order.
+        self.assertAlmostEqual(0.9 * 1.0 * ws + 0.1 * 31.0 * wl, 4.0 * fifo, places=6)
+        with self.assertRaises(ValueError):
+            cm.cobham_waits(0.3, cm.QUEUE_MIX)
+
+    def test_sketch_sizes(self):
+        m, k = cm.bloom_bits(1000, 0.01)
+        self.assertEqual((m, k), (9586, 7))
+        self.assertEqual(cm.countmin_dims(0.001, 0.01), (2719, 5))
+        self.assertAlmostEqual(cm.hll_error(4096), 0.01625)
+
+    def test_energy_scales_with_batch_and_dwarfs_landauer(self):
+        a = cm.ARCHS["qwen2.5:7b"]
+        e1, e8 = cm.weight_joules_per_token(a, "q4_k_m"), cm.weight_joules_per_token(a, "q4_k_m", 8)
+        self.assertAlmostEqual(e1 / e8, 8)
+        self.assertGreater(e1 / (a.active_b * 1e9 * cm.BPW["q4_k_m"] * cm.LANDAUER_J_PER_BIT), 1e9)
+
+    def test_hedge_regret(self):
+        self.assertAlmostEqual(cm.hedge_regret(1000, 2), math.sqrt(500 * math.log(2)))
+        with self.assertRaises(ValueError):
+            cm.hedge_regret(10, 1)
+
+
 class CliTests(unittest.TestCase):
     def test_bad_ctx_exits_2(self):
         self.assertEqual(cm.main(["kv", "--ctx", "10"]), 2)
