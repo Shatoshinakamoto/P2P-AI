@@ -1,3 +1,29 @@
+## 2026-12-04 - Pass 10: license-aware routing planned (ADR-054); reference rules and project license detection built
+
+### Added
+- Brainstorm page [14 License-aware routing](brainstorm/14-license-aware-routing.md) with decision rows D45–D55. It covers:
+  - a project's SPDX license plus a checkbox multi-select of model-license groups;
+  - four layers of "conflict": serving, use, obligations, preferences;
+  - restriction bits and one AND per model, where every stage of a job must pass;
+  - a narrow-only policy, as with `X-P2P-Trust`;
+  - license receipts on every answer;
+  - client-side project detection;
+  - the queueing cost of narrow policies;
+  - a five-phase plan.
+- [ADR-054](DECISIONS.md) (proposed; the reference rules are built).
+- `scripts/license_policy.py` (`models`, `matrix`, `detect`, `separation`, `capacity`, `report`), with 25 tests in `scripts/test_license_policy.py`, and the command page [commands/license-policy.md](commands/license-policy.md).
+- Generated golden tables [brainstorm/license-matrix.md](brainstorm/license-matrix.md):
+  - 21 models × 8 presets;
+  - multi-stage jobs;
+  - capacity;
+  - detection margin: 45/47 choosealicense.com licenses named, 0 wrong;
+  - this repository detected as Apache-2.0.
+- Finding L-F1: `deploy/ollama-models.json` and the web seed list `qwen2.5:3b` / `qwen2.5-coder:3b`, which are under the non-commercial Qwen Research license. Not changed yet (ADR-054 P1).
+- D55 documents audit finding A10. Attached nodes drop `top_p`, `top_k`, `seed` and `stop`, because `node_attach.go` maps only three options.
+
+### Tests
+- [HistoryTest/runs/2026-12-04_032953Z_license-policy_3a0bcdd](../HistoryTest/runs/2026-12-04_032953Z_license-policy_3a0bcdd/RUN.md) (25 tests, pass). A mutation check killed 5/5 mutants.
+
 ## 2026-12-04 - Pass 9: node streams at the model's rate (A1), cancel reaches prefill (A9), brainstorm page 13 (ADR-053)
 
 ### Changed

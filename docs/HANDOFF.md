@@ -43,6 +43,72 @@ Copy one of these into the new session.
 
 ## Entries (newest first)
 
+### 2026-12-04: Pass 10, license-aware routing planned; reference rules built (same branch, PR #658)
+
+**State.** The design and its reference rules are done and tested. The gateway, API and UI are proposed. The
+maintainer asked for requests that carry the project's license, a checkbox multi-select of acceptable model licenses
+(like an effort selector), automatic license detection, and routing that never passes work to a conflicting model.
+**Open next below is the current list**; it replaces Pass 9's list, adding items 2, 3 and 4 and closing the A10 gap
+(D55).
+
+**What Pass 10 added** (ADR-054, proposed; [brainstorm/14](brainstorm/14-license-aware-routing.md)):
+
+| Item | Where | Evidence |
+|---|---|---|
+| Reference rules: 11 restriction bits per model license; project policy from an SPDX expression (bounded parser); `allowed ⇔ group ticked ∧ (bits & forbidden) = 0`; every stage of a job must pass; M/M/1 cost of a narrower policy | `scripts/license_policy.py` | `HistoryTest/runs/2026-12-04_032953Z_license-policy_3a0bcdd` (25 tests); 5/5 mutants killed |
+| Golden tables: 21 models × 8 presets, multi-stage jobs, capacity, detection margin, this repository detected | `docs/brainstorm/license-matrix.md` (generated) | regenerate with the command in `docs/commands/license-policy.md` |
+| Project detection: manifests, SPDX headers, text scored by min(word-set, bigram) Dice ≥ 98 with a 2-point margin. 45/47 choosealicense.com licenses named, 0 wrong; AFL/OSL go back to the user | same script | license-matrix §5 |
+| Page 14 (D45–D55), ADR-054, command page | `docs/brainstorm/`, `docs/DECISIONS.md`, `docs/commands/license-policy.md` | — |
+
+**Key facts for the next session:**
+- **License belongs to the tag/digest, not the family.** Qwen2.5 0.5B, 7B and 14B are Apache-2.0, while Qwen2.5 3B
+  and Qwen2.5-Coder 3B are the non-commercial Qwen Research license.
+- **Finding L-F1:** `deploy/ollama-models.json` and `P2P-AI-Web/TypeScript/src/lib/seed.ts` ship those 3B models.
+- **MNPL forbids hosted serving even free of charge,** so a `NO_HOST` model never runs on a shared network.
+- **No reviewed model license claims rights in outputs,** so the project license sets defaults and a strict-open
+  suggestion, not blocks. Strict-open would keep 43 % of models on the reference table.
+- **Hooks for P1/P2:**
+  - `CatalogModel` (`models_catalog.go:92`);
+  - `plan()` (`server.go:2191`);
+  - the side models in `config.go:243/348/351`;
+  - the `requiredTrust` pattern (`trust.go:114`).
+
+**Open next** (current list, in order):
+
+1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-051 and ADR-054. ADR-052 and ADR-053 are built; review
+   them like code. **Review every model license entry** in `scripts/license_policy.py` (`MODELS`; "family rule"
+   rows were not re-read).
+2. ☐ **ADR-054 P1:**
+   - catalog `license`, `license_bits` and `training_data` from a reviewed `deploy/model-licenses.json`;
+   - `NO_HOST` refused at load on shared gateways;
+   - receipt headers;
+   - a Go table test that reproduces license-matrix §2 (queue row 21);
+   - fix **L-F1** (annotate or replace the 3B models).
+3. ☐ **ADR-054 P2:**
+   - request policy (headers and `p2p.license`), narrow-only, as with `X-P2P-Trust`;
+   - 403 `license_conflict`;
+   - filter the side models, tiered drafts, `auto`, failover and federation;
+   - then P3 (the web project form block plus client detection) and P4 (gateway classification of Ollama license
+     layers).
+4. ☐ **D55 (A10):** forward `top_p`, `top_k`, `seed` and `stop` to attached nodes (`node_attach.go` maps only three
+   options); update NODE-SPEC's option list.
+5. ☐ **A1 live:** run the node on the PC against a remote VPS gateway; per-job tok/s should be ≥ 95 % of local decode.
+   This is queue row 19. Archive the run in HistoryTest.
+6. ☐ **D44:** port A1 and A9 to the Python, TypeScript, Rust and C++ nodes (NODE-SPEC now says "should").
+7. ☐ **Upstream asks to nexus-engine (ADR-052 U1–U3).** Then bump `nexus_ref`.
+8. ☐ **Pass 8 live check** against a real `nexus-proxy` at `a8fd0d7`.
+9. ☐ **D35 experiment** (queue row 17), then ADR-048 prefix affinity.
+10. ☐ **ADR-038 E5** (engine-aware scoring), then G5 and G6. D42 (Hedge inside `auto`) fits here.
+11. ☐ **Sync the mirror back** to the real P2P-AI-Private.
+12. ☐ **ADR-046 rest:** A2 ctx buckets, then gateway ctx affinity; A6 result copy on request.
+13. ☐ **ADR-051 step 4:** look for map resets and per-address IPv6 keys in the gateway's limiters and caches.
+14. ☐ **Experiments 1 and 2**; **`BenchmarkRank1024`**, then ADR-049 R-1 and R-2; queue rows 16, 18 and 20.
+15. ☐ **ADR-047 and ADR-048** after trace replays; **RS-1 / R-3 package seams**, then RS-2a–d.
+16. ☐ **Pass 7 leftovers:** the private SECURITY-LOG entry for the routing studio; the per-/64 note in
+    `P2P-AI-Private/docs/master-registry.md`.
+17. ☐ **RS-5 hard gate** before going public (delete the mirror and the zip and remove them from history).
+18. ☐ **Merge PR #658 into `main`.**
+
 ### 2026-12-04: Pass 9, node streaming and cancel built; brainstorm page 13 (same branch, draft PR #658)
 
 **State.** Done and tested in Go and Python. The maintainer re-sent the Pass 5 brief. This pass continued it: it built
@@ -59,7 +125,7 @@ list**; it replaces Pass 8's list.
 | NODE-SPEC 3.3 "Token batching"; §11 cancel and shutdown wording | `P2P-AI-Nodes/spec/NODE-SPEC.md` | — |
 | Page 13 (D35–D44) and calculations §18–23 (`agent`, `migrate`, `queue`, `sketch`, `energy`, `hedge`) | `docs/brainstorm/`, `scripts/capacity_model.py` | `2026-12-04_010723Z_capacity-model_fea64e6` (48 tests) |
 
-**Open next** (current list, in order):
+**Open next** (Pass 9 list, superseded by Pass 10's list below):
 
 1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-051. ADR-052 and ADR-053 are built; review them like
    code.

@@ -355,6 +355,20 @@ Built and designs: [brainstorm/13](brainstorm/13-serving-phases-energy-and-queue
 - [ ] D39: size-ordered node queue on a replayed trace (queue row 18).
 - [ ] D36, D40, D41, D42, D43 after the measurements they name; D37, D38 are research targets.
 
+### 16.4 Pass 10 (license-aware routing, proposed ADR-054; reference rules built, 2026-12-04)
+
+Design: [brainstorm/14](brainstorm/14-license-aware-routing.md), golden tables [brainstorm/license-matrix.md](brainstorm/license-matrix.md), [ADR-054](DECISIONS.md).
+
+- [x] Reference rules, golden tables and project detection: `scripts/license_policy.py`, 25 tests ([2026-12-04_032953Z_license-policy_3a0bcdd](../HistoryTest/runs/2026-12-04_032953Z_license-policy_3a0bcdd/RUN.md)).
+- [ ] Maintainer review of every model license entry (`MODELS`; re-read the "family rule" rows).
+- [ ] P1: catalog `license` / `license_bits` / `training_data` from a reviewed `deploy/model-licenses.json`; `NO_HOST` refused on shared gateways; receipt headers; Go table test equal to license-matrix §2 (queue row 21).
+- [ ] L-F1: annotate or replace `qwen2.5:3b` and `qwen2.5-coder:3b` (Qwen Research, non-commercial) in `deploy/ollama-models.json` and the web seed.
+- [ ] P2: narrow-only request policy (headers, `p2p.license`), 403 `license_conflict`, side models / tiered drafts / `auto` / failover / federation filtered.
+- [ ] P3: web project form block, desktop and IDE detection (only the SPDX id leaves the client), "usable now" share; detection agreement experiment (queue row 20).
+- [ ] P4: gateway classification of its own Ollama license layers with a model-license template set; node adverts may only narrow.
+- [ ] P5 (research): training-data provenance and an output snippet check.
+- [ ] D55 (audit A10): forward `top_p`, `top_k`, `seed`, `stop` to attached nodes; update NODE-SPEC's option list.
+
 ## Verification protocol (manual while Actions minutes are unavailable)
 
 1. Narrowest component tests for what changed (`go test -race`, `cargo test`, `npm test`, `pytest`, CTest).

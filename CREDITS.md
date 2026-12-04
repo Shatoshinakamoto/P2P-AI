@@ -65,6 +65,18 @@ trademarks of their owners, and none of them endorses P2P-AI.
   * M. Horowitz, "Computing's Energy Problem" (ISSCC 2014), behind the joules-per-token table.
   * Pollaczek–Khinchine, Kingman, Cobham and Kleinrock (queueing); Bloom, Cormode–Muthukrishnan (Count-Min) and
     Flajolet et al. (HyperLogLog) for sketches; Freund–Schapire (Hedge); Kuramoto (coupled oscillators).
+* **Pass 10 research** (license-aware routing; checked 2026-12-04):
+  * [choosealicense.com](https://choosealicense.com) (`github/choosealicense.com`; content CC BY 3.0, code MIT): the
+    47 license templates and the `rules.yml` permission/condition tags behind the project rules and the detection
+    test in `scripts/license_policy.py`. The templates are read from a local checkout at run time; none are copied
+    into this repository. The "three doors" project-license flow in brainstorm 14 follows its home page.
+  * [licensee](https://github.com/licensee/licensee) (MIT): the Sørensen–Dice similarity method, the 98 % confidence
+    threshold and bigrams against word scrambling. Only the method is reused; no code was copied.
+  * The [SPDX](https://spdx.org/licenses/) license list and expression syntax (identifiers and `AND`/`OR`/`WITH`).
+  * Model license texts and model cards read for the facts table: Meta Llama 3.2 Community License and use policy
+    (`meta-llama/llama-models`), Gemma Terms of Use, Qwen Research License and Qwen model cards, Mistral AI
+    Non-Production License, Microsoft phi-4, BigCode StarCoder2 (OpenRAIL-M), Jina embeddings v3, DeepSeek-Coder-V2.
+    They are cited, not redistributed.
 * **Microsoft Azure Quantum concept pages**: superposition, interference, algorithms, error correction and the
   others. They are background for the classical "quantum mimicry" mapping in 01, which claims no quantum
   speed-up.

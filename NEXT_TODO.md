@@ -552,6 +552,15 @@ Mirrors MASTER-TODO section 16.3. Page: [docs/brainstorm/13-serving-phases-energ
 - [ ] D35 experiment (queue row 17), then prefix affinity (ADR-048).
 - [ ] D39 size-ordered node queue (queue row 18).
 
+### 9.1.4 Pass 10 follow-ups (2026-12-04)
+
+Mirrors MASTER-TODO section 16.4. Page: [docs/brainstorm/14-license-aware-routing.md](docs/brainstorm/14-license-aware-routing.md).
+
+- [x] License policy reference rules, golden matrix and project detection (`scripts/license_policy.py`, ADR-054 P0).
+- [ ] ADR-054 P1 catalog license fields and receipts; fix L-F1 (non-commercial 3B candidates).
+- [ ] ADR-054 P2 request policy and stage filtering; P3 UI and client detection; P4 model license detection.
+- [ ] D55 (A10): forward the dropped generation options to attached nodes.
+
 ## 10. Completion tracking and evidence format
 
 For every completed item, append/update `STATUS.md` and the relevant traceability row with:

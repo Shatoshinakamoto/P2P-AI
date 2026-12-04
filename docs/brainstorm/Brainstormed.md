@@ -34,6 +34,7 @@ The deep-dive pages:
 | [11 Restructure: registry snapshot and package seams](11-restructure-registry-snapshot-and-packages.md) (Pass 6) | Measured: 143 files and 63k lines in one gateway package, 29 outside uses of the registry lock. A registry facade, a lock-free copy-on-write routing snapshot, package seams along trust lines so P2P-AI-Private depends on the public module, a node `jobstream` type | R-1 to R-4, proposed ADR-049 |
 | [12 Private master audit and routing studio](12-private-master-audit-and-routing-studio.md) (Pass 7) | P2P-AI-Private's real code, read from its local mirror: findings P7-S1 to P7-S3 (fixed) and P7-F2 (protocol pin drift, fixed); the evict-or-refuse rule for bounded security maps; the routing studio, built; the yo-yo ladder measured as a Markov chain, which replaces page 08's default with per-class best start; the RS-2 admin-scope plan from the existing admin API | D31 to D34, proposed ADR-050, ADR-051 |
 | [13 Serving phases, energy and queues](13-serving-phases-energy-and-queues.md) (Pass 9) | **Built:** A1 per-job token sender (78 → 165 tok/s at 100 ms) and A9 cancel during prefill (30 s → 0.2 s), plus the 64 KiB event body floor. Then prefill vs decode: prefix cache before speculation (Amdahl), KV-shipping break-even, Mamba state migration, short-job lanes (Cobham), Bloom/Count-Min/HLL sketches, joules per token (Horowitz, Landauer), Hedge engine choice, Kuramoto check | D35 to D44, ADR-053 |
+| [14 License-aware routing](14-license-aware-routing.md) (Pass 10) | A project's license and a checkbox multi-select of model-license groups decide which models may see its work. Four layers (serving, use, obligations, preferences); restriction bits and one AND per model; every stage of a job must pass; narrow-only policy like `X-P2P-Trust`; license receipts. **Built:** the reference rules, golden tables ([license-matrix.md](license-matrix.md)) and project detection (45/47 licenses named, 0 wrong). Finding L-F1: two shipped 3B candidates are non-commercial | D45 to D55, ADR-054 |
 | [calculations.md](calculations.md) | The 23 generated tables every page cites | — |
 | [research-sources.md](research-sources.md) | Every source read and what it changed | — |
 
@@ -168,6 +169,22 @@ used (RT-4).
 | D43 | **Joules per token**, optional and owner-enabled, from board counters; tie-breaker and dashboard only | proposed, measure first | 13 §6 |
 | D44 | **A1/A9 in the other node ports** (Python, TypeScript, Rust, C++) | proposed | 13 §1 |
 
+## 7e. Pass 10: license-aware routing (D45–D55)
+
+| Id | Idea | Label | Page |
+|---|---|---|---|
+| D45 | **License pinned to the digest** in the catalog (`license`, `license_bits`, `training_data`), never to a family name: Qwen2.5 3B is non-commercial while 7B is Apache-2.0 | proposed (P1) | 14 §2 |
+| D46 | **Four layers:** serving (`NO_HOST`, `HOST_IS_DIST`), use (`NC`, `DISTILL`), obligations (`ATTRIB`, `NAMING`: reported, never blocking), preferences (strict-open, opt-in) | **built** (reference script) | 14 §2 |
+| D47 | **Bits + one AND** instead of a license × license table; a multi-stage job passes only if every stage passes (lattice join) | **built** (reference script) | 14 §4 |
+| D48 | **`NO_HOST` models never serve on a shared network** (MNPL §3.2), whatever the request | proposed (P1) | 14 §2 |
+| D49 | **Narrow-only policy:** key ∩ project ∩ request, as with `X-P2P-Trust`; 403 `license_conflict` | proposed (P2) | 14 §5 |
+| D50 | **Side models and tiered drafts obey the policy** (summary, embed, autopilot assist, failover, federation) | proposed (P2) | 14 §3 |
+| D51 | **License receipts:** `X-P2P-Model-License`, `X-P2P-License-Obligations`, and the license id stored with the job | proposed (P1) | 14 §5.4 |
+| D52 | **Client-side project detection:** manifests, SPDX headers, then min(word-set, bigram) Dice ≥ 98 with a 2-point margin; only the SPDX id is sent | **built** (script); proposed in clients (P3) | 14 §6 |
+| D53 | **Strict-open is a suggestion for copyleft projects, never a default** (it keeps 43 % of models on the reference table) | **built** (defaults) | 14 §8 |
+| D54 | **"Usable now" share under the checkboxes;** above ρ' = 1 the gateway refuses instead of queueing | proposed (P3) | 14 §8 |
+| D55 | (Pass 9 leftover, A10) **Forward `top_p`, `top_k`, `seed`, `stop` to attached nodes:** `optionKeys` accepts them, but `node_attach.go` maps only `max_tokens`, `temperature`, `context_tokens` | proposed | 14 §11 |
+
 ## 8. Quantum and physics, used honestly
 
 RT-5 and RT-7 map physics and quantum ideas onto classical techniques:
@@ -215,6 +232,8 @@ precision; they help only because the numbers are later quantized ([10](10-quant
 | 17 (Pass 9) | D35: one recorded agent run through one node, drafting on/off × prefix affinity on/off | Step time per arm; greedy output identical with drafting (else the draft fails the gate); expect cache ≫ draft | Proposed |
 | 18 | D39: size-ordered node queue on a replayed mixed trace | Chat p95 better; long-job p95 at most +25 %; no job past `queue_wait_s` | Proposed |
 | 19 | D44 / A1 live: the PC → remote VPS gateway with the new sender | Per-job tok/s ≥ 95 % of local decode at the real round trip; hash and count checks pass | Proposed (mock done) |
+| 20 (Pass 10) | D52: project detection on 200 public repositories against GitHub's own license API (licensee) | Agreement ≥ 97 % where both name a license; every disagreement is "ask the user", never a wrong id | Proposed |
+| 21 | D45/D47 P1: Go table test reproducing license-matrix §2 cell for cell, plus a fake-node test that a refused draft or embedding stage is never contacted | Identical verdicts; zero contacts with refused stages | Proposed |
 
 ### Adding an idea
 

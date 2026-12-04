@@ -1563,3 +1563,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-04_010415Z_node-go_fea64e6,2026-12-04T01:04:15Z,node-go,fea64e6,658,cloud container,pass,12,0,7,"Go node full suite after Pass 9 (A1 per-job sender, A9 cancel reaches prefill)"
 2026-12-04_010511Z_gateway-go_fea64e6,2026-12-04T01:05:11Z,gateway-go,fea64e6,658,cloud container,pass,6,0,2,Go gateway full suite after Pass 9 (64 KiB node event body floor)
 2026-12-04_010723Z_capacity-model_fea64e6,2026-12-04T01:07:23Z,capacity-model,fea64e6,658,cloud container,pass,48,0,0,"capacity_model sections 18-23 (agent Amdahl, KV migration, queueing, sketches, energy, Hedge)"
+2026-12-04_032953Z_license-policy_3a0bcdd,2026-12-04T03:29:53Z,license-policy,3a0bcdd,658,cloud container,pass,25,0,0,"license_policy reference rules: restriction bits, project policy, multi-stage jobs, SPDX parser, detection (Pass 10, ADR"

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "029b7974ca4339a039ba7a00a7083bf8520e08cf5de0c7a092fd5bee25142d29",
+   "size": 1901
+  },
+  "command.txt": {
+   "sha256": "d5b079823be96e86ed240d430e46d64cb8af00d61d16f68615d297217186cdc6",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "74310459bf844cf765bda6c39607724fa36c2e0785b3b4e822825e6c5750908f",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "14bde65320ffeb23eff9895ce349624da1ac759327e0d0c77a6c070ab8626017",
+   "size": 124
+  },
+  "results/summary.txt": {
+   "sha256": "71909ad2fb9aa19f09c27743cb4be7c419cd10637e3b027a9958f843e3763ca6",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "da6cb9a18970b529f0db8f1f3e0068ba4408e9eb628f44cb8cb0f8d6518366cd",
+  "run_id": "2026-12-04_010723Z_capacity-model_fea64e6"
+ },
+ "run": {
+  "area": "license-policy",
+  "branch_or_pr": "658",
+  "collected_utc": "",
+  "commit": "3a0bcddf1b724c305f4386a854cdee209c64869c",
+  "count_unit": "",
+  "date_utc": "2026-12-04T03:29:53Z",
+  "dirty": true,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-04_032953Z_license-policy_3a0bcdd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 25,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pass 10 ADR-054",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "license_policy reference rules: restriction bits, project policy, multi-stage jobs, SPDX parser, detection (Pass 10, ADR",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -97,3 +97,19 @@ GPUs from secondary blogs, and Ollama or llama.cpp support for rotated KV.
 | The P2P-AI source (branch at `fea64e6`) | `executor.go`, `executor_sender.go`, `ollama.go`, `nexus_backend.go`, `node.go` heartbeat loop, node `scheduler.go` queues, gateway `node_attach.go` `events()`, `server.go` `readBodyLimit`, `config.go` body-limit floor, `options.go` allow-list | 13 §1, §4, §8 |
 
 Not used: secondary blog figures on Ollama MTP speed-ups (the Ollama source and docs were read instead).
+
+## Pass 10 sources (2026-12-04)
+
+| Source | What it says | Used in |
+|---|---|---|
+| `github/choosealicense.com` at `bec700d` (content CC BY 3.0, code MIT) | 47 license templates with SPDX ids and permission/condition/limitation tags (`_data/rules.yml`); "no license" means no permission (`no-permission.md`) | 14 §5.3, §6; license-matrix §5 |
+| `licensee/licensee` (MIT) `lib/licensee.rb`, `content_helper/similarity_methods.rb` | `CONFIDENCE_THRESHOLD = 98`; Dice over word sets, plus bigram Dice against scrambling (issue #602) | 14 §6.1, D52 |
+| Qwen2.5 model cards (raw front matter): 0.5B, 7B, 14B `apache-2.0`; 3B `qwen-research`; 72B `qwen`; Qwen2.5-Coder-3B `qwen-research`; Qwen3-8B `apache-2.0` | License varies by size inside one family | 14 §2, D45, L-F1 |
+| Qwen Research License (Qwen2.5-3B-Instruct `LICENSE`) | §2.a non-commercial only; §3.c notice; §4.b "Built with Qwen" when outputs train a distributed model | 14 §2 |
+| `meta-llama/llama-models` `models/llama3_2/LICENSE`, `USE_POLICY.md` | §1.b.i "Built with Llama" and a "Llama" name prefix for models trained on outputs; §1.b.iv use policy; §2 700 M MAU; multimodal rights not granted to EU-domiciled licensees | 14 §2 |
+| Gemma Terms of Use (gemma.ai/resources/terms, modified 2026-04-01) | Hosted service = Distribution (1.1(b)); distillation from outputs = Model Derivative (1.1(e)); prohibited use policy (3.2); no rights claimed in outputs (3.3); Gemma 4 under Apache-2.0 | 14 §2 |
+| Mistral AI Non-Production License `MNPL-0.1` (Codestral-22B card) | §3.2 non-production only, no hosted or managed service even free of charge; §4.2 no ownership of outputs | 14 §2, D48 |
+| Model cards: microsoft/phi-4 (MIT), bigcode/starcoder2-15b (OpenRAIL-M; data filtered for permissive licenses; verbatim reproduction possible), jinaai/jina-embeddings-v3 (CC-BY-NC-4.0), DeepSeek-Coder-V2-Lite (deepseek-license) | Facts table rows; training-data provenance | 14 §2, §7 |
+| Ollama `api/types.go:929–930` at `e0e7301` | `/api/show` returns `licenses []string`, one per license layer | 14 §3, §6.2 |
+| The P2P-AI source (branch at `3a0bcdd`) | `models_catalog.go:92`, `api_models.go:382–385`, `server.go:2191`, `trust.go:114`, `config.go:243/348/351`, `node_attach.go` options map, `options.go:46`, `deploy/ollama-models.json`, web `seed.ts`, `db.ts:52` | 14 §3 |
+

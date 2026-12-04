@@ -1,5 +1,23 @@
 ## 2026-12-03 — Pass 4: Gateway tool loops on NEXUS nodes (`ADR-038 Phase E2`) bounds, trust invariance, and least disclosure
 
+## 2026-12-04 — Pass 10: model licenses were invisible to routing (ADR-054, proposed)
+- **Type:** design review (compliance and information-flow gap found in review; no code path changed in the gateway)
+- **CVE / CWE / advisory:** none. CWE-494, CWE-807, CWE-639, CWE-636, CWE-20, CWE-674, CWE-400, CWE-1333, CWE-59; NIST AC-4, SC-24, PT-2
+- **Severity:** low (compliance; KEV no).
+  - The catalog and the routing plan carry no license information.
+  - Requests can reach non-commercial models: the shipped candidates `qwen2.5:3b` and `qwen2.5-coder:3b` are under Qwen Research (finding L-F1).
+  - Requests can reach models whose license forbids hosted serving (MNPL), and side models (summary, embedding, autopilot assist) that the user never picked.
+- **Affected:** Go gateway `models_catalog.go`, `server.go` `plan()`, `config.go` side models; `deploy/ollama-models.json`; `P2P-AI-Web/TypeScript/src/lib/seed.ts`.
+- **What changed:** design only, plus a reference script.
+  - ADR-054 specifies license facts pinned to the catalog digest (CWE-494). A node's claim may only narrow them (CWE-807).
+  - The request policy is narrow-only: key ∩ project ∩ request (CWE-639, NIST AC-4).
+  - `UNKNOWN` is refused by default (CWE-636, SC-24). Every routing stage uses filtered lists.
+  - SPDX parsing is bounded (CWE-20, CWE-674).
+  - Error text is built only from allow-listed names (CWE-117).
+  - `scripts/license_policy.py` detects project licenses from top-level files only. It refuses symlinks (CWE-59), caps each file at 256 KiB (CWE-400) and parses linearly (CWE-1333). Only the SPDX id is sent (NIST PT-2).
+- **Why it is secure now:** it is not yet. The gateway still routes without license checks until ADR-054 P1/P2 are built. This entry records the gap and the reviewed design.
+- **Verification:** `HistoryTest/runs/2026-12-04_032953Z_license-policy_3a0bcdd` (25 tests). The mutation check removed the `NO_HOST` floor, the symlink refusal, the ambiguity margin, the bigram term and the SPDX `OR` rule; each mutant failed the tests.
+
 ## 2026-12-04 — Pass 9: cancelled jobs held the GPU through prefill; node event size bound (ADR-053)
 - **Type:** hardening (resource exhaustion found in review, audit finding A9; no exploit known)
 - **CVE / CWE / advisory:** none. CWE-400, CWE-770, CWE-354; NIST SC-5, SI-7

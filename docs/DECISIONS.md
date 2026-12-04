@@ -1432,3 +1432,89 @@ An audit of both repositories (nexus-engine `a8fd0d7`) found that the integratio
 * Fewer events per job make the gateway's bounded per-job buffer (`maxJobEvents`) harder to overflow.
 * Open: the live PC → VPS run, and the Python, TypeScript, Rust and C++ ports (D44).
 
+
+## ADR-054 — License-Aware Routing: Digest-Pinned License Facts, Narrow-Only Request Policy, Receipts (Proposed; reference rules Built)
+
+* **Status:** Proposed 2026-12-04 (Pass 10). The reference rules, golden tables and project license detection are
+  built as `scripts/license_policy.py` (25 tests), with the generated tables in
+  [brainstorm/license-matrix.md](brainstorm/license-matrix.md). The gateway, API and UI phases P1–P4 are proposed
+  ([brainstorm/14](brainstorm/14-license-aware-routing.md)). Not legal advice.
+
+### Context
+
+1. **Model licenses differ, even within one family, and the network routes as if they did not.**
+   * Qwen2.5 0.5B, 7B and 14B are Apache-2.0, but Qwen2.5 3B and Qwen2.5-Coder 3B are the non-commercial Qwen
+     Research license.
+   * Gemma 1–3 use the Gemma Terms, while Gemma 4 is Apache-2.0.
+   * The MNPL forbids supplying the model as a hosted service even free of charge, so a public node may not serve it
+     at all.
+2. **The gateway knows nothing about licenses.**
+   * `CatalogModel` (`models_catalog.go`) has a name, digest, VRAM and auto-provision, but no license.
+   * `/api/show` drops Ollama's `license` field.
+   * The shipped candidate list (`deploy/ollama-models.json`) and the web seed include the two non-commercial 3B
+     models.
+3. **Side models see user content** with a model the user did not choose (`GATEWAY_CONTEXT_POOL_SUMMARY_MODEL`,
+   `GATEWAY_CONTEXT_POOL_EMBED_MODEL`, `GATEWAY_AUTOPILOT_ASSIST_MODELS`).
+4. **The user's request:** pick the project license, tick acceptable model-license groups (like an effort selector),
+   detect licenses automatically, and never pass work to a conflicting model.
+
+### Decision
+
+* **License is a property of the digest** (D45). The catalog gains `license` (an SPDX id or `LicenseRef-*`),
+  `license_bits` and `training_data`. They are filled from a reviewed `deploy/model-licenses.json`, and an
+  uncatalogued model is `UNKNOWN`.
+* **Four layers** (D46):
+  * L0 serving: `NO_HOST` is never served on a shared network (D48), and `HOST_IS_DIST` gets a receipt.
+  * L1 use: `NC` is refused when the project is commercial, `DISTILL` when it trains on outputs.
+  * L2 obligations: `ATTRIB` and `NAMING` are reported, never blocked.
+  * L3 preferences: one strict-open option refuses `AUP|FIELD|MAU|GEO|HOST_IS_DIST`.
+* **The rule** (D47):
+  * `allowed ⇔ group ∈ ticked ∧ (bits & forbidden & ~(ATTRIB|NAMING)) = 0`, one AND per model, checked once per
+    request.
+  * A multi-stage job passes only if every stage passes: tiered draft, final, summary, embedding, failover re-plan and
+    federation member.
+* **Narrow-only policy** (D49): key policy ∩ project policy ∩ request (`X-P2P-Project-License`,
+  `X-P2P-Accept-Licenses`, `X-P2P-License-Use`, or a `p2p.license` body object stripped before forwarding). This is
+  the same pattern as `X-P2P-Trust`.
+  * A refused named model gets 403 `license_conflict`.
+  * Under `auto` or tiered routing, refused models are skipped and listed in the explain record.
+* **Receipts** (D51): `X-P2P-Model-License` and `X-P2P-License-Obligations` on every answer. The license id and digest
+  are stored with the job.
+* **Project license detection runs on the client** (D52):
+  * Signals: manifests, then SPDX headers, then LICENSE text.
+  * Text score: min(word-set Dice, bigram Dice), accepted at ≥ 98 with a 2-point margin over the runner-up.
+  * Disagreement goes to the user. Only the SPDX id is sent.
+* **Defaults** (D53): commercial on, unknown off, strict-open never a default. A copyleft project gets a strict-open
+  *suggestion*.
+* **Model license detection runs at the gateway, from its own Ollama** (P4), using a model-license template set. A
+  node's claimed license may only narrow (CWE-807).
+
+### Security
+
+* CWE-494: license facts live with the pinned digest in the operator-reviewed catalog.
+* CWE-807: a node's license claim never widens what it may serve.
+* CWE-639 / NIST AC-4: the request policy is narrow-only, and every routing stage uses filtered lists.
+* CWE-636 / NIST SC-24: `UNKNOWN` is refused unless ticked. If the admissible share drives ρ' ≥ 1, the gateway refuses
+  with 503 rather than queueing without bound (CWE-400).
+* CWE-20 / CWE-674: exact group allow-list, and a bounded SPDX grammar (256 characters, 32 tokens).
+* CWE-117 / CWE-79: error text is built only from allow-listed names.
+* CWE-59 / CWE-22 / CWE-400 / CWE-1333 for detection:
+  * top-level fixed names only, symlinks refused;
+  * 256 KiB per file;
+  * linear parsing with no backtracking regular expressions.
+* NIST PT-2/PT-3: the project's LICENSE text never leaves the client.
+
+### Consequences
+
+* Measured on choosealicense.com (`bec700d`, 47 templates):
+  * 45/47 are named correctly and 0 wrongly. AFL-3.0 and OSL-3.0 are handed back to the user as ambiguous.
+  * CC-BY-4.0 vs CC-BY-SA-4.0 is 98.5 on word sets but 96.5 on bigrams, so word sets alone would confuse attribution
+    with share-alike.
+  * This repository's LICENSE is detected as Apache-2.0 (99.0 vs 94.4).
+* On the reference table with equal capacity per model:
+  * the default commercial policy keeps 81 % of models;
+  * strict-open keeps 43 %, which makes a ρ 0.5 pool unstable. That is why strict-open is not a default.
+* Mutation check: 5/5 mutants killed (margin rule, bigram term, `NO_HOST` always forbidden, symlink refusal, SPDX `OR`
+  semantics).
+* Open: P1–P5 (brainstorm/14 §10); a maintainer review of every catalog license entry; finding L-F1 (annotate or
+  replace the two non-commercial 3B models in `deploy/ollama-models.json` and the web seed).
