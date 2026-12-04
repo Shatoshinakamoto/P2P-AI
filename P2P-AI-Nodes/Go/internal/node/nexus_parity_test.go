@@ -168,7 +168,7 @@ func TestCapabilitiesReportParityModels(t *testing.T) {
 		t.Fatal("no nexus record (and so no parity claim) without Nexus in use")
 	}
 	f := newFakeNexus(t)
-	x, err := newNexusBackend(f.URL, TLSConfig{}, false, testNexusToken, false)
+	x, err := newNexusBackend(f.URL, TLSConfig{}, false, testNexusToken, false, NexusLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}

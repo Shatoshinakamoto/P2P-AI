@@ -198,11 +198,30 @@ type Metrics struct {
 	errors       map[string]uint64 // error code -> count
 	authFailures uint64
 	latency      map[[2]string]*histogram // {latency metric, cluster or ""}
+	// nexusTokens sums the NEXUS Engine token ledger by cluster: [0] original, [1] packed (ADR-052 C2).
+	nexusTokens map[string]*[2]float64
 }
 
 func newMetrics() *Metrics {
 	return &Metrics{requests: map[[2]string]uint64{}, durations: map[string]*histogram{}, errors: map[string]uint64{},
-		latency: map[[2]string]*histogram{}}
+		latency: map[[2]string]*histogram{}, nexusTokens: map[string]*[2]float64{}}
+}
+
+// observeNexusTokens adds one NEXUS Engine token ledger (already validated, nexusTokensOf) to the cluster's sums.
+// SECURITY: cluster names are the gateway's own and the series count is capped (CWE-400).
+func (m *Metrics) observeNexusTokens(cluster string, original, packed float64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s := m.nexusTokens[cluster]
+	if s == nil {
+		if len(m.nexusTokens) >= maxLatencySeries {
+			return
+		}
+		s = &[2]float64{}
+		m.nexusTokens[cluster] = s
+	}
+	s[0] += original
+	s[1] += packed
 }
 
 // observeLatency records one latency sample. cluster is "" for unlabelled metrics. A value
@@ -370,6 +389,17 @@ func (g *Gateway) writeMetrics(b *strings.Builder) {
 			}
 			writeHistogram(b, f.name, labels, m.latency[[2]string{f.name, c}])
 		}
+	}
+	nxClusters := make([]string, 0, len(m.nexusTokens))
+	for c := range m.nexusTokens {
+		nxClusters = append(nxClusters, c)
+	}
+	sort.Strings(nxClusters)
+	family("p2p_gateway_nexus_prompt_tokens_total", "counter", "Prompt tokens of calls served through a NEXUS Engine proxy, before (original) and after (packed) its context packing, by cluster. Node-reported (x-nexus-* headers), validated.")
+	for _, c := range nxClusters {
+		s := m.nexusTokens[c]
+		fmt.Fprintf(b, "p2p_gateway_nexus_prompt_tokens_total{cluster=%q,kind=\"original\"} %s\n", c, formatFloat(s[0]))
+		fmt.Fprintf(b, "p2p_gateway_nexus_prompt_tokens_total{cluster=%q,kind=\"packed\"} %s\n", c, formatFloat(s[1]))
 	}
 	m.mu.Unlock()
 

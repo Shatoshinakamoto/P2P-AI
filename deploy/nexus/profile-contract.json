@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "comment": "The P2P-AI <-> NEXUS Engine p2p-ai profile contract both repositories rely on (ADR-052). Checked by scripts/nexus_profile_contract.py: the P2P-AI side on every run, the nexus-engine side with --nexus-src. Change it only together with the code on both sides, in a reviewed pull request with HistoryTest evidence.",
+  "nexus_ref": "a8fd0d7dc6c3dcab04a97d40426ccd8b812e22de",
+  "profile": {
+    "name": "p2p-ai",
+    "version": 1,
+    "handshake_path": "/nexus/p2p/profile",
+    "min_token_bytes": 32,
+    "max_token_file_bytes": 4096
+  },
+  "services": {
+    "nexus-proxy": {
+      "features": ["stateless", "tool-calls-out", "os-prefixed-tools", "stage-toolcards", "ollama-routes", "pull", "bearer-token", "limits"],
+      "routes": ["/health", "/nexus/p2p/profile", "/api/version", "/api/tags", "/api/show", "/api/ps", "/api/chat", "/api/generate", "/api/embed", "/api/pull", "/v1/chat/completions", "/v1/models"]
+    },
+    "nexus-runtime": {
+      "features": ["stateless", "tool-calls-out", "ollama-routes", "bearer-token", "limits"]
+    }
+  },
+  "limits": {
+    "max_tokens": {"default": 4096, "min": 1, "max": 131072, "env": "NEXUS_P2P_MAX_TOKENS"},
+    "max_body_bytes": {"default": 4194304, "min": 1024, "max": 67108864, "env": "NEXUS_P2P_MAX_BODY_BYTES"},
+    "max_concurrent": {"default": 8, "min": 1, "max": 256, "env": "NEXUS_P2P_MAX_CONCURRENT"}
+  },
+  "tools": {
+    "known_copies": ["universal", "linux", "windows", "macos", "gateway"],
+    "max_request_tools": 256,
+    "stage_id_max": 64,
+    "stage_copies_max": 16,
+    "stage_copy_name_max": 32
+  },
+  "telemetry_headers": ["x-nexus-prefix-hash", "x-nexus-original-tokens", "x-nexus-packed-tokens", "x-nexus-tokens-saved", "x-nexus-vision-images-deduped", "x-nexus-execution-mode"],
+  "advert_sandbox_os": ["linux", "windows", "mac", "universal"],
+  "p2p_ai": {
+    "node_required_service": "nexus-proxy",
+    "gateway_tool_feature": "tool-calls-out",
+    "ledger_headers": ["x-nexus-original-tokens", "x-nexus-packed-tokens", "x-nexus-tokens-saved"],
+    "tool_prefixes": ["linux", "windows", "universal", "gateway"],
+    "flow_copy_kinds": ["universal", "linux", "windows", "macos"],
+    "sandbox_os_to_copy": {"linux": "linux", "windows": "windows", "mac": "macos", "universal": "universal"}
+  }
+}

@@ -346,7 +346,9 @@ since 2026-11-12) only to nodes whose capabilities carry a valid `compose` recor
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
-tokens?, token_events?, load_duration?, prompt_eval_duration?, eval_duration?, error?{code,message}}`. Error codes = proto
+tokens?, token_events?, load_duration?, prompt_eval_duration?, eval_duration?, prompt_eval_count?,
+nexus_tokens?{original, packed, saved},
+error?{code,message}}`. Error codes = proto
 `ErrorCode` names (lower-case). Messages never leak internals.
 
 **Complete answers** (`completed`; added 2026-11-12). `result_sha256` is the lower-case hex SHA-256 of the whole generated
@@ -365,6 +367,17 @@ holds it exactly), and sends it as an integer. Anything else (missing, negative,
 is left out, never clamped or guessed. A job that ends without a final chunk (the output-token cap stopped the stream) sends
 none. The gateway treats all three as untrusted: it range-checks them again and uses them only for its latency metrics and
 its generation-speed estimate; they are not passed on to clients (CWE-20).
+
+**Prompt token count** (optional, `completed` only; Go node since ADR-038 E2, documented 2026-12-04). `prompt_eval_count`
+is copied the same way from the final chunk when it is a whole number in [0, 10^9]. The Go gateway range-checks it
+again (`nodePromptTokens`) and uses it for the prompt token count in usage and in the final Ollama-style chunk.
+
+**NEXUS Engine token ledger** (optional, `completed` only; Go node only, added 2026-12-04, ADR-052 C2). When the call
+was served by a NEXUS Engine proxy, `nexus_tokens{original, packed, saved}` holds the prompt tokens before and after
+the proxy's context packing, read from its `x-nexus-original-tokens`, `x-nexus-packed-tokens` and
+`x-nexus-tokens-saved` headers. A node sends it only when all three are whole numbers in [0, 10^9] with saved ≤ original,
+and removes any field of that name from backend chunks first, so a backend body cannot forge it. The gateway checks the
+values again and uses them only for its metrics; they are not passed on to clients (CWE-20).
 
 ### 3.4 Node workspace extension (optional; Go node, and the Python node in part)
 Not part of the closed set above and not in `spec/vectors.json`: a node that does not implement it never advertises
@@ -681,6 +694,13 @@ a token, inference (run_inference, embed, eval jobs) goes to a NEXUS Engine prox
 answers profile `p2p-ai`, version 1, service `nexus-proxy`; an early Nexus failure falls back to ollama_url. Model
 management stays on ollama_url. Capabilities then carry `model_engine` (`ollama` | `nexus-proxy`) and, while Nexus is
 in use, `nexus{profile_version, engine_version, features[]}`. Guide: `docs/features/nexus-model-engine.md`.
+Go node only (ADR-052 C1, added 2026-12-04): nexus_max_tokens (1-131072, default 4096), nexus_max_body_bytes
+(1024-67108864, default 4194304), nexus_max_concurrent (1-256, default 8): the proxy's C8 limits, same names and ranges
+as its flags. In `auto` a call over the token or body limit, or while this node already has nexus_max_concurrent calls
+at the proxy, goes straight to ollama_url; with `nexus-proxy` a call over the token or body limit fails locally. A valid
+optional handshake record `limits{max_tokens, max_body_bytes, max_concurrent}` replaces the three keys. A 503 or 429
+answer to the handshake keeps the last state (busy, not gone). The contract both repositories rely on is
+`deploy/nexus/profile-contract.json` (`scripts/nexus_profile_contract.py check`).
 Go node only (ADR-038 E3, added 2026-12-02): nexus_parity_list (path, default empty = no list): the NEXUS Engine parity
 pass list (`deploy/nexus/parity-pass-list.json`, format in `docs/files/nexus-parity-pass-list.md`), strictly parsed at
 start; a bad file is a start error. While Nexus is in use, `nexus` then also carries `parity_models[{model, digest}]`:

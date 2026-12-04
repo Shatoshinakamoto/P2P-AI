@@ -62,7 +62,7 @@ type Node struct {
 	composeUp    atomic.Bool
 	composeCheck atomic.Int64
 	// nexusCheck is when the heartbeat loop last ran the NEXUS Engine handshake (unix nanoseconds); nexusSent is the
-	// model_engine (string) in the last capabilities sent. See refreshNexus (nexus_backend.go).
+	// engine fingerprint (nexusCapsFingerprint) of the last capabilities sent. See refreshNexus (nexus_backend.go).
 	nexusCheck atomic.Int64
 	nexusSent  atomic.Value
 	// parity is the NEXUS Engine parity pass list from nexus_parity_list (nexus_parity.go, ADR-038 E3), or nil.
@@ -120,7 +120,8 @@ func NewNode(cfg Config) (*Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		nx, err := newNexusBackend(cfg.NexusURL, cfg.NexusTLS, cfg.OllamaAllowRemote, tok, cfg.ModelEngine == ModelEngineNexusProxy)
+		nx, err := newNexusBackend(cfg.NexusURL, cfg.NexusTLS, cfg.OllamaAllowRemote, tok, cfg.ModelEngine == ModelEngineNexusProxy,
+			NexusLimits{MaxTokens: cfg.NexusMaxTokens, MaxBodyBytes: cfg.NexusMaxBodyBytes, MaxConcurrent: cfg.NexusMaxConcurrent})
 		if err != nil {
 			return nil, err
 		}
@@ -381,7 +382,8 @@ func (n *Node) Capabilities() map[string]any {
 		// Informational for the gateway; it never widens what the node may do.
 		engine := n.Ol.Engine()
 		caps["model_engine"] = engine
-		if info := n.Ol.NexusInfo(); info != nil {
+		info := n.Ol.NexusInfo()
+		if info != nil {
 			rec := info.wire()
 			if n.parity != nil {
 				// ADR-038 E3: which installed models passed the parity gate with this engine version. The gateway
@@ -390,7 +392,7 @@ func (n *Node) Capabilities() map[string]any {
 			}
 			caps["nexus"] = rec
 		}
-		n.nexusSent.Store(engine)
+		n.nexusSent.Store(nexusCapsFingerprint(engine, info))
 	}
 	if !n.servesTools() {
 		// A models node reports no copies, runner, web runner or compose broker (and refuses their commands).

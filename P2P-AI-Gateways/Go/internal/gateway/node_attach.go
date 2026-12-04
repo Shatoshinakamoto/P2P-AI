@@ -1130,6 +1130,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	n.Embeds = nodeFeature(caps["features"], embedFeature)
 	n.ModelInfo = nodeFeature(caps["features"], modelInfoFeature)
 	n.ModelEngine, n.NexusVersion = modelEngineOf(caps)
+	n.NexusFeatures = nexusFeaturesOf(caps) // ADR-052 C3: allow-listed; narrows tool routing only
 	// SECURITY: a parity claim counts only when the gateway's own pass list confirms it (nexus_parity.go, AC-6).
 	n.NexusParity = nexusParityOf(caps, n.NexusVersion, models, a.g.parity, time.Now())
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or
@@ -1525,6 +1526,27 @@ func nodePromptTokens(v any) (int, bool) {
 	return 0, false
 }
 
+// nexusTokensField is the completed-event record with a NEXUS Engine proxy's token ledger (NODE-SPEC 3.3,
+// ADR-052 C2): {original, packed, saved} prompt tokens for the call.
+const nexusTokensField = "nexus_tokens"
+
+// nexusTokensOf validates a node-reported token ledger: three whole numbers in [0, 1e9] with saved <= original.
+// Anything else gives nil. SECURITY: untrusted node input, numbers only, used for metrics only (CWE-20).
+func nexusTokensOf(v any) Map {
+	m, _ := v.(Map)
+	whole := func(k string) (float64, bool) {
+		f, ok := m[k].(float64)
+		return f, ok && f >= 0 && f <= 1e9 && f == math.Trunc(f)
+	}
+	o, ok1 := whole("original")
+	p, ok2 := whole("packed")
+	s, ok3 := whole("saved")
+	if !ok1 || !ok2 || !ok3 || s > o {
+		return nil
+	}
+	return Map{"original": o, "packed": p, "saved": s}
+}
+
 // chatChunk is one Ollama /api/chat response object. The final chunk (done) carries the token
 // counts and, when the node sent them in its completed event, the backend prompt_eval_count and
 // timings, so tool-loop metering (ADR-038 E2), latency histograms and the speed estimate treat
@@ -1547,6 +1569,9 @@ func chatChunk(model, text string, calls []any, done bool, final Map, promptToke
 				if ns, ok := nodeTiming(final[f]); ok {
 					o[f] = ns
 				}
+			}
+			if t := nexusTokensOf(final[nexusTokensField]); t != nil {
+				o[nexusTokensField] = t // ADR-052 C2, for observeNodeStats only; never sent to clients
 			}
 		}
 	}

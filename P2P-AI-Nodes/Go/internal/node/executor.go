@@ -408,6 +408,16 @@ func addBackendTimings(ev, final map[string]any) {
 	if v, ok := final["prompt_eval_count"].(float64); ok && v >= 0 && v <= maxPromptEvalCount && v == math.Trunc(v) {
 		ev["prompt_eval_count"] = int64(v)
 	}
+	// ADR-052 C2: the NEXUS Engine token ledger, set only by the node's Nexus path (nexus_backend.go, which removes
+	// the key from every backend chunk first) and already range-checked there; checked again here (CWE-20).
+	if t, ok := final[nexusTokensKey].(map[string]any); ok {
+		o, ok1 := t["original"].(int64)
+		p, ok2 := t["packed"].(int64)
+		sv, ok3 := t["saved"].(int64)
+		if ok1 && ok2 && ok3 && o >= 0 && p >= 0 && sv >= 0 && o <= maxNexusTokenCount && p <= maxNexusTokenCount && sv <= o {
+			ev[nexusTokensKey] = map[string]any{"original": o, "packed": p, "saved": sv}
+		}
+	}
 }
 
 // Run executes an admitted job; it always releases the slot.

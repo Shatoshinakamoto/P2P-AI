@@ -141,6 +141,12 @@ type Config struct {
 	// Ollama, because the Nexus profile answers nothing without the token. Never in the JSON itself (CWE-798).
 	NexusTokenFile string    `json:"nexus_token_file"`
 	NexusTLS       TLSConfig `json:"nexus_tls"`
+	// NexusMaxTokens, NexusMaxBodyBytes and NexusMaxConcurrent mirror the proxy's --p2p-max-tokens,
+	// --p2p-max-body-bytes and --p2p-max-concurrent (defaults 4096, 4194304, 8; same ranges). In "auto" a call over
+	// them goes straight to Ollama; a handshake that reports the proxy's own limits replaces them (ADR-052 C1).
+	NexusMaxTokens     int `json:"nexus_max_tokens"`
+	NexusMaxBodyBytes  int `json:"nexus_max_body_bytes"`
+	NexusMaxConcurrent int `json:"nexus_max_concurrent"`
 	// NexusParityList is the NEXUS Engine parity pass list (nexus_parity.go, ADR-038 E3; the repository's copy is
 	// deploy/nexus/parity-pass-list.json). Empty (default) = no list: no model counts as parity-passed. A bad file
 	// stops the node at start (fail closed). Read once; changes take effect on restart.
@@ -210,7 +216,8 @@ var sandboxAddrRe = regexp.MustCompile(`^127\.0\.0\.1:[1-9][0-9]{3,4}$`)
 
 func Defaults() Config {
 	return Config{
-		IdentityKeyFile: "node.key", OllamaURL: "http://127.0.0.1:11434", ModelEngine: ModelEngineAuto, NexusURL: "http://127.0.0.1:11435", Mode: "PUBLIC", MaxLoadedModels: 2,
+		IdentityKeyFile: "node.key", OllamaURL: "http://127.0.0.1:11434", ModelEngine: ModelEngineAuto, NexusURL: "http://127.0.0.1:11435",
+		NexusMaxTokens: NexusDefaultMaxTokens, NexusMaxBodyBytes: NexusDefaultMaxBodyBytes, NexusMaxConcurrent: NexusDefaultMaxConcurrent, Mode: "PUBLIC", MaxLoadedModels: 2,
 		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85, MaxRAMUtilPct: 95,
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
 		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",

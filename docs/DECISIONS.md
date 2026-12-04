@@ -1316,3 +1316,60 @@ although one client usually holds a /64.
 
 Floods cost an attacker one budget per real /64 instead of resetting everyone. Memory bounds are unchanged. The
 pacing map can refuse probes for up to one minute under a genuine flood of 4,096 targets, and that is intended.
+
+## ADR-052 — P2P-AI ↔ NEXUS Engine Profile Contract: Limits, Token Ledger, Tool-Safe Routing (Built; upstream asks Proposed)
+
+* **Status:** Built 2026-12-04 (Pass 8) in the Go node and Go gateway (C1–C4). The upstream asks (U1–U3) are proposed
+  to nexus-engine and not built there. Guide: [features/nexus-model-engine.md](features/nexus-model-engine.md) §2.1.
+  Extends ADR-038 (E1–E3); E5 (engine-aware scoring) stays open.
+
+### Context
+
+An audit of both repositories (nexus-engine `a8fd0d7`) found that the integration worked but was blind in places:
+
+1. The node did not know the proxy's C8 limits (`--p2p-max-tokens` 4096, `--p2p-max-body-bytes` 4 MiB,
+   `--p2p-max-concurrent` 8). Each overrun cost a round trip to a certain 400/413/503 before the Ollama fallback,
+   and the handshake itself counts against the proxy's concurrency cap, so a busy proxy answered it with 503 and the
+   node took Nexus out of use although nothing was wrong.
+2. The proxy reports what context packing saved (`x-nexus-original-tokens`, `-packed-tokens`, `-tokens-saved`), but
+   the node dropped those headers, so the network had no measurement of Nexus's main benefit (rule: measure before
+   optimizing).
+3. The gateway gave tool requests to a `nexus-proxy` node whatever its features; a proxy without `tool-calls-out`
+   answers without tool calls, so an agent step silently lost its tools.
+4. Capabilities were re-sent only when the engine kind changed, so a proxy upgrade that changed features stayed
+   invisible until the node restarted. A 501 (a route the build does not serve) took Nexus out of use.
+5. The shared facts (profile name and version, features, routes, limits, copy names, headers) lived in two repositories
+   with nothing to detect drift. The OS name differs: adverts use `mac`, tools and copies use `macos`.
+
+### Decision
+
+* **C1 limits.** Node keys `nexus_max_tokens` / `nexus_max_body_bytes` / `nexus_max_concurrent` with the proxy's
+  defaults and ranges; an optional handshake `limits{}` record replaces them when valid. In `auto` an over-limit or
+  over-concurrency call goes straight to Ollama; in forced `nexus-proxy` a token or body overrun fails locally. The
+  in-flight slot is released exactly once on every path. A 503/429 handshake keeps the last state.
+* **C2 token ledger.** The three headers become `nexus_tokens{original, packed, saved}` in the completed event (only
+  from headers; the field is stripped from every backend chunk). The gateway re-validates and counts
+  `p2p_gateway_nexus_prompt_tokens_total{cluster, kind}` for `nexus-proxy` nodes only; it never reaches clients.
+* **C3 tool-safe routing.** The gateway keeps `Node.NexusFeatures` (strict allow-list, at most 32) and removes
+  `nexus-proxy` nodes without `tool-calls-out` from the candidates of a request with tools. This can only remove a node,
+  never add one (NIST AC-6). An explicit `model_engine: nexus-proxy` request with no tool-safe node fails closed.
+* **C4 freshness and contract.** Capabilities are re-sent when the engine fingerprint (kind, profile version, engine
+  version, features, limits) changes. 501 is a per-request failure. `deploy/nexus/profile-contract.json` pins the
+  shared facts and `scripts/nexus_profile_contract.py check [--nexus-src DIR]` compares both trees (source text only,
+  fail closed on anything not found).
+* **Upstream asks (proposed to nexus-engine):** U1 send `limits{max_tokens, max_body_bytes, max_concurrent}` in the
+  handshake (profile v1 compatible: an optional field); U2 let the handshake skip the concurrency cap or answer it
+  first; U3 teach `verify_p2p_advert` the ADR-039 `role` and `open_slots` fields and document `mac` ↔ `macos`;
+  run the contract checker in nexus-engine CI.
+
+### Consequences
+
+* Fewer wasted round trips: with the default 8-slot cap, a burst of 12 calls costs 4 local fallbacks instead of 4 HTTP
+  503 answers (each one a TCP round trip plus the proxy's admission work).
+* The saving of context packing becomes a number per cluster: `1 - packed/original` over any window, the input
+  that ADR-038 E5 scoring needs.
+* Tool requests never land on a node that cannot return tool calls. A cluster whose only nodes are such proxies refuses
+  tool requests instead of answering them wrongly.
+* Drift between the repositories becomes a failing check instead of a production surprise. The regex-based reader
+  needs updating after large upstream refactors; it reports those as drift.
+* Not done: the stage tool cards (`p2p.stage`, G5), an engine choice for plain inference (G6), and E5 scoring.
