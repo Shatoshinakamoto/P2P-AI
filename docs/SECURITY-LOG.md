@@ -1,5 +1,20 @@
 ## 2026-12-03 — Pass 4: Gateway tool loops on NEXUS nodes (`ADR-038 Phase E2`) bounds, trust invariance, and least disclosure
 
+## 2026-12-04 — Pass 8: NEXUS Engine integration hardening (ADR-052)
+- **Type:** hardening (no vulnerability found)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-345, CWE-400, CWE-636, CWE-770, CWE-117; NIST SC-5, AC-6, SA-11
+- **Severity:** low (correctness and resource use); KEV no
+- **Affected:** Go node `internal/node/{nexus_backend.go,httpc.go,config.go,executor.go,node.go}`; Go gateway `internal/gateway/{node_model_engine.go,node_attach.go,server.go,metrics.go,core.go}`; `deploy/node-native-entrypoint.sh`
+- **What changed:**
+  - The node admits a Nexus call only within the proxy's limits and its own in-flight count; the slot is released exactly once on every path, including a body closed twice (CWE-400, CWE-770).
+  - The token ledger is read only from the proxy's response headers; any `nexus_tokens` field inside a backend chunk is deleted, so a model's output cannot forge it. Node and gateway both accept only whole numbers 0–10^9 with saved ≤ original (CWE-20, CWE-345). The gateway counts it under its own cluster label with the series cap of the latency metrics, and never forwards it to clients (CWE-770, least disclosure).
+  - Handshake feature names are allow-listed again on the gateway (at most 32, `[a-z0-9][a-z0-9_.-]{0,63}`; one bad entry drops the whole list) before the admin page shows them (CWE-117, CWE-79).
+  - The routing use of `features` can only remove a node from tool requests, never widen what a node may do (AC-6); an explicit `nexus-proxy` request with no tool-safe node fails closed (CWE-636).
+  - `P2P_NODE_NEXUS_MAX_TOKENS` is checked as digits without a leading zero and then by range before it is written into the JSON config (CWE-20, CWE-116).
+  - A drift check between the repositories reads source text only, never executes it, and keeps paths inside their root (CWE-94, CWE-22).
+- **Why it is secure now:** every new input (headers, handshake fields, environment) has an allow-listed shape and a bound, and every new routing effect is subtractive.
+- **Verification:** `HistoryTest/runs/2026-12-04_002149Z_node-go_87674d6`, `2026-12-04_002249Z_gateway-go_87674d6`, `2026-12-04_002529Z_nexus-contract_87674d6`, `2026-12-04_002543Z_entrypoint_3ec25b6`. The busy-handshake, forged-ledger, tool-routing, caps-refresh and 501 tests fail against the code without their fix (checked by reverting locally).
+
 ## 2026-12-03 — Pass 7: rendezvous connect budget flushed by a source flood; IPv6 counted per address (P7-S3)
 - **Type:** security fix (hardening)
 - **CVE / CWE / advisory:** none (found in review). CWE-770, CWE-799; NIST SC-5

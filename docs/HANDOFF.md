@@ -43,13 +43,60 @@ Copy one of these into the new session.
 
 ## Entries (newest first)
 
+### 2026-12-04: Pass 8, P2P-AI ↔ NEXUS Engine compatibility (same branch, draft PR #658)
+
+**State.** Done and tested in Go (Go 1.27.4 from PyPI `go-bin` in the sandbox; first Go runs on this branch). Scope
+set by the maintainer: compatibility, communication and API use between P2P-AI and nexus-engine only. The NEXUS
+Desktop work (Develop tab, routing designer, CLI) is **out of scope here**: it lives in another repository. **Open next
+below is the current list**; it replaces Pass 7's list.
+
+**What Pass 8 added** (ADR-052; guide [features/nexus-model-engine.md](features/nexus-model-engine.md) §2.1):
+
+| Item | Where | Evidence |
+|---|---|---|
+| C1: node knows the proxy's C8 limits (`nexus_max_*`, optional handshake `limits`), local admission, busy handshake keeps state | node `nexus_backend.go`, `httpc.go`, `config.go`; entrypoint `P2P_NODE_NEXUS_MAX_TOKENS`; `compose.nexus.yml` | `HistoryTest/runs/2026-12-04_002149Z_node-go_87674d6`, `2026-12-04_002543Z_entrypoint_3ec25b6` |
+| C2: token ledger `nexus_tokens` → `p2p_gateway_nexus_prompt_tokens_total` | node `nexus_backend.go`, `executor.go`; gateway `node_attach.go`, `metrics.go`, `server.go` | node run above; `2026-12-04_002249Z_gateway-go_87674d6` |
+| C3: tool requests skip `nexus-proxy` nodes without `tool-calls-out`; admin `nexus_features` | gateway `node_model_engine.go`, `server.go`, `core.go` | gateway run above |
+| C4: caps re-sent on version/features/limits change (G1); 501 per request (G3) | node `nexus_backend.go`, `node.go` | node run above |
+| Contract file and two-sided checker | `deploy/nexus/profile-contract.json`, `scripts/nexus_profile_contract.py` | `2026-12-04_002529Z_nexus-contract_87674d6` (matches nexus-engine `a8fd0d7`) |
+| Docs: ADR-052, NODE-SPEC 3.3 (`prompt_eval_count`, `nexus_tokens`) and §10 keys, command and file pages, metrics page | `docs/` | — |
+
+**How to get Go in a new sandbox** (no Go tarball access): `pip install go-bin==1.27.4`, then a `-modfile` copy of each
+`go.mod` that maps `golang.org/x/{sys,crypto,net}` and `go.uber.org/{atomic,mock}` to their `github.com/golang/*` and
+`github.com/uber-go/*` mirrors and `go.yaml.in/yaml/v3` to a local clone of `github.com/yaml/go-yaml` v3.0.6;
+`GOPROXY=direct GOSUMDB=off GOFLAGS=-mod=mod`. Gateway tests need a writable `/data`. Never edit the real `go.mod`.
+
+**Open next** (current list, in order):
+
+1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-051; ADR-052 is built (review it like code).
+2. ☐ **Upstream asks to nexus-engine (ADR-052 U1–U3),** in that repository: send `limits{}` in the handshake; keep
+   the handshake out of the concurrency cap; teach `verify_p2p_advert` ADR-039 `role`/`open_slots` and document
+   `mac` ↔ `macos`; run `scripts/nexus_profile_contract.py check --nexus-src .` in its CI. Then bump `nexus_ref`.
+3. ☐ **Pass 8 live check:** run `TestNexusLiveProxy` plus one ledger and one over-limit call against a real
+   `nexus-proxy` at `a8fd0d7`; archive in HistoryTest.
+4. ☐ **ADR-038 E5 (engine-aware scoring)** using `p2p_gateway_nexus_prompt_tokens_total` as the input; G5 (`p2p.stage`
+   tool cards) and G6 (engine choice for plain inference) after it.
+5. ☐ **Sync the mirror back** to the real P2P-AI-Private (LOCAL-MIRROR.md, "Syncing back").
+6. ☐ **ADR-046, node only** (Go now runs in the sandbox, see above): A1 one sender goroutine per job, A9 per-job
+   context into `Ollama.Stream`, A6 result copy on request. Prefer page 11 R-4 `jobstream`.
+7. ☐ **ADR-051 step 4:** grep the gateway's limiters and caches for map resets and per-address IPv6 keys, then apply
+   evict-or-refuse with a fill test (Go is available now).
+8. ☐ **A2 ctx buckets**, then gateway ctx affinity.
+9. ☐ **Experiments 1 and 2**; **`BenchmarkRank1024`**, then ADR-049 R-1 and R-2; queue row 16 (ADR-050).
+10. ☐ **ADR-047 and ADR-048** after trace replays; **RS-1 / R-3 package seams**, then RS-2a–d.
+11. ☐ **Pass 7 leftovers:** private SECURITY-LOG entry for the routing studio; the per-/64 note in
+    `P2P-AI-Private/docs/master-registry.md`.
+12. ☐ **RS-5 hard gate:** before P2P-AI goes public, delete `P2P-AI-Private/` and `P2P-AI-Private-main.zip`
+    **and** remove them from history (`git filter-repo ... --invert-paths`), then run the history and secrets scan.
+13. ☐ **Merge PR #658 into `main`.**
+
 ### 2026-12-03: Pass 7, P2P-AI-Private's code read and changed through a local mirror (same branch, draft PR #658)
 
 **State.** Done and tested in TypeScript and Python. Go is still not available in the sandbox. The private
 repository's code now sits in this repository at `P2P-AI-Private/`, imported from the maintainer's
 `P2P-AI-Private-main.zip` (commit `bcbec64`), because the Arena GitHub app gets HTTP 403 on the real repository.
-**Read `P2P-AI-Private/LOCAL-MIRROR.md` first** when you touch it. **Open next below is the current list**; it
-replaces Pass 6's list.
+**Read `P2P-AI-Private/LOCAL-MIRROR.md` first** when you touch it. Its "Open next" list is superseded by Pass 8's
+list above.
 
 **What Pass 7 added:**
 
@@ -64,7 +111,7 @@ replaces Pass 6's list.
 | Ladder Markov chains, classifier cost; calculations.md §17 | `scripts/capacity_model.py` (`yoyo`) | 40/40 `HistoryTest/runs/2026-12-03_233018Z_docs_df710fd` |
 | Audit page; ADR-050 (climb from per-class best start), ADR-051 (evict or refuse, never clear); D31–D34; queue row 16; page 08 default changed | [brainstorm/12](brainstorm/12-private-master-audit-and-routing-studio.md), [DECISIONS.md](DECISIONS.md) | — |
 
-**Open next** (current list, in order):
+**Open next** (Pass 7 list, superseded by Pass 8's list above):
 
 1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-051.
 2. ☐ **Sync the mirror back** to the real P2P-AI-Private (LOCAL-MIRROR.md, "Syncing back"). It needs a session

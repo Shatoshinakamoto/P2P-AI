@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8d3164b38f4eea8bbdc83a32584b88e446860c448d662356a166b69286078980",
+   "size": 1563
+  },
+  "command.txt": {
+   "sha256": "3fc47720e94b2d377b6aed1490a1d60ae59bcfbdf39fbd4efb46172539d44572",
+   "size": 136
+  },
+  "environment.md": {
+   "sha256": "119095f9fb3619b5e879d36ecd6722af6cedcfca46a497299e285daa5f575f4c",
+   "size": 190
+  },
+  "logs/output.log": {
+   "sha256": "f3c170a2982d8e2b3eebab17362015cb45ffcdf5a0250ced051171f9aff5a740",
+   "size": 3848
+  },
+  "results/summary.txt": {
+   "sha256": "cac4317d684034b77bbb2b1475dbbbb05728a3b4b9ed9c411c4ccb6ca45dcfc1",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fc2dd989f41bbd9f731c0b21f0de15e108014c64ca1ef5e9b3c8b535f17ba8cd",
+  "run_id": "2026-12-04_002529Z_nexus-contract_87674d6"
+ },
+ "run": {
+  "area": "entrypoint",
+  "branch_or_pr": "658",
+  "collected_utc": "",
+  "commit": "3ec25b64de57bc6be0f6c101c90839577ef9f829",
+  "count_unit": "tests",
+  "date_utc": "2026-12-04T00:25:43Z",
+  "dirty": false,
+  "duration_s": 5.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-04_002543Z_entrypoint_3ec25b6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 29,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pass 8 ADR-052",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Node entrypoint tests incl. P2P_NODE_NEXUS_MAX_TOKENS",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

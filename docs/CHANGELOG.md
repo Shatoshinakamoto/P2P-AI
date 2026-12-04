@@ -1,3 +1,21 @@
+## 2026-12-04 - Pass 8: P2P-AI ↔ NEXUS Engine compatibility (ADR-052): limits, token ledger, tool-safe routing, profile contract
+
+### Added
+- **Profile contract** `deploy/nexus/profile-contract.json` (nexus-engine `a8fd0d7`) and `scripts/nexus_profile_contract.py` (`check`, `show`; [command page](commands/nexus-profile-contract.md), [file page](files/nexus-profile-contract.md)). It compares both repositories' constants (features, routes, C8 limits, copy names, `x-nexus-*` headers, advert OS names) and fails closed on anything it cannot find. 12 tests, including one against a real checkout.
+- **C1, Go node:** keys `nexus_max_tokens` (default 4096), `nexus_max_body_bytes` (4 MiB) and `nexus_max_concurrent` (8), with the proxy's ranges; an optional handshake `limits` record overrides them. In `auto` an over-limit call or a full proxy goes straight to Ollama; forced `nexus-proxy` refuses token and body overruns locally. Entrypoint variable `P2P_NODE_NEXUS_MAX_TOKENS`; the volunteer overlay passes `P2P_NEXUS_MAX_TOKENS` to both proxy and node.
+- **C2, node and gateway:** the proxy's token-ledger headers become `nexus_tokens{original, packed, saved}` in the completed event (NODE-SPEC 3.3). New Go gateway counter `p2p_gateway_nexus_prompt_tokens_total{cluster, kind}` ([gateway-metrics.md](features/gateway-metrics.md)).
+- **C3, Go gateway:** requests with tools skip `nexus-proxy` nodes whose handshake lacks `tool-calls-out`. The admin status shows `nexus_features`.
+- [ADR-052](DECISIONS.md), including the upstream asks U1–U3 for nexus-engine.
+
+### Changed
+- Go node: capabilities are re-sent when the Nexus engine version, features or limits change, not only the engine kind (G1). A 501 from the proxy falls back for that request and no longer takes Nexus out of use (G3). A 503/429 handshake keeps the last state.
+- NODE-SPEC 3.3 now documents `prompt_eval_count` (sent since ADR-038 E2) and `nexus_tokens`; section 10 documents the `nexus_max_*` keys.
+- [features/nexus-model-engine.md](features/nexus-model-engine.md) §2.1 (contract, the `mac`/`macos` naming difference, ADR-039 advert fields not yet known to nexus-engine), security table, troubleshooting.
+- `P2P-AI-Desktop/core/setup-bundle.list` refreshed.
+
+### Tests
+- [HistoryTest/runs/2026-12-04_002149Z_node-go_87674d6](../HistoryTest/runs/2026-12-04_002149Z_node-go_87674d6/RUN.md) (Go node, 12 packages), [2026-12-04_002249Z_gateway-go_87674d6](../HistoryTest/runs/2026-12-04_002249Z_gateway-go_87674d6/RUN.md) (Go gateway, 6 packages), [2026-12-04_002529Z_nexus-contract_87674d6](../HistoryTest/runs/2026-12-04_002529Z_nexus-contract_87674d6/RUN.md) (contract 12/12), [2026-12-04_002543Z_entrypoint_3ec25b6](../HistoryTest/runs/2026-12-04_002543Z_entrypoint_3ec25b6/RUN.md) (entrypoint 29/0, 1 skipped). Go 1.27.4 in the cloud sandbox for the first time on this branch.
+
 ## 2026-12-03 - Pass 7: P2P-AI-Private's code audited from a local mirror; directory client-address fixes; routing math
 
 ### Security

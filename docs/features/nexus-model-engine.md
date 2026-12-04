@@ -205,4 +205,16 @@ main, P2P-AI profile version 1).
   - [HistoryTest/runs/2026-12-01_071148Z_nexus-live_3946d1b](../../HistoryTest/runs/2026-12-01_071148Z_nexus-live_3946d1b/RUN.md) (real nexus-proxy)
   - [HistoryTest/runs/2026-12-01_071158Z_volunteer-setup_3946d1b](../../HistoryTest/runs/2026-12-01_071158Z_volunteer-setup_3946d1b/RUN.md) (setup.sh and options)
   - [HistoryTest/runs/2026-12-01_071237Z_desktop-core_3946d1b](../../HistoryTest/runs/2026-12-01_071237Z_desktop-core_3946d1b/RUN.md) (desktop core, options parsing)
-- Not yet run: the volunteer stack with `--nexus` and a real model on the PC.
+- Pass 8 (ADR-052): `nexus_compat_test.go` in the Go node (14 tests: limits record and config, auto/forced over-limit
+  routing, concurrency slots released on every path, busy handshake, ledger headers, forged ledger stripped, caps
+  re-sent on a record change, 501 per request) and in the Go gateway (6 tests: feature parsing, tool-safe filter and
+  routing, ledger validation, metrics for nexus nodes only, end-to-end attach with `/metrics` 1800/600 and no ledger
+  in the client answer); the contract checker's 12 tests including the real nexus-engine `a8fd0d7` checkout; the
+  entrypoint's `P2P_NODE_NEXUS_MAX_TOKENS` test. The busy-handshake, forged-ledger, tool-routing, caps-refresh and 501 tests were checked to fail with their fix reverted.
+  Cloud runs, all pass:
+  - [HistoryTest/runs/2026-12-04_002149Z_node-go_87674d6](../../HistoryTest/runs/2026-12-04_002149Z_node-go_87674d6/RUN.md) (Go node, 12 packages, `go vet` clean)
+  - [HistoryTest/runs/2026-12-04_002249Z_gateway-go_87674d6](../../HistoryTest/runs/2026-12-04_002249Z_gateway-go_87674d6/RUN.md) (Go gateway, 6 packages, `go vet` clean)
+  - [HistoryTest/runs/2026-12-04_002529Z_nexus-contract_87674d6](../../HistoryTest/runs/2026-12-04_002529Z_nexus-contract_87674d6/RUN.md) (contract checker 12/12, `check --nexus-src` matches)
+  - [HistoryTest/runs/2026-12-04_002543Z_entrypoint_3ec25b6](../../HistoryTest/runs/2026-12-04_002543Z_entrypoint_3ec25b6/RUN.md) (entrypoint 29 passed, 1 skipped)
+- Not yet run: the volunteer stack with `--nexus` and a real model on the PC; Pass 8 against a live `nexus-proxy`
+  (`TestNexusLiveProxy` covers the handshake and calls, not the ledger headers or the limits).
