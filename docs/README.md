@@ -60,6 +60,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/branding-assets.md](files/branding-assets.md) | The logo and every icon file built from it: format, where it is used, why it is there |
 | [files/account-service-data.md](files/account-service-data.md) | `ACCOUNTS_DATA_DIR`: the account service's state file and keys, format, permissions, backup and restore |
 | [features/bundled-setup.md](features/bundled-setup.md) | The desktop app carries its setup files and writes them to `%APPDATA%\P2P-AI` or `~/.p2p-ai` (or a chosen folder); all-in-one defaults, Windows VM when possible with "turn on virtualization" help, pull else build (added 2026-11-23) |
+| [features/desktop-ollama-install.md](features/desktop-ollama-install.md) | **Install Ollama from the desktop app**: Ollama's own pinned installers (Windows `install.ps1`, Linux `install.sh`), SHA-256 checked before execution, fixed-program run, macOS download link, and how to change the version (added 2026-12-04) |
+| [files/ollama-installer-lock.md](files/ollama-installer-lock.md) | `core/src/ollama.rs` `LOCK`: both Ollama installer pins (version, file, SHA-256, release URL), where each hash came from, and how to change an entry (added 2026-12-04) |
 | [files/setup-bundle-list.md](files/setup-bundle-list.md) | `P2P-AI-Desktop/core/setup-bundle.list`: the files the app embeds, why each is there |
 | [files/images-lock.md](files/images-lock.md) | `deploy/volunteer/images.lock`: digest-pinned images setup pulls instead of building |
 | [commands/setup-bundle.md](commands/setup-bundle.md) | `scripts/setup_bundle.py update` and `check`: keep the embedded file list current |

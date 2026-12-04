@@ -43,7 +43,7 @@ mod account_cmds;
 
 use p2p_desktop_core::{
     build_args, bundle, connectivity, control, current, engine, experimental_control, federation,
-    gwsettings, host, insight, issue, keys, master_list, network, node_local, observe, security,
+    gwsettings, host, insight, issue, keys, master_list, network, node_local, observe, ollama, security,
     setup_info, split, virt, winjobs, Admin, Attached, Catalog, Current, JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
@@ -832,6 +832,26 @@ async fn virt_fix(action: String) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || virt::fix(&action))
         .await
         .map_err(|_| "the fix stopped unexpectedly".to_string())?
+}
+
+/// Ollama's state on this computer: is it answering on 127.0.0.1:11434, and can this app install it here.
+#[tauri::command]
+async fn ollama_status() -> Result<ollama::Status, String> {
+    tauri::async_runtime::spawn_blocking(ollama::Status::check)
+        .await
+        .map_err(|_| "the check stopped unexpectedly".to_string())
+}
+
+/// Downloads the pinned Ollama installer for this computer, checks its SHA-256, and runs it.
+///
+/// The command takes no input: the OS, version and installer come from the lock. The installer runs with a
+/// fixed program and argument list; on Linux pkexec asks the person before it gets root (NIST AC-6). An Err is
+/// a sentence saying why nothing was installed; an Ok is the installer's result, with or without a live API.
+#[tauri::command]
+async fn ollama_install() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(ollama::install)
+        .await
+        .map_err(|_| "the install stopped unexpectedly".to_string())
 }
 
 /// Runs `cmd` and returns its stdout (at most `MAX_OUTPUT` bytes kept) when it exits 0; otherwise its masked stderr.
@@ -2010,6 +2030,8 @@ fn main() {
             pick_folder,
             virt_check,
             virt_fix,
+            ollama_status,
+            ollama_install,
             current_setup,
             check_host,
             preview_command,

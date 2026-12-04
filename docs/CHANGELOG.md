@@ -1,3 +1,46 @@
+## 2026-12-04 - Ollama install from the desktop app: pinned release installers, hash checked before they run, Setup page panel
+
+### Added
+- **`P2P-AI-Desktop/core/src/ollama.rs`** (new module, no new crate): downloads one of Ollama's own release
+  installers — `install.ps1` on Windows, `install.sh` on Linux, version 0.40.21 — from the URL in a compiled-in
+  lock, checks its SHA-256 against the pinned value **before the file is created**, reads through a 4 MiB cap
+  with a 120 s limit and at most 3 redirects (GitHub's release URLs 302 to a signed asset URL), runs the
+  installer as a fixed program with a fixed argument list (`powershell.exe -NoProfile -NonInteractive
+  -ExecutionPolicy Bypass -File <installer>` on Windows, `pkexec sh <installer>` on Linux, the OS's own
+  polkit prompt for the password, stdin closed), then polls `/api/version` for up to 15 s and returns one plain
+  sentence. A mismatch or an oversized answer deletes the temp folder and fails the install; the folder is
+  removed on every exit path. macOS and any other system get `https://ollama.com/download` as a text answer
+  (the Setup page links to it) instead of an automatic install.
+- **`P2P-AI-Desktop/core/tests/ollama.rs`** (new, 7 tests): the real lock parses into two entries, every entry
+  is a release asset whose tag matches the version, every field shape is enforced (name, version, bare file
+  name with no path or drive letter, 64 lowercase hex, https-only plain host — a raw `192.0.2.1` host is
+  refused), a realistic broken lock is refused, CRLF parses, `entry_for` answers by OS name and refuses
+  everything else, and the digest check is exact.
+- **`P2P-AI-Desktop/app/src/pages/Setup.tsx`**: an **Ollama** panel above the settings — the state from Rust
+  only (installed/version, or Not installed with whether the app can install for this OS), an **Install Ollama**
+  button behind an in-app confirmation card that says the app downloads Ollama's own installer, checks its
+  SHA-256 and runs it and that this computer is not sandboxed, a **Check again** button, and — for macOS or a
+  system without a lock entry — a plain **Download Ollama instead** link to the fixed official page. The
+  Rust command takes no input from the webview, so no URL, path or argument can be supplied from the page.
+- **`P2P-AI-Desktop/app/src/ipc.ts`**: `checkHost()` (the Docker/engine/Ollama line's second source, added
+  because the Setup page needed it) and the existing `ollamaStatus`/`ollamaInstall` wrappers kept.
+- **`P2P-AI-Desktop/core/src/lib.rs`**: the module is named in the crate header.
+- **Docs**: `docs/features/desktop-ollama-install.md` (overview, flow, controls table, usage, dependencies,
+  limitations, troubleshooting), `docs/files/ollama-installer-lock.md` (the lock format, both entries, where
+  each hash came from, how to change one, risks, test evidence), and `docs/README.md` links.
+
+### Verification
+- `cargo test` in `P2P-AI-Desktop/core`: **156 passed, 0 failed, 13 ignored** (the 86 lib tests plus the
+  integration binaries, including the new 7 `ollama` tests); `cargo build --release` clean.
+- `npm run check` (tsc --noEmit) clean; `npm run build` (tsc && vite build) succeeds; `npm test` 25/25.
+- Not performed here: a real download and install of Ollama (this change has no Windows PC run of the
+  installer); no live advisory scan — see the Security Notes and `docs/SECURITY-LOG.md`.
+- The build-generated `P2P-AI-Desktop/app/src-tauri/gen/schemas/windows-schema.json` is included here; it is
+  `tauri_build`'s output for the Windows target and is semantically identical to the checked-in
+  `desktop-schema.json`/`linux-schema.json` (same 11 definitions, no differing key; byte-identical after
+  newline normalisation), so it produces no schema diff. It is the file the earlier entry on this date calls
+  "Added"; that commit left it untracked.
+
 ## 2026-12-04 - Audit fixes: Go 1.27.4 toolchain pin (node), ed25519-dalek v3 (node) and the generated Windows Tauri schema
 
 ### Fixed

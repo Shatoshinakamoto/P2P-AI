@@ -118,10 +118,67 @@ function OptionControl({ o }: { o: OptionDef }) {
   );
 }
 
+/** The Ollama panel: whether Ollama answers on this computer, and what the app can do about it. */
+function OllamaPanel({ status, note, onRefresh, onInstall }: {
+  status: ipc.OllamaStatus | null;
+  note: string;
+  onRefresh: () => void;
+  onInstall: () => void;
+}) {
+  if (!status) {
+    return <p className="m-0 text-[13px] text-muted" aria-live="polite">Checking Ollama on this computer...</p>;
+  }
+  const state = status.installed
+    ? <Badge tone="ok">{status.version ? `Ollama ${status.version}` : "Ollama"}</Badge>
+    : <Badge tone={status.can_install ? "warn" : "muted"}>Not installed</Badge>;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <span className="font-semibold">Ollama</span>
+        {state}
+        <span className="text-muted">
+          {status.installed
+            ? "Answers on 127.0.0.1:11434; a node uses it first."
+            : status.can_install
+              ? "Not installed. This app can install Ollama's own installer on this computer."
+              : "Not installed. This app installs it only on Windows and Linux."}
+        </span>
+      </div>
+      {note && <p className="m-0 text-[13px]" aria-live="polite">{note}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" disabled={!status.can_install} title={status.can_install ? "Download, check and run Ollama's installer" : "Only Windows and Linux can be installed by the app"} onClick={onInstall}>Install Ollama</Button>
+        {status.can_install
+          ? <Button onClick={onRefresh}>Check again</Button>
+          : <a href={status.download_url} rel="noreferrer" className="inline-flex min-h-9 items-center rounded-lg border border-line px-3 text-[13px] text-fg hover:bg-hover">Download Ollama instead</a>}
+      </div>
+    </div>
+  );
+}
+
 export function SetupPage() {
   const app = useApp();
   const ask = useConfirm();
   const [joinPath, setJoinPath] = useState("");
+  const [ollama, setOllama] = useState<ipc.OllamaStatus | null>(null);
+  const [ollamaNote, setOllamaNote] = useState("");
+  const refreshOllama = async () => {
+    const r = await ipc.ollamaStatus();
+    if (r.ok) setOllama(r.value);
+  };
+  useEffect(() => { void refreshOllama(); }, []);
+  const installOllama = async () => {
+    if (!ollama?.can_install) return;
+    const ok = await ask({
+      title: "Install Ollama on this computer?",
+      body: "The app downloads Ollama's own installer for this operating system (version 0.40.21), checks its SHA-256 against the pinned value, and runs it. On Linux your desktop will ask for your password; that is the operating system's own prompt. This computer is not sandboxed, and Ollama will listen on 127.0.0.1:11434. Continue?",
+      yes: "Install",
+    });
+    if (!ok) return;
+    setOllamaNote("Installing. This can take a minute or two.");
+    const r = await ipc.ollamaInstall();
+    setOllamaNote(r.ok ? r.value : r.error);
+    await refreshOllama();
+  };
   const logBox = useRef<HTMLPreElement>(null);
   const dir = app.dir.trim();
   // Bumped after Open and Set up so "Sign-ins and keys" reads the folder again.
@@ -291,6 +348,7 @@ export function SetupPage() {
           </div>
         )}
         <HostLine />
+        <OllamaPanel status={ollama} note={ollamaNote} onRefresh={() => void refreshOllama()} onInstall={() => void installOllama()} />
       </Panel>
 
       {/* ADR-037 P4: a node that found its gateway itself picks again with the same directories (setup --join auto
