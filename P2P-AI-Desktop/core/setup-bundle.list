@@ -221,6 +221,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/net_lookup_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/net_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/net_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/nexus_compat_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_parity.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_parity_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_tool_loop_test.go
@@ -477,6 +478,7 @@
 644 P2P-AI-Nodes/Go/internal/node/netpolicy_test.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_backend.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_backend_test.go
+644 P2P-AI-Nodes/Go/internal/node/nexus_compat_test.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_parity.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_parity_test.go
 644 P2P-AI-Nodes/Go/internal/node/node.go

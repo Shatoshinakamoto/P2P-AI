@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "75cd09866cf9b7ad6a4133507d6a5bc3ba7d76ee57ed75776d6c9a1262ef7476",
+   "size": 1651
+  },
+  "command.txt": {
+   "sha256": "a9e8da7cec70f8c36ee011bad885b661863e00c748865a73209e7ef7104cc001",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "421f5c5db3e3285f39fd4d05c3f9a18f54862b4190e94de912a335acfa8f1804",
+   "size": 187
+  },
+  "logs/output.log": {
+   "sha256": "47181086b747d87769a6b6ebbb11e57bab961472aa1df27eeae312d2d5175111",
+   "size": 1422
+  },
+  "results/summary.txt": {
+   "sha256": "9cee9dff92e72c808633d027caebaa579718618eec2365a13eb5effdcdfbe799",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4be95ad40d51c57b31d2b33ab44a1f576dc5fd437b5daa124b9ca4e9cb6ee673",
+  "run_id": "2026-12-03_233018Z_docs_df710fd"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "658",
+  "collected_utc": "",
+  "commit": "87674d65529e38a8a1db6ff2c54bced16329935f",
+  "count_unit": "packages",
+  "date_utc": "2026-12-04T00:21:49Z",
+  "dirty": true,
+  "duration_s": 60.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-04_002149Z_node-go_87674d6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pass 8 ADR-052",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node full suite after Pass 8 (NEXUS limits, ledger, freshness)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

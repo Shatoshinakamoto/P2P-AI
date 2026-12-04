@@ -440,11 +440,25 @@ class ModelEngine(unittest.TestCase):
             # SECURITY: the token itself is never written into the config (CWE-798).
             self.assertNotIn("n" * 40, json.dumps(cfg))
 
+    def test_nexus_max_tokens(self):
+        """ADR-052 C1: P2P_NODE_NEXUS_MAX_TOKENS becomes the numeric key nexus_max_tokens; anything else is refused."""
+        for v in ("1", "4096", "131072"):
+            code, err, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_NEXUS_MAX_TOKENS": v})
+            self.assertIsNotNone(cfg, err)
+            self.assertEqual(cfg["nexus_max_tokens"], int(v))
+        for v in ("0", "131073", "999999", "01", "-1", "4096 ", "4e3", '1,"x":2', "1\n2"):
+            code, _, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_NEXUS_MAX_TOKENS": v})
+            self.assertNotEqual(code, 0, v)
+            self.assertIsNone(cfg, v)
+        code, _, cfg = run_entrypoint({"P2P_NODE_NEXUS_MAX_TOKENS": "4096"})  # python node
+        self.assertNotEqual(code, 0)
+        self.assertIsNone(cfg)
+
     def test_unset_writes_nothing(self):
         code, err, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_MODEL_ENGINE": "", "P2P_NODE_NEXUS_URL": "",
                                          "P2P_NODE_NEXUS_TOKEN_FILE": ""})
         self.assertIsNotNone(cfg, err)
-        for k in ("model_engine", "nexus_url", "nexus_token_file"):
+        for k in ("model_engine", "nexus_url", "nexus_token_file", "nexus_max_tokens"):
             self.assertNotIn(k, cfg)
 
     def test_refused_values_and_other_languages(self):

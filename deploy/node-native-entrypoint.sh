@@ -47,6 +47,8 @@
 #                                 (node default http://127.0.0.1:11435)
 #   P2P_NODE_NEXUS_TOKEN_FILE     optional, Go node only: absolute path of a file holding the Nexus profile's
 #                                 bearer token (a mounted secret; never pass the token itself)
+#   P2P_NODE_NEXUS_MAX_TOKENS     optional, Go node only (ADR-052 C1): the proxy's --p2p-max-tokens, 1-131072
+#                                 (node default 4096); keep it equal to the proxy's NEXUS_P2P_MAX_TOKENS
 #   P2P_NODE_MODELS               comma-separated allowed model tags (required unless role tools)
 #   P2P_NODE_MAX_CPU_UTIL_PCT     optional CPU overload threshold, 1-100
 #   P2P_NODE_MAX_RAM_UTIL_PCT     optional RAM overload threshold, 1-100 (100 = no RAM check)
@@ -205,12 +207,19 @@ path_re='/[A-Za-z0-9._/-]{1,255}'
 model_engine="${P2P_NODE_MODEL_ENGINE:-}"
 nexus_url="${P2P_NODE_NEXUS_URL:-}"
 nexus_token_file="${P2P_NODE_NEXUS_TOKEN_FILE:-}"
+nexus_max_tokens="${P2P_NODE_NEXUS_MAX_TOKENS:-}"
 case "$model_engine" in
     '' | auto | ollama | nexus-proxy) ;;
     *) die "P2P_NODE_MODEL_ENGINE must be auto, ollama or nexus-proxy" ;;
 esac
-if [ -n "$model_engine$nexus_url$nexus_token_file" ] && [ "$lang" != go ]; then
-    die "P2P_NODE_MODEL_ENGINE, P2P_NODE_NEXUS_URL and P2P_NODE_NEXUS_TOKEN_FILE are only supported by the Go node"
+if [ -n "$model_engine$nexus_url$nexus_token_file$nexus_max_tokens" ] && [ "$lang" != go ]; then
+    die "P2P_NODE_MODEL_ENGINE, P2P_NODE_NEXUS_URL, P2P_NODE_NEXUS_TOKEN_FILE and P2P_NODE_NEXUS_MAX_TOKENS are only supported by the Go node"
+fi
+if [ -n "$nexus_max_tokens" ]; then
+    # SECURITY: digits only, no leading zero, then a numeric range check, so nothing but a number reaches the JSON
+    # config (CWE-20, CWE-116). The node checks the range again.
+    check P2P_NODE_NEXUS_MAX_TOKENS "$nexus_max_tokens" '[1-9][0-9]{0,5}'
+    [ "$nexus_max_tokens" -le 131072 ] || die "P2P_NODE_NEXUS_MAX_TOKENS must be 1-131072"
 fi
 [ -z "$nexus_url" ] || check P2P_NODE_NEXUS_URL "$nexus_url" "$url_re"
 if [ -n "$nexus_token_file" ]; then
@@ -581,6 +590,7 @@ umask 077
     if [ -n "$model_engine" ]; then printf '  "model_engine": "%s",\n' "$model_engine"; fi
     if [ -n "$nexus_url" ]; then printf '  "nexus_url": "%s",\n' "$nexus_url"; fi
     if [ -n "$nexus_token_file" ]; then printf '  "nexus_token_file": "%s",\n' "$nexus_token_file"; fi
+    if [ -n "$nexus_max_tokens" ]; then printf '  "nexus_max_tokens": %s,\n' "$nexus_max_tokens"; fi
     printf '  "allowed_models": [%s],\n' "$models_json"
     # SECURITY: never download models; only re-load an allowed model that is installed.
     printf '  "allow_pull": false,\n'

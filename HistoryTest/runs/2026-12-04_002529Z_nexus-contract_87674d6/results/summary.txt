@@ -1,0 +1,11 @@
+id: 2026-12-04_002529Z_nexus-contract_87674d6
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.2
+commit: 87674d65529e38a8a1db6ff2c54bced16329935f
+machine: cloud

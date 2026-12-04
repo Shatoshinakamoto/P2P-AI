@@ -1,0 +1,18 @@
+test_cli_exit_codes (test_nexus_profile_contract.ContractTests.test_cli_exit_codes) ... ok
+test_contract_is_parsed_strictly (test_nexus_profile_contract.ContractTests.test_contract_is_parsed_strictly) ... ok
+test_matching_nexus_tree_passes (test_nexus_profile_contract.ContractTests.test_matching_nexus_tree_passes) ... ok
+test_missing_sources_fail_closed (test_nexus_profile_contract.ContractTests.test_missing_sources_fail_closed) ... ok
+test_nexus_drift_is_reported (test_nexus_profile_contract.ContractTests.test_nexus_drift_is_reported) ... ok
+test_p2p_prefix_must_be_a_nexus_copy (test_nexus_profile_contract.ContractTests.test_p2p_prefix_must_be_a_nexus_copy) ... ok
+test_p2p_source_drift_is_reported (test_nexus_profile_contract.ContractTests.test_p2p_source_drift_is_reported) ... ok
+test_paths_cannot_leave_their_root (test_nexus_profile_contract.ContractTests.test_paths_cannot_leave_their_root) ... ok
+test_real_nexus_engine_checkout (test_nexus_profile_contract.ContractTests.test_real_nexus_engine_checkout) ... ok
+test_repository_matches_contract (test_nexus_profile_contract.ContractTests.test_repository_matches_contract) ... ok
+test_runtime_without_tool_calls_out_is_an_internal_problem (test_nexus_profile_contract.ContractTests.test_runtime_without_tool_calls_out_is_an_internal_problem) ... ok
+test_rust_int_never_evaluates_code (test_nexus_profile_contract.ContractTests.test_rust_int_never_evaluates_code) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.050s
+
+OK
+contract matches P2P-AI and nexus-engine
