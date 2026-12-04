@@ -1173,3 +1173,103 @@ size caps and CRDT property tests are required.
 
 Illustrative numbers put climbing at about 1/6 of apex-only cost with a higher success rate. The real numbers must
 come from the project eval set.
+
+## ADR-046 — Licence Selection and Automatic Licence Detection (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/12-license-selection-and-routing.md](brainstorm/12-license-selection-and-routing.md) D29, with the licensing vocabulary from nexus-engine's `registry/unx-license-flags.json` and its aggregation. This ADR owns the choice; the detection mechanism is the open question below.
+
+### Decision (proposed)
+
+1. A licence panel on the desktop app, the web app and `p2pai chat`. The person picks, per project and
+   per request, the licences they accept, as checkboxes whose text states what the licence permits for the
+   three uses that matter: use the model, copy its outputs into the project, redistribute the project.
+   Commercial redistribution is not pre-ticked. A project that runs only on the owner's own machine gets an
+   explicit "my own licences, nothing from the network" choice.
+2. The end set is a **strict intersection**: the project's required licences, the account's accepted set and
+   the request's accepted set. A request may narrow, never widen. This is the same rule the flow file uses —
+   `approvals.writes` and `approvals.exec` can only narrow the owner's setting — and the same
+   "strictest of gateway policy / owner / flow file / request" rule as the flow-file settings.
+3. Detection is layered and never guesses: a signed UMD descriptor first, then a NEXUS component record,
+   then weight metadata (GGUF `license`/`license_name`, safetensors, the node's Ollama `license`) read through
+   the same sanitised path the gateway already uses, then a licence file at a commit when the weights came
+   from a repository. Anything unrecognised becomes `unknown`, and `unknown` means ask — it never falls back
+   to permissive. The whole SPDX expression is kept as evidence, and the most-restrictive union decides;
+   `A OR B` records which branch the person chose.
+4. The accepted set and the detection source are recorded per run (model id, descriptor id, flags, accepted
+   set, outcome). Prompts and tool arguments are never logged.
+5. `p2pai chat` takes `--licence` (repeatable), `--licence-any` and `--explain-licences`, and stops with a
+   documented exit code and a one-line reason when project material would go to a model whose licence is
+   unresolved, rather than inheriting a default from shell history.
+
+### Consequences
+
+* The person makes the choice in plain language about properties ("use, modify, copy outputs, redistribute")
+  instead of reading a clause, and the network refuses to route around the choice.
+* Detection is evidence, not proof: a volunteer's empty or stale `license` string must never be read as a
+  permissive licence, so an empty field means `unknown` and a question, not a permission.
+* Distribution and training stays a human check. The panel decides whether a model may be used at all; it
+  must not decide whether the project may be redistributed.
+
+### Security notes
+
+Untrusted descriptor and metadata input (CWE-20, CWE-116); the licence decision is an authorization, so a
+missing or spoofed field must deny, not allow (CWE-863, NIST AC-3, AC-6); requests cannot widen the
+project's setting (CWE-269); detection results are returned only to a caller allowed to see the model, and
+node names are never exposed for a licence filter (CWE-200); the decision is audited (NIST AU-2, AU-3) while
+prompts stay out of logs (CWE-532). This record does not by itself make anything compliant with these
+standards.
+
+### Open question
+
+Whether the accepted set lives on the account (one choice for all projects) or only on the project, and who
+may change it. The design allows both, with the project as the default and the account as a fallback, but
+the storage and the "who may change it" rule need a decision before the first build.
+
+## ADR-047 — Licence-Based Request Routing (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: page 12 D30, building on ADR-045 and the
+  `routing_profile` schema. This ADR owns the routing rule; ADR-046 owns the selection and detection.
+
+### Decision (proposed)
+
+1. Before a request is routed, the project's required licences and the accepted set are intersected with the
+   model's flags. A model that cannot satisfy the intersection is not offered, whatever else its lane allows.
+2. Outcomes are named and recorded: `routed`, `licence_denied`, `licence_unknown`, `licence_conflict` and
+   `no_licence_compatible`. An unknown licence is not routed to a project that requires a named licence
+   unless that project explicitly allowed unknown for this request. When no compatible model exists the run
+   fails with a code and a record; there is no fallback to an incompatible model.
+3. A built-in rule, mirroring nexus-engine's `UNX-SR-22` export gate, is on by default and is not
+   configurable away per request: `unknown` plus a named requirement refuses; both `commercial-allowed` and
+   `non-commercial` in one descriptor is self-contradictory and refuses; `non-commercial` against a project
+   that requires `commercial-allowed` refuses. Copyleft and share-alike are a **warning with a consequence**
+   (the project must adopt the same licence when it redistributes), not an automatic block.
+4. `routing_profile` gains a fixed-key `licence` block (`required`, `accepted`, `unknown` as `ask` / `stop` /
+   `allow-this-request`, `deny_use`, `on_unresolved`), or moves to a `routing_profile: 2` if the block changes
+   the schema's fixed key sets. Values are enumerated or bounded and checked at validate time; an id that is
+   not in the registry is an error, not a runtime surprise. The studio UI that produces the JSON stays
+   private (ADR-043); the schema and evaluation are public gateway code.
+5. `p2p.model_engine` keeps its exact contract (`any` | `nexus-proxy` | `ollama`, `400 invalid_request`
+   otherwise). Licence is additive: a caller that does not set it behaves exactly as today, and
+   `served_model_engine` still exposes only the engine kind, never node names.
+6. An optional `licence` key in `P2P-AI.md`, documented in `docs/files/flow-file.md` and
+   `universal-sandbox-and-flows-design.md` §6.3, with the same strict-key and strictest-of rules.
+7. Every refusal and every route records the model, the descriptor it came from, the aggregated flags, the
+   accepted set used and the outcome. The gateway never asserts a legal conclusion: it records declared facts
+   and the decision taken, and the person who will ship the result remains the decision-maker.
+
+### Consequences
+
+* A request can no longer be silently routed into a licence the project cannot answer for; the failure is a
+  named code, a reason and a record, and the alternatives are shown.
+* The cost is a detector and a routing constraint before the first token, so a project that requires a named
+  licence may find fewer compatible models — and the system says so instead of quietly using the wrong one.
+* Licensing stays a human question about distribution and training. No automatic call decides whether a
+  derivative is lawful.
+
+### Security notes
+
+Licence data is untrusted input from nodes and volunteers (CWE-20, CWE-345, CWE-347 when descriptors are
+signed); the constraint is enforced server-side on every routing path, not in the UI (CWE-862, NIST AC-3,
+AC-6); the refusal and the record are the audit trail (NIST AU-2, AU-3) without prompts or tool arguments in
+logs (CWE-532); a user's own constraint is least-privilege, not a global ban, and is reversible (NIST AC-6,
+CM-7). This record does not by itself make anything compliant with these standards.

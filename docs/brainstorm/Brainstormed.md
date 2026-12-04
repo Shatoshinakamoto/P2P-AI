@@ -29,6 +29,10 @@ The deep-dive pages:
 | [06 Repo split and the private master](06-repo-split-private-master.md) | P2P-AI-Private (master gateway and frontend), admin scopes on opted-in gateways, the history scan, the private IDE | RS-0 to RS-7, proposed ADR-043 |
 | [07 Tool-only nodes and sync](07-tool-only-nodes-and-sync.md) | Model-less nodes that orchestrate model nodes; one sync fabric for clusters, dev orchestrators, gateways and federations | TN-1 to TN-3, proposed ADR-044 |
 | [08 Private frontend and routing studio](08-private-frontend-and-routing-studio.md) | The P2P-AI-Private web app; goals, tasks and roadmaps; routing profiles over every engine combination; till-solved, tiered, climb and up/down ladders | Proposed ADR-045 |
+| [09 The terminal and the command line](09-terminal-and-cli-chat-app.md) | The text-only chat loop (a Claude Code-style terminal client) and the `p2pai chat` command line, both additive surfaces over the same gateway contract; the sandbox-first rules that make a shell agent safe | Proposed (D23, D24) |
+| [10 The develop tab](10-develop-tab.md) | The reserved "develop" tab in the desktop: archive/project/chat display, plan (goals → milestones → tasks → agents) and roadmap, a split brainstorm/research pane, the swarm graph, and credits; an IDE/ADE hybrid kept separate, with the tab as the front door | Proposed (D25, D26) |
+| [11 Source attribution and scraping](11-source-attribution-scraping.md) | Where an answer came from: a source record that travels with the answer, the AI-scrape default with optional local scraping, multiple independent sources, and the licence/terms rule that a human approves before anything is shipped | Proposed (D27, D28) |
+| [12 Licence selection and routing](12-license-selection-and-routing.md) | The end user accepts licences as checkboxes per project and per request, the network detects what a model is licensed under without guessing, and requests are refused or escalated when a model's licence conflicts with the project's | Proposed (D29, D30) |
 | [calculations.md](calculations.md) | The 12 generated tables every page cites | — |
 | [research-sources.md](research-sources.md) | Every source read and what it changed | — |
 
@@ -126,6 +130,24 @@ used (RT-4).
 | D21 | **The private frontend:** mission control, plan graph, prompt anatomy, compare mode, goals and roadmaps | proposed | 08 |
 | D22 | **Routing profiles:** every engine combination; `till_solved`, `ladder_up`, `ladder_updown` and `search` beside today's `climb` and `tiered`. Climbing costs about 1/6 of apex-only | proposed, ADR-045 | 08 |
 
+## 7b. Interfaces and trust: the text-only surface, the develop window, and where answers come from (D23–D28)
+
+| Id | Idea | Label | Page |
+|---|---|---|---|
+| D23 | **A terminal chat app:** the read → search → patch → test → verify loop with no window, streaming text and `--json` events for CI, sandbox by default and a fixed command vocabulary | proposed | 09 |
+| D24 | **`p2pai chat` as a first-class command line:** the same binary and config as the admin CLI, a user key or session instead of admin scope, exit codes and a final report, one project version per run | proposed | 09 |
+| D25 | **The develop tab:** a reserved desktop tab for archive/project/chat display, planning (goals → milestones → tasks → agents, one central plan), a split brainstorm/research pane, the swarm graph and credits; text first, and the same run as the terminal and the IDE | proposed | 10 |
+| D26 | **An IDE/ADE hybrid kept as its own app**, launched beside the IDE, with the develop tab as the shared front door: the same gateway client, project records and artifact store, never a second implementation of the loop | proposed | 10 |
+| D27 | **One answer, one source list:** a source record (commit not branch, terms at fetch time, who fetched, what was used, the exact attribution text) that travels with the answer, with model knowledge labelled as such | proposed | 11 |
+| D28 | **The scraping policy:** AI scraping by default with optional local scraping, many independent origins (a repo and its fork count once), per-project and per-source allow/ask/deny remembered and reversible, and the licence/terms rule that the person who will ship the result approves | proposed | 11 |
+
+## 7c. Licences: what you accept, what a model is, and what the network will not send your work to (D29–D30)
+
+| Id | Idea | Label | Page |
+|---|---|---|---|
+| D29 | **Licence selection and detection:** the end user chooses which licences they accept as checkboxes per project and per request (a request may narrow, never widen), and the network detects a model's licence from its signed descriptor, NEXUS component record or weight metadata — showing the source and the whole SPDX expression, and answering `unknown` (ask, never guess) when it cannot | proposed | 12 |
+| D30 | **Licence-based routing:** before a request is routed, the project's required licences and the accepted set are intersected with the model's flags; an incompatible model is not offered, an unknown one is not routed to a project that requires a named licence, and no compatible model means a recorded `licence_denied` / `licence_conflict` / `licence_unknown` / `no_licence_compatible` outcome rather than a silent fallback to an incompatible model | proposed | 12 |
+
 ## 8. Quantum and physics, used honestly
 
 RT-5 and RT-7 map physics and quantum ideas onto classical techniques:
@@ -156,6 +178,11 @@ None of these claims a quantum speed-up. Classical hardware gets no Grover speed
 | 8 | D19: CRDT board fuzz (two writers, 1,000 operations) | Identical state in every interleaving | Proposed |
 | 9 | EV-1: evolved scheduler weights replayed offline | Lower p95 wait and fewer misroutes than the hand-set weights on a held-out trace; proposal only | Research target |
 | 10 | D4: 49:15 split vs 46:18 | +10 % aggregate with 4 sessions; greedy-token parity | Proposed |
+| 11 | D23: `p2pai chat` on a 50-file repo vs the IDE loop on one seeded bug | Same pass rate; ≥ 30 % fewer tokens; exit code `1` on a failing check with one JSON event per step | Proposed |
+| 12 | D27: one question with three real sources, checked by a second person | Every quote matches its record; 100 % of claims carry a source or a `model-knowledge` label | Proposed |
+| 13 | D28: 10 pages with terms `allowed` / `disallowed` / `unknown` | Asks on `unknown`, refuses on `disallowed`, never fetches on `denied`; egress log matches | Proposed |
+| 14 | D29: the 17-licence / 11-flag registry and SPDX aggregation in a P2P-AI test — every id resolves, an unmapped string becomes `unknown`, `AND` takes the worst part and `OR` records the branch chosen | 100 % of registry ids resolve and 100 % of unmapped inputs are `unknown`, never a permissive default | Proposed |
+| 15 | D30: routing on a synthetic 20-model set with planted licences (permissive, NC, copyleft, unknown, contradictory) | Each of `licence_denied`, `licence_conflict`, `licence_unknown` and `no_licence_compatible` fires in order; no incompatible model is ever chosen; the engine filter is untouched | Proposed |
 
 ### Adding an idea
 

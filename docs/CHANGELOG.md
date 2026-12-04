@@ -1,9 +1,10 @@
 ## 2026-12-03 - Pass 5: Deep-research brainstorm for P2P-AI (runtime math, Auto, NEXUS routing, auto-clustering, repo split, sync, private frontend)
 
 ### Added
+- **[brainstorm/12-license-selection-and-routing.md](brainstorm/12-license-selection-and-routing.md)**: licence selection, detection and routing (D29, D30). The end user accepts licences as checkboxes per project and per request (a request may narrow, never widen); the network detects a model's licence from its signed descriptor, NEXUS component record or weight metadata, keeping the whole SPDX expression as evidence and answering `unknown` (ask, never guess) when it cannot; a request is refused or escalated — `licence_denied`, `licence_conflict`, `licence_unknown`, `no_licence_compatible` — when a model's flags conflict with the project's, and never silently falls back to an incompatible model. The built-in conflict rule mirrors nexus-engine's `UNX-SR-22` export gate. D29/D30 reuse the 17-licence / 11-flag vocabulary from `/d/Github/nexus-engine/registry/unx-license-flags.json` and the `routing_profile` schema from ADR-045; `p2p.model_engine` keeps its exact contract (`any` | `nexus-proxy` | `ollama`, `400 invalid_request` otherwise).
 - **[brainstorm/Brainstormed.md](brainstorm/Brainstormed.md)**: a living idea notebook in the style of nexus-engine's `Brainstormed.md`.
-  - Contents: north star, evidence labels, ideas D1-D22, EV-1 to EV-4 (evolve and learn the control plane, proposals only) and an experiment queue.
-  - It links pages 01-08, `calculations.md` and `research-sources.md`.
+  - Contents: north star, evidence labels, ideas D1-D30, EV-1 to EV-4 (evolve and learn the control plane, proposals only) and an experiment queue.
+  - It links pages 01-12, `calculations.md` and `research-sources.md`.
   - Nothing on these pages is built. Every page says what exists, cites the code it would change, and ends with its security table and experiments.
 - **The deep-dive pages:**
   - [01](brainstorm/01-runtime-math-and-throughput.md) Runtime math (RT-1 to RT-8).
@@ -18,9 +19,10 @@
   - It covers KV per token, the decode roofline, slots on one copy, model fit by format, the Auto score, tier ladders, pipeline balance, k-of-n voting, Erlang C, Strassen, golden-section and speculative decoding.
   - `scripts/test_capacity_model.py` has 27 tests, including a check that the generated page is current.
   - Archived run: `HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783` (27/0, cloud container).
-- **Proposed ADR-040 to ADR-045** in [DECISIONS.md](DECISIONS.md) (all Proposed, none accepted):
+- **Proposed ADR-040 to ADR-047** in [DECISIONS.md](DECISIONS.md) (all Proposed, none accepted):
   - 040 Auto/UMD; 041 NEXUS engine classes and routing; 042 auto-clustering;
-  - 043 repo split and admin scopes; 044 tool-only orchestrators and sync; 045 routing profiles.
+  - 043 repo split and admin scopes; 044 tool-only orchestrators and sync; 045 routing profiles;
+  - 046 licence selection and detection; 047 licence-based request routing.
 - **Root [`CREDITS.md`](../CREDITS.md)**, with a pointer in `NOTICE`.
   - It credits FocusQueue as inspiration only: no licence is published, so no code was copied.
   - It also credits google-research repos (ERA, paper-orchestra, OO-Harness and others), NEXUS Engine and the papers used.

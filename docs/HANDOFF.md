@@ -42,19 +42,67 @@ Copy one of these into the new session.
 
 ## Entries (newest first)
 
-### 2026-12-03: Pass 5 deep-research brainstorm (branch `arena/ba6119b1-p2p-ai`, draft PR #657)
+### 2026-12-03: licence selection, auto-detection and licence-based routing (D29/D30, page 12)
 
-**State.** Docs and one offline script are finished. No Go code was changed, because the sandbox has no Go
-toolchain. Nothing designed here is built.
+**State.** Design only — nothing built, no Go code changed. The page and every index were updated and
+the docs bundle was rebuilt.
 
 **What exists:**
 
 | Item | Where | Evidence |
 |---|---|---|
-| Brainstorm index: ideas D1–D22, EV-1 to EV-4, experiment queue | [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md) | — |
-| Topic pages 01–08: runtime math, Auto, agents, NEXUS routing, auto-clustering, repo split, tool-only nodes and sync, private frontend and routing studio | [brainstorm/](brainstorm/) | — |
+| Licence selection, auto-detection and licence-based routing design (D29/D30) | [brainstorm/12-license-selection-and-routing.md](brainstorm/12-license-selection-and-routing.md) | 24 KB, 12 sections |
+| Brainstorm index: D1–D30, experiment queue items 14–15 | [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md) §7c and §9 | — |
+| Topic pages 01–12 (page 12 is licences) | [brainstorm/](brainstorm/) | — |
+| Proposed ADR-046 (selection and detection) and ADR-047 (licence-based routing) | [DECISIONS.md](DECISIONS.md) | — |
+| Index, TODO and changelog entries | [README.md](README.md), [MASTER-TODO.md](MASTER-TODO.md), [CHANGELOG.md](CHANGELOG.md) | — |
+
+**Key design points a new session must not lose:** the end user picks accepted licences as checkboxes
+per project and per request, and a request may **narrow** the set, never widen it; detection is layered
+(signed UMD → NEXUS component record → GGUF/safetensors/Ollama metadata as evidence → licence file
+at a commit → `unknown`), and the whole SPDX expression is kept as evidence, so an unmapped part
+surfaces as `unknown` rather than silently becoming permissive. Routing emits five outcomes —
+`routed`, `licence_denied`, `licence_conflict`, `licence_unknown`, `no_licence_compatible` — and an
+incompatible model is never substituted in. The built-in conflict rule mirrors nexus-engine's
+UNX-SR-22 (unknown plus a named requirement refuses; both `commercial-allowed` and `non-commercial`
+refuses) and is not configurable away per request. `p2p.model_engine` keeps its exact contract, and
+`served_model_engine` still exposes only the engine kind, never node names.
+
+**Facts a new session needs:**
+* The gateway drops the node's `license` field on purpose (`sanitizeModelInfo` allow-list in
+  `P2P-AI-Gateways/Go/internal/gateway/node_model_info.go`, and `api_models.go`'s CWE-200 comment),
+  so detection must read the signed UMD or weight metadata, not `/api/show` on the gateway.
+* `docs/files/licence-policy.md` is **dependency-only** and was deliberately scoped out of this design;
+  do not describe per-model licensing as existing.
+* The UMD's `licence` object carries only `spdx` + `redistribution` — exactly the gap page 12 fills.
+* `nexus-engine` holds the proven vocabulary and aggregation: `registry/unx-license-flags.json`
+  (17 licences, 11 flags) and `nexus_detect::license_aggregate` (most-restrictive union, `unknown`
+  never permissive). Reuse it rather than reimplementing; UNX-SR-22 is the reference conflict rule.
+* P2P-AI-main is **not a git repository** (`git rev-parse` → "fatal: not a git repository"), so none
+  of the above is committed; the owner commits with their own tooling.
+
+**Open next** (in order; ✅ means done, with evidence):
+
+1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-047. Each item below that depends on an ADR waits
+   for that decision.
+2. ☐ **Experiment 14 (D29 / page 12):** run the 17-licence / 11-flag registry and SPDX aggregation in a
+   P2P-AI test — every id resolves, an unmapped string becomes `unknown`, `AND` takes the worst part,
+   `OR` records the branch chosen. Acceptance: 100 % of registry ids resolve and 100 % of unmapped
+   inputs are `unknown`, never a permissive default.
+3. ☐ **Experiment 15 (D30 / page 12):** route on a synthetic 20-model set with planted licences
+   (permissive, NC, copyleft, unknown, contradictory) and assert that each of the five outcomes fires
+   in order and that no incompatible model is ever chosen; the engine filter is untouched.
+4. ☐ **Experiment 1 (D2 / RT-2):** node-reported `kv_bytes_per_token`, used by the gateway in place of the
+   fixed rule (`scheduler.go`, `core.go`, node capabilities). Needs Go and the PC for the 1-hour load test.
+
+**What exists:**
+
+| Item | Where | Evidence |
+|---|---|---|
+| Brainstorm index: ideas D1–D30, EV-1 to EV-4, experiment queue | [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md) | — |
+| Topic pages 01–12: runtime math, Auto, agents, NEXUS routing, auto-clustering, repo split, tool-only nodes and sync, private frontend and routing studio, terminal and CLI, develop tab, source attribution, licence selection and routing | [brainstorm/](brainstorm/) | — |
 | Capacity model and generated numbers | `scripts/capacity_model.py`, [brainstorm/calculations.md](brainstorm/calculations.md), [command page](commands/capacity-model.md) | 27/27, `HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783` |
-| Proposed ADR-040 to ADR-045 (all **Proposed**) | [DECISIONS.md](DECISIONS.md) | — |
+| Proposed ADR-040 to ADR-047 (all **Proposed**) | [DECISIONS.md](DECISIONS.md) | — |
 | Credits (FocusQueue as inspiration only: no licence, no code) | [`CREDITS.md`](../CREDITS.md), pointer in `NOTICE` | — |
 | P2P-AI-Private exists (ADR-032 phase 3 merged there 2026-11-21) | [brainstorm/06](brainstorm/06-repo-split-private-master.md) section 1 | Maintainer, 2026-12-03 |
 
@@ -73,7 +121,7 @@ toolchain. Nothing designed here is built.
 
 **Open next** (in order; ✅ means done, with evidence):
 
-1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-045. Each item below that depends on an ADR waits
+1. ☐ **Maintainer:** accept, change or reject ADR-040 to ADR-047. Each item below that depends on an ADR waits
    for that decision.
 2. ☐ **Experiment 1 (D2 / RT-2):** node-reported `kv_bytes_per_token`, used by the gateway in place of the
    fixed rule (`scheduler.go`, `core.go`, node capabilities). Needs Go and the PC for the 1-hour load test.
