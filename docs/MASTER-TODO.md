@@ -293,13 +293,14 @@ Open items of the design records written after this list was first made. Each de
 - [~] Master gateway (ADR-032 & ADR-037, [features/master-gateway-design.md](features/master-gateway-design.md)): Phases 1–5 built & merged; Phase 6 waits on live domain hosting.
 - [~] Request tracing ([features/request-tracing.md](features/request-tracing.md), PR #563). Built: Go gateway tracing, website `traceparent`, federated member trace joining, and viewer `max_traces` (2026-11-23, [2026-11-23_051732Z_security_3a1e4e0](../HistoryTest/runs/2026-11-23_051732Z_security_3a1e4e0/RUN.md)). Open: replica-relay joining home replica spans and a trivy scan of the Jaeger image on the PC.
 - [~] Sharded inference on GPUs (PR #569, #589, #630). Single-PC 2-GPU Vulkan splits (`Qwen2.5-32B` 46:18, `qwen3-coder:30b` MoE 36:12), resident head, Windows mTLS (`378/378`), and session slots verified 2026-11-23. Open: the two-machine run (S2/S4) with a real Qwen3 30B MoE and CUDA/ROCm builds.
-- [~] NEXUS Engine network runtime (ADR-038, [features/nexus-network-runtime-plan.md](features/nexus-network-runtime-plan.md)). Built & verified 2026-12-01–2026-12-03: `E0a` (plan), `E1a` (Go node `model_engine` auto/ollama/nexus-proxy), `E1b` (`compose.nexus.yml` + `setup.sh --nexus` + desktop checkbox; live proxy [2026-12-01_071148Z_nexus-live_3946d1b](../HistoryTest/runs/2026-12-01_071148Z_nexus-live_3946d1b/RUN.md)), `E2` (gateway tool loop on NEXUS nodes, real `prompt_eval_count` propagation, `model_engine` filter & automatic cluster-tier `nexus-proxy` preference; measured `66.14%`–`81.19%` Step-2 / `47.34%`–`51.77%` 2-step net prompt token savings on `llama3.2:1b` & `qwen2.5:3b`; [features/nexus-tool-loop.md](features/nexus-tool-loop.md), [2026-12-03_091854Z_gateway-go_960f50e](../HistoryTest/runs/2026-12-03_091854Z_gateway-go_960f50e/RUN.md), [2026-12-03_092239Z_node-go_960f50e](../HistoryTest/runs/2026-12-03_092239Z_node-go_960f50e/RUN.md), [2026-12-03_092240Z_nexus-tool-savings_960f50e](../HistoryTest/runs/2026-12-03_092240Z_nexus-tool-savings_960f50e/RUN.md)), and `E3` (`scripts/nexus_parity_gate.py` + pass list in Go node & Go gateway; [2026-12-02_005549Z_nexus-parity-script_7e8a570](../HistoryTest/runs/2026-12-02_005549Z_nexus-parity-script_7e8a570/RUN.md), [2026-12-02_005958Z_gateway-go_1220d1a](../HistoryTest/runs/2026-12-02_005958Z_gateway-go_1220d1a/RUN.md), [2026-12-02_033436Z_node-go_3452118](../HistoryTest/runs/2026-12-02_033436Z_node-go_3452118/RUN.md); pass list empty until a model passes). Open: `E0b` (IDE/TandemForge advert parser catch-up; Nexus `node_core.rs` already updated), `E4`–`E11` (Nexus stage worker, gateway `engine: auto|nexus|cpp`, NEXUS Desktop P2P-AI pages, dynamic re-slicing, Part C capabilities, swarm grants, standalone peering).
+- [~] NEXUS Engine network runtime (ADR-038, [features/nexus-network-runtime-plan.md](features/nexus-network-runtime-plan.md)). Built & verified 2026-12-01–2026-12-03: `E0a` (plan), `E1a` (Go node `model_engine` auto/ollama/nexus-proxy), `E1b` (`compose.nexus.yml` + `setup.sh --nexus` + desktop checkbox; live proxy [2026-12-01_071148Z_nexus-live_3946d1b](../HistoryTest/runs/2026-12-01_071148Z_nexus-live_3946d1b/RUN.md)), `E2` (gateway tool loop on NEXUS nodes, real `prompt_eval_count` propagation, `model_engine` filter & automatic cluster-tier `nexus-proxy` preference; measured `66.14%`–`81.19%` Step-2 / `47.34%`–`51.77%` 2-step net prompt token savings on `llama3.2:1b` & `qwen2.5:3b`; [features/nexus-tool-loop.md](features/nexus-tool-loop.md), [2026-12-03_091854Z_gateway-go_960f50e](../HistoryTest/runs/2026-12-03_091854Z_gateway-go_960f50e/RUN.md), [2026-12-03_092239Z_node-go_960f50e](../HistoryTest/runs/2026-12-03_092239Z_node-go_960f50e/RUN.md), [2026-12-03_092240Z_nexus-tool-savings_960f50e](../HistoryTest/runs/2026-12-03_092240Z_nexus-tool-savings_960f50e/RUN.md)), and `E3` (`scripts/nexus_parity_gate.py` + pass list in Go node & Go gateway; [2026-12-02_005549Z_nexus-parity-script_7e8a570](../HistoryTest/runs/2026-12-02_005549Z_nexus-parity-script_7e8a570/RUN.md), [2026-12-02_005958Z_gateway-go_1220d1a](../HistoryTest/runs/2026-12-02_005958Z_gateway-go_1220d1a/RUN.md), [2026-12-02_033436Z_node-go_3452118](../HistoryTest/runs/2026-12-02_033436Z_node-go_3452118/RUN.md); pass list empty until a model passes). Pass 8 (2026-12-04, ADR-052, built): C1 limits, C2 token ledger metric, C3 tool-safe routing, C4 caps freshness and the profile contract check ([2026-12-04_002149Z_node-go_87674d6](../HistoryTest/runs/2026-12-04_002149Z_node-go_87674d6/RUN.md), [2026-12-04_002249Z_gateway-go_87674d6](../HistoryTest/runs/2026-12-04_002249Z_gateway-go_87674d6/RUN.md), [2026-12-04_002529Z_nexus-contract_87674d6](../HistoryTest/runs/2026-12-04_002529Z_nexus-contract_87674d6/RUN.md)); upstream asks U1–U3 open in nexus-engine. Open: `E0b` (IDE/TandemForge advert parser catch-up; Nexus `node_core.rs` already updated), `E4`–`E11` (Nexus stage worker, gateway `engine: auto|nexus|cpp`, NEXUS Desktop P2P-AI pages, dynamic re-slicing, Part C capabilities, swarm grants, standalone peering).
 - [~] Multi-Upstream Go nodes & Dev-Orchestrators (ADR-039, [features/multi-upstream-dev-orchestrators-plan.md](features/multi-upstream-dev-orchestrators-plan.md)). Built & verified 2026-12-01–2026-12-02: `M0` (advert `role`, `open_slots`, `offers.sandbox_os`; [2026-12-01_152405Z_local-ci_08dd58a](../HistoryTest/runs/2026-12-01_152405Z_local-ci_08dd58a/RUN.md)), `M1a` (shared upstream scheduler & bounded queues; [2026-12-02_001430Z_local-ci_0ffec26](../HistoryTest/runs/2026-12-02_001430Z_local-ci_0ffec26/RUN.md)), and `M1b` (per-upstream sessions, keys, pins & work folders; [2026-12-02_005232Z_node-go_75c3a9e](../HistoryTest/runs/2026-12-02_005232Z_node-go_75c3a9e/RUN.md), [2026-12-02_033436Z_node-go_3452118](../HistoryTest/runs/2026-12-02_033436Z_node-go_3452118/RUN.md)). Open: `M1c` (setup flags) and `M2`–`M12` (gateway standby awareness, Dev-Orchestrator mode & slot pools, desktop slot board, directory listing, swarm slots, IDE sidecar, dual Ollama/Nexus routing, local decision model, Codex Linux/macOS sandboxes).
 
 ## 16. Pass 5 brainstorm (proposed ADR-040 to ADR-045, 2026-12-03)
 
-All Proposed. Nothing is built. Detail and experiments: [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md). Numbers: `scripts/capacity_model.py` ([command page](commands/capacity-model.md); 27 tests).
+All Proposed. Nothing is built. Detail and experiments: [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md). Numbers: `scripts/capacity_model.py` ([command page](commands/capacity-model.md); 27 tests in Pass 5, 32 after Pass 6).
 
+- [ ] ADR-052 follow-ups: nexus-engine U1 (`limits` in the handshake), U2 (handshake outside the concurrency cap), U3 (`verify_p2p_advert` knows `role`/`open_slots`; `mac`/`macos` documented), contract check in nexus-engine CI; live Pass 8 check against a real `nexus-proxy`; G5 `p2p.stage` tool cards; G6 engine choice for plain inference.
 - [ ] Maintainer review: accept, change or reject ADR-040 (Auto/UMD), ADR-041 (NEXUS engine classes and routing), ADR-042 (auto-clustering), ADR-043 (repo split, admin scopes), ADR-044 (tool-only orchestrators, sync fabric) and ADR-045 (routing profiles).
 - [ ] D2 / RT-2: node-reported `kv_bytes_per_token` used by the gateway, replacing the fixed rule, which is 0.63x to 4.91x off at 32k (experiment 1 in the queue).
 - [ ] D1 / RT-1: `cpu_bench.py --parallel` sweep 1..8 on the PC before changing `OLLAMA_NUM_PARALLEL=2` in `setup.sh`.
@@ -313,6 +314,60 @@ All Proposed. Nothing is built. Detail and experiments: [brainstorm/Brainstormed
 - [x] P2P-AI-Private repository exists (holds ADR-032 phase 3, P2P-AI-Private #1, 2026-11-21; confirmed by the maintainer 2026-12-03).
 - [ ] RS-2: in P2P-AI-Private, `cmd/master-gateway` on the RS-1 extension package and the admin frontend skeleton (after RS-1 in the public repo). Needs the Arena GitHub integration to have access to P2P-AI-Private, or the work done there directly.
 - [ ] RS-5: history and secrets scan before P2P-AI goes public.
+
+### 16.1 Pass 6 (proposed ADR-046 to ADR-049, 2026-12-03)
+
+Source audit and designs: [brainstorm/09](brainstorm/09-source-audit-hot-path.md), [10](brainstorm/10-quantum-gates-tensor-networks-and-evolution.md), [11](brainstorm/11-restructure-registry-snapshot-and-packages.md). `capacity_model.py` now has 32 tests.
+
+- [ ] Maintainer review of ADR-046 (streaming and ctx hygiene), ADR-047 (bandwidth-normalised score, tier spill), ADR-048 (prefix affinity) and ADR-049 (registry snapshot, package seams).
+- [x] D23 / A1: one sender goroutine per job with adaptive batching; fake gateway with 100 ms delay reaches ≥ 95 % of local decode. *(Built 2026-12-04, ADR-053: 78 → 165 tok/s in the mock; [2026-12-04_010415Z_node-go_fea64e6](../HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6/RUN.md). Live PC → VPS run in 16.3.)*
+- [ ] D24 / A2: `num_ctx` buckets and ctx affinity; alternating 8000/8192 requests cause one load.
+- [x] D27 / A9: per-job context into `Ollama.Stream`; cancel during prefill closes the upstream request within 1 s. *(Built 2026-12-04, ADR-053: 0.20 s against a 30 s fake prefill; same run.)*
+- [ ] A6: send `result_gzip_b64` only on request.
+- [ ] A7: `setup.sh` writes `max_concurrent_jobs` from the same profile value as `OLLAMA_NUM_PARALLEL`.
+- [ ] D25 / A3, A4: `B_eff` speed score; `GATEWAY_TIER_SPILL_SEC` (default off) after a trace replay.
+- [ ] D26 / ADR-048: prefix-affinity routing on a replayed agent run (prefill tokens −50 %).
+- [ ] D28: `q8_0` KV with D2 accounting where the parity set holds; rotated 3.5-bit KV in NEXUS as a research target.
+- [ ] D30 / ADR-049: `BenchmarkRank1024`, then R-1 (facade + CI grep guard), R-2 (snapshot), R-3 (package seams).
+- [ ] EV-5, EV-6: offline mutation-only EP for routing FSMs; opt-in merge-recipe evaluation (research targets, proposals only).
+
+### 16.2 Pass 7 (P2P-AI-Private mirror, proposed ADR-050 and ADR-051, 2026-12-03)
+
+Audit and designs: [brainstorm/12](brainstorm/12-private-master-audit-and-routing-studio.md). Built: directory/registry fixes P7-S1 to P7-S3, the protocol pin bump (P7-F2), the routing studio (private web), `capacity_model.py` section 17 (40 tests).
+
+- [x] P7-S1: directory client address only from trusted proxies (`client_ip.ts`), fail-closed start-up, limiter evicts oldest.
+- [x] P7-S3: rendezvous connect budget never clears; IPv6 /64 is one source (`rateKey`).
+- [ ] Maintainer review of ADR-050 (climb from per-class best start) and ADR-051 (evict or refuse, never clear).
+- [ ] ADR-051 step 4: audit the Go gateway's limiters and caches for `clear()` resets and per-address IPv6 keys (needs Go).
+- [ ] Queue row 16: measure per-attempt overhead V and "previous task's class" accuracy from `route` records; replay through section 17.
+- [ ] Sync `P2P-AI-Private/` back to the real repository (LOCAL-MIRROR.md), then keep the mirror or drop it.
+- [ ] RS-5 hard gate: remove `P2P-AI-Private/` and `P2P-AI-Private-main.zip` and rewrite history before P2P-AI goes public.
+
+### 16.3 Pass 9 (ADR-053 built; page 13 rows D35–D44 proposed, 2026-12-04)
+
+Built and designs: [brainstorm/13](brainstorm/13-serving-phases-energy-and-queues.md), [ADR-053](DECISIONS.md).
+
+- [x] A1 per-job token sender, A9 cancel reaches prefill, gateway node-event body floor of 64 KiB ([2026-12-04_010415Z_node-go_fea64e6](../HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6/RUN.md), [2026-12-04_010511Z_gateway-go_fea64e6](../HistoryTest/runs/2026-12-04_010511Z_gateway-go_fea64e6/RUN.md)).
+- [x] `capacity_model.py` §18–23 (`agent`, `migrate`, `queue`, `sketch`, `energy`, `hedge`), 48 tests ([2026-12-04_010723Z_capacity-model_fea64e6](../HistoryTest/runs/2026-12-04_010723Z_capacity-model_fea64e6/RUN.md)).
+- [ ] A1 live: the PC node against a remote VPS gateway, ≥ 95 % of local decode (queue row 19).
+- [ ] D44: A1 and A9 in the Python, TypeScript, Rust and C++ nodes.
+- [ ] D35: drafting on/off × prefix affinity on/off on a recorded agent run (queue row 17); node-side `draft_num_predict` policy after it.
+- [ ] D39: size-ordered node queue on a replayed trace (queue row 18).
+- [ ] D36, D40, D41, D42, D43 after the measurements they name; D37, D38 are research targets.
+
+### 16.4 Pass 10 (license-aware routing, proposed ADR-054; reference rules built, 2026-12-04)
+
+Design: [brainstorm/14](brainstorm/14-license-aware-routing.md), golden tables [brainstorm/license-matrix.md](brainstorm/license-matrix.md), [ADR-054](DECISIONS.md).
+
+- [x] Reference rules, golden tables and project detection: `scripts/license_policy.py`, 25 tests ([2026-12-04_032953Z_license-policy_3a0bcdd](../HistoryTest/runs/2026-12-04_032953Z_license-policy_3a0bcdd/RUN.md)).
+- [ ] Maintainer review of every model license entry (`MODELS`; re-read the "family rule" rows).
+- [ ] P1: catalog `license` / `license_bits` / `training_data` from a reviewed `deploy/model-licenses.json`; `NO_HOST` refused on shared gateways; receipt headers; Go table test equal to license-matrix §2 (queue row 21).
+- [ ] L-F1: annotate or replace `qwen2.5:3b` and `qwen2.5-coder:3b` (Qwen Research, non-commercial) in `deploy/ollama-models.json` and the web seed.
+- [ ] P2: narrow-only request policy (headers, `p2p.license`), 403 `license_conflict`, side models / tiered drafts / `auto` / failover / federation filtered.
+- [ ] P3: web project form block, desktop and IDE detection (only the SPDX id leaves the client), "usable now" share; detection agreement experiment (queue row 20).
+- [ ] P4: gateway classification of its own Ollama license layers with a model-license template set; node adverts may only narrow.
+- [ ] P5 (research): training-data provenance and an output snippet check.
+- [ ] D55 (audit A10): forward `top_p`, `top_k`, `seed`, `stop` to attached nodes; update NODE-SPEC's option list.
 
 ## Verification protocol (manual while Actions minutes are unavailable)
 

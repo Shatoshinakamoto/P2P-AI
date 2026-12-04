@@ -1,0 +1,11 @@
+id: 2026-11-21_182317Z_master-stuns_cfb30ed
+verdict: pass
+verdict_reason: not recorded
+passed: 36
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: cfb30edb631b9d359a3b0c245f1d6f1e1d93ccd9
+machine: cloud

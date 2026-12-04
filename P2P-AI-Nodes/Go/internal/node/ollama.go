@@ -351,6 +351,12 @@ func jsonDepth(v any, depth int) int {
 // numPredict is the output-token cap from OutputTokenLimit (>= 1); it is always sent because Ollama's own default
 // is to generate until the model stops (CWE-770). fn returning false stops reading and closes the response.
 func (o *Ollama) Stream(name string, cmd map[string]any, numPredict int, fn func(map[string]any) bool) error {
+	return o.StreamCtx(context.Background(), name, cmd, numPredict, fn)
+}
+
+// StreamCtx is Stream with a context: ending ctx closes the backend request at once, also while the backend is
+// still evaluating the prompt and has sent nothing yet (ADR-046 A9, cancel_job reaching prefill).
+func (o *Ollama) StreamCtx(ctx context.Context, name string, cmd map[string]any, numPredict int, fn func(map[string]any) bool) error {
 	opt := sub(cmd, "options")
 	options := map[string]any{"num_predict": numPredict}
 	if v, ok := opt["temperature"].(float64); ok {
@@ -373,9 +379,9 @@ func (o *Ollama) Stream(name string, cmd map[string]any, numPredict int, fn func
 		if f, ok := chatFormat(cmd["format"]); ok {
 			body["format"] = f
 		}
-		return o.inferStream(context.Background(), "/api/chat", body, fn)
+		return o.inferStream(ctx, "/api/chat", body, fn)
 	}
-	return o.inferStream(context.Background(), "/api/generate", map[string]any{"model": name, "prompt": cmd["prompt"], "stream": true, "keep_alive": -1, "options": options}, fn)
+	return o.inferStream(ctx, "/api/generate", map[string]any{"model": name, "prompt": cmd["prompt"], "stream": true, "keep_alive": -1, "options": options}, fn)
 }
 
 // GenerateCtx streams one plain /api/generate answer for the idle eval worker (selftrain_eval.go): temperature 0, a

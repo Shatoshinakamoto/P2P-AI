@@ -1,0 +1,2 @@
+# run in repository folder `master/web`, as an argument list (no shell)
+npx vitest run --reporter=dot

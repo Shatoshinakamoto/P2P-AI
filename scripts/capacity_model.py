@@ -20,6 +20,17 @@ Commands (all print plain text or Markdown; nothing is written unless --out is g
   strassen    multiplication counts: naive vs Strassen vs AlphaTensor-style, and why decode (GEMV) gains nothing
   golden      benchmark probes needed: grid search vs golden-section (Fibonacci) search
   speculative expected tokens per target pass and speed-up of draft/target speculative decoding, same node vs WAN
+  stream      per-job streaming ceiling of the node's event posts: fixed 8-token batches per round trip vs adaptive
+  kvfmt       KV-cache size and slots per copy for f16, q8_0, q4_0 and rotated 3.5 / 2.5-bit KV (TurboQuant-style)
+  tensor      parameters of a dense matrix vs low-rank vs tensor-train / MPO factorisation (quantum-inspired)
+  prefix      prefill seconds a prefix-affinity route saves per agent step (re-reading the shared prompt)
+  yoyo        ladder strategies as Markov chains: climb vs yo-yo (AIMD) vs best start, with correlated tasks and per-attempt overhead
+  agent       one agent step split into prefill and decode: prefix cache vs speculative decoding (Amdahl), Pass 9
+  migrate     link speed at which shipping a KV cache beats recomputing it (prefill/decode disaggregation), SSM state
+  queue       waiting time with variable job sizes (Pollaczek-Khinchine / Kingman) and short-job-first lanes (Cobham)
+  sketch      memory of Bloom filters, Count-Min sketches and HyperLogLog for gateway-side prefix and load summaries
+  energy      joules per token from weight traffic (Horowitz 45 nm figures) vs the Landauer bound, batch 1 vs batched
+  hedge       regret of multiplicative-weights (Hedge) engine choice per node: how fast it matches the best engine
   report      all of the above as one Markdown page (docs/brainstorm/calculations.md is generated with it)
 
 Inputs / trust boundaries: command-line numbers only (operator, trusted but validated: every numeric argument is
@@ -453,6 +464,426 @@ def spec_table() -> str:
 # ---------------------------------------------------------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------------------------------------------
+# 13. Streaming ceiling of the node -> gateway event path (audit finding, docs/brainstorm/09)
+# ---------------------------------------------------------------------------------------------------------------
+def stream_ceiling(decode_tps: float, rtt_s: float, batch: int = 8) -> float:
+    """Per-job tokens/s the gateway can receive when events are posted synchronously, one at a time.
+
+    executor.go flushes at most `batch` tokens per event and node.go postEvent waits for each POST to finish before
+    the stream callback reads on, so one batch takes max(batch / decode, rtt): rate = min(decode, batch / rtt).
+    """
+    check_range("decode_tps", decode_tps, 0.01, 1e6)
+    check_range("rtt_s", rtt_s, 1e-5, 10)
+    if batch < 1:
+        raise ValueError("batch must be at least 1")
+    return min(decode_tps, batch / rtt_s)
+
+
+def stream_table() -> str:
+    devs = [("ddr5-5600-2ch", "CPU DDR5"), ("rtx3060-12gb", "RTX 3060"), ("rx7900xt-20gb", "RX 7900 XT"),
+            ("rtx4090-24gb", "RTX 4090")]
+    a = ARCHS["qwen2.5:7b"]
+    dec = [decode_tps_upper(a, "q4_k_m", DEVICES[d], ctx=2048) for d, _ in devs]
+    rows = ["| Round trip node -> gateway | " + " | ".join(f"{n} ({t:.0f} tok/s)" for (_, n), t in zip(devs, dec)) +
+            " | adaptive batching (any device) |",
+            "|---:|" + "---:|" * (len(devs) + 1)]
+    for rtt_ms in (1, 20, 50, 100, 150, 250):
+        cells = [f"{stream_ceiling(t, rtt_ms / 1000):.0f}" for t in dec]
+        rows.append(f"| {rtt_ms} ms | " + " | ".join(cells) + " | full decode rate |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 14. KV-cache formats, including rotation-based ~3.5 / 2.5-bit KV (docs/brainstorm/10)
+# ---------------------------------------------------------------------------------------------------------------
+KV_FORMATS = (("f16", 16.0), ("q8_0", 8.5), ("q4_0", 4.5), ("rotated 3.5-bit", 3.5), ("rotated 2.5-bit", 2.5))
+
+
+def kv_slots(a: Arch, weight_fmt: str, budget_gb: float, ctx: int, kv_bits: float) -> int:
+    """Context slots of ctx tokens that fit next to one copy of the weights in budget_gb."""
+    free = budget_gb - weights_gb(a, weight_fmt)
+    per = ctx * kv_bytes_per_token(a, kv_bits) / GB
+    return int(max(0.0, free) // per) if per > 0 else 0
+
+
+def kvfmt_table(model="llama3.1:8b", weight_fmt="q4_k_m", budget_gb=24 * 0.9, ctx=32768) -> str:
+    a = ARCHS[model]
+    rows = [f"| KV format ({model}, {ctx} ctx) | bits/value | KV per slot | slots of {ctx} on one {weight_fmt} copy in "
+            f"{budget_gb:.1f} GB | vs f16 |",
+            "|---|---:|---:|---:|---:|"]
+    base = kv_slots(a, weight_fmt, budget_gb, ctx, 16.0)
+    for name, bits in KV_FORMATS:
+        gb = ctx * kv_bytes_per_token(a, bits) / GB
+        n = kv_slots(a, weight_fmt, budget_gb, ctx, bits)
+        rows.append(f"| {name} | {bits:g} | {gb:.2f} GB | {n} | {n / base:.1f}x |" if base else
+                    f"| {name} | {bits:g} | {gb:.2f} GB | {n} | - |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 15. Tensor-train / matrix product operator parameter counts (quantum-inspired compression, docs/brainstorm/10)
+# ---------------------------------------------------------------------------------------------------------------
+def tt_params(d: int, cores: int, bond: int) -> int:
+    """Parameters of a d x d matrix written as a tensor train (MPO) of `cores` cores with bond dimension `bond`.
+
+    The row and column index are each split into `cores` factors of n = d ** (1/cores); core i holds
+    r_(i-1) * n * n * r_i numbers with r_0 = r_cores = 1 and every inner rank = bond (ranks are capped by what the
+    unfolding allows, min(n^(2i), n^(2(cores-i))), as an exact SVD would).
+    """
+    if cores < 2:
+        raise ValueError("cores must be at least 2")
+    n = round(d ** (1 / cores))
+    if n ** cores != d:
+        raise ValueError("d must be a perfect power of cores")
+    ranks = [1] + [min(bond, (n * n) ** i, (n * n) ** (cores - i)) for i in range(1, cores)] + [1]
+    return sum(ranks[i] * n * n * ranks[i + 1] for i in range(cores))
+
+
+def tensor_table(d=4096, cores=4) -> str:
+    dense = d * d
+    rows = [f"| Bond dimension chi | low-rank (2 x d x chi) | tensor train, {cores} cores | TT vs dense {d}x{d} |",
+            "|---:|---:|---:|---:|"]
+    for chi in (16, 64, 128, 256, 512):
+        lr = 2 * d * chi
+        tt = tt_params(d, cores, chi)
+        rows.append(f"| {chi} | {lr:,} ({dense / lr:.0f}x smaller) | {tt:,} | {dense / tt:.1f}x smaller |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 16. Prefix-affinity routing: prefill avoided per agent step (docs/brainstorm/09, 10)
+# ---------------------------------------------------------------------------------------------------------------
+def prefill_tps(a: Arch, dev: str, efficiency: float = 0.4) -> float:
+    """Compute-bound prefill tokens/s: 2 FLOPs per active weight per token at `efficiency` of the FP16 peak."""
+    check_range("efficiency", efficiency, 0.01, 1.0)
+    return TFLOPS[dev] * 1e12 * efficiency / (2 * a.active_b * 1e9)
+
+
+def prefix_table(model="qwen2.5:7b") -> str:
+    a = ARCHS[model]
+    devs = ["ddr5-5600-2ch", "rtx3060-12gb", "rx7900xt-20gb", "rtx4090-24gb"]
+    rows = [f"| Shared prefix re-read ({model}) | " + " | ".join(f"{d} ({prefill_tps(a, d):.0f} tok/s)" for d in devs) + " |",
+            "|---:|" + "---:|" * len(devs)]
+    for pre in (2048, 8192, 32768):
+        rows.append(f"| {pre} tokens | " + " | ".join(f"{pre / prefill_tps(a, d):.1f} s" for d in devs) + " |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 17. Ladder strategies as Markov chains: climb vs yo-yo vs best start (Pass 7, docs/brainstorm/12)
+# ---------------------------------------------------------------------------------------------------------------
+LADDER_COSTS = (1, 4, 16, 64)               # same relative costs as section 6 (edge, mid, apex, distributed)
+P_EASY = (0.90, 0.95, 0.97, 0.99)           # verifier acceptance per rung on an easy task (illustrative)
+P_HARD = (0.05, 0.15, 0.50, 0.90)           # ... on a hard task (illustrative)
+
+
+def climb_cost(p, start: int = 0, overhead: float = 0.0, costs=LADDER_COSTS) -> float:
+    """E[cost] of climbing from `start`: sum_i (c_i + overhead) * prod_{j<i} (1 - p_j)."""
+    c, reach = 0.0, 1.0
+    for i in range(start, len(costs)):
+        c += reach * (costs[i] + overhead)
+        reach *= 1 - p[i]
+    return c
+
+
+def yoyo_cost(rho: float, down: int, up: int = 1, overhead: float = 0.0, w_easy: float = 0.5,
+              p_easy=P_EASY, p_hard=P_HARD, costs=LADDER_COSTS) -> float:
+    """Stationary E[cost per task] of the yo-yo ladder (brainstorm 08 ladder_updown) on a task stream whose difficulty
+    is a two-state Markov chain: it stays the same with probability rho, else is redrawn (easy with w_easy).
+    Each task climbs from its start rung. `down` first-try successes in a row move the next start one rung down; a
+    first-try failure moves it `up` rungs up and resets the streak. Solved exactly by (lazy) power iteration."""
+    check_range("rho", rho, 0, 1)
+    check_range("down", down, 1, 10)
+    n = len(costs)
+    states = [(d, r, k) for d in (0, 1) for r in range(n) for k in range(down)]
+    ix = {s: i for i, s in enumerate(states)}
+    pi = [0.0] * len(states)
+    pi[0] = 1.0
+    for _ in range(20000):
+        q = [0.0] * len(states)
+        for (d, r, k), w in zip(states, pi):
+            if w == 0:
+                continue
+            p = (p_easy if d == 0 else p_hard)[r]
+            moves = [((max(0, r - 1), 0) if k + 1 >= down else (r, k + 1), p), ((min(n - 1, r + up), 0), 1 - p)]
+            for (r2, k2), pw in moves:
+                for d2 in (0, 1):
+                    pd = rho * (d2 == d) + (1 - rho) * (w_easy if d2 == 0 else 1 - w_easy)
+                    q[ix[(d2, r2, k2)]] += w * pw * pd
+        diff = sum(abs(a - b) for a, b in zip(q, pi))
+        pi = [(a + b) / 2 for a, b in zip(q, pi)]     # lazy chain: same stationary law, no periodicity
+        if diff < 1e-12:
+            break
+    return sum(w * climb_cost(p_easy if d == 0 else p_hard, r, overhead, costs) for (d, r, _), w in zip(states, pi))
+
+
+def best_start_cost(overhead: float = 0.0, w_easy: float = 0.5, p_easy=P_EASY, p_hard=P_HARD, costs=LADDER_COSTS,
+                    know_class: bool = True) -> float:
+    """E[cost] with the start rung chosen to minimise expected climbing cost. know_class=True: per task class (easy or
+    hard, e.g. from a classifier or the per-class posterior); False: one start rung for the mixed stream."""
+    n = len(costs)
+    if know_class:
+        return (w_easy * min(climb_cost(p_easy, r, overhead, costs) for r in range(n))
+                + (1 - w_easy) * min(climb_cost(p_hard, r, overhead, costs) for r in range(n)))
+    return min(w_easy * climb_cost(p_easy, r, overhead, costs) + (1 - w_easy) * climb_cost(p_hard, r, overhead, costs)
+               for r in range(n))
+
+
+def classifier_start_cost(accuracy: float, overhead: float = 0.0, p_easy=P_EASY, p_hard=P_HARD,
+                          costs=LADDER_COSTS) -> float:
+    """E[cost] when an imperfect classifier labels each task easy or hard (50/50 stream, symmetric `accuracy`) and the
+    start rung is the best one for the label's posterior mix. accuracy 1 = best start per class; 0.5 = no information
+    (equals the best single start)."""
+    check_range("accuracy", accuracy, 0.5, 1.0)
+    n = len(costs)
+
+    def best(w_e: float) -> float:
+        return min(w_e * climb_cost(p_easy, r, overhead, costs) + (1 - w_e) * climb_cost(p_hard, r, overhead, costs)
+                   for r in range(n))
+    return 0.5 * best(accuracy) + 0.5 * best(1 - accuracy)
+
+
+def classifier_table() -> str:
+    accs = (1.0, 0.9, 0.8, 0.7, 0.5)
+    rows = ["| Per-attempt overhead | " + " | ".join(f"accuracy {a:.0%}" for a in accs) + " | best yo-yo (rho 0.99) |",
+            "|---:|" + "---:|" * (len(accs) + 1)]
+    for v in (0, 8, 32):
+        yo = min(yoyo_cost(0.99, d, overhead=v) for d in (1, 2, 3, 5))
+        rows.append(f"| {v} | " + " | ".join(f"{classifier_start_cost(a, v):.1f}" for a in accs) + f" | {yo:.1f} |")
+    return "\n".join(rows)
+
+
+def yoyo_table() -> str:
+    rows = ["| Per-attempt overhead | climb from edge | best single start | best start per task class | "
+            "yo-yo down=1, rho 0 / 0.9 / 0.99 | yo-yo down=3, rho 0 / 0.9 / 0.99 |",
+            "|---:|---:|---:|---:|---:|---:|"]
+    for v in (0, 8, 32):
+        climb = 0.5 * climb_cost(P_EASY, 0, v) + 0.5 * climb_cost(P_HARD, 0, v)
+        y1 = " / ".join(f"{yoyo_cost(r, 1, overhead=v):.1f}" for r in (0.0, 0.9, 0.99))
+        y3 = " / ".join(f"{yoyo_cost(r, 3, overhead=v):.1f}" for r in (0.0, 0.9, 0.99))
+        rows.append(f"| {v} | {climb:.1f} | {best_start_cost(v, know_class=False):.1f} | {best_start_cost(v):.1f} | {y1} | {y3} |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 18. Agent step: prefill vs decode, prefix cache vs speculative decoding (Pass 9, docs/brainstorm/13 §2)
+# ---------------------------------------------------------------------------------------------------------------
+def amdahl(prefill_s: float, decode_s: float, prefill_spec_s: float, decode_speedup: float) -> float:
+    """End-to-end speed-up when only decode gets `decode_speedup` times faster and prefill becomes prefill_spec_s.
+
+    (P + D) / (P' + D / s). Checked against the 29 configurations of the Nov 2026 TDS study (within 0.011).
+    """
+    check_range("decode_speedup", decode_speedup, 0.05, 100)
+    for name, v in (("prefill_s", prefill_s), ("decode_s", decode_s), ("prefill_spec_s", prefill_spec_s)):
+        check_range(name, v, 0.0, 1e6)
+    return (prefill_s + decode_s) / (prefill_spec_s + decode_s / decode_speedup)
+
+
+def agent_step_s(prompt: int, answer: int, prefill_rate: float, decode_rate: float, cached: float = 0.0,
+                 draft: bool = False, decode_speedup: float = 1.75, draft_prefill: float = 1.12) -> float:
+    """Seconds for one agent step: uncached prompt tokens at prefill_rate plus answer tokens at decode_rate.
+
+    cached is the share of prompt tokens served from the KV cache (prefix cache). With draft, prefill costs
+    draft_prefill x as much (the draft reads the prompt too) and decode is decode_speedup x faster.
+    """
+    check_range("cached", cached, 0.0, 1.0)
+    check_range("prefill_rate", prefill_rate, 1e-3, 1e7)
+    check_range("decode_rate", decode_rate, 1e-3, 1e7)
+    p = prompt * (1 - cached) / prefill_rate
+    d = answer / decode_rate
+    if draft:
+        return p * draft_prefill + d / decode_speedup
+    return p + d
+
+
+AGENT_PROMPT, AGENT_ANSWER, AGENT_CACHED = 4085, 48, 0.978   # TDS W5 means: 4,085-token prompt, 48-token answer,
+                                                              # 97.8 % of prompt tokens reused after step 1
+
+
+def agent_table(model="qwen2.5:7b", fmt="q4_k_m") -> str:
+    a = ARCHS[model]
+    rows = ["| Device (qwen2.5:7b Q4_K_M) | uncached step | prefill share | + draft | prefix cache | cache + draft |"
+            " cache gain | draft gain once cached |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for dev in ("ddr5-5600-2ch", "rtx3060-12gb", "rx7900xt-20gb", "rtx4090-24gb"):
+        pr, dr = prefill_tps(a, dev), decode_tps_upper(a, fmt, DEVICES[dev], ctx=AGENT_PROMPT)
+        base = agent_step_s(AGENT_PROMPT, AGENT_ANSWER, pr, dr)
+        share = (AGENT_PROMPT / pr) / base
+        spec = agent_step_s(AGENT_PROMPT, AGENT_ANSWER, pr, dr, draft=True)
+        cache = agent_step_s(AGENT_PROMPT, AGENT_ANSWER, pr, dr, cached=AGENT_CACHED)
+        both = agent_step_s(AGENT_PROMPT, AGENT_ANSWER, pr, dr, cached=AGENT_CACHED, draft=True)
+        rows.append(f"| {dev} | {base:.2f} s | {share:.0%} | {spec:.2f} s ({base / spec:.2f}x) | {cache:.2f} s |"
+                    f" {both:.2f} s | {base / cache:.1f}x | {cache / both:.2f}x |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 19. Ship the KV cache or recompute it? Prefill/decode disaggregation over real links (docs/brainstorm/13 §3)
+# ---------------------------------------------------------------------------------------------------------------
+def kv_breakeven_gbps(a: Arch, dev: str, kv_bits: float = 16.0) -> float:
+    """Link speed (Gbit/s) above which sending a prompt's KV cache is faster than recomputing it on `dev`.
+
+    Sending costs kv_bytes_per_token / link per token; recomputing costs 1 / prefill_rate per token, so the
+    break-even link is kv_bytes_per_token x prefill_rate (bytes/s), independent of the prompt length.
+    """
+    return kv_bytes_per_token(a, kv_bits) * prefill_tps(a, dev) * 8 / 1e9
+
+
+def ssm_state_bytes(layers: int, d_inner: int, d_state: int, d_conv: int, bytes_per: float = 4.0) -> float:
+    """Recurrent state of a Mamba model: per layer d_inner x d_state (SSM) + d_inner x (d_conv - 1) (conv), any length."""
+    return layers * (d_inner * d_state + d_inner * (d_conv - 1)) * bytes_per
+
+
+# state-spaces/mamba-2.8b-hf config.json: n_layer 64, hidden 2560, expand 2 (d_inner 5120), state_size 16, conv 4.
+MAMBA_28B_STATE = ssm_state_bytes(64, 5120, 16, 4)
+LINKS_MBPS = {"home uplink 20 Mbit/s": 20, "fibre 100 Mbit/s": 100, "LAN 1 GbE": 1000, "LAN 10 GbE": 10000}
+
+
+def migrate_table(prompt: int = 4096) -> str:
+    rows = [f"| Model, device | KV per token | prefill rate | break-even link | recompute {prompt} tok | "
+            + " | ".join(LINKS_MBPS) + " |",
+            "|---|---:|---:|---:|---:|" + "---:|" * len(LINKS_MBPS)]
+    for model, dev in (("qwen2.5:7b", "rtx3060-12gb"), ("llama3.1:8b", "rtx3060-12gb"), ("llama3.1:8b", "rtx4090-24gb"),
+                       ("qwen2.5:32b", "rx7900xt-20gb"), ("hybrid-8b-1:7", "rtx3060-12gb")):
+        a = ARCHS[model]
+        kv, pr = kv_bytes_per_token(a), prefill_tps(a, dev)
+        send = [f"{prompt * kv * 8 / (mbps * 1e6):.1f} s" for mbps in LINKS_MBPS.values()]
+        rows.append(f"| {model}, {dev} | {kv / 1024:.0f} KiB | {pr:.0f} tok/s | {kv_breakeven_gbps(a, dev):.2f} Gbit/s |"
+                    f" {prompt / pr:.1f} s | " + " | ".join(send) + " |")
+    send = [f"{MAMBA_28B_STATE * 8 / (mbps * 1e6):.1f} s" for mbps in LINKS_MBPS.values()]
+    rows.append(f"| mamba-2.8b state (fp32, any length) | {MAMBA_28B_STATE / 2**20:.1f} MiB total | - | - | - | "
+                + " | ".join(send) + " |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 20. Queueing with variable job sizes: Pollaczek-Khinchine, Kingman and short-job-first lanes (Cobham)
+# ---------------------------------------------------------------------------------------------------------------
+def kingman_wait(rho: float, ca2: float, cs2: float, mean_s: float) -> float:
+    """Kingman's G/G/1 approximation of the mean queueing delay: rho/(1-rho) x (ca2+cs2)/2 x E[S]. Exact for M/G/1."""
+    check_range("rho", rho, 0.0, 0.999)
+    return rho / (1 - rho) * (ca2 + cs2) / 2 * mean_s
+
+
+def cobham_waits(lam: float, classes) -> list:
+    """Mean queueing delay per class for an M/G/1 non-preemptive priority queue (class 0 first).
+
+    classes: (share, mean_s, second_moment_s2). W0 = lam E[S^2] / 2; W_k = W0 / ((1 - sigma_{k-1})(1 - sigma_k)).
+    """
+    w0 = lam * sum(sh * m2 for sh, _, m2 in classes) / 2
+    out, sigma = [], 0.0
+    for sh, mean, _ in classes:
+        prev, sigma = sigma, sigma + lam * sh * mean
+        if sigma >= 1:
+            raise ValueError("load must stay below 1")
+        out.append(w0 / ((1 - prev) * (1 - sigma)))
+    return out
+
+
+QUEUE_MIX = ((0.9, 1.0, 1.0), (0.1, 31.0, 961.0))   # 90 % short answers (1 s), 10 % long (31 s): E[S] = 4 s
+
+
+def queue_table() -> str:
+    rows = ["| load rho | deterministic sizes (cs2 0) | exponential sizes (cs2 1) | mixed 90/10 sizes (cs2 5.06) |",
+            "|---:|---:|---:|---:|"]
+    es = sum(sh * m for sh, m, _ in QUEUE_MIX)
+    cs2 = sum(sh * m2 for sh, _, m2 in QUEUE_MIX) / es ** 2 - 1
+    for rho in (0.5, 0.7, 0.8, 0.9):
+        rows.append(f"| {rho} | " + " | ".join(f"{kingman_wait(rho, 1.0, c, es):.1f} s" for c in (0.0, 1.0, cs2)) + " |")
+    rows += ["", "| load rho | one FIFO lane (everyone) | short lane first: short jobs | long jobs | mean over all jobs |",
+             "|---:|---:|---:|---:|---:|"]
+    for rho in (0.5, 0.8, 0.9):
+        lam = rho / es
+        fifo = kingman_wait(rho, 1.0, cs2, es)
+        ws, wl = cobham_waits(lam, QUEUE_MIX)
+        rows.append(f"| {rho} | {fifo:.1f} s | {ws:.1f} s | {wl:.1f} s | {0.9 * ws + 0.1 * wl:.1f} s |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 21. Sketches: fixed-memory summaries a gateway or node can keep or advertise (docs/brainstorm/13 §6)
+# ---------------------------------------------------------------------------------------------------------------
+def bloom_bits(n: int, p: float) -> tuple[int, int]:
+    """Optimal Bloom filter size m (bits) and hash count k for n items at false-positive rate p."""
+    check_range("p", p, 1e-9, 0.5)
+    m = math.ceil(-n * math.log(p) / math.log(2) ** 2)
+    return m, max(1, round(m / n * math.log(2)))
+
+
+def countmin_dims(eps: float, delta: float) -> tuple[int, int]:
+    """Count-Min width e/eps and depth ln(1/delta): over-count <= eps x total with probability 1 - delta."""
+    check_range("eps", eps, 1e-7, 0.5)
+    check_range("delta", delta, 1e-9, 0.5)
+    return math.ceil(math.e / eps), math.ceil(math.log(1 / delta))
+
+
+def hll_error(registers: int) -> float:
+    """HyperLogLog relative standard error 1.04 / sqrt(m)."""
+    return 1.04 / math.sqrt(registers)
+
+
+def sketch_table() -> str:
+    rows = ["| Sketch | Use in P2P-AI | Parameters | Memory |", "|---|---|---|---:|"]
+    for n, p in ((256, 0.01), (1024, 0.01), (1024, 0.001)):
+        m, k = bloom_bits(n, p)
+        rows.append(f"| Bloom filter | node advertises the prefixes in its KV cache | n {n}, false positive {p:.1%}, "
+                    f"k {k} | {m / 8 / 1024:.2f} KiB |")
+    for eps, delta in ((0.001, 0.01), (0.0001, 0.001)):
+        w, d = countmin_dims(eps, delta)
+        rows.append(f"| Count-Min | gateway counts hot prefixes / heavy clients | eps {eps}, delta {delta}: {w} x {d} "
+                    f"| {w * d * 4 / 1024:.0f} KiB |")
+    for b in (10, 12, 14):
+        rows.append(f"| HyperLogLog | distinct clients or prompts per model per hour | m 2^{b}, error {hll_error(2 ** b):.2%} "
+                    f"| {2 ** b * 6 / 8 / 1024:.2f} KiB |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 22. Energy per token: weight traffic vs the Landauer bound (Horowitz ISSCC 2014, 45 nm figures)
+# ---------------------------------------------------------------------------------------------------------------
+DRAM_PJ_PER_BIT = 640 / 32      # Horowitz 2014 (45 nm): 32-bit DRAM read 640 pJ; modern GDDR/HBM is several x lower
+LANDAUER_J_PER_BIT = 1.380649e-23 * 300 * math.log(2)   # k T ln 2 at 300 K
+
+
+def weight_joules_per_token(a: Arch, fmt: str, batch: int = 1, pj_per_bit: float = DRAM_PJ_PER_BIT) -> float:
+    """Joules spent reading the active weights from DRAM per generated token (shared by the batch)."""
+    check_range("batch", batch, 1, 4096)
+    return a.active_b * 1e9 * BPW[fmt] * pj_per_bit * 1e-12 / batch
+
+
+def energy_table(fmt="q4_k_m") -> str:
+    rows = ["| Model (Q4_K_M) | weight bits per token | DRAM read energy, batch 1 | batch 8 | batch 32 | Landauer floor "
+            "for the same bits |", "|---|---:|---:|---:|---:|---:|"]
+    for model in ("llama3.2:3b", "qwen2.5:7b", "qwen3:30b-a3b", "qwen2.5:32b"):
+        a = ARCHS[model]
+        bits = a.active_b * 1e9 * BPW[fmt]
+        rows.append(f"| {model} | {bits:.2e} | {weight_joules_per_token(a, fmt):.2f} J | "
+                    f"{weight_joules_per_token(a, fmt, 8):.3f} J | {weight_joules_per_token(a, fmt, 32):.3f} J | "
+                    f"{bits * LANDAUER_J_PER_BIT:.1e} J |")
+    return "\n".join(rows)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 23. Hedge (multiplicative weights): choosing NEXUS or Ollama per node from measured losses
+# ---------------------------------------------------------------------------------------------------------------
+def hedge_regret(rounds: int, experts: int) -> float:
+    """Hedge's worst-case regret bound sqrt(T ln N / 2) for losses in [0, 1] with eta = sqrt(8 ln N / T)."""
+    check_range("rounds", rounds, 1, 1e12)
+    check_range("experts", experts, 2, 1e6)
+    return math.sqrt(rounds * math.log(experts) / 2)
+
+
+def hedge_table() -> str:
+    rows = ["| jobs seen T | 2 engines (NEXUS, Ollama): regret bound | per job | 4 options (engine x draft on/off) | per job |",
+            "|---:|---:|---:|---:|---:|"]
+    for t in (100, 1000, 10000, 100000):
+        r2, r4 = hedge_regret(t, 2), hedge_regret(t, 4)
+        rows.append(f"| {t:,} | {r2:.1f} | {r2 / t:.2%} | {r4:.1f} | {r4 / t:.2%} |")
+    return "\n".join(rows)
+
+
 def report() -> str:
     parts = [
         "# Capacity calculations for the P2P-AI brainstorm",
@@ -539,6 +970,116 @@ def report() -> str:
         "",
         spec_table(),
         "",
+        "## 13. Streaming ceiling of the node's event posts (audit finding)",
+        "",
+        "`executor.go` sends at most 8 tokens per `token` event and `node.go` `postEvent` waits for each HTTPS POST",
+        "before the stream callback continues, so a job can stream at most `min(decode, 8 / round trip)` tok/s to the",
+        "gateway. Adaptive batching (send everything pending while one post is in flight) removes the cap. Decode",
+        "rates are qwen2.5:7b Q4_K_M upper bounds from section 2.",
+        "",
+        stream_table(),
+        "",
+        "## 14. KV-cache formats, including rotation-based ~3.5 / 2.5-bit KV",
+        "",
+        "f16, q8_0 and q4_0 are what Ollama's `OLLAMA_KV_CACHE_TYPE` offers. The rotated rows model a TurboQuant-style",
+        "cache (random rotation, per-coordinate scalar quantizer, 1-bit residual sketch; Zandieh et al., arXiv",
+        "2504.19874), which reports quality neutrality at 3.5 bits per channel; it is not in Ollama.",
+        "",
+        kvfmt_table(),
+        "",
+        "## 15. Tensor-train (MPO) factorisation versus a dense 4096 x 4096 matrix",
+        "",
+        "Counts only. How much quality survives depends on how fast the singular values fall and needs a healing",
+        "fine-tune (CompactifAI, arXiv 2401.14109, reports 70 % fewer parameters on LlaMA-2 7B with a 2-3 % accuracy",
+        "drop). Not every layer tolerates it; the converter must measure per layer.",
+        "",
+        tensor_table(),
+        "",
+        "## 16. Prefix-affinity routing: prefill a node avoids by keeping a conversation's prefix",
+        "",
+        "Compute-bound prefill at 40 % of the FP16 peak. An agent loop resends its whole history every step; when the",
+        "next step lands on a node that already holds the prefix in its KV cache, these seconds are skipped.",
+        "",
+        prefix_table(),
+        "",
+        "## 17. Ladder strategies as Markov chains: climb, yo-yo and best start",
+        "",
+        "Half the tasks are easy (acceptance 0.90 / 0.95 / 0.97 / 0.99 from edge to distributed), half hard",
+        "(0.05 / 0.15 / 0.50 / 0.90); costs 1 / 4 / 16 / 64 as in section 6. rho is the chance the next task has the same",
+        "difficulty (runs of similar tasks). The overhead is a fixed cost every attempt pays on top of the answer:",
+        "re-reading a long prompt (section 16) or running the tests. Exact stationary values, no simulation.",
+        "",
+        yoyo_table(),
+        "",
+        "Reading: with little overhead, climbing from the cheapest rung wins and the yo-yo's hysteresis (down only after",
+        "`down` straight successes) traps it on expensive rungs. The yo-yo beats climbing only when each attempt carries a",
+        "large overhead and tasks come in runs (rho near 1); choosing the start rung per task class beats both.",
+        "",
+        "**How good must the task classifier be?** Same stream; each task is labelled easy or hard with the given",
+        "accuracy, and the start rung is the best one for the label's posterior mix. 50 % accuracy is no information (the",
+        "best single start). The last column is the best yo-yo setting (down 1, 2, 3 or 5) on long runs of similar tasks.",
+        "",
+        classifier_table(),
+        "",
+        "## 18. One agent step: prefix cache versus speculative decoding (Amdahl)",
+        "",
+        "An agent step re-sends its whole context and gets a short answer (TDS, Nov 2026, BFCL replay: 4,085 prompt",
+        "tokens, 48 answer tokens; 97.8 % of the prompt reused from the KV cache after the first step). Speculation",
+        "speeds only decode (here 1.75x, prefill 1.12x longer because the draft reads the prompt too), so the end-to-end",
+        "gain is `(P + D) / (P' + D / s)`. Prefill at 40 % of FP16 peak (section 16), decode at the bandwidth bound",
+        "(section 2). The study's own check: tool call `amdahl(0.31, 0.72, 0.32, 1.75)` = "
+        f"{amdahl(0.31, 0.72, 0.32, 1.75):.2f} (measured 1.41); agent step `amdahl(3.33, 0.97, 3.71, 1.16)` = "
+        f"{amdahl(3.33, 0.97, 3.71, 1.16):.2f} (measured 0.94).",
+        "",
+        agent_table(),
+        "",
+        "Reading: without a prefix cache a draft model makes agent steps slower on every device; the cache is the",
+        "5-22x lever, and only once it is in place does a draft add a further 1.2-1.6x. Prefix affinity (D26) comes first.",
+        "",
+        "## 19. Ship the KV cache or recompute it? (prefill/decode disaggregation)",
+        "",
+        "DistServe and Splitwise split prefill and decode onto different GPUs and move the KV cache over NVLink or",
+        "InfiniBand. Between volunteers the KV must cross a real link. Sending wins only when the link is faster than",
+        "`kv_bytes_per_token x prefill_rate`, a bound that does not depend on the prompt length. Seconds to send a",
+        "4096-token KV cache per link, against recomputing it:",
+        "",
+        migrate_table(),
+        "",
+        "Reading: for full-attention models on home links (20-100 Mbit/s) recomputing is 3-200x faster than shipping",
+        "KV, so prefill/decode disaggregation is a LAN feature (one owner's machines, gateway-local clusters). Only a",
+        "hybrid with few attention layers gets near break-even on fibre. A recurrent (Mamba-style) model's state has a",
+        "fixed size, so moving a long session between nodes costs the same at 1k or 1M tokens.",
+        "",
+        "## 20. Waiting time with variable job sizes: one FIFO versus a short-job lane",
+        "",
+        "Mean queueing delay of one node slot with Poisson arrivals and E[S] = 4 s (Pollaczek-Khinchine, which Kingman's",
+        "formula reproduces for M/G/1). Answer length varies far more than prompt length, so cs2 is large. Second table:",
+        "the same 90 % short (1 s) / 10 % long (31 s) mix with the short lane served first (Cobham's M/G/1 priority",
+        "formula, non-preemptive). The gateway can predict the lane from `num_predict`, prompt tokens and the task class.",
+        "",
+        queue_table(),
+        "",
+        "## 21. Sketches: fixed-memory summaries for prefix affinity and load",
+        "",
+        sketch_table(),
+        "",
+        "## 22. Energy per token: moving weights versus the Landauer bound",
+        "",
+        "Horowitz (ISSCC 2014, 45 nm): 32-bit integer add 0.1 pJ, FP32 multiply 3.7 pJ, 32-bit DRAM read 640 pJ",
+        "(20 pJ/bit). Modern GDDR/HBM is several times cheaper per bit, but the ratio holds: reading the weights",
+        "dominates decode energy, and batching divides it by the batch size exactly as it divides bandwidth. Landauer's",
+        "`k T ln 2` (2.87e-21 J at 300 K) per erased bit is the thermodynamic floor for the same bits.",
+        "",
+        energy_table(),
+        "",
+        "## 23. Hedge: learning the better engine per node",
+        "",
+        "Multiplicative weights over N options with losses in [0, 1] (for example normalised seconds per token)",
+        "guarantees regret at most `sqrt(T ln N / 2)` against the best fixed option in hindsight, with no model of the",
+        "node. Per-job regret falls as 1/sqrt(T):",
+        "",
+        hedge_table(),
+        "",
     ]
     return "\n".join(parts)
 
@@ -555,6 +1096,17 @@ COMMANDS = {
     "strassen": lambda a: strassen_table(),
     "golden": lambda a: golden_table(),
     "speculative": lambda a: spec_table(),
+    "stream": lambda a: stream_table(),
+    "kvfmt": lambda a: kvfmt_table(budget_gb=a.budget, ctx=a.ctx),
+    "tensor": lambda a: tensor_table(),
+    "prefix": lambda a: prefix_table(),
+    "yoyo": lambda a: yoyo_table() + "\n\n" + classifier_table(),
+    "agent": lambda a: agent_table(),
+    "migrate": lambda a: migrate_table(),
+    "queue": lambda a: queue_table(),
+    "sketch": lambda a: sketch_table(),
+    "energy": lambda a: energy_table(),
+    "hedge": lambda a: hedge_table(),
     "report": lambda a: report(),
 }
 

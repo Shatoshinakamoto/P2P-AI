@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e80b9f7959823c09ca8e5f6bcddc505513459d04294aaeba4205582586eee45f",
+   "size": 1561
+  },
+  "command.txt": {
+   "sha256": "c6f0243300f29b2a7408f158687114f6478cfb170017772634a20517f10147e9",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "36d8270c8f79787010615d2f5482def0ee5d99a6effb2728a77c80f8e18abc78",
+   "size": 189
+  },
+  "logs/output.log": {
+   "sha256": "a5bbcab0f65e07542d3f3294d2aaecd4ea739c5f68b4991181daf49cf5d4aba0",
+   "size": 5500
+  },
+  "results/summary.txt": {
+   "sha256": "fe40e3d7e1043135450661628b097a10fae3a9e72059550c4706015b84fe2fbc",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "119e1c47e752a6e072ba2d8d18e62748b4919d2f388caccca1bf09086ab60b59",
+  "run_id": "2026-12-03_225701Z_docs_d48eb1e"
+ },
+ "run": {
+  "area": "directory",
+  "branch_or_pr": "658",
+  "collected_utc": "",
+  "commit": "df710fde2c6b5aae348304e8ed201fa612380ca4",
+  "count_unit": "packages",
+  "date_utc": "2026-12-03T23:30:11Z",
+  "dirty": false,
+  "duration_s": 6.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_233011Z_directory_df710fd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "brainstorm Pass 7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Directory: P7-S1 trusted-proxy client address, P7-S3 rendezvous budget and IPv6 /64",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

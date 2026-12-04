@@ -1,0 +1,69 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ed5fff7a618a1e0f817614eff6afeda1027db1a9efb02bc5afb9f5cc93190f40",
+   "size": 2351
+  },
+  "artifacts/master-proxy-tests.sh": {
+   "sha256": "e4019511724dee0367ebd724cc980619f8fed314e0e5fa9121063084ea0d146e",
+   "size": 1888
+  },
+  "command.txt": {
+   "sha256": "08633858cc37aedc01623a59d59b1c4410f12b6aaa93a8c89f949d12e2cd5f76",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "1ce6a5f338ec4fbd6258528dd548760ce48ddce7ef62bd29fec9d32527dd7e8e",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "f94d88031e0aaa7ac5904d3aeb3e84fa30f93d14ebbc89c76fa457eccd1dfdbf",
+   "size": 1955
+  },
+  "results/summary.txt": {
+   "sha256": "3e6acd05add2dd4f7e77b045adc5ee56bcc16182b79dca67d0bb5f0d362d8437",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "72f31193df0f0e03e2ad61a943f78b58e0a109cbbaeb2d28e4bbc9f5c864ba82",
+  "run_id": "2026-11-21_155126Z_master-compose_cdd7b5c"
+ },
+ "run": {
+  "area": "master-proxy",
+  "branch_or_pr": "claude/project-thread-o1gemy",
+  "collected_utc": "",
+  "commit": "10f4cad1aed76e83b38520e7b48a09b45666c97c",
+  "count_unit": "",
+  "date_utc": "2026-11-21T16:14:01Z",
+  "dirty": true,
+  "duration_s": 51.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_161401Z_master-proxy_10f4cad",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {
+   "artifacts/master-proxy-tests.sh": {
+    "private-ip": 3
+   },
+   "logs/output.log": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "thread: Plan master gateway and STUN opt-out",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compose master: hub believes CF-Connecting-IP only from the tunnel's fixed address",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

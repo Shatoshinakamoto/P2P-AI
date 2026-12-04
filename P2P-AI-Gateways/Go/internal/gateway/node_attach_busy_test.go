@@ -244,3 +244,21 @@ func TestOnlyAuthenticatedRequestsCountAsContact(t *testing.T) {
 		t.Fatal("an authenticated event did not count as contact")
 	}
 }
+
+// ADR-053: a node's batched token event (up to 16 KiB of encoded text) is accepted even when the operator lowered
+// GATEWAY_MAX_BODY_BYTES for clients; the event bound has a 64 KiB floor and stays fixed above it (CWE-770).
+func TestNodeEventBodyFloor(t *testing.T) {
+	ae := setupAttach(t, func(c *Config) { c.MaxBodyBytes = 2048 })
+	f := newFakeNode(t, ae)
+	f.attach(enroll)
+	if st, _ := f.post("/v1/node/events", f.token, Map{"job_id": "unknown", "event": Map{"type": "token", "token": strings.Repeat("a", 16<<10)}}); st != 200 {
+		t.Fatalf("16 KiB token event = %d, want 200", st)
+	}
+	if st, _ := f.post("/v1/node/events", f.token, Map{"job_id": "unknown", "event": Map{"type": "token", "token": strings.Repeat("a", attachEventMinBytes)}}); st != 413 {
+		t.Fatalf("event over the floor = %d, want 413", st)
+	}
+	// Unauthenticated callers never reach the larger read.
+	if st, _ := f.post("/v1/node/events", "not-a-session-token", Map{"job_id": "j", "event": Map{"type": "token"}}); st != 401 {
+		t.Fatalf("unauthenticated = %d, want 401", st)
+	}
+}

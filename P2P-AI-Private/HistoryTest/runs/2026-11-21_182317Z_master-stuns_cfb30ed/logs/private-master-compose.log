@@ -1,0 +1,19 @@
+building ...
+PASS: registry (container): the Stuns container registered itself, passed the probe and is in the list that verifies with the TEST root
+PASS: app check: a tampered Stuns list is refused (bad_sig)
+PASS: app check: a list is refused under any other root key (bad_cert)
+PASS: master hub: its own sharing switch is off (it never joins itself)
+PASS: nodes: A2 (serve_master off) and B1 online with the model
+PASS: gateway A (sharing on): member link to the master is connected
+PASS: master: exactly one member, approved by open joining at trust public ([('3515cd38', 'approved', 'public')])
+PASS: gateway A log says it is joining the master
+PASS: gateway B: no member link (admin federation 404) and the log says 'master gateway sharing off'
+PASS: gateway C: no member link (admin federation 404) and the log says 'dormant: set GATEWAY_FEDERATION_KEY_FILE'
+PASS: master work with only A2 (serve_master off): not served ([503, 503]) and A2 ran nothing
+PASS: owner first: A's own key is still served by A2 ([200])
+PASS: node A1 (serve_master on) online
+PASS: master: after A1 joined, the hub's work is answered
+PASS: master work runs on A1 only ([200, 200, 200, 200]; A1 new jobs 4, A2 new jobs 0)
+PASS: master: still exactly one member after the run (1)
+PASS: master log: no trace of gateways B or C
+master-local: 17 passed, 0 failed

@@ -1,0 +1,11 @@
+id: 2026-11-21_155126Z_master-compose_cdd7b5c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 59
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 107.5
+commit: cdd7b5c1ed606acc1aa32979cc7b2eb47c58c398
+machine: cloud

@@ -1,7 +1,7 @@
 # P2P-AI — Master Engineering TODO and Test Plan
 
 **Canonical living plan:** this file is the authoritative ordered execution checklist for the repository.
-**Last reconciled:** **2026-12-03** (Pass 5 brainstorm follow-ups added in section 9.1; earlier reconciliation **2026-12-02**) (reconciled against [docs/MASTER-TODO.md](docs/MASTER-TODO.md), [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-025`–`ADR-039`), and 1,548 archived snapshots in [HistoryTest/README.md](HistoryTest/README.md); originally drafted `2026-11-04`–`2026-11-08`).
+**Last reconciled:** **2026-12-03** (Pass 5, 6 and 7 brainstorm follow-ups added in sections 9.1, 9.1.1 and 9.1.2; earlier reconciliation **2026-12-02**) (reconciled against [docs/MASTER-TODO.md](docs/MASTER-TODO.md), [docs/DECISIONS.md](docs/DECISIONS.md) (`ADR-025`–`ADR-039`), and 1,548 archived snapshots in [HistoryTest/README.md](HistoryTest/README.md); originally drafted `2026-11-04`–`2026-11-08`).
 **Architecture references:** [universal architecture](docs/universal-architecture.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [production readiness](docs/production-readiness.md), [distributed runtime TODO](P2P-AI-Distributed/CPP/docs/TODO.md), [sharded inference design](P2P-AI-Distributed/CPP/docs/features/sharded-inference.md), [prior-work audit](docs/INTEGRATION_AUDIT_PREVIOUS_WORK.md).
 
 > **2026-12-02 Reconciliation Banner (ADR-025 / ADR-027 / ADR-031 / ADR-034 / ADR-038 / ADR-039):**
@@ -9,7 +9,7 @@
 > - **`ADR-031` (2026-11-17):** `P2P-AI-Gateways/Go` is the **sole gateway** and speaks `NODE-SPEC` natively on port `8090`. The Python, TypeScript, and Rust standalone gateways and `NodeBridge` were retired and deleted (TypeScript gateway library moved to `decentralized/gateway-core`).
 > - **`ADR-034` (2026-11-23):** `P2P-AI-Nodes/Go` is the **sole active node** in volunteer setups (`deploy/volunteer`, `P2P-AI-Desktop`). The Python, TypeScript, Rust, and C++ nodes are deprecated/frozen in setups (source kept for compat/historical tests).
 > - **`ADR-025` & `ADR-027` (2026-11-15–2026-11-17):** `P2P-AI-Desktop` (Tauri + React 19) and `deploy/volunteer` replace the retired Python Node Manager (`p2pmanager`) and deprecated legacy Compose stacks (`deploy/peer-node`, `deploy/everything`, `deploy/gateway`).
-> - **Active engineering tracks (`2026-12-01`–`2026-12-02`):** [`ADR-038` NEXUS Engine network runtime](docs/features/nexus-network-runtime-plan.md) (`E0a`, `E1a`, `E1b`, `E3` built & verified; `E0b`, `E2`, `E4`–`E11` open) and [`ADR-039` Multi-Upstream & Dev-Orchestrators](docs/features/multi-upstream-dev-orchestrators-plan.md) (`M0`, `M1a`, `M1b` built & verified; `M1c`–`M12` open).
+> - **Active engineering tracks (`2026-12-01`–`2026-12-02`):** [`ADR-038` NEXUS Engine network runtime](docs/features/nexus-network-runtime-plan.md) (`E0a`, `E1a`, `E1b`, `E2`, `E3` built & verified; Pass 8 / `ADR-052` compatibility contract built 2026-12-04, `HistoryTest/runs/2026-12-04_002149Z_node-go_87674d6` and `2026-12-04_002249Z_gateway-go_87674d6`; `E0b`, `E4`–`E11` open) and [`ADR-039` Multi-Upstream & Dev-Orchestrators](docs/features/multi-upstream-dev-orchestrators-plan.md) (`M0`, `M1a`, `M1b` built & verified; `M1c`–`M12` open).
 > - **Fresh `2026-12-02` Windows host verification runs (commit `38466eb`):**
 >   - `HistoryTest/runs/2026-12-02_204138Z_gateway_38466eb` — **PASS** (`go test ./internal/...` in `P2P-AI-Gateways/Go`: 5/5 packages passed — `accounts`, `contextpool`, `flow`, `gateway`, `uploads`).
 >   - `HistoryTest/runs/2026-12-02_204606Z_node-go_38466eb` — **FAIL (env)** (`go test ./internal/...` in `P2P-AI-Nodes/Go`: 6/8 packages passed — `composebroker`, `egress`, `reach`, `shard`, `splitlocal`, `webrunner`; 5 Windows AppContainer isolation test suites in `internal/node` & `internal/sandbox` exited `0xC0000142` under a non-interactive subshell). Prior full green passes: cloud `2026-12-02_033436Z_node-go_3452118`, `2026-12-02_005958Z_gateway-go_1220d1a`, `2026-12-02_005549Z_nexus-parity-script_7e8a570`, and Windows PC `2026-12-02_001430Z_local-ci_0ffec26`.
@@ -522,6 +522,44 @@ Mirrors [docs/MASTER-TODO.md](docs/MASTER-TODO.md) section 16. Design: [docs/bra
 - [ ] Remaining queue items (D9, D14, D17, D22, D19, EV-1, D4) after the first three report.
 - [x] P2P-AI-Private exists (ADR-032 phase 3 merged there 2026-11-21; confirmed 2026-12-03).
 - [ ] RS-1 (public) then RS-2 (private: `cmd/master-gateway` + admin frontend skeleton); history and secrets scan (RS-5) before the public switch.
+
+### 9.1.1 Pass 6 follow-ups (2026-12-03, all proposed)
+
+Mirrors MASTER-TODO section 16.1. Source audit: [docs/brainstorm/09-source-audit-hot-path.md](docs/brainstorm/09-source-audit-hot-path.md).
+
+- [ ] Maintainer decision on proposed ADR-046 to ADR-049.
+- [~] Node hot path first (queue 11-13): adaptive event batching (A1) **built**, cancel reaches prefill (A9) **built** (ADR-053, 2026-12-04, `HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6`); ctx buckets (A2) open.
+- [ ] `q8_0` KV with exact accounting on the PC (D28, queue 14).
+- [ ] `BenchmarkRank1024`, then the registry facade (R-1) and the routing snapshot (R-2) (queue 15).
+
+### 9.1.2 Pass 7 follow-ups (2026-12-03)
+
+Mirrors MASTER-TODO section 16.2. Audit: [docs/brainstorm/12-private-master-audit-and-routing-studio.md](docs/brainstorm/12-private-master-audit-and-routing-studio.md).
+
+- [x] Directory client-address fixes (P7-S1, P7-S3), directory tests 24/24.
+- [ ] Maintainer decision on proposed ADR-050 and ADR-051.
+- [ ] Go audit for map-clear resets (ADR-051 step 4, needs Go).
+- [ ] Queue row 16 (overhead and class-signal measurement).
+- [ ] RS-5: remove the `P2P-AI-Private/` mirror and the zip before going public.
+
+### 9.1.3 Pass 9 follow-ups (2026-12-04)
+
+Mirrors MASTER-TODO section 16.3. Page: [docs/brainstorm/13-serving-phases-energy-and-queues.md](docs/brainstorm/13-serving-phases-energy-and-queues.md).
+
+- [x] A1 per-job token sender and A9 cancel into prefill in the Go node; gateway event body floor (ADR-053).
+- [ ] A1 live run PC → VPS gateway (queue row 19).
+- [ ] D44: port A1/A9 to the other node languages.
+- [ ] D35 experiment (queue row 17), then prefix affinity (ADR-048).
+- [ ] D39 size-ordered node queue (queue row 18).
+
+### 9.1.4 Pass 10 follow-ups (2026-12-04)
+
+Mirrors MASTER-TODO section 16.4. Page: [docs/brainstorm/14-license-aware-routing.md](docs/brainstorm/14-license-aware-routing.md).
+
+- [x] License policy reference rules, golden matrix and project detection (`scripts/license_policy.py`, ADR-054 P0).
+- [ ] ADR-054 P1 catalog license fields and receipts; fix L-F1 (non-commercial 3B candidates).
+- [ ] ADR-054 P2 request policy and stage filtering; P3 UI and client detection; P4 model license detection.
+- [ ] D55 (A10): forward the dropped generation options to attached nodes.
 
 ## 10. Completion tracking and evidence format
 

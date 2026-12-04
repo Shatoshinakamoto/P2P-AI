@@ -13,7 +13,7 @@ import path from "node:path";
 import { GatewayKey, gatewayIdOf } from "../../protocol/src/index.js";
 import { Store } from "../src/store.js";
 import { makeServer } from "../src/server.js";
-import { Rendezvous, rendezvousRegPayload, validRendezvousHost } from "../src/rendezvous.js";
+import { Rendezvous, rendezvousRegPayload, validRendezvousHost, RATE_MAX_SOURCES } from "../src/rendezvous.js";
 
 // dist/directory/tests -> decentralized/protocol/vectors
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -147,4 +147,25 @@ test("rendezvous host setting", () => {
   for (const h of ["hub.example.org", "dir.example.org:8443", "localhost"]) assert.ok(validRendezvousHost(h), h);
   for (const h of ["", "Hub.example.org", "a..b", "-a.org", "a.org:0", "a.org:65536", "ab".repeat(20) + ".reach.p2p-ai.invalid", "a b"]) assert.ok(!validRendezvousHost(h), h);
   assert.equal(gatewayIdOf(Buffer.alloc(32)).length, 40);
+});
+
+test("connect budget: a full source map is never cleared, and an IPv6 /64 is one source (P7-S3, CWE-770)", () => {
+  const now = 1_000_000;
+  const rv = new Rendezvous({ connectPerMin: 2, now: () => now });
+  const allow = (src: string): boolean => (rv as any).allowConnect(src);
+  const flood = (tag: string, n: number) => { for (let i = 0; i < n; i++) allow(`${tag}-${i}`); };
+  // Two clients spend their budgets.
+  for (const c of ["203.0.113.1", "203.0.113.2"]) { assert.ok(allow(c)); assert.ok(allow(c)); assert.equal(allow(c), false); }
+  // A flood of fresh sources inside the same minute; client 2 keeps trying (and stays recently used).
+  flood("a", RATE_MAX_SOURCES / 2);
+  assert.equal(allow("203.0.113.2"), false);
+  flood("b", RATE_MAX_SOURCES / 2 + 5);
+  // The old code cleared the whole map at 10,000 sources, giving client 2 a fresh budget. Now only the least
+  // recently used sources (client 1 and the oldest flood entries) are dropped.
+  assert.equal(allow("203.0.113.2"), false, "a flood of new sources does not reset a recently used budget");
+  assert.ok(((rv as any).rate as Map<string, number[]>).size <= RATE_MAX_SOURCES, "map stays bounded");
+  // Many addresses in one /64 share one budget.
+  let ok = 0;
+  for (let i = 1; i <= 10; i++) if (allow(`2001:db8:9:9::${i.toString(16)}`)) ok++;
+  assert.equal(ok, 2);
 });

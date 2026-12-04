@@ -1,0 +1,11 @@
+id: 2026-12-03_225701Z_docs_d48eb1e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 32
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.1
+commit: d48eb1e911b56205d58313eeb97fc2fc568972f8
+machine: cloud

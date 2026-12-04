@@ -1,3 +1,135 @@
+## 2026-12-04 - Pass 10: license-aware routing planned (ADR-054); reference rules and project license detection built
+
+### Added
+- Brainstorm page [14 License-aware routing](brainstorm/14-license-aware-routing.md) with decision rows D45–D55. It covers:
+  - a project's SPDX license plus a checkbox multi-select of model-license groups;
+  - four layers of "conflict": serving, use, obligations, preferences;
+  - restriction bits and one AND per model, where every stage of a job must pass;
+  - a narrow-only policy, as with `X-P2P-Trust`;
+  - license receipts on every answer;
+  - client-side project detection;
+  - the queueing cost of narrow policies;
+  - a five-phase plan.
+- [ADR-054](DECISIONS.md) (proposed; the reference rules are built).
+- `scripts/license_policy.py` (`models`, `matrix`, `detect`, `separation`, `capacity`, `report`), with 25 tests in `scripts/test_license_policy.py`, and the command page [commands/license-policy.md](commands/license-policy.md).
+- Generated golden tables [brainstorm/license-matrix.md](brainstorm/license-matrix.md):
+  - 21 models × 8 presets;
+  - multi-stage jobs;
+  - capacity;
+  - detection margin: 45/47 choosealicense.com licenses named, 0 wrong;
+  - this repository detected as Apache-2.0.
+- Finding L-F1: `deploy/ollama-models.json` and the web seed list `qwen2.5:3b` / `qwen2.5-coder:3b`, which are under the non-commercial Qwen Research license. Not changed yet (ADR-054 P1).
+- D55 documents audit finding A10. Attached nodes drop `top_p`, `top_k`, `seed` and `stop`, because `node_attach.go` maps only three options.
+
+### Tests
+- [HistoryTest/runs/2026-12-04_032953Z_license-policy_3a0bcdd](../HistoryTest/runs/2026-12-04_032953Z_license-policy_3a0bcdd/RUN.md) (25 tests, pass). A mutation check killed 5/5 mutants.
+
+## 2026-12-04 - Pass 9: node streams at the model's rate (A1), cancel reaches prefill (A9), brainstorm page 13 (ADR-053)
+
+### Changed
+- **Go node, A1:** new `internal/node/executor_sender.go`, one token sender per job.
+  - Before, the node made one blocking POST every 8 tokens. Now the first token goes alone, and each later event carries everything that accumulated during the previous POST (at most 512 tokens and 16 KiB of JSON-encoded text).
+  - Mock at 100 ms per event: 78 → 165 tok/s, and 2.55 s → 1.21 s for a 1 s decode.
+  - Order, `result_sha256` and `token_events` are unchanged.
+- **Go node, A9:** each job has a context. `cancel_job` and shutdown close the Ollama or NEXUS request at once, also during prefill: a 30 s fake prefill now ends in 0.2 s instead of 30 s.
+  - New `Ollama.StreamCtx`.
+  - A caller-cancelled NEXUS request no longer marks NEXUS down.
+- **Go gateway:** `/v1/node/events` reads an authenticated peer's body with a limit of `max(GATEWAY_MAX_BODY_BYTES, 64 KiB)`. A lowered client body limit can no longer fail a node's job with 413.
+- NODE-SPEC 3.3: new "Token batching" paragraph. §11: Cancellation and Shutdown now describe closing the backend request during prefill.
+- `TestShutdownAbandonsJobsStuckInOllama` is now `TestShutdownStopsJobsStuckInOllama`: the job is stopped and the node drains.
+
+### Added
+- [ADR-053](DECISIONS.md).
+- Brainstorm page [13 Serving phases, energy and queues](brainstorm/13-serving-phases-energy-and-queues.md) with decision rows D35–D44. It covers:
+  - prefix cache before speculative decoding (Amdahl, with a node-side `draft_num_predict` policy);
+  - the KV-shipping break-even and Mamba state migration;
+  - short-job lanes (Cobham);
+  - Bloom, Count-Min and HyperLogLog sketches;
+  - joules per token (Horowitz, Landauer);
+  - Hedge engine choice;
+  - a Kuramoto heartbeat check.
+- `scripts/capacity_model.py` commands `agent`, `migrate`, `queue`, `sketch`, `energy` and `hedge`, which generate calculations.md §18–23. The script now has 48 tests.
+
+### Tests
+- [HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6](../HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6/RUN.md) (Go node, 12 packages, pass), [2026-12-04_010511Z_gateway-go_fea64e6](../HistoryTest/runs/2026-12-04_010511Z_gateway-go_fea64e6/RUN.md) (Go gateway, pass), [2026-12-04_010723Z_capacity-model_fea64e6](../HistoryTest/runs/2026-12-04_010723Z_capacity-model_fea64e6/RUN.md) (48 tests, pass).
+- The node race subset (`-race`, stream, cancel, shutdown, executor and NEXUS tests) passed.
+- Each new test fails when its fix is reverted.
+
+## 2026-12-04 - Pass 8: P2P-AI ↔ NEXUS Engine compatibility (ADR-052): limits, token ledger, tool-safe routing, profile contract
+
+### Added
+- **Profile contract** `deploy/nexus/profile-contract.json` (nexus-engine `a8fd0d7`) and `scripts/nexus_profile_contract.py` (`check`, `show`; [command page](commands/nexus-profile-contract.md), [file page](files/nexus-profile-contract.md)). It compares both repositories' constants (features, routes, C8 limits, copy names, `x-nexus-*` headers, advert OS names) and fails closed on anything it cannot find. 12 tests, including one against a real checkout.
+- **C1, Go node:** keys `nexus_max_tokens` (default 4096), `nexus_max_body_bytes` (4 MiB) and `nexus_max_concurrent` (8), with the proxy's ranges; an optional handshake `limits` record overrides them. In `auto` an over-limit call or a full proxy goes straight to Ollama; forced `nexus-proxy` refuses token and body overruns locally. Entrypoint variable `P2P_NODE_NEXUS_MAX_TOKENS`; the volunteer overlay passes `P2P_NEXUS_MAX_TOKENS` to both proxy and node.
+- **C2, node and gateway:** the proxy's token-ledger headers become `nexus_tokens{original, packed, saved}` in the completed event (NODE-SPEC 3.3). New Go gateway counter `p2p_gateway_nexus_prompt_tokens_total{cluster, kind}` ([gateway-metrics.md](features/gateway-metrics.md)).
+- **C3, Go gateway:** requests with tools skip `nexus-proxy` nodes whose handshake lacks `tool-calls-out`. The admin status shows `nexus_features`.
+- [ADR-052](DECISIONS.md), including the upstream asks U1–U3 for nexus-engine.
+
+### Changed
+- Go node: capabilities are re-sent when the Nexus engine version, features or limits change, not only the engine kind (G1). A 501 from the proxy falls back for that request and no longer takes Nexus out of use (G3). A 503/429 handshake keeps the last state.
+- NODE-SPEC 3.3 now documents `prompt_eval_count` (sent since ADR-038 E2) and `nexus_tokens`; section 10 documents the `nexus_max_*` keys.
+- [features/nexus-model-engine.md](features/nexus-model-engine.md) §2.1 (contract, the `mac`/`macos` naming difference, ADR-039 advert fields not yet known to nexus-engine), security table, troubleshooting.
+- `P2P-AI-Desktop/core/setup-bundle.list` refreshed.
+
+### Tests
+- [HistoryTest/runs/2026-12-04_002149Z_node-go_87674d6](../HistoryTest/runs/2026-12-04_002149Z_node-go_87674d6/RUN.md) (Go node, 12 packages), [2026-12-04_002249Z_gateway-go_87674d6](../HistoryTest/runs/2026-12-04_002249Z_gateway-go_87674d6/RUN.md) (Go gateway, 6 packages), [2026-12-04_002529Z_nexus-contract_87674d6](../HistoryTest/runs/2026-12-04_002529Z_nexus-contract_87674d6/RUN.md) (contract 12/12), [2026-12-04_002543Z_entrypoint_3ec25b6](../HistoryTest/runs/2026-12-04_002543Z_entrypoint_3ec25b6/RUN.md) (entrypoint 29/0, 1 skipped). Go 1.27.4 in the cloud sandbox for the first time on this branch.
+
+## 2026-12-03 - Pass 7: P2P-AI-Private's code audited from a local mirror; directory client-address fixes; routing math
+
+### Security
+- **P7-S1 (CWE-348):** `decentralized/directory` used the leftmost `X-Forwarded-For` entry from any peer when `DIRECTORY_TRUST_PROXY=1`.
+  - New `src/client_ip.ts` (a port of the gateway's `client_ip.go`) believes forwarded addresses only from `DIRECTORY_TRUSTED_PROXIES`, read right to left. `DIRECTORY_CLIENT_IP_HEADER` selects the header.
+  - Trust-proxy without a list stops start-up.
+  - The limiter evicts its oldest key instead of clearing.
+- **P7-S3 (CWE-770):** the rendezvous connect budget no longer clears at 10,000 sources. New `rateKey()` counts an IPv6 /64 as one source for the limiter, the per-source cap and the connect budget.
+- Details in [SECURITY-LOG.md](SECURITY-LOG.md), feature pages [decentralized-directory.md](features/decentralized-directory.md) and [reach-rendezvous.md](features/reach-rendezvous.md). Directory tests 24/24 (`tests/client_ip.test.ts` new, `rendezvous.test.ts` extended).
+
+### Added
+- `P2P-AI-Private/`: a local mirror of the private repository, imported from `P2P-AI-Private-main.zip` (commit `bcbec64`) because agent sessions get HTTP 403 on the real repository.
+  - Provenance, sync-back steps and the **remove-before-public** gate (RS-5) are in `P2P-AI-Private/LOCAL-MIRROR.md`.
+  - `.gitattributes` marks the folder and the zip `export-ignore`, so release archives never contain them.
+  - `scripts/build_docs_bundle.py` skips the folder, so its private pages stay out of `DOCUMENTATION.md`.
+  - Private work in it, recorded in its own CHANGELOG and SECURITY-LOG: the registry got P7-S1 to P7-S3, a protocol pin bump with a drift test (P7-F2), and the routing studio in the master web app. Registry 34/34, web 70/70.
+- [brainstorm/12-private-master-audit-and-routing-studio.md](brainstorm/12-private-master-audit-and-routing-studio.md): the private code measured; findings and fixes; the "evict or refuse, never clear" rule; the routing studio; the ladder result; RS-2 admin scopes planned from the existing admin API.
+- `scripts/capacity_model.py` section 17 (`yoyo` command): ladder strategies as exact Markov chains (`climb_cost`, `yoyo_cost`, `best_start_cost`, `classifier_start_cost`).
+  - The yo-yo ladder costs 26.5–43.1 per task against 22.5 for climbing at no overhead.
+  - Per-class best start wins: 22.5 / 35.2 / 66.4 at overhead 0 / 8 / 32.
+  - calculations.md regenerated (17 tables), 8 new tests (40/40).
+- Proposed [ADR-050](DECISIONS.md) (routing default: climb from a per-class best start) and [ADR-051](DECISIONS.md) (bounded security state evicts or refuses, never clears).
+- Brainstormed.md D31–D34 and experiment queue row 16.
+- Tests: [HistoryTest/runs/2026-12-03_233011Z_directory_df710fd](../HistoryTest/runs/2026-12-03_233011Z_directory_df710fd/RUN.md) (directory 24/24), [HistoryTest/runs/2026-12-03_233018Z_docs_df710fd](../HistoryTest/runs/2026-12-03_233018Z_docs_df710fd/RUN.md) (capacity_model 40/40); private runs `HistoryTest/runs/2026-12-03_233030Z_master-registry_df710fd` (34/34) and `HistoryTest/runs/2026-12-03_233132Z_master-web_df710fd` (70/70) in `P2P-AI-Private/HistoryTest/`.
+
+### Changed
+- [brainstorm/08](brainstorm/08-private-frontend-and-routing-studio.md) §4: the default strategy is `climb` from `bestStart` instead of `ladder_updown`. The per-attempt overhead formula was added.
+- `P2P-AI-Desktop/core/setup-bundle.list` refreshed (`setup_bundle.py update`). It was already stale on `main` at `0a0ef43`, which added `nexus_parity*.go` and `nexus_tool_loop_test.go`.
+
+## 2026-12-03 - Pass 6: Brainstorm deepened (hot-path source audit, rotation/tensor-network compression, evolution, restructure)
+
+### Added
+- [brainstorm/09-source-audit-hot-path.md](brainstorm/09-source-audit-hot-path.md): a line-level audit of the stream, ctx, scheduler and cancel paths.
+  - The findings, A1 to A9, include:
+    - streaming capped at 8 tokens per round trip (80 tok/s at 100 ms);
+    - `num_ctx` reload thrash;
+    - a mixed-model speed score and a tier-first sort;
+    - the scheduler's serial section;
+    - a duplicate result copy;
+    - cancel not reaching prefill.
+  - Also on the page: prefix-affinity routing and a measurement plan.
+- [brainstorm/10-quantum-gates-tensor-networks-and-evolution.md](brainstorm/10-quantum-gates-tensor-networks-and-evolution.md): QG-1 to QG-7, EVO-1 and EVO-2.
+  - Hadamard and rotation quantization (QuaRot, SpinQuant, TurboQuant KV).
+  - MPO / tensor-train compression (CompactifAI).
+  - A closed operation set for the UMD.
+  - Exact session migration.
+  - Mutation-only evolutionary programming, and evolutionary model merging (Sakana).
+- [brainstorm/11-restructure-registry-snapshot-and-packages.md](brainstorm/11-restructure-registry-snapshot-and-packages.md): the restructure, with measured package and lock counts.
+  - A registry facade and a copy-on-write routing snapshot.
+  - Package seams so that P2P-AI-Private imports the public module.
+  - A node `jobstream` type.
+- `scripts/capacity_model.py`: new commands `stream`, `kvfmt`, `tensor` and `prefix`, and report sections 13 to 16.
+  - Tests now number 32.
+  - [calculations.md](brainstorm/calculations.md) was regenerated, and the [command page](commands/capacity-model.md) updated.
+- ADR-046 to ADR-049 (Proposed) in [DECISIONS.md](DECISIONS.md): streaming and ctx hygiene, the bandwidth-normalised score with tier spill, prefix affinity, and the registry snapshot with package seams.
+- Brainstormed.md: D23 to D30, EV-5 and EV-6, and experiment queue rows 11 to 15. Research sources and CREDITS were extended.
+
 ## 2026-12-03 - Pass 5: Deep-research brainstorm for P2P-AI (runtime math, Auto, NEXUS routing, auto-clustering, repo split, sync, private frontend)
 
 ### Added

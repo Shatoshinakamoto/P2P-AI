@@ -1,0 +1,11 @@
+id: 2026-12-04_032953Z_license-policy_3a0bcdd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 25
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.1
+commit: 3a0bcddf1b724c305f4386a854cdee209c64869c
+machine: cloud

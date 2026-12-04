@@ -498,7 +498,7 @@ pinned nexus-engine commit in its P2P-AI profile, between the node and its Ollam
 |---|---|---|---|---|---|---|
 | `P2P_NEXUS_REF` | 40 hex | written by setup | a full nexus-engine commit id | yes (with the overlay) | the commit the image is built from (git build context) | never a branch or tag, so the source cannot change under the same setup (SLSA, CWE-494); setup.sh holds the value |
 | `P2P_NEXUS_IMAGE` | image tag | `p2p-ai/nexus-proxy:dev` | a local tag | no | the tag the build writes | none |
-| `P2P_NEXUS_MAX_TOKENS` | integer | `4096` | 1-131072 | no | the profile's cap on `num_predict` | keep it at least the node's `max_output_tokens`; a larger request falls back to Ollama |
+| `P2P_NEXUS_MAX_TOKENS` | integer | `4096` | 1-131072 | no | the profile's cap on `num_predict`; since 2026-12-04 also given to the node as `P2P_NODE_NEXUS_MAX_TOKENS` (ADR-052 C1) | keep it at least the node's `max_output_tokens`; a larger request goes to Ollama without trying Nexus first |
 | `P2P_NEXUS_LOG` | text | `info` | a `RUST_LOG` filter | no | the proxy's log level | `debug` logs more request detail; leave `info` |
 
 Fixed settings: `NEXUS_PROFILE=p2p-ai`, `NEXUS_MOCK_OLLAMA=0`, `NEXUS_OLLAMA_URL=$P2P_NODE_OLLAMA_URL` (the bundled

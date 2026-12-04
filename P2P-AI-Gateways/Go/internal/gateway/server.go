@@ -1746,6 +1746,9 @@ func (g *Gateway) Status() Map {
 			if len(n.NexusParity) > 0 {
 				e["nexus_parity_models"] = n.NexusParity // ADR-038 E3, confirmed by the gateway's list (nexus_parity.go)
 			}
+			if len(n.NexusFeatures) > 0 {
+				e["nexus_features"] = n.NexusFeatures // ADR-052 C3, allow-listed (node_model_engine.go)
+			}
 		}
 		// state, per-device reserved/free memory, resident models, measured speed (scheduler.go)
 		for k, v := range g.Reg.schedStatusLocked(n) {
@@ -2193,6 +2196,11 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 	// Requirements filter before tier planning, so every stage of a tiered request (pre and
 	// final) runs on a peer that meets them.
 	cands := meetsAll(g.Reg.CandidatesKV(c.Model, need, kv, trust), c.Requirements)
+	if len(c.Tools) > 0 {
+		// SECURITY: a request with tools goes to a NEXUS Engine node only when its proxy declared tool-calls-out, so
+		// tool calls always come back here and run under the gateway's approvals (ADR-052 C3, NIST AC-4, OWASP LLM06).
+		cands = toolSafeNodes(cands)
+	}
 	if !fedPlain(c) {
 		// Federation members take plain chat only: tools, files and workspaces stay on this
 		// network's own nodes (federation_hub.go, NIST AC-4).
@@ -2447,6 +2455,10 @@ func (g *Gateway) observeNodeStats(n *Node, m Map) {
 	}
 	if v, ok := nodeSeconds(m, "prompt_eval_duration", limit); ok {
 		g.metrics.observeLatency(latNodePromptEval, n.Cluster, v)
+	}
+	if t := nexusTokensOf(m[nexusTokensField]); t != nil && n.ModelEngine == "nexus-proxy" {
+		// ADR-052 C2: what the NEXUS Engine proxy packed, so its benefit is measured, not assumed.
+		g.metrics.observeNexusTokens(n.Cluster, t["original"].(float64), t["packed"].(float64))
 	}
 	if gen, ok := nodeSeconds(m, "eval_duration", limit); ok && gen > 0 {
 		if k := asInt(m["eval_count"]); k > 0 {

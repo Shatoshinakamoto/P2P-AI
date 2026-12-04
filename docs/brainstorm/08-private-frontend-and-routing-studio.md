@@ -102,7 +102,18 @@ add to them:
 
 **The yo-yo is AIMD**, the rule TCP congestion control uses: increase slowly when things go well, back off fast when
 they do not. Here a success makes the next task *cheaper* (one rung down) and a failure makes it *safer* (one or two
-rungs up). It converges to the cheapest rung that keeps the failure rate under a target.
+rungs up).
+
+> **Revised in Pass 7** ([12](12-private-master-audit-and-routing-studio.md) §4, calculations.md section 17). The
+> exact numbers do not support the yo-yo as a default. Its hysteresis keeps it on expensive rungs, and a failure on
+> a hard task raises the start for the easy tasks that follow. On a 50/50 easy/hard stream it costs 26.5–43.1
+> units per task against 22.5 for climbing from the edge. It wins only when every attempt carries a large fixed
+> overhead **and** tasks come in long runs.
+>
+> The default is now **`climb` from `bestStart`**: the start rung is chosen per task class from the Beta
+> posteriors and the measured per-attempt overhead, and in a session the previous task's class is a feature.
+> That costs 22.5 / 35.2 / 66.4 at overhead 0 / 8 / 32. The studio shows the best start beside the table
+> (proposed ADR-050).
 
 **Climbing up to tier 4.** The rungs are today's `GATEWAY_CLUSTERS` tiers, plus `distributed` as the last rung:
 
@@ -143,6 +154,10 @@ The ladder may skip rungs. The `start` and `max` rungs are profile fields.
 * **Ladder down with hysteresis.** The yo-yo moves down only after `s` successes in a row (default 3), and up after
   one failure. The gap between the two thresholds is hysteresis: it stops the ladder from bouncing between two
   rungs on a task mix that sits right at the edge of a rung's ability.
+* **Per-attempt overhead changes the answer** (Pass 7). With a fixed cost `V` per attempt (prompt re-read, test
+  run), `E[cost from s] = Σ_{i≥s} (c_i + V) · Π_{s≤j<i} (1 − p_j)`. The best start `argmin_s` moves up as V grows:
+  edge at V = 0 and 8, mid at V = 32 for the default model; for a hard model (edge 0.05, mid 0.15), apex from V = 8.
+  The studio's `bestStart` computes this.
 * **The ladder learns** `p_i = P(solved | tier i, task class)` from the experience store's `route` records (pass/fail per model and
   environment, which already exist). It then picks the start rung that minimises expected cost at a target success
   rate. This is the "Dirac notation" idea of [01](01-runtime-math-and-throughput.md) RT-7 done with plain Bayes:
@@ -159,7 +174,7 @@ The ladder may skip rungs. The `start` and `max` rungs are profile fields.
   "name": "coding-default",
   "engines": {"planner": ["nexus-native", "nexus-proxy"], "worker": ["ollama", "nexus-proxy"],
               "verifier": ["tools-node"], "summariser": ["ollama"]},
-  "strategy": "ladder_updown",
+  "strategy": "climb",
   "ladder": {"start": "edge", "max": "distributed", "up_after_failures": 1, "down_after_successes": 3,
              "skip": []},
   "till_solved": {"max_rounds": 9, "patience": 3},

@@ -25,15 +25,18 @@ const testNexusToken = "nexus-test-token-0123456789abcdef0123456789"
 type fakeNexus struct {
 	*httptest.Server
 	mu        sync.Mutex
-	handshake map[string]any // nil = 404 (profile off)
-	status    int            // non-zero: every inference route answers this status
-	calls     []string       // inference paths served
-	badAuth   int            // requests without the right bearer token
+	handshake map[string]any    // nil = 404 (profile off)
+	status    int               // non-zero: every inference route answers this status
+	calls     []string          // inference paths served
+	badAuth   int               // requests without the right bearer token
+	hsStatus  int               // non-zero: the handshake answers this status (ADR-052 C1 busy handling)
+	hdr       map[string]string // extra headers on inference answers (the token-ledger headers, ADR-052 C2)
+	doneExtra map[string]any    // extra fields in the final (done) chunk, e.g. a forged nexus_tokens
 }
 
 func newFakeNexus(t *testing.T) *fakeNexus {
 	f := &fakeNexus{handshake: map[string]any{"profile": "p2p-ai", "profile_version": 1, "engine_version": "0.1.0",
-		"service": "nexus-proxy", "features": []any{"stateless", "tool_calls_out"}}}
+		"service": "nexus-proxy", "features": []any{"stateless", "tool-calls-out"}}}
 	f.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
@@ -44,6 +47,10 @@ func newFakeNexus(t *testing.T) *fakeNexus {
 		}
 		switch r.URL.Path {
 		case nexusHandshakePath:
+			if f.hsStatus != 0 {
+				w.WriteHeader(f.hsStatus)
+				return
+			}
 			if f.handshake == nil {
 				w.WriteHeader(404)
 				return
@@ -55,12 +62,18 @@ func newFakeNexus(t *testing.T) *fakeNexus {
 				w.WriteHeader(f.status)
 				return
 			}
+			for k, v := range f.hdr {
+				w.Header().Set(k, v)
+			}
+			done := map[string]any{"done": true, "eval_count": 1}
+			for k, v := range f.doneExtra {
+				done[k] = v
+			}
 			switch r.URL.Path {
 			case "/api/chat":
-				writeND(w, map[string]any{"message": map[string]any{"role": "assistant", "content": "from-nexus"}, "done": false},
-					map[string]any{"done": true, "eval_count": 1})
+				writeND(w, map[string]any{"message": map[string]any{"role": "assistant", "content": "from-nexus"}, "done": false}, done)
 			case "/api/generate":
-				writeND(w, map[string]any{"response": "from-nexus", "done": false}, map[string]any{"done": true, "eval_count": 1})
+				writeND(w, map[string]any{"response": "from-nexus", "done": false}, done)
 			default:
 				writeJSON(w, map[string]any{"embeddings": [][]float64{{9, 9}}, "prompt_eval_count": 2})
 			}
@@ -85,7 +98,7 @@ func ollamaWithNexus(t *testing.T, forced bool) (*Ollama, *MockOllama, *fakeNexu
 		t.Fatal(err)
 	}
 	f := newFakeNexus(t)
-	x, err := newNexusBackend(f.URL, TLSConfig{}, false, testNexusToken, forced)
+	x, err := newNexusBackend(f.URL, TLSConfig{}, false, testNexusToken, forced, NexusLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -362,7 +375,7 @@ func TestCapabilitiesReportTheModelEngine(t *testing.T) {
 		t.Fatal("no nexus record without Nexus")
 	}
 	f := newFakeNexus(t)
-	x, err := newNexusBackend(f.URL, TLSConfig{}, false, testNexusToken, false)
+	x, err := newNexusBackend(f.URL, TLSConfig{}, false, testNexusToken, false, NexusLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -405,7 +418,7 @@ func TestNexusLiveProxy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	x, err := newNexusBackend(base, TLSConfig{}, false, tok, false)
+	x, err := newNexusBackend(base, TLSConfig{}, false, tok, false, NexusLimits{})
 	if err != nil {
 		t.Fatal(err)
 	}

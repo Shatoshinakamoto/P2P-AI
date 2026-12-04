@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 -I -m unittest discover -s scripts -p test_nexus_profile_contract.py -v && python3 scripts/nexus_profile_contract.py check --nexus-src [REDACTED:hostname]

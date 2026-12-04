@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e73dff3e8f8d74e35a408d75b89c11cd4ca6919e5451fcb89c7d30691ee34224",
+   "size": 2190
+  },
+  "artifacts/master-compose-tests.sh": {
+   "sha256": "5ab29d6594518dcdb96bd824d90040390965c4a31f086028ec7913c2d7a593e7",
+   "size": 1715
+  },
+  "command.txt": {
+   "sha256": "7e5abbcef28e23b411aa6fe185345f16da6e343ccaec962aa0aa17942185ed4f",
+   "size": 158
+  },
+  "environment.md": {
+   "sha256": "30e57b3024f80dabb9e3dd6d75a3bf848e4be2ef5177afc9e5f9adb67482a8b1",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "70fc21f0caf6d76edf570bb7d55ad33f382e753be529902b02afffdc8a857738",
+   "size": 3782
+  },
+  "results/summary.txt": {
+   "sha256": "2467cf999cb0b50e150f545c08e563ba9e18e4a551e1ab9b6c46f1c3920afc83",
+   "size": 275
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9786b3ea8d34504b724e2a7766362bf323cf954add8a48e4af18b55e2368d2fe",
+  "run_id": "2026-11-21_153224Z_master-local_eb8fab4"
+ },
+ "run": {
+  "area": "master-compose",
+  "branch_or_pr": "claude/project-thread-o1gemy",
+  "collected_utc": "",
+  "commit": "cdd7b5c1ed606acc1aa32979cc7b2eb47c58c398",
+  "count_unit": "",
+  "date_utc": "2026-11-21T15:51:26Z",
+  "dirty": true,
+  "duration_s": 107.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-21_155126Z_master-compose_cdd7b5c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 59,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan master gateway and STUN opt-out",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-032 phase 3: the Compose master (hub, registry, Stuns) on loopback, plus both local-run modes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

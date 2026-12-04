@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eeae5b3e95a6b490a312ec614fd3178e919a60d04c708961df485697fcbc8d7a",
+   "size": 1645
+  },
+  "command.txt": {
+   "sha256": "b579484eab51536dde9763fd534f82433b731d08cbfc8e95ff2fdb9d55f0faca",
+   "size": 181
+  },
+  "environment.md": {
+   "sha256": "5bedb4fad8b8e62ec5607479eb451c487c44d823ab6df5279fa4640a783bf329",
+   "size": 190
+  },
+  "logs/output.log": {
+   "sha256": "4bd438bfaa5108ef8e5a070b85a675ca7c18eff3c4586e7c85522b1eb7013538",
+   "size": 587
+  },
+  "results/summary.txt": {
+   "sha256": "2a2b5e3cbe9dcd90aa8779951f14f086e04a77251d894379227ee648ae8035b0",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06f3d83ba2601956c32c8c71925bee12d17ebdcc31c5bec1aa31f1936d77ad65",
+  "run_id": "2026-12-04_002149Z_node-go_87674d6"
+ },
+ "run": {
+  "area": "gateway-go",
+  "branch_or_pr": "658",
+  "collected_utc": "",
+  "commit": "87674d65529e38a8a1db6ff2c54bced16329935f",
+  "count_unit": "packages",
+  "date_utc": "2026-12-04T00:22:49Z",
+  "dirty": true,
+  "duration_s": 159.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-04_002249Z_gateway-go_87674d6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pass 8 ADR-052",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full suite after Pass 8 (tool-safe routing, token ledger)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

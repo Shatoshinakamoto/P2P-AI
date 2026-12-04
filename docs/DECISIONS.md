@@ -1173,3 +1173,348 @@ size caps and CRDT property tests are required.
 
 Illustrative numbers put climbing at about 1/6 of apex-only cost with a higher success rate. The real numbers must
 come from the project eval set.
+
+## ADR-046 — Node Streaming and Context Hygiene: Adaptive Event Batching, Context Buckets, Cancel Reaches Prefill (Proposed)
+
+* **Status:** Proposed 2026-12-03 (brainstorm Pass 6). Nothing is built. Evidence: [brainstorm/09-source-audit-hot-path.md](brainstorm/09-source-audit-hot-path.md) A1, A2, A6, A9; numbers in [brainstorm/calculations.md](brainstorm/calculations.md) §13 and §16.
+
+### Context
+
+* The node flushes token events at 8 tokens or 200 ms (`executor.go:472`), and posts each batch synchronously
+  (`node.go:277`). So per-job streaming is capped at `min(decode, 8 / round trip)`: 80 tok/s at 100 ms.
+* Client `num_ctx` reaches Ollama unchanged (`node_attach.go:1336` → `ollama.go:360`). Any change of value reloads
+  the model, which takes 55–62 s for Qwen2.5-32B on the reference PC.
+* `Ollama.Stream` uses `context.Background()` (`ollama.go:376`, `:378`), so a cancel cannot stop prefill.
+
+### Decision (proposed)
+
+1. **One sender goroutine per job.** Each POST carries every token that accumulated while the previous one was in
+   flight, bounded by `maxJobEvents` and the 8 MiB result cap. Hash and count checks are unchanged.
+2. **Context buckets.** The node rounds `num_ctx` **up** to {2048, 4096, 8192, 16384, 32768, 65536, 131072},
+   capped by the model's maximum. It reuses a loaded runner whose ctx is at least the request. The gateway prefers
+   nodes already at that bucket (ctx affinity).
+3. **Per-job cancellable context** passed into `Stream`, cancelled by `Executor.Cancel` and on gateway disconnect.
+4. **The result copy (`result_gzip_b64`) is sent only on request.**
+
+### Consequences
+
+* Per-job streaming reaches the decode rate on WAN links. Reload thrash from near-equal ctx values disappears.
+  Cancelled best-of-N branches free their slot at once.
+* Rounding up uses more KV per slot. D2's exact accounting must see the bucket, not the request.
+* Each part is node-local and measured by the fake-gateway tests in page 09 §8 before merging.
+
+## ADR-047 — Bandwidth-Normalised Speed Score and Opt-In Tier Spill (Proposed)
+
+* **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Evidence: [brainstorm/09-source-audit-hot-path.md](brainstorm/09-source-audit-hot-path.md) A3, A4, A5.
+
+### Decision (proposed)
+
+1. Replace the per-node tok/s EWMA in the speed score (`scheduler.go:881`, `:556`) with
+   `B_eff = tok/s × active bytes per token` of the model that produced the sample. Nodes are then compared by
+   delivered memory bandwidth, not by how small their last model was.
+2. Add `GATEWAY_TIER_SPILL_SEC` (default 0 = off). When a tier's best candidate has an expected wait above the
+   threshold and a higher tier has an idle eligible node, the higher tier may take the job. Trust floors still apply
+   first.
+3. Build `why` explanation maps only when `explain` is requested, and cache `maxTPS` per ranking pass.
+
+### Consequences
+
+Big-model nodes stop losing up to 25 points for doing harder work. Spill trades a little apex capacity for lower
+p95 wait, and it stays off until a trace replay shows the gain.
+
+## ADR-048 — Prefix-Affinity Routing (Proposed)
+
+* **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Design: [brainstorm/09-source-audit-hot-path.md](brainstorm/09-source-audit-hot-path.md) §6 and [brainstorm/10-quantum-gates-tensor-networks-and-evolution.md](brainstorm/10-quantum-gates-tensor-networks-and-evolution.md) QG-5.
+
+### Decision (proposed)
+
+1. The gateway computes chained SHA-256 hashes of the request's prefix blocks with a per-gateway secret salt. It
+   keeps an LRU map from hash to the nodes that recently served that prefix with the same model digest.
+2. A `wPrefix` term (proposal: 20) is added to the score for nodes that hold the longest matching prefix.
+   Rendezvous hashing spreads new prefixes evenly.
+3. Only hashes are stored, never prompt text. The salt stops cross-gateway correlation (CWE-200).
+
+### Consequences
+
+Multi-step agent runs and shared system prompts stop re-reading their prefix: 12.5 s per step for 8k tokens on an
+RTX 3060, 208 s on a CPU (calculations.md §16). Affinity can concentrate load, so the queue term still dominates
+when a node is busy.
+
+## ADR-049 — Registry Facade, Copy-on-Write Routing Snapshot and Gateway Package Seams (Proposed)
+
+* **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Design: [brainstorm/11-restructure-registry-snapshot-and-packages.md](brainstorm/11-restructure-registry-snapshot-and-packages.md).
+
+### Context
+
+The gateway is one Go package of 143 non-test files and 63,276 lines. Seven files outside the registry take its
+mutex directly (29 sites) and read its node map (13 sites). Each request ranks every node under that one lock.
+
+### Decision (proposed)
+
+1. **R-1:** every outside reader uses registry methods. A CI grep guard forbids `.Reg.mu` outside the registry.
+2. **R-2:** routing reads an immutable snapshot behind an `atomic.Pointer`, rebuilt at most every 50 ms or on a
+   lease change. Leases use a per-node compare-and-swap on the in-flight count.
+3. **R-3:** split the package along trust lines (`registry`, `sched`, `attach`, `api`, `agent`, `federation`,
+   `master`). P2P-AI-Private then imports a tagged public module and adds `master` through a registration hook,
+   instead of forking (refines ADR-043).
+4. **R-4:** a node `jobstream` type owns the ADR-046 changes.
+
+### Consequences
+
+Requests rank in parallel. Routing data is at most 50 ms stale, and the lease CAS keeps capacity exact. The
+public binary contains no master-only code. The moves are large but mechanical, and each step merges alone.
+
+## ADR-050 — Routing Default: Climb from a Per-Class Best Start, Not the Yo-Yo Ladder (Proposed)
+
+* **Status:** Proposed 2026-12-03 (Pass 7). It amends the default in proposed ADR-045 / [brainstorm 08](brainstorm/08-private-frontend-and-routing-studio.md) §4.5. The math is built: `scripts/capacity_model.py` section 17 and the private routing studio (`P2P-AI-Private/master/web/src/routing.ts`). Design: [brainstorm/12](brainstorm/12-private-master-audit-and-routing-studio.md) §4.
+
+### Context
+
+Page 08 proposed `ladder_updown` (the "yo-yo": down one rung after `s` straight successes, up after a failure) as
+the default routing strategy. The ladder was then modelled exactly as a Markov chain over difficulty, start rung
+and streak, on a 50/50 easy/hard stream with costs 1/4/16/64 and a fixed per-attempt overhead V:
+* the yo-yo costs **26.5–43.1** units per task at V = 0, against **22.5** for climbing from the edge;
+* it wins only at large V (32) with long runs of one task kind (rho 0.99): 67.8 against 90.8;
+* choosing the start rung per task class costs 22.5 / 35.2 / 66.4 at V = 0 / 8 / 32;
+* the previous task's class used as the class signal still beats the best yo-yo at rho 0.9 and 0.99.
+
+### Decision (proposed)
+
+1. The default strategy is `climb`, starting at `bestStart(posteriorP(class), V)`. The posteriors are the Beta
+   posteriors per (task class, rung) from the experience store's `route` records. V is the measured per-attempt
+   overhead (prompt re-read plus verifier).
+2. In a session, the rung that solved the previous task is a class feature.
+3. `ladder_updown` stays a selectable strategy for long runs of one task kind with expensive attempts.
+4. The studio and any profile editor show the best start beside the strategy table.
+
+### Consequences
+
+Expected cost falls by 15–48 % against the yo-yo default at V ≤ 8 on the model stream. The result rests on
+illustrative p values. Experiment queue row 16 (Brainstormed.md) replays measured `route` records before this
+becomes Accepted.
+
+## ADR-051 — Bounded Security State Evicts or Refuses, Never Clears (Proposed for Go; Built in TypeScript)
+
+* **Status:** Proposed 2026-12-03 (Pass 7) as a codebase rule. Built in `decentralized/directory` and the private master registry (findings P7-S1, P7-S2, P7-S3). The Go gateway is not audited yet. Design: [brainstorm/12](brainstorm/12-private-master-audit-and-routing-studio.md) §2.
+
+### Context
+
+Three bounded maps holding security state used `if (map.size > N) map.clear()`: the directory and registry rate
+limiter, the Stuns probe pacing, and the rendezvous connect budget. It bounds memory (CWE-770), but filling the map
+with fresh keys reset every client's limits at once. Every IPv6 address also counted as a separate source,
+although one client usually holds a /64.
+
+### Decision (proposed)
+
+1. A bounded map of rate, pacing or quota state may **evict** entries that no longer matter, or the oldest or
+   least recently used ones, and may **refuse** new keys (fail closed). It may never clear.
+2. Per-source accounting keys an IPv6 address by its /64 (`rateKey`); exact-address checks keep the full address.
+3. Each such map gets a test that fills it and checks that an earlier client's state survives.
+4. Audit the Go gateway's limiters and caches for the same idiom on a machine with Go.
+
+### Consequences
+
+Floods cost an attacker one budget per real /64 instead of resetting everyone. Memory bounds are unchanged. The
+pacing map can refuse probes for up to one minute under a genuine flood of 4,096 targets, and that is intended.
+
+## ADR-052 — P2P-AI ↔ NEXUS Engine Profile Contract: Limits, Token Ledger, Tool-Safe Routing (Built; upstream asks Proposed)
+
+* **Status:** Built 2026-12-04 (Pass 8) in the Go node and Go gateway (C1–C4). The upstream asks (U1–U3) are proposed
+  to nexus-engine and not built there. Guide: [features/nexus-model-engine.md](features/nexus-model-engine.md) §2.1.
+  Extends ADR-038 (E1–E3); E5 (engine-aware scoring) stays open.
+
+### Context
+
+An audit of both repositories (nexus-engine `a8fd0d7`) found that the integration worked but was blind in places:
+
+1. The node did not know the proxy's C8 limits (`--p2p-max-tokens` 4096, `--p2p-max-body-bytes` 4 MiB,
+   `--p2p-max-concurrent` 8). Each overrun cost a round trip to a certain 400/413/503 before the Ollama fallback,
+   and the handshake itself counts against the proxy's concurrency cap, so a busy proxy answered it with 503 and the
+   node took Nexus out of use although nothing was wrong.
+2. The proxy reports what context packing saved (`x-nexus-original-tokens`, `-packed-tokens`, `-tokens-saved`), but
+   the node dropped those headers, so the network had no measurement of Nexus's main benefit (rule: measure before
+   optimizing).
+3. The gateway gave tool requests to a `nexus-proxy` node whatever its features; a proxy without `tool-calls-out`
+   answers without tool calls, so an agent step silently lost its tools.
+4. Capabilities were re-sent only when the engine kind changed, so a proxy upgrade that changed features stayed
+   invisible until the node restarted. A 501 (a route the build does not serve) took Nexus out of use.
+5. The shared facts (profile name and version, features, routes, limits, copy names, headers) lived in two repositories
+   with nothing to detect drift. The OS name differs: adverts use `mac`, tools and copies use `macos`.
+
+### Decision
+
+* **C1 limits.** Node keys `nexus_max_tokens` / `nexus_max_body_bytes` / `nexus_max_concurrent` with the proxy's
+  defaults and ranges; an optional handshake `limits{}` record replaces them when valid. In `auto` an over-limit or
+  over-concurrency call goes straight to Ollama; in forced `nexus-proxy` a token or body overrun fails locally. The
+  in-flight slot is released exactly once on every path. A 503/429 handshake keeps the last state.
+* **C2 token ledger.** The three headers become `nexus_tokens{original, packed, saved}` in the completed event (only
+  from headers; the field is stripped from every backend chunk). The gateway re-validates and counts
+  `p2p_gateway_nexus_prompt_tokens_total{cluster, kind}` for `nexus-proxy` nodes only; it never reaches clients.
+* **C3 tool-safe routing.** The gateway keeps `Node.NexusFeatures` (strict allow-list, at most 32) and removes
+  `nexus-proxy` nodes without `tool-calls-out` from the candidates of a request with tools. This can only remove a node,
+  never add one (NIST AC-6). An explicit `model_engine: nexus-proxy` request with no tool-safe node fails closed.
+* **C4 freshness and contract.** Capabilities are re-sent when the engine fingerprint (kind, profile version, engine
+  version, features, limits) changes. 501 is a per-request failure. `deploy/nexus/profile-contract.json` pins the
+  shared facts and `scripts/nexus_profile_contract.py check [--nexus-src DIR]` compares both trees (source text only,
+  fail closed on anything not found).
+* **Upstream asks (proposed to nexus-engine):** U1 send `limits{max_tokens, max_body_bytes, max_concurrent}` in the
+  handshake (profile v1 compatible: an optional field); U2 let the handshake skip the concurrency cap or answer it
+  first; U3 teach `verify_p2p_advert` the ADR-039 `role` and `open_slots` fields and document `mac` ↔ `macos`;
+  run the contract checker in nexus-engine CI.
+
+### Consequences
+
+* Fewer wasted round trips: with the default 8-slot cap, a burst of 12 calls costs 4 local fallbacks instead of 4 HTTP
+  503 answers (each one a TCP round trip plus the proxy's admission work).
+* The saving of context packing becomes a number per cluster: `1 - packed/original` over any window, the input
+  that ADR-038 E5 scoring needs.
+* Tool requests never land on a node that cannot return tool calls. A cluster whose only nodes are such proxies refuses
+  tool requests instead of answering them wrongly.
+* Drift between the repositories becomes a failing check instead of a production surprise. The regex-based reader
+  needs updating after large upstream refactors; it reports those as drift.
+* Not done: the stage tool cards (`p2p.stage`, G5), an engine choice for plain inference (G6), and E5 scoring.
+
+## ADR-053 — Per-Job Token Sender, Cancel Into Prefill, Node Event Body Floor (Built)
+
+* **Status:** Built 2026-12-04 (Pass 9) in the Go node and Go gateway. Builds ADR-046 items A1 and A9
+  ([brainstorm/09](brainstorm/09-source-audit-hot-path.md), [brainstorm/13](brainstorm/13-serving-phases-energy-and-queues.md) §1).
+  The other node ports are not changed yet (D44).
+
+### Context
+
+1. **The streaming cap (A1).** `executor.go` made the stream callback POST every 8 tokens and wait for the answer.
+   A job therefore streamed at most `8 / round trip` tokens per second: 80 tok/s at 100 ms from a GPU that decodes
+   169 tok/s.
+2. **Cancel did not reach prefill (A9).** `Ollama.Stream` ran with `context.Background()`, so `cancel_job` and
+   shutdown were seen only at the next chunk. A cancelled 32k-token prompt kept an RTX 3060 busy for 49.9 s, in a
+   slot the gateway already counted as free.
+3. **The event body limit.** While building A1 we found that the gateway read `/v1/node/events` with
+   `GATEWAY_MAX_BODY_BYTES`, whose floor is 1024. Larger batches could then be refused with 413, which fails the job.
+   One old 8-token event of escaped characters could hit the same limit.
+
+### Decision
+
+* **One sender goroutine per job** (`executor_sender.go`):
+  * The callback queues tokens and returns at once.
+  * The first token is sent alone. After that, each event carries everything that accumulated during the previous
+    POST, with at most 512 tokens and 16 KiB of JSON-encoded text (`encodedLen`, an upper bound) per event.
+  * A tool call closes the batch before it, so order is kept.
+  * With round trip ≈ 0, fewer than 8 tokens wait at most 25 ms.
+  * `finish` drains the queue before `completed`. `abort` drops it on cancel or error.
+  * Exactly one event is in flight per job, so order, `result_sha256` and `token_events` are unchanged.
+* **A context per job:**
+  * `Cancel` and `Shutdown` call `job.stopLocked`, which cancels it.
+  * `Ollama.StreamCtx` and the NEXUS backend close the backend request at once, during prefill too.
+  * A caller-cancelled request does not mark NEXUS down.
+  * An error after a stop is reported with the stop code (`cancelled` or `unavailable`).
+* **Gateway:** an authenticated peer's `/v1/node/events` body is read with `max(GATEWAY_MAX_BODY_BYTES, 64 KiB)`.
+  The bound is fixed and applied only after session auth.
+* **NODE-SPEC:** §3.3 has a "Token batching" paragraph. §11 Cancellation and Shutdown describe closing the request
+  during prefill; the other ports *should* do the same.
+
+### Security
+
+* CWE-354 / NIST SI-7: event order and completeness are unchanged (one sender, ordered retries, hash and count
+  checks).
+* CWE-770 / CWE-400: bounded events (512 tokens, 16 KiB encoded), a queue bounded by the job's output cap, one
+  goroutine per running job that ends on every path, and a fixed 64 KiB event read bound reachable only by
+  authenticated peers.
+* CWE-400: a cancelled or shut-down job no longer holds the GPU through its prefill.
+
+### Consequences
+
+* Measured in the mock (100 ms per event, 200 tokens in 1 s): 2.55 s → 1.21 s, 25 → 12 events, 78 → 165 tok/s. With
+  a local gateway the event count is unchanged (39 vs 38 for 300 tokens). Cancel during a 30 s prefill: 0.20 s.
+* Mutation checks: the old executor fails the rate test, `context.Background()` fails the prefill test, a raw-byte
+  batch bound fails the encoded-size test, and a 1 KiB floor fails the gateway test.
+* `TestShutdownAbandonsJobsStuckInOllama` became `TestShutdownStopsJobsStuckInOllama`: such a job is now stopped and
+  the node drains. Abandoning remains only for a backend that ignores a closed request.
+* Fewer events per job make the gateway's bounded per-job buffer (`maxJobEvents`) harder to overflow.
+* Open: the live PC → VPS run, and the Python, TypeScript, Rust and C++ ports (D44).
+
+
+## ADR-054 — License-Aware Routing: Digest-Pinned License Facts, Narrow-Only Request Policy, Receipts (Proposed; reference rules Built)
+
+* **Status:** Proposed 2026-12-04 (Pass 10). The reference rules, golden tables and project license detection are
+  built as `scripts/license_policy.py` (25 tests), with the generated tables in
+  [brainstorm/license-matrix.md](brainstorm/license-matrix.md). The gateway, API and UI phases P1–P4 are proposed
+  ([brainstorm/14](brainstorm/14-license-aware-routing.md)). Not legal advice.
+
+### Context
+
+1. **Model licenses differ, even within one family, and the network routes as if they did not.**
+   * Qwen2.5 0.5B, 7B and 14B are Apache-2.0, but Qwen2.5 3B and Qwen2.5-Coder 3B are the non-commercial Qwen
+     Research license.
+   * Gemma 1–3 use the Gemma Terms, while Gemma 4 is Apache-2.0.
+   * The MNPL forbids supplying the model as a hosted service even free of charge, so a public node may not serve it
+     at all.
+2. **The gateway knows nothing about licenses.**
+   * `CatalogModel` (`models_catalog.go`) has a name, digest, VRAM and auto-provision, but no license.
+   * `/api/show` drops Ollama's `license` field.
+   * The shipped candidate list (`deploy/ollama-models.json`) and the web seed include the two non-commercial 3B
+     models.
+3. **Side models see user content** with a model the user did not choose (`GATEWAY_CONTEXT_POOL_SUMMARY_MODEL`,
+   `GATEWAY_CONTEXT_POOL_EMBED_MODEL`, `GATEWAY_AUTOPILOT_ASSIST_MODELS`).
+4. **The user's request:** pick the project license, tick acceptable model-license groups (like an effort selector),
+   detect licenses automatically, and never pass work to a conflicting model.
+
+### Decision
+
+* **License is a property of the digest** (D45). The catalog gains `license` (an SPDX id or `LicenseRef-*`),
+  `license_bits` and `training_data`. They are filled from a reviewed `deploy/model-licenses.json`, and an
+  uncatalogued model is `UNKNOWN`.
+* **Four layers** (D46):
+  * L0 serving: `NO_HOST` is never served on a shared network (D48), and `HOST_IS_DIST` gets a receipt.
+  * L1 use: `NC` is refused when the project is commercial, `DISTILL` when it trains on outputs.
+  * L2 obligations: `ATTRIB` and `NAMING` are reported, never blocked.
+  * L3 preferences: one strict-open option refuses `AUP|FIELD|MAU|GEO|HOST_IS_DIST`.
+* **The rule** (D47):
+  * `allowed ⇔ group ∈ ticked ∧ (bits & forbidden & ~(ATTRIB|NAMING)) = 0`, one AND per model, checked once per
+    request.
+  * A multi-stage job passes only if every stage passes: tiered draft, final, summary, embedding, failover re-plan and
+    federation member.
+* **Narrow-only policy** (D49): key policy ∩ project policy ∩ request (`X-P2P-Project-License`,
+  `X-P2P-Accept-Licenses`, `X-P2P-License-Use`, or a `p2p.license` body object stripped before forwarding). This is
+  the same pattern as `X-P2P-Trust`.
+  * A refused named model gets 403 `license_conflict`.
+  * Under `auto` or tiered routing, refused models are skipped and listed in the explain record.
+* **Receipts** (D51): `X-P2P-Model-License` and `X-P2P-License-Obligations` on every answer. The license id and digest
+  are stored with the job.
+* **Project license detection runs on the client** (D52):
+  * Signals: manifests, then SPDX headers, then LICENSE text.
+  * Text score: min(word-set Dice, bigram Dice), accepted at ≥ 98 with a 2-point margin over the runner-up.
+  * Disagreement goes to the user. Only the SPDX id is sent.
+* **Defaults** (D53): commercial on, unknown off, strict-open never a default. A copyleft project gets a strict-open
+  *suggestion*.
+* **Model license detection runs at the gateway, from its own Ollama** (P4), using a model-license template set. A
+  node's claimed license may only narrow (CWE-807).
+
+### Security
+
+* CWE-494: license facts live with the pinned digest in the operator-reviewed catalog.
+* CWE-807: a node's license claim never widens what it may serve.
+* CWE-639 / NIST AC-4: the request policy is narrow-only, and every routing stage uses filtered lists.
+* CWE-636 / NIST SC-24: `UNKNOWN` is refused unless ticked. If the admissible share drives ρ' ≥ 1, the gateway refuses
+  with 503 rather than queueing without bound (CWE-400).
+* CWE-20 / CWE-674: exact group allow-list, and a bounded SPDX grammar (256 characters, 32 tokens).
+* CWE-117 / CWE-79: error text is built only from allow-listed names.
+* CWE-59 / CWE-22 / CWE-400 / CWE-1333 for detection:
+  * top-level fixed names only, symlinks refused;
+  * 256 KiB per file;
+  * linear parsing with no backtracking regular expressions.
+* NIST PT-2/PT-3: the project's LICENSE text never leaves the client.
+
+### Consequences
+
+* Measured on choosealicense.com (`bec700d`, 47 templates):
+  * 45/47 are named correctly and 0 wrongly. AFL-3.0 and OSL-3.0 are handed back to the user as ambiguous.
+  * CC-BY-4.0 vs CC-BY-SA-4.0 is 98.5 on word sets but 96.5 on bigrams, so word sets alone would confuse attribution
+    with share-alike.
+  * This repository's LICENSE is detected as Apache-2.0 (99.0 vs 94.4).
+* On the reference table with equal capacity per model:
+  * the default commercial policy keeps 81 % of models;
+  * strict-open keeps 43 %, which makes a ρ 0.5 pool unstable. That is why strict-open is not a default.
+* Mutation check: 5/5 mutants killed (margin rule, bigram term, `NO_HOST` always forbidden, symlink refusal, SPDX `OR`
+  semantics).
+* Open: P1–P5 (brainstorm/14 §10); a maintainer review of every catalog license entry; finding L-F1 (annotate or
+  replace the two non-commercial 3B models in `deploy/ollama-models.json` and the web seed).

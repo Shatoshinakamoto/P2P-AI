@@ -83,7 +83,7 @@ The rendezvous is not a trust anchor. It can drop or delay messages, which a sec
 | Guessing or timing a token | 256-bit random token, constant-time compare, 10 min life | CWE-208, CWE-330 |
 | A gateway answering another's offers | Offers are bound to the gateway id of the token | CWE-639 |
 | Using the rendezvous to aim probes at a third party | Dialer candidates kept only when they are its own source address or private | CWE-406, CWE-918 |
-| Flooding | 4 KiB bodies, bounded registrations (default 1024), 8 offers per gateway, one long poll per gateway, 30 connects per minute per source, fixed waits, stale state swept; the gateway's and directory's per-IP limiters run first | CWE-400, CWE-770, NIST SC-5 |
+| Flooding | 4 KiB bodies, bounded registrations (default 1024), 8 offers per gateway, one long poll per gateway, 30 connects per minute per source (an IPv4 address or an IPv6 /64; the budget map holds at most 10,000 sources, drops idle ones first and then the least recently used one, never all at once: 2026-12-03, P7-S3), fixed waits, stale state swept; the gateway's and directory's per-IP limiters run first | CWE-400, CWE-770, NIST SC-5 |
 | Malformed input | Strict types, patterns and sizes; unknown fields refused; canonical candidate text | CWE-20, CWE-347 |
 | Eavesdropping on tokens | HTTPS only: TLS 1.2 or later; the gateway and directory refuse to switch it on without TLS (the directory also allows a TLS proxy in front) | CWE-319, NIST SC-8 |
 | Information in logs | Log lines carry gateway ids and outcomes, never addresses or tokens; `p2preach rendezvous` discards TLS handshake error lines, which hold client addresses | CWE-532 |

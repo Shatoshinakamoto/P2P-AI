@@ -45,6 +45,38 @@ trademarks of their owners, and none of them endorses P2P-AI.
   * CRDTs (Shapiro et al. 2011).
   * Hybrid logical clocks (Kulkarni et al. 2014).
   * Merkle trees (Merkle 1987).
+* **Pass 6 research** (ideas and numbers only, no code used):
+  * TurboQuant (Zandieh, Daliri, Hadian, Mirrokni, ICLR 2026), behind rotated low-bit KV in brainstorm 10.
+  * SpinQuant (Liu et al. 2024), QuaRot (Ashkboos et al. 2024) and QuIP# (Tseng et al. 2024), behind rotation
+    before quantization.
+  * CompactifAI (Tomut et al. 2024), behind tensor-network (MPO) compression.
+  * Evolutionary model merging (Akiba et al., Sakana AI, 2024/2025), behind EVO-2.
+  * Evolutionary programming (L. J. Fogel, 1960s, and later fast-EP work), behind EVO-1.
+  * SGLang RadixAttention (Zheng et al. 2024) and vLLM automatic prefix caching (vLLM project, Apache-2.0),
+    behind prefix-affinity routing.
+* **Pass 9 research** (ideas and numbers only, no code used; checked 2026-12-04):
+  * DistServe (Zhong et al., OSDI 2024) and Splitwise (Patel et al., ISCA 2024), behind the KV-shipping break-even
+    and phase-aware routing in brainstorm 13.
+  * Sarathi-Serve (Agrawal et al., OSDI 2024) and lookahead decoding (Fu et al., ICML 2024), background for
+    chunked prefill and draftless speculation.
+  * "Speculative Decoding Speeds Tool Calls, Not Agent Loops" (Towards Data Science, 2026-11-27), whose
+    measurements and Amdahl check put the prefix cache before speculation (D35).
+  * Ollama (MIT) `draft_num_predict` documentation and API types, read to confirm the node-side switch.
+  * M. Horowitz, "Computing's Energy Problem" (ISSCC 2014), behind the joules-per-token table.
+  * Pollaczek–Khinchine, Kingman, Cobham and Kleinrock (queueing); Bloom, Cormode–Muthukrishnan (Count-Min) and
+    Flajolet et al. (HyperLogLog) for sketches; Freund–Schapire (Hedge); Kuramoto (coupled oscillators).
+* **Pass 10 research** (license-aware routing; checked 2026-12-04):
+  * [choosealicense.com](https://choosealicense.com) (`github/choosealicense.com`; content CC BY 3.0, code MIT): the
+    47 license templates and the `rules.yml` permission/condition tags behind the project rules and the detection
+    test in `scripts/license_policy.py`. The templates are read from a local checkout at run time; none are copied
+    into this repository. The "three doors" project-license flow in brainstorm 14 follows its home page.
+  * [licensee](https://github.com/licensee/licensee) (MIT): the Sørensen–Dice similarity method, the 98 % confidence
+    threshold and bigrams against word scrambling. Only the method is reused; no code was copied.
+  * The [SPDX](https://spdx.org/licenses/) license list and expression syntax (identifiers and `AND`/`OR`/`WITH`).
+  * Model license texts and model cards read for the facts table: Meta Llama 3.2 Community License and use policy
+    (`meta-llama/llama-models`), Gemma Terms of Use, Qwen Research License and Qwen model cards, Mistral AI
+    Non-Production License, Microsoft phi-4, BigCode StarCoder2 (OpenRAIL-M), Jina embeddings v3, DeepSeek-Coder-V2.
+    They are cited, not redistributed.
 * **Microsoft Azure Quantum concept pages**: superposition, interference, algorithms, error correction and the
   others. They are background for the classical "quantum mimicry" mapping in 01, which claims no quantum
   speed-up.

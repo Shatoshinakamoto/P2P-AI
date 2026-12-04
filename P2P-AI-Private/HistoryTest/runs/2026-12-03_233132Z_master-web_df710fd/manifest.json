@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e965cca496496259c9096f360fb9909704675d4d8b0a0ac27ea8d8ea67e3e80b",
+   "size": 1582
+  },
+  "command.txt": {
+   "sha256": "bd487e141018663735f11aa8b779d96e637c885f25e24e17e23af96a7906237f",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "99b4dffbe567b32b47b567893feab30928e8c584973d1127faf23bfd793a040c",
+   "size": 190
+  },
+  "logs/output.log": {
+   "sha256": "17be32b6494c872615056b391178ddfb04ca24d5e45b50dd5b92830f0f2948b7",
+   "size": 2310
+  },
+  "results/summary.txt": {
+   "sha256": "0b3f04d6fa543c829b333ba7ada26b7170028b6f1694427969e0e652d191d807",
+   "size": 238
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d801a7bcd80c96fbf1b55fe1ca967a7907dd373ab73976d828a9cfe3a5d50bd2",
+  "run_id": "2026-12-03_233030Z_master-registry_df710fd"
+ },
+ "run": {
+  "area": "master-web",
+  "branch_or_pr": "P2P-AI#658",
+  "collected_utc": "",
+  "commit": "df710fde",
+  "count_unit": "",
+  "date_utc": "2026-12-03T23:31:32Z",
+  "dirty": false,
+  "duration_s": 11.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_233132Z_master-web_df710fd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 70,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "P2P-AI brainstorm Pass 7 (local mirror)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Master web: routing studio (Routing tab), default strategy climb (ADR-050)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

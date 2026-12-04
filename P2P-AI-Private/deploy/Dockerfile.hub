@@ -1,0 +1,24 @@
+# File: deploy/Dockerfile.hub
+# Purpose: image of the master root hub: the public P2P-AI Go gateway's `federation-hub` command (ADR-032 M3), built
+#   from a P2P-AI checkout given as the named build context `p2p-ai` (compose.yml: additional_contexts).
+# Security:
+#   - Same pinned Go toolchain and Alpine base as P2P-AI deploy/Dockerfile.gateway (SLSA, NIST SP 800-161); Go
+#     modules are checked against go.sum by `go build`.
+#   - An optional build secret `build_ca` lets a build behind a TLS-inspecting proxy trust that proxy while modules are
+#     downloaded; it is never written into a layer (CWE-522) and TLS verification is never turned off.
+#   - Static binary, run as UID 10001 with only /data writable (0700); Compose adds read-only root, cap_drop ALL and
+#     no-new-privileges (CIS Docker 4.1, 5.3, 5.12).
+FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+WORKDIR /src
+COPY --from=p2p-ai P2P-AI-Gateways/Go/ ./
+RUN --mount=type=secret,id=build_ca,required=false \
+    sh -c 'if [ -s /run/secrets/build_ca ]; then export SSL_CERT_FILE=/run/secrets/build_ca; fi; \
+      CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub'
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+RUN adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+COPY --from=build /out/federation-hub /usr/local/bin/federation-hub
+USER 10001:10001
+# 8080: API (hub users, admin). 8443: member links (TLS). Compose publishes neither; the tunnel reaches them.
+EXPOSE 8080 8443
+ENTRYPOINT ["federation-hub"]

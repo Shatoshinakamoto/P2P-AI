@@ -1,0 +1,11 @@
+id: 2026-11-21_153224Z_master-local_eb8fab4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 38
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 45.5
+commit: eb8fab45afcc43df6ea5ebd49d89341db7091027
+machine: cloud

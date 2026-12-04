@@ -1,4 +1,92 @@
 ## 2026-12-03 — Pass 4: Gateway tool loops on NEXUS nodes (`ADR-038 Phase E2`) bounds, trust invariance, and least disclosure
+
+## 2026-12-04 — Pass 10: model licenses were invisible to routing (ADR-054, proposed)
+- **Type:** design review (compliance and information-flow gap found in review; no code path changed in the gateway)
+- **CVE / CWE / advisory:** none. CWE-494, CWE-807, CWE-639, CWE-636, CWE-20, CWE-674, CWE-400, CWE-1333, CWE-59; NIST AC-4, SC-24, PT-2
+- **Severity:** low (compliance; KEV no).
+  - The catalog and the routing plan carry no license information.
+  - Requests can reach non-commercial models: the shipped candidates `qwen2.5:3b` and `qwen2.5-coder:3b` are under Qwen Research (finding L-F1).
+  - Requests can reach models whose license forbids hosted serving (MNPL), and side models (summary, embedding, autopilot assist) that the user never picked.
+- **Affected:** Go gateway `models_catalog.go`, `server.go` `plan()`, `config.go` side models; `deploy/ollama-models.json`; `P2P-AI-Web/TypeScript/src/lib/seed.ts`.
+- **What changed:** design only, plus a reference script.
+  - ADR-054 specifies license facts pinned to the catalog digest (CWE-494). A node's claim may only narrow them (CWE-807).
+  - The request policy is narrow-only: key ∩ project ∩ request (CWE-639, NIST AC-4).
+  - `UNKNOWN` is refused by default (CWE-636, SC-24). Every routing stage uses filtered lists.
+  - SPDX parsing is bounded (CWE-20, CWE-674).
+  - Error text is built only from allow-listed names (CWE-117).
+  - `scripts/license_policy.py` detects project licenses from top-level files only. It refuses symlinks (CWE-59), caps each file at 256 KiB (CWE-400) and parses linearly (CWE-1333). Only the SPDX id is sent (NIST PT-2).
+- **Why it is secure now:** it is not yet. The gateway still routes without license checks until ADR-054 P1/P2 are built. This entry records the gap and the reviewed design.
+- **Verification:** `HistoryTest/runs/2026-12-04_032953Z_license-policy_3a0bcdd` (25 tests). The mutation check removed the `NO_HOST` floor, the symlink refusal, the ambiguity margin, the bigram term and the SPDX `OR` rule; each mutant failed the tests.
+
+## 2026-12-04 — Pass 9: cancelled jobs held the GPU through prefill; node event size bound (ADR-053)
+- **Type:** hardening (resource exhaustion found in review, audit finding A9; no exploit known)
+- **CVE / CWE / advisory:** none. CWE-400, CWE-770, CWE-354; NIST SC-5, SI-7
+- **Severity:** low.
+  - A gateway (or a client that cancels) could keep a volunteer's GPU busy for a whole long prefill after the job was cancelled. The slot was already counted as free.
+  - A lowered `GATEWAY_MAX_BODY_BYTES` could fail jobs.
+  - KEV no.
+- **Affected:** Go node `internal/node/{executor.go,executor_sender.go,ollama.go,nexus_backend.go}`; Go gateway `internal/gateway/node_attach.go`.
+- **What changed:**
+  - Each job owns a context. `cancel_job` and shutdown cancel it, which closes the backend HTTP request at once, also before the first chunk (CWE-400). Before, a cancelled 32k prompt kept an RTX 3060 busy for about 50 s.
+  - Token events come from one sender per job. They are bounded at 512 tokens and 16 KiB of JSON-encoded text, using an upper bound that counts 6 bytes for any byte that might be escaped (CWE-770).
+  - Ordering is kept: one event in flight per job, with ordered retries. The completed event's `result_sha256` and `token_events` still prove completeness (CWE-354, SI-7).
+  - The sender goroutine ends on every path (`finish` or `abort`).
+  - The gateway reads `/v1/node/events` with a fixed bound of `max(GATEWAY_MAX_BODY_BYTES, 64 KiB)`, and only after session authentication. An unauthenticated caller still gets 401 before any read.
+- **Why it is secure now:** cancellation frees the backend in about one scheduler tick, and every new buffer and read has a fixed bound that an authenticated node cannot raise.
+- **Verification:**
+  - Archived runs: `HistoryTest/runs/2026-12-04_010415Z_node-go_fea64e6`, `2026-12-04_010511Z_gateway-go_fea64e6`.
+  - Tests: `TestCancelReachesPrefill` (fails with `context.Background()`), `TestBatchBoundCountsEncodedBytes` (fails with a raw-byte bound), `TestNodeEventBodyFloor` (fails with a 1 KiB floor).
+  - The race-detector subset is clean.
+
+## 2026-12-04 — Pass 8: NEXUS Engine integration hardening (ADR-052)
+- **Type:** hardening (no vulnerability found)
+- **CVE / CWE / advisory:** none. CWE-20, CWE-345, CWE-400, CWE-636, CWE-770, CWE-117; NIST SC-5, AC-6, SA-11
+- **Severity:** low (correctness and resource use); KEV no
+- **Affected:** Go node `internal/node/{nexus_backend.go,httpc.go,config.go,executor.go,node.go}`; Go gateway `internal/gateway/{node_model_engine.go,node_attach.go,server.go,metrics.go,core.go}`; `deploy/node-native-entrypoint.sh`
+- **What changed:**
+  - The node admits a Nexus call only within the proxy's limits and its own in-flight count; the slot is released exactly once on every path, including a body closed twice (CWE-400, CWE-770).
+  - The token ledger is read only from the proxy's response headers; any `nexus_tokens` field inside a backend chunk is deleted, so a model's output cannot forge it. Node and gateway both accept only whole numbers 0–10^9 with saved ≤ original (CWE-20, CWE-345). The gateway counts it under its own cluster label with the series cap of the latency metrics, and never forwards it to clients (CWE-770, least disclosure).
+  - Handshake feature names are allow-listed again on the gateway (at most 32, `[a-z0-9][a-z0-9_.-]{0,63}`; one bad entry drops the whole list) before the admin page shows them (CWE-117, CWE-79).
+  - The routing use of `features` can only remove a node from tool requests, never widen what a node may do (AC-6); an explicit `nexus-proxy` request with no tool-safe node fails closed (CWE-636).
+  - `P2P_NODE_NEXUS_MAX_TOKENS` is checked as digits without a leading zero and then by range before it is written into the JSON config (CWE-20, CWE-116).
+  - A drift check between the repositories reads source text only, never executes it, and keeps paths inside their root (CWE-94, CWE-22).
+- **Why it is secure now:** every new input (headers, handshake fields, environment) has an allow-listed shape and a bound, and every new routing effect is subtractive.
+- **Verification:** `HistoryTest/runs/2026-12-04_002149Z_node-go_87674d6`, `2026-12-04_002249Z_gateway-go_87674d6`, `2026-12-04_002529Z_nexus-contract_87674d6`, `2026-12-04_002543Z_entrypoint_3ec25b6`. The busy-handshake, forged-ledger, tool-routing, caps-refresh and 501 tests fail against the code without their fix (checked by reverting locally).
+
+## 2026-12-03 — Pass 7: rendezvous connect budget flushed by a source flood; IPv6 counted per address (P7-S3)
+- **Type:** security fix (hardening)
+- **CVE / CWE / advisory:** none (found in review). CWE-770, CWE-799; NIST SC-5
+- **Severity:** low. `/v1/reach/*` is opt-in, and every request still passes the per-source limiter first. KEV no
+- **Affected:** `decentralized/directory/src/{rendezvous.ts,server.ts,client_ip.ts}` (the master registry copy too)
+- **What changed:**
+  - `allowConnect` cleared its whole map at 10,000 sources. One client with many addresses could reset every connect budget at once.
+  - Every per-source count (limiter, per-source record cap, connect budget) treated each IPv6 address as its own source. One IPv6 /64, which is what one subscriber or VPS usually gets, has 2^64 addresses.
+  - The connect map now drops idle sources first and then the least recently used one. It never clears.
+  - New `rateKey()` counts an IPv6 /64 as one source. The rendezvous' own-address check still uses the full address.
+- **Why it is secure now:** a flood can no longer reset other clients' budgets, and memory stays bounded at 10,000 sources (CWE-770). One IPv6 client gets one budget, not 2^64.
+- **Verification:** `npm test` in `decentralized/directory`: 24/24. The new connect-budget test fails against the old `clear()` code (checked by reverting it locally) and passes now. Archived: [HistoryTest/runs/2026-12-03_233011Z_directory_df710fd](../HistoryTest/runs/2026-12-03_233011Z_directory_df710fd/RUN.md).
+
+## 2026-12-03 — Pass 7: discovery directory believed a client-chosen X-Forwarded-For (P7-S1)
+- **Type:** security fix
+- **CVE / CWE / advisory:** none (found in review). CWE-348 (use of less trusted source), CWE-290, CWE-406, CWE-770
+- **Severity:** medium when `DIRECTORY_TRUST_PROXY=1` (default 0, so default installs were not affected); KEV no
+- **Affected:** `decentralized/directory/src/server.ts`, `src/main.ts`; the same code in P2P-AI-Private's master registry (copied from here)
+- **What changed:**
+  - With `DIRECTORY_TRUST_PROXY=1` the directory took the **leftmost** `X-Forwarded-For` entry from **any** peer. Cloudflare and most proxies append to a header the client already sent, so that entry is chosen by the client.
+  - A client could then:
+    - skip the per-source rate limit;
+    - cycle 10,000 invented addresses to make the limiter's map clear itself, resetting everyone's limit;
+    - dodge the per-source record cap;
+    - name a victim as its own reach-rendezvous candidate (steering hole-punch packets, CWE-406).
+  - New `src/client_ip.ts` ports the Go gateway's `client_ip.go`:
+    - forwarded addresses are believed only from `DIRECTORY_TRUSTED_PROXIES` (no `/0`, at most 32);
+    - `X-Forwarded-For` is read right to left, or `cf-connecting-ip` / `x-real-ip` are used via `DIRECTORY_CLIENT_IP_HEADER`;
+    - malformed or oversized headers fall back to the peer.
+  - `DIRECTORY_TRUST_PROXY=1` without trusted proxies now stops start-up.
+  - The limiter drops its oldest key when full instead of clearing all keys.
+- **Why it is secure now:** a client can no longer choose the address its limits are counted against (CWE-348, OWASP ASVS V14). The hub and the directory use one rule. Default-off behaviour is unchanged.
+- **Verification:** `npm test` in `decentralized/directory`: 24/24 (after P7-S3), including the new `tests/client_ip.test.ts`. Master registry copy: 34/34. Archived: [HistoryTest/runs/2026-12-03_233011Z_directory_df710fd](../HistoryTest/runs/2026-12-03_233011Z_directory_df710fd/RUN.md).
+
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-400, CWE-522, CWE-532, CWE-636, CWE-798, CWE-918
 - **Severity:** none (new Phase E2 capabilities built with fail-closed controls)

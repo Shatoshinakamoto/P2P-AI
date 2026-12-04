@@ -3,6 +3,7 @@ package node
 // Job executor: validation, decompression, rate limiting, streaming from Ollama (NODE-SPEC 3.2, 3.3, 6, 7).
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -159,6 +160,17 @@ type job struct {
 	cancelled bool
 	code      string
 	up        string
+	// stop ends the job's backend request (ADR-046 A9): set by Run, called by Cancel and Shutdown, so a stop reaches
+	// a backend that is still evaluating a long prompt instead of waiting for its first chunk.
+	stop context.CancelFunc
+}
+
+// stopLocked marks job j stopped with code and ends its backend request. Caller holds e.mu.
+func (j *job) stopLocked(code string) {
+	j.cancelled, j.code = true, code
+	if j.stop != nil {
+		j.stop()
+	}
 }
 
 // stopMessages are the fixed messages for the two ways a running job is stopped (no internals, ASVS V7.4).
@@ -323,7 +335,7 @@ func (e *Executor) Release(id string) {
 func (e *Executor) Cancel(id string) bool {
 	e.mu.Lock()
 	if j := e.active[id]; j != nil {
-		j.cancelled, j.code = true, "cancelled"
+		j.stopLocked("cancelled")
 		e.mu.Unlock()
 		return false
 	}
@@ -345,7 +357,7 @@ func (e *Executor) Shutdown() {
 	e.mu.Lock()
 	e.closing = true
 	for _, j := range e.active {
-		j.cancelled, j.code = true, "unavailable"
+		j.stopLocked("unavailable")
 	}
 	e.mu.Unlock()
 	e.Sched.Close()
@@ -408,6 +420,16 @@ func addBackendTimings(ev, final map[string]any) {
 	if v, ok := final["prompt_eval_count"].(float64); ok && v >= 0 && v <= maxPromptEvalCount && v == math.Trunc(v) {
 		ev["prompt_eval_count"] = int64(v)
 	}
+	// ADR-052 C2: the NEXUS Engine token ledger, set only by the node's Nexus path (nexus_backend.go, which removes
+	// the key from every backend chunk first) and already range-checked there; checked again here (CWE-20).
+	if t, ok := final[nexusTokensKey].(map[string]any); ok {
+		o, ok1 := t["original"].(int64)
+		p, ok2 := t["packed"].(int64)
+		sv, ok3 := t["saved"].(int64)
+		if ok1 && ok2 && ok3 && o >= 0 && p >= 0 && sv >= 0 && o <= maxNexusTokenCount && p <= maxNexusTokenCount && sv <= o {
+			ev[nexusTokensKey] = map[string]any{"original": o, "packed": p, "saved": sv}
+		}
+	}
 }
 
 // Run executes an admitted job; it always releases the slot.
@@ -434,22 +456,25 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 		e.fail(id, "invalid_argument", err.Error())
 		return
 	}
-	var text strings.Builder
-	var pending []string
-	tokens := 0
-	sent := 0 // token events sent, reported as token_events in the completed event (NODE-SPEC 3.3)
-	last := time.Now()
-	flush := func() {
-		if len(pending) > 0 {
-			e.send(id, map[string]any{"type": "token", "token": strings.Join(pending, "")})
-			sent++
-			pending = nil
-			last = time.Now()
+	// ADR-046 A9: the backend request ends as soon as the job is cancelled or the node shuts down, even during prefill.
+	ctx, stopBackend := context.WithCancel(context.Background())
+	defer stopBackend()
+	e.mu.Lock()
+	if j := e.active[id]; j != nil {
+		j.stop = stopBackend
+		if j.cancelled {
+			stopBackend() // stopped between the check above and now
 		}
 	}
+	e.mu.Unlock()
+	var text strings.Builder
+	tokens := 0
+	// ADR-046 A1: token events go out from one sender per job (executor_sender.go), so the stream callback never
+	// waits for the gateway round trip. Every path below ends the sender (finish or abort) before the terminal event.
+	snd := newJobSender(func(ev map[string]any) { e.send(id, ev) })
 	stopped := ""
 	var final map[string]any // Ollama's done chunk, for the backend timings (NODE-SPEC 3.3)
-	err = e.ol.Stream(model, body, limit, func(ch map[string]any) bool {
+	err = e.ol.StreamCtx(ctx, model, body, limit, func(ch map[string]any) bool {
 		if c := e.stopCode(id); c != "" {
 			stopped = c
 			return false
@@ -460,18 +485,14 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 			tok = str(msg, "content")
 		}
 		if tc, ok := msg["tool_calls"].([]any); ok && len(tc) > 0 {
-			e.send(id, map[string]any{"type": "token", "token": "", "tool_calls": tc})
-			sent++
+			snd.toolCalls(tc)
 		}
 		if tok != "" {
 			text.WriteString(tok)
-			pending = append(pending, tok)
+			snd.token(tok)
 			tokens++
 		}
 		done, _ := ch["done"].(bool)
-		if len(pending) >= 8 || (len(pending) > 0 && (time.Since(last) > 200*time.Millisecond || done)) {
-			flush()
-		}
 		if done {
 			if n := num(ch, "eval_count"); n > 0 {
 				tokens = int(n)
@@ -482,15 +503,21 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 		// SECURITY: the backend ignored num_predict; stop reading (Stream closes the body) so the cap holds (CWE-770).
 		return tokens < limit
 	})
+	if stopped == "" && err != nil {
+		stopped = e.stopCode(id) // the stop ended the backend request before any chunk arrived (A9)
+	}
 	if stopped != "" {
+		snd.abort()
 		e.fail(id, stopped, stopMessages[stopped])
 		return
 	}
 	if err != nil {
+		snd.abort()
 		e.fail(id, "internal", "inference backend error") // SECURITY: no internals leaked
 		return
 	}
-	flush()
+	// token_events in the completed event (NODE-SPEC 3.3): every token event sent, tool-call events included.
+	sent := snd.finish()
 	raw := []byte(text.String())
 	// SECURITY: result_sha256 and token_events let the gateway prove the answer it received is the
 	// whole answer; a token event lost on the way then fails the job instead of cutting the text

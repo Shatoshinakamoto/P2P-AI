@@ -150,3 +150,184 @@ parallelism claims without measurement; this table is why the brainstorm keeps s
 | 0.7 | 4 | 2.77 | 2.31x | 1.73x | 0.72x |
 | 0.8 | 5 | 3.69 | 2.95x | 2.11x | 0.94x |
 | 0.9 | 6 | 5.22 | 4.01x | 2.75x | 1.32x |
+
+## 13. Streaming ceiling of the node's event posts (audit finding)
+
+`executor.go` sends at most 8 tokens per `token` event and `node.go` `postEvent` waits for each HTTPS POST
+before the stream callback continues, so a job can stream at most `min(decode, 8 / round trip)` tok/s to the
+gateway. Adaptive batching (send everything pending while one post is in flight) removes the cap. Decode
+rates are qwen2.5:7b Q4_K_M upper bounds from section 2.
+
+| Round trip node -> gateway | CPU DDR5 (19 tok/s) | RTX 3060 (76 tok/s) | RX 7900 XT (169 tok/s) | RTX 4090 (213 tok/s) | adaptive batching (any device) |
+|---:|---:|---:|---:|---:|---:|
+| 1 ms | 19 | 76 | 169 | 213 | full decode rate |
+| 20 ms | 19 | 76 | 169 | 213 | full decode rate |
+| 50 ms | 19 | 76 | 160 | 160 | full decode rate |
+| 100 ms | 19 | 76 | 80 | 80 | full decode rate |
+| 150 ms | 19 | 53 | 53 | 53 | full decode rate |
+| 250 ms | 19 | 32 | 32 | 32 | full decode rate |
+
+## 14. KV-cache formats, including rotation-based ~3.5 / 2.5-bit KV
+
+f16, q8_0 and q4_0 are what Ollama's `OLLAMA_KV_CACHE_TYPE` offers. The rotated rows model a TurboQuant-style
+cache (random rotation, per-coordinate scalar quantizer, 1-bit residual sketch; Zandieh et al., arXiv
+2504.19874), which reports quality neutrality at 3.5 bits per channel; it is not in Ollama.
+
+| KV format (llama3.1:8b, 32768 ctx) | bits/value | KV per slot | slots of 32768 on one q4_k_m copy in 21.6 GB | vs f16 |
+|---|---:|---:|---:|---:|
+| f16 | 16 | 4.29 GB | 3 | 1.0x |
+| q8_0 | 8.5 | 2.28 GB | 7 | 2.3x |
+| q4_0 | 4.5 | 1.21 GB | 13 | 4.3x |
+| rotated 3.5-bit | 3.5 | 0.94 GB | 17 | 5.7x |
+| rotated 2.5-bit | 2.5 | 0.67 GB | 24 | 8.0x |
+
+## 15. Tensor-train (MPO) factorisation versus a dense 4096 x 4096 matrix
+
+Counts only. How much quality survives depends on how fast the singular values fall and needs a healing
+fine-tune (CompactifAI, arXiv 2401.14109, reports 70 % fewer parameters on LlaMA-2 7B with a 2-3 % accuracy
+drop). Not every layer tolerates it; the converter must measure per layer.
+
+| Bond dimension chi | low-rank (2 x d x chi) | tensor train, 4 cores | TT vs dense 4096x4096 |
+|---:|---:|---:|---:|
+| 16 | 131,072 (128x smaller) | 34,816 | 481.9x smaller |
+| 64 | 524,288 (32x smaller) | 532,480 | 31.5x smaller |
+| 128 | 1,048,576 (16x smaller) | 1,056,768 | 15.9x smaller |
+| 256 | 2,097,152 (8x smaller) | 2,105,344 | 8.0x smaller |
+| 512 | 4,194,304 (4x smaller) | 4,202,496 | 4.0x smaller |
+
+## 16. Prefix-affinity routing: prefill a node avoids by keeping a conversation's prefix
+
+Compute-bound prefill at 40 % of the FP16 peak. An agent loop resends its whole history every step; when the
+next step lands on a node that already holds the prefix in its KV cache, these seconds are skipped.
+
+| Shared prefix re-read (qwen2.5:7b) | ddr5-5600-2ch (39 tok/s) | rtx3060-12gb (656 tok/s) | rx7900xt-20gb (1354 tok/s) | rtx4090-24gb (4331 tok/s) |
+|---:|---:|---:|---:|---:|
+| 2048 tokens | 52.0 s | 3.1 s | 1.5 s | 0.5 s |
+| 8192 tokens | 208.1 s | 12.5 s | 6.0 s | 1.9 s |
+| 32768 tokens | 832.3 s | 49.9 s | 24.2 s | 7.6 s |
+
+## 17. Ladder strategies as Markov chains: climb, yo-yo and best start
+
+Half the tasks are easy (acceptance 0.90 / 0.95 / 0.97 / 0.99 from edge to distributed), half hard
+(0.05 / 0.15 / 0.50 / 0.90); costs 1 / 4 / 16 / 64 as in section 6. rho is the chance the next task has the same
+difficulty (runs of similar tasks). The overhead is a fixed cost every attempt pays on top of the answer:
+re-reading a long prompt (section 16) or running the tests. Exact stationary values, no simulation.
+
+| Per-attempt overhead | climb from edge | best single start | best start per task class | yo-yo down=1, rho 0 / 0.9 / 0.99 | yo-yo down=3, rho 0 / 0.9 / 0.99 |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 22.5 | 22.5 | 22.5 | 28.1 / 26.8 / 26.5 | 43.1 / 33.1 / 30.9 |
+| 8 | 39.6 | 38.2 | 35.2 | 41.8 / 38.2 / 37.5 | 53.2 / 42.7 / 40.1 |
+| 32 | 90.8 | 73.4 | 66.4 | 82.9 / 72.4 / 70.6 | 83.3 / 71.4 / 67.8 |
+
+Reading: with little overhead, climbing from the cheapest rung wins and the yo-yo's hysteresis (down only after
+`down` straight successes) traps it on expensive rungs. The yo-yo beats climbing only when each attempt carries a
+large overhead and tasks come in runs (rho near 1); choosing the start rung per task class beats both.
+
+**How good must the task classifier be?** Same stream; each task is labelled easy or hard with the given
+accuracy, and the start rung is the best one for the label's posterior mix. 50 % accuracy is no information (the
+best single start). The last column is the best yo-yo setting (down 1, 2, 3 or 5) on long runs of similar tasks.
+
+| Per-attempt overhead | accuracy 100% | accuracy 90% | accuracy 80% | accuracy 70% | accuracy 50% | best yo-yo (rho 0.99) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 | 22.5 | 22.5 | 22.5 | 22.5 | 22.5 | 26.5 |
+| 8 | 35.2 | 36.4 | 37.5 | 38.0 | 38.2 | 37.5 |
+| 32 | 66.4 | 69.0 | 70.7 | 72.4 | 73.4 | 67.8 |
+
+## 18. One agent step: prefix cache versus speculative decoding (Amdahl)
+
+An agent step re-sends its whole context and gets a short answer (TDS, Nov 2026, BFCL replay: 4,085 prompt
+tokens, 48 answer tokens; 97.8 % of the prompt reused from the KV cache after the first step). Speculation
+speeds only decode (here 1.75x, prefill 1.12x longer because the draft reads the prompt too), so the end-to-end
+gain is `(P + D) / (P' + D / s)`. Prefill at 40 % of FP16 peak (section 16), decode at the bandwidth bound
+(section 2). The study's own check: tool call `amdahl(0.31, 0.72, 0.32, 1.75)` = 1.41 (measured 1.41); agent step `amdahl(3.33, 0.97, 3.71, 1.16)` = 0.95 (measured 0.94).
+
+| Device (qwen2.5:7b Q4_K_M) | uncached step | prefill share | + draft | prefix cache | cache + draft | cache gain | draft gain once cached |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ddr5-5600-2ch | 106.36 s | 98% | 117.70 s (0.90x) | 4.88 s | 4.04 s | 21.8x | 1.21x |
+| rtx3060-12gb | 6.87 s | 91% | 7.34 s (0.94x) | 0.78 s | 0.52 s | 8.8x | 1.50x |
+| rx7900xt-20gb | 3.31 s | 91% | 3.54 s (0.93x) | 0.36 s | 0.24 s | 9.2x | 1.49x |
+| rtx4090-24gb | 1.17 s | 80% | 1.19 s (0.99x) | 0.25 s | 0.16 s | 4.7x | 1.62x |
+
+Reading: without a prefix cache a draft model makes agent steps slower on every device; the cache is the
+5-22x lever, and only once it is in place does a draft add a further 1.2-1.6x. Prefix affinity (D26) comes first.
+
+## 19. Ship the KV cache or recompute it? (prefill/decode disaggregation)
+
+DistServe and Splitwise split prefill and decode onto different GPUs and move the KV cache over NVLink or
+InfiniBand. Between volunteers the KV must cross a real link. Sending wins only when the link is faster than
+`kv_bytes_per_token x prefill_rate`, a bound that does not depend on the prompt length. Seconds to send a
+4096-token KV cache per link, against recomputing it:
+
+| Model, device | KV per token | prefill rate | break-even link | recompute 4096 tok | home uplink 20 Mbit/s | fibre 100 Mbit/s | LAN 1 GbE | LAN 10 GbE |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| qwen2.5:7b, rtx3060-12gb | 56 KiB | 656 tok/s | 0.30 Gbit/s | 6.2 s | 94.0 s | 18.8 s | 1.9 s | 0.2 s |
+| llama3.1:8b, rtx3060-12gb | 128 KiB | 623 tok/s | 0.65 Gbit/s | 6.6 s | 214.7 s | 42.9 s | 4.3 s | 0.4 s |
+| llama3.1:8b, rtx4090-24gb | 128 KiB | 4110 tok/s | 4.31 Gbit/s | 1.0 s | 214.7 s | 42.9 s | 4.3 s | 0.4 s |
+| qwen2.5:32b, rx7900xt-20gb | 256 KiB | 318 tok/s | 0.67 Gbit/s | 12.9 s | 429.5 s | 85.9 s | 8.6 s | 0.9 s |
+| hybrid-8b-1:7, rtx3060-12gb | 16 KiB | 625 tok/s | 0.08 Gbit/s | 6.6 s | 26.8 s | 5.4 s | 0.5 s | 0.1 s |
+| mamba-2.8b state (fp32, any length) | 23.8 MiB total | - | - | - | 10.0 s | 2.0 s | 0.2 s | 0.0 s |
+
+Reading: for full-attention models on home links (20-100 Mbit/s) recomputing is 3-200x faster than shipping
+KV, so prefill/decode disaggregation is a LAN feature (one owner's machines, gateway-local clusters). Only a
+hybrid with few attention layers gets near break-even on fibre. A recurrent (Mamba-style) model's state has a
+fixed size, so moving a long session between nodes costs the same at 1k or 1M tokens.
+
+## 20. Waiting time with variable job sizes: one FIFO versus a short-job lane
+
+Mean queueing delay of one node slot with Poisson arrivals and E[S] = 4 s (Pollaczek-Khinchine, which Kingman's
+formula reproduces for M/G/1). Answer length varies far more than prompt length, so cs2 is large. Second table:
+the same 90 % short (1 s) / 10 % long (31 s) mix with the short lane served first (Cobham's M/G/1 priority
+formula, non-preemptive). The gateway can predict the lane from `num_predict`, prompt tokens and the task class.
+
+| load rho | deterministic sizes (cs2 0) | exponential sizes (cs2 1) | mixed 90/10 sizes (cs2 5.06) |
+|---:|---:|---:|---:|
+| 0.5 | 2.0 s | 4.0 s | 12.1 s |
+| 0.7 | 4.7 s | 9.3 s | 28.3 s |
+| 0.8 | 8.0 s | 16.0 s | 48.5 s |
+| 0.9 | 18.0 s | 36.0 s | 109.1 s |
+
+| load rho | one FIFO lane (everyone) | short lane first: short jobs | long jobs | mean over all jobs |
+|---:|---:|---:|---:|---:|
+| 0.5 | 12.1 s | 6.8 s | 13.7 s | 7.5 s |
+| 0.8 | 48.5 s | 11.8 s | 59.1 s | 16.6 s |
+| 0.9 | 109.1 s | 13.7 s | 136.8 s | 26.0 s |
+
+## 21. Sketches: fixed-memory summaries for prefix affinity and load
+
+| Sketch | Use in P2P-AI | Parameters | Memory |
+|---|---|---|---:|
+| Bloom filter | node advertises the prefixes in its KV cache | n 256, false positive 1.0%, k 7 | 0.30 KiB |
+| Bloom filter | node advertises the prefixes in its KV cache | n 1024, false positive 1.0%, k 7 | 1.20 KiB |
+| Bloom filter | node advertises the prefixes in its KV cache | n 1024, false positive 0.1%, k 10 | 1.80 KiB |
+| Count-Min | gateway counts hot prefixes / heavy clients | eps 0.001, delta 0.01: 2719 x 5 | 53 KiB |
+| Count-Min | gateway counts hot prefixes / heavy clients | eps 0.0001, delta 0.001: 27183 x 7 | 743 KiB |
+| HyperLogLog | distinct clients or prompts per model per hour | m 2^10, error 3.25% | 0.75 KiB |
+| HyperLogLog | distinct clients or prompts per model per hour | m 2^12, error 1.62% | 3.00 KiB |
+| HyperLogLog | distinct clients or prompts per model per hour | m 2^14, error 0.81% | 12.00 KiB |
+
+## 22. Energy per token: moving weights versus the Landauer bound
+
+Horowitz (ISSCC 2014, 45 nm): 32-bit integer add 0.1 pJ, FP32 multiply 3.7 pJ, 32-bit DRAM read 640 pJ
+(20 pJ/bit). Modern GDDR/HBM is several times cheaper per bit, but the ratio holds: reading the weights
+dominates decode energy, and batching divides it by the batch size exactly as it divides bandwidth. Landauer's
+`k T ln 2` (2.87e-21 J at 300 K) per erased bit is the thermodynamic floor for the same bits.
+
+| Model (Q4_K_M) | weight bits per token | DRAM read energy, batch 1 | batch 8 | batch 32 | Landauer floor for the same bits |
+|---|---:|---:|---:|---:|---:|
+| llama3.2:3b | 1.56e+10 | 0.31 J | 0.039 J | 0.010 J | 4.5e-11 J |
+| qwen2.5:7b | 3.70e+10 | 0.74 J | 0.092 J | 0.023 J | 1.1e-10 J |
+| qwen3:30b-a3b | 1.60e+10 | 0.32 J | 0.040 J | 0.010 J | 4.6e-11 J |
+| qwen2.5:32b | 1.58e+11 | 3.15 J | 0.394 J | 0.099 J | 4.5e-10 J |
+
+## 23. Hedge: learning the better engine per node
+
+Multiplicative weights over N options with losses in [0, 1] (for example normalised seconds per token)
+guarantees regret at most `sqrt(T ln N / 2)` against the best fixed option in hindsight, with no model of the
+node. Per-job regret falls as 1/sqrt(T):
+
+| jobs seen T | 2 engines (NEXUS, Ollama): regret bound | per job | 4 options (engine x draft on/off) | per job |
+|---:|---:|---:|---:|---:|
+| 100 | 5.9 | 5.89% | 8.3 | 8.33% |
+| 1,000 | 18.6 | 1.86% | 26.3 | 2.63% |
+| 10,000 | 58.9 | 0.59% | 83.3 | 0.83% |
+| 100,000 | 186.2 | 0.19% | 263.3 | 0.26% |

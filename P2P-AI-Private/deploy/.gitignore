@@ -1,0 +1,3 @@
+# Secrets and the local settings made by master-init.sh: never committed (CWE-798, CLAUDE.md secrets rule).
+secrets/
+.env

@@ -1,0 +1,11 @@
+id: 2026-11-21_161401Z_master-proxy_10f4cad
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 20
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 51.4
+commit: 10f4cad1aed76e83b38520e7b48a09b45666c97c
+machine: cloud

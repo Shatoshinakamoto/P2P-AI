@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d9c30d6cc36957e7fe3b8f93e672630bdbec8083f1125e810ee5ad3938b1747c",
+   "size": 1774
+  },
+  "command.txt": {
+   "sha256": "a2275f4c09ebcadd1b02e73039ef759a1b4f4d1a392f929d2a7ec40c3aeb4630",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "2eb644037e8299f7ceaaabaa262e420af5fa5564bfc944b0917f735afc225016",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "07814d757369cb7822e8348a6f7b30d74ee1b562d1ebbf175372da41470f2ba7",
+   "size": 207
+  },
+  "results/summary.txt": {
+   "sha256": "37274ec5cd170d28a1309ceb706ecee533b38de3d384fb8aac6061760f17b18d",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e015f33df973ff94afcf4dc51884249acb2fc681c3ee8bf4074be36e9461c452",
+  "run_id": "2026-12-04_010511Z_gateway-go_fea64e6"
+ },
+ "run": {
+  "area": "capacity-model",
+  "branch_or_pr": "658",
+  "collected_utc": "",
+  "commit": "fea64e6acdd2efdde1770f879f914cf2ad52e0a1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-04T01:07:23Z",
+  "dirty": true,
+  "duration_s": 5.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-04_010723Z_capacity-model_fea64e6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 48,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pass 9 ADR-053",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "capacity_model sections 18-23 (agent Amdahl, KV migration, queueing, sketches, energy, Hedge)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

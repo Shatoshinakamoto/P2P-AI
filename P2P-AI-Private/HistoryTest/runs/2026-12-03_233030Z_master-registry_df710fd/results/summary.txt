@@ -1,0 +1,11 @@
+id: 2026-12-03_233030Z_master-registry_df710fd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 34
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 9.0
+commit: df710fde
+machine: cloud

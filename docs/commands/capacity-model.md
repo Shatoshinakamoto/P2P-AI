@@ -38,15 +38,26 @@ python3 -I scripts/capacity_model.py COMMAND [--ctx 32768] [--fmt q4_k_m] [--bud
 | `strassen` | — | Multiplication counts for naive, Strassen and AlphaTensor-style schemes, and why decode (matrix times vector) gains nothing |
 | `golden` | — | Probes needed by grid search against golden-section (Fibonacci) search for benchmark tuning |
 | `speculative` | — | Expected tokens per target pass, `(1 − α^(k+1)) / (1 − α)`, and speed-up on the same node against a WAN hop |
+| `stream` | — | Per-job streaming ceiling `min(decode, 8 tokens / round trip)` for each device at 50–250 ms round trips: the node's fixed 8-token event batch ([09](../brainstorm/09-source-audit-hot-path.md) A1) |
+| `kvfmt` | `--budget`, `--ctx` | 32k-context (or `--ctx`) slots next to one Q4_K_M llama3.1:8b copy per KV-cache format: f16, q8_0, q4_0 and rotated 3.5 / 2.5-bit ([10](../brainstorm/10-quantum-gates-tensor-networks-and-evolution.md) QG-1) |
+| `tensor` | — | Parameter counts of a 4096 × 4096 matrix as low rank `2·d·χ` against a 4-core tensor train (MPO) for bond dimension χ = 16 to 512 ([10](../brainstorm/10-quantum-gates-tensor-networks-and-evolution.md) QG-2) |
+| `prefix` | — | Prefill tok/s per device at 40 % of peak compute, and the seconds a re-sent 2k–32k prefix costs; what prefix-affinity routing saves ([09](../brainstorm/09-source-audit-hot-path.md) §6) |
+| `yoyo` | — | Ladder strategies as exact Markov chains (section 17): climbing, best single start, best start per task class and the yo-yo ladder (down 1 and 3) on a 50/50 easy/hard stream at per-attempt overhead 0 / 8 / 32 and run lengths rho 0 / 0.9 / 0.99; then the cost of an imperfect task classifier ([12](../brainstorm/12-private-master-audit-and-routing-studio.md) §4) |
+| `agent` | — | One agent step (4,085 prompt / 48 answer tokens) per device: uncached, prefill share, with a draft model, with a 97.8 % prefix cache, both; the Amdahl check against the TDS measurements ([13](../brainstorm/13-serving-phases-energy-and-queues.md) §2) |
+| `migrate` | — | KV bytes per token, break-even link `kv × prefill_rate`, and seconds to ship a 4k KV cache over 20 Mbit/s to 10 GbE against recomputing it; the fixed Mamba-2.8B state (13 §3) |
+| `queue` | — | Pollaczek–Khinchine / Kingman waits for equal, exponential and 90/10 mixed job sizes, and Cobham's short-job-first waits (13 §4) |
+| `sketch` | — | Bloom filter, Count-Min and HyperLogLog sizes for prefix adverts and gateway statistics (13 §5) |
+| `energy` | — | Joules per token from reading the weights at Horowitz's 45 nm DRAM cost (batch 1 / 8 / 32), against the Landauer floor (13 §6) |
+| `hedge` | — | Hedge regret bound `√(T ln N / 2)` for 2 and 4 engine options (13 §7) |
 | `report` | — | All of the above as one Markdown page |
 
 ## Options
 
 | Flag | Type | Default | Allowed | Effect |
 | --- | --- | --- | --- | --- |
-| `--ctx` | int | 32768 | 512 to 1048576 | Context tokens for `kv`, `fit` and `recommend` |
+| `--ctx` | int | 32768 | 512 to 1048576 | Context tokens for `kv`, `fit`, `recommend` and `kvfmt` |
 | `--fmt` | choice | `q4_k_m` | `f16`, `q8_0`, `q4_k_m`, `q4_0`, `tq2_0`, `tq1_0`, `ternary-2bit`, `ternary-base3` | Weight format for `decode` |
-| `--budget` | GB | 21.6 | 0.5 to 4096 | Memory budget for `fit` (the default is 90 % of a 24 GB card) |
+| `--budget` | GB | 21.6 | 0.5 to 4096 | Memory budget for `fit` and `kvfmt` (the default is 90 % of a 24 GB card) |
 | `--mem` | GB | 10.8 | 0.5 to 4096 | Usable memory for `recommend` (the default is 90 % of 12 GB) |
 | `--bw` | GB/s | 360 | 1 to 20000 | Memory bandwidth for `recommend` (the default is an RTX 3060 12 GB) |
 | `--out` | path | none | writable file | Write the output there instead of stdout |
@@ -80,6 +91,9 @@ python3 -I scripts/capacity_model.py recommend --mem 12 --bw 100 --ctx 8192
 # How many 8B copies fit in 12 GB per format with a 4k context per slot?
 python3 -I scripts/capacity_model.py fit --budget 10.8 --ctx 4096
 
+# KV-format slots at 8k context next to one 8B copy (q8_0 vs rotated 3.5-bit).
+python3 -I scripts/capacity_model.py kvfmt --ctx 8192
+
 # Decode upper bounds if everything were ternary.
 python3 -I scripts/capacity_model.py decode --fmt tq1_0
 ```
@@ -93,7 +107,8 @@ python3 -I scripts/capacity_model.py decode --fmt tq1_0
 
 ## Tests
 
-`python3 -I -m unittest discover -s scripts -p test_capacity_model.py` runs 27 tests. They cover:
+`python3 -I scripts/test_capacity_model.py` (or `python3 -I -m unittest discover -s scripts -p test_capacity_model.py`)
+runs 48 tests. They cover:
 
 * the KV formula against hand-computed values;
 * roofline monotonicity;
@@ -103,8 +118,15 @@ python3 -I scripts/capacity_model.py decode --fmt tq1_0
 * Erlang C (one server equals the load; the slot count is minimal);
 * vote probabilities;
 * the speculative formula's limits;
+* Pass 6: the streaming ceiling (`8 / RTT`, bad input refused), KV slots never falling as bits fall, tensor-train
+  counts against hand-computed values, and prefill being compute-bound;
+* Pass 9: Amdahl reproduces the TDS tool-call (1.41x) and agent-step (0.94x) results within 0.011, a draft slows
+  uncached agent steps and helps cached ones, the KV break-even formula, the fixed Mamba state, Pollaczek–Khinchine
+  and Cobham waits (with Kleinrock's conservation law as a cross-check), sketch sizes, energy scaling with batch and
+  the Hedge bound;
 * argument range errors and exit code 2;
 * a check that calculations.md is current.
 
 Results are archived with `scripts/history_test.py` under `HistoryTest/`. The first run is
-`HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783`: 27 passed, run in a cloud container.
+`HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783`: 27 passed, run in a cloud container. The Pass 6 run is
+`HistoryTest/runs/2026-12-03_225701Z_docs_d48eb1e`: 32 passed. The Pass 9 run is `HistoryTest/runs/2026-12-04_010723Z_capacity-model_fea64e6`: 48 passed.

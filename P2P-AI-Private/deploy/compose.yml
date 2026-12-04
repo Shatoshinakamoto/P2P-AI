@@ -1,0 +1,197 @@
+# File: deploy/compose.yml
+# Purpose: the P2P-AI master gateway on one server (ADR-032 phase 3): the root federation hub (public Go gateway,
+#   `federation-hub`, open joining), the master registry, optionally the project's first P2P-AI-Stuns server, and
+#   optionally a Cloudflare Tunnel. docs/master-deploy.md explains every setting.
+#
+# Usage (after deploy/master-init.sh made deploy/secrets/ and deploy/.env):
+#   docker compose -f deploy/compose.yml up -d --build                          # hub + registry, no tunnel
+#   docker compose -f deploy/compose.yml --profile stuns up -d                   # + a Stuns server on this host
+#   docker compose -f deploy/compose.yml --profile tunnel up -d                  # + named Cloudflare Tunnel (real domain)
+#   docker compose -f deploy/compose.yml --profile quick-tunnel up -d            # + throwaway trycloudflare.com URLs (test)
+#   docker compose -f deploy/compose.yml -f deploy/compose.local.yml up -d       # + loopback ports for local test runs
+#
+# Trust boundaries: the internet reaches the hub and the registry ONLY through the tunnel (no published ports; CIS
+#   Docker 5.13); Stuns needs its own public UDP port (Cloudflare does not carry STUN), so the `stuns` profile
+#   publishes 3478/udp and nothing else. Members, hub users and Stuns servers are untrusted; their requests are
+#   checked by the hub and the registry.
+# Security (applies to every service through x-hardening):
+#   - non-root numeric users, read-only root filesystem, cap_drop ALL, no-new-privileges, small tmpfs, memory and
+#     process limits (CIS Docker 5.3, 5.10, 5.12, 5.25, 5.28; NIST CM-7, SC-6);
+#   - secrets are files from deploy/secrets/ (git-ignored, created by master-init.sh), never environment values in
+#     this file (CWE-798, CWE-526); the offline ROOT key is never here (NIST SP 800-57);
+#   - images pinned: cloudflared 2025.11.1 by digest (checked 2026-11-21; update tag and digest together after a CVE
+#     check); our images are built from pinned bases (SLSA).
+# Dependencies: Docker Compose v2.24+ (additional_contexts), a P2P-AI checkout at P2P_AI_DIR (ADR-032 phase 2 or later).
+
+name: p2p-master
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=16m,mode=1777"]
+  restart: unless-stopped
+  pids_limit: 256
+  logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } }
+
+services:
+  # ---- the master root hub ------------------------------------------------------------------------------------------
+  hub:
+    <<: *hardening
+    image: p2p-master/hub:dev
+    build:
+      context: .
+      dockerfile: Dockerfile.hub
+      # SECURITY: the public gateway source, read from the operator's checkout (pinned by its commit, docs).
+      additional_contexts: { p2p-ai: "${P2P_AI_DIR:?set P2P_AI_DIR in deploy/.env (master-init.sh)}" }
+      secrets: [build_ca]
+    environment:
+      # API (hub users, admin) and member links, both TLS with the origin certificate. Only the tunnel connects.
+      GATEWAY_LISTEN: 0.0.0.0:8080
+      GATEWAY_FEDERATION_HUB_LISTEN: 0.0.0.0:8443
+      GATEWAY_ID: ${MASTER_HUB_ID:-p2p-ai-master}
+      GATEWAY_ADMIN_KEY_FILE: /run/secrets/hub_admin_key
+      GATEWAY_SIGNING_KEY_FILE: /run/secrets/hub_signing_key
+      GATEWAY_FEDERATION_HUB: "on"
+      # SECURITY: the master never shares with "the master" (itself), whatever address a release builds in (ADR-032).
+      GATEWAY_MASTER: "off"
+      # ADR-032 M3: open joining; joined gateways are approved at trust public only, capped.
+      GATEWAY_FEDERATION_HUB_OPEN: "true"
+      GATEWAY_FEDERATION_HUB_OPEN_MAX: ${MASTER_OPEN_MAX:-200}
+      # The hub's command key: created 0600 on first start in the data volume; its public half goes in releases (M7).
+      GATEWAY_FEDERATION_HUB_KEY_FILE: /data/hub-command.key
+      GATEWAY_FEDERATION_HUB_PUBKEY_FILE: /data/hub-command.pub
+      GATEWAY_FEDERATION_HUB_MEMBERS_FILE: /data/hub-members.json
+      GATEWAY_STATE_FILE: /data/state.json
+      GATEWAY_TLS_CERT: /run/secrets/origin_cert
+      GATEWAY_TLS_KEY: /run/secrets/origin_key
+      # No Ollama, no code execution: the master only routes to members (NIST CM-7).
+      GATEWAY_P2P_ONLY: "true"
+      GATEWAY_EXEC: "off"
+      GATEWAY_DEFAULT_MIN_TRUST: public
+      # Behind the tunnel every request comes from a cloudflared container: believe the client address Cloudflare
+      # puts in CF-Connecting-IP, but ONLY from those two fixed addresses (client_ip.go, CWE-348), so the per-IP
+      # limits count real clients. Requests from anywhere else keep their own address.
+      GATEWAY_TRUSTED_PROXIES: ${MASTER_TUNNEL_IP:-172.31.250.10},${MASTER_QUICK_TUNNEL_IP:-172.31.250.11}
+      GATEWAY_CLIENT_IP_HEADER: cf-connecting-ip
+      GATEWAY_ATTACHMENT_DIR: /tmp/attachments
+      GATEWAY_WORKSPACE_DIR: /tmp/workspaces
+    secrets: [hub_admin_key, hub_signing_key, origin_cert, origin_key]
+    volumes: ["hub_data:/data"]
+    networks: [master]
+    mem_limit: 512m
+
+  # ---- the master registry ------------------------------------------------------------------------------------------
+  registry:
+    <<: *hardening
+    image: p2p-master/registry:dev
+    build:
+      context: ../master
+      dockerfile: ../deploy/Dockerfile.registry
+      secrets: [build_ca]
+    environment:
+      DIRECTORY_LISTEN: 0.0.0.0:8787
+      # Behind the tunnel: the client address for rate limits is the one Cloudflare puts in CF-Connecting-IP, believed
+      # ONLY from the fixed tunnel addresses (client_ip.ts, CWE-348; finding P7-S1). Without the address list the
+      # registry refuses to start with DIRECTORY_TRUST_PROXY=1 (it used to believe the leftmost X-Forwarded-For entry
+      # from any peer, which a client controls).
+      DIRECTORY_TRUST_PROXY: ${MASTER_TRUST_PROXY_REGISTRY:-0}
+      DIRECTORY_TRUSTED_PROXIES: ${MASTER_TUNNEL_IP:-172.31.250.10},${MASTER_QUICK_REGISTRY_IP:-172.31.250.12}
+      DIRECTORY_CLIENT_IP_HEADER: cf-connecting-ip
+      REGISTRY_ONLINE_KEY_FILE: /run/secrets/online_seed
+      REGISTRY_ONLINE_CERT_FILE: /run/secrets/online_cert
+      REGISTRY_STUNS_KEYS: ${MASTER_STUNS_KEYS:-}
+      REGISTRY_STUNS_OPEN: ${MASTER_STUNS_OPEN:-false}
+      # SECURITY-WARNING: 1 only in local test runs (Compose-network addresses are private). INSECURE — DEV ONLY.
+      REGISTRY_ALLOW_PRIVATE: ${MASTER_ALLOW_PRIVATE:-0}
+    secrets: [online_seed, online_cert]
+    networks: [master]
+    mem_limit: 256m
+
+  # ---- the project's first P2P-AI-Stuns server (profile stuns) --------------------------------------------------------
+  stuns:
+    <<: *hardening
+    profiles: [stuns]
+    image: p2p-master/stuns:dev
+    # The public P2P-AI-Stuns image (P2P-AI deploy/Dockerfile.stuns, `p2preach stuns`, ADR-032 phase 4), built from
+    # the operator's checkout: the responder and its signed register loop are one static binary (no Node.js here).
+    build:
+      context: "${P2P_AI_DIR:?set P2P_AI_DIR}"
+      dockerfile: deploy/Dockerfile.stuns
+      secrets: [build_ca]
+    environment:
+      STUNS_LISTEN: 0.0.0.0:3478
+      STUNS_PUBLIC_HOST: ${MASTER_STUNS_PUBLIC_HOST:?set MASTER_STUNS_PUBLIC_HOST (DNS-only name of this host)}
+      STUNS_PUBLIC_PORT: ${MASTER_STUNS_PUBLIC_PORT:-3478}
+      STUNS_KEY_FILE: /run/secrets/stuns_seed
+      STUNS_REGISTRY_URL: ${MASTER_STUNS_REGISTRY_URL:-http://registry:8787}
+      # SECURITY-WARNING: the default registry URL is the private Compose network, so plain http is allowed there
+      # (INSECURE — DEV ONLY outside one host); set MASTER_STUNS_ALLOW_HTTP=0 with an https registry URL.
+      STUNS_ALLOW_HTTP: ${MASTER_STUNS_ALLOW_HTTP:-1}
+    secrets: [stuns_seed]
+    # STUN is UDP; Cloudflare's proxy does not carry it, so this one port is published (DNS-only record).
+    ports: ["${MASTER_STUNS_BIND:-0.0.0.0}:${MASTER_STUNS_PUBLIC_PORT:-3478}:3478/udp"]
+    networks: [master]
+    mem_limit: 128m
+
+  # ---- named Cloudflare Tunnel for the real domain (profile tunnel) ---------------------------------------------------
+  # The tunnel's public hostnames and origins are set in the Cloudflare dashboard (docs/master-deploy.md section 4):
+  #   master.<domain>   -> https://hub:8080   (origin server name "hub", CA = origin_ca)
+  #   members.<domain>  -> https://hub:8443   (same)
+  #   registry.<domain> -> http://registry:8787
+  cloudflared:
+    <<: *hardening
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2025.11.1@sha256:89ee50efb1e9cb2ae30281a8a404fed95eb8f02f0a972617526f8c5b417acae2
+    user: "65532:65532"
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/tunnel_token"]
+    secrets: [tunnel_token, origin_ca]
+    networks:
+      master: { ipv4_address: "${MASTER_TUNNEL_IP:-172.31.250.10}" }
+    mem_limit: 256m
+
+  # ---- quick tunnels for a test without a domain (profile quick-tunnel) -----------------------------------------------
+  # Two throwaway https://<random>.trycloudflare.com URLs, printed in their logs: one for the hub's member port (what
+  # GATEWAY_MASTER_URL points at) and one for the registry. Test only: no account, no uptime promise.
+  quick-members:
+    <<: *hardening
+    profiles: [quick-tunnel]
+    image: cloudflare/cloudflared:2025.11.1@sha256:89ee50efb1e9cb2ae30281a8a404fed95eb8f02f0a972617526f8c5b417acae2
+    user: "65532:65532"
+    # SECURITY: the origin certificate is verified against the run's CA for the name "hub" (no --no-tls-verify).
+    command: ["tunnel", "--no-autoupdate", "--url", "https://hub:8443", "--origin-ca-pool", "/run/secrets/origin_ca", "--origin-server-name", "hub"]
+    secrets: [origin_ca]
+    networks:
+      master: { ipv4_address: "${MASTER_QUICK_TUNNEL_IP:-172.31.250.11}" }
+  quick-registry:
+    <<: *hardening
+    profiles: [quick-tunnel]
+    image: cloudflare/cloudflared:2025.11.1@sha256:89ee50efb1e9cb2ae30281a8a404fed95eb8f02f0a972617526f8c5b417acae2
+    user: "65532:65532"
+    command: ["tunnel", "--no-autoupdate", "--url", "http://registry:8787"]
+    # Fixed address so the registry can trust this tunnel's forwarded client address and nobody else's (P7-S1).
+    networks:
+      master: { ipv4_address: "${MASTER_QUICK_REGISTRY_IP:-172.31.250.12}" }
+
+networks:
+  # A fixed subnet so the tunnel containers have the fixed addresses the hub trusts. Change MASTER_SUBNET (and the two
+  # addresses) only if it clashes with a network on the host.
+  master:
+    ipam:
+      config: [{ subnet: "${MASTER_SUBNET:-172.31.250.0/24}" }]
+
+volumes:
+  hub_data: {}
+
+secrets:
+  hub_admin_key: { file: ./secrets/hub_admin_key }
+  hub_signing_key: { file: ./secrets/hub_signing_key }
+  origin_cert: { file: ./secrets/origin.crt }
+  origin_key: { file: ./secrets/origin.key }
+  origin_ca: { file: ./secrets/origin-ca.pem }
+  online_seed: { file: ./secrets/online.seed }
+  online_cert: { file: ./secrets/online.cert.json }
+  stuns_seed: { file: ./secrets/stuns.seed }
+  tunnel_token: { file: ./secrets/tunnel_token }
+  # Optional: the CA of a TLS-inspecting proxy, for builds only (empty file when there is none).
+  build_ca: { file: ./secrets/build_ca.pem }

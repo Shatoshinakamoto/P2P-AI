@@ -77,3 +77,9 @@ checked (machine and command).
   model. Mark only models you want nodes to fetch on demand.
 - **A writable file** would let anyone with that access change what the network serves. The
   gateway refuses group/other-writable files, but the owner account must also be protected.
+- **No license field (yet).** The catalog does not record a model's license, so routing cannot tell an Apache-2.0
+  model from a non-commercial one. Licenses also differ inside one family: Qwen2.5 7B is Apache-2.0 while 3B is the
+  non-commercial Qwen Research license. [ADR-054](../DECISIONS.md) (proposed) adds `license`, `license_bits` and
+  `training_data` per entry, pinned to the digest, and enforces a per-project license policy
+  ([brainstorm/14](../brainstorm/14-license-aware-routing.md)). Until then, review licenses by hand before listing a
+  model on a shared or commercial network.
