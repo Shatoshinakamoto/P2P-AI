@@ -1,0 +1,1 @@
+see results/tools.txt; e.g. cargo audit --json; govulncheck -mode binary <bin>; npm audit --omit=dev --json; pip-audit --no-deps --disable-pip -r <file>; gitleaks detect --no-git --source . -c .gitleaks.toml --redact

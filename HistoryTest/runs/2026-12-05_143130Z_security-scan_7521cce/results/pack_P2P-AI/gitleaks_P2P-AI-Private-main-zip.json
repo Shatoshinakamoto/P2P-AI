@@ -1,0 +1,22 @@
+[
+ {
+  "RuleID": "generic-api-key",
+  "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+  "StartLine": 12,
+  "EndLine": 12,
+  "StartColumn": 8,
+  "EndColumn": 61,
+  "Match": "SECRET = \"REDACTED\"",
+  "Secret": "[REDACTED:secret]",
+  "File": "P2P-AI-Private-main/master/web/tests/More.test.tsx",
+  "SymlinkFile": "",
+  "Commit": "",
+  "Entropy": 4.3213863,
+  "Author": "",
+  "Email": "",
+  "Date": "",
+  "Message": "",
+  "Tags": [],
+  "Fingerprint": "P2P-AI-Private-main/master/web/tests/More.test.tsx:generic-api-key:12"
+ }
+]

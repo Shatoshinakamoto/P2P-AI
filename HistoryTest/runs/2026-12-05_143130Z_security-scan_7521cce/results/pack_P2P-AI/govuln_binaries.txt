@@ -1,0 +1,57 @@
+== P2P-AI-Clients_p2pai
+Vulnerability #1: GO-2026-6859
+    Found in: net/http@go1.27
+    Fixed in: net/http@go1.27.4
+Vulnerability #2: GO-2026-6809
+    Found in: crypto/x509@go1.27
+    Fixed in: crypto/x509@go1.27.3
+Vulnerability #3: GO-2026-6617
+    Found in: net/http/internal/http2@go1.27
+    Fixed in: net/http/internal/http2@go1.27.2
+Vulnerability #4: GO-2026-6613
+    Found in: net/http@go1.27
+    Fixed in: net/http@go1.27.2
+Vulnerability #5: GO-2026-6611
+    Found in: net/http/internal/http2@go1.27
+    Fixed in: net/http/internal/http2@go1.27.2
+Vulnerability #6: GO-2026-6610
+    Found in: net/http/internal/http2@go1.27
+    Fixed in: net/http/internal/http2@go1.27.2
+Vulnerability #7: GO-2026-6608
+    Found in: net/textproto@go1.27
+    Fixed in: net/textproto@go1.27.2
+Vulnerability #8: GO-2026-6607
+    Found in: crypto/tls@go1.27
+    Fixed in: crypto/tls@go1.27.2
+Vulnerability #9: GO-2026-6605
+    Found in: net/http@go1.27
+    Fixed in: net/http@go1.27.2
+Vulnerability #10: GO-2026-6603
+    Found in: net/http/internal/http2@go1.27
+    Fixed in: net/http/internal/http2@go1.27.2
+== P2P-AI-Gateways_federation-hub
+No vulnerabilities found.
+== P2P-AI-Gateways_gateway
+No vulnerabilities found.
+== P2P-AI-Gateways_p2p-accounts
+No vulnerabilities found.
+== P2P-AI-Nodes_p2pcompose
+No vulnerabilities found.
+== P2P-AI-Nodes_p2pegress
+No vulnerabilities found.
+== P2P-AI-Nodes_p2pegress-probe
+No vulnerabilities found.
+== P2P-AI-Nodes_p2pnode
+No vulnerabilities found.
+== P2P-AI-Nodes_p2preach
+No vulnerabilities found.
+== P2P-AI-Nodes_p2psandbox
+No vulnerabilities found.
+== P2P-AI-Nodes_p2pshard
+No vulnerabilities found.
+== P2P-AI-Nodes_p2psplit
+No vulnerabilities found.
+== P2P-AI-Nodes_p2pweb
+No vulnerabilities found.
+== P2P-AI-Nodes_p2pweb-probe
+No vulnerabilities found.

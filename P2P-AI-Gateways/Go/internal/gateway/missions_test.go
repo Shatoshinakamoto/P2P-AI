@@ -481,7 +481,7 @@ func TestParseProposals(t *testing.T) {
 }
 
 func TestCleanText(t *testing.T) {
-	if got := cleanText("  a\x00b\r\n\tc‮d  ", 50); got != "ab cd" {
+	if got := cleanText("  a\x00b\r\n\tc\u202ed  ", 50); got != "ab cd" {
 		t.Fatalf("got %q", got)
 	}
 	if got := cleanText(strings.Repeat("é", 100), 10); len([]rune(got)) != 10 {

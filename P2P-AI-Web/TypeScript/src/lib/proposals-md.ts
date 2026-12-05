@@ -6,7 +6,7 @@
 // links, so a hostile proposal cannot smuggle a clickable link or HTML into the user's notes (CWE-79, CWE-1021).
 export type ProposalLike = { title: string; kind: string; effort: string; state: string; rationale: string; steps: string[]; sources: string[] };
 
-const clean = (s: string) => s.replace(/[\u0000-\u001f\u007f‮]+/g, " ").replace(/[<>`\[\]]/g, (c) => `\\${c}`).trim();
+const clean = (s: string) => s.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]+/g, " ").replace(/[<>`\[\]]/g, (c) => `\\${c}`).trim();
 
 /** Markdown for the given proposals; `onlyAccepted` keeps the ones a person accepted. */
 export function proposalsToMarkdown(items: ProposalLike[], onlyAccepted = false): string {

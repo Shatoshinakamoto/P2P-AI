@@ -1,0 +1,11 @@
+id: 2026-12-05_143130Z_security-scan_7521cce
+verdict: partial
+verdict_reason: not recorded
+passed: 34
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7521cceaa3ee5ea74d356ea707a2cf241fd5ce41
+machine: cloud

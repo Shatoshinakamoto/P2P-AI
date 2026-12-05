@@ -159,6 +159,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-05 14:35:08 | licence | `4b17855` | pass | [LIC-8/LIC-9 web: typecheck](runs/2026-12-05_143508Z_licence_4b17855/RUN.md) |
 | 2026-12-05 14:34:50 | licence | `4b17855` | pass | [LIC-8/LIC-9 web: vitest full suite](runs/2026-12-05_143450Z_licence_4b17855/RUN.md) |
 | 2026-12-05 14:34:48 | licence | `4b17855` | pass | [LIC-8 CLI: p2pai Go tests incl. --licence-from-project](runs/2026-12-05_143448Z_licence_4b17855/RUN.md) |
+| 2026-12-05 14:31:30 | security-scan | `7521cce` | partial | [Full dependency, secret and hidden-character scan (security audit 2026-12-05)](runs/2026-12-05_143130Z_security-scan_7521cce/RUN.md) |
+| 2026-12-05 14:30:49 | security-audit | `7521cce` | pass | [Tests for the 2026-12-05 security audit fixes](runs/2026-12-05_143049Z_security-audit_7521cce/RUN.md) |
 | 2026-12-05 14:29:01 | gateway | `7a50405` | pass | [syncfabric package tests (NR-11): HLC, CRDT convergence fuzz, Merkle diff, signed envelopes](runs/2026-12-05_142901Z_gateway_7a50405/RUN.md) |
 | 2026-12-05 14:24:38 | gateway | `37f62c3` | pass | [govulncheck symbol scan of the gateway module after NR-1..NR-4](runs/2026-12-05_142438Z_gateway_37f62c3/RUN.md) |
 | 2026-12-05 14:23:55 | node-go | `37f62c3` | pass | [Go node full suite with the engines capability list (NR-1)](runs/2026-12-05_142355Z_node-go_37f62c3/RUN.md) |
