@@ -1,0 +1,177 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9ad0e8cc2f35e24d63e7d0592b62ef1bc9592598baaa8b13cfa3a4c50957b229",
+   "size": 5197
+  },
+  "command.txt": {
+   "sha256": "01f0b3267e52417b071f3171beb7ffc4a2e729c71ea67bab222f1b6588f9a92b",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "bd58b27c9e0be2313c8877b80019a5d502e563859fc3ec88923e6902d14d92ac",
+   "size": 132
+  },
+  "results/pack_P2P-AI/cargo_P2P-AI__P2P-AI-Desktop_app_src-tauri_Cargo_lock.json": {
+   "sha256": "67d75835cb4a6c85114cbe4013bd4a38fb3bd960fb1940017bc6e4fc44b87631",
+   "size": 12489
+  },
+  "results/pack_P2P-AI/cargo_P2P-AI__P2P-AI-Desktop_core_Cargo_lock.json": {
+   "sha256": "bb83d44837f600b8e2551b3122a9c5adace2da4beae079d6b341931294abf019",
+   "size": 374
+  },
+  "results/pack_P2P-AI/cargo_P2P-AI__P2P-AI-Nodes_Rust_Cargo_lock.json": {
+   "sha256": "42a9927fba43d0c5130fcd00545932c379f5edc51f6c3db47049b6c2f6d8f9e1",
+   "size": 375
+  },
+  "results/pack_P2P-AI/cargo_P2P-AI__P2P-AI-Nodes_winbox-codex_Cargo_lock.json": {
+   "sha256": "b4af4f5fb7d4dd1ddcdde01a6997aaf6184fa4f4981d2ca5cf4c18c6ab432f1b",
+   "size": 85925
+  },
+  "results/pack_P2P-AI/gitleaks_P2P-AI-Private-main-zip.json": {
+   "sha256": "dac5eac977bd662d989af774be9a39f96056fcf67faa393d513e6cccfc975fc3",
+   "size": 597
+  },
+  "results/pack_P2P-AI/gitleaks_P2P-AI.json": {
+   "sha256": "2d2d7487ca9df151fa3208baff7bf17fffd4b0b7c3b88f4fda7ea1e97214c865",
+   "size": 29395
+  },
+  "results/pack_P2P-AI/govuln_binaries.txt": {
+   "sha256": "6a5948462ee2efd2cb0d9ab0da851fb4fbb61116b67352c43e81918e4a66df68",
+   "size": 1789
+  },
+  "results/pack_P2P-AI/govuln_p2pai_client_AFTER_FIX.txt": {
+   "sha256": "3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5",
+   "size": 26
+  },
+  "results/pack_P2P-AI/hidden_P2P-AI.txt": {
+   "sha256": "69f524695d048fc064efee176c30720dcaa004c60db6598f4ce027f9e5f4166f",
+   "size": 777
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___P2P-AI-Clients_TypeScript.json": {
+   "sha256": "f9a031af1fd5991a41d6dbf8c4fcafa5b596b094a7d17ad5dea052518cd16fb7",
+   "size": 358
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___P2P-AI-Desktop_app.json": {
+   "sha256": "076a5443eec158316af90a430e04a46e0ea4ee48e87f7ca822e8df1a4837bd22",
+   "size": 364
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___P2P-AI-Nodes_Go_internal_node_toolkits_fs-workspace.json": {
+   "sha256": "ee03d2ef7114aad023be5f8488d6314b4f8f906abe394aad0bec4cf0af0e3649",
+   "size": 358
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___P2P-AI-Nodes_TypeScript.json": {
+   "sha256": "f9a031af1fd5991a41d6dbf8c4fcafa5b596b094a7d17ad5dea052518cd16fb7",
+   "size": 358
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___P2P-AI-Web_TypeScript.json": {
+   "sha256": "a847b0f74c1284418d64558f64b2f0647a151fff02c3bf646065e71ee216fc07",
+   "size": 366
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___decentralized_directory.json": {
+   "sha256": "f9a031af1fd5991a41d6dbf8c4fcafa5b596b094a7d17ad5dea052518cd16fb7",
+   "size": 358
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___decentralized_gateway-core.json": {
+   "sha256": "f9a031af1fd5991a41d6dbf8c4fcafa5b596b094a7d17ad5dea052518cd16fb7",
+   "size": 358
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___decentralized_gateway.json": {
+   "sha256": "8a5296c1c92b8d97716376ee185a29775c337d110872e60557e20be4eb14fffd",
+   "size": 358
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___decentralized_protocol.json": {
+   "sha256": "f9a031af1fd5991a41d6dbf8c4fcafa5b596b094a7d17ad5dea052518cd16fb7",
+   "size": 358
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___decentralized_web.json": {
+   "sha256": "b06d3fe31e990f80e4f4561fe47f86084b54953d2c368ffbe1e93c43602790d0",
+   "size": 363
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___deploy_desktop-commander.json": {
+   "sha256": "ff2c52e6c04edb46f142e2dff070825a18f931e21925e02305236010e6d9defc",
+   "size": 9232
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___deploy_universal-tools.json": {
+   "sha256": "a3c051ea1f4ee1841a8674f114c2578d5f05b09d4aceec47c16603633ef263d7",
+   "size": 358
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___protocol_control.json": {
+   "sha256": "c6abba57d8cbfd571614c06ac86729dadda0c3ec7df82c32649e5e2fc29edd5d",
+   "size": 358
+  },
+  "results/pack_P2P-AI/npm_P2P-AI___site_tools.json": {
+   "sha256": "85eba492d3c478d17c3a0a79101ce7bf573fd41934d7a570bb7f31300ce04300",
+   "size": 362
+  },
+  "results/pack_P2P-AI/npm_deploy_desktop-commander_AFTER_FIX.json": {
+   "sha256": "7b29a05f3d3648ab59f5db9b99ffe30ba28cb8d9d892415a7569ef29eab11350",
+   "size": 4148
+  },
+  "results/pack_P2P-AI/pip_P2P-AI_P2P-AI-Clients_Python_requirements_txt.json": {
+   "sha256": "87b8b6a2ed1cf98ddb395969c074495e7ed2149897c07778f0052effe75cb8cf",
+   "size": 34
+  },
+  "results/pack_P2P-AI/pip_P2P-AI_P2P-AI-Nodes_Python_packaging_windows_requirements-build_txt.json": {
+   "sha256": "adae3d0912040cb0a30413a1cf1c24d9b550f7122b957711b078b1dad4a9adbe",
+   "size": 934
+  },
+  "results/pack_P2P-AI/pip_P2P-AI_P2P-AI-Nodes_Python_requirements-gui_txt.json": {
+   "sha256": "42cdacce4159fcb65e5577ceef8bb8000248c95cec5b5e3df431d2764a5bae70",
+   "size": 249
+  },
+  "results/pack_P2P-AI/pip_P2P-AI_P2P-AI-Nodes_Python_requirements-punch_txt.json": {
+   "sha256": "04cedf19c063ce3b856f58debd7ae870de21cd7d708eab6485080fb2f2f09d6a",
+   "size": 86
+  },
+  "results/pack_P2P-AI/tools.txt": {
+   "sha256": "74b6c1bf57ab0fb4bad224e4e0a52d187b0f752b99e6ffe43035b5137e8e4fd8",
+   "size": 615
+  },
+  "results/summary.txt": {
+   "sha256": "4ef708784c5a01059326a12e066e0bd81d48c8c30fea46b5049786766f5b224a",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a19f3994e30ac88b637b36ee31ba59730510d846f97c77ccf72c6c7c39c1a673",
+  "run_id": "2026-12-05_143049Z_security-audit_7521cce"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-05T14:31:31Z",
+  "commit": "7521cceaa3ee5ea74d356ea707a2cf241fd5ce41",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:31:30Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143130Z_security-scan_7521cce",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "reported",
+  "redactions": {
+   "results/pack_P2P-AI/gitleaks_P2P-AI-Private-main-zip.json": {
+    "secret": 1
+   },
+   "results/pack_P2P-AI/gitleaks_P2P-AI.json": {
+    "secret": 51
+   }
+  },
+  "requested_by": "Finish open roadmap goals across repos (audit fork)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full dependency, secret and hidden-character scan (security audit 2026-12-05)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

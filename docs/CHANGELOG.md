@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## 2026-12-05 - Until-solved and ladder routing on agent runs (NR-5)
 
 ### Added
@@ -9,6 +10,20 @@
 
 ### Fixed
 - `nexus_fabric_test.go`: table test copied `Node` (holds an atomic) by value; `go vet` copylocks now clean.
+=======
+## 2026-12-05 - Security and source audit
+
+### Added
+- [security/audit-2026-12-05.md](security/audit-2026-12-05.md): scanners run over the whole repository (cargo-audit, govulncheck, npm audit, pip-audit, gitleaks, hidden characters), findings AUD-P2P-01..11 and the open checklist. Evidence: `HistoryTest/runs/2026-12-05_143130Z_security-scan_7521cce`, `HistoryTest/runs/2026-12-05_143049Z_security-audit_7521cce`.
+
+### Fixed
+- Go client builds with Go 1.27.4 (`toolchain` line), clearing 10 standard library advisories (AUD-P2P-01).
+- Desktop Commander npm tree: `cross-spawn`, `ws`, `glob`, `minimatch` overrides (AUD-P2P-02); [files/desktop-commander-pin.md](files/desktop-commander-pin.md) updated.
+- Mission runner logs and Auto Improve Markdown export drop all bidi and zero-width characters (AUD-P2P-04).
+
+### Changed
+- Tests write invisible characters as `\u` escapes instead of literally (AUD-P2P-05).
+>>>>>>> origin/main
 
 ## 2026-12-05 - Sync fabric building blocks (NR-11)
 

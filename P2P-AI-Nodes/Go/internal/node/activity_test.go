@@ -75,7 +75,7 @@ func TestActivityWaitingIsBoundedAndOldestBecomesForwarded(t *testing.T) {
 
 func TestActivityKeepsMetadataOnlyAndCleansStrings(t *testing.T) {
 	a := NewActivity()
-	body := map[string]any{"workspace_id": "ws\x1b[31m-1", "tool": "write_file‮", "arguments": map[string]any{
+	body := map[string]any{"workspace_id": "ws\x1b[31m-1", "tool": "write_file\u202e", "arguments": map[string]any{
 		"path": "src/\nmain.go", "content": "SECRET-CONTENT", "token": "tok-123"}}
 	a.Begin("c1", "workspace_tool", body)
 	a.End("c1", true, "")
@@ -85,7 +85,7 @@ func TestActivityKeepsMetadataOnlyAndCleansStrings(t *testing.T) {
 	a.End("c3", true, "")
 	got, _ := a.List(10)
 	raw, _ := json.Marshal(got)
-	for _, bad := range []string{"SECRET-CONTENT", "tok-123", "hidden", "\x1b", "‮", "\n"} {
+	for _, bad := range []string{"SECRET-CONTENT", "tok-123", "hidden", "\x1b", "\u202e", "\n"} {
 		if strings.Contains(string(raw), bad) {
 			t.Fatalf("activity kept %q: %s", bad, raw)
 		}

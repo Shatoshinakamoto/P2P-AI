@@ -191,7 +191,7 @@ func TestWorkspacePathsAndCommits(t *testing.T) {
 
 	bad := []string{"", "/abs.txt", "../x.txt", "a/../b.txt", "a/./b.txt", "./a.txt", "a//b.txt", "a/", `a\b.txt`,
 		"c:x.txt", "CON.txt", "nul.tar.gz", "CON .txt", "docs/aux", "com¹.txt", "lpt0.log", "trailing.", "trailing ",
-		" lead.txt", "dir /x.txt", "tab\t.txt", "nl\n.txt", "nul\x00.txt", "rtl‮txt.exe", "zw​.txt",
+		" lead.txt", "dir /x.txt", "tab\t.txt", "nl\n.txt", "nul\x00.txt", "rtl\u202etxt.exe", "zw\u200b.txt",
 		"é.txt", "Kelvin.txt", "Å.txt", "가.txt", "豈.txt", "semi;colon.txt", "star*.txt",
 		"q?.txt", "pipe|.txt", "lt<.txt", `quote".txt`, "\xff.txt", strings.Repeat("a/", maxWorkspacePathDepth) + "x.txt",
 		strings.Repeat("x", 256) + ".txt", strings.Repeat("abcdefg/", 64) + "x.txt"}

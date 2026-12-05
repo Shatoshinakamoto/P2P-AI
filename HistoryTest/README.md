@@ -154,6 +154,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-12-05 14:34:53 | gateway | `3f67e96` | pass | [Gateway go vet + full suite after the route.climbed event fix (NR-5)](runs/2026-12-05_143453Z_gateway_3f67e96/RUN.md) |
 | 2026-12-05 14:32:07 | gateway | `f9408e9` | fail | [Gateway suite + go vet after NR-5 (until-solved / ladder-bounce on agent runs)](runs/2026-12-05_143207Z_gateway_f9408e9/RUN.md) |
+| 2026-12-05 14:31:30 | security-scan | `7521cce` | partial | [Full dependency, secret and hidden-character scan (security audit 2026-12-05)](runs/2026-12-05_143130Z_security-scan_7521cce/RUN.md) |
+| 2026-12-05 14:30:49 | security-audit | `7521cce` | pass | [Tests for the 2026-12-05 security audit fixes](runs/2026-12-05_143049Z_security-audit_7521cce/RUN.md) |
 | 2026-12-05 14:29:01 | gateway | `7a50405` | pass | [syncfabric package tests (NR-11): HLC, CRDT convergence fuzz, Merkle diff, signed envelopes](runs/2026-12-05_142901Z_gateway_7a50405/RUN.md) |
 | 2026-12-05 14:24:38 | gateway | `37f62c3` | pass | [govulncheck symbol scan of the gateway module after NR-1..NR-4](runs/2026-12-05_142438Z_gateway_37f62c3/RUN.md) |
 | 2026-12-05 14:23:55 | node-go | `37f62c3` | pass | [Go node full suite with the engines capability list (NR-1)](runs/2026-12-05_142355Z_node-go_37f62c3/RUN.md) |

@@ -1,0 +1,12 @@
+DOCUMENTATION.md 1 [(58354, 'BOM')]
+P2P-AI-Gateways/Go/internal/gateway/missions_autopilot_test.go 1 [(91, 'RLO')]
+P2P-AI-Gateways/Go/internal/gateway/missions_test.go 1 [(484, 'RLO')]
+P2P-AI-Gateways/Go/internal/gateway/projects_api_test.go 1 [(194, 'RLO')]
+P2P-AI-Nodes/Go/internal/node/activity_test.go 2 [(78, 'RLO'), (88, 'RLO')]
+P2P-AI-Nodes/Go/internal/node/file_history_test.go 1 [(116, 'RLO')]
+P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/test/fuzz.test.mjs 1 [(119, 'BOM')]
+P2P-AI-Web/TypeScript/src/lib/proposals-md.ts 1 [(9, 'RLO')]
+P2P-AI-Web/TypeScript/tests/unit/proposals-md.test.ts 2 [(20, 'RLO'), (24, 'RLO')]
+decentralized/gateway/tests/missions.test.ts 1 [(229, 'RLO')]
+site/reference/specs/gateway-spec.html 1 [(49, 'BOM')]
+TOTAL_FILES_WITH_HITS 11
