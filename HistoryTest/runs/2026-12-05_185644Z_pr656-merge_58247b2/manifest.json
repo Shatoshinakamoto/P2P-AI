@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c85078e544bffe235b7a863ff6246e889ac75e053b4a9103626f9f3f1f3c3f94",
+   "size": 1982
+  },
+  "command.txt": {
+   "sha256": "d9951b6658050635947e19176d3ea09ad0d5f832484b56a6e284916414ed8b10",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "7516e9e0ad7f130df6b6c655abc3f90b531348eb0629e79f566f381101b1e1ab",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "9f859cc392591bcbf542f35226c7bee0170e3f5c216306eedbc400b192e7c86f",
+   "size": 1921
+  },
+  "projects/input/verify_656.sh": {
+   "sha256": "3df6fc3a9d99bc8fa9e4bfefdc62b428d75dd2047e57857f799c37e82d951e18",
+   "size": 885
+  },
+  "projects/input/verify_deps.sh": {
+   "sha256": "e77bb84420733dde1b899e2521fbb4d2f26ddc563d8e6ef7e6f33e12a36af717",
+   "size": 1194
+  },
+  "results/summary.txt": {
+   "sha256": "3398f518f83ff34db807029d751ac24b37cff11d3b30014131e85c66c0c38357",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "09b74755418c5e50213063ce3f8e0c160216c45900a12ac7a5b544163cb4de60",
+  "run_id": "2026-12-05_185231Z_deps-bump_3c8a238"
+ },
+ "run": {
+  "area": "pr656-merge",
+  "branch_or_pr": "PR 656",
+  "collected_utc": "",
+  "commit": "58247b29cd0497039cfd7d3b323eedf52320c09a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T18:56:44Z",
+  "dirty": false,
+  "duration_s": 78.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_185644Z_pr656-merge_58247b2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Merge ready open pull requests",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 656 after merging main 98f2c75b: Go node vet+tests, script tests, config parse",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

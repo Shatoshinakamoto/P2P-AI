@@ -1,0 +1,11 @@
+id: 2026-12-05_185644Z_pr656-merge_58247b2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 78.3
+commit: 58247b29cd0497039cfd7d3b323eedf52320c09a
+machine: cloud

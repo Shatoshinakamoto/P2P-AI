@@ -1587,3 +1587,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_152441Z_security-scan_3a59857,2026-12-05T15:24:41Z,security-scan,3a59857,,cloud container,partial,,,,RS-5 full-history secret scan of public P2P-AI and P2P-AI-IDE
 2026-12-05_182636Z_local-ci_93257f2,2026-12-05T18:26:36Z,local-ci,93257f2,PR 656,user PC (Windows),fail,,,,PC local-ci desktop on PR 656 head 93257f2c
 2026-12-05_185231Z_deps-bump_3c8a238,2026-12-05T18:52:31Z,deps-bump,3c8a238,PR 650+651+652,cloud container,pass,,,,"Dependabot PRs 650-652 merged onto main ab8b4063: pins, hashes, QUIC tests, pip-audit"
+2026-12-05_185644Z_pr656-merge_58247b2,2026-12-05T18:56:44Z,pr656-merge,58247b2,PR 656,cloud container,pass,7,0,0,"PR 656 after merging main 98f2c75b: Go node vet+tests, script tests, config parse"

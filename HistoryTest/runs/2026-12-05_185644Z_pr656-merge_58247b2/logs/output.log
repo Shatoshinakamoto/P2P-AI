@@ -1,0 +1,35 @@
+== go vet + test (P2P-AI-Nodes/Go)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/builtin	0.025s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pcompose	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	0.025s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	10.025s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.028s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pshard	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psplit	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.046s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	0.695s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	44.111s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	21.498s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.527s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/shard	10.004s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/splitlocal	0.046s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	3.004s
+== python script tests
+-- scripts/test_local_ci.py
+.........................                           [100%]
+25 passed, 21 subtests passed in 19.02s
+-- scripts/test_node_entrypoint.py
+............s...................                                         [100%]
+31 passed, 1 skipped in 4.95s
+-- scripts/test_volunteer_upstreams.py (unittest runner; its mixin classes are not pytest-collectable)
+Ran 7 tests in 7.953s
+
+OK
+== bash syntax
+ok
+== json/yaml parse
+ok
