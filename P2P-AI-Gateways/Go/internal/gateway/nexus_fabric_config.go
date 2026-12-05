@@ -35,6 +35,9 @@ type FabricConfig struct {
 	MaxShards int
 	// RebalanceSec (60..86400, default 900): how often uneven shards of one pool are evened out.
 	RebalanceSec float64
+	// InventorySync (off|on, default off; GATEWAY_FABRIC_INVENTORY_SYNC): NR-11 L1 inventory digests on the
+	// federation link (federation_inventory.go). Both the hub and the member must turn it on.
+	InventorySync string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -76,6 +79,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.MergeAfterSec = numv("CLUSTER_MERGE_AFTER", f.MergeAfterSec)
 	f.MaxShards = intv("CLUSTER_MAX_SHARDS", f.MaxShards)
 	f.RebalanceSec = numv("CLUSTER_REBALANCE_SEC", f.RebalanceSec)
+	f.InventorySync = strings.ToLower(strings.TrimSpace(g("FABRIC_INVENTORY_SYNC", "off")))
 	return f, firstErr
 }
 
@@ -86,6 +90,11 @@ func (f FabricConfig) validate() error {
 	case "", "off", "auto":
 	default:
 		return errors.New("GATEWAY_ENGINE_ROUTING must be off or auto")
+	}
+	switch f.InventorySync {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_FABRIC_INVENTORY_SYNC must be off or on")
 	}
 	switch f.AutoClusters {
 	case "", "off":
@@ -112,6 +121,9 @@ func (f FabricConfig) validate() error {
 	}
 	return nil
 }
+
+// inventorySyncOn reports whether GATEWAY_FABRIC_INVENTORY_SYNC=on.
+func (f FabricConfig) inventorySyncOn() bool { return f.InventorySync == "on" }
 
 // engineRoutingOn reports whether GATEWAY_ENGINE_ROUTING=auto.
 func (f FabricConfig) engineRoutingOn() bool { return f.EngineRouting == "auto" }

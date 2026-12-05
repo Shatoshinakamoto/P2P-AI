@@ -261,6 +261,8 @@ type hubLink struct {
 	// announcement, and the revocations waiting for its next heartbeat.
 	acctSent bool
 	acctRevs []acctRev
+	// NR-11 (federation_inventory.go): the inventory accepted with its digest in this session.
+	inv *hubInventory
 }
 
 // hubPending is a hello waiting for its auth signature.
@@ -643,7 +645,8 @@ func (h *fedHub) hello(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	if h.acct != nil {
 		features = append(features, fedAccountsFeature) // phase A2b: this hub announces an account service
 	}
-	features = h.hubShardFeatures(features) // NR-6 part 2: shards_v1 when this hub runs automatic clusters
+	features = h.hubInventoryFeatures(features) // NR-11: inventory_v1 when GATEWAY_FABRIC_INVENTORY_SYNC=on
+	features = h.hubShardFeatures(features)     // NR-6 part 2: shards_v1 when this hub runs automatic clusters
 	send(w, 200, Map{"hub_id": h.hubID, "server_nonce_hex": hex.EncodeToString(sn), "features": features}, nil)
 	return nil
 }
@@ -787,7 +790,19 @@ func (h *fedHub) heartbeat(w http.ResponseWriter, r *http.Request, ip string) *a
 	if e != nil {
 		return e
 	}
+	// NR-11 (federation_inventory.go): digest-only records are expanded before the strict parser.
+	reusedRoot := unchangedRoot(b)
+	sentRoot, ie := h.inventoryExpand(l, b)
+	if ie != nil {
+		h.audit("capacity_refused", l.memberID, nil)
+		return ie
+	}
 	c, okRec := parseHubCapacity(b["capacity"])
+	invRoot, ie2 := "", (*apiErr)(nil)
+	if okRec && len(b) == 1 {
+		invRoot, ie2 = h.inventoryCommit(l, b, sentRoot, reusedRoot)
+		okRec = ie2 == nil
+	}
 	if !okRec || len(b) != 1 {
 		h.mu.Lock()
 		h.statsLocked(l.memberID).InvalidRecords++
@@ -817,7 +832,11 @@ func (h *fedHub) heartbeat(w http.ResponseWriter, r *http.Request, ip string) *a
 	if cmds == nil {
 		cmds = []Map{}
 	}
-	send(w, 200, Map{"commands": cmds}, nil)
+	ans := Map{"commands": cmds}
+	if invRoot != "" {
+		ans["inventory_root"] = invRoot // NR-11: the member may send only the digest next time
+	}
+	send(w, 200, ans, nil)
 	return nil
 }
 
@@ -1761,6 +1780,9 @@ func (h *fedHub) listMembers() Map {
 					"quota_remaining_tokens": c.quota, "min_node_trust": c.minNode.String(), "usage_unavailable": c.usageUnavailable}
 				if c.shards != nil {
 					e["capacity"].(Map)["shards"] = shardAdvertViews(c.shards)
+				}
+				if iv := l.inventoryViewLocked(); iv != nil {
+					e["inventory_sync"] = iv
 				}
 			}
 		}

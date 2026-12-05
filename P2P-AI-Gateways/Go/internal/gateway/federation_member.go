@@ -471,6 +471,8 @@ type fedMember struct {
 	// hub said it does not relay records (not asked again until the member joins anew).
 	expNext       time.Time
 	expOffSession string
+	// NR-11 inventory digests (federation_inventory.go).
+	inv memberInventory
 }
 
 // newFedMember loads the federation secrets and builds the hub client. The link starts with
@@ -717,6 +719,7 @@ func (m *fedMember) connect(ctx context.Context) error {
 	m.hubNested = slices.Contains(hello.Features, fedNestedFeature)
 	m.hubTrace = slices.Contains(hello.Features, fedTraceFeature)
 	m.hubShards = slices.Contains(hello.Features, fedShardsFeature)
+	m.noteInventoryHello(hello.Features) // NR-11 (federation_inventory.go)
 	m.hubAccounts = slices.Contains(hello.Features, fedAccountsFeature)
 	m.mu.Unlock()
 	m.audit("joined", "", "", Map{"hub_id": hello.HubID, "member_id": m.memberID})
@@ -732,7 +735,12 @@ func (m *fedMember) heartbeat(ctx context.Context) error {
 		return errFedSession
 	}
 	rec := m.capacity()
-	st, data, err := m.call(ctx, "/v1/member/heartbeat", tok, Map{"capacity": rec}, fedMaxHeartbeatAnswer)
+	wire, invRoot := m.inventoryWire(rec) // NR-11: only a digest when the inventory is unchanged
+	st, data, err := m.call(ctx, "/v1/member/heartbeat", tok, Map{"capacity": wire}, fedMaxHeartbeatAnswer)
+	if err == nil && m.inventoryResync(st, data) {
+		wire, invRoot = m.inventoryWire(rec) // the hub lost the inventory: send it in full, once
+		st, data, err = m.call(ctx, "/v1/member/heartbeat", tok, Map{"capacity": wire}, fedMaxHeartbeatAnswer)
+	}
 	if err != nil {
 		return err
 	}
@@ -753,6 +761,7 @@ func (m *fedMember) heartbeat(ctx context.Context) error {
 	m.mu.Lock()
 	m.lastHeartbeat, m.lastCapacity = m.now(), rec
 	m.mu.Unlock()
+	m.inventoryAnswer(data, invRoot)
 	m.shareExperience(ctx, tok) // opt-in; at most one small call every ten minutes (experience_share.go)
 	for i, raw := range hb.Commands {
 		if i >= fedCommandsPerHeartbeat {
@@ -1382,6 +1391,9 @@ func (m *fedMember) status() Map {
 	}
 	if m.state == "left" {
 		out["left_at"] = m.leftAt.UTC().Format(time.RFC3339)
+	}
+	if iv := m.inventoryStatusLocked(); iv != nil {
+		out["inventory_sync"] = iv
 	}
 	usage := Map{"prompt_tokens": p, "completion_tokens": c, "requests": req}
 	if err != nil {
