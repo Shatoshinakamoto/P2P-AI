@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2c18d9dce807135bef1f4407df4a8abf7a7fd27b5bd474374f325e91e6514738",
+   "size": 1515
+  },
+  "command.txt": {
+   "sha256": "be4f53cfb03ce4c5d2bf6d38cac0f248b051c2398622e101a69a42760806d573",
+   "size": 68
+  },
+  "environment.md": {
+   "sha256": "97c8a1d9a34f714baee0470232f29aff02153c9026830a268cb9c44f901e4b67",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/pc-d70c.log": {
+   "sha256": "6fc06b04f227bb5aef1d07fc95f3316697d6bc5c81d6181046caa2b0c61713d0",
+   "size": 799
+  },
+  "results/summary.txt": {
+   "sha256": "9bb6fce16087a47fb0233f53432ffb6a0c535606fbd2ff4a588ce898dbc221eb",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4d77d701d01162be7f00a97440aa85fb53a72ff576be808bc6bb98f7e0d22488",
+  "run_id": "2026-12-05_200400Z_gateway_717cc2f"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "PR 656 (merged)",
+  "collected_utc": "",
+  "commit": "d70c848f",
+  "count_unit": "",
+  "date_utc": "2026-12-05T20:17:34Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_201734Z_local-ci_d70c848",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci on PR 656 head d70c848f (all failures are timeouts)",
+  "verdict": "invalid",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

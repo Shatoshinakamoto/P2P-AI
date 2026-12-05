@@ -1606,3 +1606,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_195901Z_node-rust_50c0b20,2026-12-05T19:59:01Z,node-rust,50c0b20,,cloud container,pass,,,,NR-9: Rust node advertises engines
 2026-12-05_195923Z_node-cpp_50c0b20,2026-12-05T19:59:23Z,node-cpp,50c0b20,,cloud container,invalid,,,,INVALID (The C++ build never compiled: the cloud container's network policy answers 403 for the pinned nlohmann/json source archive on github.com (CMake FetchContent). It says nothing about the code;
 2026-12-05_200400Z_gateway_717cc2f,2026-12-05T20:04:00Z,gateway,717cc2f,,cloud container,pass,8,0,2,"NR-10 part 1: foreman run grants, full gateway suite and go vet"
+2026-12-05_201734Z_local-ci_d70c848,2026-12-05T20:17:34Z,local-ci,d70c848,PR 656 (merged),user PC (Windows),invalid,,,,PC local-ci on PR 656 head d70c848f (all failures are timeouts)
