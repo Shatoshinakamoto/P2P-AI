@@ -3,13 +3,13 @@ Index: docs/roadmap/UNIVERSAL-ROADMAP.md; generator: scripts/universal_roadmap_i
 Source documents: 31; problems: 0
 
 ENTRIES_TOTAL = 853
-DONE = 494
+DONE = 496
 PARTIAL = 170
-OPEN = 155
+OPEN = 153
 DEFERRED = 2
 UNMARKED = 32
-NOT_DONE = 359
-DONE_PERCENT_OF_ENTRIES = 57.9
+NOT_DONE = 357
+DONE_PERCENT_OF_ENTRIES = 58.1
 CHECKBOX_ENTRIES = 538
 TABLE_STATUS_ROWS = 315
 
@@ -30,7 +30,7 @@ Owner goals 2026-12-05: total=30; done=3; partial=19; open=7; deferred=1; unmark
 Release: total=25; done=13; partial=11; open=0; deferred=0; unmarked=1
 Requirements: total=54; done=29; partial=22; open=1; deferred=0; unmarked=2
 Restructure: total=28; done=15; partial=3; open=8; deferred=0; unmarked=2
-Security: total=62; done=36; partial=8; open=15; deferred=0; unmarked=3
+Security: total=62; done=38; partial=8; open=13; deferred=0; unmarked=3
 Test ladder and release gates: total=242; done=162; partial=50; open=30; deferred=0; unmarked=0
 Test plans: total=3; done=1; partial=0; open=0; deferred=0; unmarked=2
 
@@ -62,7 +62,7 @@ docs/release-variants.md: total=13; done=12; partial=0; open=0; deferred=0; unma
 docs/restructure/NEXUS-NODES-RESTRUCTURE.md: total=28; done=15; partial=3; open=8; deferred=0; unmarked=2
 docs/roadmap/OWNER-GOALS-2026-12-05.md: total=30; done=3; partial=19; open=7; deferred=1; unmarked=0
 docs/security-model.md: total=10; done=3; partial=3; open=1; deferred=0; unmarked=3
-docs/security/audit-2026-12-05.md: total=26; done=16; partial=0; open=10; deferred=0; unmarked=0
-docs/security/history-scan-2026-12-05.md: total=10; done=6; partial=0; open=4; deferred=0; unmarked=0
+docs/security/audit-2026-12-05.md: total=26; done=17; partial=0; open=9; deferred=0; unmarked=0
+docs/security/history-scan-2026-12-05.md: total=10; done=7; partial=0; open=3; deferred=0; unmarked=0
 docs/testing/two-host-tls-test-plan.md: total=3; done=1; partial=0; open=0; deferred=0; unmarked=2
 docs/universal-architecture.md: total=4; done=0; partial=3; open=0; deferred=1; unmarked=0

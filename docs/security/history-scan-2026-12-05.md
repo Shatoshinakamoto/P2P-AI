@@ -23,7 +23,7 @@ written here or in the archived run. Evidence: [`HistoryTest/runs/2026-12-05_152
 ## Open findings
 
 - [ ] HS-02 Confirm the 2026-11-10 federation test hubs were throwaway; rotate any hub that reused those keys
-- [ ] HS-03 Decide on `P2P-AI-Private-main.zip` (same as AUD-P2P-06)
+- [x] HS-03 Decide on `P2P-AI-Private-main.zip` (same as AUD-P2P-06)
 - [x] HS-01 Dev `.env` keys of 2026-11-03 rotated (2026-11-17)
 - [x] HS-04 / HS-05 / HS-06 triaged as false positives
 

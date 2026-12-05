@@ -1,3 +1,12 @@
+## 2026-12-05 — Private master gateway zip removed from public main (AUD-P2P-06, HS-03)
+- **Type:** hardening (accepted risk for history)
+- **CVE / CWE / advisory:** CWE-200, CWE-540 (none assigned)
+- **Severity:** High for confidentiality of private code; no secrets inside. No CVSS. KEV no
+- **Affected:** `P2P-AI-Private-main.zip` (added bcbec64c)
+- **What changed:** file deleted from `main` by the maintainer's choice; history kept (rewrite declined), so earlier clones still hold it.
+- **Why it is secure now:** new checkouts and releases no longer ship private code (NIST AC-21, SC-28); residual exposure accepted.
+- **Verification:** `git ls-files P2P-AI-Private-main.zip` prints nothing on `main`.
+
 ## 2026-12-05 — RS-5 full-history secret scan of the public repositories
 - **Type:** accepted risk (HS-01 rotated earlier) + open item (HS-02)
 - **CVE / CWE / advisory:** CWE-312, CWE-540, CWE-798 (none assigned)

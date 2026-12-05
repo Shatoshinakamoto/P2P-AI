@@ -1,4 +1,10 @@
 <<<<<<< HEAD
+## 2026-12-05 - Private master gateway zip removed from the public repo (AUD-P2P-06)
+
+### Removed
+- `P2P-AI-Private-main.zip` (private master gateway source, no secrets) deleted from `main` at the maintainer's
+  decision. It remains in git history (commit bcbec64c); no history rewrite was chosen. The code lives in P2P-AI-Private.
+
 ## 2026-12-05 - RS-5 full-history secret scan; stale token-cap items ticked
 
 ### Added

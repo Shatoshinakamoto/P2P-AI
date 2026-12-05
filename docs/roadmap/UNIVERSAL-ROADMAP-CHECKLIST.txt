@@ -824,7 +824,7 @@ Format: [state] source:line (kind) text
 [ ] docs/security/audit-2026-12-05.md:46 (table) AUD-P2P-11 | Info | —
 [x] docs/security/audit-2026-12-05.md:47 (table) AUD-P2P-12 | Low | CWE-770
 [x] docs/security/audit-2026-12-05.md:48 (table) AUD-P2P-13 | Low | CWE-770
-[ ] docs/security/audit-2026-12-05.md:60 (checkbox) AUD-P2P-06 Decide what to do with `P2P-AI-Private-main.zip` in this public repository (maintainer)
+[x] docs/security/audit-2026-12-05.md:60 (checkbox) AUD-P2P-06 Decide what to do with `P2P-AI-Private-main.zip` in this public repository (maintainer)
 [ ] docs/security/audit-2026-12-05.md:61 (checkbox) AUD-P2P-07 Bump the Codex tag in `winbox-codex` when upstream ships hickory ≥ 0.26.2; rerun PC sandbox tests
 [ ] docs/security/audit-2026-12-05.md:62 (checkbox) AUD-P2P-03 Re-check zod 4 compatibility of the upstream Desktop Commander server on its next release
 [ ] docs/security/audit-2026-12-05.md:63 (checkbox) AUD-P2P-08 Update Tauri when its Linux stack drops the unsound glib 0.18
@@ -844,7 +844,7 @@ Format: [state] source:line (kind) text
 [x] docs/security/history-scan-2026-12-05.md:20 (table) HS-05 | P2P-AI | 60+ hits in `*_test.go`, `tests/`, `test_*.py`, fixtures, docs examples and the generated `DOCUMENTATION.md`
 [x] docs/security/history-scan-2026-12-05.md:21 (table) HS-06 | P2P-AI-IDE | 9 hits in `core/tests/vectors`, `vscode-extension/tests`, `core/src/store.rs`
 [ ] docs/security/history-scan-2026-12-05.md:25 (checkbox) HS-02 Confirm the 2026-11-10 federation test hubs were throwaway; rotate any hub that reused those keys
-[ ] docs/security/history-scan-2026-12-05.md:26 (checkbox) HS-03 Decide on `P2P-AI-Private-main.zip` (same as AUD-P2P-06)
+[x] docs/security/history-scan-2026-12-05.md:26 (checkbox) HS-03 Decide on `P2P-AI-Private-main.zip` (same as AUD-P2P-06)
 [x] docs/security/history-scan-2026-12-05.md:27 (checkbox) HS-01 Dev `.env` keys of 2026-11-03 rotated (2026-11-17)
 [x] docs/security/history-scan-2026-12-05.md:28 (checkbox) HS-04 / HS-05 / HS-06 triaged as false positives
 [x] docs/testing/two-host-tls-test-plan.md:14 (table) 1 | One Linux host, two Compose projects; the node reaches the gateway only through its published port on the Docker bridge address | Test CA plus pin

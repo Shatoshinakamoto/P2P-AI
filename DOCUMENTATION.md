@@ -71622,7 +71622,7 @@ G-24 licences) carry their threat models in the pages they link to (NIST SP 800-
 | G-08 | Develop and debug inside the multi-OS (Windows + Linux) Docker environment with one shared project store | P2P-AI [platform-roadmap](docs/platform-roadmap.md), [restructure/docker-consolidation](docs/restructure/docker-consolidation.md) | Platform phases 0-7 | Partial |
 | G-09 | Load balancing on one volunteer: hard work to the NEXUS lane, light work to the Ollama lane | P2P-AI brainstorm 04 | D14, NX-2, NR-2, NR-7 | Partial: heaviness routing built behind `GATEWAY_ENGINE_ROUTING=auto` (NR-2); dual-engine memory ledger next (NR-7); owned by the restructure thread ([NEXUS-NODES-RESTRUCTURE](docs/restructure/NEXUS-NODES-RESTRUCTURE.md)) |
 | G-10 | Automatic gateway clustering by configured counts (N Ollama, M NEXUS, or N total) with new clusters as volunteers join | P2P-AI [brainstorm 05](docs/brainstorm/05-auto-clustering.md) | D17, ADR-042, NR-4, NR-6 | Partial: `GATEWAY_AUTO_CLUSTERS=engine` / `total` built (NR-4); routing by shard next (NR-6); owned by the restructure thread |
-| G-11 | Move the master gateway and its frontend to P2P-AI-Private; keep P2P-AI as the public release; admin scope over opted-in gateways | P2P-AI [brainstorm 06](docs/brainstorm/06-repo-split-private-master.md); P2P-AI-Private `docs/roadmap/` | ADR-032, PRV-* | Partial: master gateway in P2P-AI-Private; private zip still in public repo (AUD-P2P-06) |
+| G-11 | Move the master gateway and its frontend to P2P-AI-Private; keep P2P-AI as the public release; admin scope over opted-in gateways | P2P-AI [brainstorm 06](docs/brainstorm/06-repo-split-private-master.md); P2P-AI-Private `docs/roadmap/` | ADR-032, PRV-* | Partial: master gateway in P2P-AI-Private; private zip removed from `main` 2026-12-05 by the maintainer's decision (AUD-P2P-06; still in git history) |
 | G-12 | Fork the finished P2P-AI-IDE into P2P-AI-Private for autopilot and auto-improve with the master gateway | P2P-AI brainstorm 06; P2P-AI-Private roadmap | PRV-12 | Deferred: only after the IDE is finished and the maintainer decides |
 | G-13 | Tool-only nodes (sandbox, no model) orchestrated with model-only nodes | P2P-AI [brainstorm 07](docs/brainstorm/07-tool-only-nodes-and-sync.md) | D18, ADR-043, NR-10 | Partial: roles models/tools/both, tool host selection and signed workspace sync built (ADR-037); tools node as run orchestrator next (NR-10) |
 | G-14 | Built-in synchronisation in clusters, dev orchestration, gateways and federations | P2P-AI brainstorm 07 | D19, ADR-044, NR-11 | Partial: `internal/syncfabric` (HLC, CRDT boards, Merkle digests, signed envelopes) built; wiring to gateways and hubs next (NR-11) |
@@ -71694,7 +71694,7 @@ is left out on purpose, because it repeats every page.
 | [universal-architecture.md](docs/universal-architecture.md) | Design status | Universal architecture status |
 | [architecture.md](docs/architecture.md) | Design status | Architecture status table |
 | [security-model.md](docs/security-model.md) | Security | Security model status |
-| [SECURITY.md](docs/SECURITY.md) | Security | Security checklist |
+| [SECURITY.md](docs/SECURITY.md) | Contributor template | Per-change security checklist for contributors (a template, not project tasks) |
 | [security/audit-2026-12-05.md](docs/security/audit-2026-12-05.md) | Security | 2026-12-05 audit open findings |
 | [security/history-scan-2026-12-05.md](docs/security/history-scan-2026-12-05.md) | Security | RS-5 full-history secret scan findings |
 | [../P2P-AI-Distributed/CPP/docs/TODO.md](P2P-AI-Distributed/CPP/docs/TODO.md) | Distributed (sharded) runtime | C++ sharded runtime to-do |
@@ -71782,7 +71782,7 @@ build, so binary mode was used on freshly built binaries; this covers the same r
 
 ### 3. Open findings
 
-- [ ] AUD-P2P-06 Decide what to do with `P2P-AI-Private-main.zip` in this public repository (maintainer)
+- [x] AUD-P2P-06 Decide what to do with `P2P-AI-Private-main.zip` in this public repository (maintainer)
 - [ ] AUD-P2P-07 Bump the Codex tag in `winbox-codex` when upstream ships hickory ≥ 0.26.2; rerun PC sandbox tests
 - [ ] AUD-P2P-03 Re-check zod 4 compatibility of the upstream Desktop Commander server on its next release
 - [ ] AUD-P2P-08 Update Tauri when its Linux stack drops the unsound glib 0.18
@@ -71833,7 +71833,7 @@ written here or in the archived run. Evidence: [`HistoryTest/runs/2026-12-05_152
 ### Open findings
 
 - [ ] HS-02 Confirm the 2026-11-10 federation test hubs were throwaway; rotate any hub that reused those keys
-- [ ] HS-03 Decide on `P2P-AI-Private-main.zip` (same as AUD-P2P-06)
+- [x] HS-03 Decide on `P2P-AI-Private-main.zip` (same as AUD-P2P-06)
 - [x] HS-01 Dev `.env` keys of 2026-11-03 rotated (2026-11-17)
 - [x] HS-04 / HS-05 / HS-06 triaged as false positives
 
