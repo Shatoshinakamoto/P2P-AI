@@ -18242,6 +18242,18 @@ seconds folds into the smallest sibling with room (newest shards fold first); a 
 `Node.Cluster` (the tier) does not change, so tier routing is untouched; the shard is a separate label
 (`mid-nexus-public-2`).
 
+**Shard routing (NR-6).** An agent run's first model call fixes its home shard; later calls put that shard first
+inside each tier (`run_route.go`). The project the run works on remembers the home shard, and when its workspace copy
+is (re)started the gateway prefers, among peers that already passed every check, an idle node in the home shard,
+then an idle node in the *paired tools shard* (model shard number *i* of a trust class pairs with that class's tools
+shard number ((*i*−1) mod count), same tier first), then the least busy as before (`tools_pairing.go`). An idle peer
+always beats a busy one. Under `total` mode tools and model nodes share shards, so the home shard itself holds them.
+
+**Shards in federation adverts (NR-6).** A hub that runs automatic clusters adds `shards_v1` to its hello features; a
+member that also runs them adds `shards` to its capacity record: one entry per family, e.g.
+`{"tier":"mid","pool":"nexus","trust_class":"public","shards":2,"members":7,"free":1}`. The hub shows it under each
+member's `capacity` in `GET /v1/admin/federation/members`. It is a hint only; the hub does not route on it yet (NR-13).
+
 ### 3. How it is secure
 
 | Threat | Control | Reference |
@@ -18252,6 +18264,8 @@ seconds folds into the smallest sibling with room (newest shards fold first); a 
 | Mixing trust levels through auto-created shards | Trust class is part of the shard key | NIST AC-4 |
 | Unbounded shard creation, flapping | Shard cap per key (default 64), merge hysteresis, no moves of busy nodes | CWE-770, NIST SC-5 |
 | A client widens its routing | Policies and routes only narrow or reorder the planned set; tier names and engine words allow-listed; 256-byte, 8-step cap | NIST AC-4, CWE-20 |
+| A pairing places a copy on a node that should not get it | Pairing ranks only peers that already passed approval, trust, OS, backend, size and origin checks inside `startSync`; trust class is part of both shard keys | NIST AC-4 |
+| Shard adverts leak member topology or attack the hub | Members send per-family counts only (no node names, ids or addresses); the hub allow-lists keys, pools, trust classes and the tier pattern, bounds counts and entries (64), refuses the whole record on any fault, and never derives trust, entries or quota from it; sent only after both sides opt in | NIST AC-21, SC-7, CWE-200, CWE-20, CWE-770 |
 | Double counting a dual-engine host | `mixed` pool counts the host once; the per-device ledger (NX-3) is the next step | CWE-400 |
 
 Standards applied: NIST SP 800-218 PW.1/PW.5/PW.8, SP 800-53 AC-4, AC-6, SC-5, SI-10; OWASP ASVS V5.1; CWE Top 25
@@ -18278,7 +18292,7 @@ beyond the existing module set (`govulncheck -scan symbol ./...`).
 * Engine routing covers plain chat requests and, from NR-5, agent runs (headers on the run-start request:
   policies, climb/custom routes, and the run-only `until-solved[:tiers]` / `ladder-bounce[:tiers]`, `run_route.go`).
   Runs started by Autopilot missions carry no headers and keep ADR-038's tool-run preference.
-* Shard routing: agent runs stick to a home shard (NR-6, `run_route.go`, auto clusters on); plain chat requests and tools-node pairing do not use shards yet.
+* Shard routing: agent runs stick to a home shard and project copies pair with it (NR-6, auto clusters on); plain chat requests do not use shards. Pairing learns a project's home from its runs, so a project's first copy (before any run) is placed by load only. Hubs show member shards but do not route on them yet (NR-13).
 * The heaviness weights are starting points; they must be tuned on a replayed trace (NR-14) before `auto` becomes a
   recommended default.
 * `nexus-native` / `nexus-swarm` lanes are accepted from nodes, but the Go node does not send them before ADR-038 E4
@@ -18302,6 +18316,9 @@ beyond the existing module set (`govulncheck -scan symbol ./...`).
   `engine_lanes_test.go`; full gateway and node module suites. Archived runs: `HistoryTest/runs/2026-12-05_142122Z_gateway_37f62c3` (gateway, pass),
   `HistoryTest/runs/2026-12-05_142355Z_node-go_37f62c3` (Go node, pass), `HistoryTest/runs/2026-12-05_142438Z_gateway_37f62c3`
   (govulncheck, no vulnerabilities found).
+* NR-6 part 2 (`tools_pairing_test.go`: pairing spread and trust class, rank and idle-first order, run → project
+  home and bounds, aggregate-only adverts, 15 hostile advert shapes, hub/member negotiation in all three on/off
+  combinations): `HistoryTest/runs/2026-12-05_145308Z_gateway_267c79b` (full gateway suite and `go vet`, pass).
 
 
 <!-- source: docs/features/everything-bundle.md -->
@@ -71266,7 +71283,7 @@ as equal to the Ollama original without the gateway's own parity list (ADR-038 E
 |---|---|---|---|
 | 1 | Advertise NEXUS models distinctly from Ollama models | **Built 2026-12-05 (NR-1)**: nodes send an `engines` list (`ollama`, `nexus-proxy`, `nexus-native`, `nexus-swarm`); the gateway keeps it per node and shows `engine_lanes` and `engine_pool` in the admin status. The Go node sends `ollama` and, with the proxy, `nexus-proxy`. | `P2P-AI-Gateways/Go/internal/gateway/engine_lanes.go`, `P2P-AI-Nodes/Go/internal/node/engine_lanes.go`, [feature page](docs/features/engine-routing-and-auto-clusters.md) |
 | 2 | Heavy work to NEXUS, light work to Ollama, also on one dual-engine volunteer | **Built 2026-12-05 (NR-2)** for chat requests, behind `GATEWAY_ENGINE_ROUTING=auto`: heaviness score, reorder inside each tier, hysteresis band. Dual-engine memory ledger (NX-3) is **next (NR-7)**. | `engine_routing.go`; design [brainstorm/04](docs/brainstorm/04-nexus-integration-and-engine-routing.md) NX-2/NX-3 |
-| 3 | Gateway auto-clustering by counts of each kind, new clusters as volunteers join | **Built 2026-12-05 (NR-4)**: `GATEWAY_AUTO_CLUSTERS=engine|total`, shard sizes per pool, trust class in the key, shard cap, merge with hysteresis, even-out rebalance, admin status `shards`. Routing by shard (stickiness, pairing) is **next (NR-6)**. | `autocluster.go`; design [brainstorm/05](docs/brainstorm/05-auto-clustering.md) |
+| 3 | Gateway auto-clustering by counts of each kind, new clusters as volunteers join | **Built 2026-12-05 (NR-4)**: `GATEWAY_AUTO_CLUSTERS=engine|total`, shard sizes per pool, trust class in the key, shard cap, merge with hysteresis, even-out rebalance, admin status `shards`. Routing by shard is **built (NR-6, 2026-12-05)**: run stickiness, tools-node pairing, shards in federation adverts. | `autocluster.go`; design [brainstorm/05](docs/brainstorm/05-auto-clustering.md) |
 | 4 | Routing modes: NEXUS (with/without slices), proxy, Ollama, mixes | **Built 2026-12-05 (NR-2)**: header `X-P2P-Engine-Policy: auto | ollama | nexus | nexus-proxy | nexus-native | nexus-slice | mixed`. Native and slice lanes route only once nodes advertise them (Go node: after ADR-038 E4, **NR-8**). | `engine_routing.go` |
 | 5 | Tier ladder up and down, custom routes | **Built 2026-12-05 (NR-3)**: header `X-P2P-Route: climb-up | climb-down | custom:STEP,...` (STEP = tier, tier/engine or */engine). | `route_ladder.go` |
 | 6 | Until-solved, repetitive ladder up/down | **Built 2026-12-05 (NR-5)** for agent runs (they have tests that say "solved"): `X-P2P-Route: until-solved[:tiers]` climbs a rung after 2 failing test results in a row; `ladder-bounce[:tiers]` also climbs down after a pass. Engine policy applies to every model call of the run. Not offered on plain chat (no check says "solved"). | `run_route.go`, section 3 |
@@ -71290,7 +71307,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-3 | Routing modes for chat: `X-P2P-Route` climb-up, climb-down, custom | **done 2026-12-05** |
 | NR-4 | Automatic clusters (labels, merges, rebalance, status) | **done 2026-12-05** |
 | NR-5 | Agent runs: engine policy + route on runs; **until-solved** escalation; **ladder-bounce** down after a pass | **done 2026-12-05** |
-| NR-6 | Shard-aware routing: **run stickiness done 2026-12-05** (a run's first model call fixes a home shard; later calls prefer it inside each tier); tools-node pairing in the same shard and shards in federation adverts next | partly done |
+| NR-6 | Shard-aware routing: **run stickiness done 2026-12-05** (a run's first model call fixes a home shard; later calls prefer it inside each tier); **tools-node pairing done 2026-12-05** (`tools_pairing.go`: a project's workspace copy prefers, among already-allowed idle peers, a node in its run's home shard, then the tools shard paired with it); **shards in federation adverts done 2026-12-05** (`federation_shards.go`: per-family counts only, `shards_v1` hello feature, strict hub parser, admin view). Hub-side routing on member shards is left to NR-13 | done |
 | NR-7 | Dual-engine memory ledger per device and slot split (NX-3) | next (PC) |
 | NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field | next (PC) |
 | NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes (they fall back to `ollama` today) | next |

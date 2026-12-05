@@ -1,3 +1,16 @@
+## 2026-12-05 - Tools nodes paired by shard; shards in federation adverts (NR-6, part 2)
+
+### Added
+- `tools_pairing.go`: with `GATEWAY_AUTO_CLUSTERS` on, a project remembers its agent run's home shard; its workspace
+  copy then prefers an idle allowed node in that shard, then in the paired tools shard (ordering only).
+- `federation_shards.go`: hello feature `shards_v1` and optional capacity field `shards` (per-family counts, no node
+  names); strict hub parser; shown per member in `GET /v1/admin/federation/members`.
+- Tests `tools_pairing_test.go`. Run: `HistoryTest/runs/2026-12-05_145308Z_gateway_267c79b` (pass).
+
+### Fixed
+- `defaultFabric()` had `SizeMixed: 0`, so a config built in code with automatic clusters on failed validation; it is
+  now 8 (equal to the NEXUS size, as when read from the environment).
+
 ## 2026-12-05 - Agent runs stick to their home shard (NR-6, part 1)
 
 ### Added

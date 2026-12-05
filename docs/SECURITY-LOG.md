@@ -1,3 +1,13 @@
+## 2026-12-05 — Tools-node pairing by shard and federation shard adverts (NR-6 part 2)
+
+- **Type:** hardening (new opt-in feature built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-770
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{tools_pairing.go,federation_shards.go}`, one-line hooks in `node_workspace.go`, `run_route.go`, `agent_runs_api.go`, `federation_member.go`, `federation_hub.go`
+- **What changed:** workspace copies prefer peers in or paired with the run's home shard; members can advertise shard counts to hubs that opt in.
+- **Why it is secure now:** pairing only orders peers that already passed every placement check (NIST AC-4); trust class is in every shard key; bounded run/project maps with TTL (CWE-770); adverts carry aggregates only (NIST AC-21, CWE-200), are negotiated so older hubs never see the field, and are parsed with a strict allow-list that refuses the whole record on any fault (CWE-20); the hub derives no trust, entries or quota from them (NIST AC-6).
+- **Verification:** `go vet ./...` and `go test ./... -count=1` in `P2P-AI-Gateways/Go`, pass; hostile advert tests. HistoryTest run: `HistoryTest/runs/2026-12-05_145308Z_gateway_267c79b`.
+
 ## 2026-12-05 — Project licence auto-detect and per-project licence blocks (LIC-8, LIC-9) + project PATCH reset fix
 
 - **Type:** hardening (and a data-integrity patch)
