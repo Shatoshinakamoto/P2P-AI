@@ -1,3 +1,13 @@
+## 2026-12-05 - Universal roadmap with totals, owner goal map (UR-1)
+
+### Added
+- **`docs/roadmap/UNIVERSAL-ROADMAP.md`**: one index of every roadmap, to-do and status table in the repository, like
+  nexus-engine's master roadmap; generated `UNIVERSAL-ROADMAP-TOTALS.txt` and `UNIVERSAL-ROADMAP-CHECKLIST.txt`.
+- **`docs/roadmap/OWNER-GOALS-2026-12-05.md`**: the 30 goals of the maintainer's 2026-12-05 request, each mapped to
+  the repository, document and ids that own it, with today's status.
+- **`scripts/universal_roadmap_inventory.py`** (standard library only, `--check` mode) and its tests
+  `scripts/test_universal_roadmap_inventory.py`; command page `docs/commands/universal-roadmap-inventory.md`.
+
 ## 2026-12-05 - Agent runs stick to their home shard (NR-6, part 1)
 
 ### Added
