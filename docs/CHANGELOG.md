@@ -1,7 +1,7 @@
 ## 2026-12-05 - Sync fabric building blocks (NR-11)
 
 ### Added
-- **`P2P-AI-Gateways/Go/internal/syncfabric`** (new package, standard library only, not imported by the gateway yet): hybrid logical clocks with future-skew refusal, LWW registers, observed-remove sets, a task-board CRDT with claims, 256-bucket Merkle digests for anti-entropy, Ed25519-signed envelopes with per-writer replay checks and size caps. Design: brainstorm/07 TN-2/TN-3. Feature page [features/sync-fabric.md](features/sync-fabric.md).
+- **`P2P-AI-Gateways/Go/internal/syncfabric`** (new package, standard library only, not imported by the gateway yet): hybrid logical clocks with future-skew refusal, LWW registers, observed-remove sets, a task-board CRDT with claims, 256-bucket Merkle digests for anti-entropy, Ed25519-signed envelopes with per-writer replay checks and size caps. Design: brainstorm/07 TN-2/TN-3. Feature page [features/sync-fabric.md](features/sync-fabric.md). Test evidence: `HistoryTest/runs/2026-12-05_142901Z_gateway_7a50405` (pass).
 
 ## 2026-12-05 - NEXUS-node restructure: engine lanes, engine routing, routing modes, automatic clusters (NR-1..NR-4)
 

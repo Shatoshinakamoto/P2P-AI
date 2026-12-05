@@ -5,7 +5,7 @@
 - **Affected:** new `P2P-AI-Gateways/Go/internal/syncfabric/` (`hlc.go`, `crdt.go`, `board.go`, `merkle.go`, `envelope.go`, tests).
 - **What changed:** remote sync state can only be merged after `Verifier.Accept` checks membership, an Ed25519 signature over a domain-separated, length-prefixed message (writer, topic, sequence, payload hash), a strictly increasing per-writer sequence and a 1 MiB cap; CRDT states have element, tag, tombstone, field and value caps; the HLC refuses remote times beyond the allowed drift.
 - **Why it is secure now:** forged, altered, replayed or oversized deltas are refused before merge (CWE-345/347/294/400); ids are allow-listed (CWE-20/117); no secrets held or logged.
-- **Verification:** `go test ./internal/syncfabric -count=1` pass (convergence fuzz, tamper/replay/membership cases); run archived, see the CHANGELOG entry of the same name.
+- **Verification:** `go test ./internal/syncfabric -count=1` pass (convergence fuzz, tamper/replay/membership cases); run archived in `HistoryTest/runs/2026-12-05_142901Z_gateway_7a50405`.
 
 ## 2026-12-05 — NEXUS-node restructure: engine lanes, engine routing, routing modes, automatic clusters
 - **Type:** hardening (new opt-in routing features built fail closed)

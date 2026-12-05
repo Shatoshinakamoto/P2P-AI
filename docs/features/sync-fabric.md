@@ -91,4 +91,4 @@ Go standard library only (`crypto/ed25519`, `crypto/sha256`). No new module.
 `syncfabric_test.go`: HLC ordering and skew refusal; 10 seeds × 1,000 random operations on three replicas merged in
 three random orders with duplicates and stale snapshots (all equal); idempotence; claim race; add-wins; caps and bad
 ids; Merkle diff equals exactly the changed buckets (5,000 keys, 1 % changed); envelope tamper, topic swap, wrong
-key, non-member, replay and size checks. Archived run: see [CHANGELOG](../CHANGELOG.md) entry "Sync fabric building blocks".
+key, non-member, replay and size checks. Archived run: `HistoryTest/runs/2026-12-05_142901Z_gateway_7a50405` (pass).

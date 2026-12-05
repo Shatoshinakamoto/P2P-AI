@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "859e67ce7582a00b88b261668802e745fa55a1a823b605300adb7bb6c9dd1e62",
+   "size": 1710
+  },
+  "command.txt": {
+   "sha256": "f0cd3236cf42d2ff01b72b5624cdc8fd91935a144329ad20d346776200124116",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "fb78d86c3409a77e4cf07a52c5cfc686f37714c48a0b5fce8bfb77b18d5be557",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "52226ce4f6e3cb31a62aa868c61e94cb01875f4fd0f59facfd143a3afee2bd73",
+   "size": 653
+  },
+  "results/summary.txt": {
+   "sha256": "c4aaf450a37043fa6efe2cce65c73a9149dd672a5b08050dba43ea1260d4f26f",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "61a054f91a9e97ce4d1b563c088733c2214e79865254ea2dc9faa99f5ea578ad",
+  "run_id": "2026-12-05_142438Z_gateway_37f62c3"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7a504054752f029854f3b44bbacec8487cc4e88f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:29:01Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_142901Z_gateway_7a50405",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "syncfabric package tests (NR-11): HLC, CRDT convergence fuzz, Merkle diff, signed envelopes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
