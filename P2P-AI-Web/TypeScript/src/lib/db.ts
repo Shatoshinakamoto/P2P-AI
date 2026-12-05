@@ -116,7 +116,22 @@ function open(): DatabaseSync {
   const db = new DatabaseSync(config.dbPath);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+/**
+ * Additive column migrations for databases created by older builds (CREATE TABLE IF NOT EXISTS
+ * never adds a column to an existing table).
+ *
+ * - projects.licence (LIC-9, docs/features/licence-routing.md): the project's licence block as
+ *   JSON text, validated by projects.ts licenceBlockSchema before it is written; NULL = none.
+ *
+ * Security: fixed identifiers only (no input reaches this SQL, CWE-89); additive, never drops data.
+ */
+function migrate(d: DatabaseSync): void {
+  const cols = d.prepare("PRAGMA table_info(projects)").all() as unknown as { name: string }[];
+  if (!cols.some((c) => c.name === "licence")) d.exec("ALTER TABLE projects ADD COLUMN licence TEXT");
 }
 
 export function db(): DatabaseSync {

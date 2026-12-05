@@ -270,3 +270,76 @@ invalid catalogue fails to load rather than dropping units at routing time.
 conjunction (`licence.EvaluateLaneOne`) and returns the scrubbed per-unit refusal
 mapped to the `licence_pool_denied` path. An empty manifest preserves the
 pre-D31 model-only behaviour. See docs/SECURITY-LOG.md 2026-12-05.
+
+## 9. Project licence detection, per-project blocks and NEXUS licence pools (LIC plan, 2026-12-05)
+
+Owner request 2026-12-05 (thread "Add license-aware routing and detection"): accepted licences picked with
+checkboxes **and optionally auto-detected from the user's project**, routing only to models whose licences fit,
+licence detection for every model format including `.nxm`, and per-part licence tracking in merged/grown NEXUS
+models so routing can target **licence pools**. The shared plan (`LIC-1`..`LIC-11`) lives in nexus-engine
+`docs/features/licence-detection-and-pools.md` §9; the P2P-AI parts are below.
+
+### 9.1 LIC-8 project licence auto-detect (built)
+
+| Surface | How | Files |
+|---|---|---|
+| CLI | `p2pai chat --licence-from-project DIR`: reads the project's licence and, when no `--licence`/`--licence-any` was given, sends the suggested accepted set; an unknown or conflicting project licence stops with exit 2 ("choose with --licence") | `P2P-AI-Clients/Go/cmd/p2pai/project_licence.go` |
+| Desktop | Licence panel → "Detect from your project": pick LICENSE / package.json / Cargo.toml / pyproject.toml; result, evidence and a **Use suggestion** button | `P2P-AI-Desktop/app/src/licenceDetect.ts`, `components/LicencePanel.tsx` |
+| Web | Same control in the web licence panel | `P2P-AI-Web/TypeScript/src/lib/licence-detect.ts`, `components/licence-panel.tsx` |
+
+**Evidence:** `package.json` `license` (string or `{type}`), `Cargo.toml` / `pyproject.toml` `license`
+(`[package]`, `[project]`, `[tool.poetry]`; PEP 621 `{ text = ... }`), and LICENSE / LICENCE / COPYING
+(+ `.md`/`.txt`) texts identified by 16 phrase fingerprints (one per registry licence; AGPL/LGPL before GPL, NC/SA
+Creative Commons before CC-BY). The same table exists in nexus-engine `licence_detect.rs`; the CI sync-check
+(`scripts/licence_mirror_sync_check.py`) now diffs all four fingerprint tables.
+
+**Suggestion table** (what gets pre-ticked; the person can tick more):
+
+| Project licence | Suggested accepted model licences |
+|---|---|
+| `apache-2.0`, `mit`, `bsd-3-clause`, `cc0-1.0`, `cc-by-4.0` | `apache-2.0`, `mit`, `bsd-3-clause`, `cc0-1.0`, `cc-by-4.0` |
+| `gpl-3.0`, `agpl-3.0`, `lgpl-3.0`, `cc-by-sa-4.0` | the five above + the project's own licence |
+| `cc-by-nc-4.0`, `cc-by-nc-sa-4.0` | the five above + `cc-by-nc-4.0` + the project's own licence |
+| model-terms licences (RAIL, Llama, Gemma, FLUX-dev) as a project licence | the five above |
+| `unknown`, conflicting sources, or a multi-licence expression (`MIT OR Apache-2.0`) | nothing (fail closed) |
+
+Use-restricted model terms (RAIL, Llama 3.2, Gemma, FLUX-dev) are never pre-ticked: the person ticks them knowingly.
+
+**Security:** files are read client-side only (never uploaded), fixed names only, links refused (CLI: `Lstat` +
+handle re-check, CWE-59/367), 256 KiB cap and at most 8 picked files (CWE-400), no regex on untrusted text,
+base names only in evidence (CWE-200), unknown/conflict suggest nothing (CWE-20), and the suggestion only fills
+the producer: the gateway still validates and enforces the block (CWE-863, NIST AC-3/AC-6).
+
+### 9.2 LIC-9 per-project licence block, end to end (built, web)
+
+- **Store:** `projects.licence` (JSON text, NULL = none), added by an additive migration in `src/lib/db.ts`.
+- **Schema:** `licenceBlockSchema` in `src/lib/projects.ts` — the five fixed keys of §3 (`required`, `accepted`,
+  `unknown`, `deny_use`, `on_unresolved`), registry ids/flags/uses only, bounded lists, unknown keys refused.
+- **API:** `POST /api/projects` and `PATCH /api/projects/:id` accept `licence` (object, or `null` to clear; absent on
+  PATCH keeps it). Owner-scoped like every project route (CWE-639).
+- **Runs:** `applyProject` attaches the stored block to every run of the project (web UI chat, OpenAI and Ollama
+  compatible APIs with `X-P2P-Project` / `p2p_project`); `gatewayRun` sends it as `licence` in the gateway's
+  `/v1/chat/completions` body, which `parseLicenceConstraint` validates and `plan()` enforces fail-closed.
+- **UI:** Projects → Settings → "Apply a licence block to every chat in this project" opens the licence panel
+  seeded from the stored block; Save persists it. Cards show "Licence block: on".
+- **Built-in engine (no gateway):** the simulated/local engine has no licence data for its models and does not
+  apply the block; licence enforcement needs gateway mode. This is stated in the panel docs here.
+- **Fixed on the way:** `PATCH /api/projects/:id` used `projectSchema.partial()`, and zod 4 still fills `.default()`
+  values in a partial schema, so `PATCH {name}` reset description, instructions, temperature and output length to
+  defaults. `projectPatchSchema` (no defaults) replaces it; regression test in `tests/unit/project-licence.test.ts`.
+
+### 9.3 LIC-7 node licence adverts (planned, design)
+
+Nodes do not send licence strings today, on purpose (§3.5 of page 12: `/api/show` `license` is unnormalised node
+text). The plan: a NEXUS node runs `nexus-runtime licence-detect` / the composite verify route and advertises, per
+served model digest, `{licence_id, source, manifest[]}`. The gateway uses it **only** as `nexus-component`
+evidence when the record is signed by a key the catalogue trusts and bound to the digest the node serves;
+otherwise it is shown to the operator as advisory text in the admin catalogue view and never routes. Catalogue
+entries stay the authority until signing lands.
+
+### 9.4 LIC-10 routing to a licence pool (planned)
+
+A NEXUS composite can answer `routed_partial` for a policy (nexus-engine `POST /v1/nexus/composites/licence-pool`):
+some optional components (an NC expert, a RAIL adapter) are left out. LIC-10 lets the gateway send the allowed
+component list with the request so the node loads only that pool, and records the pool in the run's licence
+record. Until then the D31 gate treats every manifest unit as required (stricter).

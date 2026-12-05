@@ -162,6 +162,75 @@ def read_go_registry(text: str) -> dict[str, dict[str, str | list[str]]]:
     return out
 
 
+# --- LIC-8 project-licence fingerprint tables ------------------------------------------------
+# The licence-text fingerprints (registry id -> phrases that must all appear) exist in the CLI
+# (project_licence.go), the desktop and web panels (licenceDetect.ts / licence-detect.ts) and in
+# nexus-engine (crates/nexus-detect/src/licence_detect.rs, optional cross-repo). A drift would make
+# the same LICENSE file detect differently per surface, so they are diffed like the registry.
+# SECURITY (CWE-1333): every regex below is linear (no nested quantifiers) over trusted repo files.
+import re as _re
+
+_FP_ID = {
+    "ts": _re.compile(r'id:\s*"([^"]+)"'),
+    "go": _re.compile(r'\{\s*"([^"]+)",\s*\[\]string'),
+    "rs": _re.compile(r'\(\s*"([^"]+)",\s*&\['),
+}
+_FP_END = {"ts": "\n];", "go": "\n}\n", "rs": "\n];"}
+_STR = _re.compile(r'"((?:[^"\\]|\\.)*)"')
+
+
+def read_fingerprints(text: str, kind: str, anchor: str) -> dict[str, list[str]]:
+    """Parse one fingerprint table (from `anchor` to its closing line) into id -> phrases.
+
+    Each entry is located by its id pattern; its phrases are every string literal between that
+    id and the next entry (string-aware, so a phrase such as "flux.1 [dev] ..." is kept whole).
+    """
+    i = text.find(anchor)
+    if i < 0:
+        return {}
+    end = text.find(_FP_END[kind], i)
+    block = text[i: end if end > 0 else i + 8000]
+    ids = list(_FP_ID[kind].finditer(block))
+    out: dict[str, list[str]] = {}
+    for n, m in enumerate(ids):
+        stop = ids[n + 1].start() if n + 1 < len(ids) else len(block)
+        out[m.group(1)] = _STR.findall(block[m.end(): stop])
+    return out
+
+
+def fingerprint_findings(repo_root: Path) -> tuple[list[str], list[str]]:
+    """Diff every fingerprint table against the CLI's. Returns (findings, notes)."""
+    tables = [
+        ("cli-go", repo_root / "P2P-AI-Clients/Go/cmd/p2pai/project_licence.go", "go", "var licenceFingerprints"),
+        ("desktop-ts", repo_root / "P2P-AI-Desktop/app/src/licenceDetect.ts", "ts", "export const LICENCE_FINGERPRINTS"),
+        ("web-ts", repo_root / "P2P-AI-Web/TypeScript/src/lib/licence-detect.ts", "ts", "export const LICENCE_FINGERPRINTS"),
+    ]
+    nexus_rs = repo_root.parent / "nexus-engine/crates/nexus-detect/src/licence_detect.rs"
+    notes: list[str] = []
+    if nexus_rs.exists():
+        tables.append(("nexus-rs", nexus_rs, "rs", "const TEXT_FINGERPRINTS"))
+    else:
+        notes.append("nexus-engine licence_detect.rs not found (fingerprint cross-repo check skipped)")
+    parsed = []
+    findings: list[str] = []
+    for label, path, kind, anchor in tables:
+        if not path.exists():
+            findings.append(f"{label}: fingerprint file missing ({path.name})")
+            continue
+        fp = read_fingerprints(path.read_text(encoding="utf-8"), kind, anchor)
+        if len(fp) < 16:
+            findings.append(f"{label}: parsed {len(fp)} fingerprints, expected 16")
+        parsed.append((label, fp))
+    if not parsed:
+        return findings, notes
+    base_label, base = parsed[0]
+    for label, fp in parsed[1:]:
+        for k in sorted(set(base) | set(fp)):
+            if base.get(k) != fp.get(k):
+                findings.append(f"{label}: fingerprint {k} differs from {base_label}")
+    return findings, notes
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="emit JSON report (for CI logs)")
@@ -214,6 +283,8 @@ def main() -> int:
     all_findings: list[str] = list(nexus_findings)
     for label, mirror in mirrors:
         all_findings.extend(diff_one(authoritative, mirror, label))
+    fp_findings, fp_notes = fingerprint_findings(repo_root)
+    all_findings.extend(fp_findings)
 
     if args.json:
         report = {
@@ -224,6 +295,7 @@ def main() -> int:
             "mirrors": [
                 {"label": lbl, "ids": len(m)} for lbl, m in mirrors
             ],
+            "fingerprint_notes": fp_notes,
             "findings": all_findings,
             "ok": not all_findings,
         }

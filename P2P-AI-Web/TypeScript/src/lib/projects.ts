@@ -10,15 +10,49 @@
 //   - Allow-listed id format (UUID) before any query (CWE-20, ASVS V5.1.3).
 //   - Instructions are length-limited (8000) and go to the model as a system message only; they are never
 //     interpreted by the server (no templating, CWE-1336).
+//   - Licence block (LIC-9, ADR-046/047): strict schema (fixed keys, registry ids/flags/uses only, bounded lists,
+//     CWE-20/CWE-770); stored as JSON and sent to the gateway with every run of the project, where the gateway
+//     enforces it fail-closed (CWE-863, NIST AC-3). Only the project owner can set it (owner-scoped routes).
 import { z } from "zod";
 import { get } from "@/lib/db";
 import { ApiError } from "@/lib/errors";
 import type { ChatMessage } from "@/lib/types";
+import { LICENCE_FLAGS, LICENCE_USES, LICENCES, type LicenceBlock } from "@/lib/licence";
 
 export type ProjectRow = {
   id: string; owner_id: string; name: string; description: string; instructions: string;
   default_model: string | null; temperature: number; max_output_tokens: number; created_at: number; updated_at: number;
+  /** JSON text of the project's licence block, or null (LIC-9). Parse with parseStoredLicence(). */
+  licence?: string | null;
 };
+
+const LICENCE_IDS = LICENCES.filter((l) => !("sentinel" in l && l.sentinel)).map((l) => l.id) as [string, ...string[]];
+const UNKNOWN_POLICIES = ["ask", "stop", "allow-this-request"] as const;
+
+/**
+ * The flow-file / routing_profile `licence` block the gateway accepts (licence_request.go), restricted to what the
+ * licence panel produces: registry ids, registry flags and the three uses. Unknown keys are refused (CWE-20).
+ */
+export const licenceBlockSchema = z
+  .object({
+    required: z.array(z.enum(LICENCE_FLAGS.filter((f) => f !== "unknown") as [string, ...string[]])).max(16).optional(),
+    accepted: z.array(z.enum(LICENCE_IDS)).max(32).optional(),
+    unknown: z.enum(UNKNOWN_POLICIES),
+    deny_use: z.array(z.enum(LICENCE_USES)).max(3).optional(),
+    on_unresolved: z.enum(UNKNOWN_POLICIES),
+  })
+  .strict();
+
+/** Parse a stored licence column; corrupt data is treated as "no block" and never widens anything. */
+export function parseStoredLicence(text: string | null | undefined): LicenceBlock | undefined {
+  if (!text) return undefined;
+  try {
+    const r = licenceBlockSchema.safeParse(JSON.parse(text));
+    return r.success ? (r.data as LicenceBlock) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export const projectSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -27,6 +61,22 @@ export const projectSchema = z.object({
   defaultModel: z.string().max(120).nullable().default(null),
   temperature: z.number().min(0).max(2).default(0.7),
   maxOutputTokens: z.number().int().min(16).max(8192).default(1024),
+  licence: licenceBlockSchema.nullable().default(null),
+});
+
+/**
+ * PATCH body: every field optional and WITHOUT defaults. (zod 4's `.partial()` still fills `.default()` values, so
+ * `projectSchema.partial()` turned `PATCH {name}` into a reset of description, instructions, temperature, output
+ * length and the licence block. Fixed 2026-12-05 with LIC-9.) `licence: null` clears the block; absent keeps it.
+ */
+export const projectPatchSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  description: z.string().trim().max(500).optional(),
+  instructions: z.string().max(8000).optional(),
+  defaultModel: z.string().max(120).nullable().optional(),
+  temperature: z.number().min(0).max(2).optional(),
+  maxOutputTokens: z.number().int().min(16).max(8192).optional(),
+  licence: licenceBlockSchema.nullable().optional(),
 });
 
 /** Request header that selects one of the caller's projects on the compatible APIs (lower case, as Headers returns it). */
@@ -67,7 +117,7 @@ export function resolveProject(req: Request, userId: string, bodyValue?: string)
 }
 
 /** The parts of a run that a project can fill in. */
-type ProjectInput = { messages: ChatMessage[]; temperature?: number; maxTokens?: number };
+type ProjectInput = { messages: ChatMessage[]; temperature?: number; maxTokens?: number; licence?: LicenceBlock };
 
 /**
  * Apply a project's settings to one run.
@@ -76,6 +126,8 @@ type ProjectInput = { messages: ChatMessage[]; temperature?: number; maxTokens?:
  *   message the client sent. The client can add to them but cannot remove them from the request.
  * - Temperature and max output tokens are defaults: a value in the request wins.
  * - The model is not changed; the compatible APIs require the client to name one.
+ * - The project's licence block (LIC-9) is attached to the run; the gateway enforces it. Nothing in a request can
+ *   remove or widen it (callers of the compatible APIs cannot set `licence` themselves).
  *
  * @param project the caller's project from resolveProject(), or undefined (then `input` is returned unchanged).
  * @param input   the run input built from the request.
@@ -95,5 +147,6 @@ export function applyProject<T extends ProjectInput>(project: ProjectRow | undef
     messages,
     temperature: input.temperature ?? project.temperature,
     maxTokens: input.maxTokens ?? project.max_output_tokens,
+    licence: parseStoredLicence(project.licence) ?? input.licence,
   };
 }

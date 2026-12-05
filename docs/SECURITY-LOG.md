@@ -1,3 +1,14 @@
+## 2026-12-05 — Project licence auto-detect and per-project licence blocks (LIC-8, LIC-9) + project PATCH reset fix
+
+- **Type:** hardening (and a data-integrity patch)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-200, CWE-367, CWE-400, CWE-639, CWE-770, CWE-863; the PATCH fix is CWE-665 (improper initialization: unspecified fields reset to defaults)
+- **Severity:** no CVSS (no vulnerability); the PATCH bug silently replaced a project's instructions/temperature/output length with defaults on a partial update
+- **Affected:** `P2P-AI-Clients/Go/cmd/p2pai/{main.go,project_licence.go}`; `P2P-AI-Desktop/app/src/{licenceDetect.ts,components/LicencePanel.tsx}`; `P2P-AI-Web/TypeScript/src/{lib/licence-detect.ts,lib/projects.ts,lib/db.ts,lib/engine.ts,lib/gateway.ts,components/licence-panel.tsx,app/api/projects/**,app/app/projects/page.tsx}`; `scripts/licence_mirror_sync_check.py`
+- **What changed:** project licence detection pre-fills (never enforces) the accepted set; a project's validated licence block is stored and sent with each of its runs to the gateway, which remains the fail-closed enforcer; fingerprint tables are CI-diffed across four implementations; PATCH uses a no-defaults schema.
+- **Why it is secure now:** unknown/conflict suggest nothing (CWE-20); fixed names, links refused, bounded reads, client-side only (CWE-22/59/367/400, CWE-200); strict block schema with fixed keys and registry values (CWE-20/770); owner-scoped storage (CWE-639); narrow-only and enforced server-side by the gateway (CWE-863, NIST AC-3/AC-6); drift between detectors fails CI (SSDF PW.5, NIST CM-6).
+- **Dependencies:** none added (Go stdlib; existing zod/react). `npm ci` from the existing lockfiles only.
+- **Verification:** Go CLI `go test ./... -count=1` pass + `go vet`; web vitest 170/170, `tsc --noEmit` and `eslint .` clean; desktop `node --test` 32/32 and `tsc --noEmit` clean; sync-check tests 6/6. HistoryTest runs: area `licence`, 2026-12-05 (see `HistoryTest/INDEX.csv`). gitleaks not installed in this container; the recorder's built-in scan passed.
+
 ## 2026-12-04 — Licence detection resolver: fail-closed ordered evidence, kept SPDX expression, additive catalog record
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no live CVE scan run in this session); CWE-20, CWE-116, CWE-170, CWE-200, CWE-400, CWE-770, CWE-863, CWE-345, CWE-532; NIST SP 800-53 CM-7, SI-10, AC-3, AC-6, AU-12, SP 800-218 PW.4/PW.5; OWASP ASVS V5.1/V5.3; ADR-046, brainstorm page 12 §2.2/§6.

@@ -100,6 +100,8 @@ export async function* gatewayRun(input: RunInput): AsyncGenerator<StreamEvent> 
     ...(input.tools?.length ? { tools: input.tools } : {}),
     ...(input.temperature !== undefined ? { temperature: input.temperature } : {}),
     ...(input.maxTokens ? { max_tokens: input.maxTokens } : {}),
+    // SECURITY (LIC-9, CWE-863): the project's licence block; the gateway validates and enforces it (narrow-only).
+    ...(input.licence ? { licence: input.licence } : {}),
   });
   const send = async (key: string): Promise<Response | null> => {
     const headers: Record<string, string> = { Authorization: `Bearer ${key}`, "content-type": "application/json", traceparent: trace.traceparent };

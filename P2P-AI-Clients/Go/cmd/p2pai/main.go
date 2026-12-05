@@ -79,7 +79,9 @@ Commands:
                  --licence-any ID1,ID2 (OR semantics: one of these ids is enough),
                  --licence-required ID (repeatable), --licence-deny-use USE (repeatable),
                  --licence-unknown {stop|ask|allow-this-request},
-                 --explain-licences (print plain-language description of each accepted id, then exit)
+                 --explain-licences (print plain-language description of each accepted id, then exit),
+                 --licence-from-project DIR (detect the project's licence and accept the model
+                   licences that fit it; explicit --licence flags win; unknown stops)
   embed -m MODEL text...          one embedding vector per text
   usage                           this key's usage and cap this month
   job ID                          progress of a job
@@ -501,6 +503,9 @@ func (c *cli) chat(ctx context.Context, args []string) error {
 	fs.Var(&licRequired, "licence-required", "")
 	fs.Var(&licDenyUse, "licence-deny-use", "")
 	fs.Var(&licUnknown, "licence-unknown", "")
+	// --licence-from-project DIR: detect the project's licence and pre-fill the accepted set
+	// (project_licence.go, LIC-8). Explicit --licence / --licence-any always win.
+	licFromProject := fs.String("licence-from-project", "", "")
 	if err := fs.Parse(args); err != nil {
 		return usagef("chat: %v", err)
 	}
@@ -530,6 +535,24 @@ func (c *cli) chat(ctx context.Context, args []string) error {
 	if *licExplain {
 		c.explainLicences(licAccepted, licAny)
 		return nil
+	}
+	if *licFromProject != "" {
+		pl := detectProjectLicence(*licFromProject)
+		for _, e := range pl.Evidence {
+			fmt.Fprintln(c.errw, "licence evidence:", e)
+		}
+		switch {
+		case len(licAccepted) > 0 || len(licAny) > 0:
+			fmt.Fprintln(c.errw, "project licence:", pl.ID, "(explicit --licence flags are used instead of the suggestion)")
+		case pl.Conflict:
+			// SECURITY (CWE-20): sources disagree; never pick one silently.
+			return usagef("chat: the project's licence files disagree; choose the accepted licences with --licence")
+		case pl.ID == "unknown":
+			return usagef("chat: the project's licence could not be identified; choose the accepted licences with --licence")
+		default:
+			licAccepted = append(licAccepted, pl.Suggested...)
+			fmt.Fprintf(c.errw, "project licence: %s; accepting model licences: %s\n", pl.ID, strings.Join(pl.Suggested, ", "))
+		}
 	}
 	req := p2pai.ChatRequest{Model: *model, MaxTokens: *maxTokens, Temperature: temp.v}
 	if lm := licenceFlagMap(licAccepted, licAny, licRequired, licDenyUse, licUnknown); len(lm) > 0 {

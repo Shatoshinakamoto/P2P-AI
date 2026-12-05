@@ -1,3 +1,23 @@
+## 2026-12-05 - Project licence auto-detect, per-project licence blocks, fingerprint sync-check (LIC-8, LIC-9)
+
+### Added
+- **CLI** `p2pai chat --licence-from-project DIR` (`P2P-AI-Clients/Go/cmd/p2pai/project_licence.go`): detects the
+  project's licence (package.json / Cargo.toml / pyproject.toml / LICENSE texts) and sends the suggested accepted
+  set when no `--licence` is given; unknown or conflicting stops with exit 2.
+- **Desktop and web licence panels:** "Detect from your project" file picker with evidence and a "Use suggestion"
+  button (`P2P-AI-Desktop/app/src/licenceDetect.ts`, `P2P-AI-Web/TypeScript/src/lib/licence-detect.ts`).
+- **Web per-project licence block (LIC-9):** `projects.licence` column (additive migration), strict
+  `licenceBlockSchema`, POST/PATCH accept `licence`, every run of the project carries it, and `gatewayRun` sends
+  it to the gateway's `/v1/chat/completions` as `licence`. Projects → Settings → "Apply a licence block".
+- **`scripts/licence_mirror_sync_check.py`:** also diffs the licence-text fingerprint tables (CLI, desktop, web,
+  and nexus-engine `licence_detect.rs` when present); new drift test.
+- Docs: `features/licence-routing.md` §9 (LIC-7..LIC-10), `commands/p2pai.md`.
+
+### Fixed
+- **Web `PATCH /api/projects/:id`** reset description, instructions, temperature and output length to defaults
+  when they were not in the body (zod 4 `.partial()` keeps `.default()`); now `projectPatchSchema` without defaults.
+- Web licence panel: unescaped `'` lint error (`react/no-unescaped-entities`).
+
 ## 2026-12-05 - Licence mirror CI sync-check (D29/D31 gate)
 
 ### Added
