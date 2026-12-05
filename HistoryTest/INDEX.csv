@@ -1563,3 +1563,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_135150Z_web_8c27026,2026-12-05T13:51:50Z,web,8c27026,PR 656,cloud container,pass,,,,Web typecheck + lint after licence-panel apostrophe fix
 2026-12-05_135206Z_local-ci_8c27026,2026-12-05T13:52:06Z,local-ci,8c27026,PR 656,user PC (Windows),fail,,,,PC local-ci test-all on PR 656 head 8c270260
 2026-12-05_135402Z_desktop_52e0b53,2026-12-05T13:54:02Z,desktop,52e0b53,PR 656,cloud container,pass,,,,Tauri shell cargo fmt check after reformatting main.rs import
+2026-12-05_182636Z_local-ci_93257f2,2026-12-05T18:26:36Z,local-ci,93257f2,PR 656,user PC (Windows),fail,,,,PC local-ci desktop on PR 656 head 93257f2c

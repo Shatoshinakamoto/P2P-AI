@@ -850,9 +850,12 @@ async fn ollama_status() -> Result<ollama::Status, String> {
 /// a sentence saying why nothing was installed; an Ok is the installer's result, with or without a live API.
 #[tauri::command]
 async fn ollama_install() -> Result<String, String> {
+    // The outer Result is the join of the blocking task (a panic or cancel); the inner one is the installer's own
+    // result, which `?` hands back unchanged. SECURITY: a join error is reported as a fixed sentence, so no panic
+    // text or internals reach the UI (CWE-209).
     tauri::async_runtime::spawn_blocking(ollama::install)
         .await
-        .map_err(|_| "the install stopped unexpectedly".to_string())
+        .map_err(|_| "the install stopped unexpectedly".to_string())?
 }
 
 /// Runs `cmd` and returns its stdout (at most `MAX_OUTPUT` bytes kept) when it exits 0; otherwise its masked stderr.

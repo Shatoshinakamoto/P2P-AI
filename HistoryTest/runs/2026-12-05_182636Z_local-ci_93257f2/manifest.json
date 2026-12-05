@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aa0d96994a0d8aef8eecc6f477b1d806365d5b5572b591e9e4117a7e13dd919a",
+   "size": 1489
+  },
+  "command.txt": {
+   "sha256": "be4f53cfb03ce4c5d2bf6d38cac0f248b051c2398622e101a69a42760806d573",
+   "size": 68
+  },
+  "environment.md": {
+   "sha256": "75751f35cff160a3d4bca6e2cbe05cc139012dc50d3146658da682176db29cd4",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/pc-desktop-93257f2.log": {
+   "sha256": "3a0cc3001688ea92dbabfde69339eddf89f952c198739e19a6ab84a38fff3dfc",
+   "size": 499
+  },
+  "results/summary.txt": {
+   "sha256": "0c8db90aca106b1015b09372ffaaaf54fe5d84692cbcae49789d398c28cafa6c",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0578ba85ff1b448dd616885bf6afa8daf4a0da32c4c78ad27fe9dcb327474b64",
+  "run_id": "2026-12-05_135402Z_desktop_52e0b53"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "PR 656",
+  "collected_utc": "",
+  "commit": "93257f2c",
+  "count_unit": "",
+  "date_utc": "2026-12-05T18:26:36Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_182636Z_local-ci_93257f2",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci desktop on PR 656 head 93257f2c",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

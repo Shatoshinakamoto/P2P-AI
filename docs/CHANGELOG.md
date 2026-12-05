@@ -1,3 +1,11 @@
+## 2026-12-05 - Desktop: fix the Ollama install command's return type
+
+### Fixed
+- `ollama_install` in `P2P-AI-Desktop/app/src-tauri/src/main.rs` (from the Ollama installer change on main) returned
+  the blocking task's `Result<Result<String, String>, String>` where `Result<String, String>` was expected, so the
+  Tauri shell did not compile and the PC `local-ci/desktop` clippy step failed (E0308). It now unwraps the join result
+  with `?`; the installer's own result is passed through unchanged.
+
 ## 2026-12-05 - Desktop: rustfmt the Tauri shell import list
 
 ### Fixed
