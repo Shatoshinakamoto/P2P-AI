@@ -35,6 +35,7 @@ from Erlang C on your measured request rate (`scripts/capacity_model.py`).
 |---|---|---|
 | `X-P2P-Engine-Policy` | `auto`, `ollama`, `nexus`, `nexus-proxy`, `nexus-native`, `nexus-slice`, `mixed` | `auto` = classifier; `mixed` alternates engines inside a tier; others narrow to those lanes |
 | `X-P2P-Route` | `climb-up`, `climb-down`, `custom:STEP[,STEP...]` (≤ 8 steps, ≤ 256 bytes; STEP = `tier`, `tier/engine`, `*/engine`) | Orders (custom: narrows) the failover list over the tier ladder |
+| `X-P2P-Route` on `POST /v1/agent/runs` only | also `until-solved[:TIER,...]`, `ladder-bounce[:TIER,...]` (≤ 8 distinct configured tiers; default all tiers, smallest first) | The run's current rung tier goes first; 2 failing test results in a row climb one rung; `ladder-bounce` climbs down after a pass |
 
 **Annotated example** (safe placeholders, Compose `environment:` block):
 

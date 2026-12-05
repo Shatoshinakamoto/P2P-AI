@@ -1,3 +1,14 @@
+## 2026-12-05 - Until-solved and ladder routing on agent runs (NR-5)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/run_route.go`**: with `GATEWAY_ENGINE_ROUTING=auto`, a run-start request may carry `X-P2P-Engine-Policy` and `X-P2P-Route`; besides climb-up/down/custom, runs accept `until-solved[:tiers]` (climb one tier after 2 failing `run_tests`/`test_matrix` results in a row) and `ladder-bounce[:tiers]` (also climb down after a pass). The rung only reorders nodes (current tier first, every other node kept as failover). Each move is a `route.climbed` run event.
+
+### Changed
+- `agent_runs_api.go` (parse the headers at start; 400 on a bad value), `agent_runs_exec.go` (run id on the model-call context, reorder before the call, rung update after a test result, route state dropped when the run ends).
+
+### Fixed
+- `nexus_fabric_test.go`: table test copied `Node` (holds an atomic) by value; `go vet` copylocks now clean.
+
 ## 2026-12-05 - Sync fabric building blocks (NR-11)
 
 ### Added

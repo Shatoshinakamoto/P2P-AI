@@ -96,8 +96,9 @@ beyond the existing module set (`govulncheck -scan symbol ./...`).
 
 ## 6. Limitations and known risks
 
-* Engine routing covers plain chat requests. Agent runs keep ADR-038's tool-run preference; policies, routes and
-  until-solved on runs are NR-5.
+* Engine routing covers plain chat requests and, from NR-5, agent runs (headers on the run-start request:
+  policies, climb/custom routes, and the run-only `until-solved[:tiers]` / `ladder-bounce[:tiers]`, `run_route.go`).
+  Runs started by Autopilot missions carry no headers and keep ADR-038's tool-run preference.
 * Shards are labels today: routing does not yet prefer the run's shard or pair tools nodes by shard (NR-6).
 * The heaviness weights are starting points; they must be tuned on a replayed trace (NR-14) before `auto` becomes a
   recommended default.

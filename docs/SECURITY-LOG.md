@@ -1,3 +1,12 @@
+## 2026-12-05 — Agent-run routing (until-solved, ladder-bounce, engine policy)
+- **Type:** hardening (new opt-in routing built fail closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-345, CWE-532, CWE-770; NIST SP 800-53 AC-4, SI-10
+- **Severity:** none (no known vulnerability; no new dependency).
+- **Affected:** new `run_route.go`; hooks in `agent_runs_api.go`, `agent_runs_exec.go`.
+- **What changed:** run-start headers are allow-listed and parsed once (400 on anything else); the route only reorders the node list that trust, licence and origin filters produced (never narrows below it, never widens it); the ladder rung moves only on the gateway-validated boolean `is_error` of test tool results, never on model or node text; per-run state is capped (4,096 runs) and pruned at run end or after 48 h; events carry a configured tier name and a fixed direction word.
+- **Why it is secure now:** NIST AC-4 (no route crosses trust or licence boundaries), CWE-345/CWE-117/CWE-532 (no untrusted text drives or reaches logs), CWE-770 (bounded state).
+- **Verification:** full gateway suite and the new tests (`TestParseRunRoute`, `TestOrderByRungNeverDrops`, `TestUntilSolvedClimbsAndBounces`); run archived, linked from the CHANGELOG entry of the same date.
+
 ## 2026-12-05 — Sync fabric building blocks (signed, replay-checked CRDT exchange)
 - **Type:** hardening (new library, not yet reachable from the network)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-294, CWE-345, CWE-347, CWE-400, CWE-770; NIST SP 800-53 AC-3, SC-8, SI-7; OWASP LLM01 (board text is untrusted)

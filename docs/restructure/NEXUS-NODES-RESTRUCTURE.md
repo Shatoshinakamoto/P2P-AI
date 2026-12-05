@@ -31,7 +31,7 @@ as equal to the Ollama original without the gateway's own parity list (ADR-038 E
 | 3 | Gateway auto-clustering by counts of each kind, new clusters as volunteers join | **Built 2026-12-05 (NR-4)**: `GATEWAY_AUTO_CLUSTERS=engine|total`, shard sizes per pool, trust class in the key, shard cap, merge with hysteresis, even-out rebalance, admin status `shards`. Routing by shard (stickiness, pairing) is **next (NR-6)**. | `autocluster.go`; design [brainstorm/05](../brainstorm/05-auto-clustering.md) |
 | 4 | Routing modes: NEXUS (with/without slices), proxy, Ollama, mixes | **Built 2026-12-05 (NR-2)**: header `X-P2P-Engine-Policy: auto | ollama | nexus | nexus-proxy | nexus-native | nexus-slice | mixed`. Native and slice lanes route only once nodes advertise them (Go node: after ADR-038 E4, **NR-8**). | `engine_routing.go` |
 | 5 | Tier ladder up and down, custom routes | **Built 2026-12-05 (NR-3)**: header `X-P2P-Route: climb-up | climb-down | custom:STEP,...` (STEP = tier, tier/engine or */engine). | `route_ladder.go` |
-| 6 | Until-solved | **Next (NR-5)**: belongs to agent runs, which already verify answers (repair loop, tests). Design in section 3 below. Not offered on plain chat, because a plain chat has no check that says "solved". | section 3 |
+| 6 | Until-solved, repetitive ladder up/down | **Built 2026-12-05 (NR-5)** for agent runs (they have tests that say "solved"): `X-P2P-Route: until-solved[:tiers]` climbs a rung after 2 failing test results in a row; `ladder-bounce[:tiers]` also climbs down after a pass. Engine policy applies to every model call of the run. Not offered on plain chat (no check says "solved"). | `run_route.go`, section 3 |
 | 7 | Tool/sandbox-only nodes synchronised with model-only nodes | Roles `models`/`tools`/`both`, tool host selection and signed workspace sync are **built** (ADR-037). Tool-only nodes now get their own auto-cluster pool (`tools`). Tools node as run orchestrator with a scoped grant (TN-1) is **next (NR-10)**. | [brainstorm/07](../brainstorm/07-tool-only-nodes-and-sync.md) |
 | 8 | Sync in clusters, dev orchestration, gateways, federations | Workspace sync (L2) **built**. The pure, tested `internal/syncfabric` package (HLC, CRDT boards, Merkle digests, signed envelopes) is **built 2026-12-05**; wiring it to gateways, hubs and Dev-Orchestrators is **next (NR-11)**. | [brainstorm/07](../brainstorm/07-tool-only-nodes-and-sync.md) TN-2/TN-3 |
 | 9 | Light desktop node: Codex sandbox (Windows + Linux), sandboxed Playwright, one-click Ollama, bundled installers | One-click Ollama install **built** (2026-12-04, pinned installers). Codex Windows sandbox C1/C3/C5 **built**, C2/C4 open. Barebone runner contract for every OS is **designed** (page 13). Playwright runs in the `dev-web` image today. **Next (NR-12)**. | [brainstorm/13](../brainstorm/13-barebone-sandboxed-node.md), [desktop-ollama-install](../features/desktop-ollama-install.md), [codex-windows-sandbox](../features/codex-windows-sandbox.md) |
@@ -51,7 +51,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-2 | Engine routing for chat: heaviness classifier, `X-P2P-Engine-Policy` | **done 2026-12-05** |
 | NR-3 | Routing modes for chat: `X-P2P-Route` climb-up, climb-down, custom | **done 2026-12-05** |
 | NR-4 | Automatic clusters (labels, merges, rebalance, status) | **done 2026-12-05** |
-| NR-5 | Agent runs: engine policy + route on runs; **until-solved** escalation; ladder down for easy steps | next |
+| NR-5 | Agent runs: engine policy + route on runs; **until-solved** escalation; **ladder-bounce** down after a pass | **done 2026-12-05** |
 | NR-6 | Shard-aware routing: run stickiness (Fibonacci hash of the run id), tools-node pairing in the same shard, shards in federation adverts | next |
 | NR-7 | Dual-engine memory ledger per device and slot split (NX-3) | next (PC) |
 | NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field | next (PC) |
@@ -62,7 +62,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private | next |
 | NR-14 | Shadow-test engine routing on a replayed trace (EV-1) before it becomes a default | next |
 
-## 3. Until-solved and the ladder on agent runs (NR-5 design)
+## 3. Until-solved and the ladder on agent runs (NR-5, built 2026-12-05)
 
 An agent run already has what "solved" needs: a verifier (tests, the repair loop's checks, the answer format).
 
@@ -80,6 +80,11 @@ for each step:
 * Climbing never lowers the run's trust floor or licence set; each rung is a re-plan with the same filters.
 * Each climb is recorded in the run events (rung, engine kind, reason code; never prompt text, CWE-532).
 * Budgets: the run's token and time budgets bound the whole loop (CWE-770).
+* As built: the rung is a preference, not a filter. The current rung's tier goes first, higher rungs next, lower
+  rungs last, so a missing tier never fails the run. The rung moves only on the gateway-validated `is_error` of
+  `run_tests` / `test_matrix` results; each move is a `route.climbed` run event (`direction`, `tier`). Start a run
+  with the headers `X-P2P-Route: until-solved` (or `ladder-bounce:edge,mid,apex`) and optionally
+  `X-P2P-Engine-Policy`.
 
 ## 4. How a client uses what is built today
 
