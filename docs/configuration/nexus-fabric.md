@@ -24,6 +24,7 @@ these is a secret). Read once at start-up; change them by restarting the gateway
 | `GATEWAY_CLUSTER_MAX_SHARDS` | int | 64 | 1..1024 | no | Shards per (tier, pool, trust class); beyond it new nodes stay unplaced (still routed by tier) | Bounds state (CWE-770) |
 | `GATEWAY_CLUSTER_REBALANCE_SEC` | seconds | 900 | 60..86400 | no | How often uneven shards are evened out (one idle move per pool) | Busy nodes never move |
 | `GATEWAY_FABRIC_INVENTORY_SYNC` | off\|on | off | off, on | no | NR-11: send federation capacity records as an inventory digest while unchanged (both hub and member must be on; [sync fabric](../features/sync-fabric.md)) | The hub recomputes every root and reuses only data it validated in the same session (CWE-345) |
+| `GATEWAY_FOREMAN` | off\|on | off | off, on | no | NR-10: run grants for tools nodes that run agent loops themselves ([foreman run grants](../features/foreman-run-grants.md)) | Grants are bound to one node, budgeted and revocable; calls use the owner's trust and quota (NIST AC-4, AC-6) |
 
 Size settings are validated only when `GATEWAY_AUTO_CLUSTERS` is not `off`.
 
