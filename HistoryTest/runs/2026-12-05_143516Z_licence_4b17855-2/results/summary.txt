@@ -1,0 +1,11 @@
+id: 2026-12-05_143516Z_licence_4b17855-2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.4
+commit: 4b17855204bcd603ec6cef0f58b73db236e17558
+machine: cloud

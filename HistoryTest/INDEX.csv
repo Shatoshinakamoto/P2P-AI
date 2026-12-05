@@ -1557,3 +1557,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_142355Z_node-go_37f62c3,2026-12-05T14:23:55Z,node-go,37f62c3,,cloud container,pass,12,0,7,Go node full suite with the engines capability list (NR-1)
 2026-12-05_142438Z_gateway_37f62c3,2026-12-05T14:24:38Z,gateway,37f62c3,,cloud container,pass,,,,govulncheck symbol scan of the gateway module after NR-1..NR-4
 2026-12-05_142901Z_gateway_7a50405,2026-12-05T14:29:01Z,gateway,7a50405,,cloud container,pass,6,0,0,"syncfabric package tests (NR-11): HLC, CRDT convergence fuzz, Merkle diff, signed envelopes"
+2026-12-05_143448Z_licence_4b17855,2026-12-05T14:34:48Z,licence,4b17855,,cloud container,pass,24,0,0,LIC-8 CLI: p2pai Go tests incl. --licence-from-project
+2026-12-05_143450Z_licence_4b17855,2026-12-05T14:34:50Z,licence,4b17855,,cloud container,pass,,,,LIC-8/LIC-9 web: vitest full suite
+2026-12-05_143508Z_licence_4b17855,2026-12-05T14:35:08Z,licence,4b17855,,cloud container,pass,,,,LIC-8/LIC-9 web: typecheck
+2026-12-05_143510Z_licence_4b17855,2026-12-05T14:35:10Z,licence,4b17855,,cloud container,pass,,,,LIC-8/LIC-9 web: eslint
+2026-12-05_143515Z_licence_4b17855,2026-12-05T14:35:15Z,licence,4b17855,,cloud container,pass,32,0,0,LIC-8 desktop: node --test incl. licence-detect
+2026-12-05_143516Z_licence_4b17855,2026-12-05T14:35:16Z,licence,4b17855,,cloud container,pass,,,,LIC-8 desktop: typecheck
+2026-12-05_143516Z_licence_4b17855-2,2026-12-05T14:35:16Z,licence,4b17855,,cloud container,pass,,,,LIC-8 licence mirror + fingerprint sync-check tests

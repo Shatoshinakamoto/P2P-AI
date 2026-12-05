@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3cf2cc4e5d1f1bac6b5df8d4356d3788818af538dbb0faab43b2bf0e882730e4",
+   "size": 1546
+  },
+  "command.txt": {
+   "sha256": "439e9f13489773629fccc0b6e8fa3b77a12085185d77a1d28eb75437263fe90d",
+   "size": 116
+  },
+  "environment.md": {
+   "sha256": "6f75a49258a65663c9a1724f6726a3d622a2055c5ed7015b8630d2935c54e204",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "38605ae0c051bf91090e1fba205f86dec00b04bb739276ae8e80f2d4cb0ea595",
+   "size": 193
+  },
+  "results/summary.txt": {
+   "sha256": "b25135e19cb4f3ec9b2d4596b843a1af5c1c13c436a6722ef4ffa500ddcd1651",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dad2b8cbe52ffcde1318cf895564550390b51ccb6ca1f2ea4f235d6a17a092ea",
+  "run_id": "2026-12-05_143516Z_licence_4b17855"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4b17855204bcd603ec6cef0f58b73db236e17558",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:35:16Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143516Z_licence_4b17855-2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add license-aware routing and detection",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LIC-8 licence mirror + fingerprint sync-check tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

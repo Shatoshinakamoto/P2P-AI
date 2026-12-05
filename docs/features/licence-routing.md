@@ -343,3 +343,17 @@ A NEXUS composite can answer `routed_partial` for a policy (nexus-engine `POST /
 some optional components (an NC expert, a RAIL adapter) are left out. LIC-10 lets the gateway send the allowed
 component list with the request so the node loads only that pool, and records the pool in the run's licence
 record. Until then the D31 gate treats every manifest unit as required (stricter).
+
+### 9.5 Test evidence (LIC-8, LIC-9, 2026-12-05, merged commit `4b17855`, all `pass`)
+
+| Run | What |
+|---|---|
+| `HistoryTest/runs/2026-12-05_143448Z_licence_4b17855` | Go CLI tests (24 passed, incl. 6 project-licence) |
+| `HistoryTest/runs/2026-12-05_143450Z_licence_4b17855` | Web vitest 170/170 (licence-detect 7, project-licence 5, gateway-licence-body 2) |
+| `HistoryTest/runs/2026-12-05_143508Z_licence_4b17855` | Web `tsc --noEmit` clean |
+| `HistoryTest/runs/2026-12-05_143510Z_licence_4b17855` | Web `eslint .` clean |
+| `HistoryTest/runs/2026-12-05_143515Z_licence_4b17855` | Desktop `node --test` 32/32 (licence-detect 7) |
+| `HistoryTest/runs/2026-12-05_143516Z_licence_4b17855` | Desktop `tsc --noEmit` clean |
+| `HistoryTest/runs/2026-12-05_143516Z_licence_4b17855-2` | Licence mirror + fingerprint sync-check tests 6/6 |
+
+nexus-engine side (LIC-1..LIC-5): runs `2026-12-05_1431*Z_licence_2d2aace` and `2026-12-05_143251Z_licence_2d2aace` in that repo.
