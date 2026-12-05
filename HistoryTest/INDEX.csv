@@ -1553,3 +1553,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_092240Z_nexus-tool-savings_960f50e,2026-12-03T09:22:40Z,nexus-tool-savings,960f50e,,user PC (Windows),pass,,,,nexus-tool-savings
 2026-12-03_092509Z_site_960f50e,2026-12-03T09:25:09Z,site,960f50e,,user PC (Windows),pass,,,,site
 2026-12-03_222809Z_docs_ddb6783,2026-12-03T22:28:09Z,docs,ddb6783,arena/ba6119b1-p2p-ai,cloud container,pass,27,0,0,capacity_model.py unit tests and calculations.md currency (Pass 5 brainstorm)
+2026-12-05_142122Z_gateway_37f62c3,2026-12-05T14:21:22Z,gateway,37f62c3,,cloud container,pass,7,0,2,"Gateway Go module full suite with NR-1..NR-4 (engine lanes, engine routing, routes, auto clusters)"
+2026-12-05_142355Z_node-go_37f62c3,2026-12-05T14:23:55Z,node-go,37f62c3,,cloud container,pass,12,0,7,Go node full suite with the engines capability list (NR-1)
+2026-12-05_142438Z_gateway_37f62c3,2026-12-05T14:24:38Z,gateway,37f62c3,,cloud container,pass,,,,govulncheck symbol scan of the gateway module after NR-1..NR-4
+2026-12-05_142901Z_gateway_7a50405,2026-12-05T14:29:01Z,gateway,7a50405,,cloud container,pass,6,0,0,"syncfabric package tests (NR-11): HLC, CRDT convergence fuzz, Merkle diff, signed envelopes"

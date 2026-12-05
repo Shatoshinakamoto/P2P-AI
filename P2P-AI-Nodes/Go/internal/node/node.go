@@ -381,6 +381,8 @@ func (n *Node) Capabilities() map[string]any {
 		// Informational for the gateway; it never widens what the node may do.
 		engine := n.Ol.Engine()
 		caps["model_engine"] = engine
+		// NX-1: the engine lanes this node offers (engine_lanes.go); a gateway that predates them ignores the field.
+		caps["engines"] = enginesWire(engine, n.Ol.NexusInfo())
 		if info := n.Ol.NexusInfo(); info != nil {
 			rec := info.wire()
 			if n.parity != nil {

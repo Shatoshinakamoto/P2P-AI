@@ -1130,6 +1130,9 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	n.Embeds = nodeFeature(caps["features"], embedFeature)
 	n.ModelInfo = nodeFeature(caps["features"], modelInfoFeature)
 	n.ModelEngine, n.NexusVersion = modelEngineOf(caps)
+	// NX-1 engine lanes and the ADR-037 role: bounded node claims used only to order/narrow eligible nodes and to
+	// pick the automatic-cluster pool (engine_lanes.go; NIST AC-6: they grant nothing).
+	n.Lanes, n.Role = engineLanesOf(caps, n.ModelEngine), nodeRole(caps)
 	// SECURITY: a parity claim counts only when the gateway's own pass list confirms it (nexus_parity.go, AC-6).
 	n.NexusParity = nexusParityOf(caps, n.NexusVersion, models, a.g.parity, time.Now())
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or

@@ -250,6 +250,7 @@ func New(cfg Config) *Gateway {
 	g.Reg.sched = SchedulerConfig{IdleTTLSec: cfg.ModelIdleTTLSec, QuarantineSec: cfg.NodeQuarantineSec, MaxInflight: cfg.NodeMaxInflight,
 		KVRatio: cfg.KVCacheRatio, DefaultCtx: cfg.DefaultContextTokens}
 	g.Reg.nodeTrust = cfg.nodeTrustLevel() // level of Redis node records written before trust levels
+	g.Reg.EnableAutoClusters(cfg.Fabric)   // GATEWAY_AUTO_CLUSTERS (autocluster.go); no-op when off
 	g.Reg.repCfg = ReputationConfig{On: cfg.Reputation, HalfLifeSec: cfg.ReputationHalfLifeDays * 86400,
 		Threshold: cfg.ReputationQuarantine, File: cfg.ReputationFile}
 	// SECURITY: an unreadable or invalid reputation file stops start-up (CWE-636), like the approvals file.
@@ -1756,6 +1757,11 @@ func (g *Gateway) Status() Map {
 				e["nexus_parity_models"] = n.NexusParity // ADR-038 E3, confirmed by the gateway's list (nexus_parity.go)
 			}
 		}
+		// engine lanes, pool and automatic cluster (engine_lanes.go, autocluster.go)
+		e["engine_lanes"], e["engine_pool"] = laneKinds(n.lanesOrLegacy()), n.EnginePool()
+		if n.Shard != "" {
+			e["shard"] = n.Shard
+		}
 		// state, per-device reserved/free memory, resident models, measured speed (scheduler.go)
 		for k, v := range g.Reg.schedStatusLocked(n) {
 			e[k] = v
@@ -1770,6 +1776,7 @@ func (g *Gateway) Status() Map {
 			"build": buildInfo}, // release info for operators (admin_ui.go readBuildInfo)
 		"clusters":    g.Reg.TiersStatus(),
 		"distributed": g.Reg.DistributedStatus(),
+		"shards":      g.Reg.ShardsStatus(), // automatic clusters; null when GATEWAY_AUTO_CLUSTERS=off
 		"nodes":       nodes,
 		"limits": Map{"max_body_bytes": c.MaxBodyBytes, "max_output_tokens": c.MaxOutputTokens, "key_rate_rps": c.KeyRateRPS, "ip_rate_rps": c.IPRateRPS,
 			"default_monthly_tokens": c.DefaultMonthlyTokens, "max_concurrent_per_key": c.MaxConcurrentPerKey},
@@ -3008,6 +3015,13 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		if project != "" {
 			finals = g.hub.preferPlaced(project, pin, trust, finals)
 		}
+	}
+	// Engine policy and routing mode (engine_routing.go, route_ladder.go; GATEWAY_ENGINE_ROUTING=auto only). They only
+	// reorder or narrow the planned nodes, after every trust and licence filter (NIST AC-4).
+	if routed, ee := g.engineRoute(r, c, finals); ee != nil {
+		return ee
+	} else {
+		finals = routed
 	}
 	if len(finals) == 0 && trust != TrustPublic {
 		// SECURITY: fail closed, never fall back to a lower level (NIST SC-24, CWE-636). The

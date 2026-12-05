@@ -1,0 +1,14 @@
+=== RUN   TestHLCMonotonicAndCausal
+--- PASS: TestHLCMonotonicAndCausal (0.00s)
+=== RUN   TestBoardConvergesUnderAnyMergeOrder
+--- PASS: TestBoardConvergesUnderAnyMergeOrder (0.32s)
+=== RUN   TestClaimRaceResolvesTheSameEverywhere
+--- PASS: TestClaimRaceResolvesTheSameEverywhere (0.00s)
+=== RUN   TestORSetAddWinsAndCaps
+--- PASS: TestORSetAddWinsAndCaps (0.00s)
+=== RUN   TestMerkleDiffFindsExactlyTheChangedBuckets
+--- PASS: TestMerkleDiffFindsExactlyTheChangedBuckets (0.01s)
+=== RUN   TestEnvelopeSignReplayMembership
+--- PASS: TestEnvelopeSignReplayMembership (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.337s

@@ -681,6 +681,12 @@ a token, inference (run_inference, embed, eval jobs) goes to a NEXUS Engine prox
 answers profile `p2p-ai`, version 1, service `nexus-proxy`; an early Nexus failure falls back to ollama_url. Model
 management stays on ollama_url. Capabilities then carry `model_engine` (`ollama` | `nexus-proxy`) and, while Nexus is
 in use, `nexus{profile_version, engine_version, features[]}`. Guide: `docs/features/nexus-model-engine.md`.
+All nodes, optional (ADR-041 NX-1, added 2026-12-05): capabilities may carry `engines`, a list of at most 4
+`{kind, front_of?, slots?, features[]}` with kind `ollama` | `nexus-proxy` | `nexus-native` | `nexus-swarm`,
+`front_of` only `ollama` (proxy), `slots` 1-256, features matching `^[a-z0-9][a-z0-9-]{0,31}$` (at most 16). A node
+must advertise only lanes it can serve. Gateways that predate it ignore the field; a gateway that reads it derives
+`[ollama]` (or `[ollama, nexus-proxy]` from `model_engine`) when it is missing or invalid. The Go node sends it.
+Guide: `docs/features/engine-routing-and-auto-clusters.md`.
 Go node only (ADR-038 E3, added 2026-12-02): nexus_parity_list (path, default empty = no list): the NEXUS Engine parity
 pass list (`deploy/nexus/parity-pass-list.json`, format in `docs/files/nexus-parity-pass-list.md`), strictly parsed at
 start; a bad file is a start error. While Nexus is in use, `nexus` then also carries `parity_models[{model, digest}]`:

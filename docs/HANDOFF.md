@@ -42,6 +42,19 @@ Copy one of these into the new session.
 
 ## Entries (newest first)
 
+### 2026-12-05: NEXUS-node restructure NR-1..NR-4 (engine lanes, engine routing, routing modes, auto clusters)
+
+**State.** Built and on `main`, opt-in (off by default). Plan, status of every ask and the next items (NR-5..NR-14):
+[restructure/NEXUS-NODES-RESTRUCTURE.md](restructure/NEXUS-NODES-RESTRUCTURE.md). Feature page:
+[features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md).
+
+**Facts a new session needs:** the tier stays `Node.Cluster`; the automatic cluster is the separate label
+`Node.Shard`, so tier routing and federation tier names are untouched. Engine routing runs only in the chat path
+(`server.go`, after plan() and the hub block); agent runs keep `preferNexusInCluster` until NR-5. The licence thread
+owns `internal/licence`, the routing_profile licence lane and model_info; keep out of them.
+
+**Open next:** NR-5 (until-solved and policies on agent runs), NR-6 (shard-aware routing), NR-8 (native lane, PC).
+
 ### 2026-12-03: licence selection, auto-detection and licence-based routing (D29/D30, page 12)
 
 **State.** Design only — nothing built, no Go code changed. The page and every index were updated and

@@ -1,0 +1,112 @@
+# Restructuring the network for NEXUS nodes (plan and status)
+
+<!--
+  Purpose: one page that maps every part of the owner's 2026-12-05 request ("restructure P2P-AI for NEXUS
+  nodes") to what already exists, what this restructure built, and what comes next, in build order.
+  It links the detailed designs (docs/brainstorm/04, 05, 06, 07, 08, 13) instead of repeating them.
+  Trust boundaries: none (documentation). No secrets, hostnames or private data.
+  Status: living plan. Started 2026-12-05. Update the status column with evidence (commit or HistoryTest run).
+-->
+
+**Request (owner, 2026-12-05), in short.** Volunteers can offer NEXUS models next to Ollama ("bruteforce") models,
+and the network must tell them apart. Heavy work goes to NEXUS, light work to Ollama, also on one volunteer that
+runs both. Gateways build clusters by themselves from counts of each kind ("N Ollama, M NEXUS" or "N total") and
+open new clusters as volunteers join. Every routing mode is available: NEXUS with or without dynamic slices, NEXUS
+proxy, Ollama, mixes, until-solved, the tier ladder up and down, and custom routes. Tool/sandbox-only nodes work
+together with model-only nodes, with synchronisation in clusters, dev orchestration, gateways and federations. A
+light desktop node uses the ported Codex sandbox (Windows and Linux), sandboxed Playwright and one-click Ollama.
+The master gateway and its frontend move to P2P-AI-Private, so P2P-AI becomes the public release repository.
+
+**Ground rules kept.** Everything new is opt-in and off by default (today's behaviour is unchanged unless an
+operator turns it on). Lane and engine data from nodes are claims: they only reorder or narrow nodes that already
+passed trust, approval, requirement, licence and capacity filters (NIST AC-4, AC-6). Native NEXUS is never treated
+as equal to the Ollama original without the gateway's own parity list (ADR-038 E3).
+
+## 1. Status of every ask
+
+| # | Ask | State | Where |
+|---|---|---|---|
+| 1 | Advertise NEXUS models distinctly from Ollama models | **Built 2026-12-05 (NR-1)**: nodes send an `engines` list (`ollama`, `nexus-proxy`, `nexus-native`, `nexus-swarm`); the gateway keeps it per node and shows `engine_lanes` and `engine_pool` in the admin status. The Go node sends `ollama` and, with the proxy, `nexus-proxy`. | `P2P-AI-Gateways/Go/internal/gateway/engine_lanes.go`, `P2P-AI-Nodes/Go/internal/node/engine_lanes.go`, [feature page](../features/engine-routing-and-auto-clusters.md) |
+| 2 | Heavy work to NEXUS, light work to Ollama, also on one dual-engine volunteer | **Built 2026-12-05 (NR-2)** for chat requests, behind `GATEWAY_ENGINE_ROUTING=auto`: heaviness score, reorder inside each tier, hysteresis band. Dual-engine memory ledger (NX-3) is **next (NR-7)**. | `engine_routing.go`; design [brainstorm/04](../brainstorm/04-nexus-integration-and-engine-routing.md) NX-2/NX-3 |
+| 3 | Gateway auto-clustering by counts of each kind, new clusters as volunteers join | **Built 2026-12-05 (NR-4)**: `GATEWAY_AUTO_CLUSTERS=engine|total`, shard sizes per pool, trust class in the key, shard cap, merge with hysteresis, even-out rebalance, admin status `shards`. Routing by shard (stickiness, pairing) is **next (NR-6)**. | `autocluster.go`; design [brainstorm/05](../brainstorm/05-auto-clustering.md) |
+| 4 | Routing modes: NEXUS (with/without slices), proxy, Ollama, mixes | **Built 2026-12-05 (NR-2)**: header `X-P2P-Engine-Policy: auto | ollama | nexus | nexus-proxy | nexus-native | nexus-slice | mixed`. Native and slice lanes route only once nodes advertise them (Go node: after ADR-038 E4, **NR-8**). | `engine_routing.go` |
+| 5 | Tier ladder up and down, custom routes | **Built 2026-12-05 (NR-3)**: header `X-P2P-Route: climb-up | climb-down | custom:STEP,...` (STEP = tier, tier/engine or */engine). | `route_ladder.go` |
+| 6 | Until-solved | **Next (NR-5)**: belongs to agent runs, which already verify answers (repair loop, tests). Design in section 3 below. Not offered on plain chat, because a plain chat has no check that says "solved". | section 3 |
+| 7 | Tool/sandbox-only nodes synchronised with model-only nodes | Roles `models`/`tools`/`both`, tool host selection and signed workspace sync are **built** (ADR-037). Tool-only nodes now get their own auto-cluster pool (`tools`). Tools node as run orchestrator with a scoped grant (TN-1) is **next (NR-10)**. | [brainstorm/07](../brainstorm/07-tool-only-nodes-and-sync.md) |
+| 8 | Sync in clusters, dev orchestration, gateways, federations | Workspace sync (L2) **built**. The pure, tested `internal/syncfabric` package (HLC, CRDT boards, Merkle digests, signed envelopes) is **built 2026-12-05**; wiring it to gateways, hubs and Dev-Orchestrators is **next (NR-11)**. | [brainstorm/07](../brainstorm/07-tool-only-nodes-and-sync.md) TN-2/TN-3 |
+| 9 | Light desktop node: Codex sandbox (Windows + Linux), sandboxed Playwright, one-click Ollama, bundled installers | One-click Ollama install **built** (2026-12-04, pinned installers). Codex Windows sandbox C1/C3/C5 **built**, C2/C4 open. Barebone runner contract for every OS is **designed** (page 13). Playwright runs in the `dev-web` image today. **Next (NR-12)**. | [brainstorm/13](../brainstorm/13-barebone-sandboxed-node.md), [desktop-ollama-install](../features/desktop-ollama-install.md), [codex-windows-sandbox](../features/codex-windows-sandbox.md) |
+| 10 | Move the master gateway and its frontend to P2P-AI-Private; P2P-AI becomes the public release | P2P-AI-Private **exists** with the master registry, root-hub deploy and a routing-studio page. The split rule ("consume, do not fork"; member-side code stays public) and the phases are **designed**. **Next (NR-13)**, plus the history/secret review before going public (page 06 section 5). | [brainstorm/06](../brainstorm/06-repo-split-private-master.md) |
+| 11 | Private web frontend with advanced routing control | **Designed** (routing studio). The studio now has real controls to drive: the two headers above and the auto-cluster settings. **Next (NR-13)**. | [brainstorm/08](../brainstorm/08-private-frontend-and-routing-studio.md) |
+| 12 | Later: private fork of P2P-AI-IDE for autopilot / auto-improve | **Designed** (page 06 section 6). Waits until the IDE is finished. | [brainstorm/06](../brainstorm/06-repo-split-private-master.md) |
+| 13 | Multi-OS Docker dev environment with one project store | **Designed** (NX-5, `scripts/p2p.py dev up`). Owned by the Develop-tab work. | [brainstorm/04](../brainstorm/04-nexus-integration-and-engine-routing.md) NX-5 |
+
+## 2. Build order (NR ids)
+
+Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/runs/...` archive. Items marked
+"PC" also need a run on the owner's Windows PC (A: drive) before they are called done.
+
+| Id | Item | State |
+|---|---|---|
+| NR-1 | Engine lanes in node capabilities and gateway (`engines`, pools, admin status) | **done 2026-12-05** |
+| NR-2 | Engine routing for chat: heaviness classifier, `X-P2P-Engine-Policy` | **done 2026-12-05** |
+| NR-3 | Routing modes for chat: `X-P2P-Route` climb-up, climb-down, custom | **done 2026-12-05** |
+| NR-4 | Automatic clusters (labels, merges, rebalance, status) | **done 2026-12-05** |
+| NR-5 | Agent runs: engine policy + route on runs; **until-solved** escalation; ladder down for easy steps | next |
+| NR-6 | Shard-aware routing: run stickiness (Fibonacci hash of the run id), tools-node pairing in the same shard, shards in federation adverts | next |
+| NR-7 | Dual-engine memory ledger per device and slot split (NX-3) | next (PC) |
+| NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field | next (PC) |
+| NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes (they fall back to `ollama` today) | next |
+| NR-10 | Tools node as run orchestrator with a scoped run grant (TN-1) | next |
+| NR-11 | `syncfabric` package: HLC, LWW register, OR-Set, task board, Merkle digests, signed envelopes ([feature page](../features/sync-fabric.md)); then L1 inventory sync gateway <-> hub and shared boards | **package done 2026-12-05**; wiring next |
+| NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers | next (PC) |
+| NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private | next |
+| NR-14 | Shadow-test engine routing on a replayed trace (EV-1) before it becomes a default | next |
+
+## 3. Until-solved and the ladder on agent runs (NR-5 design)
+
+An agent run already has what "solved" needs: a verifier (tests, the repair loop's checks, the answer format).
+
+```
+route = until-solved, ladder = edge -> mid -> apex (or a custom list), max_rungs <= 4
+for each step:
+    try the current rung (engine policy applies inside the rung)
+    run the step's checks
+    pass  -> commit; the next step may climb DOWN one rung when it is classed "light" (cheaper, faster)
+    fail  -> repair on the same rung (existing repair loop, bounded)
+          -> still failing: climb UP one rung and retry the step from the last good workspace version
+    top rung failed -> stop with the evidence (never loop forever; budget and rung caps are hard limits)
+```
+
+* Climbing never lowers the run's trust floor or licence set; each rung is a re-plan with the same filters.
+* Each climb is recorded in the run events (rung, engine kind, reason code; never prompt text, CWE-532).
+* Budgets: the run's token and time budgets bound the whole loop (CWE-770).
+
+## 4. How a client uses what is built today
+
+Operator, on the gateway:
+
+```sh
+GATEWAY_ENGINE_ROUTING=auto        # turns on the classifier and the two request headers
+GATEWAY_AUTO_CLUSTERS=engine       # shards per pool: ollama, nexus, mixed, tools
+GATEWAY_CLUSTER_SIZE_OLLAMA=6
+GATEWAY_CLUSTER_SIZE_NEXUS=4
+```
+
+Client, per request:
+
+```sh
+# Heavy agent-style work, NEXUS lanes only, biggest tier first
+curl -s "$GW/v1/chat/completions" -H "Authorization: Bearer $KEY" \
+  -H "X-P2P-Engine-Policy: nexus" -H "X-P2P-Route: climb-down" -d @request.json
+# Small Ollama first, then NEXUS on mid, then anything on apex
+curl -s "$GW/v1/chat/completions" -H "Authorization: Bearer $KEY" \
+  -H "X-P2P-Route: custom:edge/ollama,mid/nexus,apex" -d @request.json
+```
+
+Details, every setting and the security notes: [engine routing and automatic clusters](../features/engine-routing-and-auto-clusters.md)
+and [nexus-fabric settings](../configuration/nexus-fabric.md).
+
+## 5. Credits
+
+Ideas reused from the arena-nexus-engine research package (`P2P-AI/02-capability-routing-clusters-and-project-fabric.md`:
+host-level resource groups, model/tool pairing) and from FocusQueue as inspiration only; see `CREDITS.md`.
