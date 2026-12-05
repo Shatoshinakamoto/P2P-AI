@@ -1,4 +1,14 @@
 <<<<<<< HEAD
+## 2026-12-05 - RS-5 full-history secret scan; stale token-cap items ticked
+
+### Added
+- `docs/security/history-scan-2026-12-05.md`: gitleaks over the full history of P2P-AI (2,143 commits) and
+  P2P-AI-IDE (159). Two real historical secrets (dev `.env`, already rotated; one throwaway federation hub key in a
+  test log), the private zip, and the rest triaged as fixtures. Run: `HistoryTest/runs/2026-12-05_152441Z_security-scan_3a59857`.
+
+### Changed
+- MASTER-TODO: the two "cap generated tokens" items ticked; the node side was done on 2026-11-08 (section 5).
+
 ## 2026-12-05 - Audit follow-ups: gateway-core limiter, pinned node requirements, BOM (AUD-P2P-09, -10, -13)
 
 ### Fixed

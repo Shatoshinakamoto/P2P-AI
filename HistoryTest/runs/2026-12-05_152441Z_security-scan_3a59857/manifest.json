@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "192729d40d8effb15877b7da8cfec7702c4abd010f50188a9a5008454638829b",
+   "size": 1689
+  },
+  "command.txt": {
+   "sha256": "0356d64e21e033afb3b8d34aae3082a74d268ab188044fd256672c2ff3991fe2",
+   "size": 262
+  },
+  "environment.md": {
+   "sha256": "7fdaeeb8b377909c1b0883a6a95900d380661895812802623ab5b8e9283c092a",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "66c3ef12b59064c51e9b24c2094c03a82cc64d15b46f9d84b14f83f6e4aeab67",
+   "size": 388
+  },
+  "results/summary.txt": {
+   "sha256": "84a29061a1ac71d2e72939962236240017b0cc767436609f049feba023d0af1d",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bb8f6ff6584a484068293015f5c52be5626b69f6b43c919c3b80bb8805afe02c",
+  "run_id": "2026-12-05_150647Z_node-python_ee83d37"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3a59857aa2a27eca7433ade647d37026434c2ccf",
+  "count_unit": "",
+  "date_utc": "2026-12-05T15:24:41Z",
+  "dirty": true,
+  "duration_s": 76.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_152441Z_security-scan_3a59857",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RS-5 full-history secret scan of public P2P-AI and P2P-AI-IDE",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

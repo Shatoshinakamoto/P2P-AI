@@ -1,3 +1,12 @@
+## 2026-12-05 — RS-5 full-history secret scan of the public repositories
+- **Type:** accepted risk (HS-01 rotated earlier) + open item (HS-02)
+- **CVE / CWE / advisory:** CWE-312, CWE-540, CWE-798 (none assigned)
+- **Severity:** HS-01 High when committed, now dead (rotated 2026-11-17); HS-02 Low (test-only hubs); HS-03 see AUD-P2P-06. No CVSS assigned. KEV no.
+- **Affected:** git history of P2P-AI (`.env` at 3a6d2fd0; a 2026-11-10 federation test log at 23c84899) and P2P-AI-IDE (fixtures only)
+- **What changed:** nothing in code; findings recorded in `docs/security/history-scan-2026-12-05.md`. No history rewrite (values are rotated or throwaway; a rewrite breaks every clone).
+- **Why it is secure now:** every real secret ever committed is either rotated or a throwaway test value awaiting the maintainer's confirmation (NIST IA-5(7)).
+- **Verification:** gitleaks 8.30.1 `git` mode on full clones; `HistoryTest/runs/2026-12-05_152441Z_security-scan_3a59857`.
+
 ## 2026-12-05 — gateway-core rate limiter no longer resets on a key flood (AUD-P2P-13)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770, CWE-799 (none assigned)

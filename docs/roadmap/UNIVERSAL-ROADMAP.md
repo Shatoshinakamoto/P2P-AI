@@ -48,6 +48,7 @@ is left out on purpose, because it repeats every page.
 | [security-model.md](../security-model.md) | Security | Security model status |
 | [SECURITY.md](../SECURITY.md) | Security | Security checklist |
 | [security/audit-2026-12-05.md](../security/audit-2026-12-05.md) | Security | 2026-12-05 audit open findings |
+| [security/history-scan-2026-12-05.md](../security/history-scan-2026-12-05.md) | Security | RS-5 full-history secret scan findings |
 | [../P2P-AI-Distributed/CPP/docs/TODO.md](../../P2P-AI-Distributed/CPP/docs/TODO.md) | Distributed (sharded) runtime | C++ sharded runtime to-do |
 | [../P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md](../../P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md) | Security | Sharded runtime threat checklist |
 | [testing/two-host-tls-test-plan.md](../testing/two-host-tls-test-plan.md) | Test plans | Two-host TLS plan |
