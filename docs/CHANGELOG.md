@@ -85,6 +85,13 @@
 - `P2P-AI-Nodes/Python/requirements.txt` pinned exactly to the hashed lock's versions (AUD-P2P-09).
 - Leading byte-order mark removed from `P2P-AI-Gateways/SPEC.md`; `DOCUMENTATION.md` and the site rebuilt (AUD-P2P-10).
 
+## 2026-12-05 - Foreman run grants for tools nodes (NR-10, part 1)
+
+### Added
+- `foreman.go` and setting `GATEWAY_FOREMAN` (default off): `POST/GET/DELETE /v1/foreman/grants`, signed node commands
+  `run_grant` / `run_grant_revoke`, node route `POST /v1/node/model_call` (budgeted, bound to one tools node, routed
+  like agent steps). Docs: `features/foreman-run-grants.md`, NODE-SPEC 3.2. Run: `HistoryTest/runs/2026-12-05_200400Z_gateway_717cc2f` (pass).
+
 ## 2026-12-05 - Engine lane in the Python, Rust, TypeScript and C++ nodes (NR-9)
 
 ### Added
