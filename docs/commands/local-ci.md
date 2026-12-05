@@ -90,3 +90,10 @@ python scripts\local_ci.py once --repo Shatoshinakamoto/P2P-AI-IDE --check core 
 # Schedule it (prints the command; you run it)
 python scripts\local_ci.py print-task --every-min 15
 ```
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Every pass exits 1 and `local-ci.log` gets no new lines; a manual `once` ends in `UnicodeDecodeError: 'charmap' codec` then `'NoneType' object has no attribute 'strip'` | Before 2026-12-05 the script decoded `gh` and `git` output with the Windows code page, so a PR title with a character such as an en dash (`–`) stopped every pass. Fixed by decoding as UTF-8 (unreadable bytes become `�`). Update the runner clone to main (`git fetch --depth 1 origin main && git reset --hard origin/main` in `runner`) |
+| `another local-ci pass is running` | A pass holds `lock`; wait, or after a reboot check the PID in `lock` is gone and delete it |

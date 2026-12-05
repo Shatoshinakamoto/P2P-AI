@@ -1,3 +1,11 @@
+## 2026-12-05 - local-ci: read gh and git output as UTF-8 (Windows)
+
+### Fixed
+- `scripts/local_ci.py` decoded `gh api` and `git` output with the Windows code page (cp1252). The title of PR 658
+  has an en dash, which cp1252 cannot decode, so every scheduled pass on the PC failed from 2026-12-04 01:26 UTC and no
+  PR got checked. Output is now decoded as UTF-8 with replacement characters for bad bytes; regression test
+  `Utf8OutputTests` in `scripts/test_local_ci.py` ([commands/local-ci.md](commands/local-ci.md#troubleshooting)).
+
 ## 2026-12-05 - Licence mirror CI sync-check (D29/D31 gate)
 
 ### Added
