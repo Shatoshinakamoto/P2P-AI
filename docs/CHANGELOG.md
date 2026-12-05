@@ -1,3 +1,38 @@
+## 2026-12-04 - Brainstorm page 13: the barebone sandboxed node — one runner, same posture as a container, every OS
+
+### Added
+- **`docs/brainstorm/13-barebone-sandboxed-node.md`** (new, design): a barebone node that runs untrusted
+  tools with the same guarantees as a Docker container, without shipping a container runtime. The Windows
+  half reuses the ported Codex sandbox helper (`P2P-AI-Nodes/winbox-codex/`, `CODEX_TAG = rust-v0.172.0`,
+  already built as C1/C3/C5 — C2 picker and C4 TandemForge open). A proposed Linux helper (`p2p-sandbox-linux`)
+  applies the same JSON contract with `unshare` + Landlock + seccomp + cap-drop + no network. A no-egress
+  egress proxy owns all web traffic (operator allow-list, SSRF filter, loopback-only channel) so Playwright
+  works without the sandbox getting network. Cross-distro confiner plugins (Landlock on Debian/UBI/Ubuntu,
+  userns + cap-drop on RHEL 8) share one contract. Includes a posture table (Docker vs Windows native vs
+  Linux native), a STRIDE threat-model table, honest open risks (Landlock is filesystem-only; RHEL 8 has no
+  Landlock; `--no-sandbox` is only acceptable while the outer sandbox is stronger), a 6-step build/test plan,
+  and the exact verify commands. No code in this page.
+
+### Security notes
+- **Standards applied:** NIST SP 800-53 AC-3/AC-4/AC-6 (deny by default, least privilege, command/information
+  flow), SC-7 (boundary protection / no egress by default), CM-6 (configuration settings), SI-10 (fail closed on
+  enforcement failure), PS.3 (pinned, independently reviewed Cargo workspace), ASVS V5.1 (input validation);
+  CWE-20, CWE-22, CWE-40/41/73 (path traversal/encoding), CWE-78 (shell injection / BatBadBut), CWE-209
+  (error message disclosure), CWE-441 (confused deputy), CWE-532 (insertion of sensitive info into log files),
+  CWE-693 (protection mechanism failure), CWE-770 (allocation of resources without limits or throttling);
+  OWASP ASVS and LLM01/LLM03 (tool inputs remain untrusted data).
+- **Key properties:** one JSON contract on stdin/stdout, validated before any confinement call, unknown fields
+  refused, absolute paths only, no shell wrappers, model-originated jobs never use the non-OS-limited
+  `codex-restricted` backend. The runner fails closed if Landlock or seccomp cannot be installed.
+- **Dependencies & CVE status:** no new dependency. No live CVE/SCA scan was run this pass on the pinned
+  Codex crates (`rust-v0.172.0`) or on the `dev-web-debian12` pins (`playwright-core` 1.64.1, Debian
+  chromium) — the scans are in §10 step 6 of the page. Give the owner the commands (above) to run them.
+- **Docs updated:** `docs/README.md` (index row), `docs/CHANGELOG.md` (this entry). `docs/SECURITY-LOG.md`
+  is not touched: this is a design page with no change applied to a released component.
+- **Verify with:** `cargo audit` in `P2P-AI-Nodes/winbox-codex/` and `trivy fs --scanners vuln,secret <image
+  dir>` on the owner's Windows PC (`windows-test-pc.md`); both are absent on this machine, so no result is
+  claimed.
+
 ## 2026-12-04 - Licence bridge: flow block → Requirement/Accepted on the agent-run path, request parser, catalogue validation
 
 ### Added
