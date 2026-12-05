@@ -30,6 +30,9 @@ import re
 import sys
 from pathlib import Path
 
+# Number of ids in the registry (17 original + 8 added by LIC-11 on 2026-12-05).
+EXPECTED_IDS = 25
+
 # SECURITY: read the nexus-engine registry JSON (authoritative upstream) -- fail if absent.
 def read_nexus_registry(path: Path) -> dict[str, dict[str, str | list[str]]]:
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -59,11 +62,11 @@ def read_go_mirror(text: str, label: str) -> dict[str, dict[str, str | list[str]
     if end < 0:
         end = len(text)
     block = text[start:end]
+    # Any registry-shaped id (lower-case letters, digits, '.', '+', '-'; bounded length). A
+    # fixed list of ids here would hide newly added ids from the diff, so the id set comes
+    # from the file and the diff against the registry decides what is missing or extra.
     id_re = re.compile(
-        r'"((?:apache-2\.0|mit|bsd-3-clause|cc0-1\.0|cc-by-4\.0|cc-by-sa-4\.0|'
-        r'cc-by-nc-4\.0|cc-by-nc-sa-4\.0|creativeml-openrail-m|openrail\+\+|'
-        r'llama3\.2|gemma|flux-1-dev-non-commercial-license|agpl-3\.0|gpl-3\.0|'
-        r'lgpl-3\.0|unknown))"\s*:\s*\{\s*Spdx:\s*"([^"]*)",\s*Flags:\s*'
+        r'"([a-z0-9][a-z0-9.+\-]{0,63})"\s*:\s*\{\s*Spdx:\s*"([^"]*)",\s*Flags:\s*'
         r'\[\]string\{([^\}]*)\}',
         re.S,
     )
@@ -244,8 +247,10 @@ def main() -> int:
         print("FATAL: Go registry not found at", go_reg_path, file=sys.stderr)
         return 1
     authoritative = read_go_registry(go_reg_path.read_text(encoding="utf-8"))
-    if len(authoritative) != 17:
-        print(f"FATAL: Go registry parsed {len(authoritative)} ids, expected 17", file=sys.stderr)
+    # SECURITY: parser sanity guard -- a regex that silently matched fewer rows would make every
+    # mirror look "in sync". Raise EXPECTED_IDS together with the registry (17 -> 25 by LIC-11).
+    if len(authoritative) != EXPECTED_IDS:
+        print(f"FATAL: Go registry parsed {len(authoritative)} ids, expected {EXPECTED_IDS}", file=sys.stderr)
         return 1
 
     # Optional cross-repo check against nexus-engine JSON (authoritative upstream).

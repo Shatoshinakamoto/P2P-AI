@@ -185,6 +185,11 @@ type Config struct {
 	// docs/features/node-workspace-sync.md) lets project editors copy a workspace onto an
 	// attached node. Off by default because the files then leave the gateway.
 	WorkspaceSync bool
+	// LicencePools (GATEWAY_LICENCE_POOLS, default false; LIC-10, docs/features/licence-routing.md §9.4)
+	// lets a request route to a model whose OPTIONAL runtime manifest units do not fit its licence set,
+	// with those units left out, but only on nodes that list the `licence_pool_v1` feature (a NEXUS
+	// backend that loads without them). Off: every manifest unit is required (stricter, the D31 rule).
+	LicencePools bool
 	// WorkspaceTools (GATEWAY_WORKSPACE_TOOLS, default false; node_workspace_tools.go,
 	// docs/features/node-workspace-tools.md) lets project members run workspace tools on a
 	// project's node copy (viewers read tools, editors write tools). Needs WorkspaceSync.
@@ -932,6 +937,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	// SECURITY: read verbatim (no trimming or case folding) and allow-listed in validateRules,
 	// so "Public " is a start-up error rather than some level (CWE-20).
 	c.NodeTrust, c.DefaultMinTrust = g("NODE_TRUST", "trusted"), g("DEFAULT_MIN_TRUST", "trusted")
+	switch strings.ToLower(g("LICENCE_POOLS", "false")) {
+	case "1", "true", "yes", "on":
+		c.LicencePools = true
+	}
 	switch strings.ToLower(g("WORKSPACE_SYNC", "false")) {
 	case "1", "true", "yes", "on":
 		c.WorkspaceSync = true

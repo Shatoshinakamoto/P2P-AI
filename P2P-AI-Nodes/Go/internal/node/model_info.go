@@ -5,7 +5,9 @@ package node
 // contributor nodes (family, size, quantization, capabilities, context length).
 //
 // Inputs: a verified `model_info{request_id, model_digest, origin?}` (gateway-signed, still validated here).
-// Outputs: `command_result{ok:true, model_info:{details{...}, model_info{...}, capabilities[]}}`.
+// Outputs: `command_result{ok:true, model_info:{details{...}, model_info{...}, capabilities[], licence_hint?}}`.
+// licence_hint (LIC-7, 2026-12-05) is a NEXUS backend's licence report reduced to registry-shaped ids; the gateway shows
+// it as advisory only.
 // Trust boundary: the backend's answer is untrusted (a shared or remote Ollama). It is read through a bound and reduced to
 // an allow-list; the template, parameters, modelfile, license and tokenizer data are never sent (they can name paths on
 // this machine and are large; CWE-200, CWE-400).
@@ -138,7 +140,62 @@ func reduceModelInfo(in map[string]any) map[string]any {
 			}
 		}
 	}
-	return map[string]any{"details": details, "model_info": info, "capabilities": caps}
+	out := map[string]any{"details": details, "model_info": info, "capabilities": caps}
+	if hint := reduceLicenceHint(in["nexus_licence"]); hint != nil {
+		out["licence_hint"] = hint
+	}
+	return out
+}
+
+// miLicenceIdRe is the shape of a licence registry id ("apache-2.0", "llama3.1", "openrail++", "unknown") or the
+// word "composite". The node does not carry the registry: the gateway checks every id against it (LIC-7).
+var miLicenceIdRe = regexp.MustCompile(`^[a-z0-9][a-z0-9.+-]{0,63}$`)
+
+// miLicenceSources are the evidence classes a NEXUS backend reports (nexus-engine licence_detect.rs).
+var miLicenceSources = map[string]bool{"nxm_component": true, "weight_header": true, "model_card": true,
+	"ollama_layer": true, "licence_file": true, "package_manifest": true}
+
+// reduceLicenceHint keeps the allow-listed parts of a NEXUS backend's `nexus_licence` report (LIC-7):
+// {id, source?, conflict?, components[]{component, licence}} with registry-shaped ids, at most modelInfoMaxEntries
+// components. Anything else (raw licence text, paths, extra keys) is dropped. It is a hint the gateway shows as
+// advisory; the node never decides routing. SECURITY: untrusted backend output (CWE-20, CWE-116, CWE-200).
+func reduceLicenceHint(v any) map[string]any {
+	in, isMap := v.(map[string]any)
+	if !isMap {
+		return nil
+	}
+	id, isStr := in["id"].(string)
+	if !isStr || !miLicenceIdRe.MatchString(id) {
+		return nil
+	}
+	out := map[string]any{"id": id}
+	if src, isStr := in["source"].(string); isStr && miLicenceSources[src] {
+		out["source"] = src
+	}
+	if c, isBool := in["conflict"].(bool); isBool && c {
+		out["conflict"] = true
+	}
+	if list, isList := in["components"].([]any); isList && len(list) > 0 {
+		comps := []map[string]any{}
+		for _, x := range list {
+			if len(comps) >= modelInfoMaxEntries {
+				break
+			}
+			c, isMap := x.(map[string]any)
+			if !isMap {
+				continue
+			}
+			cid, ok1 := c["component"].(string)
+			lic, ok2 := c["licence"].(string)
+			if ok1 && ok2 && miFamilyRe.MatchString(cid) && miLicenceIdRe.MatchString(lic) {
+				comps = append(comps, map[string]any{"component": cid, "licence": lic})
+			}
+		}
+		if len(comps) > 0 {
+			out["components"] = comps
+		}
+	}
+	return out
 }
 
 // Show calls the backend's /api/show for name with a deadline. SECURITY: the answer is read through
