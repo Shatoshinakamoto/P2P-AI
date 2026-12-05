@@ -300,6 +300,15 @@ Open items of the design records written after this list was first made. Each de
 
 All Proposed. Nothing is built. Detail and experiments: [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md). Numbers: `scripts/capacity_model.py` ([command page](commands/capacity-model.md); 27 tests in Pass 5, 32 after Pass 6).
 
+**2026-12-05 landing (first slice of ADR-040 / brainstorm 02 §4–5, implementation page 15):** the optional per-model `umd` descriptor (`models_umd.go`) + pure deterministic `ModelCatalog.Recommend` ranking + `GET /v1/admin/recommend` admin route (`recommend_route.go`, 9 tests) landed in the Go gateway. The descriptor is a declared prior only: malformed/bounded-checked at catalog load (fail closed), and the recommendation runs the same `licence.EvaluateLaneOne` (D31) gate as routing. `docs/files/model-catalog.md` documents the new `umd` key.
+
+| Still open (ADR-040) | Where it lands |
+|---|---|
+| Measured priors from the node `eta` probe replacing declared `decode_tps`/`quality` | `P2P-AI-Gateways/Go/internal/gateway/models_umd.go` (+ `scripts/cpu_bench.py` evidence) |
+| `p2pai recommend` CLI command over the same formula/route (no duplicated math) | `P2P-AI-Clients/Go/cmd/...` |
+| Desktop/web surface to show the picks + sentence | desktop + web apps (route is ready) |
+| ADR-040 acceptance/review decision | `docs/MASTER-TODO.md` line 322 review item |
+
 ## 16b. Pass 6 cross-repo runtime/UX/ops plan (2026-12-04)
 
 Planning record only (no runtime code change in this pass): [brainstorm/14-runtime-restructure-and-cross-repo-plan.md](brainstorm/14-runtime-restructure-and-cross-repo-plan.md). It maps the 2026-12-04 request into testable, software-only work (no hardware/model-weight changes) across P2P-AI, nexus-engine, P2P-AI-IDE, P2P-AI-Private.

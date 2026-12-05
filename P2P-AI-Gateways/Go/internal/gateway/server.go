@@ -1445,6 +1445,14 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, g.Status())
+	case m == "GET" && p == "/v1/admin/recommend":
+		// Auto mode's "which model should this machine run?" answer (brainstorm 02 §4, 15):
+		// a pure function of the catalog, the machine's usable memory and the licence policy.
+		// It never loads, downloads or changes state; admin-only like every other admin route.
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		return g.handleRecommend(w, r, ip)
 	case m == "POST" && p == "/v1/admin/scheduler/explain":
 		// Dry run of a placement: every candidate's score breakdown and every excluded node
 		// with the reason. Reserves nothing.
