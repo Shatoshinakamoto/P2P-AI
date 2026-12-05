@@ -8,6 +8,19 @@
 - **Why it is secure now:** pairing only orders peers that already passed every placement check (NIST AC-4); trust class is in every shard key; bounded run/project maps with TTL (CWE-770); adverts carry aggregates only (NIST AC-21, CWE-200), are negotiated so older hubs never see the field, and are parsed with a strict allow-list that refuses the whole record on any fault (CWE-20); the hub derives no trust, entries or quota from them (NIST AC-6).
 - **Verification:** `go vet ./...` and `go test ./... -count=1` in `P2P-AI-Gateways/Go`, pass; hostile advert tests. HistoryTest run: `HistoryTest/runs/2026-12-05_145308Z_gateway_267c79b`.
 
+## 2026-12-05 — Directory limiter: evict least recently used instead of clearing all (AUD-P2P-12)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-770, CWE-400
+- **Severity:** low (no CVSS assigned; found by the 2026-12-05 audit); KEV no
+- **Affected:** `decentralized/directory/src/server.ts` (`Limiter`), `decentralized/directory/src/rendezvous.ts` (`allowConnect`)
+- **What changed:** when the per-source map was full (10,000 sources) it was cleared, so a flood of new source
+  addresses reset every other source's limit. The maps are now kept in least-recently-used order and only the oldest
+  entry is evicted; a clock step backwards no longer adds tokens.
+- **Why it is secure now:** memory stays bounded (CWE-770) and an actively throttled source keeps its empty bucket
+  (NIST SP 800-53 SC-5). Residual: an attacker controlling more than 10,000 addresses who refreshes them faster than
+  the victim sends can still evict it; keying IPv6 by /64 would raise that bar (follow-up).
+- **Verification:** `npm test` in `decentralized/directory`, 15 pass / 0 fail, [HistoryTest/runs/2026-12-05_145159Z_directory_f9cf0c5](../HistoryTest/runs/2026-12-05_145159Z_directory_f9cf0c5/RUN.md)
+
 ## 2026-12-05 — Project licence auto-detect and per-project licence blocks (LIC-8, LIC-9) + project PATCH reset fix
 
 - **Type:** hardening (and a data-integrity patch)

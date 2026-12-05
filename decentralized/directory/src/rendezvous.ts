@@ -255,8 +255,15 @@ export class Rendezvous {
   /** The per-source budget for connect requests (sliding minute); bounded map (CWE-770). */
   private allowConnect(src: string): boolean {
     const now = this.o.now();
-    if (this.rate.size > 10000) this.rate.clear(); // SECURITY: a flood resets budgets, never grows state
     const keep = (this.rate.get(src) ?? []).filter((t) => now - t < 60000);
+    this.rate.delete(src); // re-inserted below: the Map stays in least-recently-used order
+    // SECURITY (AUD-PRV-01, 2026-12-05): bounded map; evict only the least recently used sources instead of
+    // clearing every budget, so a flood of new sources cannot reset a source that is being limited (CWE-770, NIST SC-5).
+    while (this.rate.size >= 10000) {
+      const oldest = this.rate.keys().next();
+      if (oldest.done) break;
+      this.rate.delete(oldest.value);
+    }
     if (keep.length >= this.o.connectPerMin) { this.rate.set(src, keep); return false; }
     keep.push(now); this.rate.set(src, keep);
     return true;

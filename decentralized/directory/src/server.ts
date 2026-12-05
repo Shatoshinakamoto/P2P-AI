@@ -12,17 +12,44 @@ import { Rendezvous } from "./rendezvous.js";
 
 const MAX_BODY = 4096;
 
-/** Token bucket per source address: `rate` requests per minute, burst `rate`. Bounded map (CWE-770). */
+/**
+ * Token bucket per source address: `rate` requests per minute, burst `rate`. Bounded map (CWE-770).
+ *
+ * The map is kept in least-recently-used order (a JavaScript Map iterates in insertion order, and every use
+ * re-inserts the key at the end). When it is full, the least recently used source is evicted, one at a time.
+ * SECURITY (AUD-PRV-01 / AUD-P2P, 2026-12-05): the old code cleared every bucket once `maxKeys` sources were
+ * tracked, so a flood of new source addresses reset the limits of every other source, including a source that was
+ * being throttled right now. Evicting only the least recently used entry means a source that is actively sending
+ * (and so actively limited) stays at the end of the order and keeps its depleted bucket; an attacker must refresh
+ * `maxKeys` distinct sources faster than the victim sends to push it out (NIST SC-5, CWE-770, CWE-400).
+ */
 export class Limiter {
   private b = new Map<string, { t: number; at: number }>();
   constructor(private rate: number, private maxKeys = 10000) {}
+  /** Number of tracked sources (for tests and metrics; never above `maxKeys`). */
+  get size(): number { return this.b.size; }
+  /**
+   * Spends one token for `key` at time `nowMs` (milliseconds).
+   * @param key source address (untrusted; used only as a map key, never logged)
+   * @param nowMs monotonic or wall clock time in ms; time going backwards refills nothing
+   * @returns true when the request may proceed
+   */
   allow(key: string, nowMs: number): boolean {
     let e = this.b.get(key);
-    if (!e) {
-      if (this.b.size >= this.maxKeys) this.b.clear(); // SECURITY: bounded memory; a flood only resets limits, never grows state
-      e = { t: this.rate, at: nowMs }; this.b.set(key, e);
+    if (e) {
+      this.b.delete(key); // re-inserted below: moves the key to the most recently used end
+    } else {
+      // SECURITY: bounded memory; evict only the least recently used source, never every bucket (CWE-770).
+      while (this.b.size >= this.maxKeys) {
+        const oldest = this.b.keys().next();
+        if (oldest.done) break;
+        this.b.delete(oldest.value);
+      }
+      e = { t: this.rate, at: nowMs };
     }
-    e.t = Math.min(this.rate, e.t + ((nowMs - e.at) / 60000) * this.rate); e.at = nowMs;
+    this.b.set(key, e);
+    // SECURITY: Math.max(0, ...) so a clock step backwards cannot mint tokens.
+    e.t = Math.min(this.rate, e.t + (Math.max(0, nowMs - e.at) / 60000) * this.rate); e.at = Math.max(e.at, nowMs);
     if (e.t < 1) return false;
     e.t -= 1; return true;
   }

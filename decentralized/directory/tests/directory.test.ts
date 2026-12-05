@@ -124,3 +124,26 @@ test("serves HTTPS directly when given a certificate (DIRECTORY_TLS_*), TLS 1.2 
     } finally { await new Promise((ok) => srv.close(ok)); }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("limiter (AUD-PRV-01): a flood of new sources cannot reset a throttled source", () => {
+  const l = new Limiter(2, 100);
+  // The victim spends its whole burst and is refused.
+  assert.ok(l.allow("victim", 0)); assert.ok(l.allow("victim", 0)); assert.ok(!l.allow("victim", 0));
+  // An attacker sends from many new sources, interleaved with the victim's continued requests.
+  for (let i = 0; i < 1000; i++) {
+    l.allow("attacker-" + i, 0);
+    if (i % 50 === 0) assert.ok(!l.allow("victim", 0), "victim must stay throttled at i=" + i);
+  }
+  assert.ok(l.size <= 100, "map stays bounded");
+  assert.ok(!l.allow("victim", 0), "victim still throttled after the flood");
+});
+
+test("limiter: evicts least recently used, keeps the bound, and a clock step back mints no tokens", () => {
+  const l = new Limiter(1, 3);
+  for (const k of ["a", "b", "c"]) assert.ok(l.allow(k, 1000));
+  assert.ok(!l.allow("a", 1000)); // a used again: now most recent
+  assert.ok(l.allow("d", 1000)); // evicts b (least recently used), not a
+  assert.equal(l.size, 3);
+  assert.ok(!l.allow("a", 1000), "a kept its empty bucket");
+  assert.ok(!l.allow("a", 0), "time going backwards refills nothing");
+});

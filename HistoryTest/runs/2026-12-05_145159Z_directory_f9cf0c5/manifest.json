@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "55d3c3490fcc17f8b60a4e0a7dc0609419ea0cf17c1f66dc8d46983c50eb67a7",
+   "size": 1588
+  },
+  "command.txt": {
+   "sha256": "c6f0243300f29b2a7408f158687114f6478cfb170017772634a20517f10147e9",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "95eaf1611a63d25b15325c874d13ac4dfff14b25b2964e8cf36d9787740dca42",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "49a8a876b81c16c4e8b9601ca8c10966826e32fd3333788e7ba606f8142379fd",
+   "size": 3259
+  },
+  "results/summary.txt": {
+   "sha256": "e23640f6f9f9b8277500b18178915f9d91d8f3f5d58fa08ff9643c2d7240cef5",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4808a350f05896b472fdc633ab3ceb4e536130d83e2bcf0c67d1efb0287fb326",
+  "run_id": "2026-12-05_144656Z_roadmap_ab83b28"
+ },
+ "run": {
+  "area": "directory",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f9cf0c5526e81224d18151a7fc4319815be4b7ff",
+  "count_unit": "packages",
+  "date_utc": "2026-12-05T14:51:59Z",
+  "dirty": true,
+  "duration_s": 4.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_145159Z_directory_f9cf0c5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Directory limiter LRU eviction (AUD-P2P-12 / AUD-PRV-01)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

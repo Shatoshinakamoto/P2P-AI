@@ -162,6 +162,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [tutorials-quickstart.md](tutorials-quickstart.md) | Moved into [../tutorial.md](../tutorial.md) on 2026-11-12; a table maps each old section to its new place |
 | [tutorials/README.md](tutorials/README.md) | Tutorial index: [contributor setup](tutorials/contributor-setup.md), [per-language compile/run/test](tutorials/language-dev-guide.md), [every Docker layout](../dockers.md), [run the signed release](tutorials/run-signed-release.md), [GPU Ollama](tutorials/gpu-ollama.md), [model picker](commands/ollama-models.md), [AMD GPU on Windows via the host Ollama](tutorials/host-ollama-amd.md), [decentralized gateway quick start](tutorials/decentralized-quickstart.md) |
 | [language-roadmap.md](language-roadmap.md) | Which languages and why |
+| [roadmap/UNIVERSAL-ROADMAP.md](roadmap/UNIVERSAL-ROADMAP.md) | Universal roadmap: every roadmap and to-do in one index, with generated totals and the 2026-12-05 owner goal map |
 | [platform-roadmap.md](platform-roadmap.md) | Plan: language-aware peers, 4-container dev stacks, bundled images, gateway of gateways, MCP toolkits |
 | [gui-roadmap.md](gui-roadmap.md) | Nodes and Gateways GUIs |
 | [latency-roadmap.md](latency-roadmap.md) | Latency plan |

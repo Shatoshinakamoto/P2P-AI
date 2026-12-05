@@ -1,0 +1,10 @@
+test_clean_strips_control_and_bidi (scripts.test_universal_roadmap_inventory.ClassifyTests.test_clean_strips_control_and_bidi) ... ok
+test_emoji_and_words (scripts.test_universal_roadmap_inventory.ClassifyTests.test_emoji_and_words) ... ok
+test_committed_totals_are_current (scripts.test_universal_roadmap_inventory.CommittedOutputTests.test_committed_totals_are_current) ... ok
+test_safe_path_refuses_escape (scripts.test_universal_roadmap_inventory.ScanTests.test_safe_path_refuses_escape) ... ok
+test_scan_counts_checkboxes_and_status_tables (scripts.test_universal_roadmap_inventory.ScanTests.test_scan_counts_checkboxes_and_status_tables) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.055s
+
+OK

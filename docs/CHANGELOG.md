@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## 2026-12-05 - Tools nodes paired by shard; shards in federation adverts (NR-6, part 2)
 
 ### Added
@@ -10,6 +11,24 @@
 ### Fixed
 - `defaultFabric()` had `SizeMixed: 0`, so a config built in code with automatic clusters on failed validation; it is
   now 8 (equal to the NEXUS size, as when read from the environment).
+=======
+## 2026-12-05 - Directory limiter LRU eviction (AUD-P2P-12)
+
+### Fixed
+- `decentralized/directory`: the per-source rate limiter and the rendezvous connect budgets evict the least recently
+  used source instead of clearing every entry when full; new flood and LRU tests. Evidence: `HistoryTest/runs/2026-12-05_145159Z_directory_f9cf0c5` (15 pass).
+  The same fix goes to P2P-AI-Private `master/registry` (AUD-PRV-01).
+
+## 2026-12-05 - Universal roadmap with totals, owner goal map (UR-1)
+
+### Added
+- **`docs/roadmap/UNIVERSAL-ROADMAP.md`**: one index of every roadmap, to-do and status table in the repository, like
+  nexus-engine's master roadmap; generated `UNIVERSAL-ROADMAP-TOTALS.txt` and `UNIVERSAL-ROADMAP-CHECKLIST.txt`.
+- **`docs/roadmap/OWNER-GOALS-2026-12-05.md`**: the 30 goals of the maintainer's 2026-12-05 request, each mapped to
+  the repository, document and ids that own it, with today's status.
+- **`scripts/universal_roadmap_inventory.py`** (standard library only, `--check` mode) and its tests
+  `scripts/test_universal_roadmap_inventory.py`; command page `docs/commands/universal-roadmap-inventory.md`.
+>>>>>>> debe9aaf3ebf0247628c4bff360d03d42d69f792
 
 ## 2026-12-05 - Agent runs stick to their home shard (NR-6, part 1)
 

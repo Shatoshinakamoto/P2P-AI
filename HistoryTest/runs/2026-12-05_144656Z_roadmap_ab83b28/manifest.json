@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b52d29ca9bf698ba26c1eda83338892d8dc409f6bf3bfaec4ea852996230989c",
+   "size": 1525
+  },
+  "command.txt": {
+   "sha256": "98466eeea9097dee162c1a2004cabf9959f3cee671ba0e287ee77bfa4e280040",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "af31e8b84266a9dc8e2ad2693a0a14f71bbb8619da264471beaed80514d58d09",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "763a3c274573f7978f3307acc3e7e8185b8bfe7d5f851ae11330af4794ae9200",
+   "size": 749
+  },
+  "results/summary.txt": {
+   "sha256": "e707c74e2449942e05b9171ece5283878b3d19a56962539f79293b30a6a77b5a",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e77ad3f80256cce6a749c813592aba65498dac14c3c9c469ee9f8358b9d01399",
+  "run_id": "2026-12-05_143516Z_licence_4b17855-2"
+ },
+ "run": {
+  "area": "roadmap",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ab83b286cdb17cee3bd3cacc00db498568417f04",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:46:56Z",
+  "dirty": true,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_144656Z_roadmap_ab83b28",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Universal roadmap census tests and --check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
