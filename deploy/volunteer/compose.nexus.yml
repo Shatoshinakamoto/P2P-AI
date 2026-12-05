@@ -46,8 +46,8 @@ services:
       # SECURITY: the P2P-AI profile (deny-by-default routes, stateless calls, bearer token on every route).
       NEXUS_PROFILE: p2p-ai
       NEXUS_P2P_TOKEN_FILE: /run/secrets/nexus_token
-      # The node's default max_output_tokens is 4096; the profile refuses larger num_predict with 400 (the node then
-      # falls back to Ollama for that request).
+      # The node's default max_output_tokens is 4096; the profile refuses larger num_predict with 400. The node gets
+      # the same value (P2P_NODE_NEXUS_MAX_TOKENS below) and sends larger requests to Ollama without asking.
       NEXUS_P2P_MAX_TOKENS: ${P2P_NEXUS_MAX_TOKENS:-4096}
       # A model on CPU can take minutes to answer; the proxy's default whole-request limit is 30 s. Bounded at 600 s,
       # the node's own backend limit (CWE-400).
@@ -75,6 +75,9 @@ services:
       P2P_NODE_NEXUS_URL: http://nexus-proxy:11435
       # SECURITY: the token as a mounted secret file only (CWE-798, CWE-214).
       P2P_NODE_NEXUS_TOKEN_FILE: /run/secrets/nexus_token
+      # ADR-054 C1: the same cap as the proxy's NEXUS_P2P_MAX_TOKENS above, so the node sends larger requests straight
+      # to Ollama instead of costing a 400 round trip first.
+      P2P_NODE_NEXUS_MAX_TOKENS: ${P2P_NEXUS_MAX_TOKENS:-4096}
     secrets: [enroll_token, nexus_token]
     depends_on:
       nexus-proxy: { condition: service_started, required: false }

@@ -346,7 +346,9 @@ since 2026-11-12) only to nodes whose capabilities carry a valid `compose` recor
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
-tokens?, token_events?, load_duration?, prompt_eval_duration?, eval_duration?, error?{code,message}}`. Error codes = proto
+tokens?, token_events?, load_duration?, prompt_eval_duration?, eval_duration?, prompt_eval_count?,
+nexus_tokens?{original, packed, saved},
+error?{code,message}}`. Error codes = proto
 `ErrorCode` names (lower-case). Messages never leak internals.
 
 **Complete answers** (`completed`; added 2026-11-12). `result_sha256` is the lower-case hex SHA-256 of the whole generated
@@ -358,6 +360,17 @@ the count against `token_events`. On a mismatch a non-streamed answer is rebuilt
 and the count matches; otherwise the job fails as a node error (the gateway may try another node) and the client never
 gets a cut-off answer as a success (CWE-354). A node that sends neither field is not checked.
 
+**Token batching** (2026-12-04, ADR-055). A `token` event's `token` is any non-empty run of generated text, one token or
+many; the gateway concatenates them, so batching never changes `result_sha256`. A node sends a job's events one at a
+time and in order (one request in flight per job). It should send the first token on its own (time to first token) and
+then everything that accumulated while the previous event was in flight, so a job's token rate is not capped at
+"tokens per event ÷ gateway round trip". The Go node does this with one sender per job: at most 512 tokens and 16 KiB of
+JSON-encoded text per event (a single larger token is sent alone, never split), a tool-call event closes the batch
+before it, and with a gateway on the same machine fewer than 8 tokens wait at most 25 ms for company. The gateway reads
+an authenticated peer's `/v1/node/events` body with a limit of `max(GATEWAY_MAX_BODY_BYTES, 64 KiB)`, so a lowered client
+body limit never fails a job with 413 (CWE-770: the bound stays fixed). Older nodes that send fixed small batches stay
+valid.
+
 **Backend timings** (optional, `completed` only; latency stage 0). `load_duration`, `prompt_eval_duration` and `eval_duration`
 are copied from the backend's final (`done: true`) chunk: Ollama's model load, prompt evaluation and generation times, in
 nanoseconds. A node sends a field only when the backend reported it as a whole JSON number in [0, 2^53−1] (so every language
@@ -365,6 +378,17 @@ holds it exactly), and sends it as an integer. Anything else (missing, negative,
 is left out, never clamped or guessed. A job that ends without a final chunk (the output-token cap stopped the stream) sends
 none. The gateway treats all three as untrusted: it range-checks them again and uses them only for its latency metrics and
 its generation-speed estimate; they are not passed on to clients (CWE-20).
+
+**Prompt token count** (optional, `completed` only; Go node since ADR-038 E2, documented 2026-12-04). `prompt_eval_count`
+is copied the same way from the final chunk when it is a whole number in [0, 10^9]. The Go gateway range-checks it
+again (`nodePromptTokens`) and uses it for the prompt token count in usage and in the final Ollama-style chunk.
+
+**NEXUS Engine token ledger** (optional, `completed` only; Go node only, added 2026-12-04, ADR-054 C2). When the call
+was served by a NEXUS Engine proxy, `nexus_tokens{original, packed, saved}` holds the prompt tokens before and after
+the proxy's context packing, read from its `x-nexus-original-tokens`, `x-nexus-packed-tokens` and
+`x-nexus-tokens-saved` headers. A node sends it only when all three are whole numbers in [0, 10^9] with saved ≤ original,
+and removes any field of that name from backend chunks first, so a backend body cannot forge it. The gateway checks the
+values again and uses them only for its metrics; they are not passed on to clients (CWE-20).
 
 ### 3.4 Node workspace extension (optional; Go node, and the Python node in part)
 Not part of the closed set above and not in `spec/vectors.json`: a node that does not implement it never advertises
@@ -687,6 +711,13 @@ All nodes, optional (ADR-041 NX-1, added 2026-12-05): capabilities may carry `en
 must advertise only lanes it can serve. Gateways that predate it ignore the field; a gateway that reads it derives
 `[ollama]` (or `[ollama, nexus-proxy]` from `model_engine`) when it is missing or invalid. The Go node sends it.
 Guide: `docs/features/engine-routing-and-auto-clusters.md`.
+Go node only (ADR-054 C1, added 2026-12-04): nexus_max_tokens (1-131072, default 4096), nexus_max_body_bytes
+(1024-67108864, default 4194304), nexus_max_concurrent (1-256, default 8): the proxy's C8 limits, same names and ranges
+as its flags. In `auto` a call over the token or body limit, or while this node already has nexus_max_concurrent calls
+at the proxy, goes straight to ollama_url; with `nexus-proxy` a call over the token or body limit fails locally. A valid
+optional handshake record `limits{max_tokens, max_body_bytes, max_concurrent}` replaces the three keys. A 503 or 429
+answer to the handshake keeps the last state (busy, not gone). The contract both repositories rely on is
+`deploy/nexus/profile-contract.json` (`scripts/nexus_profile_contract.py check`).
 Go node only (ADR-038 E3, added 2026-12-02): nexus_parity_list (path, default empty = no list): the NEXUS Engine parity
 pass list (`deploy/nexus/parity-pass-list.json`, format in `docs/files/nexus-parity-pass-list.md`), strictly parsed at
 start; a bad file is a start error. While Nexus is in use, `nexus` then also carries `parity_models[{model, digest}]`:
@@ -910,6 +941,9 @@ lost; the gateway ignores events for a job that has already ended.
 
 **Cancellation.** `cancel_job` ends a running job with `error{code: cancelled, message: "job cancelled"}`. The node checks
 for cancellation before it calls Ollama and after every streamed chunk, and closes the Ollama stream when it stops.
+Since 2026-12-04 (ADR-055) the Go node also closes the backend request at once, also while the backend is still reading
+the prompt and has sent no chunk yet (a long prefill), so the slot is free in about one scheduler tick instead of after
+the prefill; the other ports should do the same (an HTTP request bound to a cancellable context or abort signal).
 
 **Shutdown.** SIGINT or SIGTERM starts it; on Windows also Ctrl+C and Ctrl+Break (Go and TypeScript also handle closing
 the console window, because their runtimes deliver it as a signal). In this order:
@@ -917,8 +951,9 @@ the console window, because their runtimes deliver it as a signal). In this orde
    that would start a job is refused with `unavailable`.
 2. Every admitted job is cancelled and ends with `error{code: unavailable, message: "node shutting down"}`, so the
    gateway can fail over at once instead of waiting for the heartbeat timeout.
-3. The node waits at most 5 s (`shutdown_grace_s`) for its jobs to end, then exits with code 0. A job still waiting
-   for Ollama's first chunk after that is abandoned: its connection closes with the process, and the gateway sees the
+3. The node waits at most 5 s (`shutdown_grace_s`) for its jobs to end, then exits with code 0. A node that closes
+   the backend request on cancel (the Go node since ADR-055) ends a job in its prefill within that time. A job still
+   waiting for the backend's first chunk after that is abandoned: its connection closes with the process, and the gateway sees the
    node stop heartbeating. A background `auto_load` still waiting for Ollama is treated the same way: the node never
    waits for it past the grace period.
 

@@ -475,6 +475,13 @@ jobs:
         run: |
           python3 -I scripts/test_licence_mirror_sync_check.py
           python3 -I scripts/licence_mirror_sync_check.py
+
+      # ADR-054: the P2P-AI <-> NEXUS Engine profile contract (docs/commands/nexus-profile-contract.md). Reads source
+      # text only, no network; the P2P-AI side here, the nexus-engine side in that repository's CI.
+      - name: Check the NEXUS Engine profile contract
+        run: |
+          python3 -I -m unittest discover -s scripts -p test_nexus_profile_contract.py
+          python3 -I scripts/nexus_profile_contract.py check
       - name: Check Python script syntax
         # Parses only (no import, no execution), so scripts/compose-smoke.py and the others fail
         # here on a syntax error instead of minutes later in an integration job.

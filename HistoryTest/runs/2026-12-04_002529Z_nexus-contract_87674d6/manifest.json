@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "212774023ef6a953f92bd140d35ed5918a86c180c6de4b31e66c802c2c820936",
+   "size": 1608
+  },
+  "command.txt": {
+   "sha256": "65f1e76e5af50e366871f21a0a8f1b3b66bb05ffc85a4de60d5c2a1ab8e2fe46",
+   "size": 234
+  },
+  "environment.md": {
+   "sha256": "7e78aa0c4611260a12d21c3f576a4164dd54ec60c5e09b0b22a9294108d20cd7",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "71c71e02a879cdab63abddf01a1f68d27ba06595435e7c0e0602b2064c4f320d",
+   "size": 1576
+  },
+  "results/summary.txt": {
+   "sha256": "dec05797082fa08b500d1d6e8c218585ad042ee2edf10a701d6e428396a2d8a8",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b8215f148339884b62d9f2e58b5bfe5321e0420050a507193d2a0ffaac188b7c",
+  "run_id": "2026-12-04_002249Z_gateway-go_87674d6"
+ },
+ "run": {
+  "area": "nexus-contract",
+  "branch_or_pr": "658",
+  "collected_utc": "",
+  "commit": "87674d65529e38a8a1db6ff2c54bced16329935f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-04T00:25:29Z",
+  "dirty": true,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-04_002529Z_nexus-contract_87674d6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pass 8 ADR-052",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NEXUS profile contract checker: unit tests and two-sided check against nexus-engine a8fd0d7",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

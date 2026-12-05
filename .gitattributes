@@ -17,3 +17,10 @@ DOCUMENTATION.md linguist-generated=true
 # SECURITY: the pins stay strict (NIST SI-7, CWE-494); only the checkout stops changing the pinned bytes.
 P2P-AI-Nodes/Python/p2pnode/toolkits/** -text
 P2P-AI-Nodes/Go/internal/node/toolkits/** -text
+
+# P2P-AI-Private (private repository; its code must never be committed here): any accidental copy and the
+# uploaded zip must never ship in a release archive. export-ignore keeps them out of `git archive` output; removing
+# them from history before the public switch is gate RS-5 (docs/brainstorm/06). SECURITY: CWE-200, CWE-538.
+P2P-AI-Private/ export-ignore
+P2P-AI-Private/** export-ignore
+P2P-AI-Private-main.zip export-ignore

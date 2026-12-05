@@ -120,7 +120,7 @@ PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): 
 | `environment.GATEWAY_ID`, `GATEWAY_NODE_ALLOWED_PEERS`, `GATEWAY_NODE_REQUIRE_APPROVAL`, `GATEWAY_NODE_APPROVALS_FILE`, `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST` | see variables | Approval is off by default here and both trust levels are `trusted`: the one node is local. |
 | `environment.GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY` | from the environment, required | See the variables table. |
 | `environment.GATEWAY_OLLAMA_URL` / `GATEWAY_P2P_ONLY` | empty / `true` | The gateway refuses to start with an Ollama URL: every answer must come from a node. |
-| `environment.GATEWAY_MAX_BODY_BYTES` | `16777216` | 16 MiB request body cap (CWE-770). |
+| `environment.GATEWAY_MAX_BODY_BYTES` | `16777216` | 16 MiB request body cap (CWE-770). A node's `/v1/node/events` body is read with at least 64 KiB even if this is lower (ADR-055). |
 | `environment.GATEWAY_ALLOW_INSECURE_HTTP` | `true` | **INSECURE, DEV ONLY.** Plain HTTP on internal networks, for both listeners. A gateway that accepts nodes from other machines must set `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (they cover the node port too) and remove this. |
 | `environment.GATEWAY_ALLOW_PRIVATE_NODES` | `false` | No HTTP-registered node may sit on a private address (SSRF guard, CWE-918). Attached nodes are not affected. The direct overlay sets it back to `true` for its static Ollama node. |
 | `environment.GATEWAY_REDIS_URL`, `GATEWAY_METRICS_TOKEN` | optional | See the variables table. |

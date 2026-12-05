@@ -24,7 +24,9 @@ func capsWithEngine(base Map, engine string) Map {
 	}
 	out["model_engine"] = engine
 	if engine == "nexus-proxy" {
-		out["nexus"] = Map{"profile_version": float64(1), "engine_version": "0.1.0"}
+		// The feature list of a real profile-v1 nexus-proxy (nexus-engine PROXY_FEATURES, ADR-054 C3).
+		out["nexus"] = Map{"profile_version": float64(1), "engine_version": "0.1.0", "features": []any{"stateless",
+			"tool-calls-out", "os-prefixed-tools", "stage-toolcards", "ollama-routes", "pull", "bearer-token", "limits"}}
 	}
 	return out
 }

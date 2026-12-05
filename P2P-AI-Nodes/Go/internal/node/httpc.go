@@ -279,6 +279,12 @@ func (c *Client) stream(ctx context.Context, method, path string, body any, fn f
 
 // streamH is stream with request headers (the Nexus proxy's Authorization header, nexus_backend.go).
 func (c *Client) streamH(ctx context.Context, method, path string, body any, headers map[string]string, fn func(map[string]any) bool) error {
+	return c.streamHdr(ctx, method, path, body, headers, nil, fn)
+}
+
+// streamHdr is streamH that also hands the response headers of a successful answer to onHdr (nil: not wanted)
+// before the first chunk. SECURITY: onHdr must treat them as untrusted backend input (CWE-20).
+func (c *Client) streamHdr(ctx context.Context, method, path string, body any, headers map[string]string, onHdr func(http.Header), fn func(map[string]any) bool) error {
 	res, err := c.doCtx(ctx, method, path, body, headers)
 	if err != nil {
 		return err
@@ -286,6 +292,9 @@ func (c *Client) streamH(ctx context.Context, method, path string, body any, hea
 	defer res.Body.Close()
 	if res.StatusCode >= 300 {
 		return &HTTPError{res.StatusCode}
+	}
+	if onHdr != nil {
+		onHdr(res.Header)
 	}
 	r := bufio.NewReaderSize(res.Body, 64<<10)
 	for {
@@ -309,4 +318,16 @@ func (c *Client) streamH(ctx context.Context, method, path string, body any, hea
 			return err
 		}
 	}
+}
+
+// releaseOnClose runs release once when the response body is closed (a NEXUS Engine slot held for an embed answer).
+type releaseOnClose struct {
+	io.ReadCloser
+	release func()
+}
+
+func (r *releaseOnClose) Close() error {
+	err := r.ReadCloser.Close()
+	r.release()
+	return err
 }

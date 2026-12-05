@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff6618a942662e1ee3849ea3f85d04833c611930f6cc680d181004fcca544610",
+   "size": 2600
+  },
+  "command.txt": {
+   "sha256": "0476b5cd79d5c98c7971e24dbebaf03ffa3063b7f05ab05695f3f46b4613aeb2",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "f75530aea86f6e41544101be0be5d5def9a41051a55d8bcac76133f166ebc4b5",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "119a20549486d2057e97e2313e16c9f95a182b3d6dd8ae316d6175ab482945bf",
+   "size": 2294
+  },
+  "projects/input/verify_656.sh": {
+   "sha256": "3df6fc3a9d99bc8fa9e4bfefdc62b428d75dd2047e57857f799c37e82d951e18",
+   "size": 885
+  },
+  "projects/input/verify_658.sh": {
+   "sha256": "5bb93a9fae462cc79a300ac3225d64d4b0d0ecfb54dace9a5815fb12f0e21a76",
+   "size": 1452
+  },
+  "projects/input/verify_deps.sh": {
+   "sha256": "e77bb84420733dde1b899e2521fbb4d2f26ddc563d8e6ef7e6f33e12a36af717",
+   "size": 1194
+  },
+  "results/summary.txt": {
+   "sha256": "9e04e2d38ef375205b2de82d1ed7b067d677953e785b2be10a048f6d6d82a781",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6a1671a22bee0dd51d1480d4a223047ff3a125b87741f368644045c18b713af6",
+  "run_id": "2026-12-05_185644Z_pr656-merge_58247b2"
+ },
+ "run": {
+  "area": "pr658-merge",
+  "branch_or_pr": "PR 658",
+  "collected_utc": "",
+  "commit": "8f9727a886d5e6a2d5819d89b3d4d09efbdbb2ba",
+  "count_unit": "packages",
+  "date_utc": "2026-12-05T19:14:03Z",
+  "dirty": true,
+  "duration_s": 184.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_191403Z_pr658-merge_8f9727a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Merge ready open pull requests",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 658 squashed onto main 8f9727a8 without the private mirror: Go node+gateway, directory, scripts, repo checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

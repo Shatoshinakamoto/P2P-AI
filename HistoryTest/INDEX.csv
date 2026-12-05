@@ -1559,6 +1559,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_092240Z_nexus-tool-savings_960f50e,2026-12-03T09:22:40Z,nexus-tool-savings,960f50e,,user PC (Windows),pass,,,,nexus-tool-savings
 2026-12-03_092509Z_site_960f50e,2026-12-03T09:25:09Z,site,960f50e,,user PC (Windows),pass,,,,site
 2026-12-03_222809Z_docs_ddb6783,2026-12-03T22:28:09Z,docs,ddb6783,arena/ba6119b1-p2p-ai,cloud container,pass,27,0,0,capacity_model.py unit tests and calculations.md currency (Pass 5 brainstorm)
+2026-12-03_225701Z_docs_d48eb1e,2026-12-03T22:57:01Z,docs,d48eb1e,"arena/ba6119b1-p2p-ai, PR #657",cloud container,pass,32,0,0,"Pass 6 capacity model tests (stream, kvfmt, tensor, prefix)"
+2026-12-03_233011Z_directory_df710fd,2026-12-03T23:30:11Z,directory,df710fd,658,cloud container,pass,24,0,0,"Directory: P7-S1 trusted-proxy client address, P7-S3 rendezvous budget and IPv6 /64"
+2026-12-03_233018Z_docs_df710fd,2026-12-03T23:30:18Z,docs,df710fd,658,cloud container,pass,40,0,0,capacity_model section 17 (ladder Markov chains) unit tests
+2026-12-04_002149Z_node-go_87674d6,2026-12-04T00:21:49Z,node-go,87674d6,658,cloud container,pass,12,0,7,"Go node full suite after Pass 8 (NEXUS limits, ledger, freshness)"
+2026-12-04_002249Z_gateway-go_87674d6,2026-12-04T00:22:49Z,gateway-go,87674d6,658,cloud container,pass,6,0,2,"Go gateway full suite after Pass 8 (tool-safe routing, token ledger)"
+2026-12-04_002529Z_nexus-contract_87674d6,2026-12-04T00:25:29Z,nexus-contract,87674d6,658,cloud container,pass,12,0,0,NEXUS profile contract checker: unit tests and two-sided check against nexus-engine a8fd0d7
+2026-12-04_002543Z_entrypoint_3ec25b6,2026-12-04T00:25:43Z,entrypoint,3ec25b6,658,cloud container,pass,29,0,1,Node entrypoint tests incl. P2P_NODE_NEXUS_MAX_TOKENS
+2026-12-04_010415Z_node-go_fea64e6,2026-12-04T01:04:15Z,node-go,fea64e6,658,cloud container,pass,12,0,7,"Go node full suite after Pass 9 (A1 per-job sender, A9 cancel reaches prefill)"
+2026-12-04_010511Z_gateway-go_fea64e6,2026-12-04T01:05:11Z,gateway-go,fea64e6,658,cloud container,pass,6,0,2,Go gateway full suite after Pass 9 (64 KiB node event body floor)
+2026-12-04_010723Z_capacity-model_fea64e6,2026-12-04T01:07:23Z,capacity-model,fea64e6,658,cloud container,pass,48,0,0,"capacity_model sections 18-23 (agent Amdahl, KV migration, queueing, sketches, energy, Hedge)"
+2026-12-04_032953Z_license-policy_3a0bcdd,2026-12-04T03:29:53Z,license-policy,3a0bcdd,658,cloud container,pass,25,0,0,"license_policy reference rules: restriction bits, project policy, multi-stage jobs, SPDX parser, detection (Pass 10, ADR"
 2026-12-05_120648Z_node-go_1b65b52,2026-12-05T12:06:48Z,node-go,1b65b52,PR 656 after merging main,cloud container,pass,91,0,0,"PR 656 merged with main: Go node module, volunteer setup and entrypoint tests"
 2026-12-05_135150Z_web_8c27026,2026-12-05T13:51:50Z,web,8c27026,PR 656,cloud container,pass,,,,Web typecheck + lint after licence-panel apostrophe fix
 2026-12-05_135206Z_local-ci_8c27026,2026-12-05T13:52:06Z,local-ci,8c27026,PR 656,user PC (Windows),fail,,,,PC local-ci test-all on PR 656 head 8c270260
@@ -1588,3 +1599,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_182636Z_local-ci_93257f2,2026-12-05T18:26:36Z,local-ci,93257f2,PR 656,user PC (Windows),fail,,,,PC local-ci desktop on PR 656 head 93257f2c
 2026-12-05_185231Z_deps-bump_3c8a238,2026-12-05T18:52:31Z,deps-bump,3c8a238,PR 650+651+652,cloud container,pass,,,,"Dependabot PRs 650-652 merged onto main ab8b4063: pins, hashes, QUIC tests, pip-audit"
 2026-12-05_185644Z_pr656-merge_58247b2,2026-12-05T18:56:44Z,pr656-merge,58247b2,PR 656,cloud container,pass,7,0,0,"PR 656 after merging main 98f2c75b: Go node vet+tests, script tests, config parse"
+2026-12-05_191403Z_pr658-merge_8f9727a,2026-12-05T19:14:03Z,pr658-merge,8f9727a,PR 658,cloud container,pass,20,0,0,"PR 658 squashed onto main 8f9727a8 without the private mirror: Go node+gateway, directory, scripts, repo checks"

@@ -43,7 +43,7 @@ sequenceDiagram
 | `POST` | `/v1/node/auth` | proof of the node key | Step 2: `{peer_id, signature_hex}` over both nonces and the gateway id; answers `{session_token}` |
 | `POST` | `/v1/node/capabilities` | session token | Step 3: hardware, loaded models, mode, optional platform record and sandbox and web runner records |
 | `POST` | `/v1/node/heartbeat` | session token | Step 4: `{status, wait_ms?}`; the answer carries the signed commands for this node. With `wait_ms` the gateway holds the request until a command is queued or the wait ends (at most 10 s and a third of `GATEWAY_HEARTBEAT_TIMEOUT_SEC`) and adds `held: true` (instant pickup, NODE-SPEC section 3) |
-| `POST` | `/v1/node/events` | session token | Step 5: streaming events of a job (tokens, tool calls, progress, errors) |
+| `POST` | `/v1/node/events` | session token | Step 5: streaming events of a job (tokens, tool calls, progress, errors). One `token` event may carry many tokens (NODE-SPEC 3.3 "Token batching"); the body limit is `max(GATEWAY_MAX_BODY_BYTES, 64 KiB)` (ADR-055) |
 | `POST` | `/v1/node/command_result` | session token | Step 6: the result of one command |
 | `GET` | `/v1/node/files/{file_id}` | session token and `X-P2P-Grant` | Download one file the gateway granted to this node for this job (inputs, workspace copies) |
 | `POST` | `/v1/node/files` | session token and `X-P2P-Grant` | Upload a changed workspace file under a per-collection grant (workspace sync delta) |

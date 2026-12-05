@@ -20,7 +20,7 @@ State is in memory and rebuilt as gateways re-publish (records live at most 24 h
 | Only advertisements that pass signature, id, shape, endpoint and time checks are stored | CWE-345, CWE-290 |
 | Higher `seq` wins, equal or lower refused (replay) | CWE-294 |
 | Record cap (default 5000): a full directory refuses new ids but lets known gateways refresh, so an attacker cannot evict others | CWE-770 |
-| Body cap 4 KiB, 5 s body timeout, per-source token bucket with bounded memory | NIST SC-5, CWE-400 |
+| Body cap 4 KiB, 5 s body timeout, per-source token bucket with bounded memory (a full map drops its oldest key and is never cleared). A "source" is an IPv4 address or an IPv6 /64 (`rateKey`, 2026-12-03, P7-S3), because one IPv6 client usually holds a whole /64 | NIST SC-5, CWE-400, CWE-770 |
 | The directory never fetches a URL from a record (no SSRF); no cookies, no CORS; `nosniff`, `no-store` | CWE-918 |
 | Advertisement text is never logged; errors are a machine code only | CWE-532, CWE-209 |
 | Binds to loopback by default; TLS belongs at the reverse proxy | NIST SC-8, CM-7 |
@@ -36,10 +36,12 @@ DIRECTORY_LISTEN=127.0.0.1:8787 npm start
 | `DIRECTORY_LISTEN` | `127.0.0.1:8787` | `host:port` to listen on. Use a reverse proxy with TLS in front of a public directory |
 | `DIRECTORY_MAX_RECORDS` | 5000 | maximum distinct gateways kept |
 | `DIRECTORY_RATE_PER_MIN` | 60 | requests per minute per source address (burst equals the rate) |
-| `DIRECTORY_MAX_PER_SOURCE` | 20 | distinct gateway ids one source address may hold at once (0 = no limit); over it a publish gets 429 `source_limit`. Behind a proxy set `DIRECTORY_TRUST_PROXY=1` so the real address is counted |
+| `DIRECTORY_MAX_PER_SOURCE` | 20 | distinct gateway ids one source address may hold at once (0 = no limit); over it a publish gets 429 `source_limit`. Behind a proxy set `DIRECTORY_TRUST_PROXY=1` and `DIRECTORY_TRUSTED_PROXIES` so the real address is counted |
 | `DIRECTORY_TLS_CERT`, `DIRECTORY_TLS_KEY` | none | PEM certificate and key files, set together. When set, the directory serves HTTPS itself (TLS 1.2 or newer); when empty, it serves plain HTTP for a TLS-terminating reverse proxy. A missing or unreadable file stops start-up. Container image: [../files/directory-image.md](../files/directory-image.md) |
-| `DIRECTORY_TRUST_PROXY` | 0 | `1` reads the source from `X-Forwarded-For`; set only behind a proxy you run, or the limit can be dodged |
-| `DIRECTORY_REACH_RENDEZVOUS` | `off` | `on` (ADR-026 phase 3b, 2026-11-17) also serves the reach rendezvous on `/v1/reach/*`: hole-punch signaling for gateways behind NAT ([reach-rendezvous.md](reach-rendezvous.md)). Needs `DIRECTORY_TLS_CERT`/`KEY`, or `DIRECTORY_TRUST_PROXY=1` behind a TLS proxy (its tokens are secrets, CWE-319). The source address also drives its candidate filter, so the proxy must overwrite `X-Forwarded-For` |
+| `DIRECTORY_TRUST_PROXY` | 0 | `1` reads the source from the proxy's header. It needs `DIRECTORY_TRUSTED_PROXIES`, or start-up stops (2026-12-03, finding P7-S1: before, the leftmost `X-Forwarded-For` entry from any peer was believed, and that entry is client-controlled) |
+| `DIRECTORY_TRUSTED_PROXIES` | empty | Up to 32 IPs or CIDR prefixes (no `/0`): the only peers whose forwarded address is believed (`src/client_ip.ts`, same rule as the Go gateway's `client_ip.go`) |
+| `DIRECTORY_CLIENT_IP_HEADER` | `x-forwarded-for` | `x-forwarded-for` (read right to left: the rightmost entry that is not a trusted proxy), `cf-connecting-ip` or `x-real-ip` (exactly one address) |
+| `DIRECTORY_REACH_RENDEZVOUS` | `off` | `on` (ADR-026 phase 3b, 2026-11-17) also serves the reach rendezvous on `/v1/reach/*`: hole-punch signaling for gateways behind NAT ([reach-rendezvous.md](reach-rendezvous.md)). Needs `DIRECTORY_TLS_CERT`/`KEY`, or `DIRECTORY_TRUST_PROXY=1` with `DIRECTORY_TRUSTED_PROXIES` behind a TLS proxy (its tokens are secrets, CWE-319). The source address also drives its candidate filter, which is why forwarded addresses are believed only from the listed proxies |
 | `DIRECTORY_REACH_RENDEZVOUS_HOST` | empty | `host[:port]` registrations must sign; empty uses the request's `Host` header. Set it when a proxy rewrites `Host` |
 | `DIRECTORY_REACH_RENDEZVOUS_MAX` | 1024 | rendezvous registrations at once |
 
@@ -57,4 +59,4 @@ No TLS in the process; one process, in memory; the rate limit is per source addr
 | 409 `stale_seq` | the publisher must increase `seq` on every new advertisement |
 | 400 `bad_endpoint` | the record has a non-HTTPS or private endpoint |
 | 507 `full` | raise `DIRECTORY_MAX_RECORDS` or run another directory |
-| All requests 429 behind a proxy | set `DIRECTORY_TRUST_PROXY=1` |
+| All requests 429 behind a proxy | set `DIRECTORY_TRUST_PROXY=1` and the proxy's address in `DIRECTORY_TRUSTED_PROXIES` |

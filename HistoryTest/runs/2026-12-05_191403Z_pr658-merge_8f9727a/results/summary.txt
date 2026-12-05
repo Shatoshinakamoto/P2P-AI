@@ -1,0 +1,11 @@
+id: 2026-12-05_191403Z_pr658-merge_8f9727a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 20
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 184.5
+commit: 8f9727a886d5e6a2d5819d89b3d4d09efbdbb2ba
+machine: cloud

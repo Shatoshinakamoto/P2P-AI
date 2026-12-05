@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "945a9e245b1a3ee6321c73087b7ead2706cf13439fb2542387280ee043035d90",
+   "size": 1439
+  },
+  "command.txt": {
+   "sha256": "bceeac6dc54fcd29dd454f09d26bcb91455cca3441dd708740c2929bbd8330a5",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "05437ee9e55e56ac0e665f92bf1314a8e9c80142607cf2d56d72f0145bd46d89",
+   "size": 184
+  },
+  "logs/output.log": {
+   "sha256": "21574ffc2f7bffda3a3bdede16f8533eca5710a0c279068cf3922acb1a541f65",
+   "size": 3780
+  },
+  "results/summary.txt": {
+   "sha256": "6ec1076533a7534b6608c82643110d958321047837401cc7b6f0238cfd4bbc29",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "02a7639f9502809bd3005159a7a12a6030a8701dc703b5d0e855645d12d50714",
+  "run_id": "2026-12-03_222809Z_docs_ddb6783"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "arena/ba6119b1-p2p-ai, PR #657",
+  "collected_utc": "",
+  "commit": "d48eb1e911b56205d58313eeb97fc2fc568972f8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-03T22:57:01Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_225701Z_docs_d48eb1e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 32,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Arena agent session",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Pass 6 capacity model tests (stream, kvfmt, tensor, prefix)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

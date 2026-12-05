@@ -1089,6 +1089,9 @@ type Node struct {
 	// Shard is the automatic cluster the node is in (autocluster.go, e.g. "mid-nexus-public-2"), or empty when
 	// GATEWAY_AUTO_CLUSTERS is off or the node is not placed. Written only under Registry.mu by the shard book.
 	Shard string
+	// NexusFeatures are the profile features of a nexus-proxy node's validated `nexus` record (node_model_engine.go,
+	// ADR-054 C3). Requests with tools skip a nexus-proxy node without "tool-calls-out" (toolSafeNode).
+	NexusFeatures []string
 	// Attached marks a node connected to this replica's node attachment listener
 	// (node_attach.go). Such nodes are replica-local (never written to Redis) and are called
 	// in-process through attachPeer instead of over HTTP at Endpoint.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ed41daabff17197a42f5e5afd150dc15d1e7688beb70c7b8c64071d521cd234a",
+   "size": 1465
+  },
+  "command.txt": {
+   "sha256": "0be2dcfbff9eb5f59833389054cde890599ecbe03bcb9e17c1c81fcc4117b89a",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "d7db9aa2dcde1dfeb623eb7ceb1304af38d5d156a850dc32ac195e1e5951f09d",
+   "size": 184
+  },
+  "logs/output.log": {
+   "sha256": "fb14b69e24b81917c94c5a8d284fe1d7bde05de847d450232effc3722d0462a1",
+   "size": 199
+  },
+  "results/summary.txt": {
+   "sha256": "747d35c801cf8dafe6742fe6ab2317acbe5dbbc0cb48baac1cf1d74124a5c266",
+   "size": 245
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3f3b9892c4e8d86c430ebcfd844e545e902c5420991c99c376835b1a74bf9d2f",
+  "run_id": "2026-12-03_233011Z_directory_df710fd"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "658",
+  "collected_utc": "",
+  "commit": "df710fde2c6b5aae348304e8ed201fa612380ca4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-03T23:30:18Z",
+  "dirty": false,
+  "duration_s": 5.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-03_233018Z_docs_df710fd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 40,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "brainstorm Pass 7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "capacity_model section 17 (ladder Markov chains) unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

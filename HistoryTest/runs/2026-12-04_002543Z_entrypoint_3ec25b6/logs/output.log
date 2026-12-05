@@ -1,0 +1,36 @@
+test_go_node_gets_compose_socket (test_node_entrypoint.ComposeSocket.test_go_node_gets_compose_socket) ... ok
+test_off_by_default_and_refused_elsewhere (test_node_entrypoint.ComposeSocket.test_off_by_default_and_refused_elsewhere) ... ok
+test_go_node_gets_the_engine_keys (test_node_entrypoint.ModelEngine.test_go_node_gets_the_engine_keys) ... ok
+test_nexus_max_tokens (test_node_entrypoint.ModelEngine.test_nexus_max_tokens)
+ADR-052 C1: P2P_NODE_NEXUS_MAX_TOKENS becomes the numeric key nexus_max_tokens; anything else is refused. ... ok
+test_refused_values_and_other_languages (test_node_entrypoint.ModelEngine.test_refused_values_and_other_languages) ... ok
+test_unset_writes_nothing (test_node_entrypoint.ModelEngine.test_unset_writes_nothing) ... ok
+test_go_node_roles (test_node_entrypoint.NodeRole.test_go_node_roles) ... ok
+test_refused_values_and_other_languages (test_node_entrypoint.NodeRole.test_refused_values_and_other_languages) ... ok
+test_tools_node_needs_no_ollama_or_models (test_node_entrypoint.NodeRole.test_tools_node_needs_no_ollama_or_models) ... ok
+test_open_join_accepts_an_empty_token_file_only (test_node_entrypoint.OpenJoinAndPinOnly.test_open_join_accepts_an_empty_token_file_only) ... ok
+test_open_join_refuses_a_token (test_node_entrypoint.OpenJoinAndPinOnly.test_open_join_refuses_a_token) ... ok
+test_open_join_writes_no_token_file (test_node_entrypoint.OpenJoinAndPinOnly.test_open_join_writes_no_token_file) ... ok
+test_pin_without_pin_only_is_unchanged (test_node_entrypoint.OpenJoinAndPinOnly.test_pin_without_pin_only_is_unchanged) ... ok
+test_refused_values (test_node_entrypoint.OpenJoinAndPinOnly.test_refused_values) ... ok
+test_without_open_join_a_token_is_still_required (test_node_entrypoint.OpenJoinAndPinOnly.test_without_open_join_a_token_is_still_required) ... ok
+test_ca_and_backup_pins (test_node_entrypoint.RustNodeTakesTheTlsBlock.test_ca_and_backup_pins) ... skipped 'needs a built Rust node (cargo build) and the openssl CLI'
+test_bad_values_exit_2_before_any_config_is_written (test_node_entrypoint.SelfTrainingSwitch.test_bad_values_exit_2_before_any_config_is_written) ... ok
+test_compose_passes_empty_sub_settings (test_node_entrypoint.SelfTrainingSwitch.test_compose_passes_empty_sub_settings) ... ok
+test_config_stays_valid_json_with_every_optional_line (test_node_entrypoint.SelfTrainingSwitch.test_config_stays_valid_json_with_every_optional_line) ... ok
+test_every_setting (test_node_entrypoint.SelfTrainingSwitch.test_every_setting) ... ok
+test_limits_are_accepted_and_agree_with_the_node (test_node_entrypoint.SelfTrainingSwitch.test_limits_are_accepted_and_agree_with_the_node) ... ok
+test_off_by_default_writes_no_block (test_node_entrypoint.SelfTrainingSwitch.test_off_by_default_writes_no_block) ... ok
+test_on_writes_eval_only_and_keeps_node_defaults (test_node_entrypoint.SelfTrainingSwitch.test_on_writes_eval_only_and_keeps_node_defaults) ... ok
+test_sub_setting_without_the_switch_is_refused (test_node_entrypoint.SelfTrainingSwitch.test_sub_setting_without_the_switch_is_refused) ... ok
+test_bad_value_refused (test_node_entrypoint.ServeMasterSwitch.test_bad_value_refused) ... ok
+test_default_and_values (test_node_entrypoint.ServeMasterSwitch.test_default_and_values) ... ok
+test_go_node_values (test_node_entrypoint.ServePublicNetwork.test_go_node_values) ... ok
+test_refused_values_and_other_languages (test_node_entrypoint.ServePublicNetwork.test_refused_values_and_other_languages) ... ok
+test_bad_lists_are_refused_before_any_config_is_written (test_node_entrypoint.TlsPins.test_bad_lists_are_refused_before_any_config_is_written) ... ok
+test_one_and_several_pins_are_written (test_node_entrypoint.TlsPins.test_one_and_several_pins_are_written) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 5.602s
+
+OK (skipped=1)
