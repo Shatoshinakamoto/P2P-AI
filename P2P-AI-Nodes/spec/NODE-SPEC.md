@@ -344,6 +344,15 @@ of the document. The Go gateway sends it from the tool `compose_up_test` (toolki
 since 2026-11-12) only to nodes whose capabilities carry a valid `compose` record, one test per node at a time, with
 `timeout_s` no higher than the record's `limits.max_timeout_s`, and never passes the node's message on.
 
+`run_grant` / `run_grant_revoke` (optional, NR-10, added 2026-12-05; Go gateway with `GATEWAY_FOREMAN=on`): sent only
+to approved nodes with `role: tools`, no result expected. `run_grant{grant_id, model, max_calls, max_tokens, width,
+expires_at}` (`grant_id` is `fg_` and 24 lower-case hex characters) lets the node run an agent loop and make model calls
+with `POST /v1/node/model_call {grant_id, messages, tools?, options?}` on the node listener (node session token; the
+same message, tool and option rules as `/api/chat`; no `model`, `workspace_id`, `session_id` or file ids). The answer is
+`{object:"foreman.model_call", grant_id, job_id, message, done_reason, usage{prompt_tokens, completion_tokens}}`, or 404
+(not this node's grant), 410 `grant_ended`, 429 `budget_exhausted` / `concurrency_limit`. `run_grant_revoke{grant_id}`
+asks the node to stop; the gateway refuses the grant's calls either way. Nodes that do not support it ignore both.
+
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
 tokens?, token_events?, load_duration?, prompt_eval_duration?, eval_duration?, prompt_eval_count?,
@@ -709,7 +718,8 @@ All nodes, optional (ADR-041 NX-1, added 2026-12-05): capabilities may carry `en
 `{kind, front_of?, slots?, features[]}` with kind `ollama` | `nexus-proxy` | `nexus-native` | `nexus-swarm`,
 `front_of` only `ollama` (proxy), `slots` 1-256, features matching `^[a-z0-9][a-z0-9-]{0,31}$` (at most 16). A node
 must advertise only lanes it can serve. Gateways that predate it ignore the field; a gateway that reads it derives
-`[ollama]` (or `[ollama, nexus-proxy]` from `model_engine`) when it is missing or invalid. The Go node sends it.
+`[ollama]` (or `[ollama, nexus-proxy]` from `model_engine`) when it is missing or invalid. The Go node sends it; the
+Python, Rust, TypeScript and C++ nodes send `[{"kind":"ollama"}]` (NR-9, 2026-12-05: they have no NEXUS backend).
 Guide: `docs/features/engine-routing-and-auto-clusters.md`.
 Go node only (ADR-054 C1, added 2026-12-04): nexus_max_tokens (1-131072, default 4096), nexus_max_body_bytes
 (1024-67108864, default 4194304), nexus_max_concurrent (1-256, default 8): the proxy's C8 limits, same names and ranges

@@ -35,6 +35,7 @@ async function answer(gw: MockGateway, n: Node, c: any) {
 
 test("model_info returns only the allow-listed record", () => ready(async (gw, ol, n) => {
   assert.ok(gw.capabilities.features.includes("model_info_v1"));
+  assert.deepEqual(gw.capabilities.engines, [{ kind: "ollama" }]); // NR-9: only the lane this node serves
   const r = await answer(gw, n, infoCmd("i1"));
   assert.equal(r.ok, true, JSON.stringify(r));
   const mi = r.model_info;

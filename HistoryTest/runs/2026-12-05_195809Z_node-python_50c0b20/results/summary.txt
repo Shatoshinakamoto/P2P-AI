@@ -1,0 +1,11 @@
+id: 2026-12-05_195809Z_node-python_50c0b20
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 30.0
+commit: 50c0b2013ebfe01cccb42f8acf037ff620b7e674
+machine: cloud

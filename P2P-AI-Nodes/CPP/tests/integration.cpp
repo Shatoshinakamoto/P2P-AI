@@ -2103,6 +2103,7 @@ TEST(embed_vectors) {
   Node n(make_cfg(g, o));
   n.cycle();
   CHECK(g.last_caps()["features"] == json::array({"embed_v1", "model_info_v1"}));
+  CHECK(g.last_caps()["engines"] == json::array({json{{"kind", "ollama"}}}));  // NR-9: only the lane it serves
   json r = embed_answer(g, n, embed_cmd("e1", {{"input", {"hello", "hi"}}, {"dimensions", 3}, {"truncate", true}, {"options", {{"context_tokens", 2048}}}}));
   CHECK(is_ok(r));
   const json& e = r["embed"];

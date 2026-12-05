@@ -85,6 +85,30 @@
 - `P2P-AI-Nodes/Python/requirements.txt` pinned exactly to the hashed lock's versions (AUD-P2P-09).
 - Leading byte-order mark removed from `P2P-AI-Gateways/SPEC.md`; `DOCUMENTATION.md` and the site rebuilt (AUD-P2P-10).
 
+## 2026-12-05 - Foreman run grants for tools nodes (NR-10, part 1)
+
+### Added
+- `foreman.go` and setting `GATEWAY_FOREMAN` (default off): `POST/GET/DELETE /v1/foreman/grants`, signed node commands
+  `run_grant` / `run_grant_revoke`, node route `POST /v1/node/model_call` (budgeted, bound to one tools node, routed
+  like agent steps). Docs: `features/foreman-run-grants.md`, NODE-SPEC 3.2. Run: `HistoryTest/runs/2026-12-05_200400Z_gateway_717cc2f` (pass).
+
+## 2026-12-05 - Engine lane in the Python, Rust, TypeScript and C++ nodes (NR-9)
+
+### Added
+- The four deprecated (ADR-034) nodes send `engines: [{"kind": "ollama"}]` in their capabilities (NODE-SPEC 3.2),
+  the only lane they serve. Tests assert it. Runs: `HistoryTest/runs/2026-12-05_195809Z_node-python_50c0b20` (pass),
+  `HistoryTest/runs/2026-12-05_195839Z_node-ts_50c0b20` (pass, 343), `HistoryTest/runs/2026-12-05_195901Z_node-rust_50c0b20`
+  (pass), `HistoryTest/runs/2026-12-05_195923Z_node-cpp_50c0b20` (**invalid**: the container's network policy refused the
+  pinned nlohmann/json download, so the C++ code was not compiled here).
+
+## 2026-12-05 - Federation inventory digests (NR-11 wiring, step 1)
+
+### Added
+- `federation_inventory.go` and setting `GATEWAY_FABRIC_INVENTORY_SYNC` (default off): hub feature `inventory_v1`;
+  members send a syncfabric Merkle root with each capacity record and only the digest while it is unchanged; the
+  hub recomputes roots, answers 409 `inventory_resync` when it has no matching inventory, and shows counters in
+  `inventory_sync`. Tests `federation_inventory_test.go`. Run: `HistoryTest/runs/2026-12-05_195324Z_gateway_35ec616` (pass).
+
 ## 2026-12-05 - Tools nodes paired by shard; shards in federation adverts (NR-6, part 2)
 
 ### Added

@@ -34,6 +34,7 @@ def ready(env):
 def test_record(ready):
     gw, ol, n = ready
     assert "model_info_v1" in gw.capabilities["features"]
+    assert gw.capabilities["engines"] == [{"kind": "ollama"}]  # NR-9: only the lane this node serves
     gw.send(info_cmd("i1"))
     n.cycle()
     assert wait_for(lambda: "i1" in gw.results)

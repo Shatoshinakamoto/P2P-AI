@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/CPP`, as an argument list (no shell)
+bash -c cmake -S . -B /tmp/tmp.ErRnIZLHj4 >/dev/null && cmake --build /tmp/tmp.ErRnIZLHj4 -j8 >/dev/null && /tmp/tmp.ErRnIZLHj4/p2pnode_tests

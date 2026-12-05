@@ -1,3 +1,23 @@
+## 2026-12-05 — Foreman run grants for tools nodes (NR-10 part 1)
+
+- **Type:** hardening (new opt-in feature built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-532, CWE-636, CWE-639, CWE-770, CWE-862
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/foreman.go`, one-line hooks in `server.go`, `node_attach.go`, `nexus_fabric_config.go`
+- **What changed:** a tools node can make model calls through the gateway under a user's scoped, revocable grant.
+- **Why it is secure now:** grants are bound to one node session (CWE-639); the model is fixed and file/workspace/session ids are refused (CWE-200, CWE-862); bodies go through the chat validators before any budget is counted (CWE-20); calls, tokens, width and expiry are enforced per call and the owner's quota applies (NIST AC-6, CWE-770); the trust floor never drops below the owner key's (NIST AC-4); a deleted owner ends the grant (CWE-636); no prompt text is logged (CWE-532).
+- **Verification:** `go vet ./...` and `go test ./... -count=1` in `P2P-AI-Gateways/Go`, pass. HistoryTest run: `HistoryTest/runs/2026-12-05_200400Z_gateway_717cc2f`.
+
+## 2026-12-05 — Federation inventory digests (NR-11 wiring, step 1)
+
+- **Type:** hardening (new opt-in feature built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-770
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/federation_inventory.go`, hooks in `federation_hub.go`, `federation_member.go`, `nexus_fabric_config.go`
+- **What changed:** members may send a digest instead of an unchanged inventory to hubs that opt in.
+- **Why it is secure now:** the hub recomputes every root from the data and reuses only data it validated itself in the same authenticated session (CWE-345, NIST SI-7); strict field formats, removed before the unchanged strict record parser (CWE-20); unknown roots fail closed with 409 and a full resend; one stored inventory per live link (CWE-770); off by default and never sent to a hub that did not announce it.
+- **Verification:** `go vet ./...` and `go test ./... -count=1` in `P2P-AI-Gateways/Go`, pass, incl. 7 hostile-record cases. HistoryTest run: `HistoryTest/runs/2026-12-05_195324Z_gateway_35ec616`.
+
 ## 2026-12-05 — Private master gateway zip removed from public main (AUD-P2P-06, HS-03)
 - **Type:** hardening (accepted risk for history)
 - **CVE / CWE / advisory:** CWE-200, CWE-540 (none assigned)

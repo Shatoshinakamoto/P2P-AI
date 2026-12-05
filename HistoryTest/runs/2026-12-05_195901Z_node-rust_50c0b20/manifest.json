@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cb1fe88d80766eeface3e1b9b5cc7cdbdbf45182451db609d3fd97d71c62dc11",
+   "size": 1448
+  },
+  "command.txt": {
+   "sha256": "9687cf83be222a9607f0cf22b0891658da88897c01f98521c9793dedd1ab5d74",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "056c8fb3eb3f0e7620502963e135ec7514c926fa6421994721ddb5273a8d6237",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "6bcf7397e486e686a5ab741da30cb54a0358603bae7f7380fc680ec80b9754c4",
+   "size": 7518
+  },
+  "results/summary.txt": {
+   "sha256": "b27586427da8ccd08fb24eed0519f8ed7c7f91efcb376eb3431c5e64e9c3b642",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b43c9ada14f512002c54a8fc2bf00a0aff2eee062f5f8dd31e4c3391767f4d60",
+  "run_id": "2026-12-05_195839Z_node-ts_50c0b20"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "50c0b2013ebfe01cccb42f8acf037ff620b7e674",
+  "count_unit": "",
+  "date_utc": "2026-12-05T19:59:01Z",
+  "dirty": false,
+  "duration_s": 22.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_195901Z_node-rust_50c0b20",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-9: Rust node advertises engines",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

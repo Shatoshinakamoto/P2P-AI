@@ -37,6 +37,25 @@ Claim race (brainstorm/07 TN-3): two tools nodes claim the same task at once; ev
 larger `(wall, counter, node)`, so the loser learns within one exchange. Commits stay version-checked, so the short
 overlap wastes a little work and is never a safety problem.
 
+### Wired: L1 inventory digests on the federation link (NR-11 step 1)
+
+`federation_inventory.go`, opt-in on both sides with `GATEWAY_FABRIC_INVENTORY_SYNC=on`:
+
+1. A hub with the setting on adds `inventory_v1` to its hello features.
+2. A member with the setting on, joined to such a hub, adds `inventory_root` to each capacity record: the `Digest`
+   root over `model/<name>` and `shard/<tier>/<pool>/<class>` entries, each valued by SHA-256 of the entry's canonical
+   JSON.
+3. The hub recomputes the root from the data and refuses a mismatch (400). When it accepts, its answer echoes
+   `inventory_root`.
+4. While the member's root equals the echoed one, it sends `"models_unchanged": true` and no `models` / `shards`; the
+   hub fills them from the inventory it validated earlier in the same session. A hub that has no inventory with that
+   root answers 409 `inventory_resync`, and the member resends the full record in the same heartbeat.
+
+Counters: hub `GET /v1/admin/federation/members` → `inventory_sync` (`root`, `full_records`, `unchanged_records`);
+member `GET /v1/admin/federation` → `inventory_sync` (`acked`, `full_records`, `unchanged_records`, `resyncs`). The
+root alone is exchanged (not the 256 bucket hashes) because a member's record is capped at 256 models: one full resend
+on change is cheaper than a bucket round trip.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -47,6 +66,7 @@ overlap wastes a little work and is never a safety problem.
 | Clock pushed far into the future to win every write | `Clock.Observe` refuses remote wall times beyond the allowed drift | CWE-20 |
 | Floods and huge states | Caps: 1 MiB payload, 4,096 elements, 64 tags per element, 65,536 tombstones, 32 fields per task, 8 KiB values | CWE-400, CWE-770 |
 | Injection through ids | Task ids and field names match `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$` | CWE-20, CWE-117 |
+| A member reuses or forges an inventory through the digest path | The hub never trusts the sent root: it recomputes it from the data, reuses only data it validated itself in the same session, and refuses unknown roots (409) and malformed fields (400) before its strict record parser | CWE-345, CWE-20, NIST SI-7 |
 | Prompt injection from board text | Board text is untrusted data; callers must frame it as notes in prompts | OWASP LLM01 |
 
 Standards: NIST SP 800-218 PW.5/PW.8; SP 800-53 AC-3, SC-8, SI-7. Ed25519 is FIPS 186-5 approved; in a FIPS-mode
@@ -72,8 +92,10 @@ Go standard library only (`crypto/ed25519`, `crypto/sha256`). No new module.
 
 ## 6. Limitations and next steps
 
-* Not wired yet. Next: L1 inventory sync gateway <-> federation hub with `Digest`, and L3 shared boards between two
-  Dev-Orchestrators (NR-11 follow-ups).
+* Wired so far: L1 inventory digests gateway <-> federation hub (root only). Next: L3 shared boards between two
+  Dev-Orchestrators, and bucket-level anti-entropy for larger inventories (gateway <-> master).
+* The inventory digest needs no envelope signature: the federation link is already authenticated (Ed25519
+  challenge, session token, TLS 1.2+).
 * State-based merges send whole states; delta-state encoding comes with the transport.
 * Tombstones are never collected; a later version needs causal-stability garbage collection.
 * When a cap is reached, which extra entries are dropped can depend on arrival order; caps are far above expected use.
@@ -92,3 +114,8 @@ Go standard library only (`crypto/ed25519`, `crypto/sha256`). No new module.
 three random orders with duplicates and stale snapshots (all equal); idempotence; claim race; add-wins; caps and bad
 ids; Merkle diff equals exactly the changed buckets (5,000 keys, 1 % changed); envelope tamper, topic swap, wrong
 key, non-member, replay and size checks. Archived run: `HistoryTest/runs/2026-12-05_142901Z_gateway_7a50405` (pass).
+
+`federation_inventory_test.go` (NR-11 step 1): canonical root (Go values = decoded JSON; a changed count or dropped
+shard changes it; duplicate keys refused), 1 full + 2 digest-only beats end to end with the hub keeping the models,
+hub-loss resync in one heartbeat, off on either side sends nothing, and 7 hostile records (forged root, digest-only
+before any full record, stale root, bad types). Archived run: `HistoryTest/runs/2026-12-05_195324Z_gateway_35ec616` (full gateway suite and `go vet`, pass).

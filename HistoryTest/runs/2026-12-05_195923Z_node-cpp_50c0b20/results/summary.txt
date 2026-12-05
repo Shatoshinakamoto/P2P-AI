@@ -1,0 +1,11 @@
+id: 2026-12-05_195923Z_node-cpp_50c0b20
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 0.9
+commit: 50c0b2013ebfe01cccb42f8acf037ff620b7e674
+machine: cloud

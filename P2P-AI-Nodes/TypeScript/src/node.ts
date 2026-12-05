@@ -154,6 +154,10 @@ export class Node implements EvalHost {
       limits: { max_concurrent_jobs: Math.trunc(this.cfg.max_concurrent_jobs), rate_limit_per_min: Math.trunc(this.cfg.rate_limit_per_min) },
       // NODE-SPEC 3.2: this node answers `embed` and `model_info`; a gateway sends them only to nodes listing the feature.
       features: [EMBED_FEATURE, MODEL_INFO_FEATURE],
+      // SECURITY: engine lanes (NR-9, NODE-SPEC 3.2 `engines`): this node serves inference only through Ollama, so it
+      // advertises exactly that lane and never a NEXUS lane it cannot serve (honest adverts, CWE-345). The gateway
+      // uses the list only to order or narrow nodes that passed its own filters (NIST AC-6).
+      engines: [{ kind: "ollama" }],
       // The node's own opt-in to idle work; the gateway sends eval_job only to a node saying enabled with the kind.
       self_training: selfTrainingCaps(this.cfg) };
     if (this.platform) caps.platform = this.platform;
