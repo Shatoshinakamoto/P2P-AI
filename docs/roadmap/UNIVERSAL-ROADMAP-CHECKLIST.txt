@@ -822,17 +822,19 @@ Format: [state] source:line (kind) text
 [ ] docs/security/audit-2026-12-05.md:44 (table) AUD-P2P-09 | Low | CWE-1104
 [ ] docs/security/audit-2026-12-05.md:45 (table) AUD-P2P-10 | Info | —
 [ ] docs/security/audit-2026-12-05.md:46 (table) AUD-P2P-11 | Info | —
-[ ] docs/security/audit-2026-12-05.md:58 (checkbox) AUD-P2P-06 Decide what to do with `P2P-AI-Private-main.zip` in this public repository (maintainer)
-[ ] docs/security/audit-2026-12-05.md:59 (checkbox) AUD-P2P-07 Bump the Codex tag in `winbox-codex` when upstream ships hickory ≥ 0.26.2; rerun PC sandbox tests
-[ ] docs/security/audit-2026-12-05.md:60 (checkbox) AUD-P2P-03 Re-check zod 4 compatibility of the upstream Desktop Commander server on its next release
-[ ] docs/security/audit-2026-12-05.md:61 (checkbox) AUD-P2P-08 Update Tauri when its Linux stack drops the unsound glib 0.18
-[ ] docs/security/audit-2026-12-05.md:62 (checkbox) AUD-P2P-09 Pin `P2P-AI-Nodes/Python/requirements.txt` exactly (or reuse the hashed file)
-[ ] docs/security/audit-2026-12-05.md:63 (checkbox) AUD-P2P-10 Remove the stray mid-file BOMs from `DOCUMENTATION.md` and the generated site page
-[ ] docs/security/audit-2026-12-05.md:64 (checkbox) AUD-P2P-11 `gofmt -w` the three gateway files
-[x] docs/security/audit-2026-12-05.md:65 (checkbox) AUD-P2P-01 Go client toolchain pinned to 1.27.4
-[x] docs/security/audit-2026-12-05.md:66 (checkbox) AUD-P2P-02 Desktop Commander tree: cross-spawn, ws, glob, minimatch overrides
-[x] docs/security/audit-2026-12-05.md:67 (checkbox) AUD-P2P-04 Strip all bidi and zero-width characters in runner logs and Markdown export
-[x] docs/security/audit-2026-12-05.md:68 (checkbox) AUD-P2P-05 Escape invisible characters in source
+[x] docs/security/audit-2026-12-05.md:47 (table) AUD-P2P-12 | Low | CWE-770
+[ ] docs/security/audit-2026-12-05.md:59 (checkbox) AUD-P2P-06 Decide what to do with `P2P-AI-Private-main.zip` in this public repository (maintainer)
+[ ] docs/security/audit-2026-12-05.md:60 (checkbox) AUD-P2P-07 Bump the Codex tag in `winbox-codex` when upstream ships hickory ≥ 0.26.2; rerun PC sandbox tests
+[ ] docs/security/audit-2026-12-05.md:61 (checkbox) AUD-P2P-03 Re-check zod 4 compatibility of the upstream Desktop Commander server on its next release
+[ ] docs/security/audit-2026-12-05.md:62 (checkbox) AUD-P2P-08 Update Tauri when its Linux stack drops the unsound glib 0.18
+[ ] docs/security/audit-2026-12-05.md:63 (checkbox) AUD-P2P-09 Pin `P2P-AI-Nodes/Python/requirements.txt` exactly (or reuse the hashed file)
+[ ] docs/security/audit-2026-12-05.md:64 (checkbox) AUD-P2P-10 Remove the stray mid-file BOMs from `DOCUMENTATION.md` and the generated site page
+[ ] docs/security/audit-2026-12-05.md:65 (checkbox) AUD-P2P-11 `gofmt -w` the three gateway files
+[x] docs/security/audit-2026-12-05.md:66 (checkbox) AUD-P2P-01 Go client toolchain pinned to 1.27.4
+[x] docs/security/audit-2026-12-05.md:67 (checkbox) AUD-P2P-02 Desktop Commander tree: cross-spawn, ws, glob, minimatch overrides
+[x] docs/security/audit-2026-12-05.md:68 (checkbox) AUD-P2P-04 Strip all bidi and zero-width characters in runner logs and Markdown export
+[x] docs/security/audit-2026-12-05.md:69 (checkbox) AUD-P2P-05 Escape invisible characters in source
+[x] docs/security/audit-2026-12-05.md:70 (checkbox) AUD-P2P-12 Directory limiter and rendezvous budgets evict least recently used instead of clearing all
 [x] docs/testing/two-host-tls-test-plan.md:14 (table) 1 | One Linux host, two Compose projects; the node reaches the gateway only through its published port on the Docker bridge address | Test CA plus pin
 [?] docs/testing/two-host-tls-test-plan.md:15 (table) 2 | Two machines on one LAN (for example the maintainer's Windows PC as the node, a Linux machine or VM as the gateway) | Private CA, distributed with `--ca-fi…
 [?] docs/testing/two-host-tls-test-plan.md:16 (table) 3 | Two machines on different networks (gateway on a public address or VPS, node behind home NAT) | Public CA (for example Let's Encrypt) for the gateway's DNS…

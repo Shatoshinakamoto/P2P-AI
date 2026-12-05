@@ -1,3 +1,10 @@
+## 2026-12-05 - Directory limiter LRU eviction (AUD-P2P-12)
+
+### Fixed
+- `decentralized/directory`: the per-source rate limiter and the rendezvous connect budgets evict the least recently
+  used source instead of clearing every entry when full; new flood and LRU tests. Evidence: `HistoryTest/runs/2026-12-05_145159Z_directory_f9cf0c5` (15 pass).
+  The same fix goes to P2P-AI-Private `master/registry` (AUD-PRV-01).
+
 ## 2026-12-05 - Universal roadmap with totals, owner goal map (UR-1)
 
 ### Added

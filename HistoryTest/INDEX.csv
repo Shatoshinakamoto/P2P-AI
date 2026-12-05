@@ -1570,3 +1570,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_143516Z_licence_4b17855-2,2026-12-05T14:35:16Z,licence,4b17855,,cloud container,pass,,,,LIC-8 licence mirror + fingerprint sync-check tests
 2026-12-05_144010Z_gateway_5086c2c,2026-12-05T14:40:10Z,gateway,5086c2c,,cloud container,pass,8,0,2,Gateway go vet + full suite after NR-6 run shard stickiness
 2026-12-05_144656Z_roadmap_ab83b28,2026-12-05T14:46:56Z,roadmap,ab83b28,,cloud container,pass,5,0,0,Universal roadmap census tests and --check
+2026-12-05_145159Z_directory_f9cf0c5,2026-12-05T14:51:59Z,directory,f9cf0c5,,cloud container,pass,15,0,0,Directory limiter LRU eviction (AUD-P2P-12 / AUD-PRV-01)
