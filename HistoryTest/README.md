@@ -153,7 +153,14 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-05 14:40:10 | gateway | `5086c2c` | pass | [Gateway go vet + full suite after NR-6 run shard stickiness](runs/2026-12-05_144010Z_gateway_5086c2c/RUN.md) |
+| 2026-12-05 14:35:16 | licence | `4b17855` | pass | [LIC-8 licence mirror + fingerprint sync-check tests](runs/2026-12-05_143516Z_licence_4b17855-2/RUN.md) |
+| 2026-12-05 14:35:16 | licence | `4b17855` | pass | [LIC-8 desktop: typecheck](runs/2026-12-05_143516Z_licence_4b17855/RUN.md) |
+| 2026-12-05 14:35:15 | licence | `4b17855` | pass | [LIC-8 desktop: node --test incl. licence-detect](runs/2026-12-05_143515Z_licence_4b17855/RUN.md) |
+| 2026-12-05 14:35:10 | licence | `4b17855` | pass | [LIC-8/LIC-9 web: eslint](runs/2026-12-05_143510Z_licence_4b17855/RUN.md) |
+| 2026-12-05 14:35:08 | licence | `4b17855` | pass | [LIC-8/LIC-9 web: typecheck](runs/2026-12-05_143508Z_licence_4b17855/RUN.md) |
 | 2026-12-05 14:34:53 | gateway | `3f67e96` | pass | [Gateway go vet + full suite after the route.climbed event fix (NR-5)](runs/2026-12-05_143453Z_gateway_3f67e96/RUN.md) |
+| 2026-12-05 14:34:50 | licence | `4b17855` | pass | [LIC-8/LIC-9 web: vitest full suite](runs/2026-12-05_143450Z_licence_4b17855/RUN.md) |
+| 2026-12-05 14:34:48 | licence | `4b17855` | pass | [LIC-8 CLI: p2pai Go tests incl. --licence-from-project](runs/2026-12-05_143448Z_licence_4b17855/RUN.md) |
 | 2026-12-05 14:32:07 | gateway | `f9408e9` | fail | [Gateway suite + go vet after NR-5 (until-solved / ladder-bounce on agent runs)](runs/2026-12-05_143207Z_gateway_f9408e9/RUN.md) |
 | 2026-12-05 14:31:30 | security-scan | `7521cce` | partial | [Full dependency, secret and hidden-character scan (security audit 2026-12-05)](runs/2026-12-05_143130Z_security-scan_7521cce/RUN.md) |
 | 2026-12-05 14:30:49 | security-audit | `7521cce` | pass | [Tests for the 2026-12-05 security audit fixes](runs/2026-12-05_143049Z_security-audit_7521cce/RUN.md) |

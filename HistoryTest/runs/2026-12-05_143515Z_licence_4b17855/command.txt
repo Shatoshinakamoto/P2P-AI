@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/app`, as an argument list (no shell)
+node --test tests/model.test.ts tests/view.test.ts tests/licence-detect.test.ts

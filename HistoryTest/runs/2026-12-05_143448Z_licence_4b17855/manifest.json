@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd98a74584a8e2d952cbf0ab68d126e66425e17b256c8e001c11975b5b237d2d",
+   "size": 1564
+  },
+  "command.txt": {
+   "sha256": "db43a7444c6407880fae9a39973c8f14a5bbac88693cfa1ebe3b124fd2f49f89",
+   "size": 105
+  },
+  "environment.md": {
+   "sha256": "57e9fc98418a661519e977d0c3079f9a16aba416b4f218f1cd6d6a326ca07009",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "bf0674162811009c932dc18e863633efbba2d5f89c723153b408022aea306106",
+   "size": 2169
+  },
+  "results/summary.txt": {
+   "sha256": "167fcfda4b228c28d6bfd251fbc29a7ce22873726bc9c5bcc6af330f4bcdbdbd",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a6bd39806d21706a89327c359b1199213b1dae7c9863adfe7c0582fd893ab05f",
+  "run_id": "2026-12-05_142901Z_gateway_7a50405"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4b17855204bcd603ec6cef0f58b73db236e17558",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T14:34:48Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143448Z_licence_4b17855",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add license-aware routing and detection",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LIC-8 CLI: p2pai Go tests incl. --licence-from-project",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

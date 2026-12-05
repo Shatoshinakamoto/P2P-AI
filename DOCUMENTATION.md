@@ -1426,7 +1426,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/universal-sandbox-and-flows-design.md](docs/features/universal-sandbox-and-flows-design.md) | Design (accepted 2026-11-23, ADR-035): universal sandbox container on by default, one project copy per kind (universal, Linux, Windows, macOS) synced through gateway draft lines, the `P2P-AI.md` flow file and presets, new containers, threat model, phases U0-U9, choices S1-S6 |
 | [features/engine-routing-and-auto-clusters.md](docs/features/engine-routing-and-auto-clusters.md) | Engine lanes (Ollama vs NEXUS proxy/native/slice), heavy/light engine routing, climb-up/down/custom routes, automatic clusters by engine pool (NR-1..NR-4, built 2026-12-05, opt-in) |
 | [features/sync-fabric.md](docs/features/sync-fabric.md) | Sync fabric building blocks (NR-11, built 2026-12-05, not wired yet): hybrid logical clocks, CRDT task boards with claims, Merkle anti-entropy digests, signed replay-checked envelopes |
-| [features/licence-routing.md](docs/features/licence-routing.md) | Licence selection, detection and routing (ADR-046/047, page 12): registry, 17-licence/11-flag vocabulary, flow file `licence` block (built 2026-12-04), routing outcomes, CLI flags and checkbox UI (open) |
+| [features/licence-routing.md](docs/features/licence-routing.md) | Licence selection, detection and routing (ADR-046/047, page 12): registry, 17-licence/11-flag vocabulary, flow file `licence` block (built 2026-12-04), routing outcomes, CLI flags, checkbox UI, project licence auto-detect (LIC-8) and per-project licence blocks (LIC-9, 2026-12-05) |
 | [features/network-capabilities-brainstorm.md](docs/features/network-capabilities-brainstorm.md) | Brainstorm (2026-11-23): further network capabilities with and without Nexus Engine (community CI, attestations, remote dev environments, agent teams, batch API, ToolCards per stage, task contracts) |
 | [brainstorm/Brainstormed.md](docs/brainstorm/Brainstormed.md) | **Deep-research brainstorm (2026-12-03, Pass 5)**: index of ideas D1-D30 and EV-1 to EV-4, north star, evidence labels, experiment queue; links pages 01-12 (proposed ADR-040 to ADR-047) |
 | [brainstorm/01-runtime-math-and-throughput.md](docs/brainstorm/01-runtime-math-and-throughput.md) | Brainstorm: faster tokens and parallel prompts on one loaded copy, exact KV accounting, smaller resident models, Strassen/AlphaTensor, Gaussian, Pythagorean, Fibonacci, thermodynamics, the assembly line, quantum mimicry, speculative decoding (RT-1 to RT-8) |
@@ -6296,7 +6296,7 @@ Planning record only (no runtime code change in this pass): [brainstorm/14-runti
 - [ ] D23 / D24 (page 09): `p2pai chat` on a 50-file repo vs the IDE loop on one seeded bug, then the `--json` exit-code check for CI.
 - [ ] D25 / D26 (page 10): the reserved develop tab, then one project → plan → run showing one run id across Chat, Plan, Build and Swarm.
 - [ ] D27 / D28 (page 11): one question with three real sources, a second person checking every quote, then the terms `allowed` / `disallowed` / `unknown` behaviour on 10 pages.
-- [x] D29 / D30 (page 12): the 17-licence / 11-flag registry and SPDX aggregation in a P2P-AI test (2026-12-04, `internal/licence` package, `TestTwentyModelSyntheticSet` + `TestAllIdsResolveEveryCase`), then routing on a synthetic 20-model set with planted licences (permissive, NC, copyleft, unknown, contradictory) — every refusal fires in order and no incompatible model is chosen. The flow-file `licence` block (ADR-047 decision 4) is now parsed, validated against the registry, and enforced narrow-only by the policy ceiling (`internal/flow/schema.go` `parseLicence`, `internal/flow/policy.go` `applyPolicy` licence branch, `internal/flow/licence_test.go`). **End-to-end done 2026-12-04:** the gateway bridge (`licence_flow_bridge.go`: `stepLicence(run, pr)`, `combineLicence`, `intersectLicenceIDs`, `stricterUnknown`), the agent-run `agentRun.Licence` + request-level `parseLicenceConstraint` (`agent_runs_api.go`), the `plan()` licence filter (five outcomes: `routed`/`licence_denied`/`licence_conflict`/`licence_unknown`/`no_licence_compatible`), and the CLI `p2pai chat` flags (`--licence`, `--licence-any`, `--licence-required`, `--licence-deny-use`, `--licence-unknown`, `--explain-licences`) are wired and tested (`licence_combine_test.go`, `main_test.go`). **The `routing_profile` strict schema and the engine+licence lane intersection landed 2026-12-04** (`internal/gateway/routing_profile.go` `ParseRoutingProfile` + `ApplyProfileLane`, wired into `agent_runs_exec.go` `completeOnceEngine`; tested in `routing_profile_test.go`): the profile is a two-key studio JSON object, the licence block is the five fixed keys of page 12 §3.2 validated by the flow package's own validator (one source of truth), and the lane filter intersects the engine preference with the recorded licence outcome so a policy refusal surfaces over a capacity miss (CWE-863, NIST AC-3). **The licence detection resolver landed 2026-12-04** (`internal/licence/detect.go` `Detect`/`DetectOne`, `internal/gateway/models_catalog.go` `catalogueDetectionResolver`): ordered evidence (signed UMD > NEXUS component > weight metadata) returns one registry id or `unknown`, keeps the whole SPDX expression as evidence, and the admin catalog view exposes an additive `licence_detection` record (NIST AU-12) without changing the routing decision. **Producer landed 2026-12-04:** the desktop (`P2P-AI-Desktop/app/src/components/LicencePanel.tsx` + `app/src/licence.ts`, mounted in `Gateway.tsx` and `Models.tsx`) and web (`P2P-AI-Web/TypeScript/src/components/licence-panel.tsx` + `src/lib/licence.ts`, mounted in `projects/page.tsx`) checkbox panels produce the flow-file `licence` block and store only the operator's selection locally per profile (choices only, no secrets); the gateway remains the fail-closed enforcer (CWE-863/AC-3, NIST AC-3/AC-6/CM-7). Web `lib/licence.ts` was reconciled 2026-12-05 to the Go registry (17 ids + sentinel, SPDX/flags aligned, lockstep “Mirror rule” comment). **Still open:** per-project profile store that persists and re-sends the produced block (web stores the profile locally but the project/flow does not yet carry it end-to-end; desktop equivalent pending). **CI sync-check landed 2026-12-05:** `scripts/licence_mirror_sync_check.py` (brace-counting Go-registry parser, CWE-20) diffs desktop TS, web TS and CLI Go mirrors against the authoritative in-repo Go registry and fails closed on drift; `scripts/test_licence_mirror_sync_check.py` covers clean + corrupted-spdx/missing-flag/missing-id/extra-id cases; wired into the `scripts` CI job. The nexus-engine `registry/unx-license-flags.json` cross-check runs when the sibling repo is present (`--require-nexus` to make it mandatory).
+- [x] D29 / D30 (page 12): the 17-licence / 11-flag registry and SPDX aggregation in a P2P-AI test (2026-12-04, `internal/licence` package, `TestTwentyModelSyntheticSet` + `TestAllIdsResolveEveryCase`), then routing on a synthetic 20-model set with planted licences (permissive, NC, copyleft, unknown, contradictory) — every refusal fires in order and no incompatible model is chosen. The flow-file `licence` block (ADR-047 decision 4) is now parsed, validated against the registry, and enforced narrow-only by the policy ceiling (`internal/flow/schema.go` `parseLicence`, `internal/flow/policy.go` `applyPolicy` licence branch, `internal/flow/licence_test.go`). **End-to-end done 2026-12-04:** the gateway bridge (`licence_flow_bridge.go`: `stepLicence(run, pr)`, `combineLicence`, `intersectLicenceIDs`, `stricterUnknown`), the agent-run `agentRun.Licence` + request-level `parseLicenceConstraint` (`agent_runs_api.go`), the `plan()` licence filter (five outcomes: `routed`/`licence_denied`/`licence_conflict`/`licence_unknown`/`no_licence_compatible`), and the CLI `p2pai chat` flags (`--licence`, `--licence-any`, `--licence-required`, `--licence-deny-use`, `--licence-unknown`, `--explain-licences`) are wired and tested (`licence_combine_test.go`, `main_test.go`). **The `routing_profile` strict schema and the engine+licence lane intersection landed 2026-12-04** (`internal/gateway/routing_profile.go` `ParseRoutingProfile` + `ApplyProfileLane`, wired into `agent_runs_exec.go` `completeOnceEngine`; tested in `routing_profile_test.go`): the profile is a two-key studio JSON object, the licence block is the five fixed keys of page 12 §3.2 validated by the flow package's own validator (one source of truth), and the lane filter intersects the engine preference with the recorded licence outcome so a policy refusal surfaces over a capacity miss (CWE-863, NIST AC-3). **The licence detection resolver landed 2026-12-04** (`internal/licence/detect.go` `Detect`/`DetectOne`, `internal/gateway/models_catalog.go` `catalogueDetectionResolver`): ordered evidence (signed UMD > NEXUS component > weight metadata) returns one registry id or `unknown`, keeps the whole SPDX expression as evidence, and the admin catalog view exposes an additive `licence_detection` record (NIST AU-12) without changing the routing decision. **Producer landed 2026-12-04:** the desktop (`P2P-AI-Desktop/app/src/components/LicencePanel.tsx` + `app/src/licence.ts`, mounted in `Gateway.tsx` and `Models.tsx`) and web (`P2P-AI-Web/TypeScript/src/components/licence-panel.tsx` + `src/lib/licence.ts`, mounted in `projects/page.tsx`) checkbox panels produce the flow-file `licence` block and store only the operator's selection locally per profile (choices only, no secrets); the gateway remains the fail-closed enforcer (CWE-863/AC-3, NIST AC-3/AC-6/CM-7). Web `lib/licence.ts` was reconciled 2026-12-05 to the Go registry (17 ids + sentinel, SPDX/flags aligned, lockstep “Mirror rule” comment). **Per-project store done 2026-12-05 (LIC-9, web):** `projects.licence` + strict schema + every project run sends the block to the gateway (`features/licence-routing.md` §9.2). **Project auto-detect done 2026-12-05 (LIC-8):** CLI `--licence-from-project`, desktop + web "Detect from your project". **Still open:** desktop per-project store tied to a gateway project (the desktop has no project store yet; it keeps the local profile), LIC-7 node licence adverts, LIC-10 licence-pool routing (§9.3-9.4). **CI sync-check landed 2026-12-05:** `scripts/licence_mirror_sync_check.py` (brace-counting Go-registry parser, CWE-20) diffs desktop TS, web TS and CLI Go mirrors against the authoritative in-repo Go registry and fails closed on drift; `scripts/test_licence_mirror_sync_check.py` covers clean + corrupted-spdx/missing-flag/missing-id/extra-id cases; wired into the `scripts` CI job. The nexus-engine `registry/unx-license-flags.json` cross-check runs when the sibling repo is present (`--require-nexus` to make it mandatory).
 - [x] D31 (page 12 §2.5, gateway routing gate landed 2026-12-05): format-wide licence detection + runtime licence manifest — **code landed 2026-12-05** in `P2P-AI-Gateways/Go/internal/licence/licence.go`: new `LicencePoolDenied` outcome, `Candidate.Manifest []ManifestUnit` + `ManifestUnit{ID, Declared, Source, Scope}`, `EvaluateLane` conjunction when base model routed (`evaluateManifest`), bounded at `maxLicenceEntries` (CWE-770), per-unit registry evaluation (CWE-20), content-free scrubbed audit labels (`safeUnitLabel`, CWE-532/CWE-117), refusal rank `licence_pool_denied > licence_conflict > licence_denied > licence_unknown`; tests `TestRuntimeManifestConjunctionD31` (merged-artefact no-laundering synthetic case included) in `licence_test.go`. Scope: detect licences across all accepted formats (GGUF/safetensors/ONNX/PyTorch bundles/Ollama manifests/blobs, NEXUS `.nxm` v2/v2.1 composites, merged/adapter artefacts) using the NEXUS authoritative per-component record, with an aggregate licence (SPDX-style AND of required parts; unknown required part ⇒ aggregate unknown) for merges; and a **runtime licence manifest** covering every loadable unit actually used at run time — model artefact (or aggregate), adapters, dataset/index shards, merged components and licence-pool collection members — not dataset pools alone; routing is the conjunction of model-artefact acceptability and every unit's acceptability for the requested use (`train`/`redistribute`/`copy-outputs`/inference) under one policy; nexus-engine owns parsing + per-component records (`registry/unx-license-flags.json` UNX-DOC-03, UNX-CMP-06, UNX-CMP-12/UNX-SR-22, new `licence_pool_denied` outcome), P2P-AI keeps the routing decision. Landing gate: D29 resolver stays the evidence source; new refusal/`licence_pool_denied` plus a synthetic merged-artefact test proving inheritance (no restrictive/unknown component laundered into a permissive-looking container); CI sync-check across the mirror chain (landed 2026-12-05 for the three consumer mirrors + Go registry; nexus JSON cross-check optional/`--require-nexus`).
 - [ ] D2 / RT-2: node-reported `kv_bytes_per_token` used by the gateway, replacing the fixed rule, which is 0.63x to 4.91x off at 32k (experiment 1 in the queue).
 - [ ] D1 / RT-1: `cpu_bench.py --parallel` sweep 1..8 on the PC before changing `OLLAMA_NUM_PARALLEL=2` in `setup.sh`.
@@ -22964,6 +22964,93 @@ invalid catalogue fails to load rather than dropping units at routing time.
 conjunction (`licence.EvaluateLaneOne`) and returns the scrubbed per-unit refusal
 mapped to the `licence_pool_denied` path. An empty manifest preserves the
 pre-D31 model-only behaviour. See docs/SECURITY-LOG.md 2026-12-05.
+
+### 9. Project licence detection, per-project blocks and NEXUS licence pools (LIC plan, 2026-12-05)
+
+Owner request 2026-12-05 (thread "Add license-aware routing and detection"): accepted licences picked with
+checkboxes **and optionally auto-detected from the user's project**, routing only to models whose licences fit,
+licence detection for every model format including `.nxm`, and per-part licence tracking in merged/grown NEXUS
+models so routing can target **licence pools**. The shared plan (`LIC-1`..`LIC-11`) lives in nexus-engine
+`docs/features/licence-detection-and-pools.md` §9; the P2P-AI parts are below.
+
+#### 9.1 LIC-8 project licence auto-detect (built)
+
+| Surface | How | Files |
+|---|---|---|
+| CLI | `p2pai chat --licence-from-project DIR`: reads the project's licence and, when no `--licence`/`--licence-any` was given, sends the suggested accepted set; an unknown or conflicting project licence stops with exit 2 ("choose with --licence") | `P2P-AI-Clients/Go/cmd/p2pai/project_licence.go` |
+| Desktop | Licence panel → "Detect from your project": pick LICENSE / package.json / Cargo.toml / pyproject.toml; result, evidence and a **Use suggestion** button | `P2P-AI-Desktop/app/src/licenceDetect.ts`, `components/LicencePanel.tsx` |
+| Web | Same control in the web licence panel | `P2P-AI-Web/TypeScript/src/lib/licence-detect.ts`, `components/licence-panel.tsx` |
+
+**Evidence:** `package.json` `license` (string or `{type}`), `Cargo.toml` / `pyproject.toml` `license`
+(`[package]`, `[project]`, `[tool.poetry]`; PEP 621 `{ text = ... }`), and LICENSE / LICENCE / COPYING
+(+ `.md`/`.txt`) texts identified by 16 phrase fingerprints (one per registry licence; AGPL/LGPL before GPL, NC/SA
+Creative Commons before CC-BY). The same table exists in nexus-engine `licence_detect.rs`; the CI sync-check
+(`scripts/licence_mirror_sync_check.py`) now diffs all four fingerprint tables.
+
+**Suggestion table** (what gets pre-ticked; the person can tick more):
+
+| Project licence | Suggested accepted model licences |
+|---|---|
+| `apache-2.0`, `mit`, `bsd-3-clause`, `cc0-1.0`, `cc-by-4.0` | `apache-2.0`, `mit`, `bsd-3-clause`, `cc0-1.0`, `cc-by-4.0` |
+| `gpl-3.0`, `agpl-3.0`, `lgpl-3.0`, `cc-by-sa-4.0` | the five above + the project's own licence |
+| `cc-by-nc-4.0`, `cc-by-nc-sa-4.0` | the five above + `cc-by-nc-4.0` + the project's own licence |
+| model-terms licences (RAIL, Llama, Gemma, FLUX-dev) as a project licence | the five above |
+| `unknown`, conflicting sources, or a multi-licence expression (`MIT OR Apache-2.0`) | nothing (fail closed) |
+
+Use-restricted model terms (RAIL, Llama 3.2, Gemma, FLUX-dev) are never pre-ticked: the person ticks them knowingly.
+
+**Security:** files are read client-side only (never uploaded), fixed names only, links refused (CLI: `Lstat` +
+handle re-check, CWE-59/367), 256 KiB cap and at most 8 picked files (CWE-400), no regex on untrusted text,
+base names only in evidence (CWE-200), unknown/conflict suggest nothing (CWE-20), and the suggestion only fills
+the producer: the gateway still validates and enforces the block (CWE-863, NIST AC-3/AC-6).
+
+#### 9.2 LIC-9 per-project licence block, end to end (built, web)
+
+- **Store:** `projects.licence` (JSON text, NULL = none), added by an additive migration in `src/lib/db.ts`.
+- **Schema:** `licenceBlockSchema` in `src/lib/projects.ts` — the five fixed keys of §3 (`required`, `accepted`,
+  `unknown`, `deny_use`, `on_unresolved`), registry ids/flags/uses only, bounded lists, unknown keys refused.
+- **API:** `POST /api/projects` and `PATCH /api/projects/:id` accept `licence` (object, or `null` to clear; absent on
+  PATCH keeps it). Owner-scoped like every project route (CWE-639).
+- **Runs:** `applyProject` attaches the stored block to every run of the project (web UI chat, OpenAI and Ollama
+  compatible APIs with `X-P2P-Project` / `p2p_project`); `gatewayRun` sends it as `licence` in the gateway's
+  `/v1/chat/completions` body, which `parseLicenceConstraint` validates and `plan()` enforces fail-closed.
+- **UI:** Projects → Settings → "Apply a licence block to every chat in this project" opens the licence panel
+  seeded from the stored block; Save persists it. Cards show "Licence block: on".
+- **Built-in engine (no gateway):** the simulated/local engine has no licence data for its models and does not
+  apply the block; licence enforcement needs gateway mode. This is stated in the panel docs here.
+- **Fixed on the way:** `PATCH /api/projects/:id` used `projectSchema.partial()`, and zod 4 still fills `.default()`
+  values in a partial schema, so `PATCH {name}` reset description, instructions, temperature and output length to
+  defaults. `projectPatchSchema` (no defaults) replaces it; regression test in `tests/unit/project-licence.test.ts`.
+
+#### 9.3 LIC-7 node licence adverts (planned, design)
+
+Nodes do not send licence strings today, on purpose (§3.5 of page 12: `/api/show` `license` is unnormalised node
+text). The plan: a NEXUS node runs `nexus-runtime licence-detect` / the composite verify route and advertises, per
+served model digest, `{licence_id, source, manifest[]}`. The gateway uses it **only** as `nexus-component`
+evidence when the record is signed by a key the catalogue trusts and bound to the digest the node serves;
+otherwise it is shown to the operator as advisory text in the admin catalogue view and never routes. Catalogue
+entries stay the authority until signing lands.
+
+#### 9.4 LIC-10 routing to a licence pool (planned)
+
+A NEXUS composite can answer `routed_partial` for a policy (nexus-engine `POST /v1/nexus/composites/licence-pool`):
+some optional components (an NC expert, a RAIL adapter) are left out. LIC-10 lets the gateway send the allowed
+component list with the request so the node loads only that pool, and records the pool in the run's licence
+record. Until then the D31 gate treats every manifest unit as required (stricter).
+
+#### 9.5 Test evidence (LIC-8, LIC-9, 2026-12-05, merged commit `4b17855`, all `pass`)
+
+| Run | What |
+|---|---|
+| `HistoryTest/runs/2026-12-05_143448Z_licence_4b17855` | Go CLI tests (24 passed, incl. 6 project-licence) |
+| `HistoryTest/runs/2026-12-05_143450Z_licence_4b17855` | Web vitest 170/170 (licence-detect 7, project-licence 5, gateway-licence-body 2) |
+| `HistoryTest/runs/2026-12-05_143508Z_licence_4b17855` | Web `tsc --noEmit` clean |
+| `HistoryTest/runs/2026-12-05_143510Z_licence_4b17855` | Web `eslint .` clean |
+| `HistoryTest/runs/2026-12-05_143515Z_licence_4b17855` | Desktop `node --test` 32/32 (licence-detect 7) |
+| `HistoryTest/runs/2026-12-05_143516Z_licence_4b17855` | Desktop `tsc --noEmit` clean |
+| `HistoryTest/runs/2026-12-05_143516Z_licence_4b17855-2` | Licence mirror + fingerprint sync-check tests 6/6 |
+
+nexus-engine side (LIC-1..LIC-5): runs `2026-12-05_1431*Z_licence_2d2aace` and `2026-12-05_143251Z_licence_2d2aace` in that repo.
 
 
 <!-- source: docs/features/local-ci.md -->
@@ -46767,7 +46854,7 @@ and stays in shell history (CWE-214).
 |---|---|---|
 | `health` | | Gateway status and the number of nodes online. |
 | `models` | | One model id per line (or the catalog entries with `--json`). |
-| `chat` | `-m`/`--model MODEL` (default `$P2P_AI_MODEL`), `-s`/`--system TEXT`, `--stream`, `--max-tokens N` (0: the gateway's limit), `--temperature X`, then the prompt words; with no words the prompt is read from stdin (at most 16 MiB). Licence flags: `--licence ID` (repeatable), `--licence-any ID1,ID2` (OR semantics), `--licence-required ID` (repeatable), `--licence-deny-use USE` (repeatable), `--licence-unknown {stop\|ask\|allow-this-request}`, `--explain-licences` | One chat turn. `--stream` prints the answer as it arrives. Licence flags are narrow-only overrides of the project's flow licence block (CWE-863); `--explain-licences` prints the plain-language meaning of each accepted/any id and exits without sending a request. |
+| `chat` | `-m`/`--model MODEL` (default `$P2P_AI_MODEL`), `-s`/`--system TEXT`, `--stream`, `--max-tokens N` (0: the gateway's limit), `--temperature X`, then the prompt words; with no words the prompt is read from stdin (at most 16 MiB). Licence flags: `--licence ID` (repeatable), `--licence-any ID1,ID2` (OR semantics), `--licence-required ID` (repeatable), `--licence-deny-use USE` (repeatable), `--licence-unknown {stop\|ask\|allow-this-request}`, `--explain-licences`, `--licence-from-project DIR` (detect the project's licence and accept the model licences that fit it; explicit `--licence` wins; unknown or conflicting project licence stops with exit 2) | One chat turn. `--stream` prints the answer as it arrives. Licence flags are narrow-only overrides of the project's flow licence block (CWE-863); `--explain-licences` prints the plain-language meaning of each accepted/any id and exits without sending a request. |
 | `embed` | `-m`/`--model MODEL` (required), `--dimensions N`, then one or more texts | One JSON vector per text, one per line. |
 | `usage` | | This key's tokens, requests, cap and what is left this month. |
 | `job` | `ID` | A job's progress (JSON). |
@@ -69290,6 +69377,10 @@ per-part evidence is bounded (count/size) to resist resource abuse (CWE-400/CWE-
 data, not instructions (CWE-116). The existing `unknown`/`licence_conflict`/`licence_denied`/`no_licence_compatible`
 outcomes apply per unit; a new `licence_pool_denied` (or equivalent) names the case where the model is acceptable
 but a required dataset/component/pool is not.
+
+**Status 2026-12-05:** format-wide detection, grow/merge inheritance and runtime licence pools are built in
+nexus-engine (LIC-1..LIC-5, `docs/features/licence-detection-and-pools.md`); project auto-detect (LIC-8) and the
+per-project block (LIC-9) in P2P-AI (`docs/features/licence-routing.md` §9). Open: LIC-6, LIC-7, LIC-10, LIC-11.
 
 **Where it lands.** Detection/resolution in the gateway resolver (extend `resolveLicence` inputs to accept NEXUS
 component manifests and merge manifests) and in the NEXUS runtime/export path (emit the per-component licence

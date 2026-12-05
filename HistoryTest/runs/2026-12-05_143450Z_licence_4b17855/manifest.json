@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "74a7d5c81ae22b6eaceb91b5adf09abe1bb25ecfedcf4a035159f8b5c235b199",
+   "size": 1600
+  },
+  "command.txt": {
+   "sha256": "aaefea5d526b93f208cda539b9acd1621b7d2091b6d9c7caa55f6a590657ac61",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "1f148db040ea9ac34555929e48430b7d15ff60f5e505294e8f6ef67c574429fd",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "c470794c0f88242128e1f751cf6e501c4f4b952a09b82945d87281d0dc67b0f6",
+   "size": 1546
+  },
+  "results/summary.txt": {
+   "sha256": "fbf8b2ce6c08b3d4f8c060f4ed261363828cc476927466f9a893bc0f41be7cc4",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a28f70258a1d528b8bf10daca36b472fdb29547dd4086e5430851830cd7ddd39",
+  "run_id": "2026-12-05_143448Z_licence_4b17855"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4b17855204bcd603ec6cef0f58b73db236e17558",
+  "count_unit": "",
+  "date_utc": "2026-12-05T14:34:50Z",
+  "dirty": false,
+  "duration_s": 17.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143450Z_licence_4b17855",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add license-aware routing and detection",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LIC-8/LIC-9 web: vitest full suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

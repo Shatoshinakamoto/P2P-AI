@@ -30,6 +30,9 @@ MIRRORS = [
     "P2P-AI-Desktop/app/src/licence.ts",
     "P2P-AI-Web/TypeScript/src/lib/licence.ts",
     "P2P-AI-Clients/Go/cmd/p2pai/main.go",
+    "P2P-AI-Clients/Go/cmd/p2pai/project_licence.go",
+    "P2P-AI-Desktop/app/src/licenceDetect.ts",
+    "P2P-AI-Web/TypeScript/src/lib/licence-detect.ts",
 ]
 
 
@@ -135,8 +138,25 @@ def test_extra_id_detected() -> None:
                     f"expected extra id finding, got {report['findings']}")
 
 
+def test_fingerprint_drift_detected() -> None:
+    """LIC-8: a changed licence-text phrase in one surface is reported (same LICENSE, same answer everywhere)."""
+    with tempfile.TemporaryDirectory() as td:
+        root = make_copy(Path(td))
+        p = root / "P2P-AI-Web/TypeScript/src/lib/licence-detect.ts"
+        t = p.read_text(encoding="utf-8")
+        needle = '"permission is hereby granted, free of charge"'
+        assert_true(needle in t, "fixture assumption: MIT phrase present")
+        p.write_text(t.replace(needle, '"permission is hereby granted"', 1), encoding="utf-8")
+        r = run_checker(root)
+        assert_true(r.returncode == 1, f"fingerprint drift should fail, got rc={r.returncode}")
+        report = json.loads(r.stdout)
+        assert_true(any("web-ts: fingerprint mit differs" in f for f in report["findings"]),
+                    f"expected fingerprint finding, got {report['findings']}")
+
+
 def main() -> int:
     tests = [
+        test_fingerprint_drift_detected,
         test_real_repo_passes,
         test_corrupted_spdx_detected,
         test_missing_flag_detected,

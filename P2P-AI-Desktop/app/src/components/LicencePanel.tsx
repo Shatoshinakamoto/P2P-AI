@@ -16,6 +16,10 @@
  *   - CWE-922 / NIST SC-28 (local): the optional per-project store keeps ONLY the operator's
  *     licence-selection choices (no secrets, no tokens, no paths beyond the caller-supplied key)
  *     in localStorage, so the selection survives a reload. The gateway remains the enforcement point.
+ *   - Project detection (LIC-8, licenceDetect.ts): the operator may pick their project's LICENSE /
+ *     package.json / Cargo.toml / pyproject.toml; the files are read in the webview only (never
+ *     uploaded, 256 KiB cap), and the suggested ids are shown for review before they replace the
+ *     accepted set. An unknown or conflicting project licence suggests nothing (CWE-20).
  *   - No dependency added.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -29,6 +33,7 @@ import {
   type LicenceBlock,
   type UnknownPolicy,
 } from "../licence.ts";
+import { detectProjectLicence, readPickedFiles, type ProjectLicence } from "../licenceDetect.ts";
 
 function toggle(list: string[], v: string): string[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
@@ -143,6 +148,13 @@ export function LicencePanel({ profile = "default", onBlockChange }: LicencePane
   const [onUnresolved, setOnUnresolved] = useState<UnknownPolicy>("ask");
   const [copied, setCopied] = useState(false);
   const [stored, setStored] = useState(false);
+  const [detected, setDetected] = useState<ProjectLicence | null>(null);
+
+  async function detectFrom(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    // SECURITY (CWE-400/CWE-20): bounded client-side read; only registry ids come out.
+    setDetected(detectProjectLicence(await readPickedFiles(files)));
+  }
 
   // Load the named per-project profile when the key changes (fail-closed to defaults on missing/corrupt).
   useEffect(() => {
@@ -207,6 +219,35 @@ export function LicencePanel({ profile = "default", onBlockChange }: LicencePane
           {stored ? "Saved locally for this profile (choices only; no secrets). " : ""}
           The gateway validates and enforces the block; this panel never grants access.
         </p>
+      </div>
+      <div className="rounded border border-line p-2 text-xs text-muted">
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Detect from your project (LICENSE, package.json, Cargo.toml, pyproject.toml)</span>
+          <input
+            type="file"
+            multiple
+            aria-label="Pick project licence files"
+            onChange={(e) => void detectFrom(e.target.files)}
+          />
+        </label>
+        {detected && (
+          <div className="mt-2">
+            <p className="m-0">
+              Project licence: <strong className="text-fg">{detected.id}</strong>
+              {detected.conflict ? " (files disagree, nothing suggested; choose below)" : ""}
+              {detected.id === "unknown" && !detected.conflict ? " (not recognised, nothing suggested; choose below)" : ""}
+            </p>
+            {detected.evidence.map((e) => (
+              <p key={e} className="m-0 font-mono">{e}</p>
+            ))}
+            {detected.suggested.length > 0 && (
+              <div className="mt-1 flex items-center gap-2">
+                <span>Suggested: {detected.suggested.join(", ")}</span>
+                <Button onClick={() => setAccepted(detected.suggested)}>Use suggestion</Button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div>
