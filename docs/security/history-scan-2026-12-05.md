@@ -14,7 +14,7 @@ written here or in the archived run. Evidence: [`HistoryTest/runs/2026-12-05_152
 | Id | Repo | Where (first commit) | What it is | Severity | Status |
 |---|---|---|---|---|---|
 | HS-01 | P2P-AI | `.env` (3a6d2fd0, 2026-11-03) | Development gateway and web admin keys committed in a `.env` file | High when committed | Done: rotated on the maintainer's PC 2026-11-17 (MASTER-TODO "Where we are"); the values in history are dead |
-| HS-02 | P2P-AI | `HistoryTest/runs/2026-11-10_003128Z_release_bc04073/logs/b2/b2-fed-*.log` (23c84899, 2026-11-11) | `FED_HUB_KEY` admin keys of the throwaway federation hubs that the PC batch test started in its own Compose projects; redacted in today's files but present in that commit | Low (test-only hubs, torn down after the run) | Open: maintainer to confirm no long-lived hub reused these keys; if one did, rotate it |
+| HS-02 | P2P-AI | `HistoryTest/runs/2026-11-10_003128Z_release_bc04073/logs/b2/b2-fed-*.log` (23c84899, 2026-11-11) | `FED_HUB_KEY` admin keys of the throwaway federation hubs that the PC batch test started in its own Compose projects; redacted in today's files but present in that commit | Low (test-only hubs, torn down after the run) | Done: the maintainer confirmed the hubs were throwaway (2026-12-05) |
 | HS-03 | P2P-AI | `P2P-AI-Private-main.zip` (bcbec64c) | Private master gateway source in the public repo; no secrets inside (audit AUD-P2P-06) | High (confidentiality of private code) | Open: waiting for the maintainer's decision |
 | HS-04 | P2P-AI | `pins-trivy-bridge.json` in a 2026-11-10 scan run | `GPG_KEY` = the public signing-key fingerprint baked into the upstream Python image | None (public value) | Done: false positive |
 | HS-05 | P2P-AI | 60+ hits in `*_test.go`, `tests/`, `test_*.py`, fixtures, docs examples and the generated `DOCUMENTATION.md` | Fixed test keys (`test-key-...`, `AKIA...EXAMPLE`-style), placeholders, the public TLS test pair | None | Done: false positives (already allow-listed for the working tree) |
@@ -22,7 +22,7 @@ written here or in the archived run. Evidence: [`HistoryTest/runs/2026-12-05_152
 
 ## Open findings
 
-- [ ] HS-02 Confirm the 2026-11-10 federation test hubs were throwaway; rotate any hub that reused those keys
+- [x] HS-02 Confirm the 2026-11-10 federation test hubs were throwaway; rotate any hub that reused those keys
 - [x] HS-03 Decide on `P2P-AI-Private-main.zip` (same as AUD-P2P-06)
 - [x] HS-01 Dev `.env` keys of 2026-11-03 rotated (2026-11-17)
 - [x] HS-04 / HS-05 / HS-06 triaged as false positives

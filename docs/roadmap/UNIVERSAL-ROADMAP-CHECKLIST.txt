@@ -243,6 +243,24 @@ Format: [state] source:line (kind) text
 [ ] NEXT_TODO.md:522 (checkbox) Remaining queue items (D9, D14, D17, D22, D19, EV-1, D4) after the first three report.
 [x] NEXT_TODO.md:523 (checkbox) P2P-AI-Private exists (ADR-032 phase 3 merged there 2026-11-21; confirmed 2026-12-03).
 [ ] NEXT_TODO.md:524 (checkbox) RS-1 (public) then RS-2 (private: `cmd/master-gateway` + admin frontend skeleton); history and secrets scan (RS-5) before the public switch.
+[ ] NEXT_TODO.md:530 (checkbox) Maintainer decision on proposed ADR-048 to ADR-051.
+[~] NEXT_TODO.md:531 (checkbox) Node hot path first (queue 11-13): adaptive event batching (A1) **built**, cancel reaches prefill (A9) **built** (ADR-055, 2026-12-04, `HistoryTest/runs/2026-1…
+[ ] NEXT_TODO.md:532 (checkbox) `q8_0` KV with exact accounting on the PC (D36, queue 14).
+[ ] NEXT_TODO.md:533 (checkbox) `BenchmarkRank1024`, then the registry facade (R-1) and the routing snapshot (R-2) (queue 15).
+[x] NEXT_TODO.md:539 (checkbox) Directory client-address fixes (P7-S1, P7-S3), directory tests 24/24.
+[ ] NEXT_TODO.md:540 (checkbox) Maintainer decision on proposed ADR-052 and ADR-053.
+[ ] NEXT_TODO.md:541 (checkbox) Go audit for map-clear resets (ADR-053 step 4, needs Go).
+[ ] NEXT_TODO.md:542 (checkbox) Queue row 21 (overhead and class-signal measurement).
+[ ] NEXT_TODO.md:543 (checkbox) RS-5: remove the `P2P-AI-Private/` mirror and the zip before going public.
+[x] NEXT_TODO.md:549 (checkbox) A1 per-job token sender and A9 cancel into prefill in the Go node; gateway event body floor (ADR-055).
+[ ] NEXT_TODO.md:550 (checkbox) A1 live run PC → VPS gateway (queue row 24).
+[ ] NEXT_TODO.md:551 (checkbox) D52: port A1/A9 to the other node languages.
+[ ] NEXT_TODO.md:552 (checkbox) D43 experiment (queue row 22), then prefix affinity (ADR-050).
+[ ] NEXT_TODO.md:553 (checkbox) D47 size-ordered node queue (queue row 23).
+[x] NEXT_TODO.md:559 (checkbox) License policy reference rules, golden matrix and project detection (`scripts/license_policy.py`, ADR-056 P0).
+[ ] NEXT_TODO.md:560 (checkbox) ADR-056 P1 catalog license fields and receipts; fix L-F1 (non-commercial 3B candidates).
+[ ] NEXT_TODO.md:561 (checkbox) ADR-056 P2 request policy and stage filtering; P3 UI and client detection; P4 model license detection.
+[ ] NEXT_TODO.md:562 (checkbox) D63 (A10): forward the dropped generation options to attached nodes.
 [x] P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md:92 (checkbox) Threat actors identified and documented (table above; the on-path and local-user actors added 2026-11-08).
 [x] P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md:93 (checkbox) Assets identified and classified (table above, with what protects each today).
 [x] P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md:94 (checkbox) Trust boundaries defined (table above).
@@ -482,18 +500,53 @@ Format: [state] source:line (kind) text
 [ ] docs/MASTER-TODO.md:325 (checkbox) D27 / D28 (page 11): one question with three real sources, a second person checking every quote, then the terms `allowed` / `disallowed` / `unknown` behaviour …
 [x] docs/MASTER-TODO.md:326 (checkbox) D29 / D30 (page 12): the 17-licence / 11-flag registry and SPDX aggregation in a P2P-AI test (2026-12-04, `internal/licence` package, `TestTwentyModelSynthetic…
 [x] docs/MASTER-TODO.md:327 (checkbox) D31 (page 12 §2.5, gateway routing gate landed 2026-12-05): format-wide licence detection + runtime licence manifest — **code landed 2026-12-05** in `P2P-AI-Ga…
-[ ] docs/MASTER-TODO.md:328 (checkbox) D2 / RT-2: node-reported `kv_bytes_per_token` used by the gateway, replacing the fixed rule, which is 0.63x to 4.91x off at 32k (experiment 1 in the queue).
-[ ] docs/MASTER-TODO.md:329 (checkbox) D1 / RT-1: `cpu_bench.py --parallel` sweep 1..8 on the PC before changing `OLLAMA_NUM_PARALLEL=2` in `setup.sh`.
-[ ] docs/MASTER-TODO.md:330 (checkbox) D6 / ADR-040: `eta` probe with three engines on the PC; predicted vs measured within ±20 %.
-[ ] docs/MASTER-TODO.md:331 (checkbox) D9 / MP-1: working-set budget against `CompressMessages` on the project eval set.
-[ ] docs/MASTER-TODO.md:332 (checkbox) D14 / NX-2: heaviness classifier on a replayed mixed trace.
-[ ] docs/MASTER-TODO.md:333 (checkbox) D17 / ADR-042: shard algorithm simulation (500 attach/leave events).
-[ ] docs/MASTER-TODO.md:334 (checkbox) D22 / ADR-045: compare `ladder_updown`, `climb` and apex-only on the project eval set.
-[ ] docs/MASTER-TODO.md:335 (checkbox) D19 / ADR-044: CRDT board property fuzz.
-[ ] docs/MASTER-TODO.md:336 (checkbox) EV-1: offline evolved scheduler weights against a held-out replay (proposal only).
-[x] docs/MASTER-TODO.md:337 (checkbox) P2P-AI-Private repository exists (holds ADR-032 phase 3, P2P-AI-Private #1, 2026-11-21; confirmed by the maintainer 2026-12-03).
-[ ] docs/MASTER-TODO.md:338 (checkbox) RS-2: in P2P-AI-Private, `cmd/master-gateway` on the RS-1 extension package and the admin frontend skeleton (after RS-1 in the public repo). Needs the Arena Gi…
-[~] docs/MASTER-TODO.md:339 (checkbox) RS-5: history and secrets scan before P2P-AI goes public. **Scanned 2026-12-05** (full history of P2P-AI and P2P-AI-IDE, [security/history-scan-2026-12-05.md](…
+[ ] docs/MASTER-TODO.md:328 (checkbox) ADR-054 follow-ups: nexus-engine U1 (`limits` in the handshake), U2 (handshake outside the concurrency cap), U3 (`verify_p2p_advert` knows `role`/`open_slots`;…
+[ ] docs/MASTER-TODO.md:329 (checkbox) D2 / RT-2: node-reported `kv_bytes_per_token` used by the gateway, replacing the fixed rule, which is 0.63x to 4.91x off at 32k (experiment 1 in the queue).
+[ ] docs/MASTER-TODO.md:330 (checkbox) D1 / RT-1: `cpu_bench.py --parallel` sweep 1..8 on the PC before changing `OLLAMA_NUM_PARALLEL=2` in `setup.sh`.
+[ ] docs/MASTER-TODO.md:331 (checkbox) D6 / ADR-040: `eta` probe with three engines on the PC; predicted vs measured within ±20 %.
+[ ] docs/MASTER-TODO.md:332 (checkbox) D9 / MP-1: working-set budget against `CompressMessages` on the project eval set.
+[ ] docs/MASTER-TODO.md:333 (checkbox) D14 / NX-2: heaviness classifier on a replayed mixed trace.
+[ ] docs/MASTER-TODO.md:334 (checkbox) D17 / ADR-042: shard algorithm simulation (500 attach/leave events).
+[ ] docs/MASTER-TODO.md:335 (checkbox) D22 / ADR-045: compare `ladder_updown`, `climb` and apex-only on the project eval set.
+[ ] docs/MASTER-TODO.md:336 (checkbox) D19 / ADR-044: CRDT board property fuzz.
+[ ] docs/MASTER-TODO.md:337 (checkbox) EV-1: offline evolved scheduler weights against a held-out replay (proposal only).
+[x] docs/MASTER-TODO.md:338 (checkbox) P2P-AI-Private repository exists (holds ADR-032 phase 3, P2P-AI-Private #1, 2026-11-21; confirmed by the maintainer 2026-12-03).
+[ ] docs/MASTER-TODO.md:339 (checkbox) RS-2: in P2P-AI-Private, `cmd/master-gateway` on the RS-1 extension package and the admin frontend skeleton (after RS-1 in the public repo). Needs the Arena Gi…
+[x] docs/MASTER-TODO.md:340 (checkbox) RS-5: history and secrets scan before P2P-AI goes public. **Done 2026-12-05** (HS-02 confirmed throwaway by the maintainer; private zip removed from main, ab8b…
+[ ] docs/MASTER-TODO.md:346 (checkbox) Maintainer review of ADR-048 (streaming and ctx hygiene), ADR-049 (bandwidth-normalised score, tier spill), ADR-050 (prefix affinity) and ADR-051 (registry sna…
+[x] docs/MASTER-TODO.md:347 (checkbox) D31 / A1: one sender goroutine per job with adaptive batching; fake gateway with 100 ms delay reaches ≥ 95 % of local decode. *(Built 2026-12-04, ADR-055: 78 →…
+[ ] docs/MASTER-TODO.md:348 (checkbox) D32 / A2: `num_ctx` buckets and ctx affinity; alternating 8000/8192 requests cause one load.
+[x] docs/MASTER-TODO.md:349 (checkbox) D35 / A9: per-job context into `Ollama.Stream`; cancel during prefill closes the upstream request within 1 s. *(Built 2026-12-04, ADR-055: 0.20 s against a 30 …
+[ ] docs/MASTER-TODO.md:350 (checkbox) A6: send `result_gzip_b64` only on request.
+[ ] docs/MASTER-TODO.md:351 (checkbox) A7: `setup.sh` writes `max_concurrent_jobs` from the same profile value as `OLLAMA_NUM_PARALLEL`.
+[ ] docs/MASTER-TODO.md:352 (checkbox) D33 / A3, A4: `B_eff` speed score; `GATEWAY_TIER_SPILL_SEC` (default off) after a trace replay.
+[ ] docs/MASTER-TODO.md:353 (checkbox) D34 / ADR-050: prefix-affinity routing on a replayed agent run (prefill tokens −50 %).
+[ ] docs/MASTER-TODO.md:354 (checkbox) D36: `q8_0` KV with D2 accounting where the parity set holds; rotated 3.5-bit KV in NEXUS as a research target.
+[ ] docs/MASTER-TODO.md:355 (checkbox) D38 / ADR-051: `BenchmarkRank1024`, then R-1 (facade + CI grep guard), R-2 (snapshot), R-3 (package seams).
+[ ] docs/MASTER-TODO.md:356 (checkbox) EV-5, EV-6: offline mutation-only EP for routing FSMs; opt-in merge-recipe evaluation (research targets, proposals only).
+[x] docs/MASTER-TODO.md:362 (checkbox) P7-S1: directory client address only from trusted proxies (`client_ip.ts`), fail-closed start-up, limiter evicts oldest.
+[x] docs/MASTER-TODO.md:363 (checkbox) P7-S3: rendezvous connect budget never clears; IPv6 /64 is one source (`rateKey`).
+[ ] docs/MASTER-TODO.md:364 (checkbox) Maintainer review of ADR-052 (climb from per-class best start) and ADR-053 (evict or refuse, never clear).
+[ ] docs/MASTER-TODO.md:365 (checkbox) ADR-053 step 4: audit the Go gateway's limiters and caches for `clear()` resets and per-address IPv6 keys (needs Go).
+[ ] docs/MASTER-TODO.md:366 (checkbox) Queue row 21: measure per-attempt overhead V and "previous task's class" accuracy from `route` records; replay through section 17.
+[ ] docs/MASTER-TODO.md:367 (checkbox) Port the Pass 7 private changes from branch `arena/ba6119b1-p2p-ai` (folder `P2P-AI-Private/`) into the real
+[ ] docs/MASTER-TODO.md:369 (checkbox) RS-5 hard gate: remove `P2P-AI-Private/` and `P2P-AI-Private-main.zip` and rewrite history before P2P-AI goes public.
+[x] docs/MASTER-TODO.md:375 (checkbox) A1 per-job token sender, A9 cancel reaches prefill, gateway node-event body floor of 64 KiB ([2026-12-04_010415Z_node-go_fea64e6](../HistoryTest/runs/2026-12-0…
+[x] docs/MASTER-TODO.md:376 (checkbox) `capacity_model.py` §18–23 (`agent`, `migrate`, `queue`, `sketch`, `energy`, `hedge`), 48 tests ([2026-12-04_010723Z_capacity-model_fea64e6](../HistoryTest/run…
+[ ] docs/MASTER-TODO.md:377 (checkbox) A1 live: the PC node against a remote VPS gateway, ≥ 95 % of local decode (queue row 24).
+[ ] docs/MASTER-TODO.md:378 (checkbox) D52: A1 and A9 in the Python, TypeScript, Rust and C++ nodes.
+[ ] docs/MASTER-TODO.md:379 (checkbox) D43: drafting on/off × prefix affinity on/off on a recorded agent run (queue row 22); node-side `draft_num_predict` policy after it.
+[ ] docs/MASTER-TODO.md:380 (checkbox) D47: size-ordered node queue on a replayed trace (queue row 23).
+[ ] docs/MASTER-TODO.md:381 (checkbox) D44, D48, D49, D50, D51 after the measurements they name; D45, D46 are research targets.
+[x] docs/MASTER-TODO.md:387 (checkbox) Reference rules, golden tables and project detection: `scripts/license_policy.py`, 25 tests ([2026-12-04_032953Z_license-policy_3a0bcdd](../HistoryTest/runs/20…
+[ ] docs/MASTER-TODO.md:388 (checkbox) Maintainer review of every model license entry (`MODELS`; re-read the "family rule" rows).
+[ ] docs/MASTER-TODO.md:389 (checkbox) P1: catalog `license` / `license_bits` / `training_data` from a reviewed `deploy/model-licenses.json`; `NO_HOST` refused on shared gateways; receipt headers; G…
+[ ] docs/MASTER-TODO.md:390 (checkbox) L-F1: annotate or replace `qwen2.5:3b` and `qwen2.5-coder:3b` (Qwen Research, non-commercial) in `deploy/ollama-models.json` and the web seed.
+[ ] docs/MASTER-TODO.md:391 (checkbox) P2: narrow-only request policy (headers, `p2p.license`), 403 `license_conflict`, side models / tiered drafts / `auto` / failover / federation filtered.
+[ ] docs/MASTER-TODO.md:392 (checkbox) P3: web project form block, desktop and IDE detection (only the SPDX id leaves the client), "usable now" share; detection agreement experiment (queue row 25).
+[ ] docs/MASTER-TODO.md:393 (checkbox) P4: gateway classification of its own Ollama license layers with a model-license template set; node adverts may only narrow.
+[ ] docs/MASTER-TODO.md:394 (checkbox) P5 (research): training-data provenance and an output snippet check.
+[ ] docs/MASTER-TODO.md:395 (checkbox) D63 (audit A10): forward `top_p`, `top_k`, `seed`, `stop` to attached nodes; update NODE-SPEC's option list.
 [~] docs/REQUIREMENTS_TRACEABILITY.md:20 (table) R-001 | Software so anyone can supply GPU/CPU power | A
 [~] docs/REQUIREMENTS_TRACEABILITY.md:21 (table) R-002 | Single gated gateway peer, verified HTTPS | B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:22 (table) R-003 | Dynamic clustering, configurable cluster count | B
@@ -612,21 +665,32 @@ Format: [state] source:line (kind) text
 [x] docs/brainstorm/13-barebone-sandboxed-node.md:43 (table) Playwright (`playwright-core` 1.64.1 + Debian chromium) in `dev-web-debian12`, loopback-only | `dev-images.md` (`--no-sandbox` SECURITY-WARNING)
 [x] docs/brainstorm/13-barebone-sandboxed-node.md:44 (table) Toolkits registry, access classes (read / write / exec), per-call approval | `tool-capability-plan.md`, ADR-019
 [?] docs/brainstorm/13-barebone-sandboxed-node.md:45 (table) Tools-node role and `GATEWAY_TOOL_HOST=gateway | any`
-[ ] docs/brainstorm/Brainstormed.md:173 (table) 1 | D2: node-reported `kv_bytes_per_token` used by the gateway | Placements that fit are no longer refused; no out-of-memory in a 1-hour load test; fallback to…
-[ ] docs/brainstorm/Brainstormed.md:174 (table) 2 | D1: `cpu_bench.py --parallel` sweep 1..8 on the PC | Aggregate within 50–80 % of the roofline table; per-stream ≥ 15 tok/s
-[ ] docs/brainstorm/Brainstormed.md:175 (table) 3 | D6: `eta` probe with three engines on the PC | Predicted vs measured decode within ±20 % for 3 other models; probe ≤ 60 s
-[ ] docs/brainstorm/Brainstormed.md:176 (table) 4 | D9: working-set budget vs `CompressMessages`, qwen2.5:3b, 50-file repo | ≥ 2x tasks finished at an equal token budget
-[ ] docs/brainstorm/Brainstormed.md:177 (table) 5 | D14: heaviness classifier on a replayed mixed trace | ≥ 30 % fewer prompt tokens; chat p50 ≤ +5 %; trust filter first
-[ ] docs/brainstorm/Brainstormed.md:178 (table) 6 | D17: shard algorithm on a simulated 500-event attach/leave trace | Shard sizes within ±2; stable names; off by default
-[ ] docs/brainstorm/Brainstormed.md:179 (table) 7 | D22: ladder_updown vs climb vs apex on the project eval set | Equal or better pass rate at ≤ 30 % of apex cost; budgets enforced
-[ ] docs/brainstorm/Brainstormed.md:180 (table) 8 | D19: CRDT board fuzz (two writers, 1,000 operations) | Identical state in every interleaving
-[?] docs/brainstorm/Brainstormed.md:181 (table) 9 | EV-1: evolved scheduler weights replayed offline | Lower p95 wait and fewer misroutes than the hand-set weights on a held-out trace; proposal only
-[ ] docs/brainstorm/Brainstormed.md:182 (table) 10 | D4: 49:15 split vs 46:18 | +10 % aggregate with 4 sessions; greedy-token parity
-[ ] docs/brainstorm/Brainstormed.md:183 (table) 11 | D23: `p2pai chat` on a 50-file repo vs the IDE loop on one seeded bug | Same pass rate; ≥ 30 % fewer tokens; exit code `1` on a failing check with one JSO…
-[ ] docs/brainstorm/Brainstormed.md:184 (table) 12 | D27: one question with three real sources, checked by a second person | Every quote matches its record; 100 % of claims carry a source or a `model-knowled…
-[ ] docs/brainstorm/Brainstormed.md:185 (table) 13 | D28: 10 pages with terms `allowed` / `disallowed` / `unknown` | Asks on `unknown`, refuses on `disallowed`, never fetches on `denied`; egress log matches
-[ ] docs/brainstorm/Brainstormed.md:186 (table) 14 | D29: the 17-licence / 11-flag registry and SPDX aggregation in a P2P-AI test — every id resolves, an unmapped string becomes `unknown`, `AND` takes the wo…
-[ ] docs/brainstorm/Brainstormed.md:187 (table) 15 | D30: routing on a synthetic 20-model set with planted licences (permissive, NC, copyleft, unknown, contradictory) | Each of `licence_denied`, `licence_con…
+[ ] docs/brainstorm/Brainstormed.md:240 (table) 1 | D2: node-reported `kv_bytes_per_token` used by the gateway | Placements that fit are no longer refused; no out-of-memory in a 1-hour load test; fallback to…
+[ ] docs/brainstorm/Brainstormed.md:241 (table) 2 | D1: `cpu_bench.py --parallel` sweep 1..8 on the PC | Aggregate within 50–80 % of the roofline table; per-stream ≥ 15 tok/s
+[ ] docs/brainstorm/Brainstormed.md:242 (table) 3 | D6: `eta` probe with three engines on the PC | Predicted vs measured decode within ±20 % for 3 other models; probe ≤ 60 s
+[ ] docs/brainstorm/Brainstormed.md:243 (table) 4 | D9: working-set budget vs `CompressMessages`, qwen2.5:3b, 50-file repo | ≥ 2x tasks finished at an equal token budget
+[ ] docs/brainstorm/Brainstormed.md:244 (table) 5 | D14: heaviness classifier on a replayed mixed trace | ≥ 30 % fewer prompt tokens; chat p50 ≤ +5 %; trust filter first
+[ ] docs/brainstorm/Brainstormed.md:245 (table) 6 | D17: shard algorithm on a simulated 500-event attach/leave trace | Shard sizes within ±2; stable names; off by default
+[ ] docs/brainstorm/Brainstormed.md:246 (table) 7 | D22: ladder_updown vs climb vs apex on the project eval set | Equal or better pass rate at ≤ 30 % of apex cost; budgets enforced
+[ ] docs/brainstorm/Brainstormed.md:247 (table) 8 | D19: CRDT board fuzz (two writers, 1,000 operations) | Identical state in every interleaving
+[?] docs/brainstorm/Brainstormed.md:248 (table) 9 | EV-1: evolved scheduler weights replayed offline | Lower p95 wait and fewer misroutes than the hand-set weights on a held-out trace; proposal only
+[ ] docs/brainstorm/Brainstormed.md:249 (table) 10 | D4: 49:15 split vs 46:18 | +10 % aggregate with 4 sessions; greedy-token parity
+[ ] docs/brainstorm/Brainstormed.md:250 (table) 11 | D23: `p2pai chat` on a 50-file repo vs the IDE loop on one seeded bug | Same pass rate; ≥ 30 % fewer tokens; exit code `1` on a failing check with one JSO…
+[ ] docs/brainstorm/Brainstormed.md:251 (table) 12 | D27: one question with three real sources, checked by a second person | Every quote matches its record; 100 % of claims carry a source or a `model-knowled…
+[ ] docs/brainstorm/Brainstormed.md:252 (table) 13 | D28: 10 pages with terms `allowed` / `disallowed` / `unknown` | Asks on `unknown`, refuses on `disallowed`, never fetches on `denied`; egress log matches
+[ ] docs/brainstorm/Brainstormed.md:253 (table) 14 | D29: the 17-licence / 11-flag registry and SPDX aggregation in a P2P-AI test — every id resolves, an unmapped string becomes `unknown`, `AND` takes the wo…
+[ ] docs/brainstorm/Brainstormed.md:254 (table) 15 | D30: routing on a synthetic 20-model set with planted licences (permissive, NC, copyleft, unknown, contradictory) | Each of `licence_denied`, `licence_con…
+[x] docs/brainstorm/Brainstormed.md:255 (table) 16 (Pass 6, first) | D31: adaptive event batching against a fake gateway with 100 ms delay | Per-job tok/s ≥ 95 % of local decode; hash and count checks pass
+[ ] docs/brainstorm/Brainstormed.md:256 (table) 17 | D32: ctx buckets with alternating 8000/8192 requests | 1 load instead of N; prompt tokens unchanged
+[x] docs/brainstorm/Brainstormed.md:257 (table) 18 | D35: cancel during a 30 s fake prefill | Upstream closed within 1 s
+[ ] docs/brainstorm/Brainstormed.md:258 (table) 19 | D36: `q8_0` KV with exact accounting on the PC | 2x slots at 8k; parity set unchanged
+[ ] docs/brainstorm/Brainstormed.md:259 (table) 20 | D38: `BenchmarkRank1024` before and after the snapshot | p99 −2x; golden explain identical; `-race` clean
+[ ] docs/brainstorm/Brainstormed.md:260 (table) 21 (Pass 7) | D41: measure per-attempt overhead V and the accuracy of "previous task's class" from `route` records; replay them through `capacity_model.py` sec…
+[ ] docs/brainstorm/Brainstormed.md:261 (table) 22 (Pass 9) | D43: one recorded agent run through one node, drafting on/off × prefix affinity on/off | Step time per arm; greedy output identical with drafting…
+[ ] docs/brainstorm/Brainstormed.md:262 (table) 23 | D47: size-ordered node queue on a replayed mixed trace | Chat p95 better; long-job p95 at most +25 %; no job past `queue_wait_s`
+[ ] docs/brainstorm/Brainstormed.md:263 (table) 24 | D52 / A1 live: the PC → remote VPS gateway with the new sender | Per-job tok/s ≥ 95 % of local decode at the real round trip; hash and count checks pass
+[ ] docs/brainstorm/Brainstormed.md:264 (table) 25 (Pass 10) | D60: project detection on 200 public repositories against GitHub's own license API (licensee) | Agreement ≥ 97 % where both name a license; ever…
+[ ] docs/brainstorm/Brainstormed.md:265 (table) 26 | D53/D55 P1: Go table test reproducing license-matrix §2 cell for cell, plus a fake-node test that a refused draft or embedding stage is never contacted | …
 [?] docs/features/egress-proxy.md:172 (table) `address_not_allowed` | Mode `socket`: the target resolved to an address outside the bridge's rule (not private, or loopback, link-local, metadata). The bridge…
 [x] docs/features/files-workspaces-agents-mcp-design.md:227 (table) A | Upload sessions, quotas, part and file digests, type allow-list, quarantine with optional clamd, Range/HEAD/ETag downloads
 [x] docs/features/files-workspaces-agents-mcp-design.md:228 (table) B | Artifact registry, job artifact listing, ZIP export with checksum manifest, export expiry ([artifacts-and-exports.md](artifacts-and-exports.md))
@@ -838,12 +902,12 @@ Format: [state] source:line (kind) text
 [x] docs/security/audit-2026-12-05.md:71 (checkbox) AUD-P2P-12 Directory limiter and rendezvous budgets evict least recently used instead of clearing all
 [x] docs/security/audit-2026-12-05.md:72 (checkbox) AUD-P2P-13 gateway-core `RateLimiter` evicts least recently used instead of clearing all
 [x] docs/security/history-scan-2026-12-05.md:16 (table) HS-01 | P2P-AI | `.env` (3a6d2fd0, 2026-11-03)
-[ ] docs/security/history-scan-2026-12-05.md:17 (table) HS-02 | P2P-AI | `HistoryTest/runs/2026-11-10_003128Z_release_bc04073/logs/b2/b2-fed-*.log` (23c84899, 2026-11-11)
+[x] docs/security/history-scan-2026-12-05.md:17 (table) HS-02 | P2P-AI | `HistoryTest/runs/2026-11-10_003128Z_release_bc04073/logs/b2/b2-fed-*.log` (23c84899, 2026-11-11)
 [ ] docs/security/history-scan-2026-12-05.md:18 (table) HS-03 | P2P-AI | `P2P-AI-Private-main.zip` (bcbec64c)
 [x] docs/security/history-scan-2026-12-05.md:19 (table) HS-04 | P2P-AI | `pins-trivy-bridge.json` in a 2026-11-10 scan run
 [x] docs/security/history-scan-2026-12-05.md:20 (table) HS-05 | P2P-AI | 60+ hits in `*_test.go`, `tests/`, `test_*.py`, fixtures, docs examples and the generated `DOCUMENTATION.md`
 [x] docs/security/history-scan-2026-12-05.md:21 (table) HS-06 | P2P-AI-IDE | 9 hits in `core/tests/vectors`, `vscode-extension/tests`, `core/src/store.rs`
-[ ] docs/security/history-scan-2026-12-05.md:25 (checkbox) HS-02 Confirm the 2026-11-10 federation test hubs were throwaway; rotate any hub that reused those keys
+[x] docs/security/history-scan-2026-12-05.md:25 (checkbox) HS-02 Confirm the 2026-11-10 federation test hubs were throwaway; rotate any hub that reused those keys
 [x] docs/security/history-scan-2026-12-05.md:26 (checkbox) HS-03 Decide on `P2P-AI-Private-main.zip` (same as AUD-P2P-06)
 [x] docs/security/history-scan-2026-12-05.md:27 (checkbox) HS-01 Dev `.env` keys of 2026-11-03 rotated (2026-11-17)
 [x] docs/security/history-scan-2026-12-05.md:28 (checkbox) HS-04 / HS-05 / HS-06 triaged as false positives

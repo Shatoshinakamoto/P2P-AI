@@ -337,7 +337,7 @@ Planning record only (no runtime code change in this pass): [brainstorm/14-runti
 - [ ] EV-1: offline evolved scheduler weights against a held-out replay (proposal only).
 - [x] P2P-AI-Private repository exists (holds ADR-032 phase 3, P2P-AI-Private #1, 2026-11-21; confirmed by the maintainer 2026-12-03).
 - [ ] RS-2: in P2P-AI-Private, `cmd/master-gateway` on the RS-1 extension package and the admin frontend skeleton (after RS-1 in the public repo). Needs the Arena GitHub integration to have access to P2P-AI-Private, or the work done there directly.
-- [~] RS-5: history and secrets scan before P2P-AI goes public. **Scanned 2026-12-05** (full history of P2P-AI and P2P-AI-IDE, [security/history-scan-2026-12-05.md](security/history-scan-2026-12-05.md)): the 2026-11-03 dev `.env` (rotated 2026-11-17), one throwaway federation hub key in a 2026-11-11 test log (HS-02, maintainer to confirm) and the private zip (HS-03) remain; everything else is test fixtures.
+- [x] RS-5: history and secrets scan before P2P-AI goes public. **Done 2026-12-05** (HS-02 confirmed throwaway by the maintainer; private zip removed from main, ab8b4063). **Scanned 2026-12-05** (full history of P2P-AI and P2P-AI-IDE, [security/history-scan-2026-12-05.md](security/history-scan-2026-12-05.md)): the 2026-11-03 dev `.env` (rotated 2026-11-17), one throwaway federation hub key in a 2026-11-11 test log (HS-02, maintainer to confirm) and the private zip (HS-03) remain; everything else is test fixtures.
 
 ### 16.1 Pass 6 (proposed ADR-048 to ADR-051, 2026-12-03)
 
