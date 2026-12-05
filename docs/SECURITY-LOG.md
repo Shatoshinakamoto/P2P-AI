@@ -1,3 +1,13 @@
+## 2026-12-05 — Federation inventory digests (NR-11 wiring, step 1)
+
+- **Type:** hardening (new opt-in feature built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-770
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/federation_inventory.go`, hooks in `federation_hub.go`, `federation_member.go`, `nexus_fabric_config.go`
+- **What changed:** members may send a digest instead of an unchanged inventory to hubs that opt in.
+- **Why it is secure now:** the hub recomputes every root from the data and reuses only data it validated itself in the same authenticated session (CWE-345, NIST SI-7); strict field formats, removed before the unchanged strict record parser (CWE-20); unknown roots fail closed with 409 and a full resend; one stored inventory per live link (CWE-770); off by default and never sent to a hub that did not announce it.
+- **Verification:** `go vet ./...` and `go test ./... -count=1` in `P2P-AI-Gateways/Go`, pass, incl. 7 hostile-record cases. HistoryTest run: `HistoryTest/runs/2026-12-05_195324Z_gateway_35ec616`.
+
 ## 2026-12-05 — Private master gateway zip removed from public main (AUD-P2P-06, HS-03)
 - **Type:** hardening (accepted risk for history)
 - **CVE / CWE / advisory:** CWE-200, CWE-540 (none assigned)

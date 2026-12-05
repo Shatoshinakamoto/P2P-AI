@@ -36871,6 +36871,25 @@ Claim race (brainstorm/07 TN-3): two tools nodes claim the same task at once; ev
 larger `(wall, counter, node)`, so the loser learns within one exchange. Commits stay version-checked, so the short
 overlap wastes a little work and is never a safety problem.
 
+#### Wired: L1 inventory digests on the federation link (NR-11 step 1)
+
+`federation_inventory.go`, opt-in on both sides with `GATEWAY_FABRIC_INVENTORY_SYNC=on`:
+
+1. A hub with the setting on adds `inventory_v1` to its hello features.
+2. A member with the setting on, joined to such a hub, adds `inventory_root` to each capacity record: the `Digest`
+   root over `model/<name>` and `shard/<tier>/<pool>/<class>` entries, each valued by SHA-256 of the entry's canonical
+   JSON.
+3. The hub recomputes the root from the data and refuses a mismatch (400). When it accepts, its answer echoes
+   `inventory_root`.
+4. While the member's root equals the echoed one, it sends `"models_unchanged": true` and no `models` / `shards`; the
+   hub fills them from the inventory it validated earlier in the same session. A hub that has no inventory with that
+   root answers 409 `inventory_resync`, and the member resends the full record in the same heartbeat.
+
+Counters: hub `GET /v1/admin/federation/members` → `inventory_sync` (`root`, `full_records`, `unchanged_records`);
+member `GET /v1/admin/federation` → `inventory_sync` (`acked`, `full_records`, `unchanged_records`, `resyncs`). The
+root alone is exchanged (not the 256 bucket hashes) because a member's record is capped at 256 models: one full resend
+on change is cheaper than a bucket round trip.
+
 ### 3. How it is secure
 
 | Threat | Control | Reference |
@@ -36881,6 +36900,7 @@ overlap wastes a little work and is never a safety problem.
 | Clock pushed far into the future to win every write | `Clock.Observe` refuses remote wall times beyond the allowed drift | CWE-20 |
 | Floods and huge states | Caps: 1 MiB payload, 4,096 elements, 64 tags per element, 65,536 tombstones, 32 fields per task, 8 KiB values | CWE-400, CWE-770 |
 | Injection through ids | Task ids and field names match `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$` | CWE-20, CWE-117 |
+| A member reuses or forges an inventory through the digest path | The hub never trusts the sent root: it recomputes it from the data, reuses only data it validated itself in the same session, and refuses unknown roots (409) and malformed fields (400) before its strict record parser | CWE-345, CWE-20, NIST SI-7 |
 | Prompt injection from board text | Board text is untrusted data; callers must frame it as notes in prompts | OWASP LLM01 |
 
 Standards: NIST SP 800-218 PW.5/PW.8; SP 800-53 AC-3, SC-8, SI-7. Ed25519 is FIPS 186-5 approved; in a FIPS-mode
@@ -36906,8 +36926,10 @@ Go standard library only (`crypto/ed25519`, `crypto/sha256`). No new module.
 
 ### 6. Limitations and next steps
 
-* Not wired yet. Next: L1 inventory sync gateway <-> federation hub with `Digest`, and L3 shared boards between two
-  Dev-Orchestrators (NR-11 follow-ups).
+* Wired so far: L1 inventory digests gateway <-> federation hub (root only). Next: L3 shared boards between two
+  Dev-Orchestrators, and bucket-level anti-entropy for larger inventories (gateway <-> master).
+* The inventory digest needs no envelope signature: the federation link is already authenticated (Ed25519
+  challenge, session token, TLS 1.2+).
 * State-based merges send whole states; delta-state encoding comes with the transport.
 * Tombstones are never collected; a later version needs causal-stability garbage collection.
 * When a cap is reached, which extra entries are dropped can depend on arrival order; caps are far above expected use.
@@ -36926,6 +36948,11 @@ Go standard library only (`crypto/ed25519`, `crypto/sha256`). No new module.
 three random orders with duplicates and stale snapshots (all equal); idempotence; claim race; add-wins; caps and bad
 ids; Merkle diff equals exactly the changed buckets (5,000 keys, 1 % changed); envelope tamper, topic swap, wrong
 key, non-member, replay and size checks. Archived run: `HistoryTest/runs/2026-12-05_142901Z_gateway_7a50405` (pass).
+
+`federation_inventory_test.go` (NR-11 step 1): canonical root (Go values = decoded JSON; a changed count or dropped
+shard changes it; duplicate keys refused), 1 full + 2 digest-only beats end to end with the hub keeping the models,
+hub-loss resync in one heartbeat, off on either side sends nothing, and 7 hostile records (forged root, digest-only
+before any full record, stale root, bad types). Archived run: `HistoryTest/runs/2026-12-05_195324Z_gateway_35ec616` (full gateway suite and `go vet`, pass).
 
 
 <!-- source: docs/features/tandemforge-interop.md -->
@@ -55520,6 +55547,7 @@ these is a secret). Read once at start-up; change them by restarting the gateway
 | `GATEWAY_CLUSTER_MERGE_AFTER` | seconds | 900 | 0..86400 | no | How long a shard must stay small before it merges | 0 only for tests |
 | `GATEWAY_CLUSTER_MAX_SHARDS` | int | 64 | 1..1024 | no | Shards per (tier, pool, trust class); beyond it new nodes stay unplaced (still routed by tier) | Bounds state (CWE-770) |
 | `GATEWAY_CLUSTER_REBALANCE_SEC` | seconds | 900 | 60..86400 | no | How often uneven shards are evened out (one idle move per pool) | Busy nodes never move |
+| `GATEWAY_FABRIC_INVENTORY_SYNC` | off\|on | off | off, on | no | NR-11: send federation capacity records as an inventory digest while unchanged (both hub and member must be on; [sync fabric](docs/features/sync-fabric.md)) | The hub recomputes every root and reuses only data it validated in the same session (CWE-345) |
 
 Size settings are validated only when `GATEWAY_AUTO_CLUSTERS` is not `off`.
 
@@ -74461,7 +74489,7 @@ as equal to the Ollama original without the gateway's own parity list (ADR-038 E
 | 5 | Tier ladder up and down, custom routes | **Built 2026-12-05 (NR-3)**: header `X-P2P-Route: climb-up | climb-down | custom:STEP,...` (STEP = tier, tier/engine or */engine). | `route_ladder.go` |
 | 6 | Until-solved, repetitive ladder up/down | **Built 2026-12-05 (NR-5)** for agent runs (they have tests that say "solved"): `X-P2P-Route: until-solved[:tiers]` climbs a rung after 2 failing test results in a row; `ladder-bounce[:tiers]` also climbs down after a pass. Engine policy applies to every model call of the run. Not offered on plain chat (no check says "solved"). | `run_route.go`, section 3 |
 | 7 | Tool/sandbox-only nodes synchronised with model-only nodes | Roles `models`/`tools`/`both`, tool host selection and signed workspace sync are **built** (ADR-037). Tool-only nodes now get their own auto-cluster pool (`tools`). Tools node as run orchestrator with a scoped grant (TN-1) is **next (NR-10)**. | [brainstorm/07](docs/brainstorm/07-tool-only-nodes-and-sync.md) |
-| 8 | Sync in clusters, dev orchestration, gateways, federations | Workspace sync (L2) **built**. The pure, tested `internal/syncfabric` package (HLC, CRDT boards, Merkle digests, signed envelopes) is **built 2026-12-05**; wiring it to gateways, hubs and Dev-Orchestrators is **next (NR-11)**. | [brainstorm/07](docs/brainstorm/07-tool-only-nodes-and-sync.md) TN-2/TN-3 |
+| 8 | Sync in clusters, dev orchestration, gateways, federations | Workspace sync (L2) **built**. The pure, tested `internal/syncfabric` package (HLC, CRDT boards, Merkle digests, signed envelopes) is **built 2026-12-05**; wiring: **L1 inventory digests gateway <-> federation hub built 2026-12-05** (`GATEWAY_FABRIC_INVENTORY_SYNC=on`); shared boards between Dev-Orchestrators next. | [brainstorm/07](docs/brainstorm/07-tool-only-nodes-and-sync.md) TN-2/TN-3 |
 | 9 | Light desktop node: Codex sandbox (Windows + Linux), sandboxed Playwright, one-click Ollama, bundled installers | One-click Ollama install **built** (2026-12-04, pinned installers). Codex Windows sandbox C1/C3/C5 **built**, C2/C4 open. Barebone runner contract for every OS is **designed** (page 13). Playwright runs in the `dev-web` image today. **Next (NR-12)**. | [brainstorm/13](docs/brainstorm/13-barebone-sandboxed-node.md), [desktop-ollama-install](docs/features/desktop-ollama-install.md), [codex-windows-sandbox](docs/features/codex-windows-sandbox.md) |
 | 10 | Move the master gateway and its frontend to P2P-AI-Private; P2P-AI becomes the public release | P2P-AI-Private **exists** with the master registry, root-hub deploy and a routing-studio page. The split rule ("consume, do not fork"; member-side code stays public) and the phases are **designed**. **Next (NR-13)**, plus the history/secret review before going public (page 06 section 5). | [brainstorm/06](docs/brainstorm/06-repo-split-private-master.md) |
 | 11 | Private web frontend with advanced routing control | **Designed** (routing studio). The studio now has real controls to drive: the two headers above and the auto-cluster settings. **Next (NR-13)**. | [brainstorm/08](docs/brainstorm/08-private-frontend-and-routing-studio.md) |
@@ -74485,7 +74513,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field | next (PC) |
 | NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes (they fall back to `ollama` today) | next |
 | NR-10 | Tools node as run orchestrator with a scoped run grant (TN-1) | next |
-| NR-11 | `syncfabric` package: HLC, LWW register, OR-Set, task board, Merkle digests, signed envelopes ([feature page](docs/features/sync-fabric.md)); then L1 inventory sync gateway <-> hub and shared boards | **package done 2026-12-05**; wiring next |
+| NR-11 | `syncfabric` package: HLC, LWW register, OR-Set, task board, Merkle digests, signed envelopes ([feature page](docs/features/sync-fabric.md)); then L1 inventory sync gateway <-> hub and shared boards | **package done 2026-12-05**; **L1 inventory digests on the federation link done 2026-12-05** (`federation_inventory.go`, opt-in); shared boards next | partly done |
 | NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers | next (PC) |
 | NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private | next |
 | NR-14 | Shadow-test engine routing on a replayed trace (EV-1) before it becomes a default | next |

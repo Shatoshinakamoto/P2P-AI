@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0eaa3d3e9ad3ea9aa394c59eeee745c275f0b38a0a15376072ddb7aa8fd251e7",
+   "size": 1515
+  },
+  "command.txt": {
+   "sha256": "8d08fda79c587ac07025cdfd91ca33343c33c96489004f104f91a381604d0b40",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "92bd4be94a3ce3801ba0beb01490d8a1e480a5092bcb74577be3e0b3d1ed78d6",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a142d22d62a6390ee33c623880bac30b6e7f711c0f9d0db74c9a61dec2ae2b42",
+   "size": 732
+  },
+  "results/summary.txt": {
+   "sha256": "5086775b051814f890ef30db063a133138266d70f2dd5f67d9c8bceb09e9ec5b",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "459858ea26756568c99cdeb449b5ac4e88e652a611df9f158547366e549f3738",
+  "run_id": "2026-12-05_191403Z_pr658-merge_8f9727a"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "35ec616433b628e4855d649a2abda162fc5e6c9a",
+  "count_unit": "packages",
+  "date_utc": "2026-12-05T19:53:24Z",
+  "dirty": false,
+  "duration_s": 135.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_195324Z_gateway_35ec616",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-11 wiring step 1: federation inventory digests, full gateway suite and go vet",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1600,3 +1600,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_185231Z_deps-bump_3c8a238,2026-12-05T18:52:31Z,deps-bump,3c8a238,PR 650+651+652,cloud container,pass,,,,"Dependabot PRs 650-652 merged onto main ab8b4063: pins, hashes, QUIC tests, pip-audit"
 2026-12-05_185644Z_pr656-merge_58247b2,2026-12-05T18:56:44Z,pr656-merge,58247b2,PR 656,cloud container,pass,7,0,0,"PR 656 after merging main 98f2c75b: Go node vet+tests, script tests, config parse"
 2026-12-05_191403Z_pr658-merge_8f9727a,2026-12-05T19:14:03Z,pr658-merge,8f9727a,PR 658,cloud container,pass,20,0,0,"PR 658 squashed onto main 8f9727a8 without the private mirror: Go node+gateway, directory, scripts, repo checks"
+2026-12-05_195324Z_gateway_35ec616,2026-12-05T19:53:24Z,gateway,35ec616,,cloud container,pass,8,0,2,"NR-11 wiring step 1: federation inventory digests, full gateway suite and go vet"

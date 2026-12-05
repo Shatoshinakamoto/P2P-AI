@@ -85,6 +85,14 @@
 - `P2P-AI-Nodes/Python/requirements.txt` pinned exactly to the hashed lock's versions (AUD-P2P-09).
 - Leading byte-order mark removed from `P2P-AI-Gateways/SPEC.md`; `DOCUMENTATION.md` and the site rebuilt (AUD-P2P-10).
 
+## 2026-12-05 - Federation inventory digests (NR-11 wiring, step 1)
+
+### Added
+- `federation_inventory.go` and setting `GATEWAY_FABRIC_INVENTORY_SYNC` (default off): hub feature `inventory_v1`;
+  members send a syncfabric Merkle root with each capacity record and only the digest while it is unchanged; the
+  hub recomputes roots, answers 409 `inventory_resync` when it has no matching inventory, and shows counters in
+  `inventory_sync`. Tests `federation_inventory_test.go`. Run: `HistoryTest/runs/2026-12-05_195324Z_gateway_35ec616` (pass).
+
 ## 2026-12-05 - Tools nodes paired by shard; shards in federation adverts (NR-6, part 2)
 
 ### Added
