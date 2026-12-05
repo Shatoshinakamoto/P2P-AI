@@ -98,6 +98,17 @@ test("rate limiter bounded", () => {
   for (let i = 0; i < 10; i++) r.allow("k" + i);
   assert.ok(r.buckets.size <= 3);
 });
+test("rate limiter: a flood of new keys cannot reset a throttled key (AUD-P2P-13)", () => {
+  const r = new RateLimiter(0.001, 1, () => 0, 100);
+  assert.ok(r.allow("victim-attacker")[0]);
+  assert.ok(!r.allow("victim-attacker")[0], "throttled after its one token");
+  for (let i = 0; i < 1000; i++) {
+    r.allow("fresh" + i);
+    // The throttled source keeps sending, so it stays most recently used and is never evicted.
+    assert.ok(!r.allow("victim-attacker")[0], `reset after ${i} new keys`);
+  }
+  assert.ok(r.buckets.size <= 100);
+});
 test("auth lockout", () => {
   let t = 0; const a = new AuthFailTracker(3, 60, 60, () => t);
   a.failure("ip"); a.failure("ip"); assert.equal(a.lockedFor("ip"), 0);

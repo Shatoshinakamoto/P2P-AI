@@ -1,2 +1,5 @@
-cryptography>=42
-pytest>=8
+# Python node runtime and test dependencies, pinned exactly (AUD-P2P-09, 2026-12-05; CLAUDE.md section 2).
+# Same versions as the hash-pinned image lock deploy/requirements/node.txt; for a verified install use that file
+# with `pip install --require-hashes -r deploy/requirements/node.txt`.
+cryptography==50.0.2
+pytest==9.2.0

@@ -1,0 +1,11 @@
+id: 2026-12-05_150552Z_gateway-core_ee83d37
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 64
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 4.5
+commit: ee83d37655a6e8250741a237c5d057500481dd2b
+machine: cloud

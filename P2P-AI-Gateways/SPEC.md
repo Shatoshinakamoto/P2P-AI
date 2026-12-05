@@ -1,4 +1,4 @@
-﻿# Gateway Specification v1 (language-neutral)
+# Gateway Specification v1 (language-neutral)
 
 The Go gateway (`P2P-AI-Gateways/Go`) implements this contract; it is the only gateway since
 [ADR-031](../docs/DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge)

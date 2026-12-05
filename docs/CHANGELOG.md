@@ -1,4 +1,12 @@
 <<<<<<< HEAD
+## 2026-12-05 - Audit follow-ups: gateway-core limiter, pinned node requirements, BOM (AUD-P2P-09, -10, -13)
+
+### Fixed
+- `decentralized/gateway-core` `RateLimiter`: least-recently-used eviction instead of clearing every bucket when full
+  (AUD-P2P-13); flood test added. Run: `HistoryTest/runs/2026-12-05_150552Z_gateway-core_ee83d37` (65/65 pass).
+- `P2P-AI-Nodes/Python/requirements.txt` pinned exactly to the hashed lock's versions (AUD-P2P-09).
+- Leading byte-order mark removed from `P2P-AI-Gateways/SPEC.md`; `DOCUMENTATION.md` and the site rebuilt (AUD-P2P-10).
+
 ## 2026-12-05 - Tools nodes paired by shard; shards in federation adverts (NR-6, part 2)
 
 ### Added

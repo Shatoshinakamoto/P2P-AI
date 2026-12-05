@@ -30,10 +30,10 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (147)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (105)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (30)</a>
-<a class="side-link" href="../../reference/files/index.html">Files &amp; Schemas (39)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (151)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (107)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (31)</a>
+<a class="side-link" href="../../reference/files/index.html">Files &amp; Schemas (40)</a>
 <a class="side-link" href="../../reference/api/index.html">API Guides (6)</a>
 <a class="side-link" href="../../reference/tutorials/index.html">Repo Tutorials (8)</a>
 <a class="side-link" href="../../reference/policies/index.html">Policies (4)</a>
@@ -707,6 +707,12 @@ a token, inference (run_inference, embed, eval jobs) goes to a NEXUS Engine prox
 answers profile <code>p2p-ai</code>, version 1, service <code>nexus-proxy</code>; an early Nexus failure falls back to ollama_url. Model
 management stays on ollama_url. Capabilities then carry <code>model_engine</code> (<code>ollama</code> | <code>nexus-proxy</code>) and, while Nexus is
 in use, <code>nexus{profile_version, engine_version, features[]}</code>. Guide: <code>docs/features/nexus-model-engine.md</code>.
+All nodes, optional (ADR-041 NX-1, added 2026-12-05): capabilities may carry <code>engines</code>, a list of at most 4
+<code>{kind, front_of?, slots?, features[]}</code> with kind <code>ollama</code> | <code>nexus-proxy</code> | <code>nexus-native</code> | <code>nexus-swarm</code>,
+<code>front_of</code> only <code>ollama</code> (proxy), <code>slots</code> 1-256, features matching <code>^[a-z0-9][a-z0-9-]{0,31}$</code> (at most 16). A node
+must advertise only lanes it can serve. Gateways that predate it ignore the field; a gateway that reads it derives
+<code>[ollama]</code> (or <code>[ollama, nexus-proxy]</code> from <code>model_engine</code>) when it is missing or invalid. The Go node sends it.
+Guide: <code>docs/features/engine-routing-and-auto-clusters.md</code>.
 Go node only (ADR-038 E3, added 2026-12-02): nexus_parity_list (path, default empty = no list): the NEXUS Engine parity
 pass list (<code>deploy/nexus/parity-pass-list.json</code>, format in <code>docs/files/nexus-parity-pass-list.md</code>), strictly parsed at
 start; a bad file is a start error. While Nexus is in use, <code>nexus</code> then also carries <code>parity_models[{model, digest}]</code>:

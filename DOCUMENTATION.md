@@ -59339,7 +59339,7 @@ Protocol dirs (`P2P-AI-Distributed/CPP/protocol`, `protocol/control`) are unmodi
 
 <!-- source: P2P-AI-Gateways/SPEC.md -->
 
-﻿# Gateway Specification v1 (language-neutral)
+## Gateway Specification v1 (language-neutral)
 
 The Go gateway (`P2P-AI-Gateways/Go`) implements this contract; it is the only gateway since
 [ADR-031](docs/DECISIONS.md#adr-030--ship-the-go-gateway-only-retire-the-python-typescript-and-rust-gateways-and-nodebridge)
@@ -71764,10 +71764,11 @@ build, so binary mode was used on freshly built binaries; this covers the same r
 | AUD-P2P-06 | High | CWE-200, CWE-538 | `P2P-AI-Private-main.zip` (commit `bcbec64c`, "Add files via upload") | This public repository contains a zip of the private master-gateway repository (136 files: registry, web UI, deploy, plan docs). gitleaks found no live secret in it (one test-fixture string), but the maintainer wants the master gateway kept private. Removing it from `main` stops new copies; it stays in git history and in any existing clone or fork. | Open — **maintainer decision**: delete from `main`, and decide whether history rewriting is wanted (it would change every later commit id) |
 | AUD-P2P-07 | High (17 advisories) | CWE-400, CWE-345, CWE-354 | `P2P-AI-Nodes/winbox-codex/Cargo.lock` | `hickory-proto`/`hickory-resolver` 0.25.2 (RUSTSEC-2026-0118, -0119, -0487, -0489..-0491, -0504, -0505, -0511, -0512, -0514, -0530..-0532, -0549..-0551) come in through the pinned OpenAI Codex crates (`rama-dns`). Windows-only helper; fixes exist only in 0.26.x, a semver break that must come from a newer Codex tag. Also unsound `heapless` 0.7.17 (9 advisories) and `rustix` 1.1.4 warnings. | Open: bump the Codex tag once upstream moves to hickory ≥ 0.26.2, then rerun the PC sandbox tests |
 | AUD-P2P-08 | Low | CWE-1104 | `P2P-AI-Desktop/app/src-tauri/Cargo.lock` | Tauri's Linux GTK3 stack: `glib` 0.18.5 unsound (RUSTSEC-2024-0429), unmaintained `proc-macro-error`, `zbus_names`/`zvariant` (RUSTSEC-2026-0370..0372), `chrono` (RUSTSEC-2026-0543); yanked `pin-project-lite` 0.2.17. No exploitable vulnerability reported. | Open: follow Tauri releases |
-| AUD-P2P-09 | Low | CWE-1104 | `P2P-AI-Nodes/Python/requirements.txt` | Dev file uses ranges (`cryptography>=42`, `pytest>=8`); images install the hash-locked `deploy/requirements/node.txt`, so shipped images are not affected. | Open (pin or point the file at the locked one) |
-| AUD-P2P-10 | Info | — | `DOCUMENTATION.md:58354`, `site/reference/specs/gateway-spec.html:49`, `fs-workspace/test/fuzz.test.mjs:119` | Byte-order marks in the middle of files (concatenation leftovers; the fuzz test one is deliberate input). | Open (cosmetic) |
+| AUD-P2P-09 | Low | CWE-1104 | `P2P-AI-Nodes/Python/requirements.txt` | Dev file uses ranges (`cryptography>=42`, `pytest>=8`); images install the hash-locked `deploy/requirements/node.txt`, so shipped images are not affected. | Fixed 2026-12-05: pinned to the versions of the hashed lock `deploy/requirements/node.txt` (`cryptography==50.0.2`, `pytest==9.2.0`) |
+| AUD-P2P-10 | Info | — | `DOCUMENTATION.md:58354`, `site/reference/specs/gateway-spec.html:49`, `fs-workspace/test/fuzz.test.mjs:119` | Byte-order marks in the middle of files (concatenation leftovers; the fuzz test one is deliberate input). | Fixed 2026-12-05: the source was a leading BOM in `P2P-AI-Gateways/SPEC.md`; removed, bundle and site rebuilt (the fuzz-test BOM is deliberate input and stays) |
 | AUD-P2P-11 | Info | — | `internal/gateway/licence_combine_test.go`, `plan_sign.go`, `plan_sign_test.go` | `gofmt -l` lists these files (recent licence and plan-signing work). | Open: reported to the licence thread; formatting only |
 | AUD-P2P-12 | Low | CWE-770 | `decentralized/directory/src/server.ts` `Limiter.allow`, `rendezvous.ts` `allowConnect` | When 10,000 sources were tracked the whole limiter map was cleared, so a flood from many addresses reset every source's limit (same as AUD-PRV-01 in P2P-AI-Private). | Fixed 2026-12-05: least-recently-used eviction, one entry at a time; tests prove a throttled source stays throttled through a 1,000-source flood |
+| AUD-P2P-13 | Low | CWE-770 | `decentralized/gateway-core/src/core.ts` `RateLimiter.evict` | Same pattern as AUD-P2P-12: with the table full, every bucket was cleared, so a flood of new keys reset a throttled source. | Fixed 2026-12-05: least-recently-used order, eviction of full buckets then the oldest only; flood test (65/65 pass, `HistoryTest/runs/2026-12-05_150552Z_gateway-core_ee83d37`) |
 
 #### Reviewed and found sound (no finding)
 
@@ -71783,14 +71784,15 @@ build, so binary mode was used on freshly built binaries; this covers the same r
 - [ ] AUD-P2P-07 Bump the Codex tag in `winbox-codex` when upstream ships hickory ≥ 0.26.2; rerun PC sandbox tests
 - [ ] AUD-P2P-03 Re-check zod 4 compatibility of the upstream Desktop Commander server on its next release
 - [ ] AUD-P2P-08 Update Tauri when its Linux stack drops the unsound glib 0.18
-- [ ] AUD-P2P-09 Pin `P2P-AI-Nodes/Python/requirements.txt` exactly (or reuse the hashed file)
-- [ ] AUD-P2P-10 Remove the stray mid-file BOMs from `DOCUMENTATION.md` and the generated site page
+- [x] AUD-P2P-09 Pin `P2P-AI-Nodes/Python/requirements.txt` exactly (or reuse the hashed file)
+- [x] AUD-P2P-10 Remove the stray mid-file BOMs from `DOCUMENTATION.md` and the generated site page
 - [ ] AUD-P2P-11 `gofmt -w` the three gateway files
 - [x] AUD-P2P-01 Go client toolchain pinned to 1.27.4
 - [x] AUD-P2P-02 Desktop Commander tree: cross-spawn, ws, glob, minimatch overrides
 - [x] AUD-P2P-04 Strip all bidi and zero-width characters in runner logs and Markdown export
 - [x] AUD-P2P-05 Escape invisible characters in source
 - [x] AUD-P2P-12 Directory limiter and rendezvous budgets evict least recently used instead of clearing all
+- [x] AUD-P2P-13 gateway-core `RateLimiter` evicts least recently used instead of clearing all
 
 ### 4. Verify with
 

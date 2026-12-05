@@ -1,3 +1,12 @@
+## 2026-12-05 — gateway-core rate limiter no longer resets on a key flood (AUD-P2P-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770, CWE-799 (none assigned)
+- **Severity:** Low (no CVSS assigned; needs an attacker controlling very many source keys), EPSS n/a, KEV no
+- **Affected:** `decentralized/gateway-core/src/core.ts` `RateLimiter`
+- **What changed:** the bucket map is kept in least-recently-used order; when full it drops refilled buckets, then only the oldest entries, never the whole map.
+- **Why it is secure now:** a throttled, still-active source keeps its bucket, so the limit cannot be reset by cycling fresh keys (OWASP API4:2023 unrestricted resource consumption; NIST SC-5).
+- **Verification:** `npm test` in `decentralized/gateway-core`, 65 pass / 0 fail, `HistoryTest/runs/2026-12-05_150552Z_gateway-core_ee83d37`. Also: Python node requirements pinned exactly (AUD-P2P-09, CWE-1104).
+
 ## 2026-12-05 — Tools-node pairing by shard and federation shard adverts (NR-6 part 2)
 
 - **Type:** hardening (new opt-in feature built to the controls below)
