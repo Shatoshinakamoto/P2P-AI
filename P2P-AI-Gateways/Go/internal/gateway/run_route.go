@@ -1,6 +1,6 @@
 package gateway
 
-// run_route.go — NR-5: engine policy and ladder routing on agent runs, including "until-solved" (climb the tier
+// run_route.go — NR-5 and NR-6: engine policy and ladder routing on agent runs, plus shard stickiness, including "until-solved" (climb the tier
 // ladder when the run's tests keep failing) and "ladder-bounce" (also climb back down after tests pass, so easy steps
 // return to small, cheap models). Opt-in: only with GATEWAY_ENGINE_ROUTING=auto. Plan: docs/restructure/
 // NEXUS-NODES-RESTRUCTURE.md section 3.
@@ -157,6 +157,9 @@ func forgetRunRoute(id string) {
 	runRoutesMu.Lock()
 	delete(runRoutes, id)
 	runRoutesMu.Unlock()
+	runHomesMu.Lock()
+	delete(runHomes, id)
+	runHomesMu.Unlock()
 }
 
 // runRouteOf returns a copy of the run's route, or nil.
@@ -170,22 +173,81 @@ func runRouteOf(id string) *runRoute {
 	return nil
 }
 
-// applyRunRoute reorders finals for a model call of an agent run (ctx carries the run id). No-op for other calls,
-// with engine routing off, or for runs without a route. tools is the number of tool definitions of the call.
+// applyRunRoute reorders finals for a model call of an agent run (ctx carries the run id). Two independent,
+// opt-in steps, both ordering only:
+//   - GATEWAY_ENGINE_ROUTING=auto and the run has a route: engine policy, then ladder rung or route (NR-5).
+//   - GATEWAY_AUTO_CLUSTERS on: shard stickiness (NR-6). The run's first model call fixes a home shard (the shard of
+//     the first-ranked node); later calls put that shard's nodes first inside their tier, so prefix KV caches and
+//     workspace copies stay warm. Nothing is dropped; a gone shard simply matches no node.
+//
+// No-op for calls that are not agent runs. tools is the number of tool definitions of the call.
 func (g *Gateway) applyRunRoute(ctx context.Context, finals []*Node, promptTokens, tools int) []*Node {
-	if !g.Cfg.Fabric.engineRoutingOn() || len(finals) == 0 {
+	if len(finals) == 0 {
 		return finals
 	}
 	id, _ := ctx.Value(runIDKey{}).(string)
-	rr := runRouteOf(id)
-	if rr == nil {
+	if id == "" {
 		return finals
 	}
-	out, _ := applyEnginePolicy(finals, rr.policy, requestFeatures{PromptTokens: promptTokens, Tools: tools, AgentRun: true})
-	if rr.ladder != nil {
-		return orderByRung(out, rr.ladder, rr.rung)
+	if g.Cfg.Fabric.engineRoutingOn() {
+		if rr := runRouteOf(id); rr != nil {
+			finals, _ = applyEnginePolicy(finals, rr.policy, requestFeatures{PromptTokens: promptTokens, Tools: tools, AgentRun: true})
+			if rr.ladder != nil {
+				finals = orderByRung(finals, rr.ladder, rr.rung)
+			} else {
+				finals = applyRoute(finals, rr.spec, g.Reg.TierIndex())
+			}
+		}
 	}
-	return applyRoute(out, rr.spec, g.Reg.TierIndex())
+	if g.Cfg.Fabric.autoClustersOn() {
+		finals = g.stickToHomeShard(id, finals)
+	}
+	return finals
+}
+
+var (
+	runHomesMu sync.Mutex
+	runHomes   = map[string]runHome{}
+)
+
+type runHome struct {
+	shard   string
+	created time.Time
+}
+
+// stickToHomeShard implements NR-6 run stickiness (brainstorm/05 section 4). Shard labels are read under the
+// registry lock (they are written by the shard book under it).
+func (g *Gateway) stickToHomeShard(id string, finals []*Node) []*Node {
+	g.Reg.mu.Lock()
+	shards := make(map[*Node]string, len(finals))
+	for _, n := range finals {
+		shards[n] = n.Shard
+	}
+	g.Reg.mu.Unlock()
+	runHomesMu.Lock()
+	home, ok := runHomes[id]
+	if !ok {
+		now := time.Now()
+		for k, v := range runHomes { // SECURITY: bounded, pruned map (CWE-770)
+			if now.Sub(v.created) > runRouteTTL {
+				delete(runHomes, k)
+			}
+		}
+		if s := shards[finals[0]]; s != "" && len(runHomes) < maxRunRoutes {
+			home = runHome{shard: s, created: now}
+			runHomes[id] = home
+		}
+	}
+	runHomesMu.Unlock()
+	if home.shard == "" {
+		return finals
+	}
+	return reorderInTiers(finals, func(n *Node) int {
+		if shards[n] == home.shard {
+			return 0
+		}
+		return 1
+	})
 }
 
 // orderByRung puts nodes of the current rung's tier first, then higher rungs (ascending), then lower rungs

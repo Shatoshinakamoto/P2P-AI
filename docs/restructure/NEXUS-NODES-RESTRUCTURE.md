@@ -52,7 +52,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-3 | Routing modes for chat: `X-P2P-Route` climb-up, climb-down, custom | **done 2026-12-05** |
 | NR-4 | Automatic clusters (labels, merges, rebalance, status) | **done 2026-12-05** |
 | NR-5 | Agent runs: engine policy + route on runs; **until-solved** escalation; **ladder-bounce** down after a pass | **done 2026-12-05** |
-| NR-6 | Shard-aware routing: run stickiness (Fibonacci hash of the run id), tools-node pairing in the same shard, shards in federation adverts | next |
+| NR-6 | Shard-aware routing: **run stickiness done 2026-12-05** (a run's first model call fixes a home shard; later calls prefer it inside each tier); tools-node pairing in the same shard and shards in federation adverts next | partly done |
 | NR-7 | Dual-engine memory ledger per device and slot split (NX-3) | next (PC) |
 | NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field | next (PC) |
 | NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes (they fall back to `ollama` today) | next |
@@ -61,6 +61,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers | next (PC) |
 | NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private | next |
 | NR-14 | Shadow-test engine routing on a replayed trace (EV-1) before it becomes a default | next |
+| NR-15 | Route on measured **fit cards** instead of engine labels (nexus-engine RTM-19, `nexus-fit --json`; arena-nexus-engine `P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`): signed machine/model/measured card in the node advert, one bandwidth budget per host when Ollama and NEXUS co-run (sum B_e*r_e <= eta*BW), heavy/light by predicted completion time, power-of-two-choices inside clusters. Measured 2026-12-05: native NEXUS CPU decode reaches about 21 % of the memory-bandwidth ceiling, so lane labels alone say little about speed | next |
 
 ## 3. Until-solved and the ladder on agent runs (NR-5, built 2026-12-05)
 

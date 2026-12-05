@@ -99,7 +99,7 @@ beyond the existing module set (`govulncheck -scan symbol ./...`).
 * Engine routing covers plain chat requests and, from NR-5, agent runs (headers on the run-start request:
   policies, climb/custom routes, and the run-only `until-solved[:tiers]` / `ladder-bounce[:tiers]`, `run_route.go`).
   Runs started by Autopilot missions carry no headers and keep ADR-038's tool-run preference.
-* Shards are labels today: routing does not yet prefer the run's shard or pair tools nodes by shard (NR-6).
+* Shard routing: agent runs stick to a home shard (NR-6, `run_route.go`, auto clusters on); plain chat requests and tools-node pairing do not use shards yet.
 * The heaviness weights are starting points; they must be tuned on a replayed trace (NR-14) before `auto` becomes a
   recommended default.
 * `nexus-native` / `nexus-swarm` lanes are accepted from nodes, but the Go node does not send them before ADR-038 E4

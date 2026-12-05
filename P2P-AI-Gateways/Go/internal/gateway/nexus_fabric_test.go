@@ -547,3 +547,37 @@ func TestUntilSolvedClimbsAndBounces(t *testing.T) {
 		t.Fatal("bad run route accepted")
 	}
 }
+
+func TestRunShardStickiness(t *testing.T) {
+	r, _ := shardTestRegistry(t, "total", 2, 64)
+	g := &Gateway{Cfg: DefaultConfig(), Reg: r}
+	g.Cfg.Fabric.AutoClusters = "total"
+	ns := []*Node{}
+	for i := 0; i < 4; i++ {
+		ns = append(ns, addNode(t, r, fmt.Sprintf("n%d", i), 20, TrustTrusted, "ollama"))
+	}
+	if ns[0].Shard == ns[2].Shard {
+		t.Fatalf("setup: expected two shards, got %s %s", ns[0].Shard, ns[2].Shard)
+	}
+	ctx := withRunID(context.Background(), "run_sticky")
+	defer forgetRunRoute("run_sticky")
+	first := g.applyRunRoute(ctx, []*Node{ns[2], ns[0], ns[1], ns[3]}, 10, 0)
+	home := first[0].Shard
+	// A later call ranked differently by the scheduler still starts in the home shard, and keeps every node.
+	later := g.applyRunRoute(ctx, []*Node{ns[0], ns[1], ns[2], ns[3]}, 10, 0)
+	if later[0].Shard != home || later[1].Shard != home || len(later) != 4 {
+		t.Fatalf("not sticky: home %s, got %s", home, fabNames(later))
+	}
+	// Not a run: untouched.
+	if got := fabNames(g.applyRunRoute(context.Background(), []*Node{ns[0], ns[2]}, 10, 0)); got != "n0,n2" {
+		t.Fatalf("non-run call changed: %s", got)
+	}
+	// Run ended: the home is forgotten.
+	forgetRunRoute("run_sticky")
+	runHomesMu.Lock()
+	_, kept := runHomes["run_sticky"]
+	runHomesMu.Unlock()
+	if kept {
+		t.Fatal("home shard kept after the run ended")
+	}
+}
