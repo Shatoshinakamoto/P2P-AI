@@ -61423,7 +61423,8 @@ All nodes, optional (ADR-041 NX-1, added 2026-12-05): capabilities may carry `en
 `{kind, front_of?, slots?, features[]}` with kind `ollama` | `nexus-proxy` | `nexus-native` | `nexus-swarm`,
 `front_of` only `ollama` (proxy), `slots` 1-256, features matching `^[a-z0-9][a-z0-9-]{0,31}$` (at most 16). A node
 must advertise only lanes it can serve. Gateways that predate it ignore the field; a gateway that reads it derives
-`[ollama]` (or `[ollama, nexus-proxy]` from `model_engine`) when it is missing or invalid. The Go node sends it.
+`[ollama]` (or `[ollama, nexus-proxy]` from `model_engine`) when it is missing or invalid. The Go node sends it; the
+Python, Rust, TypeScript and C++ nodes send `[{"kind":"ollama"}]` (NR-9, 2026-12-05: they have no NEXUS backend).
 Guide: `docs/features/engine-routing-and-auto-clusters.md`.
 Go node only (ADR-054 C1, added 2026-12-04): nexus_max_tokens (1-131072, default 4096), nexus_max_body_bytes
 (1024-67108864, default 4194304), nexus_max_concurrent (1-256, default 8): the proxy's C8 limits, same names and ranges
@@ -74511,7 +74512,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-6 | Shard-aware routing: **run stickiness done 2026-12-05** (a run's first model call fixes a home shard; later calls prefer it inside each tier); **tools-node pairing done 2026-12-05** (`tools_pairing.go`: a project's workspace copy prefers, among already-allowed idle peers, a node in its run's home shard, then the tools shard paired with it); **shards in federation adverts done 2026-12-05** (`federation_shards.go`: per-family counts only, `shards_v1` hello feature, strict hub parser, admin view). Hub-side routing on member shards is left to NR-13 | done |
 | NR-7 | Dual-engine memory ledger per device and slot split (NX-3) | next (PC) |
 | NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field | next (PC) |
-| NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes (they fall back to `ollama` today) | next |
+| NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes: **done 2026-12-05**, each sends `[{"kind":"ollama"}]` (the only lane they serve; they are deprecated by ADR-034 and have no NEXUS backend, so a NEXUS lane there would need a port of the Go node's `nexus_backend.go` first) | done |
 | NR-10 | Tools node as run orchestrator with a scoped run grant (TN-1) | next |
 | NR-11 | `syncfabric` package: HLC, LWW register, OR-Set, task board, Merkle digests, signed envelopes ([feature page](docs/features/sync-fabric.md)); then L1 inventory sync gateway <-> hub and shared boards | **package done 2026-12-05**; **L1 inventory digests on the federation link done 2026-12-05** (`federation_inventory.go`, opt-in); shared boards next | partly done |
 | NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers | next (PC) |

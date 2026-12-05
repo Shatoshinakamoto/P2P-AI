@@ -1601,3 +1601,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_185644Z_pr656-merge_58247b2,2026-12-05T18:56:44Z,pr656-merge,58247b2,PR 656,cloud container,pass,7,0,0,"PR 656 after merging main 98f2c75b: Go node vet+tests, script tests, config parse"
 2026-12-05_191403Z_pr658-merge_8f9727a,2026-12-05T19:14:03Z,pr658-merge,8f9727a,PR 658,cloud container,pass,20,0,0,"PR 658 squashed onto main 8f9727a8 without the private mirror: Go node+gateway, directory, scripts, repo checks"
 2026-12-05_195324Z_gateway_35ec616,2026-12-05T19:53:24Z,gateway,35ec616,,cloud container,pass,8,0,2,"NR-11 wiring step 1: federation inventory digests, full gateway suite and go vet"
+2026-12-05_195809Z_node-python_50c0b20,2026-12-05T19:58:09Z,node-python,50c0b20,,cloud container,pass,,,,NR-9: Python node advertises engines
+2026-12-05_195839Z_node-ts_50c0b20,2026-12-05T19:58:39Z,node-ts,50c0b20,,cloud container,pass,343,0,0,NR-9: TypeScript node advertises engines
+2026-12-05_195901Z_node-rust_50c0b20,2026-12-05T19:59:01Z,node-rust,50c0b20,,cloud container,pass,,,,NR-9: Rust node advertises engines
+2026-12-05_195923Z_node-cpp_50c0b20,2026-12-05T19:59:23Z,node-cpp,50c0b20,,cloud container,invalid,,,,INVALID (The C++ build never compiled: the cloud container's network policy answers 403 for the pinned nlohmann/json source archive on github.com (CMake FetchContent). It says nothing about the code;

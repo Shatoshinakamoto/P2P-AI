@@ -1,0 +1,193 @@
+[ 11%] Creating directories for 'json-populate'
+[ 22%] Performing download step (download, verify and extract) for 'json-populate'
+-- Downloading...
+   dst='/tmp/tmp.ErRnIZLHj4/_deps/json-subbuild/json-populate-prefix/src/v3.11.3.tar.gz'
+   timeout='none'
+   inactivity timeout='none'
+-- Using src='https://github.com/nlohmann/json/archive/refs/tags/v3.11.3.tar.gz'
+-- [download 0% complete]
+CMake Error at json-subbuild/json-populate-prefix/src/json-populate-stamp/download-json-populate.cmake:170 (message):
+  Each download failed!
+
+    error: downloading 'https://github.com/nlohmann/json/archive/refs/tags/v3.11.3.tar.gz' failed
+          status_code: 22
+          status_string: "HTTP response code said error"
+          log:
+          --- LOG BEGIN ---
+          Uses proxy env variable no_proxy == 'localhost,127.0.0.1,::1,127.0.0.0/8,0.0.0.0/8,::,169.254.0.0/16,api.anthropic.com,api-staging.anthropic.com,api-pr-preview.anthropic.com,mcp-proxy.anthropic.com,mcp-proxy-staging.anthropic.com,registry.npmjs.org,jsr.io,npm.jsr.io,pypi.org,files.pythonhosted.org,index.crates.io,proxy.golang.org,host.docker.internal,[REDACTED:private-ip]/8,[REDACTED:private-ip]/12,[REDACTED:private-ip]/16,100.64.0.0/10,.svc.cluster.local,*.svc.cluster.local'
+
+  Uses proxy env variable https_proxy == 'http://127.0.0.1:45991'
+
+    Trying 127.0.0.1:45991...
+
+  Connected to 127.0.0.1 (127.0.0.1) port 45991
+
+  CONNECT tunnel: HTTP/1.1 negotiated
+
+  allocate connect buffer
+
+  Establish HTTP proxy tunnel to github.com:443
+
+  CONNECT github.com:443 HTTP/1.1
+
+  Host: github.com:443
+
+  User-Agent: curl/8.5.0
+
+  Proxy-Connection: Keep-Alive
+
+  
+
+  HTTP/1.1 200 Connection Established
+
+  
+
+  CONNECT phase completed
+
+  CONNECT tunnel established, response 200
+
+  ALPN: curl offers h2,http/1.1
+
+  [5 bytes data]
+
+  TLSv1.3 (OUT), TLS handshake, Client hello (1):
+
+  [512 bytes data]
+
+  [5 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Server hello (2):
+
+  [122 bytes data]
+
+  [5 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Encrypted Extensions (8):
+
+  [10 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Certificate (11):
+
+  [2563 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, CERT verify (15):
+
+  [264 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Finished (20):
+
+  [36 bytes data]
+
+  [5 bytes data]
+
+  TLSv1.3 (OUT), TLS change cipher, Change cipher spec (1):
+
+  [1 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (OUT), TLS handshake, Finished (20):
+
+  [36 bytes data]
+
+  SSL connection using TLSv1.3 / TLS_AES_128_GCM_SHA256 / X25519 / RSASSA-PSS
+
+  ALPN: server did not agree on a protocol.  Uses default.
+
+  Server certificate:
+
+   subject: CN=github.com
+   start date: Dec  5 18:13:51 2026 GMT
+   expire date: Dec  5 19:13:51 2027 GMT
+   subjectAltName: host "github.com" matched cert's "github.com"
+   issuer: CN=CCR agent-proxy interception CA (production) 2026-08; O=Anthropic
+   SSL certificate verify result: self-signed certificate in certificate chain (19), continuing anyway.
+    Certificate level 0: Public key type RSA (2048/112 Bits/secBits), signed using sha256WithRSAEncryption
+    Certificate level 1: Public key type RSA (4096/152 Bits/secBits), signed using sha256WithRSAEncryption
+
+  using HTTP/1.x
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  GET /nlohmann/json/archive/refs/tags/v3.11.3.tar.gz HTTP/1.1
+
+  Host: github.com
+
+  User-Agent: curl/8.5.0
+
+  Accept: */*
+
+  
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (IN), TLS handshake, Newsession Ticket (4):
+
+  [122 bytes data]
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  HTTP/1.1 403 Forbidden
+
+  Content-Type: application/json; charset=utf-8
+
+  Content-Length: 736
+
+  Connection: close
+
+  The requested URL returned error: 403
+
+  Closing connection
+
+  [5 bytes data]
+
+  [1 bytes data]
+
+  TLSv1.3 (OUT), TLS alert, close notify (256):
+
+  [2 bytes data]
+
+
+
+          --- LOG END ---
+          
+    
+
+
+gmake[2]: *** [CMakeFiles/json-populate.dir/build.make:100: json-populate-prefix/src/json-populate-stamp/json-populate-download] Error 1
+gmake[1]: *** [CMakeFiles/Makefile2:83: CMakeFiles/json-populate.dir/all] Error 2
+gmake: *** [Makefile:91: all] Error 2
+
+CMake Error at /usr/share/cmake-3.28/Modules/FetchContent.cmake:1679 (message):
+  Build step for json failed: 2
+Call Stack (most recent call first):
+  /usr/share/cmake-3.28/Modules/FetchContent.cmake:1819:EVAL:2 (__FetchContent_directPopulate)
+  /usr/share/cmake-3.28/Modules/FetchContent.cmake:1819 (cmake_language)
+  /usr/share/cmake-3.28/Modules/FetchContent.cmake:2033 (FetchContent_Populate)
+  CMakeLists.txt:30 (FetchContent_MakeAvailable)
+
+

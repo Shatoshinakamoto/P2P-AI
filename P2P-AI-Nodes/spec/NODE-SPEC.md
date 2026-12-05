@@ -709,7 +709,8 @@ All nodes, optional (ADR-041 NX-1, added 2026-12-05): capabilities may carry `en
 `{kind, front_of?, slots?, features[]}` with kind `ollama` | `nexus-proxy` | `nexus-native` | `nexus-swarm`,
 `front_of` only `ollama` (proxy), `slots` 1-256, features matching `^[a-z0-9][a-z0-9-]{0,31}$` (at most 16). A node
 must advertise only lanes it can serve. Gateways that predate it ignore the field; a gateway that reads it derives
-`[ollama]` (or `[ollama, nexus-proxy]` from `model_engine`) when it is missing or invalid. The Go node sends it.
+`[ollama]` (or `[ollama, nexus-proxy]` from `model_engine`) when it is missing or invalid. The Go node sends it; the
+Python, Rust, TypeScript and C++ nodes send `[{"kind":"ollama"}]` (NR-9, 2026-12-05: they have no NEXUS backend).
 Guide: `docs/features/engine-routing-and-auto-clusters.md`.
 Go node only (ADR-054 C1, added 2026-12-04): nexus_max_tokens (1-131072, default 4096), nexus_max_body_bytes
 (1024-67108864, default 4194304), nexus_max_concurrent (1-256, default 8): the proxy's C8 limits, same names and ranges

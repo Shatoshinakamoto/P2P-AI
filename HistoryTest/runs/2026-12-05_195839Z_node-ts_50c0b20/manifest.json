@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aa62c55b5f72f8b69cae7aa8251794915069a9b60579fae8970d8452676ce7ab",
+   "size": 1408
+  },
+  "command.txt": {
+   "sha256": "2ecf197529d77bdfb79a7434e3f08ead3a51e30716364dbd1c0c0b445aebfd38",
+   "size": 144
+  },
+  "environment.md": {
+   "sha256": "bd598c8df19c072450fbe1d754c1d4c7e6cc0323e29cd710270d2b808b474eac",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "4ed7db3e6fa05a70020935ca5e505fb2971abd04753201cc63d62add15ea77af",
+   "size": 55953
+  },
+  "results/summary.txt": {
+   "sha256": "a83539a07547032105cb81ffabed08888332e807ba20685415bff2feca96165e",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d2e9af2b6ecb109da550998bbb9e70ed049499ed4699ddd38686c7370131d45",
+  "run_id": "2026-12-05_195809Z_node-python_50c0b20"
+ },
+ "run": {
+  "area": "node-ts",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "50c0b2013ebfe01cccb42f8acf037ff620b7e674",
+  "count_unit": "packages",
+  "date_utc": "2026-12-05T19:58:39Z",
+  "dirty": false,
+  "duration_s": 14.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_195839Z_node-ts_50c0b20",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 343,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-9: TypeScript node advertises engines",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

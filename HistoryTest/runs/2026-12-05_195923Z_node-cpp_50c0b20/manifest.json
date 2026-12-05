@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6083e88ce5033688cc1c9ca9cbce248708179854522c7640999c70a954f1b1d2",
+   "size": 1543
+  },
+  "command.txt": {
+   "sha256": "64dad605583093777a870f0ba3a5bbdf2fcaeac24b09563b573c4af947f71985",
+   "size": 220
+  },
+  "environment.md": {
+   "sha256": "b20c7d52367ab7aaa7bd3c3dd43d66b867455ffd4186c4e131b5acebf0b0c679",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "02672ebbe263100f29da7addf0edf79d9e9f8545cf63ab3f7c2bbf2b8eec405f",
+   "size": 4704
+  },
+  "results/summary.txt": {
+   "sha256": "754ca7a30f215786df0c34676d11169b01890cfb6d061e3dfa53f0e9d526b63e",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "534a53569298e5f0d56e06580770c25969445783afe76b6d92907deb955afd5d",
+  "run_id": "2026-12-05_195901Z_node-rust_50c0b20"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "50c0b2013ebfe01cccb42f8acf037ff620b7e674",
+  "count_unit": "",
+  "date_utc": "2026-12-05T19:59:23Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_195923Z_node-cpp_50c0b20",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 3
+   }
+  },
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-9: C++ node advertises engines",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -85,6 +85,15 @@
 - `P2P-AI-Nodes/Python/requirements.txt` pinned exactly to the hashed lock's versions (AUD-P2P-09).
 - Leading byte-order mark removed from `P2P-AI-Gateways/SPEC.md`; `DOCUMENTATION.md` and the site rebuilt (AUD-P2P-10).
 
+## 2026-12-05 - Engine lane in the Python, Rust, TypeScript and C++ nodes (NR-9)
+
+### Added
+- The four deprecated (ADR-034) nodes send `engines: [{"kind": "ollama"}]` in their capabilities (NODE-SPEC 3.2),
+  the only lane they serve. Tests assert it. Runs: `HistoryTest/runs/2026-12-05_195809Z_node-python_50c0b20` (pass),
+  `HistoryTest/runs/2026-12-05_195839Z_node-ts_50c0b20` (pass, 343), `HistoryTest/runs/2026-12-05_195901Z_node-rust_50c0b20`
+  (pass), `HistoryTest/runs/2026-12-05_195923Z_node-cpp_50c0b20` (**invalid**: the container's network policy refused the
+  pinned nlohmann/json download, so the C++ code was not compiled here).
+
 ## 2026-12-05 - Federation inventory digests (NR-11 wiring, step 1)
 
 ### Added
