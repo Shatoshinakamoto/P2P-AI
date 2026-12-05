@@ -186,7 +186,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	for key := range body {
 		switch key {
 		case "project_id", "model", "messages", "tools", "bundle", "max_steps", "max_tool_calls", "timeout_s", "approval_timeout_s", "keep_artifacts",
-			"temperature", "max_tokens", "context", "os":
+			"temperature", "max_tokens", "context", "os", "model_engine", "licence":
 		default:
 			return nil, bad("unknown field " + safeField(key))
 		}
@@ -314,6 +314,24 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	maxTok, okTok := wholeIn(body, "max_tokens", 1, max(1, g.Cfg.MaxOutputTokens), 0)
 	minA, maxA := int(agentMinApprovalTimeout.Seconds()), int(agentMaxApprovalTimeout.Seconds())
 	approval, okApproval := wholeIn(body, "approval_timeout_s", minA, maxA, int(agentDefaultApprovalTimeout.Seconds()))
+	// SECURITY: the optional "licence" block is the caller's request-level constraint on model
+	// routing (page 12 / ADR-047). It is parsed and range-checked here, once, and stored on the
+	// run record: each step then intersects it with the project's flow constraint and enforces
+	// the result in plan() (licence_flow_bridge.go, stepLicence). The parser is allow-listed and
+	// bounded exactly like the chat path's (parseLicenceConstraint, server.go: unknown keys,
+	// flags, ids, uses or oversized lists are a 400 -- CWE-20, CWE-400, CWE-863), so the
+	// stored value is canonical and the constraint cannot be widened after start. An absent or
+	// empty object is a no-op and is not stored.
+	var runLicence any
+	if v, present := body["licence"]; present {
+		_, _, licE := parseLicenceConstraint(v)
+		if licE != nil {
+			return nil, licE
+		}
+		if m, isMap := v.(Map); isMap && len(m) > 0 {
+			runLicence = v
+		}
+	}
 	switch {
 	case !okApproval:
 		return nil, bad(fmt.Sprintf("approval_timeout_s must be a whole number from %d to %d", minA, maxA))
@@ -342,14 +360,31 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	if EstimateTokens(msgText(msgs)) > g.Cfg.ContextBudgetTokens {
 		return nil, bad("the messages are longer than the gateway's context budget")
 	}
+	modelEngine := ""
+	if v, present := body["model_engine"]; present {
+		s, isStr := v.(string)
+		if !isStr {
+			return nil, bad(`model_engine must be "any", "nexus-proxy" or "ollama"`)
+		}
+		switch s {
+		case "any":
+			modelEngine = ""
+		case "nexus-proxy", "ollama":
+			modelEngine = s
+		default:
+			return nil, bad(`model_engine must be "any", "nexus-proxy" or "ollama"`)
+		}
+	}
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: k.ID, ProjectID: pr.ID, Model: model, Tools: names,
-		State: agentQueued, MaxSteps: steps, MaxToolCalls: budget, TimeoutS: timeout, Trust: trust.String(), CreatedAt: time.Now().Unix()}
+		State: agentQueued, MaxSteps: steps, MaxToolCalls: budget, TimeoutS: timeout, Trust: trust.String(),
+		ModelEngine: modelEngine, CreatedAt: time.Now().Unix()}
 	if asks {
 		run.ApprovalTimeoutS = approval
 	}
 	run.KeepArtifacts = keep
 	run.Bundle = bundle
 	run.OS = runOS
+	run.Licence = runLicence
 	if err := g.startAgentRun(run, &agentInput{messages: msgs, options: opts, tools: tools, poolAuto: poolAuto, bundleNote: bundleNote}); err != nil {
 		switch {
 		case errors.Is(err, errAgentKeyLimit):

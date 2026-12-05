@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux package for the P2P-AI Node · P2P-AI</title>
+<meta name="description" content="P2P-AI: peer-to-peer AI inference network with federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Linux package for the P2P-AI Node">
+<meta property="og:description" content="P2P-AI: peer-to-peer AI inference network with federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">148</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/account-service.html">Account service</a></li><li><a href="../../reference/features/decentralized-accounts.html">Accounts on the decentralized gateway (DGWACCOUNTS)</a></li><li><a href="../../reference/features/agent-runs.html">Agent runs (Go gateway)</a></li><li><a href="../../reference/features/volunteer-all-in-one.html">All-in-one volunteer stack (deploy/volunteer/)</a></li><li><a href="../../reference/features/artifacts-and-exports.html">Artifacts and ZIP exports (Go gateway)</a></li><li><a href="../../reference/features/branding.html">Branding: one logo, one badge per app</a></li><li><a href="../../reference/features/bundled-setup.html">Bundled setup: the desktop app carries its own setup files</a></li><li><a href="../../reference/features/ci-security-scanning.html">CI security scanning and pinned build inputs</a></li><li><a href="../../reference/features/cluster-architecture.html">Cluster Architecture — 3-Way Tiers + 4th Apex Cluster</a></li><li><a href="../../reference/features/codex-windows-sandbox.html">Codex Windows sandbox backend (p2p-winbox-codex)</a></li><li><a href="../../reference/features/compression.html">Compression — Eco-Friendly Bandwidth Reduction</a></li><li><a href="../../reference/features/container-engines.html">Container engines: Docker or Podman</a></li><li><a href="../../reference/features/context-pool.html">Context pool</a></li><li><a href="../../reference/features/contributor-credits.html">Contributor credits (no money) and the contributor terms version</a></li><li><a href="../../reference/features/cpu-speedups.html">CPU speed-ups for Autopilot eval rounds (measurements and plan)</a></li><li><a href="../../reference/features/decentralized-network-design.html">decentralized discovery, public network access and the decentra…</a></li><li><a href="../../reference/features/decentralized-gateway.html">Decentralized main gateway (decentralized/gateway)</a></li><li><a href="../../reference/features/decentralized-protocol.html">Decentralized protocol library (decentralized/protocol)</a></li><li><a href="../../reference/features/files-workspaces-agents-mcp-design.html">Design record</a></li><li><a href="../../reference/features/desktop-account-sign-in.html">Desktop app</a></li><li><a href="../../reference/features/desktop-app.html">Desktop app</a></li><li><a href="../../reference/features/desktop-app-core.html">Desktop app core: options list to setup command</a></li><li><a href="../../reference/features/desktop-config-gateway-sandbox.html">Desktop app setup</a></li><li><a href="../../reference/features/desktop-commander-upstream.html">Desktop Commander upstream, opt-in</a></li><li><a href="../../reference/features/desktop-installers.html">Desktop installers</a></li><li><a href="../../reference/features/dev-images.html">Developer sandbox images (dev-core)</a></li><li><a href="../../reference/features/discovery-advertise.html">Discovery advertising in the Go gateway — phase 1c</a></li><li><a href="../../reference/features/decentralized-directory.html">Discovery directory (decentralized/directory) — phase 1b</a></li><li><a href="../../reference/features/embedding-retrieval.html">Embedding retrieval for Autopilot and large codebases</a></li><li><a href="../../reference/features/autopilot-and-auto-improve.html">Experimental</a></li><li><a href="../../reference/features/federation-hub.html">Federation hub (Go gateway)</a></li><li><a href="../../reference/features/federation-member.html">Federation member (Go gateway)</a></li><li><a href="../../reference/features/federation-design.html">federation v1 (gateway of gateways)</a></li><li><a href="../../reference/features/file-attachments-and-agentic-workspaces.html">File Input / Output and Agentic Workspace System (Go Gateway + …</a></li><li><a href="../../reference/features/fuzz-testing.html">Fuzz testing</a></li><li><a href="../../reference/features/gateway-admin-gui.html">Gateway admin GUI (Go gateway)</a></li><li><a href="../../reference/features/gateway-conformance.html">Gateway API conformance suite</a></li><li><a href="../../reference/features/gateway-metrics.html">Gateway metrics (GET /metrics)</a></li><li><a href="../../reference/features/gateway-presets.html">Gateway presets and language gateway images</a></li><li><a href="../../reference/features/gateway-scheduler.html">Gateway scheduler</a></li><li><a href="../../reference/features/gateway-shared-state.html">Gateway shared state (Redis)</a></li><li><a href="../../reference/features/gateway-structured-logs.html">Gateway structured logs and request ids (all four gateways)</a></li><li><a href="../../reference/features/nexus-tool-loop.html">Gateway Tool Loops on NEXUS Nodes (ADR-038 Phase E2)</a></li><li><a href="../../reference/features/gateway-trust-levels.html">Gateway trust levels (private, trusted, public)</a></li><li><a href="../../reference/features/gateway-plan-signing.html">Gateway-signed execution plans (Go gateway)</a></li><li><a href="../../reference/features/git-commit-tool.html">gitcommit: save an agent's work as a checkpoint, a patch or a c…</a></li><li><a href="../../reference/features/client-sdk-go.html">Go client library and CLI (p2pai)</a></li><li><a href="../../reference/features/nexus-model-engine.html">Go node model engine</a></li><li><a href="../../reference/features/multi-upstream-nodes.html">Go node serving several gateways or Dev-Orchestrators</a></li><li><a href="../../reference/features/gpu-speedups.html">GPU speed-ups for Autopilot eval rounds and hardware profiles</a></li><li><a href="../../reference/features/host-ollama.html">Host Ollama behind the ollama-guard proxy (AMD GPU on Windows a…</a></li><li><a href="../../reference/features/network-self-training.html">idle-time network self-training (opt-in)</a></li><li><a href="../../reference/features/node-net-compose-desktop-design.html">Internet tools, compose testing and desktop-style toolkits on v…</a></li><li><a href="../../reference/features/latency-optimization.html">Latency Optimization — Simple Improvements</a></li><li><a href="../../reference/features/node-linux-package.html" aria-current="page">Linux package for the P2P-AI Node</a></li><li><a href="../../reference/features/discovery-client-access.html">Listing a gateway for users (clientaccess)</a></li><li><a href="../../reference/features/local-ci.html">Local checks without GitHub Actions (local-ci)</a></li><li><a href="../../reference/features/node-macos-package.html">macOS app for the P2P-AI Node</a></li><li><a href="../../reference/features/master-gateway-design.html">Master gateway, P2P-AI-Stuns and the opt-out (design)</a></li><li><a href="../../reference/features/model-catalog.html">Model catalog</a></li><li><a href="../../reference/features/gateway-api-routes.html">Model catalog, completions, embeddings, show, ps and pull (all …</a></li><li><a href="../../reference/features/nat-traversal-design.html">NAT traversal</a></li><li><a href="../../reference/features/network-map.html">Network map</a></li><li><a href="../../reference/features/nexus-network-runtime-plan.html">Nexus Engine as the network's runtime (plan)</a></li><li><a href="../../reference/features/nexus-engine-integration-design.html">Nexus Engine models in P2P-AI (design)</a></li><li><a href="../../reference/features/nexus-parity-gate.html">NEXUS Engine parity gate and pass list (ADR-038 E3)</a></li><li><a href="../../reference/features/node-approval.html">Node approval and approved hardware limits (Go gateway)</a></li><li><a href="../../reference/features/node-discovery.html">Node discovery (suggest mode) and servepublicnetwork</a></li><li><a href="../../reference/features/node-manager.html">Node Manager</a></li><li><a href="../../reference/features/node-model-disk-quota.html">Node model disk quota (maxmodeldiskgb)</a></li><li><a href="../../reference/features/node-ollama-url-policy.html">Node ollamaurl policy (SSRF defence)</a></li><li><a href="../../reference/features/node-reputation.html">Node reputation, slow start and quarantine (public nodes)</a></li><li><a href="../../reference/features/node-gateway-tls.html">Node to gateway TLS (C++ and Rust nodes)</a></li><li><a href="../../reference/features/node-workspace-sync.html">Node workspace sync (Go gateway; Go and Python nodes)</a></li><li><a href="../../reference/features/node-workspace-tools.html">Node workspace tools (Go and Python nodes, MCP host)</a></li><li><a href="../../reference/features/node-windows-hardening.html">Nodes on Windows</a></li><li><a href="../../reference/features/multi-upstream-dev-orchestrators-plan.html">Nodes serving several gateways, and Dev-Orchestrators (plan)</a></li><li><a href="../../reference/features/node-output-token-cap.html">Nodes: output-token cap (maxoutputtokens)</a></li><li><a href="../../reference/features/node-key-file.html">Nodes: owner-only identity key file (NODE-SPEC 2.1)</a></li><li><a href="../../reference/features/node-resource-admission.html">Nodes: resource admission (refuse gateway overcommit)</a></li><li><a href="../../reference/features/node-lifecycle.html">Nodes: shutdown, cancellation, retry and reconnect (NODE-SPEC 11)</a></li><li><a href="../../reference/features/node-command-envelopes.html">Nodes: signed command envelopes, parsed the same way in every n…</a></li><li><a href="../../reference/features/open-enrollment.html">Open enrollment (gateway side)</a></li><li><a href="../../reference/features/node-output-checks.html">Output checks of public nodes</a></li><li><a href="../../reference/features/p2p-ai-stuns.html">P2P-AI-Stuns: the project's own public STUN servers</a></li><li><a href="../../reference/features/p2p-web-decentralized-network.html">P2P-Web: Decentralized network admin page</a></li><li><a href="../../reference/features/peer-capabilities.html">Peer capability records and requirements routing</a></li><li><a href="../../reference/features/sandbox-sessions.html">Process sessions in the sandbox runner (shell-session, runner h…</a></li><li><a href="../../reference/features/project-drafts.html">Project drafts</a></li><li><a href="../../reference/features/projects-and-workspaces.html">Projects and workspaces (Go gateway)</a></li><li><a href="../../reference/features/tool-capability-plan.html">Proposal: more public MCP tools, and getting more out of small …</a></li><li><a href="../../reference/features/public-consume.html">Public network, consume side</a></li><li><a href="../../reference/features/public-offer-auto.html">Public network, offer side</a></li><li><a href="../../reference/features/public-offer.html">Public network, offer side: joining an open hub</a></li><li><a href="../../reference/features/client-sdk-python.html">Python client library (p2pai)</a></li><li><a href="../../reference/features/python-node-reach.html">Python node</a></li><li><a href="../../reference/features/reach-rendezvous.html">Reach rendezvous</a></li><li><a href="../../reference/features/release-process.html">Release process: manual test gates and signed releases</a></li><li><a href="../../reference/features/release-products.html">Release products: the peer-node and peer-gateway archives</a></li><li><a href="../../reference/features/remote-mcp-endpoint.html">Remote MCP endpoint (Go gateway)</a></li><li><a href="../../reference/features/request-tracing.html">Request tracing (OpenTelemetry, opt-in)</a></li><li><a href="../../reference/features/web-results.html">Results page</a></li><li><a href="../../reference/features/upload-sessions.html">Resumable upload sessions, quarantine and downloads (Go gateway)</a></li><li><a href="../../reference/features/retention-and-data-deletion.html">Retention and data deletion (Go gateway)</a></li><li><a href="../../reference/features/reach-portmap.html">Router port mapping with PCP and NAT-PMP (ADR-026 phase 4, and …</a></li><li><a href="../../reference/features/sandbox-runner.html">Sandbox runner and POST /v1/runs</a></li><li><a href="../../reference/features/sandbox-workspace-tools.html">Sandbox workspace tools (exec-sandbox and git)</a></li><li><a href="../../reference/features/gateway-replicas.html">several Go gateway replicas with attached nodes</a></li><li><a href="../../reference/features/shell-session-tools.html">Shell-session toolkit (process, sessionclose)</a></li><li><a href="../../reference/features/toolchain-manifests.html">Signed toolchain manifests</a></li><li><a href="../../reference/features/split-sessions.html">Split sessions started by the gateway</a></li><li><a href="../../reference/features/tandemforge-interop.html">TandemForge as a P2P-AI node (design, phase 0)</a></li><li><a href="../../reference/features/task-board.html">Task board toolkit (task-board)</a></li><li><a href="../../reference/features/test-matrix.html">testmatrix: the project's tests on every Linux environment</a></li><li><a href="../../reference/features/text-extraction-and-search.html">Text extraction and search (fs-workspace 1.1.0)</a></li><li><a href="../../reference/features/everything-bundle.html">The "everything" bundle</a></li><li><a href="../../reference/features/code-nav.html">The code-nav toolkit: finddefinition for small models</a></li><li><a href="../../reference/features/compose-broker.html">The compose broker</a></li><li><a href="../../reference/features/compose-lab.html">The compose-lab toolkit</a></li><li><a href="../../reference/features/edit-toolkit.html">The edit toolkit</a></li><li><a href="../../reference/features/egress-proxy.html">The egress proxy</a></li><li><a href="../../reference/features/offline-docs.html">The offline-docs toolkit: lookupdocs for small models</a></li><li><a href="../../reference/features/quality-toolkit.html">The quality toolkit</a></li><li><a href="../../reference/features/tool-bundles.html">Tool bundles for agent runs (bundle)</a></li><li><a href="../../reference/features/probe-jobs.html">Toolchain probe jobs</a></li><li><a href="../../reference/features/toolkit-orchestration.html">Toolkit orchestration (experimental additions to the toolkit re…</a></li><li><a href="../../reference/features/client-sdk-typescript.html">TypeScript client library (p2pai-client)</a></li><li><a href="../../reference/features/gateway-universal-accounts.html">Universal account sign-in at the Go gateway (ADR-030 phase A2a)</a></li><li><a href="../../reference/features/universal-accounts-design.html">Universal accounts on the gateway of gateways (design, ADR-030)</a></li><li><a href="../../reference/features/universal-sandbox-and-flows-design.html">Universal sandbox, per-OS copies and the project flow file (des…</a></li><li><a href="../../reference/features/decentralized-web.html">Web app (decentralized/web)</a></li><li><a href="../../reference/features/content-security-policy.html">Web app: Content-Security-Policy with per-request nonces</a></li><li><a href="../../reference/features/onboarding.html">Web app: Getting started page (guided onboarding)</a></li><li><a href="../../reference/features/health-endpoints.html">Web app: liveness and inference readiness</a></li><li><a href="../../reference/features/password-hashing.html">Web app: password hashing (Argon2id evaluation and migration)</a></li><li><a href="../../reference/features/per-user-gateway-keys.html">Web app: per-user gateway keys</a></li><li><a href="../../reference/features/project-instructions.html">Web app: project instructions on the OpenAI- and Ollama-compati…</a></li><li><a href="../../reference/features/support-page.html">Web app: public "Support the network" page</a></li><li><a href="../../reference/features/mfa.html">Web app: two-factor authentication (TOTP + recovery codes)</a></li><li><a href="../../reference/features/web-browse.html">Web browse on a volunteer node</a></li><li><a href="../../reference/features/web-fetch.html">Web fetch on a volunteer node</a></li><li><a href="../../reference/features/web-search.html">Web search and documentation lookup (websearch, docslookup)</a></li><li><a href="../../reference/features/web-account-sign-in.html">Website: sign in with a P2P-AI account (ADR-030 phase A3, web)</a></li><li><a href="../../reference/features/network-capabilities-brainstorm.html">What else the P2P-AI network could do (brainstorm)</a></li><li><a href="../../reference/features/node-windows-installer.html">Windows installer for the P2P-AI Node</a></li><li><a href="../../reference/features/volunteer-windows-vm.html">Windows VM for the all-in-one volunteer stack (setup.sh --windows)</a></li><li><a href="../../reference/features/workspace-snapshots.html">Workspace snapshots</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (105)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (30)</a>
+<a class="side-link" href="../../reference/files/index.html">Files &amp; Schemas (39)</a>
+<a class="side-link" href="../../reference/api/index.html">API Guides (6)</a>
+<a class="side-link" href="../../reference/tutorials/index.html">Repo Tutorials (8)</a>
+<a class="side-link" href="../../reference/policies/index.html">Policies (4)</a>
+<a class="side-link" href="../../reference/testing/index.html">Testing Plans (3)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specs &amp; Distributed (9)</a>
+<a class="side-link" href="../../reference/project/index.html">Project &amp; Guides (28)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Linux package for the P2P-AI Node</span></p>
+<article class="content prose">
+<h1 id="linux-package-for-the-p2p-ai-node">Linux package for the P2P-AI Node</h1>
+<h2 id="1-overview">1. Overview</h2>
+<p>People who supply compute on Linux should not need Python, a git checkout or Docker to run a node. The Linux package
+(<code>P2P-AI-Node-linux-&lt;arch&gt;-&lt;version&gt;.tar.gz</code>) holds the <a href="node-manager.html">Node Manager</a> and the Python node as two
+ready-to-run programs and an <code>install.sh</code> that sets them up for the current user. It adds a menu entry that opens the
+dashboard and tray icon, and it can start the node when the user signs in. It is the Linux counterpart of the
+<a href="node-windows-installer.html">Windows installer</a> and is built from the same recipe.</p>
+<p>This is part of platform roadmap phase 6 (&quot;Linux and macOS installers&quot;, <a href="../project/platform-roadmap.html">../platform-roadmap.md</a>),
+<code>P2P-AI-Nodes/docs/GUI-PLAN.md</code> phase 3, and REQUIREMENTS R-066 and R-001. It was added on 2026-11-12. A macOS
+package is still to do: it needs a Mac to build and test.</p>
+<p>Docker users can keep using <code>deploy/peer-node/setup.sh</code> (<a href="../commands/peer-node-setup.html">../commands/peer-node-setup.md</a>).
+This package is for desktops without Docker, and it runs the Python node only.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/9c7dc7738e10f5c3-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/9c7dc7738e10f5c3-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/9c7dc7738e10f5c3-light.svg" title="Open the diagram at full size"><img src="../../diagrams/9c7dc7738e10f5c3-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Build (on Linux, by <code>packaging/linux/build.sh</code>, see <a href="../commands/build-node-linux.html">../commands/build-node-linux.md</a>):</p>
+<ol>
+<li>A fresh virtual environment gets exactly the packages in <code>packaging/windows/requirements-build.txt</code>. They are
+hash-checked and installed as wheels only; the markers pick the Linux set (<code>python-xlib</code>, no <code>pefile</code>).</li>
+<li>The node and manager test suite runs.</li>
+<li>PyInstaller freezes <code>p2p-node-manager</code> and <code>p2pnode</code> into one folder with the shared <code>p2p-node.spec</code>. The frozen
+node must print its version. <code>smoke_frozen.py</code> then starts the frozen manager, which starts the frozen node,
+and checks that the node registers with a mock gateway on 127.0.0.1. It also checks sign-in, the page, the log
+and Stop.</li>
+<li><code>THIRD-PARTY-NOTICES.txt</code> and a CycloneDX SBOM (<code>node-linux-&lt;arch&gt;.cdx.json</code>, with the SHA-256 of both programs)
+are written.</li>
+<li>The package folder gets the frozen programs (<code>program/</code>), <code>install.sh</code>, the icon and <code>LICENSE.txt</code>. It also gets
+<code>LINKS.txt</code>, which lists the relative library links that PyInstaller creates under <code>program/_internal/</code>.
+<code>MANIFEST.sha256</code> holds the SHA-256 of every file.</li>
+<li>A tar.gz is written with sorted names, owner 0:0, fixed modes and every date set to the commit time, using <code>gzip -n</code>.
+With <code>SOURCE_DATE_EPOCH</code> and <code>PYTHONHASHSEED=0</code> for PyInstaller, two builds of the same commit on the same
+machine give the same bytes (checked 2026-11-12).</li>
+</ol>
+<p>Output follows the release layout of <a href="release-process.html">release-process.md</a>:
+<code>dist/&lt;version&gt;/linux/P2P-AI-Node-linux-&lt;arch&gt;-&lt;version&gt;.tar.gz</code> and <code>dist/&lt;version&gt;/sbom/node-linux-&lt;arch&gt;.cdx.json</code>.
+<code>scripts/release.py sign</code> then writes and signs <code>dist/&lt;version&gt;/SHA256SUMS</code> over them.</p>
+<p>What <code>install.sh</code> does on the user's computer. Everything stays in the user's home folder, and nothing runs as root:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Program (replaced on install and update)</td>
+<td><code>${XDG_DATA_HOME:-~/.local/share}/p2p-ai-node/program</code></td>
+</tr>
+<tr>
+<td>Node data: <code>node.json</code>, identity key, token, logs (mode 0700, kept on uninstall)</td>
+<td><code>${XDG_DATA_HOME:-~/.local/share}/p2p-ai-node/data</code></td>
+</tr>
+<tr>
+<td>Command</td>
+<td><code>~/.local/bin/p2p-node-manager</code> (link to the program)</td>
+</tr>
+<tr>
+<td>Menu entry &quot;P2P-AI Node&quot; and icon</td>
+<td><code>${XDG_DATA_HOME}/applications/p2p-ai-node.desktop</code>, <code>${XDG_DATA_HOME}/icons/hicolor/256x256/apps/p2p-ai-node.png</code></td>
+</tr>
+<tr>
+<td>Start at sign-in (only with <code>--autostart</code>)</td>
+<td><code>${XDG_CONFIG_HOME:-~/.config}/autostart/p2p-ai-node.desktop</code> (<code>--start-node --no-browser</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>After installing, it opens the dashboard, where the first-run settings form and the token field are. It prints a
+note when Ollama is not installed, because Ollama is not bundled. <code>install.sh --uninstall</code> stops this install's manager
+(and the node it started). It removes the program, the command, the menu entry and the sign-in entry, and it keeps the
+data folder, saying where it is.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tampered or substituted build dependency</td>
+<td>The same hash-pinned <code>requirements-build.txt</code> as Windows; <code>--require-hashes --only-binary :all:</code>; a fresh venv per build; <code>python -I</code> for scripts that read build data</td>
+<td>SLSA, NIST SP 800-161, SSDF PS.2/PW.4, CWE-494, CWE-427</td>
+</tr>
+<tr>
+<td>Known-vulnerable dependency</td>
+<td><code>pip-audit 2.10.1</code> on <code>requirements-build.txt</code>: none found (2026-11-12)</td>
+<td>SSDF RV.1, NIST RA-5</td>
+</tr>
+<tr>
+<td>Substituted download</td>
+<td>The archive is listed in the release <code>SHA256SUMS</code>, which is cosign-signed; the archive is reproducible, so anyone can rebuild and compare</td>
+<td>NIST SI-7, SSDF PS.2, CWE-345</td>
+</tr>
+<tr>
+<td>Broken or altered unpack (an extra library dropped next to the programs)</td>
+<td><code>install.sh</code> checks every file against <code>MANIFEST.sha256</code>, refuses files that are not listed, and allows only the links in <code>LINKS.txt</code> with exactly the listed relative targets, none of which leaves its folder</td>
+<td>NIST SI-7, CWE-345, CWE-59</td>
+</tr>
+<tr>
+<td>Running with too many rights</td>
+<td><code>build.sh</code> and <code>install.sh</code> refuse root; per-user install only; the node runs as the signed-in user</td>
+<td>NIST AC-6, CIS</td>
+</tr>
+<tr>
+<td>Other local users reading the node's key or token</td>
+<td>Data folder mode 0700 in the user's home; the manager writes files owner-only</td>
+<td>NIST SC-28, CWE-732</td>
+</tr>
+<tr>
+<td>Injection through a home or XDG path written into a desktop entry</td>
+<td>Paths must be absolute and must not hold quotes, backslash, <code>$</code>, backtick, <code>%</code> or control characters; other arguments are constants</td>
+<td>CWE-78, CWE-74</td>
+</tr>
+<tr>
+<td>Half-installed update</td>
+<td>The new program is copied to <code>program.new</code> and renamed into place; the old one is removed after the switch</td>
+<td>CWE-367 (renames inside a folder only the user can write)</td>
+</tr>
+<tr>
+<td>Stopping the wrong process</td>
+<td><code>pkill -u &lt;uid&gt;</code> matched on this install's full program path</td>
+<td>CWE-283</td>
+</tr>
+<tr>
+<td>Hidden or unknown components</td>
+<td>CycloneDX SBOM with versions, purls, licences and the programs' SHA-256</td>
+<td>SSDF PS.3.2, CISA SBOM minimum elements</td>
+</tr>
+<tr>
+<td>Licence non-compliance (LGPL)</td>
+<td>pystray and python-xlib shipped as replaceable <code>.py</code> files; licence texts in <code>THIRD-PARTY-NOTICES.txt</code></td>
+<td>LGPL-3.0 section 4</td>
+</tr>
+</tbody>
+</table></div>
+<p>Following these controls does not by itself make the system compliant with any standard; that needs an assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p><strong>Install (compute supplier):</strong></p>
+<ol>
+<li>Install Ollama from https://ollama.com/download.</li>
+<li>Download <code>P2P-AI-Node-linux-amd64-&lt;version&gt;.tar.gz</code> (or <code>arm64</code>) and <code>SHA256SUMS</code> with <code>SHA256SUMS.sigstore.json</code>
+from the same release.</li>
+<li>Check the download:<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cosign verify-blob --key release-signing-key.pub --bundle SHA256SUMS.sigstore.json --insecure-ignore-tlog=<span class="hljs-literal">true</span> SHA256SUMS
+grep <span class="hljs-string">&#x27; linux/P2P-AI-Node-linux-amd64-v0.1.0.tar.gz$&#x27;</span> SHA256SUMS | sed <span class="hljs-string">&#x27;s# linux/# #&#x27;</span> | <span class="hljs-built_in">sha256sum</span> -c</code></pre></div>
+Get <code>release-signing-key.pub</code> from the project, not from the download. With a checkout of the project,
+<code>python3 -I scripts/release.py verify --version v0.1.0 --dir &lt;download folder&gt; --public-key release-signing-key.pub</code>
+does the same.</li>
+<li>Unpack it into an empty folder and install:<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> p2p &amp;&amp; tar -C p2p -xzf P2P-AI-Node-linux-amd64-v0.1.0.tar.gz
+p2p/P2P-AI-Node-linux-amd64-v0.1.0/install.sh               <span class="hljs-comment"># add --autostart to start the node at sign-in</span></code></pre></div>
+</li>
+<li>The dashboard opens. Fill in <strong>Change settings</strong> with what the gateway operator gave you, save, paste the
+enrollment token, then press <strong>Start node</strong>. Later, open it from the menu entry &quot;P2P-AI Node&quot;.</li>
+</ol>
+<p><strong>Update:</strong> unpack the new version and run its <code>install.sh</code>. Settings and the node's identity stay. Pass
+<code>--autostart</code> again if you want to keep the sign-in entry.</p>
+<p><strong>Uninstall:</strong> <code>install.sh --uninstall</code> from any version of the package. Delete
+<code>~/.local/share/p2p-ai-node/data</code> yourself only if you want to remove the node's identity too.</p>
+<p><code>install.sh</code> options:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--autostart</code></td>
+<td>Also adds a sign-in entry that starts the manager and the node without opening the browser. Without it, an existing sign-in entry is removed.</td>
+</tr>
+<tr>
+<td><code>--no-launch</code></td>
+<td>Do not start the dashboard after installing (for scripted installs).</td>
+</tr>
+<tr>
+<td><code>--uninstall</code></td>
+<td>Remove the program, command, menu and sign-in entries; keep the data folder.</td>
+</tr>
+<tr>
+<td><code>-h</code>, <code>--help</code></td>
+<td>Show the usage text.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Environment read: <code>HOME</code>, <code>XDG_DATA_HOME</code>, <code>XDG_CONFIG_HOME</code>, <code>PATH</code> (only to print a note). Exit code 0 means
+success and 1 means an error (the message says which).</p>
+<p><strong>Build (maintainer):</strong> see <a href="../commands/build-node-linux.html">../commands/build-node-linux.md</a>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>The same pinned build set as Windows (<a href="../files/windows-installer-files.html">../files/windows-installer-files.md</a>).
+On Linux the markers select <code>python-xlib</code> and leave out <code>pefile</code>, <code>pywin32-ctypes</code> and <code>colorama</code>. It was checked
+with <code>pip-audit 2.10.1</code> on 2026-11-12 and no known vulnerabilities were found.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Shipped?</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Python</td>
+<td>3.11+ (the build machine's; built and tested with 3.13)</td>
+<td>yes (embedded runtime)</td>
+<td>Runs both programs</td>
+</tr>
+<tr>
+<td>cryptography (+ cffi, pycparser)</td>
+<td>50.0.2 (2.1.1, 3.12)</td>
+<td>yes</td>
+<td>Node's Ed25519 signatures</td>
+</tr>
+<tr>
+<td>pystray, Pillow, six, python-xlib</td>
+<td>0.19.5, 13.0.0, 1.17.0, 0.33</td>
+<td>yes</td>
+<td>Tray icon</td>
+</tr>
+<tr>
+<td>PyInstaller (+ hooks-contrib, altgraph, packaging, setuptools)</td>
+<td>6.22.3</td>
+<td>bootloader only</td>
+<td>Freezing</td>
+</tr>
+<tr>
+<td>pytest (+ iniconfig, pluggy, pygments)</td>
+<td>9.2.0</td>
+<td>no</td>
+<td>Tests before packaging</td>
+</tr>
+<tr>
+<td>GNU tar, gzip, coreutils</td>
+<td>the build machine's</td>
+<td>no</td>
+<td>Archive and checksums</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>No macOS package yet.</strong> It needs a Mac to build and test (an app bundle, notarisation for Gatekeeper).</li>
+<li><strong>The frozen programs use the build machine's glibc.</strong> Build on the oldest distribution you want to support. A
+build on a newer glibc fails to start on older systems with a <code>GLIBC_2.xx not found</code> error.</li>
+<li><strong>No .deb, .rpm, Flatpak or AppImage.</strong> A per-user tarball works on every distribution without root. Packages for
+system package managers would need repositories and signing keys, which is a project decision.</li>
+<li><strong>No automatic updates.</strong> Run the new version's <code>install.sh</code>.</li>
+<li><strong>The tray icon needs a desktop with a tray</strong> (an X11 or AppIndicator tray). Without one, the manager runs without
+the icon and the dashboard still works in the browser. The icon has not yet been looked at on a real Linux desktop.</li>
+<li><strong>Python node only.</strong> The Go node and the sandbox runner come with the Docker setup.</li>
+<li><strong>Checked in a cloud container only so far</strong> (Debian-based, amd64, no desktop). The build, the frozen smoke test
+(9/9), install, update, the tamper checks and uninstall passed, but arm64 has not been built yet.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>package files do not match MANIFEST.sha256</code></td>
+<td>The download or unpack is broken or was changed: download again, check <code>SHA256SUMS</code>, unpack into an empty folder.</td>
+</tr>
+<tr>
+<td><code>the package folder holds files that are not in MANIFEST.sha256</code> or <code>... symbolic links that are not in LINKS.txt</code></td>
+<td>Something was added to the unpacked folder. Unpack into a new, empty folder.</td>
+</tr>
+<tr>
+<td><code>run this as the user who supplies compute, not as root</code></td>
+<td>Run <code>install.sh</code> without <code>sudo</code>.</td>
+</tr>
+<tr>
+<td><code>XDG_DATA_HOME contains a character that is not allowed here</code></td>
+<td>Use a data folder path without quotes, <code>$</code>, backslash, backtick or <code>%</code>, or unset the variable.</td>
+</tr>
+<tr>
+<td><code>GLIBC_2.xx not found</code> when the manager starts</td>
+<td>The package was built on a newer distribution than yours; use a build made on an older one.</td>
+</tr>
+<tr>
+<td>No tray icon</td>
+<td>The desktop has no system tray; use the menu entry, which opens the dashboard in the browser.</td>
+</tr>
+<tr>
+<td><code>~/.local/bin is not on your PATH</code></td>
+<td>Use the menu entry or the full path, or add <code>~/.local/bin</code> to <code>PATH</code>.</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/features/node-linux-package.md"><code>docs/features/node-linux-package.md</code></a> in the P2P-AI repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/latency-optimization.html"><span>Previous</span>Latency Optimization — Simple Improvements</a><a class="pager-next" href="../../reference/features/discovery-client-access.html"><span>Next</span>Listing a gateway for users (clientaccess)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Architecture guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../../api/index.html">HTTP API overview</a><a href="../../api/gateway.html">Gateway API</a><a href="../../api/accounts.html">Accounts API</a><a href="../../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../reference/index.html">Reference docs</a><a href="../../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+---
+title: Benchmarks & Measured Performance
+description: Real measured GPU vs CPU throughput, time-to-first-token, cold-load latency, VRAM/RAM footprint, and archived benchmark/perf runs parsed directly from HistoryTest/runs/ with strict honesty about invalidated runs.
+group: Measurements
+order: 10
+layout: wide
+---
+# Benchmarks &amp; Measured Performance
+
+Every chart, table, and run verdict below is parsed straight from archived JSON/JSONL benchmark artifacts inside `HistoryTest/runs/` at commit `{{build.commit}}` ({{build.date}}). Nothing is fabricated, extrapolated, or silently hidden — runs marked with `INVALID.md` remain visible and explicitly labelled `invalid`.
+
+:::plain In plain English
+Benchmarks answer a simple question: **how fast does real hardware run real models under P2P-AI and TandemForge?** Below you can compare AMD RX 7900 XT GPU execution against Ryzen 9 5900X CPU-only execution on the exact same `qwen2.5-coder:7b` checkpoint (`num_ctx=8192`, prompt-cache reuse prevented), inspect memory footprints, and browse every archived benchmark and performance snapshot in the repository.
+:::
+
+<div class="stats">
+
+<span class="stat"><b>{{benchmarks.runs}}</b> archived benchmark &amp; perf runs</span>
+<span class="stat"><b>113.6</b> tok/s peak decode on RX 7900 XT (qwen2.5-coder:7b)</span>
+<span class="stat"><b>3,408</b> tok/s GPU prompt prefill vs 93 tok/s CPU</span>
+<span class="stat"><b>0.07 s</b> short-prompt TTFT on GPU (0.74 s at 2,264 tokens)</span>
+<span class="stat"><b>18.0 MiB</b> exact 2-slot Vulkan tail KV (qwen2.5:3b, 18:18 split)</span>
+
+</div>
+
+## TandemForge model speed: GPU vs. CPU (`qwen2.5-coder:7b`)
+
+```gen bench-tandemforge-chart
+```
+
+```gen bench-tandemforge-table
+```
+
+## C++20 sharded Vulkan split verification (single-host dual-slot)
+
+Separately from single-node Ollama throughput above, `P2P-AI-Distributed/CPP` verifies pipeline-parallel layer splitting on real AMD Vulkan hardware. See the full breakdown — including `Qwen2.5-32B Q4_K_M` `46:18` at `4.92 tok/s`, `qwen3-coder:30b` MoE 12-token exact match, `1.4–2.4 s` chaos failover latencies, and transparent reporting of the two invalidated 24 h soak runs — in [Sharded Vulkan Splits, Chaos Failover &amp; Soak Evidence](sharded-vulkan-and-soak.html), and read the equations in [C++20 Distributed Runtime &amp; Math](../learn/distributed-cpp-runtime-and-math.html):
+
+| Run Snapshot | Model &amp; Split | Hardware &amp; Backend | Measured Result |
+|---|---|---|---|
+| `2026-11-23_110642Z_sharded_c685296` | `qwen2.5:3b` (36 layers, `18:18` split, 2 interleaved slots) | RX 7900 XT (`Vulkan0`, Windows MSYS2 Release) | `test_sharded` `156/156` + `test_mtls` `378/378`; bit-exact tokens vs single-node `llama.cpp` (`4.52 tok/s`, 12 tokens in `2.65 s`, tail KV `18,874,368 bytes` for 2 slots) |
+| `STATUS.md` (2026-11-23) | `Qwen2.5-32B` (64 layers, `46:18` split) &amp; `qwen3-coder:30b` (MoE) | Two AMD GPUs in one PC (Vulkan) | Output matches single-node `llama.cpp`; two physical machines over LAN/WAN remain open |
+
+## All archived benchmark &amp; performance runs (`HistoryTest/runs/`)
+
+```gen bench-runs-list
+```
+
+:::honest Measurement discipline and scope limits
+- **Single-machine vs. multi-machine:** The RX 7900 XT / Ryzen 9 5900X numbers measure local Ollama `0.40.17` single-node throughput; the Vulkan `46:18` and `18:18` sharded runs executed across GPUs/stages inside one Windows PC. Neither is a claim of multi-host WAN sharded throughput.
+- **Invalidated runs are preserved:** Earlier runs invalidated by rate-limiter interference (`429`) or Winsock/environment setup defects carry `INVALID.md` and stay clearly marked `invalid` in the archive above per `CLAUDE.md §9`.
+:::

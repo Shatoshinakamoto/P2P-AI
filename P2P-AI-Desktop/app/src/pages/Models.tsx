@@ -4,16 +4,20 @@
  * Purpose: what this computer's node serves, what its Ollama holds on disk (size, digest, family, quantization) and
  * what is in memory now, plus the node's own status line. Read-only, except the Split model panel (Split.tsx),
  * which starts and stops the split helper when the setup has a split model.
+ * Also hosts the licence-acceptance producer panel (ADR-046, brainstorm page 12): the operator selects which
+ * model licences to accept and gets a flow-file `licence` block. The gateway enforces it fail-closed; this page
+ * only produces the block (CWE-863 / NIST AC-3, CM-7).
  * Trust boundary: everything comes from Rust (core node_local.rs), which asks the node container with three fixed
  * URLs and cuts and cleans every string. Model names are chosen by whoever published the model: rendered as React
- * text only (CWE-79). Nothing on this page changes anything.
+ * text only (CWE-79). The licence panel's output is a static JSON block built from a compiled-in registry.
  * Security: no input reaches a command; automatic refresh is opt-in, 5 s apart, and stops when the page closes
- * (CWE-400).
+ * (CWE-400). Licence selection is stored locally per profile name (operator choices only, no secrets).
  * Dependencies: react 19.3.1, the app's ui components, ipc.ts, view.ts and the shared helpers of Gateway.tsx.
  */
 import * as ipc from "../ipc.ts";
 import { bytesText } from "../view.ts";
 import { Badge, Panel } from "../components/ui/index.tsx";
+import { LicencePanel } from "../components/LicencePanel.tsx";
 import { Controls, NO_DIR, Stat, useRead } from "./Gateway.tsx";
 import { SplitPanel } from "./Split.tsx";
 
@@ -33,6 +37,7 @@ export function ModelsPage() {
   return (
     <>
       <div className="flex justify-end"><Controls auto={auto} setAuto={setAuto} load={load} /></div>
+      <LicencePanel profile="models" />
       <SplitPanel />
       {x && (
         <>

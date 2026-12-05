@@ -1,0 +1,34 @@
+---
+title: Peer Mesh & Scheduler Explain Console
+description: Live loopback operator dashboard inspecting GET /health, GET /v1/models, GET /v1/status per-device VRAM ledgers, and dry-run POST /v1/admin/scheduler/explain scoring tables against a real P2P-AI Go Gateway.
+group: Runnable Web Apps
+order: 20
+---
+# Peer Mesh &amp; Scheduler Explain Console
+
+A zero-dependency operator inspection console for your local P2P-AI Go Gateway (`http://127.0.0.1:8080`). Query `GET /health`, inspect the live catalog (`GET /v1/models`), audit every attached node's state, trust tier, `model_engine` (`ollama` or `nexus-proxy`), per-GPU `total / reserved / free` GiB ledger, and measured `tokens_per_s` via `GET /v1/status`, and run live dry-run placements through `POST /v1/admin/scheduler/explain` without reserving any VRAM.
+
+[Open runnable app](apps/peer-mesh-console/index.html) · Walkthrough: [Peer Health, Trust Levels &amp; Scheduler Explain](../tutorials/peer-health-and-scheduler-explain.html)
+
+:::plain In plain English
+Want to know **why** your gateway routed a 32k-context request to Node B instead of Node A, or confirm that a `public` volunteer peer is excluded from a `trusted` request? Open this page locally, paste your loopback gateway's admin key into memory, pick a model, context length, and trust level, and click **Explain Placement** to inspect the exact 0–120 score breakdown and exclusion reasons live.
+:::
+
+:::secure Handle admin keys strictly on loopback
+`GET /v1/status` and `POST /v1/admin/scheduler/explain` require `GATEWAY_ADMIN_KEY`. This example enforces `/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/` with `redirect: 'error'` so credentials can never leave your local loopback interface, never saves keys to browser storage, and provides a one-click **Clear Keys** button. Never host an admin console page with hardcoded keys (`CWE-798`, `CWE-522`).
+:::
+
+## Complete `index.html`
+
+```gen source path=site/examples/apps/peer-mesh-console/index.html lang=html
+```
+
+## Complete `app.js`
+
+```gen source path=site/examples/apps/peer-mesh-console/app.js lang=javascript
+```
+
+## Complete `style.css`
+
+```gen source path=site/examples/apps/peer-mesh-console/style.css lang=css
+```

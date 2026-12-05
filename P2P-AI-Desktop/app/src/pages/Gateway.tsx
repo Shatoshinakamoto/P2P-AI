@@ -1,7 +1,7 @@
 /**
  * pages/Gateway.tsx -- the gateway pages of redesign R2 that need no new gateway code: Gateway overview (G-1), Live
- * jobs (G-2), Audit log (G-11), Toolkit calls (G-6) and Model catalog (G-9) of
- * docs/restructure/desktop-visibility-and-redesign.md.
+ * jobs (G-2), Audit log (G-11), Toolkit calls (G-6) and Model catalog (G-9, with the additive licence detection
+ * column, ADR-046/brainstorm page 12) of docs/restructure/desktop-visibility-and-redesign.md.
  *
  * Trust boundary: everything comes from this gateway's admin API through Rust, which holds the admin key, cuts every
  * string and caps every list. Node names, models and refused request paths are other people's text; they are rendered
@@ -16,6 +16,7 @@ import * as ipc from "../ipc.ts";
 import { useApp } from "../state.tsx";
 import { compact, duration, localTime } from "../view.ts";
 import { Badge, Button, Checkbox, Panel } from "../components/ui/index.tsx";
+import { LicencePanel } from "../components/LicencePanel.tsx";
 import { useConfirm } from "../components/ui/confirm.tsx";
 
 /**
@@ -362,6 +363,38 @@ export function ToolsPage() {
   );
 }
 
+/** Human label for a licence detection source (ADR-046). Unknown source is shown as-is. */
+function licenceSourceLabel(src: string): string {
+  const map: Record<string, string> = {
+    "umd": "signed UMD",
+    "nexus-component": "NEXUS component",
+    "weight-metadata": "weight metadata",
+    "none": "none",
+  };
+  return map[src] ?? (src || "none");
+}
+
+/** Render the additive licence detection for one catalog row (fail-closed: unknown = refused unless allowed). */
+function LicenceCell({ m }: { m: ipc.CatalogModel }) {
+  const d = m.licence_detection;
+  const declared = (m.licence || "").trim();
+  if (!d && !declared) {
+    return <span className="text-muted" title="No declared licence and no detection record (treated as unknown by the gateway).">unknown</span>;
+  }
+  const id = d?.id || declared || "unknown";
+  const unknown = d ? d.unknown : (id === "" || id === "unknown");
+  const src = d ? licenceSourceLabel(d.source) : (declared ? "declared" : "none");
+  const title = d
+    ? `id: ${d.id || "unknown"}; source: ${d.source || "none"}; declared: ${d.declared || declared || "(none)"}${d.reason ? `; reason: ${d.reason}` : ""}`
+    : `declared: ${declared || "(none)"} (no detection record from this gateway)`;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5" title={title}>
+      <Badge round tone={unknown ? "warn" : "ok"}>{id || "unknown"}</Badge>
+      <span className="text-xs text-muted">from {src}</span>
+    </span>
+  );
+}
+
 export function CatalogPage() {
   const { dir, value: c, load, auto, setAuto } = useRead(ipc.gatewayModels);
   if (!dir) return <Panel title="No setup folder open" note={NO_DIR} />;
@@ -370,21 +403,22 @@ export function CatalogPage() {
       <Panel
         title="Allowed models"
         note={c ? (c.enabled
-          ? `Nodes may serve only these models, checked by digest. Automatic pulls are ${c.auto_provision ? "on" : "off"}.${c.allowed_sources.length ? ` Sources: ${c.allowed_sources.join(", ")}.` : ""}`
+          ? `Nodes may serve only these models, checked by digest. Automatic pulls are ${c.auto_provision ? "on" : "off"}.${c.allowed_sources.length ? ` Sources: ${c.allowed_sources.join(", ")}.` : ""} Licence is fail-closed: a model with an unknown or disallowed licence is refused before routing.`
           : "No catalog is set on this gateway, so any model a node offers can be used.") : "Reading the gateway."}
         actions={<Controls auto={auto} setAuto={setAuto} load={load} />}
       >
         {c && c.models.length > 0 && (
           <div className="-mx-[18px] -mb-[18px] overflow-x-auto border-t border-line">
-            <table className="w-full min-w-[680px] border-collapse text-[13px]">
+            <table className="w-full min-w-[860px] border-collapse text-[13px]">
               <thead><tr className="bg-well text-left text-xs font-semibold text-muted">
-                <th className="px-4 py-2.5">Model</th><th className="px-4 py-2.5">Size</th><th className="px-4 py-2.5">Source</th>
+                <th className="px-4 py-2.5">Model</th><th className="px-4 py-2.5">Licence</th><th className="px-4 py-2.5">Size</th><th className="px-4 py-2.5">Source</th>
                 <th className="px-4 py-2.5">Pull</th><th className="px-4 py-2.5">Digest</th>
               </tr></thead>
               <tbody>
                 {c.models.map((m) => (
                   <tr key={m.name} className="border-t border-line">
                     <td className="px-4 py-2.5 font-mono text-xs">{m.name}</td>
+                    <td className="px-4 py-2.5"><LicenceCell m={m} /></td>
                     <td className="px-4 py-2.5 text-muted">{m.vram_gb ? `${m.vram_gb} GB` : "-"}</td>
                     <td className="px-4 py-2.5 text-muted">{m.source}</td>
                     <td className="px-4 py-2.5">{m.auto_provision ? <Badge round tone="info">automatic</Badge> : <span className="text-muted">manual</span>}</td>
@@ -405,6 +439,7 @@ export function CatalogPage() {
           )}
         </Panel>
       )}
+      <LicencePanel />
     </>
   );
 }

@@ -1130,6 +1130,8 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	n.Embeds = nodeFeature(caps["features"], embedFeature)
 	n.ModelInfo = nodeFeature(caps["features"], modelInfoFeature)
 	n.ModelEngine, n.NexusVersion = modelEngineOf(caps)
+	// SECURITY: a parity claim counts only when the gateway's own pass list confirms it (nexus_parity.go, AC-6).
+	n.NexusParity = nexusParityOf(caps, n.NexusVersion, models, a.g.parity, time.Now())
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or
 	// GATEWAY_NODE_TRUST; nothing the node sends is consulted (CWE-807, trust.go).
 	if a.isOpen(peerID) {
@@ -1429,6 +1431,11 @@ ack:
 			prompt += len(s)
 		}
 	}
+	if tools, ok := body["tools"]; ok && tools != nil {
+		if tb, err := json.Marshal(tools); err == nil {
+			prompt += len(tb)
+		}
+	}
 	promptTokens := max(1, int(math.Ceil(float64(prompt)/4)))
 	alive := func() bool { return a.alive(peerID, offline) }
 	if !stream {
@@ -1497,9 +1504,31 @@ ack:
 	}
 }
 
+// nodePromptTokens reads a positive whole prompt_eval_count reported by a node's completed
+// event (ADR-038 E2). SECURITY: untrusted node input is range-checked to [1, 1e9]; malformed
+// or out-of-range values fall back to the gateway's byte estimate (CWE-20).
+func nodePromptTokens(v any) (int, bool) {
+	switch x := v.(type) {
+	case float64:
+		if x >= 1 && x <= 1e9 && x == math.Trunc(x) {
+			return int(x), true
+		}
+	case int64:
+		if x >= 1 && x <= 1e9 {
+			return int(x), true
+		}
+	case int:
+		if x >= 1 && x <= 1e9 {
+			return x, true
+		}
+	}
+	return 0, false
+}
+
 // chatChunk is one Ollama /api/chat response object. The final chunk (done) carries the token
-// counts and, when the node sent them in its completed event, the backend timings, so the latency
-// histograms and the speed estimate treat attached nodes like HTTP-registered ones.
+// counts and, when the node sent them in its completed event, the backend prompt_eval_count and
+// timings, so tool-loop metering (ADR-038 E2), latency histograms and the speed estimate treat
+// attached nodes like HTTP-registered ones.
 func chatChunk(model, text string, calls []any, done bool, final Map, promptTokens int) Map {
 	msg := Map{"role": "assistant", "content": text}
 	if len(calls) > 0 {
@@ -1510,6 +1539,9 @@ func chatChunk(model, text string, calls []any, done bool, final Map, promptToke
 		o["prompt_eval_count"], o["done_reason"] = promptTokens, "stop"
 		o["eval_count"] = 0
 		if final != nil {
+			if pec, ok := nodePromptTokens(final["prompt_eval_count"]); ok {
+				o["prompt_eval_count"] = pec
+			}
 			o["eval_count"] = int(clampNum(final["tokens"], 1e9))
 			for _, f := range nodeTimingFields {
 				if ns, ok := nodeTiming(final[f]); ok {

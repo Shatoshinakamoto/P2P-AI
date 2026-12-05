@@ -1,0 +1,148 @@
+---
+title: Workspaces, Drafts, Agent Runs & Sandboxes
+description: Walk through P2P-AI's file-aware agent workflow — create a project, branch an atomic draft, sync to an isolated node copy, run an agent with human-approved write tools, verify Windows p2p-winbox-codex WFP isolation, and configure Hermes + NEXUS Engine.
+group: Operations, C++ & Agents
+order: 30
+---
+# Workspaces, Drafts, Agent Runs &amp; Sandboxes
+
+Beyond stateless chat, the Go Gateway supports persistent **projects**, copy-on-write **drafts** (ADR-035), supervised **Node.js MCP workspace tools**, durable **agent runs** with cryptographic write approvals (`arguments_sha256`), hardened **Linux/Windows sandboxes**, **Hermes** remote MCP, and optional **NEXUS Engine** acceleration (ADR-038).
+
+:::plain In plain English
+When an AI agent edits code on your behalf, you want four safety guarantees:
+1. It works on an isolated **draft** copy — never directly on your `main` project files.
+2. Read tools (listing and searching files) run automatically, while **write tools pause and ask for your explicit approval** locked to the SHA-256 hash of the exact proposed change.
+3. Code execution runs inside a zero-network **Linux container** (`p2psandbox`) or **Windows WFP-blocked account** (`p2p-winbox-codex`).
+4. Every tool output comes back tagged `"untrusted": true` so a prompt hidden inside a file cannot hijack gateway permissions.
+:::
+
+::::step Create a project and branch a copy-on-write Draft
+Enable workspace and agent flags on your Go gateway (`GATEWAY_WORKSPACE_SYNC=true`, `GATEWAY_WORKSPACE_TOOLS=true`, `GATEWAY_AGENT_RUNS=true`), then create a project and open a draft:
+
+```live POST gateway /v1/projects token
+{
+  "name": "demo-service",
+  "description": "Isolated P2P-AI agent workspace tutorial"
+}
+```
+
+:::tabs
+```sh title="Create draft & sync to node copy"
+# 1. Start a draft from main (base_version returned in response)
+DRAFT_ID=$(curl -s -X POST "http://127.0.0.1:8080/v1/projects/$PROJECT_ID/drafts" \
+  -H "Authorization: Bearer $P2P_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"label":"add unit tests"}' | jq -r '.id')
+
+# 2. Materialize that draft onto an eligible node (respects key min_trust)
+curl -s -X POST "http://127.0.0.1:8080/v1/projects/$PROJECT_ID/workspace/sync" \
+  -H "Authorization: Bearer $P2P_KEY" \
+  -H 'Content-Type: application/json' \
+  -d "{\"draft_id\":\"$DRAFT_ID\"}"
+```
+
+```sh title="Collect delta & atomic promote"
+# Bring node edits back into the draft (never touches main)
+curl -s -X POST "http://127.0.0.1:8080/v1/projects/$PROJECT_ID/workspace/sync/delta" \
+  -H "Authorization: Bearer $P2P_KEY" \
+  -H 'Content-Type: application/json' \
+  -d "{\"draft_id\":\"$DRAFT_ID\"}"
+
+# Promote draft atomically into main (fails 409 version_conflict if main moved)
+curl -s -X POST "http://127.0.0.1:8080/v1/projects/$PROJECT_ID/drafts/$DRAFT_ID/promote" \
+  -H "Authorization: Bearer $P2P_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"base_version":1}'
+```
+:::
+::::
+
+::::step Start a durable agent run and approve a proposed write
+Launch an agent run via `POST /v1/agents/runs` (returns `202 Accepted` with a durable `run_id`), stream replayable SSE progress via `GET /v1/agents/runs/{id}/events`, and approve any write call by matching its exact `arguments_sha256`:
+
+```live POST gateway /v1/agents/runs token
+{
+  "project_id": "proj-example-id",
+  "model": "qwen2.5-coder:7b",
+  "max_steps": 6,
+  "tools": ["list_files", "read_file", "search_text", "write_file"],
+  "messages": [
+    { "role": "user", "content": "Inspect the project layout and draft a concise README update." }
+  ]
+}
+```
+
+```sh
+# 1. Watch replayable SSE events (supports Last-Event-ID reconnect)
+curl -sN "http://127.0.0.1:8080/v1/agents/runs/$RUN_ID/events" \
+  -H "Authorization: Bearer $P2P_KEY"
+
+# 2. When event tool.approval_required arrives, inspect proposed arguments + SHA-256
+curl -s "http://127.0.0.1:8080/v1/agents/runs/$RUN_ID/approvals" \
+  -H "Authorization: Bearer $P2P_KEY"
+
+# 3. Approve explicitly bound to the exact arguments digest
+curl -s -X POST "http://127.0.0.1:8080/v1/agents/runs/$RUN_ID/approvals" \
+  -H "Authorization: Bearer $P2P_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"approval_id":"<id>","approve":true,"arguments_sha256":"<64-hex-sha256>"}'
+
+# 4. Download generated artifacts even after the compute node goes offline
+curl -s "http://127.0.0.1:8080/v1/agents/runs/$RUN_ID/artifacts" \
+  -H "Authorization: Bearer $P2P_KEY"
+```
+::::
+
+::::step Set up the Windows Codex WFP sandbox (optional, Windows hosts)
+On Windows, enable `codex-elevated` so model jobs run under the isolated `CodexSandboxOffline` account with P2P-AI's top-sublayer WFP filter blocking both internet egress **and** `127.0.0.1` loopback:
+
+```powershell
+# 1. Build the pinned Rust helper (once, normal user)
+cd P2P-AI-Nodes\winbox-codex
+cargo build --locked --release --bins
+
+# 2. Run one-time elevated setup (creates sandbox accounts + P2P-AI WFP loopback/outbound block)
+.\target\release\p2p-winbox-codex.exe --setup
+.\target\release\p2p-winbox-codex.exe --check
+
+# 3. Start p2psandbox.exe on loopback (auto-runs start-up loopback-block & ACL proof)
+$env:P2P_SANDBOX_GATEWAY_ID          = "p2p-gateway"
+$env:P2P_SANDBOX_GATEWAY_PUBKEY_FILE = "C:\Users\user\p2p\gateway_public_key_hex"
+$env:P2P_SANDBOX_BACKEND             = "codex-elevated"
+$env:P2P_SANDBOX_CODEX_HELPER        = "C:\Users\user\p2p\p2p-winbox-codex.exe"
+$env:P2P_SANDBOX_WORK_DIR            = "$env:LOCALAPPDATA\P2P-AI\codex-work"
+$env:P2P_SANDBOX_LISTEN              = "127.0.0.1:7400"
+p2psandbox.exe
+```
+
+If the start-up self-test detects that a probe can reach `127.0.0.1` or that `P2P_SANDBOX_WORK_DIR` is `Everyone`-writable, `p2psandbox.exe` refuses to start (fail closed).
+::::
+
+::::step Optionally enable NEXUS Engine in front of Ollama (ADR-038)
+Volunteers running NEXUS Engine can place `nexus-proxy --profile p2p-ai` (`:11435`) ahead of Ollama with automatic fallback to Ollama on any pre-first-chunk failure:
+
+:::tabs
+```sh title="Volunteer Stack (one command)"
+cd deploy/volunteer
+./setup.sh --models qwen2.5-coder:7b --nexus
+```
+
+```sh title="Native Go Node + nexus-proxy"
+# 1. Generate owner-only 32-byte profile bearer token
+umask 077
+head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > /home/user/.p2p-ai/nexus_token
+
+# 2. Start nexus-proxy in P2P-AI profile mode
+nexus-proxy --profile p2p-ai --p2p-token-file /home/user/.p2p-ai/nexus_token
+
+# 3. Add to Go node node.json:
+#    "model_engine": "auto",
+#    "nexus_url": "http://127.0.0.1:11435",
+#    "nexus_token_file": "/home/user/.p2p-ai/nexus_token"
+```
+:::
+::::
+
+:::secure Flow-control file protection
+If an agent run attempts to edit `P2P-AI.md`, `AGENTS.md`, or anything inside `.p2p-ai/` on a draft, promotion is blocked with `403 flow_change_needs_owner` (for non-owners) or `409 flow_change_needs_confirmation` until the project owner explicitly confirms with `{"confirm_flow_change": true}`.
+:::

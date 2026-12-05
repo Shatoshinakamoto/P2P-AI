@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>deploy/desktop-commander/: the pinned Desktop Commander server · P2P-AI</title>
+<meta name="description" content="P2P-AI: peer-to-peer AI inference network with federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="deploy/desktop-commander/: the pinned Desktop Commander server">
+<meta property="og:description" content="P2P-AI: peer-to-peer AI inference network with federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (147)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (105)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (30)</a>
+<details class="side-group" open><summary>Files &amp; Schemas <span class="count">40</span></summary><ul><li><a href="../../reference/files/index.html">Files &amp; Schemas: overview</a></li><li><a href="../../reference/files/gitleaks-config.html">.gitleaks.toml (secret-scanner allowlist)</a></li><li><a href="../../reference/files/sast-baseline.html">.sast-baseline.json - reviewed SAST findings</a></li><li><a href="../../reference/files/account-service-data.html">Account service data folder (ACCOUNTSDATADIR)</a></li><li><a href="../../reference/files/autopilot-approve-guard.html">Auto-approve guard list (missionsapproveguard.go)</a></li><li><a href="../../reference/files/autopilot-evals.html">Autopilot eval suite (deploy/autopilotevals.py)</a></li><li><a href="../../reference/files/branding-assets.html">Branding assets</a></li><li><a href="../../reference/files/context-pool-files.html">Context pool files (GATEWAYWORKSPACEDIR/context-pool/)</a></li><li><a href="../../reference/files/dependency-licences.html">Dependency licences (generated)</a></li><li><a href="../../reference/files/desktop-commander-pin.html" aria-current="page">deploy/desktop-commander/</a></li><li><a href="../../reference/files/nexus-parity-pass-list.html">deploy/nexus/parity-pass-list.json</a></li><li><a href="../../reference/files/ollama-models.html">deploy/ollama-models.json</a></li><li><a href="../../reference/files/deploy-requirements.html">deploy/requirements/ (hash-pinned Python locks for the images)</a></li><li><a href="../../reference/files/toolcall-tasks.html">deploy/toolcall-tasks.json</a></li><li><a href="../../reference/files/universal-tools-pin.html">deploy/universal-tools/</a></li><li><a href="../../reference/files/images-lock.html">deploy/volunteer/images.lock</a></li><li><a href="../../reference/files/volunteer-options.html">deploy/volunteer/options.json</a></li><li><a href="../../reference/files/windows-toolkits-lock.html">deploy/volunteer/windows/toolkits.lock</a></li><li><a href="../../reference/files/directory-image.html">Discovery directory image (deploy/Dockerfile.directory)</a></li><li><a href="../../reference/files/experience-store.html">Experience store files (GATEWAYWORKSPACEDIR/experience/)</a></li><li><a href="../../reference/files/federation-hub-members.html">Federation hub members file (GATEWAYFEDERATIONHUBMEMBERSFILE)</a></li><li><a href="../../reference/files/site-image.html">Federation Hub site image (deploy/Dockerfile.site)</a></li><li><a href="../../reference/files/gpu-overrides.html">GPU and real-Ollama override files</a></li><li><a href="../../reference/files/image-vulnerability-review.html">Image vulnerability review (unfixed and fixable HIGH/CRITICAL f…</a></li><li><a href="../../reference/files/licence-policy.html">Licence policy for third-party dependencies</a></li><li><a href="../../reference/files/licence-review.html">Licence review of shipped dependencies</a></li><li><a href="../../reference/files/mcp-toolkits.html">MCP toolkit registry (deploy/toolkits/.json)</a></li><li><a href="../../reference/files/model-catalog.html">Model catalog file (GATEWAYMODELCATALOGFILE)</a></li><li><a href="../../reference/files/os-package-pinning.html">OS package pinning (deploy/apt-install-pinned.sh, ARG APTSNAPSHOT)</a></li><li><a href="../../reference/files/setup-bundle-list.html">P2P-AI-Desktop/core/setup-bundle.list</a></li><li><a href="../../reference/files/gateway-conformance-cases.html">P2P-AI-Gateways/conformance/cases.json</a></li><li><a href="../../reference/files/requirements-gui.html">P2P-AI-Nodes/Python/requirements-gui.txt</a></li><li><a href="../../reference/files/web-dockerignore.html">P2P-AI-Web/TypeScript/.dockerignore (web image build context)</a></li><li><a href="../../reference/files/stage-worker-files.html">Stage worker files: identity seed, trust file, plan ledger</a></li><li><a href="../../reference/files/egress-docs-allowlist.html">The built-in allow-list of the egress proxy's docs mode</a></li><li><a href="../../reference/files/compose-allowlist.html">The compose allow-list (composepolicy.go)</a></li><li><a href="../../reference/files/flow-file.html">The flow file: P2P-AI.md and its other forms</a></li><li><a href="../../reference/files/toolchain-manifest.html">Toolchain manifest (toolchain-manifest.json) and its bundle</a></li><li><a href="../../reference/files/windows-installer-files.html">Windows installer build files</a></li><li><a href="../../reference/files/windows-vm-oem.html">Windows VM image files (deploy/volunteer/windows/)</a></li></ul></details>
+<a class="side-link" href="../../reference/api/index.html">API Guides (6)</a>
+<a class="side-link" href="../../reference/tutorials/index.html">Repo Tutorials (8)</a>
+<a class="side-link" href="../../reference/policies/index.html">Policies (4)</a>
+<a class="side-link" href="../../reference/testing/index.html">Testing Plans (3)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specs &amp; Distributed (9)</a>
+<a class="side-link" href="../../reference/project/index.html">Project &amp; Guides (28)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files &amp; Schemas</a><span class="sep">/</span><span>deploy/desktop-commander/: the pinned Desktop Commander server</span></p>
+<article class="content prose">
+<h1 id="deploydesktop-commander-the-pinned-desktop-commander-server"><code>deploy/desktop-commander/</code>: the pinned Desktop Commander server</h1>
+<p>Added 2026-11-14. Read by <code>deploy/Dockerfile.sandbox.desktop-commander-debian12</code> (the opt-in runner image) only;
+nothing else in the project reads these files. Feature: <a href="../features/desktop-commander-upstream.html">desktop-commander-upstream.md</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>package.json</code></td>
+<td>the one dependency and the security overrides (below)</td>
+</tr>
+<tr>
+<td><code>package-lock.json</code></td>
+<td>the whole resolved tree, 630 packages, each with its registry URL and <code>integrity</code> hash</td>
+</tr>
+<tr>
+<td><code>desktop-commander-call.py</code></td>
+<td>the fixed MCP client, installed as <code>/usr/local/bin/desktop-commander</code></td>
+</tr>
+<tr>
+<td><code>test_desktop_commander_call.py</code></td>
+<td>the client's unit tests (not copied into the image)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Dockerfile also holds <code>DC_TOOLS_SHA256</code>, the digest of the reviewed tool list (25 tools, names and input schemas):
+<code>ae547cc215bc65c292355be625dab7f418a12c22728d7e37e026f6ba7d15a46f</code> for 0.3.1.</p>
+<h2 id="packagejson-entries"><code>package.json</code> entries</h2>
+<p>JSON has no comments, so every entry is explained here.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Value</th>
+<th>Why</th>
+<th>Requested by</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dependencies.&quot;@wonderwhy-er/desktop-commander&quot;</code></td>
+<td><code>0.3.1</code></td>
+<td>the upstream server; 0.3.2 (2026-11-10) and 0.3.3 (2026-11-12) were under two weeks old and still pin zod 3</td>
+<td>decision card, Pheonix (2026-11-14)</td>
+<td>2026-11-14</td>
+</tr>
+<tr>
+<td><code>overrides.&quot;@wonderwhy-er/desktop-commander&quot;.glob</code></td>
+<td><code>14.0.3</code> (<code>.</code>), with <code>minimatch</code> <code>11.0.3</code></td>
+<td>glob 10 carries GHSA-3g3m-2fjr-6pw4 (moderate) and pulls minimatch 9 with GHSA-g3hv-75wg-m249 (moderate); 14.0.3 and 11.0.3 are the first fixed releases older than two weeks</td>
+<td>this thread</td>
+<td>2026-11-14</td>
+</tr>
+<tr>
+<td><code>overrides.exceljs.uuid</code></td>
+<td><code>11.1.1</code></td>
+<td>exceljs pulls uuid 8 with GHSA-w5hq-g745-h8pq (moderate)</td>
+<td>this thread</td>
+<td>2026-11-14</td>
+</tr>
+<tr>
+<td><code>overrides.hono</code></td>
+<td><code>4.13.16</code></td>
+<td>five moderate hono advisories (routing and middleware bypasses) fixed in 4.13.16; the MCP SDK's HTTP transport is not used (stdio, no network), the fix is taken anyway</td>
+<td>this thread</td>
+<td>2026-11-14</td>
+</tr>
+<tr>
+<td><code>overrides.&quot;@hono/node-server&quot;</code></td>
+<td><code>2.1.6</code></td>
+<td>GHSA-qv5m-9pm6-hqp3 and GHSA-jpvv-r467-5p4w (moderate), fixed in 2.1.6</td>
+<td>this thread</td>
+<td>2026-11-14</td>
+</tr>
+</tbody>
+</table></div>
+<p>Not overridden: <code>zod</code> (GHSA-mrhx-c7xc-m3w5, high). zod 4 is the only fixed line and it empties every input schema of
+the server (checked 2026-11-14). Accepted risk with compensating controls, see the feature page and the security log.</p>
+<h2 id="how-to-change-it">How to change it</h2>
+<ol>
+<li>Change <code>package.json</code>, then resolve the tree again as of a date at least a few days back (security fixes may be
+newer, as hono's were):
+<code>npm install --package-lock-only --ignore-scripts --before=&lt;date&gt;</code> in <code>deploy/desktop-commander</code>.</li>
+<li>Check it: <code>npm audit --package-lock-only</code>, the packages with <code>hasInstallScript</code>, entries without <code>integrity</code>, and
+the publish dates (the scan of <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/HistoryTest/runs/2026-11-14_124520Z_desktop-commander-deps_a708aea/RUN.md" rel="noopener noreferrer" class="src-link">2026-11-14_124520Z_desktop-commander-deps_a708aea</a>
+has the script).</li>
+<li>Install it once (<code>npm ci --ignore-scripts</code>), print the tool list digest with <code>desktop-commander-call.py --print-digest</code> (with the paths at the top of the file pointed at the install), review what changed in the tool list,
+and move <code>DC_TOOLS_SHA256</code> in the Dockerfile.</li>
+<li>Run <code>scripts/desktop_commander_stack_e2e.py</code> and archive the runs; update this page with the reason and date.</li>
+</ol>
+<p>A reviewer who owns the sandbox images approves the change. Risks of getting it wrong: an unreviewed tool list (the
+digest check is what stops it), a tarball without a hash, or an install script that runs at build.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/files/desktop-commander-pin.md"><code>docs/files/desktop-commander-pin.md</code></a> in the P2P-AI repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/dependency-licences.html"><span>Previous</span>Dependency licences (generated)</a><a class="pager-next" href="../../reference/files/nexus-parity-pass-list.html"><span>Next</span>deploy/nexus/parity-pass-list.json</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Architecture guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../../api/index.html">HTTP API overview</a><a href="../../api/gateway.html">Gateway API</a><a href="../../api/accounts.html">Accounts API</a><a href="../../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../reference/index.html">Reference docs</a><a href="../../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sharded Vulkan Splits, Chaos Failover &amp; Soak Evidence · P2P-AI</title>
+<meta name="description" content="Measured two-GPU Vulkan pipeline splits on AMD RX 7900 XT + RX 580 (Qwen2.5-32B Q4_K_M 46:18 at 4.92 tok/s, qwen3-coder:30b MoE 12-token exact match, 2-slot interleaved tail KV), chaos failover latencies (1.4-2.4 s backend breaker), and honest accounting of invalidated 24 h soak runs.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Sharded Vulkan Splits, Chaos Failover &amp; Soak Evidence">
+<meta property="og:description" content="Measured two-GPU Vulkan pipeline splits on AMD RX 7900 XT + RX 580 (Qwen2.5-32B Q4_K_M 46:18 at 4.92 tok/s, qwen3-coder:30b MoE 12-token exact match, 2-slot interleaved tail KV), chaos failover latencies (1.4-2.4 s backend breaker), and honest accounting of invalidated 24 h soak runs.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="benchmarks" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html" aria-current="true">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../benchmarks/index.html">Benchmarks</a><span class="sep">/</span><span>Measurements</span><span class="sep">/</span><span>Sharded Vulkan Splits, Chaos Failover &amp; Soak Evidence</span></p>
+<article class="content prose">
+<h1 id="sharded-vulkan-splits-chaos-failover--soak-evidence">Sharded Vulkan Splits, Chaos Failover &amp; Soak Evidence</h1>
+<p>This report documents three measured engineering areas parsed directly from archived <code>HistoryTest/runs/</code> snapshots — <strong>C++20 Vulkan two-GPU layer splits</strong>, <strong>multi-node chaos and failover recovery</strong>, and <strong>24-hour soak telemetry (including why both attempts are honestly marked <code>invalid</code>)</strong>.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>P2P-AI never hides failures, precheck refusals, or host crashes. Below you can see exact byte counts, token speeds, and exact-match outputs from splitting models too big for one GPU across an AMD <strong>RX 7900 XT</strong> (20 GiB) and <strong>RX 580 2048SP</strong> (8 GiB), how fast the gateway routes around a crashed Ollama container (<code>1.4–2.4 s</code>), and the exact memory traces from our two aborted 24-hour soak runs before Windows crashed.</p>
+</div></aside>
+<div class="stats">
+<p><span class="stat"><b>4.92</b> tok/s on <code>Qwen2.5-32B Q4_K_M</code> (46:18 Vulkan split, 0 B host spill)</span>
+<span class="stat"><b>12 / 12</b> exact token match on <code>qwen3-coder:30b</code> MoE (36:12 Vulkan split)</span>
+<span class="stat"><b>18.0 MiB</b> exact 2-slot tail KV cache (<code>qwen2.5:3b</code>, 18:18 split)</span>
+<span class="stat"><b>1.4–2.4 s</b> worst-case failover after backend crash (down from 10–30 s)</span>
+<span class="stat"><b>2</b> 24 h soak runs transparently marked <code>invalid</code> (host bugchecks)</span></p>
+</div>
+<h2 id="1-verified-two-gpu-vulkan-sharded-runs-single-pc-2026-11-23">1. Verified two-GPU Vulkan sharded runs (single PC, 2026-11-23)</h2>
+<p>All runs below executed on one Windows PC (<code>MSYS2 mingw64</code>, <code>GCC 16.2.0</code>, <code>CMake 4.4.5</code>, Release build <code>-DP2PGPU_WITH_LLAMA=ON -DP2PGPU_LLAMA_VULKAN=ON</code>) with <strong><code>Vulkan0</code> = AMD Radeon RX 7900 XT</strong> (<code>19,652 MiB</code> free) as head and <strong><code>Vulkan1</code> = AMD Radeon RX 580 2048SP</strong> (<code>7,402 MiB</code> free) as tail (except the 2-slot session test where both stages ran on <code>Vulkan0</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Archived Run Snapshot</th>
+<th>Model &amp; Layer Split</th>
+<th>Head (<code>Vulkan0</code>) / Tail (<code>Vulkan1</code>) Weight Bytes</th>
+<th>Throughput &amp; Correctness</th>
+<th>Verdict &amp; Suite</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2026-11-23_034600Z_sharded_901474c</code></td>
+<td><code>Qwen2.5-0.5B-Instruct Q4_0</code> (<code>12:12</code>)</td>
+<td><code>177,355,776</code> B / <code>245,426,688</code> B (<code>0</code> B host spill)</td>
+<td><strong>12/12 exact token match</strong> vs single-node CPU <code>llama.cpp</code>; <code>1.99 tok/s</code> (<code>6.02 s</code>, incl. prefill)</td>
+<td><strong>pass</strong> (<code>test_sharded</code> <code>139/139</code>)</td>
+</tr>
+<tr>
+<td><code>2026-11-23_034800Z_sharded_901474c</code></td>
+<td><code>Qwen2.5-32B-Instruct Q4_K_M</code> (<code>42:22</code> attempted)</td>
+<td>Tail precheck needed <code>7,478 MiB</code> vs <code>7,402 MiB</code> free on RX 580</td>
+<td><strong>Fail-closed precheck refused</strong> (<code>ResourceExhausted</code>) before allocating any GPU buffers</td>
+<td><strong>fail</strong> (expected guard; retried at <code>46:18</code>)</td>
+</tr>
+<tr>
+<td><code>2026-11-23_035000Z_sharded_901474c</code></td>
+<td><code>Qwen2.5-32B-Instruct Q4_K_M</code> (<code>46:18</code>)</td>
+<td><code>13,814,423,552</code> B (L0–45) / <code>6,030,934,016</code> B (L46–63), <code>0</code> B host spill</td>
+<td><strong><code>4.92 tok/s</code></strong> (12 tokens in <code>2.44 s</code>, incl. prefill); CPU baseline skipped for 32B</td>
+<td><strong>pass</strong> (<code>test_sharded</code> <code>137/137</code>)</td>
+</tr>
+<tr>
+<td><code>2026-11-23_035300Z_sharded_901474c</code></td>
+<td><code>qwen3-coder:30b</code> MoE (<code>36:12</code>, 48 layers)</td>
+<td><code>13,660,999,680</code> B (L0–35) / <code>4,889,716,736</code> B (L36–47), <code>0</code> B host spill</td>
+<td><strong>12/12 exact token match</strong> vs single-node <code>llama.cpp</code> (<code>3.80 tok/s</code>, <code>3.16 s</code>); closes Q8_0 MoE fixture drift</td>
+<td><strong>pass</strong> (<code>test_sharded</code> <code>140/140</code>)</td>
+</tr>
+<tr>
+<td><code>2026-11-23_110642Z_sharded_c685296</code></td>
+<td><code>qwen2.5:3b</code> (<code>18:18</code>, 2 interleaved session slots)</td>
+<td>Both stages on <code>Vulkan0</code> (RX 7900 XT); tail KV <strong><code>18,874,368</code> B</strong> (<code>18.0 MiB</code>)</td>
+<td><strong>12/12 exact token match</strong> + 2 interleaved 6-step slots bit-identical to lone runs (<code>4.52 tok/s</code>, <code>2.65 s</code>)</td>
+<td><strong>pass</strong> (<code>test_sharded</code> <code>156/156</code> + <code>test_mtls</code> <code>378/378</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout formula"><p class="callout-title">Why the `42:22` split refused and `46:18` succeeded</p><div class="callout-body">
+<p>The <code>Qwen2.5-32B Q4_K_M</code> checkpoint totals <code>19,851,336,576</code> bytes (<code>18.49 GiB</code>), which exceeds the RX 580 (<code>7,402 MiB</code> free) and sits tight against the RX 7900 XT (<code>19,652 MiB</code> free) once activation workspaces and KV buffers are included:</p>
+<ul>
+<li>At <code>42:22</code>, the 22-layer tail required <code>7,478 MiB &gt; 7,402 MiB</code> free on <code>Vulkan1</code>, so <code>llama_adapter::load_stage</code> failed closed before allocation.</li>
+<li>Shifting 4 layers to the head (<code>46:18</code>) lowered the tail weight footprint to <code>6,030,934,016</code> bytes (<code>5.62 GiB</code>) and kept <code>13,814,423,552</code> bytes (<code>12.87 GiB</code>) on <code>Vulkan0</code> — leaving headroom on both cards with <strong>0 bytes</strong> spilled to host RAM.</li>
+</ul>
+</div></aside>
+<h2 id="2-multi-node-chaos--failover-latencies-2026-11-14--2026-11-15">2. Multi-node chaos &amp; failover latencies (2026-11-14 – 2026-11-15)</h2>
+<p>Stress and fault-injection runs via <code>scripts/load-soak.sh --lang go --chaos &lt;mode&gt;</code> against a Go gateway with two attached nodes verified recovery under four failure classes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fault Class</th>
+<th>Command Flag</th>
+<th>Observed Behavior &amp; Latency</th>
+<th>Key Mechanism</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Backend Ollama crash</strong></td>
+<td><code>--chaos backend</code></td>
+<td>Worst-case client request latency reduced from <code>10–30 s</code> to <strong><code>1.4–2.4 s</code></strong></td>
+<td>Per-node backend circuit breaker + short gateway failover wait + integration DNS timeout bound</td>
+</tr>
+<tr>
+<td><strong>Node network partition</strong></td>
+<td><code>--chaos partition</code></td>
+<td>Partitioned peer abandoned and rerouted in <strong><code>~6 s</code></strong></td>
+<td>Heartbeat deadline expiry + scheduler automatic exclusion</td>
+</tr>
+<tr>
+<td><strong>Link delay &amp; 5% packet loss</strong></td>
+<td><code>--chaos delay</code> (<code>2026-11-15_223242Z_load_967e637</code>)</td>
+<td>200 ms delay + 5% loss from 60 s–120 s; overall error rate <strong><code>&lt;= 2%</code></strong>, peer reclaims traffic in final recovery window (<code>exit 0</code>, <code>223.1 s</code>)</td>
+<td>Fading slow-start latency penalty prevents permanent starvation after a transient link degradation</td>
+</tr>
+<tr>
+<td><strong>Gateway restart / node crash</strong></td>
+<td><code>--chaos node</code> / <code>gateway</code></td>
+<td>Clean failover and re-attachment without stale slot leaks</td>
+<td>Same-identity reconnect + bounded session expiry</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-honest-accounting-of-invalidated-24-hour-soak-runs">3. Honest accounting of invalidated 24-hour soak runs</h2>
+<p>Per <code>CLAUDE.md §9</code> and <code>NEXT_TODO.md</code>'s truth rule, interrupted soak tests are <strong>never</strong> rounded up to a pass. Both 24-hour soak attempts on the Windows workstation ran cleanly for 13–15 hours before host-level OS crashes killed Docker prior to writing <code>report.json</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Archived Run Snapshot</th>
+<th>Runtime Before Host Crash</th>
+<th>Verdict</th>
+<th>Measured Memory Trajectory (<code>docker stats</code> every 300 s)</th>
+<th>Root Cause Recorded in <code>RUN.md</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2026-11-17_131853Z_load_119d06e</code></td>
+<td><code>14 h 43 min</code> (<code>52,981 s</code>, 176 samples)</td>
+<td><strong><code>invalid</code></strong></td>
+<td>Gateway <code>15 -&gt; 35 MiB</code> (of 512, levelling off after hour 11); Go <code>node-a</code> <code>28 -&gt; 28 MiB</code>, <code>node-b</code> <code>25 -&gt; 25 MiB</code> (flat); test-only <code>mock-ollama</code> <code>41 -&gt; 95 MiB</code> / <code>23 -&gt; 77 MiB</code></td>
+<td>Unexpected OS shutdown (<code>Kernel-Power 41</code> + bugcheck <code>0x50</code>); environment abort, not a gateway/node crash; no <code>report.json</code> written</td>
+</tr>
+<tr>
+<td><code>2026-11-21_154304Z_load_29eced7</code></td>
+<td><code>13 h 37 min</code> (<code>49,016 s</code>, 163 samples)</td>
+<td><strong><code>invalid</code></strong></td>
+<td>Gateway <code>16 -&gt; 34 MiB</code> (of 512); <code>node-a</code> <code>25 -&gt; 26 MiB</code>, <code>node-b</code> <code>24 -&gt; 24 MiB</code> (flat); test-only <code>mock-ollama</code> <code>51 -&gt; 104 MiB</code> / <code>23 -&gt; 82 MiB</code></td>
+<td>Windows bugcheck <code>0x1A (MEMORY_MANAGEMENT)</code> + <code>Kernel-Power 41</code>; all 5 containers exited <code>255</code>; no <code>report.json</code> written</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">What remains open before claiming multi-host sharded or soak completion</p><div class="callout-body">
+<ol>
+<li><strong>Two physical machines over LAN/WAN (<code>S4</code>):</strong> All Vulkan sharded splits above ran across two GPUs inside <strong>one</strong> Windows workstation. Two-machine sharded inference over mTLS and ROCm/CUDA stage builds remain open.</li>
+<li><strong>Uninterrupted 24-hour soak &amp; real-model load pass:</strong> A full 24-hour soak on a stable Linux or Windows host that finishes and writes <code>report.json</code> (plus resolving the <code>20 s</code> busy-heartbeat gap seen on the 2026-11-17 real-model load attempt — fixed for all five nodes on 2026-11-21, rerun pending) remains open.</li>
+<li><strong>1-GPU vs. 2-GPU baseline comparison:</strong> Single-GPU vs. two-GPU side-by-side throughput benchmarks on the same checkpoint remain open in <code>P2P-AI-Distributed/CPP/docs/TODO.md</code>.</li>
+</ol>
+</div></aside>
+<p>Back to <a href="index.html">Benchmarks &amp; Measured Performance</a> · Browse all <code>1553</code> snapshots in <a href="../test-history/index.html">TestHistory</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../benchmarks/index.html"><span>Previous</span>Overview</a><span></span></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Architecture guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../api/index.html">HTTP API overview</a><a href="../api/gateway.html">Gateway API</a><a href="../api/accounts.html">Accounts API</a><a href="../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../reference/index.html">Reference docs</a><a href="../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

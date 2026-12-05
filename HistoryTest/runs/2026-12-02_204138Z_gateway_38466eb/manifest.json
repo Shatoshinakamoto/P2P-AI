@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "31cca74fc7b6cd3f95d2c9d9d7d6b178a199726bc726b07c1774bc3842a9e106",
+   "size": 1457
+  },
+  "command.txt": {
+   "sha256": "c52852f9aa804287a93e68cadf657d0df1d6cb08ab2e28b1facdf4cd30a811c1",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "d768f86bb1d6369f32b6be08fec7638dff2a6b04eeeb40a9072d90e84378edc0",
+   "size": 168
+  },
+  "logs/output.log": {
+   "sha256": "db0154e11b4cfbc128e3ea6a18809a3b8e28723da4f31a9d4a6a0d2c76a96f1c",
+   "size": 359
+  },
+  "results/summary.txt": {
+   "sha256": "b05f1dff664461b18edf320cf80b18235f82203486ea395ff9e5452741c06566",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "61e05a719630a317e267e4386cdbce7c6e01529786af59d15a84cca1dacb00cb",
+  "run_id": "2026-12-02_033436Z_node-go_3452118"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "38466ebd4d7a8e2cb6ad715b3c1c5609839f98d6",
+  "count_unit": "packages",
+  "date_utc": "2026-12-02T20:41:38Z",
+  "dirty": false,
+  "duration_s": 261.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_204138Z_gateway_38466eb",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pass 3 M# reconciliation verification",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full internal unit test suite (Windows pc, 2026-12-02)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

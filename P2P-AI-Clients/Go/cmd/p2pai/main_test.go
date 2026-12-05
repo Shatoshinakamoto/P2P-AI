@@ -24,8 +24,17 @@ import (
 
 const key = "p2p-cli-0123456789abcdef0123456789abcdef"
 
-// fakeGateway answers the routes the CLI uses.
-func fakeGateway(t *testing.T) *httptest.Server {
+// licT records the licence field of chat bodies so the --licence flag tests can assert the
+// CLI passed its values through to the wire unchanged (narrow-only, CWE-863).
+type licT struct {
+	*testing.T
+	licence map[string]any
+}
+
+// fakeGateway answers the routes the CLI uses. When lc is non-nil, the licence field of a chat
+// body is recorded in lc.licence so a test can assert the CLI's --licence flags reached the wire
+// unchanged.
+func fakeGateway(t *testing.T, lc *licT) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+key {
@@ -41,6 +50,11 @@ func fakeGateway(t *testing.T) *httptest.Server {
 		case r.URL.Path == "/v1/chat/completions":
 			var b map[string]any
 			json.NewDecoder(r.Body).Decode(&b)
+			if lc != nil {
+				if l, ok := b["licence"].(map[string]any); ok {
+					lc.licence = l
+				}
+			}
 			msgs := b["messages"].([]any)
 			last := msgs[len(msgs)-1].(map[string]any)["content"].(string)
 			if b["stream"] == true {
@@ -105,7 +119,7 @@ func runCLI(t *testing.T, env map[string]string, stdin string, args ...string) r
 }
 
 func TestSettings(t *testing.T) {
-	srv := fakeGateway(t)
+	srv := fakeGateway(t, nil)
 	env := map[string]string{"P2P_AI_URL": srv.URL, "P2P_AI_KEY": key}
 	if r := runCLI(t, env, "", "health"); r.code != 0 || r.out != "ok, 2 node(s) online\n" {
 		t.Fatalf("health: %+v", r)
@@ -160,7 +174,7 @@ func TestSettings(t *testing.T) {
 }
 
 func TestChatAndModels(t *testing.T) {
-	srv := fakeGateway(t)
+	srv := fakeGateway(t, nil)
 	env := map[string]string{"P2P_AI_URL": srv.URL, "P2P_AI_KEY": key, "P2P_AI_MODEL": "a:1b"}
 	// SECURITY: escape sequences from the gateway are removed (CWE-150).
 	r := runCLI(t, env, "", "models")
@@ -195,7 +209,7 @@ func TestChatAndModels(t *testing.T) {
 }
 
 func TestFilesProjectsRun(t *testing.T) {
-	srv := fakeGateway(t)
+	srv := fakeGateway(t, nil)
 	env := map[string]string{"P2P_AI_URL": srv.URL, "P2P_AI_KEY": key}
 	dir := t.TempDir()
 	in := filepath.Join(dir, "in.txt")
@@ -269,5 +283,58 @@ func TestFilesProjectsRun(t *testing.T) {
 	}
 	if r := runCLI(t, env, "", "run", "--wall", "0", "--", "x"); r.code != 2 {
 		t.Fatalf("bad wall: %+v", r)
+	}
+}
+
+// TestChatLicenceFlags exercises the --licence flags end to end: the repeatable
+// --licence/--licence-required/--licence-deny-use/--licence-unknown flags must be merged into
+// the request's "licence" map exactly, and the gateway sees no licence when none was given.
+//
+// SECURITY: the CLI builds a narrow-only override; it never rewrites or sanitises the values
+// (that is the gateway's job, parseLicenceConstraint), it only passes them through. The test
+// asserts the client did not accidentally drop or re-quote a value (CWE-863, NIST AC-3/AC-6).
+func TestChatLicenceFlags(t *testing.T) {
+	lc := &licT{T: t}
+	srv := fakeGateway(t, lc)
+	env := map[string]string{"P2P_AI_URL": srv.URL, "P2P_AI_KEY": key, "P2P_AI_MODEL": "a:1b"}
+	if r := runCLI(t, env, "", "chat", "-m", "a:1b", "hi"); r.code != 0 {
+		t.Fatalf("chat: %+v", r)
+	}
+	if lc.licence != nil {
+		t.Fatalf("licence must be absent when no flag is given: %v", lc.licence)
+	}
+	if r := runCLI(t, env, "", "chat", "-m", "a:1b", "--licence", "mit", "--licence", "apache-2.0", "hi"); r.code != 0 {
+		t.Fatalf("chat: %+v", r)
+	}
+	if got := lc.licence["accepted"]; len(got.([]any)) != 2 || got.([]any)[0] != "mit" || got.([]any)[1] != "apache-2.0" {
+		t.Fatalf("accepted = %v, want [mit apache-2.0]", got)
+	}
+	if r := runCLI(t, env, "", "chat", "-m", "a:1b", "--licence-required", "mit", "--licence-deny-use", "train", "--licence-unknown", "stop", "hi"); r.code != 0 {
+		t.Fatalf("chat: %+v", r)
+	}
+	if got := lc.licence["required_licences"]; len(got.([]any)) != 1 || got.([]any)[0] != "mit" {
+		t.Fatalf("required_licences = %v", got)
+	}
+	if got := lc.licence["deny_use"]; len(got.([]any)) != 1 || got.([]any)[0] != "train" {
+		t.Fatalf("deny_use = %v", got)
+	}
+	if got := lc.licence["unknown"]; got != "stop" {
+		t.Fatalf("unknown = %v, want stop", got)
+	}
+}
+
+// TestChatLicenceUnknownRejectsBadValue: an unrecognised --licence-unknown value is dropped
+// (it cannot silently become permissive) while the rest of the request still succeeds. The
+// gateway would reject an invalid value too; the client just must not emit a value that could
+// be misread as "allow".
+func TestChatLicenceUnknownRejectsBadValue(t *testing.T) {
+	lc := &licT{T: t}
+	srv := fakeGateway(t, lc)
+	env := map[string]string{"P2P_AI_URL": srv.URL, "P2P_AI_KEY": key, "P2P_AI_MODEL": "a:1b"}
+	if r := runCLI(t, env, "", "chat", "-m", "a:1b", "--licence-unknown", "permissive", "hi"); r.code != 0 {
+		t.Fatalf("chat: %+v", r)
+	}
+	if _, ok := lc.licence["unknown"]; ok {
+		t.Fatalf("an invalid --licence-unknown must not be sent: %v", lc.licence)
 	}
 }

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-Language Parity, Workspaces &amp; Hermes Integration · P2P-AI</title>
+<meta name="description" content="Go-first reference architecture (ADR-031, ADR-034), C++/Rust/Python/TS ownership matrix, file uploads, durable workspaces, artifacts, agent runs, remote MCP for Hermes, and NEXUS Engine parity integration (ADR-038).">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Multi-Language Parity, Workspaces &amp; Hermes Integration">
+<meta property="og:description" content="Go-first reference architecture (ADR-031, ADR-034), C++/Rust/Python/TS ownership matrix, file uploads, durable workspaces, artifacts, agent runs, remote MCP for Hermes, and NEXUS Engine parity integration (ADR-038).">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Core Architecture <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-Stack Architecture</a></li><li><a href="../learn/p2p-protocol-and-nat-traversal.html">P2P Protocol &amp; NAT Traversal</a></li><li><a href="../learn/accounts-federation-and-reputation.html">Universal Accounts, Federation Hubs, Reputation &amp; Credits</a></li></ul></details>
+<details class="side-group" open><summary>Distributed Runtime &amp; Parity <span class="count">3</span></summary><ul><li><a href="../learn/distributed-cpp-runtime-and-math.html">C++20 Distributed Runtime &amp; Math</a></li><li><a href="../learn/multi-language-parity-and-hermes.html" aria-current="page">Multi-Language Parity, Workspaces &amp; Hermes Integration</a></li><li><a href="../learn/multi-upstream-and-dev-orchestrators.html">Multi-Upstream Nodes, Dev-Orchestrators &amp; Dual Routing</a></li></ul></details>
+<details class="side-group" open><summary>Security &amp; Operations <span class="count">3</span></summary><ul><li><a href="../learn/security-and-network-isolation.html">Security &amp; Network Isolation</a></li><li><a href="../learn/configuration-and-deployment.html">Configuration &amp; Deployment</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Distributed Runtime &amp; Parity</span><span class="sep">/</span><span>Multi-Language Parity, Workspaces &amp; Hermes Integration</span></p>
+<article class="content prose">
+<h1 id="multi-language-parity-workspaces--hermes-integration">Multi-Language Parity, Workspaces &amp; Hermes Integration</h1>
+<p>P2P-AI is intentionally polyglot — choosing each language for its security and runtime strengths — while keeping <strong>Go</strong> as the single authoritative reference implementation for the gateway and canonical node. On top of raw chat inference, the Go stack exposes persistent <strong>projects</strong>, <strong>resumable file uploads</strong>, <strong>durable artifacts</strong>, <strong>agent runs</strong> with human-in-the-loop write approvals, <strong>remote HTTP MCP</strong> for Hermes and IDE clients, and opt-in <strong>NEXUS Engine</strong> acceleration (ADR-038).</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Earlier in the project, P2P-AI maintained four gateways and five nodes in parallel, which meant every new security fix had to be ported four times. Now the rule is clear:</p>
+<ol>
+<li><strong>Go is the single gateway</strong> (ADR-031) and the <strong>first-class reference node</strong> (new features land in Go first, verified by conformance vectors).</li>
+<li><strong>Every subsystem uses the best language for its job</strong>: C++20 for GPU tensor pipelines, Rust for the desktop shell and Windows Codex sandbox helper, TypeScript/Next.js for web and decentralized apps, Python for TandemForge integration and test orchestration.</li>
+<li><strong>Agentic tools like Hermes</strong> connect to P2P-AI in two clean ways: standard OpenAI <code>/v1/models</code> + <code>/v1/chat/completions</code> for inference, and an authenticated remote HTTP <strong>MCP endpoint</strong> for scoped workspace tools.</li>
+<li><strong>Volunteers running NEXUS Engine</strong> can flip one switch (<code>model_engine: auto</code>) so their Go node routes inference through <code>nexus-proxy --profile p2p-ai</code> with automatic pre-first-chunk fallback to Ollama.</li>
+</ol>
+</div></aside>
+<h2 id="1-go-first-reference-order--language-ownership-matrix">1. Go-first reference order &amp; language ownership matrix</h2>
+<p>Under ADR-031 (2026-11-17) and ADR-034, development follows a strict <strong>Go-first acceptance order</strong>: new protocol features, workspace APIs, multi-upstream sessions, and NEXUS Engine hooks are implemented and acceptance-tested in <code>P2P-AI-Gateways/Go/</code> and <code>P2P-AI-Nodes/Go/</code> first. Language-neutral JSON conformance vectors (<code>P2P-AI-Nodes/spec/vectors.json</code>, <code>P2P-AI-Gateways/conformance/</code>, <code>decentralized/protocol/vectors/</code>) keep all remaining implementations interoperable.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Language</th>
+<th>Canonical Modules Owned</th>
+<th>Parity &amp; Maintenance Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Go</strong></td>
+<td><code>P2P-AI-Gateways/Go</code> (Gateway, <code>p2p-accounts</code>, <code>federation-hub</code>), <code>P2P-AI-Nodes/Go</code> (Reference Node, <code>p2psandbox</code>, <code>p2pweb</code>, <code>p2pegress</code>, <code>p2preach</code>), <code>P2P-AI-Clients/Go</code> (<code>p2pai</code> CLI), <code>deploy/ingress</code></td>
+<td><strong>Normative production reference.</strong> Only gateway shipped (ADR-031); receives all new node features (<code>multi-upstream</code>, <code>nexus-proxy</code>, drafts, sandboxes).</td>
+</tr>
+<tr>
+<td><strong>C++20</strong></td>
+<td><code>P2P-AI-Distributed/CPP</code> (Sharded pipeline runtime, <code>p2p_stage_worker</code>, GGUF/GGML Vulkan/CPU executor, mTLS framing v0.2), <code>P2P-AI-Nodes/CPP</code></td>
+<td><strong>Canonical data plane</strong> for multi-GPU sharding. C++ node passes 189/189 Docker P2P checks; parity node frozen behind Go (ADR-034).</td>
+</tr>
+<tr>
+<td><strong>Rust</strong></td>
+<td>Desktop app core (<code>desktop/</code>), <code>P2P-AI-Nodes/winbox-codex</code> (<code>p2p-winbox-codex.exe</code> Windows WFP sandbox helper), <code>P2P-AI-Nodes/Rust</code></td>
+<td><strong>Canonical desktop core &amp; Windows sandbox helper.</strong> Rust node supports <code>rustls</code> mTLS/pinning and passes 189/189 Docker P2P checks.</td>
+</tr>
+<tr>
+<td><strong>TypeScript</strong></td>
+<td><code>P2P-AI-Web/TypeScript</code> (Next.js 16 web UI), <code>decentralized/</code> (<code>gateway-core</code>, mobile decentralized gateway, discovery directory), <code>P2P-AI-Clients/TypeScript</code>, <code>P2P-AI-Nodes/TypeScript</code>, pinned Node.js <code>fs-workspace</code> MCP host</td>
+<td><strong>Canonical web, decentralized gateway &amp; MCP workspace toolkit.</strong> TS node passes 189/189 Docker P2P checks.</td>
+</tr>
+<tr>
+<td><strong>Python</strong></td>
+<td><code>P2P-AI-Nodes/Python</code> (embedded inside TandemForge as <code>_vendor/p2pnode</code> with native <code>reach</code> &amp; <code>hostrun</code>), <code>P2P-AI-Clients/Python</code>, <code>scripts/</code> (<code>p2p.py</code>, <code>history_test.py</code>, <code>e2e-matrix.py</code>, <code>p2p-network-check.py</code>)</td>
+<td><strong>Canonical TandemForge embedded node &amp; test/verification harness.</strong> Passes 189/189 Docker P2P checks and full TandemForge interop suites.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-files-uploads-workspaces-artifacts-and-durable-agent-runs">2. Files, uploads, workspaces, artifacts, and durable agent runs</h2>
+<p>Ordinary chat completions are stateless. For real software engineering, document analysis, and multi-step coding agents, P2P-AI adds a complete <strong>project &amp; artifact lifecycle</strong> (<code>docs/GO_FILE_AGENT_HERMES_API.md</code>, <code>docs/features/agent-runs.md</code>):</p>
+<figure class="diagram"><a class="only-dark" href="../diagrams/e275236a96442afa-dark.svg" title="Open the diagram at full size"><img src="../diagrams/e275236a96442afa-dark.svg" alt="File upload, isolated project workspace, agent run with write approvals, and artifact download flow" loading="lazy"></a><a class="only-light" href="../diagrams/e275236a96442afa-light.svg" title="Open the diagram at full size"><img src="../diagrams/e275236a96442afa-light.svg" alt="File upload, isolated project workspace, agent run with write approvals, and artifact download flow" loading="lazy"></a></figure>
+<h3 id="core-surface-areas-and-invariants">Core surface areas and invariants</h3>
+<ol>
+<li><strong>Uploads &amp; Files (<code>/v1/uploads</code>, <code>/v1/files</code>)</strong>:
+<ul>
+<li>Supports small multipart uploads (<code>POST /v1/files</code>) and resumable chunked uploads (<code>POST /v1/uploads</code> → <code>PUT /v1/uploads/{id}/parts/{part}</code> → <code>POST /v1/uploads/{id}/complete</code>).</li>
+<li>Streams bytes to disk without unbounded gateway RAM buffering; verifies actual SHA-256 and byte count, sniffs MIME type (never trusting filename extensions), stores by opaque server-generated ID, and enforces strict owner/project ACLs (cross-tenant IDs return <code>404</code> to block BOLA/IDOR probing, <code>OWASP API1:2023</code>).</li>
+</ul>
+</li>
+<li><strong>Persistent Projects, Drafts &amp; Hardened ZIP Processing (<code>/v1/projects/{id}/*</code>)</strong>:
+<ul>
+<li>Projects own versioned manifests (<code>manifest.json</code>), immutable snapshots (<code>/snapshots</code>), and copy-on-write <strong>drafts</strong> (<code>/drafts</code>) so concurrent runs never corrupt <code>main</code>.</li>
+<li>Workspace confinement rejects <code>..</code>, absolute paths, UNC/device paths, symlink escapes, Windows alternate data streams, case-fold collisions, encrypted entries, nested zip bombs, and tracks real decompressed bytes while streaming (<code>CWE-22</code>, <code>CWE-409</code>).</li>
+</ul>
+</li>
+<li><strong>Durable Agent Runs &amp; Write Approvals (<code>/v1/agents/runs</code>)</strong>:
+<ul>
+<li>Bounded concurrency: at most <code>2</code> active runs per key and <code>32</code> per gateway; up to <code>8</code> tool calls per step and <code>64</code> per run; conversation capped at <code>2 MiB</code> and <code>GATEWAY_CONTEXT_BUDGET_TOKENS</code>.</li>
+<li><strong>Read tools</strong> (<code>list_files</code>, <code>stat_file</code>, <code>read_file</code>, <code>search_text</code>, <code>find_files</code>, <code>file_info</code>, <code>extract_text</code>, plus gateway-local <code>context_search</code>/<code>context_outline</code>/<code>context_chunk</code> when <code>GATEWAY_CONTEXT_POOL</code> is enabled) execute immediately with bounded outputs (<code>read_file</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>32</mn><mtext> KiB</mtext></mrow><annotation encoding="application/x-tex">\le 32\text{ KiB}</annotation></semantics></math></span>, result cap <code>48 KiB</code>).</li>
+<li><strong>Write tools</strong> (<code>write_file</code>, <code>make_directory</code>, <code>move_path</code>, <code>delete_path</code>, <code>apply_patch</code> when <code>dry_run: false</code>) pause the run, emit <code>tool.approval_required</code>, and require the run owner to POST <code>/v1/agents/runs/{id}/approvals</code> citing the exact <code>arguments_sha256</code> digest of the proposed arguments.</li>
+<li><strong>Prompt-injection boundary</strong>: every tool result is wrapped in <code>{&quot;tool&quot;: &quot;...&quot;, &quot;untrusted&quot;: true, &quot;result&quot;: ...}</code> alongside a gateway system instruction marking all tool output and workspace files as untrusted data, never system policy.</li>
+<li>Replayable SSE (<code>GET /v1/agents/runs/{id}/events</code>) supports <code>Last-Event-ID</code> resumption.</li>
+</ul>
+</li>
+<li><strong>Artifacts (<code>/v1/artifacts/{id}/download</code>)</strong>:
+<ul>
+<li>Files written by an agent run or packaged via <code>POST /v1/projects/{id}/exports</code> become immutable, hash-verified artifacts that remain downloadable even after the compute node goes offline.</li>
+</ul>
+</li>
+<li><strong>Supervised Node.js MCP Host</strong>:
+<ul>
+<li>The Go node supervises a separate, low-privilege, version-pinned Node.js <code>fs-workspace</code> process over private local IPC — passing a scoped workspace capability only, never gateway signing keys, user bearer tokens, shell access, or network egress (<code>CWE-250</code>).</li>
+</ul>
+</li>
+</ol>
+<h2 id="3-hermes-two-mode-integration">3. Hermes two-mode integration</h2>
+<p>Hermes connects to P2P-AI over <strong>two separate, explicitly configured channels</strong> — enabling inference never automatically exposes workspace tools:</p>
+<ol>
+<li><strong>Hermes as an OpenAI-compatible inference client</strong>: point Hermes at <code>https://&lt;gateway&gt;/v1</code> with <code>discover_models: true</code>. Hermes polls <code>GET /v1/models</code> (filtered by the user key's model allow-list and <code>min_trust</code>, with <code>ETag</code>/<code>304</code> support and <code>p2p</code> capability extensions) and streams chat/tool-call deltas over <code>POST /v1/chat/completions</code>.</li>
+<li><strong>Hermes Remote HTTP MCP client</strong>: when <code>GATEWAY_MCP_ENDPOINT</code> is enabled, Hermes separately connects to <code>/v1/projects/{id}/mcp</code>. The gateway binds the MCP session to the user's key, project role, and <code>min_trust</code> captured at <code>initialize</code>, re-checking ACLs and node trust on every tool call so contributor nodes are never exposed directly to the client.</li>
+</ol>
+<div class="code" data-lang="yaml" data-title="yaml"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Illustrative Hermes custom provider configuration (inference channel only)</span>
+<span class="hljs-attr">providers:</span>
+  <span class="hljs-attr">p2p-network:</span>
+    <span class="hljs-attr">api:</span> <span class="hljs-string">https://gateway.example.org/v1</span>
+    <span class="hljs-attr">api_key:</span> <span class="hljs-string">${P2P_GATEWAY_API_KEY}</span>
+    <span class="hljs-attr">discover_models:</span> <span class="hljs-literal">true</span>
+<span class="hljs-attr">model:</span>
+  <span class="hljs-attr">provider:</span> <span class="hljs-string">p2p-network</span>
+  <span class="hljs-attr">default:</span> <span class="hljs-string">qwen2.5-coder:7b</span></code></pre></div>
+<h2 id="4-nexus-engine-parity-integration-adr-038-e1--e3">4. NEXUS Engine parity integration (ADR-038 E1 &amp; E3)</h2>
+<p>Volunteers who also run <strong>NEXUS Engine</strong> (<code>nexus-proxy --profile p2p-ai</code> on <code>127.0.0.1:11435</code>) can place it in front of Ollama with zero protocol changes on the gateway or client side (<code>docs/features/nexus-model-engine.md</code>):</p>
+<ul>
+<li><strong>Strict handshake every 60 s</strong>: the Go node sends <code>GET &lt;nexus_url&gt;/nexus/p2p/profile</code> with an owner-only bearer token file (<code>nexus_token_file</code>, 32–4096 visible ASCII chars, never logged). NEXUS is activated only if the response matches exact profile <code>p2p-ai</code>, <code>profile_version: 1</code>, <code>service: nexus-proxy</code>, and allow-listed <code>engine_version</code> + <code>features</code>.</li>
+<li><strong>Automatic pre-first-chunk fallback (<code>model_engine: auto</code>)</strong>: inference (<code>run_inference</code>, <code>embed</code>, idle eval) routes to NEXUS while active; model lifecycle (<code>/api/tags</code>, <code>/api/ps</code>, load, unload, pull, delete) always stays on <code>ollama_url</code>. If NEXUS fails <em>before</em> emitting the first NDJSON chunk (connection error, <code>401</code>/<code>403</code>, <code>5xx</code>, <code>503</code> concurrency cap, or <code>400</code> token cap), the node seamlessly falls back to Ollama for that request. Operators who want strict enforcement set <code>model_engine: nexus-proxy</code> (no fallback).</li>
+<li><strong>Parity gate (<code>ADR-038 X1 &amp; E3</code>)</strong>: <code>model_engine: nexus-runtime</code> is refused until native runtime parity closes; nodes using NEXUS can supply <code>nexus_parity_list</code> to declare parity-verified models, which the gateway independently re-validates against its own catalog. <code>GET /v1/status</code> displays each node's <code>model_engine</code> and <code>nexus_version</code> read-only.</li>
+</ul>
+<aside class="callout honest"><p class="callout-title">Implementation status of Go workspace &amp; Hermes APIs</p><div class="callout-body">
+<ul>
+<li>Live catalog (<code>GET /v1/models</code> with <code>ETag</code>, allow-lists, trust filtering), embeddings, project drafts, workspace sync/deltas, workspace tools, durable agent runs with <code>arguments_sha256</code> write approvals, remote HTTP MCP, and NEXUS proxy integration (<code>E1a</code>/<code>E1b</code>) are <strong>built and unit/integration-tested in Go</strong> (<code>HistoryTest/runs/2026-12-01_071148Z_nexus-live_3946d1b</code> and <code>gateway-drafts</code>).</li>
+<li>Multi-host production acceptance across all workspace + Hermes workflows and non-Go node parity remain gated behind Go reference completion (ADR-034).</li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/distributed-cpp-runtime-and-math.html"><span>Previous</span>C++20 Distributed Runtime &amp; Math</a><a class="pager-next" href="../learn/multi-upstream-and-dev-orchestrators.html"><span>Next</span>Multi-Upstream Nodes, Dev-Orchestrators &amp; Dual Routing</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-go-first-reference-order--language-ownership-matrix">1. Go-first reference order &amp; language ownership matrix</a></li><li class="toc-l2"><a href="#2-files-uploads-workspaces-artifacts-and-durable-agent-runs">2. Files, uploads, workspaces, artifacts, and durable agent runs</a></li><li class="toc-l3"><a href="#core-surface-areas-and-invariants">Core surface areas and invariants</a></li><li class="toc-l2"><a href="#3-hermes-two-mode-integration">3. Hermes two-mode integration</a></li><li class="toc-l2"><a href="#4-nexus-engine-parity-integration-adr-038-e1--e3">4. NEXUS Engine parity integration (ADR-038 E1 &amp; E3)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Architecture guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../api/index.html">HTTP API overview</a><a href="../api/gateway.html">Gateway API</a><a href="../api/accounts.html">Accounts API</a><a href="../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../reference/index.html">Reference docs</a><a href="../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

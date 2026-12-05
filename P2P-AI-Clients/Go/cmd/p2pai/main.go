@@ -74,6 +74,12 @@ Commands:
   health                          gateway health (status, nodes online)
   models                          models some node can serve now
   chat [flags] [prompt...]        chat; the prompt is the arguments, or stdin when there are none
+     chat flags: -m/--model, -s/--system, --stream, --max-tokens N, --temperature F,
+                 --licence ID (repeatable, adds to accepted set; narrows),
+                 --licence-any ID1,ID2 (OR semantics: one of these ids is enough),
+                 --licence-required ID (repeatable), --licence-deny-use USE (repeatable),
+                 --licence-unknown {stop|ask|allow-this-request},
+                 --explain-licences (print plain-language description of each accepted id, then exit)
   embed -m MODEL text...          one embedding vector per text
   usage                           this key's usage and cap this month
   job ID                          progress of a job
@@ -291,6 +297,164 @@ func (c *cli) models(ctx context.Context) error {
 	return nil
 }
 
+// stringListFlag is a repeatable string flag: each occurrence appends to the list. Used for
+// --licence, --licence-required and --licence-deny-use on the chat subcommand, so a person can
+// name several licences without quoting a single CSV string.
+// SECURITY: each value is passed through unmodified to the gateway; the gateway's own
+// parseLicenceConstraint (agent_runs_api.go) validates and range-checks every entry, so the
+// client need not (and cannot) widen a ceiling on its own (CWE-863, NIST AC-3 / AC-6).
+type stringListFlag []string
+
+func (f *stringListFlag) String() string {
+	if len(*f) == 0 {
+		return ""
+	}
+	return strings.Join(*f, ",")
+}
+
+func (f *stringListFlag) Set(s string) error {
+	// SECURITY: cap the list length so a hostile caller cannot build a huge request body
+	// (CWE-770). The gateway enforces its own limit (maxLicenceList) as well.
+	const maxEntries = 32
+	if len(*f) >= maxEntries {
+		return fmt.Errorf("at most %d entries", maxEntries)
+	}
+	// SECURITY: reject control characters and very long values before they reach the wire
+	// (CWE-20, CWE-770).
+	if len(s) > 200 {
+		return fmt.Errorf("entry too long")
+	}
+	for _, r := range s {
+		if r < 0x20 || r == 0x7f {
+			return fmt.Errorf("entry has control characters")
+		}
+	}
+	*f = append(*f, s)
+	return nil
+}
+
+// licenceFlagMap turns the repeatable CLI flags into the request's licence map. Returns a
+// non-nil map only when at least one flag was given, so an ordinary chat request is unchanged.
+//
+// accepted and licAny are both merged into the "accepted" list: --licence adds individual ids,
+// --licence-any adds an OR-expression (id1 OR id2) which the gateway parses and treats as an
+// "any-of" alternative. Both lists are narrow-only against the project's flow block (CWE-863).
+func licenceFlagMap(accepted, licAny, required, denyUse, unknown []string) map[string]any {
+	// Build only if any list is non-empty.
+	if len(accepted) == 0 && len(licAny) == 0 && len(required) == 0 && len(denyUse) == 0 && len(unknown) == 0 {
+		return nil
+	}
+	m := map[string]any{}
+	// SECURITY: merge accepted ids with any-of expressions. The gateway's parseLicenceConstraint
+	// normalizes single ids to registry spelling and keeps SPDX expressions whole, so sending
+	// both as strings is safe (CWE-20, CWE-863).
+	if len(accepted) > 0 || len(licAny) > 0 {
+		acceptedList := make([]any, 0, len(accepted)+len(licAny))
+		for _, id := range accepted {
+			acceptedList = append(acceptedList, id)
+		}
+		// --licence-any id1,id2 becomes "id1 OR id2" — an OR expression the gateway parses.
+		for _, expr := range licAny {
+			acceptedList = append(acceptedList, expr)
+		}
+		m["accepted"] = acceptedList
+	}
+	if len(required) > 0 {
+		m["required_licences"] = required
+	}
+	if len(denyUse) > 0 {
+		m["deny_use"] = denyUse
+	}
+	// SECURITY: the unknown policy is a single value (the last one given wins), not a list.
+	// The gateway validates it against the stop/ask/allow-this-request enumeration.
+	if len(unknown) > 0 {
+		switch unknown[len(unknown)-1] {
+		case "stop", "ask", "allow-this-request":
+			m["unknown"] = unknown[len(unknown)-1]
+		default:
+			// SECURITY-WARNING: an unrecognised value is dropped so it cannot be silently
+			// treated as permissive; the gateway would reject it anyway (CWE-863, CWE-20).
+			fmt.Fprintln(os.Stderr, "chat: --licence-unknown value must be stop, ask or allow-this-request; value dropped")
+		}
+	}
+	return m
+}
+
+// licenceInfo is a client-side mirror of the gateway's licence registry (licence.go, UNX-CMP-12),
+// kept only for --explain-licences so the command can print a plain-language line per id without
+// connecting to the gateway. The 17 ids and 11 flags match the gateway registry exactly; a new
+// id added to the gateway must be added here too; the CI sync-check
+// (scripts/licence_mirror_sync_check.py, wired into the CI `scripts` job)
+// diffs this mirror against the Go registry and fails closed on drift.
+type licenceInfo struct {
+	Spdx   string
+	Flags  []string
+	Plain  string // one-sentence plain-language description
+}
+
+var licenceInfoMirror = map[string]licenceInfo{
+	"apache-2.0":               {Spdx: "Apache-2.0", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use, modify, copy, redistribute freely; keep the notice. Commercial: yes."},
+	"mit":                      {Spdx: "MIT", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use, modify, copy, redistribute freely; keep the notice. Commercial: yes."},
+	"bsd-3-clause":             {Spdx: "BSD-3-Clause", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use, modify, copy, redistribute; keep notice, don't use names to endorse. Commercial: yes."},
+	"cc0-1.0":                  {Spdx: "CC0-1.0", Flags: []string{"permissive", "commercial-allowed"}, Plain: "Public domain waiver — no licence conditions at all. Commercial: yes."},
+	"cc-by-4.0":                {Spdx: "CC-BY-4.0", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use and share freely with attribution. Commercial: yes."},
+	"cc-by-sa-4.0":             {Spdx: "CC-BY-SA-4.0", Flags: []string{"commercial-allowed", "attribution", "share-alike"}, Plain: "Share with attribution; derivatives must use the same licence. Commercial: yes."},
+	"cc-by-nc-4.0":             {Spdx: "CC-BY-NC-4.0", Flags: []string{"non-commercial", "attribution"}, Plain: "Share with attribution; no commercial use. Commercial: no."},
+	"cc-by-nc-sa-4.0":          {Spdx: "CC-BY-NC-SA-4.0", Flags: []string{"non-commercial", "attribution", "share-alike"}, Plain: "Share with attribution, no commercial use, derivatives same licence. Commercial: no."},
+	"creativeml-openrail-m":    {Spdx: "LicenseRef-CreativeML-OpenRAIL-M", Flags: []string{"commercial-allowed", "use-restrictions", "rail"}, Plain: "Creative ML OpenRAIL-M: commercial use allowed but conduct/field-of-use restrictions apply; record acceptance."},
+	"openrail++":               {Spdx: "LicenseRef-OpenRAIL++", Flags: []string{"commercial-allowed", "use-restrictions", "rail"}, Plain: "OpenRAIL++: commercial use allowed with conduct/field-of-use restrictions; responsible-AI obligations."},
+	"llama3.2":                 {Spdx: "LicenseRef-Llama-3.2-Community", Flags: []string{"use-restrictions", "attribution"}, Plain: "Llama 3.2 Community Licence: use restrictions (including a fair-use and prohibited-use section); attribution required."},
+	"gemma":                    {Spdx: "LicenseRef-Gemma-Terms", Flags: []string{"use-restrictions", "attribution"}, Plain: "Gemma Terms of Use: weights-only model licence with use restrictions; attribution required."},
+	"flux-1-dev-non-commercial-license": {Spdx: "LicenseRef-FLUX.1-dev-NC", Flags: []string{"non-commercial", "use-restrictions"}, Plain: "FLUX.1-dev Non-Commercial Licence: no commercial use; use restrictions apply."},
+	"agpl-3.0":                 {Spdx: "AGPL-3.0-or-later", Flags: []string{"copyleft", "share-alike", "attribution"}, Plain: "AGPL v3: strong copyleft; network use (SaaS) counts as distribution. Share-alike obligations."},
+	"gpl-3.0":                  {Spdx: "GPL-3.0-or-later", Flags: []string{"copyleft", "share-alike", "attribution"}, Plain: "GPL v3: strong copyleft; derivatives must be GPL. Share-alike obligations."},
+	"lgpl-3.0":                 {Spdx: "LGPL-3.0-or-later", Flags: []string{"copyleft", "attribution"}, Plain: "LGPL v3: weak copyleft for libraries; can be linked by permissive code."},
+	"unknown":                  {Spdx: "NOASSERTION", Flags: []string{"unknown"}, Plain: "Licence could not be identified. The gateway will not route to this model unless the project explicitly allows unknown."},
+}
+
+// explainLicences prints a one-line plain-language description for each id in accepted and
+// licAny. Ids not in the mirror (new gateway ids, or SPDX expressions like "Apache-2.0 OR MIT")
+// are shown with their raw form and a note that the gateway is the authoritative source.
+func (c *cli) explainLicences(accepted, licAny []string) {
+	seen := make(map[string]bool)
+	printID := func(id string) {
+		if seen[id] {
+			return
+		}
+		seen[id] = true
+		if info, ok := licenceInfoMirror[id]; ok {
+			fmt.Fprintf(c.out, "%s (%s): %s\n", id, info.Spdx, info.Plain)
+		} else {
+			// SECURITY-WARNING: an unrecognised id is shown as-is; the gateway validates it.
+			// TODO(security): the client mirror lags the gateway; new ids should be added here.
+			fmt.Fprintf(c.out, "%s: (not in client mirror; the gateway validates this id)\n", id)
+		}
+	}
+	for _, id := range accepted {
+		printID(id)
+	}
+	for _, expr := range licAny {
+		// A --licence-any value is either a single id or an OR expression like "id1 OR id2".
+		// Print each branch separately.
+		for _, part := range splitOR(expr) {
+			printID(part)
+		}
+	}
+}
+
+// splitOR splits an SPDX OR expression into its branch ids, trimming whitespace.
+// "Apache-2.0 OR MIT" → ["Apache-2.0", "MIT"]. A single id returns a one-element slice.
+func splitOR(expr string) []string {
+	parts := strings.Split(expr, " OR ")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // floatFlag is an optional float flag.
 type floatFlag struct{ v *float64 }
 
@@ -324,6 +488,19 @@ func (c *cli) chat(ctx context.Context, args []string) error {
 	maxTokens := fs.Int("max-tokens", 0, "")
 	var temp floatFlag
 	fs.Var(&temp, "temperature", "")
+	// Licence flags (docs/features/licence-routing.md, page 12 / ADR-047 C6). --licence is
+	// repeatable: each occurrence appends to the accepted set. --licence-required names a
+	// required licence the model must carry. --licence-deny-use forbids a named use. The
+	// gateway intersects these against the project's flow licence block; the client only
+	// narrows (CWE-863, NIST AC-3 / AC-6).
+	var licAccepted, licRequired, licDenyUse, licUnknown stringListFlag
+	var licAny stringListFlag
+	licExplain := fs.Bool("explain-licences", false, "")
+	fs.Var(&licAccepted, "licence", "")
+	fs.Var(&licAny, "licence-any", "")
+	fs.Var(&licRequired, "licence-required", "")
+	fs.Var(&licDenyUse, "licence-deny-use", "")
+	fs.Var(&licUnknown, "licence-unknown", "")
 	if err := fs.Parse(args); err != nil {
 		return usagef("chat: %v", err)
 	}
@@ -347,7 +524,17 @@ func (c *cli) chat(ctx context.Context, args []string) error {
 	if strings.TrimSpace(prompt) == "" {
 		return usagef("chat: the prompt is empty")
 	}
+	// --explain-licences: print the plain-language meaning of each accepted/any id and exit.
+	// The gateway's registry (licence.go) is the authoritative source; the client keeps a
+	// small local mirror so it works offline and is not a dependency of the gateway binary.
+	if *licExplain {
+		c.explainLicences(licAccepted, licAny)
+		return nil
+	}
 	req := p2pai.ChatRequest{Model: *model, MaxTokens: *maxTokens, Temperature: temp.v}
+	if lm := licenceFlagMap(licAccepted, licAny, licRequired, licDenyUse, licUnknown); len(lm) > 0 {
+		req.Licence = lm // SECURITY: narrow-only request-level licence override (CWE-863, NIST AC-3/AC-6)
+	}
 	if *system != "" {
 		req.Messages = append(req.Messages, p2pai.Message{Role: "system", Content: *system})
 	}

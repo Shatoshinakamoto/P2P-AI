@@ -10,10 +10,13 @@ package flow
 // so a flow file never becomes a place to keep secrets (CWE-798, CWE-312).
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence"
 )
 
 // Copy kinds a project can hold (design 5.1).
@@ -48,7 +51,45 @@ type Flow struct {
 	Instructions string `json:"instructions,omitempty" yaml:"instructions,omitempty" toml:"instructions,omitempty"`
 	// Windows narrows which Windows sandbox backends the project's Windows copies may use.
 	Windows *Windows `json:"windows,omitempty" yaml:"windows,omitempty" toml:"windows,omitempty"`
+	// Licence records the project's licence tolerance and its ceiling on how the person's
+	// accepted set is used (ADR-046 decision 1, ADR-047 decision 4, brainstorm page 12 §3.2).
+	// The key set is fixed; an unknown key is a flow_invalid at validate time, never a runtime
+	// surprise. Values narrow only: the policy's licence ceiling is the strictest of gateway
+	// admin policy and the project owner's settings (policy.go).
+	Licence *LicenceSettings `json:"licence,omitempty" yaml:"licence,omitempty" toml:"licence,omitempty"`
 }
+
+// LicenceSettings is the "licence" block of a flow file (ADR-047 decision 4, page 12 §3.2).
+//
+// Required and DenyUse are the project's tolerance, in registry flag terms. Accepted is the
+// set of ids and SPDX expressions this project will name (it is narrowed by the owner's and
+// the gateway's ceilings, never widened by a flow). Unknown and OnUnresolved are the policy
+// for a model whose licence cannot be identified or whose descriptor is missing.
+type LicenceSettings struct {
+	// Required lists the registry flags the project's model must carry. Empty means the project
+	// imposes no flag requirement.
+	Required []string `json:"required,omitempty" yaml:"required,omitempty" toml:"required,omitempty"`
+	// Accepted lists the licence ids and SPDX expressions the project will use. Each is parsed
+	// against the 17-id registry when the file is checked; an id that is not in the registry is
+	// an error here, not at run time.
+	Accepted []string `json:"accepted,omitempty" yaml:"accepted,omitempty" toml:"accepted,omitempty"`
+	// Unknown is what to do when a model's licence cannot be identified: "ask" (refuse and
+	// surface the decision), "stop" (never route such a model) or "allow-this-request" (a
+	// recorded, per-run exception).
+	Unknown string `json:"unknown,omitempty" yaml:"unknown,omitempty" toml:"unknown,omitempty"`
+	// DenyUse lists uses the accepted set must permit: "train", "redistribute", "copy-outputs".
+	DenyUse []string `json:"deny_use,omitempty" yaml:"deny_use,omitempty" toml:"deny_use,omitempty"`
+	// OnUnresolved is the same choice for a model whose descriptor is missing altogether.
+	OnUnresolved string `json:"on_unresolved,omitempty" yaml:"on_unresolved,omitempty" toml:"on_unresolved,omitempty"`
+}
+
+// LicenceUnknownPolicy is the "unknown" / "on_unresolved" choice: never route an unidentified
+// licence by default.
+const (
+	LicenceAsk              = "ask"
+	LicenceStop             = "stop"
+	LicenceAllowThisRequest = "allow-this-request"
+)
 
 // Windows holds the Windows copy settings (ADR-035 with the Codex Windows sandbox helper).
 type Windows struct {
@@ -145,7 +186,7 @@ var (
 var topKeys = map[string]bool{
 	"p2p_flow": true, "preset": true, "targets": true, "images": true, "sync": true, "stages": true,
 	"models": true, "approvals": true, "limits": true, "persist_universal": true, "network": true,
-	"instructions": true, "windows": true,
+	"instructions": true, "windows": true, "licence": true,
 }
 
 // fromTree checks a decoded tree against the schema and builds the Flow.
@@ -271,10 +312,103 @@ func fromTree(tree any) (*Flow, error) {
 			return nil, err
 		}
 	}
+	// licence is the last optional block: it narrows the person's accepted set and the project's
+	// tolerance, nothing else about the flow. A mapping shape here is a validate-time error
+	// (withLine maps it to the file line), never a surprise at run time.
+	if l, ok := root["licence"]; ok {
+		if f.Licence, err = parseLicence(l); err != nil {
+			return nil, err
+		}
+	}
 	if err := crossCheck(f); err != nil {
 		return nil, err
 	}
 	return f, nil
+}
+
+// parseLicence checks the "licence" mapping. The key set is fixed: only "required",
+// "accepted", "unknown", "deny_use" and "on_unresolved" are allowed, and every value is
+// enumerated or bounded. A licence id that is not in the 17-id registry is an error here,
+// at validate time, not at run time (ADR-047 decision 4).
+//
+// SECURITY: the accepted set is checked against the registry so a typo is not silently
+// dropped into a permissively-accepted list (CWE-20, CWE-116). "accepted" names ids or
+// SPDX strings; it never lists a use. The uses are separate ("deny_use") and are the
+// only place a use is named, so the parser cannot confuse a licence id with a use.
+// `unknown` and `on_unresolved` default to "ask", which is the strictest and the only
+// value that ever lets an unidentified licence through, and only for this request.
+// "deny_use" entries are uses the set must permit; a use that is not one of the three
+// is refused rather than ignored (an ignored restriction would widen the set).
+//
+// What is checked here is only shape and vocabulary: whether the accepted set permits a
+// particular model is a runtime decision made by internal/licence.Evaluate.
+// parseLicence is the shared validator for a licence block (flow file "licence" key and
+// the routing profile's lane, ADR-047 decision 4, page 12 §3.2). It decodes a fixed-key
+// mapping into a *LicenceSettings, every entry allow-listed against the registry:
+// required/accepted/deny_use are lists, unknown/on_unresolved are enums, and any other
+// key, type, or value is an error, never a default (CWE-20 / CWE-116).
+func parseLicence(v any) (*LicenceSettings, error) {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return nil, invalid("licence", 0, "must be a mapping with fixed keys required, accepted, unknown, deny_use, on_unresolved")
+	}
+	if err := onlyKeys(m, "licence", map[string]bool{"required": true, "accepted": true, "unknown": true, "deny_use": true, "on_unresolved": true}); err != nil {
+		return nil, err
+	}
+	// required: the 11 registry flags. A flag that is not in the registry is an error,
+	// so a project cannot ask for a property the model registry does not record.
+	req, err := optList(m, "required", "licence", oneOf(licence.Flags()))
+	if err != nil {
+		return nil, err
+	}
+	// accepted: ids and SPDX expressions. Each entry is resolved the way the runtime resolves
+	// a model's declaration (licence.resolve semantics: a registry id in its canonical
+	// lower-case spelling, or the SPDX string), so what validates is exactly what will
+	// evaluate. "unknown" is refused here because accepting it would accept every unidentified
+	// model (CWE-863). A bare expression such as "Apache-2.0 OR MIT" names several ids; each
+	// id it names must resolve, which keeps an unrecognised id from hiding behind a recognised
+	// one in the same entry.
+	acc, err := optList(m, "accepted", "licence", func(s string) bool {
+		e := licence.ParseExpression(s)
+		return !e.Unknown && len(e.Licences) > 0
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, s := range acc {
+		if e := licence.ParseExpression(s); e.Unknown || len(e.Licences) == 0 {
+			return nil, invalid("licence.accepted", 0, "%q is not a licence id or SPDX expression in the registry", s)
+		}
+	}
+	// unknown / on_unresolved: the same three values, and the strictest default.
+	unknown, err := optString(m, "unknown", "licence", oneOf([]string{LicenceAsk, LicenceStop, LicenceAllowThisRequest}))
+	if err != nil {
+		return nil, err
+	}
+	onUnresolved, err := optString(m, "on_unresolved", "licence", oneOf([]string{LicenceAsk, LicenceStop, LicenceAllowThisRequest}))
+	if err != nil {
+		return nil, err
+	}
+	// deny_use: the uses the accepted set must permit. The names are the licence package's own,
+	// so the flow vocabulary and the runtime's Accepted.Uses are one list, not two copies.
+	deny, err := optList(m, "deny_use", "licence", oneOf(licence.Uses()))
+	if err != nil {
+		return nil, err
+	}
+	return &LicenceSettings{Required: req, Accepted: acc, Unknown: unknown, DenyUse: deny, OnUnresolved: onUnresolved}, nil
+}
+
+// ParseLicenceBlock validates a strict licence block (ADR-047 decision 4, page 12 §3.2)
+// from a raw JSON object: the same five fixed keys and the same registry vocabulary as the
+// flow file's "licence" key, so the routing profile and the flow file share one validator
+// and cannot drift apart. Used by the gateway's routing-profile parser; the flow file
+// itself keeps its own path (decodeYAML/TOML/JSON into map[string]any, then parseLicence).
+func ParseLicenceBlock(raw json.RawMessage) (*LicenceSettings, error) {
+	var tree map[string]any
+	if err := json.Unmarshal(raw, &tree); err != nil {
+		return nil, invalid("licence", 0, "must be a mapping with fixed keys required, accepted, unknown, deny_use, on_unresolved")
+	}
+	return parseLicence(tree)
 }
 
 // parseWindows checks the "windows" mapping: only "backends", a non-empty list of distinct names

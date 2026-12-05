@@ -1,0 +1,121 @@
+---
+title: Run the Segmented P2P Stack
+description: Launch P2P-AI's mandatory-P2P Docker stack (Go Gateway :8080/:8090, outbound P2P node, provider-local Ollama, web app, and fixed-upstream ingress), prove network isolation, and verify live gateway health.
+group: Getting Started
+order: 10
+---
+# Run the Segmented P2P Stack
+
+By the end of this tutorial you will boot the complete segmented P2P-AI stack in Docker, confirm that an outbound P2P node attaches to gateway port `:8090` with Ed25519 signing, verify that the gateway cannot reach Ollama directly, and mint your first user API key.
+
+:::plain In plain English
+P2P-AI refuses to fake distributed inference by quietly calling a local Ollama behind the scenes. In the segmented stack, Docker puts Ollama on a private internal network that **only the P2P node** can touch, while the Go gateway sits on a separate control network and hands signed jobs to the node whenever the node phones in.
+:::
+
+::::step Verify prerequisites
+You need Docker Engine 24+ (or Docker Desktop) with Compose v2.17+, Python 3.12+, roughly 8 GiB of free RAM, and disk space for one small model (`llama3.2:1b`, ~1.3 GB).
+
+:::tabs
+```sh title="Linux / macOS"
+docker --version
+docker compose version
+python3 --version
+```
+
+```powershell title="Windows (PowerShell)"
+docker --version
+docker compose version
+python --version
+```
+:::
+::::
+
+::::step Run the canonical automated P2P acceptance check
+First, run the one-command P2P integration suite. It spawns a unique isolated Compose project with fresh random secrets, starts a **live legacy Ollama canary** on `direct_ollama` alongside **provider-local Ollama** on `provider_backend`, runs all 14 network isolation probes, exercises both API and authenticated web `/api/chat` through the node, verifies fail-closed `5xx` during simulated node/Ollama outages, revokes its temporary key, and cleans up.
+
+:::tabs
+```sh title="Go Node (canonical)"
+python3 scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang go
+```
+
+```sh title="Other Node Languages"
+# Verified 189 PASS / 0 FAIL across all five container images:
+python3 scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang python
+python3 scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang rust
+python3 scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang typescript
+python3 scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang cpp
+```
+
+```sh title="All-in-One Volunteer Stack (TLS + auto-probe)"
+cd deploy/volunteer
+./setup.sh --models llama3.2:1b
+python3 ../../scripts/volunteer_stack_check.py --model llama3.2:1b
+```
+:::
+::::
+
+::::step Start a persistent local P2P dev stack for interactive work
+To keep the gateway listening on `http://127.0.0.1:8080` (and web UI on `http://127.0.0.1:3000`) while you follow the rest of these tutorials, generate three random secrets ($\ge 16$ chars each) and start `--profile p2p-node`:
+
+:::tabs
+```sh title="Bash (Linux / macOS / Git Bash)"
+export GATEWAY_ADMIN_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+export GATEWAY_ENROLL_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+export GATEWAY_SIGNING_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+export OLLAMA_MODEL="llama3.2:1b"
+
+# 1. Start provider-local Ollama (internal network only) and pull/warm the model once
+docker compose --profile p2p-node up --build --wait -d p2p-ollama
+docker compose --profile p2p-node run --rm p2p-model-init
+
+# 2. Start Go gateway (GATEWAY_P2P_ONLY=true), Go node, web app, and loopback ingress
+NODE_LANG=go docker compose --profile p2p-node up --build --wait -d gateway web p2p-node ingress
+```
+
+```powershell title="PowerShell (Windows)"
+$env:GATEWAY_ADMIN_KEY   = python -c "import secrets; print(secrets.token_hex(24))"
+$env:GATEWAY_ENROLL_TOKEN = python -c "import secrets; print(secrets.token_hex(24))"
+$env:GATEWAY_SIGNING_KEY  = python -c "import secrets; print(secrets.token_hex(24))"
+$env:OLLAMA_MODEL         = "llama3.2:1b"
+
+docker compose --profile p2p-node up --build --wait -d p2p-ollama
+docker compose --profile p2p-node run --rm p2p-model-init
+$env:NODE_LANG = "go"
+docker compose --profile p2p-node up --build --wait -d gateway web p2p-node ingress
+```
+:::
+::::
+
+::::step Confirm gateway health and attached node count
+Check the public API health route on port `8080` and inspect the internal node listener on port `8090` (which is intentionally **not** exposed through host ingress):
+
+```live GET gateway /health
+```
+
+```sh
+# Internal node listener (inside the gateway container only — expects {"status":"ok","nodes":1})
+docker compose exec gateway wget -q -O - http://127.0.0.1:8090/health
+
+# Negative check: node protocol must return 404 through host ingress :8080
+curl -i http://127.0.0.1:8080/v1/node/identity
+```
+::::
+
+::::step Mint a least-privilege user API key
+Never use `GATEWAY_ADMIN_KEY` for everyday chat or browser apps. Create a scoped `user` key limited to `llama3.2*` and a monthly token budget:
+
+```sh
+curl -s -X POST http://127.0.0.1:8080/v1/admin/keys \
+  -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"tutorial-user","role":"user","models":["llama3.2*"],"min_trust":"trusted","monthly_token_cap":500000}'
+```
+
+Copy the returned `key` value once (the gateway stores only its SHA-256 hash in `GATEWAY_STATE_FILE` on `gateway_data` so it survives restarts).
+::::
+
+:::secure Clean shutdown without losing keys
+Run `docker compose --profile p2p-node down` to stop containers while preserving `gateway_data` (keys, signing key, approvals) and model blobs. Only pass `-v` when you intentionally want to wipe volumes and start fresh.
+:::
+
+Next: [Build Your First P2P Web Client](web-client-hello.html).

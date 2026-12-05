@@ -38,7 +38,7 @@ and stays in shell history (CWE-214).
 |---|---|---|
 | `health` | | Gateway status and the number of nodes online. |
 | `models` | | One model id per line (or the catalog entries with `--json`). |
-| `chat` | `-m`/`--model MODEL` (default `$P2P_AI_MODEL`), `-s`/`--system TEXT`, `--stream`, `--max-tokens N` (0: the gateway's limit), `--temperature X`, then the prompt words; with no words the prompt is read from stdin (at most 16 MiB) | One chat turn. `--stream` prints the answer as it arrives. |
+| `chat` | `-m`/`--model MODEL` (default `$P2P_AI_MODEL`), `-s`/`--system TEXT`, `--stream`, `--max-tokens N` (0: the gateway's limit), `--temperature X`, then the prompt words; with no words the prompt is read from stdin (at most 16 MiB). Licence flags: `--licence ID` (repeatable), `--licence-any ID1,ID2` (OR semantics), `--licence-required ID` (repeatable), `--licence-deny-use USE` (repeatable), `--licence-unknown {stop\|ask\|allow-this-request}`, `--explain-licences` | One chat turn. `--stream` prints the answer as it arrives. Licence flags are narrow-only overrides of the project's flow licence block (CWE-863); `--explain-licences` prints the plain-language meaning of each accepted/any id and exits without sending a request. |
 | `embed` | `-m`/`--model MODEL` (required), `--dimensions N`, then one or more texts | One JSON vector per text, one per line. |
 | `usage` | | This key's tokens, requests, cap and what is left this month. |
 | `job` | `ID` | A job's progress (JSON). |

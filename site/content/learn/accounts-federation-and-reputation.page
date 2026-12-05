@@ -1,0 +1,101 @@
+---
+title: Universal Accounts, Federation Hubs, Reputation & Credits
+description: Complete architectural guide to p2p-accounts (:8081 OAuth 2.0 PKCE, Passkeys, TOTP, crypto-shredded visited copies), nested Federation Hubs (:8082 HTTPS-only, clusters, monitor role), public-node reputation, known-answer canary & duplicate output checks, non-monetary contributor credits, and opt-in Master Gateway / P2P-AI-Stuns.
+group: Core Architecture
+order: 30
+lab: ed25519-federation-hub-mesh
+tutorial: federation-accounts-and-nexus-parity
+---
+# Universal Accounts, Federation Hubs, Reputation &amp; Credits
+
+Running a single private gateway for your team is straightforward. Scaling P2P-AI into an interconnected community of independent operators — without forcing everyone into one central database or trusting strangers blindly — relies on five interlocking Go subsystems: **Universal Accounts** (`ADR-030`), **Nested Federation Hubs** (`ADR-024`), **Node Reputation &amp; Output Checks** (Rank 9a/9b), **Contributor Credits** (Rank 9c), and the **Opt-In Master Gateway / `P2P-AI-Stuns`** (`ADR-032`/`ADR-037`).
+
+:::plain In plain English
+Think of P2P-AI's community layer like federated email combined with short-lived hotel keycards:
+- **Universal Accounts (`p2p-accounts` `:8081`)** let you keep one sign-in (with Passkeys and TOTP MFA) at a home you trust, while visited gateways receive only a **5-minute single-gateway token** and an encrypted temporary project copy whose decryption key lives strictly in RAM and vanishes when you leave.
+- **Federation Hubs (`:8082` HTTPS-only)** let independent gateways pool spare capacity — and even nest inside parent hubs — without ever handing a hub admin access over member nodes or user files.
+- **Reputation, Canaries &amp; Contributor Credits** protect public gateways from flaky or dishonest stranger nodes (slow start at `0.2`, random known-answer canaries, trusted-node duplicate comparisons, and a 7-day credit holding window that voids pending credits on any strike — with **zero money or payment data**).
+:::
+
+## 1. Universal Accounts (`p2p-accounts` `:8081`, ADR-030)
+
+Implemented in `P2P-AI-Gateways/Go/internal/accounts/` (Phases `A1`, `A2a`, `A2b`, Web &amp; Desktop sign-in built):
+
+- **Strict OAuth 2.0 + PKCE S256 (`RFC 7636`, `RFC 8252`):** every sign-in requires S256 PKCE (`43`-char challenge), returns `iss` (`RFC 9207`) against mix-up attacks, and limits native apps to `http://127.0.0.1:<port>` or `http://[::1]:<port>` loopback literals (never `localhost`, which can be re-pointed).
+- **Modern phishing-resistant auth:** supports **WebAuthn Passkeys** (`/authorize/passkey/*`, `/v1/me/passkeys`), **TOTP MFA** (`/v1/me/totp/*`), SP 800-63B password blocklists, double-submit CSRF cookies (`HttpOnly`, `SameSite=Strict`), and per-IP rate limiting (`20/min` credentials, `5/h` signups).
+- **Public discovery &amp; JWKS:** `GET /healthz`, `GET /.well-known/oauth-authorization-server` (RFC 8414 metadata), `GET /v1/config`, and `GET /v1/keys` (Ed25519 `EdDSA` OKP JWK).
+- **Privacy &amp; crypto-shredding on visited gateways:**
+  - Access tokens live **5 minutes**, carry **one gateway ID** as `aud`, and use a **pairwise subject ID** so two visited gateways cannot correlate the same user across logs (`OIDC Core 8.1`).
+  - Temporary project copies on visited gateways are encrypted with **AES-256-GCM** (random 96-bit nonce per file) under a 256-bit copy key held strictly in memory; dropping the key on disconnect or revocation immediately crypto-shreds the copy ahead of the 24-hour purge timer (`NIST SP 800-88`).
+  - Revocations propagate from `p2p-accounts` through the Federation Hub heartbeat to every member gateway in **~4 seconds** (measured in Phase `A2b`).
+
+## 2. Nested Federation Hubs &amp; Clusters (`:8082`, ADR-024)
+
+Implemented in `P2P-AI-Gateways/Go/internal/gateway/{federation_hub.go,federation_hub_clusters.go,federation_member.go}`:
+
+- **HTTPS-only member listener (`:8082`):** refuses to start without TLS 1.2+ (`CWE-319`). Members always connect **outbound** (`POST /v1/member/hello`, `/v1/member/auth`, `/v1/member/heartbeat`, `/v1/member/command_result`, `/v1/member/leave`), authenticating via a SHA-256-stored enrollment token + Ed25519 challenge (`P2PFED-AUTH-V1`).
+- **Narrow command allow-list (`P2PFED-CMD-V1`, 120 s TTL):** a hub can send only `fed_infer`, `fed_cancel`, and opt-in `fed_experience`. There is **no** admin, file, or shell command — even a stolen hub key can only spend a member's configured federation quota (`GATEWAY_FEDERATION_MAX_CONCURRENT`, `GATEWAY_FEDERATION_MONTHLY_TOKENS`).
+- **Nested gateways of gateways &amp; clusters (`Slices 7e–7g`):** a hub can itself enroll as a member of an upper hub, reporting bounded `gateways` and `depth` counts. Operators group members into up to `64` named clusters and expose live dashboards safely using a least-privilege **`monitor` key role** restricted strictly to 4 `GET` routes (`/v1/admin/federation/{hub,members,clusters,placement}`).
+- **Effective trust floor:** `private` requests stay strictly local; federated work requires both the member and its node to satisfy the request tier:
+
+$$
+T_{\text{eff}}(m, n) = \min\bigl(T_{\text{hub}}(m),\; T_{\text{member}}(n)\bigr), \qquad R_{24\text{h}}(m) = \frac{N_{\text{ok}, 24\text{h}} + 1}{N_{\text{ok}, 24\text{h}} + N_{\text{fail}, 24\text{h}} + 2}
+$$
+
+## 3. Public-Node Reputation, Output Checks &amp; Contributor Credits (Rank 9)
+
+Built 2026-11-23 in `P2P-AI-Gateways/Go/internal/gateway/{reputation.go,output_checks.go,credits.go}`:
+
+```mermaid alt="Public node request flowing through reputation scoring, background canary and duplicate checks, and 7-day contributor credit hold"
+flowchart LR
+  Req["Public Request"] --> Node["Public P2P Node"]
+  Node -->|"Answer"| User["Caller (unchanged)"]
+  Node -->|"good += 1 / fault: bad += 3"| Rep["Reputation Score\n(good+1)/(good+bad+5)\n7d half-life"]
+  Node -.->|"1 in N (crypto/rand)"| Can["Canary Check\n(known answer, wt=20)"]
+  Node -.->|"Share p (temp=0)"| Dup["Trusted Duplicate\n(Jaccard overlap, wt=10)"]
+  Can -->|"mismatch -> Strike"| Rep
+  Dup -->|"mismatch -> Strike"| Rep
+  Rep -->|"good+bad >= 10 &\nscore < 0.25"| Q["Quarantined\n(Admin clear only)"]
+  Node -->|"Bounded tokens"| Cred["Pending Credits\n(7-day hold)"]
+  Rep -.->|"Strike voids pending"| Cred
+  Cred -->|"7d clean"| Bal["Spendable Overage Credits\n(zero money)"]
+```
+
+:::math Reputation decay, output-check strikes &amp; credit bounds
+1. **Reputation score** (`GATEWAY_REPUTATION=on`, applied to `public` nodes only — never lowers or raises admin-assigned `trusted`/`private` tiers):
+   - Every fresh public identity starts at **slow start** $S_0 = \frac{0 + 1}{0 + 0 + 5} = 0.20$, limiting Sybil traffic gain.
+   - Completed requests add `+1` to `good`; faults add `+3` to `bad`; canary mismatches add strike weight `20`; duplicate mismatches add weight `10`. Tallies decay exponentially with half-life `GATEWAY_REPUTATION_HALF_LIFE_DAYS` (default 7 d):
+
+$$
+S(n) = \frac{\text{good} + 1}{\text{good} + \text{bad} + 5} \in (0, 1), \qquad \text{PlacementBonus} = 30 \cdot S(n)
+$$
+
+   - Once $\text{good} + \text{bad} \ge 10$ and $S(n) < 0.25$ (`GATEWAY_REPUTATION_QUARANTINE`), the node is automatically **quarantined** across all Redis replicas until an admin explicitly clears it (`POST /v1/admin/nodes/state`).
+
+2. **Output checks (`output_checks.go`):**
+   - **Canaries (`GATEWAY_CANARY_FILE`, `GATEWAY_CANARY_EVERY=50`):** `crypto/rand` picks ~2% of public completions to follow with a private known-answer prompt (`temperature=0`, at most 2 concurrent background checks, 60 s cap).
+   - **Duplicates (`GATEWAY_DUPLICATE_SHARE`, `GATEWAY_DUPLICATE_MIN_SIMILARITY=0.5`):** re-runs a share of non-streamed `temperature=0` public answers (never files, tools, or workspaces) on a `trusted`/`private` node and checks Jaccard word overlap.
+
+3. **Contributor credits (`credits.go`, non-monetary):**
+   - Approved nodes linked to a non-admin `contributor_key` and current `terms_version` accrue bounded token counts (`eval_count <= num_predict`, `prompt_eval_count <= 2 * est + 64`) into a **7-day holding ledger** (`GATEWAY_CREDITS_HOLD_DAYS`).
+   - Any canary/duplicate strike or quarantine **voids all pending credits** earned by that node. Matured credits automatically pay for overage past the contributor key's `monthly_token_cap` — with zero currency, pricing, or payout surface.
+:::
+
+## 4. Opt-In Master Gateway &amp; `P2P-AI-Stuns` (`ADR-032` / `ADR-037`)
+
+Originally designed in `ADR-032` (2026-11-21) and updated to **strict opt-in** by `ADR-037` (2026-11-30):
+
+- **Default off:** `GATEWAY_MASTER=off` on gateways and `serve_master=false` on all five node languages; public STUN (`--stun public`) works independently without contacting any master server.
+- **Opt-in benefits (`--master`):** registered gateways appear in the project directory, join the root open hub under the dedicated `master` origin (separate from `public_network`), and can pull the master's signed `GET /v1/stuns` list (up to 16 `P2P-AI-Stuns` servers running `p2preach stun-serve` on UDP 3478, live-probed by the master and signed for 1 h against the pinned release root key).
+
+:::secure Defense-in-depth across accounts, federation &amp; public nodes
+- **CWE-208 / CWE-307 / CWE-352**: constant-time SHA-256 admin key &amp; enrollment token checks, per-IP lockouts, strict double-submit CSRF cookies, and `Cache-Control: no-store` on every account response.
+- **CWE-807**: reputation scores, output checks, and contributor credit bounds rely strictly on the gateway's own measurements — never on node self-reports.
+- **CWE-362 / CWE-636**: contributor credits refuse to start alongside multi-replica Redis until shared ledgers exist; damaged reputation, canary, or credit state files abort startup rather than silently resetting balances.
+:::
+
+## Next steps
+
+- Run the live loopback inspector app: [Accounts, Federation &amp; Hub Inspector](../examples/accounts-and-federation.html)
+- Follow the hands-on lab: [Federation Hub, Universal Accounts &amp; NEXUS Parity Gate](../tutorials/federation-accounts-and-nexus-parity.html)
+- Inspect the 3D simulation: [Ed25519 Federation Hub Mesh &amp; Universal Accounts](../lab/ed25519-federation-hub-mesh.html)

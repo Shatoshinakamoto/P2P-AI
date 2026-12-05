@@ -1,3 +1,388 @@
+## 2026-12-05 - Licence mirror CI sync-check (D29/D31 gate)
+
+### Added
+- **`scripts/licence_mirror_sync_check.py`**: fail-closed CI sync-check that diffs the three licence consumer mirrors (desktop TS `P2P-AI-Desktop/app/src/licence.ts`, web TS `P2P-AI-Web/TypeScript/src/lib/licence.ts`, CLI Go `P2P-AI-Clients/Go/cmd/p2pai/main.go`) against the authoritative in-repo Go registry (`P2P-AI-Gateways/Go/internal/licence/licence.go`). Uses a brace-counting parser for Go map literals (SECURITY: nested `[]string{...}` means a non-greedy regex would truncate and silently drop entries — CWE-20). Optional `--require-nexus` cross-checks the sibling `nexus-engine/registry/unx-license-flags.json` when both repos are present.
+- **`scripts/test_licence_mirror_sync_check.py`**: regression coverage for clean pass + corrupted SPDX / missing flag / missing id / extra id (5 cases, temp-copy fixtures; never mutates the working tree).
+- **`.github/workflows/ci-cd.yml` (`scripts` job)**: runs the sync-check test and the check on every PR/push.
+
+### Changed
+- Cleared the `TODO(security): sync-check in CI` markers in the three mirror files and updated `docs/MASTER-TODO.md` (D29/D31), `docs/SECURITY-LOG.md`, `docs/features/licence-routing.md`, and `docs/brainstorm/14-runtime-restructure-and-cross-repo-plan.md` to record the landing.
+
+## 2026-12-05 - D31 runtime licence manifest gate (gateway, page 12 §2.5)
+
+### Fixed
+- **Compile-fix (D31):** removed a duplicate `EvaluateLane` symbol and restored the missing single-model conjunction as `EvaluateLaneOne` (base model evaluated, then manifest units only when the base routes; manifest/bounds fail closed, CWE-20/CWE-770/CWE-863, NIST AC-3/AC-6). `server.go` now treats a refused manifest/base decision as a hard refusal and surfaces the scrubbed `licence_pool_denied` reason (no lower-tier fallback). `go vet ./internal/licence ./internal/gateway` and `go test ./... -count=1` pass.
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/licence/licence.go`** (D31): `LicencePoolDenied` outcome for "base model acceptable, but a required runtime manifest unit is not" (distinct from model-level denial/conflict/unknown). `Candidate.Manifest []ManifestUnit` and `ManifestUnit{ID, Declared, Source, Scope}` carry bounded, content-free manifest metadata (no prompt/secret content). `EvaluateLane` applies a fail-closed conjunction after a routed base model via `evaluateManifest`; manifest evaluation is bounded by `maxLicenceEntries` (CWE-770), each unit is resolved against the registry with the same `Requirement`/`Accepted` set (CWE-20/CWE-863, NIST AC-3/AC-6), and refusal reasons use scrubbed labels (`safeUnitLabel`, CWE-117/CWE-532/NIST AU-12). Refusal ranking is `licence_pool_denied > licence_conflict > licence_denied > licence_unknown`. Empty manifest preserves pre-D31 behaviour.
+- **`P2P-AI-Gateways/Go/internal/licence/licence_test.go`**: `TestRuntimeManifestConjunctionD31` (empty/all-ok, unknown unit fail-closed, NC conflict, unaccepted known unit, synthetic merged-artefact no-laundering case, base refusal preserved, oversized-manifest fail-closed, pool-denial ranking).
+
+### Changed
+- **`P2P-AI-Gateways/Go/internal/gateway/server.go`**, **`internal/gateway/agent_runs_exec.go`**: surface D31 pool-denial reason/code (`licence_pool_denied`) in licence-lane 503 responses; keep `licence_denied` for other licence refusals (backward-compatible error code).
+- **Docs:** `docs/MASTER-TODO.md` D31 bullet marked landed for the gateway gate; `docs/SECURITY-LOG.md` D31 entry updated from design-only to landed-gate; `docs/brainstorm/14-runtime-restructure-and-cross-repo-plan.md` queue item 2 updated.
+
+### Security notes
+- **Standards:** NIST AC-3/AC-6/CM-7/SI-10/AU-2/AU-3/AU-12/SC-28, SP 800-218 PW.4/PW.5, OWASP ASVS V5.1/V5.3, ADR-046/ADR-047/page 12 §2.5.
+- **CWE:** CWE-20/CWE-116 (registry allow-list, no permissive default), CWE-117/CWE-532 (scrubbed, content-free refusal/audit), CWE-400/CWE-770 (manifest bound), CWE-665 (no merge laundering), CWE-863 (fail-closed conjunction).
+- **Not performed:** no live CVE/SCA scan run in this session. Run on a tooled host: `cd P2P-AI-Gateways/Go && govulncheck -scan symbol ./... && osv-scanner -r .`; `trivy fs --scanners vuln,secret,misconfig D:/Github/P2P-AI-main`; `cd D:/Github/nexus-engine && cargo audit`; `npm audit --omit=dev` in `P2P-AI-Desktop/app` and `P2P-AI-Web/TypeScript`.
+- **Remaining D31 work (design/nexus-owned):** authoritative per-component licence emission across formats, aggregate AND-of-required-parts stamping for merges, end-to-end manifest population into gateway candidates.
+
+---
+
+## 2026-12-04 - licence detection record in model catalogue view (ADR-046 / page 12 §6)
+
+The Go gateway's model catalogue now exposes a fail-closed `licence_detection` record per
+catalogue entry (source + resolved id(s) + declared evidence + unknown/reason). This is
+additive metadata for operators and the studio UI; routing still consumes the operator-declared
+`licence` expression, so the record cannot widen or narrow a route by itself.
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/licence/detect.go`** (new): `Detect`/`DetectOne` resolve ordered
+  licence evidence (signed UMD → NEXUS component record → normalised weight metadata) to one of the
+  17 registry ids or `unknown`, keeping the whole declared expression as evidence. No I/O; no raw
+  `/api/show` license input (page 12 §3.5). Unrecognised/oversized/empty evidence resolves to
+  `unknown` (never a permissive default) and the reason is recorded (CWE-20, CWE-116, CWE-345,
+  CWE-770, NIST CM-7, AU-12).
+- **`P2P-AI-Gateways/Go/internal/licence/detect_test.go`** (new): resolver tests (known IDs/SPDX,
+  all registry IDs, expression evidence, unrecognised-never-permissive, precedence/fallthrough,
+  oversized bound, source normalisation, raw free-text strings stay unknown).
+
+### Changed
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog.go`**: each loaded catalogue entry carries a
+  derived `detectedLicence` (`json:"-"`); `List()` emits `licence_detection` alongside the existing
+  `licence` key. `catalogueDetectionResolver` maps the operator-declared catalogue licence field to
+  `SourceWeightMetadata` (normalised catalogue/descriptor evidence) or `SourceNone/unknown` when
+  undeclared; it never reads node-supplied `/api/show` text.
+- **`P2P-AI-Desktop/core/src/observe.rs`** + **`app/src/ipc.ts`** + **`app/src/pages/Gateway.tsx`**:
+  the desktop Model catalog (G-9) reads and displays the additive `licence_detection` record
+  (id/source/declared/unknown) as a bounded, fail-closed badge; malformed or missing records degrade
+  to "unknown/not reported" (no panic, no raw node licence text rendered as HTML).
+- **Desktop/web licence acceptance producer UI (ADR-046, brainstorm page 12 §3.2):** a checkbox-style
+  panel lets an operator select accepted licences and required properties and produces the flow-file
+  `licence` block the gateway enforces (fail-closed, narrow-only). Desktop: `app/src/licence.ts`
+  (static 17-id/11-flag registry mirror) + `app/src/components/LicencePanel.tsx` mounted on the
+  Models page (`app/src/pages/Models.tsx`), with a local per-profile store (operator choices only,
+  no secrets, no credential/path) keyed by a sanitized profile name so the selection survives reload.
+  Web: `P2P-AI-Web/TypeScript/src/lib/licence.ts` + `src/components/licence-panel.tsx` mounted on
+  the Projects page, same local per-profile store. The panel is the PRODUCER only; the gateway
+  re-validates and enforces (CWE-863 / NIST AC-3). Unknown is never treated as permissive.
+
+### Security notes (this change)
+- **Standards:** CWE-20/CWE-116 (unknown stays unknown), CWE-345 (ordered evidence; no raw node
+  licence string), CWE-770 (input/count bounds), NIST CM-7 (registry allow-list only), NIST AU-12
+  (source/evidence recorded), SSDF PW.4/PW.5.
+- **CVE/deps:** no new dependency. No live CVE scan was run in this session (osv-scanner / govulncheck /
+  trivy / `go list -m -json all | govulncheck` not executed). Verify before release with:
+  `cd P2P-AI-Gateways/Go && govulncheck ./... && osv-scanner -r .` and `trivy fs --scanners vuln .`
+  from the repo root (or your pinned scanner).
+
+### Tests
+- `go test ./internal/licence/ -count=1` (pass).
+- `go test ./internal/gateway/ -run TestModelCatalog -count=1` (pass, includes
+  `TestModelCatalogDetectionRecord`).
+- `cargo test --manifest-path P2P-AI-Desktop/core/Cargo.toml --lib` (87 passed, includes the new
+  `observe::tests::model_catalog_parses_licence_detection`).
+- `npm run check` in `P2P-AI-Desktop/app` (tsc clean).
+- `tsc --noEmit` in `P2P-AI-Web/TypeScript` (clean; run with the repo's pinned `tsc` — no new deps added).
+- Go/Rust/TS runtime tests for the new desktop/web UI: the panel is pure producer UI (no fetch, no
+  server call); the registry mirror was diffed against the authoritative Go registry
+  (`P2P-AI-Gateways/Go/internal/licence/licence.go`) id-by-id, SPDX-by-SPDX, flag-by-flag — see
+  "Registry mirror check" below.
+- `go vet ./internal/licence/ ./internal/gateway/` and `go build ./...` clean.
+
+### Docs updated
+- `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md`, `docs/features/licence-routing.md`.
+
+---
+
+## 2026-12-04 - Licence detection resolver and catalog detection record (D29/D30, page 12 §6)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/licence/detect.go`** (new): the page-12 §6 detection resolver. `Detect(model, evidence)` takes ordered `Evidence{Source, Declared}` (signed UMD, NEXUS component, normalised weight metadata) and returns a `Detection` with one registry id or `unknown`, the source, the resolved ids, and the whole SPDX expression kept as evidence. First resolvable evidence wins; an unrecognised, empty or oversized (512-byte, CWE-770) input is never mapped to a permissive default (CWE-20, CWE-116); 16-evidence and 128-entry bounds. The type has no slot for a raw `/api/show` "license" string (page 12 §3.5, CWE-200). `detect_test.go` (new): 12 tests covering precedence, never-permissive unknowns, bounds, source normalisation and raw-free-text rejection.
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog.go`** (modified): `CatalogModel.detectedLicence` (derived, `json:"-"`) computed by the new `catalogueDetectionResolver` at load time, and `List()` exposes an additive `licence_detection` object per entry (model id, id, ids, source, unknown, declared expression, reason) next to the existing `licence` string. The routing gate still consumes the raw expression, so the record cannot widen or narrow a route by itself; an empty declaration is `unknown`/`none` (fail-closed, CWE-20) and an unrecognised one is already refused at load.
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog_test.go`** (modified): `TestModelCatalogDetectionRecord` asserts the in-memory typed record and the JSON-marshalled admin-route record: single id → that id from `weight-metadata`; multi-id expressions (`OR`, `AND`) → fail-closed single id `unknown` with the full resolved set and expression preserved as evidence; missing declaration → `unknown`/`none` with no `licence` key; and the raw `licence` key untouched.
+
+### Changed
+- **Docs:** `docs/features/licence-routing.md` (status + new §3.1 detection resolver + §3.1/§3.2 section renames, Files table and §8 test evidence), `docs/MASTER-TODO.md` (D29/D30 notes the detection resolver and catalog record), `docs/SECURITY-LOG.md` (new 2026-12-04 entry), `docs/CHANGELOG.md` (this entry).
+
+### Security notes
+- **Standards applied:** NIST SP 800-53 AC-3, AC-6, CM-7, AU-12, SI-10; NIST SP 800-218 PW.4/PW.5; OWASP ASVS V5.1, V5.3; CWE-20, CWE-116, CWE-170, CWE-200, CWE-400, CWE-770, CWE-863; ADR-046, ADR-047, brainstorm page 12 §2.2/§6.
+- **Dependencies & CVE status:** no new third-party dependency. No live SCA/CVE scan was run in this session (`govulncheck`, `osv-scanner`, `trivy` not installed/executed here). Run on a tooled host: `cd P2P-AI-Gateways/Go && govulncheck -scan symbol ./... && osv-scanner -r .` and `trivy fs --scanners vuln P2P-AI-Gateways/Go`.
+- **Docs updated:** `docs/features/licence-routing.md`, `docs/MASTER-TODO.md`, `docs/SECURITY-LOG.md`, `docs/CHANGELOG.md`.
+- **Risks / assumptions:** the resolver is a pure function of the caller's evidence, so its correctness depends on the caller not placing a raw `/api/show` license string in `Evidence` (enforced by the type having no such field, not by a runtime check); the catalog record is additive and the routing gate is unchanged. No per-project profile store or studio-UI producer is wired yet.
+- **Verify with:** `cd P2P-AI-Gateways/Go && go test ./internal/licence ./internal/gateway -run 'TestDetect|TestModelCatalogDetectionRecord' -count=1 && go vet ./internal/gateway ./internal/licence && go build ./...`
+
+## 2026-12-04 - routing_profile licence block and engine+licence lane-selection intersection (D29/D30, page 12 §6)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/routing_profile.go`** (new): the strict `routing_profile` schema and lane selector (ADR-045 decision 4, ADR-047, brainstorm page 12 §3.2/§6). `ParseRoutingProfile` accepts a JSON object with only `routing_profile` (version 0, omitted allowed) and `licence`; control bytes are rejected before decode (CWE-170, CWE-400) and unknown top-level keys / a non-zero version are hard errors (CWE-20). The licence block is decoded and validated by `flow.ParseLicenceBlock`, the same five-key registry-vocabulary validator the flow file's `licence` key uses, so the two producers cannot drift (one source of truth, NIST CM-7). `ApplyProfileLane(finals, c, lane)` intersects the engine lane (`"nexus-proxy"` / `"ollama"`, the `p2p.model_engine` values) with the licence decision already recorded on `c.LicenceOutcome`: a node must pass both, never either alone (CWE-863, NIST AC-3/AC-6); when the intersection is empty and a licence refusal exists, the licence (policy) outcome is surfaced over a generic capacity miss (no node names, no prompt text — CWE-200, CWE-532). Empty lane + nil licence is a no-op (additive, behaves exactly as today).
+- **`P2P-AI-Gateways/Go/internal/gateway/routing_profile_test.go`** (new): 5 tests — strict top-level keys, licence-block fixed keys, valid blocks (unknown-only + full five-key), unrecognised licence id refused (never mapped permissive, CWE-116), engine+licence intersection and refusal-precedence, and profile/flow validator agreement.
+
+### Changed
+- **`P2P-AI-Gateways/Go/internal/flow/schema.go`**: added `ParseLicenceBlock(raw json.RawMessage)` so the routing profile and the flow file share one licence-block validator; added `encoding/json` import. No change to the flow file's own parse path.
+- **`P2P-AI-Gateways/Go/internal/gateway/agent_runs_exec.go`**: `completeOnceEngine` applies the engine preference through `ApplyProfileLane` when a licence constraint is active, so the engine lane intersects the licence decision and a policy refusal is recorded/surfaced (CWE-863); the no-licence path keeps the original `filterNodesByEngine` contract unchanged.
+- **Docs:** `docs/features/licence-routing.md` (status + new §3.1 profile/intersection table), `docs/MASTER-TODO.md` (D29/D30 notes the routing_profile schema + lane intersection), `docs/SECURITY-LOG.md` (2026-12-04 entry).
+
+### Security notes
+- **Standards applied:** NIST SP 800-53 AC-3, AC-4, AC-6, CM-7, SI-10, AU-12; NIST SP 800-218 PW.4/PW.5; OWASP ASVS V5.1, V5.3; CWE-20, CWE-116, CWE-170, CWE-200, CWE-400, CWE-532, CWE-863; ADR-045/046/047, brainstorm page 12 §3.2/§4/§6.
+- **Dependencies & CVE status:** no new third-party dependency. No live SCA/CVE scan was run in this session (`govulncheck`, `osv-scanner`, `trivy` not installed/executed here). Run on a tooled host: `cd P2P-AI-Gateways/Go && govulncheck -scan symbol ./... && osv-scanner -r .` and `trivy fs --scanners vuln P2P-AI-Gateways/Go`.
+- **Docs updated:** `docs/features/licence-routing.md`, `docs/MASTER-TODO.md`, `docs/SECURITY-LOG.md`, `docs/CHANGELOG.md`.
+- **Risks / assumptions:** the profile is parsed/validated now but no per-project profile store or studio-UI producer is wired yet (desktop/web checkbox UI and profile persistence remain open per MASTER-TODO D29/D30). `ApplyProfileLane` is additive and no-op without a profile/constraint; `p2p.model_engine` contract is preserved. Formal compliance requires assessment.
+- **Verify with:** `cd P2P-AI-Gateways/Go && go test ./internal/flow ./internal/licence ./internal/gateway -run TestRoutingProfile -count=1 && go vet ./internal/gateway ./internal/flow && go build ./...`
+
+## 2026-12-04 - Brainstorm page 13: the barebone sandboxed node — one runner, same posture as a container, every OS
+
+### Added
+- **`docs/brainstorm/13-barebone-sandboxed-node.md`** (new, design): a barebone node that runs untrusted
+  tools with the same guarantees as a Docker container, without shipping a container runtime. The Windows
+  half reuses the ported Codex sandbox helper (`P2P-AI-Nodes/winbox-codex/`, `CODEX_TAG = rust-v0.172.0`,
+  already built as C1/C3/C5 — C2 picker and C4 TandemForge open). A proposed Linux helper (`p2p-sandbox-linux`)
+  applies the same JSON contract with `unshare` + Landlock + seccomp + cap-drop + no network. A no-egress
+  egress proxy owns all web traffic (operator allow-list, SSRF filter, loopback-only channel) so Playwright
+  works without the sandbox getting network. Cross-distro confiner plugins (Landlock on Debian/UBI/Ubuntu,
+  userns + cap-drop on RHEL 8) share one contract. Includes a posture table (Docker vs Windows native vs
+  Linux native), a STRIDE threat-model table, honest open risks (Landlock is filesystem-only; RHEL 8 has no
+  Landlock; `--no-sandbox` is only acceptable while the outer sandbox is stronger), a 6-step build/test plan,
+  and the exact verify commands. No code in this page.
+
+### Security notes
+- **Standards applied:** NIST SP 800-53 AC-3/AC-4/AC-6 (deny by default, least privilege, command/information
+  flow), SC-7 (boundary protection / no egress by default), CM-6 (configuration settings), SI-10 (fail closed on
+  enforcement failure), PS.3 (pinned, independently reviewed Cargo workspace), ASVS V5.1 (input validation);
+  CWE-20, CWE-22, CWE-40/41/73 (path traversal/encoding), CWE-78 (shell injection / BatBadBut), CWE-209
+  (error message disclosure), CWE-441 (confused deputy), CWE-532 (insertion of sensitive info into log files),
+  CWE-693 (protection mechanism failure), CWE-770 (allocation of resources without limits or throttling);
+  OWASP ASVS and LLM01/LLM03 (tool inputs remain untrusted data).
+- **Key properties:** one JSON contract on stdin/stdout, validated before any confinement call, unknown fields
+  refused, absolute paths only, no shell wrappers, model-originated jobs never use the non-OS-limited
+  `codex-restricted` backend. The runner fails closed if Landlock or seccomp cannot be installed.
+- **Dependencies & CVE status:** no new dependency. No live CVE/SCA scan was run this pass on the pinned
+  Codex crates (`rust-v0.172.0`) or on the `dev-web-debian12` pins (`playwright-core` 1.64.1, Debian
+  chromium) — the scans are in §10 step 6 of the page. Give the owner the commands (above) to run them.
+- **Docs updated:** `docs/README.md` (index row), `docs/CHANGELOG.md` (this entry). `docs/SECURITY-LOG.md`
+  is not touched: this is a design page with no change applied to a released component.
+- **Verify with:** `cargo audit` in `P2P-AI-Nodes/winbox-codex/` and `trivy fs --scanners vuln,secret <image
+  dir>` on the owner's Windows PC (`windows-test-pc.md`); both are absent on this machine, so no result is
+  claimed.
+
+## 2026-12-04 - Licence bridge: flow block → Requirement/Accepted on the agent-run path, request parser, catalogue validation
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/licence_flow_bridge.go`** (new): `resolveProjectLicence` reads the project's effective `licence` block through `flow.Resolve` (preset → file → policy, in that order) and maps it to a `*licence.Requirement` / `licence.Accepted`; `licenceFromFlowSettings` is the pure mapping (empty block = no-op; empty accepted set = no accepted-set filter, not deny-all; single ids canonicalised via `ParseExpression`, SPDX expressions kept whole); `stepLicence(run, pr)` is the entry point from the agent-run path; `combineLicence` deep-copies the project requirement and intersects the run's stored constraint with it (`required` union via `mergeStringLists`, `accepted` intersection via `intersectLicenceIDs` which fails closed on non-array input, `deny_use` union, `unknown` via `stricterUnknown` rank `stop=0 < ask=1 < allow-this-request=2`).
+- **`P2P-AI-Gateways/Go/internal/gateway/agent_runs_exec.go`** (modified): `execAgentRun` now calls `g.stepLicence(run, stepPr)` after `agentAccess` and before `loggedAgentComplete`/`completeOnceEngine`; on a `licence_unsatisfied` error the run is stopped with `licence_err.code` (503) rather than silently continuing. The run's `Licence` field (`agentRun.Licence`, `any`, `json:"licence,omitempty"`) holds a validated `Map` parsed once at start, so a key cannot widen the constraint mid-run.
+- **`P2P-AI-Gateways/Go/internal/gateway/licence_request.go`** (new): `parseLicenceConstraint(v any)` — strict key allow-list (`required`, `required_licences`, `accepted`, `deny_use`, `unknown`, `on_unresolved`, `redistribute`), caps (`maxLicenceList=32`), canonicalisation via `ParseExpression`, matching the flow-bridge semantics exactly.
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog.go`** (modified): the catalogue `Licence` field is exposed and `validateCatalogueLicence` rejects unknown ids/flags/expressions at index time, so a model descriptor cannot carry a licence outside the registry.
+- **`P2P-AI-Gateways/Go/internal/gateway/licence_request.go`, `licence_request_test.go`, `licence_combine_test.go`, `licence_flow_bridge_test.go`** (new): request parser (9 cases incl. 33-entry cap and 400 status), combine semantics (7 cases), and 8 flow-bridge tests including the flags-only and empty-accepted cases.
+- **`P2P-AI-Clients/Go/cmd/p2pai/main.go`** (modified): `--licence` (repeatable), `--licence-any ID1,ID2` (OR expression), `--licence-required` (repeatable), `--licence-deny-use` (repeatable), `--licence-unknown {stop|ask|allow-this-request}`, `--explain-licences` (plain-language mirror, offline, then exit without sending a request). `licenceFlagMap` merges `--licence` and `--licence-any` into the accepted list; `licenceInfoMirror` holds all 17 ids with SPDX + flags + one plain sentence.
+- **`docs/commands/p2pai.md`** (modified): the `chat` row lists every licence flag with its semantics.
+- **`docs/features/licence-routing.md`** (modified): status updated (bridge, agent-run wiring, request parser, catalogue validation, CLI built in `7be8c74b`); §5 rewritten as a full flag table; TODO for a CI check that the client mirror and the gateway registry stay in sync.
+- **`docs/CHANGELOG.md`** (modified): this entry.
+
+### Changed
+- No existing behaviour changed for callers that do not set a licence: `stepLicence` returns `(nil, Accepted{}, nil)` when the project has no block and `parseLicenceConstraint(nil)` returns `(nil, nil, nil)`, so the lane selector is untouched.
+
+### Security notes
+- **Standards applied:** NIST SP 800-218 PS.3 (validated, enumerated inputs), SP 800-53 AC-3/AC-6 (deny by default, least privilege; narrow-only), CM-7 (configuration change control), AU-12 (safe diagnostics); OWASP ASVS V5.1/V5.3; CWE-20, CWE-863 (missing authorization), CWE-116, CWE-15, CWE-770.
+- **Key properties:** a request can only narrow — the combine step unions required and deny_use but intersects accepted and never loosens `unknown` past `allow-this-request` (rank `stop=0 < ask=1 < allow-this-request=2`); a non-array accepted list or an unparseable run constraint fails closed to the project pair; `intersectLicenceIDs` returns the base when the request side is absent rather than an empty set; `stricterUnknown` treats a missing/unknown value as `stop` (rank 0) so a malformed value can never be silently permissive.
+- **Dependencies & CVE status:** no new Go module dependency was added by this change. No live SCA/CVE scan was run on this machine (`govulncheck`, `osv-scanner` and `trivy` are not installed); run `govulncheck -scan symbol ./...` on a host with Go 1.27.4 to verify the gateway module.
+- **Docs updated:** `docs/CHANGELOG.md`, `docs/features/licence-routing.md`, `docs/commands/p2pai.md`, `docs/SECURITY-LOG.md`.
+- **Verify with:** `cd P2P-AI-Gateways/Go && go build ./... && go vet ./internal/flow/ ./internal/licence/ && go test ./internal/flow/ ./internal/licence/ ./internal/gateway/ -count=1`; `cd P2P-AI-Clients/Go && go build ./... && go test ./...`.
+
+## 2026-12-04 - Flow file `licence` block: fixed-key, registry-validated schema with narrow-only policy
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/flow/schema.go`**: a `Licence *LicenceSettings` field on `Flow` (json/yaml/toml tag `licence`), the `LicenceSettings` struct (`Required`, `Accepted`, `Unknown`, `DenyUse`, `OnUnresolved`), the `LicenceAsk`/`LicenceStop`/`LicenceAllowThisRequest` constants, a `parseLicence` function that checks the fixed key set and validates every value against the `internal/licence` registry (17 ids, 11 flags, 3 uses), and `"licence"` added to `topKeys` and wired into `fromTree` after the `windows` block. Any unknown key, unrecognised flag, unresolvable SPDX id, or out-of-range `unknown`/`on_unresolved` value is a `flow_invalid` at parse time.
+- **`P2P-AI-Gateways/Go/internal/flow/policy.go`**: a `Licence *LicenceSettings` field on `Policy` (the owner's ceiling), `"licence"` added to the `src` key list so the source of the effective value is recorded, and an `applyPolicy` branch that enforces the narrow-only rule: the flow's `required` and `accepted` lists must be subsets of the ceiling's; its `unknown`/`on_unresolved` value must not be more permissive than the ceiling's; its `deny_use` must be a superset of the ceiling's. Fields the flow left empty are filled from the ceiling (the owner's own values, so the fill can never widen the flow). `Resolve` merges the file's licence block key by key into the preset's before the policy check.
+- **`P2P-AI-Gateways/Go/internal/flow/presets.go`**: `Flow.CloneLicenceSettings()` (a deep copy of the three lists plus the two strings) and its call in `Clone()` so a preset's licence block is never shared with its callers.
+- **`P2P-AI-Gateways/Go/internal/licence/licence.go`**: two new accessors: `Flags()` (the union of every registry entry's flag set, sorted — the 11 flag names) and `Uses()` (the three use names the accepted set is checked against: `train`, `redistribute`, `copy-outputs`).
+- **`P2P-AI-Gateways/Go/internal/flow/licence_test.go`**: `TestLicenceBlockParse` (10 cases: valid full block, empty block, unknown key, non-mapping, unknown flag, wrong-type required, unknown accepted id, expression with unknown id, out-of-range `unknown`, out-of-range `deny_use`), `TestLicencePolicyNarrow` (within-ceiling, widening accepted, flag outside ceiling, more-permissive unknown, equal unknown, dropping a deny_use, nil ceiling), `TestLicenceBlockRoundTrip` (YAML/JSON/TOML round-trip through `Convert` with a populated licence block).
+
+### Changed
+- No existing behaviour changed. The `licence` key is new to the flow schema; files that do not name it parse identically to before (the field is `omitempty` and nil by default).
+
+### Security notes
+- **Standards applied:** NIST SP 800-218 PS.3 (validated, enumerated inputs), SP 800-53 AC-3/AC-4/AC-6/CM-7 (deny by default, least privilege, configuration change control, narrow-only), AU-12 (safe diagnostics), OWASP ASVS V5.1/V5.3, CWE-15, CWE-20, CWE-863, CWE-116.
+- **Dependencies & CVE status:** no new Go module dependency was added by this change. No live SCA/CVE scan was run on this machine (`govulncheck`, `osv-scanner` and `trivy` are not installed); run `govulncheck -scan symbol ./...` on a host with Go 1.27.4 to verify the gateway module.
+- **Docs updated:** `docs/SECURITY-LOG.md` (new entry at top), this CHANGELOG entry.
+- **Verify with:** `cd P2P-AI-Gateways/Go && go build ./... && go vet ./internal/flow/ ./internal/licence/ && go test ./internal/flow/ ./internal/licence/ -count=1`.
+
+## 2026-12-04 - Ollama install from the desktop app: pinned release installers, hash checked before they run, Setup page panel
+
+### Added
+- **`P2P-AI-Desktop/core/src/ollama.rs`** (new module, no new crate): downloads one of Ollama's own release
+  installers — `install.ps1` on Windows, `install.sh` on Linux, version 0.40.21 — from the URL in a compiled-in
+  lock, checks its SHA-256 against the pinned value **before the file is created**, reads through a 4 MiB cap
+  with a 120 s limit and at most 3 redirects (GitHub's release URLs 302 to a signed asset URL), runs the
+  installer as a fixed program with a fixed argument list (`powershell.exe -NoProfile -NonInteractive
+  -ExecutionPolicy Bypass -File <installer>` on Windows, `pkexec sh <installer>` on Linux, the OS's own
+  polkit prompt for the password, stdin closed), then polls `/api/version` for up to 15 s and returns one plain
+  sentence. A mismatch or an oversized answer deletes the temp folder and fails the install; the folder is
+  removed on every exit path. macOS and any other system get `https://ollama.com/download` as a text answer
+  (the Setup page links to it) instead of an automatic install.
+- **`P2P-AI-Desktop/core/tests/ollama.rs`** (new, 7 tests): the real lock parses into two entries, every entry
+  is a release asset whose tag matches the version, every field shape is enforced (name, version, bare file
+  name with no path or drive letter, 64 lowercase hex, https-only plain host — a raw `192.0.2.1` host is
+  refused), a realistic broken lock is refused, CRLF parses, `entry_for` answers by OS name and refuses
+  everything else, and the digest check is exact.
+- **`P2P-AI-Desktop/app/src/pages/Setup.tsx`**: an **Ollama** panel above the settings — the state from Rust
+  only (installed/version, or Not installed with whether the app can install for this OS), an **Install Ollama**
+  button behind an in-app confirmation card that says the app downloads Ollama's own installer, checks its
+  SHA-256 and runs it and that this computer is not sandboxed, a **Check again** button, and — for macOS or a
+  system without a lock entry — a plain **Download Ollama instead** link to the fixed official page. The
+  Rust command takes no input from the webview, so no URL, path or argument can be supplied from the page.
+- **`P2P-AI-Desktop/app/src/ipc.ts`**: `checkHost()` (the Docker/engine/Ollama line's second source, added
+  because the Setup page needed it) and the existing `ollamaStatus`/`ollamaInstall` wrappers kept.
+- **`P2P-AI-Desktop/core/src/lib.rs`**: the module is named in the crate header.
+- **Docs**: `docs/features/desktop-ollama-install.md` (overview, flow, controls table, usage, dependencies,
+  limitations, troubleshooting), `docs/files/ollama-installer-lock.md` (the lock format, both entries, where
+  each hash came from, how to change one, risks, test evidence), and `docs/README.md` links.
+
+### Verification
+- `cargo test` in `P2P-AI-Desktop/core`: **156 passed, 0 failed, 13 ignored** (the 86 lib tests plus the
+  integration binaries, including the new 7 `ollama` tests); `cargo build --release` clean.
+- `npm run check` (tsc --noEmit) clean; `npm run build` (tsc && vite build) succeeds; `npm test` 25/25.
+- Not performed here: a real download and install of Ollama (this change has no Windows PC run of the
+  installer); no live advisory scan — see the Security Notes and `docs/SECURITY-LOG.md`.
+- The build-generated `P2P-AI-Desktop/app/src-tauri/gen/schemas/windows-schema.json` is included here; it is
+  `tauri_build`'s output for the Windows target and is semantically identical to the checked-in
+  `desktop-schema.json`/`linux-schema.json` (same 11 definitions, no differing key; byte-identical after
+  newline normalisation), so it produces no schema diff. It is the file the earlier entry on this date calls
+  "Added"; that commit left it untracked.
+
+## 2026-12-04 - Audit fixes: Go 1.27.4 toolchain pin (node), ed25519-dalek v3 (node) and the generated Windows Tauri schema
+
+### Fixed
+- **`P2P-AI-Nodes/Go/go.mod`:** added `toolchain go1.27.4`. The node was audited with go1.27.3 and govulncheck reported **GO-2026-6859** (net/http MaxBytesReader header race, fixed in go1.27.4) found through the proxy/HTTP client paths. The pin makes every build, test and scan run on the fixed standard library. Verified with go1.27.4: build clean, vet clean, all 8 `internal/...` test packages pass, `govulncheck -scan symbol ./...` reports no vulnerabilities.
+- **`P2P-AI-Nodes/Rust/Cargo.toml` / `Cargo.lock`:** `ed25519-dalek` bumped from `2` to `3`, which transitively replaced `curve25519-dalek 4.1.3` (RUSTSEC-2026-0620, scalar-multiplication bug in the AVX-512 backend, fixed in 5.1.0) with 5.1.0 and `ed25519-dalek 3.0.0`. Verified: `cargo audit` clean (140 crates, no advisories), `cargo build` OK (one pre-existing `fetch_update` deprecation warning in `src/node.rs:1026`, unrelated), `cargo test` 31 passed.
+
+### Added
+- **`P2P-AI-Desktop/app/src-tauri/gen/schemas/windows-schema.json`** — the build's own `tauri_build` output, generated by the existing `build.rs` (not hand-written). It is byte-identical in shape to the checked-in `desktop-schema.json`/`linux-schema.json` (same 117,263 bytes and content, so it produces no schema diff), and it was generated rather than copied so the Windows schema is what the build actually emits.
+
+### Verification
+- Node Go: `GOTOOLCHAIN=go1.27.4 go build ./...`, `go vet ./...`, `go test ./internal/...` all pass; `govulncheck -scan symbol ./...` clean.
+- Node Rust: `cargo audit` clean; `cargo build` OK; `cargo test` 31/31.
+- `P2P-AI-Desktop/app/src-tauri`: builds; `cargo audit` reports the 7 accepted Linux-only warnings already recorded in `docs/SECURITY-LOG.md` (keyring/D-Bus/gtk3 build paths), no vulnerabilities.
+- `P2P-AI-Gateways/Go`: builds and tests pass on go1.27.4; govulncheck clean.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: **603 tests, 148 failures + 20 errors, 11 skipped** — identical on clean `main` (same counts), so these are pre-existing environmental failures, not regressions from this change. (They cluster around `fed-setup`/`reach-keygen` helper output and two desktop/universal option tests.)
+- **`P2P-AI-Private-main.zip` in the repo root** is a pre-existing tracked upload (commit `bcbec64c`) of `P2P-AI-Private-main/` that is otherwise not tracked as a folder. It is a 136-entry zip; this change does not add or remove it.
+
+## 2026-12-04 - Gateway plan journal (durable leases across a restart)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/plan_sign.go`: `PLAN_JOURNAL_FILE`** — an append-only
+  record of every plan the gateway signs. One JSONL line per plan (plan id, session id, model
+  name + digest, peer ids, issue/expiry, nonce hex; no key material) is fsynced **before** the
+  plan is returned, so a plan is never reported issued unless its record is durable. At start the
+  gateway re-loads the file, so `Live(now)` still reports the live leases after a crash (the
+  gateway-side half of the worker's `PlanLedger`). Fail closed: a corrupt or malformed journal
+  stops the start (`NIST AU-12`); a symlinked path is refused (`CWE-59`, `CWE-22`); the file is
+  created `0600` when missing (`CWE-377`); and a journal without a plan key is refused at
+  config. The admin UI config schema gained `PLAN_JOURNAL_FILE`.
+- **Tests** (`TestPlanJournal*`): a record is appended after each sign and survives a reload;
+  live leases are reported and none are live after expiry; a corrupt file fails closed; a
+  journal without a key is refused; and journaling is off when `PLAN_JOURNAL_FILE` is unset.
+- **Docs**: `docs/features/gateway-plan-signing.md` gains section 6a (the journal) and a
+  troubleshooting row; `docs/MASTER-TODO.md` §10 and `NEXT_TODO.md` P3.2 mark the journal and
+  lease-tracking item as built (the scheduler wiring and KMS/HSM for the plan key remain open).
+
+### Verification
+`go build ./...` and `go test ./internal/gateway/` pass on the Go gateway (the full package
+suite, including `TestConfigSchemaMatchesConfig` and the four new `TestPlanJournal*` tests);
+the nodes and clients Go modules build clean.
+
+## 2026-12-03 - Pass 5: Deep-research brainstorm for P2P-AI (runtime math, Auto, NEXUS routing, auto-clustering, repo split, sync, private frontend)
+
+### Added
+- **[brainstorm/12-license-selection-and-routing.md](brainstorm/12-license-selection-and-routing.md)**: licence selection, detection and routing (D29, D30). The end user accepts licences as checkboxes per project and per request (a request may narrow, never widen); the network detects a model's licence from its signed descriptor, NEXUS component record or weight metadata, keeping the whole SPDX expression as evidence and answering `unknown` (ask, never guess) when it cannot; a request is refused or escalated — `licence_denied`, `licence_conflict`, `licence_unknown`, `no_licence_compatible` — when a model's flags conflict with the project's, and never silently falls back to an incompatible model. The built-in conflict rule mirrors nexus-engine's `UNX-SR-22` export gate. D29/D30 reuse the 17-licence / 11-flag vocabulary from `/d/Github/nexus-engine/registry/unx-license-flags.json` and the `routing_profile` schema from ADR-045; `p2p.model_engine` keeps its exact contract (`any` | `nexus-proxy` | `ollama`, `400 invalid_request` otherwise).
+- **[brainstorm/Brainstormed.md](brainstorm/Brainstormed.md)**: a living idea notebook in the style of nexus-engine's `Brainstormed.md`.
+  - Contents: north star, evidence labels, ideas D1-D30, EV-1 to EV-4 (evolve and learn the control plane, proposals only) and an experiment queue.
+  - It links pages 01-12, `calculations.md` and `research-sources.md`.
+  - Nothing on these pages is built. Every page says what exists, cites the code it would change, and ends with its security table and experiments.
+- **The deep-dive pages:**
+  - [01](brainstorm/01-runtime-math-and-throughput.md) Runtime math (RT-1 to RT-8).
+  - [02](brainstorm/02-auto-benchmark-and-recommendation.md) Auto benchmark and the UMD.
+  - [03](brainstorm/03-mid-prompt-and-long-horizon-agents.md) Mid-prompt and long-horizon agents (MP-1 to MP-6).
+  - [04](brainstorm/04-nexus-integration-and-engine-routing.md) NEXUS integration (NX-1 to NX-6).
+  - [05](brainstorm/05-auto-clustering.md) Auto-clustering.
+  - [06](brainstorm/06-repo-split-private-master.md) The repo split and P2P-AI-Private (RS-0 to RS-7).
+  - [07](brainstorm/07-tool-only-nodes-and-sync.md) Tool-only nodes and the sync fabric (TN-1 to TN-3).
+  - [08](brainstorm/08-private-frontend-and-routing-studio.md) The private frontend and routing studio.
+- **`scripts/capacity_model.py`** ([command page](commands/capacity-model.md)): an offline, stdlib-only calculator that generates [brainstorm/calculations.md](brainstorm/calculations.md).
+  - It covers KV per token, the decode roofline, slots on one copy, model fit by format, the Auto score, tier ladders, pipeline balance, k-of-n voting, Erlang C, Strassen, golden-section and speculative decoding.
+  - `scripts/test_capacity_model.py` has 27 tests, including a check that the generated page is current.
+  - Archived run: `HistoryTest/runs/2026-12-03_222809Z_docs_ddb6783` (27/0, cloud container).
+- **Proposed ADR-040 to ADR-047** in [DECISIONS.md](DECISIONS.md) (all Proposed, none accepted):
+  - 040 Auto/UMD; 041 NEXUS engine classes and routing; 042 auto-clustering;
+  - 043 repo split and admin scopes; 044 tool-only orchestrators and sync; 045 routing profiles;
+  - 046 licence selection and detection; 047 licence-based request routing.
+- **Root [`CREDITS.md`](../CREDITS.md)**, with a pointer in `NOTICE`.
+  - It credits FocusQueue as inspiration only: no licence is published, so no code was copied.
+  - It also credits google-research repos (ERA, paper-orchestra, OO-Harness and others), NEXUS Engine and the papers used.
+
+### Added (handoff)
+- [HANDOFF.md](HANDOFF.md): a session handoff page with the in-flight state, the ordered "Open next" list and prompts for new sessions in P2P-AI and P2P-AI-Private. Rule 0 in `AI_INSTRUCTIONS.md` points every session to it.
+
+### Corrected
+- [brainstorm/06](brainstorm/06-repo-split-private-master.md), ADR-043 and both TODO lists now record that P2P-AI-Private **already exists**. It holds ADR-032 phase 3 (P2P-AI-Private #1, 2026-11-21), as the maintainer confirmed on 2026-12-03. The first draft said it did not exist, because the sandbox's GitHub integration cannot see the repository (HTTP 403). RS-2 is now "add `cmd/master-gateway` and the admin frontend to the existing repository".
+
+### Findings (audit, for later code changes)
+- **KV size estimate.** The gateway's fixed KV rule of thumb is between 0.63x and 4.91x the architecture-exact value at 32k context, depending on the model. Brainstorm RT-2 proposes node-reported `kv_bytes_per_token`.
+- **Setup profiles.** Every `deploy/volunteer/setup.sh` profile uses `OLLAMA_NUM_PARALLEL=2` regardless of the device. The roofline suggests a measured per-device slot count (RT-1); this must be measured first.
+- **Clusters.** `Registry.assign` maps nodes to static clusters, and no cluster is ever created automatically (ADR-042 proposal).
+
+## 2026-12-03 - Pass 4: Gateway tool loops on NEXUS nodes & real PC token-savings measurement (ADR-038 Phase E2)
+
+### Added
+- **Real `prompt_eval_count` propagation (`P2P-AI-Nodes/Go/internal/node/executor.go`, `P2P-AI-Gateways/Go/internal/gateway/node_attach.go`)**: Go nodes now forward bounded whole-integer `prompt_eval_count` (`[0, 1e9]`, `CWE-20`) from Ollama / `nexus-proxy` in their `completed` events; gateway `chatChunk` adopts valid positive counts (`[1, 1e9]`) so agent/chat tool metering reflects real NEXUS ToolCard + Data Airlock prompt tokens (fallback estimate also includes serialized `tools` bytes).
+- **Tool-loop `model_engine` selection & automatic `nexus-proxy` cluster preference (`P2P-AI-Gateways/Go/internal/gateway/{server.go,agent_runs.go,agent_runs_api.go,agent_runs_exec.go,chat_tools.go}`)**:
+  - Optional `model_engine` (`"any"` default, `"nexus-proxy"`, `"ollama"`; `400 invalid_request` otherwise) on `/v1/agents/runs` and `/v1/chat/completions` (`p2p.model_engine`).
+  - Automatic cluster-tier `nexus-proxy` preference (`preferNexusInCluster`) for tool-bearing runs (`len(tools) > 0`) strictly after `NIST AC-4` trust and origin filtering; run views, `inference.completed` events, and `p2p` responses report `served_model_engine` (`"nexus-proxy"`, `"ollama"`, or `"mixed"`, never node names — `CWE-200`).
+  - Added `P2P-AI-Gateways/Go/internal/gateway/nexus_tool_loop_test.go`, `scripts/measure_nexus_tool_savings.py`, and [features/nexus-tool-loop.md](features/nexus-tool-loop.md).
+- **Real PC token-savings measurement (`HistoryTest/runs/2026-12-03_092240Z_nexus-tool-savings_960f50e`)**: On live local Ollama fronted by release `nexus-proxy --profile p2p-ai` (`v0.1.0`, 14 `fs-workspace` tools + ~6 KiB `read_file` tool result), Step 2 prompt tokens dropped by **81.19%** (`3,322` -> `625`) on `llama3.2:1b` (**51.77%** 2-step net reduction) and **66.14%** (`4,841` -> `1,639`) on `qwen2.5:3b` (**47.34%** 2-step net reduction). Full gateway tests (`2026-12-03_091854Z_gateway-go_960f50e`) and node E2 tests (`2026-12-03_092239Z_node-go_960f50e`) passed.
+
+## 2026-12-02 - Pass 3: `NEXT_TODO.md`, `MASTER-TODO.md`, and C++ `M0`–`M8` reconciliation + Windows Go archived verification
+
+### Changed
+- **Full `NEXT_TODO.md` reconciliation (`218` -> `27` genuinely open items)**: Marked completed/verified items `[x]` with `docs/MASTER-TODO.md` and `HistoryTest/runs/` evidence, marked retired non-Go gateway (`Python`/`TS`/`Rust`), `NodeBridge`, 4×5 matrix, Python Node Manager, and deprecated Compose items `[x]` as superseded under `ADR-025`, `ADR-027`, `ADR-031`, and `ADR-034`, and rewrote `G0`–`G9` status lines for the Go-only gateway architecture (closing `docs/MASTER-TODO.md:281`). Kept multi-host LAN S2, real AMD/Intel/Apple GPU hardware runs, 24 h soak, CI Docker minutes block, and paused releases honestly open.
+- **Refreshed `docs/MASTER-TODO.md` and `P2P-AI-Distributed/CPP/docs/ROADMAP.md` (`M0`–`M8`)**: Updated `"Where we are"` to `2026-12-02` aligned with active Claude tracks `ADR-038` (`E4`–`E10`) and `ADR-039` (`M1c`–`M12`), annotated `M0` Done, `M1` single-host 2-GPU Vulkan verified (`2026-11-23_110642Z_sharded_c685296`) with two-machine LAN S2 open, `M2`–`M6` open, and `M7`–`M8` superseded into Go Gateway + `P2P-AI-Desktop` + `p2p-accounts` + Federation Hub.
+- **Archived Windows Go verification runs (`HistoryTest/runs/`)**: `2026-12-02_204138Z_gateway_38466eb` (`P2P-AI-Gateways/Go` `5/5` packages PASS) and `2026-12-02_204606Z_node-go_38466eb` (`P2P-AI-Nodes/Go` `6/8` packages PASS; 5 Windows AppContainer isolation tests exited `0xC0000142` in non-interactive subshell vs. interactive desktop pass `2026-12-02_033436Z_node-go_3452118`).
+
+## 2026-12-02 - Public Vercel documentation website Pass 2 (`site/`) & `M#` roadmap reconciliation
+
+### Added
+- 4 new dual-engine Three.js Visual Lab topics (8 new 3D scenes across `site/assets/lab/scenes/` and `site/assets/lab/scenes-gemini/` -> 10 topics / 20 scenes total): `multi-upstream-dev-orchestrator`, `ed25519-federation-hub-mesh`, `hermes-mcp-and-workspace-sync`, and `nexus-parity-and-dual-router`, with live Structural ↔ Gemini 3D switcher in `site/assets/lab/boot.js`.
+- 2 new full-stack Learn guides (`multi-upstream-and-dev-orchestrators.page`, `accounts-federation-and-reputation.page`), 2 interactive follow-along Tutorials (`multi-upstream-node-and-slots.page`, `federation-accounts-and-nexus-parity.page`), 1 standalone zero-mock loopback web app (`site/examples/apps/accounts-and-federation/` inspecting Gateway `:8080`, Accounts `:8081`, and Federation `:8082`), and `site/content/benchmarks/sharded-vulkan-and-soak.page` (verified RX 7900 XT + RX 580 Vulkan sharded splits, chaos failover latencies, and invalidated 24 h soak accounting).
+- Inline expandable `<details class="fold">` run-detail cards in `site/assets/history-explorer.js` and `site/tools/lib/test-history.mjs` exposing scrubbed `RUN.md` scope, results, duration, command, invalidation note, and artifact filenames across all 1,546 archived `HistoryTest` runs.
+- `site/content/roadmap/milestones-and-m-variants.page` + extended `site/tools/lib/roadmap.mjs` tracking `ADR-039` (`M0`–`M12`), `ADR-038` (`E0a`–`E10`), `ADR-032`/`ADR-037` (`M1`–`M7`, Phases 1–6), `P2P-AI-Distributed/CPP` (`M0`–`M8` + `TODO.md`), `NEXT_TODO.md` (`P0`–`P4` + `G0`–`G9`), and `docs/MASTER-TODO.md`.
+
+### Changed
+- Reconciled stale/superseded roadmap items honestly: marked completed C++ sharded KV-cache session slots and real-GGUF stage loading in `P2P-AI-Distributed/CPP/docs/TODO.md` citing 2026-11-23 Vulkan runs; updated `docs/features/multi-upstream-dev-orchestrators-plan.md` status/evidence for shipped `M0`, `M1a`, and `M1b`; marked retired Python/TS/Rust gateway and NodeBridge items in `NEXT_TODO.md` and `docs/MASTER-TODO.md` as superseded by `ADR-031` (2026-11-17).
+
+## 2026-12-02 - Public Vercel documentation website (`site/`)
+
+### Added
+- `site/` static public documentation website built on the NEXUS Engine site generator architecture and populated from the P2P-AI codebase (`site/tools/build.mjs`, `site/tools/check.mjs`, `site/tools/serve.mjs`, `site/vercel.json`, `site/.vercelignore`, `site/README.md`).
+- Full-stack architecture, P2P protocol & NAT traversal, C++20 distributed sharded runtime math, multi-language parity & Hermes, security & isolation, and configuration guides under `site/content/learn/`.
+- Dual-engine Three.js Visual Lab (`site/assets/lab/boot.js`, `site/assets/lab/scenes/*.js`, `site/assets/lab/scenes-gemini/*.js`) with 6 interactive 3D scenes (`mandatory-p2p-inference`, `distributed-tensor-pipeline`, `stun-nat-hole-punching`, `drafts-node-consensus`, `segmented-docker-sandbox`, `tandemforge-quorum-scheduler`) and a live switcher between the Structural Visualizer and Gemini 3D Packet & Math Simulation engines.
+- Interactive follow-along tutorials (`site/content/tutorials/`) and 2 zero-mock standalone runnable web apps (`site/examples/apps/p2p-web-chat/`, `site/examples/apps/peer-mesh-console/`) calling a local loopback Go gateway (`:8080`).
+- Live Go HTTP API extractor (`site/tools/lib/api.mjs`, 228 deduplicated routes across `gateway`, `accounts`, and `federation`), environment variable scanner (`site/tools/lib/envscan.mjs`, 703 names, never values), `Benchmarks` tab (`site/content/benchmarks/`, TandemForge & perf `HistoryTest` runs with honest invalidation badges), `TestHistory` interactive explorer (`site/content/test-history/`, `site/assets/history-explorer.js`, all 1,546 `HistoryTest` runs across 230 areas), 378 allow-listed reference docs (`site/tools/lib/docs.mjs`), and Roadmap dashboard (`site/content/roadmap/`).
+
+## 2026-12-02 - NEXUS Engine parity gate and pass list (ADR-038 phase E3)
+
+### Added
+- `scripts/nexus_parity_gate.py` (`run`, `check`, `add`): compares a NEXUS Engine native runtime with Ollama on one
+  model (six greedy prompts with known answers, 32 tokens, plus one tool call) and keeps the pass list
+  ([features/nexus-parity-gate.md](features/nexus-parity-gate.md), [commands/nexus-parity-gate.md](commands/nexus-parity-gate.md)).
+- `deploy/nexus/parity-pass-list.json`, empty: no model has passed yet ([files/nexus-parity-pass-list.md](files/nexus-parity-pass-list.md)).
+  Shared test vectors in `scripts/testdata/nexus-parity/`.
+- Go node: config key `nexus_parity_list`; while Nexus is in use, capability `nexus.parity_models[{model, digest}]`.
+- Go gateway: `GATEWAY_NEXUS_PARITY_LIST_FILE`; a node's parity claim counts only when the gateway's list confirms
+  it; confirmed models appear per node as `nexus_parity_models` in `GET /v1/status`. Routing does not use it yet (E5).
+
+### Changed
+- Go node: the `model_engine nexus-runtime` refusal now names the missing native backend (ADR-038 E4) instead of the
+  parity gate.
+
 ## 2026-12-02 - Volunteer node serves more gateways from join files (ADR-039 phase M1c, EXPERIMENTAL)
 
 ### Added

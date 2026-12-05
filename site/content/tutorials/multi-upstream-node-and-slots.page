@@ -1,0 +1,132 @@
+---
+title: Multi-Upstream Go Node & Slot Arbitration
+description: Configure one Go node to serve multiple gateways under ADR-039 M1a/M1b (main-first vs. parallel weighted round-robin, reserve_for_main, per-upstream keys/pins, AllowLoad model guard), run the Go race test suite, and inspect live node capacity on loopback.
+group: Operations, C++ & Agents
+order: 40
+---
+# Multi-Upstream Go Node &amp; Slot Arbitration
+
+Learn how to configure a single P2P-AI Go node (`P2P-AI-Nodes/Go`) to serve multiple independent gateways safely under **ADR-039 `M1a`/`M1b`** — enforcing one global `max_concurrent_jobs` ceiling, isolated per-upstream Ed25519 keys and work folders, `main-first` vs. `parallel` slot arbitration, and standby model-load protection.
+
+:::plain In plain English
+Instead of running two separate node binaries that fight over your GPU and evict each other's Ollama models, ADR-039 `M1a`/`M1b` lets **one Go node process** dial a main gateway plus up to 7 additional gateways or Dev-Orchestrators. Your main gateway always gets priority (and reserved slots), while secondary upstreams safely share idle capacity from bounded queues.
+:::
+
+::::step Configure `node.json` with `main-first` and an isolated secondary upstream
+Create or update your Go node configuration file (`node.json`, owner-only `0600`) with a secondary entry in `upstreams[]`. Keep `separate_node_keys: true` (default) so each upstream sees a distinct Ed25519 node identity and pin each gateway's TLS leaf certificate:
+
+:::tabs
+```json title="node.json (main-first default)"
+{
+  "gateway_url": "https://main-gateway.example:8443",
+  "gateway_id": "gw-main",
+  "gateway_public_key_hex": "<64-hex main gateway command pubkey>",
+  "enroll_token_file": "/run/secrets/main-enroll.token",
+  "max_concurrent_jobs": 4,
+  "upstream_mode": "main-first",
+  "max_upstreams": 4,
+  "queue_depth": 2,
+  "queue_wait_s": 20,
+  "main_idle_s": 30,
+  "reserve_for_main": 1,
+  "help_dev_orchestrators": "off",
+  "separate_node_keys": true,
+  "upstreams": [
+    {
+      "name": "gw2",
+      "kind": "gateway",
+      "gateway_url": "https://gateway-2.example:8443",
+      "gateway_id": "gw-2",
+      "gateway_public_key_hex": "<64-hex second gateway command pubkey>",
+      "enroll_token_file": "/run/secrets/gw2-enroll.token",
+      "tls": { "pin_sha256": "<sha256 leaf pin of gateway-2>" },
+      "weight": 1,
+      "mode": "PUBLIC"
+    }
+  ]
+}
+```
+
+```json title="node.json (parallel weighted round-robin)"
+{
+  "max_concurrent_jobs": 4,
+  "upstream_mode": "parallel",
+  "main_weight": 2,
+  "queue_depth": 2,
+  "queue_wait_s": 20,
+  "upstreams": [
+    {
+      "name": "gw2",
+      "kind": "gateway",
+      "gateway_url": "https://gateway-2.example:8443",
+      "gateway_id": "gw-2",
+      "gateway_public_key_hex": "<64-hex pubkey>",
+      "enroll_token_file": "/run/secrets/gw2-enroll.token",
+      "tls": { "pin_sha256": "<sha256 leaf pin>" },
+      "weight": 1,
+      "mode": "TRUSTED"
+    }
+  ]
+}
+```
+:::
+
+Notice the hard safety defaults checked by `validateUpstreamPolicy`:
+- Listing the same `gateway_id` or `gateway_url` twice aborts startup (`CWE-770`).
+- Adding an entry with `"kind": "dev-orchestrator"` fails closed unless `"help_dev_orchestrators"` is explicitly `"ask"` or `"auto"` (`NIST AC-6`).
+- Extra upstream work copies live outside the main root at `<workspace_root>.upstreams/<name>` (`CWE-22`).
+::::
+
+::::step Run the real Go multi-upstream scheduler &amp; isolation race tests
+Verify `main-first` reservation, `parallel` weighted round-robin (`ceil(cap * w / sum(w))`), `AllowLoad` standby model-load refusal, executor key separation (`<name>\x1f<job_id>`), and two live mock gateways simultaneously with Go's race detector:
+
+:::tabs
+```sh title="Bash / Linux / macOS"
+cd P2P-AI-Nodes/Go
+go test ./internal/node \
+  -run 'Sched|ValidateUpstream|Upstream|ExecKeys|ExecutorKeeps|TwoUpstreams|RunServes|MainFirstStandby' \
+  -race -count=3 -v
+go vet ./...
+```
+
+```ps1 title="PowerShell (Windows)"
+Set-Location P2P-AI-Nodes/Go
+go test ./internal/node `
+  -run 'Sched|ValidateUpstream|Upstream|ExecKeys|ExecutorKeeps|TwoUpstreams|RunServes|MainFirstStandby' `
+  -race -count=3 -v
+go vet ./...
+```
+:::
+
+Expected outcome: **63/63 tests pass** with zero race warnings (matching archived cloud run `2026-12-02_005232Z_node-go_75c3a9e`).
+::::
+
+::::step Inspect attached node capacity and scheduler placement on loopback
+Once your local Go gateway (`http://127.0.0.1:8080`) has attached nodes, inspect live node state via `GET /v1/status` and dry-run placement scoring via `POST /v1/admin/scheduler/explain`:
+
+```live GET gateway /v1/status token
+```
+
+```live POST gateway /v1/admin/scheduler/explain token
+{
+  "model": "llama3.2:1b",
+  "context_tokens": 8192,
+  "trust": "public"
+}
+```
+::::
+
+::::step Verify ADR-039 M0 signed advert vectors (`role`, `open_slots`, `offers.sandbox_os`)
+Verify that the decentralized protocol reference verifier and Go gateway accept the ADR-039 `M0` advert fields (`role: "dev-orchestrator"`, `open_slots`, `offers.sandbox_os`) and reject malformed shapes:
+
+```sh title="Run ADR-039 M0 protocol & gateway advert checks"
+cd decentralized/protocol && npm test
+cd ../../P2P-AI-Gateways/Go && go test ./internal/gateway -run 'Advert|Discovery' -v
+```
+::::
+
+:::secure Never share enrollment tokens or node keys across upstreams
+Each upstream entry in `upstreams[]` must point to its own `0600` `enroll_token_file` and pin that gateway's TLS leaf (`tls.pin_sha256`). Keeping `separate_node_keys: true` prevents independent gateway operators from correlating your compute activity (`CWE-359`, `NIST AC-21`).
+:::
+
+Next: [Federation Hub, Universal Accounts &amp; NEXUS Parity Gate](federation-accounts-and-nexus-parity.html) · Deep dive: [Multi-Upstream Nodes, Dev-Orchestrators &amp; Dual Routing](../learn/multi-upstream-and-dev-orchestrators.html).

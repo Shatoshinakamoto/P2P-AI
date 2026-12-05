@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspaces, Drafts, Agent Runs &amp; Sandboxes · P2P-AI</title>
+<meta name="description" content="Walk through P2P-AI&#39;s file-aware agent workflow — create a project, branch an atomic draft, sync to an isolated node copy, run an agent with human-approved write tools, verify Windows p2p-winbox-codex WFP isolation, and configure Hermes + NEXUS Engine.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Workspaces, Drafts, Agent Runs &amp; Sandboxes">
+<meta property="og:description" content="Walk through P2P-AI&#39;s file-aware agent workflow — create a project, branch an atomic draft, sync to an isolated node copy, run an agent with human-approved write tools, verify Windows p2p-winbox-codex WFP isolation, and configure Hermes + NEXUS Engine.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Getting Started <span class="count">1</span></summary><ul><li><a href="../tutorials/run-segmented-stack.html">Run the Segmented P2P Stack</a></li></ul></details>
+<details class="side-group" open><summary>Web &amp; API Development <span class="count">2</span></summary><ul><li><a href="../tutorials/web-client-hello.html">Build Your First P2P Web Client</a></li><li><a href="../tutorials/streaming-chat-and-models.html">Streaming Chat, Models &amp; Ollama Parity</a></li></ul></details>
+<details class="side-group" open><summary>Operations, C++ &amp; Agents <span class="count">5</span></summary><ul><li><a href="../tutorials/peer-health-and-scheduler-explain.html">Peer Health, Trust Levels &amp; Scheduler Explain</a></li><li><a href="../tutorials/distributed-cpp-and-benchmarks.html">C++20 Distributed Runtime &amp; Benchmarks</a></li><li><a href="../tutorials/workspaces-agents-and-sandbox.html" aria-current="page">Workspaces, Drafts, Agent Runs &amp; Sandboxes</a></li><li><a href="../tutorials/multi-upstream-node-and-slots.html">Multi-Upstream Go Node &amp; Slot Arbitration</a></li><li><a href="../tutorials/federation-accounts-and-nexus-parity.html">Federation Hub, Universal Accounts &amp; NEXUS Parity Gate</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Operations, C++ &amp; Agents</span><span class="sep">/</span><span>Workspaces, Drafts, Agent Runs &amp; Sandboxes</span></p>
+<article class="content prose">
+<h1 id="workspaces-drafts-agent-runs--sandboxes">Workspaces, Drafts, Agent Runs &amp; Sandboxes</h1>
+<p>Beyond stateless chat, the Go Gateway supports persistent <strong>projects</strong>, copy-on-write <strong>drafts</strong> (ADR-035), supervised <strong>Node.js MCP workspace tools</strong>, durable <strong>agent runs</strong> with cryptographic write approvals (<code>arguments_sha256</code>), hardened <strong>Linux/Windows sandboxes</strong>, <strong>Hermes</strong> remote MCP, and optional <strong>NEXUS Engine</strong> acceleration (ADR-038).</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>When an AI agent edits code on your behalf, you want four safety guarantees:</p>
+<ol>
+<li>It works on an isolated <strong>draft</strong> copy — never directly on your <code>main</code> project files.</li>
+<li>Read tools (listing and searching files) run automatically, while <strong>write tools pause and ask for your explicit approval</strong> locked to the SHA-256 hash of the exact proposed change.</li>
+<li>Code execution runs inside a zero-network <strong>Linux container</strong> (<code>p2psandbox</code>) or <strong>Windows WFP-blocked account</strong> (<code>p2p-winbox-codex</code>).</li>
+<li>Every tool output comes back tagged <code>&quot;untrusted&quot;: true</code> so a prompt hidden inside a file cannot hijack gateway permissions.</li>
+</ol>
+</div></aside>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Create a project and branch a copy-on-write Draft<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Enable workspace and agent flags on your Go gateway (<code>GATEWAY_WORKSPACE_SYNC=true</code>, <code>GATEWAY_WORKSPACE_TOOLS=true</code>, <code>GATEWAY_AGENT_RUNS=true</code>), then create a project and open a draft:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;gateway&quot;,&quot;path&quot;:&quot;/v1/projects&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;name\&quot;: \&quot;demo-service\&quot;,\n  \&quot;description\&quot;: \&quot;Isolated P2P-AI agent workspace tutorial\&quot;\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="gateway">http://127.0.0.1:8080</code><input class="live-path" type="text" value="/v1/projects" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">admin / bearer key</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="5">{
+  "name": "demo-service",
+  "description": "Isolated P2P-AI agent workspace tutorial"
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against local service</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your local service answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="tabs" data-tabs>
+<div class="code" data-lang="sh" data-title="Create draft &amp; sync to node copy"><div class="code-title">Create draft &amp; sync to node copy</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Start a draft from main (base_version returned in response)</span>
+DRAFT_ID=$(curl -s -X POST <span class="hljs-string">&quot;http://127.0.0.1:8080/v1/projects/<span class="hljs-variable">$PROJECT_ID</span>/drafts&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$P2P_KEY</span>&quot;</span> \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;label&quot;:&quot;add unit tests&quot;}&#x27;</span> | jq -r <span class="hljs-string">&#x27;.id&#x27;</span>)
+
+<span class="hljs-comment"># 2. Materialize that draft onto an eligible node (respects key min_trust)</span>
+curl -s -X POST <span class="hljs-string">&quot;http://127.0.0.1:8080/v1/projects/<span class="hljs-variable">$PROJECT_ID</span>/workspace/sync&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$P2P_KEY</span>&quot;</span> \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&quot;{\&quot;draft_id\&quot;:\&quot;<span class="hljs-variable">$DRAFT_ID</span>\&quot;}&quot;</span></code></pre></div>
+<div class="code" data-lang="sh" data-title="Collect delta &amp; atomic promote"><div class="code-title">Collect delta &amp; atomic promote</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Bring node edits back into the draft (never touches main)</span>
+curl -s -X POST <span class="hljs-string">&quot;http://127.0.0.1:8080/v1/projects/<span class="hljs-variable">$PROJECT_ID</span>/workspace/sync/delta&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$P2P_KEY</span>&quot;</span> \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&quot;{\&quot;draft_id\&quot;:\&quot;<span class="hljs-variable">$DRAFT_ID</span>\&quot;}&quot;</span>
+
+<span class="hljs-comment"># Promote draft atomically into main (fails 409 version_conflict if main moved)</span>
+curl -s -X POST <span class="hljs-string">&quot;http://127.0.0.1:8080/v1/projects/<span class="hljs-variable">$PROJECT_ID</span>/drafts/<span class="hljs-variable">$DRAFT_ID</span>/promote&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$P2P_KEY</span>&quot;</span> \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;base_version&quot;:1}&#x27;</span></code></pre></div>
+</div>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Start a durable agent run and approve a proposed write<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Launch an agent run via <code>POST /v1/agents/runs</code> (returns <code>202 Accepted</code> with a durable <code>run_id</code>), stream replayable SSE progress via <code>GET /v1/agents/runs/{id}/events</code>, and approve any write call by matching its exact <code>arguments_sha256</code>:</p>
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;gateway&quot;,&quot;path&quot;:&quot;/v1/agents/runs&quot;,&quot;id&quot;:&quot;&quot;,&quot;stream&quot;:false,&quot;token&quot;:true,&quot;body&quot;:&quot;{\n  \&quot;project_id\&quot;: \&quot;proj-example-id\&quot;,\n  \&quot;model\&quot;: \&quot;qwen2.5-coder:7b\&quot;,\n  \&quot;max_steps\&quot;: 6,\n  \&quot;tools\&quot;: [\&quot;list_files\&quot;, \&quot;read_file\&quot;, \&quot;search_text\&quot;, \&quot;write_file\&quot;],\n  \&quot;messages\&quot;: [\n    { \&quot;role\&quot;: \&quot;user\&quot;, \&quot;content\&quot;: \&quot;Inspect the project layout and draft a concise README update.\&quot; }\n  ]\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="gateway">http://127.0.0.1:8080</code><input class="live-path" type="text" value="/v1/agents/runs" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"><span class="chip chip-warn">admin / bearer key</span></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="10">{
+  "project_id": "proj-example-id",
+  "model": "qwen2.5-coder:7b",
+  "max_steps": 6,
+  "tools": ["list_files", "read_file", "search_text", "write_file"],
+  "messages": [
+    { "role": "user", "content": "Inspect the project layout and draft a concise README update." }
+  ]
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against local service</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your local service answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Watch replayable SSE events (supports Last-Event-ID reconnect)</span>
+curl -sN <span class="hljs-string">&quot;http://127.0.0.1:8080/v1/agents/runs/<span class="hljs-variable">$RUN_ID</span>/events&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$P2P_KEY</span>&quot;</span>
+
+<span class="hljs-comment"># 2. When event tool.approval_required arrives, inspect proposed arguments + SHA-256</span>
+curl -s <span class="hljs-string">&quot;http://127.0.0.1:8080/v1/agents/runs/<span class="hljs-variable">$RUN_ID</span>/approvals&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$P2P_KEY</span>&quot;</span>
+
+<span class="hljs-comment"># 3. Approve explicitly bound to the exact arguments digest</span>
+curl -s -X POST <span class="hljs-string">&quot;http://127.0.0.1:8080/v1/agents/runs/<span class="hljs-variable">$RUN_ID</span>/approvals&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$P2P_KEY</span>&quot;</span> \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;approval_id&quot;:&quot;&lt;id&gt;&quot;,&quot;approve&quot;:true,&quot;arguments_sha256&quot;:&quot;&lt;64-hex-sha256&gt;&quot;}&#x27;</span>
+
+<span class="hljs-comment"># 4. Download generated artifacts even after the compute node goes offline</span>
+curl -s <span class="hljs-string">&quot;http://127.0.0.1:8080/v1/agents/runs/<span class="hljs-variable">$RUN_ID</span>/artifacts&quot;</span> \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$P2P_KEY</span>&quot;</span></code></pre></div>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Set up the Windows Codex WFP sandbox (optional, Windows hosts)<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>On Windows, enable <code>codex-elevated</code> so model jobs run under the isolated <code>CodexSandboxOffline</code> account with P2P-AI's top-sublayer WFP filter blocking both internet egress <strong>and</strong> <code>127.0.0.1</code> loopback:</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Build the pinned Rust helper (once, normal user)</span>
+<span class="hljs-built_in">cd</span> P2P<span class="hljs-literal">-AI-Nodes</span>\winbox<span class="hljs-literal">-codex</span>
+cargo build <span class="hljs-literal">--locked</span> <span class="hljs-literal">--release</span> <span class="hljs-literal">--bins</span>
+
+<span class="hljs-comment"># 2. Run one-time elevated setup (creates sandbox accounts + P2P-AI WFP loopback/outbound block)</span>
+.\target\release\p2p<span class="hljs-literal">-winbox-codex</span>.exe <span class="hljs-literal">--setup</span>
+.\target\release\p2p<span class="hljs-literal">-winbox-codex</span>.exe <span class="hljs-literal">--check</span>
+
+<span class="hljs-comment"># 3. Start p2psandbox.exe on loopback (auto-runs start-up loopback-block &amp; ACL proof)</span>
+<span class="hljs-variable">$env:P2P_SANDBOX_GATEWAY_ID</span>          = <span class="hljs-string">&quot;p2p-gateway&quot;</span>
+<span class="hljs-variable">$env:P2P_SANDBOX_GATEWAY_PUBKEY_FILE</span> = <span class="hljs-string">&quot;C:\Users\user\p2p\gateway_public_key_hex&quot;</span>
+<span class="hljs-variable">$env:P2P_SANDBOX_BACKEND</span>             = <span class="hljs-string">&quot;codex-elevated&quot;</span>
+<span class="hljs-variable">$env:P2P_SANDBOX_CODEX_HELPER</span>        = <span class="hljs-string">&quot;C:\Users\user\p2p\p2p-winbox-codex.exe&quot;</span>
+<span class="hljs-variable">$env:P2P_SANDBOX_WORK_DIR</span>            = <span class="hljs-string">&quot;<span class="hljs-variable">$env:LOCALAPPDATA</span>\P2P-AI\codex-work&quot;</span>
+<span class="hljs-variable">$env:P2P_SANDBOX_LISTEN</span>              = <span class="hljs-string">&quot;127.0.0.1:7400&quot;</span>
+p2psandbox.exe</code></pre></div>
+<p>If the start-up self-test detects that a probe can reach <code>127.0.0.1</code> or that <code>P2P_SANDBOX_WORK_DIR</code> is <code>Everyone</code>-writable, <code>p2psandbox.exe</code> refuses to start (fail closed).</p>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Optionally enable NEXUS Engine in front of Ollama (ADR-038)<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Volunteers running NEXUS Engine can place <code>nexus-proxy --profile p2p-ai</code> (<code>:11435</code>) ahead of Ollama with automatic fallback to Ollama on any pre-first-chunk failure:</p>
+<div class="tabs" data-tabs>
+<div class="code" data-lang="sh" data-title="Volunteer Stack (one command)"><div class="code-title">Volunteer Stack (one command)</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> deploy/volunteer
+./setup.sh --models qwen2.5-coder:7b --nexus</code></pre></div>
+<div class="code" data-lang="sh" data-title="Native Go Node + nexus-proxy"><div class="code-title">Native Go Node + nexus-proxy</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Generate owner-only 32-byte profile bearer token</span>
+<span class="hljs-built_in">umask</span> 077
+<span class="hljs-built_in">head</span> -c 32 /dev/urandom | <span class="hljs-built_in">od</span> -An -tx1 | <span class="hljs-built_in">tr</span> -d <span class="hljs-string">&#x27; \n&#x27;</span> &gt; /home/user/.p2p-ai/nexus_token
+
+<span class="hljs-comment"># 2. Start nexus-proxy in P2P-AI profile mode</span>
+nexus-proxy --profile p2p-ai --p2p-token-file /home/user/.p2p-ai/nexus_token
+
+<span class="hljs-comment"># 3. Add to Go node node.json:</span>
+<span class="hljs-comment">#    &quot;model_engine&quot;: &quot;auto&quot;,</span>
+<span class="hljs-comment">#    &quot;nexus_url&quot;: &quot;http://127.0.0.1:11435&quot;,</span>
+<span class="hljs-comment">#    &quot;nexus_token_file&quot;: &quot;/home/user/.p2p-ai/nexus_token&quot;</span></code></pre></div>
+</div>
+</div></section>
+<aside class="callout secure"><p class="callout-title">Flow-control file protection</p><div class="callout-body">
+<p>If an agent run attempts to edit <code>P2P-AI.md</code>, <code>AGENTS.md</code>, or anything inside <code>.p2p-ai/</code> on a draft, promotion is blocked with <code>403 flow_change_needs_owner</code> (for non-owners) or <code>409 flow_change_needs_confirmation</code> until the project owner explicitly confirms with <code>{&quot;confirm_flow_change&quot;: true}</code>.</p>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/distributed-cpp-and-benchmarks.html"><span>Previous</span>C++20 Distributed Runtime &amp; Benchmarks</a><a class="pager-next" href="../tutorials/multi-upstream-node-and-slots.html"><span>Next</span>Multi-Upstream Go Node &amp; Slot Arbitration</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Create a project and branch a copy-on-write Draft</a></li><li class="toc-l3"><a href="#step-2">2. Start a durable agent run and approve a proposed write</a></li><li class="toc-l3"><a href="#step-3">3. Set up the Windows Codex WFP sandbox (optional, Windows hosts)</a></li><li class="toc-l3"><a href="#step-4">4. Optionally enable NEXUS Engine in front of Ollama (ADR-038)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Architecture guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../api/index.html">HTTP API overview</a><a href="../api/gateway.html">Gateway API</a><a href="../api/accounts.html">Accounts API</a><a href="../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../reference/index.html">Reference docs</a><a href="../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

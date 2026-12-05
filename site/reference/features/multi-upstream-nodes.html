@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go node serving several gateways or Dev-Orchestrators · P2P-AI</title>
+<meta name="description" content="P2P-AI: peer-to-peer AI inference network with federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Go node serving several gateways or Dev-Orchestrators">
+<meta property="og:description" content="P2P-AI: peer-to-peer AI inference network with federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">148</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/account-service.html">Account service</a></li><li><a href="../../reference/features/decentralized-accounts.html">Accounts on the decentralized gateway (DGWACCOUNTS)</a></li><li><a href="../../reference/features/agent-runs.html">Agent runs (Go gateway)</a></li><li><a href="../../reference/features/volunteer-all-in-one.html">All-in-one volunteer stack (deploy/volunteer/)</a></li><li><a href="../../reference/features/artifacts-and-exports.html">Artifacts and ZIP exports (Go gateway)</a></li><li><a href="../../reference/features/branding.html">Branding: one logo, one badge per app</a></li><li><a href="../../reference/features/bundled-setup.html">Bundled setup: the desktop app carries its own setup files</a></li><li><a href="../../reference/features/ci-security-scanning.html">CI security scanning and pinned build inputs</a></li><li><a href="../../reference/features/cluster-architecture.html">Cluster Architecture — 3-Way Tiers + 4th Apex Cluster</a></li><li><a href="../../reference/features/codex-windows-sandbox.html">Codex Windows sandbox backend (p2p-winbox-codex)</a></li><li><a href="../../reference/features/compression.html">Compression — Eco-Friendly Bandwidth Reduction</a></li><li><a href="../../reference/features/container-engines.html">Container engines: Docker or Podman</a></li><li><a href="../../reference/features/context-pool.html">Context pool</a></li><li><a href="../../reference/features/contributor-credits.html">Contributor credits (no money) and the contributor terms version</a></li><li><a href="../../reference/features/cpu-speedups.html">CPU speed-ups for Autopilot eval rounds (measurements and plan)</a></li><li><a href="../../reference/features/decentralized-network-design.html">decentralized discovery, public network access and the decentra…</a></li><li><a href="../../reference/features/decentralized-gateway.html">Decentralized main gateway (decentralized/gateway)</a></li><li><a href="../../reference/features/decentralized-protocol.html">Decentralized protocol library (decentralized/protocol)</a></li><li><a href="../../reference/features/files-workspaces-agents-mcp-design.html">Design record</a></li><li><a href="../../reference/features/desktop-account-sign-in.html">Desktop app</a></li><li><a href="../../reference/features/desktop-app.html">Desktop app</a></li><li><a href="../../reference/features/desktop-app-core.html">Desktop app core: options list to setup command</a></li><li><a href="../../reference/features/desktop-config-gateway-sandbox.html">Desktop app setup</a></li><li><a href="../../reference/features/desktop-commander-upstream.html">Desktop Commander upstream, opt-in</a></li><li><a href="../../reference/features/desktop-installers.html">Desktop installers</a></li><li><a href="../../reference/features/dev-images.html">Developer sandbox images (dev-core)</a></li><li><a href="../../reference/features/discovery-advertise.html">Discovery advertising in the Go gateway — phase 1c</a></li><li><a href="../../reference/features/decentralized-directory.html">Discovery directory (decentralized/directory) — phase 1b</a></li><li><a href="../../reference/features/embedding-retrieval.html">Embedding retrieval for Autopilot and large codebases</a></li><li><a href="../../reference/features/autopilot-and-auto-improve.html">Experimental</a></li><li><a href="../../reference/features/federation-hub.html">Federation hub (Go gateway)</a></li><li><a href="../../reference/features/federation-member.html">Federation member (Go gateway)</a></li><li><a href="../../reference/features/federation-design.html">federation v1 (gateway of gateways)</a></li><li><a href="../../reference/features/file-attachments-and-agentic-workspaces.html">File Input / Output and Agentic Workspace System (Go Gateway + …</a></li><li><a href="../../reference/features/fuzz-testing.html">Fuzz testing</a></li><li><a href="../../reference/features/gateway-admin-gui.html">Gateway admin GUI (Go gateway)</a></li><li><a href="../../reference/features/gateway-conformance.html">Gateway API conformance suite</a></li><li><a href="../../reference/features/gateway-metrics.html">Gateway metrics (GET /metrics)</a></li><li><a href="../../reference/features/gateway-presets.html">Gateway presets and language gateway images</a></li><li><a href="../../reference/features/gateway-scheduler.html">Gateway scheduler</a></li><li><a href="../../reference/features/gateway-shared-state.html">Gateway shared state (Redis)</a></li><li><a href="../../reference/features/gateway-structured-logs.html">Gateway structured logs and request ids (all four gateways)</a></li><li><a href="../../reference/features/nexus-tool-loop.html">Gateway Tool Loops on NEXUS Nodes (ADR-038 Phase E2)</a></li><li><a href="../../reference/features/gateway-trust-levels.html">Gateway trust levels (private, trusted, public)</a></li><li><a href="../../reference/features/gateway-plan-signing.html">Gateway-signed execution plans (Go gateway)</a></li><li><a href="../../reference/features/git-commit-tool.html">gitcommit: save an agent's work as a checkpoint, a patch or a c…</a></li><li><a href="../../reference/features/client-sdk-go.html">Go client library and CLI (p2pai)</a></li><li><a href="../../reference/features/nexus-model-engine.html">Go node model engine</a></li><li><a href="../../reference/features/multi-upstream-nodes.html" aria-current="page">Go node serving several gateways or Dev-Orchestrators</a></li><li><a href="../../reference/features/gpu-speedups.html">GPU speed-ups for Autopilot eval rounds and hardware profiles</a></li><li><a href="../../reference/features/host-ollama.html">Host Ollama behind the ollama-guard proxy (AMD GPU on Windows a…</a></li><li><a href="../../reference/features/network-self-training.html">idle-time network self-training (opt-in)</a></li><li><a href="../../reference/features/node-net-compose-desktop-design.html">Internet tools, compose testing and desktop-style toolkits on v…</a></li><li><a href="../../reference/features/latency-optimization.html">Latency Optimization — Simple Improvements</a></li><li><a href="../../reference/features/node-linux-package.html">Linux package for the P2P-AI Node</a></li><li><a href="../../reference/features/discovery-client-access.html">Listing a gateway for users (clientaccess)</a></li><li><a href="../../reference/features/local-ci.html">Local checks without GitHub Actions (local-ci)</a></li><li><a href="../../reference/features/node-macos-package.html">macOS app for the P2P-AI Node</a></li><li><a href="../../reference/features/master-gateway-design.html">Master gateway, P2P-AI-Stuns and the opt-out (design)</a></li><li><a href="../../reference/features/model-catalog.html">Model catalog</a></li><li><a href="../../reference/features/gateway-api-routes.html">Model catalog, completions, embeddings, show, ps and pull (all …</a></li><li><a href="../../reference/features/nat-traversal-design.html">NAT traversal</a></li><li><a href="../../reference/features/network-map.html">Network map</a></li><li><a href="../../reference/features/nexus-network-runtime-plan.html">Nexus Engine as the network's runtime (plan)</a></li><li><a href="../../reference/features/nexus-engine-integration-design.html">Nexus Engine models in P2P-AI (design)</a></li><li><a href="../../reference/features/nexus-parity-gate.html">NEXUS Engine parity gate and pass list (ADR-038 E3)</a></li><li><a href="../../reference/features/node-approval.html">Node approval and approved hardware limits (Go gateway)</a></li><li><a href="../../reference/features/node-discovery.html">Node discovery (suggest mode) and servepublicnetwork</a></li><li><a href="../../reference/features/node-manager.html">Node Manager</a></li><li><a href="../../reference/features/node-model-disk-quota.html">Node model disk quota (maxmodeldiskgb)</a></li><li><a href="../../reference/features/node-ollama-url-policy.html">Node ollamaurl policy (SSRF defence)</a></li><li><a href="../../reference/features/node-reputation.html">Node reputation, slow start and quarantine (public nodes)</a></li><li><a href="../../reference/features/node-gateway-tls.html">Node to gateway TLS (C++ and Rust nodes)</a></li><li><a href="../../reference/features/node-workspace-sync.html">Node workspace sync (Go gateway; Go and Python nodes)</a></li><li><a href="../../reference/features/node-workspace-tools.html">Node workspace tools (Go and Python nodes, MCP host)</a></li><li><a href="../../reference/features/node-windows-hardening.html">Nodes on Windows</a></li><li><a href="../../reference/features/multi-upstream-dev-orchestrators-plan.html">Nodes serving several gateways, and Dev-Orchestrators (plan)</a></li><li><a href="../../reference/features/node-output-token-cap.html">Nodes: output-token cap (maxoutputtokens)</a></li><li><a href="../../reference/features/node-key-file.html">Nodes: owner-only identity key file (NODE-SPEC 2.1)</a></li><li><a href="../../reference/features/node-resource-admission.html">Nodes: resource admission (refuse gateway overcommit)</a></li><li><a href="../../reference/features/node-lifecycle.html">Nodes: shutdown, cancellation, retry and reconnect (NODE-SPEC 11)</a></li><li><a href="../../reference/features/node-command-envelopes.html">Nodes: signed command envelopes, parsed the same way in every n…</a></li><li><a href="../../reference/features/open-enrollment.html">Open enrollment (gateway side)</a></li><li><a href="../../reference/features/node-output-checks.html">Output checks of public nodes</a></li><li><a href="../../reference/features/p2p-ai-stuns.html">P2P-AI-Stuns: the project's own public STUN servers</a></li><li><a href="../../reference/features/p2p-web-decentralized-network.html">P2P-Web: Decentralized network admin page</a></li><li><a href="../../reference/features/peer-capabilities.html">Peer capability records and requirements routing</a></li><li><a href="../../reference/features/sandbox-sessions.html">Process sessions in the sandbox runner (shell-session, runner h…</a></li><li><a href="../../reference/features/project-drafts.html">Project drafts</a></li><li><a href="../../reference/features/projects-and-workspaces.html">Projects and workspaces (Go gateway)</a></li><li><a href="../../reference/features/tool-capability-plan.html">Proposal: more public MCP tools, and getting more out of small …</a></li><li><a href="../../reference/features/public-consume.html">Public network, consume side</a></li><li><a href="../../reference/features/public-offer-auto.html">Public network, offer side</a></li><li><a href="../../reference/features/public-offer.html">Public network, offer side: joining an open hub</a></li><li><a href="../../reference/features/client-sdk-python.html">Python client library (p2pai)</a></li><li><a href="../../reference/features/python-node-reach.html">Python node</a></li><li><a href="../../reference/features/reach-rendezvous.html">Reach rendezvous</a></li><li><a href="../../reference/features/release-process.html">Release process: manual test gates and signed releases</a></li><li><a href="../../reference/features/release-products.html">Release products: the peer-node and peer-gateway archives</a></li><li><a href="../../reference/features/remote-mcp-endpoint.html">Remote MCP endpoint (Go gateway)</a></li><li><a href="../../reference/features/request-tracing.html">Request tracing (OpenTelemetry, opt-in)</a></li><li><a href="../../reference/features/web-results.html">Results page</a></li><li><a href="../../reference/features/upload-sessions.html">Resumable upload sessions, quarantine and downloads (Go gateway)</a></li><li><a href="../../reference/features/retention-and-data-deletion.html">Retention and data deletion (Go gateway)</a></li><li><a href="../../reference/features/reach-portmap.html">Router port mapping with PCP and NAT-PMP (ADR-026 phase 4, and …</a></li><li><a href="../../reference/features/sandbox-runner.html">Sandbox runner and POST /v1/runs</a></li><li><a href="../../reference/features/sandbox-workspace-tools.html">Sandbox workspace tools (exec-sandbox and git)</a></li><li><a href="../../reference/features/gateway-replicas.html">several Go gateway replicas with attached nodes</a></li><li><a href="../../reference/features/shell-session-tools.html">Shell-session toolkit (process, sessionclose)</a></li><li><a href="../../reference/features/toolchain-manifests.html">Signed toolchain manifests</a></li><li><a href="../../reference/features/split-sessions.html">Split sessions started by the gateway</a></li><li><a href="../../reference/features/tandemforge-interop.html">TandemForge as a P2P-AI node (design, phase 0)</a></li><li><a href="../../reference/features/task-board.html">Task board toolkit (task-board)</a></li><li><a href="../../reference/features/test-matrix.html">testmatrix: the project's tests on every Linux environment</a></li><li><a href="../../reference/features/text-extraction-and-search.html">Text extraction and search (fs-workspace 1.1.0)</a></li><li><a href="../../reference/features/everything-bundle.html">The "everything" bundle</a></li><li><a href="../../reference/features/code-nav.html">The code-nav toolkit: finddefinition for small models</a></li><li><a href="../../reference/features/compose-broker.html">The compose broker</a></li><li><a href="../../reference/features/compose-lab.html">The compose-lab toolkit</a></li><li><a href="../../reference/features/edit-toolkit.html">The edit toolkit</a></li><li><a href="../../reference/features/egress-proxy.html">The egress proxy</a></li><li><a href="../../reference/features/offline-docs.html">The offline-docs toolkit: lookupdocs for small models</a></li><li><a href="../../reference/features/quality-toolkit.html">The quality toolkit</a></li><li><a href="../../reference/features/tool-bundles.html">Tool bundles for agent runs (bundle)</a></li><li><a href="../../reference/features/probe-jobs.html">Toolchain probe jobs</a></li><li><a href="../../reference/features/toolkit-orchestration.html">Toolkit orchestration (experimental additions to the toolkit re…</a></li><li><a href="../../reference/features/client-sdk-typescript.html">TypeScript client library (p2pai-client)</a></li><li><a href="../../reference/features/gateway-universal-accounts.html">Universal account sign-in at the Go gateway (ADR-030 phase A2a)</a></li><li><a href="../../reference/features/universal-accounts-design.html">Universal accounts on the gateway of gateways (design, ADR-030)</a></li><li><a href="../../reference/features/universal-sandbox-and-flows-design.html">Universal sandbox, per-OS copies and the project flow file (des…</a></li><li><a href="../../reference/features/decentralized-web.html">Web app (decentralized/web)</a></li><li><a href="../../reference/features/content-security-policy.html">Web app: Content-Security-Policy with per-request nonces</a></li><li><a href="../../reference/features/onboarding.html">Web app: Getting started page (guided onboarding)</a></li><li><a href="../../reference/features/health-endpoints.html">Web app: liveness and inference readiness</a></li><li><a href="../../reference/features/password-hashing.html">Web app: password hashing (Argon2id evaluation and migration)</a></li><li><a href="../../reference/features/per-user-gateway-keys.html">Web app: per-user gateway keys</a></li><li><a href="../../reference/features/project-instructions.html">Web app: project instructions on the OpenAI- and Ollama-compati…</a></li><li><a href="../../reference/features/support-page.html">Web app: public "Support the network" page</a></li><li><a href="../../reference/features/mfa.html">Web app: two-factor authentication (TOTP + recovery codes)</a></li><li><a href="../../reference/features/web-browse.html">Web browse on a volunteer node</a></li><li><a href="../../reference/features/web-fetch.html">Web fetch on a volunteer node</a></li><li><a href="../../reference/features/web-search.html">Web search and documentation lookup (websearch, docslookup)</a></li><li><a href="../../reference/features/web-account-sign-in.html">Website: sign in with a P2P-AI account (ADR-030 phase A3, web)</a></li><li><a href="../../reference/features/network-capabilities-brainstorm.html">What else the P2P-AI network could do (brainstorm)</a></li><li><a href="../../reference/features/node-windows-installer.html">Windows installer for the P2P-AI Node</a></li><li><a href="../../reference/features/volunteer-windows-vm.html">Windows VM for the all-in-one volunteer stack (setup.sh --windows)</a></li><li><a href="../../reference/features/workspace-snapshots.html">Workspace snapshots</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (105)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (30)</a>
+<a class="side-link" href="../../reference/files/index.html">Files &amp; Schemas (39)</a>
+<a class="side-link" href="../../reference/api/index.html">API Guides (6)</a>
+<a class="side-link" href="../../reference/tutorials/index.html">Repo Tutorials (8)</a>
+<a class="side-link" href="../../reference/policies/index.html">Policies (4)</a>
+<a class="side-link" href="../../reference/testing/index.html">Testing Plans (3)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specs &amp; Distributed (9)</a>
+<a class="side-link" href="../../reference/project/index.html">Project &amp; Guides (28)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Go node serving several gateways or Dev-Orchestrators</span></p>
+<article class="content prose">
+<h1 id="go-node-serving-several-gateways-or-dev-orchestrators">Go node serving several gateways or Dev-Orchestrators</h1>
+<p>ADR-039 phases M1a (scheduler, built 2026-12-01) and M1b (one session per upstream, built 2026-12-02). Plan: <a href="multi-upstream-dev-orchestrators-plan.html">multi-upstream-dev-orchestrators-plan.md</a>.
+Spec: <code>P2P-AI-Nodes/spec/NODE-SPEC.md</code> sections 7 and 10.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>A Go node can serve more than one upstream: its main gateway plus up to seven other gateways or the owner's
+Dev-Orchestrators, listed in <code>upstreams</code>. Serving more upstreams must never overload the computer, and upstreams must
+not see each other's work. M1a added the part that decides which upstream's job runs next: one shared job cap, a small
+bounded queue per upstream, and two modes. M1b added one session per upstream, each with its own pin, node key, trust
+mode and work folder.</p>
+<ul>
+<li><strong>main-first</strong> (default): the main upstream always wins. Other upstreams are standby and only get work while the
+main one is quiet or offline.</li>
+<li><strong>parallel</strong>: upstreams share the slots fairly by weight.</li>
+</ul>
+<p>With no <code>upstreams</code> the queue is off and the node behaves exactly as before (admit, or refuse with
+<code>resource_exhausted</code>). M1c adds the setup flags (<code>--also-join</code>, <code>--upstream-mode</code>, <code>--help-dev-orchestrators</code>).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/f6c830d346f4e8aa-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/f6c830d346f4e8aa-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/f6c830d346f4e8aa-light.svg" title="Open the diagram at full size"><img src="../../diagrams/f6c830d346f4e8aa-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><code>internal/node/scheduler.go</code>: <code>Scheduler</code> holds the cap (<code>max_concurrent_jobs</code>), the running count per upstream and
+the queues. <code>Submit</code> either starts a job, queues it (<code>queued</code>), or refuses it (<code>resource_exhausted</code>, <code>unavailable</code>).
+<code>Done</code> frees a slot and starts the next allowed waiter. A queued job that waits longer than <code>queue_wait_s</code> fails.</li>
+<li>Main-first: the main upstream can always use a free slot. A standby upstream starts a job only if the main one has
+nothing queued, sent no job for <code>main_idle_s</code> (or is offline), and <code>reserve_for_main</code> slots would still be free.
+Waiting main jobs are started before any standby job.</li>
+<li>Parallel: each upstream's share is <code>ceil(cap * weight / total weight)</code>. It may run more than its share only while no
+other upstream is waiting. Waiters are started in turn (round robin).</li>
+<li><code>AllowLoad(up)</code>: a model load for a standby upstream is refused while the main upstream is running or waiting, so a
+standby request cannot evict the main model.</li>
+<li><code>executor.go</code>: <code>Submit(up, id, start, expire)</code> checks rate limit, duplicates and shutdown first, then asks the
+scheduler. <code>Release</code> frees the slot when <code>Run</code> ends; <code>Cancel</code> removes a queued job. <code>Shutdown</code> expires every queued
+job (<code>unavailable</code>).</li>
+<li><code>upstreams.go</code> (M1b): <code>NewNode</code> builds the main session, then one more session per <code>upstreams</code> entry. Each session
+signs in to its own gateway with its own TLS pin and enrollment token, verifies commands with that gateway's id and
+key, and by default uses its own node key (<code>identity_key_file</code> + <code>.</code> + name, made on first start). Sessions share the
+model backend, the executor and scheduler, the model lock and the activity list. <code>Run</code> on the main session starts a
+loop per extra session; <code>Shutdown</code> stops them all and the main session drains the shared executor once.</li>
+<li>Executor keys: the main upstream's job ids are used as they are; an extra upstream's are <code>&lt;name&gt;\x1f&lt;job id&gt;</code>. Job
+ids with control characters are refused, so no upstream can forge another's key. Events are routed by the name in
+the key to the right session (<code>RegisterEmit</code>), and <code>cancel_job</code> only reaches the sender's own jobs.</li>
+<li>Extra sessions do not run model housekeeping (Reconcile, auto-load) or idle-time self-training, and get no sandbox,
+web or compose runner and no status server: those stay with the main session.</li>
+<li><code>node.go</code>: <code>run_inference</code> and <code>embed</code> go through the executor with the session's upstream name. The heartbeat <code>status</code> adds
+<code>available_slots</code>, <code>queued</code> and <code>standby</code> (gateways ignore unknown status keys until M2 reads them).</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A busy upstream (or many upstreams) exhausts CPU, RAM or GPU</td>
+<td>One global cap for all upstreams; per-upstream queues bounded (0-16) and timed (1-300 s)</td>
+<td>CWE-400, CWE-770, NIST SC-5</td>
+</tr>
+<tr>
+<td>A standby upstream starves the main one</td>
+<td>main-first: reserve slots, main jobs first, standby only while main idle</td>
+<td>NIST SC-5, AC-6 (least privilege for secondary upstreams)</td>
+</tr>
+<tr>
+<td>A standby request evicts the main model</td>
+<td><code>AllowLoad</code> refuses standby loads while main is busy</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>An unknown upstream name gets slots</td>
+<td><code>Submit</code> refuses names the scheduler was not built with</td>
+<td>CWE-20, deny by default</td>
+</tr>
+<tr>
+<td>Bad config values (huge queues, waits)</td>
+<td><code>validateUpstreamPolicy</code> allow-lists every key; out of range is a config error at start</td>
+<td>CWE-20, ASVS V5.1</td>
+</tr>
+<tr>
+<td>Jobs lost or leaked on shutdown</td>
+<td>Queued jobs expire with <code>unavailable</code> and leave the drain wait group</td>
+<td>CWE-404</td>
+</tr>
+<tr>
+<td>Race conditions between timers and slot release</td>
+<td>All state under one mutex; callbacks run outside the lock; tests run with <code>-race</code></td>
+<td>CWE-362</td>
+</tr>
+<tr>
+<td>One upstream reads another's tokens or results</td>
+<td>Events routed by the upstream name in the executor key; an unknown name is dropped, never sent to main</td>
+<td>NIST AC-4, CWE-200</td>
+</tr>
+<tr>
+<td>One upstream cancels or blocks another's job by reusing its id</td>
+<td>Keys carry the upstream name; ids with control characters refused</td>
+<td>CWE-20, NIST AC-4</td>
+</tr>
+<tr>
+<td>One upstream reads or prunes another's work copies</td>
+<td>Extra upstreams' copies in <code>&lt;workspace_root&gt;.upstreams/&lt;name&gt;</code>, outside the main root (a folder inside could be named as a workspace id)</td>
+<td>CWE-22, CWE-200, NIST SC-4</td>
+</tr>
+<tr>
+<td>Shared runner mixes upstreams' files</td>
+<td>Sandbox, web and compose runners are not offered to extra upstreams</td>
+<td>NIST AC-4</td>
+</tr>
+<tr>
+<td>Upstreams link the node across networks</td>
+<td>Separate node key per upstream by default (<code>separate_node_keys</code>)</td>
+<td>CWE-359</td>
+</tr>
+<tr>
+<td>A stranger's Dev-Orchestrator gets the node</td>
+<td>Dev-Orchestrator entries refused unless <code>help_dev_orchestrators</code> is <code>ask</code> or <code>auto</code></td>
+<td>NIST AC-6, CWE-636</td>
+</tr>
+<tr>
+<td>One gateway listed twice to get two shares</td>
+<td>Same gateway id or URL twice is a config error</td>
+<td>CWE-770</td>
+</tr>
+<tr>
+<td>Weak transport to an extra upstream</td>
+<td>Same TLS and pin checks as the main gateway; a relay only with https</td>
+<td>CWE-295, CWE-319</td>
+</tr>
+</tbody>
+</table></div>
+<p>New files written: one node key per extra upstream (same handling as the main key). No new dependencies.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Defaults need no change. To tune, add keys to <code>node.json</code> (Go node only):</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;max_concurrent_jobs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;upstream_mode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;main-first&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_upstreams&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;queue_depth&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;queue_wait_s&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">20</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;main_idle_s&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">30</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;reserve_for_main&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Meaning</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>upstream_mode</code></td>
+<td>string</td>
+<td><code>main-first</code></td>
+<td><code>main-first</code>, <code>parallel</code></td>
+<td>How slots are shared</td>
+<td><code>main-first</code> keeps the owner's main gateway first</td>
+</tr>
+<tr>
+<td><code>max_upstreams</code></td>
+<td>int</td>
+<td>4</td>
+<td>1-8</td>
+<td>Upstreams the node may serve (used from M1b)</td>
+<td>Lower is less exposure</td>
+</tr>
+<tr>
+<td><code>queue_depth</code></td>
+<td>int</td>
+<td>2</td>
+<td>0-16</td>
+<td>Jobs that may wait per upstream (0 = refuse when full)</td>
+<td>Bounded memory (CWE-770)</td>
+</tr>
+<tr>
+<td><code>queue_wait_s</code></td>
+<td>int</td>
+<td>20</td>
+<td>1-300</td>
+<td>Longest wait before <code>resource_exhausted</code></td>
+<td>Bounded waits</td>
+</tr>
+<tr>
+<td><code>main_idle_s</code></td>
+<td>int</td>
+<td>30</td>
+<td>0-3600</td>
+<td>Quiet time of the main upstream before standby work starts</td>
+<td>Higher favours main</td>
+</tr>
+<tr>
+<td><code>reserve_for_main</code></td>
+<td>int</td>
+<td>1</td>
+<td>0-64 (lowered to cap-1 when larger)</td>
+<td>Slots standby upstreams may never take</td>
+<td>Keeps room for main</td>
+</tr>
+</tbody>
+</table></div>
+<p>With a single upstream, <code>queue_depth</code> and <code>reserve_for_main</code> are ignored (behaviour as before M1).</p>
+<p>To serve a second gateway (M1b), add it to <code>upstreams</code>:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;upstream_mode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;main-first&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;help_dev_orchestrators&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;off&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;separate_node_keys&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;upstreams&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gw2&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gateway&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;gateway_url&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://gateway-2.example:8443&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;gateway_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gw-2&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;gateway_public_key_hex&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;64 hex chars from the gateway&#x27;s advert or operator&gt;&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;enroll_token_file&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gw2-enroll.token&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;tls&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;pin_sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;the gateway certificate pin&gt;&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;weight&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;mode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;PUBLIC&quot;</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Meaning</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>upstreams</code></td>
+<td>list</td>
+<td><code>[]</code></td>
+<td>at most <code>max_upstreams</code> - 1 entries</td>
+<td>Extra gateways or Dev-Orchestrators</td>
+<td>Each gets its own session and checks</td>
+</tr>
+<tr>
+<td><code>upstreams[].name</code></td>
+<td>string</td>
+<td>required</td>
+<td>1-32 of <code>a-z0-9-</code>, unique, not <code>main</code></td>
+<td>Name in logs, keys and folders</td>
+<td>Allow-listed (CWE-22, CWE-117)</td>
+</tr>
+<tr>
+<td><code>upstreams[].kind</code></td>
+<td>string</td>
+<td><code>gateway</code></td>
+<td><code>gateway</code>, <code>dev-orchestrator</code></td>
+<td>What the upstream is</td>
+<td>Dev-Orchestrator needs opt-in</td>
+</tr>
+<tr>
+<td><code>upstreams[].gateway_url</code></td>
+<td>string</td>
+<td>required</td>
+<td><code>http://</code> or <code>https://</code></td>
+<td>Where to connect</td>
+<td>Use https with a pin</td>
+</tr>
+<tr>
+<td><code>upstreams[].gateway_id</code></td>
+<td>string</td>
+<td>required</td>
+<td>1-128 visible characters, not used twice</td>
+<td>Command signer id</td>
+<td>Commands verified against it</td>
+</tr>
+<tr>
+<td><code>upstreams[].gateway_public_key_hex</code></td>
+<td>string</td>
+<td>required</td>
+<td>64 hex</td>
+<td>Command signing key</td>
+<td>Wrong key = every command refused</td>
+</tr>
+<tr>
+<td><code>upstreams[].enroll_token_file</code></td>
+<td>path</td>
+<td>none</td>
+<td>file with 16-512 visible ASCII</td>
+<td>This upstream's enrollment token</td>
+<td>Secret: file mode 0600, never shared between upstreams</td>
+</tr>
+<tr>
+<td><code>upstreams[].tls</code></td>
+<td>object</td>
+<td>none</td>
+<td>like top-level <code>tls</code></td>
+<td>CA, client cert, pin</td>
+<td>Pin each upstream (CWE-295)</td>
+</tr>
+<tr>
+<td><code>upstreams[].gateway_proxy</code></td>
+<td>string</td>
+<td>none</td>
+<td>like top-level <code>gateway_proxy</code>, https only</td>
+<td>CONNECT relay</td>
+<td>Relay sees only TLS bytes</td>
+</tr>
+<tr>
+<td><code>upstreams[].weight</code></td>
+<td>int</td>
+<td>1</td>
+<td>1-100</td>
+<td>Parallel-mode share</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>upstreams[].mode</code></td>
+<td>string</td>
+<td>node <code>mode</code></td>
+<td><code>PUBLIC</code>, <code>PRIVATE</code>, <code>TRUSTED</code>, <code>ADMIN_ONLY</code>, <code>DISABLED</code></td>
+<td>Trust mode for this upstream</td>
+<td>Use <code>PRIVATE</code> for your own hub</td>
+</tr>
+<tr>
+<td><code>main_weight</code></td>
+<td>int</td>
+<td>1</td>
+<td>1-100</td>
+<td>Main upstream's parallel-mode share</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>help_dev_orchestrators</code></td>
+<td>string</td>
+<td><code>off</code></td>
+<td><code>off</code>, <code>ask</code>, <code>auto</code></td>
+<td>Owner opt-in for Dev-Orchestrator entries</td>
+<td><code>off</code> refuses them (NIST AC-6)</td>
+</tr>
+<tr>
+<td><code>separate_node_keys</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td><code>true</code>, <code>false</code></td>
+<td>Own node key per extra upstream</td>
+<td><code>true</code> keeps upstreams from linking the node</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>None added (Go standard library <code>sync</code>, <code>time</code>). CVE check: not applicable for new code; <code>govulncheck ./...</code> covers the
+module.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>The heartbeat fields are informational until the Go gateway reads them (M2): until then a gateway may still send
+jobs to a node that is on standby for it, and they wait in the bounded queue or are refused.</li>
+<li>Extra upstreams get inference and embeddings, and work copies; sandbox jobs, web fetch and compose tests stay with
+the main gateway until per-upstream runners exist.</li>
+<li>The status page and activity list on the loopback status server cover all sessions together, without naming the
+upstream of each entry.</li>
+<li>With <code>discovery: auto</code> the picked main gateway is not checked against <code>upstreams</code>; list a gateway only once.</li>
+<li>Container nodes' relay is still locked to one gateway; the exact list for several upstreams comes with M1c.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config: upstream_mode must be main-first or parallel</code></td>
+<td>Typo in <code>upstream_mode</code></td>
+</tr>
+<tr>
+<td><code>config: reserve_for_main must be 0 to 64</code></td>
+<td>Out of range; values above <code>max_concurrent_jobs - 1</code> are lowered to it automatically</td>
+</tr>
+<tr>
+<td>Jobs fail <code>resource_exhausted</code> after a wait</td>
+<td>Queue full or <code>queue_wait_s</code> passed; raise <code>max_concurrent_jobs</code> only if the hardware has room</td>
+</tr>
+<tr>
+<td>Standby work never starts</td>
+<td>Main gateway keeps sending work, or <code>main_idle_s</code> is high; use <code>parallel</code> if both should share</td>
+</tr>
+<tr>
+<td><code>upstreams[N]: a dev-orchestrator needs help_dev_orchestrators ask or auto</code></td>
+<td>Set <code>help_dev_orchestrators</code> to say you want to help your own Dev-Orchestrator</td>
+</tr>
+<tr>
+<td><code>upstreams[N]: the same gateway is listed twice</code></td>
+<td>The id or URL equals the main gateway's or another entry's</td>
+</tr>
+<tr>
+<td>A standby <code>load_model</code> fails <code>resource_exhausted</code> &quot;main upstream busy&quot;</td>
+<td>main-first model-load guard; it works once main is idle</td>
+</tr>
+<tr>
+<td><code>upstream gw2: ...</code> at start</td>
+<td>That upstream's key, token or TLS settings are wrong; the node does not start (fail closed)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Cloud: <code>go test ./internal/node -run 'Sched|ValidateUpstream' -race -count=3</code> and full <code>go test ./...</code>, <code>go vet ./...</code>
+(2026-12-01) — see the HistoryTest run linked in the PR.</li>
+<li>Cloud runs: <code>HistoryTest/runs/2026-12-02_000001Z_node-go_4a9ddce</code> (33 pass), <code>HistoryTest/runs/2026-12-02_000005Z_node-go_4a9ddce</code> (12 packages pass).</li>
+<li>PC: <code>HistoryTest/runs/2026-12-02_000904Z_local-ci_0ffec26</code> (3/4; go vet toolchain panic in the untouched gateway package) and re-run <code>HistoryTest/runs/2026-12-02_001430Z_local-ci_0ffec26</code> (test-all pass), so all 4 PC checks pass.</li>
+<li>M1b cloud: <code>HistoryTest/runs/2026-12-02_005232Z_node-go_75c3a9e</code> (63 pass: M1b and scheduler tests, race, x3) and
+<code>HistoryTest/runs/2026-12-02_005234Z_node-go_75c3a9e</code> (12 packages pass, vet clean). M1b PC run: linked in its PR.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/features/multi-upstream-nodes.md"><code>docs/features/multi-upstream-nodes.md</code></a> in the P2P-AI repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/nexus-model-engine.html"><span>Previous</span>Go node model engine</a><a class="pager-next" href="../../reference/features/gpu-speedups.html"><span>Next</span>GPU speed-ups for Autopilot eval rounds and hardware profiles</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Architecture guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../../api/index.html">HTTP API overview</a><a href="../../api/gateway.html">Gateway API</a><a href="../../api/accounts.html">Accounts API</a><a href="../../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../reference/index.html">Reference docs</a><a href="../../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

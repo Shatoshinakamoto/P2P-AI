@@ -61,6 +61,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence"
 )
 
 const (
@@ -94,8 +96,28 @@ type CatalogModel struct {
 	Digest        string  `json:"digest"`
 	VRAMGB        float64 `json:"vram_gb,omitempty"`
 	AutoProvision bool    `json:"auto_provision,omitempty"`
+	// Licence is the model's declared licence id or SPDX expression (for example "apache-2.0"
+	// or "Apache-2.0 OR MIT"). It is operator-declared catalogue metadata, not a node-supplied
+	// claim; a node never sets it. Empty means undeclared -> the licence gate treats it as
+	// "unknown" (routed only when the requirement allows unknown; page 12 §3.2). SECURITY: the
+	// value is validated against the internal/licence registry at load so a typo cannot silently
+	// widen or mis-state the policy (CWE-20), and it is never taken from the model's own
+	// /api/show response (that field is not trusted for routing, page 12 §3.5).
+	Licence string `json:"licence,omitempty"`
 	// Source is the registry host the name refers to (derived, not read from the file).
 	Source string `json:"-"`
+
+	// Manifest is the per-loadable-unit licence manifest (D31, page 12 §2.5):
+	// every loadable unit the run uses besides the base model artefact —
+	// adapter, dataset/index shards, merged components, pool members. Empty
+	// means "model only" and preserves the pre-D31 behaviour. A composite's
+	// manifest is bound to the content digest, so a node or operator cannot
+	// swap parts without changing the digest. It is untrusted metadata
+	// (CWE-20) and is validated at load then resolved against the registry
+	// like any declaration.
+	Manifest []licence.ManifestUnit `json:"manifest,omitempty"`
+	// Derived, populated by LoadModelCatalog (not in the on-disk file; json:"-").
+	detectedLicence licence.Detection
 }
 
 // catalogFile is the on-disk format.
@@ -201,11 +223,50 @@ func parseModelCatalog(b []byte) (*ModelCatalog, error) {
 		if math.IsNaN(m.VRAMGB) || m.VRAMGB < 0 || m.VRAMGB > 4096 {
 			return nil, fmt.Errorf("model catalog entry %d (%s): vram_gb must be 0..4096", i, m.Name)
 		}
+		if m.Licence != "" {
+			// A declared licence must resolve in the registry (id or SPDX or a valid OR/AND
+			// expression of known ids). An unrecognised value is refused at load so a typo cannot
+			// turn into "unknown" by accident or, worse, be treated as permissive (CWE-20).
+			if reason, bad := validateCatalogueLicence(m.Licence); bad {
+				return nil, fmt.Errorf("model catalog entry %d (%s): licence %q %s", i, m.Name, m.Licence, reason)
+			}
+		}
+		// SECURITY (CWE-770/CWE-20): validate a D31 runtime manifest at load so a
+		// malformed catalogue fails closed instead of dropping units at routing time.
+		// SECURITY (CWE-770): 256 is the catalogue-level unit bound; the licence evaluator
+		// itself stops at 128 (maxLicenceEntries). Keep both fail closed, the looser
+		// catalogue bound tolerates per-unit declared-length headroom (max 512) for the
+		// 128 units the evaluator actually inspects.
+		if len(m.Manifest) > 256 {
+			return nil, fmt.Errorf("model catalog entry %d (%s): manifest has %d units, max 256", i, m.Name, len(m.Manifest))
+		}
+		for j, u := range m.Manifest {
+			if u.ID == "" {
+				return nil, fmt.Errorf("model catalog entry %d (%s) manifest unit %d: empty id", i, m.Name, j)
+			}
+			if len(u.Declared) > 512 {
+				return nil, fmt.Errorf("model catalog entry %d (%s) manifest unit %d: declaration exceeds 512 bytes", i, m.Name, j)
+			}
+			if u.Scope != "" && u.Scope != "model" && u.Scope != "adapter" && u.Scope != "dataset" &&
+				u.Scope != "index" && u.Scope != "merged-component" && u.Scope != "pool-member" {
+				return nil, fmt.Errorf("model catalog entry %d (%s) manifest unit %d: unknown scope %q", i, m.Name, j, u.Scope)
+			}
+			if u.Source != "" && u.Source != "nexus-component" && u.Source != "weight-metadata" &&
+				u.Source != "umd" && u.Source != "none" {
+				return nil, fmt.Errorf("model catalog entry %d (%s) manifest unit %d: unknown source %q", i, m.Name, j, u.Source)
+			}
+		}
 		m.Source = modelSource(m.Name)
 		// SECURITY: only allow-listed registries (CWE-829, CWE-918).
 		if !allowed[m.Source] {
 			return nil, fmt.Errorf("model catalog entry %d (%s): source %s is not in allowed_sources", i, m.Name, m.Source)
 		}
+		// Detection provenance for this entry (page 12 §6): the same operator-declared
+		// licence string that was just validated, resolved with the fail-closed resolver
+		// so the exposed "licence_detection" record cannot disagree with the gate's own
+		// acceptance. A catalogue entry with no licence resolves to unknown/none, which
+		// is the fail-closed answer (CWE-20).
+		m.detectedLicence = catalogueDetectionResolver(m)
 		m.Digest = normDigest(m.Digest)
 		k := modelKey(m.Name)
 		if _, dup := c.byKey[k]; dup {
@@ -238,6 +299,39 @@ func (c *ModelCatalog) PinnedDigest(name string) (string, bool) {
 	return m.Digest, ok
 }
 
+// validateCatalogueLicence checks a catalogue declaration (id, SPDX string or an OR/AND
+// expression of them). It returns "" when valid or an error phrase otherwise. It is used at load
+// so a malformed declaration stops the gateway rather than being read as "unknown" (CWE-20).
+func validateCatalogueLicence(s string) (string, bool) {
+	e := licence.ParseExpression(s)
+	if e.Unknown || len(e.Licences) == 0 {
+		return "is not a known licence id or SPDX expression", true
+	}
+	for _, id := range e.Licences {
+		if !licence.IsKnownId(id) && licence.SPDXOf(id) == "" {
+			return "names unknown id " + id, true
+		}
+	}
+	return "", false
+}
+
+// catalogueDetectionResolver computes the detection provenance for a catalogue entry's
+// declared licence (page 12 §6 "Detection"). It returns the same fail-closed answer
+// the gate will use at load time: an empty declaration is unknown with SourceNone
+// (CWE-20); a declared id/expression is recorded with the weight-metadata source and
+// the whole expression kept as evidence.
+//
+// SECURITY: this is a pure function of the already-validated operator declaration; it
+// never guesses a licence and never reads node-supplied /api/show text. Routing still
+// uses m.Licence (the expression) so the detection record cannot diverge from the
+// licence decision.
+func catalogueDetectionResolver(m CatalogModel) licence.Detection {
+	if strings.TrimSpace(m.Licence) == "" {
+		return licence.DetectOne(m.Name, licence.SourceNone, "")
+	}
+	return licence.DetectOne(m.Name, licence.SourceWeightMetadata, m.Licence)
+}
+
 // List returns the entries sorted by name (admin view).
 func (c *ModelCatalog) List() []Map {
 	if c == nil {
@@ -246,6 +340,14 @@ func (c *ModelCatalog) List() []Map {
 	out := make([]Map, 0, len(c.byKey))
 	for _, m := range c.byKey {
 		e := Map{"name": m.Name, "digest": "sha256:" + m.Digest, "source": m.Source, "auto_provision": m.AutoProvision}
+		if m.Licence != "" {
+			e["licence"] = m.Licence
+		}
+		// Additive detection record (page 12 §6, NIST AU-12): the operator can see which
+		// source the entry's declared licence came from and what evidence backs it. This is
+		// new data alongside the existing "licence" key, not a change to the routing gate,
+		// so a caller that ignores it behaves exactly as today (additive, no-op path).
+		e["licence_detection"] = m.detectedLicence
 		if m.VRAMGB > 0 {
 			e["vram_gb"] = m.VRAMGB
 		}

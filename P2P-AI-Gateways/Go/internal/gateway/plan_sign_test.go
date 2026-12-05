@@ -12,6 +12,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -380,5 +381,107 @@ func TestPlanKeySeparationAndConfig(t *testing.T) {
 	})
 	if err != nil || got.PlanKeyFile != "/keys/plan.key" {
 		t.Fatalf("env: %v %q", err, got.PlanKeyFile)
+	}
+}
+
+// plan_journal_test.go tests (in this file) for the gateway-side plan journal:
+// a record is appended after each sign, survives a restart (reload), reports live
+// leases, fails closed on a corrupt file, and is refused at config when set
+// without a plan key (CWE-345, CWE-400, NIST AU-12).
+
+func TestPlanJournalRecordsAndReloads(t *testing.T) {
+	dir := t.TempDir()
+	jpath := filepath.Join(dir, "plans.jsonl")
+	cfg := DefaultConfig()
+	cfg.PlanKeyFile = filepath.Join(dir, "plan.key")
+	cfg.PlanJournalFile = jpath
+	ps, err := newPlanSigner(cfg, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ps.journal.Close() // release the handle so TempDir cleanup can unlink it (Windows)
+	ps.now = func() time.Time { return time.Unix(1794700000, 0) }
+
+	// Sign two plans.
+	for _, peer := range []string{"node-a", "node-b"} {
+		req, err := parsePlanRequest(Map{
+			"model": map[string]any{"name": "test-model", "digest": strings.Repeat("ab", 32), "layer_count": 16},
+			"stages": []any{
+				map[string]any{"peer_id": peer, "device_index": 0, "layer_begin": 0, "layer_end": 8},
+				map[string]any{"peer_id": "node-c", "device_index": 1, "layer_begin": 8, "layer_end": 16},
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ps.sign(req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The journal must exist and hold 2 lines.
+	data, err := os.ReadFile(jpath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+	if len(lines) != 2 {
+		t.Fatalf("journal lines = %d, want 2: %q", len(lines), data)
+	}
+	var recs []planJournalLine
+	for _, l := range lines {
+		var r planJournalLine
+		if err := json.Unmarshal([]byte(l), &r); err != nil {
+			t.Fatalf("journal line: %v", err)
+		}
+		recs = append(recs, r)
+	}
+	// Live leases as of now (both are issued at the fixed now and expire later).
+	live := ps.journal.Live(1794700000)
+	if len(live) != 2 {
+		t.Fatalf("live leases = %d, want 2", len(live))
+	}
+	// None live after expiry.
+	if got := ps.journal.Live(1794703700); len(got) != 0 {
+		t.Fatalf("leases live after expiry = %d, want 0", len(got))
+	}
+	// Reload from disk (simulate a restart) and confirm the leases are still known.
+	reloaded, err := openPlanJournal(jpath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reloaded.Close()
+	if len(reloaded.Live(1794700000)) != 2 {
+		t.Fatalf("after reload live = %d, want 2", len(reloaded.Live(1794700000)))
+	}
+}
+
+func TestPlanJournalCorruptFailsClosed(t *testing.T) {
+	dir := t.TempDir()
+	jpath := filepath.Join(dir, "plans.jsonl")
+	if err := os.WriteFile(jpath, []byte("not json\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := DefaultConfig()
+	cfg.PlanKeyFile = filepath.Join(dir, "plan.key")
+	cfg.PlanJournalFile = jpath
+	if _, err := newPlanSigner(cfg, nil); err == nil {
+		t.Fatal("a corrupt journal must fail closed at start")
+	}
+}
+
+func TestPlanJournalNeedsKey(t *testing.T) {
+	dir := t.TempDir()
+	cfg := DefaultConfig()
+	cfg.AdminKey, cfg.EnrollToken = adminKey, enroll // satisfy the base config so we reach the plan checks
+	cfg.PlanJournalFile = filepath.Join(dir, "plans.jsonl") // no PlanKeyFile
+	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "PLAN_KEY_FILE") {
+		t.Fatalf("journal without plan key: %v", err)
+	}
+}
+
+func TestPlanJournalOffWhenUnset(t *testing.T) {
+	ps := testSigner(t)
+	if ps.journal != nil {
+		t.Fatal("journal must be nil when PLAN_JOURNAL_FILE is unset")
 	}
 }

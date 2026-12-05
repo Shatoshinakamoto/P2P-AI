@@ -1,0 +1,69 @@
+---
+title: HTTP API Reference
+description: Complete HTTP API reference extracted directly from the P2P-AI Go source code — Go Gateway (:8080 / :8090), Universal Accounts service (p2p-accounts), and Federation Hub — with auth rules, RBAC roles, streaming formats, and loopback quickstarts.
+---
+# HTTP API Reference ({{routes.total}} Go routes)
+
+Every route listed across this section is extracted straight from the canonical Go routers in `P2P-AI-Gateways/Go` at build time: **{{routes.gateway}}** Go Gateway routes, **{{routes.accounts}}** Universal Accounts routes (`p2p-accounts`), and **{{routes.federation}}** Federation Hub routes at commit `{{build.commit}}`.
+
+:::plain In plain English
+An HTTP API is the contract your apps, browsers, SDKs, and curl scripts use to talk to P2P-AI. Point any OpenAI library at `http://127.0.0.1:8080/v1` or any Ollama tool at `http://127.0.0.1:8080`, authenticate with a least-privilege Bearer API key (or a 5-minute Universal Accounts JWT), and the Go gateway handles trust checks, quotas, VRAM scheduling, and signed node dispatch automatically.
+:::
+
+## Services extracted from the Go source
+
+```gen api-summary
+```
+
+<div class="cards">
+
+<a class="card" href="gateway.html"><span class="card-kicker">:8080 / :8090 · {{routes.gateway}} routes</span><span class="card-title">Go Gateway API</span><span class="card-text">OpenAI and Ollama inference, live model catalog, embeddings, node port attachment, scheduler explain, projects, drafts, uploads, agent runs, sandboxes, and remote MCP.</span></a>
+<a class="card" href="accounts.html"><span class="card-kicker">:8443 · {{routes.accounts}} routes</span><span class="card-title">Universal Accounts API</span><span class="card-text">OAuth 2.0 Authorization Code + PKCE (S256), WebAuthn Passkeys, TOTP MFA, rotating refresh tokens, pairwise EdDSA JWTs, and hub audience sync.</span></a>
+<a class="card" href="federation.html"><span class="card-kicker">Hub Listener · {{routes.federation}} routes</span><span class="card-title">Federation Hub API</span><span class="card-text">Member gateway enrollment, approval, heartbeat capacity, signed fed_infer, named clusters, weighted rendezvous placement, and monitor-role views.</span></a>
+
+</div>
+
+## Authentication, RBAC &amp; trust conventions
+
+| Credential / Header | Used On | Rules &amp; Security Controls |
+|---|---|---|
+| `Authorization: Bearer <key>` or `x-api-key: <key>` | `/v1/*`, `/api/*` | Stored as SHA-256 digest only, shown once at creation; repeated failures trigger per-IP lockout (`CWE-307`). |
+| Role `admin` | `/v1/admin/*`, `/v1/status`, `/api/pull` | Full operator control (`GATEWAY_ADMIN_KEY`); never embed in browser pages (`CWE-798`). |
+| Role `monitor` | `GET /v1/admin/federation/{hub,members,clusters,placement}` | Read-only federation status; all other routes return `403` before handler execution. |
+| Role `key_issuer` | `POST /v1/admin/keys` (`user` only), `DELETE` own keys | Least-privilege web-app credential (`5 req/s`); cannot elevate role or delete foreign keys (`404`). |
+| Role `user` | Inference, catalog, owned files, projects, drafts, agent runs | Scoped by optional model allow-list (`models[]`), monthly token cap, and `min_trust`. |
+| `X-P2P-Trust: private\|trusted\|public` | Inference, tools, runs, sandboxes | May **only raise** a key's `min_trust`; unknown or repeated headers return `400`; fails closed with `503 no_eligible_node`. |
+| `X-P2P-Mode: climb\|tiered` | Chat &amp; completions | Selects smallest-fitting-tier climb vs. multi-tier ladder synthesis into the apex tier. |
+| `X-P2P-Project: <32 lowercase hex>` | Federation Hub inference | Pseudonymous project ID for weighted rendezvous member placement (`X-P2P-Project-Cluster` optional pin). |
+| `GATEWAY_METRICS_TOKEN` | `GET /metrics` | Dedicated Prometheus scrape bearer token; bounded labels with zero peer names. |
+
+## Error envelope &amp; HTTP status semantics
+
+OpenAI-shaped routes (`/v1/*`) return `{"error": {"message": "...", "type": "...", "code": "..."}}`, while Ollama-shaped routes (`/api/*`) return `{"error": "..."}`. Every response includes `X-Request-Id` (`req-` + 16 hex) for log correlation — stack traces and local host paths are never returned (`CWE-209`).
+
+| Status | Meaning |
+|---|---|
+| `400` | Validation error (unknown field, out-of-range generation option, invalid trust/project header, bad path). |
+| `401` | Missing or invalid key/JWT; contributes to IP brute-force lockout. |
+| `403` | Authenticated key lacks required RBAC role, project role, or owner permission (e.g. `flow_change_needs_owner`). |
+| `404` | Missing resource, foreign tenant object (BOLA/IDOR defense), model outside key allow-list, or disabled feature route. |
+| `409` | Optimistic version conflict on draft commit/promote (`version_conflict`), concurrent pull (`Retry-After: 30`), or confirmation required. |
+| `413` | Request body exceeds `GATEWAY_MAX_REQUEST_BYTES` (default `16 MiB`). |
+| `429` | Per-key rate limit, monthly token quota exhausted, or lockout (`Retry-After` header set). |
+| `502` | Upstream node or provider Ollama returned invalid or malformed output. |
+| `503` | No capacity (`no_capacity`), no node meets required trust level (`no_eligible_node`), or feature switched off. |
+
+## Core Gateway inference &amp; scheduler routes at a glance
+
+```gen routes service=gateway prefix=/health,/v1/models,/v1/chat,/v1/completions,/v1/embeddings,/v1/status,/v1/admin/scheduler
+```
+
+## Test live against your local gateway
+
+Serve this site locally (`node site/tools/serve.mjs --port 8099`) and click **Run against my engine** to probe your running Go gateway on `http://127.0.0.1:8080`:
+
+```live GET gateway /health
+```
+
+```live GET gateway /v1/models token
+```

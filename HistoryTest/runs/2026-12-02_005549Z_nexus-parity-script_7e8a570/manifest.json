@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "79b477c095cdbf10731f5513871a92dbaa437caef65d9fb4ee3555bbd9048519",
+   "size": 1590
+  },
+  "command.txt": {
+   "sha256": "8d7755ae9205b56d3cb1e2c7f4c856f1e54fbcd53e8e3956eb9f74423db7eb7e",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "d1c67934bcc9488aab4dd76420aee46c0ef9a50f0b64a6522f2eeee63735154f",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "698bec6f041d0ac859e7ac559985cac2557346412d2d73e86838510284f6b0fd",
+   "size": 2224
+  },
+  "results/summary.txt": {
+   "sha256": "b9e2f0063e306983b81be2590c294529b47c139868d8c8a8bd5d6380f21bb5c1",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9278d53e012df63395845af01c716d6857fd9f2e37be96e7ecebe1193d769bdd",
+  "run_id": "2026-12-02_000005Z_node-go_4a9ddce"
+ },
+ "run": {
+  "area": "nexus-parity-script",
+  "branch_or_pr": "claude/project-thread-o4myjw",
+  "collected_utc": "",
+  "commit": "7e8a57070dc9c40fa53543c8af5130a3ac62e991",
+  "count_unit": "tests",
+  "date_utc": "2026-12-02T00:55:49Z",
+  "dirty": false,
+  "duration_s": 6.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_005549Z_nexus-parity-script_7e8a570",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus_parity_gate.py unit tests (fake engines, pass list rules)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

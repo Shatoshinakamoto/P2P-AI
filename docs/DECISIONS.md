@@ -1029,3 +1029,247 @@ gateway.
 Volunteers can share spare capacity safely; developers get a capped, balanced pool without a public gateway. New
 abuse surfaces (slot hogging, fake classes, fake adverts, Sybil orchestrators) are handled by caps, leases,
 measurement, signed adverts with pins and account-bound listing (plan section 6).
+
+## ADR-040 — Auto Benchmark, Universal Recommendation Score and a Signed Universal Model Descriptor (Proposed)
+
+* **Status:** Proposed 2026-12-03 (Pass 5 brainstorm). Nothing is built. Design: [brainstorm/02-auto-benchmark-and-recommendation.md](brainstorm/02-auto-benchmark-and-recommendation.md); numbers: [brainstorm/calculations.md](brainstorm/calculations.md).
+
+### Context
+
+The node recommender (`P2P-AI-Nodes/Go/internal/node/models.go`, `SelectModels`) picks from a static dense catalog
+using 0.9 × VRAM (0.5 × RAM on CPU, ≤ 14B). Every `setup.sh` profile sets `OLLAMA_NUM_PARALLEL=2`. Nothing measures
+the machine, so average users get the same settings whether they have a DDR4 laptop or an RTX 4090.
+
+### Decision (proposed)
+
+1. **Auto mode** in setup and the desktop app: detect → probe a tiny model (≤ 60 s) to get `eta` = measured /
+   roofline → predict every catalog entry → score → confirm the top pick for 60 s → tune one knob at a time by
+   golden-section search (optional Bayesian optimisation for interacting knobs) → advertise.
+2. **Score** `U = Q · min(1, T/T_target)^0.5` (targets: chat 15, agent 30, batch 5 tok/s), with knapsack packing
+   when several models share one machine.
+3. **Advertised bench numbers** are optional capability fields. They are a prior for the scheduler's speed score,
+   capped at 2x the gateway's fastest measured node of that model, and never raise trust.
+4. **UMD**: a signed JSON descriptor (canonicalised like P2PAD-V1) that maps one model identity across Ollama, GGUF
+   and NEXUS formats. It is not a new weight format.
+
+### Consequences
+
+Better default placements and slot counts, at the cost of a probe on first run and new strict-parser fields.
+Predictions are models, so confirmation runs are mandatory before any code relies on them.
+
+## ADR-041 — NEXUS Engine Classes in Adverts, Heavy/Light Engine Routing, Conversion Jobs and the Multi-OS Dev Profile (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/04-nexus-integration-and-engine-routing.md](brainstorm/04-nexus-integration-and-engine-routing.md). Builds on ADR-033 and ADR-038.
+
+### Context
+
+ADR-038 prefers NEXUS when it is found (`preferNexusInCluster`, `filterNodesByEngine` in `agent_runs_exec.go`), but
+adverts do not tell clients which kind of NEXUS lane a node offers, and no rule decides which requests benefit
+from NEXUS (ToolCards save 47–52 % of tool-run tokens) and which are better served by Ollama.
+
+### Decision (proposed)
+
+1. Engine classes `ollama`, `nexus-proxy`, `nexus-native` and `nexus-swarm` in signed adverts. NEXUS-only models live
+   in the `nexus/` namespace, and models are only labelled native after parity.
+2. A heaviness score `h` per request: NEXUS at ≥ 0.45, Ollama at ≤ 0.30, hysteresis between them, scheduler weight
+   `wEngine = 15`. The trust filter always runs first.
+3. Dual-engine volunteers keep one memory ledger per device, and the ADR-039 caps remain upper bounds.
+4. `convert` is a typed job, verified by re-conversion on a second node or by parity, and it respects licence flags.
+5. A `dev` profile (`python3 scripts/p2p.py dev up`) for Windows and Linux Docker, with one owner-only named volume
+   `p2p-projects`.
+
+### Consequences
+
+Fewer prompt tokens network-wide for tool-heavy runs. New advert fields and a classifier that must be measured on a
+replayed trace before it becomes the default.
+
+## ADR-042 — Automatic Gateway Clustering by Tier × Pool × Shard (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/05-auto-clustering.md](brainstorm/05-auto-clustering.md).
+
+### Context
+
+`GATEWAY_CLUSTERS` defaults to `edge:0,mid:16,apex:64`, and `Registry.assign` is static. Clusters are never created
+as volunteers join.
+
+### Decision (proposed)
+
+1. A cluster is identified by (tier, pool, trust, shard). Setting `GATEWAY_AUTO_CLUSTERS=off|engine|total` (default
+   `off`).
+2. Sizes `GATEWAY_CLUSTER_SIZE_{OLLAMA,NEXUS,MIXED,TOTAL}` (default 8). A new shard opens when one is full, and
+   shards merge below 0.5 N for longer than `MERGE_AFTER` (900 s). Shard count is capped at 64, and nodes with
+   in-flight work never move.
+3. N is sized by Erlang C, using `N = max(3, ceil(slots / slots_per_node))`.
+4. The scheduler still ranks nodes. Shards add locality, failure isolation and per-shard inventories for
+   federation and sync.
+
+### Consequences
+
+The network organises itself as it grows. Shard names and membership are new state that must stay stable under
+churn, and they are off by default until the simulation and Docker experiments pass.
+
+## ADR-043 — Repository Split: P2P-AI-Private for the Master Gateway and Frontend, Admin Scopes on Opted-In Gateways (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. P2P-AI-Private already exists and holds ADR-032 phase 3 (P2P-AI-Private #1, 2026-11-21), as the maintainer confirmed on 2026-12-03. Design: [brainstorm/06-repo-split-private-master.md](brainstorm/06-repo-split-private-master.md). Builds on ADR-032 and ADR-037.
+
+### Context
+
+The master gateway (ADR-032) and its frontend are planned to be private, while P2P-AI becomes the public release
+repository. A fork would drift, and member-side code must stay auditable.
+
+### Decision (proposed)
+
+1. P2P-AI-Private **consumes** the public gateway Go module through a `gateway/ext` extension package, plus a shared
+   `@p2p-ai/ui` package. It does not fork the gateway.
+2. Member-side code (what an opted-in gateway runs) stays public. `GATEWAY_MASTER_ADMIN=off|observe|propose|apply`
+   (default `off`). `apply` needs two signatures, an allow-list without node execution or trust changes, a nonce,
+   an expiry and a target id.
+3. Before the public switch: run `gitleaks --all`, then either `git filter-repo` or a fresh history.
+4. P2P-AI-IDE-Private is a mirror, not a GitHub fork (a private fork of a public repo is not possible), and it runs
+   autopilot as proposals only (ADR-022).
+
+### Consequences
+
+Clear open/closed boundary; the private repo must track public module versions.
+
+## ADR-044 — Tool-Only Nodes as Run Orchestrators and One Sync Fabric (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/07-tool-only-nodes-and-sync.md](brainstorm/07-tool-only-nodes-and-sync.md). Builds on ADR-037, ADR-039 and ADR-024.
+
+### Decision (proposed)
+
+1. A tools node (no model) may run an agent loop under a **run grant** that is signed and scoped: project version,
+   token and time budget, search width and depth, trust floor, routing profile, expiry. Every model call still goes
+   through the gateway scheduler, and the tools node never contacts model nodes directly.
+2. One `syncfabric` package with four layers:
+   * L1: signed Merkle anti-entropy for inventories.
+   * L2: content-addressed workspaces (existing), extended to gateway ↔ gateway.
+   * L3: CRDT boards (LWW, OR-Set, sequence) with hybrid logical clocks.
+   * L4: swarm artifacts by digest.
+
+   Federation sync of projects and boards is opt-in per project.
+
+### Consequences
+
+Sandbox capacity scales separately from model memory, and dev orchestrators can share boards. Signed deltas,
+size caps and CRDT property tests are required.
+
+## ADR-045 — Routing Profiles: Engine Combinations and Ladder Strategies (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/08-private-frontend-and-routing-studio.md](brainstorm/08-private-frontend-and-routing-studio.md). The routing studio UI is private (ADR-043); the profile schema and its evaluation are public gateway code.
+
+### Decision (proposed)
+
+1. A strictly validated `routing_profile` JSON per project or request. It names the allowed engine lanes per role
+   (planner, worker, verifier, summariser) over every combination of `ollama`, `nexus-proxy`, `nexus-native`
+   (static or dynamic slicing) and tools nodes.
+2. Strategies `fixed`, `tiered` and `climb` (existing `ROUTING_MODE`), plus `till_solved`, `ladder_up`,
+   `ladder_updown` (AIMD with hysteresis), `council` (best of N) and `search` (ERA-style). The rungs are edge, mid,
+   apex and distributed (tier 4).
+3. Budgets are mandatory. Escalation signals: verifier failure, tool error loops, token entropy, timeouts. The ladder
+   learns `P(solved | tier, task class)` from experience-store `route` records.
+
+### Consequences
+
+Illustrative numbers put climbing at about 1/6 of apex-only cost with a higher success rate. The real numbers must
+come from the project eval set.
+
+## ADR-046 — Licence Selection and Automatic Licence Detection (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/12-license-selection-and-routing.md](brainstorm/12-license-selection-and-routing.md) D29, with the licensing vocabulary from nexus-engine's `registry/unx-license-flags.json` and its aggregation. This ADR owns the choice; the detection mechanism is the open question below.
+
+### Decision (proposed)
+
+1. A licence panel on the desktop app, the web app and `p2pai chat`. The person picks, per project and
+   per request, the licences they accept, as checkboxes whose text states what the licence permits for the
+   three uses that matter: use the model, copy its outputs into the project, redistribute the project.
+   Commercial redistribution is not pre-ticked. A project that runs only on the owner's own machine gets an
+   explicit "my own licences, nothing from the network" choice.
+2. The end set is a **strict intersection**: the project's required licences, the account's accepted set and
+   the request's accepted set. A request may narrow, never widen. This is the same rule the flow file uses —
+   `approvals.writes` and `approvals.exec` can only narrow the owner's setting — and the same
+   "strictest of gateway policy / owner / flow file / request" rule as the flow-file settings.
+3. Detection is layered and never guesses: a signed UMD descriptor first, then a NEXUS component record,
+   then weight metadata (GGUF `license`/`license_name`, safetensors, the node's Ollama `license`) read through
+   the same sanitised path the gateway already uses, then a licence file at a commit when the weights came
+   from a repository. Anything unrecognised becomes `unknown`, and `unknown` means ask — it never falls back
+   to permissive. The whole SPDX expression is kept as evidence, and the most-restrictive union decides;
+   `A OR B` records which branch the person chose.
+4. The accepted set and the detection source are recorded per run (model id, descriptor id, flags, accepted
+   set, outcome). Prompts and tool arguments are never logged.
+5. `p2pai chat` takes `--licence` (repeatable), `--licence-any` and `--explain-licences`, and stops with a
+   documented exit code and a one-line reason when project material would go to a model whose licence is
+   unresolved, rather than inheriting a default from shell history.
+
+### Consequences
+
+* The person makes the choice in plain language about properties ("use, modify, copy outputs, redistribute")
+  instead of reading a clause, and the network refuses to route around the choice.
+* Detection is evidence, not proof: a volunteer's empty or stale `license` string must never be read as a
+  permissive licence, so an empty field means `unknown` and a question, not a permission.
+* Distribution and training stays a human check. The panel decides whether a model may be used at all; it
+  must not decide whether the project may be redistributed.
+
+### Security notes
+
+Untrusted descriptor and metadata input (CWE-20, CWE-116); the licence decision is an authorization, so a
+missing or spoofed field must deny, not allow (CWE-863, NIST AC-3, AC-6); requests cannot widen the
+project's setting (CWE-269); detection results are returned only to a caller allowed to see the model, and
+node names are never exposed for a licence filter (CWE-200); the decision is audited (NIST AU-2, AU-3) while
+prompts stay out of logs (CWE-532). This record does not by itself make anything compliant with these
+standards.
+
+### Open question
+
+Whether the accepted set lives on the account (one choice for all projects) or only on the project, and who
+may change it. The design allows both, with the project as the default and the account as a fallback, but
+the storage and the "who may change it" rule need a decision before the first build.
+
+## ADR-047 — Licence-Based Request Routing (Proposed)
+
+* **Status:** Proposed 2026-12-03. Nothing is built. Design: page 12 D30, building on ADR-045 and the
+  `routing_profile` schema. This ADR owns the routing rule; ADR-046 owns the selection and detection.
+
+### Decision (proposed)
+
+1. Before a request is routed, the project's required licences and the accepted set are intersected with the
+   model's flags. A model that cannot satisfy the intersection is not offered, whatever else its lane allows.
+2. Outcomes are named and recorded: `routed`, `licence_denied`, `licence_unknown`, `licence_conflict` and
+   `no_licence_compatible`. An unknown licence is not routed to a project that requires a named licence
+   unless that project explicitly allowed unknown for this request. When no compatible model exists the run
+   fails with a code and a record; there is no fallback to an incompatible model.
+3. A built-in rule, mirroring nexus-engine's `UNX-SR-22` export gate, is on by default and is not
+   configurable away per request: `unknown` plus a named requirement refuses; both `commercial-allowed` and
+   `non-commercial` in one descriptor is self-contradictory and refuses; `non-commercial` against a project
+   that requires `commercial-allowed` refuses. Copyleft and share-alike are a **warning with a consequence**
+   (the project must adopt the same licence when it redistributes), not an automatic block.
+4. `routing_profile` gains a fixed-key `licence` block (`required`, `accepted`, `unknown` as `ask` / `stop` /
+   `allow-this-request`, `deny_use`, `on_unresolved`), or moves to a `routing_profile: 2` if the block changes
+   the schema's fixed key sets. Values are enumerated or bounded and checked at validate time; an id that is
+   not in the registry is an error, not a runtime surprise. The studio UI that produces the JSON stays
+   private (ADR-043); the schema and evaluation are public gateway code.
+5. `p2p.model_engine` keeps its exact contract (`any` | `nexus-proxy` | `ollama`, `400 invalid_request`
+   otherwise). Licence is additive: a caller that does not set it behaves exactly as today, and
+   `served_model_engine` still exposes only the engine kind, never node names.
+6. An optional `licence` key in `P2P-AI.md`, documented in `docs/files/flow-file.md` and
+   `universal-sandbox-and-flows-design.md` §6.3, with the same strict-key and strictest-of rules.
+7. Every refusal and every route records the model, the descriptor it came from, the aggregated flags, the
+   accepted set used and the outcome. The gateway never asserts a legal conclusion: it records declared facts
+   and the decision taken, and the person who will ship the result remains the decision-maker.
+
+### Consequences
+
+* A request can no longer be silently routed into a licence the project cannot answer for; the failure is a
+  named code, a reason and a record, and the alternatives are shown.
+* The cost is a detector and a routing constraint before the first token, so a project that requires a named
+  licence may find fewer compatible models — and the system says so instead of quietly using the wrong one.
+* Licensing stays a human question about distribution and training. No automatic call decides whether a
+  derivative is lawful.
+
+### Security notes
+
+Licence data is untrusted input from nodes and volunteers (CWE-20, CWE-345, CWE-347 when descriptors are
+signed); the constraint is enforced server-side on every routing path, not in the UI (CWE-862, NIST AC-3,
+AC-6); the refusal and the record are the audit trail (NIST AU-2, AU-3) without prompts or tool arguments in
+logs (CWE-532); a user's own constraint is least-privilege, not a global ban, and is reversible (NIST AC-6,
+CM-7). This record does not by itself make anything compliant with these standards.

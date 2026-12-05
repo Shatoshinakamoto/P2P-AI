@@ -471,6 +471,8 @@ var configSchema = []configSetting{
 	{"TRACING_SERVICE_NAME", "logging", "string", "p2p-ai-gateway", nil, nil, nil, "service.name of this gateway's spans."},
 	{"TRACING_HEADERS", "logging", "secret", "", nil, nil, nil, "Name=value pairs sent to the collector (a hosted backend's credential). Use TRACING_HEADERS_FILE."},
 	{"PLAN_KEY_FILE", "agents", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},
+	{"PLAN_JOURNAL_FILE", "agents", "string", "", nil, nil, nil, "Append-only journal of every signed plan (0600, created if missing) so a restarted gateway still knows its live leases. A corrupt file stops the start. Needs PLAN_KEY_FILE. Empty = no journal."},
+	{"NEXUS_PARITY_LIST_FILE", "agents", "string", "", nil, nil, nil, "NEXUS Engine parity pass list (ADR-038 E3). A node's parity-passed models count only when this list confirms them; shown in the status. Empty = off. A bad file stops the start."},
 	{"SHARDED_PIPELINES_FILE", "agents", "string", "", nil, nil, nil, "JSON file of split (sharded) models: head node, model digest and stage layers. The gateway signs a one-time plan for each request to the head. Needs PLAN_KEY_FILE. Empty = off."},
 	// SECURITY: runs execute code on volunteer peers; off by default (docs/features/sandbox-runner.md).
 	{"EXEC", "agents", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "POST /v1/runs: jobs in an attached peer's sandbox runner. off = 404, admin = admin key only, all = any key. Needs NODE_LISTEN."},

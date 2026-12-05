@@ -1,0 +1,59 @@
+# Credits and inspirations
+
+<!--
+  Purpose: name the projects, papers and people whose ideas shaped P2P-AI designs, separately from NOTICE (which
+  lists third-party code and licences actually shipped or linked). An entry here does NOT mean code was copied.
+  When code, data or assets from any project are added, NOTICE must name them with their licence first.
+  Trust boundaries: none (documentation).
+-->
+
+P2P-AI is licensed under Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). This page credits the work
+that inspired designs in this repository, mostly the 2026-12-03 brainstorm in
+[docs/brainstorm/](docs/brainstorm/Brainstormed.md). Unless an entry says otherwise, **no code, text or assets were
+copied**. Only ideas were used, and each design was written independently. Product and project names are
+trademarks of their owners, and none of them endorses P2P-AI.
+
+## Projects
+
+| Project | Licence (checked 2026-12-03) | What inspired us | Where |
+|---|---|---|---|
+| [FocusQueue](https://github.com/haelyra/FocusQueue) by haelyra | **No licence published.** All rights reserved by its author, so we use ideas only: no code, assets, text or screenshots | Projects → tasks → agents; **one central plan per task** that every agent reads; a git worktree, branch and terminal pane per agent; Today's Focus ordering; a context view; "clean finish" that archives unmerged work | [03 MP-3](docs/brainstorm/03-mid-prompt-and-long-horizon-agents.md), [08 section 3](docs/brainstorm/08-private-frontend-and-routing-studio.md) |
+| [NEXUS Engine](https://github.com/Shatoshinakamoto/nexus-engine) | MIT OR Apache-2.0 | The `Brainstormed.md` notebook structure; mid-prompt injection modes (MPX), sweep modes, ternary kernels, sliced swarms, ToolCards and Airlock, its P2P-AI profile | Every brainstorm page; also in [NOTICE](NOTICE) |
+| [google-research/era](https://github.com/google-research/era) | Apache-2.0 | LLM plus tree search over candidates scored by a sandboxed evaluator | [03 MP-5](docs/brainstorm/03-mid-prompt-and-long-horizon-agents.md), [08](docs/brainstorm/08-private-frontend-and-routing-studio.md) `search` |
+| [google-research/paper-orchestra](https://github.com/google-research/paper-orchestra) | Apache-2.0 | Role-specialised agent "orchestra" with separate writer and reflection models | [03](docs/brainstorm/03-mid-prompt-and-long-horizon-agents.md) |
+| [google-research/cloud-ai-research](https://github.com/google-research/cloud-ai-research), OO-Harness | Apache-2.0 | Evolving an agent harness as a class tree of seams, gated per failure cluster | [03 MP-5](docs/brainstorm/03-mid-prompt-and-long-horizon-agents.md), Brainstormed.md EV-4 |
+| [google-research/google-research](https://github.com/google-research/google-research): `speculative_cascades`, `cache_replacement`, `cogentic_research_papers`, `hyperattention`, `memory_efficient_attention` | Apache-2.0 | Deferral rules for cascades; learned cache eviction; prove/verify orchestration; long-context attention background | [01](docs/brainstorm/01-runtime-math-and-throughput.md), Brainstormed.md section 10 |
+| [google-research/language](https://github.com/google-research/language), [google-research/mint](https://github.com/google-research/mint) | Apache-2.0 | Retrieval background (`orqa`, `realm`, search agents); mint read, low relevance | [research-sources.md](docs/brainstorm/research-sources.md) |
+| Product patterns: Grok, ChatGPT, Claude Desktop, Google AI Studio, Google Antigravity, OpenAI Codex, Hermes Agent, OpenClaw | — | Feature patterns (projects, canvases, compare mode, agent managers, review-before-apply, MCP, skills) listed in the frontend design | [08 section 1](docs/brainstorm/08-private-frontend-and-routing-studio.md) |
+
+## Research
+
+* **DeepMind systems.**
+  * AlphaEvolve (evolutionary coding with evaluators) and AlphaTensor (Fawzi et al., *Nature* 2022).
+  * AlphaDev (Mankowitz et al., *Nature* 2023) and AlphaGeometry (Trinh et al., *Nature* 2024).
+  * AlphaProof (Hubert et al., *Nature* 2025).
+
+  They shaped the "propose, evaluate, keep only measured winners" pattern in Brainstormed.md section 10 and 02.
+* **Strassen (1969)**, and Winograd's variant, behind the matrix-math analysis in 01 and calculations.md.
+* **BitNet b1.58 2B4T** (Ma et al., arXiv 2504.12285) and **The Mamba in the Llama** (Wang et al., NeurIPS 2024,
+  arXiv 2408.15237), behind the ternary and hybrid models in 01.
+* **Speculative decoding** (Leviathan, Kalman, Matias 2023) and speculative cascades (Narasimhan et al., ICLR 2025).
+* **Queueing and systems.**
+  * Erlang C.
+  * The power of two choices (Mitzenmacher).
+  * GPipe (Huang et al. 2019).
+  * CRDTs (Shapiro et al. 2011).
+  * Hybrid logical clocks (Kulkarni et al. 2014).
+  * Merkle trees (Merkle 1987).
+* **Microsoft Azure Quantum concept pages**: superposition, interference, algorithms, error correction and the
+  others. They are background for the classical "quantum mimicry" mapping in 01, which claims no quantum
+  speed-up.
+
+The full list of sources, with what each changed, is in
+[docs/brainstorm/research-sources.md](docs/brainstorm/research-sources.md).
+
+## Adding a credit
+
+Add a row when an outside idea shapes a design. Name the licence as checked, and the date. If code, data, models
+or assets are ever brought in, add them to [NOTICE](NOTICE) with their licence in the same change, and keep
+their licence files.

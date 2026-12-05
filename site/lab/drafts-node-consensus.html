@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Drafts &amp; Cross-Node Workspace Sync · P2P-AI</title>
+<meta name="description" content="Interactive 3D scene visualizing ADR-035 Project Drafts — copy-on-write manifest branching, isolated Linux/Windows node copies, delta commits, optimistic compare-and-swap promotion, SnapRefs garbage collection, and owner-gated flow-file protection.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Project Drafts &amp; Cross-Node Workspace Sync">
+<meta property="og:description" content="Interactive 3D scene visualizing ADR-035 Project Drafts — copy-on-write manifest branching, isolated Linux/Windows node copies, delta commits, optimistic compare-and-swap promotion, SnapRefs garbage collection, and owner-gated flow-file protection.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Visual Lab <span class="count">1</span></summary><ul><li><a href="../lab/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Inference &amp; Pipelines <span class="count">3</span></summary><ul><li><a href="../lab/mandatory-p2p-inference.html">Mandatory P2P Inference Routing</a></li><li><a href="../lab/distributed-tensor-pipeline.html">Distributed C++20 Tensor Pipeline</a></li><li><a href="../lab/nexus-parity-and-dual-router.html">NEXUS Parity Gate &amp; Dual Ollama/NEXUS Router</a></li></ul></details>
+<details class="side-group" open><summary>Networking &amp; Consensus <span class="count">3</span></summary><ul><li><a href="../lab/stun-nat-hole-punching.html">STUN / ICE NAT Hole Punching &amp; Relay Upgrade</a></li><li><a href="../lab/drafts-node-consensus.html" aria-current="page">Project Drafts &amp; Cross-Node Workspace Sync</a></li><li><a href="../lab/ed25519-federation-hub-mesh.html">Ed25519 Federation Hub Mesh &amp; Universal Accounts</a></li></ul></details>
+<details class="side-group" open><summary>Isolation &amp; Scheduling <span class="count">4</span></summary><ul><li><a href="../lab/segmented-docker-sandbox.html">Segmented Docker &amp; Windows WFP Sandbox Isolation</a></li><li><a href="../lab/tandemforge-quorum-scheduler.html">Peer Scheduler, VRAM Ledger &amp; Multi-Upstream Quorum</a></li><li><a href="../lab/multi-upstream-dev-orchestrator.html">Multi-Upstream Nodes &amp; Dev-Orchestrators</a></li><li><a href="../lab/hermes-mcp-and-workspace-sync.html">Hermes Remote MCP &amp; Workspace Sync</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Networking &amp; Consensus</span><span class="sep">/</span><span>Project Drafts &amp; Cross-Node Workspace Sync</span></p>
+<article class="content prose">
+<h1 id="project-drafts--cross-node-workspace-sync">Project Drafts &amp; Cross-Node Workspace Sync</h1>
+<div class="lab-embed" data-lab-scene="drafts-node-consensus"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>When multiple AI agent runs or cross-OS sandboxes (Linux container, Windows <code>codex-elevated</code>, or macOS baseline) work on the same software project, letting them edit <code>main</code> directly would cause race conditions and half-finished broken states.</p>
+<ol>
+<li>Each run forks an isolated <strong>Draft</strong> from <code>main</code> at version <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mtext>base</mtext></msub></mrow><annotation encoding="application/x-tex">v_{\text{base}}</annotation></semantics></math></span> — instantly and with zero file duplication because blobs are shared by immutable content hash (<code>SnapRefs</code>).</li>
+<li><code>POST /workspace/sync {draft_id}</code> pushes the draft onto an eligible node copy, where tools edit files safely in isolation.</li>
+<li>Deltas commit back <strong>only into that draft</strong> (<code>base_version</code> checked optimistically); <code>main</code> never sees work in progress.</li>
+<li><strong>Promote</strong> atomically swaps the draft manifest into <code>main</code> only if <code>main</code> has not moved (<code>main.version == draft.base_version</code>) — and blocks any agent-authored edits to control files like <code>P2P-AI.md</code> or <code>AGENTS.md</code> unless the project owner explicitly confirms!</li>
+</ol>
+</div></aside>
+<h2 id="optimistic-compare-and-swap--safety-gates">Optimistic compare-and-swap &amp; safety gates</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/a3c5688b0ad1b6e1-dark.svg" title="Open the diagram at full size"><img src="../diagrams/a3c5688b0ad1b6e1-dark.svg" alt="Copy-on-write draft lifecycle with node sync, optimistic promote, and flow-control owner gate" loading="lazy"></a><a class="only-light" href="../diagrams/a3c5688b0ad1b6e1-light.svg" title="Open the diagram at full size"><img src="../diagrams/a3c5688b0ad1b6e1-light.svg" alt="Copy-on-write draft lifecycle with node sync, optimistic promote, and flow-control owner gate" loading="lazy"></a></figure>
+<h2 id="reference-counting--cas-invariants">Reference-counting &amp; CAS invariants</h2>
+<aside class="callout formula"><p class="callout-title">Content-addressed reference counting (`SnapRefs`) and atomic promotion</p><div class="callout-body">
+<p>Let <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo stretchy="false">(</mo><mi>M</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">B(M)</annotation></semantics></math></span> be the set of immutable blob IDs referenced by a manifest <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="script">S</mi></mrow><annotation encoding="application/x-tex">\mathcal{S}</annotation></semantics></math></span> the set of immutable snapshots, and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="script">D</mi></mrow><annotation encoding="application/x-tex">\mathcal{D}</annotation></semantics></math></span> the active drafts (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∣</mi><mi mathvariant="script">D</mi><mi mathvariant="normal">∣</mi><mo>≤</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">|\mathcal{D}| \le 16</annotation></semantics></math></span>). For every blob <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> on disk, the gateway maintains:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>refcount</mtext><mo stretchy="false">(</mo><mi>b</mi><mo stretchy="false">)</mo><mo>=</mo><mi mathvariant="double-struck">I</mi><mo stretchy="false">[</mo><mi>b</mi><mo>∈</mo><mi>B</mi><mo stretchy="false">(</mo><msub><mi>M</mi><mtext>main</mtext></msub><mo stretchy="false">)</mo><mo stretchy="false">]</mo><mo>+</mo><munder><mo>∑</mo><mrow><mi>s</mi><mo>∈</mo><mi mathvariant="script">S</mi></mrow></munder><mi mathvariant="double-struck">I</mi><mo stretchy="false">[</mo><mi>b</mi><mo>∈</mo><mi>B</mi><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo><mo>+</mo><munder><mo>∑</mo><mrow><mi>d</mi><mo>∈</mo><mi mathvariant="script">D</mi></mrow></munder><mi mathvariant="double-struck">I</mi><mo stretchy="false">[</mo><mi>b</mi><mo>∈</mo><mi>B</mi><mo stretchy="false">(</mo><mi>d</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">\text{refcount}(b) = \mathbb{I}[b \in B(M_{\text{main}})] + \sum_{s \in \mathcal{S}} \mathbb{I}[b \in B(s)] + \sum_{d \in \mathcal{D}} \mathbb{I}[b \in B(d)]</annotation></semantics></math></span></div>
+<ul>
+<li><strong>Zero premature deletion (<code>CWE-416</code> logical analogue)</strong>: blob <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> is eligible for garbage collection <strong>if and only if</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>refcount</mtext><mo stretchy="false">(</mo><mi>b</mi><mo stretchy="false">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\text{refcount}(b) = 0</annotation></semantics></math></span> <em>after</em> the updated project metadata file is durably fsync'd and renamed.</li>
+<li><strong>Linearizable compare-and-swap (CAS) promotion</strong>: promoting draft <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> transitions <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>M</mi><mtext>main</mtext></msub><mo separator="true">,</mo><mi>v</mi><mo stretchy="false">)</mo><mo>↦</mo><mo stretchy="false">(</mo><msub><mi>M</mi><mi>d</mi></msub><mo separator="true">,</mo><mi>v</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(M_{\text{main}}, v) \mapsto (M_d, v + 1)</annotation></semantics></math></span> if and only if <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mi>d</mi><mi mathvariant="normal">.</mi><mtext>base_version</mtext></mrow><annotation encoding="application/x-tex">v = d.\text{base\_version}</annotation></semantics></math></span> under the project lock; any concurrent promotion of another draft <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>d</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msup></mrow><annotation encoding="application/x-tex">d&#x27;</annotation></semantics></math></span> increments <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>→</mo><mi>v</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">v \to v+1</annotation></semantics></math></span>, deterministically rejecting <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> with <code>409 version_conflict</code> (<code>CWE-362</code>).</li>
+</ul>
+</div></aside>
+<h2 id="guardrails-enforced-on-every-draft-operation">Guardrails enforced on every draft operation</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Failure Mode / Attack</th>
+<th>Gateway Defense</th>
+<th>Error Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Concurrent run silently overwrites committed main</td>
+<td>Strict CAS check <code>main.version == draft.base_version</code></td>
+<td><code>409 version_conflict</code></td>
+</tr>
+<tr>
+<td>Prompt-injected model rewrites steering rules (<code>AGENTS.md</code>, <code>P2P-AI.md</code>, <code>.p2p-ai/</code>)</td>
+<td>Case-insensitive path detection requires owner role + <code>confirm_flow_change: true</code></td>
+<td><code>403 flow_change_needs_owner</code> / <code>409</code></td>
+</tr>
+<tr>
+<td>Delta from a main-copy tries to commit into a draft (or deleted draft)</td>
+<td>Node copy records its source draft ID</td>
+<td><code>409 copy_not_from_draft</code> / <code>draft_gone</code></td>
+</tr>
+<tr>
+<td>Tampered manifest on disk or path traversal in commit</td>
+<td>Full path normalization, symlink/case-collision validation on commit, load, and promote</td>
+<td><code>400</code> / <code>500 draft is damaged</code></td>
+</tr>
+<tr>
+<td>Draft proliferation exhausts disk</td>
+<td>Hard cap of <code>16</code> drafts per project plus project byte/file limits</td>
+<td><code>409 limit_reached</code></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout secure"><p class="callout-title">Audit trail and test verification</p><div class="callout-body">
+<p>Every create, commit, promote, and delete emits a structured audit log naming key ID, project ID, and draft ID (<code>NIST AU-2</code>, <code>AU-3</code>). Verified by <code>internal/gateway/drafts_test.go</code> and <code>drafts_sync_test.go</code> (<code>HistoryTest/runs/2026-11-24_055927Z_gateway-drafts_c0e3755</code>).</p>
+</div></aside>
+<h2 id="explore-more-scenes">Explore more scenes</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="mandatory-p2p-inference.html" data-scene-thumb="mandatory-p2p-inference"><span class="card-kicker">Inference &amp; Pipelines</span><span class="card-title">Mandatory P2P Inference Routing</span><span class="card-text">Interactive 3D scene showing P2P-AI's mandatory outbound-only inference path from client and web app through fixed-upstream ingress, Go Gateway (:8080/:8090), Ed25519-authenticated P2P node, and isolated provider Ollama — with fail-closed 503 behavior and zero direct fallback.</span></a><a class="card card-lab" href="distributed-tensor-pipeline.html" data-scene-thumb="distributed-tensor-pipeline"><span class="card-kicker">Inference &amp; Pipelines</span><span class="card-title">Distributed C++20 Tensor Pipeline</span><span class="card-text">Interactive 3D scene illustrating P2P-AI-Distributed/CPP pipeline parallelism — gateway-signed ExecutionPlan (P2PGPU-PLAN-V1), direct worker-to-worker mTLS Protocol v0.2 framed activations, micro-batch bubble fill/drain, and multi-slot KV isolation.</span></a><a class="card card-lab" href="nexus-parity-and-dual-router.html" data-scene-thumb="nexus-parity-and-dual-router"><span class="card-kicker">Inference &amp; Pipelines</span><span class="card-title">NEXUS Parity Gate &amp; Dual Ollama/NEXUS Router</span><span class="card-text">Interactive 3D scene illustrating ADR-038 (E1-E10) nexus_parity_gate.py greedy 6-prompt + tool-call verification against Ollama, reviewed parity-pass-list.json pinning, and ADR-039 Part G simultaneous dual routing (9router-style Ollama combos with RTK compression alongside NEXUS routing and signed mid-prompt injection relay).</span></a><a class="card card-lab" href="stun-nat-hole-punching.html" data-scene-thumb="stun-nat-hole-punching"><span class="card-kicker">Networking &amp; Consensus</span><span class="card-title">STUN / ICE NAT Hole Punching &amp; Relay Upgrade</span><span class="card-text">Interactive 3D scene of p2preach (ADR-026) and P2P-AI-Stuns (ADR-032) — RFC 5389 STUN external port discovery, symmetric NAT detection, relay/rendezvous candidate signaling, direct QUIC UDP hole punching, and end-to-end TLS upgrade.</span></a><a class="card card-lab" href="drafts-node-consensus.html" data-scene-thumb="drafts-node-consensus"><span class="card-kicker">Networking &amp; Consensus</span><span class="card-title">Project Drafts &amp; Cross-Node Workspace Sync</span><span class="card-text">Interactive 3D scene visualizing ADR-035 Project Drafts — copy-on-write manifest branching, isolated Linux/Windows node copies, delta commits, optimistic compare-and-swap promotion, SnapRefs garbage collection, and owner-gated flow-file protection.</span></a><a class="card card-lab" href="ed25519-federation-hub-mesh.html" data-scene-thumb="ed25519-federation-hub-mesh"><span class="card-kicker">Networking &amp; Consensus</span><span class="card-title">Ed25519 Federation Hub Mesh &amp; Universal Accounts</span><span class="card-text">Interactive 3D scene illustrating nested Federation Hubs (ADR-021/ADR-024), Ed25519 signed P2PFED-CMD-V1 envelopes, Universal Accounts (p2p-accounts :8081 OAuth PKCE/Passkeys/TOTP + encrypted memory-keyed visited copies, ADR-030), and opt-in Master Gateway / P2P-AI-Stuns (ADR-032/ADR-037).</span></a><a class="card card-lab" href="segmented-docker-sandbox.html" data-scene-thumb="segmented-docker-sandbox"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Segmented Docker &amp; Windows WFP Sandbox Isolation</span><span class="card-text">Interactive 3D scene illustrating P2P-AI's multi-ring container and host isolation — inhibit_ipv4 internal Docker bridges, zero-NIC p2psandbox Unix-socket runners, egress allowlist proxies, and Windows p2p-winbox-codex top-sublayer WFP loopback/outbound blocks.</span></a><a class="card card-lab" href="tandemforge-quorum-scheduler.html" data-scene-thumb="tandemforge-quorum-scheduler"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Peer Scheduler, VRAM Ledger &amp; Multi-Upstream Quorum</span><span class="card-text">Interactive 3D scene modeling P2P-AI's deterministic Go Gateway scheduler (0–120 score breakdown, per-device VRAM + KV reservation, quarantine/busy separation, failover wait) alongside multi-upstream node slot arbitration (main-first vs. parallel weights) and TandemForge cluster placement.</span></a><a class="card card-lab" href="multi-upstream-dev-orchestrator.html" data-scene-thumb="multi-upstream-dev-orchestrator"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Multi-Upstream Nodes &amp; Dev-Orchestrators</span><span class="card-text">Interactive 3D scene illustrating ADR-039 M0/M1a/M1b — one Go node serving multiple gateways and personal Dev-Orchestrators with main-first vs. parallel weighted round-robin, reserve_for_main, standby model-load guards, per-upstream Ed25519 keys/pins/workdirs, and capped Big/Medium/Small + 4-OS tool slot pools.</span></a><a class="card card-lab" href="hermes-mcp-and-workspace-sync.html" data-scene-thumb="hermes-mcp-and-workspace-sync"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Hermes Remote MCP &amp; Workspace Sync</span><span class="card-text">Interactive 3D scene illustrating P2P-AI's file, workspace, agent, and Hermes MCP pipeline (GO_FILE_AGENT_HERMES_API Slices A-H) — resumable SHA-256 chunked uploads, clamd quarantine, signed workspace_materialize grants, hardened ZIP guards, supervised Node.js 22 --permission MCP host, arguments_sha256 write approvals, and Streamable HTTP /v1/projects/{id}/mcp.</span></a></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/stun-nat-hole-punching.html"><span>Previous</span>STUN / ICE NAT Hole Punching &amp; Relay Upgrade</a><a class="pager-next" href="../lab/ed25519-federation-hub-mesh.html"><span>Next</span>Ed25519 Federation Hub Mesh &amp; Universal Accounts</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#optimistic-compare-and-swap--safety-gates">Optimistic compare-and-swap &amp; safety gates</a></li><li class="toc-l2"><a href="#reference-counting--cas-invariants">Reference-counting &amp; CAS invariants</a></li><li class="toc-l2"><a href="#guardrails-enforced-on-every-draft-operation">Guardrails enforced on every draft operation</a></li><li class="toc-l2"><a href="#explore-more-scenes">Explore more scenes</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Architecture guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../api/index.html">HTTP API overview</a><a href="../api/gateway.html">Gateway API</a><a href="../api/accounts.html">Accounts API</a><a href="../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../reference/index.html">Reference docs</a><a href="../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

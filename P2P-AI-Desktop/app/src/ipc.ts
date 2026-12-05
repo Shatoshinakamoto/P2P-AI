@@ -38,6 +38,8 @@ export interface KeyRow { id: string; name: string; role: string; monthly_cap: n
 
 /** Where the setup files the app carries go: the default data folder, the one in use, and the bundle's size and id. */
 export interface SetupFolderInfo { default_root: string; root: string; chosen: boolean; files: number; bundle_id: string }
+/** Docker's or Podman's version, the engine that answered, and Ollama's version or null (main.rs `check_host`). */
+export const checkHost = () => call<HostReport>("check_host", {});
 /** What writing the setup files did (bundle.rs): the setup folder to use, counts, and edited files kept aside. */
 export interface InstallReport {
   root: string; setup_dir: string; bundle_id: string; first_run: boolean;
@@ -63,8 +65,12 @@ export const virtFix = (action: string) => call<string>("virt_fix", { action });
 export const loadOptions = (dir: string) => call<string>("load_options", { dir });
 /** An existing setup's role and choices, read back from its .env, or null for a new folder. */
 export const currentSetup = (dir: string) => call<CurrentSetup | null>("current_setup", { dir });
-/** Docker's and a local Ollama's versions. */
-export const checkHost = () => call<HostReport>("check_host", {});
+/** Ollama's state for the Setup page: whether it answers, its version, the OS, whether the app can install it, and the official page. */
+export interface OllamaStatus { os: string; installed: boolean; version: string | null; can_install: boolean; download_url: string }
+/** Ollama's state on this computer (host::ollama_version, loopback only). */
+export const ollamaStatus = () => call<OllamaStatus>("ollama_status", {});
+/** Downloads the pinned Ollama installer for this computer, checks its SHA-256, and runs it. No person input. */
+export const ollamaInstall = () => call<string>("ollama_install", {});
 /** The setup argument list the request would run (no token in it; the token goes on standard input). */
 export const previewCommand = (dir: string, request: RequestDto) => call<string[]>("preview_command", { dir, request });
 /** Imports a join file; the token is kept in Rust and only non-secret fields come back. */
@@ -201,7 +207,12 @@ export interface ToolRow {
 }
 export interface ToolCall { at: number; tool: string; outcome: string; ms: number; source: string }
 export interface ToolStats { since: number; calls: number; tool_errors: number; refused: number; tools: ToolRow[]; recent: ToolCall[] }
-export interface CatalogModel { name: string; digest: string; source: string; auto_provision: boolean; vram_gb: number }
+/** The gateway's additive licence detection record (ADR-046). */
+export interface LicenceDetection { id: string; ids: string[]; source: string; unknown: boolean; declared: string; reason: string }
+export interface CatalogModel { name: string; digest: string; source: string; auto_provision: boolean; vram_gb: number;
+  // Operator-declared licence id/SPDX expression (empty = undeclared) and the gateway's
+  // fail-closed detection record (additive; absent on older gateways). */
+  licence?: string; licence_detection?: LicenceDetection }
 export interface ModelCatalog {
   enabled: boolean; auto_provision: boolean; models: CatalogModel[]; allowed_sources: string[];
   provisioning: { peer_id: string; model: string }[];

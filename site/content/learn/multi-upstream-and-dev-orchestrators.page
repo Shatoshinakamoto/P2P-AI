@@ -1,0 +1,118 @@
+---
+title: Multi-Upstream Nodes, Dev-Orchestrators & Dual Routing
+description: Complete deep dive into ADR-039 Parts A through H — one Go node serving multiple upstreams (M0/M1a/M1b built), main-first vs. parallel weighted round-robin math, Dev-Orchestrator capped slot pools (117 model + 12 tools across 4 OSes), IDE sidecar sandboxes, simultaneous 9router-style Ollama and NEXUS dual routing, and Codex Linux/macOS/Windows sandboxes.
+group: Distributed Runtime & Parity
+order: 30
+lab: multi-upstream-dev-orchestrator, nexus-parity-and-dual-router
+tutorial: multi-upstream-node-and-slots
+---
+# Multi-Upstream Nodes, Dev-Orchestrators &amp; Dual Routing (ADR-039)
+
+**ADR-039** (accepted 2026-12-01; `M0`, `M1a`, and `M1b` built &amp; verified 2026-12-01–2026-12-02; `M1c`–`M12` planned) bridges two longstanding gaps in P2P-AI: letting **one volunteer Go node** safely serve multiple gateways or personal orchestrators without overloading local hardware, and giving individual developers a personal **Dev-Orchestrator** role with balanced model/sandbox slot pools, dual Ollama/NEXUS smart routing, and cross-OS Codex sandboxes.
+
+:::plain In plain English
+Before ADR-039, a P2P-AI node could only serve **one** gateway. If you wanted to contribute spare GPU cycles to a second community gateway or to a friend's developer hub, you had to choose one or risk running two competing processes that thrash VRAM.
+
+With ADR-039:
+- **Part A (Built in `M1a`/`M1b`)**: One Go node holds up to 8 independent outbound sessions behind **one** shared executor cap and bounded per-upstream queues. By default (`main-first`), your primary gateway always wins and secondary upstreams only run when your main gateway is quiet.
+- **Parts B–D &amp; F (Planned `M3`–`M8`)**: A developer flips one switch (`GATEWAY_ROLE=dev-orchestrator` or inside the P2P-AI IDE as a bundled Go sidecar) to recruit opted-in volunteer nodes into hard-capped model and 4-OS tool pools — serving **only** the owner.
+- **Part G (Planned `M9`–`M10`)**: The Dev-Orchestrator runs **two disjoint routing setups at once**: a built-in Go **9router-style** setup (ordered combos, fallback, local RTK compression) over Ollama nodes alongside **NEXUS routing** (ToolCards + signed mid-prompt injection relay) over NEXUS nodes, optionally steered by a local one-pass typed decision model (`pjev-2b`).
+- **Part H (Planned `M11`–`M12`)**: Extends P2P-AI's pinned Windows Codex sandbox (`p2p-winbox-codex`, ADR-036) with pinned Linux (`p2p-codexbox-linux`) and macOS (`p2p-codexbox-macos`) helpers — giving macOS its first native host-OS sandbox.
+:::
+
+## Part A: One Go node serving several upstreams (`M1a`/`M1b` built)
+
+In `P2P-AI-Nodes/Go/internal/node/{scheduler.go,upstreams.go,executor.go}`:
+
+- **One session per upstream (`upstreams`, max `max_upstreams` = 4 default, 8 max):** each entry carries its own `gateway_url`, `gateway_id`, `gateway_public_key_hex`, `enroll_token_file`, TLS leaf pin (`tls.pin_sha256`), trust `mode`, and `weight`.
+- **Identity &amp; workspace isolation:** `separate_node_keys: true` (default) generates a separate Ed25519 key (`<identity_key_file>.<name>`) per extra upstream so two gateways cannot correlate one volunteer across networks (`CWE-359`). Extra upstreams' work copies live outside the main workspace root at `<workspace_root>.upstreams/<name>` (`CWE-22`, `NIST AC-4`), and sandbox/web/compose runners stay exclusive to the main upstream.
+- **Executor key namespacing:** main upstream job IDs stay bare; extra upstream jobs are keyed `<upstream>\x1f<job_id>` (control characters in incoming job IDs are refused), guaranteeing one upstream can never cancel, collide with, or read events from another upstream's jobs.
+- **Honest heartbeats:** each session reports per-upstream `available_slots`, `queued`, and `standby` fields (parsed by gateways in `M2`).
+
+```mermaid alt="Multi-upstream Go node architecture with per-upstream sessions, bounded queues, and single shared executor"
+flowchart LR
+  M["Main Gateway\n(PRIVATE · key .main)"] --> S1["Session: main"]
+  G2["Gateway #2\n(TRUSTED · key .gw2)"] --> S2["Session: gw2"]
+  DO["Dev-Orchestrator\n(PUBLIC · key .orch)"] --> S3["Session: orch"]
+  S1 --> Q["Upstream Scheduler\nmain-first or parallel\nAllowLoad() guard"]
+  S2 --> Q
+  S3 --> Q
+  Q -->|"1 global cap\nmax_concurrent_jobs"| E["Shared Executor"]
+  E --> B["Ollama / NEXUS Backend"]
+```
+
+### Queue, weight &amp; standby reservation math
+
+:::math Main-first reservation and parallel weighted round-robin formulas
+Let $C = \texttt{max\_concurrent\_jobs}$ be the node's global concurrency cap, $R = \min(\texttt{reserve\_for\_main}, C - 1)$ be the slots reserved for the main gateway, $D = \texttt{queue\_depth} \in [0, 16]$ (default 2), $T_{\text{wait}} = \texttt{queue\_wait\_s} \in [1, 300]$ (default 20 s), and $w_i \in [1, 100]$ be each upstream's weight with $W = \sum_j w_j$.
+
+1. **Main-first mode (`upstream_mode: "main-first"`, default — decision `O3`):**
+   - Main jobs can take any free slot up to $C$ and always jump ahead of standby queues.
+   - A standby upstream may start a job **only if** main has 0 queued jobs, main has been quiet for at least `main_idle_s` (default 30 s) or is offline, **and** active standby jobs remain strictly bounded by:
+
+$$
+S_{\text{standby}}^{\max} = \max(0, C - R)
+$$
+
+   - **Standby model-load guard (`AllowLoad(up)`):** a secondary upstream's `load_model` request fails immediately with `resource_exhausted` while main is running or waiting, preventing VRAM thrashing (`CWE-400`).
+
+2. **Parallel mode (`upstream_mode: "parallel"`):**
+   - Upstreams share slots via weighted round-robin. Whenever another upstream has work waiting, upstream $i$ is capped at:
+
+$$
+S_i^{\max} = \left\lceil \frac{C \cdot w_i}{W} \right\rceil
+$$
+
+   - Running jobs are **never preempted**. Any arrival exceeding queue depth $D$ or waiting longer than $T_{\text{wait}}$ fails fast with `resource_exhausted` so the remote gateway immediately reroutes to another peer.
+:::
+
+## Parts B–D &amp; F: Dev-Orchestrator slot caps &amp; IDE sidecar
+
+Chosen by the maintainer (`O1`–`O7`, `O9`): the Dev-Orchestrator is a **mode of the Go gateway** (`GATEWAY_ROLE=dev-orchestrator`), bundled as a sidecar inside the P2P-AI IDE using the shared `p2p_desktop_core` allow-list and argument-array builder (no Rust re-implementation, honoring `ADR-031`).
+
+- **Owner-only access:** federation, master hub sharing, and public client keys cannot be switched on. Only the owner's keys / `ADR-030` account sign-in are accepted.
+- **Measured model classes (`O2`):** nodes are classified by the **total parameter count** of their largest offered model (including all MoE experts), **verified** via `model_info`, digest check, and a timed check prompt — false claims block that node key (`CWE-345`):
+
+| Slot Pool | Class Boundary | Default Cap (Hard Ceiling) | Swarm Entry Half-Cap (`O9`) | Env Setting |
+|---|---|---|---|---|
+| **Big NEXUS** | `600B+` or NEXUS stage/swarm slice | **10** | up to **5** swarm entry nodes | `ORCH_SLOTS_BIG_NEXUS` |
+| **Big Ollama** | `600B+` | **5** | — | `ORCH_SLOTS_BIG_OLLAMA` |
+| **Medium NEXUS** | `30B` to `< 600B` | **20** | up to **10** swarm entry nodes | `ORCH_SLOTS_MEDIUM_NEXUS` |
+| **Medium Ollama** | `30B` to `< 600B` | **10** | — | `ORCH_SLOTS_MEDIUM_OLLAMA` |
+| **Small NEXUS** | `< 30B` | **40** | up to **20** swarm entry nodes | `ORCH_SLOTS_SMALL_NEXUS` |
+| **Small Ollama** | `< 30B` | **20** | — | `ORCH_SLOTS_SMALL_OLLAMA` |
+| **Tools (4 OSes)** | `offers.sandbox` (`tools` or `both`) | **12** (`3` each: Linux, Windows, macOS, Universal) | — | `ORCH_SLOTS_TOOLS` / `_PER_OS` |
+
+- **Caps can only be lowered, never raised** (hard ceiling: `117` model slots + `12` tools places).
+- **Multi-OS tool nodes (`O4`) &amp; IDE own sandboxes (`O6`):** a volunteer node offering both Linux and Windows fills one place in each OS without doubling its `max_concurrent_jobs`. The IDE owner's own local sandboxes (`GATEWAY_SANDBOX=local`, `private` trust) are **extra** and never consume any of the 12 volunteer tools places.
+- **Leases &amp; Standby List (`O5`):** slots are leases released after 30 min idle while peers wait (or 2 min heartbeat loss). Main-first secondary nodes sit on a separate **standby list** and promote when active slots free.
+
+## Part G: Two routing setups running simultaneously (`M9`–`M10`)
+
+The Dev-Orchestrator runs two **strictly disjoint** routing configurations side by side in Go:
+
+1. **Setup 1 — `routing.ollama` (9router-style, built in Go):** ordered fallback combos (advance on refusal, timeout, or `no_capacity`, never after the first token), tiers (`own -> slot -> standby`), per-combo request/token budgets, and local **RTK** tool-output compression (`diff`, `grep`, `ls`) + skill-block deduplication before prompts leave the PC.
+2. **Setup 2 — `routing.nexus` (NEXUS routing):** passes NEXUS-only hints (`ToolCards`, NEXUS combos, `nexus_inject`) strictly to nodes advertising matching NEXUS capabilities, and relays signed mid-prompt injections (`POST /api/nexus/sessions/{id}/inject` -> `native` next-step injection on NEXUS runtime; Ollama nodes never receive `nexus_inject`, using explicitly labelled `restart` only if permitted).
+3. **Local one-pass decision model (`O8`):** optional locally running typed classifier (`pjev-2b` after license verification, plus opt-in removable size variants pinned by SHA-256). Reads option probabilities only (zero generated text, zero tool calls); confidence `< 0.90` falls back deterministically to plain combo rules.
+
+## Part H: Codex sandboxes across Windows, Linux &amp; macOS (`M11`–`M12`)
+
+Building on P2P-AI's existing Windows Codex sandbox (`p2p-winbox-codex.exe`, ADR-036), Part H (`O10`: **both** pinned helpers by default + opt-in installed Codex CLI by explicit absolute path) adds host-OS sandboxes across all three desktop OSes:
+
+| OS | Mechanism | Default Helper | Opt-In Installed CLI &amp; Guardrails |
+|---|---|---|---|
+| **Windows** | Restricted tokens + process isolation + top-sublayer WFP netblock (`ADR-036`) | `p2p-winbox-codex.exe` (built) | Pinned Rust crate lockfile; `.git` read-only |
+| **Linux** | Landlock + mount namespaces (or vendored bubblewrap) + seccomp + `--unshare-net` | `p2p-codexbox-linux` (planned `M11`) | `codex sandbox linux` (absolute path only, version-range check, startup self-test) |
+| **macOS** | Seatbelt via `/usr/bin/sandbox-exec` runtime profile (labelled experimental) | `p2p-codexbox-macos` (planned `M11`) | Startup self-test MUST prove outside-project write &amp; network connect are blocked |
+
+:::secure Key ADR-039 security invariants
+- **CWE-78 / CWE-88**: IDE launches the Go Dev-Orchestrator sidecar strictly via argument arrays from the shared `p2p_desktop_core` allow-list — never a shell string; secrets stay owner-only and excluded from `node_host::ENV_ALLOW`.
+- **CWE-639 / CWE-400**: Mid-prompt injection requires a 128-bit session capability bound to the owner key and serving node; per-combo budgets stop runaway agent loops (`NIST SC-5`).
+- **CWE-345**: Gateways probe advertised `offers.sandbox.backends` with a confined self-test before routing remote Codex jobs, and measure Dev-Orchestrator node classes rather than trusting self-reports.
+:::
+
+## Next steps
+
+- Follow the hands-on walkthrough: [Multi-Upstream Node Configuration &amp; Slot Arbitration](../tutorials/multi-upstream-node-and-slots.html)
+- Explore the live 3D simulations: [Multi-Upstream Nodes &amp; Dev-Orchestrators](../lab/multi-upstream-dev-orchestrator.html) and [NEXUS Parity Gate &amp; Dual Router](../lab/nexus-parity-and-dual-router.html)
+- Track exact `M0`–`M12` status: [Milestones &amp; `M`-Variant Roadmaps](../roadmap/milestones-and-m-variants.html)

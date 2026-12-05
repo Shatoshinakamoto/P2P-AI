@@ -1,0 +1,77 @@
+---
+title: Build Your First P2P Web Client
+description: Build a zero-framework, CSP-clean HTML and JavaScript web page that talks to the local P2P-AI Go Gateway (:8080), keeps API keys in memory only, prevents XSS and SSRF, and streams answers from attached P2P nodes.
+group: Web & API Development
+order: 10
+---
+# Build Your First P2P Web Client
+
+In this tutorial you will assemble a complete, dependency-free browser client (matching our runnable [P2P Streaming Web Chat](../examples/p2p-web-chat.html) example) using plain HTML5, CSS, and ES2022 JavaScript — zero npm packages, zero build tools, zero inline scripts, and zero mocks.
+
+:::plain In plain English
+A browser page can talk directly to your local P2P-AI Go Gateway using `fetch()` — the exact same way a web app talks to any JSON API. To keep your API key and your computer safe:
+1. We validate that the gateway URL is **strictly loopback** (`http://127.0.0.1:<port>` or `http://localhost:<port>`).
+2. We keep the user API key **in memory only** (`<input type="password">`) and never write it to `localStorage`.
+3. We render every word from the remote P2P node using `textContent` (never `innerHTML`), so a malicious or prompt-injected volunteer node cannot run scripts in your browser.
+:::
+
+::::step Create a clean project folder
+Create a folder anywhere on your machine (for example `/home/user/p2p-hello`) or inspect the runnable copy already shipped at `site/examples/apps/p2p-web-chat/`:
+
+```sh
+mkdir p2p-hello && cd p2p-hello
+```
+
+Copy `style.css` from [site/examples/apps/p2p-web-chat/style.css](../examples/apps/p2p-web-chat/style.css) or use your own stylesheet — the JavaScript works cleanly without any CSS dependencies.
+::::
+
+::::step Write CSP-clean index.html (zero inline script or style)
+Every script lives in `app.js` and every style lives in `style.css`, so the page runs unmodified under a strict `script-src 'self'; style-src 'self'` Content Security Policy (`OWASP ASVS V14.4`).
+
+```gen source path=site/examples/apps/p2p-web-chat/index.html lang=html
+```
+::::
+
+::::step Enforce loopback-only URLs and safe header tokens
+Never allow an arbitrary URL in a client that carries bearer credentials. This helper enforces `/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/` plus port bounds `1..65535` (`CWE-918`, `NIST SC-7`) and refuses CR/LF or spaces in the API key (`CWE-113`):
+
+```gen source path=site/examples/apps/p2p-web-chat/app.js from=43 to=125 lang=javascript
+```
+::::
+
+::::step Load live models with redirect refusal and textContent
+Pass `redirect: 'error'` so a misconfigured or hostile proxy cannot bounce your bearer key to another origin (`CWE-601`), and build `<option>` nodes with `document.createElement` + `textContent` (`CWE-79`):
+
+```gen source path=site/examples/apps/p2p-web-chat/app.js from=210 to=277 lang=javascript
+```
+::::
+
+::::step Serve on loopback and test live against your gateway
+Do **not** double-click `index.html` from disk (`file://` sends `Origin: null`). Serve it over loopback HTTP so the browser has a valid loopback origin:
+
+:::tabs
+```sh title="Python static server"
+python3 -m http.server 8099 --bind 127.0.0.1
+# Open http://127.0.0.1:8099/
+```
+
+```sh title="P2P-AI site server (same CSP as production)"
+node site/tools/serve.mjs --port 8099
+# Open http://127.0.0.1:8099/examples/apps/p2p-web-chat/index.html
+```
+:::
+
+Verify your gateway responds first, then paste your user API key into the page and click **Load Models** → **Send**:
+
+```live GET gateway /health
+```
+
+```live GET gateway /v1/models token
+```
+::::
+
+:::secure Why browser apps never receive GATEWAY_ADMIN_KEY
+Browser JavaScript and DevTools are readable by the user and any browser extension. In real deployments, serve user authentication through `P2P-AI-Web` (which uses a server-side `key_issuer` key to mint isolated `user` keys sealed with AES-256-GCM) or Universal Accounts (`p2p-accounts` OAuth 2.0 + PKCE issuing 5-minute pairwise JWTs). Only paste a local `user` API key on loopback during development, and click **Clear API Key** when finished.
+:::
+
+Next: [Streaming Chat, Models &amp; Ollama Parity](streaming-chat-and-models.html).

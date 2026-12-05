@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration &amp; Deployment · P2P-AI</title>
+<meta name="description" content="Complete deployment guide for P2P-AI — Docker Compose profiles, all-in-one volunteer stack overlays, peer-node and public-gateway topologies, TLS/CA and pinning setup, Redis shared state, and environment variable precedence.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Configuration &amp; Deployment">
+<meta property="og:description" content="Complete deployment guide for P2P-AI — Docker Compose profiles, all-in-one volunteer stack overlays, peer-node and public-gateway topologies, TLS/CA and pinning setup, Redis shared state, and environment variable precedence.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Core Architecture <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-Stack Architecture</a></li><li><a href="../learn/p2p-protocol-and-nat-traversal.html">P2P Protocol &amp; NAT Traversal</a></li><li><a href="../learn/accounts-federation-and-reputation.html">Universal Accounts, Federation Hubs, Reputation &amp; Credits</a></li></ul></details>
+<details class="side-group" open><summary>Distributed Runtime &amp; Parity <span class="count">3</span></summary><ul><li><a href="../learn/distributed-cpp-runtime-and-math.html">C++20 Distributed Runtime &amp; Math</a></li><li><a href="../learn/multi-language-parity-and-hermes.html">Multi-Language Parity, Workspaces &amp; Hermes Integration</a></li><li><a href="../learn/multi-upstream-and-dev-orchestrators.html">Multi-Upstream Nodes, Dev-Orchestrators &amp; Dual Routing</a></li></ul></details>
+<details class="side-group" open><summary>Security &amp; Operations <span class="count">3</span></summary><ul><li><a href="../learn/security-and-network-isolation.html">Security &amp; Network Isolation</a></li><li><a href="../learn/configuration-and-deployment.html" aria-current="page">Configuration &amp; Deployment</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Security &amp; Operations</span><span class="sep">/</span><span>Configuration &amp; Deployment</span></p>
+<article class="content prose">
+<h1 id="configuration--deployment">Configuration &amp; Deployment</h1>
+<p>P2P-AI ships purpose-built Docker Compose stacks for four distinct roles — local P2P development, all-in-one volunteer hosting, remote peer contribution, and public TLS gateways — plus native bare-metal binaries and optional Redis shared state for multi-replica gateways. Every default is <strong>loopback-only and deny-by-default</strong> so a development stack is never accidentally exposed to the internet.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Choose the deployment layout that matches what you are doing:</p>
+<ul>
+<li><strong>Trying P2P-AI on one computer (dev &amp; verification):</strong> run <code>python scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang go</code> (uses root <code>docker-compose.yml</code> with <code>--profile p2p-node</code>).</li>
+<li><strong>All-in-one volunteer box (recommended final release shape):</strong> run <code>deploy/volunteer/setup.sh</code> (or use the desktop app). It detects your host Ollama and GPU, generates local TLS certs and secrets, starts only what you selected, and verifies network isolation automatically.</li>
+<li><strong>Lending a PC to someone else's public gateway:</strong> run <code>deploy/peer-node/setup.sh</code> (or <code>setup.ps1</code> on Windows). Runs only <code>p2p-node</code> + <code>ollama</code> (with <code>gateway-relay</code> isolating network egress) and requires <code>https://</code> + pinned public key + secret token file.</li>
+<li><strong>Hosting a public gateway for remote volunteers:</strong> run <code>deploy/gateway/compose.yml</code> with real TLS certificates, <code>GATEWAY_NODE_REQUIRE_APPROVAL=true</code>, and loopback-bound API port behind your reverse proxy.</li>
+</ul>
+</div></aside>
+<h2 id="1-docker-compose-profiles-and-overlays">1. Docker Compose profiles and overlays</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stack / File</th>
+<th>Profile / Overlay</th>
+<th>Services Started</th>
+<th>Intended Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker-compose.yml</code></td>
+<td><code>--profile p2p-node</code></td>
+<td><code>gateway</code> (<code>:8080</code>, <code>:8090</code>), <code>p2p-node</code>, <code>p2p-ollama</code>, <code>web</code> (<code>:3000</code>), <code>ingress</code>, one-shot <code>p2p-model-init</code></td>
+<td>Canonical isolated P2P development stack (<code>GATEWAY_P2P_ONLY=true</code>)</td>
+</tr>
+<tr>
+<td><code>docker-compose.yml</code> + <code>docker-compose.direct.yml</code></td>
+<td><code>--profile direct-ollama</code></td>
+<td><code>gateway</code> (direct Ollama enabled), <code>ollama</code>, <code>web</code>, <code>ingress</code></td>
+<td>Legacy direct-Ollama compatibility smoke only (not P2P)</td>
+</tr>
+<tr>
+<td><code>deploy/compose.yml</code></td>
+<td><code>--profile test</code></td>
+<td><code>gateway</code>, <code>p2p-node</code>, mock Ollama, <code>smoke</code></td>
+<td>Fast CI component verification (<code>9/9</code> across all 5 node languages)</td>
+</tr>
+<tr>
+<td><code>deploy/volunteer/compose.yml</code></td>
+<td>Base + overlays below</td>
+<td>Volunteer <code>gateway</code> (TLS) or remote <code>gateway-relay</code>, <code>p2p-node</code>, <code>ollama</code> or <code>ollama-guard</code>, optional <code>sandbox</code>, <code>web-runner</code>, <code>egress</code></td>
+<td>All-in-one volunteer stack with automatic <code>inhibit_ipv4</code> isolation probes</td>
+</tr>
+<tr>
+<td><code>deploy/peer-node/compose.yml</code></td>
+<td>Base</td>
+<td><code>p2p-node</code>, <code>ollama</code>, <code>gateway-relay</code></td>
+<td>Remote contributor lending compute to an external HTTPS gateway</td>
+</tr>
+<tr>
+<td><code>deploy/gateway/compose.yml</code></td>
+<td>Base</td>
+<td><code>gateway</code> (TLS on <code>8080</code> + <code>8090</code>, approval required)</td>
+<td>Public internet-facing gateway accepting remote volunteers</td>
+</tr>
+<tr>
+<td><code>deploy/stuns/compose.yml</code></td>
+<td>Base</td>
+<td><code>p2preach stuns</code> (UDP <code>3478</code>, <code>scratch</code> UID <code>10008</code>)</td>
+<td>Self-hosted P2P-AI-Stuns server on a public IP host</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="all-in-one-volunteer-overlays-deployvolunteer">All-in-one volunteer overlays (<code>deploy/volunteer/</code>)</h3>
+<p><code>setup.sh</code> automatically composes <code>COMPOSE_FILE</code> and <code>COMPOSE_PROFILES</code> in <code>deploy/volunteer/.env</code> based on hardware detection and flags:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Overlay File</th>
+<th>Trigger Flag</th>
+<th>What It Adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>compose.nvidia.yml</code> / <code>compose.amd.yml</code></td>
+<td>Auto-detected GPU</td>
+<td>Exposes NVIDIA CUDA or AMD ROCm device into bundled Ollama container</td>
+</tr>
+<tr>
+<td><code>compose.remote-gateway.yml</code></td>
+<td><code>--gateway-url https://...</code></td>
+<td>Drops local gateway; connects node through <code>gateway-relay</code> (<code>p2pegress</code>) over <code>relay_internal</code></td>
+</tr>
+<tr>
+<td><code>compose.nexus.yml</code></td>
+<td><code>--nexus</code></td>
+<td>Builds and runs <code>nexus-proxy --profile p2p-ai</code> (<code>:11435</code>) in front of Ollama using <code>secrets/nexus_token</code></td>
+</tr>
+<tr>
+<td><code>compose.windows-host.yml</code></td>
+<td><code>--windows-jobs codex-elevated</code></td>
+<td>Adds <code>&lt;name&gt;-winhost</code> node + socket bridge to host <code>p2psandbox.exe</code> (<code>127.0.0.1:7400</code>) running <code>p2p-winbox-codex</code></td>
+</tr>
+<tr>
+<td><code>compose.docker-tests.yml</code></td>
+<td><code>--docker-tests</code></td>
+<td>Adds scoped Compose test broker for <code>compose_up_test</code> agent tool</td>
+</tr>
+<tr>
+<td><code>compose.mock-ollama.yml</code></td>
+<td>Test scripts only</td>
+<td>Deterministic mock Ollama for headless CI verification</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-essential-environment-variables-gateway-node-web">2. Essential environment variables (gateway, node, web)</h2>
+<p>For the exhaustive build-time scan of all <code>704</code> variables read in the repository, see the <a href="../reference/environment-index.html">Environment Variable Index</a>. Below are the critical production and security switches:</p>
+<h3 id="go-gateway-gateway_">Go Gateway (<code>GATEWAY_*</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Security / Operational Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GATEWAY_ADMIN_KEY</code></td>
+<td><em>(required, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">\ge 16</annotation></semantics></math></span> chars)</em></td>
+<td>Root operator credential for <code>/v1/admin/*</code>, <code>/v1/status</code>, <code>/api/pull</code>. Pass from secrets manager or secret file.</td>
+</tr>
+<tr>
+<td><code>GATEWAY_ENROLL_TOKEN</code></td>
+<td><em>(required for node port)</em></td>
+<td>Shared invite secret nodes present at <code>/v1/node/hello</code>; rotate independently of signing keys.</td>
+</tr>
+<tr>
+<td><code>GATEWAY_SIGNING_KEY</code></td>
+<td><em>(required, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">\ge 16</annotation></semantics></math></span> chars)</em></td>
+<td>HMAC key for legacy HTTP-registered node requests.</td>
+</tr>
+<tr>
+<td><code>GATEWAY_P2P_ONLY</code></td>
+<td><code>false</code> (<code>true</code> in P2P Compose)</td>
+<td>Refuses startup if <code>GATEWAY_OLLAMA_URL</code> is non-empty (fail-closed no-fallback guard).</td>
+</tr>
+<tr>
+<td><code>GATEWAY_LISTEN</code> / <code>GATEWAY_NODE_LISTEN</code></td>
+<td><code>127.0.0.1:8080</code> / empty (<code>:8090</code> in Compose)</td>
+<td>Main API port and native outbound NODE-SPEC attachment port. Non-loopback requires TLS unless <code>GATEWAY_ALLOW_INSECURE_HTTP</code> (<strong>INSECURE — DEV ONLY</strong>).</td>
+</tr>
+<tr>
+<td><code>GATEWAY_TLS_CERT</code> / <code>GATEWAY_TLS_KEY</code></td>
+<td>empty</td>
+<td>Enables native TLS 1.2+ on <strong>both</strong> <code>:8080</code> and <code>:8090</code>.</td>
+</tr>
+<tr>
+<td><code>GATEWAY_NODE_REQUIRE_APPROVAL</code></td>
+<td><code>false</code> (<code>true</code> in public gateway)</td>
+<td>Holds new attached peers in <code>pending</code> until admin calls <code>POST /v1/admin/nodes/approve</code> with capped VRAM/RAM/CPU and trust level.</td>
+</tr>
+<tr>
+<td><code>GATEWAY_NODE_TRUST</code> / <code>GATEWAY_DEFAULT_MIN_TRUST</code></td>
+<td><code>trusted</code> / <code>trusted</code></td>
+<td>Default trust tier assigned to enrolling nodes (<code>trusted</code> or <code>public</code>) and minimum tier required by user keys (<code>private</code>, <code>trusted</code>, <code>public</code>).</td>
+</tr>
+<tr>
+<td><code>GATEWAY_ALLOW_PRIVATE_NODES</code></td>
+<td><code>true</code> (<code>false</code> in Compose)</td>
+<td>Set <code>false</code> in production to block SSRF (<code>CWE-918</code>) from HTTP-registered nodes pointing to RFC 1918/loopback targets.</td>
+</tr>
+<tr>
+<td><code>GATEWAY_MODEL_CATALOG_FILE</code></td>
+<td>empty</td>
+<td>Enforces strict model allow-list + pinned SHA-256 digests across <code>/v1/models</code>, routing, and <code>/api/pull</code>.</td>
+</tr>
+<tr>
+<td><code>GATEWAY_MAX_OUTPUT_TOKENS</code></td>
+<td><code>4096</code></td>
+<td>Upper bound enforced across OpenAI and Ollama generation routes (<code>1..1000000</code>).</td>
+</tr>
+<tr>
+<td><code>GATEWAY_KV_CACHE_RATIO</code> / <code>GATEWAY_DEFAULT_CONTEXT_TOKENS</code></td>
+<td><code>0.025</code> / <code>4096</code></td>
+<td>Controls dynamic per-device extra KV-cache reservation for long <code>num_ctx</code> requests.</td>
+</tr>
+<tr>
+<td><code>GATEWAY_MODEL_IDLE_TTL_SEC</code></td>
+<td><code>900</code></td>
+<td>Unloads idle resident models (<code>unload_model</code> signed command to attached nodes) after 15 minutes (<code>0</code> disables).</td>
+</tr>
+<tr>
+<td><code>GATEWAY_REDIS_URL</code></td>
+<td>empty</td>
+<td>Enables multi-replica shared state (<code>rediss://</code> required off-host).</td>
+</tr>
+<tr>
+<td><code>GATEWAY_METRICS_TOKEN</code></td>
+<td>empty</td>
+<td>Enables Prometheus <code>GET /metrics</code> authenticated solely by this token.</td>
+</tr>
+<tr>
+<td><code>GATEWAY_LOG_FORMAT</code></td>
+<td><code>text</code></td>
+<td>Set <code>json</code> for structured access and audit logs (<code>X-Request-Id</code>, no prompts/secrets).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="p2p-node-container-p2p_node_--nodejson">P2P Node container (<code>P2P_NODE_*</code> / <code>node.json</code>)</h3>
+<ul>
+<li><code>P2P_NODE_GATEWAY_URL</code>: target gateway node port (<code>https://</code> enforced when <code>P2P_NODE_REQUIRE_HTTPS=1</code>).</li>
+<li><code>P2P_NODE_ENROLL_TOKEN_FILE</code>: path to <code>0600</code> Compose secret file (never expose enrollment tokens via environment variables in production).</li>
+<li><code>P2P_NODE_GATEWAY_PUBKEY_FILE</code>: path to read-only 64-hex Ed25519 public key (<code>/keys/gateway_public_key_hex</code> in dev Compose).</li>
+<li><code>P2P_NODE_MODEL_ENGINE</code>, <code>P2P_NODE_NEXUS_URL</code>, <code>P2P_NODE_NEXUS_TOKEN_FILE</code>: optional NEXUS Engine proxy wiring (<code>auto</code>, <code>ollama</code>, <code>nexus-proxy</code>).</li>
+</ul>
+<h3 id="web-app-p2p-ai-web">Web App (<code>P2P-AI-Web</code>)</h3>
+<ul>
+<li><code>GATEWAY_URL</code>, <code>WEB_DATA_KEY</code> (or <code>WEB_DATA_KEY_FILE</code>, 32 random bytes base64), <code>WEB_GATEWAY_PER_USER_KEYS=true</code>, and <code>WEB_GATEWAY_KEY_ISSUER_KEY</code> (least-privilege <code>key_issuer</code> key instead of root admin key).</li>
+<li><code>MFA_REQUIRE_ADMIN=true</code> (<code>WEB_MFA_REQUIRE_ADMIN=true</code> in Compose) once admin TOTP is enrolled.</li>
+<li><code>ALLOW_REGISTRATION=false</code>, <code>COOKIE_SECURE=true</code>, <code>TRUST_PROXY=true</code> only behind a reverse proxy you control.</li>
+</ul>
+<h2 id="3-tls-private-cas-and-certificate-pinning">3. TLS, private CAs, and certificate pinning</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/68c11f3b71d7d01d-dark.svg" title="Open the diagram at full size"><img src="../diagrams/68c11f3b71d7d01d-dark.svg" alt="TLS trust and Ed25519 key separation across gateway, CA, and remote peer node" loading="lazy"></a><a class="only-light" href="../diagrams/68c11f3b71d7d01d-light.svg" title="Open the diagram at full size"><img src="../diagrams/68c11f3b71d7d01d-light.svg" alt="TLS trust and Ed25519 key separation across gateway, CA, and remote peer node" loading="lazy"></a></figure>
+<ul>
+<li><strong>CA private key isolation</strong>: in <code>deploy/volunteer/</code>, <code>tls/ca/ca.key</code> stays on the host and is <strong>never</strong> mounted into any container; containers only mount <code>tls/server/</code> or <code>gateway/ca.pem</code> read-only.</li>
+<li><strong>Certificate pinning</strong>: peer nodes accept <code>--pin</code> / <code>tls.pin_sha256</code> (SHA-256 of leaf certificate DER) alongside <code>--ca</code> / <code>tls.ca_file</code> and optional client mTLS (<code>client_cert_file</code> + <code>client_key_file</code>).</li>
+<li><strong>Gateway command signing key backup</strong>: losing the Ed25519 private key inside <code>gateway_data</code> invalidates every node's pinned <code>gateway_public_key_hex</code>. Use <code>scripts/backup.py</code> to back up <code>gateway_data</code> and <code>web_data</code> encrypted — while keeping <code>WEB_DATA_KEY</code> separately in your secrets manager so a database backup alone cannot decrypt sealed user gateway keys or MFA seeds.</li>
+</ul>
+<h2 id="4-scaling--redis-shared-state">4. Scaling &amp; Redis shared state</h2>
+<p>When running multiple Go Gateway replicas behind a TLS load balancer with <code>GATEWAY_REDIS_URL=rediss://...</code>:</p>
+<ul>
+<li><strong>Shared across replicas</strong>: API keys, per-key rate limits, monthly token quotas, per-key concurrency limits, node registry entries, admin node trust/drain overrides, job records, and atomic VRAM reservations (fail-closed <code>503</code> if Redis refuses a trust write).</li>
+<li><strong>Per-replica local state</strong>: <code>GATEWAY_MAX_CONCURRENT_GLOBAL</code> (protects each replica's own memory/CPU) and <strong>attached NODE-SPEC peer connections</strong> (currently held by the single gateway replica the node dialed into; run one replica for <code>:8090</code> until multi-replica node attachment lands).</li>
+<li><strong>Web frontend</strong>: run a single <code>P2P-AI-Web</code> replica because its user/session store uses local SQLite (<code>node:sqlite</code>) on <code>web_data</code>.</li>
+</ul>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/security-and-network-isolation.html"><span>Previous</span>Security &amp; Network Isolation</a><a class="pager-next" href="../learn/glossary.html"><span>Next</span>Glossary</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-docker-compose-profiles-and-overlays">1. Docker Compose profiles and overlays</a></li><li class="toc-l3"><a href="#all-in-one-volunteer-overlays-deployvolunteer">All-in-one volunteer overlays (deploy/volunteer/)</a></li><li class="toc-l2"><a href="#2-essential-environment-variables-gateway-node-web">2. Essential environment variables (gateway, node, web)</a></li><li class="toc-l3"><a href="#go-gateway-gateway_">Go Gateway (GATEWAY_*)</a></li><li class="toc-l3"><a href="#p2p-node-container-p2p_node_--nodejson">P2P Node container (P2P_NODE_* / node.json)</a></li><li class="toc-l3"><a href="#web-app-p2p-ai-web">Web App (P2P-AI-Web)</a></li><li class="toc-l2"><a href="#3-tls-private-cas-and-certificate-pinning">3. TLS, private CAs, and certificate pinning</a></li><li class="toc-l2"><a href="#4-scaling--redis-shared-state">4. Scaling &amp; Redis shared state</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Architecture guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../api/index.html">HTTP API overview</a><a href="../api/gateway.html">Gateway API</a><a href="../api/accounts.html">Accounts API</a><a href="../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../reference/index.html">Reference docs</a><a href="../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

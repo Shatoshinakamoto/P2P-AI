@@ -466,6 +466,15 @@ jobs:
       # generated file is rebuilt by docs work, not required to be current on every pull request.
       - name: Test the documentation bundle generator
         run: python3 -I scripts/test_build_docs_bundle.py
+      # The 17-id licence registry has three consumer mirrors (desktop TS, web TS, CLI Go).
+      # This check fails closed when any mirror drifts from the authoritative in-repo Go
+      # registry (NIST CM-7, SSDF PW.5, CWE-20). The nexus-engine JSON cross-check is
+      # advisory here (sibling repo not checked out in CI); pass --require-nexus locally
+      # when both repos are present.
+      - name: Check licence registry mirrors stay in sync
+        run: |
+          python3 -I scripts/test_licence_mirror_sync_check.py
+          python3 -I scripts/licence_mirror_sync_check.py
       - name: Check Python script syntax
         # Parses only (no import, no execution), so scripts/compose-smoke.py and the others fail
         # here on a syntax error instead of minutes later in an integration job.

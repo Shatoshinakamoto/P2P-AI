@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distributed C++20 Tensor Pipeline · P2P-AI</title>
+<meta name="description" content="Interactive 3D scene illustrating P2P-AI-Distributed/CPP pipeline parallelism — gateway-signed ExecutionPlan (P2PGPU-PLAN-V1), direct worker-to-worker mTLS Protocol v0.2 framed activations, micro-batch bubble fill/drain, and multi-slot KV isolation.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Distributed C++20 Tensor Pipeline">
+<meta property="og:description" content="Interactive 3D scene illustrating P2P-AI-Distributed/CPP pipeline parallelism — gateway-signed ExecutionPlan (P2PGPU-PLAN-V1), direct worker-to-worker mTLS Protocol v0.2 framed activations, micro-batch bubble fill/drain, and multi-slot KV isolation.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg><span class="brand-name">P2P-AI <span>Network</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/P2P-AI">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Visual Lab <span class="count">1</span></summary><ul><li><a href="../lab/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Inference &amp; Pipelines <span class="count">3</span></summary><ul><li><a href="../lab/mandatory-p2p-inference.html">Mandatory P2P Inference Routing</a></li><li><a href="../lab/distributed-tensor-pipeline.html" aria-current="page">Distributed C++20 Tensor Pipeline</a></li><li><a href="../lab/nexus-parity-and-dual-router.html">NEXUS Parity Gate &amp; Dual Ollama/NEXUS Router</a></li></ul></details>
+<details class="side-group" open><summary>Networking &amp; Consensus <span class="count">3</span></summary><ul><li><a href="../lab/stun-nat-hole-punching.html">STUN / ICE NAT Hole Punching &amp; Relay Upgrade</a></li><li><a href="../lab/drafts-node-consensus.html">Project Drafts &amp; Cross-Node Workspace Sync</a></li><li><a href="../lab/ed25519-federation-hub-mesh.html">Ed25519 Federation Hub Mesh &amp; Universal Accounts</a></li></ul></details>
+<details class="side-group" open><summary>Isolation &amp; Scheduling <span class="count">4</span></summary><ul><li><a href="../lab/segmented-docker-sandbox.html">Segmented Docker &amp; Windows WFP Sandbox Isolation</a></li><li><a href="../lab/tandemforge-quorum-scheduler.html">Peer Scheduler, VRAM Ledger &amp; Multi-Upstream Quorum</a></li><li><a href="../lab/multi-upstream-dev-orchestrator.html">Multi-Upstream Nodes &amp; Dev-Orchestrators</a></li><li><a href="../lab/hermes-mcp-and-workspace-sync.html">Hermes Remote MCP &amp; Workspace Sync</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Inference &amp; Pipelines</span><span class="sep">/</span><span>Distributed C++20 Tensor Pipeline</span></p>
+<article class="content prose">
+<h1 id="distributed-c20-tensor-pipeline">Distributed C++20 Tensor Pipeline</h1>
+<div class="lab-embed" data-lab-scene="distributed-tensor-pipeline"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A 32B or 70B AI model often needs more video memory than any single desktop GPU owns. Instead of cramming the whole model onto one card, P2P-AI's C++20 distributed runtime cuts the transformer stack into contiguous <strong>layer stages</strong> (for example, layers <code>0..45</code> on GPU 0 and layers <code>46..63</code> on GPU 1):</p>
+<ol>
+<li>The <strong>Go Gateway</strong> signs an <code>ExecutionPlan</code> (<code>P2PGPU-PLAN-V1</code>) naming the exact SHA-256 model digest, layer ranges, peer keys, and expiry — and then <strong>steps completely out of the data path</strong> (ADR-001).</li>
+<li><strong>Stage 0</strong> embeds the tokens, runs its layers, wraps the intermediate hidden states into a 32-byte Protocol v0.2 frame with CRC32 and sequence number, and streams it over <strong>mTLS TLS 1.3</strong> directly to <strong>Stage 1</strong>.</li>
+<li><strong>Stage 1 (<code>p2p_stage_worker</code>)</strong> independently verifies the gateway signature and model digest, executes the tail layers with its own isolated per-slot KV cache, and emits the next token.</li>
+</ol>
+</div></aside>
+<h2 id="control-plane-vs-direct-mtls-data-plane">Control plane vs. direct mTLS data plane</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/fce97b2ffc4eaae2-dark.svg" title="Open the diagram at full size"><img src="../diagrams/fce97b2ffc4eaae2-dark.svg" alt="Gateway signs ExecutionPlan while C++20 stages stream framed activations directly over mTLS" loading="lazy"></a><a class="only-light" href="../diagrams/fce97b2ffc4eaae2-light.svg" title="Open the diagram at full size"><img src="../diagrams/fce97b2ffc4eaae2-light.svg" alt="Gateway signs ExecutionPlan while C++20 stages stream framed activations directly over mTLS" loading="lazy"></a></figure>
+<h2 id="pipeline-bubble--activation-wire-math">Pipeline bubble &amp; activation wire math</h2>
+<aside class="callout formula"><p class="callout-title">Pipeline efficiency, KV-slot memory, and frame overhead</p><div class="callout-body">
+<p>Across <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span> pipeline stages serving <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span> concurrent micro-batches or interleaved session slots (Rank 10 <code>--sessions m</code>), the fraction of stage time lost to pipeline fill/drain bubbles is:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>f</mi><mtext>bubble</mtext></msub><mo stretchy="false">(</mo><mi>p</mi><mo separator="true">,</mo><mi>m</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>p</mi><mo>−</mo><mn>1</mn></mrow><mrow><mi>m</mi><mo>+</mo><mi>p</mi><mo>−</mo><mn>1</mn></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><msub><mi>η</mi><mtext>pipe</mtext></msub><mo stretchy="false">(</mo><mi>p</mi><mo separator="true">,</mo><mi>m</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mi>m</mi><mrow><mi>m</mi><mo>+</mo><mi>p</mi><mo>−</mo><mn>1</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">f_{\text{bubble}}(p, m) = \frac{p - 1}{m + p - 1}, \qquad \eta_{\text{pipe}}(p, m) = \frac{m}{m + p - 1}</annotation></semantics></math></span></div>
+<p>Each stage <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span> holding <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">L_i</annotation></semantics></math></span> layers and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mtext>slots</mtext></msub></mrow><annotation encoding="application/x-tex">S_{\text{slots}}</annotation></semantics></math></span> active sessions allocates bounded single-device VRAM:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>M</mi><mrow><mtext>stage</mtext><mo separator="true">,</mo><mi>i</mi></mrow></msub><mo>=</mo><msub><mi>M</mi><mrow><mtext>weights</mtext><mo separator="true">,</mo><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>S</mi><mtext>slots</mtext></msub><mo>⋅</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mn>2</mn><msub><mi>L</mi><mi>i</mi></msub><msub><mi>n</mi><mtext>kv</mtext></msub><msub><mi>d</mi><mi>h</mi></msub><msub><mi>C</mi><mi>max</mi><mo>⁡</mo></msub><msub><mi>b</mi><mtext>kv</mtext></msub><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo>+</mo><msub><mi>M</mi><mtext>scratch</mtext></msub><mtext>  </mtext><mo>≤</mo><mtext>  </mtext><msub><mi>α</mi><mtext>safe</mtext></msub><mo>⋅</mo><msub><mtext>VRAM</mtext><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">M_{\text{stage}, i} = M_{\text{weights}, i} + S_{\text{slots}} \cdot \bigl(2 L_i n_{\text{kv}} d_h C_{\max} b_{\text{kv}}\bigr) + M_{\text{scratch}} \;\le\; \alpha_{\text{safe}} \cdot \text{VRAM}_i</annotation></semantics></math></span></div>
+<p>And each decode activation crosses a stage boundary in a Protocol v0.2 frame of exact wire size:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>S</mi><mtext>frame</mtext></msub><mo>=</mo><mn>32</mn><mo>+</mo><mi>B</mi><mo>⋅</mo><msub><mi>d</mi><mtext>model</mtext></msub><mo>⋅</mo><msub><mi>b</mi><mi>a</mi></msub><mtext> bytes</mtext></mrow><annotation encoding="application/x-tex">S_{\text{frame}} = 32 + B \cdot d_{\text{model}} \cdot b_a \text{ bytes}</annotation></semantics></math></span></div>
+<p>With adaptive compression (<code>zstd</code> / <code>lz4</code>) skipped automatically when sampled payload entropy exceeds <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7.5</mn><mtext> bits/byte</mtext></mrow><annotation encoding="application/x-tex">7.5\text{ bits/byte}</annotation></semantics></math></span> or link speed <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>10</mn><mtext> Gbps</mtext></mrow><annotation encoding="application/x-tex">\ge 10\text{ Gbps}</annotation></semantics></math></span>, and strict pre-allocation enforcement of <code>max_decompressed_bytes</code> (<code>64 MiB</code>).</p>
+</div></aside>
+<h2 id="verified-single-machine-vulkan-evidence-vs-open-wan-work">Verified single-machine Vulkan evidence vs. open WAN work</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>Hardware / Configuration</th>
+<th>Verified Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Asymmetric 2-GPU Vulkan split</strong></td>
+<td>Two AMD GPUs in one PC, <code>Qwen2.5-32B</code> (64 layers, split <code>46:18</code>) &amp; <code>qwen3-coder:30b</code> (MoE)</td>
+<td>Matches single-node <code>llama.cpp</code> output (<code>STATUS.md</code>, 2026-11-23)</td>
+</tr>
+<tr>
+<td><strong>Rank 10 multi-slot tail worker</strong></td>
+<td>RX 7900 XT Vulkan0, <code>qwen2.5:3b</code> (<code>18:18</code>), 2 interleaved session slots</td>
+<td><code>test_sharded</code> <code>156/156</code> + <code>test_mtls</code> <code>378/378</code>; bit-exact tokens, tail KV <code>18,874,368 B</code> (<code>HistoryTest/runs/2026-11-23_110642Z_sharded_c685296</code>)</td>
+</tr>
+<tr>
+<td><strong>Two physical hosts + live gateway head driver</strong></td>
+<td>Cross-machine LAN/WAN</td>
+<td><strong>Open</strong> (<code>NEXT_TODO.md</code> P1)</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout secure"><p class="callout-title">Fail-closed stage security (Protocol v0.2 §7)</p><div class="callout-body">
+<ul>
+<li>Before the head's signed Open is verified, the tail worker never signs error frames (preventing signing-oracle abuse) and closes immediately on framing or CRC errors.</li>
+<li>After Open verification, terminal <code>Error</code> frames carry a 2-byte <code>ErrorCode</code> sealed with the tail's Ed25519 signature bound to session, sequence, and plan hash — with zero internal error text (<code>CWE-209</code>).</li>
+<li>A persistent replay ledger rejects re-opened plans (<code>PlanReplay</code>).</li>
+</ul>
+</div></aside>
+<h2 id="explore-more-scenes">Explore more scenes</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="mandatory-p2p-inference.html" data-scene-thumb="mandatory-p2p-inference"><span class="card-kicker">Inference &amp; Pipelines</span><span class="card-title">Mandatory P2P Inference Routing</span><span class="card-text">Interactive 3D scene showing P2P-AI's mandatory outbound-only inference path from client and web app through fixed-upstream ingress, Go Gateway (:8080/:8090), Ed25519-authenticated P2P node, and isolated provider Ollama — with fail-closed 503 behavior and zero direct fallback.</span></a><a class="card card-lab" href="distributed-tensor-pipeline.html" data-scene-thumb="distributed-tensor-pipeline"><span class="card-kicker">Inference &amp; Pipelines</span><span class="card-title">Distributed C++20 Tensor Pipeline</span><span class="card-text">Interactive 3D scene illustrating P2P-AI-Distributed/CPP pipeline parallelism — gateway-signed ExecutionPlan (P2PGPU-PLAN-V1), direct worker-to-worker mTLS Protocol v0.2 framed activations, micro-batch bubble fill/drain, and multi-slot KV isolation.</span></a><a class="card card-lab" href="nexus-parity-and-dual-router.html" data-scene-thumb="nexus-parity-and-dual-router"><span class="card-kicker">Inference &amp; Pipelines</span><span class="card-title">NEXUS Parity Gate &amp; Dual Ollama/NEXUS Router</span><span class="card-text">Interactive 3D scene illustrating ADR-038 (E1-E10) nexus_parity_gate.py greedy 6-prompt + tool-call verification against Ollama, reviewed parity-pass-list.json pinning, and ADR-039 Part G simultaneous dual routing (9router-style Ollama combos with RTK compression alongside NEXUS routing and signed mid-prompt injection relay).</span></a><a class="card card-lab" href="stun-nat-hole-punching.html" data-scene-thumb="stun-nat-hole-punching"><span class="card-kicker">Networking &amp; Consensus</span><span class="card-title">STUN / ICE NAT Hole Punching &amp; Relay Upgrade</span><span class="card-text">Interactive 3D scene of p2preach (ADR-026) and P2P-AI-Stuns (ADR-032) — RFC 5389 STUN external port discovery, symmetric NAT detection, relay/rendezvous candidate signaling, direct QUIC UDP hole punching, and end-to-end TLS upgrade.</span></a><a class="card card-lab" href="drafts-node-consensus.html" data-scene-thumb="drafts-node-consensus"><span class="card-kicker">Networking &amp; Consensus</span><span class="card-title">Project Drafts &amp; Cross-Node Workspace Sync</span><span class="card-text">Interactive 3D scene visualizing ADR-035 Project Drafts — copy-on-write manifest branching, isolated Linux/Windows node copies, delta commits, optimistic compare-and-swap promotion, SnapRefs garbage collection, and owner-gated flow-file protection.</span></a><a class="card card-lab" href="ed25519-federation-hub-mesh.html" data-scene-thumb="ed25519-federation-hub-mesh"><span class="card-kicker">Networking &amp; Consensus</span><span class="card-title">Ed25519 Federation Hub Mesh &amp; Universal Accounts</span><span class="card-text">Interactive 3D scene illustrating nested Federation Hubs (ADR-021/ADR-024), Ed25519 signed P2PFED-CMD-V1 envelopes, Universal Accounts (p2p-accounts :8081 OAuth PKCE/Passkeys/TOTP + encrypted memory-keyed visited copies, ADR-030), and opt-in Master Gateway / P2P-AI-Stuns (ADR-032/ADR-037).</span></a><a class="card card-lab" href="segmented-docker-sandbox.html" data-scene-thumb="segmented-docker-sandbox"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Segmented Docker &amp; Windows WFP Sandbox Isolation</span><span class="card-text">Interactive 3D scene illustrating P2P-AI's multi-ring container and host isolation — inhibit_ipv4 internal Docker bridges, zero-NIC p2psandbox Unix-socket runners, egress allowlist proxies, and Windows p2p-winbox-codex top-sublayer WFP loopback/outbound blocks.</span></a><a class="card card-lab" href="tandemforge-quorum-scheduler.html" data-scene-thumb="tandemforge-quorum-scheduler"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Peer Scheduler, VRAM Ledger &amp; Multi-Upstream Quorum</span><span class="card-text">Interactive 3D scene modeling P2P-AI's deterministic Go Gateway scheduler (0–120 score breakdown, per-device VRAM + KV reservation, quarantine/busy separation, failover wait) alongside multi-upstream node slot arbitration (main-first vs. parallel weights) and TandemForge cluster placement.</span></a><a class="card card-lab" href="multi-upstream-dev-orchestrator.html" data-scene-thumb="multi-upstream-dev-orchestrator"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Multi-Upstream Nodes &amp; Dev-Orchestrators</span><span class="card-text">Interactive 3D scene illustrating ADR-039 M0/M1a/M1b — one Go node serving multiple gateways and personal Dev-Orchestrators with main-first vs. parallel weighted round-robin, reserve_for_main, standby model-load guards, per-upstream Ed25519 keys/pins/workdirs, and capped Big/Medium/Small + 4-OS tool slot pools.</span></a><a class="card card-lab" href="hermes-mcp-and-workspace-sync.html" data-scene-thumb="hermes-mcp-and-workspace-sync"><span class="card-kicker">Isolation &amp; Scheduling</span><span class="card-title">Hermes Remote MCP &amp; Workspace Sync</span><span class="card-text">Interactive 3D scene illustrating P2P-AI's file, workspace, agent, and Hermes MCP pipeline (GO_FILE_AGENT_HERMES_API Slices A-H) — resumable SHA-256 chunked uploads, clamd quarantine, signed workspace_materialize grants, hardened ZIP guards, supervised Node.js 22 --permission MCP host, arguments_sha256 write approvals, and Streamable HTTP /v1/projects/{id}/mcp.</span></a></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/mandatory-p2p-inference.html"><span>Previous</span>Mandatory P2P Inference Routing</a><a class="pager-next" href="../lab/nexus-parity-and-dual-router.html"><span>Next</span>NEXUS Parity Gate &amp; Dual Ollama/NEXUS Router</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#control-plane-vs-direct-mtls-data-plane">Control plane vs. direct mTLS data plane</a></li><li class="toc-l2"><a href="#pipeline-bubble--activation-wire-math">Pipeline bubble &amp; activation wire math</a></li><li class="toc-l2"><a href="#verified-single-machine-vulkan-evidence-vs-open-wan-work">Verified single-machine Vulkan evidence vs. open WAN work</a></li><li class="toc-l2"><a href="#explore-more-scenes">Explore more scenes</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><circle cx="16" cy="7" r="3"/><circle cx="7" cy="23" r="3"/><circle cx="25" cy="23" r="3"/><path d="M14.4 9.6 8.6 20.4M17.6 9.6l5.8 10.8M10 23h12"/></svg> P2P-AI Network</p>
+      <p>Peer-to-peer AI inference, federated Go gateways, multi-language compute nodes, universal sandboxes, and C++20 distributed sharded execution. Licensed Apache-2.0.</p>
+      <p class="foot-meta">This site is completely static: no cookies, no third-party origins, and strict loopback-only live panels. <a href="../roadmap/index.html">Roadmap &amp; build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Architecture guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a></div>
+    <div class="foot-col"><p class="foot-h">API &amp; Docs</p><a href="../api/index.html">HTTP API overview</a><a href="../api/gateway.html">Gateway API</a><a href="../api/accounts.html">Accounts API</a><a href="../api/federation.html">Federation Hub API</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../reference/index.html">Reference docs</a><a href="../roadmap/index.html">Roadmap</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, API routes, env vars, ADRs, HistoryTest…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs locally in your browser on an index from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

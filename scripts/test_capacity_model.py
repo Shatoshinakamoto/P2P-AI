@@ -1,0 +1,160 @@
+"""Unit tests for scripts/capacity_model.py (the brainstorm's arithmetic).
+
+Purpose: pin the formulas the brainstorm cites to hand-checked values, so a change to the script that would quietly
+change a number in Brainstormed.md or docs/brainstorm/calculations.md fails here first. Also checks that bad
+arguments are refused (CWE-20) and that the generated page is up to date.
+
+Security: offline; no network, no subprocess. Dependencies: Python standard library (unittest).
+Run: python3 -I -m unittest scripts/test_capacity_model.py   (from the repository root)
+"""
+import math
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import capacity_model as cm  # noqa: E402  (imported after the path is set)
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class KVTests(unittest.TestCase):
+    def test_llama31_8b_kv_is_128_kib_per_token(self):
+        # 2 x 32 layers x 8 KV heads x 128 dims x 2 bytes = 131072 bytes (published Llama 3.1 8B config)
+        self.assertEqual(cm.kv_bytes_per_token(cm.ARCHS["llama3.1:8b"]), 131072)
+
+    def test_qwen25_7b_kv_is_56_kib_per_token(self):
+        self.assertEqual(cm.kv_bytes_per_token(cm.ARCHS["qwen2.5:7b"]), 57344)
+
+    def test_hybrid_keeps_one_eighth_of_the_kv(self):
+        full = cm.kv_bytes_per_token(cm.ARCHS["llama3.1:8b"])
+        self.assertEqual(cm.kv_bytes_per_token(cm.ARCHS["hybrid-8b-1:7"]), full / 8)
+
+    def test_gateway_rules_match_core_and_scheduler(self):
+        a = cm.ARCHS["llama3.1:8b"]
+        self.assertEqual(cm.gateway_vram_estimate(a), 5.8)          # round(8.03*0.6+1, 1)
+        self.assertAlmostEqual(cm.gateway_kv_extra_gb(a, 32768), 0.025 * 5.8 * 28.672, places=6)
+        self.assertEqual(cm.gateway_kv_extra_gb(a, 4096), 0.0)
+
+
+class RooflineTests(unittest.TestCase):
+    def test_decode_upper_bound_is_bandwidth_over_bytes(self):
+        a = cm.ARCHS["qwen2.5:7b"]
+        expect = 360e9 / (7.62e9 * 4.85 / 8)
+        self.assertAlmostEqual(cm.decode_tps_upper(a, "q4_k_m", 360.0), expect, places=6)
+
+    def test_moe_reads_only_active_experts(self):
+        moe, dense = cm.ARCHS["qwen3:30b-a3b"], cm.ARCHS["qwen2.5:32b"]
+        self.assertGreater(cm.decode_tps_upper(moe, "q4_k_m", 800) / cm.decode_tps_upper(dense, "q4_k_m", 800), 9)
+
+    def test_batching_raises_aggregate_and_lowers_per_stream(self):
+        a = cm.ARCHS["qwen2.5:7b"]
+        one = cm.decode_tps_upper(a, "q4_k_m", 360, ctx=4096, batch=1, kv_bits=8.5)
+        eight = cm.decode_tps_upper(a, "q4_k_m", 360, ctx=4096, batch=8, kv_bits=8.5)
+        self.assertGreater(eight, 6 * one)
+        self.assertLess(eight / 8, one)
+
+    def test_compute_ceiling_caps_large_batches(self):
+        a = cm.ARCHS["qwen2.5:7b"]
+        capped = cm.decode_tps_upper(a, "q4_k_m", 10000, batch=512, tflops=1.0)
+        self.assertAlmostEqual(capped, 1e12 / (2 * 7.62e9), places=6)
+
+
+class FormatTests(unittest.TestCase):
+    def test_base3_packing_is_smaller_than_2bit(self):
+        self.assertLess(cm.BPW["ternary-base3"], cm.BPW["ternary-2bit"])
+        self.assertLessEqual(3 ** 5, 256)  # five trits fit one byte
+
+    def test_q4km_size_matches_ollama_listing(self):
+        # Ollama lists qwen2.5:7b at 4.7 GB and llama3.1:70b at about 42.5 GB
+        self.assertAlmostEqual(cm.weights_gb(cm.ARCHS["qwen2.5:7b"], "q4_k_m"), 4.7, delta=0.15)
+        self.assertAlmostEqual(cm.weights_gb(cm.ARCHS["llama3.1:70b"], "q4_k_m"), 42.5, delta=1.0)
+
+
+class RecommendTests(unittest.TestCase):
+    def test_everything_recommended_fits(self):
+        for row in cm.recommend(10.8, 360.0):
+            self.assertLessEqual(row[3], 10.8)
+
+    def test_more_memory_never_lowers_the_best_score(self):
+        small, big = cm.recommend(8.0, 360.0), cm.recommend(21.6, 360.0)
+        self.assertGreaterEqual(big[0][0], small[0][0])
+
+    def test_bad_input_is_refused(self):
+        with self.assertRaises(ValueError):
+            cm.recommend(-1, 360)
+        with self.assertRaises(ValueError):
+            cm.recommend(8, float("nan"))
+
+
+class LadderPipelineVoteTests(unittest.TestCase):
+    def test_climb_expected_cost(self):
+        c, _, p = cm.ladder([1, 4, 16, 64], [0.45, 0.6, 0.75, 0.9], [1, 2.5, 6, 15], "climb")
+        self.assertAlmostEqual(c, 1 + 0.55 * 4 + 0.55 * 0.4 * 16 + 0.55 * 0.4 * 0.25 * 64, places=9)
+        self.assertAlmostEqual(p, 1 - 0.55 * 0.4 * 0.25 * 0.1, places=9)
+
+    def test_unknown_strategy_is_refused(self):
+        with self.assertRaises(ValueError):
+            cm.ladder([1], [0.5], [1], "teleport")
+
+    def test_balanced_split_beats_today_for_throughput(self):
+        gb = cm.weights_gb(cm.ARCHS["qwen2.5:32b"], "q4_k_m")
+        today = cm.pipeline_split(gb, 64, 800, 256, 46)[3]
+        balanced = cm.pipeline_split(gb, 64, 800, 256, 49)[3]
+        self.assertGreater(balanced, today * 1.1)
+
+    def test_gpipe_bubble(self):
+        self.assertAlmostEqual(cm.gpipe_bubble(2, 1), 0.5)
+        self.assertAlmostEqual(cm.gpipe_bubble(4, 12), 3 / 15)
+
+    def test_two_of_three_vote(self):
+        self.assertAlmostEqual(cm.k_of_n_error(0.05, 3, 2), 3 * 0.05 ** 2 - 2 * 0.05 ** 3, places=12)
+
+
+class QueueStrassenGoldenTests(unittest.TestCase):
+    def test_erlang_c_single_server_equals_load(self):
+        self.assertAlmostEqual(cm.erlang_c(1, 0.5), 0.5, places=12)  # M/M/1: P(wait) = rho
+
+    def test_servers_needed_is_minimal(self):
+        c = cm.servers_needed(6.0, 0.05)
+        self.assertLessEqual(cm.erlang_c(c, 6.0), 0.05)
+        self.assertGreater(cm.erlang_c(c - 1, 6.0), 0.05)
+
+    def test_strassen_counts(self):
+        self.assertEqual(cm.strassen_mults(2), 7)
+        self.assertEqual(cm.strassen_mults(4), 49)
+        self.assertEqual(cm.strassen_mults(128, 64), 7 * 64 ** 3)
+
+    def test_golden_section_probe_count(self):
+        n = cm.golden_probes(15, 1)
+        self.assertLessEqual(15 * (1 / cm.PHI) ** (n - 1), 1 + 1e-9)
+        self.assertGreater(15 * (1 / cm.PHI) ** (n - 2), 1)
+
+
+class SpeculativeTests(unittest.TestCase):
+    def test_expected_tokens(self):
+        self.assertAlmostEqual(cm.spec_tokens(0.7, 4), (1 - 0.7 ** 5) / 0.3, places=12)
+        self.assertAlmostEqual(cm.spec_tokens(0.0, 4), 1.0)
+
+    def test_draft_cost_reduces_speedup(self):
+        self.assertGreater(cm.spec_speedup(0.8, 5, 0.05), cm.spec_speedup(0.8, 5, 0.15))
+
+    def test_alpha_one_is_refused(self):
+        with self.assertRaises(ValueError):
+            cm.spec_tokens(1.0, 4)
+
+
+class CliTests(unittest.TestCase):
+    def test_bad_ctx_exits_2(self):
+        self.assertEqual(cm.main(["kv", "--ctx", "10"]), 2)
+
+    def test_generated_page_is_current(self):
+        page = os.path.join(ROOT, "docs", "brainstorm", "calculations.md")
+        with open(page, encoding="utf-8") as f:
+            text = cm.report()
+            self.assertEqual(f.read(), text if text.endswith("\n") else text + "\n", "run: python3 -I scripts/capacity_model.py report --out "
+                             "docs/brainstorm/calculations.md")
+
+
+if __name__ == "__main__":
+    unittest.main()

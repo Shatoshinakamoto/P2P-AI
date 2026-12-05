@@ -21,5 +21,8 @@ copied into this repository (checked 2026-12-01); when its code, binaries or
 test data are added, this notice and docs/features/nexus-network-runtime-plan.md
 section 11 name them.
 
+Projects and papers whose ideas (not code) inspired designs are credited in
+CREDITS.md; an entry there does not mean any of their code is included.
+
 Model weights used with this software are licensed separately by their
 publishers; this license does not grant any rights to them.

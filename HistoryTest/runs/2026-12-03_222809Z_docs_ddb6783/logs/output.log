@@ -1,0 +1,33 @@
+test_bad_ctx_exits_2 (test_capacity_model.CliTests.test_bad_ctx_exits_2) ... capacity_model: ctx must be between 512 and 1048576, got 10
+ok
+test_generated_page_is_current (test_capacity_model.CliTests.test_generated_page_is_current) ... ok
+test_base3_packing_is_smaller_than_2bit (test_capacity_model.FormatTests.test_base3_packing_is_smaller_than_2bit) ... ok
+test_q4km_size_matches_ollama_listing (test_capacity_model.FormatTests.test_q4km_size_matches_ollama_listing) ... ok
+test_gateway_rules_match_core_and_scheduler (test_capacity_model.KVTests.test_gateway_rules_match_core_and_scheduler) ... ok
+test_hybrid_keeps_one_eighth_of_the_kv (test_capacity_model.KVTests.test_hybrid_keeps_one_eighth_of_the_kv) ... ok
+test_llama31_8b_kv_is_128_kib_per_token (test_capacity_model.KVTests.test_llama31_8b_kv_is_128_kib_per_token) ... ok
+test_qwen25_7b_kv_is_56_kib_per_token (test_capacity_model.KVTests.test_qwen25_7b_kv_is_56_kib_per_token) ... ok
+test_balanced_split_beats_today_for_throughput (test_capacity_model.LadderPipelineVoteTests.test_balanced_split_beats_today_for_throughput) ... ok
+test_climb_expected_cost (test_capacity_model.LadderPipelineVoteTests.test_climb_expected_cost) ... ok
+test_gpipe_bubble (test_capacity_model.LadderPipelineVoteTests.test_gpipe_bubble) ... ok
+test_two_of_three_vote (test_capacity_model.LadderPipelineVoteTests.test_two_of_three_vote) ... ok
+test_unknown_strategy_is_refused (test_capacity_model.LadderPipelineVoteTests.test_unknown_strategy_is_refused) ... ok
+test_erlang_c_single_server_equals_load (test_capacity_model.QueueStrassenGoldenTests.test_erlang_c_single_server_equals_load) ... ok
+test_golden_section_probe_count (test_capacity_model.QueueStrassenGoldenTests.test_golden_section_probe_count) ... ok
+test_servers_needed_is_minimal (test_capacity_model.QueueStrassenGoldenTests.test_servers_needed_is_minimal) ... ok
+test_strassen_counts (test_capacity_model.QueueStrassenGoldenTests.test_strassen_counts) ... ok
+test_bad_input_is_refused (test_capacity_model.RecommendTests.test_bad_input_is_refused) ... ok
+test_everything_recommended_fits (test_capacity_model.RecommendTests.test_everything_recommended_fits) ... ok
+test_more_memory_never_lowers_the_best_score (test_capacity_model.RecommendTests.test_more_memory_never_lowers_the_best_score) ... ok
+test_batching_raises_aggregate_and_lowers_per_stream (test_capacity_model.RooflineTests.test_batching_raises_aggregate_and_lowers_per_stream) ... ok
+test_compute_ceiling_caps_large_batches (test_capacity_model.RooflineTests.test_compute_ceiling_caps_large_batches) ... ok
+test_decode_upper_bound_is_bandwidth_over_bytes (test_capacity_model.RooflineTests.test_decode_upper_bound_is_bandwidth_over_bytes) ... ok
+test_moe_reads_only_active_experts (test_capacity_model.RooflineTests.test_moe_reads_only_active_experts) ... ok
+test_alpha_one_is_refused (test_capacity_model.SpeculativeTests.test_alpha_one_is_refused) ... ok
+test_draft_cost_reduces_speedup (test_capacity_model.SpeculativeTests.test_draft_cost_reduces_speedup) ... ok
+test_expected_tokens (test_capacity_model.SpeculativeTests.test_expected_tokens) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.003s
+
+OK
