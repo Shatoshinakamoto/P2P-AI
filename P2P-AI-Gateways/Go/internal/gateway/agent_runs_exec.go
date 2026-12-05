@@ -809,8 +809,26 @@ func (g *Gateway) completeOnceEngine(ctx context.Context, key *APIKey, need Trus
 		}
 	}
 	if enginePref != "" {
-		if finals = filterNodesByEngine(finals, enginePref); len(finals) == 0 {
-			return nil, "", "", 0, 0, errNoEligibleNode()
+		// SECURITY (CWE-863, NIST AC-3, page 12 §6 "Routing"): the engine lane and the
+		// licence decision are intersected, never applied as either/or. When a licence
+		// constraint is active the recorded refusal is the licence outcome (policy answer)
+		// rather than a generic capacity answer, so the caller and the audit record see the
+		// real reason (CWE-200: no node names; CWE-532: no prompt text). When no licence
+		// constraint is active the contract is unchanged: an empty lane result is reported as
+		// no eligible node, exactly as before (additive on top, page 12 §6).
+		if c.Licence != nil {
+			var refused string
+			finals, refused = g.ApplyProfileLane(finals, c, enginePref)
+			if len(finals) == 0 {
+				if refused != "" {
+					c.LicenceOutcome = refused
+				}
+				return nil, "", "", 0, 0, errNoEligibleNode()
+			}
+		} else {
+			if finals = filterNodesByEngine(finals, enginePref); len(finals) == 0 {
+				return nil, "", "", 0, 0, errNoEligibleNode()
+			}
 		}
 	} else if len(tools) > 0 {
 		finals = preferNexusInCluster(finals)

@@ -1,3 +1,21 @@
+## 2026-12-04 - routing_profile licence block and engine+licence lane-selection intersection (D29/D30, page 12 §6)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/routing_profile.go`** (new): the strict `routing_profile` schema and lane selector (ADR-045 decision 4, ADR-047, brainstorm page 12 §3.2/§6). `ParseRoutingProfile` accepts a JSON object with only `routing_profile` (version 0, omitted allowed) and `licence`; control bytes are rejected before decode (CWE-170, CWE-400) and unknown top-level keys / a non-zero version are hard errors (CWE-20). The licence block is decoded and validated by `flow.ParseLicenceBlock`, the same five-key registry-vocabulary validator the flow file's `licence` key uses, so the two producers cannot drift (one source of truth, NIST CM-7). `ApplyProfileLane(finals, c, lane)` intersects the engine lane (`"nexus-proxy"` / `"ollama"`, the `p2p.model_engine` values) with the licence decision already recorded on `c.LicenceOutcome`: a node must pass both, never either alone (CWE-863, NIST AC-3/AC-6); when the intersection is empty and a licence refusal exists, the licence (policy) outcome is surfaced over a generic capacity miss (no node names, no prompt text — CWE-200, CWE-532). Empty lane + nil licence is a no-op (additive, behaves exactly as today).
+- **`P2P-AI-Gateways/Go/internal/gateway/routing_profile_test.go`** (new): 5 tests — strict top-level keys, licence-block fixed keys, valid blocks (unknown-only + full five-key), unrecognised licence id refused (never mapped permissive, CWE-116), engine+licence intersection and refusal-precedence, and profile/flow validator agreement.
+
+### Changed
+- **`P2P-AI-Gateways/Go/internal/flow/schema.go`**: added `ParseLicenceBlock(raw json.RawMessage)` so the routing profile and the flow file share one licence-block validator; added `encoding/json` import. No change to the flow file's own parse path.
+- **`P2P-AI-Gateways/Go/internal/gateway/agent_runs_exec.go`**: `completeOnceEngine` applies the engine preference through `ApplyProfileLane` when a licence constraint is active, so the engine lane intersects the licence decision and a policy refusal is recorded/surfaced (CWE-863); the no-licence path keeps the original `filterNodesByEngine` contract unchanged.
+- **Docs:** `docs/features/licence-routing.md` (status + new §3.1 profile/intersection table), `docs/MASTER-TODO.md` (D29/D30 notes the routing_profile schema + lane intersection), `docs/SECURITY-LOG.md` (2026-12-04 entry).
+
+### Security notes
+- **Standards applied:** NIST SP 800-53 AC-3, AC-4, AC-6, CM-7, SI-10, AU-12; NIST SP 800-218 PW.4/PW.5; OWASP ASVS V5.1, V5.3; CWE-20, CWE-116, CWE-170, CWE-200, CWE-400, CWE-532, CWE-863; ADR-045/046/047, brainstorm page 12 §3.2/§4/§6.
+- **Dependencies & CVE status:** no new third-party dependency. No live SCA/CVE scan was run in this session (`govulncheck`, `osv-scanner`, `trivy` not installed/executed here). Run on a tooled host: `cd P2P-AI-Gateways/Go && govulncheck -scan symbol ./... && osv-scanner -r .` and `trivy fs --scanners vuln P2P-AI-Gateways/Go`.
+- **Docs updated:** `docs/features/licence-routing.md`, `docs/MASTER-TODO.md`, `docs/SECURITY-LOG.md`, `docs/CHANGELOG.md`.
+- **Risks / assumptions:** the profile is parsed/validated now but no per-project profile store or studio-UI producer is wired yet (desktop/web checkbox UI and profile persistence remain open per MASTER-TODO D29/D30). `ApplyProfileLane` is additive and no-op without a profile/constraint; `p2p.model_engine` contract is preserved. Formal compliance requires assessment.
+- **Verify with:** `cd P2P-AI-Gateways/Go && go test ./internal/flow ./internal/licence ./internal/gateway -run TestRoutingProfile -count=1 && go vet ./internal/gateway ./internal/flow && go build ./...`
+
 ## 2026-12-04 - Brainstorm page 13: the barebone sandboxed node — one runner, same posture as a container, every OS
 
 ### Added

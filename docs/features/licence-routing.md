@@ -1,6 +1,6 @@
 # Licence selection, detection and routing
 
-Status: in progress. The licence registry and conflict rules are built (commit `0d779d60`, `P2P-AI-Gateways/Go/internal/licence/`); the flow file `licence` block is built 2026-12-04 (ADR-046 detection, ADR-047 routing; brainstorm page 12 §3.2). The gateway bridge (flow → Requirement/Accepted), agent-run wiring, request-level parser, catalogue validation, and CLI flags were built 2026-12-04 (commit `7be8c74b`). Still open: the `routing_profile` licence block and lane-selection intersection, and the desktop/web checkbox UI.
+Status: in progress. The licence registry and conflict rules are built (commit `0d779d60`, `P2P-AI-Gateways/Go/internal/licence/`); the flow file `licence` block is built 2026-12-04 (ADR-046 detection, ADR-047 routing; brainstorm page 12 §3.2). The gateway bridge (flow → Requirement/Accepted), agent-run wiring, request-level parser, catalogue validation, and CLI flags were built 2026-12-04 (commit `7be8c74b`). The `routing_profile` strict schema and the engine+licence lane-selection intersection are built 2026-12-04 (`internal/gateway/routing_profile.go`, `agent_runs_exec.go` `ApplyProfileLane`): a profile carries the five fixed licence keys (page 12 §3.2), is validated with the flow validator (one source of truth), and the engine lane intersects the licence decision so a licence refusal (policy) surfaces over a capacity miss. Still open: the desktop/web checkbox UI and the per-project profile store / producer wiring.
 
 ## 1. Overview
 
@@ -58,6 +58,33 @@ The effective block is the key-by-key intersection of the preset, the file, and 
 | `P2P-AI-Gateways/Go/internal/flow/policy.go` | `Policy.Licence` ceiling, `applyPolicy` narrow-only check + default fill |
 | `P2P-AI-Gateways/Go/internal/flow/presets.go` | `CloneLicenceSettings()` deep copy |
 | `P2P-AI-Gateways/Go/internal/flow/licence_test.go` | Parse, policy-narrow, and round-trip tests |
+
+## 3.1 The `routing_profile` lane and the intersection (built 2026-12-04)
+
+ADR-045's `routing_profile` gains a licence block (page 12 §6 "The profile"): the profile is the
+studio UI's gateway-side JSON object with exactly two keys — `"routing_profile"` (the producer
+version, `0` today; page 12 §6 moves it to `routing_profile: 2` only when the key set changes) and
+`"licence"` — and the licence block carries the five fixed keys of page 12 §3.2 (`required`,
+`accepted`, `unknown`, `deny_use`, `on_unresolved`), all optional. The block is validated by
+`internal/flow.ParseLicenceBlock` (schema.go), the same validator the flow file uses, so the two
+producers cannot drift: an unknown key, id, flag, use, or enum value is a parse error, never a
+permissive default (CWE-20, CWE-116, NIST CM-7).
+
+`lane-selection intersection` (`internal/gateway/routing_profile.go` `ParseRoutingProfile`,
+`ApplyProfileLane`; wired in `agent_runs_exec.go` `completeOnceEngine`):
+
+| | |
+|---|---|
+| Strict schema | fixed key set, bounded lists, control characters rejected before the JSON decoder (CWE-20, CWE-400, CWE-170) |
+| Intersection | the engine lane (`"nexus-proxy"` / `"ollama"`, the `p2p.model_engine` values) and the licence decision run together: a node must pass both, never either alone (CWE-863, NIST AC-3 / AC-6) |
+| Refusal precedence | when no node in the lane survives and a licence refusal is recorded, the **licence** text is returned — a policy answer, not a capacity answer (CWE-863, page 12 §4) |
+| Additive | a caller with no profile behaves exactly as today; the empty-lane path is the identity and only touches `finals` in place when it keeps them |
+| No node names, no prompt text | refusals carry the model id / lane name / recorded outcome only (CWE-200, CWE-532, NIST AU-12) |
+| Trust | the profile is gateway-owned; a client can only narrow (its own request block already narrows against the owner's ceiling) |
+
+`internal/gateway/routing_profile_test.go` — 5 tests: strict top-level keys, licence-block fixed keys,
+valid blocks (unknown-only, full), unknown id refused, lane/licence intersection and refusal
+precedence, and profile/flow validator agreement.
 
 ## 4. Routing outcomes
 

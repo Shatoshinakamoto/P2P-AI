@@ -10,6 +10,7 @@ package flow
 // so a flow file never becomes a place to keep secrets (CWE-798, CWE-312).
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"sort"
@@ -341,6 +342,11 @@ func fromTree(tree any) (*Flow, error) {
 //
 // What is checked here is only shape and vocabulary: whether the accepted set permits a
 // particular model is a runtime decision made by internal/licence.Evaluate.
+// parseLicence is the shared validator for a licence block (flow file "licence" key and
+// the routing profile's lane, ADR-047 decision 4, page 12 §3.2). It decodes a fixed-key
+// mapping into a *LicenceSettings, every entry allow-listed against the registry:
+// required/accepted/deny_use are lists, unknown/on_unresolved are enums, and any other
+// key, type, or value is an error, never a default (CWE-20 / CWE-116).
 func parseLicence(v any) (*LicenceSettings, error) {
 	m, ok := v.(map[string]any)
 	if !ok {
@@ -390,6 +396,19 @@ func parseLicence(v any) (*LicenceSettings, error) {
 		return nil, err
 	}
 	return &LicenceSettings{Required: req, Accepted: acc, Unknown: unknown, DenyUse: deny, OnUnresolved: onUnresolved}, nil
+}
+
+// ParseLicenceBlock validates a strict licence block (ADR-047 decision 4, page 12 §3.2)
+// from a raw JSON object: the same five fixed keys and the same registry vocabulary as the
+// flow file's "licence" key, so the routing profile and the flow file share one validator
+// and cannot drift apart. Used by the gateway's routing-profile parser; the flow file
+// itself keeps its own path (decodeYAML/TOML/JSON into map[string]any, then parseLicence).
+func ParseLicenceBlock(raw json.RawMessage) (*LicenceSettings, error) {
+	var tree map[string]any
+	if err := json.Unmarshal(raw, &tree); err != nil {
+		return nil, invalid("licence", 0, "must be a mapping with fixed keys required, accepted, unknown, deny_use, on_unresolved")
+	}
+	return parseLicence(tree)
 }
 
 // parseWindows checks the "windows" mapping: only "backends", a non-empty list of distinct names
