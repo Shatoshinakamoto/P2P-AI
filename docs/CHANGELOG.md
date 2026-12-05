@@ -10,6 +10,9 @@
 
 ## 2026-12-05 - D31 runtime licence manifest gate (gateway, page 12 §2.5)
 
+### Fixed
+- **Compile-fix (D31):** removed a duplicate `EvaluateLane` symbol and restored the missing single-model conjunction as `EvaluateLaneOne` (base model evaluated, then manifest units only when the base routes; manifest/bounds fail closed, CWE-20/CWE-770/CWE-863, NIST AC-3/AC-6). `server.go` now treats a refused manifest/base decision as a hard refusal and surfaces the scrubbed `licence_pool_denied` reason (no lower-tier fallback). `go vet ./internal/licence ./internal/gateway` and `go test ./... -count=1` pass.
+
 ### Added
 - **`P2P-AI-Gateways/Go/internal/licence/licence.go`** (D31): `LicencePoolDenied` outcome for "base model acceptable, but a required runtime manifest unit is not" (distinct from model-level denial/conflict/unknown). `Candidate.Manifest []ManifestUnit` and `ManifestUnit{ID, Declared, Source, Scope}` carry bounded, content-free manifest metadata (no prompt/secret content). `EvaluateLane` applies a fail-closed conjunction after a routed base model via `evaluateManifest`; manifest evaluation is bounded by `maxLicenceEntries` (CWE-770), each unit is resolved against the registry with the same `Requirement`/`Accepted` set (CWE-20/CWE-863, NIST AC-3/AC-6), and refusal reasons use scrubbed labels (`safeUnitLabel`, CWE-117/CWE-532/NIST AU-12). Refusal ranking is `licence_pool_denied > licence_conflict > licence_denied > licence_unknown`. Empty manifest preserves pre-D31 behaviour.
 - **`P2P-AI-Gateways/Go/internal/licence/licence_test.go`**: `TestRuntimeManifestConjunctionD31` (empty/all-ok, unknown unit fail-closed, NC conflict, unaccepted known unit, synthetic merged-artefact no-laundering case, base refusal preserved, oversized-manifest fail-closed, pool-denial ranking).

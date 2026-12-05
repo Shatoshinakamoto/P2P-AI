@@ -952,7 +952,29 @@ func EvaluateLane(model string, candidates []Candidate, req Requirement, acc Acc
 // accepted. It returns (refusal, true) on the first unit that is not acceptable, or
 // (_, false) when every unit is acceptable. The refusal keeps the model id but records the
 // failing unit's id/scope in the reason (no prompt/secret content, CWE-532 / NIST AU-12).
-// evaluateManifest is the package-private form; gateways call it through EvaluateManifest.
+// evaluateManifest is the package-private form; the public single-model entry is EvaluateLaneOne.
+// EvaluateLaneOne evaluates one base model and, when it routes, every runtime
+// manifest unit as a conjunction (D31). It returns the decision and true when the
+// run is refused (no fall-back). A missing or malformed manifest unit fails closed.
+// Source is the base model's evidence class.
+//
+// SECURITY: never fall back to a lower tier or drop a manifest unit when the base
+// model routes; fail closed with the strongest reason (CWE-269 / NIST AC-6).
+func EvaluateLaneOne(model, declared, source string, manifest []ManifestUnit, req Requirement, acc Accepted) (Decision, bool) {
+	d := Evaluate(model, declared, req, acc)
+	d.Source = source
+	if d.Outcome != Routed {
+		return d, true
+	}
+	if len(manifest) == 0 {
+		return d, false
+	}
+	if md, denied := evaluateManifest(model, manifest, req, acc); denied {
+		return md, true
+	}
+	return d, false
+}
+
 func evaluateManifest(model string, manifest []ManifestUnit, req Requirement, acc Accepted) (Decision, bool) {
 	for i, u := range manifest {
 		if i >= maxLicenceEntries {
@@ -995,18 +1017,6 @@ func evaluateManifest(model string, manifest []ManifestUnit, req Requirement, ac
 		}, true
 	}
 	return Decision{}, false
-}
-
-// EvaluateLane is the public entry the gateway uses to run the full
-// conjunction: base model acceptability AND every runtime manifest unit
-// (D31). It is the same policy the package-private evaluateLane applies, so
-// tests and gateways cannot drift. An empty Manifest means model-only.
-//
-// SECURITY: never fall back to a lower tier when a manifest unit is refused;
-// fail closed with the strongest reason (CWE-269 / NIST AC-6).
-func EvaluateLane(model, declared, source string, manifest []ManifestUnit, req Requirement, acc Accepted) (Decision, bool) {
-	d, refused := evaluateLane(model, declared, source, manifest, req, acc)
-	return d, !refused
 }
 
 // safeUnitLabel renders a bounded, content-free label for an audit/refusal reason (CWE-532).

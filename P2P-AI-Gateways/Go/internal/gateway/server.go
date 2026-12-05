@@ -2319,8 +2319,19 @@ func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
 	// D31: evaluate the base model AND every runtime manifest unit as a
 	// conjunction. The manifest is catalogue/operator metadata bound to the
 	// model entry (not node-supplied /api/show, CWE-863). Empty manifest keeps
-	// pre-D31 model-only behaviour.
-	d, _ := licence.EvaluateLane(c.Model, declared, "", manifest, *c.Licence, c.LicenceAccepted)
+	// pre-D31 model-only behaviour. A manifest that cannot be read or is
+	// malformed (unknown unit ids, oversized) fails closed rather than
+	// silently dropping units (CWE-20/CWE-863).
+	d, refused := licence.EvaluateLaneOne(c.Model, declared, "", manifest, *c.Licence, c.LicenceAccepted)
+	// SECURITY (D31, page 12 section 2.5 / CWE-269 / NIST AC-6): when the base model
+	// or any manifest unit is not acceptable, refuse with no lower-tier fallback.
+	// The pool-denied reason names the failing unit (scrubbed/bounded, CWE-532).
+	if refused {
+		if d.Outcome == licence.LicencePoolDenied && d.Reason != "" {
+			return d.Reason
+		}
+		// fall through to stable outcome mapping below
+	}
 	switch d.Outcome {
 	case licence.Routed:
 		return ""

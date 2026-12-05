@@ -95,6 +95,8 @@ attempted), oversized evidence and evidence-count bounds, source normalisation (
 `none`, unknown label → `weight-metadata`), and raw free text (`"see LICENSE file"`, URLs, sentence
 fragments, `"Llama 2 Community License Agreement"`) resolving unknown.
 
+Status addendum 2026-12-05 (D31 compile fix): the D31 gate initially landed with a duplicate `EvaluateLane` symbol (one candidate-lane, one base+manifest) and a call to a not-yet-committed `evaluateLane`; the single-model conjunction is now `EvaluateLaneOne` (`internal/licence/licence.go`), the catalogue load path validates manifest units (bounded, allow-listed scope/source, `internal/gateway/models_catalog.go`), and `server.go` hard-refuses on a refused base/manifest decision, surfacing the scrubbed `licence_pool_denied` reason (D31, no lower-tier fallback, CWE-269/AC-6). Full module `go test ./...` passes.
+
 ## 3.2 The `routing_profile` lane and the intersection (built 2026-12-04)
 
 ADR-045's `routing_profile` gains a licence block (page 12 §6 "The profile"): the profile is the
@@ -254,3 +256,17 @@ profile/flow validator agreement.
 `internal/gateway/models_catalog_test.go` — includes `TestModelCatalogDetectionRecord` (in-memory typed record + JSON-marshalled admin-route record; multi-id fail-closed single id; empty declaration → unknown/none).
 
 `internal/flow/licence_test.go` — 3 tests: `TestLicenceBlockParse` (10 subtests covering all 5 keys, type errors, unknown ids/flags), `TestLicencePolicyNarrow` (7 subtests covering within-ceiling, widening, flag outside ceiling, more-permissive unknown, equal unknown with deny_use, dropping a deny_use, nil ceiling), `TestLicenceBlockRoundTrip` (YAML/JSON/TOML via `Convert` + `Parse`).
+
+## D31 runtime licence manifest (gateway side, 2026-12-05)
+
+`CatalogModel` now carries a `Manifest` (JSON `manifest,omitempty`): one entry per
+loadable unit used at run time besides the base model artefact (adapter,
+dataset/index shards, merged components, pool members). Entries are validated at
+catalogue load — max 256 units, 512-byte declarations, known scopes
+(`model`/`adapter`/`dataset`/`index`/`merged-component`/`pool-member`) and known
+evidence classes (`nexus-component`/`weight-metadata`/`umd`/`none`) — and an
+invalid catalogue fails to load rather than dropping units at routing time.
+`llicenceReasonLocked` evaluates the base model and every manifest unit as one
+conjunction (`licence.EvaluateLaneOne`) and returns the scrubbed per-unit refusal
+mapped to the `licence_pool_denied` path. An empty manifest preserves the
+pre-D31 model-only behaviour. See docs/SECURITY-LOG.md 2026-12-05.

@@ -113,8 +113,9 @@ type CatalogModel struct {
 	// means "model only" and preserves the pre-D31 behaviour. A composite's
 	// manifest is bound to the content digest, so a node or operator cannot
 	// swap parts without changing the digest. It is untrusted metadata
-	// (CWE-20) and is resolved against the registry like any declaration.
-	Manifest []licence.ManifestUnit `json:"-"`
+	// (CWE-20) and is validated at load then resolved against the registry
+	// like any declaration.
+	Manifest []licence.ManifestUnit `json:"manifest,omitempty"`
 	// Derived, populated by LoadModelCatalog (not in the on-disk file; json:"-").
 	detectedLicence licence.Detection
 }
@@ -228,6 +229,31 @@ func parseModelCatalog(b []byte) (*ModelCatalog, error) {
 			// turn into "unknown" by accident or, worse, be treated as permissive (CWE-20).
 			if reason, bad := validateCatalogueLicence(m.Licence); bad {
 				return nil, fmt.Errorf("model catalog entry %d (%s): licence %q %s", i, m.Name, m.Licence, reason)
+			}
+		}
+		// SECURITY (CWE-770/CWE-20): validate a D31 runtime manifest at load so a
+		// malformed catalogue fails closed instead of dropping units at routing time.
+		// SECURITY (CWE-770): 256 is the catalogue-level unit bound; the licence evaluator
+		// itself stops at 128 (maxLicenceEntries). Keep both fail closed, the looser
+		// catalogue bound tolerates per-unit declared-length headroom (max 512) for the
+		// 128 units the evaluator actually inspects.
+		if len(m.Manifest) > 256 {
+			return nil, fmt.Errorf("model catalog entry %d (%s): manifest has %d units, max 256", i, m.Name, len(m.Manifest))
+		}
+		for j, u := range m.Manifest {
+			if u.ID == "" {
+				return nil, fmt.Errorf("model catalog entry %d (%s) manifest unit %d: empty id", i, m.Name, j)
+			}
+			if len(u.Declared) > 512 {
+				return nil, fmt.Errorf("model catalog entry %d (%s) manifest unit %d: declaration exceeds 512 bytes", i, m.Name, j)
+			}
+			if u.Scope != "" && u.Scope != "model" && u.Scope != "adapter" && u.Scope != "dataset" &&
+				u.Scope != "index" && u.Scope != "merged-component" && u.Scope != "pool-member" {
+				return nil, fmt.Errorf("model catalog entry %d (%s) manifest unit %d: unknown scope %q", i, m.Name, j, u.Scope)
+			}
+			if u.Source != "" && u.Source != "nexus-component" && u.Source != "weight-metadata" &&
+				u.Source != "umd" && u.Source != "none" {
+				return nil, fmt.Errorf("model catalog entry %d (%s) manifest unit %d: unknown source %q", i, m.Name, j, u.Source)
 			}
 		}
 		m.Source = modelSource(m.Name)
