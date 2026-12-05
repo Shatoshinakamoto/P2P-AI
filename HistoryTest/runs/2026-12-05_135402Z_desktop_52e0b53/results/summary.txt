@@ -1,0 +1,11 @@
+id: 2026-12-05_135402Z_desktop_52e0b53
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.2
+commit: 52e0b53107a45414abd8a222a8954f6564e497a4
+machine: cloud

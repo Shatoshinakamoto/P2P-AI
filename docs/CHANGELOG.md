@@ -1,3 +1,10 @@
+## 2026-12-05 - Desktop: rustfmt the Tauri shell import list
+
+### Fixed
+- `P2P-AI-Desktop/app/src-tauri/src/main.rs` import list (from the Ollama installer change on main) was not
+  rustfmt-formatted, so the PC `local-ci/desktop` check failed at `cargo fmt -- --check`. Formatting only; no code
+  change.
+
 ## 2026-12-05 - Web: escape apostrophe in the licence panel
 
 ### Fixed
