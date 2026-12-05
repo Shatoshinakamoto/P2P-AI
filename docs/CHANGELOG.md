@@ -1,3 +1,18 @@
+## 2026-12-05 - NEXUS-node restructure: engine lanes, engine routing, routing modes, automatic clusters (NR-1..NR-4)
+
+Plan and status for the whole request: [restructure/NEXUS-NODES-RESTRUCTURE.md](restructure/NEXUS-NODES-RESTRUCTURE.md).
+Everything below is opt-in; with default settings the gateway behaves exactly as before.
+
+### Added
+- **Engine lanes (NR-1, ADR-041 item 1)**: nodes may send an `engines` capability list (`ollama`, `nexus-proxy`, `nexus-native`, `nexus-swarm`; bounded, allow-listed). Gateway `engine_lanes.go` keeps lanes per node, derives them from `model_engine` for older nodes, and maps each node to an engine pool (`ollama`, `nexus`, `mixed`, `tools`). Admin status shows `engine_lanes`, `engine_pool`. Go node `engine_lanes.go` sends `ollama` and, with the NEXUS proxy, `nexus-proxy` (no native lane before ADR-038 E4). NODE-SPEC updated.
+- **Engine routing (NR-2, ADR-041 item 2)**: `GATEWAY_ENGINE_ROUTING=auto` turns on a heaviness classifier (heavy -> NEXUS lanes first, light -> Ollama first, reorder inside each VRAM tier only, hysteresis band) and the `X-P2P-Engine-Policy` header (`auto`, `ollama`, `nexus`, `nexus-proxy`, `nexus-native`, `nexus-slice`, `mixed`). `engine_routing.go`.
+- **Routing modes (NR-3)**: `X-P2P-Route` header: `climb-up`, `climb-down`, `custom:STEP,...` over the tier ladder. `route_ladder.go`.
+- **Automatic clusters (NR-4, ADR-042)**: `GATEWAY_AUTO_CLUSTERS=engine|total`, `GATEWAY_CLUSTER_SIZE_{OLLAMA,NEXUS,MIXED,TOOLS,TOTAL}`, `GATEWAY_CLUSTER_MERGE_BELOW`, `GATEWAY_CLUSTER_MERGE_AFTER`, `GATEWAY_CLUSTER_MAX_SHARDS`, `GATEWAY_CLUSTER_REBALANCE_SEC`. Shards keyed by tier, pool and trust class; new shards open as volunteers join; small shards merge after a hysteresis time; uneven shards are evened out; admin status `shards`. `autocluster.go`, `nexus_fabric_config.go`.
+- Docs: [features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md), [configuration/nexus-fabric.md](configuration/nexus-fabric.md), the restructure plan, CREDITS row for the arena-nexus-engine research package.
+
+### Changed
+- `core.go` (Node `Lanes`, `Role`, `Shard`; registry shard book reconciled on register, remove and rebalance), `node_attach.go` (reads lanes and role), `server.go` (engine route after planning in the chat path; status fields), `config.go` (`Fabric` settings), DECISIONS ADR-041/042 status.
+
 ## 2026-12-05 - Licence mirror CI sync-check (D29/D31 gate)
 
 ### Added

@@ -1,0 +1,137 @@
+package gateway
+
+// nexus_fabric_config.go — settings for engine-aware routing (engine_routing.go, route_ladder.go) and automatic
+// clusters (autocluster.go). Docs: docs/configuration/nexus-fabric.md.
+//
+// Purpose: keep every new knob of the NEXUS-node restructure in one place, parsed and validated separately from
+// config.go, so the feature stays opt-in (every default reproduces today's behaviour exactly) and easy to review.
+// Inputs: GATEWAY_ENGINE_ROUTING, GATEWAY_AUTO_CLUSTERS, GATEWAY_CLUSTER_* environment variables (operator-owned).
+// Outputs: FabricConfig on Config.Fabric.
+// Security controls: allow-listed words and bounded numbers only; an invalid value stops start-up (fail closed,
+// CWE-20, CWE-1188 insecure default avoided by "off"); shard counts are capped so automatic creation cannot grow
+// without bound (CWE-770).
+// Dependencies: standard library only.
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+// FabricConfig holds the NEXUS-node restructure settings. The zero value is "everything off".
+type FabricConfig struct {
+	// EngineRouting (GATEWAY_ENGINE_ROUTING: off | auto, default off). auto turns on the heavy/light classifier and
+	// the X-P2P-Engine-Policy and X-P2P-Route request headers.
+	EngineRouting string
+	// AutoClusters (GATEWAY_AUTO_CLUSTERS: off | engine | total, default off).
+	AutoClusters string
+	// Shard sizes per pool (1..256, default 8). SizeMixed defaults to SizeNexus.
+	SizeOllama, SizeNexus, SizeMixed, SizeTools, SizeTotal int
+	// MergeBelow (0.1..0.9, default 0.5): a shard under MergeBelow x size for MergeAfterSec merges into a sibling.
+	MergeBelow    float64
+	MergeAfterSec float64
+	// MaxShards caps shards per (tier, pool, trust class) (1..1024, default 64).
+	MaxShards int
+	// RebalanceSec (60..86400, default 900): how often uneven shards of one pool are evened out.
+	RebalanceSec float64
+}
+
+// defaultFabric returns the documented defaults (all features off).
+func defaultFabric() FabricConfig {
+	return FabricConfig{EngineRouting: "off", AutoClusters: "off", SizeOllama: 8, SizeNexus: 8, SizeMixed: 0, SizeTools: 8,
+		SizeTotal: 8, MergeBelow: 0.5, MergeAfterSec: 900, MaxShards: 64, RebalanceSec: 900}
+}
+
+// fabricConfigFromEnv reads the settings with g (the GATEWAY_-prefixed getter of parseEnv). It returns the first
+// number that does not parse as an error; range checks are in validate.
+func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
+	f := defaultFabric()
+	var firstErr error
+	intv := func(k string, d int) int {
+		v := strings.TrimSpace(g(k, strconv.Itoa(d)))
+		n, err := strconv.Atoi(v)
+		if err != nil && firstErr == nil {
+			firstErr = fmt.Errorf("GATEWAY_%s must be a whole number", k)
+		}
+		return n
+	}
+	numv := func(k string, d float64) float64 {
+		v := strings.TrimSpace(g(k, strconv.FormatFloat(d, 'f', -1, 64)))
+		n, err := strconv.ParseFloat(v, 64)
+		if err != nil && firstErr == nil {
+			firstErr = fmt.Errorf("GATEWAY_%s must be a number", k)
+		}
+		return n
+	}
+	f.EngineRouting = strings.ToLower(strings.TrimSpace(g("ENGINE_ROUTING", f.EngineRouting)))
+	f.AutoClusters = strings.ToLower(strings.TrimSpace(g("AUTO_CLUSTERS", f.AutoClusters)))
+	f.SizeOllama = intv("CLUSTER_SIZE_OLLAMA", f.SizeOllama)
+	f.SizeNexus = intv("CLUSTER_SIZE_NEXUS", f.SizeNexus)
+	f.SizeMixed = intv("CLUSTER_SIZE_MIXED", f.SizeNexus)
+	f.SizeTools = intv("CLUSTER_SIZE_TOOLS", f.SizeTools)
+	f.SizeTotal = intv("CLUSTER_SIZE_TOTAL", f.SizeTotal)
+	f.MergeBelow = numv("CLUSTER_MERGE_BELOW", f.MergeBelow)
+	f.MergeAfterSec = numv("CLUSTER_MERGE_AFTER", f.MergeAfterSec)
+	f.MaxShards = intv("CLUSTER_MAX_SHARDS", f.MaxShards)
+	f.RebalanceSec = numv("CLUSTER_REBALANCE_SEC", f.RebalanceSec)
+	return f, firstErr
+}
+
+// validate checks every setting. The zero value (a Config built without fabricConfigFromEnv, as tests and
+// DefaultConfig do) is valid and means off.
+func (f FabricConfig) validate() error {
+	switch f.EngineRouting {
+	case "", "off", "auto":
+	default:
+		return errors.New("GATEWAY_ENGINE_ROUTING must be off or auto")
+	}
+	switch f.AutoClusters {
+	case "", "off":
+		return nil // the size settings are not used, so they are not checked
+	case "engine", "total":
+	default:
+		return errors.New("GATEWAY_AUTO_CLUSTERS must be off, engine or total")
+	}
+	for name, v := range map[string]int{"CLUSTER_SIZE_OLLAMA": f.SizeOllama, "CLUSTER_SIZE_NEXUS": f.SizeNexus,
+		"CLUSTER_SIZE_MIXED": f.SizeMixed, "CLUSTER_SIZE_TOOLS": f.SizeTools, "CLUSTER_SIZE_TOTAL": f.SizeTotal} {
+		if v < 1 || v > 256 {
+			return fmt.Errorf("GATEWAY_%s must be 1..256", name)
+		}
+	}
+	switch {
+	case !(f.MergeBelow >= 0.1 && f.MergeBelow <= 0.9):
+		return errors.New("GATEWAY_CLUSTER_MERGE_BELOW must be 0.1..0.9")
+	case !(f.MergeAfterSec >= 0 && f.MergeAfterSec <= 86400):
+		return errors.New("GATEWAY_CLUSTER_MERGE_AFTER must be 0..86400 seconds")
+	case f.MaxShards < 1 || f.MaxShards > 1024:
+		return errors.New("GATEWAY_CLUSTER_MAX_SHARDS must be 1..1024")
+	case !(f.RebalanceSec >= 60 && f.RebalanceSec <= 86400):
+		return errors.New("GATEWAY_CLUSTER_REBALANCE_SEC must be 60..86400")
+	}
+	return nil
+}
+
+// engineRoutingOn reports whether GATEWAY_ENGINE_ROUTING=auto.
+func (f FabricConfig) engineRoutingOn() bool { return f.EngineRouting == "auto" }
+
+// autoClustersOn reports whether automatic clusters are on.
+func (f FabricConfig) autoClustersOn() bool {
+	return f.AutoClusters == "engine" || f.AutoClusters == "total"
+}
+
+// shardSize returns the shard size for pool under the configured mode.
+func (f FabricConfig) shardSize(pool string) int {
+	if f.AutoClusters == "total" {
+		return f.SizeTotal
+	}
+	switch pool {
+	case poolNexus:
+		return f.SizeNexus
+	case poolMixed:
+		return f.SizeMixed
+	case poolTools:
+		return f.SizeTools
+	}
+	return f.SizeOllama
+}

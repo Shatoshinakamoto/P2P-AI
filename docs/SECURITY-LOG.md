@@ -1,3 +1,12 @@
+## 2026-12-05 — NEXUS-node restructure: engine lanes, engine routing, routing modes, automatic clusters
+- **Type:** hardening (new opt-in routing features built fail closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-345, CWE-400, CWE-770, CWE-79; NIST SP 800-53 AC-4, AC-6, SC-5, SI-10; SP 800-218 PW.1/PW.5/PW.8; OWASP ASVS V5.1; ADR-041, ADR-042
+- **Severity:** none (no known vulnerability). `govulncheck -scan symbol ./...` (latest, Go 1.27.4) on `P2P-AI-Gateways/Go`: no vulnerabilities found, 2026-12-05. No new third-party dependency.
+- **Affected:** gateway `engine_lanes.go`, `engine_routing.go`, `route_ladder.go`, `autocluster.go`, `nexus_fabric_config.go` (new), hooks in `core.go`, `node_attach.go`, `server.go`, `config.go`; Go node `engine_lanes.go` (new), `node.go`.
+- **What changed:** node capabilities may carry an `engines` list; the gateway parses it with allow-listed kinds, an anchored feature-word pattern and caps (4 lanes, 16 features, 256 slots; floods fall back to the legacy derivation). Engine policies, routes and the heaviness classifier run after plan()'s trust, approval, requirement, licence and federation filters and can only reorder or narrow that set. Automatic clusters put trust class in the shard key, cap shards per key, merge with hysteresis and never move nodes with in-flight work. Header refusals never echo header text; no node-provided text is logged.
+- **Why it is secure now:** lanes are claims that grant nothing (NIST AC-6, CWE-345); routing cannot cross trust levels or widen the planned set (AC-4); bounded input and state (CWE-20, CWE-400, CWE-770); no log or UI injection paths (CWE-117, CWE-79); everything off by default.
+- **Verification:** `go test ./... -count=1` on `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go` pass; new tests in `nexus_fabric_test.go` (hostile capability input, header injection strings, a 500-event shard trace) and `engine_lanes_test.go`. Archived HistoryTest runs are linked from the CHANGELOG entry of the same date.
+
 ## 2026-12-04 — Licence detection resolver: fail-closed ordered evidence, kept SPDX expression, additive catalog record
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no live CVE scan run in this session); CWE-20, CWE-116, CWE-170, CWE-200, CWE-400, CWE-770, CWE-863, CWE-345, CWE-532; NIST SP 800-53 CM-7, SI-10, AC-3, AC-6, AU-12, SP 800-218 PW.4/PW.5; OWASP ASVS V5.1/V5.3; ADR-046, brainstorm page 12 §2.2/§6.

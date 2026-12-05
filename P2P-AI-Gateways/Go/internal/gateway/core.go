@@ -1078,6 +1078,17 @@ type Node struct {
 	// confirmed by the gateway's own pass list (GATEWAY_NEXUS_PARITY_LIST_FILE, nexus_parity.go, ADR-038 E3); the
 	// node's claim alone never counts. Shown to operators only; routing does not use it yet (E5).
 	NexusParity []string
+	// Lanes are the engine lanes the node offers (engine_lanes.go, brainstorm/04 NX-1): Ollama, NEXUS proxy, NEXUS
+	// native, NEXUS slice swarm. Node claims, bounded and allow-listed; they only order or narrow eligible nodes
+	// (engine_routing.go) and pick the automatic-cluster pool. Set once when the entry is built; empty = legacy
+	// derivation from ModelEngine.
+	Lanes []EngineLane
+	// Role is the node's ADR-037 role ("models", "tools" or "both"; tool_host.go nodeRole). Used for the
+	// automatic-cluster pool of tool-only nodes. Set once when the entry is built; empty for HTTP nodes.
+	Role string
+	// Shard is the automatic cluster the node is in (autocluster.go, e.g. "mid-nexus-public-2"), or empty when
+	// GATEWAY_AUTO_CLUSTERS is off or the node is not placed. Written only under Registry.mu by the shard book.
+	Shard string
 	// Attached marks a node connected to this replica's node attachment listener
 	// (node_attach.go). Such nodes are replica-local (never written to Redis) and are called
 	// in-process through attachPeer instead of over HTTP at Endpoint.
@@ -1179,6 +1190,8 @@ type Registry struct {
 	// because Redis could not answer; sharedWarnAt rate-limits the log line about the latter.
 	sharedNoRoom, sharedUnavailable uint64
 	sharedWarnAt                    float64
+	// shards is the automatic-cluster book (autocluster.go); nil = GATEWAY_AUTO_CLUSTERS off. Guarded by mu.
+	shards *shardBook
 }
 
 func NewRegistry(cl []Cluster, timeout float64, clock Clock) *Registry {
@@ -1326,6 +1339,7 @@ func (r *Registry) Register(n *Node) (string, error) {
 	r.dropNamedLocked(n.Name)
 	r.Nodes[n.ID] = n
 	r.gen++
+	r.reconcileShardsLocked(r.clock()) // automatic clusters (autocluster.go); no-op when off
 	return token, nil
 }
 
@@ -1404,6 +1418,7 @@ func (r *Registry) Remove(id string) error {
 	r.mu.Lock()
 	delete(r.Nodes, id)
 	r.gen++
+	r.reconcileShardsLocked(r.clock()) // automatic clusters (autocluster.go); no-op when off
 	r.mu.Unlock()
 	return nil
 }
@@ -1473,6 +1488,8 @@ func (r *Registry) Rebalance() []Map {
 			r.gen++
 		}
 	}
+	// Automatic clusters follow tier moves, trust changes, departures and merge timers (autocluster.go).
+	r.reconcileShardsLocked(r.clock())
 	return moved
 }
 
