@@ -18295,8 +18295,9 @@ beyond the existing module set (`govulncheck -scan symbol ./...`).
 
 * Gateway unit tests `nexus_fabric_test.go` (lanes incl. hostile input, pools, classifier, policies, routes incl.
   header-injection strings, settings, shards incl. a 500-event attach/leave/trust trace) and node tests
-  `engine_lanes_test.go`; full gateway and node module suites. Archived in `HistoryTest/runs/` (see the run linked
-  from [docs/CHANGELOG.md](docs/CHANGELOG.md), entry 2026-12-05 "NEXUS-node restructure").
+  `engine_lanes_test.go`; full gateway and node module suites. Archived runs: `HistoryTest/runs/2026-12-05_142122Z_gateway_37f62c3` (gateway, pass),
+  `HistoryTest/runs/2026-12-05_142355Z_node-go_37f62c3` (Go node, pass), `HistoryTest/runs/2026-12-05_142438Z_gateway_37f62c3`
+  (govulncheck, no vulnerabilities found).
 
 
 <!-- source: docs/features/everything-bundle.md -->
