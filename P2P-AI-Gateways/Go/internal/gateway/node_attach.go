@@ -459,6 +459,8 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e = a.events(w, r, ip)
 	case m == "POST" && p == "/v1/node/command_result":
 		e = a.commandResult(w, r, ip)
+	case m == "POST" && p == "/v1/node/model_call":
+		e = a.nodeModelCall(w, r, ip) // NR-10 foreman calls under a run grant (foreman.go); 404 unless GATEWAY_FOREMAN=on
 	case m == "GET" && strings.HasPrefix(p, "/v1/node/files/"):
 		e = a.fetchFile(w, r, ip) // workspace copies (node_workspace.go)
 	case m == "POST" && p == "/v1/node/files":

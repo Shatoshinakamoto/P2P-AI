@@ -1,0 +1,144 @@
+package gateway
+
+// foreman_test.go — NR-10 part 1 (foreman.go): run grants for tools nodes. Covers the happy path (grant command to
+// the tools node, a model call routed to a model node), budgets, width, revoke, ownership, hostile bodies and the
+// off switch. Fake nodes over loopback only.
+
+import (
+	"fmt"
+	"strings"
+	"sync"
+	"testing"
+)
+
+func foremanEnv(t *testing.T, on bool) (*attachEnv, *fakeNode, *fakeNode, *[]Map) {
+	t.Helper()
+	ae := setupAttach(t, func(c *Config) {
+		c.Fabric = defaultFabric()
+		if on {
+			c.Fabric.Foreman = "on"
+		}
+	})
+	model := newFakeNode(t, ae)
+	model.attach(enroll)
+	model.run()
+	t.Cleanup(model.shutdown)
+	var mu sync.Mutex
+	grants := &[]Map{}
+	tools := newFakeNode(t, ae)
+	tools.extraCaps = Map{"role": "tools"}
+	tools.onCmd = func(cmd Map) {
+		if cmd["type"] == foremanGrantField || cmd["type"] == "run_grant_revoke" {
+			mu.Lock()
+			*grants = append(*grants, cmd)
+			mu.Unlock()
+		}
+	}
+	tools.attach(enroll)
+	tools.run()
+	t.Cleanup(tools.shutdown)
+	return ae, model, tools, grants
+}
+
+func userMsg(content string) []Map { return []Map{{"role": "user", "content": content}} }
+
+func TestForemanGrantAndModelCall(t *testing.T) {
+	ae, model, tools, grants := foremanEnv(t, true)
+	key := ae.userKey(-1)
+	r := ae.call("POST", "/v1/foreman/grants", key, Map{"model": "m", "max_calls": 2, "width": 1, "ttl_s": 120})
+	if r.status != 201 {
+		t.Fatalf("create: %d %s", r.status, r.text)
+	}
+	gid, _ := r.json["id"].(string)
+	if !foremanGrantRe.MatchString(gid) || !strings.HasPrefix(fmt.Sprint(r.json["node"]), "docker-live-node") || r.json["state"] != "active" {
+		t.Fatalf("grant view: %v", r.json)
+	}
+	waitFor(t, func() bool { return len(*grants) == 1 }, "the tools node gets the signed run_grant command")
+	if body, _ := (*grants)[0][foremanGrantField].(Map); body["grant_id"] != gid || body["model"] != "m" {
+		t.Fatalf("run_grant body: %v", (*grants)[0])
+	}
+	// The model node cannot use the tools node's grant (CWE-639).
+	if st, _ := model.post("/v1/node/model_call", model.token, Map{"grant_id": gid, "messages": userMsg("hi")}); st != 404 {
+		t.Fatalf("other node used the grant: %d", st)
+	}
+	// Hostile bodies: the node may not pick the model, add workspace/session ids, or send unknown fields.
+	for name, body := range map[string]Map{
+		"model field":   {"grant_id": gid, "model": "other", "messages": userMsg("hi")},
+		"workspace id":  {"grant_id": gid, "workspace_id": "ws", "messages": userMsg("hi")},
+		"bad messages":  {"grant_id": gid, "messages": "x"},
+		"bad options":   {"grant_id": gid, "messages": userMsg("hi"), "options": Map{"num_predict": "lots"}},
+		"no grant":      {"messages": userMsg("hi")},
+		"grant pattern": {"grant_id": "../x", "messages": userMsg("hi")},
+	} {
+		if st, _ := tools.post("/v1/node/model_call", tools.token, body); st != 400 && st != 404 {
+			t.Errorf("%s: %d", name, st)
+		}
+	}
+	// A real call is routed by the gateway to the model node and answered.
+	st, out := tools.post("/v1/node/model_call", tools.token, Map{"grant_id": gid, "messages": userMsg("hi")})
+	if st != 200 {
+		t.Fatalf("model call: %d %v", st, out)
+	}
+	if msg, _ := out["message"].(Map); msg["content"] != "hello world" {
+		t.Fatalf("answer: %v", out)
+	}
+	// The second call spends the budget; the third is refused.
+	if st, _ := tools.post("/v1/node/model_call", tools.token, Map{"grant_id": gid, "messages": userMsg("again")}); st != 200 {
+		t.Fatalf("second call: %d", st)
+	}
+	if st, out := tools.post("/v1/node/model_call", tools.token, Map{"grant_id": gid, "messages": userMsg("more")}); st != 429 || out["error"].(Map)["code"] != "budget_exhausted" {
+		t.Fatalf("over budget: %d %v", st, out)
+	}
+	v := ae.call("GET", "/v1/foreman/grants/"+gid, key, nil)
+	if v.status != 200 || v.json["calls"] != 2.0 || v.json["tokens"].(float64) <= 0 {
+		t.Fatalf("usage view: %d %v", v.status, v.json)
+	}
+	// Another user's key sees nothing (CWE-639).
+	if r := ae.call("GET", "/v1/foreman/grants/"+gid, ae.userKey(-1), nil); r.status != 404 {
+		t.Fatalf("other user read the grant: %d", r.status)
+	}
+}
+
+func TestForemanRevokeAndCreateValidation(t *testing.T) {
+	ae, _, tools, grants := foremanEnv(t, true)
+	key := ae.userKey(-1)
+	for name, body := range map[string]Map{
+		"unknown field": {"model": "m", "admin": true},
+		"width 0":       {"model": "m", "width": 0},
+		"fraction":      {"model": "m", "max_calls": 1.5},
+		"ttl too long":  {"model": "m", "ttl_s": 999999},
+		"bad trust":     {"model": "m", "trust": "root"},
+		"no model":      {"max_calls": 3},
+		"string budget": {"model": "m", "max_tokens": "1e9"},
+	} {
+		if r := ae.call("POST", "/v1/foreman/grants", key, body); r.status != 400 && r.status != 404 {
+			t.Errorf("%s: %d %s", name, r.status, r.text)
+		}
+	}
+	r := ae.call("POST", "/v1/foreman/grants", key, Map{"model": "m"})
+	if r.status != 201 {
+		t.Fatalf("create: %d %s", r.status, r.text)
+	}
+	gid := r.json["id"].(string)
+	// A stricter trust floor than any attached node finds no tools node (fail closed, NIST AC-4).
+	if r := ae.call("POST", "/v1/foreman/grants", key, Map{"model": "m", "trust": "private"}); r.status != 503 {
+		t.Fatalf("private grant with only trusted nodes: %d %s", r.status, r.text)
+	}
+	if d := ae.call("DELETE", "/v1/foreman/grants/"+gid, key, nil); d.status != 200 || d.json["state"] != "revoked" {
+		t.Fatalf("revoke: %d %v", d.status, d.json)
+	}
+	if st, out := tools.post("/v1/node/model_call", tools.token, Map{"grant_id": gid, "messages": userMsg("hi")}); st != 410 {
+		t.Fatalf("revoked grant used: %d %v", st, out)
+	}
+	waitFor(t, func() bool { return len(*grants) == 2 && (*grants)[1]["type"] == "run_grant_revoke" }, "the node is told to stop")
+}
+
+func TestForemanOffByDefault(t *testing.T) {
+	ae, _, tools, _ := foremanEnv(t, false)
+	if r := ae.call("POST", "/v1/foreman/grants", ae.userKey(-1), Map{"model": "m"}); r.status != 404 {
+		t.Fatalf("grants route with the feature off: %d", r.status)
+	}
+	if st, _ := tools.post("/v1/node/model_call", tools.token, Map{"grant_id": "fg_000000000000000000000000", "messages": userMsg("hi")}); st != 404 {
+		t.Fatalf("model_call with the feature off: %d", st)
+	}
+}

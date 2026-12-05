@@ -1172,6 +1172,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleProjects(w, r, ip)
 	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/") || p == "/v1/agents/bundles":
 		return g.handleAgentRuns(w, r, ip)
+	case p == "/v1/foreman/grants" || strings.HasPrefix(p, "/v1/foreman/grants/"):
+		return g.handleForeman(w, r, ip) // NR-10 run grants for tools nodes (foreman.go); GATEWAY_FOREMAN=on only
 	case isAdminDataRoute(p):
 		return g.handleAdminData(w, r, ip)
 	case m == "POST" && p == "/v1/files":
