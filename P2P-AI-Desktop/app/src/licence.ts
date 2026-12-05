@@ -14,7 +14,7 @@
  * Security:
  *   - NIST CM-6 / SSDF PW.5: the ids/flags must stay in lockstep with the gateway registry;
  *     the Go registry tests (`internal/licence`) and the CLI mirror are the authoritative check.
- *     TODO(security): add a CI sync-check that diffs these ids/flags against the Go registry.
+ *     the CI sync-check `scripts/licence_mirror_sync_check.py` (wired into the CI `scripts` job) diffs these ids/flags against the Go registry; `scripts/test_licence_mirror_sync_check.py` covers drift cases.
  *   - CWE-863 / NIST AC-3: the panel PRODUCES a constraint; it never grants access. The gateway
  *     re-validates and enforces the block (fail-closed, narrow-only).
  *   - No dependency added (pure constant data).

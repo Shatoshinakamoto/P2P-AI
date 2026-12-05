@@ -997,6 +997,18 @@ func evaluateManifest(model string, manifest []ManifestUnit, req Requirement, ac
 	return Decision{}, false
 }
 
+// EvaluateLane is the public entry the gateway uses to run the full
+// conjunction: base model acceptability AND every runtime manifest unit
+// (D31). It is the same policy the package-private evaluateLane applies, so
+// tests and gateways cannot drift. An empty Manifest means model-only.
+//
+// SECURITY: never fall back to a lower tier when a manifest unit is refused;
+// fail closed with the strongest reason (CWE-269 / NIST AC-6).
+func EvaluateLane(model, declared, source string, manifest []ManifestUnit, req Requirement, acc Accepted) (Decision, bool) {
+	d, refused := evaluateLane(model, declared, source, manifest, req, acc)
+	return d, !refused
+}
+
 // safeUnitLabel renders a bounded, content-free label for an audit/refusal reason (CWE-532).
 func safeUnitLabel(id, scope string) string {
 	label := strings.TrimSpace(id)
@@ -1088,7 +1100,10 @@ func FlagsOfIds(ids []string) ([]string, bool) {
 		if canon == "" {
 			return nil, false
 		}
-		for f := range flagSet[id] {
+		// SECURITY (CWE-20): union flags from the canonical registry key, not the
+		// caller-supplied spelling. A case-variant id would otherwise be accepted as
+		// known but contribute no flags, silently widening the accepted set.
+		for f := range flagSet[canon] {
 			set[f] = true
 		}
 	}

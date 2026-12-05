@@ -11,7 +11,7 @@
  *   - CWE-863 / NIST AC-3: producer only, never grants access.
  *   - NIST CM-7: only known registry ids/flags/uses are selectable.
  *   - No dependency added (pure data/helpers).
- * TODO(security): add a CI sync-check that diffs these ids/flags against P2P-AI-Gateways/Go/internal/licence/licence.go.
+ * The CI sync-check `scripts/licence_mirror_sync_check.py` (wired into the CI `scripts` job) diffs these ids/flags against P2P-AI-Gateways/Go/internal/licence/licence.go; `scripts/test_licence_mirror_sync_check.py` covers drift cases.
  *
  * Mirror rule: ids/SPDX/flags MUST match P2P-AI-Gateways/Go/internal/licence/licence.go and
  * P2P-AI-Desktop/app/src/licence.ts exactly (17 registry ids + the unknown sentinel). Do not add ids here

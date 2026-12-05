@@ -2311,10 +2311,16 @@ func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
 		return ""
 	}
 	declared := ""
+	var manifest []licence.ManifestUnit
 	if m, ok := g.Reg.catalog.Lookup(c.Model); ok {
 		declared = m.Licence
+		manifest = m.Manifest
 	}
-	d := licence.Evaluate(c.Model, declared, *c.Licence, c.LicenceAccepted)
+	// D31: evaluate the base model AND every runtime manifest unit as a
+	// conjunction. The manifest is catalogue/operator metadata bound to the
+	// model entry (not node-supplied /api/show, CWE-863). Empty manifest keeps
+	// pre-D31 model-only behaviour.
+	d, _ := licence.EvaluateLane(c.Model, declared, "", manifest, *c.Licence, c.LicenceAccepted)
 	switch d.Outcome {
 	case licence.Routed:
 		return ""

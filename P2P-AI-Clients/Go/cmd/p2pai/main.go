@@ -383,7 +383,9 @@ func licenceFlagMap(accepted, licAny, required, denyUse, unknown []string) map[s
 // licenceInfo is a client-side mirror of the gateway's licence registry (licence.go, UNX-CMP-12),
 // kept only for --explain-licences so the command can print a plain-language line per id without
 // connecting to the gateway. The 17 ids and 11 flags match the gateway registry exactly; a new
-// id added to the gateway must be added here too (TODO(security): sync-check in CI).
+// id added to the gateway must be added here too; the CI sync-check
+// (scripts/licence_mirror_sync_check.py, wired into the CI `scripts` job)
+// diffs this mirror against the Go registry and fails closed on drift.
 type licenceInfo struct {
 	Spdx   string
 	Flags  []string

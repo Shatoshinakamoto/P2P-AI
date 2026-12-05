@@ -1,3 +1,13 @@
+## 2026-12-05 - Licence mirror CI sync-check (D29/D31 gate)
+
+### Added
+- **`scripts/licence_mirror_sync_check.py`**: fail-closed CI sync-check that diffs the three licence consumer mirrors (desktop TS `P2P-AI-Desktop/app/src/licence.ts`, web TS `P2P-AI-Web/TypeScript/src/lib/licence.ts`, CLI Go `P2P-AI-Clients/Go/cmd/p2pai/main.go`) against the authoritative in-repo Go registry (`P2P-AI-Gateways/Go/internal/licence/licence.go`). Uses a brace-counting parser for Go map literals (SECURITY: nested `[]string{...}` means a non-greedy regex would truncate and silently drop entries — CWE-20). Optional `--require-nexus` cross-checks the sibling `nexus-engine/registry/unx-license-flags.json` when both repos are present.
+- **`scripts/test_licence_mirror_sync_check.py`**: regression coverage for clean pass + corrupted SPDX / missing flag / missing id / extra id (5 cases, temp-copy fixtures; never mutates the working tree).
+- **`.github/workflows/ci-cd.yml` (`scripts` job)**: runs the sync-check test and the check on every PR/push.
+
+### Changed
+- Cleared the `TODO(security): sync-check in CI` markers in the three mirror files and updated `docs/MASTER-TODO.md` (D29/D31), `docs/SECURITY-LOG.md`, `docs/features/licence-routing.md`, and `docs/brainstorm/14-runtime-restructure-and-cross-repo-plan.md` to record the landing.
+
 ## 2026-12-05 - D31 runtime licence manifest gate (gateway, page 12 §2.5)
 
 ### Added
@@ -12,7 +22,7 @@
 - **Standards:** NIST AC-3/AC-6/CM-7/SI-10/AU-2/AU-3/AU-12/SC-28, SP 800-218 PW.4/PW.5, OWASP ASVS V5.1/V5.3, ADR-046/ADR-047/page 12 §2.5.
 - **CWE:** CWE-20/CWE-116 (registry allow-list, no permissive default), CWE-117/CWE-532 (scrubbed, content-free refusal/audit), CWE-400/CWE-770 (manifest bound), CWE-665 (no merge laundering), CWE-863 (fail-closed conjunction).
 - **Not performed:** no live CVE/SCA scan run in this session. Run on a tooled host: `cd P2P-AI-Gateways/Go && govulncheck -scan symbol ./... && osv-scanner -r .`; `trivy fs --scanners vuln,secret,misconfig D:/Github/P2P-AI-main`; `cd D:/Github/nexus-engine && cargo audit`; `npm audit --omit=dev` in `P2P-AI-Desktop/app` and `P2P-AI-Web/TypeScript`.
-- **Remaining D31 work (design/nexus-owned):** authoritative per-component licence emission across formats, aggregate AND-of-required-parts stamping for merges, end-to-end manifest population into gateway candidates, CI mirror sync-check.
+- **Remaining D31 work (design/nexus-owned):** authoritative per-component licence emission across formats, aggregate AND-of-required-parts stamping for merges, end-to-end manifest population into gateway candidates.
 
 ---
 

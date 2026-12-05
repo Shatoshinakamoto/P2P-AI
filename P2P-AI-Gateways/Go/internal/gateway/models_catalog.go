@@ -107,6 +107,14 @@ type CatalogModel struct {
 	// Source is the registry host the name refers to (derived, not read from the file).
 	Source string `json:"-"`
 
+	// Manifest is the per-loadable-unit licence manifest (D31, page 12 §2.5):
+	// every loadable unit the run uses besides the base model artefact —
+	// adapter, dataset/index shards, merged components, pool members. Empty
+	// means "model only" and preserves the pre-D31 behaviour. A composite's
+	// manifest is bound to the content digest, so a node or operator cannot
+	// swap parts without changing the digest. It is untrusted metadata
+	// (CWE-20) and is resolved against the registry like any declaration.
+	Manifest []licence.ManifestUnit `json:"-"`
 	// Derived, populated by LoadModelCatalog (not in the on-disk file; json:"-").
 	detectedLicence licence.Detection
 }

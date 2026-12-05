@@ -10,6 +10,7 @@ package licence
 import (
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 )
 
@@ -763,5 +764,24 @@ func TestManifestUnitLabelsD31(t *testing.T) {
 	}
 	if got := safeUnitLabel("x", "merged-component"); got != "merged-component 'x'" {
 		t.Fatalf("merged-component scope not rendered: %q", got)
+	}
+}
+
+// TestFlagsOfIdsCanonicalisesCase (D31 regression): FlagsOfIds maps the id
+// case-insensitively but previously looked flags up under the caller spelling,
+// so a case-variant id was treated as known while contributing no flags — a
+// silent partial set. It must return the canonical entry's flags (CWE-20).
+func TestFlagsOfIdsCanonicalisesCase(t *testing.T) {
+	got, ok := FlagsOfIds([]string{"MIT"})
+	if !ok {
+		t.Fatal("expected flags for case-variant \"MIT\"")
+	}
+	want, ok := FlagsOfIds([]string{LicenceMIT})
+	if !ok || !reflect.DeepEqual(got, want) {
+		t.Fatalf("case-variant flags %v (ok=%v) != canonical %v (ok=%v)", got, ok, want, ok)
+	}
+	// A mixed-case variant must still refuse unknown ids rather than drop them.
+	if _, ok := FlagsOfIds([]string{"NOT-A-LICENCE"}); ok {
+		t.Fatal("unknown id must not yield flags")
 	}
 }
