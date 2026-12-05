@@ -461,6 +461,7 @@ type fedMember struct {
 	lastCapacity  Map
 	hubNested     bool // the hub said it takes gateways, depth and kind in the record (slice 7g)
 	hubTrace      bool // the hub sends its trace context with fed_infer (fedTraceFeature, tracing.go)
+	hubShards     bool // the hub takes shard adverts (fedShardsFeature, federation_shards.go, NR-6)
 	hubAccounts   bool // the hub announces an account service (phase A2b, federation_hub_accounts.go)
 	leftAt        time.Time
 	running       map[string]*fedJob
@@ -715,6 +716,7 @@ func (m *fedMember) connect(ctx context.Context) error {
 	m.hubID, m.session, m.state, m.lastErr = hello.HubID, auth.Token, "connected", ""
 	m.hubNested = slices.Contains(hello.Features, fedNestedFeature)
 	m.hubTrace = slices.Contains(hello.Features, fedTraceFeature)
+	m.hubShards = slices.Contains(hello.Features, fedShardsFeature)
 	m.hubAccounts = slices.Contains(hello.Features, fedAccountsFeature)
 	m.mu.Unlock()
 	m.audit("joined", "", "", Map{"hub_id": hello.HubID, "member_id": m.memberID})
@@ -1225,6 +1227,7 @@ func (m *fedMember) capacity() Map {
 			rec["gateways"], rec["depth"], rec["kind"] = g, d, "hub"
 		}
 	}
+	m.addShardAdverts(rec) // NR-6 part 2 (federation_shards.go): only to a shards_v1 hub
 	p, c, _, err := m.g.Keys.UsedChecked(fedKeyID)
 	if err != nil {
 		rec["quota_remaining_tokens"], rec["usage_unavailable"] = int64(0), true // fail closed

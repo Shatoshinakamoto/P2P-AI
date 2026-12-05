@@ -37,9 +37,10 @@ type FabricConfig struct {
 	RebalanceSec float64
 }
 
-// defaultFabric returns the documented defaults (all features off).
+// defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
+// environment, so a config built in code with a mode switched on validates (it was 0 before NR-6 part 2).
 func defaultFabric() FabricConfig {
-	return FabricConfig{EngineRouting: "off", AutoClusters: "off", SizeOllama: 8, SizeNexus: 8, SizeMixed: 0, SizeTools: 8,
+	return FabricConfig{EngineRouting: "off", AutoClusters: "off", SizeOllama: 8, SizeNexus: 8, SizeMixed: 8, SizeTools: 8,
 		SizeTotal: 8, MergeBelow: 0.5, MergeAfterSec: 900, MaxShards: 64, RebalanceSec: 900}
 }
 

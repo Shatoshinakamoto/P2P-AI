@@ -389,6 +389,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	if e := g.rememberRunRoute(run.ID, r); e != nil {
 		return nil, e
 	}
+	g.rememberRunProject(run.ID, run.ProjectID) // NR-6 part 2 (tools_pairing.go); auto clusters only
 	if err := g.startAgentRun(run, &agentInput{messages: msgs, options: opts, tools: tools, poolAuto: poolAuto, bundleNote: bundleNote}); err != nil {
 		switch {
 		case errors.Is(err, errAgentKeyLimit):

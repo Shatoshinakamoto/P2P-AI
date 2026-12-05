@@ -573,6 +573,8 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 	// One slot per kind (ADR-035 U1b). The node folder name stays prj-<id>: the routing below
 	// never puts two kinds on one node (Windows copies only on Windows runners, others never).
 	key := copyKey(id, osWant)
+	// NR-6 (tools_pairing.go): prefer, among allowed idle peers, the one in or paired with the project's home shard.
+	pair := a.g.toolsPairingFor(id)
 
 	// Reserve the project's slot (one copy per project, a bounded number per gateway), pick
 	// a node and queue the command, all under wsync.mu: a keep-list sent to a node at the same
@@ -670,7 +672,7 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 			break
 		}
 		if best == nil || (win && rank(p) < rank(best)) ||
-			((!win || rank(p) == rank(best)) && (p.active < best.active || (p.active == best.active && p.peerID < best.peerID))) {
+			((!win || rank(p) == rank(best)) && pair.pairBetter(p, best)) {
 			best = p
 		}
 	}

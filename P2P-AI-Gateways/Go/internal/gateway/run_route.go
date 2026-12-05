@@ -157,6 +157,7 @@ func forgetRunRoute(id string) {
 	runRoutesMu.Lock()
 	delete(runRoutes, id)
 	runRoutesMu.Unlock()
+	forgetRunProject(id)
 	runHomesMu.Lock()
 	delete(runHomes, id)
 	runHomesMu.Unlock()
@@ -236,6 +237,7 @@ func (g *Gateway) stickToHomeShard(id string, finals []*Node) []*Node {
 		if s := shards[finals[0]]; s != "" && len(runHomes) < maxRunRoutes {
 			home = runHome{shard: s, created: now}
 			runHomes[id] = home
+			noteProjectHome(id, s) // NR-6 part 2: the project's copy follows its run (tools_pairing.go)
 		}
 	}
 	runHomesMu.Unlock()
