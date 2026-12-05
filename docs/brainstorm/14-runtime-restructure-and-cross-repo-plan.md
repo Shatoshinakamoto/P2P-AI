@@ -157,8 +157,9 @@ Findings/notes:
 
 ## 10. Next concrete implementation queue
 
-1. Wire D29/D30 UI/profile store producer (desktop/web checkboxes + per-project profile JSON).
-2. Add engine-aware routing profile execution tests (E2 lane + licence lane + refusal order).
+1. Finish D29/D30 profile-store end-to-end wiring (desktop/web checkbox producers are mounted; web `lib/licence.ts` reconciled to Go registry 2026-12-05; still need per-project profile persistence that re-sends the produced block into project/flow, plus a CI sync-check across the three mirrors).
+2. Land D31 (design note 2026-12-05): format-wide licence detection (NEXUS/merged/composite artefacts, aggregate = AND of required parts, unknown required part fails closed) + runtime licence manifest for every loadable unit (model/adapter/dataset/index shard/merged component/licence-pool member, not dataset-only) with conjunction routing and `licence_pool_denied`; implement on top of D29 resolver/UNX-CMP-06/UNX-CMP-12/UNX-SR-22 with a synthetic merge-inheritance test (no restrictive/unknown component laundered into a permissive container).
+3. Add engine-aware routing profile execution tests (E2 lane + licence lane + refusal order).
 3. D2 node-reported `kv_bytes_per_token`; D1 parallel sweep harness evidence on owner machine.
 4. D18 tool-only node advert + gateway pairing contract (no model required).
 5. D17 cluster simulation + bounded auto-cluster manager behind feature flag.

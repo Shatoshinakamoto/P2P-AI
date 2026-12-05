@@ -112,6 +112,51 @@ plus a record of what the person said. Concretely, the gateway may:
 The licence panel decides the first. The second and third stay human decisions, because they are the ones a
 licence is most likely to forbid and the ones a checkbox most likely gets wrong.
 
+### 2.5 D31: licence detection across every format, and licence-pool routing at runtime (model + dataset/component)
+
+D30 routes a request to a *model* whose licence the project accepts. D31 extends the same fail-closed rule to
+two realities the current text leaves implicit:
+
+1. **Every format, including our formats.** The detector must resolve a licence for GGUF, safetensors, ONNX,
+   PyTorch/checkpoint bundles, Ollama manifests/blobs, NEXUS `.nxm` v2/v2.1 composites, and any merged/adapter
+   format the runtime accepts (LoRA/adapter overlays, merged checkpoints, "Frankenmerge"/slice-merge outputs).
+   For a NEXUS container the authoritative source is the signed/declared component licence record (the same
+   evidence the `UNX-SR-22` export gate reads), not a filename guess. For a merged/composed artefact there is
+   no single licence: the resolver produces an **aggregate** (SPDX-style AND of the parts; a per-part record is
+   kept as evidence) and the route is allowed only when the *aggregate* satisfies the accepted set. "Unknown"
+   on any required part makes the aggregate unknown (fail closed, CWE-20/CWE-116).
+2. **Runtime, not only dataset pools (and dataset pools too).** A run may consume more than base weights: it may
+   read a dataset, a RAG/index shard, a tool-produced corpus, a distilled/merged component, or a licence-pool
+   collection. The runtime must therefore carry a **licence manifest** for every loadable unit it actually uses
+   at run time (model weights, adapter, dataset/index shard, merged component), each with `{id/source,
+   evidence, licence_id|unknown, scope}`. Routing/selection is then a conjunction:
+
+   - the **model/runtime artefact** licence (or aggregate, for a merge) is acceptable; AND
+   - every **dataset/component/pool** the run will read is acceptable for the requested *use* (`train`,
+     `redistribute`, `copy-outputs`, inference/serve) under the same accepted/required/deny_use policy; AND
+   - the result is recorded (which units, which licences, which decision) without logging prompt/secret content
+     (NIST AU-2/AU-3, CWE-532).
+
+   This is what "licensed-pool dataset collection" means in practice: a pool is a named collection whose members
+   each carry a licence record; a request may target a pool (or the runtime may compose from one) only when every
+   member's licence is compatible with the project's accepted set for the requested use. A merge that combines or
+   grows a model from other models/datasets inherits their licence obligations; the runtime never "launders" a
+   restrictive or unknown component by merging it into a permissive-looking container.
+
+**Design constraints (non-negotiable, inherited from D29/D30):** fail closed on unknown/missing evidence; no raw
+metadata string trusted as a licence id; the caller may only narrow, never widen (CWE-269/NIST AC-6); the
+per-part evidence is bounded (count/size) to resist resource abuse (CWE-400/CWE-770); and the licence manifest is
+data, not instructions (CWE-116). The existing `unknown`/`licence_conflict`/`licence_denied`/`no_licence_compatible`
+outcomes apply per unit; a new `licence_pool_denied` (or equivalent) names the case where the model is acceptable
+but a required dataset/component/pool is not.
+
+**Where it lands.** Detection/resolution in the gateway resolver (extend `resolveLicence` inputs to accept NEXUS
+component manifests and merge manifests) and in the NEXUS runtime/export path (emit the per-component licence
+manifest that D30 already reads). Pool membership/selection is a P2P-AI routing concern (gateway + flow file) fed
+by NEXUS-produced manifests; the NEXUS engine owns format parsing and the authoritative per-component record, the
+gateway owns the routing decision. Neither side trusts the other's unsigned claim without the evidence class D29
+defines.
+
 ## 3. D30: licence-based routing
 
 ### 3.1 The rule, stated plainly
