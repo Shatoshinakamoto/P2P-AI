@@ -3,13 +3,13 @@ Index: docs/roadmap/UNIVERSAL-ROADMAP.md; generator: scripts/universal_roadmap_i
 Source documents: 30; problems: 0
 
 ENTRIES_TOTAL = 841
-DONE = 479
-PARTIAL = 172
+DONE = 480
+PARTIAL = 171
 OPEN = 156
 DEFERRED = 2
 UNMARKED = 32
-NOT_DONE = 362
-DONE_PERCENT_OF_ENTRIES = 57.0
+NOT_DONE = 361
+DONE_PERCENT_OF_ENTRIES = 57.1
 CHECKBOX_ENTRIES = 533
 TABLE_STATUS_ROWS = 308
 
@@ -28,7 +28,7 @@ Master to-do: total=192; done=117; partial=38; open=37; deferred=0; unmarked=0
 Owner goals 2026-12-05: total=30; done=3; partial=19; open=7; deferred=1; unmarked=0
 Release: total=25; done=13; partial=11; open=0; deferred=0; unmarked=1
 Requirements: total=54; done=29; partial=22; open=1; deferred=0; unmarked=2
-Restructure: total=28; done=14; partial=4; open=8; deferred=0; unmarked=2
+Restructure: total=28; done=15; partial=3; open=8; deferred=0; unmarked=2
 Security: total=83; done=38; partial=9; open=33; deferred=0; unmarked=3
 Test ladder and release gates: total=242; done=162; partial=50; open=30; deferred=0; unmarked=0
 Test plans: total=3; done=1; partial=0; open=0; deferred=0; unmarked=2
@@ -58,7 +58,7 @@ docs/history/p2p-ai-model-network/TODO.md: total=10; done=3; partial=0; open=7; 
 docs/production-readiness.md: total=12; done=1; partial=11; open=0; deferred=0; unmarked=0
 docs/protocol-and-api.md: total=11; done=9; partial=2; open=0; deferred=0; unmarked=0
 docs/release-variants.md: total=13; done=12; partial=0; open=0; deferred=0; unmarked=1
-docs/restructure/NEXUS-NODES-RESTRUCTURE.md: total=28; done=14; partial=4; open=8; deferred=0; unmarked=2
+docs/restructure/NEXUS-NODES-RESTRUCTURE.md: total=28; done=15; partial=3; open=8; deferred=0; unmarked=2
 docs/roadmap/OWNER-GOALS-2026-12-05.md: total=30; done=3; partial=19; open=7; deferred=1; unmarked=0
 docs/security-model.md: total=10; done=3; partial=3; open=1; deferred=0; unmarked=3
 docs/security/audit-2026-12-05.md: total=24; done=10; partial=0; open=14; deferred=0; unmarked=0

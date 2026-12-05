@@ -251,8 +251,12 @@ def build() -> tuple[str, str, int]:
     total = len(entries)
     done = by_state.get("done", 0)
     pct = f"{(100.0 * done / total):.1f}" if total else "0.0"
+    # The title comes from the index's first heading, not the checkout folder name,
+    # so a clone in any folder produces identical output (--check stays stable).
+    first = next((ln for ln in index.read_text(encoding="utf-8").splitlines() if ln.startswith("# ")), "# Roadmap")
+    title = clean(first[2:]).upper()
     t = [
-        f"{ROOT.name.upper()} UNIVERSAL ROADMAP - NUMERICAL CENSUS",
+        f"{title} - NUMERICAL CENSUS",
         f"Index: {INDEX.as_posix()}; generator: scripts/universal_roadmap_inventory.py",
         f"Source documents: {len(seen)}; problems: {len(problems)}",
         "",
@@ -279,7 +283,7 @@ def build() -> tuple[str, str, int]:
     t += [f"{src}: {row(c)}" for src, c in sorted(by_src.items())]
     if problems:
         t += ["", "PROBLEMS"] + sorted(problems)
-    ck = [f"{ROOT.name.upper()} UNIVERSAL ROADMAP CHECKLIST (generated; do not edit by hand)",
+    ck = [f"{title} CHECKLIST (generated; do not edit by hand)",
           "Format: [state] source:line (kind) text", ""]
     mark = {"done": "[x]", "partial": "[~]", "open": "[ ]", "deferred": "[-]", "unmarked": "[?]"}
     for e in sorted(entries, key=lambda e: (e.source, e.line)):

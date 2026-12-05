@@ -761,7 +761,7 @@ Format: [state] source:line (kind) text
 [x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:52 (table) NR-3 | Routing modes for chat: `X-P2P-Route` climb-up, climb-down, custom
 [x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:53 (table) NR-4 | Automatic clusters (labels, merges, rebalance, status)
 [x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:54 (table) NR-5 | Agent runs: engine policy + route on runs; **until-solved** escalation; **ladder-bounce** down after a pass
-[~] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:55 (table) NR-6 | Shard-aware routing: **run stickiness done 2026-12-05** (a run's first model call fixes a home shard; later calls prefer it inside each tier); tools-nod…
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:55 (table) NR-6 | Shard-aware routing: **run stickiness done 2026-12-05** (a run's first model call fixes a home shard; later calls prefer it inside each tier); **tools-n…
 [ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:56 (table) NR-7 | Dual-engine memory ledger per device and slot split (NX-3)
 [ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:57 (table) NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field
 [ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:58 (table) NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes (they fall back to `ollama` today)
