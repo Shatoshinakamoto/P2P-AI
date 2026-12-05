@@ -226,6 +226,6 @@ test("parseProposals and cleanText bound and clean model text", () => {
   const r = parseProposals(many); assert.equal(r.ok.length, 10);
   const p = r.ok[0]; assert.ok(!/[\u0007\n]/.test(p.title)); assert.equal([...p.rationale].length, 600); assert.equal(p.effort, "medium"); assert.equal(p.steps.length, 5);
   assert.deepEqual(p.sources, ["https://ok.example/doc"]); assert.equal(p.kind, "feature");
-  assert.equal(cleanText("  a\u0000b\r\n\tc‮d  ", 50), "ab cd");
+  assert.equal(cleanText("  a\u0000b\r\n\tc\u202ed  ", 50), "ab cd");
   assert.equal([...cleanText("é".repeat(100), 10)].length, 10);
 });

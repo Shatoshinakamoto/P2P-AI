@@ -45,6 +45,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -426,7 +427,10 @@ func cleanLog(s string) string {
 		if r == '\n' || r == '\t' {
 			return r
 		}
-		if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) || r == 0x202e || r == 0x2028 || r == 0x2029 {
+		// SECURITY: drop every bidi override/isolate and zero-width format character (unicode.Cf), not
+		// only U+202E, so runner output cannot reorder or hide text in the UI or the log (CWE-1007,
+		// Trojan Source; audit 2026-12-05 AUD-P2P-04). Line and paragraph separators are dropped too.
+		if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) || r == 0x2028 || r == 0x2029 || unicode.Is(unicode.Cf, r) {
 			return -1
 		}
 		return r

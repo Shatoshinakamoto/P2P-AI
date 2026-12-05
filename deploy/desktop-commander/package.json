@@ -10,14 +10,16 @@
   "overrides": {
     "@wonderwhy-er/desktop-commander": {
       "glob": {
-        ".": "14.0.3",
-        "minimatch": "11.0.3"
+        ".": "14.0.6",
+        "minimatch": "11.0.10"
       }
     },
     "exceljs": {
       "uuid": "11.1.1"
     },
     "hono": "4.13.16",
-    "@hono/node-server": "2.1.6"
+    "@hono/node-server": "2.1.6",
+    "cross-spawn": "7.1.2",
+    "ws": "8.23.1"
   }
 }

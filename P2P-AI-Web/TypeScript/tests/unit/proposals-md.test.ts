@@ -17,11 +17,11 @@ describe("proposalsToMarkdown", () => {
     expect(md).not.toContain("Other");
   });
   it("neutralises links, HTML, control characters and fences", () => {
-    const md = proposalsToMarkdown([p({ title: "[x](javascript:alert(1)) <img src=x onerror=1>", rationale: "```\nrm -rf\n```‮", sources: ["https://e.com/`a b`"] })]);
+    const md = proposalsToMarkdown([p({ title: "[x](javascript:alert(1)) <img src=x onerror=1>", rationale: "```\nrm -rf\n```\u202e", sources: ["https://e.com/`a b`"] })]);
     expect(md.includes("[x](")).toBe(false); // brackets are escaped, so no link
     expect(md).not.toMatch(/(^|[^\\])</); // every "<" is backslash-escaped, so no HTML
     expect(md).not.toContain("```");
-    expect(md).not.toContain("‮");
+    expect(md).not.toContain("\u202e");
     expect(md).toContain("`https://e.com/ab`");
   });
   it("says so when there is nothing", () => {

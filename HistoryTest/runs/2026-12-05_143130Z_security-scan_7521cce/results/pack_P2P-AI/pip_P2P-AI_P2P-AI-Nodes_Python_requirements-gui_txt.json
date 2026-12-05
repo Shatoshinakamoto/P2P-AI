@@ -1,0 +1,1 @@
+{"dependencies": [{"name": "pystray", "version": "0.19.5", "vulns": []}, {"name": "pillow", "version": "13.0.0", "vulns": []}, {"name": "six", "version": "1.17.0", "vulns": []}, {"name": "python-xlib", "version": "0.33", "vulns": []}], "fixes": []}

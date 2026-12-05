@@ -1,0 +1,11 @@
+id: 2026-12-05_143049Z_security-audit_7521cce
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 14
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 24.8
+commit: 7521cceaa3ee5ea74d356ea707a2cf241fd5ce41
+machine: cloud

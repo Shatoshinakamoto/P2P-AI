@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "61d973044806c171d19ec0d10c6bab0ab5a49f43a4f62ae8ab0ecd751dedfec3",
+   "size": 1672
+  },
+  "command.txt": {
+   "sha256": "5927bf1f6080bfc6d5503e6b237fe9e6bfef1ddefce4c3427a6708ca61793d3a",
+   "size": 90
+  },
+  "environment.md": {
+   "sha256": "705ed5df6619699e3b38fa8e31401c0221c195b6605bc5234f5e547e1f74d4d8",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "40c8333a09e298a9ee66030fdd24c882d6264593b57b803ed505cd11189000b2",
+   "size": 5760
+  },
+  "results/summary.txt": {
+   "sha256": "a64f53339d212ef6b10a18d2fee6fc7605d737630980e2212885a691e0dca79b",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a6bd39806d21706a89327c359b1199213b1dae7c9863adfe7c0582fd893ab05f",
+  "run_id": "2026-12-05_142901Z_gateway_7a50405"
+ },
+ "run": {
+  "area": "security-audit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7521cceaa3ee5ea74d356ea707a2cf241fd5ce41",
+  "count_unit": "packages",
+  "date_utc": "2026-12-05T14:30:49Z",
+  "dirty": true,
+  "duration_s": 24.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143049Z_security-audit_7521cce",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Finish open roadmap goals across repos (audit fork)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tests for the 2026-12-05 security audit fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
