@@ -243,6 +243,10 @@ class Node:
                 # Node-level features outside the sandbox (NODE-SPEC 3.2): embed_v1 = this node answers "embed",
                 # model_info_v1 = it answers "model_info".
                 "features": [embed.FEATURE, model_info.FEATURE],
+                # SECURITY: engine lanes (NR-9, NODE-SPEC 3.2 `engines`): this node serves inference only through Ollama, so it
+                # advertises exactly that lane and never a NEXUS lane it cannot serve (honest adverts, CWE-345). The
+                # gateway uses the list only to order or narrow nodes that passed its own filters (NIST AC-6).
+                "engines": [{"kind": "ollama"}],
                 # The node's own opt-in to idle work; the gateway sends eval_job only to a node saying enabled with the kind.
                 "self_training": selftrain.caps(self.cfg)}
         if self.platform is not None:

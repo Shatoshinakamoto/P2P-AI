@@ -379,6 +379,10 @@ impl Node {
         }
         // NODE-SPEC 3.2: this node answers `embed` and `model_info`; a gateway sends them only to nodes listing the feature.
         caps["features"] = json!([crate::embed::FEATURE, crate::model_info::FEATURE]);
+        // SECURITY: engine lanes (NR-9, NODE-SPEC 3.2 `engines`): this node serves inference only through Ollama, so
+        // it advertises exactly that lane and never a NEXUS lane it cannot serve (honest adverts, CWE-345). The gateway
+        // uses the list only to order or narrow nodes that passed its own filters (NIST AC-6).
+        caps["engines"] = json!([{"kind": "ollama"}]);
         // Idle-time self-training: `{"enabled": false}` unless the operator opted in (ADR-023).
         caps["self_training"] = selftrain::caps(&self.cfg.self_training);
         let sb = self.sandbox.as_ref().and_then(|s| s.info());
