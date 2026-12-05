@@ -1,3 +1,12 @@
+## 2026-12-05 — Sync fabric building blocks (signed, replay-checked CRDT exchange)
+- **Type:** hardening (new library, not yet reachable from the network)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-294, CWE-345, CWE-347, CWE-400, CWE-770; NIST SP 800-53 AC-3, SC-8, SI-7; OWASP LLM01 (board text is untrusted)
+- **Severity:** none (no known vulnerability; no new dependency).
+- **Affected:** new `P2P-AI-Gateways/Go/internal/syncfabric/` (`hlc.go`, `crdt.go`, `board.go`, `merkle.go`, `envelope.go`, tests).
+- **What changed:** remote sync state can only be merged after `Verifier.Accept` checks membership, an Ed25519 signature over a domain-separated, length-prefixed message (writer, topic, sequence, payload hash), a strictly increasing per-writer sequence and a 1 MiB cap; CRDT states have element, tag, tombstone, field and value caps; the HLC refuses remote times beyond the allowed drift.
+- **Why it is secure now:** forged, altered, replayed or oversized deltas are refused before merge (CWE-345/347/294/400); ids are allow-listed (CWE-20/117); no secrets held or logged.
+- **Verification:** `go test ./internal/syncfabric -count=1` pass (convergence fuzz, tamper/replay/membership cases); run archived, see the CHANGELOG entry of the same name.
+
 ## 2026-12-05 — NEXUS-node restructure: engine lanes, engine routing, routing modes, automatic clusters
 - **Type:** hardening (new opt-in routing features built fail closed)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-345, CWE-400, CWE-770, CWE-79; NIST SP 800-53 AC-4, AC-6, SC-5, SI-10; SP 800-218 PW.1/PW.5/PW.8; OWASP ASVS V5.1; ADR-041, ADR-042
