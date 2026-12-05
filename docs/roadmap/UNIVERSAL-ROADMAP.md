@@ -46,7 +46,7 @@ is left out on purpose, because it repeats every page.
 | [universal-architecture.md](../universal-architecture.md) | Design status | Universal architecture status |
 | [architecture.md](../architecture.md) | Design status | Architecture status table |
 | [security-model.md](../security-model.md) | Security | Security model status |
-| [SECURITY.md](../SECURITY.md) | Security | Security checklist |
+| [SECURITY.md](../SECURITY.md) | Contributor template | Per-change security checklist for contributors (a template, not project tasks) |
 | [security/audit-2026-12-05.md](../security/audit-2026-12-05.md) | Security | 2026-12-05 audit open findings |
 | [security/history-scan-2026-12-05.md](../security/history-scan-2026-12-05.md) | Security | RS-5 full-history secret scan findings |
 | [../P2P-AI-Distributed/CPP/docs/TODO.md](../../P2P-AI-Distributed/CPP/docs/TODO.md) | Distributed (sharded) runtime | C++ sharded runtime to-do |
