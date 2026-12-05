@@ -1,3 +1,21 @@
+## 2026-12-05 - D31 runtime licence manifest gate (gateway, page 12 §2.5)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/licence/licence.go`** (D31): `LicencePoolDenied` outcome for "base model acceptable, but a required runtime manifest unit is not" (distinct from model-level denial/conflict/unknown). `Candidate.Manifest []ManifestUnit` and `ManifestUnit{ID, Declared, Source, Scope}` carry bounded, content-free manifest metadata (no prompt/secret content). `EvaluateLane` applies a fail-closed conjunction after a routed base model via `evaluateManifest`; manifest evaluation is bounded by `maxLicenceEntries` (CWE-770), each unit is resolved against the registry with the same `Requirement`/`Accepted` set (CWE-20/CWE-863, NIST AC-3/AC-6), and refusal reasons use scrubbed labels (`safeUnitLabel`, CWE-117/CWE-532/NIST AU-12). Refusal ranking is `licence_pool_denied > licence_conflict > licence_denied > licence_unknown`. Empty manifest preserves pre-D31 behaviour.
+- **`P2P-AI-Gateways/Go/internal/licence/licence_test.go`**: `TestRuntimeManifestConjunctionD31` (empty/all-ok, unknown unit fail-closed, NC conflict, unaccepted known unit, synthetic merged-artefact no-laundering case, base refusal preserved, oversized-manifest fail-closed, pool-denial ranking).
+
+### Changed
+- **`P2P-AI-Gateways/Go/internal/gateway/server.go`**, **`internal/gateway/agent_runs_exec.go`**: surface D31 pool-denial reason/code (`licence_pool_denied`) in licence-lane 503 responses; keep `licence_denied` for other licence refusals (backward-compatible error code).
+- **Docs:** `docs/MASTER-TODO.md` D31 bullet marked landed for the gateway gate; `docs/SECURITY-LOG.md` D31 entry updated from design-only to landed-gate; `docs/brainstorm/14-runtime-restructure-and-cross-repo-plan.md` queue item 2 updated.
+
+### Security notes
+- **Standards:** NIST AC-3/AC-6/CM-7/SI-10/AU-2/AU-3/AU-12/SC-28, SP 800-218 PW.4/PW.5, OWASP ASVS V5.1/V5.3, ADR-046/ADR-047/page 12 §2.5.
+- **CWE:** CWE-20/CWE-116 (registry allow-list, no permissive default), CWE-117/CWE-532 (scrubbed, content-free refusal/audit), CWE-400/CWE-770 (manifest bound), CWE-665 (no merge laundering), CWE-863 (fail-closed conjunction).
+- **Not performed:** no live CVE/SCA scan run in this session. Run on a tooled host: `cd P2P-AI-Gateways/Go && govulncheck -scan symbol ./... && osv-scanner -r .`; `trivy fs --scanners vuln,secret,misconfig D:/Github/P2P-AI-main`; `cd D:/Github/nexus-engine && cargo audit`; `npm audit --omit=dev` in `P2P-AI-Desktop/app` and `P2P-AI-Web/TypeScript`.
+- **Remaining D31 work (design/nexus-owned):** authoritative per-component licence emission across formats, aggregate AND-of-required-parts stamping for merges, end-to-end manifest population into gateway candidates, CI mirror sync-check.
+
+---
+
 ## 2026-12-04 - licence detection record in model catalogue view (ADR-046 / page 12 §6)
 
 The Go gateway's model catalogue now exposes a fail-closed `licence_detection` record per

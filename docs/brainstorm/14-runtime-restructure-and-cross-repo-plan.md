@@ -158,7 +158,7 @@ Findings/notes:
 ## 10. Next concrete implementation queue
 
 1. Finish D29/D30 profile-store end-to-end wiring (desktop/web checkbox producers are mounted; web `lib/licence.ts` reconciled to Go registry 2026-12-05; still need per-project profile persistence that re-sends the produced block into project/flow, plus a CI sync-check across the three mirrors).
-2. Land D31 (design note 2026-12-05): format-wide licence detection (NEXUS/merged/composite artefacts, aggregate = AND of required parts, unknown required part fails closed) + runtime licence manifest for every loadable unit (model/adapter/dataset/index shard/merged component/licence-pool member, not dataset-only) with conjunction routing and `licence_pool_denied`; implement on top of D29 resolver/UNX-CMP-06/UNX-CMP-12/UNX-SR-22 with a synthetic merge-inheritance test (no restrictive/unknown component laundered into a permissive container).
+2. D31 (gateway manifest gate landed 2026-12-05): runtime licence manifest conjunction is enforced in `internal/licence` (`LicencePoolDenied`, `Candidate.Manifest`, `evaluateManifest`, bounded/scrubbed, synthetic merge-inheritance test). Remaining D31 work: NEXUS-owned authoritative per-component licence emission across formats (GGUF/safetensors/ONNX/PyTorch/Ollama manifests/blobs/`.nxm` v2/v2.1 composites/merged adapters), aggregate AND-of-required-parts stamping for merges, end-to-end manifest population into gateway candidates, and CI mirror sync-check.
 3. Add engine-aware routing profile execution tests (E2 lane + licence lane + refusal order).
 3. D2 node-reported `kv_bytes_per_token`; D1 parallel sweep harness evidence on owner machine.
 4. D18 tool-only node advert + gateway pairing contract (no model required).

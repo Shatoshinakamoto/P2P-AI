@@ -14,10 +14,10 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 
-	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence"
 	"io"
 	"log"
 	"log/slog"
@@ -2324,22 +2324,44 @@ func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
 		return "node's model licence is not in the request's accepted set"
 	case licence.LicenceConflict:
 		return "node's model licence conflicts with the request's requirements"
+	case licence.LicencePoolDenied:
+		// D31: the base model passed but a required runtime manifest unit (dataset/index/
+		// component/pool member) did not. The decision reason is already scrubbed/bounded
+		// (no prompt/secret content, CWE-532); surface it so the operator sees which unit.
+		if d.Reason != "" {
+			return d.Reason
+		}
+		return "a required runtime dataset/component/pool unit is not licence-compatible"
 	default:
 		return "no model in the request's licence set is compatible with this requirement"
 	}
 }
 
 // rankLicenceReason orders refusal reasons so the strongest one is surfaced in a 503.
+// D31: licence_pool_denied ranks above conflict/denied/unknown because it is a concrete,
+// actionable refusal (a specific runtime unit failed) rather than a model-level unknown.
 func rankLicenceReason(reason string) int {
-	switch reason {
-	case "node's model licence conflicts with the request's requirements":
+	switch {
+	case reason == "node's model licence conflicts with the request's requirements":
 		return 3
-	case "node's model licence is not in the request's accepted set":
+	case strings.HasPrefix(reason, "runtime manifest unit ") || reason == "a required runtime dataset/component/pool unit is not licence-compatible" || reason == "runtime licence manifest exceeds the size limit":
+		return 4
+	case reason == "node's model licence is not in the request's accepted set":
 		return 2
-	case "node's model licence is unknown":
+	case reason == "node's model licence is unknown":
 		return 1
 	}
 	return 0
+}
+
+// licenceErrorCode maps the surfaced licence refusal reason to the public 503 error code.
+// D31 adds licence_pool_denied (model ok, runtime unit not acceptable); other licence
+// refusals keep the existing licence_denied code for backward compatibility.
+func licenceErrorCode(reason string) string {
+	if strings.HasPrefix(reason, "runtime manifest unit ") || reason == "a required runtime dataset/component/pool unit is not licence-compatible" || reason == "runtime licence manifest exceeds the size limit" {
+		return "licence_pool_denied"
+	}
+	return "licence_denied"
 }
 
 func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*http.Response, error) {
@@ -2988,7 +3010,9 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		// A licence filter that routed nothing: the strongest refusal the decision recorded
 		// is echoed so the person sees why, not just a bare 503 (page 12 §3.3, AU-3).
 		// The reason never contains prompt text or node names (internal/licence.go Decision.Reason).
-		e := newErr(503, "no model in this request's licence set can run on this network: "+c.LicenceOutcome, "licence_denied")
+		// D31: licence_pool_denied means the model was acceptable but a required runtime
+		// manifest unit (dataset/index/component/pool member) was not (page 12 §2.5).
+		e := newErr(503, "no model in this request's licence set can run on this network: "+c.LicenceOutcome, licenceErrorCode(c.LicenceOutcome))
 		e.retry = 0
 		return e
 	}

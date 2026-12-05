@@ -627,3 +627,141 @@ func TestFlagHelpers(t *testing.T) {
 		t.Fatalf("FlagsOfIds accepted an unresolvable id and returned a partial set")
 	}
 }
+
+// TestRuntimeManifestConjunctionD31 verifies D31 (page 12 §2.5): a routed model is
+// still refused when any runtime manifest unit (dataset/index/merged component/pool
+// member) is not acceptable for the requested use. This prevents "licence laundering"
+// where a permissive-looking container carries a restrictive or unknown component.
+// Security: fail-closed (CWE-863/NIST AC-3), bounded manifest (CWE-770), no
+// permissive default for unknown units (CWE-20).
+func TestRuntimeManifestConjunctionD31(t *testing.T) {
+	permissiveReq := reqFor([]string{FlagPermissive, FlagCommercialOK}, nil, false, false)
+	permissiveAcc := accFor([]string{LicenceMIT, LicenceApache2}, nil, false)
+
+	t.Run("empty manifest preserves routed outcome", func(t *testing.T) {
+		ev := EvaluateLane("model", []Candidate{{Model: "m1", Declared: "MIT"}}, permissiveReq, permissiveAcc)
+		if ev.Outcome != Routed || ev.Chosen != "m1" {
+			t.Fatalf("empty manifest changed outcome: %+v", ev)
+		}
+	})
+	t.Run("all manifest units acceptable routes", func(t *testing.T) {
+		ev := EvaluateLane("model", []Candidate{{
+			Model: "m1", Declared: "MIT",
+			Manifest: []ManifestUnit{
+				{ID: "weights", Declared: "MIT", Scope: "model", Source: "umd"},
+				{ID: "dataset-a", Declared: "Apache-2.0", Scope: "dataset", Source: "weight-metadata"},
+			},
+		}}, permissiveReq, permissiveAcc)
+		if ev.Outcome != Routed {
+			t.Fatalf("acceptable manifest denied: %+v", ev)
+		}
+	})
+	t.Run("unknown manifest unit fails closed as licence_pool_denied", func(t *testing.T) {
+		ev := EvaluateLane("model", []Candidate{{
+			Model: "m1", Declared: "MIT",
+			Manifest: []ManifestUnit{{ID: "ds-unknown", Declared: "mystery-license", Scope: "dataset"}},
+		}}, permissiveReq, permissiveAcc)
+		if ev.Outcome != LicencePoolDenied {
+			t.Fatalf("unknown unit outcome=%s reason=%q", ev.Outcome, ev.Reason)
+		}
+		if ev.Models[0].Outcome != LicencePoolDenied {
+			t.Fatalf("model decision not pool denied: %+v", ev.Models[0])
+		}
+	})
+	t.Run("non-commercial manifest unit conflicts commercial requirement", func(t *testing.T) {
+		ev := EvaluateLane("model", []Candidate{{
+			Model: "m1", Declared: "MIT",
+			Manifest: []ManifestUnit{{ID: "nc-shard", Declared: "CC-BY-NC-4.0", Scope: "dataset"}},
+		}}, permissiveReq, permissiveAcc)
+		if ev.Outcome != LicencePoolDenied {
+			t.Fatalf("NC unit outcome=%s reason=%q", ev.Outcome, ev.Reason)
+		}
+	})
+	t.Run("known but unaccepted manifest unit denied", func(t *testing.T) {
+		ev := EvaluateLane("model", []Candidate{{
+			Model: "m1", Declared: "MIT",
+			Manifest: []ManifestUnit{{ID: "gpl-component", Declared: "GPL-3.0", Scope: "merged-component"}},
+		}}, reqFor(nil, nil, false, false), accFor([]string{LicenceMIT}, nil, false))
+		if ev.Outcome != LicencePoolDenied {
+			t.Fatalf("unaccepted unit outcome=%s reason=%q", ev.Outcome, ev.Reason)
+		}
+	})
+	t.Run("merged artefact cannot launder restrictive component", func(t *testing.T) {
+		// Synthetic merge: permissive container/model, but one merged component is NC.
+		// The run must be refused (no laundering) — D31 landing gate.
+		ev := EvaluateLane("model", []Candidate{{
+			Model: "merged-model", Declared: "Apache-2.0",
+			Manifest: []ManifestUnit{
+				{ID: "base-weights", Declared: "Apache-2.0", Scope: "model"},
+				{ID: "adapter-lora", Declared: "MIT", Scope: "adapter"},
+				{ID: "poisoned-component", Declared: "CC-BY-NC-4.0", Scope: "merged-component"},
+			},
+		}}, permissiveReq, accFor([]string{LicenceMIT, LicenceApache2, LicenceCCBYNC4}, nil, false))
+		if ev.Outcome != LicencePoolDenied {
+			t.Fatalf("merged restrictive component was laundered: %+v", ev)
+		}
+		if ev.Chosen != "" {
+			t.Fatalf("lane chose a model despite pool denial: %q", ev.Chosen)
+		}
+	})
+	t.Run("base model refusal is preserved and manifest not consulted", func(t *testing.T) {
+		ev := EvaluateLane("model", []Candidate{{
+			Model: "m1", Declared: "GPL-3.0",
+			Manifest: []ManifestUnit{{ID: "ds", Declared: "MIT", Scope: "dataset"}},
+		}}, permissiveReq, accFor([]string{LicenceMIT, LicenceGPL3}, nil, false))
+		// GPL-3.0 conflicts with a permissive+commercial requirement; the important
+		// property is that the manifest is NOT consulted and the model is not routed.
+		if ev.Outcome != LicenceConflict {
+			t.Fatalf("base refusal not preserved: %+v", ev)
+		}
+		if ev.Chosen != "" {
+			t.Fatalf("model routed despite base conflict: %q", ev.Chosen)
+		}
+	})
+	t.Run("oversized manifest fails closed", func(t *testing.T) {
+		manifest := make([]ManifestUnit, maxLicenceEntries+1)
+		for i := range manifest {
+			manifest[i] = ManifestUnit{ID: "u", Declared: "MIT", Scope: "dataset"}
+		}
+		ev := EvaluateLane("model", []Candidate{{Model: "m1", Declared: "MIT", Manifest: manifest}}, permissiveReq, permissiveAcc)
+		if ev.Outcome != LicencePoolDenied {
+			t.Fatalf("oversized manifest outcome=%s reason=%q", ev.Outcome, ev.Reason)
+		}
+	})
+	t.Run("pool denial ranks above weaker refusals", func(t *testing.T) {
+		ev := EvaluateLane("model", []Candidate{
+			{Model: "unknown-model", Declared: "mystery"},
+			{Model: "pool-bad", Declared: "MIT", Manifest: []ManifestUnit{{ID: "ds", Declared: "mystery", Scope: "dataset"}}},
+		}, permissiveReq, permissiveAcc)
+		if ev.Outcome != LicencePoolDenied {
+			t.Fatalf("ranked outcome=%s reason=%q", ev.Outcome, ev.Reason)
+		}
+	})
+}
+
+// TestManifestUnitLabelsD31 covers the refusal-reason unit label (page 12 §2.5):
+// safeUnitLabel bounds and sanitises a unit id so a hostile id cannot inject newlines or
+// control characters into a refusal reason (CWE-117 log injection, CWE-532) and cannot
+// grow an audit record without bound (CWE-400).
+func TestManifestUnitLabelsD31(t *testing.T) {
+	if got := safeUnitLabel("ds-shard", "dataset"); got != "dataset 'ds-shard'" {
+		t.Fatalf("safeUnitLabel = %q, want dataset label", got)
+	}
+	if got := safeUnitLabel("plain", "adapter"); got != "adapter 'plain'" {
+		t.Fatalf("safeUnitLabel = %q, want adapter label", got)
+	}
+	if got := safeUnitLabel("a\nb\x00c", ""); strings.ContainsAny(got, "\n\x00\x1b") {
+		t.Fatalf("safeUnitLabel did not strip control characters: %q", got)
+	}
+	long := strings.Repeat("x", 200)
+	got := safeUnitLabel(long, "index")
+	if len(got) > len("index ''")+90 {
+		t.Fatalf("safeUnitLabel did not bound the id: len=%d %q", len(got), got)
+	}
+	if got := safeUnitLabel("   ", ""); got != "'unit'" {
+		t.Fatalf("empty label should fall back to a placeholder, got %q", got)
+	}
+	if got := safeUnitLabel("x", "merged-component"); got != "merged-component 'x'" {
+		t.Fatalf("merged-component scope not rendered: %q", got)
+	}
+}

@@ -619,6 +619,11 @@ const (
 	// NoLicenceCompatible is a routing outcome, not a model outcome: no model in the lane
 	// satisfies the constraint. It is returned by the lane evaluation when the set is empty.
 	NoLicenceCompatible Outcome = "no_licence_compatible"
+	// LicencePoolDenied is a runtime-manifest outcome (D31, page 12 §2.5): the model/runtime
+	// artefact is acceptable on its own, but a required dataset/index/component/pool unit that
+	// the run actually loads is not acceptable for the requested use. The run is refused; the
+	// restrictive or unknown component is never "laundered" by a permissive-looking container.
+	LicencePoolDenied Outcome = "licence_pool_denied"
 )
 
 // Decision is one model's evaluation: the outcome, the flags that decided it, and the accepted
@@ -903,15 +908,22 @@ func EvaluateLane(model string, candidates []Candidate, req Requirement, acc Acc
 	foundStrongest := false
 	for _, c := range candidates {
 		d := Evaluate(c.Model, c.Declared, req, acc)
+		// D31: when the base model is acceptable, every runtime manifest unit must also be
+		// acceptable for the same requested use. A restrictive/unknown unit fails closed and
+		// is never "laundered" by a permissive-looking container (page 12 §2.5).
+		if d.Outcome == Routed && len(c.Manifest) > 0 {
+			if md, denied := evaluateManifest(c.Model, c.Manifest, req, acc); denied {
+				d = md
+			}
+		}
 		ev.Models = append(ev.Models, d)
 		if d.Outcome == Routed && ev.Chosen == "" {
 			ev.Chosen = c.Model
 			ev.Outcome = Routed
 		}
-		// Rank a refusal above another: conflict beats deny beats unknown, because a known
-		// refusal tells the person something actionable that "unknown" does not. Routed is
-		// not ranked; it stops being a refusal the moment any model clears.
-		rank := map[Outcome]int{LicenceConflict: 3, LicenceDenied: 2, OutcomeUnknown: 1}
+		// Rank a refusal above another: pool/conflict beats deny beats unknown, because a
+		// known refusal tells the person something actionable that "unknown" does not.
+		rank := map[Outcome]int{LicencePoolDenied: 4, LicenceConflict: 3, LicenceDenied: 2, OutcomeUnknown: 1}
 		if !foundStrongest {
 			strongest, strongReason, foundStrongest = d.Outcome, d.Reason, true
 		} else if rank[d.Outcome] > rank[strongest] {
@@ -936,6 +948,87 @@ func EvaluateLane(model string, candidates []Candidate, req Requirement, acc Acc
 	return ev
 }
 
+// evaluateManifest checks every runtime manifest unit after the base model has already been
+// accepted. It returns (refusal, true) on the first unit that is not acceptable, or
+// (_, false) when every unit is acceptable. The refusal keeps the model id but records the
+// failing unit's id/scope in the reason (no prompt/secret content, CWE-532 / NIST AU-12).
+// evaluateManifest is the package-private form; gateways call it through EvaluateManifest.
+func evaluateManifest(model string, manifest []ManifestUnit, req Requirement, acc Accepted) (Decision, bool) {
+	for i, u := range manifest {
+		if i >= maxLicenceEntries {
+			// SECURITY (CWE-770): bound the manifest so a hostile run cannot force unbounded
+			// evaluation work. An over-large manifest fails closed.
+			return Decision{
+				Model: model, Declared: u.Declared, Source: u.Source,
+				Outcome: LicencePoolDenied,
+				Reason:  "runtime licence manifest exceeds the size limit",
+			}, true
+		}
+		id := strings.TrimSpace(u.ID)
+		if id == "" {
+			id = fmt.Sprintf("unit-%d", i)
+		}
+		// Evaluate the unit against the SAME requirement/accepted set (conjunction, D31).
+		ud := Evaluate(id, u.Declared, req, acc)
+		if ud.Outcome == Routed {
+			continue
+		}
+		// A non-routable unit denies the whole run. Map to licence_pool_denied so callers
+		// can distinguish "model ok but a dataset/component/pool unit is not" (page 12 §2.5).
+		reason := "runtime manifest unit " + safeUnitLabel(id, u.Scope) + " is not acceptable"
+		switch ud.Outcome {
+		case OutcomeUnknown:
+			reason = "runtime manifest unit " + safeUnitLabel(id, u.Scope) + " has an unknown licence"
+		case LicenceConflict:
+			reason = "runtime manifest unit " + safeUnitLabel(id, u.Scope) + " conflicts with the licence requirement"
+		case LicenceDenied:
+			reason = "runtime manifest unit " + safeUnitLabel(id, u.Scope) + " is not in the accepted set"
+		}
+		return Decision{
+			Model:    model,
+			Declared: u.Declared,
+			Ids:      ud.Ids,
+			Flags:    ud.Flags,
+			Source:   u.Source,
+			Outcome:  LicencePoolDenied,
+			Reason:   reason,
+		}, true
+	}
+	return Decision{}, false
+}
+
+// safeUnitLabel renders a bounded, content-free label for an audit/refusal reason (CWE-532).
+func safeUnitLabel(id, scope string) string {
+	label := strings.TrimSpace(id)
+	if len(label) > 80 {
+		label = label[:77] + "..."
+	}
+	// Keep only printable, non-control runes to avoid log injection (CWE-117).
+	clean := make([]rune, 0, len(label))
+	for _, r := range label {
+		if r >= 0x20 && r != 0x7f {
+			clean = append(clean, r)
+		}
+	}
+	label = string(clean)
+	if label == "" {
+		label = "unit"
+	}
+	sc := strings.TrimSpace(scope)
+	switch sc {
+	case "model", "adapter", "dataset", "index", "merged-component", "pool-member":
+		return sc + " " + strconvQuoteSafe(label)
+	default:
+		return strconvQuoteSafe(label)
+	}
+}
+
+// strconvQuoteSafe returns a quoted label without importing strconv for one helper.
+func strconvQuoteSafe(s string) string {
+	// s is already scrubbed to printable chars; wrap in single quotes for readability.
+	return "'" + s + "'"
+}
+
 // Candidate is one model in a lane: its id and the licence the gateway resolved for it.
 // Declared is the whole expression the descriptor or the node metadata reported; Source says
 // where it came from (descriptor or weight metadata), which is shown, not hidden.
@@ -943,6 +1036,26 @@ type Candidate struct {
 	Model    string
 	Declared string
 	Source   string
+	// Manifest lists every loadable unit the run actually uses besides the base model
+	// artefact itself (adapters, dataset/index shards, merged components, licence-pool
+	// members). D31 (page 12 §2.5): routing is the conjunction of model-artefact
+	// acceptability AND every manifest unit's acceptability for the requested use. Empty
+	// means "model only" and preserves the pre-D31 behaviour. It is untrusted metadata
+	// (CWE-20) and is resolved against the registry like any other declaration.
+	Manifest []ManifestUnit
+}
+
+// ManifestUnit is one loadable unit in a runtime licence manifest (D31). The licence
+// decision records which unit was evaluated; the unit never carries prompt/secret content.
+type ManifestUnit struct {
+	// ID identifies the unit (path, digest, pool member name) for the audit record.
+	ID string `json:"id"`
+	// Declared is the whole licence expression kept as evidence (never rewritten).
+	Declared string `json:"declared"`
+	// Source is the evidence class (umd, nexus-component, weight-metadata, none).
+	Source string `json:"source,omitempty"`
+	// Scope is the unit kind: model, adapter, dataset, index, merged-component, pool-member.
+	Scope string `json:"scope,omitempty"`
 }
 
 // LicenceIdsOf returns the ids a declaration resolves to (one, or every id of an OR), or nil.

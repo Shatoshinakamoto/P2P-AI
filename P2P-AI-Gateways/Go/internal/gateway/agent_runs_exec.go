@@ -783,7 +783,19 @@ func (g *Gateway) completeOnceEngine(ctx context.Context, key *APIKey, need Trus
 		// planner is asked again without the filter only to choose the error code.
 		if c.Licence != nil && c.LicenceOutcome != "" {
 			// The refusal is a licence one: report it, never re-plan without the constraint.
-			return nil, "", "", 0, 0, newErr(503, "no node meets the project's licence requirement", "licence_unsatisfied")
+			// D31: licence_pool_denied means the model was acceptable but a required runtime
+			// manifest unit (dataset/index/component/pool member) was not (page 12 §2.5).
+			code := "licence_unsatisfied"
+			if strings.HasPrefix(c.LicenceOutcome, "runtime manifest unit ") ||
+				c.LicenceOutcome == "a required runtime dataset/component/pool unit is not licence-compatible" ||
+				c.LicenceOutcome == "runtime licence manifest exceeds the size limit" {
+				code = "licence_pool_denied"
+			}
+			msg := "no node meets the project's licence requirement"
+			if c.LicenceOutcome != "" {
+				msg = msg + ": " + c.LicenceOutcome
+			}
+			return nil, "", "", 0, 0, newErr(503, msg, code)
 		}
 		if lower, _ := g.plan(c, g.Cfg.RoutingMode, "", TrustPublic); need != TrustPublic && len(lower) > 0 {
 			return nil, "", "", 0, 0, errNoEligibleNode()
