@@ -107,6 +107,15 @@ type ChatRequest struct {
 	ToolChoice  any       `json:"tool_choice,omitempty"`
 	// Requirements asks for nodes with given capabilities (docs/features/peer-capabilities.md).
 	Requirements map[string]any `json:"requirements,omitempty"`
+	// Licence is the request-level licence constraint (docs/features/licence-routing.md,
+	// page 12 / ADR-047 C6). It is a narrow-only override of the project's flow licence block:
+	// it may add required flags / required licences, narrow the accepted set, add denied uses,
+	// and only tighten the unknown policy. The gateway validates and intersects it server-side
+	// (agent_runs_api.go / licence_flow_bridge.go); the client only constructs the value, so a
+	// hostile client can never widen a ceiling (CWE-863, NIST AC-3 / AC-6).
+	// SECURITY: every entry is allow-listed against the licence registry (ids, flags, uses)
+	// before the request is accepted; unresolvable entries are dropped, not honoured.
+	Licence map[string]any `json:"licence,omitempty"`
 	// Extra holds any other field of the request; it never overrides the fields above.
 	Extra  map[string]any `json:"-"`
 	stream bool

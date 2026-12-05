@@ -1,6 +1,6 @@
 # Licence selection, detection and routing
 
-Status: in progress. The licence registry and conflict rules are built (commit `0d779d60`, `P2P-AI-Gateways/Go/internal/licence/`); the flow file `licence` block is built 2026-12-04 (ADR-046 detection, ADR-047 routing; brainstorm page 12 §3.2). Still open: the `routing_profile` licence block and lane-selection intersection, CLI flags, and the desktop/web checkbox UI.
+Status: in progress. The licence registry and conflict rules are built (commit `0d779d60`, `P2P-AI-Gateways/Go/internal/licence/`); the flow file `licence` block is built 2026-12-04 (ADR-046 detection, ADR-047 routing; brainstorm page 12 §3.2). The gateway bridge (flow → Requirement/Accepted), agent-run wiring, request-level parser, catalogue validation, and CLI flags were built 2026-12-04 (commit `7be8c74b`). Still open: the `routing_profile` licence block and lane-selection intersection, and the desktop/web checkbox UI.
 
 ## 1. Overview
 
@@ -73,15 +73,22 @@ When the lane selector runs (open), each candidate model produces one of:
 
 A refusal records model id, descriptor id, aggregated flags, the accepted set used, and the outcome. It does not retry with a different model (CWE-532, NIST AU-12).
 
-## 5. CLI flags (open)
+## 5. CLI flags (built 2026-12-04)
 
-`p2pai chat` will accept:
+`p2pai chat` accepts:
 
-- `--licence` (repeatable): add a licence id or SPDX expression to the request's accepted set. Narrows the project's set; never widens it.
-- `--licence-any id1,id2`: select one of a set (OR semantics).
-- `--explain-licences`: print, per accepted id, the plain-language uses and the detection source.
+| Flag | Argument | Repeatable | What it does |
+|---|---|---|---|
+| `--licence` | ID or SPDX expression | yes | Adds the id/expression to the request's accepted set. Narrows the project's set; never widens it. |
+| `--licence-any` | `ID1,ID2` (OR expression) | yes | Adds an OR expression to the accepted set: the gateway routes to a model whose licence matches any of the named ids. |
+| `--licence-required` | FLAG (from `Flags()`) | yes | Adds a required flag the model must carry (e.g. `commercial-allowed`). |
+| `--licence-deny-use` | USE (`train`, `redistribute`, `copy-outputs`) | yes | Adds a use to the `deny_use` list; the gateway refuses the model for that use. |
+| `--licence-unknown` | `stop`, `ask`, or `allow-this-request` | no (last wins) | Sets the `unknown` policy: `stop` = never route an unknown-licence model; `ask` = stop and show the panel; `allow-this-request` = deliberately accept unknown for this run only. |
+| `--explain-licences` | — | no | Prints a one-line plain-language description for each id in `--licence` and `--licence-any`, then exits without sending a request. Uses a local mirror of the 17-id registry; unknown ids are shown as-is with a note. |
 
-When project material would be sent to a model whose licence resolved to `unknown` and `unknown: stop` is in effect, the command exits with a non-zero code and a one-line reason rather than a silent default.
+When project material would be sent to a model whose licence resolved to `unknown` and `unknown: stop` is in effect, the gateway returns a `licence_unknown` refusal (503 `licence_unsatisfied`); the client prints the gateway's message to stderr and exits 1.
+
+**Client-side registry mirror** (`P2P-AI-Clients/Go/cmd/p2pai/main.go`): the `licenceInfoMirror` map holds all 17 ids with their SPDX string, flags, and a plain-language `Plain` line. It is used only by `--explain-licences` so that command works offline. `TODO(security)`: add a CI check that the mirror and the gateway's `internal/licence/licence.go` registry stay in sync.
 
 ## 6. Desktop / web checkbox UI (open)
 

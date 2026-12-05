@@ -1,3 +1,26 @@
+## 2026-12-04 - Licence bridge: flow block → Requirement/Accepted on the agent-run path, request parser, catalogue validation
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/licence_flow_bridge.go`** (new): `resolveProjectLicence` reads the project's effective `licence` block through `flow.Resolve` (preset → file → policy, in that order) and maps it to a `*licence.Requirement` / `licence.Accepted`; `licenceFromFlowSettings` is the pure mapping (empty block = no-op; empty accepted set = no accepted-set filter, not deny-all; single ids canonicalised via `ParseExpression`, SPDX expressions kept whole); `stepLicence(run, pr)` is the entry point from the agent-run path; `combineLicence` deep-copies the project requirement and intersects the run's stored constraint with it (`required` union via `mergeStringLists`, `accepted` intersection via `intersectLicenceIDs` which fails closed on non-array input, `deny_use` union, `unknown` via `stricterUnknown` rank `stop=0 < ask=1 < allow-this-request=2`).
+- **`P2P-AI-Gateways/Go/internal/gateway/agent_runs_exec.go`** (modified): `execAgentRun` now calls `g.stepLicence(run, stepPr)` after `agentAccess` and before `loggedAgentComplete`/`completeOnceEngine`; on a `licence_unsatisfied` error the run is stopped with `licence_err.code` (503) rather than silently continuing. The run's `Licence` field (`agentRun.Licence`, `any`, `json:"licence,omitempty"`) holds a validated `Map` parsed once at start, so a key cannot widen the constraint mid-run.
+- **`P2P-AI-Gateways/Go/internal/gateway/licence_request.go`** (new): `parseLicenceConstraint(v any)` — strict key allow-list (`required`, `required_licences`, `accepted`, `deny_use`, `unknown`, `on_unresolved`, `redistribute`), caps (`maxLicenceList=32`), canonicalisation via `ParseExpression`, matching the flow-bridge semantics exactly.
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog.go`** (modified): the catalogue `Licence` field is exposed and `validateCatalogueLicence` rejects unknown ids/flags/expressions at index time, so a model descriptor cannot carry a licence outside the registry.
+- **`P2P-AI-Gateways/Go/internal/gateway/licence_request.go`, `licence_request_test.go`, `licence_combine_test.go`, `licence_flow_bridge_test.go`** (new): request parser (9 cases incl. 33-entry cap and 400 status), combine semantics (7 cases), and 8 flow-bridge tests including the flags-only and empty-accepted cases.
+- **`P2P-AI-Clients/Go/cmd/p2pai/main.go`** (modified): `--licence` (repeatable), `--licence-any ID1,ID2` (OR expression), `--licence-required` (repeatable), `--licence-deny-use` (repeatable), `--licence-unknown {stop|ask|allow-this-request}`, `--explain-licences` (plain-language mirror, offline, then exit without sending a request). `licenceFlagMap` merges `--licence` and `--licence-any` into the accepted list; `licenceInfoMirror` holds all 17 ids with SPDX + flags + one plain sentence.
+- **`docs/commands/p2pai.md`** (modified): the `chat` row lists every licence flag with its semantics.
+- **`docs/features/licence-routing.md`** (modified): status updated (bridge, agent-run wiring, request parser, catalogue validation, CLI built in `7be8c74b`); §5 rewritten as a full flag table; TODO for a CI check that the client mirror and the gateway registry stay in sync.
+- **`docs/CHANGELOG.md`** (modified): this entry.
+
+### Changed
+- No existing behaviour changed for callers that do not set a licence: `stepLicence` returns `(nil, Accepted{}, nil)` when the project has no block and `parseLicenceConstraint(nil)` returns `(nil, nil, nil)`, so the lane selector is untouched.
+
+### Security notes
+- **Standards applied:** NIST SP 800-218 PS.3 (validated, enumerated inputs), SP 800-53 AC-3/AC-6 (deny by default, least privilege; narrow-only), CM-7 (configuration change control), AU-12 (safe diagnostics); OWASP ASVS V5.1/V5.3; CWE-20, CWE-863 (missing authorization), CWE-116, CWE-15, CWE-770.
+- **Key properties:** a request can only narrow — the combine step unions required and deny_use but intersects accepted and never loosens `unknown` past `allow-this-request` (rank `stop=0 < ask=1 < allow-this-request=2`); a non-array accepted list or an unparseable run constraint fails closed to the project pair; `intersectLicenceIDs` returns the base when the request side is absent rather than an empty set; `stricterUnknown` treats a missing/unknown value as `stop` (rank 0) so a malformed value can never be silently permissive.
+- **Dependencies & CVE status:** no new Go module dependency was added by this change. No live SCA/CVE scan was run on this machine (`govulncheck`, `osv-scanner` and `trivy` are not installed); run `govulncheck -scan symbol ./...` on a host with Go 1.27.4 to verify the gateway module.
+- **Docs updated:** `docs/CHANGELOG.md`, `docs/features/licence-routing.md`, `docs/commands/p2pai.md`, `docs/SECURITY-LOG.md`.
+- **Verify with:** `cd P2P-AI-Gateways/Go && go build ./... && go vet ./internal/flow/ ./internal/licence/ && go test ./internal/flow/ ./internal/licence/ ./internal/gateway/ -count=1`; `cd P2P-AI-Clients/Go && go build ./... && go test ./...`.
+
 ## 2026-12-04 - Flow file `licence` block: fixed-key, registry-validated schema with narrow-only policy
 
 ### Added
