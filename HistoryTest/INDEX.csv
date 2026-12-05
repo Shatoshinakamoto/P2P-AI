@@ -1557,3 +1557,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_142355Z_node-go_37f62c3,2026-12-05T14:23:55Z,node-go,37f62c3,,cloud container,pass,12,0,7,Go node full suite with the engines capability list (NR-1)
 2026-12-05_142438Z_gateway_37f62c3,2026-12-05T14:24:38Z,gateway,37f62c3,,cloud container,pass,,,,govulncheck symbol scan of the gateway module after NR-1..NR-4
 2026-12-05_142901Z_gateway_7a50405,2026-12-05T14:29:01Z,gateway,7a50405,,cloud container,pass,6,0,0,"syncfabric package tests (NR-11): HLC, CRDT convergence fuzz, Merkle diff, signed envelopes"
+2026-12-05_143207Z_gateway_f9408e9,2026-12-05T14:32:07Z,gateway,f9408e9,,cloud container,fail,0,1,0,Gateway suite + go vet after NR-5 (until-solved / ladder-bounce on agent runs)

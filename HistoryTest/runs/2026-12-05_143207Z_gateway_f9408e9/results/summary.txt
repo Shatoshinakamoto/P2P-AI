@@ -1,0 +1,11 @@
+id: 2026-12-05_143207Z_gateway_f9408e9
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 133.0
+commit: f9408e9406bd9a804501c8a4a5c3c7c295372555
+machine: cloud
