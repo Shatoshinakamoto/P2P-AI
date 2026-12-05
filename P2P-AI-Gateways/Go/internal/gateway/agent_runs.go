@@ -103,6 +103,8 @@ var agentEventTypes = map[string]bool{
 	"run.small_model": true, "run.environment": true, "run.os_baseline": true, "run.experience_hint": true, "tools.shortlisted": true, "tool.cleaned": true, "tool.repair": true,
 	// Autopilot auto-test (GATEWAY_AUTOPILOT_AUTO_TEST): the executor ran the tests after a step that changed a file.
 	"tool.auto_test": true,
+	// NR-5 until-solved / ladder-bounce (run_route.go): the run moved to another tier rung after a test result.
+	"route.climbed": true,
 }
 
 // agentRun is a run's record. The JSON form is the file on disk; view builds the API answer.

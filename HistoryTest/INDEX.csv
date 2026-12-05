@@ -1559,8 +1559,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_142901Z_gateway_7a50405,2026-12-05T14:29:01Z,gateway,7a50405,,cloud container,pass,6,0,0,"syncfabric package tests (NR-11): HLC, CRDT convergence fuzz, Merkle diff, signed envelopes"
 2026-12-05_143049Z_security-audit_7521cce,2026-12-05T14:30:49Z,security-audit,7521cce,,cloud container,pass,14,0,0,Tests for the 2026-12-05 security audit fixes
 2026-12-05_143130Z_security-scan_7521cce,2026-12-05T14:31:30Z,security-scan,7521cce,,cloud container,partial,34,3,,"Full dependency, secret and hidden-character scan (security audit 2026-12-05)"
+2026-12-05_143207Z_gateway_f9408e9,2026-12-05T14:32:07Z,gateway,f9408e9,,cloud container,fail,0,1,0,Gateway suite + go vet after NR-5 (until-solved / ladder-bounce on agent runs)
 2026-12-05_143448Z_licence_4b17855,2026-12-05T14:34:48Z,licence,4b17855,,cloud container,pass,24,0,0,LIC-8 CLI: p2pai Go tests incl. --licence-from-project
 2026-12-05_143450Z_licence_4b17855,2026-12-05T14:34:50Z,licence,4b17855,,cloud container,pass,,,,LIC-8/LIC-9 web: vitest full suite
+2026-12-05_143453Z_gateway_3f67e96,2026-12-05T14:34:53Z,gateway,3f67e96,,cloud container,pass,8,0,2,Gateway go vet + full suite after the route.climbed event fix (NR-5)
 2026-12-05_143508Z_licence_4b17855,2026-12-05T14:35:08Z,licence,4b17855,,cloud container,pass,,,,LIC-8/LIC-9 web: typecheck
 2026-12-05_143510Z_licence_4b17855,2026-12-05T14:35:10Z,licence,4b17855,,cloud container,pass,,,,LIC-8/LIC-9 web: eslint
 2026-12-05_143515Z_licence_4b17855,2026-12-05T14:35:15Z,licence,4b17855,,cloud container,pass,32,0,0,LIC-8 desktop: node --test incl. licence-detect

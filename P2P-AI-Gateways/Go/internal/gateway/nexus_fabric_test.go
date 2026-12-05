@@ -6,6 +6,7 @@ package gateway
 // (brainstorm/05 experiment 1).
 
 import (
+	"context"
 	"fmt"
 	"math/rand"
 	"net/http/httptest"
@@ -82,18 +83,18 @@ func lanesOf(kinds ...string) []EngineLane {
 
 func TestEnginePool(t *testing.T) {
 	cases := []struct {
-		n    Node
+		n    *Node
 		want string
 	}{
-		{Node{}, poolOllama},
-		{Node{ModelEngine: "nexus-proxy"}, poolNexus},
-		{Node{Lanes: lanesOf("ollama")}, poolOllama},
-		{Node{Lanes: lanesOf("ollama", "nexus-proxy")}, poolNexus},
-		{Node{Lanes: lanesOf("nexus-native")}, poolNexus},
-		{Node{Lanes: lanesOf("nexus-swarm")}, poolNexus},
-		{Node{Lanes: lanesOf("nexus-native", "ollama")}, poolMixed},
-		{Node{Lanes: lanesOf("nexus-native", "nexus-proxy", "ollama")}, poolMixed},
-		{Node{Role: roleTools, Lanes: lanesOf("ollama")}, poolTools},
+		{&Node{}, poolOllama},
+		{&Node{ModelEngine: "nexus-proxy"}, poolNexus},
+		{&Node{Lanes: lanesOf("ollama")}, poolOllama},
+		{&Node{Lanes: lanesOf("ollama", "nexus-proxy")}, poolNexus},
+		{&Node{Lanes: lanesOf("nexus-native")}, poolNexus},
+		{&Node{Lanes: lanesOf("nexus-swarm")}, poolNexus},
+		{&Node{Lanes: lanesOf("nexus-native", "ollama")}, poolMixed},
+		{&Node{Lanes: lanesOf("nexus-native", "nexus-proxy", "ollama")}, poolMixed},
+		{&Node{Role: roleTools, Lanes: lanesOf("ollama")}, poolTools},
 	}
 	for i, c := range cases {
 		if got := c.n.EnginePool(); got != c.want {
@@ -452,5 +453,97 @@ func TestAutoClustersOfflineNodeLeaves(t *testing.T) {
 	r.ReconcileShards()
 	if n.Shard != "" || len(r.ShardsStatus()["shards"].([]Map)) != 0 {
 		t.Fatalf("offline node must leave its shard: %q", n.Shard)
+	}
+}
+
+func TestParseRunRoute(t *testing.T) {
+	tiers := []string{"edge", "mid", "apex"}
+	_, ladder, bounce, msg := parseRunRoute("until-solved", tiers)
+	if msg != "" || strings.Join(ladder, ",") != "edge,mid,apex" || bounce {
+		t.Fatalf("until-solved: %v %v %q", ladder, bounce, msg)
+	}
+	_, ladder, bounce, msg = parseRunRoute("ladder-bounce:mid,apex", tiers)
+	if msg != "" || strings.Join(ladder, ",") != "mid,apex" || !bounce {
+		t.Fatalf("ladder-bounce: %v %v %q", ladder, bounce, msg)
+	}
+	spec, ladder, _, msg := parseRunRoute("climb-down", tiers)
+	if msg != "" || ladder != nil || spec.mode != routeClimbDown {
+		t.Fatalf("climb-down on runs: %+v %v %q", spec, ladder, msg)
+	}
+	for _, bad := range []string{"until-solved:", "until-solved:mid,mid", "until-solved:moon", "ladder-bounce:edge,\nX: y",
+		"until-solved:" + strings.Repeat("edge,", 9) + "edge", "until-solvedx"} {
+		if _, _, _, msg := parseRunRoute(bad, tiers); msg == "" {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}
+
+func TestOrderByRungNeverDrops(t *testing.T) {
+	finals := []*Node{mk("e", "edge"), mk("m", "mid"), mk("a", "apex"), mk("d", "other"), mk("m2", "mid")}
+	ladder := []string{"edge", "mid", "apex"}
+	if got := fabNames(orderByRung(finals, ladder, 0)); got != "e,m,m2,a,d" {
+		t.Fatalf("rung 0: %s", got)
+	}
+	if got := fabNames(orderByRung(finals, ladder, 1)); got != "m,m2,a,e,d" {
+		t.Fatalf("rung 1: %s", got)
+	}
+	if got := fabNames(orderByRung(finals, ladder, 2)); got != "a,m,m2,e,d" {
+		t.Fatalf("rung 2: %s", got)
+	}
+}
+
+func TestUntilSolvedClimbsAndBounces(t *testing.T) {
+	g := &Gateway{Cfg: DefaultConfig()}
+	g.Cfg.Fabric.EngineRouting = "auto"
+	g.Reg = NewRegistry(g.Cfg.Clusters, 30, func() float64 { return 1 })
+	req := httptest.NewRequest("POST", "/v1/agent/runs", nil)
+	req.Header.Set("X-P2P-Route", "ladder-bounce")
+	if e := g.rememberRunRoute("run_test_bounce", req); e != nil {
+		t.Fatal(e.msg)
+	}
+	defer forgetRunRoute("run_test_bounce")
+	steps := []struct {
+		tool       string
+		failed     bool
+		tier, dir  string
+		wantRungAt int
+	}{
+		{"run_tests", true, "", "", 0},       // first failure: repair on the same rung
+		{"read_file", true, "", "", 0},       // not a test tool: ignored
+		{"run_tests", true, "mid", "up", 1},  // second failure in a row: climb
+		{"test_matrix", true, "", "", 1},     // counter restarted on the new rung
+		{"run_tests", true, "apex", "up", 2}, // climb again
+		{"run_tests", true, "", "", 2},       // top rung: stay
+		{"run_tests", true, "", "", 2},
+		{"run_tests", false, "mid", "down", 1}, // pass: bounce down one rung
+	}
+	for i, s := range steps {
+		tier, dir := noteRunTestOutcome("run_test_bounce", s.tool, s.failed)
+		if tier != s.tier || dir != s.dir || runRouteOf("run_test_bounce").rung != s.wantRungAt {
+			t.Fatalf("step %d: got %q %q rung %d", i, tier, dir, runRouteOf("run_test_bounce").rung)
+		}
+	}
+	// The model call of that run now prefers the mid tier, keeping every node as failover.
+	ctx := withRunID(context.Background(), "run_test_bounce")
+	finals := []*Node{mk("e", "edge", "ollama"), mk("m", "mid", "ollama"), mk("a", "apex", "ollama")}
+	if got := fabNames(g.applyRunRoute(ctx, finals, 100, 0)); got != "m,a,e" {
+		t.Fatalf("routed: %s", got)
+	}
+	// Other calls and unknown runs are untouched.
+	if got := fabNames(g.applyRunRoute(context.Background(), finals, 100, 0)); got != "e,m,a" {
+		t.Fatalf("non-run call changed: %s", got)
+	}
+	// Off: the headers are ignored entirely.
+	g.Cfg.Fabric.EngineRouting = "off"
+	req.Header.Set("X-P2P-Route", "garbage")
+	if e := g.rememberRunRoute("run_off", req); e != nil || runRouteOf("run_off") != nil {
+		t.Fatal("off must ignore run headers")
+	}
+	if got := fabNames(g.applyRunRoute(ctx, finals, 100, 0)); got != "e,m,a" {
+		t.Fatalf("off must not reorder: %s", got)
+	}
+	g.Cfg.Fabric.EngineRouting = "auto"
+	if e := g.rememberRunRoute("run_bad", req); e == nil || e.status != 400 {
+		t.Fatal("bad run route accepted")
 	}
 }

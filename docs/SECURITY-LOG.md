@@ -9,6 +9,15 @@
 - **Dependencies:** none added (Go stdlib; existing zod/react). `npm ci` from the existing lockfiles only.
 - **Verification:** Go CLI `go test ./... -count=1` pass + `go vet`; web vitest 170/170, `tsc --noEmit` and `eslint .` clean; desktop `node --test` 32/32 and `tsc --noEmit` clean; sync-check tests 6/6. HistoryTest runs: area `licence`, 2026-12-05 (see `HistoryTest/INDEX.csv`). gitleaks not installed in this container; the recorder's built-in scan passed.
 
+## 2026-12-05 — Agent-run routing (until-solved, ladder-bounce, engine policy)
+- **Type:** hardening (new opt-in routing built fail closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-345, CWE-532, CWE-770; NIST SP 800-53 AC-4, SI-10
+- **Severity:** none (no known vulnerability; no new dependency).
+- **Affected:** new `run_route.go`; hooks in `agent_runs_api.go`, `agent_runs_exec.go`.
+- **What changed:** run-start headers are allow-listed and parsed once (400 on anything else); the route only reorders the node list that trust, licence and origin filters produced (never narrows below it, never widens it); the ladder rung moves only on the gateway-validated boolean `is_error` of test tool results, never on model or node text; per-run state is capped (4,096 runs) and pruned at run end or after 48 h; events carry a configured tier name and a fixed direction word.
+- **Why it is secure now:** NIST AC-4 (no route crosses trust or licence boundaries), CWE-345/CWE-117/CWE-532 (no untrusted text drives or reaches logs), CWE-770 (bounded state).
+- **Verification:** full gateway suite and the new tests (`TestParseRunRoute`, `TestOrderByRungNeverDrops`, `TestUntilSolvedClimbsAndBounces`); archived runs `HistoryTest/runs/2026-12-05_143207Z_gateway_f9408e9` (fail, fixed) and `HistoryTest/runs/2026-12-05_143453Z_gateway_3f67e96` (pass).
+
 ## 2026-12-05 — Security and source audit: Go client toolchain, Desktop Commander overrides, bidi stripping
 - **Type:** patch + hardening (audit [security/audit-2026-12-05.md](security/audit-2026-12-05.md))
 - **CVE / CWE / advisory:** GO-2026-6859, GO-2026-6809, GO-2026-6617, GO-2026-6613, GO-2026-6611, GO-2026-6610, GO-2026-6608, GO-2026-6607, GO-2026-6605, GO-2026-6603 (Go 1.27.0 standard library); GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (cross-spawn), GHSA-37g9-w4hg-h9qr (ws), GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75 (minimatch), GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g (glob); CWE-1395, CWE-78, CWE-400, CWE-1007, CWE-117.
