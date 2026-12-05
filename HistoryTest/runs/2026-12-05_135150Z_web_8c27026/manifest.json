@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2940e46a9a785612416ac2cc7445a1fc30755d1f1072fe48da4ad95a95db81be",
+   "size": 1512
+  },
+  "command.txt": {
+   "sha256": "9687e373a807b3326ccced92963e2dfcecb030dbee8febfd7ca3178135705376",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "608a92a7e8f3aa717e05176bd8594af550af1e366962707da69b2583eafe733a",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "2fe0a50b97de965cffc14fe4545473876690a6f2ca5529f25f74cbb7fc1dc36a",
+   "size": 83
+  },
+  "results/summary.txt": {
+   "sha256": "ce07e74bb8b52b74b04edbe4cd1b03159a58f9d314b04bb3e762ec90b497e4f0",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "61da4fabfec066f8ae7a8df176a261ae65537b779019cda9c4db43672c149298",
+  "run_id": "2026-12-05_120648Z_node-go_1b65b52"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "PR 656",
+  "collected_utc": "",
+  "commit": "8c270260aafe58a054520a5eb2cfc31b2393ab85",
+  "count_unit": "",
+  "date_utc": "2026-12-05T13:51:50Z",
+  "dirty": true,
+  "duration_s": 8.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_135150Z_web_8c27026",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web typecheck + lint after licence-panel apostrophe fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

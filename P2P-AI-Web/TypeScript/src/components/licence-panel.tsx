@@ -128,7 +128,7 @@ export function LicencePanel({ profile = "default", onBlockChange }: { profile?:
             </div>
           </div>
           <div>
-            <p className="mb-1 text-xs font-semibold text-slate-400">When a model's licence is unknown</p>
+            <p className="mb-1 text-xs font-semibold text-slate-400">When a model&apos;s licence is unknown</p>
             <select className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm" value={unknown} onChange={(e) => setUnknown(e.target.value as UnknownPolicy)}>
               {UNKNOWN_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>

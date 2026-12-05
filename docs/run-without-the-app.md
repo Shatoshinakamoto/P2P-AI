@@ -90,6 +90,9 @@ cd deploy/volunteer
 | The gateway is on my own network | `--gateway-on-lan` | off | on or off | For a gateway on your LAN, a VPN or this computer: lets the gateway relay reach that one private address and port. Loopback and cloud metadata stay closed. **Opens:** The gateway relay may connect to the gateway's one private address and port. Roles: node. |
 | Gateway relays | `--gateway-relays` | none | text | **Experimental.** For a gateway behind NAT, whose address ends in .reach.p2p-ai.invalid: its relays, 1 to 4 https addresses separated by commas. Comes in the join file. Roles: node. |
 | Gateway rendezvous | `--gateway-rendezvous` | none | text | **Experimental.** For a gateway behind NAT: its rendezvous services, 1 to 4 https addresses separated by commas, a fallback for setting up a direct connection. Comes in the join file. Roles: node. |
+| Also serve another gateway | `--also-join` | none | file | **Experimental.** A join file from one more gateway's operator (up to 7; setup.sh also takes auto to pick one from the directories). The node keeps one connection per gateway and shares its job slots between them. **Opens:** This node also takes work from the gateways in these join files, through the same gateway relay, which reaches only those addresses. Roles: node. |
+| How gateways share this node | `--upstream-mode` | `main-first` | `main-first`, `parallel` | **Experimental.** Main first (the default): the other gateways only get work while the main gateway leaves the node idle. Parallel: every gateway gets a share of the job slots by its weight. Roles: node. |
+| Help Dev-Orchestrators | `--help-dev-orchestrators` | `off` | `off`, `ask`, `auto` | **Experimental.** Whether this node may also serve a Dev-Orchestrator (a person's own coding orchestrator). Off (the default) never; ask lets the owner approve each one; auto serves those listed. Roles: node. |
 
 ## Work environments
 

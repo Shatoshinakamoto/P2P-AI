@@ -1,0 +1,9 @@
+  go     129 passed, 0 failed, 0 skipped
+[18/208] Building C object _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/dictBuilder/divsufsort.c.obj
+FAILED: [code=1] _deps/zstd-build/lib/CMakeFiles/libzstd_static.dir/__/__/__/lib/dictBuilder/divsufsort.c.obj
+C:\msys64\mingw64\bin\cc.exe ... -O3 -DNDEBUG -DZSTD_DISABLE_ASM ... -c <worktree>/P2P-AI-Distributed/CPP/build-ci/_deps/zstd-src/lib/dictBuilder/divsufsort.c
+during GIMPLE pass: dom
+<worktree>/P2P-AI-Distributed/CPP/build-ci/_deps/zstd-src/lib/dictBuilder/divsufsort.c: In function 'tr_introsort.constprop':
+<worktree>/P2P-AI-Distributed/CPP/build-ci/_deps/zstd-src/lib/dictBuilder/divsufsort.c:1175:1: internal compiler error: Segmentation fault
+ninja: build stopped: subcommand failed.
+FAILED: Runtime C++

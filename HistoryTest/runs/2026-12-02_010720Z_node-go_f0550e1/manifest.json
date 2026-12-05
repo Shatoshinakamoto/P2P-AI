@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "410d6110a7dcd12e15d6d2a4cdd7dfe0099353ebedec74f7697af720941c3c30",
+   "size": 1567
+  },
+  "command.txt": {
+   "sha256": "11a1646050f4f55cc6e35339e78042e95bf5d1a7bbadc9d6f2a31b51a18e8bfe",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "e814d61d387d259c6e6afd4e9b488dd8b6314fd049ebdae1b4f2f37ee4186fd0",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "09740811c2a3e46220784bd6f5cb3ab7e4b29b4aa4b9f8850fcdd35c583a06f4",
+   "size": 1422
+  },
+  "results/summary.txt": {
+   "sha256": "4c2a24ad2f86a4a115655c30084747037fdf4f320cffa91f579b471c8c5c0f4f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d37776ddf33c9a9bbe5936c53c5ae655211f0c3f562bb1eec7faa02cff19308b",
+  "run_id": "2026-12-02_005234Z_node-go_75c3a9e"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "M1c (branch claude/project-thread-b9erpn)",
+  "collected_utc": "",
+  "commit": "f0550e1bd165dc3a70579fc4826c9e3be77cb503",
+  "count_unit": "packages",
+  "date_utc": "2026-12-02T01:07:20Z",
+  "dirty": false,
+  "duration_s": 63.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-02_010720Z_node-go_f0550e1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node: join-file check, upstreams_file, full module tests (ADR-039 M1c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

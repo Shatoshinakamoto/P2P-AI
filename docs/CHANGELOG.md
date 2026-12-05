@@ -1,3 +1,26 @@
+## 2026-12-05 - Desktop: rustfmt the Tauri shell import list
+
+### Fixed
+- `P2P-AI-Desktop/app/src-tauri/src/main.rs` import list (from the Ollama installer change on main) was not
+  rustfmt-formatted, so the PC `local-ci/desktop` check failed at `cargo fmt -- --check`. Formatting only; no code
+  change.
+
+## 2026-12-05 - Web: escape apostrophe in the licence panel
+
+### Fixed
+- `P2P-AI-Web/TypeScript/src/components/licence-panel.tsx` line 131 used a bare `'` in JSX text, which fails the
+  `react/no-unescaped-entities` lint rule and so failed the PC `test-all` Web step. It is now `&apos;`; the text shown
+  is unchanged. Evidence: `HistoryTest/runs/2026-12-05_135206Z_local-ci_8c27026` (PC fail) and
+  `HistoryTest/runs/2026-12-05_135150Z_web_8c27026` (lint pass after the fix).
+
+## 2026-12-05 - local-ci: read gh and git output as UTF-8 (Windows)
+
+### Fixed
+- `scripts/local_ci.py` decoded `gh api` and `git` output with the Windows code page (cp1252). The title of PR 658
+  has an en dash, which cp1252 cannot decode, so every scheduled pass on the PC failed from 2026-12-04 01:26 UTC and no
+  PR got checked. Output is now decoded as UTF-8 with replacement characters for bad bytes; regression test
+  `Utf8OutputTests` in `scripts/test_local_ci.py` ([commands/local-ci.md](commands/local-ci.md#troubleshooting)).
+
 ## 2026-12-05 - Licence mirror CI sync-check (D29/D31 gate)
 
 ### Added
@@ -382,6 +405,23 @@ the nodes and clients Go modules build clean.
 ### Changed
 - Go node: the `model_engine nexus-runtime` refusal now names the missing native backend (ADR-038 E4) instead of the
   parity gate.
+
+## 2026-12-02 - Volunteer node serves more gateways from join files (ADR-039 phase M1c, EXPERIMENTAL)
+
+### Added
+- `setup.sh --also-join FILE|auto` (repeatable, up to 7; role `node`): the node also serves these gateways. A join file
+  (`p2p-join/1`) is checked by the new `p2pnode --join-check` in the node image with no network; `auto` makes one more
+  discovery pick. Setup writes `gateway/upstreams.json`, `gateway/upstream-upN-ca.pem`, `secrets/upstream_token_1`..`7`
+  and adds the overlay `compose.upstreams.yml`; `P2P_RELAY_TARGETS` lists the main gateway and these gateways only.
+- `setup.sh --upstream-mode main-first|parallel` and `--help-dev-orchestrators off|ask|auto` (need `--also-join`);
+  `.env` keys `P2P_NODE_UPSTREAM_MODE`, `P2P_NODE_HELP_DEV_ORCHESTRATORS`; entrypoint variables
+  `P2P_NODE_UPSTREAMS_FILE`, `P2P_NODE_UPSTREAM_MODE`, `P2P_NODE_HELP_DEV_ORCHESTRATORS` (Go node only).
+- Go node: config key `upstreams_file` (the `upstreams` array in its own file, not with `upstreams`) and
+  `p2pnode --join-check` ([features/multi-upstream-nodes.md](features/multi-upstream-nodes.md), NODE-SPEC section 10).
+- `deploy/volunteer/options.json`: the three new options (EXPERIMENTAL, role node); `docs/run-without-the-app.md`
+  regenerated.
+- Tests: `scripts/test_volunteer_upstreams.py`, new cases in `scripts/test_node_entrypoint.py`,
+  `internal/node/joinfile_test.go`.
 
 ## 2026-12-02 - Go node serves several gateways (ADR-039 phase M1b)
 

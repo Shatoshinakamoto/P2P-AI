@@ -354,5 +354,33 @@ class EndToEndTests(unittest.TestCase):
         self.assertEqual(lc.main(["--config", str(p), "once", "--max", "99"]), 2)
 
 
+class Utf8OutputTests(unittest.TestCase):
+    """gh and git print UTF-8. On Windows, text=True alone decodes with the code page (cp1252) and crashed every pass on
+    an en dash in a PR title (2026-12-04). The fake gh prints such bytes (and one byte that is not UTF-8)."""
+
+    def test_gh_api_decodes_utf8(self):
+        d = Path(tempfile.mkdtemp(prefix="lc-utf8-"))
+        self.addCleanup(shutil.rmtree, d)
+        out = d / "out.bin"
+        out.write_bytes('[{"number": 658, "title": "Passes 6\u201310 \u2013 caf\u00e9"}]'.encode("utf-8"))
+        fake = d / "gh.py"
+        fake.write_text("import sys\nsys.stdout.buffer.write(open(sys.argv[1], 'rb').read())\n", encoding="utf-8")
+        gh = lc.GitHub(sys.executable, dry_run=True, audit=lambda _m: None)
+        # The "gh" program is Python running the fake; GitHub._api adds "api" and the args after it.
+        gh.gh = sys.executable
+        orig = lc.subprocess.run
+
+        def run(argv, **kw):
+            self.assertEqual(kw.get("encoding"), "utf-8")
+            return orig([sys.executable, str(fake), str(out)], **kw)
+
+        lc.subprocess.run = run
+        self.addCleanup(setattr, lc.subprocess, "run", orig)
+        data = gh.open_pulls("o/r")
+        self.assertEqual(data[0]["title"], "Passes 6\u201310 \u2013 caf\u00e9")
+        out.write_bytes(b'[{"number": 1, "title": "bad \x81 byte"}]')
+        self.assertIn("\ufffd", gh.open_pulls("o/r")[0]["title"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -92,6 +92,30 @@
 - **Why it is secure now:** prevents stored/DOM XSS (OWASP ASVS V5.3, CWE-79), blocks browser SSRF against non-loopback targets (NIST SC-7, CWE-918), prevents leaking internal security logs, workstation paths, private IPs, or secrets into the public site (NIST AC-3/SI-12, CWE-200/CWE-532), and bounds client rendering (CWE-400).
 - **Verification:** `node site/tools/build.mjs` (425 pages, 204 diagrams), `node site/tools/check.mjs` (854 files, 427 pages, 62,621 internal links: 0 problems across CSP, DOM-sink, link, anchor, and privacy-scrubber checks), plus 10-page headless Chrome smoke test against `site/tools/serve.mjs` verifying 0 JS/CSP/404 errors.
 
+## 2026-12-02 — Join files and an exact relay list for extra gateways (ADR-039 M1c)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-93, CWE-522, CWE-532, CWE-918, CWE-770
+- **Severity:** none (new EXPERIMENTAL feature; controls built in before release)
+- **Affected:** `deploy/volunteer/setup.sh` (`--also-join`, `--upstream-mode`, `--help-dev-orchestrators`),
+  `deploy/volunteer/compose.upstreams.yml`, `deploy/node-native-entrypoint.sh`, Go node `cmd/p2pnode` (`--join-check`),
+  `internal/node/joinfile.go`, `internal/node/upstreams.go` (`upstreams_file`), `deploy/volunteer/options.json`
+- **What changed:** a gateway's join file is untrusted: `p2pnode --join-check` reads it on stdin in a container with no
+  network, no capabilities and a read-only root, with the same rules as the desktop app's join reader (64 KiB, unknown
+  fields refused, https only, 1-4 pins, a CA must be one certificate, at most 30 days valid, not expired), and errors
+  name the field, never its value. Setup re-checks every printed line with its own patterns and refuses an unexpected
+  line. The token goes only into `secrets/upstream_token_N`. The gateway relay's list is exactly the main gateway plus
+  the extra ones; loopback, link-local, NAT names and (without `--gateway-on-lan`) private addresses are refused, as is
+  the same gateway twice. `upstreams_file` is parsed strictly (64 KiB, one array, unknown keys refused). Dev-Orchestrator
+  help stays off unless chosen.
+- **Why it is secure now:** input validation at both trust boundaries (OWASP ASVS V5.1, CWE-20, CWE-93); secrets in
+  files, never in logs or `.env` (CWE-522, CWE-532, NIST IA-5); egress limited to listed gateways (NIST SC-7, AC-4,
+  CWE-918); one job cap for all gateways (CWE-770); opt-in features off by default (NIST CM-7).
+- **Verification:** `go test ./internal/node -run 'Join|UpstreamsFile'`, `scripts/test_volunteer_upstreams.py` (7, incl.
+  14 refusals and a check that the token never reaches stdout, stderr, `.env` or `upstreams.json`),
+  `scripts/test_node_entrypoint.py`, `docker compose config` of a generated stack:
+  `HistoryTest/runs/2026-12-02_010720Z_node-go_f0550e1`, `HistoryTest/runs/2026-12-02_010831Z_volunteer_f0550e1`,
+  `HistoryTest/runs/2026-12-02_010902Z_volunteer_f0550e1` (all pass).
+
 ## 2026-12-02 — Upstreams kept apart in a node serving several gateways (ADR-039 M1b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-200, CWE-22, CWE-20, CWE-359, CWE-636, CWE-770

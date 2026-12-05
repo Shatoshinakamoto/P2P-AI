@@ -47,6 +47,11 @@
 #                                 (node default http://127.0.0.1:11435)
 #   P2P_NODE_NEXUS_TOKEN_FILE     optional, Go node only: absolute path of a file holding the Nexus profile's
 #                                 bearer token (a mounted secret; never pass the token itself)
+#   P2P_NODE_UPSTREAMS_FILE       optional, Go node only (ADR-039 M1c): absolute path of a JSON file with the node's
+#                                 extra upstreams (the node's `upstreams_file`; written by the volunteer setup's
+#                                 --also-join into gateway/upstreams.json). Holds no secret: tokens are file paths.
+#   P2P_NODE_UPSTREAM_MODE        optional, Go node only: main-first (node default) or parallel
+#   P2P_NODE_HELP_DEV_ORCHESTRATORS  optional, Go node only: off (node default), ask or auto
 #   P2P_NODE_MODELS               comma-separated allowed model tags (required unless role tools)
 #   P2P_NODE_MAX_CPU_UTIL_PCT     optional CPU overload threshold, 1-100
 #   P2P_NODE_MAX_RAM_UTIL_PCT     optional RAM overload threshold, 1-100 (100 = no RAM check)
@@ -219,6 +224,21 @@ if [ -n "$nexus_token_file" ]; then
 fi
 if [ "$model_engine" = nexus-proxy ] && [ -z "$nexus_token_file" ]; then
     die "P2P_NODE_MODEL_ENGINE=nexus-proxy needs P2P_NODE_NEXUS_TOKEN_FILE"
+fi
+
+# ADR-039 M1c: extra upstreams (Go node only). SECURITY: the file is only a path to a mounted, read-only file; the node
+# itself parses it strictly (unknown keys, size and every field checked; CWE-20). Mode and opt-in are allow-listed.
+upstreams_file="${P2P_NODE_UPSTREAMS_FILE:-}"
+upstream_mode="${P2P_NODE_UPSTREAM_MODE:-}"
+help_dev="${P2P_NODE_HELP_DEV_ORCHESTRATORS:-}"
+case "$upstream_mode" in '' | main-first | parallel) ;; *) die "P2P_NODE_UPSTREAM_MODE must be main-first or parallel" ;; esac
+case "$help_dev" in '' | off | ask | auto) ;; *) die "P2P_NODE_HELP_DEV_ORCHESTRATORS must be off, ask or auto" ;; esac
+if [ -n "$upstreams_file$upstream_mode$help_dev" ] && [ "$lang" != go ]; then
+    die "P2P_NODE_UPSTREAMS_FILE, P2P_NODE_UPSTREAM_MODE and P2P_NODE_HELP_DEV_ORCHESTRATORS are only supported by the Go node"
+fi
+if [ -n "$upstreams_file" ]; then
+    check P2P_NODE_UPSTREAMS_FILE "$upstreams_file" "$path_re"
+    [ -r "$upstreams_file" ] || die "P2P_NODE_UPSTREAMS_FILE is missing or unreadable"
 fi
 
 # ADR-037 P4: an open join carries no token at all. SECURITY: a token next to it is refused, because the gateway
@@ -581,6 +601,10 @@ umask 077
     if [ -n "$model_engine" ]; then printf '  "model_engine": "%s",\n' "$model_engine"; fi
     if [ -n "$nexus_url" ]; then printf '  "nexus_url": "%s",\n' "$nexus_url"; fi
     if [ -n "$nexus_token_file" ]; then printf '  "nexus_token_file": "%s",\n' "$nexus_token_file"; fi
+    # ADR-039 M1c, Go node only: values from the allow-lists above.
+    if [ -n "$upstreams_file" ]; then printf '  "upstreams_file": "%s",\n' "$upstreams_file"; fi
+    if [ -n "$upstream_mode" ]; then printf '  "upstream_mode": "%s",\n' "$upstream_mode"; fi
+    if [ -n "$help_dev" ]; then printf '  "help_dev_orchestrators": "%s",\n' "$help_dev"; fi
     printf '  "allowed_models": [%s],\n' "$models_json"
     # SECURITY: never download models; only re-load an allowed model that is installed.
     printf '  "allow_pull": false,\n'

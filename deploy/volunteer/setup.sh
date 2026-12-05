@@ -117,6 +117,9 @@ node_role="both" gateway_sandbox="off" tool_host="any" serve_public=0
 # ADR-037 P4: how a node finds its gateway (file = the operator's join details, auto = discovery once at setup), the
 # discovery directories, whether only gateways that run tools qualify, and the gateway switch for strangers' nodes.
 join="file" directories="" advertise_to="" dir_flag="--directories" want_sandbox=0 open_enrollment=0 pin_only=0 open_join=0
+# ADR-039 M1c: extra upstreams for this node (--also-join, repeatable: a join file or auto), how the node shares its
+# slots between them (--upstream-mode) and the owner's opt-in for Dev-Orchestrators (--help-dev-orchestrators).
+also_joins=() upstream_mode="main-first" help_dev="off"
 windows_jobs="vm" windows=0 windows_auto=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 # Container engine (docs/features/container-engines.md): auto | docker | podman; --engine wins over the variable.
 engine_choice="${P2P_CONTAINER_ENGINE:-auto}" ctr_cmd=""
@@ -244,6 +247,13 @@ Remote gateway found for you (role node, ADR-037 P4, EXPERIMENTAL):
   --join file          (default) the gateway's details come from the options below
   --directories LIST   with --join auto: 1-8 public https discovery directory URLs, comma separated
   --want-sandbox       with --join auto: only gateways that run tools themselves (their advert says so)
+More gateways for the same node (role node, ADR-039, EXPERIMENTAL):
+  --also-join FILE|auto  serve one more gateway too: FILE is its join file (p2p-join/1, from its operator), auto
+                       finds one more open gateway in the --directories. Repeat for up to 7. Each one gets its own
+                       connection, certificate pin, node key and work folder; all share this node's job limit
+  --upstream-mode MODE main-first (default): the first gateway always comes first, the others get work only while
+                       it is quiet; parallel: all share the slots evenly
+  --help-dev-orchestrators off|ask|auto  allow your own Dev-Orchestrators as extra upstreams (default off)
 Remote gateway (role node, instead of the own gateway):
   --gateway-url URL    the gateway's https node address, e.g. https://gw.example.org:8090
   --gateway-id ID      the gateway's id, from its operator
@@ -312,6 +322,9 @@ while [ $# -gt 0 ]; do
         --serve-public-network) serve_public=1; shift ;;
         --join) need "$@"; join="$2"; shift 2 ;;
         --directories) need "$@"; directories="$2"; shift 2 ;;
+        --also-join) need "$@"; also_joins+=("$2"); shift 2 ;;
+        --upstream-mode) need "$@"; upstream_mode="$2"; shift 2 ;;
+        --help-dev-orchestrators) need "$@"; help_dev="$2"; shift 2 ;;
         --advertise-to) need "$@"; advertise_to="$2"; shift 2 ;;
         --want-sandbox) want_sandbox=1; shift ;;
         --open-enrollment) open_enrollment=1; shift ;;
@@ -639,7 +652,10 @@ check_remote() {
 # cannot be pointed at this machine's network (CWE-918); allow-listed before it reaches .env or a command (CWE-20, CWE-93).
 # One flag per side, so the app never passes the same flag twice: --directories for a node's --join auto, and
 # --advertise-to for an own gateway's --open-enrollment. Both land in $directories (P2P_DISCOVERY_DIRECTORIES).
-[ -z "$directories" ] || [ "$join" = auto ] || die 1 "--directories goes with --join auto (an own gateway uses --advertise-to)"
+also_auto=0
+for aj in "${also_joins[@]}"; do [ "$aj" = auto ] && also_auto=1; done
+[ -z "$directories" ] || [ "$join" = auto ] || [ "$also_auto" = 1 ] \
+    || die 1 "--directories goes with --join auto or --also-join auto (an own gateway uses --advertise-to)"
 if [ -n "$advertise_to" ]; then
     [ "$open_enrollment" = 1 ] || die 1 "--advertise-to goes with --open-enrollment"
     directories="$advertise_to" dir_flag="--advertise-to"
@@ -663,6 +679,25 @@ if [ "$join" = auto ]; then
         && [ "$gateway_on_lan" = 0 ] || die 1 "--join auto finds the gateway: leave out --gateway-url, --pubkey*, --token-*, --ca-file, --pin, --gateway-relays, --gateway-rendezvous and --gateway-on-lan"
     [ -n "$directories" ] || die 1 "--join auto needs --directories (where gateways publish their signed adverts)"
     [ "$role" = node ] || die 1 "--join auto is for --role node"
+fi
+# ADR-039 M1c: extra upstreams. SECURITY: at most 7 (the node's max_upstreams cap is 8 with the main one, CWE-770);
+# each is a join file read only by the node image's checker or an auto pick from the --directories above; the mode and
+# the Dev-Orchestrator opt-in are fixed words (CWE-20). Only a node for a remote gateway has the relay that can be
+# locked to an exact list of gateways, so roles both and gateway cannot use it yet (NIST SC-7).
+case "$upstream_mode" in main-first|parallel) ;; *) die 2 "--upstream-mode: main-first or parallel" ;; esac
+case "$help_dev" in off|ask|auto) ;; *) die 2 "--help-dev-orchestrators: off, ask or auto" ;; esac
+if [ "${#also_joins[@]}" -gt 0 ]; then
+    [ "${#also_joins[@]}" -le 7 ] || die 2 "--also-join: at most 7 more gateways"
+    [ "$role" = node ] || die 1 "--also-join is for --role node (a node for a remote gateway) for now"
+    for aj in "${also_joins[@]}"; do
+        if [ "$aj" = auto ]; then
+            [ -n "$directories" ] || die 1 "--also-join auto needs --directories (where gateways publish their signed adverts)"
+        else
+            [ -f "$aj" ] || die 2 "--also-join: a join file given is not a file"
+        fi
+    done
+else
+    [ "$upstream_mode" = main-first ] && [ "$help_dev" = off ] || die 1 "--upstream-mode and --help-dev-orchestrators need --also-join"
 fi
 if [ "$open_enrollment" = 1 ]; then
     [ "$mode" = local ] || die 1 "--open-enrollment is for roles both and gateway (it opens this machine's own gateway)"
@@ -1128,6 +1163,98 @@ if [ "$join" = auto ]; then
     echo "setup: picked gateway $pk_advert ($pk_ms ms, node port $gateway_url)${pin:+; its certificate is checked against the pin in its signed advert}"
 fi
 
+# ---- 2c. More gateways for the same node (--also-join, ADR-039 M1c) ----------------------------------------------
+# Each extra upstream comes from a join file (checked by p2pnode --join-check inside the node image, in a container
+# with no network, the file on stdin) or from one more discovery pick (as in 2b, with the gateways already chosen on
+# the denylist). The values are checked again here with the same patterns as the main gateway's, the relay is locked
+# to the exact list of gateways, and setup writes gateway/upstreams.json (no secret) plus one token file per upstream.
+# SECURITY: join files are untrusted (CWE-20) and only parsed by the checker; every printed value is re-checked here
+# before it reaches a file (CWE-93); a token is captured from the checker's stdout and written only to an owner-only
+# secret file, never printed (CWE-532); no gateway twice, so none gets two shares (CWE-770); gateways behind NAT are
+# refused as extra upstreams for now, because the relay serves one relayed gateway only (fail closed).
+up_n=0 up_json="" up_ids=" $gateway_id " up_urls=" ${gateway_url%/} " up_adverts=" ${pk_advert:-} "
+declare -a up_tokens=()
+if [ "${#also_joins[@]}" -gt 0 ]; then
+    # The relay serves one gateway behind NAT at most (P2P_RELAY_REACH_RELAYS), so a relayed main gateway cannot be
+    # combined with more gateways yet (fail closed).
+    [ -z "$gateway_relays" ] || die 1 "--also-join does not work yet when the main gateway is behind NAT (--gateway-relays)"
+    if need_build p2p-ai/node:go; then
+        ${ctr_cmd} build -q -t p2p-ai/node:go -f "$(hostpath "$here/../Dockerfile.node.go")" "$(hostpath "$here/../..")" >/dev/null \
+            || die 4 "building the node image (p2p-ai/node:go) failed"
+    fi
+    for aj in "${also_joins[@]}"; do
+        up_n=$((up_n + 1))
+        u_url="" u_id="" u_key="" u_pins="" u_ca="" u_token="" u_pin_only=false
+        if [ "$aj" = auto ]; then
+            deny_json=""
+            for a in $up_adverts; do deny_json="${deny_json:+$deny_json, }\"$a\""; done
+            dirs_json="\"${directories//,/\",\"}\""
+            pick_cfg="{\"node_name\": \"$node_name\", \"discovery\": \"auto\", \"discovery_directories\": [$dirs_json], \"discovery_denylist\": [$deny_json], \"discovery_probes\": 3, \"ollama_url\": \"http://127.0.0.1:11434\"}"
+            echo "setup: looking for gateway $((up_n + 1)) in $directories (this takes up to a minute)"
+            pick_out="$(printf '%s\n' "$pick_cfg" | ${ctr_cmd} run --rm -i --read-only --cap-drop ALL --security-opt no-new-privileges \
+                p2p-ai/node:go --config /dev/stdin --join-pick)" || die 6 "--also-join auto: no other open gateway qualified in $directories"
+            pk_a="" pk_m=""
+            while IFS='=' read -r k v; do
+                case "$k" in
+                    attach) u_url="$v" ;; gateway_id) u_id="$v" ;; public_key) u_key="$v" ;; tls_pin) u_pins="$v" ;;
+                    relays) [ -z "$v" ] || die 6 "--also-join auto picked a gateway behind NAT; extra upstreams need a reachable gateway for now" ;;
+                    advert_id) pk_a="$v" ;; median_ms) pk_m="$v" ;;
+                    *) die 6 "the gateway pick printed an unexpected line" ;;
+                esac
+            done <<< "$pick_out"
+            match "$pk_a" '^[0-9a-f]{40}$' && match "$pk_m" '^[0-9]{1,6}$' || die 6 "the gateway pick gave values in an unexpected form"
+            up_adverts="$up_adverts$pk_a "
+            # The pin came from the signed advert: trust that certificate by its pin alone, as for the main pick.
+            [ -n "$u_pins" ] && u_pin_only=true
+            echo "setup: picked gateway $pk_a ($pk_m ms) as upstream up$((up_n + 1))"
+        else
+            # SECURITY: no network, no capabilities, read-only root, the file only on stdin (CWE-20, NIST SC-7).
+            jc_out="$(${ctr_cmd} run --rm -i --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+                p2p-ai/node:go --join-check < "$aj")" || die 2 "--also-join: a join file was refused (the message above names the field)"
+            while IFS='=' read -r k v; do
+                case "$k" in
+                    gateway_url) u_url="$v" ;; gateway_id) u_id="$v" ;; public_key) u_key="$v" ;; tls_pins) u_pins="$v" ;;
+                    ca_pem_b64) u_ca="$v" ;; enroll_token) u_token="$v" ;; expires) ;;
+                    relays|rendezvous) [ -z "$v" ] || die 2 "--also-join: a gateway behind NAT cannot be an extra upstream yet" ;;
+                    *) die 2 "the join file check printed an unexpected line" ;;
+                esac
+            done <<< "$jc_out"
+            unset jc_out
+            token_ok "$u_token" || die 2 "--also-join: the join file's token has an unexpected form"
+            [ -z "$u_ca" ] || match "$u_ca" '^[A-Za-z0-9+/=]{1,22000}$' || die 2 "--also-join: the join file's CA has an unexpected form"
+        fi
+        u_url="${u_url%/}"
+        match "$u_url" "$https_re" && match "$u_id" "$name_re" && match "$u_key" "$hex64_re" \
+            && { [ -z "$u_pins" ] || match "$u_pins" "$pin_list_re"; } || die 2 "--also-join: gateway $((up_n + 1)) has values in an unexpected form"
+        case "$up_ids" in *" $u_id "*) die 2 "--also-join: gateway $u_id is listed twice (or is the main gateway)" ;; esac
+        case "$up_urls" in *" $u_url "*) die 2 "--also-join: $u_url is listed twice (or is the main gateway)" ;; esac
+        up_ids="$up_ids$u_id " up_urls="$up_urls$u_url "
+        u_host="${u_url#https://}"
+        case "$u_host" in *:*) u_target="$u_host" ;; *) u_target="$u_host:443" ;; esac
+        u_name="${u_target%:*}"
+        match "$u_name" "$reach_name_re" && die 2 "--also-join: a gateway behind NAT cannot be an extra upstream yet"
+        if match "$u_name" '^(127\.|169\.254\.|0\.)' || [ "$u_name" = localhost ]; then
+            die 2 "--also-join: a loopback or link-local gateway cannot be reached from the stack"
+        fi
+        if [ "$gateway_on_lan" = 0 ] && match "$u_name" '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)'; then
+            die 2 "--also-join: gateway $u_id has a private address; add --gateway-on-lan if it really is on your LAN"
+        fi
+        # The relay's exact list grows by this one target (P2P_RELAY_TARGETS, at most 8 with the main gateway).
+        relay_target="$relay_target,$u_target"
+        up_tokens[$up_n]="$u_token"
+        u_tls="\"pin_sha256\": \"$u_pins\""
+        [ "$u_pin_only" = true ] && u_tls="$u_tls, \"pin_only\": true"
+        if [ -n "$u_ca" ]; then u_tls="$u_tls, \"ca_file\": \"/gateway/upstream-up$((up_n + 1))-ca.pem\""; fi
+        [ -n "$u_pins$u_ca" ] || u_tls=""
+        u_tok=""; [ -n "$u_token" ] && u_tok=", \"enroll_token_file\": \"/run/secrets/upstream_token_$up_n\""
+        up_json="${up_json:+$up_json,
+}  {\"name\": \"up$((up_n + 1))\", \"kind\": \"gateway\", \"gateway_url\": \"$u_url\", \"gateway_id\": \"$u_id\", \"gateway_public_key_hex\": \"$u_key\"$u_tok, \"gateway_proxy\": \"http://gateway-relay:3128\", \"tls\": {$u_tls}}"
+        # The CA (public) is kept for section 3; decoded and checked to be one certificate there.
+        declare "up_ca_$up_n=$u_ca"
+        unset u_token
+    done
+fi
+
 # ---- 3. Files ------------------------------------------------------------------------------------
 cd "$here"
 for f in .env secrets gateway tls; do
@@ -1242,6 +1369,27 @@ else
     if [ -n "$ca_file" ]; then write_file gateway/ca.pem 644 < "$ca_file"; node_ca="/gateway/ca.pem"; fi
     node_url="$gateway_url" pubkey_path="/gateway/gateway_public_key_hex"
 fi
+# ADR-039 M1c: the extra upstreams' files. All seven token files exist whenever --also-join is used (Compose needs
+# every declared secret); an unused one, or one for an open join, stays empty and is not named in upstreams.json.
+# SECURITY: tokens only into owner-only secrets/ (CWE-522, CWE-532); the CA certificates and upstreams.json are public
+# files in gateway/, mounted read-only into the node; each CA must decode to one PEM certificate (NIST SC-12).
+if [ "${#also_joins[@]}" -gt 0 ]; then
+    for i in 1 2 3 4 5 6 7; do
+        printf '%s' "${up_tokens[$i]:-}" | write_file "secrets/upstream_token_$i" 644
+        ca_var="up_ca_$i"
+        if [ -n "${!ca_var:-}" ]; then
+            ca_pem="$(printf '%s' "${!ca_var}" | base64 -d 2>/dev/null)" || die 2 "--also-join: a join file's CA could not be decoded"
+            case "$ca_pem" in
+                "-----BEGIN CERTIFICATE-----"*"-----END CERTIFICATE-----") ;;
+                *) die 2 "--also-join: a join file's CA is not one certificate" ;;
+            esac
+            [ "$(printf '%s\n' "$ca_pem" | grep -c -- '-----BEGIN')" = 1 ] || die 2 "--also-join: a join file's CA is not one certificate"
+            printf '%s\n' "$ca_pem" | write_file "gateway/upstream-up$((i + 1))-ca.pem" 644
+        fi
+    done
+    unset up_tokens
+    printf '[\n%s\n]\n' "$up_json" | write_file gateway/upstreams.json 644
+fi
 
 # ---- 4. Compose files, profiles and settings ----------------------------------------------------
 files="compose.yml" profiles=""
@@ -1249,6 +1397,8 @@ files="compose.yml" profiles=""
 [ "$engine_flavor" = podman ] && files="$files:compose.podman.yml"
 add_profile() { profiles="${profiles:+$profiles,}$1"; }
 [ "$mode" = remote ] && files="$files:compose.remote-gateway.yml"
+# ADR-039 M1c: more gateways for the same node (the node reads gateway/upstreams.json; the relay already has the list).
+[ "${#also_joins[@]}" -gt 0 ] && files="$files:compose.upstreams.yml"
 [ -n "$relay" ] && files="$files:compose.reach-gateway.yml"
 [ "$mode" = local ] && add_profile gateway
 # The gateway role runs no node: P2P_NODE_SCALE=0 (compose.yml scale), written to .env below.
@@ -1361,7 +1511,7 @@ fi
 gw_pass=""; [ "$mode" = local ] && gw_pass="gateway:8090"
 relay_lines=""
 if [ "$mode" = remote ]; then
-    relay_lines="# Gateway relay (remote mode): the node's one way out, to this gateway address only.
+    relay_lines="# Gateway relay (remote mode): the node's one way out, to these gateway addresses only (the main one first).
 P2P_RELAY_TARGETS=$relay_target
 P2P_RELAY_ALLOW_PRIVATE=$gateway_on_lan
 # A gateway behind NAT (setup.sh --gateway-relays, ADR-026): its relays; empty = off.
@@ -1535,6 +1685,10 @@ P2P_NODE_MCP_NODE_PATH=$mcp_path
 WEBSITE_ADMIN_EMAIL=$website_email
 $gw_tools
 $relay_lines
+# More gateways for the same node (setup.sh --also-join, ADR-039): how the node shares its slots and the owner's
+# Dev-Orchestrator opt-in. Read only when compose.upstreams.yml is in COMPOSE_FILE.
+P2P_NODE_UPSTREAM_MODE=$upstream_mode
+P2P_NODE_HELP_DEV_ORCHESTRATORS=$help_dev
 $reach_lines
 # Split model (setup.sh --split-model): not read by any container. The desktop app reads them back; the split
 # helper's own state is in split/state.json and the gateway's pipeline in split-gateway/pipelines.json.

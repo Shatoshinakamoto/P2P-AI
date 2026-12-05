@@ -410,7 +410,9 @@ func TestReselectAutoSwitchesOnlyWhenWorthIt(t *testing.T) {
 			m["node_public_key"] = strings.Repeat("ab", 32)
 		})
 	}
-	slow, fast := newTestGW(t, 1, 80*time.Millisecond), newTestGW(t, 2, 0)
+	// 300 ms, not less: on a loaded Windows PC (local-ci, 2026-12-02) a 0-delay probe's median can pass a small delay,
+	// so the "gone" round below picked the slow gateway. A wide gap keeps the ranking independent of scheduler jitter.
+	slow, fast := newTestGW(t, 1, 300*time.Millisecond), newTestGW(t, 2, 0)
 	dir := dirServer(t, open(slow, "slow-gw"), open(fast, "fast-gw"))
 	cfg := discCfg(dir.URL)
 	cfg.Discovery, cfg.DiscoveryProbes = "auto", 2
@@ -433,7 +435,7 @@ func TestReselectAutoSwitchesOnlyWhenWorthIt(t *testing.T) {
 	}
 	// The current gateway left the list: switch to whatever is best.
 	if _, pick, changed, err = ReselectAuto(ctx, cfg, "gone", now, cl, true); err != nil || !changed || pick.GatewayID != fast.id {
-		t.Fatalf("expected a switch when the current gateway is gone: %v %v", err, changed)
+		t.Fatalf("expected a switch when the current gateway is gone: %v %v %+v", err, changed, pick)
 	}
 	// Directory down: an error, so the caller keeps its gateway.
 	cfg.DiscoveryDirectories = []string{"https://127.0.0.1:1"}

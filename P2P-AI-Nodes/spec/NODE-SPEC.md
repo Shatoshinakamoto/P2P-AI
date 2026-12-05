@@ -701,6 +701,13 @@ entry is one more session with its own hello, sign-in, heartbeats and command ve
 max_concurrent_jobs and the rate limit (section 7). Job ids with control characters are refused (`invalid_argument`).
 Extra upstreams keep work copies in `<workspace_root>.upstreams/<name>` and are not offered the sandbox, web or compose
 runners.
+Go node only (ADR-039 M1c, added 2026-12-02): upstreams_file (path, relative to the config's folder) names a JSON file
+holding the `upstreams` array instead (at most 64 KiB, exactly one array, unknown keys refused, then checked like
+`upstreams`; relative paths inside it resolve against its own folder). Setting both `upstreams` and `upstreams_file`
+is a config error. `p2pnode --join-check` reads a gateway join file (`p2p-join/1`, the rules of the desktop app's
+join reader) on stdin and prints `gateway_url`, `gateway_id`, `public_key`, `tls_pins`, `ca_pem_b64`, `relays`,
+`rendezvous`, `expires` and `enroll_token` as `key=value` lines (exit 0), or names the refused field on stderr without
+its value (exit 2). It reads no config and opens no connection.
 
 `workspace_root` on the **Python node** (string, default empty = project copies off; added 2026-11-17 for ADR-028
 phase 5b): an absolute, normalized folder (no NUL, at most 4096 characters) that holds the copies, mode 0700. Setting

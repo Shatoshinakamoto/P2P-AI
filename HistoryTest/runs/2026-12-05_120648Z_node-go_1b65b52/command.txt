@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; (cd P2P-AI-Nodes/Go && go vet ./... && go test -race -count=1 ./...); for t in test_volunteer_upstreams test_node_entrypoint test_volunteer_join test_volunteer_roles test_volunteer_gateway_sandbox; do echo "== $t"; python3 -I scripts/$t.py; done; python3 -I scripts/volunteer_options.py check; python3 -I scripts/setup_bundle.py check

@@ -194,6 +194,9 @@ type Config struct {
 	// ADR-039 M1b (Go node only; upstreams.go). Upstreams: extra gateways or Dev-Orchestrators, each with its own
 	// session, pin, node key and work folder; at most max_upstreams-1 entries; default none.
 	Upstreams []UpstreamConfig `json:"upstreams"`
+	// UpstreamsFile (ADR-039 M1c): a JSON file holding the `upstreams` list instead of the config (the volunteer
+	// setup writes it); relative paths inside are relative to that file. Not together with `upstreams`.
+	UpstreamsFile string `json:"upstreams_file"`
 	// MainWeight: the main upstream's weight in parallel mode, 1-100, default 1.
 	MainWeight int `json:"main_weight"`
 	// HelpDevOrchestrators: "off" (default; dev-orchestrator upstreams refused), "ask" or "auto" (owner opt-in).
@@ -563,5 +566,8 @@ func LoadConfig(file string) (Config, error) {
 	resolveTLSPaths(&c.OllamaTLS)
 	resolveTLSPaths(&c.NexusTLS)
 	resolveUpstreamPaths(&c, baseDir)
+	if err := loadUpstreamsFile(&c, baseDir); err != nil {
+		return c, err
+	}
 	return c, nil
 }

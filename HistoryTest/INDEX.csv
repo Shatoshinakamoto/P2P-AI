@@ -1544,7 +1544,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-02_005549Z_nexus-parity-script_7e8a570,2026-12-02T00:55:49Z,nexus-parity-script,7e8a570,claude/project-thread-o4myjw,cloud container,pass,24,0,0,"nexus_parity_gate.py unit tests (fake engines, pass list rules)"
 2026-12-02_005559Z_node-go_7e8a570,2026-12-02T00:55:59Z,node-go,7e8a570,claude/project-thread-o4myjw,cloud container,pass,12,0,7,Go node full suite with the Nexus parity pass list reader (ADR-038 E3)
 2026-12-02_005958Z_gateway-go_1220d1a,2026-12-02T00:59:58Z,gateway-go,1220d1a,claude/project-thread-o4myjw,cloud container,pass,6,0,2,Go gateway full suite with the Nexus parity pass list (ADR-038 E3)
+2026-12-02_010720Z_node-go_f0550e1,2026-12-02T01:07:20Z,node-go,f0550e1,M1c (branch claude/project-thread-b9erpn),cloud container,pass,12,0,7,"Go node: join-file check, upstreams_file, full module tests (ADR-039 M1c)"
+2026-12-02_010831Z_volunteer_f0550e1,2026-12-02T01:08:31Z,volunteer,f0550e1,M1c (branch claude/project-thread-b9erpn),cloud container,pass,91,0,0,"Volunteer setup --also-join, entrypoint upstream settings, options list (ADR-039 M1c)"
+2026-12-02_010902Z_volunteer_f0550e1,2026-12-02T01:09:02Z,volunteer,f0550e1,M1c (branch claude/project-thread-b9erpn),cloud container,pass,,,,Compose renders a setup.sh --also-join stack (ADR-039 M1c)
+2026-12-02_013904Z_local-ci_9f2d0ee,2026-12-02T01:39:04Z,local-ci,9f2d0ee,PR 654,user PC (Windows),fail,3,1,,PR 654 PC local-ci: 3 of 4 (gcc internal compiler error in untouched zstd C code)
+2026-12-02_021911Z_local-ci_9f2d0ee,2026-12-02T02:19:11Z,local-ci,9f2d0ee,PR 654,user PC (Windows),pass,1,0,,PR 654 PC local-ci: test-all re-run passes
 2026-12-02_033436Z_node-go_3452118,2026-12-02T03:34:36Z,node-go,3452118,claude/project-thread-o4myjw,cloud container,pass,12,0,7,Go node full suite after merging main (ADR-039 M1b) into the E3 branch
+2026-12-02_075632Z_node-go_b802deb,2026-12-02T07:56:32Z,node-go,b802deb,PR 656,cloud container,pass,12,0,7,"Go node: fixed upstreams_file and reselect tests, full module"
 2026-12-02_204138Z_gateway_38466eb,2026-12-02T20:41:38Z,gateway,38466eb,,user PC (Windows),pass,5,0,0,"Go gateway full internal unit test suite (Windows pc, 2026-12-02)"
 2026-12-02_204606Z_node-go_38466eb,2026-12-02T20:46:06Z,node-go,38466eb,,user PC (Windows),fail,0,16,0,"Go node full internal unit test suite (Windows pc, 2026-12-02)"
 2026-12-03_030051Z_site_38466eb,2026-12-03T03:00:51Z,site,38466eb,,user PC (Windows),pass,,,,P2P-AI site build and link/privacy check after Pass 3 M# reconciliation (2026-12-02)
@@ -1553,3 +1559,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_092240Z_nexus-tool-savings_960f50e,2026-12-03T09:22:40Z,nexus-tool-savings,960f50e,,user PC (Windows),pass,,,,nexus-tool-savings
 2026-12-03_092509Z_site_960f50e,2026-12-03T09:25:09Z,site,960f50e,,user PC (Windows),pass,,,,site
 2026-12-03_222809Z_docs_ddb6783,2026-12-03T22:28:09Z,docs,ddb6783,arena/ba6119b1-p2p-ai,cloud container,pass,27,0,0,capacity_model.py unit tests and calculations.md currency (Pass 5 brainstorm)
+2026-12-05_120648Z_node-go_1b65b52,2026-12-05T12:06:48Z,node-go,1b65b52,PR 656 after merging main,cloud container,pass,91,0,0,"PR 656 merged with main: Go node module, volunteer setup and entrypoint tests"
+2026-12-05_135150Z_web_8c27026,2026-12-05T13:51:50Z,web,8c27026,PR 656,cloud container,pass,,,,Web typecheck + lint after licence-panel apostrophe fix
+2026-12-05_135206Z_local-ci_8c27026,2026-12-05T13:52:06Z,local-ci,8c27026,PR 656,user PC (Windows),fail,,,,PC local-ci test-all on PR 656 head 8c270260
+2026-12-05_135402Z_desktop_52e0b53,2026-12-05T13:54:02Z,desktop,52e0b53,PR 656,cloud container,pass,,,,Tauri shell cargo fmt check after reformatting main.rs import

@@ -497,8 +497,11 @@ class GitHub:
 
     def _api(self, args: list[str]) -> Any:
         kwargs: dict[str, Any] = {"creationflags": CREATE_NO_WINDOW} if IS_WINDOWS else {}
-        res = subprocess.run([self.gh, "api", *args], capture_output=True, text=True, timeout=120,
-                             shell=False, check=False, **kwargs)
+        # SECURITY / reliability: gh prints UTF-8; decode it as UTF-8, not the Windows code page (cp1252), which
+        # cannot decode bytes such as the en dash in a PR title and crashed every pass (2026-12-04). Undecodable bytes
+        # become U+FFFD instead of an exception, so one odd title never stops the checks (CWE-703, fail safe).
+        res = subprocess.run([self.gh, "api", *args], capture_output=True, text=True, encoding="utf-8",
+                             errors="replace", timeout=120, shell=False, check=False, **kwargs)
         if res.returncode != 0:
             raise RuntimeError(f"gh api {args[0] if args else ''} failed: {safe_log_text(res.stderr, 200)}")
         return json.loads(res.stdout) if res.stdout.strip() else None
@@ -664,8 +667,10 @@ class Runner:
             base += ["-c", "credential.helper=", "-c", f"credential.helper=!\"{self.gh.gh}\" auth git-credential"]
         kwargs: dict[str, Any] = {"creationflags": CREATE_NO_WINDOW} if IS_WINDOWS else {}
         env = child_env({"GIT_TERMINAL_PROMPT": "0"}, [])
+        # git prints UTF-8 (file names, commit subjects): decode it as such on Windows too (see GitHub._api).
         return subprocess.run(base + args, cwd=str(cwd) if cwd else None, capture_output=True, text=True,
-                              timeout=timeout, shell=False, check=False, env=env, **kwargs)
+                              encoding="utf-8", errors="replace", timeout=timeout, shell=False, check=False,
+                              env=env, **kwargs)
 
     def prepare_worktree(self, target: Target) -> Path:
         """Fetch target.ref into the repo's bare mirror and reset the repo's worktree to target.sha.

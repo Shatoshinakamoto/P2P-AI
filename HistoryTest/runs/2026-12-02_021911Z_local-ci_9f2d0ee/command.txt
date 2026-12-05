@@ -1,0 +1,1 @@
+python scripts\local_ci.py once --repo Shatoshinakamoto/P2P-AI --check test-all --sha 9f2d0eeafbc21c560fcd04d7c1cc99e35dccef58 --force

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3942cbf4b8057f998db7d78f9843e9c39b17fc1d53873cf77d9551dc61cde34d",
+   "size": 1531
+  },
+  "command.txt": {
+   "sha256": "b0a2b99759bcd655bac13f16576618530f987d48a922e9cf6b67a9cb0d5380d3",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "4a0f1312a295660eb81085c1fcc0e85975822963c49f882e00ecb678f610321b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "b2af9eee99253bc1bc3b3edcb15baeeb6d8413b0d59b8392e7facb1d9a01f2a1",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7773c0baaa5c88c92997146942d073e8adf4058d6f9517cda538d0fd57dfeb5d",
+  "run_id": "2026-12-05_135206Z_local-ci_8c27026"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR 656",
+  "collected_utc": "",
+  "commit": "52e0b53107a45414abd8a222a8954f6564e497a4",
+  "count_unit": "",
+  "date_utc": "2026-12-05T13:54:02Z",
+  "dirty": true,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_135402Z_desktop_52e0b53",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri shell cargo fmt check after reformatting main.rs import",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

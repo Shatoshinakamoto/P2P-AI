@@ -1,0 +1,5 @@
+  go     129 passed, 0 failed, 0 skipped
+1029 passed, 56 skipped in 193.33s (0:03:13)
+==> Runtime C++
+100% tests passed out of 13
+All component tests passed.

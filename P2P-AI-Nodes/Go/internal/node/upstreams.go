@@ -25,7 +25,10 @@
 package node
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -199,6 +202,48 @@ func validateUpstreams(c *Config) error {
 			return cfgErr("upstreams[%d].mode invalid", i)
 		}
 	}
+	return nil
+}
+
+// maxUpstreamsFileBytes bounds upstreams_file (eight entries with pins fit in a few KB; CWE-400).
+const maxUpstreamsFileBytes = 64 << 10
+
+// loadUpstreamsFile reads upstreams_file (when set) into c.Upstreams and validates the result like an inline list.
+//
+// SECURITY: size-capped (CWE-400); one JSON array of entries with no unknown field and nothing after it, so a
+// mistyped key is an error rather than silently ignored (CWE-20); not together with an inline `upstreams` (CWE-636);
+// the result passes validateUpstreams again (fail closed).
+func loadUpstreamsFile(c *Config, baseDir string) error {
+	if c.UpstreamsFile == "" {
+		return nil
+	}
+	if len(c.Upstreams) > 0 {
+		return cfgErr("set either upstreams or upstreams_file, not both")
+	}
+	path := c.UpstreamsFile
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(baseDir, path)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return cfgErr("cannot read upstreams_file")
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxUpstreamsFileBytes+1))
+	if err != nil || len(data) > maxUpstreamsFileBytes {
+		return cfgErr("upstreams_file must be at most 64 KiB")
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	var list []UpstreamConfig
+	if err := dec.Decode(&list); err != nil || dec.More() {
+		return cfgErr("upstreams_file must be one JSON array of upstreams")
+	}
+	c.Upstreams = list
+	if err := validateUpstreams(c); err != nil {
+		return err
+	}
+	resolveUpstreamPaths(c, filepath.Dir(path))
 	return nil
 }
 

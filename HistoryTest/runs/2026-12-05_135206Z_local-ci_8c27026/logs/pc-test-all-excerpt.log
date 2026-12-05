@@ -1,0 +1,11 @@
+(excerpt, last lines of local-ci test-all.log for PR 656 head 8c270260 on the Windows PC, 2026-12-05 13:31Z)
+100% tests passed out of 13   (P2P-AI-Distributed C++)
+==> Web
+8 vulnerabilities (7 moderate, 1 critical)   (npm install summary)
+> p2p-ai-web@0.1.0 typecheck  -> ok
+> p2p-ai-web@0.1.0 lint
+P2P-AI-Web\TypeScript\src\components\licence-panel.tsx
+  131:82  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+1 problem (1 error, 0 warnings)
+FAILED: Web
+exit 1

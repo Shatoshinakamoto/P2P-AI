@@ -1,0 +1,11 @@
+id: 2026-12-02_010902Z_volunteer_f0550e1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.4
+commit: f0550e1bd165dc3a70579fc4826c9e3be77cb503
+machine: cloud

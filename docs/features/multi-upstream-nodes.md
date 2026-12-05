@@ -1,6 +1,6 @@
 # Go node serving several gateways or Dev-Orchestrators
 
-ADR-039 phases M1a (scheduler, built 2026-12-01) and M1b (one session per upstream, built 2026-12-02). Plan: [multi-upstream-dev-orchestrators-plan.md](multi-upstream-dev-orchestrators-plan.md).
+ADR-039 phases M1a (scheduler, built 2026-12-01), M1b (one session per upstream, built 2026-12-02) and M1c (volunteer setup, join files, built 2026-12-02; EXPERIMENTAL). Plan: [multi-upstream-dev-orchestrators-plan.md](multi-upstream-dev-orchestrators-plan.md).
 Spec: `P2P-AI-Nodes/spec/NODE-SPEC.md` sections 7 and 10.
 
 ## 1. Overview
@@ -16,7 +16,9 @@ mode and work folder.
 - **parallel**: upstreams share the slots fairly by weight.
 
 With no `upstreams` the queue is off and the node behaves exactly as before (admit, or refuse with
-`resource_exhausted`). M1c adds the setup flags (`--also-join`, `--upstream-mode`, `--help-dev-orchestrators`).
+`resource_exhausted`). M1c adds the volunteer setup flags (`--also-join`, `--upstream-mode`,
+`--help-dev-orchestrators`), the `upstreams_file` key and `p2pnode --join-check`, so a container node can serve more
+gateways from their join files.
 
 ## 2. How it works
 
@@ -74,9 +76,15 @@ flowchart LR
 | Upstreams link the node across networks | Separate node key per upstream by default (`separate_node_keys`) | CWE-359 |
 | A stranger's Dev-Orchestrator gets the node | Dev-Orchestrator entries refused unless `help_dev_orchestrators` is `ask` or `auto` | NIST AC-6, CWE-636 |
 | One gateway listed twice to get two shares | Same gateway id or URL twice is a config error | CWE-770 |
+| A hostile join file injects setup lines or values | `p2pnode --join-check` parses it strictly (64 KiB, unknown fields refused, fixed shapes) in a container with no network, no capabilities and a read-only root, the file on stdin; setup re-checks every printed value with its own patterns and refuses an unexpected line | CWE-20, CWE-93, NIST SC-7 |
+| A join file's token leaks | printed once on stdout for setup, written only to `secrets/upstream_token_N`; never in an error, `.env`, `upstreams.json` or the log | CWE-522, CWE-532 |
+| The relay becomes an open way out | `P2P_RELAY_TARGETS` lists exactly the main gateway and the extra ones (at most 8); loopback, link-local, NAT names and (without `--gateway-on-lan`) private addresses refused | CWE-918, NIST SC-7, AC-4 |
+| A join file carries a key instead of a CA | the CA must be exactly one PEM certificate, checked by the node and again by setup | NIST SC-12 |
 | Weak transport to an extra upstream | Same TLS and pin checks as the main gateway; a relay only with https | CWE-295, CWE-319 |
 
-New files written: one node key per extra upstream (same handling as the main key). No new dependencies.
+New files written: one node key per extra upstream (same handling as the main key); with `setup.sh --also-join`,
+`gateway/upstreams.json`, `gateway/upstream-upN-ca.pem` and `secrets/upstream_token_1`..`7`
+([configuration/volunteer-compose.md](../configuration/volunteer-compose.md)). No new dependencies.
 
 ## 4. How to use it
 
@@ -145,6 +153,31 @@ To serve a second gateway (M1b), add it to `upstreams`:
 | `help_dev_orchestrators` | string | `off` | `off`, `ask`, `auto` | Owner opt-in for Dev-Orchestrator entries | `off` refuses them (NIST AC-6) |
 | `separate_node_keys` | bool | `true` | `true`, `false` | Own node key per extra upstream | `true` keeps upstreams from linking the node |
 
+### With the volunteer setup (M1c)
+
+The gateway operator gives you a join file (`p2p-join/1`, the same file the desktop app reads). For a node that already
+serves one remote gateway:
+
+```sh
+cd deploy/volunteer
+./setup.sh --role node --gateway-url https://gw.example.org:8090 --gateway-id gw1 --pubkey-file gw.pub \
+    --token-file gw.token --also-join gw2.p2p-join
+# One more gateway found in a discovery directory (open join, no token), sharing the slots in parallel:
+./setup.sh --force --role node --join auto --directories https://dir.example.org \
+    --also-join auto --upstream-mode parallel
+```
+
+Setup checks each file with `p2pnode --join-check`, writes `gateway/upstreams.json` (names `up2` to `up8`), the
+tokens into `secrets/upstream_token_N`, adds `compose.upstreams.yml` and extends the relay's list. In node.json terms,
+`upstreams_file` replaces the inline list:
+
+| Key | Type | Default | Allowed | Meaning | Security note |
+|---|---|---|---|---|---|
+| `upstreams_file` | path | none | relative to `node.json`'s folder, or absolute; not with `upstreams` | A JSON file holding the `upstreams` array | At most 64 KiB, one array, unknown keys refused (CWE-20); holds no secret |
+
+`p2pnode --join-check < FILE` prints the checked values as `key=value` lines (exit 0) or the refused field's name
+(exit 2). It reads no config and opens no connection.
+
 ## 5. Dependencies
 
 None added (Go standard library `sync`, `time`). CVE check: not applicable for new code; `govulncheck ./...` covers the
@@ -159,7 +192,12 @@ module.
 - The status page and activity list on the loopback status server cover all sessions together, without naming the
   upstream of each entry.
 - With `discovery: auto` the picked main gateway is not checked against `upstreams`; list a gateway only once.
-- Container nodes' relay is still locked to one gateway; the exact list for several upstreams comes with M1c.
+- Setup supports `--also-join` for role `node` only; a `both` computer (own gateway plus node) cannot serve another
+  gateway yet. The desktop app has no Upstreams list yet: use `setup.sh` (the options appear in its generated list).
+- Gateways behind NAT (reach names, relays) cannot be extra upstreams, and a main gateway behind NAT cannot be
+  combined with extra ones, because the relay serves at most one relayed gateway.
+- Join files expire after at most 30 days, but the token stays in `secrets/` until setup runs again; ask an operator
+  to revoke a token you no longer use.
 
 ## 7. Troubleshooting
 
@@ -172,6 +210,9 @@ module.
 | `upstreams[N]: a dev-orchestrator needs help_dev_orchestrators ask or auto` | Set `help_dev_orchestrators` to say you want to help your own Dev-Orchestrator |
 | `upstreams[N]: the same gateway is listed twice` | The id or URL equals the main gateway's or another entry's |
 | A standby `load_model` fails `resource_exhausted` "main upstream busy" | main-first model-load guard; it works once main is idle |
+| `setup: --also-join: a join file was refused` | The line above names the field (expired, wrong format, bad URL ...); ask the operator for a new file |
+| `--also-join: gateway X is listed twice (or is the main gateway)` | That gateway is already served; drop the duplicate |
+| `--also-join: gateway X has a private address` | Add `--gateway-on-lan` if it really is on your LAN |
 | `upstream gw2: ...` at start | That upstream's key, token or TLS settings are wrong; the node does not start (fail closed) |
 
 ## 8. Test evidence
@@ -181,4 +222,8 @@ module.
 - Cloud runs: `HistoryTest/runs/2026-12-02_000001Z_node-go_4a9ddce` (33 pass), `HistoryTest/runs/2026-12-02_000005Z_node-go_4a9ddce` (12 packages pass).
 - PC: `HistoryTest/runs/2026-12-02_000904Z_local-ci_0ffec26` (3/4; go vet toolchain panic in the untouched gateway package) and re-run `HistoryTest/runs/2026-12-02_001430Z_local-ci_0ffec26` (test-all pass), so all 4 PC checks pass.
 - M1b cloud: `HistoryTest/runs/2026-12-02_005232Z_node-go_75c3a9e` (63 pass: M1b and scheduler tests, race, x3) and
-  `HistoryTest/runs/2026-12-02_005234Z_node-go_75c3a9e` (12 packages pass, vet clean). M1b PC run: linked in its PR.
+  `HistoryTest/runs/2026-12-02_005234Z_node-go_75c3a9e` (12 packages pass, vet clean). M1b PC: `HistoryTest/runs/2026-12-02_013904Z_local-ci_9f2d0ee` (3/4; gcc internal compiler error in untouched zstd C code) and re-run `HistoryTest/runs/2026-12-02_021911Z_local-ci_9f2d0ee` (test-all pass), so all 4 PC checks pass.
+- M1c cloud: `HistoryTest/runs/2026-12-02_010720Z_node-go_f0550e1` (12 Go packages pass with `-race`, vet clean),
+  `HistoryTest/runs/2026-12-02_010831Z_volunteer_f0550e1` (91 setup and entrypoint tests pass, options and bundle
+  lists current) and `HistoryTest/runs/2026-12-02_010902Z_volunteer_f0550e1` (`docker compose config` of a generated
+  stack). M1c PC run: linked in its PR.
