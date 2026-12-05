@@ -1,7 +1,7 @@
 ## 2026-12-05 - Agent runs stick to their home shard (NR-6, part 1)
 
 ### Added
-- `run_route.go`: with `GATEWAY_AUTO_CLUSTERS` on, an agent run's first model call fixes a home shard and later calls put that shard's nodes first inside each tier (ordering only; nothing dropped), so prefix caches and workspace copies stay warm. State is bounded and dropped when the run ends. Plan gains NR-15 (route on measured fit cards, from the runtime-methods work).
+- `run_route.go`: with `GATEWAY_AUTO_CLUSTERS` on, an agent run's first model call fixes a home shard and later calls put that shard's nodes first inside each tier (ordering only; nothing dropped), so prefix caches and workspace copies stay warm. State is bounded and dropped when the run ends. Plan gains NR-15 (route on measured fit cards, from the runtime-methods work). Test evidence: `HistoryTest/runs/2026-12-05_144010Z_gateway_5086c2c` (go vet + full suite, pass).
 
 <<<<<<< HEAD
 ## 2026-12-05 - Until-solved and ladder routing on agent runs (NR-5)

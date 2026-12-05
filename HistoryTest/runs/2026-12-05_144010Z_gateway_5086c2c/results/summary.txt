@@ -1,0 +1,11 @@
+id: 2026-12-05_144010Z_gateway_5086c2c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 2
+count_unit: packages
+exit_code: 0
+duration_s: 148.4
+commit: 5086c2cc6712d52a0a3716a42335f7ddfcd95a0c
+machine: cloud
