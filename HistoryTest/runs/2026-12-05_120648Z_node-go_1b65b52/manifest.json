@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bdee50e949ca039afd4a1418f511543a9d329f7266116428ad7ab438fb0cbb2f",
+   "size": 1793
+  },
+  "command.txt": {
+   "sha256": "977396088eaaedaea5c71f003dfbc63958f889cb8333e1dafae0f21d4b449fee",
+   "size": 414
+  },
+  "environment.md": {
+   "sha256": "89b05a04f0363bed5d8e6fb0e72ef67257aaa7dc7b62340232bcf2143381cf5c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "88187443fa0d5b0570eb2b5ecbcba8f011eac2aa3c8d6c26cb980b9f1c00caf6",
+   "size": 8001
+  },
+  "results/summary.txt": {
+   "sha256": "29093240aa249de3f169bf7855cdf85782012246448452745cdbc6be9f359d6c",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "02a7639f9502809bd3005159a7a12a6030a8701dc703b5d0e855645d12d50714",
+  "run_id": "2026-12-03_222809Z_docs_ddb6783"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "PR 656 after merging main",
+  "collected_utc": "",
+  "commit": "1b65b523e129986993a1b904c734835ff2f3fa79",
+  "count_unit": "tests",
+  "date_utc": "2026-12-05T12:06:48Z",
+  "dirty": false,
+  "duration_s": 115.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_120648Z_node-go_1b65b52",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 91,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 656 merged with main: Go node module, volunteer setup and entrypoint tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

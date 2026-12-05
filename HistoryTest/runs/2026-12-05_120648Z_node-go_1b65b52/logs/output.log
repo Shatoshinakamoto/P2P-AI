@@ -1,0 +1,113 @@
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/builtin	1.082s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pcompose	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	1.020s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	11.175s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	1.045s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pshard	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psplit	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	1.120s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	1.811s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	57.171s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	24.922s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	19.597s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/shard	17.598s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/splitlocal	1.108s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	6.255s
+== test_volunteer_upstreams
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 18.426s
+
+OK
+== test_node_entrypoint
+test_go_node_gets_compose_socket (__main__.ComposeSocket.test_go_node_gets_compose_socket) ... ok
+test_off_by_default_and_refused_elsewhere (__main__.ComposeSocket.test_off_by_default_and_refused_elsewhere) ... ok
+test_go_node_gets_the_engine_keys (__main__.ModelEngine.test_go_node_gets_the_engine_keys) ... ok
+test_refused_values_and_other_languages (__main__.ModelEngine.test_refused_values_and_other_languages) ... ok
+test_unset_writes_nothing (__main__.ModelEngine.test_unset_writes_nothing) ... ok
+test_go_node_roles (__main__.NodeRole.test_go_node_roles) ... ok
+test_refused_values_and_other_languages (__main__.NodeRole.test_refused_values_and_other_languages) ... ok
+test_tools_node_needs_no_ollama_or_models (__main__.NodeRole.test_tools_node_needs_no_ollama_or_models) ... ok
+test_open_join_accepts_an_empty_token_file_only (__main__.OpenJoinAndPinOnly.test_open_join_accepts_an_empty_token_file_only) ... ok
+test_open_join_refuses_a_token (__main__.OpenJoinAndPinOnly.test_open_join_refuses_a_token) ... ok
+test_open_join_writes_no_token_file (__main__.OpenJoinAndPinOnly.test_open_join_writes_no_token_file) ... ok
+test_pin_without_pin_only_is_unchanged (__main__.OpenJoinAndPinOnly.test_pin_without_pin_only_is_unchanged) ... ok
+test_refused_values (__main__.OpenJoinAndPinOnly.test_refused_values) ... ok
+test_without_open_join_a_token_is_still_required (__main__.OpenJoinAndPinOnly.test_without_open_join_a_token_is_still_required) ... ok
+test_ca_and_backup_pins (__main__.RustNodeTakesTheTlsBlock.test_ca_and_backup_pins) ... ok
+test_bad_values_exit_2_before_any_config_is_written (__main__.SelfTrainingSwitch.test_bad_values_exit_2_before_any_config_is_written) ... ok
+test_compose_passes_empty_sub_settings (__main__.SelfTrainingSwitch.test_compose_passes_empty_sub_settings) ... ok
+test_config_stays_valid_json_with_every_optional_line (__main__.SelfTrainingSwitch.test_config_stays_valid_json_with_every_optional_line) ... ok
+test_every_setting (__main__.SelfTrainingSwitch.test_every_setting) ... ok
+test_limits_are_accepted_and_agree_with_the_node (__main__.SelfTrainingSwitch.test_limits_are_accepted_and_agree_with_the_node) ... ok
+test_off_by_default_writes_no_block (__main__.SelfTrainingSwitch.test_off_by_default_writes_no_block) ... ok
+test_on_writes_eval_only_and_keeps_node_defaults (__main__.SelfTrainingSwitch.test_on_writes_eval_only_and_keeps_node_defaults) ... ok
+test_sub_setting_without_the_switch_is_refused (__main__.SelfTrainingSwitch.test_sub_setting_without_the_switch_is_refused) ... ok
+test_bad_value_refused (__main__.ServeMasterSwitch.test_bad_value_refused) ... ok
+test_default_and_values (__main__.ServeMasterSwitch.test_default_and_values) ... ok
+test_go_node_values (__main__.ServePublicNetwork.test_go_node_values) ... ok
+test_refused_values_and_other_languages (__main__.ServePublicNetwork.test_refused_values_and_other_languages) ... ok
+test_bad_lists_are_refused_before_any_config_is_written (__main__.TlsPins.test_bad_lists_are_refused_before_any_config_is_written) ... ok
+test_one_and_several_pins_are_written (__main__.TlsPins.test_one_and_several_pins_are_written) ... ok
+test_go_node_gets_the_keys (__main__.Upstreams.test_go_node_gets_the_keys) ... ok
+test_refused_values_and_other_languages (__main__.Upstreams.test_refused_values_and_other_languages) ... ok
+test_unset_writes_nothing (__main__.Upstreams.test_unset_writes_nothing) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 6.444s
+
+OK
+== test_volunteer_join
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 2.005s
+
+OK
+== test_volunteer_roles
+test_accounts_off_by_default (__main__.Roles.test_accounts_off_by_default) ... ok
+test_accounts_overlay_and_key (__main__.Roles.test_accounts_overlay_and_key) ... ok
+test_accounts_refusals (__main__.Roles.test_accounts_refusals) ... ok
+test_both_is_default (__main__.Roles.test_both_is_default) ... ok
+test_fetch_toolkits_refuses_bad_lists (__main__.Roles.test_fetch_toolkits_refuses_bad_lists)
+fetch-toolkits.sh: allow-listed names only, each once, and only names in the lock (CWE-20). ... ok
+test_gateway_accepts_linux_off (__main__.Roles.test_gateway_accepts_linux_off) ... ok
+test_gateway_needs_public_host (__main__.Roles.test_gateway_needs_public_host) ... ok
+test_gateway_only (__main__.Roles.test_gateway_only) ... ok
+test_gateway_only_dev_tools (__main__.Roles.test_gateway_only_dev_tools) ... ok
+test_gateway_refuses_node_options (__main__.Roles.test_gateway_refuses_node_options) ... ok
+test_gateway_url_needs_role_node (__main__.Roles.test_gateway_url_needs_role_node) ... ok
+test_nexus_bad_kept_token_is_replaced (__main__.Roles.test_nexus_bad_kept_token_is_replaced) ... ok
+test_nexus_off_by_default (__main__.Roles.test_nexus_off_by_default) ... ok
+test_nexus_overlay_token_and_ref (__main__.Roles.test_nexus_overlay_token_and_ref) ... ok
+test_nexus_refusals (__main__.Roles.test_nexus_refusals) ... ok
+test_node_is_default_with_gateway_url (__main__.Roles.test_node_is_default_with_gateway_url) ... ok
+test_node_needs_gateway_url (__main__.Roles.test_node_needs_gateway_url) ... ok
+test_toolkits_lock_shape (__main__.Roles.test_toolkits_lock_shape)
+Every lock line: a known name, a file name, 64 hex and an https URL whose last part is the file. ... ok
+test_tracing_off_by_default (__main__.Roles.test_tracing_off_by_default) ... ok
+test_tracing_overlay (__main__.Roles.test_tracing_overlay) ... ok
+test_tracing_refused_for_role_node (__main__.Roles.test_tracing_refused_for_role_node) ... ok
+test_universal_off_by_default (__main__.Roles.test_universal_off_by_default) ... ok
+test_universal_overlay (__main__.Roles.test_universal_overlay) ... ok
+test_unknown_role (__main__.Roles.test_unknown_role) ... ok
+test_website_off_by_default (__main__.Roles.test_website_off_by_default) ... ok
+test_website_overlay_and_secrets (__main__.Roles.test_website_overlay_and_secrets) ... ok
+test_website_refusals (__main__.Roles.test_website_refusals) ... ok
+test_windows_toolkits_need_windows (__main__.Roles.test_windows_toolkits_need_windows) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 4.410s
+
+OK
+== test_volunteer_gateway_sandbox
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.117s
+
+OK
+64 options checked, 0 problem(s)
+setup_bundle: list is current
