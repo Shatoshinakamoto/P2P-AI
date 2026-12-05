@@ -1,0 +1,18 @@
+== dockerfile pins
+check-dockerfile-pins: 40 Dockerfile(s), 0 violation(s); APT snapshot(s): 20261109T000000Z
+== workflow yaml
+ci-cd.yml parses
+== hash-locked install node-punch.txt
+
+aioquic 1.9.2
+== numpy 2.5.5 hash-locked download
+
+numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+== QUIC tests
+..........                                                               [100%]
+10 passed in 0.13s
+== pip-audit
+deploy/requirements/node-punch.txt
+No known vulnerabilities found
+deploy/requirements/sandbox-dev-data.txt
+No known vulnerabilities found

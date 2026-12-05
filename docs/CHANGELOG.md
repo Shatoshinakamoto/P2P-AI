@@ -1,4 +1,17 @@
-<<<<<<< HEAD
+## 2026-12-05 - Dependabot updates merged (PRs 650, 651, 652)
+
+### Changed
+- CI actions: `actions/setup-go` 7.0.0 to 7.1.0 and `anchore/sbom-action` 0.24.3 to 0.24.4, still pinned by commit sha (PR 650).
+- Base images: digests refreshed across 37 Dockerfiles, Ollama 0.40.16 to 0.40.19, all still pinned by digest (PR 651).
+- Python locks: `aioquic` 1.8.0 to 1.9.2 (`deploy/requirements/node-punch.*`) and `numpy` 2.5.4 to 2.5.5
+  (`deploy/requirements/sandbox-dev-data.*`), hash-pinned (PR 652). `P2P-AI-Nodes/Python/requirements-punch.txt` still
+  pins `aioquic==1.8.0`; align it in a follow-up.
+- Checked before merging: Dockerfile pin check, hash-locked installs, QUIC tests 10/10 and pip-audit (no known
+  vulnerabilities). Run: `HistoryTest/runs/2026-12-05_185231Z_deps-bump_3c8a238`. Docker image builds were not run.
+
+### Fixed
+- Leftover merge-conflict markers removed from the top of this changelog (from merge `da2aa405`); both sides kept.
+
 ## 2026-12-05 - Private master gateway zip removed from the public repo (AUD-P2P-06)
 
 ### Removed
@@ -35,7 +48,6 @@
 ### Fixed
 - `defaultFabric()` had `SizeMixed: 0`, so a config built in code with automatic clusters on failed validation; it is
   now 8 (equal to the NEXUS size, as when read from the environment).
-=======
 ## 2026-12-05 - Directory limiter LRU eviction (AUD-P2P-12)
 
 ### Fixed
@@ -52,7 +64,6 @@
   the repository, document and ids that own it, with today's status.
 - **`scripts/universal_roadmap_inventory.py`** (standard library only, `--check` mode) and its tests
   `scripts/test_universal_roadmap_inventory.py`; command page `docs/commands/universal-roadmap-inventory.md`.
->>>>>>> debe9aaf3ebf0247628c4bff360d03d42d69f792
 
 ## 2026-12-05 - Agent runs stick to their home shard (NR-6, part 1)
 
