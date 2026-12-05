@@ -5,7 +5,7 @@
 - **Affected:** new `run_route.go`; hooks in `agent_runs_api.go`, `agent_runs_exec.go`.
 - **What changed:** run-start headers are allow-listed and parsed once (400 on anything else); the route only reorders the node list that trust, licence and origin filters produced (never narrows below it, never widens it); the ladder rung moves only on the gateway-validated boolean `is_error` of test tool results, never on model or node text; per-run state is capped (4,096 runs) and pruned at run end or after 48 h; events carry a configured tier name and a fixed direction word.
 - **Why it is secure now:** NIST AC-4 (no route crosses trust or licence boundaries), CWE-345/CWE-117/CWE-532 (no untrusted text drives or reaches logs), CWE-770 (bounded state).
-- **Verification:** full gateway suite and the new tests (`TestParseRunRoute`, `TestOrderByRungNeverDrops`, `TestUntilSolvedClimbsAndBounces`); run archived, linked from the CHANGELOG entry of the same date.
+- **Verification:** full gateway suite and the new tests (`TestParseRunRoute`, `TestOrderByRungNeverDrops`, `TestUntilSolvedClimbsAndBounces`); archived runs `HistoryTest/runs/2026-12-05_143207Z_gateway_f9408e9` (fail, fixed) and `HistoryTest/runs/2026-12-05_143453Z_gateway_3f67e96` (pass).
 
 ## 2026-12-05 — Sync fabric building blocks (signed, replay-checked CRDT exchange)
 - **Type:** hardening (new library, not yet reachable from the network)

@@ -4,6 +4,7 @@
 - **`P2P-AI-Gateways/Go/internal/gateway/run_route.go`**: with `GATEWAY_ENGINE_ROUTING=auto`, a run-start request may carry `X-P2P-Engine-Policy` and `X-P2P-Route`; besides climb-up/down/custom, runs accept `until-solved[:tiers]` (climb one tier after 2 failing `run_tests`/`test_matrix` results in a row) and `ladder-bounce[:tiers]` (also climb down after a pass). The rung only reorders nodes (current tier first, every other node kept as failover). Each move is a `route.climbed` run event.
 
 ### Changed
+- Test evidence: `HistoryTest/runs/2026-12-05_143207Z_gateway_f9408e9` (**fail**: `route.climbed` was missing from `agentEventTypes`, fixed in the next commit) and `HistoryTest/runs/2026-12-05_143453Z_gateway_3f67e96` (go vet + full suite, pass).
 - `agent_runs_api.go` (parse the headers at start; 400 on a bad value), `agent_runs_exec.go` (run id on the model-call context, reorder before the call, rung update after a test result, route state dropped when the run ends).
 
 ### Fixed
