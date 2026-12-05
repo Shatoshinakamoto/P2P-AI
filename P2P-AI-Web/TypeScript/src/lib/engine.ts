@@ -26,6 +26,9 @@ export type RunInput = {
   toolChoice?: "auto" | "none" | "required" | { name: string };
   temperature?: number;
   maxTokens?: number;
+  // The project's licence block (LIC-9). Sent to the gateway, which enforces it fail-closed; the built-in
+  // engine has no licence data for its models and does not apply it (docs/features/licence-routing.md).
+  licence?: import("./licence").LicenceBlock;
   signal?: AbortSignal;
   // Authenticated web user the run is for (completion.ts). Gateway mode uses it to pick the user's own
   // gateway key (gateway-credentials.ts). Never taken from request bodies.

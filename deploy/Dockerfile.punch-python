@@ -6,7 +6,7 @@
 # only the hash-pinned lock is installed, wheels only, so a changed file, an unlisted dependency or a source build
 # fails the build (CWE-494, CWE-1357); runs as a non-root UID that can read the test relay CA (10008, as the Go
 # agent); no secrets baked in. Compose adds read-only root, no capabilities and no new privileges.
-FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 COPY deploy/requirements/node-punch.txt /tmp/requirements.txt

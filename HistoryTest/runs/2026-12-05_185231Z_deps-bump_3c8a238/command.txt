@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/mscripts/verify_deps.sh /tmp/tmp.FN4qP85yPs/v

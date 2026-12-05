@@ -11,7 +11,7 @@ ARG APT_SNAPSHOT=20261109T000000Z
 FROM scratch AS apt-installer
 COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
 
-FROM docker.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 AS build
+FROM docker.io/library/node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS build
 WORKDIR /src
 COPY P2P-AI-Nodes/TypeScript/package*.json ./
 RUN npm ci
@@ -22,7 +22,7 @@ RUN npm run build
 # Debian 12's zlib1g carries CVE-2023-45853 (CRITICAL, will_not_fix) and util-linux and gzip findings
 # that Debian 13 has fixed. The service is pure JavaScript (tsc output, no native modules), so only the
 # OS layer changes.
-FROM docker.io/library/node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64
+FROM docker.io/library/node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6
 ARG APT_SNAPSHOT
 # SECURITY: no packages are added; the script only upgrades the base image's own packages (apt,
 # zlib, ...) to the APT_SNAPSHOT date, so their security fixes up to that date are in the image

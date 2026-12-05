@@ -88,8 +88,12 @@ func TestAutopilotTextHelpers(t *testing.T) {
 	if tailUTF8("short", 100) != "short" {
 		t.Fatal("short text must stay whole")
 	}
-	if got := cleanLog("ok\x1b[31m red\x00‮\n\tend"); got != "ok[31m red\n\tend" {
+	if got := cleanLog("ok\x1b[31m red\x00\u202e\n\tend"); got != "ok[31m red\n\tend" {
 		t.Fatalf("cleanLog = %q", got)
+	}
+	// Audit 2026-12-05 AUD-P2P-04: every bidi isolate/override and zero-width character goes, not only U+202E.
+	if got := cleanLog("a\u2066b\u2067c\u2068d\u2069e\u202af\u200bg\u200dh\ufeffi"); got != "abcdefghi" {
+		t.Fatalf("cleanLog bidi = %q", got)
 	}
 	a := []checkResult{{ID: "a", ExitCode: 1}, {ID: "b", Passed: true}}
 	b := []checkResult{{ID: "b", Passed: true}, {ID: "a", ExitCode: 1}}

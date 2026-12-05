@@ -1059,7 +1059,7 @@ Predictions are models, so confirmation runs are mandatory before any code relie
 
 ## ADR-041 — NEXUS Engine Classes in Adverts, Heavy/Light Engine Routing, Conversion Jobs and the Multi-OS Dev Profile (Proposed)
 
-* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/04-nexus-integration-and-engine-routing.md](brainstorm/04-nexus-integration-and-engine-routing.md). Builds on ADR-033 and ADR-038.
+* **Status:** Proposed 2026-12-03. **Partly built 2026-12-05 (opt-in, off by default):** item 1 (engine lanes in adverts, `engines` capability) and item 2 for chat requests (classifier as an in-tier reorder rather than a `wEngine` score term, so it can never cross tiers; client policies), see [restructure plan](restructure/NEXUS-NODES-RESTRUCTURE.md) NR-1..NR-3. Items 3-5 open. Design: [brainstorm/04-nexus-integration-and-engine-routing.md](brainstorm/04-nexus-integration-and-engine-routing.md). Builds on ADR-033 and ADR-038.
 
 ### Context
 
@@ -1085,7 +1085,7 @@ replayed trace before it becomes the default.
 
 ## ADR-042 — Automatic Gateway Clustering by Tier × Pool × Shard (Proposed)
 
-* **Status:** Proposed 2026-12-03. Nothing is built. Design: [brainstorm/05-auto-clustering.md](brainstorm/05-auto-clustering.md).
+* **Status:** Proposed 2026-12-03. **Built 2026-12-05 as opt-in (off by default):** shard placement, trust class in the key, cap, merge hysteresis, rebalance, admin status (`autocluster.go`, NR-4). The tier stays `Node.Cluster`; the shard is a separate label `Node.Shard`. Shard-aware routing is NR-6. Design: [brainstorm/05-auto-clustering.md](brainstorm/05-auto-clustering.md).
 
 ### Context
 

@@ -1,0 +1,50 @@
+# Gateway settings: engine routing and automatic clusters (`GATEWAY_ENGINE_ROUTING`, `GATEWAY_AUTO_CLUSTERS`, `GATEWAY_CLUSTER_*`)
+
+<!--
+  Purpose: every setting read by P2P-AI-Gateways/Go/internal/gateway/nexus_fabric_config.go.
+  Feature page: docs/features/engine-routing-and-auto-clusters.md.
+-->
+
+**Location and format.** Environment variables of the Go gateway (same mechanism as every other `GATEWAY_*`
+setting, see [gateway-settings-env.md](gateway-settings-env.md); `*_FILE` secret indirection is not needed, none of
+these is a secret). Read once at start-up; change them by restarting the gateway. An invalid value stops start-up
+(fail closed). With every setting at its default, behaviour is identical to gateways without this feature.
+
+| Name | Type | Default | Allowed | Required | Description | Security impact / recommended |
+|---|---|---|---|---|---|---|
+| `GATEWAY_ENGINE_ROUTING` | word | `off` | `off`, `auto` | no | `auto` turns on the heavy/light classifier and the `X-P2P-Engine-Policy` and `X-P2P-Route` request headers | Only reorders/narrows planned nodes (NIST AC-4). `off` until EV-1 trace tuning; then `auto` |
+| `GATEWAY_AUTO_CLUSTERS` | word | `off` | `off`, `engine`, `total` | no | `engine`: shards per pool (ollama, nexus, mixed, tools). `total`: one pool `any` | Trust class is always part of the key |
+| `GATEWAY_CLUSTER_SIZE_OLLAMA` | int | 8 | 1..256 | no | Shard size for the ollama pool (engine mode) | Smaller shards = smaller blast radius |
+| `GATEWAY_CLUSTER_SIZE_NEXUS` | int | 8 | 1..256 | no | Shard size for the nexus pool (engine mode) | — |
+| `GATEWAY_CLUSTER_SIZE_MIXED` | int | = NEXUS size | 1..256 | no | Shard size for dual-engine hosts (engine mode) | Host counted once (CWE-400) |
+| `GATEWAY_CLUSTER_SIZE_TOOLS` | int | 8 | 1..256 | no | Shard size for tool-only nodes (engine mode) | — |
+| `GATEWAY_CLUSTER_SIZE_TOTAL` | int | 8 | 1..256 | no | Shard size in total mode | — |
+| `GATEWAY_CLUSTER_MERGE_BELOW` | float | 0.5 | 0.1..0.9 | no | A shard under this fraction of its size merges after the wait below | Hysteresis against flapping (SC-5) |
+| `GATEWAY_CLUSTER_MERGE_AFTER` | seconds | 900 | 0..86400 | no | How long a shard must stay small before it merges | 0 only for tests |
+| `GATEWAY_CLUSTER_MAX_SHARDS` | int | 64 | 1..1024 | no | Shards per (tier, pool, trust class); beyond it new nodes stay unplaced (still routed by tier) | Bounds state (CWE-770) |
+| `GATEWAY_CLUSTER_REBALANCE_SEC` | seconds | 900 | 60..86400 | no | How often uneven shards are evened out (one idle move per pool) | Busy nodes never move |
+
+Size settings are validated only when `GATEWAY_AUTO_CLUSTERS` is not `off`.
+
+**Sizing hint** (brainstorm/05 section 6): `N = max(3, ceil(slots_needed / slots_per_node))`, with `slots_needed`
+from Erlang C on your measured request rate (`scripts/capacity_model.py`).
+
+**Request headers** (only read when `GATEWAY_ENGINE_ROUTING=auto`):
+
+| Header | Values | Effect |
+|---|---|---|
+| `X-P2P-Engine-Policy` | `auto`, `ollama`, `nexus`, `nexus-proxy`, `nexus-native`, `nexus-slice`, `mixed` | `auto` = classifier; `mixed` alternates engines inside a tier; others narrow to those lanes |
+| `X-P2P-Route` | `climb-up`, `climb-down`, `custom:STEP[,STEP...]` (≤ 8 steps, ≤ 256 bytes; STEP = `tier`, `tier/engine`, `*/engine`) | Orders (custom: narrows) the failover list over the tier ladder |
+| `X-P2P-Route` on `POST /v1/agent/runs` only | also `until-solved[:TIER,...]`, `ladder-bounce[:TIER,...]` (≤ 8 distinct configured tiers; default all tiers, smallest first) | The run's current rung tier goes first; 2 failing test results in a row climb one rung; `ladder-bounce` climbs down after a pass |
+
+**Annotated example** (safe placeholders, Compose `environment:` block):
+
+```yaml
+environment:
+  GATEWAY_ENGINE_ROUTING: "auto"        # classifier + client engine/route headers
+  GATEWAY_AUTO_CLUSTERS: "engine"       # shards per engine pool and trust class
+  GATEWAY_CLUSTER_SIZE_OLLAMA: "6"      # 6 Ollama volunteers per shard
+  GATEWAY_CLUSTER_SIZE_NEXUS: "4"       # 4 NEXUS volunteers per shard
+  GATEWAY_CLUSTER_MERGE_AFTER: "900"    # 15 minutes small before merging
+  GATEWAY_CLUSTER_MAX_SHARDS: "64"      # hard cap per pool/tier/trust class
+```

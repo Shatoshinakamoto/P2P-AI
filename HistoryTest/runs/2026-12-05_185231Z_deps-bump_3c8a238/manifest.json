@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "52db5f71671c1bec270b4b0abc12118c338486dc08fb14c16ecd384d045c2a9a",
+   "size": 1928
+  },
+  "command.txt": {
+   "sha256": "e760291da38333fc74e00b04cc632fc513393e97cc1d19007187e2ac1e35076e",
+   "size": 119
+  },
+  "environment.md": {
+   "sha256": "90c05dd815dbff10a6e568201402b71b2ce36209b7a39fd549d3462157d3148c",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "969d291ec75b5d6ec05f644eb2759869e1504acdf5db39b9d4330931e80accd1",
+   "size": 570
+  },
+  "projects/input/verify_deps.sh": {
+   "sha256": "e77bb84420733dde1b899e2521fbb4d2f26ddc563d8e6ef7e6f33e12a36af717",
+   "size": 1194
+  },
+  "results/summary.txt": {
+   "sha256": "7798e7878fa4e38723e64f3b89ea9b977bda5b63f002ec84d36e4e279203cac9",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5c5b742fad2fb5c69c6b5cd665a1a2ec5fd5a12261a818561cd054c2b01c4a6c",
+  "run_id": "2026-12-05_152441Z_security-scan_3a59857"
+ },
+ "run": {
+  "area": "deps-bump",
+  "branch_or_pr": "PR 650+651+652",
+  "collected_utc": "",
+  "commit": "3c8a2385a079eefcf9eba93e893cd336afc555cf",
+  "count_unit": "",
+  "date_utc": "2026-12-05T18:52:31Z",
+  "dirty": false,
+  "duration_s": 2.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_185231Z_deps-bump_3c8a238",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Merge ready open pull requests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dependabot PRs 650-652 merged onto main ab8b4063: pins, hashes, QUIC tests, pip-audit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

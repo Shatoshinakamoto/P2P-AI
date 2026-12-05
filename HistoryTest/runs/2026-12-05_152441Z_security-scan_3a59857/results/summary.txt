@@ -1,0 +1,11 @@
+id: 2026-12-05_152441Z_security-scan_3a59857
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 76.1
+commit: 3a59857aa2a27eca7433ade647d37026434c2ccf
+machine: cloud

@@ -37,14 +37,14 @@ ARG APT_SNAPSHOT=20261109T000000Z
 FROM scratch AS apt-installer
 COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
 
-FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+FROM docker.io/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS build
 WORKDIR /src
 COPY P2P-AI-Nodes/Go/ ./
 # CGO off: a static binary with no dependency on the runtime image's libc.
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
 
 # Node.js 22 with npm 11.21.2 (hash-checked; dev-core) and playwright-core 1.64.1 (hash-checked; dev-web).
-FROM docker.io/library/node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS node
+FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS node
 # SECURITY: npm replaced with a version whose bundled packages carry no fixable HIGH findings; the tarball must
 # match this SHA-256 (CWE-494). Same pin as Dockerfile.sandbox.dev-core-debian12.
 RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null; \
@@ -68,7 +68,7 @@ RUN set -eu; cd /opt/desktop-commander; \
     test -x node_modules/@vscode/ripgrep-linux-x64/bin/rg -o -x node_modules/@vscode/ripgrep-linux-arm64/bin/rg
 
 # The Go and Rust toolchains from their official images, pinned by digest (dev-systems).
-FROM docker.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS gotool
+FROM docker.io/library/golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS gotool
 
 FROM docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 AS rusttool
 RUN set -eu; mkdir /out; n=$(ls /usr/local/rustup/toolchains | wc -l); [ "$n" = 1 ]; \
@@ -96,7 +96,7 @@ RUN set -eu; cd /opt/universal-tools; \
     test -f node_modules/pyright/langserver.index.js; test -f node_modules/typescript/lib/tsserver.js
 
 # Runtime: Debian 12 (bookworm) slim with Python 3.13, pinned by digest.
-FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+FROM docker.io/library/python:3.13-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
 ARG APT_SNAPSHOT
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 # SECURITY: every package from the signed Debian snapshot, --no-install-recommends, the list recorded in

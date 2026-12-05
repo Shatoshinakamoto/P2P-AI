@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c cd /tmp/rs5/P2P-AI && /root/go/bin/gitleaks git --config /tmp/rs5/p2pai-gitleaks.toml --redact --no-banner . ; cd /tmp/rs5/P2P-AI-IDE && /root/go/bin/gitleaks git --redact --no-banner . ; true

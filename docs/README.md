@@ -35,6 +35,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [glossary.md](glossary.md) | Plain-English terms |
 | [protocol-and-api.md](protocol-and-api.md) | Ollama/OpenAI/tool-call APIs, auth, rate limits, metering, control/data plane |
 | [security-model.md](security-model.md) | Threats, controls, known vulnerabilities |
+| [security/audit-2026-12-05.md](security/audit-2026-12-05.md) | Security and source audit of 2026-12-05: scanners run, findings AUD-P2P-01..11, open checklist |
 | [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
 | [features/desktop-installers.md](features/desktop-installers.md) | Windows and Linux installers for the desktop app and the IDE, cosign-signed, uploaded as draft GitHub releases from the PC |
 | [commands/release-app.md](commands/release-app.md) | `scripts/release_app.py`: build, sign, verify and upload the app installers |
@@ -51,6 +52,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/gateway-presets.md](features/gateway-presets.md) | Opt-in env presets for the peer gateway (exec, workspace, context pool, agents, all-dev) and the language gateway images |
 | [restructure/README.md](restructure/README.md) | **Next goal**: restructure around one volunteer Docker setup (host Ollama first) and one universal Rust + TypeScript desktop app; steps and the 2026-11-15 decisions (ADR-025) |
 | [features/tandemforge-interop.md](features/tandemforge-interop.md) | Design (ADR-028): TandemForge joins P2P-AI gateways as a node; runners by isolation level (`container`, `host-os`, `policy-only`), gateway switches, phases |
+| [restructure/NEXUS-NODES-RESTRUCTURE.md](restructure/NEXUS-NODES-RESTRUCTURE.md) | Plan and status (2026-12-05): restructure the network for NEXUS nodes: engine lanes, heavy/light routing, routing modes, auto clusters, tool-only sync, light desktop node, Private split (NR-1..NR-14) |
 | [restructure/docker-consolidation.md](restructure/docker-consolidation.md) | Plan: fold the release Docker setups into `deploy/volunteer`, host Ollama first, node and gateway roles, image budgets |
 | [run-without-the-app.md](run-without-the-app.md) | Every volunteer setup choice with its hint, flag, default and what it opens (generated from `deploy/volunteer/options.json`) |
 | [files/volunteer-options.md](files/volunteer-options.md) | `deploy/volunteer/options.json`: the one list of setup choices the desktop app shows; format, every entry and how to add one |
@@ -160,6 +162,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [tutorials-quickstart.md](tutorials-quickstart.md) | Moved into [../tutorial.md](../tutorial.md) on 2026-11-12; a table maps each old section to its new place |
 | [tutorials/README.md](tutorials/README.md) | Tutorial index: [contributor setup](tutorials/contributor-setup.md), [per-language compile/run/test](tutorials/language-dev-guide.md), [every Docker layout](../dockers.md), [run the signed release](tutorials/run-signed-release.md), [GPU Ollama](tutorials/gpu-ollama.md), [model picker](commands/ollama-models.md), [AMD GPU on Windows via the host Ollama](tutorials/host-ollama-amd.md), [decentralized gateway quick start](tutorials/decentralized-quickstart.md) |
 | [language-roadmap.md](language-roadmap.md) | Which languages and why |
+| [security/history-scan-2026-12-05.md](security/history-scan-2026-12-05.md) | RS-5 full-history secret scan of the public repositories (2026-12-05) and what is still open |
+| [roadmap/UNIVERSAL-ROADMAP.md](roadmap/UNIVERSAL-ROADMAP.md) | Universal roadmap: every roadmap and to-do in one index, with generated totals and the 2026-12-05 owner goal map |
 | [platform-roadmap.md](platform-roadmap.md) | Plan: language-aware peers, 4-container dev stacks, bundled images, gateway of gateways, MCP toolkits |
 | [gui-roadmap.md](gui-roadmap.md) | Nodes and Gateways GUIs |
 | [latency-roadmap.md](latency-roadmap.md) | Latency plan |
@@ -292,6 +296,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
 | [configuration/volunteer-compose.md](configuration/volunteer-compose.md) | `deploy/volunteer/compose.yml`, overlays and `.env`: profiles, networks, every setting and secret |
+| [configuration/nexus-fabric.md](configuration/nexus-fabric.md) | `GATEWAY_ENGINE_ROUTING`, `GATEWAY_AUTO_CLUSTERS`, `GATEWAY_CLUSTER_*` and the `X-P2P-Engine-Policy` / `X-P2P-Route` headers |
 | [configuration/gateway-settings-env.md](configuration/gateway-settings-env.md) | `deploy/volunteer/gateway-settings.env`: gateway settings the desktop app saved for one setup, and the rules for them |
 | [configuration/gateway-tracing.md](configuration/gateway-tracing.md) | `GATEWAY_TRACING_*`: every request-tracing key of the Go gateway with its security impact |
 | [configuration/peer-node-compose.md](configuration/peer-node-compose.md) | `deploy/peer-node/compose.yml`: a compute supplier's node + Ollama attached to a remote gateway |
@@ -323,7 +328,9 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/nexus-parity-pass-list.md](files/nexus-parity-pass-list.md) | `deploy/nexus/parity-pass-list.json`: format, every key, entries, how to add one and who approves |
 | [features/nexus-model-engine.md](features/nexus-model-engine.md) | Go node model engine (ADR-038 E1a, built 2026-12-01): prefers a NEXUS Engine proxy found by its P2P-AI profile handshake, falls back to Ollama; config keys, capabilities, entrypoint variables |
 | [features/universal-sandbox-and-flows-design.md](features/universal-sandbox-and-flows-design.md) | Design (accepted 2026-11-23, ADR-035): universal sandbox container on by default, one project copy per kind (universal, Linux, Windows, macOS) synced through gateway draft lines, the `P2P-AI.md` flow file and presets, new containers, threat model, phases U0-U9, choices S1-S6 |
-| [features/licence-routing.md](features/licence-routing.md) | Licence selection, detection and routing (ADR-046/047, page 12): registry, 17-licence/11-flag vocabulary, flow file `licence` block (built 2026-12-04), routing outcomes, CLI flags and checkbox UI (open) |
+| [features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md) | Engine lanes (Ollama vs NEXUS proxy/native/slice), heavy/light engine routing, climb-up/down/custom routes, automatic clusters by engine pool (NR-1..NR-4, built 2026-12-05, opt-in) |
+| [features/sync-fabric.md](features/sync-fabric.md) | Sync fabric building blocks (NR-11, built 2026-12-05, not wired yet): hybrid logical clocks, CRDT task boards with claims, Merkle anti-entropy digests, signed replay-checked envelopes |
+| [features/licence-routing.md](features/licence-routing.md) | Licence selection, detection and routing (ADR-046/047, page 12): registry, 17-licence/11-flag vocabulary, flow file `licence` block (built 2026-12-04), routing outcomes, CLI flags, checkbox UI, project licence auto-detect (LIC-8) and per-project licence blocks (LIC-9, 2026-12-05) |
 | [features/network-capabilities-brainstorm.md](features/network-capabilities-brainstorm.md) | Brainstorm (2026-11-23): further network capabilities with and without Nexus Engine (community CI, attestations, remote dev environments, agent teams, batch API, ToolCards per stage, task contracts) |
 | [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md) | **Deep-research brainstorm (2026-12-03, Pass 5)**: index of ideas D1-D30 and EV-1 to EV-4, north star, evidence labels, experiment queue; links pages 01-12 (proposed ADR-040 to ADR-047) |
 | [brainstorm/01-runtime-math-and-throughput.md](brainstorm/01-runtime-math-and-throughput.md) | Brainstorm: faster tokens and parallel prompts on one loaded copy, exact KV accounting, smaller resident models, Strassen/AlphaTensor, Gaussian, Pythagorean, Fibonacci, thermodynamics, the assembly line, quantum mimicry, speculative decoding (RT-1 to RT-8) |

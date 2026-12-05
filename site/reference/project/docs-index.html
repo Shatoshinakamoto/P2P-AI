@@ -30,10 +30,10 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (147)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (105)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (30)</a>
-<a class="side-link" href="../../reference/files/index.html">Files &amp; Schemas (39)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (151)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (107)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (31)</a>
+<a class="side-link" href="../../reference/files/index.html">Files &amp; Schemas (40)</a>
 <a class="side-link" href="../../reference/api/index.html">API Guides (6)</a>
 <a class="side-link" href="../../reference/tutorials/index.html">Repo Tutorials (8)</a>
 <a class="side-link" href="../../reference/policies/index.html">Policies (4)</a>
@@ -82,6 +82,10 @@
 <tr>
 <td><a href="glossary.html">glossary.md</a></td>
 <td>Plain-English terms</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/HANDOFF.md" rel="noopener noreferrer" class="src-link">HANDOFF.md</a></td>
+<td><strong>Session handoff</strong>: in-flight work, the ordered &quot;Open next&quot; list and copy-paste prompts so a new agent session (P2P-AI or P2P-AI-Private) picks up immediately</td>
 </tr>
 </tbody>
 </table></div>
@@ -150,6 +154,10 @@
 <td>Threats, controls, known vulnerabilities</td>
 </tr>
 <tr>
+<td><a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/security/audit-2026-12-05.md" rel="noopener noreferrer" class="src-link">security/audit-2026-12-05.md</a></td>
+<td>Security and source audit of 2026-12-05: scanners run, findings AUD-P2P-01..11, open checklist</td>
+</tr>
+<tr>
 <td><a href="../features/release-process.html">features/release-process.md</a></td>
 <td>Manual test gates and the signed release procedure (while GitHub Actions minutes are used up)</td>
 </tr>
@@ -214,6 +222,10 @@
 <td>Design (ADR-028): TandemForge joins P2P-AI gateways as a node; runners by isolation level (<code>container</code>, <code>host-os</code>, <code>policy-only</code>), gateway switches, phases</td>
 </tr>
 <tr>
+<td><a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/restructure/NEXUS-NODES-RESTRUCTURE.md" rel="noopener noreferrer" class="src-link">restructure/NEXUS-NODES-RESTRUCTURE.md</a></td>
+<td>Plan and status (2026-12-05): restructure the network for NEXUS nodes: engine lanes, heavy/light routing, routing modes, auto clusters, tool-only sync, light desktop node, Private split (NR-1..NR-14)</td>
+</tr>
+<tr>
 <td><a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/restructure/docker-consolidation.md" rel="noopener noreferrer" class="src-link">restructure/docker-consolidation.md</a></td>
 <td>Plan: fold the release Docker setups into <code>deploy/volunteer</code>, host Ollama first, node and gateway roles, image budgets</td>
 </tr>
@@ -248,6 +260,14 @@
 <tr>
 <td><a href="../features/bundled-setup.html">features/bundled-setup.md</a></td>
 <td>The desktop app carries its setup files and writes them to <code>%APPDATA%\P2P-AI</code> or <code>~/.p2p-ai</code> (or a chosen folder); all-in-one defaults, Windows VM when possible with &quot;turn on virtualization&quot; help, pull else build (added 2026-11-23)</td>
+</tr>
+<tr>
+<td><a href="../features/desktop-ollama-install.html">features/desktop-ollama-install.md</a></td>
+<td><strong>Install Ollama from the desktop app</strong>: Ollama's own pinned installers (Windows <code>install.ps1</code>, Linux <code>install.sh</code>), SHA-256 checked before execution, fixed-program run, macOS download link, and how to change the version (added 2026-12-04)</td>
+</tr>
+<tr>
+<td><a href="../files/ollama-installer-lock.html">files/ollama-installer-lock.md</a></td>
+<td><code>core/src/ollama.rs</code> <code>LOCK</code>: both Ollama installer pins (version, file, SHA-256, release URL), where each hash came from, and how to change an entry (added 2026-12-04)</td>
 </tr>
 <tr>
 <td><a href="../files/setup-bundle-list.html">files/setup-bundle-list.md</a></td>
@@ -642,6 +662,10 @@
 <td>Which languages and why</td>
 </tr>
 <tr>
+<td><a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/roadmap/UNIVERSAL-ROADMAP.md" rel="noopener noreferrer" class="src-link">roadmap/UNIVERSAL-ROADMAP.md</a></td>
+<td>Universal roadmap: every roadmap and to-do in one index, with generated totals and the 2026-12-05 owner goal map</td>
+</tr>
+<tr>
 <td><a href="platform-roadmap.html">platform-roadmap.md</a></td>
 <td>Plan: language-aware peers, 4-container dev stacks, bundled images, gateway of gateways, MCP toolkits</td>
 </tr>
@@ -925,6 +949,7 @@
 | <a href="../commands/p2psplit.html">commands/p2psplit.md</a> | <code>p2psplit</code>: the split helper behind the desktop app's &quot;Split a big model across my GPUs&quot;; prepares keys and the gateway pipeline, runs both stages on this computer's GPUs |
 | <a href="../commands/split-helper-e2e.html">commands/split-helper-e2e.md</a> | <code>scripts/split_helper_e2e.py</code>: end-to-end test of the split helper, native or with the real volunteer gateway |
 | <a href="../commands/cpu-bench.html">commands/cpu-bench.md</a> | <code>scripts/cpu_bench.py</code>: times a loopback Ollama on fixed agent-sized prompts (prefill and decode separately, prefix reuse, parallel slots) |
+| <a href="../commands/capacity-model.html">commands/capacity-model.md</a> | <code>scripts/capacity_model.py</code>: offline arithmetic behind the 2026-12-03 brainstorm (KV per token, decode roofline, slots, model fit, Auto score, tier ladder, pipeline balance, voting, Erlang C, Strassen, golden-section, speculative decoding); generates <code>brainstorm/calculations.md</code> |
 | <a href="../commands/ollama-replay.html">commands/ollama-replay.md</a> | <code>deploy/ollama_replay.py</code> and <code>deploy/compose.replay.yml</code>: record and replay model answers between node and Ollama, so engine-only eval rounds take minutes (test only) |
 | <a href="../commands/latency-baseline.html">commands/latency-baseline.md</a> | <code>scripts/latency_baseline.py</code> and <code>docker-p2p --latency-baseline N</code>: latency stage 0 baseline; fixed requests, then count, mean, p50 and p95 of the gateway's latency histograms |
 | <a href="../commands/p2p-test-report.html">commands/p2p-test-report.md</a> | <code>--report</code> and <code>--logs</code> for the Docker tests: JSON test report (commit, host, Docker, model digest, steps), saved container logs, <code>doctor</code> Docker checks |
@@ -944,6 +969,7 @@
 | <a href="../commands/p2p-stage-worker.html">commands/p2p-stage-worker.md</a> | <code>p2p_stage_worker</code>: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | <a href="../configuration/docker-compose.html">configuration/docker-compose.md</a> | Root <code>docker-compose.yml</code>: every service, variable and security setting |
 | <a href="../configuration/volunteer-compose.html">configuration/volunteer-compose.md</a> | <code>deploy/volunteer/compose.yml</code>, overlays and <code>.env</code>: profiles, networks, every setting and secret |
+| <a href="../configuration/nexus-fabric.html">configuration/nexus-fabric.md</a> | <code>GATEWAY_ENGINE_ROUTING</code>, <code>GATEWAY_AUTO_CLUSTERS</code>, <code>GATEWAY_CLUSTER_*</code> and the <code>X-P2P-Engine-Policy</code> / <code>X-P2P-Route</code> headers |
 | <a href="../configuration/gateway-settings-env.html">configuration/gateway-settings-env.md</a> | <code>deploy/volunteer/gateway-settings.env</code>: gateway settings the desktop app saved for one setup, and the rules for them |
 | <a href="../configuration/gateway-tracing.html">configuration/gateway-tracing.md</a> | <code>GATEWAY_TRACING_*</code>: every request-tracing key of the Go gateway with its security impact |
 | <a href="../configuration/peer-node-compose.html">configuration/peer-node-compose.md</a> | <code>deploy/peer-node/compose.yml</code>: a compute supplier's node + Ollama attached to a remote gateway |
@@ -975,7 +1001,26 @@
 | <a href="../files/nexus-parity-pass-list.html">files/nexus-parity-pass-list.md</a> | <code>deploy/nexus/parity-pass-list.json</code>: format, every key, entries, how to add one and who approves |
 | <a href="../features/nexus-model-engine.html">features/nexus-model-engine.md</a> | Go node model engine (ADR-038 E1a, built 2026-12-01): prefers a NEXUS Engine proxy found by its P2P-AI profile handshake, falls back to Ollama; config keys, capabilities, entrypoint variables |
 | <a href="../features/universal-sandbox-and-flows-design.html">features/universal-sandbox-and-flows-design.md</a> | Design (accepted 2026-11-23, ADR-035): universal sandbox container on by default, one project copy per kind (universal, Linux, Windows, macOS) synced through gateway draft lines, the <code>P2P-AI.md</code> flow file and presets, new containers, threat model, phases U0-U9, choices S1-S6 |
+| <a href="../features/engine-routing-and-auto-clusters.html">features/engine-routing-and-auto-clusters.md</a> | Engine lanes (Ollama vs NEXUS proxy/native/slice), heavy/light engine routing, climb-up/down/custom routes, automatic clusters by engine pool (NR-1..NR-4, built 2026-12-05, opt-in) |
+| <a href="../features/sync-fabric.html">features/sync-fabric.md</a> | Sync fabric building blocks (NR-11, built 2026-12-05, not wired yet): hybrid logical clocks, CRDT task boards with claims, Merkle anti-entropy digests, signed replay-checked envelopes |
+| <a href="../features/licence-routing.html">features/licence-routing.md</a> | Licence selection, detection and routing (ADR-046/047, page 12): registry, 17-licence/11-flag vocabulary, flow file <code>licence</code> block (built 2026-12-04), routing outcomes, CLI flags, checkbox UI, project licence auto-detect (LIC-8) and per-project licence blocks (LIC-9, 2026-12-05) |
 | <a href="../features/network-capabilities-brainstorm.html">features/network-capabilities-brainstorm.md</a> | Brainstorm (2026-11-23): further network capabilities with and without Nexus Engine (community CI, attestations, remote dev environments, agent teams, batch API, ToolCards per stage, task contracts) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/Brainstormed.md" rel="noopener noreferrer" class="src-link">brainstorm/Brainstormed.md</a> | <strong>Deep-research brainstorm (2026-12-03, Pass 5)</strong>: index of ideas D1-D30 and EV-1 to EV-4, north star, evidence labels, experiment queue; links pages 01-12 (proposed ADR-040 to ADR-047) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/01-runtime-math-and-throughput.md" rel="noopener noreferrer" class="src-link">brainstorm/01-runtime-math-and-throughput.md</a> | Brainstorm: faster tokens and parallel prompts on one loaded copy, exact KV accounting, smaller resident models, Strassen/AlphaTensor, Gaussian, Pythagorean, Fibonacci, thermodynamics, the assembly line, quantum mimicry, speculative decoding (RT-1 to RT-8) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/02-auto-benchmark-and-recommendation.md" rel="noopener noreferrer" class="src-link">brainstorm/02-auto-benchmark-and-recommendation.md</a> | Brainstorm (proposed ADR-040): Auto benchmark and configuration, universal recommendation score, knapsack packing, signed universal model descriptor |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/03-mid-prompt-and-long-horizon-agents.md" rel="noopener noreferrer" class="src-link">brainstorm/03-mid-prompt-and-long-horizon-agents.md</a> | Brainstorm: small models on projects beyond the context window, plan/act/verify loop, central plan, network steering, post-prompt test, debug and search (MP-1 to MP-6) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/04-nexus-integration-and-engine-routing.md" rel="noopener noreferrer" class="src-link">brainstorm/04-nexus-integration-and-engine-routing.md</a> | Brainstorm (proposed ADR-041): NEXUS engine classes in adverts, heavy/light engine routing, dual-engine volunteers, conversion jobs, multi-OS dev profile (NX-1 to NX-6) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/05-auto-clustering.md" rel="noopener noreferrer" class="src-link">brainstorm/05-auto-clustering.md</a> | Brainstorm (proposed ADR-042): automatic clusters by tier, engine pool and shard, sized by Erlang C |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/06-repo-split-private-master.md" rel="noopener noreferrer" class="src-link">brainstorm/06-repo-split-private-master.md</a> | Brainstorm (proposed ADR-043): P2P-AI-Private for the master gateway and frontend, admin scopes, history scan, private IDE mirror (RS-0 to RS-7) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/07-tool-only-nodes-and-sync.md" rel="noopener noreferrer" class="src-link">brainstorm/07-tool-only-nodes-and-sync.md</a> | Brainstorm (proposed ADR-044): tool-only nodes as run orchestrators, one sync fabric (Merkle anti-entropy, workspaces, CRDT boards, swarm artifacts) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/08-private-frontend-and-routing-studio.md" rel="noopener noreferrer" class="src-link">brainstorm/08-private-frontend-and-routing-studio.md</a> | Brainstorm (proposed ADR-045): the P2P-AI-Private web frontend, goals/tasks/roadmaps, routing profiles over every engine combination, till-solved and ladder strategies with cost math |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/09-terminal-and-cli-chat-app.md" rel="noopener noreferrer" class="src-link">brainstorm/09-terminal-and-cli-chat-app.md</a> | Brainstorm: the text-only terminal chat loop (read → search → patch → test → verify, sandbox by default, <code>--json</code> events and exit codes) and <code>p2pai chat</code> as a first-class command line over the same gateway contract (D23, D24) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/10-develop-tab.md" rel="noopener noreferrer" class="src-link">brainstorm/10-develop-tab.md</a> | Brainstorm: the reserved desktop &quot;develop&quot; tab — archive/project/chat display, planning (goals → milestones → tasks → agents) and roadmap, a split brainstorm/research pane, the swarm graph and credits — with an IDE/ADE hybrid kept as its own app and the tab as the shared front door (D25, D26) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/11-source-attribution-scraping.md" rel="noopener noreferrer" class="src-link">brainstorm/11-source-attribution-scraping.md</a> | Brainstorm: a source record that travels with every answer (commit not branch, terms at fetch time, exact attribution text), AI scraping by default with optional local scraping, multiple independent sources, and the licence/terms rule the person who ships approves (D27, D28) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/12-license-selection-and-routing.md" rel="noopener noreferrer" class="src-link">brainstorm/12-license-selection-and-routing.md</a> | Brainstorm: the end user accepts licences as checkboxes per project and per request, the network detects what a model is licensed under without guessing, and requests are refused or escalated when a model's licence conflicts with the project's (D29, D30) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/13-barebone-sandboxed-node.md" rel="noopener noreferrer" class="src-link">brainstorm/13-barebone-sandboxed-node.md</a> | Design (2026-12-04): one sandboxed runner with the same posture as a Docker container on every OS — the Codex Windows sandbox reused through one pinned helper, a Linux helper (Landlock + seccomp + cap-drop, no network), a no-egress egress proxy for web/Playwright, and cross-distro confiner plugins behind one JSON contract |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/calculations.md" rel="noopener noreferrer" class="src-link">brainstorm/calculations.md</a> | Generated numbers for the brainstorm (do not edit by hand) |
+| <a href="https://github.com/Shatoshinakamoto/P2P-AI/blob/main/docs/brainstorm/research-sources.md" rel="noopener noreferrer" class="src-link">brainstorm/research-sources.md</a> | Every external source the brainstorm read, its licence and what it changed |
 | <a href="../features/master-gateway-design.html">features/master-gateway-design.md</a> | Design (accepted 2026-11-21, ADR-032): private master gateway on a Cloudflare domain that gateways and P2P-AI-Stuns register with, signed STUN lists, opt-out for gateways and nodes, the setup STUN list with the &quot;Use TandemForge template&quot; preset (phase 1 built), the master on/off switch on gateways and <code>serve_master</code> on nodes (phase 2 built), phases and the answers M1-M7 |
 | <a href="../features/universal-accounts-design.html">features/universal-accounts-design.md</a> | Design (accepted 2026-11-17, ADR-030): one account for every participating gateway, the IDE and TandemForge; home account service beside a hub, 5-minute per-gateway tokens, encrypted temporary copies that sync back, git history; choices U1-U6 |
 | <a href="../features/account-service.html">features/account-service.md</a> | Universal accounts phase A1 (2026-11-17): the Go <code>p2p-accounts</code> service: email/password/TOTP accounts, sign-in page with PKCE, rotating refresh tokens, 5-minute Ed25519 tokens per gateway with pairwise ids, admin API, audit log |

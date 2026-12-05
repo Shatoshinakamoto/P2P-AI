@@ -28,6 +28,143 @@
   has an en dash, which cp1252 cannot decode, so every scheduled pass on the PC failed from 2026-12-04 01:26 UTC and no
   PR got checked. Output is now decoded as UTF-8 with replacement characters for bad bytes; regression test
   `Utf8OutputTests` in `scripts/test_local_ci.py` ([commands/local-ci.md](commands/local-ci.md#troubleshooting)).
+## 2026-12-05 - Dependabot updates merged (PRs 650, 651, 652)
+
+### Changed
+- CI actions: `actions/setup-go` 7.0.0 to 7.1.0 and `anchore/sbom-action` 0.24.3 to 0.24.4, still pinned by commit sha (PR 650).
+- Base images: digests refreshed across 37 Dockerfiles, Ollama 0.40.16 to 0.40.19, all still pinned by digest (PR 651).
+- Python locks: `aioquic` 1.8.0 to 1.9.2 (`deploy/requirements/node-punch.*`) and `numpy` 2.5.4 to 2.5.5
+  (`deploy/requirements/sandbox-dev-data.*`), hash-pinned (PR 652). `P2P-AI-Nodes/Python/requirements-punch.txt` still
+  pins `aioquic==1.8.0`; align it in a follow-up.
+- Checked before merging: Dockerfile pin check, hash-locked installs, QUIC tests 10/10 and pip-audit (no known
+  vulnerabilities). Run: `HistoryTest/runs/2026-12-05_185231Z_deps-bump_3c8a238`. Docker image builds were not run.
+
+### Fixed
+- Leftover merge-conflict markers removed from the top of this changelog (from merge `da2aa405`); both sides kept.
+
+## 2026-12-05 - Private master gateway zip removed from the public repo (AUD-P2P-06)
+
+### Removed
+- `P2P-AI-Private-main.zip` (private master gateway source, no secrets) deleted from `main` at the maintainer's
+  decision. It remains in git history (commit bcbec64c); no history rewrite was chosen. The code lives in P2P-AI-Private.
+
+## 2026-12-05 - RS-5 full-history secret scan; stale token-cap items ticked
+
+### Added
+- `docs/security/history-scan-2026-12-05.md`: gitleaks over the full history of P2P-AI (2,143 commits) and
+  P2P-AI-IDE (159). Two real historical secrets (dev `.env`, already rotated; one throwaway federation hub key in a
+  test log), the private zip, and the rest triaged as fixtures. Run: `HistoryTest/runs/2026-12-05_152441Z_security-scan_3a59857`.
+
+### Changed
+- MASTER-TODO: the two "cap generated tokens" items ticked; the node side was done on 2026-11-08 (section 5).
+
+## 2026-12-05 - Audit follow-ups: gateway-core limiter, pinned node requirements, BOM (AUD-P2P-09, -10, -13)
+
+### Fixed
+- `decentralized/gateway-core` `RateLimiter`: least-recently-used eviction instead of clearing every bucket when full
+  (AUD-P2P-13); flood test added. Run: `HistoryTest/runs/2026-12-05_150552Z_gateway-core_ee83d37` (65/65 pass).
+- `P2P-AI-Nodes/Python/requirements.txt` pinned exactly to the hashed lock's versions (AUD-P2P-09).
+- Leading byte-order mark removed from `P2P-AI-Gateways/SPEC.md`; `DOCUMENTATION.md` and the site rebuilt (AUD-P2P-10).
+
+## 2026-12-05 - Tools nodes paired by shard; shards in federation adverts (NR-6, part 2)
+
+### Added
+- `tools_pairing.go`: with `GATEWAY_AUTO_CLUSTERS` on, a project remembers its agent run's home shard; its workspace
+  copy then prefers an idle allowed node in that shard, then in the paired tools shard (ordering only).
+- `federation_shards.go`: hello feature `shards_v1` and optional capacity field `shards` (per-family counts, no node
+  names); strict hub parser; shown per member in `GET /v1/admin/federation/members`.
+- Tests `tools_pairing_test.go`. Run: `HistoryTest/runs/2026-12-05_145308Z_gateway_267c79b` (pass).
+
+### Fixed
+- `defaultFabric()` had `SizeMixed: 0`, so a config built in code with automatic clusters on failed validation; it is
+  now 8 (equal to the NEXUS size, as when read from the environment).
+## 2026-12-05 - Directory limiter LRU eviction (AUD-P2P-12)
+
+### Fixed
+- `decentralized/directory`: the per-source rate limiter and the rendezvous connect budgets evict the least recently
+  used source instead of clearing every entry when full; new flood and LRU tests. Evidence: `HistoryTest/runs/2026-12-05_145159Z_directory_f9cf0c5` (15 pass).
+  The same fix goes to P2P-AI-Private `master/registry` (AUD-PRV-01).
+
+## 2026-12-05 - Universal roadmap with totals, owner goal map (UR-1)
+
+### Added
+- **`docs/roadmap/UNIVERSAL-ROADMAP.md`**: one index of every roadmap, to-do and status table in the repository, like
+  nexus-engine's master roadmap; generated `UNIVERSAL-ROADMAP-TOTALS.txt` and `UNIVERSAL-ROADMAP-CHECKLIST.txt`.
+- **`docs/roadmap/OWNER-GOALS-2026-12-05.md`**: the 30 goals of the maintainer's 2026-12-05 request, each mapped to
+  the repository, document and ids that own it, with today's status.
+- **`scripts/universal_roadmap_inventory.py`** (standard library only, `--check` mode) and its tests
+  `scripts/test_universal_roadmap_inventory.py`; command page `docs/commands/universal-roadmap-inventory.md`.
+
+## 2026-12-05 - Agent runs stick to their home shard (NR-6, part 1)
+
+### Added
+- `run_route.go`: with `GATEWAY_AUTO_CLUSTERS` on, an agent run's first model call fixes a home shard and later calls put that shard's nodes first inside each tier (ordering only; nothing dropped), so prefix caches and workspace copies stay warm. State is bounded and dropped when the run ends. Plan gains NR-15 (route on measured fit cards, from the runtime-methods work). Test evidence: `HistoryTest/runs/2026-12-05_144010Z_gateway_5086c2c` (go vet + full suite, pass).
+
+## 2026-12-05 - Project licence auto-detect, per-project licence blocks, fingerprint sync-check (LIC-8, LIC-9)
+
+### Added
+- **CLI** `p2pai chat --licence-from-project DIR` (`P2P-AI-Clients/Go/cmd/p2pai/project_licence.go`): detects the
+  project's licence (package.json / Cargo.toml / pyproject.toml / LICENSE texts) and sends the suggested accepted
+  set when no `--licence` is given; unknown or conflicting stops with exit 2.
+- **Desktop and web licence panels:** "Detect from your project" file picker with evidence and a "Use suggestion"
+  button (`P2P-AI-Desktop/app/src/licenceDetect.ts`, `P2P-AI-Web/TypeScript/src/lib/licence-detect.ts`).
+- **Web per-project licence block (LIC-9):** `projects.licence` column (additive migration), strict
+  `licenceBlockSchema`, POST/PATCH accept `licence`, every run of the project carries it, and `gatewayRun` sends
+  it to the gateway's `/v1/chat/completions` as `licence`. Projects → Settings → "Apply a licence block".
+- **`scripts/licence_mirror_sync_check.py`:** also diffs the licence-text fingerprint tables (CLI, desktop, web,
+  and nexus-engine `licence_detect.rs` when present); new drift test.
+- Docs: `features/licence-routing.md` §9 (LIC-7..LIC-10), `commands/p2pai.md`.
+
+### Fixed
+- **Web `PATCH /api/projects/:id`** reset description, instructions, temperature and output length to defaults
+  when they were not in the body (zod 4 `.partial()` keeps `.default()`); now `projectPatchSchema` without defaults.
+- Web licence panel: unescaped `'` lint error (`react/no-unescaped-entities`).
+
+## 2026-12-05 - Until-solved and ladder routing on agent runs (NR-5)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/gateway/run_route.go`**: with `GATEWAY_ENGINE_ROUTING=auto`, a run-start request may carry `X-P2P-Engine-Policy` and `X-P2P-Route`; besides climb-up/down/custom, runs accept `until-solved[:tiers]` (climb one tier after 2 failing `run_tests`/`test_matrix` results in a row) and `ladder-bounce[:tiers]` (also climb down after a pass). The rung only reorders nodes (current tier first, every other node kept as failover). Each move is a `route.climbed` run event.
+
+### Changed
+- Test evidence: `HistoryTest/runs/2026-12-05_143207Z_gateway_f9408e9` (**fail**: `route.climbed` was missing from `agentEventTypes`, fixed in the next commit) and `HistoryTest/runs/2026-12-05_143453Z_gateway_3f67e96` (go vet + full suite, pass).
+- `agent_runs_api.go` (parse the headers at start; 400 on a bad value), `agent_runs_exec.go` (run id on the model-call context, reorder before the call, rung update after a test result, route state dropped when the run ends).
+
+### Fixed
+- `nexus_fabric_test.go`: table test copied `Node` (holds an atomic) by value; `go vet` copylocks now clean.
+
+## 2026-12-05 - Security and source audit
+
+### Added
+- [security/audit-2026-12-05.md](security/audit-2026-12-05.md): scanners run over the whole repository (cargo-audit, govulncheck, npm audit, pip-audit, gitleaks, hidden characters), findings AUD-P2P-01..11 and the open checklist. Evidence: `HistoryTest/runs/2026-12-05_143130Z_security-scan_7521cce`, `HistoryTest/runs/2026-12-05_143049Z_security-audit_7521cce`.
+
+### Fixed
+- Go client builds with Go 1.27.4 (`toolchain` line), clearing 10 standard library advisories (AUD-P2P-01).
+- Desktop Commander npm tree: `cross-spawn`, `ws`, `glob`, `minimatch` overrides (AUD-P2P-02); [files/desktop-commander-pin.md](files/desktop-commander-pin.md) updated.
+- Mission runner logs and Auto Improve Markdown export drop all bidi and zero-width characters (AUD-P2P-04).
+
+### Changed
+- Tests write invisible characters as `\u` escapes instead of literally (AUD-P2P-05).
+
+## 2026-12-05 - Sync fabric building blocks (NR-11)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/syncfabric`** (new package, standard library only, not imported by the gateway yet): hybrid logical clocks with future-skew refusal, LWW registers, observed-remove sets, a task-board CRDT with claims, 256-bucket Merkle digests for anti-entropy, Ed25519-signed envelopes with per-writer replay checks and size caps. Design: brainstorm/07 TN-2/TN-3. Feature page [features/sync-fabric.md](features/sync-fabric.md). Test evidence: `HistoryTest/runs/2026-12-05_142901Z_gateway_7a50405` (pass).
+
+## 2026-12-05 - NEXUS-node restructure: engine lanes, engine routing, routing modes, automatic clusters (NR-1..NR-4)
+
+Plan and status for the whole request: [restructure/NEXUS-NODES-RESTRUCTURE.md](restructure/NEXUS-NODES-RESTRUCTURE.md).
+Everything below is opt-in; with default settings the gateway behaves exactly as before.
+
+### Added
+- **Engine lanes (NR-1, ADR-041 item 1)**: nodes may send an `engines` capability list (`ollama`, `nexus-proxy`, `nexus-native`, `nexus-swarm`; bounded, allow-listed). Gateway `engine_lanes.go` keeps lanes per node, derives them from `model_engine` for older nodes, and maps each node to an engine pool (`ollama`, `nexus`, `mixed`, `tools`). Admin status shows `engine_lanes`, `engine_pool`. Go node `engine_lanes.go` sends `ollama` and, with the NEXUS proxy, `nexus-proxy` (no native lane before ADR-038 E4). NODE-SPEC updated.
+- **Engine routing (NR-2, ADR-041 item 2)**: `GATEWAY_ENGINE_ROUTING=auto` turns on a heaviness classifier (heavy -> NEXUS lanes first, light -> Ollama first, reorder inside each VRAM tier only, hysteresis band) and the `X-P2P-Engine-Policy` header (`auto`, `ollama`, `nexus`, `nexus-proxy`, `nexus-native`, `nexus-slice`, `mixed`). `engine_routing.go`.
+- **Routing modes (NR-3)**: `X-P2P-Route` header: `climb-up`, `climb-down`, `custom:STEP,...` over the tier ladder. `route_ladder.go`.
+- **Automatic clusters (NR-4, ADR-042)**: `GATEWAY_AUTO_CLUSTERS=engine|total`, `GATEWAY_CLUSTER_SIZE_{OLLAMA,NEXUS,MIXED,TOOLS,TOTAL}`, `GATEWAY_CLUSTER_MERGE_BELOW`, `GATEWAY_CLUSTER_MERGE_AFTER`, `GATEWAY_CLUSTER_MAX_SHARDS`, `GATEWAY_CLUSTER_REBALANCE_SEC`. Shards keyed by tier, pool and trust class; new shards open as volunteers join; small shards merge after a hysteresis time; uneven shards are evened out; admin status `shards`. `autocluster.go`, `nexus_fabric_config.go`.
+- Test evidence: `HistoryTest/runs/2026-12-05_142122Z_gateway_37f62c3` (gateway suite, 7 packages pass), `HistoryTest/runs/2026-12-05_142355Z_node-go_37f62c3` (Go node suite, 12 packages pass), `HistoryTest/runs/2026-12-05_142438Z_gateway_37f62c3` (govulncheck: no vulnerabilities found).
+- Docs: [features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md), [configuration/nexus-fabric.md](configuration/nexus-fabric.md), the restructure plan, CREDITS row for the arena-nexus-engine research package.
+
+### Changed
+- `core.go` (Node `Lanes`, `Role`, `Shard`; registry shard book reconciled on register, remove and rebalance), `node_attach.go` (reads lanes and role), `server.go` (engine route after planning in the chat path; status fields), `config.go` (`Fabric` settings), DECISIONS ADR-041/042 status.
 
 ## 2026-12-05 - Licence mirror CI sync-check (D29/D31 gate)
 

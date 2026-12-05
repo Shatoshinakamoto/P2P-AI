@@ -113,7 +113,7 @@ func TestHistoryFileBoundsLinksAndDrop(t *testing.T) {
 		t.Fatal("a job workspace got a history")
 	}
 	// Hostile path text is cleaned (CWE-117); the file is owner-only.
-	recordChanges(root, histTestWS, now, []FileChange{{Kind: "created", Path: "a\x1b[31m‮.go", Source: "tool"}})
+	recordChanges(root, histTestWS, now, []FileChange{{Kind: "created", Path: "a\x1b[31m\u202e.go", Source: "tool"}})
 	got, err := histList(root, histTestWS, 10)
 	if err != nil || len(got) != 1 || got[0].Path != "a[31m.go" || got[0].Time != now.Unix() {
 		t.Fatalf("list: %v %+v", err, got)

@@ -15,11 +15,15 @@
  *   - NIST CM-7: only known registry ids/flags/uses are selectable; unknown is an explicit opt-in.
  *   - CWE-922 / NIST SC-28 (local): the per-project store keeps ONLY the operator's selection
  *     (no secrets/tokens) in localStorage. Corrupt/missing data falls back to fail-closed defaults.
+ *   - Project detection (LIC-8, lib/licence-detect.ts): picked LICENSE / package.json / Cargo.toml /
+ *     pyproject.toml files are read in the browser only (never uploaded, 256 KiB cap); the suggestion
+ *     is shown for review first, and unknown/conflicting projects suggest nothing (CWE-20).
  *   - No dependency added.
  */
 import { useEffect, useMemo, useState } from "react";
 import { buildLicenceBlock, formatLicenceBlock, LICENCE_FLAGS, LICENCE_USES, LICENCES, type LicenceBlock, type UnknownPolicy } from "@/lib/licence";
 import { Button, Card } from "@/components/ui";
+import { detectProjectLicence, readPickedFiles, type ProjectLicence } from "@/lib/licence-detect";
 
 type StoredProfile = { accepted: string[]; required: string[]; deny_use: string[]; unknown: UnknownPolicy; on_unresolved: UnknownPolicy };
 const STORE_PREFIX = "p2p-ai.licence-profile.";
@@ -68,7 +72,13 @@ function CheckRow({ checked, onChange, label, hint }: { checked: boolean; onChan
   );
 }
 
-export function LicencePanel({ profile = "default", onBlockChange }: { profile?: string; onBlockChange?: (block: LicenceBlock, json: string) => void }) {
+/**
+ * @param profile       local store key (browser-only profile).
+ * @param onBlockChange called with the produced block whenever it changes (a host form can save it).
+ * @param initial       a server-stored block (a project's licence, LIC-9). When given, it seeds the panel instead
+ *                      of the local store, and the local store is not written (the project row is the source).
+ */
+export function LicencePanel({ profile = "default", onBlockChange, initial }: { profile?: string; onBlockChange?: (block: LicenceBlock, json: string) => void; initial?: LicenceBlock | null }) {
   const [profileName, setProfileName] = useState(profile);
   const [accepted, setAccepted] = useState<string[]>(DEFAULT_ACCEPTED);
   const [required, setRequired] = useState<string[]>(DEFAULT_REQUIRED);
@@ -76,20 +86,37 @@ export function LicencePanel({ profile = "default", onBlockChange }: { profile?:
   const [unknown, setUnknown] = useState<UnknownPolicy>("ask");
   const [onUnresolved, setOnUnresolved] = useState<UnknownPolicy>("ask");
   const [copied, setCopied] = useState(false);
+  const [detected, setDetected] = useState<ProjectLicence | null>(null);
+
+  async function detectFrom(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    // SECURITY (CWE-400/CWE-20): bounded client-side read; only registry ids come out.
+    setDetected(detectProjectLicence(await readPickedFiles(files)));
+  }
 
   useEffect(() => {
+    if (initial) {
+      // The project's stored block wins over the browser store (LIC-9). Ids were validated server-side.
+      setAccepted(initial.accepted ?? []);
+      setRequired(initial.required ?? []);
+      setDenyUse(initial.deny_use ?? []);
+      setUnknown(initial.unknown);
+      setOnUnresolved(initial.on_unresolved);
+      return;
+    }
     const p = readProfile(safeKey(profileName));
     setAccepted(p?.accepted ?? DEFAULT_ACCEPTED);
     setRequired(p?.required ?? DEFAULT_REQUIRED);
     setDenyUse(p?.deny_use ?? []);
     setUnknown(p?.unknown ?? "ask");
     setOnUnresolved(p?.on_unresolved ?? "ask");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seed once per profile; `initial` is read on mount only
   }, [profileName]);
 
   const block = useMemo(() => buildLicenceBlock({ required, accepted, unknown, denyUse, onUnresolved }), [required, accepted, unknown, denyUse, onUnresolved]);
   const json = useMemo(() => formatLicenceBlock(block), [block]);
 
-  useEffect(() => { writeProfile(safeKey(profileName), { accepted, required, deny_use: denyUse, unknown, on_unresolved: onUnresolved }); }, [accepted, required, denyUse, unknown, onUnresolved, profileName]);
+  useEffect(() => { if (!initial) writeProfile(safeKey(profileName), { accepted, required, deny_use: denyUse, unknown, on_unresolved: onUnresolved }); }, [accepted, required, denyUse, unknown, onUnresolved, profileName, initial]);
   useEffect(() => { onBlockChange?.(block, json); }, [block, json, onBlockChange]);
 
   async function copy() {
@@ -105,6 +132,20 @@ export function LicencePanel({ profile = "default", onBlockChange }: { profile?:
           <input className="w-56 rounded-lg border border-white/10 bg-black/30 px-3 py-2 font-mono text-sm" value={profileName} onChange={(e) => setProfileName(e.target.value)} maxLength={64} aria-label="Licence profile name" placeholder="default" />
         </label>
         <p className="m-0 text-xs text-slate-500">Saved locally for this profile (choices only; no secrets). The gateway validates and enforces the block; this panel never grants access.</p>
+      </div>
+      <div className="mb-3 rounded border border-white/10 p-2 text-xs text-slate-400">
+        <label className="block"><span className="mb-1 block font-semibold">Detect from your project (LICENSE, package.json, Cargo.toml, pyproject.toml)</span>
+          <input type="file" multiple aria-label="Pick project licence files" onChange={(e) => void detectFrom(e.target.files)} />
+        </label>
+        {detected && (
+          <div className="mt-2">
+            <p className="m-0">Project licence: <strong className="text-slate-200">{detected.id}</strong>{detected.conflict ? " (files disagree, nothing suggested; choose below)" : ""}{detected.id === "unknown" && !detected.conflict ? " (not recognised, nothing suggested; choose below)" : ""}</p>
+            {detected.evidence.map((e) => <p key={e} className="m-0 font-mono">{e}</p>)}
+            {detected.suggested.length > 0 && (
+              <div className="mt-1 flex items-center gap-2"><span>Suggested: {detected.suggested.join(", ")}</span><Button variant="ghost" onClick={() => setAccepted(detected.suggested)}>Use suggestion</Button></div>
+            )}
+          </div>
+        )}
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div>

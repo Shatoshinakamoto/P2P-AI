@@ -20,13 +20,18 @@ JSON has no comments, so every entry is explained here.
 | Entry | Value | Why | Requested by | Added |
 |---|---|---|---|---|
 | `dependencies."@wonderwhy-er/desktop-commander"` | `0.3.1` | the upstream server; 0.3.2 (2026-11-10) and 0.3.3 (2026-11-12) were under two weeks old and still pin zod 3 | decision card, Pheonix (2026-11-14) | 2026-11-14 |
-| `overrides."@wonderwhy-er/desktop-commander".glob` | `14.0.3` (`.`), with `minimatch` `11.0.3` | glob 10 carries GHSA-3g3m-2fjr-6pw4 (moderate) and pulls minimatch 9 with GHSA-g3hv-75wg-m249 (moderate); 14.0.3 and 11.0.3 are the first fixed releases older than two weeks | this thread | 2026-11-14 |
+| `overrides."@wonderwhy-er/desktop-commander".glob` | `14.0.6` (`.`), with `minimatch` `11.0.10` | glob 10 carries GHSA-3g3m-2fjr-6pw4 (moderate) and pulls minimatch 9 with GHSA-g3hv-75wg-m249 (moderate); first set 2026-11-14 to 14.0.3 / 11.0.3; raised 2026-12-05 because glob <=14.0.5 (GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g, moderate) and minimatch 7.4.0-11.0.7 (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, high) were published since | this thread; security audit 2026-12-05 (AUD-P2P-02) | 2026-11-14, raised 2026-12-05 |
 | `overrides.exceljs.uuid` | `11.1.1` | exceljs pulls uuid 8 with GHSA-w5hq-g745-h8pq (moderate) | this thread | 2026-11-14 |
 | `overrides.hono` | `4.13.16` | five moderate hono advisories (routing and middleware bypasses) fixed in 4.13.16; the MCP SDK's HTTP transport is not used (stdio, no network), the fix is taken anyway | this thread | 2026-11-14 |
 | `overrides."@hono/node-server"` | `2.1.6` | GHSA-qv5m-9pm6-hqp3 and GHSA-jpvv-r467-5p4w (moderate), fixed in 2.1.6 | this thread | 2026-11-14 |
+| `overrides.cross-spawn` | `7.1.2` | cross-spawn 7.0.0-7.1.0: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (npm audit: critical; command and argument injection on Windows only, so not reachable in the Debian image, fixed anyway) | security audit 2026-12-05 (AUD-P2P-02) | 2026-12-05 |
+| `overrides.ws` | `8.23.1` | ws 8.0.0-8.22.2: GHSA-37g9-w4hg-h9qr (high, memory exhaustion via unbounded automatic pong replies) | security audit 2026-12-05 (AUD-P2P-02) | 2026-12-05 |
 
 Not overridden: `zod` (GHSA-mrhx-c7xc-m3w5, high). zod 4 is the only fixed line and it empties every input schema of
 the server (checked 2026-11-14). Accepted risk with compensating controls, see the feature page and the security log.
+Also open (2026-12-05, AUD-P2P-03): the older `glob` copies under `archiver-utils`, `rimraf` and `zip-stream` (exceljs's
+archive chain, npm audit moderate, no fix inside their major lines). They are used as a library for exceljs's zip
+writing, not as the glob command line; tracked in [security/audit-2026-12-05.md](../security/audit-2026-12-05.md).
 
 ## How to change it
 

@@ -1,3 +1,101 @@
+## 2026-12-05 — Private master gateway zip removed from public main (AUD-P2P-06, HS-03)
+- **Type:** hardening (accepted risk for history)
+- **CVE / CWE / advisory:** CWE-200, CWE-540 (none assigned)
+- **Severity:** High for confidentiality of private code; no secrets inside. No CVSS. KEV no
+- **Affected:** `P2P-AI-Private-main.zip` (added bcbec64c)
+- **What changed:** file deleted from `main` by the maintainer's choice; history kept (rewrite declined), so earlier clones still hold it.
+- **Why it is secure now:** new checkouts and releases no longer ship private code (NIST AC-21, SC-28); residual exposure accepted.
+- **Verification:** `git ls-files P2P-AI-Private-main.zip` prints nothing on `main`.
+
+## 2026-12-05 — RS-5 full-history secret scan of the public repositories
+- **Type:** accepted risk (HS-01 rotated earlier) + open item (HS-02)
+- **CVE / CWE / advisory:** CWE-312, CWE-540, CWE-798 (none assigned)
+- **Severity:** HS-01 High when committed, now dead (rotated 2026-11-17); HS-02 Low (test-only hubs); HS-03 see AUD-P2P-06. No CVSS assigned. KEV no.
+- **Affected:** git history of P2P-AI (`.env` at 3a6d2fd0; a 2026-11-10 federation test log at 23c84899) and P2P-AI-IDE (fixtures only)
+- **What changed:** nothing in code; findings recorded in `docs/security/history-scan-2026-12-05.md`. No history rewrite (values are rotated or throwaway; a rewrite breaks every clone).
+- **Why it is secure now:** every real secret ever committed is either rotated or a throwaway test value awaiting the maintainer's confirmation (NIST IA-5(7)).
+- **Verification:** gitleaks 8.30.1 `git` mode on full clones; `HistoryTest/runs/2026-12-05_152441Z_security-scan_3a59857`.
+
+## 2026-12-05 — gateway-core rate limiter no longer resets on a key flood (AUD-P2P-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770, CWE-799 (none assigned)
+- **Severity:** Low (no CVSS assigned; needs an attacker controlling very many source keys), EPSS n/a, KEV no
+- **Affected:** `decentralized/gateway-core/src/core.ts` `RateLimiter`
+- **What changed:** the bucket map is kept in least-recently-used order; when full it drops refilled buckets, then only the oldest entries, never the whole map.
+- **Why it is secure now:** a throttled, still-active source keeps its bucket, so the limit cannot be reset by cycling fresh keys (OWASP API4:2023 unrestricted resource consumption; NIST SC-5).
+- **Verification:** `npm test` in `decentralized/gateway-core`, 65 pass / 0 fail, `HistoryTest/runs/2026-12-05_150552Z_gateway-core_ee83d37`. Also: Python node requirements pinned exactly (AUD-P2P-09, CWE-1104).
+
+## 2026-12-05 — Tools-node pairing by shard and federation shard adverts (NR-6 part 2)
+
+- **Type:** hardening (new opt-in feature built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-770
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{tools_pairing.go,federation_shards.go}`, one-line hooks in `node_workspace.go`, `run_route.go`, `agent_runs_api.go`, `federation_member.go`, `federation_hub.go`
+- **What changed:** workspace copies prefer peers in or paired with the run's home shard; members can advertise shard counts to hubs that opt in.
+- **Why it is secure now:** pairing only orders peers that already passed every placement check (NIST AC-4); trust class is in every shard key; bounded run/project maps with TTL (CWE-770); adverts carry aggregates only (NIST AC-21, CWE-200), are negotiated so older hubs never see the field, and are parsed with a strict allow-list that refuses the whole record on any fault (CWE-20); the hub derives no trust, entries or quota from them (NIST AC-6).
+- **Verification:** `go vet ./...` and `go test ./... -count=1` in `P2P-AI-Gateways/Go`, pass; hostile advert tests. HistoryTest run: `HistoryTest/runs/2026-12-05_145308Z_gateway_267c79b`.
+
+## 2026-12-05 — Directory limiter: evict least recently used instead of clearing all (AUD-P2P-12)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-770, CWE-400
+- **Severity:** low (no CVSS assigned; found by the 2026-12-05 audit); KEV no
+- **Affected:** `decentralized/directory/src/server.ts` (`Limiter`), `decentralized/directory/src/rendezvous.ts` (`allowConnect`)
+- **What changed:** when the per-source map was full (10,000 sources) it was cleared, so a flood of new source
+  addresses reset every other source's limit. The maps are now kept in least-recently-used order and only the oldest
+  entry is evicted; a clock step backwards no longer adds tokens.
+- **Why it is secure now:** memory stays bounded (CWE-770) and an actively throttled source keeps its empty bucket
+  (NIST SP 800-53 SC-5). Residual: an attacker controlling more than 10,000 addresses who refreshes them faster than
+  the victim sends can still evict it; keying IPv6 by /64 would raise that bar (follow-up).
+- **Verification:** `npm test` in `decentralized/directory`, 15 pass / 0 fail, [HistoryTest/runs/2026-12-05_145159Z_directory_f9cf0c5](../HistoryTest/runs/2026-12-05_145159Z_directory_f9cf0c5/RUN.md)
+
+## 2026-12-05 — Project licence auto-detect and per-project licence blocks (LIC-8, LIC-9) + project PATCH reset fix
+
+- **Type:** hardening (and a data-integrity patch)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-200, CWE-367, CWE-400, CWE-639, CWE-770, CWE-863; the PATCH fix is CWE-665 (improper initialization: unspecified fields reset to defaults)
+- **Severity:** no CVSS (no vulnerability); the PATCH bug silently replaced a project's instructions/temperature/output length with defaults on a partial update
+- **Affected:** `P2P-AI-Clients/Go/cmd/p2pai/{main.go,project_licence.go}`; `P2P-AI-Desktop/app/src/{licenceDetect.ts,components/LicencePanel.tsx}`; `P2P-AI-Web/TypeScript/src/{lib/licence-detect.ts,lib/projects.ts,lib/db.ts,lib/engine.ts,lib/gateway.ts,components/licence-panel.tsx,app/api/projects/**,app/app/projects/page.tsx}`; `scripts/licence_mirror_sync_check.py`
+- **What changed:** project licence detection pre-fills (never enforces) the accepted set; a project's validated licence block is stored and sent with each of its runs to the gateway, which remains the fail-closed enforcer; fingerprint tables are CI-diffed across four implementations; PATCH uses a no-defaults schema.
+- **Why it is secure now:** unknown/conflict suggest nothing (CWE-20); fixed names, links refused, bounded reads, client-side only (CWE-22/59/367/400, CWE-200); strict block schema with fixed keys and registry values (CWE-20/770); owner-scoped storage (CWE-639); narrow-only and enforced server-side by the gateway (CWE-863, NIST AC-3/AC-6); drift between detectors fails CI (SSDF PW.5, NIST CM-6).
+- **Dependencies:** none added (Go stdlib; existing zod/react). `npm ci` from the existing lockfiles only.
+- **Verification:** Go CLI `go test ./... -count=1` pass + `go vet`; web vitest 170/170, `tsc --noEmit` and `eslint .` clean; desktop `node --test` 32/32 and `tsc --noEmit` clean; sync-check tests 6/6. HistoryTest runs: area `licence`, 2026-12-05 (see `HistoryTest/INDEX.csv`). gitleaks not installed in this container; the recorder's built-in scan passed.
+
+## 2026-12-05 — Agent-run routing (until-solved, ladder-bounce, engine policy)
+- **Type:** hardening (new opt-in routing built fail closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-345, CWE-532, CWE-770; NIST SP 800-53 AC-4, SI-10
+- **Severity:** none (no known vulnerability; no new dependency).
+- **Affected:** new `run_route.go`; hooks in `agent_runs_api.go`, `agent_runs_exec.go`.
+- **What changed:** run-start headers are allow-listed and parsed once (400 on anything else); the route only reorders the node list that trust, licence and origin filters produced (never narrows below it, never widens it); the ladder rung moves only on the gateway-validated boolean `is_error` of test tool results, never on model or node text; per-run state is capped (4,096 runs) and pruned at run end or after 48 h; events carry a configured tier name and a fixed direction word.
+- **Why it is secure now:** NIST AC-4 (no route crosses trust or licence boundaries), CWE-345/CWE-117/CWE-532 (no untrusted text drives or reaches logs), CWE-770 (bounded state).
+- **Verification:** full gateway suite and the new tests (`TestParseRunRoute`, `TestOrderByRungNeverDrops`, `TestUntilSolvedClimbsAndBounces`); archived runs `HistoryTest/runs/2026-12-05_143207Z_gateway_f9408e9` (fail, fixed) and `HistoryTest/runs/2026-12-05_143453Z_gateway_3f67e96` (pass).
+
+## 2026-12-05 — Security and source audit: Go client toolchain, Desktop Commander overrides, bidi stripping
+- **Type:** patch + hardening (audit [security/audit-2026-12-05.md](security/audit-2026-12-05.md))
+- **CVE / CWE / advisory:** GO-2026-6859, GO-2026-6809, GO-2026-6617, GO-2026-6613, GO-2026-6611, GO-2026-6610, GO-2026-6608, GO-2026-6607, GO-2026-6605, GO-2026-6603 (Go 1.27.0 standard library); GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f (cross-spawn), GHSA-37g9-w4hg-h9qr (ws), GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75 (minimatch), GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g (glob); CWE-1395, CWE-78, CWE-400, CWE-1007, CWE-117.
+- **Severity:** npm audit rated cross-spawn critical and ws/minimatch high (CVSS not re-scored here; the cross-spawn flaws are Windows-only and the image is Debian); Go advisories as published on vuln.go.dev. EPSS not checked. KEV: not checked against the catalogue in this run.
+- **Affected:** `P2P-AI-Clients/Go/go.mod`; `deploy/desktop-commander/package.json` + lockfile; `P2P-AI-Gateways/Go/internal/gateway/missions_autopilot.go`; `P2P-AI-Web/TypeScript/src/lib/proposals-md.ts`; 7 test files (escaped characters).
+- **What changed:** the Go client pins `toolchain go1.27.4` like the gateway and node; Desktop Commander overrides add `cross-spawn` 7.1.2 and `ws` 8.23.1 and raise `glob`/`minimatch` to 14.0.6/11.0.10 (server version unchanged); `cleanLog` and the proposals Markdown cleaner drop every bidi and zero-width format character, not only U+202E; literal invisible characters in tests are written as escapes.
+- **Why it is secure now:** known-vulnerable standard library and npm versions are no longer built or installed (NIST SI-2, SSDF PW.4); untrusted text cannot be visually reordered in the UI, logs or exports (CWE-1007, CWE-117).
+- **Accepted / open:** zod 3 (GHSA-mrhx-c7xc-m3w5) stays as before; hickory 0.25.2 in the Windows sandbox helper (17 RustSec advisories) waits for a Codex release; `P2P-AI-Private-main.zip` in this public repository needs a maintainer decision (AUD-P2P-06). Full list in the audit page.
+- **Verification:** scans `HistoryTest/runs/2026-12-05_143130Z_security-scan_7521cce` (partial: open items), fix tests `HistoryTest/runs/2026-12-05_143049Z_security-audit_7521cce` (pass); after the fix `govulncheck -mode binary` on the client is clean and `npm audit` on desktop-commander shows only the accepted zod and the archive-chain glob.
+
+## 2026-12-05 — Sync fabric building blocks (signed, replay-checked CRDT exchange)
+- **Type:** hardening (new library, not yet reachable from the network)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-294, CWE-345, CWE-347, CWE-400, CWE-770; NIST SP 800-53 AC-3, SC-8, SI-7; OWASP LLM01 (board text is untrusted)
+- **Severity:** none (no known vulnerability; no new dependency).
+- **Affected:** new `P2P-AI-Gateways/Go/internal/syncfabric/` (`hlc.go`, `crdt.go`, `board.go`, `merkle.go`, `envelope.go`, tests).
+- **What changed:** remote sync state can only be merged after `Verifier.Accept` checks membership, an Ed25519 signature over a domain-separated, length-prefixed message (writer, topic, sequence, payload hash), a strictly increasing per-writer sequence and a 1 MiB cap; CRDT states have element, tag, tombstone, field and value caps; the HLC refuses remote times beyond the allowed drift.
+- **Why it is secure now:** forged, altered, replayed or oversized deltas are refused before merge (CWE-345/347/294/400); ids are allow-listed (CWE-20/117); no secrets held or logged.
+- **Verification:** `go test ./internal/syncfabric -count=1` pass (convergence fuzz, tamper/replay/membership cases); run archived in `HistoryTest/runs/2026-12-05_142901Z_gateway_7a50405`.
+
+## 2026-12-05 — NEXUS-node restructure: engine lanes, engine routing, routing modes, automatic clusters
+- **Type:** hardening (new opt-in routing features built fail closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-117, CWE-345, CWE-400, CWE-770, CWE-79; NIST SP 800-53 AC-4, AC-6, SC-5, SI-10; SP 800-218 PW.1/PW.5/PW.8; OWASP ASVS V5.1; ADR-041, ADR-042
+- **Severity:** none (no known vulnerability). `govulncheck -scan symbol ./...` (latest, Go 1.27.4) on `P2P-AI-Gateways/Go`: no vulnerabilities found, 2026-12-05. No new third-party dependency.
+- **Affected:** gateway `engine_lanes.go`, `engine_routing.go`, `route_ladder.go`, `autocluster.go`, `nexus_fabric_config.go` (new), hooks in `core.go`, `node_attach.go`, `server.go`, `config.go`; Go node `engine_lanes.go` (new), `node.go`.
+- **What changed:** node capabilities may carry an `engines` list; the gateway parses it with allow-listed kinds, an anchored feature-word pattern and caps (4 lanes, 16 features, 256 slots; floods fall back to the legacy derivation). Engine policies, routes and the heaviness classifier run after plan()'s trust, approval, requirement, licence and federation filters and can only reorder or narrow that set. Automatic clusters put trust class in the shard key, cap shards per key, merge with hysteresis and never move nodes with in-flight work. Header refusals never echo header text; no node-provided text is logged.
+- **Why it is secure now:** lanes are claims that grant nothing (NIST AC-6, CWE-345); routing cannot cross trust levels or widen the planned set (AC-4); bounded input and state (CWE-20, CWE-400, CWE-770); no log or UI injection paths (CWE-117, CWE-79); everything off by default.
+- **Verification:** `go test ./... -count=1` on `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go` pass; new tests in `nexus_fabric_test.go` (hostile capability input, header injection strings, a 500-event shard trace) and `engine_lanes_test.go`. Archived HistoryTest runs are linked from the CHANGELOG entry of the same date.
+
 ## 2026-12-04 — Licence detection resolver: fail-closed ordered evidence, kept SPDX expression, additive catalog record
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no live CVE scan run in this session); CWE-20, CWE-116, CWE-170, CWE-200, CWE-400, CWE-770, CWE-863, CWE-345, CWE-532; NIST SP 800-53 CM-7, SI-10, AC-3, AC-6, AU-12, SP 800-218 PW.4/PW.5; OWASP ASVS V5.1/V5.3; ADR-046, brainstorm page 12 §2.2/§6.

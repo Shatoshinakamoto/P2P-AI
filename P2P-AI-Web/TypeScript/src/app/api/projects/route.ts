@@ -15,7 +15,8 @@ export const POST = authed(async (req, ctx) => {
   const count = all<{ c: number }>("SELECT COUNT(*) c FROM projects WHERE owner_id=?", ctx.id)[0].c;
   if (ctx.role !== "admin" && count >= 50) throw new ApiError(400, "Project limit reached (50)", "project_limit");
   const id = uid();
-  run("INSERT INTO projects(id,owner_id,name,description,instructions,default_model,temperature,max_output_tokens,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
-    id, ctx.id, b.name, b.description, b.instructions, b.defaultModel, b.temperature, b.maxOutputTokens, now(), now());
+  // SECURITY: parameterized insert (CWE-89); the licence block was validated by licenceBlockSchema (CWE-20).
+  run("INSERT INTO projects(id,owner_id,name,description,instructions,default_model,temperature,max_output_tokens,licence,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+    id, ctx.id, b.name, b.description, b.instructions, b.defaultModel, b.temperature, b.maxOutputTokens, b.licence ? JSON.stringify(b.licence) : null, now(), now());
   return json({ id }, 201);
 });

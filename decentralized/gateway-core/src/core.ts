@@ -27,22 +27,36 @@ export class TokenBucket {
 }
 
 // Keyed buckets with bounded memory (CWE-400).
+// SECURITY (AUD-P2P-13, 2026-12-05): when the table is full it used to clear EVERY bucket, so an attacker who
+// cycled through maxKeys fresh keys reset the limit of a source that was already throttled (CWE-770, CWE-799).
+// Now the Map is kept in least-recently-used order (a used key is moved to the end) and eviction drops full
+// buckets first, then only the oldest entries, so a busy, throttled key stays tracked. Same fix as the
+// decentralized/directory limiter (AUD-P2P-12).
 export class RateLimiter {
   buckets = new Map<string, TokenBucket>();
   constructor(public rate: number, public burst: number, private clock: Clock = monoClock, private maxKeys = 50000) {}
+  /** Take one token for `key`. Returns [allowed, retryAfterSeconds]. Memory is bounded by maxKeys. */
   allow(key: string, rate?: number, burst?: number): [boolean, number] {
     let b = this.buckets.get(key);
-    if (!b) {
+    if (b) {
+      // Move to the most-recently-used end so eviction never picks an active source first.
+      this.buckets.delete(key);
+    } else {
       if (this.buckets.size >= this.maxKeys) this.evict();
       b = new TokenBucket(rate ?? this.rate, burst ?? this.burst, this.clock);
-      this.buckets.set(key, b);
     }
+    this.buckets.set(key, b);
     return b.allow();
   }
+  /** Make room for one key: drop buckets that are full again (no state lost), then the least recently used. */
   private evict(): void {
     const now = this.clock();
     for (const [k, b] of this.buckets) if (b.tokens + (now - b.last) * b.rate >= b.burst) this.buckets.delete(k);
-    if (this.buckets.size >= this.maxKeys) this.buckets.clear();
+    // SECURITY: Map iteration is insertion order = LRU order here; drop only as many as needed (never clear()).
+    for (const k of this.buckets.keys()) {
+      if (this.buckets.size < this.maxKeys) break;
+      this.buckets.delete(k);
+    }
   }
 }
 

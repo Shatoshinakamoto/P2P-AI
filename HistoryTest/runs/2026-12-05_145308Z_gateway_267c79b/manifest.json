@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b6bac1a2afe4af4998de34458c39a4f2d756655edddc95e4b2529ab75c297fc2",
+   "size": 1514
+  },
+  "command.txt": {
+   "sha256": "8d08fda79c587ac07025cdfd91ca33343c33c96489004f104f91a381604d0b40",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "defbe03d969772cc51d60daa311d11c82ba27be962bf9e8189fc0d2cbfea19a1",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "2285f201611b9374f257cee9ad9b4f231191286a5a451105b35d6139536e4044",
+   "size": 732
+  },
+  "results/summary.txt": {
+   "sha256": "8229ce92d3d8f5b55e64cc875d4e853edb4cb8f5979f1dd44b709f18ec8f71d8",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd0a113cfd7d1a32b216d05208072369f77ed937cd1c9fd005e93c864d731809",
+  "run_id": "2026-12-05_144010Z_gateway_5086c2c"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "267c79b18c9965598cd8cb98860e57457f03271c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-05T14:53:08Z",
+  "dirty": false,
+  "duration_s": 136.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_145308Z_gateway_267c79b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-6 part 2: tools pairing by shard + federation shard adverts, full gateway suite and go vet",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

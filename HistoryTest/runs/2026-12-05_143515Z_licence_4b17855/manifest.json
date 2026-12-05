@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eca6633cc18eabf859d2fe5b5261c24089bcb5da7500b7584f648c02b9787844",
+   "size": 1454
+  },
+  "command.txt": {
+   "sha256": "e03ea0d5dc970d67ddda42e9f426450f8e4af91ee535225775bcb38b48fc3bf9",
+   "size": 160
+  },
+  "environment.md": {
+   "sha256": "133265f1acf945d6761980d4a6a66cb774fac7cc7212abd31a820c3b44b90ff2",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "955555f805ed142369b98acc47d905ec83c0a62cfdea385aab43cbda455712df",
+   "size": 6451
+  },
+  "results/summary.txt": {
+   "sha256": "ec515fa619d6adfeb188f0b5f93a8da0978d7f91cf16842f1f608015c1f26836",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "92f5b716c70c3698c7f7a252d05bea4159193468ab99044fd853921b3fb7c4b8",
+  "run_id": "2026-12-05_143510Z_licence_4b17855"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4b17855204bcd603ec6cef0f58b73db236e17558",
+  "count_unit": "packages",
+  "date_utc": "2026-12-05T14:35:15Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_143515Z_licence_4b17855",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 32,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Add license-aware routing and detection",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LIC-8 desktop: node --test incl. licence-detect",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

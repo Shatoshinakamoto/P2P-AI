@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1251d319cb45866231b6fade6b7755be534a3cc161ee1f6248b846888e519442",
+   "size": 1472
+  },
+  "command.txt": {
+   "sha256": "f8daba69adbe1f8dd64bb5f28e57a7b9cd71eecff7826230a34e6ec5cb025589",
+   "size": 113
+  },
+  "environment.md": {
+   "sha256": "edd9104639c1f3a91ead5adcc0cae1473bf41e493ab0e1f00da40846c1a60625",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "15950a68a7ed99c59779717acefdceb3f69cfd31bde67d2c954f2a3cea4d7955",
+   "size": 31
+  },
+  "results/summary.txt": {
+   "sha256": "2f00353f21745bbf720b2b2c80344c114d19d35ffa0dc8b981ce7acb229d222a",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f80e34fb91c4fc3f9eceb76f3dd39e8c65a91d7dc597d787931d297476b33a4f",
+  "run_id": "2026-12-05_150552Z_gateway-core_ee83d37"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ee83d37655a6e8250741a237c5d057500481dd2b",
+  "count_unit": "",
+  "date_utc": "2026-12-05T15:06:47Z",
+  "dirty": true,
+  "duration_s": 7.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_150647Z_node-python_ee83d37",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "pip-audit of pinned Python node requirements (AUD-P2P-09)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

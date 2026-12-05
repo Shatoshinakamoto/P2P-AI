@@ -219,6 +219,7 @@ func (g *Gateway) startAgentRun(run *agentRun, in *agentInput) error {
 		defer stopTimer()
 		// SECURITY: the run's process sessions end with it, so none holds a runner afterwards (CWE-404).
 		defer g.attach.closeSessionsFor(c.ID, "run_ended")
+		defer forgetRunRoute(c.ID) // NR-5 route state ends with the run (run_route.go)
 		g.execAgentRun(ctx, &c, in)
 	}()
 	return nil
@@ -714,7 +715,8 @@ func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step i
 			}
 		}
 	}()
-	res, jobID, servedEngine, pt, ct, e := g.completeOnceEngine(ctx, key, g.agentTrust(run, key), run.Model, run.ModelEngine, msgs, defs, opts, format, true, licReq, licAcc)
+	// withRunID lets completeOnceEngine apply the run's NR-5 route (run_route.go); it carries only the run id.
+	res, jobID, servedEngine, pt, ct, e := g.completeOnceEngine(withRunID(ctx, run.ID), key, g.agentTrust(run, key), run.Model, run.ModelEngine, msgs, defs, opts, format, true, licReq, licAcc)
 	close(done)
 	code := "ok"
 	if e != nil {
@@ -845,6 +847,8 @@ func (g *Gateway) completeOnceEngine(ctx context.Context, key *APIKey, need Trus
 	} else if len(tools) > 0 {
 		finals = preferNexusInCluster(finals)
 	}
+	// NR-5: an agent run's engine policy and ladder rung reorder the already-filtered nodes (run_route.go, AC-4).
+	finals = g.applyRunRoute(ctx, finals, EstimateTokens(msgText(msgs)), len(tools))
 	j := &job{ID: "job-" + randHex(8), Owner: key.ID, Model: model, State: "running", Stage: "final", Started: time.Now(),
 		Trust: need.String(), Origin: origin}
 	g.addJob(j)
@@ -1140,6 +1144,11 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		return agentToolError(c.name, e.code, e.msg), nil
 	}
 	isErr, _ := res["is_error"].(bool)
+	// NR-5 until-solved / ladder-bounce: a test result moves the run's rung (run_route.go). Only the validated
+	// boolean is read; the event holds a configured tier name and a fixed direction word (CWE-117, CWE-532).
+	if tier, dir := noteRunTestOutcome(run.ID, t.Name, isErr); dir != "" {
+		g.agents.emit(run.ID, "route.climbed", "", ev(Map{"direction": dir, "tier": tier}), nil)
+	}
 	if t.Net && !isErr {
 		// SECURITY: from here on the conversation holds text from the internet, which may carry instructions for
 		// the model. Nothing of this run is approved automatically any more (missions.go; OWASP LLM01, LLM06).

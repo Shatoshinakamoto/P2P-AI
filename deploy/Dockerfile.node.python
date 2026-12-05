@@ -11,7 +11,7 @@ ARG APT_SNAPSHOT=20261109T000000Z
 FROM scratch AS apt-installer
 COPY deploy/apt-install-pinned.sh /apt-install-pinned.sh
 
-FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+FROM docker.io/library/python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 ARG APT_SNAPSHOT
 # GPU probing stays on, as in the other node images: it finds a GPU only when one is visible
 # to this container; deploy/node-native-entrypoint.sh switches it off for P2P_NODE_GPUS=none.

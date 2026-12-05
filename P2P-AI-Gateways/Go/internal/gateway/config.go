@@ -630,6 +630,9 @@ type Config struct {
 	DiscoveryClientTermsURL      string
 	DiscoveryClientLogsPrompts   string // "true" | "false"; "" = not stated (refused when client access is on)
 	DiscoveryClientRetentionDays int
+	// Fabric holds the NEXUS-node restructure settings: engine routing and automatic clusters
+	// (nexus_fabric_config.go). The zero value is "all off".
+	Fabric FabricConfig
 }
 
 // DefaultConfig returns spec defaults (secrets empty: must be supplied).
@@ -804,6 +807,11 @@ func parseEnv(get func(string) string) (Config, error) {
 		}
 	}
 	c.RoutingMode = g("ROUTING_MODE", "climb")
+	if fab, ferr := fabricConfigFromEnv(g); ferr != nil && firstErr == nil {
+		firstErr = ferr
+	} else {
+		c.Fabric = fab
+	}
 	c.MaxBodyBytes = int64(num("MAX_BODY_BYTES", float64(c.MaxBodyBytes)))
 	c_Attach := strings.TrimSpace(g("ATTACHMENT_DIR", ""))
 	if c_Attach != "" {
@@ -1504,6 +1512,9 @@ func (c *Config) validateRules() error {
 		if !peerIDRe.MatchString(p) {
 			return errors.New("GATEWAY_NODE_ALLOWED_PEERS must list 40-hex-character peer ids")
 		}
+	}
+	if err := c.Fabric.validate(); err != nil {
+		return err
 	}
 	switch c.ToolHost {
 	case "", toolHostAny, toolHostToolsNode:

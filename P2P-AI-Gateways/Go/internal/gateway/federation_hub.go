@@ -203,6 +203,8 @@ type hubCapacity struct {
 	audience string
 	// trace: the member takes the hub's traceparent in fed_infer (fedTraceFeature).
 	trace bool
+	// shards: the member's automatic-cluster summary (fedShardsFeature, federation_shards.go); nil when not sent.
+	shards []shardAdvert
 }
 
 // hubWait is one command whose result the hub waits for.
@@ -641,6 +643,7 @@ func (h *fedHub) hello(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	if h.acct != nil {
 		features = append(features, fedAccountsFeature) // phase A2b: this hub announces an account service
 	}
+	features = h.hubShardFeatures(features) // NR-6 part 2: shards_v1 when this hub runs automatic clusters
 	send(w, 200, Map{"hub_id": h.hubID, "server_nonce_hex": hex.EncodeToString(sn), "features": features}, nil)
 	return nil
 }
@@ -903,6 +906,7 @@ func parseHubCapacity(v any) (*hubCapacity, bool) {
 		"quota_remaining_tokens": true, "min_node_trust": true, "usage_unavailable": true,
 		"gateways": true, "depth": true, "kind": true, // these three: slice 7g, optional
 		"accounts_audience": true, // phase A2b, optional
+		"shards":            true, // NR-6 part 2, optional (federation_shards.go)
 		"trace_context":     true} // tracing, optional: the member takes a traceparent in fed_infer
 	for k := range m {
 		if !allowed[k] {
@@ -937,6 +941,12 @@ func parseHubCapacity(v any) (*hubCapacity, bool) {
 			return nil, false
 		}
 		c.gateways, c.depth, c.kind, c.nested = int(g), int(d), k, true
+	}
+	if s, has := m["shards"]; has {
+		// SECURITY: strict, bounded, hint only (parseShardAdverts, CWE-20).
+		if c.shards, okL = parseShardAdverts(s); !okL {
+			return nil, false
+		}
 	}
 	if t, has := m["trace_context"]; has {
 		// SECURITY: a boolean true only (CWE-20); it only turns on two ids in fed_infer.
@@ -1749,6 +1759,9 @@ func (h *fedHub) listMembers() Map {
 				}
 				e["capacity"] = Map{"models": models, "free_slots": c.free, "max_concurrent": c.maxConc,
 					"quota_remaining_tokens": c.quota, "min_node_trust": c.minNode.String(), "usage_unavailable": c.usageUnavailable}
+				if c.shards != nil {
+					e["capacity"].(Map)["shards"] = shardAdvertViews(c.shards)
+				}
 			}
 		}
 		out = append(out, e)

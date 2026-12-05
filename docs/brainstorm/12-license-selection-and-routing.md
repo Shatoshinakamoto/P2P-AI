@@ -150,6 +150,10 @@ data, not instructions (CWE-116). The existing `unknown`/`licence_conflict`/`lic
 outcomes apply per unit; a new `licence_pool_denied` (or equivalent) names the case where the model is acceptable
 but a required dataset/component/pool is not.
 
+**Status 2026-12-05:** format-wide detection, grow/merge inheritance and runtime licence pools are built in
+nexus-engine (LIC-1..LIC-5, `docs/features/licence-detection-and-pools.md`); project auto-detect (LIC-8) and the
+per-project block (LIC-9) in P2P-AI (`docs/features/licence-routing.md` §9). Open: LIC-6, LIC-7, LIC-10, LIC-11.
+
 **Where it lands.** Detection/resolution in the gateway resolver (extend `resolveLicence` inputs to accept NEXUS
 component manifests and merge manifests) and in the NEXUS runtime/export path (emit the per-component licence
 manifest that D30 already reads). Pool membership/selection is a P2P-AI routing concern (gateway + flow file) fed
