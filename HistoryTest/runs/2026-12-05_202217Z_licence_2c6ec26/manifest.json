@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "80e3d52493f4bb464fcf552fec0a30d17113875bf1a1016c8793ff61692505c3",
+   "size": 1546
+  },
+  "command.txt": {
+   "sha256": "44bd00a2f01303e88b1711b0f3c819cf43e8cf512d2c535a7bb79a8af22c36a7",
+   "size": 175
+  },
+  "environment.md": {
+   "sha256": "15ab1c081b5cc58b6559c8eb4849a148dac0ac6e1900011727a2a1b3ffca8e55",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "8c5cb69bdb9fde54385496731d6424c8f102c39aaee7005f782a8e879937c220",
+   "size": 258
+  },
+  "results/summary.txt": {
+   "sha256": "ac708e3e6ce87d3ca459bbbb55c3a5c0adc5a4ac5917e1bfd366994e90804176",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c7075a4002ead85d13687c32e1574d8fa78751e7cb651cd4687de598f66ae795",
+  "run_id": "2026-12-05_202215Z_licence_2c6ec26"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2c6ec269f35ff3ee6a3dcfac978d2db7c42df77d",
+  "count_unit": "",
+  "date_utc": "2026-12-05T20:22:17Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202217Z_licence_2c6ec26",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Licence mirror + fingerprint sync-check after LIC-11",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1606,3 +1606,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_195901Z_node-rust_50c0b20,2026-12-05T19:59:01Z,node-rust,50c0b20,,cloud container,pass,,,,NR-9: Rust node advertises engines
 2026-12-05_195923Z_node-cpp_50c0b20,2026-12-05T19:59:23Z,node-cpp,50c0b20,,cloud container,invalid,,,,INVALID (The C++ build never compiled: the cloud container's network policy answers 403 for the pinned nlohmann/json source archive on github.com (CMake FetchContent). It says nothing about the code;
 2026-12-05_200400Z_gateway_717cc2f,2026-12-05T20:04:00Z,gateway,717cc2f,,cloud container,pass,8,0,2,"NR-10 part 1: foreman run grants, full gateway suite and go vet"
+2026-12-05_201848Z_licence_2c6ec26,2026-12-05T20:18:48Z,licence,2c6ec26,,cloud container,fail,0,1,0,Gateway licence + gateway packages after LIC-7/LIC-10/LIC-11
+2026-12-05_202123Z_licence_2c6ec26,2026-12-05T20:21:23Z,licence,2c6ec26,,cloud container,pass,12,0,7,Node tests after LIC-7 licence_hint and LIC-10 pool refusal
+2026-12-05_202215Z_licence_2c6ec26,2026-12-05T20:22:15Z,licence,2c6ec26,,cloud container,pass,2,0,0,CLI tests after LIC-11 mirror
+2026-12-05_202217Z_licence_2c6ec26,2026-12-05T20:22:17Z,licence,2c6ec26,,cloud container,pass,,,,Licence mirror + fingerprint sync-check after LIC-11
+2026-12-05_202248Z_licence_bc5e0b1,2026-12-05T20:22:48Z,licence,bc5e0b1,,cloud container,pass,2,0,0,Gateway licence + gateway packages after the schema fix
+2026-12-05_202513Z_licence_bc5e0b1,2026-12-05T20:25:13Z,licence,bc5e0b1,,cloud container,pass,,,,Web vitest after LIC-11 mirror
+2026-12-05_202533Z_licence_bc5e0b1,2026-12-05T20:25:33Z,licence,bc5e0b1,,cloud container,pass,,,,Web tsc after LIC-11
+2026-12-05_202536Z_licence_bc5e0b1,2026-12-05T20:25:36Z,licence,bc5e0b1,,cloud container,pass,32,0,0,Desktop node tests + tsc after LIC-11

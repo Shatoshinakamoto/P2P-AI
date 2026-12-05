@@ -1,0 +1,11 @@
+id: 2026-12-05_201848Z_licence_2c6ec26
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 154.3
+commit: 2c6ec269f35ff3ee6a3dcfac978d2db7c42df77d
+machine: cloud

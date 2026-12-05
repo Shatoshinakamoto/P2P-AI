@@ -328,21 +328,42 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   values in a partial schema, so `PATCH {name}` reset description, instructions, temperature and output length to
   defaults. `projectPatchSchema` (no defaults) replaces it; regression test in `tests/unit/project-licence.test.ts`.
 
-### 9.3 LIC-7 node licence adverts (planned, design)
+### 9.3 LIC-7 licence reports from NEXUS nodes (built: advisory)
 
-Nodes do not send licence strings today, on purpose (§3.5 of page 12: `/api/show` `license` is unnormalised node
-text). The plan: a NEXUS node runs `nexus-runtime licence-detect` / the composite verify route and advertises, per
-served model digest, `{licence_id, source, manifest[]}`. The gateway uses it **only** as `nexus-component`
-evidence when the record is signed by a key the catalogue trusts and bound to the digest the node serves;
-otherwise it is shown to the operator as advisory text in the admin catalogue view and never routes. Catalogue
-entries stay the authority until signing lands.
+- **NEXUS runtime** `POST /api/show` returns `nexus_licence {id, source, conflict, components[]}` (registry ids and
+  evidence class only, nexus-engine `licence_gate::describe`).
+- **Node** (`P2P-AI-Nodes/Go/internal/node/model_info.go`, `reduceLicenceHint`): the `model_info` command passes it
+  on as `licence_hint`, keeping only registry-shaped ids, known evidence classes and at most 16 components; raw
+  licence text, paths and any other key are dropped (CWE-20, CWE-200).
+- **Gateway** (`node_model_info.go`, `sanitizeLicenceHint`): `/api/show` for a model that lives only on contributor
+  nodes shows it as `licence_advisory {id, source, conflict, components, routes: false, reported_by}`. Every id must
+  be a registry id, or the whole record is dropped. **It never routes:** the catalogue licence stays the authority,
+  because a contributor node can report anything (page 12 §3.5, CWE-345).
+- **LIC-7b (planned):** use a node's report for routing only when the operator trusts that node for licence
+  attestations and the report is bound to the catalogue's pinned digest.
 
-### 9.4 LIC-10 routing to a licence pool (planned)
+### 9.4 LIC-10 routing to a licence pool (built in the gateway, off by default)
 
-A NEXUS composite can answer `routed_partial` for a policy (nexus-engine `POST /v1/nexus/composites/licence-pool`):
-some optional components (an NC expert, a RAIL adapter) are left out. LIC-10 lets the gateway send the allowed
-component list with the request so the node loads only that pool, and records the pool in the run's licence
-record. Until then the D31 gate treats every manifest unit as required (stricter).
+- Catalogue manifest units may say `optional: true` ([files/model-catalog.md](../files/model-catalog.md)).
+- `licence.EvaluateLaneOnePool(..., allowPartial)`: required units still refuse the model; with `allowPartial`, an
+  optional unit that does not fit is listed in `Decision.ExcludedUnits` and the model routes. With
+  `allowPartial=false` it is exactly the D31 rule (every unit required).
+- `allowPartial` is true only when `GATEWAY_LICENCE_POOLS=true` **and** the node lists the `licence_pool_v1`
+  feature. The exclusion goes to the node in the signed `run_inference` body as `licence_pool.exclude` (built by
+  the gateway from the catalogue and the request, never copied from the client). Nodes without the feature stay
+  refused for that request.
+- **Nodes refuse pool jobs today** (`checkLicencePool`, fail closed) and do not list `licence_pool_v1`, because the
+  node → nexus-proxy → runtime chain cannot yet promise to run without the excluded units (the proxy may also
+  fall back to Ollama). **LIC-10b (planned):** pass and honour `licence_pool.exclude` through the node, nexus-proxy
+  and runtime, then list the feature on a node whose engine is forced to NEXUS.
+
+### 9.6 LIC-11 registry licences added 2026-12-05
+
+`llama3.1`, `llama3.3`, `llama4`, `qwen`, `qwen-research`, `stabilityai-ai-community`, `deepseek`, `mrl` (25 ids
+now). Flags, SPDX ids and fingerprints are in nexus-engine `docs/features/licence-detection-and-pools.md` §2.7;
+the gateway, CLI, desktop and web mirrors and their fingerprint tables carry the same rows, and
+`scripts/licence_mirror_sync_check.py` now takes the ids from each file (no fixed id list) and expects 25.
+Project licence suggestions never pre-tick any of these terms (all carry use restrictions or are non-commercial).
 
 ### 9.5 Test evidence (LIC-8, LIC-9, 2026-12-05, merged commit `4b17855`, all `pass`)
 
@@ -357,3 +378,18 @@ record. Until then the D31 gate treats every manifest unit as required (stricter
 | `HistoryTest/runs/2026-12-05_143516Z_licence_4b17855-2` | Licence mirror + fingerprint sync-check tests 6/6 |
 
 nexus-engine side (LIC-1..LIC-5): runs `2026-12-05_1431*Z_licence_2d2aace` and `2026-12-05_143251Z_licence_2d2aace` in that repo.
+
+### 9.7 Test evidence (LIC-7, LIC-10, LIC-11, 2026-12-05)
+
+| Run | What | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-05_201848Z_licence_2c6ec26` | Gateway licence + gateway packages: 1 failure (new setting missing from the admin config schema), fixed next commit | fail (fixed) |
+| `HistoryTest/runs/2026-12-05_202248Z_licence_bc5e0b1` | Same packages after the fix, incl. `TestLicencePoolRouting`, `TestSanitizeLicenceHint`, `TestEvaluateLaneOnePool` | pass |
+| `HistoryTest/runs/2026-12-05_202123Z_licence_2c6ec26` | Node Go `go vet` + all 12 packages, incl. `TestReduceLicenceHint`, `TestCheckLicencePool` | pass |
+| `HistoryTest/runs/2026-12-05_202215Z_licence_2c6ec26` | CLI `go vet` + tests | pass |
+| `HistoryTest/runs/2026-12-05_202217Z_licence_2c6ec26` | Sync-check tests 6/6 and the repo check (25 ids, fingerprints) | pass |
+| `HistoryTest/runs/2026-12-05_202513Z_licence_bc5e0b1` | Web vitest 170/170 | pass |
+| `HistoryTest/runs/2026-12-05_202533Z_licence_bc5e0b1` | Web `tsc --noEmit` | pass |
+| `HistoryTest/runs/2026-12-05_202536Z_licence_bc5e0b1` | Desktop `node --test` 32/32 + `tsc --noEmit` | pass |
+
+nexus-engine runs for LIC-6/7/11 (real licence texts 11/11, live loader gate 7/7): `2026-12-05_2012*Z`/`2016*Z_licence_a6f8a7c` in that repo.

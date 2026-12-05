@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2cafa3e7aff7fc869e951fbe09827bb9a98a50c982624b415be99cdb5145b6e2",
+   "size": 1459
+  },
+  "command.txt": {
+   "sha256": "b0f0346ed87f278075383ae33545e527fd71e5af0dcbf493d9ff7b72e00eee9b",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "d2d19709834d7501b322c5a22c397f9dd5587b852be024cc0debd775d26d555f",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "dab9d1b680baf9e15ad30f6532ac03f56499b11f4673fbe196262ea48eff78e7",
+   "size": 144
+  },
+  "results/summary.txt": {
+   "sha256": "8de7c30c96c72cf71390b60c1033f1469ebe7637ab69970019239916bc929890",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "10f922ceb44604bb9c9826ec5afdb7ab94f011d239ffe362ee45bf4898b282af",
+  "run_id": "2026-12-05_202217Z_licence_2c6ec26"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bc5e0b14ff820205f772b3d344592212e004b939",
+  "count_unit": "packages",
+  "date_utc": "2026-12-05T20:22:48Z",
+  "dirty": false,
+  "duration_s": 137.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202248Z_licence_bc5e0b1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway licence + gateway packages after the schema fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

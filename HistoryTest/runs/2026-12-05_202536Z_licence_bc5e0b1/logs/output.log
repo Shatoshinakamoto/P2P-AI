@@ -1,0 +1,206 @@
+
+> p2p-ai-desktop@0.1.0 test
+> node --test tests/model.test.ts tests/view.test.ts tests/licence-detect.test.ts
+
+TAP version 13
+# Subtest: licence texts are identified by stable phrases, fail closed otherwise
+ok 1 - licence texts are identified by stable phrases, fail closed otherwise
+  ---
+  duration_ms: 0.943892
+  type: 'test'
+  ...
+# Subtest: every registry id has a fingerprint
+ok 2 - every registry id has a fingerprint
+  ---
+  duration_ms: 0.237581
+  type: 'test'
+  ...
+# Subtest: manifests resolve through the registry; expressions stay unknown
+ok 3 - manifests resolve through the registry; expressions stay unknown
+  ---
+  duration_ms: 1.118947
+  type: 'test'
+  ...
+# Subtest: disagreeing files are a conflict and suggest nothing
+ok 4 - disagreeing files are a conflict and suggest nothing
+  ---
+  duration_ms: 0.213179
+  type: 'test'
+  ...
+# Subtest: paths are reduced to base names and unrelated files are ignored
+ok 5 - paths are reduced to base names and unrelated files are ignored
+  ---
+  duration_ms: 0.151891
+  type: 'test'
+  ...
+# Subtest: suggestions never pre-tick use-restricted or NC terms for a permissive project
+ok 6 - suggestions never pre-tick use-restricted or NC terms for a permissive project
+  ---
+  duration_ms: 0.113427
+  type: 'test'
+  ...
+# Subtest: oversized text is truncated, not parsed whole
+ok 7 - oversized text is truncated, not parsed whole
+  ---
+  duration_ms: 0.727315
+  type: 'test'
+  ...
+# Subtest: another schema is refused
+ok 8 - another schema is refused
+  ---
+  duration_ms: 2.425066
+  type: 'test'
+  ...
+# Subtest: layout shows only the role's options, without the role switch
+ok 9 - layout shows only the role's options, without the role switch
+  ---
+  duration_ms: 1.790756
+  type: 'test'
+  ...
+# Subtest: a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings
+ok 10 - a node-only computer has no 'Your own gateway' group; its gateway id sits with the join settings
+  ---
+  duration_ms: 0.295389
+  type: 'test'
+  ...
+# Subtest: requires switches options off and toRequest drops them
+ok 11 - requires switches options off and toRequest drops them
+  ---
+  duration_ms: 1.302868
+  type: 'test'
+  ...
+# Subtest: hidden, default and unknown values never reach the request
+ok 12 - hidden, default and unknown values never reach the request
+  ---
+  duration_ms: 0.187979
+  type: 'test'
+  ...
+# Subtest: opens options must be confirmed
+ok 13 - opens options must be confirmed
+  ---
+  duration_ms: 0.35263
+  type: 'test'
+  ...
+# Subtest: form input becomes the option's type
+ok 14 - form input becomes the option's type
+  ---
+  duration_ms: 0.219929
+  type: 'test'
+  ...
+# Subtest: API key cap box: empty is the default, only whole numbers pass
+ok 15 - API key cap box: empty is the default, only whole numbers pass
+  ---
+  duration_ms: 0.215765
+  type: 'test'
+  ...
+# Subtest: live setup log keeps only the newest lines
+ok 16 - live setup log keeps only the newest lines
+  ---
+  duration_ms: 0.370898
+  type: 'test'
+  ...
+# Subtest: host line says what is missing
+ok 17 - host line says what is missing
+  ---
+  duration_ms: 0.67255
+  type: 'test'
+  ...
+# Subtest: Select all ticks the Windows VM and its four toolkits, and nothing in groups without the mark
+ok 18 - Select all ticks the Windows VM and its four toolkits, and nothing in groups without the mark
+  ---
+  duration_ms: 0.491343
+  type: 'test'
+  ...
+# Subtest: ADR-032: the STUN servers option offers the TandemForge template, and only valid presets
+ok 19 - ADR-032: the STUN servers option offers the TandemForge template, and only valid presets
+  ---
+  duration_ms: 0.487336
+  type: 'test'
+  ...
+# Subtest: ADR-037: the master switch is off by default (opt in) and warns while off
+ok 20 - ADR-037: the master switch is off by default (opt in) and warns while off
+  ---
+  duration_ms: 0.225792
+  type: 'test'
+  ...
+# Subtest: a new setup starts from the all-in-one layout, and the Windows VM still needs its confirmations
+ok 21 - a new setup starts from the all-in-one layout, and the Windows VM still needs its confirmations
+  ---
+  duration_ms: 0.242944
+  type: 'test'
+  ...
+# Subtest: ADR-037 P2: the container engine sits right after the role, in every role
+ok 22 - ADR-037 P2: the container engine sits right after the role, in every role
+  ---
+  duration_ms: 0.201296
+  type: 'test'
+  ...
+# Subtest: ADR-037 P3a: the node's work choice sits in the models group, only where a node runs
+ok 23 - ADR-037 P3a: the node's work choice sits in the models group, only where a node runs
+  ---
+  duration_ms: 0.251168
+  type: 'test'
+  ...
+# Subtest: ADR-037 P2: Windows jobs on this computer switch the VM off and must be confirmed
+ok 24 - ADR-037 P2: Windows jobs on this computer switch the VM off and must be confirmed
+  ---
+  duration_ms: 0.272157
+  type: 'test'
+  ...
+# Subtest: ADR-037 P4: Find one for me drops the join-file values; the directories and want-sandbox need it
+ok 25 - ADR-037 P4: Find one for me drops the join-file values; the directories and want-sandbox need it
+  ---
+  duration_ms: 0.428953
+  type: 'test'
+  ...
+# Subtest: a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway
+ok 26 - a node-only computer sees no gateway page; the R2 gateway pages exist for both and gateway
+  ---
+  duration_ms: 0.965543
+  type: 'test'
+  ...
+# Subtest: the Connectivity page is built and offered in every role (ADR-026 phase 5)
+ok 27 - the Connectivity page is built and offered in every role (ADR-026 phase 5)
+  ---
+  duration_ms: 0.157326
+  type: 'test'
+  ...
+# Subtest: theme preference is allow-listed
+ok 28 - theme preference is allow-listed
+  ---
+  duration_ms: 0.144314
+  type: 'test'
+  ...
+# Subtest: container tone follows state and health
+ok 29 - container tone follows state and health
+  ---
+  duration_ms: 0.111153
+  type: 'test'
+  ...
+# Subtest: durations and compact numbers read well
+ok 30 - durations and compact numbers read well
+  ---
+  duration_ms: 0.218267
+  type: 'test'
+  ...
+# Subtest: the log filter is a plain, case-insensitive substring test with a line cap
+ok 31 - the log filter is a plain, case-insensitive substring test with a line cap
+  ---
+  duration_ms: 0.706626
+  type: 'test'
+  ...
+# Subtest: the Account page (ADR-030 A3) is built and offered in every role, in the bottom group
+ok 32 - the Account page (ADR-030 A3) is built and offered in every role, in the bottom group
+  ---
+  duration_ms: 0.133085
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 152.229288
