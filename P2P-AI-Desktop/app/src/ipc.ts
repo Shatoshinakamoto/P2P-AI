@@ -207,7 +207,12 @@ export interface ToolRow {
 }
 export interface ToolCall { at: number; tool: string; outcome: string; ms: number; source: string }
 export interface ToolStats { since: number; calls: number; tool_errors: number; refused: number; tools: ToolRow[]; recent: ToolCall[] }
-export interface CatalogModel { name: string; digest: string; source: string; auto_provision: boolean; vram_gb: number }
+/** The gateway's additive licence detection record (ADR-046). */
+export interface LicenceDetection { id: string; ids: string[]; source: string; unknown: boolean; declared: string; reason: string }
+export interface CatalogModel { name: string; digest: string; source: string; auto_provision: boolean; vram_gb: number;
+  // Operator-declared licence id/SPDX expression (empty = undeclared) and the gateway's
+  // fail-closed detection record (additive; absent on older gateways). */
+  licence?: string; licence_detection?: LicenceDetection }
 export interface ModelCatalog {
   enabled: boolean; auto_provision: boolean; models: CatalogModel[]; allowed_sources: string[];
   provisioning: { peer_id: string; model: string }[];

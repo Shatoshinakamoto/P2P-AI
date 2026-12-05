@@ -22,6 +22,19 @@ additive metadata for operators and the studio UI; routing still consumes the op
   `licence` key. `catalogueDetectionResolver` maps the operator-declared catalogue licence field to
   `SourceWeightMetadata` (normalised catalogue/descriptor evidence) or `SourceNone/unknown` when
   undeclared; it never reads node-supplied `/api/show` text.
+- **`P2P-AI-Desktop/core/src/observe.rs`** + **`app/src/ipc.ts`** + **`app/src/pages/Gateway.tsx`**:
+  the desktop Model catalog (G-9) reads and displays the additive `licence_detection` record
+  (id/source/declared/unknown) as a bounded, fail-closed badge; malformed or missing records degrade
+  to "unknown/not reported" (no panic, no raw node licence text rendered as HTML).
+- **Desktop/web licence acceptance producer UI (ADR-046, brainstorm page 12 §3.2):** a checkbox-style
+  panel lets an operator select accepted licences and required properties and produces the flow-file
+  `licence` block the gateway enforces (fail-closed, narrow-only). Desktop: `app/src/licence.ts`
+  (static 17-id/11-flag registry mirror) + `app/src/components/LicencePanel.tsx` mounted on the
+  Models page (`app/src/pages/Models.tsx`), with a local per-profile store (operator choices only,
+  no secrets, no credential/path) keyed by a sanitized profile name so the selection survives reload.
+  Web: `P2P-AI-Web/TypeScript/src/lib/licence.ts` + `src/components/licence-panel.tsx` mounted on
+  the Projects page, same local per-profile store. The panel is the PRODUCER only; the gateway
+  re-validates and enforces (CWE-863 / NIST AC-3). Unknown is never treated as permissive.
 
 ### Security notes (this change)
 - **Standards:** CWE-20/CWE-116 (unknown stays unknown), CWE-345 (ordered evidence; no raw node
@@ -36,6 +49,14 @@ additive metadata for operators and the studio UI; routing still consumes the op
 - `go test ./internal/licence/ -count=1` (pass).
 - `go test ./internal/gateway/ -run TestModelCatalog -count=1` (pass, includes
   `TestModelCatalogDetectionRecord`).
+- `cargo test --manifest-path P2P-AI-Desktop/core/Cargo.toml --lib` (87 passed, includes the new
+  `observe::tests::model_catalog_parses_licence_detection`).
+- `npm run check` in `P2P-AI-Desktop/app` (tsc clean).
+- `tsc --noEmit` in `P2P-AI-Web/TypeScript` (clean; run with the repo's pinned `tsc` — no new deps added).
+- Go/Rust/TS runtime tests for the new desktop/web UI: the panel is pure producer UI (no fetch, no
+  server call); the registry mirror was diffed against the authoritative Go registry
+  (`P2P-AI-Gateways/Go/internal/licence/licence.go`) id-by-id, SPDX-by-SPDX, flag-by-flag — see
+  "Registry mirror check" below.
 - `go vet ./internal/licence/ ./internal/gateway/` and `go build ./...` clean.
 
 ### Docs updated

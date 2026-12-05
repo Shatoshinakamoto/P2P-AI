@@ -2,10 +2,13 @@
 // Projects: shared instructions/model/temperature for a group of chats (like ChatGPT/Claude Projects).
 // The same project can be used from the OpenAI- and Ollama-compatible APIs with the X-P2P-Project header (R-030,
 // docs/features/project-instructions.md); each card shows the id to use.
+// Also carries the licence-acceptance producer (ADR-046, brainstorm page 12): operators can produce the
+// `licence` block a project/flow must satisfy; the Go gateway is still the enforcer (fail-closed, narrow-only).
 import { useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
 import { useRouter } from "next/navigation";
+import { LicencePanel } from "@/components/licence-panel";
 
 type Project = { id: string; name: string; description: string; instructions: string; default_model: string | null; temperature: number; max_output_tokens: number; chats: number };
 type Model = { tag: string; name: string };
@@ -70,6 +73,11 @@ export default function ProjectsPage() {
         ))}
         {projects.data?.projects.length === 0 && <p className="text-sm text-slate-500">No projects yet. Create one to group chats and share instructions.</p>}
       </div>
+
+      {/* Licence acceptance producer (ADR-046 / brainstorm page 12). Stored locally per profile name
+          (operator choices only, no secrets). The Go gateway enforces the block fail-closed; this UI
+          never grants access (CWE-863 / NIST AC-3). */}
+      <LicencePanel profile="default" />
     </div>
   );
 }

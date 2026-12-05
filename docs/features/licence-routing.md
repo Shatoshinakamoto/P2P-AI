@@ -1,6 +1,6 @@
 # Licence selection, detection and routing
 
-Status: in progress. The licence registry and conflict rules are built (commit `0d779d60`, `P2P-AI-Gateways/Go/internal/licence/`); the flow file `licence` block is built 2026-12-04 (ADR-046 detection, ADR-047 routing; brainstorm page 12 §3.2). The gateway bridge (flow → Requirement/Accepted), agent-run wiring, request-level parser, catalogue validation, and CLI flags were built 2026-12-04 (commit `7be8c74b`). The `routing_profile` strict schema and the engine+licence lane-selection intersection are built 2026-12-04 (`internal/gateway/routing_profile.go`, `agent_runs_exec.go` `ApplyProfileLane`): a profile carries the five fixed licence keys (page 12 §3.2), is validated with the flow validator (one source of truth), and the engine lane intersects the licence decision so a licence refusal (policy) surfaces over a capacity miss. The licence detection resolver is built 2026-12-04 (`internal/licence/detect.go`): ordered evidence (signed UMD → NEXUS component → weight metadata) resolves to one registry id or `unknown`, keeping the whole SPDX expression as evidence, and the catalog records the same fail-closed answer in an additive `licence_detection` on the admin view (`internal/gateway/models_catalog.go` `catalogueDetectionResolver` + `TestModelCatalogDetectionRecord`). Still open: the desktop/web checkbox UI and the per-project profile store / producer wiring.
+Status: in progress. The licence registry and conflict rules are built (commit `0d779d60`, `P2P-AI-Gateways/Go/internal/licence/`); the flow file `licence` block is built 2026-12-04 (ADR-046 detection, ADR-047 routing; brainstorm page 12 §3.2). The gateway bridge (flow → Requirement/Accepted), agent-run wiring, request-level parser, catalogue validation, and CLI flags were built 2026-12-04 (commit `7be8c74b`). The `routing_profile` strict schema and the engine+licence lane-selection intersection are built 2026-12-04 (`internal/gateway/routing_profile.go`, `agent_runs_exec.go` `ApplyProfileLane`): a profile carries the five fixed licence keys (page 12 §3.2), is validated with the flow validator (one source of truth), and the engine lane intersects the licence decision so a licence refusal (policy) surfaces over a capacity miss. The licence detection resolver is built 2026-12-04 (`internal/licence/detect.go`): ordered evidence (signed UMD → NEXUS component → weight metadata) resolves to one registry id or `unknown`, keeping the whole SPDX expression as evidence, and the catalog records the same fail-closed answer in an additive `licence_detection` on the admin view (`internal/gateway/models_catalog.go` `catalogueDetectionResolver` + `TestModelCatalogDetectionRecord`). The desktop/web checkbox producer UI and a local per-profile store (operator choices only, no secrets) are built 2026-12-04: the panel emits the gateway-validated `licence` block JSON and the desktop catalog shows the detection record. Still open: wiring the produced block into a signed/persisted project routing_profile store and the end-to-end "apply to project/gateway" flow (who may change the accepted set is an operator decision).
 
 ## 1. Overview
 
@@ -191,20 +191,28 @@ When project material would be sent to a model whose licence resolved to `unknow
 
 **Client-side registry mirror** (`P2P-AI-Clients/Go/cmd/p2pai/main.go`): the `licenceInfoMirror` map holds all 17 ids with their SPDX string, flags, and a plain-language `Plain` line. It is used only by `--explain-licences` so that command works offline. `TODO(security)`: add a CI check that the mirror and the gateway's `internal/licence/licence.go` registry stay in sync.
 
-## 6. Desktop / web checkbox UI (open — desktop + web; CLI built 2026-12-04)
+## 6. Desktop / web checkbox UI (built 2026-12-04)
 
 The licence panel shows, per model, the detected source and confidence, and per project, the accepted and required sets. The panel is the producer of the flow file `licence` block; the gateway is the enforcer. A project-level block is reversible by the owner; the built-in conflict rule is not.
 
-### Detection is what makes the panel possible (built 2026-12-04)
+### Desktop: acceptance panel + per-profile local store (built 2026-12-04)
 
-The checkbox panel can only show "detected: X (source Y)" when something resolved the
-declaration to a registry id. `internal/licence/detect.go` (see §3.2) supplies that record,
-and the model catalogue now serves it additively as `licence_detection` (source, resolved ids
-or `unknown`, declared evidence, reason). The desktop/web panel renders that field per model
-next to the other metadata — the checkbox row shows "detected: Apache-2.0 (from weight
-metadata)" or "detected: unknown (no catalogue licence declared)" — and the person then
-accepts or rejects it. Until the panel exists, the catalogue record is the operator-visible
-evidence and the gateway's own strict `licence` field remains the only accepted-set input.
+- `P2P-AI-Desktop/app/src/licence.ts` — a static, read-only mirror of the authoritative 17-id / 11-flag registry (ids, SPDX, flags, plain-language note) plus `buildLicenceBlock`/`formatLicenceBlock`, which emit exactly the five fixed keys. It contains no fetch and no user-supplied id input: the selectable values come from the compiled-in table (CWE-20, NIST CM-7). A TODO(security) in the file asks for a CI sync-check diffing this mirror against `P2P-AI-Gateways/Go/internal/licence/licence.go`.
+- `P2P-AI-Desktop/app/src/components/LicencePanel.tsx` — the checkbox producer: accepted-licence checkboxes (with SPDX + plain text), required-property checkboxes, deny-use checkboxes, and two selects for `unknown`/`on_unresolved` (`ask` | `stop` | `allow-this-request`, defaulting to `ask` = fail closed). It also shows the live JSON it produces. A profile-name field keys a **local** store (`localStorage`, key `p2p-ai.licence-profile.<name>`, name sanitised and bounded) that persists the operator's choices only — no secret, token, or path. Missing/corrupt values are filtered to known ids/flags/uses and fall back to the fail-closed defaults.
+- `P2P-AI-Desktop/app/src/pages/Models.tsx` — mounts the panel (per-profile on the Models page).
+- The producer is display/producer-only: it never calls the gateway and cannot widen a route. The gateway re-validates against the same registry and enforces narrow-only; a request may only narrow the project's accepted set (CWE-863, NIST AC-3/AC-6, CM-7).
+
+### Detection display (built 2026-12-04)
+
+`internal/licence/detect.go` (see §3.2) supplies the record that makes "detected: X (source Y)" possible,
+and the model catalogue serves it additively as `licence_detection` (source, resolved ids or `unknown`,
+declared evidence, reason). The desktop Model catalog (G-9) renders it next to each model as a bounded
+badge — resolved id or `unknown` (warning vs. ok), the evidence source (`umd` / `nexus-component` /
+`weight-metadata` / `none`), and a title carrying the declared evidence and reason. Malformed or missing
+records degrade to `unknown`/not-reported in both `P2P-AI-Desktop/core/src/observe.rs`
+(`parse_licence_detection`, capped at 32 ids × 80 chars) and the view — never a panic, never a rendered
+raw `/api/show` licence string, never a stack trace (CWE-20/116/170/200/345/770). The operator-declared
+`licence` field is shown when no detection record exists.
 
 ## 7. Security notes
 

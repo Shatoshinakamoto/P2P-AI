@@ -424,6 +424,34 @@ pub fn parse_tool_stats(body: &str) -> Result<ToolStats, AdminError> {
     })
 }
 
+/// The gateway's licence detection record for one catalog model (ADR-046, page 12 §6).
+///
+/// Purpose: show the operator what the gateway resolved (or could not resolve) for a model,
+/// and which evidence source it came from, so the checkbox licence panel can display
+/// "detected: X (source Y)" without re-reading untrusted node metadata.
+/// Inputs / trust boundaries: every field is copied from the gateway's admin catalog JSON
+/// (operator-local admin endpoint, bearer admin key held only in Rust). The values are
+/// bounded and cleaned here before they reach the webview (CWE-200, CWE-116).
+/// Security controls:
+///   - CWE-20: unknown/missing fields fall back to empty / "unknown" rather than panicking.
+///   - CWE-200: only the bounded detection record is kept (no raw /api/show license text).
+///   - NIST AU-12: source/id/declared are preserved for operator review.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct LicenceDetection {
+    /// One of the 17 registry ids, or "unknown" when unresolved.
+    pub id: String,
+    /// Resolved registry ids for a known SPDX expression (may be empty).
+    pub ids: Vec<String>,
+    /// Evidence source: "umd" | "nexus-component" | "weight-metadata" | "none".
+    pub source: String,
+    /// True when no known registry licence could be resolved (fail-closed signal).
+    pub unknown: bool,
+    /// Whole declared SPDX expression kept as evidence (bounded).
+    pub declared: String,
+    /// Human-readable reason for an unknown outcome (bounded, no secrets).
+    pub reason: String,
+}
+
 /// One model the operator allows, with its pinned digest.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct CatalogModel {
@@ -434,6 +462,11 @@ pub struct CatalogModel {
     pub auto_provision: bool,
     /// The operator's size in GB, 0 when the catalog gives none.
     pub vram_gb: f64,
+    /// Operator-declared licence id / SPDX expression (empty = undeclared).
+    pub licence: String,
+    /// Additive detection record from the gateway (ADR-046); present when the gateway
+    /// exposes it. SECURITY: bounded/cleaned; never a raw /api/show license string.
+    pub licence_detection: Option<LicenceDetection>,
 }
 
 /// A model being pulled onto a node.
@@ -454,6 +487,33 @@ pub struct ModelCatalog {
     pub provisioning: Vec<Provisioning>,
 }
 
+/// Parse the additive licence_detection record (ADR-046). Returns None when absent
+/// or malformed so an older gateway (or a stripped field) degrades safely (CWE-20).
+fn parse_licence_detection(m: &Value) -> Option<LicenceDetection> {
+    let d = m.get("licence_detection")?;
+    if !d.is_object() {
+        return None;
+    }
+    // SECURITY: every string is bounded and control-chars are stripped by clean() via s().
+    // The ids list is capped to avoid a hostile oversized record (CWE-770).
+    let ids = list(d, "ids")
+        .take(32)
+        .filter_map(Value::as_str)
+        .map(|x| clean(x, 80))
+        .filter(|x| !x.is_empty())
+        .collect::<Vec<_>>();
+    let id = s(d, "id", 80);
+    let unknown = d.get("unknown").and_then(Value::as_bool).unwrap_or_else(|| id.is_empty() || id == "unknown");
+    Some(LicenceDetection {
+        id,
+        ids,
+        source: s(d, "source", 40),
+        unknown,
+        declared: s(d, "declared", 200),
+        reason: s(d, "reason", 200),
+    })
+}
+
 /// Parses `GET /v1/admin/models/catalog`.
 pub fn parse_model_catalog(body: &str) -> Result<ModelCatalog, AdminError> {
     let v: Value = serde_json::from_str(body).map_err(|_| AdminError::Answer)?;
@@ -470,6 +530,10 @@ pub fn parse_model_catalog(body: &str) -> Result<ModelCatalog, AdminError> {
                 source: s(m, "source", 200),
                 auto_provision: b(m, "auto_provision"),
                 vram_gb: f(m, "vram_gb"),
+                // SECURITY: both fields are additive and bounded; a gateway that omits
+                // them (older version) yields "" / None and the page shows "not reported".
+                licence: s(m, "licence", 120),
+                licence_detection: parse_licence_detection(m),
             })
             .collect(),
         allowed_sources: list(&v, "allowed_sources")
@@ -621,6 +685,27 @@ mod tests {
         assert_eq!(t.recent.len(), 2, "empty ring slots are dropped");
         assert_eq!(t.recent[0].tool, "fs_write", "newest first");
         assert_eq!(parse_tool_stats("{}"), Err(AdminError::Answer));
+    }
+
+    #[test]
+    fn model_catalog_parses_licence_detection() {
+        // The additive detection record is read as well as the declared licence.
+        let body = r#"{"enabled":true,"auto_provision":false,"models":[{"name":"qwen2.5:7b","digest":"sha256:ab","source":"ollama","auto_provision":true,"vram_gb":6,"licence":"apache-2.0","licence_detection":{"id":"apache-2.0","ids":["apache-2.0"],"source":"weight-metadata","unknown":false,"declared":"Apache-2.0","reason":""}}],"allowed_sources":["ollama"],"provisioning":[{"peer_id":"p1","model":"qwen2.5:7b"}]}"#;
+        let c = parse_model_catalog(body).unwrap();
+        let m = &c.models[0];
+        assert_eq!(m.licence, "apache-2.0");
+        let d = m.licence_detection.as_ref().expect("detection record");
+        assert_eq!(d.id, "apache-2.0");
+        assert!(!d.unknown);
+        assert_eq!(d.ids, vec!["apache-2.0".to_string()]);
+        assert_eq!(d.source, "weight-metadata");
+        // Unknown/missing detection must not fail the parse (older gateway).
+        let old = parse_model_catalog("{\"enabled\":true,\"models\":[{\"name\":\"m\",\"digest\":\"sha256:ab\"}]}").unwrap();
+        assert!(old.models[0].licence.is_empty());
+        assert!(old.models[0].licence_detection.is_none());
+        // A malformed detection record degrades to None, never a panic.
+        let bad = parse_model_catalog("{\"enabled\":true,\"models\":[{\"name\":\"m\",\"digest\":\"sha256:ab\",\"licence_detection\":7}]}").unwrap();
+        assert!(bad.models[0].licence_detection.is_none());
     }
 
     #[test]
