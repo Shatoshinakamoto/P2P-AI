@@ -106,6 +106,9 @@ type CatalogModel struct {
 	Licence string `json:"licence,omitempty"`
 	// Source is the registry host the name refers to (derived, not read from the file).
 	Source string `json:"-"`
+
+	// Derived, populated by LoadModelCatalog (not in the on-disk file; json:"-").
+	detectedLicence licence.Detection
 }
 
 // catalogFile is the on-disk format.
@@ -224,6 +227,12 @@ func parseModelCatalog(b []byte) (*ModelCatalog, error) {
 		if !allowed[m.Source] {
 			return nil, fmt.Errorf("model catalog entry %d (%s): source %s is not in allowed_sources", i, m.Name, m.Source)
 		}
+		// Detection provenance for this entry (page 12 §6): the same operator-declared
+		// licence string that was just validated, resolved with the fail-closed resolver
+		// so the exposed "licence_detection" record cannot disagree with the gate's own
+		// acceptance. A catalogue entry with no licence resolves to unknown/none, which
+		// is the fail-closed answer (CWE-20).
+		m.detectedLicence = catalogueDetectionResolver(m)
 		m.Digest = normDigest(m.Digest)
 		k := modelKey(m.Name)
 		if _, dup := c.byKey[k]; dup {
@@ -272,6 +281,23 @@ func validateCatalogueLicence(s string) (string, bool) {
 	return "", false
 }
 
+// catalogueDetectionResolver computes the detection provenance for a catalogue entry's
+// declared licence (page 12 §6 "Detection"). It returns the same fail-closed answer
+// the gate will use at load time: an empty declaration is unknown with SourceNone
+// (CWE-20); a declared id/expression is recorded with the weight-metadata source and
+// the whole expression kept as evidence.
+//
+// SECURITY: this is a pure function of the already-validated operator declaration; it
+// never guesses a licence and never reads node-supplied /api/show text. Routing still
+// uses m.Licence (the expression) so the detection record cannot diverge from the
+// licence decision.
+func catalogueDetectionResolver(m CatalogModel) licence.Detection {
+	if strings.TrimSpace(m.Licence) == "" {
+		return licence.DetectOne(m.Name, licence.SourceNone, "")
+	}
+	return licence.DetectOne(m.Name, licence.SourceWeightMetadata, m.Licence)
+}
+
 // List returns the entries sorted by name (admin view).
 func (c *ModelCatalog) List() []Map {
 	if c == nil {
@@ -283,6 +309,11 @@ func (c *ModelCatalog) List() []Map {
 		if m.Licence != "" {
 			e["licence"] = m.Licence
 		}
+		// Additive detection record (page 12 §6, NIST AU-12): the operator can see which
+		// source the entry's declared licence came from and what evidence backs it. This is
+		// new data alongside the existing "licence" key, not a change to the routing gate,
+		// so a caller that ignores it behaves exactly as today (additive, no-op path).
+		e["licence_detection"] = m.detectedLicence
 		if m.VRAMGB > 0 {
 			e["vram_gb"] = m.VRAMGB
 		}

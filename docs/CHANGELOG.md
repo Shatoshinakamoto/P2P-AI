@@ -1,3 +1,65 @@
+## 2026-12-04 - licence detection record in model catalogue view (ADR-046 / page 12 §6)
+
+The Go gateway's model catalogue now exposes a fail-closed `licence_detection` record per
+catalogue entry (source + resolved id(s) + declared evidence + unknown/reason). This is
+additive metadata for operators and the studio UI; routing still consumes the operator-declared
+`licence` expression, so the record cannot widen or narrow a route by itself.
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/licence/detect.go`** (new): `Detect`/`DetectOne` resolve ordered
+  licence evidence (signed UMD → NEXUS component record → normalised weight metadata) to one of the
+  17 registry ids or `unknown`, keeping the whole declared expression as evidence. No I/O; no raw
+  `/api/show` license input (page 12 §3.5). Unrecognised/oversized/empty evidence resolves to
+  `unknown` (never a permissive default) and the reason is recorded (CWE-20, CWE-116, CWE-345,
+  CWE-770, NIST CM-7, AU-12).
+- **`P2P-AI-Gateways/Go/internal/licence/detect_test.go`** (new): resolver tests (known IDs/SPDX,
+  all registry IDs, expression evidence, unrecognised-never-permissive, precedence/fallthrough,
+  oversized bound, source normalisation, raw free-text strings stay unknown).
+
+### Changed
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog.go`**: each loaded catalogue entry carries a
+  derived `detectedLicence` (`json:"-"`); `List()` emits `licence_detection` alongside the existing
+  `licence` key. `catalogueDetectionResolver` maps the operator-declared catalogue licence field to
+  `SourceWeightMetadata` (normalised catalogue/descriptor evidence) or `SourceNone/unknown` when
+  undeclared; it never reads node-supplied `/api/show` text.
+
+### Security notes (this change)
+- **Standards:** CWE-20/CWE-116 (unknown stays unknown), CWE-345 (ordered evidence; no raw node
+  licence string), CWE-770 (input/count bounds), NIST CM-7 (registry allow-list only), NIST AU-12
+  (source/evidence recorded), SSDF PW.4/PW.5.
+- **CVE/deps:** no new dependency. No live CVE scan was run in this session (osv-scanner / govulncheck /
+  trivy / `go list -m -json all | govulncheck` not executed). Verify before release with:
+  `cd P2P-AI-Gateways/Go && govulncheck ./... && osv-scanner -r .` and `trivy fs --scanners vuln .`
+  from the repo root (or your pinned scanner).
+
+### Tests
+- `go test ./internal/licence/ -count=1` (pass).
+- `go test ./internal/gateway/ -run TestModelCatalog -count=1` (pass, includes
+  `TestModelCatalogDetectionRecord`).
+- `go vet ./internal/licence/ ./internal/gateway/` and `go build ./...` clean.
+
+### Docs updated
+- `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md`, `docs/features/licence-routing.md`.
+
+---
+
+## 2026-12-04 - Licence detection resolver and catalog detection record (D29/D30, page 12 §6)
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/licence/detect.go`** (new): the page-12 §6 detection resolver. `Detect(model, evidence)` takes ordered `Evidence{Source, Declared}` (signed UMD, NEXUS component, normalised weight metadata) and returns a `Detection` with one registry id or `unknown`, the source, the resolved ids, and the whole SPDX expression kept as evidence. First resolvable evidence wins; an unrecognised, empty or oversized (512-byte, CWE-770) input is never mapped to a permissive default (CWE-20, CWE-116); 16-evidence and 128-entry bounds. The type has no slot for a raw `/api/show` "license" string (page 12 §3.5, CWE-200). `detect_test.go` (new): 12 tests covering precedence, never-permissive unknowns, bounds, source normalisation and raw-free-text rejection.
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog.go`** (modified): `CatalogModel.detectedLicence` (derived, `json:"-"`) computed by the new `catalogueDetectionResolver` at load time, and `List()` exposes an additive `licence_detection` object per entry (model id, id, ids, source, unknown, declared expression, reason) next to the existing `licence` string. The routing gate still consumes the raw expression, so the record cannot widen or narrow a route by itself; an empty declaration is `unknown`/`none` (fail-closed, CWE-20) and an unrecognised one is already refused at load.
+- **`P2P-AI-Gateways/Go/internal/gateway/models_catalog_test.go`** (modified): `TestModelCatalogDetectionRecord` asserts the in-memory typed record and the JSON-marshalled admin-route record: single id → that id from `weight-metadata`; multi-id expressions (`OR`, `AND`) → fail-closed single id `unknown` with the full resolved set and expression preserved as evidence; missing declaration → `unknown`/`none` with no `licence` key; and the raw `licence` key untouched.
+
+### Changed
+- **Docs:** `docs/features/licence-routing.md` (status + new §3.1 detection resolver + §3.1/§3.2 section renames, Files table and §8 test evidence), `docs/MASTER-TODO.md` (D29/D30 notes the detection resolver and catalog record), `docs/SECURITY-LOG.md` (new 2026-12-04 entry), `docs/CHANGELOG.md` (this entry).
+
+### Security notes
+- **Standards applied:** NIST SP 800-53 AC-3, AC-6, CM-7, AU-12, SI-10; NIST SP 800-218 PW.4/PW.5; OWASP ASVS V5.1, V5.3; CWE-20, CWE-116, CWE-170, CWE-200, CWE-400, CWE-770, CWE-863; ADR-046, ADR-047, brainstorm page 12 §2.2/§6.
+- **Dependencies & CVE status:** no new third-party dependency. No live SCA/CVE scan was run in this session (`govulncheck`, `osv-scanner`, `trivy` not installed/executed here). Run on a tooled host: `cd P2P-AI-Gateways/Go && govulncheck -scan symbol ./... && osv-scanner -r .` and `trivy fs --scanners vuln P2P-AI-Gateways/Go`.
+- **Docs updated:** `docs/features/licence-routing.md`, `docs/MASTER-TODO.md`, `docs/SECURITY-LOG.md`, `docs/CHANGELOG.md`.
+- **Risks / assumptions:** the resolver is a pure function of the caller's evidence, so its correctness depends on the caller not placing a raw `/api/show` license string in `Evidence` (enforced by the type having no such field, not by a runtime check); the catalog record is additive and the routing gate is unchanged. No per-project profile store or studio-UI producer is wired yet.
+- **Verify with:** `cd P2P-AI-Gateways/Go && go test ./internal/licence ./internal/gateway -run 'TestDetect|TestModelCatalogDetectionRecord' -count=1 && go vet ./internal/gateway ./internal/licence && go build ./...`
+
 ## 2026-12-04 - routing_profile licence block and engine+licence lane-selection intersection (D29/D30, page 12 §6)
 
 ### Added

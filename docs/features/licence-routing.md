@@ -1,6 +1,6 @@
 # Licence selection, detection and routing
 
-Status: in progress. The licence registry and conflict rules are built (commit `0d779d60`, `P2P-AI-Gateways/Go/internal/licence/`); the flow file `licence` block is built 2026-12-04 (ADR-046 detection, ADR-047 routing; brainstorm page 12 §3.2). The gateway bridge (flow → Requirement/Accepted), agent-run wiring, request-level parser, catalogue validation, and CLI flags were built 2026-12-04 (commit `7be8c74b`). The `routing_profile` strict schema and the engine+licence lane-selection intersection are built 2026-12-04 (`internal/gateway/routing_profile.go`, `agent_runs_exec.go` `ApplyProfileLane`): a profile carries the five fixed licence keys (page 12 §3.2), is validated with the flow validator (one source of truth), and the engine lane intersects the licence decision so a licence refusal (policy) surfaces over a capacity miss. Still open: the desktop/web checkbox UI and the per-project profile store / producer wiring.
+Status: in progress. The licence registry and conflict rules are built (commit `0d779d60`, `P2P-AI-Gateways/Go/internal/licence/`); the flow file `licence` block is built 2026-12-04 (ADR-046 detection, ADR-047 routing; brainstorm page 12 §3.2). The gateway bridge (flow → Requirement/Accepted), agent-run wiring, request-level parser, catalogue validation, and CLI flags were built 2026-12-04 (commit `7be8c74b`). The `routing_profile` strict schema and the engine+licence lane-selection intersection are built 2026-12-04 (`internal/gateway/routing_profile.go`, `agent_runs_exec.go` `ApplyProfileLane`): a profile carries the five fixed licence keys (page 12 §3.2), is validated with the flow validator (one source of truth), and the engine lane intersects the licence decision so a licence refusal (policy) surfaces over a capacity miss. The licence detection resolver is built 2026-12-04 (`internal/licence/detect.go`): ordered evidence (signed UMD → NEXUS component → weight metadata) resolves to one registry id or `unknown`, keeping the whole SPDX expression as evidence, and the catalog records the same fail-closed answer in an additive `licence_detection` on the admin view (`internal/gateway/models_catalog.go` `catalogueDetectionResolver` + `TestModelCatalogDetectionRecord`). Still open: the desktop/web checkbox UI and the per-project profile store / producer wiring.
 
 ## 1. Overview
 
@@ -30,7 +30,7 @@ The registry mirrors nexus-engine UNX-CMP-12 (`registry/unx-license-flags.json`)
 | `test-fixture` | Test-only artefact |
 | `per-voice-dataset-license-varies` | Licence varies per voice or dataset |
 
-Detection returns one of the 17 ids or `unknown`. It never infers a permissive licence from the absence of a copyleft flag, and never maps an unrecognised string to a permissive default (CWE-116, NIST CM-7).
+Detection returns one of the 17 ids or `unknown`. It never infers a permissive licence from the absence of a copyleft flag, and never maps an unrecognised string to a permissive default (CWE-116, NIST CM-7). The resolver (`internal/licence/detect.go`, §3.1 below) takes ordered evidence (signed UMD > NEXUS component > weight metadata) and keeps the whole SPDX expression as evidence; callers must not pass a raw `/api/show` `license` string.
 
 ## 3. The flow file `licence` block
 
@@ -54,12 +54,48 @@ The effective block is the key-by-key intersection of the preset, the file, and 
 | File | Role |
 |---|---|
 | `P2P-AI-Gateways/Go/internal/licence/licence.go` | Registry, flag set, `ParseExpression`, `Flags()`, `Uses()` |
+| `P2P-AI-Gateways/Go/internal/licence/detect.go` | Fail-closed licence detection resolver (page 12 §6): ordered `Evidence` → `Detection` (id / ids / source / unknown / reason, whole expression kept) |
+| `P2P-AI-Gateways/Go/internal/licence/detect_test.go` | Detection precedence, never-permissive, bounds, unknown-first-class, source normalisation, raw-free-text rejection |
+| `P2P-AI-Gateways/Go/internal/gateway/models_catalog.go` | Operator-declared licence validation, `catalogueDetectionResolver`, additive `licence_detection` on the admin catalog view |
+| `P2P-AI-Gateways/Go/internal/gateway/models_catalog_test.go` | Catalog validation + detection-record (in-memory and admin-route) |
 | `P2P-AI-Gateways/Go/internal/flow/schema.go` | `Flow.Licence`, `LicenceSettings` struct, `parseLicence` validation |
 | `P2P-AI-Gateways/Go/internal/flow/policy.go` | `Policy.Licence` ceiling, `applyPolicy` narrow-only check + default fill |
 | `P2P-AI-Gateways/Go/internal/flow/presets.go` | `CloneLicenceSettings()` deep copy |
 | `P2P-AI-Gateways/Go/internal/flow/licence_test.go` | Parse, policy-narrow, and round-trip tests |
 
-## 3.1 The `routing_profile` lane and the intersection (built 2026-12-04)
+## 3.1 The licence detection resolver (built 2026-12-04)
+
+`P2P-AI-Gateways/Go/internal/licence/detect.go` implements page 12 §6 "Detection": for a model id it
+returns one of the 17 registry ids or `unknown`, the **source** the answer came from
+(`umd` / `nexus-component` / `weight-metadata` / `none`), and the whole SPDX expression kept as
+evidence (`Detection{ID,IDs,Source,Unknown,Reason,Declared,Model}`). It resolves ordered
+`Evidence` items with **first resolvable wins** and never reorders them: a signed descriptor's
+answer cannot be overridden by a lower-trust value that disagrees, and a bad higher-precedence
+entry does not fabricate a licence — it is skipped, and the next lower entry may still resolve.
+
+| | |
+|---|---|
+| Inputs / trust boundary | the caller supplies only typed `Evidence{Source, Declared}` — a signed UMD/descriptor, a NEXUS component record, or weight metadata already normalised against the registry. The type has **no slot for a raw `/api/show` "license" string** (page 12 §3.5), so a caller cannot route unnormalised node text through by accident |
+| Fail-closed unknown | unrecognised, empty, oversized (> 512 bytes, CWE-770) or ambiguous multi-id input never maps to a permissive id. A multi-id expression (`Apache-2.0 OR MIT`) sets `ID: "unknown"` as the single-id answer while `IDs` carries the full resolved set and `Declared` keeps the whole expression — the gate still consumes the expression, not the single-id answer |
+| Bounds | 16 evidence items per call (CWE-770), 128 entries by the existing `maxLicenceEntries`; oversized evidence is not parsed at all |
+| Precedence | `umd` > `nexus-component` > `weight-metadata` > `none`; an unknown source label normalises to the lowest real tier (weight-metadata), never to a trusted one |
+| Evidence recorded | `Detection` carries model id, source, whole declared expression, resolved ids and a reason — so a refusal or an audit line can name what was looked at without re-reading untrusted input (NIST AU-12) |
+
+`P2P-AI-Gateways/Go/internal/gateway/models_catalog.go` uses it for the operator-declared
+`licence` field: `catalogueDetectionResolver` records the same fail-closed answer at load time
+(empty declaration → `unknown`/`none`), and the admin catalog route exposes an additive
+`licence_detection` object per entry next to the existing `licence` string. The routing gate
+still consumes the raw expression (`plan()`'s licence filter), so the detection record can never
+widen or narrow a route by itself. `parseModelCatalog` still refuses an unrecognised declaration
+at load, so a detection record can only ever contain a registry answer or `unknown`.
+`P2P-AI-Gateways/Go/internal/licence/detect_test.go` — 12 tests: empty/missing evidence, every
+registry id resolves, SPDX expressions kept as evidence with a fail-closed single id, unrecognised
+input never permissive, precedence (UMD wins / fall through to resolvable / report first
+attempted), oversized evidence and evidence-count bounds, source normalisation (empty →
+`none`, unknown label → `weight-metadata`), and raw free text (`"see LICENSE file"`, URLs, sentence
+fragments, `"Llama 2 Community License Agreement"`) resolving unknown.
+
+## 3.2 The `routing_profile` lane and the intersection (built 2026-12-04)
 
 ADR-045's `routing_profile` gains a licence block (page 12 §6 "The profile"): the profile is the
 studio UI's gateway-side JSON object with exactly two keys — `"routing_profile"` (the producer
@@ -85,6 +121,44 @@ permissive default (CWE-20, CWE-116, NIST CM-7).
 `internal/gateway/routing_profile_test.go` — 5 tests: strict top-level keys, licence-block fixed keys,
 valid blocks (unknown-only, full), unknown id refused, lane/licence intersection and refusal
 precedence, and profile/flow validator agreement.
+
+## 3.2 Detection: resolving a declared licence to an id (built 2026-12-04)
+
+ADR-046 needs a model's licence resolved before it can be checked: the flow-file and
+`routing_profile` validators accept ids/SPDX, but a model the operator has only met with a
+declaration string needs that string resolved to one of the 17 registry ids (or `unknown`)
+before the gate can reason about flags. `internal/licence/detect.go` provides
+`Detect`/`DetectOne`, which take **ordered evidence** — signed UMD descriptor first, NEXUS
+component record second, normalised weight metadata (catalogue/GGUF/safetensors keys or a
+descriptor field) third — and return the first resolvable item:
+
+| Result | Meaning |
+|---|---|
+| `ID` one of the 17 ids | a single known licence resolved |
+| `ID` `unknown`, `Unknown` false, `IDs` set | a known **SPDX expression** resolved to several ids; no single id is asserted (fail-closed single-id answer) |
+| `ID` `unknown`, `Unknown` true | no evidence, unrecognised, malformed, or oversized — never mapped to a permissive default |
+
+The whole declared expression is kept in `Declared` as evidence and never rewritten; the
+outcome records the source (`SourceUMD`, `SourceNexusComponent`, `SourceWeightMetadata`,
+`SourceNone`) and a `Reason` so an audit can name what was looked at. Precedence is the
+caller's: `Detect` takes evidence in order and does not reorder it, and the resolver only
+treats unknown source labels as the lowest real class. The resolver accepts **only typed
+evidence**; it has no input slot for a raw node `/api/show` "license" string (page 12 §3.5),
+so unnormalised node text cannot reach the gate by accident. Input is bounded (512 bytes per
+item, 16 items) and unrecognised values are skipped as unknown, never defaulted (CWE-20,
+CWE-116, CWE-345, CWE-770; NIST CM-7, SI-10, AU-12).
+
+The gateway's **model catalogue** exposes the record as an additive `licence_detection` field
+in `List()` / `GET /v1/admin/models/catalog`, derived from the same operator-declared
+`licence` field the routing gate already consumes (page 12 §6). An entry with no declared
+licence resolves to `unknown`/`SourceNone`; routing does not change, so the record can neither
+widen nor narrow a route.
+
+`internal/licence/detect_test.go` — 9 tests: empty/missing evidence, known IDs and SPDX,
+every registry id resolves, expression evidence preserved, multi-id expressions keep the set,
+unrecognised input never permissive (incl. free text / URLs / "see LICENSE file"), UMD-wins
+precedence, fallthrough to lower-precedence evidence, oversized input and evidence-count
+bounds, source normalisation, and raw free-text staying unknown.
 
 ## 4. Routing outcomes
 
@@ -117,9 +191,20 @@ When project material would be sent to a model whose licence resolved to `unknow
 
 **Client-side registry mirror** (`P2P-AI-Clients/Go/cmd/p2pai/main.go`): the `licenceInfoMirror` map holds all 17 ids with their SPDX string, flags, and a plain-language `Plain` line. It is used only by `--explain-licences` so that command works offline. `TODO(security)`: add a CI check that the mirror and the gateway's `internal/licence/licence.go` registry stay in sync.
 
-## 6. Desktop / web checkbox UI (open)
+## 6. Desktop / web checkbox UI (open — desktop + web; CLI built 2026-12-04)
 
 The licence panel shows, per model, the detected source and confidence, and per project, the accepted and required sets. The panel is the producer of the flow file `licence` block; the gateway is the enforcer. A project-level block is reversible by the owner; the built-in conflict rule is not.
+
+### Detection is what makes the panel possible (built 2026-12-04)
+
+The checkbox panel can only show "detected: X (source Y)" when something resolved the
+declaration to a registry id. `internal/licence/detect.go` (see §3.2) supplies that record,
+and the model catalogue now serves it additively as `licence_detection` (source, resolved ids
+or `unknown`, declared evidence, reason). The desktop/web panel renders that field per model
+next to the other metadata — the checkbox row shows "detected: Apache-2.0 (from weight
+metadata)" or "detected: unknown (no catalogue licence declared)" — and the person then
+accepts or rejects it. Until the panel exists, the catalogue record is the operator-visible
+evidence and the gateway's own strict `licence` field remains the only accepted-set input.
 
 ## 7. Security notes
 
@@ -131,6 +216,33 @@ The licence panel shows, per model, the detected source and confidence, and per 
 
 ## 8. Test evidence
 
+`internal/licence/licence_test.go` — 14 tests including `TestTwentyModelSyntheticSet` and
+`TestAllIdsResolveEveryCase` (all 17 registry ids resolve; all unmapped inputs produce
+`unknown`).
+
+`internal/licence/detect_test.go` — 9 tests covering the ADR-046 resolver
+(`Detect`/`DetectOne`): known IDs/SPDX, whole-registry resolution, expression evidence,
+unrecognised-never-permissive (including raw free-text/URLs), UMD precedence and
+fallthrough, oversized/count bounds, source normalisation.
+
+`internal/flow/licence_test.go` — 3 tests: `TestLicenceBlockParse` (10 subtests covering all
+5 keys, type errors, unknown ids/flags), `TestLicencePolicyNarrow` (7 subtests covering
+within-ceiling, widening, flag outside ceiling, more-permissive unknown, equal unknown with
+deny_use, dropping a deny_use, nil ceiling), `TestLicenceBlockRoundTrip` (YAML/JSON/TOML via
+`Convert` + `Parse`).
+
+`internal/gateway/models_catalog_test.go` — `TestModelCatalogDetectionRecord` confirms the
+additive `licence_detection` record is emitted (typed + JSON admin view) and that an
+undeclared entry is `unknown`/`SourceNone` without changing the `licence` key.
+
+`internal/gateway/routing_profile_test.go` — strict `routing_profile` schema, licence-block
+fixed keys, unknown-id refusal, engine+licence intersection/refusal precedence, and
+profile/flow validator agreement.
+
 `internal/licence/licence_test.go` — 14 tests including `TestTwentyModelSyntheticSet` and `TestAllIdsResolveEveryCase` (all 17 registry ids resolve; all unmapped inputs produce `unknown`).
+
+`internal/licence/detect_test.go` — 12 tests: empty/missing evidence, every registry id resolves, SPDX expression kept as evidence with a fail-closed single id, unrecognised input never permissive, precedence (UMD wins / fall through to resolvable / report first attempted), oversized evidence and evidence-count bounds, source normalisation, and raw free-text rejection.
+
+`internal/gateway/models_catalog_test.go` — includes `TestModelCatalogDetectionRecord` (in-memory typed record + JSON-marshalled admin-route record; multi-id fail-closed single id; empty declaration → unknown/none).
 
 `internal/flow/licence_test.go` — 3 tests: `TestLicenceBlockParse` (10 subtests covering all 5 keys, type errors, unknown ids/flags), `TestLicencePolicyNarrow` (7 subtests covering within-ceiling, widening, flag outside ceiling, more-permissive unknown, equal unknown with deny_use, dropping a deny_use, nil ceiling), `TestLicenceBlockRoundTrip` (YAML/JSON/TOML via `Convert` + `Parse`).

@@ -17,6 +17,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence"
 )
 
 var (
@@ -400,4 +402,86 @@ func TestModelCatalogNoAutoProvisionByDefault(t *testing.T) {
 	pn.mu2.Lock()
 	defer pn.mu2.Unlock()
 	eq(t, len(pn.loads), 0, "no load_model without GATEWAY_MODEL_AUTO_PROVISION")
+}
+
+// SECURITY (page 12 §6, CWE-20, NIST AU-12): the admin catalog view exposes a
+// detection record per entry — one registry id (or unknown), the source, and the whole
+// declared expression as evidence — derived only from the operator-declared licence
+// field. An unrecognised entry cannot exist (parseModelCatalog refuses it), a missing
+// entry is unknown/none, and the routing gate still consumes the raw expression, so the
+// detection record can never widen or narrow a route by itself.
+func TestModelCatalogDetectionRecord(t *testing.T) {
+	cat := writeCatalog(t, `{"version":1,"models":[
+	  {"name":"allowed-apache","digest":"`+digA+`","licence":"apache-2.0"},
+	  {"name":"allowed-or","digest":"`+digB+`","licence":"Apache-2.0 OR MIT"},
+	  {"name":"allowed-expression","digest":"`+digC+`","licence":"MIT AND Apache-2.0"}
+	]}`)
+	c, err := LoadModelCatalog(cat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// In-memory List() carries the typed Detection struct (JSON-ready when marshalled).
+	byName := map[string]Map{}
+	for _, m := range c.List() {
+		byName[m["name"].(string)] = m
+	}
+	ap := byName["allowed-apache"]["licence_detection"].(licence.Detection)
+	if ap.ID != "apache-2.0" || ap.Source != licence.SourceWeightMetadata || ap.Unknown || ap.Declared != "apache-2.0" {
+		t.Fatalf("single id detection: %+v", ap)
+	}
+	// A multi-id expression: ID is fail-closed to "unknown" as a single-id answer,
+	// but the resolved set and the whole expression are preserved as evidence (Unknown
+	// is false because the expression did resolve).
+	both := byName["allowed-or"]["licence_detection"].(licence.Detection)
+	if both.ID != licence.LicenceUnknown || both.Unknown || both.Declared != "Apache-2.0 OR MIT" {
+		t.Fatalf("multi-id single-id answer: %+v", both)
+	}
+	if len(both.IDs) != 2 || both.IDs[0] != "apache-2.0" || both.IDs[1] != "mit" {
+		t.Fatalf("multi-id resolved set: %+v", both.IDs)
+	}
+	et := byName["allowed-expression"]["licence_detection"].(licence.Detection)
+	if et.ID != licence.LicenceUnknown || et.Unknown || len(et.IDs) != 2 {
+		t.Fatalf("AND expression detection: %+v", et)
+	}
+	// The raw licence key is untouched — routing consumes this expression, not the
+	// detection record (additive only).
+	if byName["allowed-apache"]["licence"] != "apache-2.0" {
+		t.Fatalf("licence key changed: %v", byName["allowed-apache"])
+	}
+
+	// An entry without a licence is unknown/none (fail-closed) and carries no licence key.
+	c2, err := parseModelCatalog([]byte(`{"version":1,"models":[{"name":"no-licence","digest":"` + digA + `"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range c2.List() {
+		d := m["licence_detection"].(licence.Detection)
+		if !d.Unknown || d.Source != licence.SourceNone || d.ID != licence.LicenceUnknown {
+			t.Fatalf("empty declaration must be unknown/none: %+v", d)
+		}
+		if _, ok := m["licence"]; ok {
+			t.Fatalf("empty declaration must not add a licence key: %v", m)
+		}
+	}
+
+	// End-to-end: the admin catalog route serves the records (JSON-marshalled).
+	ae := setupAttach(t, func(c *Config) { c.ModelCatalogFile = cat })
+	r := ae.call("GET", "/v1/admin/models/catalog", adminKey, nil)
+	if r.status != 200 {
+		t.Fatalf("catalog route: %d %s", r.status, r.text)
+	}
+	models := r.json["models"].([]any)
+	if len(models) != 3 {
+		t.Fatalf("catalog view entries: %v", models)
+	}
+	for _, raw := range models {
+		m := raw.(Map)
+		d, ok := m["licence_detection"].(Map)
+		if !ok {
+			t.Fatalf("missing licence_detection in admin view: %v", m)
+		}
+		if d["id"] == nil || d["source"] == nil {
+			t.Fatalf("incomplete detection record: %v", d)
+		}
+	}
 }
