@@ -1,6 +1,13 @@
 // agent_runs_exec.go runs an agent run (slices E1, E2 and E3; design record decision D9; spec
 // docs/GO_FILE_AGENT_HERMES_API.md section 9 "Tool policy"; guide docs/features/agent-runs.md).
 //
+// Licence routing: the run's project may carry a resolved flow "licence" block (page 12 /
+// ADR-047). It is resolved once per step, through the same narrow-only policy merge as the
+// chat path, and handed to the model call so plan() filters nodes by it (licence_flow_bridge.go).
+// SECURITY: a resolution error stops the step with a fixed code (licence_unresolved) and a
+// refusal is the run's no_capacity-style fail-closed 503; neither falls back to an
+// unfiltered route (CWE-863, NIST SC-24).
+//
 // One goroutine per run. Each step it re-checks the run's key and project access, asks the
 // model (the same routing, slots, metering and node commands as /v1/chat/completions), and
 // either finishes with the model's answer or runs the tool calls the model proposed on the
@@ -46,6 +53,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence"
 )
 
 // Executor limits. Variables so tests can lower them.
@@ -315,7 +324,7 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			g.agents.finish(id, agentFailed, "max_steps", nil)
 			return
 		}
-		key, _, _, e := g.agentAccess(ctx, run)
+		key, stepPr, _, e := g.agentAccess(ctx, run)
 		if e != nil {
 			g.agentStop(ctx, id, e.code)
 			return
@@ -341,8 +350,20 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			g.agents.emit(id, "tool.repair", "", Map{"step": step, "tool": repair.Name}, nil)
 			repair = nil
 		}
+		// SECURITY: resolve the project's licence constraint before the step (page 12 / ADR-047,
+		// licence_flow_bridge.go), on the project agentAccess just re-authorized this step. The
+		// run's own request-level licence field (agent_runs_api.go) is intersected with it here,
+		// so a run can only narrow what the project already allows. A failure stops the run with
+		// a fixed code -- the model call must never run without a constraint the project's flow
+		// could not produce (CWE-863, NIST AC-3): agentStop records it exactly like every other
+		// step failure.
+		licReq, licAcc, licErr := g.stepLicence(run, stepPr)
+		if licErr != nil {
+			g.agentStop(ctx, id, licErr.code)
+			return
+		}
 		g.agents.emit(id, "inference.started", "", Map{"step": step}, nil)
-		res, jobID, servedEngine, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, stepOptions, format)
+		res, jobID, servedEngine, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, stepOptions, format, licReq, licAcc)
 		if e != nil {
 			g.agentStop(ctx, id, e.code)
 			return
@@ -674,7 +695,8 @@ func filterNodesByEngine(finals []*Node, want string) []*Node {
 // one when the call starts, one every agentSlowLog while it waits, one when it ends (with its
 // duration and error code). SECURITY: the lines hold the run id, step, model name, counts and
 // codes only: never prompts, answers, tool arguments or keys (CWE-532).
-func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step int, key *APIKey, msgs, defs []Map, opts, format Map) (Map, string, string, int, int, *apiErr) {
+// licReq/licAcc are the project's licence constraint (nil = no filter) routed into plan().
+func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step int, key *APIKey, msgs, defs []Map, opts, format Map, licReq *licence.Requirement, licAcc licence.Accepted) (Map, string, string, int, int, *apiErr) {
 	started := time.Now()
 	log.Printf("agent runs: %s step %d: model call started (model %s, %d messages)", run.ID, step, run.Model, len(msgs))
 	done := make(chan struct{})
@@ -692,7 +714,7 @@ func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step i
 			}
 		}
 	}()
-	res, jobID, servedEngine, pt, ct, e := g.completeOnceEngine(ctx, key, g.agentTrust(run, key), run.Model, run.ModelEngine, msgs, defs, opts, format, true)
+	res, jobID, servedEngine, pt, ct, e := g.completeOnceEngine(ctx, key, g.agentTrust(run, key), run.Model, run.ModelEngine, msgs, defs, opts, format, true, licReq, licAcc)
 	close(done)
 	code := "ok"
 	if e != nil {
@@ -712,14 +734,20 @@ func (g *Gateway) completeOnce(ctx context.Context, key *APIKey, need Trust, mod
 // completeOnceFormat is completeOnce with an optional JSON Schema for the answer (format; nil = none). Only the
 // repair step of agent runs passes one (agent_repair.go).
 func (g *Gateway) completeOnceFormat(ctx context.Context, key *APIKey, need Trust, model string, msgs, tools []Map, opts, format Map, wait bool) (Map, string, int, int, *apiErr) {
-	res, jid, _, pt, ct, e := g.completeOnceEngine(ctx, key, need, model, "", msgs, tools, opts, format, wait)
+	// SECURITY: this entry point (missions, agent repair) carries no licence constraint, so the
+	// filter stays nil; agent steps add theirs through loggedAgentComplete/completeOnceEngine.
+	res, jid, _, pt, ct, e := g.completeOnceEngine(ctx, key, need, model, "", msgs, tools, opts, format, wait, nil, licence.Accepted{})
 	return res, jid, pt, ct, e
 }
 
 // completeOnceEngine is completeOnceFormat with ADR-038 E2 model_engine filtering ("nexus-proxy",
 // "ollama", or "" for any) and automatic nexus-proxy preference within each cluster tier when
 // tools are present. Returns the winning node's engine kind ("nexus-proxy" or "ollama").
-func (g *Gateway) completeOnceEngine(ctx context.Context, key *APIKey, need Trust, model, enginePref string, msgs, tools []Map, opts, format Map, wait bool) (Map, string, string, int, int, *apiErr) {
+// licReq/licAcc are the project's licence constraint (nil = no filter), routed through plan()
+// the same way the chat request's constraint is (server.go, page 12 / ADR-047). SECURITY: they
+// can only narrow candidate selection; they never widen trust or origin boundaries (CWE-863,
+// NIST AC-4).
+func (g *Gateway) completeOnceEngine(ctx context.Context, key *APIKey, need Trust, model, enginePref string, msgs, tools []Map, opts, format Map, wait bool, licReq *licence.Requirement, licAcc licence.Accepted) (Map, string, string, int, int, *apiErr) {
 	// SECURITY: the key's model allow-list (CWE-639) and the gateway's output cap (CWE-770).
 	if !key.MayUse(model) {
 		return nil, "", "", 0, 0, errModelNotFound()
@@ -744,10 +772,19 @@ func (g *Gateway) completeOnceEngine(ctx context.Context, key *APIKey, need Trus
 	}
 	defer release()
 	c := &Canon{Model: model, Messages: msgs, Tools: tools, Options: o, API: "ollama", Format: format}
+	// SECURITY: the project's licence constraint is what routes this call; plan() refuses to
+	// fall back to an incompatible node and records the refusal on c.LicenceOutcome (page 12,
+	// ADR-047; CWE-863).
+	c.Licence = licReq
+	c.LicenceAccepted = licAcc
 	finals, _ := g.plan(c, g.Cfg.RoutingMode, "", need) // lower tiers are not used by agent runs
 	if len(finals) == 0 {
 		// SECURITY: fail closed, never a lower level (NIST SC-24, CWE-636). As in infer, the
 		// planner is asked again without the filter only to choose the error code.
+		if c.Licence != nil && c.LicenceOutcome != "" {
+			// The refusal is a licence one: report it, never re-plan without the constraint.
+			return nil, "", "", 0, 0, newErr(503, "no node meets the project's licence requirement", "licence_unsatisfied")
+		}
 		if lower, _ := g.plan(c, g.Cfg.RoutingMode, "", TrustPublic); need != TrustPublic && len(lower) > 0 {
 			return nil, "", "", 0, 0, errNoEligibleNode()
 		}

@@ -110,6 +110,20 @@ func PresetNames() []string {
 	return out
 }
 
+// CloneLicenceSettings deep-copies the three lists of a licence block. A nil receiver is a no-op.
+func (f *LicenceSettings) CloneLicenceSettings() *LicenceSettings {
+	if f == nil {
+		return nil
+	}
+	return &LicenceSettings{
+		Required:     append([]string(nil), f.Required...),
+		Accepted:     append([]string(nil), f.Accepted...),
+		Unknown:      f.Unknown,
+		DenyUse:      append([]string(nil), f.DenyUse...),
+		OnUnresolved: f.OnUnresolved,
+	}
+}
+
 // Clone returns a deep copy, so callers can change a preset without touching the table.
 func (f Flow) Clone() *Flow {
 	c := f
@@ -137,6 +151,9 @@ func (f Flow) Clone() *Flow {
 	if f.Windows != nil {
 		c.Windows = &Windows{Backends: append([]string(nil), f.Windows.Backends...)}
 	}
+	// Licence: a fresh copy of the three lists; the two strings are values already copied by the
+	// shallow copy above. The lists are what a caller could otherwise mutate in place.
+	c.Licence = f.Licence.CloneLicenceSettings()
 	c.Images = cloneMap(f.Images)
 	c.Models = cloneMap(f.Models)
 	c.Stages = make([]Stage, len(f.Stages))

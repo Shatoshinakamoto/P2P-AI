@@ -149,6 +149,15 @@ type agentRun struct {
 	// run's model steps ("nexus-proxy", "ollama", or "mixed"); never node names (CWE-200).
 	ModelEngine  string `json:"model_engine,omitempty"`
 	ServedEngine string `json:"served_model_engine,omitempty"`
+	// Licence is the run's request-level licence constraint (page 12 / ADR-047), a narrow-only
+	// override on top of the project's flow licence block: when present, agent runs enforce the
+	// intersection of the project's flow constraint and this one (licence_flow_bridge.go,
+	// stepLicence). It holds only registry flag names, license ids / SPDX expressions and use
+	// names -- never prompt text, secrets or node names (CWE-20, CWE-863, CWE-532).
+	// SECURITY: stored as an opaque JSON value so the run record stays schema-versioned; the
+	// request is parsed and range-checked once, at start (agent_runs_api.go), so a key cannot
+	// widen or re-write it mid-run the way a mutable body field could (NIST AC-3, AC-6).
+	Licence any `json:"licence,omitempty"`
 	// KeepArtifacts: the files the run writes are kept as artifacts (slice E3; on by default
 	// for runs with write_file). Artifacts lists them (ids and workspace paths, never
 	// content); the list is replaced, never changed in place (addArtifact).

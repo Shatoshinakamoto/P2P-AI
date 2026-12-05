@@ -40,6 +40,12 @@ type Policy struct {
 	// WindowsBackends the gateway and the owner allow for Windows copies, in preference order;
 	// empty means "vm" only. Never contains codex-restricted (FlowWindowsBackends).
 	WindowsBackends []string
+	// Licence is the owner's ceiling on the "licence" block: the strictest of the gateway's and
+	// the owner's settings. A flow may only narrow it (page 12 §3.5): its required flags must be
+	// a subset, its accepted list a subset, its unknown/on_unresolved value no more permissive
+	// than the ceiling's, and its deny_use a superset. nil means the owner set no ceiling, so the
+	// flow's block is only checked against the registry vocabulary (schema.go), never widened.
+	Licence *LicenceSettings
 }
 
 // Effective is the resolved flow plus where each top-level value came from.
@@ -74,7 +80,7 @@ func Resolve(p Policy, file *Flow, presetOverride string) (*Effective, error) {
 		return nil, invalid("preset", 0, "unknown preset %q", name)
 	}
 	src["preset"] = from
-	for _, k := range []string{"targets", "sync", "stages", "approvals", "limits", "network", "images", "models", "persist_universal", "windows"} {
+	for _, k := range []string{"targets", "sync", "stages", "approvals", "limits", "network", "images", "models", "persist_universal", "windows", "licence"} {
 		src[k] = "preset"
 	}
 	eff := base
@@ -149,6 +155,32 @@ func Resolve(p Policy, file *Flow, presetOverride string) (*Effective, error) {
 		if file.Windows != nil && file.Windows.Backends != nil {
 			eff.Windows = &Windows{Backends: append([]string(nil), file.Windows.Backends...)}
 			src["windows"] = "file"
+		}
+		// Licence is merged key by key: a file that sets only "unknown" keeps the preset's
+		// (or policy's) required, accepted and deny_use. applyPolicy then checks the result
+		// against the owner's ceiling.
+		if file.Licence != nil {
+			l := &LicenceSettings{}
+			if eff.Licence != nil {
+				l = eff.Licence.CloneLicenceSettings()
+			}
+			if len(file.Licence.Required) > 0 {
+				l.Required = append([]string(nil), file.Licence.Required...)
+			}
+			if len(file.Licence.Accepted) > 0 {
+				l.Accepted = append([]string(nil), file.Licence.Accepted...)
+			}
+			if file.Licence.Unknown != "" {
+				l.Unknown = file.Licence.Unknown
+			}
+			if len(file.Licence.DenyUse) > 0 {
+				l.DenyUse = append([]string(nil), file.Licence.DenyUse...)
+			}
+			if file.Licence.OnUnresolved != "" {
+				l.OnUnresolved = file.Licence.OnUnresolved
+			}
+			eff.Licence = l
+			src["licence"] = "file"
 		}
 		eff.Instructions = file.Instructions
 	}
@@ -297,6 +329,92 @@ func applyPolicy(p Policy, f *Flow, src map[string]string) error {
 	if f.PersistUniversal == nil {
 		f.PersistUniversal = bp(p.PersistUniversal)
 		src["persist_universal"] = "policy"
+	}
+	// Licence: a flow block may only narrow the owner's ceiling (page 12 §3.5). nil ceiling means
+	// the owner set no limit and the flow's block stands as-is. SECURITY: a flow must never be
+	// able to widen an accepted set or loosen an unknown/on_unresolved policy, so each field is
+	// checked against the ceiling and a violation is a narrow error naming the field (CWE-15).
+	if p.Licence != nil && f.Licence != nil {
+		// required flags: the flow's set must be a subset of the ceiling's. A flag the ceiling
+		// does not allow would let a model in that the owner does not tolerate.
+		for _, r := range f.Licence.Required {
+			if !contains(p.Licence.Required, r) {
+				return narrow("licence.required", "the owner allows required flags %s", strings.Join(p.Licence.Required, ", "))
+			}
+		}
+		// accepted: the flow's list must be a subset of the ceiling's. Widing the accepted set is
+		// the one move that could route a model the owner did not accept, so it is refused.
+		for _, a := range f.Licence.Accepted {
+			if !contains(p.Licence.Accepted, a) {
+				return narrow("licence.accepted", "the owner's accepted set does not include %q", a)
+			}
+		}
+		// unknown / on_unresolved: the flow's value must not be more permissive (higher rank)
+		// than the ceiling's. stop is the strictest (rank 0); "allow-this-request" is the
+		// most permissive (rank 2). A flow may tighten the ceiling but not loosen it.
+		// SECURITY: the check is rank(flow) > rank(ceiling) → refuse. An empty ceiling value
+		// means the owner did not set one, so the flow's value stands unchallenged.
+		rankUnknown := func(v string) int {
+			switch v {
+			case LicenceStop:
+				return 0
+			case LicenceAsk:
+				return 1
+			case LicenceAllowThisRequest:
+				return 2
+			default:
+				return -1
+			}
+		}
+		if p.Licence.Unknown != "" && rankUnknown(f.Licence.Unknown) > rankUnknown(p.Licence.Unknown) {
+			return narrow("licence.unknown", "the owner allows %q for unidentified licences", p.Licence.Unknown)
+		}
+		if p.Licence.OnUnresolved != "" && rankUnknown(f.Licence.OnUnresolved) > rankUnknown(p.Licence.OnUnresolved) {
+			return narrow("licence.on_unresolved", "the owner allows %q for a missing descriptor", p.Licence.OnUnresolved)
+		}
+	}
+	// Fill the owner's licence defaults for fields the flow left empty, then check the result
+	// against the ceiling. The fill only ever adds the owner's own values, so a flow that
+	// named nothing can never end up wider than the ceiling: the filled value is the ceiling
+	// itself. The deny_use check runs on the filled list for exactly this reason. SECURITY:
+	// a flow's own entries were checked before the fill, and the filled entries are the
+	// owner's, so no entry ever appears in the effective block that the owner did not allow
+	// (CWE-15, NIST AC-6). A fill is recorded in the source tag the way the windows backend
+	// default is: the effective value came from the policy for that key.
+	if p.Licence != nil && f.Licence != nil {
+		changed := false
+		if len(f.Licence.Required) == 0 {
+			f.Licence.Required = append([]string(nil), p.Licence.Required...)
+			changed = true
+		}
+		if len(f.Licence.Accepted) == 0 {
+			f.Licence.Accepted = append([]string(nil), p.Licence.Accepted...)
+			changed = true
+		}
+		if f.Licence.Unknown == "" {
+			f.Licence.Unknown = p.Licence.Unknown
+			changed = true
+		}
+		if len(f.Licence.DenyUse) == 0 {
+			f.Licence.DenyUse = append([]string(nil), p.Licence.DenyUse...)
+			changed = true
+		}
+		if f.Licence.OnUnresolved == "" {
+			f.Licence.OnUnresolved = p.Licence.OnUnresolved
+			changed = true
+		}
+		// deny_use: the effective set (the flow's plus the filled-in owner's) must be a
+		// superset of the ceiling's. The fill already copied the owner's uses when the flow
+		// named none, so this catches only a flow that named a non-empty set that dropped
+		// one of the owner's uses — which the fill would not patch up.
+		for _, d := range p.Licence.DenyUse {
+			if !contains(f.Licence.DenyUse, d) {
+				return narrow("licence.deny_use", "the owner denies %q; the flow may not permit it", d)
+			}
+		}
+		if changed {
+			src["licence"] = "file+policy"
+		}
 	}
 	return nil
 }

@@ -94,6 +94,11 @@ Form B is the same keys in TOML between `+++` lines. Forms C and D are the heade
 | `network` | string | `none` | `none`, `registries` | `registries` needs the operator and the owner |
 | `instructions` | path | none | `.md` or `.txt` inside the project, no `..` | Text is shown to the model as untrusted project notes |
 | `windows.backends` | list | gateway and owner list (default `vm`, `appcontainer`, `codex-elevated`) | `vm`, `appcontainer`, `codex-elevated`, in preference order | Narrow only (`policy_narrow_only`). `codex-restricted` is refused (`flow_invalid`): it limits neither reads nor network. No allowed backend online gives `no_capacity`, never a weaker backend |
+| `licence.required` | list | none | the 11 registry flags: `permissive`, `commercial-allowed`, `attribution`, `copyleft`, `share-alike`, `non-commercial`, `use-restrictions`, `rail`, `unknown`, `test-fixture`, `per-voice-dataset-license-varies` | A flag not in the registry is `flow_invalid`. The flow's set must be a subset of the owner's ceiling (`policy_narrow_only`) |
+| `licence.accepted` | list | none | licence ids from the 17-id registry (e.g. `apache-2.0`, `mit`) or SPDX expressions whose ids all resolve (e.g. `"Apache-2.0 OR MIT"`) | An id or expression that does not resolve against the registry is `flow_invalid`. The flow's set must be a subset of the owner's ceiling (`policy_narrow_only`) |
+| `licence.unknown` | string | `ask` | `ask`, `stop`, `allow-this-request` | The policy for a model whose licence cannot be identified. The flow's value must not be more permissive than the owner's ceiling (`policy_narrow_only`) |
+| `licence.deny_use` | list | none | `train`, `redistribute`, `copy-outputs` | Uses the accepted set must permit. The flow's set must be a superset of the owner's ceiling (`policy_narrow_only`) |
+| `licence.on_unresolved` | string | `ask` | `ask`, `stop`, `allow-this-request` | The policy for a model whose descriptor is missing altogether. The flow's value must not be more permissive than the owner's ceiling (`policy_narrow_only`) |
 
 Unknown keys are errors with the key path, so typos never pass silently.
 

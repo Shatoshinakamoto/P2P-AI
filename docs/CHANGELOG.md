@@ -1,3 +1,21 @@
+## 2026-12-04 - Flow file `licence` block: fixed-key, registry-validated schema with narrow-only policy
+
+### Added
+- **`P2P-AI-Gateways/Go/internal/flow/schema.go`**: a `Licence *LicenceSettings` field on `Flow` (json/yaml/toml tag `licence`), the `LicenceSettings` struct (`Required`, `Accepted`, `Unknown`, `DenyUse`, `OnUnresolved`), the `LicenceAsk`/`LicenceStop`/`LicenceAllowThisRequest` constants, a `parseLicence` function that checks the fixed key set and validates every value against the `internal/licence` registry (17 ids, 11 flags, 3 uses), and `"licence"` added to `topKeys` and wired into `fromTree` after the `windows` block. Any unknown key, unrecognised flag, unresolvable SPDX id, or out-of-range `unknown`/`on_unresolved` value is a `flow_invalid` at parse time.
+- **`P2P-AI-Gateways/Go/internal/flow/policy.go`**: a `Licence *LicenceSettings` field on `Policy` (the owner's ceiling), `"licence"` added to the `src` key list so the source of the effective value is recorded, and an `applyPolicy` branch that enforces the narrow-only rule: the flow's `required` and `accepted` lists must be subsets of the ceiling's; its `unknown`/`on_unresolved` value must not be more permissive than the ceiling's; its `deny_use` must be a superset of the ceiling's. Fields the flow left empty are filled from the ceiling (the owner's own values, so the fill can never widen the flow). `Resolve` merges the file's licence block key by key into the preset's before the policy check.
+- **`P2P-AI-Gateways/Go/internal/flow/presets.go`**: `Flow.CloneLicenceSettings()` (a deep copy of the three lists plus the two strings) and its call in `Clone()` so a preset's licence block is never shared with its callers.
+- **`P2P-AI-Gateways/Go/internal/licence/licence.go`**: two new accessors: `Flags()` (the union of every registry entry's flag set, sorted — the 11 flag names) and `Uses()` (the three use names the accepted set is checked against: `train`, `redistribute`, `copy-outputs`).
+- **`P2P-AI-Gateways/Go/internal/flow/licence_test.go`**: `TestLicenceBlockParse` (10 cases: valid full block, empty block, unknown key, non-mapping, unknown flag, wrong-type required, unknown accepted id, expression with unknown id, out-of-range `unknown`, out-of-range `deny_use`), `TestLicencePolicyNarrow` (within-ceiling, widening accepted, flag outside ceiling, more-permissive unknown, equal unknown, dropping a deny_use, nil ceiling), `TestLicenceBlockRoundTrip` (YAML/JSON/TOML round-trip through `Convert` with a populated licence block).
+
+### Changed
+- No existing behaviour changed. The `licence` key is new to the flow schema; files that do not name it parse identically to before (the field is `omitempty` and nil by default).
+
+### Security notes
+- **Standards applied:** NIST SP 800-218 PS.3 (validated, enumerated inputs), SP 800-53 AC-3/AC-4/AC-6/CM-7 (deny by default, least privilege, configuration change control, narrow-only), AU-12 (safe diagnostics), OWASP ASVS V5.1/V5.3, CWE-15, CWE-20, CWE-863, CWE-116.
+- **Dependencies & CVE status:** no new Go module dependency was added by this change. No live SCA/CVE scan was run on this machine (`govulncheck`, `osv-scanner` and `trivy` are not installed); run `govulncheck -scan symbol ./...` on a host with Go 1.27.4 to verify the gateway module.
+- **Docs updated:** `docs/SECURITY-LOG.md` (new entry at top), this CHANGELOG entry.
+- **Verify with:** `cd P2P-AI-Gateways/Go && go build ./... && go vet ./internal/flow/ ./internal/licence/ && go test ./internal/flow/ ./internal/licence/ -count=1`.
+
 ## 2026-12-04 - Ollama install from the desktop app: pinned release installers, hash checked before they run, Setup page panel
 
 ### Added

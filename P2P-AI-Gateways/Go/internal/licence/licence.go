@@ -153,6 +153,32 @@ func IsKnownId(s string) bool {
 	return ok
 }
 
+// Flags lists every registry flag name, sorted. A flow "required" or "deny_use" value that is
+// not in this list is an error at validate time, so the vocabulary stays the registry's and a
+// misspelled flag can never silently widen a project's tolerance (CWE-20). The union over every
+// entry's flag set is the registry's whole flag vocabulary (11 flags, UNX-CMP-12).
+func Flags() []string {
+	seen := make(map[string]bool, 32)
+	uniq := make([]string, 0, 11)
+	for id := range flagSet {
+		for f := range flagSet[id] {
+			if !seen[f] {
+				seen[f] = true
+				uniq = append(uniq, f)
+			}
+		}
+	}
+	sort.Strings(uniq)
+	return uniq
+}
+
+// Uses lists the use names the accepted set is checked against: "train", "redistribute" and
+// "copy-outputs" (page 12 §3.2, `deny_use`). A use outside this set is refused at validate
+// time rather than ignored, because an ignored restriction would widen the set.
+func Uses() []string {
+	return []string{"train", "redistribute", "copy-outputs"}
+}
+
 // FlagsOf returns the flags of id, or nil when id is not a registry id. The caller must not
 // mutate the result; it is a fresh copy.
 func FlagsOf(id string) ([]string, bool) {

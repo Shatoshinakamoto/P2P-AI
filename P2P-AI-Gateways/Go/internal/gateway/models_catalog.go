@@ -61,6 +61,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence"
 )
 
 const (
@@ -94,6 +96,14 @@ type CatalogModel struct {
 	Digest        string  `json:"digest"`
 	VRAMGB        float64 `json:"vram_gb,omitempty"`
 	AutoProvision bool    `json:"auto_provision,omitempty"`
+	// Licence is the model's declared licence id or SPDX expression (for example "apache-2.0"
+	// or "Apache-2.0 OR MIT"). It is operator-declared catalogue metadata, not a node-supplied
+	// claim; a node never sets it. Empty means undeclared -> the licence gate treats it as
+	// "unknown" (routed only when the requirement allows unknown; page 12 §3.2). SECURITY: the
+	// value is validated against the internal/licence registry at load so a typo cannot silently
+	// widen or mis-state the policy (CWE-20), and it is never taken from the model's own
+	// /api/show response (that field is not trusted for routing, page 12 §3.5).
+	Licence string `json:"licence,omitempty"`
 	// Source is the registry host the name refers to (derived, not read from the file).
 	Source string `json:"-"`
 }
@@ -201,6 +211,14 @@ func parseModelCatalog(b []byte) (*ModelCatalog, error) {
 		if math.IsNaN(m.VRAMGB) || m.VRAMGB < 0 || m.VRAMGB > 4096 {
 			return nil, fmt.Errorf("model catalog entry %d (%s): vram_gb must be 0..4096", i, m.Name)
 		}
+		if m.Licence != "" {
+			// A declared licence must resolve in the registry (id or SPDX or a valid OR/AND
+			// expression of known ids). An unrecognised value is refused at load so a typo cannot
+			// turn into "unknown" by accident or, worse, be treated as permissive (CWE-20).
+			if reason, bad := validateCatalogueLicence(m.Licence); bad {
+				return nil, fmt.Errorf("model catalog entry %d (%s): licence %q %s", i, m.Name, m.Licence, reason)
+			}
+		}
 		m.Source = modelSource(m.Name)
 		// SECURITY: only allow-listed registries (CWE-829, CWE-918).
 		if !allowed[m.Source] {
@@ -238,6 +256,22 @@ func (c *ModelCatalog) PinnedDigest(name string) (string, bool) {
 	return m.Digest, ok
 }
 
+// validateCatalogueLicence checks a catalogue declaration (id, SPDX string or an OR/AND
+// expression of them). It returns "" when valid or an error phrase otherwise. It is used at load
+// so a malformed declaration stops the gateway rather than being read as "unknown" (CWE-20).
+func validateCatalogueLicence(s string) (string, bool) {
+	e := licence.ParseExpression(s)
+	if e.Unknown || len(e.Licences) == 0 {
+		return "is not a known licence id or SPDX expression", true
+	}
+	for _, id := range e.Licences {
+		if !licence.IsKnownId(id) && licence.SPDXOf(id) == "" {
+			return "names unknown id " + id, true
+		}
+	}
+	return "", false
+}
+
 // List returns the entries sorted by name (admin view).
 func (c *ModelCatalog) List() []Map {
 	if c == nil {
@@ -246,6 +280,9 @@ func (c *ModelCatalog) List() []Map {
 	out := make([]Map, 0, len(c.byKey))
 	for _, m := range c.byKey {
 		e := Map{"name": m.Name, "digest": "sha256:" + m.Digest, "source": m.Source, "auto_provision": m.AutoProvision}
+		if m.Licence != "" {
+			e["licence"] = m.Licence
+		}
 		if m.VRAMGB > 0 {
 			e["vram_gb"] = m.VRAMGB
 		}

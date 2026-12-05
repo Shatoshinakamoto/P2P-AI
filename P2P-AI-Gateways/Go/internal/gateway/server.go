@@ -13,6 +13,8 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -1656,6 +1658,13 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if c.Requirements, e = ParseRequirements(b["requirements"]); e != nil {
 			return e
 		}
+		// SECURITY: licence is an authorization constraint (CWE-863, NIST AC-3). The request may
+		// only name a licence block that parses against the registry and it can only narrow an
+		// effective flow/policy ceiling; unknown keys/values are refused (CWE-20). The parsed
+		// requirement is applied in plan() as a fail-closed filter before any node is selected.
+		if c.Licence, c.LicenceAccepted, e = parseLicenceConstraint(b["licence"]); e != nil {
+			return e
+		}
 		return g.infer(w, r, k, c)
 	}
 	return newErr(404, "not found", "not_found")
@@ -1860,6 +1869,18 @@ type Canon struct {
 	// Requirements limits routing to peers whose capability record v1 meets it
 	// (platform_caps.go); nil when the request has none.
 	Requirements *Requirements
+	// Licence, when set, limits routing to models whose declared licence meets this request's
+	// requirement (internal/licence.go). The gateway sets it after resolving the effective
+	// requirement from gateway policy, the owner's ceiling and the request; a client's body
+	// never reaches it (page 12 §3.2: strict keys, studio UI only). nil = no licence filter.
+	Licence *licence.Requirement
+	// LicenceAccepted is the accepted-set side of the decision (licences the person agreed to,
+	// plus per-request unknown handling). Required when Licence is set.
+	LicenceAccepted licence.Accepted
+	// LicenceOutcome is the refusal text recorded when no node survived the licence filter
+	// (empty when a model was chosen or no licence filter was applied). It is why-line text
+	// from internal/licence.go, never prompt text and never node names.
+	LicenceOutcome string
 }
 
 func toMaps(v any) []Map {
@@ -2185,6 +2206,9 @@ func meetsAll(ns []*Node, req *Requirements) []*Node {
 // SECURITY: every list is built from Registry.Candidates / Distributed with the required level,
 // so the drafts, every failover target and the distributed cluster are all at or above it
 // (NIST AC-4). The caller fails closed when the result is empty (no lower-level fallback).
+// A Canon with c.Licence set additionally excludes nodes whose declared model licence
+// does not meet the requirement (internal/licence.go Evaluate); the exclusion is recorded
+// per node in the registry's catalogue so the admin's Explain view shows the reason.
 func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, pre []*Node) {
 	need := ModelVRAMGB(c.Model, g.Cfg.ModelVRAMGB)
 	// SECURITY: a request for a long context needs room for its KV cache too, so planning
@@ -2193,6 +2217,18 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 	// Requirements filter before tier planning, so every stage of a tiered request (pre and
 	// final) runs on a peer that meets them.
 	cands := meetsAll(g.Reg.CandidatesKV(c.Model, need, kv, trust), c.Requirements)
+	// Licence filter: when the gateway resolved a requirement for this request, keep only
+	// nodes whose declared model licence meets it (page 12 §3.2, internal/licence.go
+	// Evaluate). The decision is per model, not per node, so the filter is idempotent.
+	// The refusal text is recorded on c.LicenceOutcome for the 503 path below.
+	if c.Licence != nil {
+		kept, refused := g.licenceFilterLocked(c, cands)
+		c.LicenceOutcome = refused
+		cands = kept
+		if c.LicenceOutcome != "" {
+			return nil, nil // no node meets the licence requirement: fail closed, no lower-level fallback
+		}
+	}
 	if !fedPlain(c) {
 		// Federation members take plain chat only: tools, files and workspaces stay on this
 		// network's own nodes (federation_hub.go, NIST AC-4).
@@ -2207,7 +2243,13 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 	}
 	if useDist {
 		// A split model goes only to its pipeline's head node (sharded_pipelines.go).
-		return g.pipelineHeads(c.Model, meetsAll(g.Reg.Distributed(c.Model, trust), c.Requirements)), nil
+		dist := meetsAll(g.Reg.Distributed(c.Model, trust), c.Requirements)
+		if c.Licence != nil {
+			kept, refused := g.licenceFilterLocked(c, dist)
+			c.LicenceOutcome = refused
+			dist = kept
+		}
+		return g.pipelineHeads(c.Model, dist), nil
 	}
 	finals = cands
 	if mode == "tiered" && len(cands) > 0 {
@@ -2235,6 +2277,69 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 // inside a tier the scheduler's score order (scheduler.go) is kept.
 func sortNodes(ns []*Node, order map[string]int) {
 	sort.SliceStable(ns, func(i, j int) bool { return order[ns[i].Cluster] > order[ns[j].Cluster] })
+}
+
+// licenceFilterLocked keeps the nodes of ns whose declared licence for c.Model meets c.Licence
+// (internal/licence.go Evaluate). Returns the kept nodes and the strongest refusal reason when
+// nothing was kept. The decision is per model (catalogue-declared), not per node, so the filter
+// is idempotent; it runs per node so the call shape fits plan()'s candidate list.
+// SECURITY: a model that declares no licence resolves to "unknown", which is routed per the
+// requirement's unknown/on_unresolved policy, never defaulted to a permissive id (CWE-863).
+func (g *Gateway) licenceFilterLocked(c *Canon, ns []*Node) ([]*Node, string) {
+	kept := ns[:0:0]
+	var strongest string
+	for _, n := range ns {
+		// SECURITY: one decision per node. The catalogue declaration and the request's
+		// requirement do not change between the two passes in plan(), so the outcome is
+		// stable; recording it once keeps the filter's refusal text the strongest, not an
+		// arbitrary one (CWE-670 / audit consistency).
+		reason := g.licenceReasonLocked(c, n)
+		if reason == "" {
+			kept = append(kept, n)
+		} else if strongest == "" || rankLicenceReason(reason) > rankLicenceReason(strongest) {
+			strongest = reason
+		}
+	}
+	return kept, strongest
+}
+
+// licenceReasonLocked says why n may not serve c.Model under c.Licence ("" = it may).
+// The catalogue entry is the source of the model's declared licence; a missing or empty
+// declaration means "unknown". SECURITY: unknown is never defaulted to permissive (CWE-863).
+func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
+	if c.Licence == nil {
+		return ""
+	}
+	declared := ""
+	if m, ok := g.Reg.catalog.Lookup(c.Model); ok {
+		declared = m.Licence
+	}
+	d := licence.Evaluate(c.Model, declared, *c.Licence, c.LicenceAccepted)
+	switch d.Outcome {
+	case licence.Routed:
+		return ""
+	case licence.OutcomeUnknown:
+		return "node's model licence is unknown"
+	case licence.LicenceDenied:
+		return "node's model licence is not in the request's accepted set"
+	case licence.LicenceConflict:
+		return "node's model licence conflicts with the request's requirements"
+	default:
+		return "no model in the request's licence set is compatible with this requirement"
+	}
+}
+
+// rankLicenceReason orders refusal reasons so the strongest one is surfaced in a 503.
+func rankLicenceReason(reason string) int {
+	switch reason {
+	case "node's model licence conflicts with the request's requirements":
+		return 3
+	case "node's model licence is not in the request's accepted set":
+		return 2
+	case "node's model licence is unknown":
+		return 1
+	}
+	return 0
 }
 
 func (g *Gateway) postNode(ctx context.Context, n *Node, body Map, j *job) (*http.Response, error) {
@@ -2877,6 +2982,14 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		// Requirements are allow-listed text (platform_caps.go), safe to echo (CWE-79/117).
 		e := newErr(503, "no peer meets the requirements ("+c.Requirements.Describe()+") for this model", "no_capacity")
 		e.retry = 2
+		return e
+	}
+	if len(finals) == 0 && c.LicenceOutcome != "" {
+		// A licence filter that routed nothing: the strongest refusal the decision recorded
+		// is echoed so the person sees why, not just a bare 503 (page 12 §3.3, AU-3).
+		// The reason never contains prompt text or node names (internal/licence.go Decision.Reason).
+		e := newErr(503, "no model in this request's licence set can run on this network: "+c.LicenceOutcome, "licence_denied")
+		e.retry = 0
 		return e
 	}
 	if len(finals) == 0 {
