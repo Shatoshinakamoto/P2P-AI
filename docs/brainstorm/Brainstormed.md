@@ -33,6 +33,8 @@ The deep-dive pages:
 | [10 The develop tab](10-develop-tab.md) | The reserved "develop" tab in the desktop: archive/project/chat display, plan (goals → milestones → tasks → agents) and roadmap, a split brainstorm/research pane, the swarm graph, and credits; an IDE/ADE hybrid kept separate, with the tab as the front door | Proposed (D25, D26) |
 | [11 Source attribution and scraping](11-source-attribution-scraping.md) | Where an answer came from: a source record that travels with the answer, the AI-scrape default with optional local scraping, multiple independent sources, and the licence/terms rule that a human approves before anything is shipped | Proposed (D27, D28) |
 | [12 Licence selection and routing](12-license-selection-and-routing.md) | The end user accepts licences as checkboxes per project and per request, the network detects what a model is licensed under without guessing, and requests are refused or escalated when a model's licence conflicts with the project's | Proposed (D29, D30) |
+| [13 Barebone sandboxed node](13-barebone-sandboxed-node.md) | One sandboxed runner contract with the same security posture on Windows/macOS/Linux; no-egress sandbox; desktop integration | Proposed (page 13) |
+| [14 Runtime restructure & cross-repo plan (Pass 6)](14-runtime-restructure-and-cross-repo-plan.md) | Software-only runtime gains (batching/KV/mid-prompt/tool+vision token cuts), assembly-line/queue/math framing, quantum-mimicry as classical analogies only, cross-repo execution matrix, security/source-audit notes | Proposed / planning (2026-12-04) |
 | [calculations.md](calculations.md) | The 12 generated tables every page cites | — |
 | [research-sources.md](research-sources.md) | Every source read and what it changed | — |
 

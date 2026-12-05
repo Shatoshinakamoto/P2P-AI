@@ -300,6 +300,25 @@ Open items of the design records written after this list was first made. Each de
 
 All Proposed. Nothing is built. Detail and experiments: [brainstorm/Brainstormed.md](brainstorm/Brainstormed.md). Numbers: `scripts/capacity_model.py` ([command page](commands/capacity-model.md); 27 tests).
 
+## 16b. Pass 6 cross-repo runtime/UX/ops plan (2026-12-04)
+
+Planning record only (no runtime code change in this pass): [brainstorm/14-runtime-restructure-and-cross-repo-plan.md](brainstorm/14-runtime-restructure-and-cross-repo-plan.md). It maps the 2026-12-04 request into testable, software-only work (no hardware/model-weight changes) across P2P-AI, nexus-engine, P2P-AI-IDE, P2P-AI-Private.
+
+| Ask (concrete) | Primary repo | Existing anchor | Next proof / gate |
+|---|---|---|---|
+| Faster token output / parallel prompts without second model load | P2P-AI | D1/RT-1, capacity_model, session slots | `python scripts/capacity_model.py recommend --mem 12 --bw 360` (measured: qwen2.5:7b q8_0, 57.7 score, 27.2 tok/s, 9.6 GB) as the Auto scoring input; `cpu_bench.py --parallel` sweep; per-stream floor; no double-load |
+| Smaller resident models / more models in memory | P2P-AI + nexus-engine | D2/D4, NX-4 `.nxm` parity | D2 kv_bytes_per_token; parity gate before default |
+| Mid-prompt / long-horizon / fix-test-debug loop | P2P-AI | D9/MP-1..MP-6, agent runs | working-set budget vs CompressMessages on project eval set |
+| Nexus middleware for Ollama/GGUF/safetensors/ONNX -> `.nxm` | nexus-engine | NXLLM roadmap N2/N3/N6 | import+parity matrix; no silent quality loss |
+| MCP/vision token reduction | nexus-engine + P2P-AI | context packer/tool cards, N6 | token-count before/after with same correctness |
+| Engine-aware mixed routing (ollama/nexus-proxy/native) | P2P-AI | E1-E3, D14/ADR-041 | parity + licence + capacity refusal order tests |
+| Tool-only sandbox nodes + sync | P2P-AI | D18/D19/M1b | advert+pairing contract; CRDT/Merkle tests |
+| Auto clustering (N ollama / N nexus / N total) | P2P-AI | D17/ADR-042 | 500-event simulation; Erlang C sizing; feature flag |
+| Multi-OS docker dev env / sandboxed barebone node | P2P-AI + P2P-AI-Private | M10, page 13, ADR-033/039 | Codex sandbox contract port (`rust-v0.172.0`, Apache-2.0) + no-egress tests |
+| Licence checkbox UI + per-project profile store | P2P-AI + P2P-AI-Private | D29/D30 landed core | profile store producer + desktop/web checkbox UI |
+| Private master/frontend routing studio | P2P-AI-Private | ADR-032/043/045, master-gateway docs | consume public schema; admin-scope audit; no secrets |
+| IDE/CLI/develop-tab parity | P2P-AI-IDE + nexus-engine | IDE I3-I7/X; nexus desktop roadmap | shared run id/artifact contract; read-only first |
+
 - [ ] Maintainer review: accept, change or reject ADR-040 (Auto/UMD), ADR-041 (NEXUS engine classes and routing), ADR-042 (auto-clustering), ADR-043 (repo split, admin scopes), ADR-044 (tool-only orchestrators, sync fabric), ADR-045 (routing profiles), ADR-046 (licence selection and detection) and ADR-047 (licence-based routing).
 - [ ] D23 / D24 (page 09): `p2pai chat` on a 50-file repo vs the IDE loop on one seeded bug, then the `--json` exit-code check for CI.
 - [ ] D25 / D26 (page 10): the reserved develop tab, then one project → plan → run showing one run id across Chat, Plan, Build and Swarm.
