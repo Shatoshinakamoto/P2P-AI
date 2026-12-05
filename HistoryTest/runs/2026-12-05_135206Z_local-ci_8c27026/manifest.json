@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fc0a6fd081c8129123bd91a104637381b070b9c0fd33b929829d73b1f0497a9f",
+   "size": 1558
+  },
+  "command.txt": {
+   "sha256": "be4f53cfb03ce4c5d2bf6d38cac0f248b051c2398622e101a69a42760806d573",
+   "size": 68
+  },
+  "environment.md": {
+   "sha256": "9fa4cd92fd3fbe04b7361591a8c2db7281e318efebd2c480ce9f01c6d99069bc",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/pc-test-all-excerpt.log": {
+   "sha256": "f4cbcc4ec5a16a9f12253de19acec74ed8d55725153d463de4d70b10bda8d41b",
+   "size": 515
+  },
+  "results/summary.txt": {
+   "sha256": "8f0041da6594500ec1e14a0adf0a18b83bf5868fb767dc91062ba008473e9696",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9d09b3087b2f6079911bf08ded593a8e8e6b8eedd7ee34194d1db2dbebdc8d77",
+  "run_id": "2026-12-05_135150Z_web_8c27026"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "PR 656",
+  "collected_utc": "",
+  "commit": "8c270260",
+  "count_unit": "",
+  "date_utc": "2026-12-05T13:52:06Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_135206Z_local-ci_8c27026",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci test-all on PR 656 head 8c270260",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

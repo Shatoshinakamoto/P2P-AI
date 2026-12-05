@@ -1560,3 +1560,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-03_092509Z_site_960f50e,2026-12-03T09:25:09Z,site,960f50e,,user PC (Windows),pass,,,,site
 2026-12-03_222809Z_docs_ddb6783,2026-12-03T22:28:09Z,docs,ddb6783,arena/ba6119b1-p2p-ai,cloud container,pass,27,0,0,capacity_model.py unit tests and calculations.md currency (Pass 5 brainstorm)
 2026-12-05_120648Z_node-go_1b65b52,2026-12-05T12:06:48Z,node-go,1b65b52,PR 656 after merging main,cloud container,pass,91,0,0,"PR 656 merged with main: Go node module, volunteer setup and entrypoint tests"
+2026-12-05_135150Z_web_8c27026,2026-12-05T13:51:50Z,web,8c27026,PR 656,cloud container,pass,,,,Web typecheck + lint after licence-panel apostrophe fix
+2026-12-05_135206Z_local-ci_8c27026,2026-12-05T13:52:06Z,local-ci,8c27026,PR 656,user PC (Windows),fail,,,,PC local-ci test-all on PR 656 head 8c270260

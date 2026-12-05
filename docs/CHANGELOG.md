@@ -1,3 +1,11 @@
+## 2026-12-05 - Web: escape apostrophe in the licence panel
+
+### Fixed
+- `P2P-AI-Web/TypeScript/src/components/licence-panel.tsx` line 131 used a bare `'` in JSX text, which fails the
+  `react/no-unescaped-entities` lint rule and so failed the PC `test-all` Web step. It is now `&apos;`; the text shown
+  is unchanged. Evidence: `HistoryTest/runs/2026-12-05_135206Z_local-ci_8c27026` (PC fail) and
+  `HistoryTest/runs/2026-12-05_135150Z_web_8c27026` (lint pass after the fix).
+
 ## 2026-12-05 - local-ci: read gh and git output as UTF-8 (Windows)
 
 ### Fixed
