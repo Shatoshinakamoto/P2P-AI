@@ -62,6 +62,27 @@ fn shipped_list_loads_and_defaults_give_only_the_role() {
     }
 }
 
+/// A valid value for option `id` that differs from `not`: what a "not" rule in `requires` asks for.
+fn sample_other(c: &Catalog, id: &str, not: Option<&Value>) -> Value {
+    let o = c
+        .options
+        .iter()
+        .find(|o| o.id == id)
+        .unwrap_or_else(|| panic!("requires names unknown option {id}"));
+    let v = match o.kind {
+        Kind::Bool => json!(true),
+        Kind::Number => json!(1),
+        // An absolute path, as the catalog's path check wants (options.rs path_ok).
+        Kind::File | Kind::Secret => json!("/srv/p2p/sample.json"),
+        Kind::Text | Kind::List => json!("sample"),
+        Kind::Choice => json!(o.choices[0].value),
+    };
+    if Some(&v) == not && o.kind == Kind::Choice {
+        return json!(o.choices[1].value);
+    }
+    v
+}
+
 #[test]
 fn every_choice_value_becomes_its_flag() {
     let c = catalog();
@@ -84,6 +105,13 @@ fn every_choice_value_becomes_its_flag() {
             for r in &o.requires {
                 if let Some(v) = &r.is {
                     vals.push((r.option.as_str(), v.clone()));
+                } else if r.not.is_some() {
+                    // A "not" rule (upstream-mode needs also-join to be set, ADR-039 M1c) asks for any other value:
+                    // use a valid sample of the required option's own kind.
+                    vals.push((
+                        r.option.as_str(),
+                        sample_other(&c, &r.option, r.not.as_ref()),
+                    ));
                 }
             }
             // Options it requires may open something too (split-backend needs split-model): confirm those as well.

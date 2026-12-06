@@ -1,3 +1,11 @@
+## 2026-12-06 - Desktop options test fills "not" rules
+
+### Fixed
+- `P2P-AI-Desktop/core/tests/options_list.rs` `every_choice_value_becomes_its_flag` only filled `requires` rules that
+  name a value (`is`), so `upstream-mode` (which needs `also-join` to be set, a `not` rule from M1c) failed on the PC
+  desktop check. The test now fills such rules with a valid sample of the required option's kind. Test-only change.
+  Evidence: `HistoryTest/runs/2026-12-06_064906Z_desktop_80466e6`.
+
 ## 2026-12-06 - Go gateway reads node free slots and standby (ADR-039 M2)
 
 ### Added
