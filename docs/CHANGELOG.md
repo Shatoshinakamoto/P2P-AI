@@ -1,3 +1,20 @@
+## 2026-12-06 - Cost-aware until-solved escalation and solved-run bonus credits (P11-4, P11-8)
+
+### Added
+- `X-P2P-Route: until-solved-index[:TIER,...]` for agent runs (`P2P-AI-Gateways/Go/internal/gateway/ladder_index.go`,
+  opt-in, experimental): after each test result the run moves to the rung with the lowest expected cost per success
+  (Bayesian easy/hard posterior). It may skip rungs while failing, and after a pass it starts again from the
+  cheapest rung. Under the pass-11 priors a seeded simulation costs 19 % less per solved task than the fixed
+  two-failure rule. Default `until-solved` is unchanged
+  ([features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md)).
+- `GATEWAY_CREDITS_SOLVED_BONUS_PCT` (default 0 = off, 0..50; `run_bonus.go`): an agent run that ends completed with
+  its last test result passing adds this percent of its credited model tokens as a bonus. The bonus is split 21 : 63 : 16
+  over small-model, top-tier and tools-node contributors, so tools-only nodes earn credits for the first time. It is
+  pending credit with the usual hold and strike voiding; `/v1/usage` credits gain `bonus`
+  ([features/contributor-credits.md](features/contributor-credits.md)).
+
+Evidence: `HistoryTest/runs/2026-12-06_201839Z_gateway_c9c23a1` (cloud); PC run pending.
+
 ## 2026-12-06 - Agent runs keep their prompt cached; long prompts count as heavy (P11-1, P11-2)
 
 ### Added

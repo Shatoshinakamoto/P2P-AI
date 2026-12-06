@@ -186,6 +186,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-06 20:45:05 | licence | `749f675` | pass | [Desktop per-project licence store: node --test (38) + tsc + vite build](runs/2026-12-06_204505Z_licence_749f675/RUN.md) |
 | 2026-12-06 20:30:25 | licence | `400846d` | pass | [LIC-7b: gateway licence attestations + full gateway Go suite (race on the new tests)](runs/2026-12-06_203025Z_licence_400846d/RUN.md) |
 | 2026-12-06 20:20:11 | licence | `a640061` | pass | [LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite](runs/2026-12-06_202011Z_licence_a640061/RUN.md) |
+| 2026-12-06 20:18:39 | gateway | `c9c23a1` | pass | [P11-4 until-solved-index and P11-8 solved-run bonus](runs/2026-12-06_201839Z_gateway_c9c23a1/RUN.md) |
 | 2026-12-06 20:12:17 | gateway | `b172e9c` | pass | [NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet](runs/2026-12-06_201217Z_gateway_b172e9c/RUN.md) |
 | 2026-12-06 20:11:22 | node-go | `b172e9c` | pass | [NR-10 part 2: Go node foreman loop, full node suite and go vet](runs/2026-12-06_201122Z_node-go_b172e9c/RUN.md) |
 | 2026-12-06 20:10:07 | gateway | `9001357` | pass | [Gateway package after merging main (M3a) into PR 662](runs/2026-12-06_201007Z_gateway_9001357/RUN.md) |

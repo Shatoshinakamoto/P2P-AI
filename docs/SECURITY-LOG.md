@@ -1,3 +1,19 @@
+## 2026-12-06 — Solved-run bonus credits and cost-aware ladder (P11-8, P11-4)
+- **Type:** hardening (new opt-in features built fail closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-190, CWE-345, CWE-369, CWE-682, CWE-770; NIST SP 800-53 AC-4, SI-4
+- **Severity:** none (no known vulnerability; no new dependency).
+- **Affected:** new `run_bonus.go`, `ladder_index.go`; `credits.go` (bonus, contributorOf), `config.go`, `admin_ui.go`,
+  `agent_runs_exec.go`, `agent_runs.go`, `node_workspace_tools.go`, `server.go`, `run_route.go`.
+- **What changed:** the bonus is off by default, needs credits (and so reputation and node approval), and is at most
+  50 % of tokens the run already earned. A run counts as "solved" only when it ends completed and the gateway-validated
+  `is_error` of its last test result is false; nothing a model or node writes decides it. Grants are pending credits
+  that wait out the hold and are voided by a strike. Per-run tallies are bounded (64 parties, 4,096 runs, 48 h, dropped
+  at run end) and sums saturate. The index ladder only reorders nodes (never adds or drops one), reads only the same
+  validated booleans, and uses log-space maths with clamped probabilities, so no NaN or division by zero picks a route.
+- **Why it is secure now:** CWE-345 (no untrusted text drives credit or routing), CWE-770/CWE-190 (bounded state and
+  arithmetic), CWE-369/CWE-682 (numeric safety), NIST AC-4 (ordering only), SI-4 (credit still audited by checks).
+- **Verification:** `go vet ./...` and `go test ./internal/gateway/` with `ladder_index_test.go` and `run_bonus_test.go`
+  (hostile percentages, NaN, saturation, party cap, unsolved runs earn nothing); `HistoryTest/runs/2026-12-06_201839Z_gateway_c9c23a1`.
 ## 2026-12-07 — Coordinator queues: owner-only turns, bounded, off by default
 - **Type:** hardening (new opt-in routes)
 - **CVE / CWE / advisory:** none; CWE-639, CWE-862, CWE-20, CWE-117, CWE-400, CWE-770, CWE-200, CWE-532

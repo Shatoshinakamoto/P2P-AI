@@ -1,0 +1,1 @@
+go vet ./... clean; go test ./internal/gateway/ ok 125.727s (includes ladder_index_test.go and run_bonus_test.go: TestIndexBeatsFixedTwoFailureRule index 25.55 vs fixed 30.38 per solved task, TestSettleRunBonusOnlyWhenSolved, TestSplitBonus*, TestRunBonusConfig)

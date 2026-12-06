@@ -1632,6 +1632,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_201007Z_gateway_9001357,2026-12-06T20:10:07Z,gateway,9001357,PR 662,cloud container,pass,,,,Gateway package after merging main (M3a) into PR 662
 2026-12-06_201122Z_node-go_b172e9c,2026-12-06T20:11:22Z,node-go,b172e9c,,cloud container,pass,12,0,7,"NR-10 part 2: Go node foreman loop, full node suite and go vet"
 2026-12-06_201217Z_gateway_b172e9c,2026-12-06T20:12:17Z,gateway,b172e9c,,cloud container,pass,8,0,2,"NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet"
+2026-12-06_201839Z_gateway_c9c23a1,2026-12-06T20:18:39Z,gateway,c9c23a1,,cloud container,pass,,,,P11-4 until-solved-index and P11-8 solved-run bonus
 2026-12-06_202011Z_licence_a640061,2026-12-06T20:20:11Z,licence,a640061,,cloud container,pass,12,0,7,"LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite"
 2026-12-06_203025Z_licence_400846d,2026-12-06T20:30:25Z,licence,400846d,,cloud container,pass,9,0,2,LIC-7b: gateway licence attestations + full gateway Go suite (race on the new tests)
 2026-12-06_204505Z_licence_749f675,2026-12-06T20:45:05Z,licence,749f675,,cloud container,pass,38,0,0,Desktop per-project licence store: node --test (38) + tsc + vite build
