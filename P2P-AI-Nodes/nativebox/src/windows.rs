@@ -91,6 +91,15 @@ pub fn container_request(c: &Checked) -> ContainerRequest {
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
     env.extend(user);
+    // Windows process containers need LOCALAPPDATA to exist (MXC refuses the launch otherwise), and
+    // most tools want TEMP/TMP. When the request sets none, they point at the first writable root
+    // (the job's workspace), never at the user's real profile folders (CWE-552, NIST AC-6).
+    let ws = c.writable_roots[0].clone();
+    for name in ["LOCALAPPDATA", "TEMP", "TMP"] {
+        if !env.iter().any(|(k, _)| k.eq_ignore_ascii_case(name)) {
+            env.push((name.to_string(), ws.clone()));
+        }
+    }
     r.environment = Some(env);
     r.inherit_default_environment = Some(false);
     // wall_s is at most 86400 (contract.rs), so the product fits in u32.
