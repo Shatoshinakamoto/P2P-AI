@@ -1617,3 +1617,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_202536Z_licence_bc5e0b1,2026-12-05T20:25:36Z,licence,bc5e0b1,,cloud container,pass,32,0,0,Desktop node tests + tsc after LIC-11
 2026-12-06_052955Z_gateway_0919e88,2026-12-06T05:29:55Z,gateway,0919e88,M2,cloud container,pass,8,0,2,Go gateway tests after ADR-039 M2 upstream load
 2026-12-06_064906Z_desktop_80466e6,2026-12-06T06:49:06Z,desktop,80466e6,PR 659,cloud container,pass,,,,Desktop core options_list after teaching it 'not' requires rules
+2026-12-06_112415Z_gateway_1d4cc42,2026-12-06T11:24:15Z,gateway,1d4cc42,claude/project-thread-vvj6e2,cloud container,pass,1,0,0,"Go gateway package after P11-1/P11-2 (run affinity, long-context heaviness)"

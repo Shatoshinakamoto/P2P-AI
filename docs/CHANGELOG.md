@@ -6,7 +6,7 @@
   runs stuck to a shard (NR-6) but the queue term could move steps between nodes, and each move re-read the whole
   conversation (about 18 s at 12k tokens on an RTX 3060). `inference.completed` events gain `node_changed` and
   `prefill_s` ([features/agent-runs.md](features/agent-runs.md), "Node affinity"). Design: arena-nexus-engine
-  `P2P-AI/09-agent-locality-exact-decoding-escalation-and-credit.md`. Evidence: `HISTORY_RUN`.
+  `P2P-AI/09-agent-locality-exact-decoding-escalation-and-credit.md`. Evidence: `HistoryTest/runs/2026-12-06_112415Z_gateway_1d4cc42` (cloud); PC run pending.
 
 ### Fixed
 - Engine heaviness (`engine_routing.go`): a prompt longer than 32,768 tokens now counts as long context even with
