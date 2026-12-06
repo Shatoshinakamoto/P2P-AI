@@ -1617,3 +1617,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_202536Z_licence_bc5e0b1,2026-12-05T20:25:36Z,licence,bc5e0b1,,cloud container,pass,32,0,0,Desktop node tests + tsc after LIC-11
 2026-12-06_052955Z_gateway_0919e88,2026-12-06T05:29:55Z,gateway,0919e88,M2,cloud container,pass,8,0,2,Go gateway tests after ADR-039 M2 upstream load
 2026-12-06_064906Z_desktop_80466e6,2026-12-06T06:49:06Z,desktop,80466e6,PR 659,cloud container,pass,,,,Desktop core options_list after teaching it 'not' requires rules
+2026-12-06_122702Z_nativebox_f082615,2026-12-06T12:27:02Z,nativebox,f082615,claude/project-thread-tzb64y,user PC (Windows),pass,6,0,,NB0 spike: Microsoft MXC ProcessContainer (mxc-sdk 1.2.0) confinement on the Windows PC
+2026-12-06_123416Z_nativebox_ab7ec5b,2026-12-06T12:34:16Z,nativebox,ab7ec5b,claude/project-thread-tzb64y,user PC (Windows),pass,31,0,,"NB3 on the Windows PC: p2p-nativebox windows-mxc tests, Go MXC confinement tests, runner --check"
+2026-12-06_124837Z_native-sandbox_f082615,2026-12-06T12:48:37Z,native-sandbox,f082615,claude/project-thread-tzb64y,cloud container,invalid,,,,"INVALID (Harness error: the su wrapper passed --helper to su itself, so the check never started (exit 1 from su). Re-run in the next folder.): Built-in native sandbox e2e on Linux: gateway + Go node +"
+2026-12-06_124852Z_native-sandbox_f082615,2026-12-06T12:48:52Z,native-sandbox,f082615,claude/project-thread-tzb64y,cloud container,pass,,,,Built-in native sandbox e2e on Linux: gateway + Go node + p2psandbox linux-native
+2026-12-06_124906Z_nativebox_f082615,2026-12-06T12:49:06Z,nativebox,f082615,claude/project-thread-tzb64y,cloud container,pass,,,,p2p-nativebox Rust unit tests on Linux
+2026-12-06_124906Z_node-go_f082615,2026-12-06T12:49:06Z,node-go,f082615,claude/project-thread-tzb64y,cloud container,pass,40,0,0,Go sandbox package + p2psandbox tests through p2p-nativebox (non-root)
+2026-12-06_124921Z_gateway_f082615,2026-12-06T12:49:21Z,gateway,f082615,claude/project-thread-tzb64y,cloud container,pass,2,0,0,Gateway flow + gateway packages with linux-native / windows-mxc backends
