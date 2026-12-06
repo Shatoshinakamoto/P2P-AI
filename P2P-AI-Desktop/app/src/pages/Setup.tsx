@@ -219,6 +219,8 @@ export function SetupPage() {
   // This computer's hardware (docs/features/hardware-gating.md). Kept in a ref too, so open() fits the values it
   // loads with the facts already read; facts that arrive later fit the values on the page then.
   const hwRef = useRef<Facts | null>(app.hw);
+  const dirRef = useRef(dir);
+  dirRef.current = dir;
   // The facts that gate choices: none while Show anyway is on (shortfall notes still use app.hw).
   const gateFacts = app.hwOverride ? null : app.hw;
   const overrideRef = useRef(app.hwOverride);
@@ -226,8 +228,10 @@ export function SetupPage() {
   // With Show anyway on, nothing is put back to its default.
   const fit = (list: OptionsList, values: Record<string, Value>) => fitToHardware(list, overrideRef.current ? null : hwRef.current, values);
   const readHardware = async (refresh: boolean) => {
-    const r = await ipc.hardwareFacts(dir, refresh);
+    const asked = dir;
+    const r = await ipc.hardwareFacts(asked, refresh);
     if (!r.ok) return; // unknown facts block nothing; setup.sh still makes its own checks
+    if (asked !== dirRef.current) return; // a newer folder was chosen meanwhile; its own read wins
     hwRef.current = r.value;
     app.setHw(r.value);
     if (app.list && !overrideRef.current) {
@@ -239,7 +243,9 @@ export function SetupPage() {
       }
     }
   };
-  useEffect(() => { void readHardware(false); }, [dir]);
+  // Only once the setup folder is known: free disk is read on its drive, and an earlier read for the app's own folder
+  // could otherwise land after this one (seen on the PC: C: instead of D:).
+  useEffect(() => { if (dir) void readHardware(false); }, [dir]);
   // Bumped after Open and Set up so "Sign-ins and keys" reads the folder again.
   const [infoRev, setInfoRev] = useState(0);
 
