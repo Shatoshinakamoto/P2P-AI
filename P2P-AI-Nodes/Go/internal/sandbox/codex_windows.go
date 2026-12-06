@@ -76,7 +76,7 @@ func CodexExec(args []string) int {
 	}
 	// args[7:] is the step's argv with its own argv[0]; buildCodexRequest drops argv[0] (bin
 	// replaces it), so the program never sees its name twice.
-	req, err := buildCodexRequest(ws, cwd, bin, args[7:], os.Environ(), wallS, maxOut)
+	req, err := buildCodexRequest(HelperBackend(helper), ws, cwd, bin, args[7:], os.Environ(), wallS, maxOut)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "p2psandbox: codex helper: request could not be built")
 		return 126
@@ -125,7 +125,7 @@ func helperEnv(environ []string, home, profile string) []string {
 // callCodexHelperEnv is callCodexHelper with the helper's environment (nil: this process's own).
 func callCodexHelperEnv(ctx context.Context, helper string, req []byte, maxOut int64, env []string) (codexResponse, int) {
 	var resp codexResponse
-	cmd := exec.CommandContext(ctx, helper)
+	cmd := exec.CommandContext(ctx, helper, helperArgs(helper)...)
 	cmd.Env = env
 	cmd.Stdin = bytes.NewReader(req)
 	// The helper's own diagnostics (paths, library errors) go to the runner's log through stderr.
@@ -172,46 +172,76 @@ func safeCode(s string) string {
 	return b.String()
 }
 
-// CodexCheck verifies the Codex backend before the runner serves jobs: `helper --check` must list
-// codex-elevated with setup complete, and a probe (whoami.exe) run through the backend in a fresh
-// folder under the work root must succeed and name a different account than the runner's own.
+// CodexCheck verifies a Windows helper backend before the runner serves jobs.
 //
-// SECURITY: fail closed (NIST SI-6): a runner that would report codex-elevated without its
-// isolation actually working refuses to start.
+// codex-elevated (p2p-winbox-codex.exe): `--check` must list it with setup complete, and a probe
+// (whoami.exe) run through the backend must name a different account than the runner's own.
+// windows-mxc (p2p-nativebox.exe, ADR-057): `check` must report native ProcessContainer, and a
+// sandboxed command must fail to read a file in a sibling folder (MXC keeps the user's account
+// but takes away every file it was not given).
+// Both: a job may not write into a sibling workspace, and a loopback connection must fail.
+//
+// SECURITY: fail closed (NIST SI-6): a runner that would report a backend without its isolation
+// actually working refuses to start.
 func CodexCheck(helper, workRoot string) error {
+	backend := HelperBackend(helper)
+	checkArg := "--check"
+	if backend == BackendWindowsMXC {
+		checkArg = "check"
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, helper, "--check")
+	cmd := exec.CommandContext(ctx, helper, checkArg)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	out, err := cmd.Output()
 	if err != nil && len(out) == 0 {
-		return errors.New("p2p-winbox-codex --check failed")
+		return fmt.Errorf("%s %s failed", baseName(helper), checkArg)
 	}
 	var chk struct {
 		SetupComplete bool     `json:"setup_complete"`
 		Backends      []string `json:"backends"`
 	}
 	if json.Unmarshal(bytes.TrimSpace(out), &chk) != nil {
-		return errors.New("p2p-winbox-codex --check gave no valid answer")
+		return fmt.Errorf("%s %s gave no valid answer", baseName(helper), checkArg)
 	}
 	has := false
 	for _, b := range chk.Backends {
-		has = has || b == BackendCodexElevated
+		has = has || b == backend
 	}
 	if !chk.SetupComplete || !has {
+		if backend == BackendWindowsMXC {
+			return errors.New("windows-mxc is not available on this computer (needs Windows 11 with the native ProcessContainer API)")
+		}
 		return errors.New("codex-elevated is not set up on this computer: run p2p-winbox-codex.exe --setup once")
 	}
+	sysroot := os.Getenv("SystemRoot")
+	if sysroot == "" {
+		sysroot = `C:\Windows`
+	}
+	if backend == BackendWindowsMXC {
+		if err := mxcReadProbe(helper, workRoot, sysroot); err != nil {
+			return err
+		}
+	} else if err := codexAccountProbe(helper, workRoot, sysroot); err != nil {
+		return err
+	}
+	if err := codexSiblingWriteProbe(helper, workRoot, sysroot); err != nil {
+		return err
+	}
+	return codexNetworkProbe(helper, workRoot, sysroot)
+}
+
+// codexAccountProbe runs whoami.exe through codex-elevated and requires another account.
+//
+// SECURITY: same account = no isolation (fail closed).
+func codexAccountProbe(helper, workRoot, sysroot string) error {
 	probe, err := os.MkdirTemp(workRoot, "codex-probe-")
 	if err != nil {
 		return fmt.Errorf("probe folder: %w", err)
 	}
 	defer os.RemoveAll(probe)
-	sysroot := os.Getenv("SystemRoot")
-	if sysroot == "" {
-		sysroot = `C:\Windows`
-	}
 	whoami := filepath.Join(sysroot, "System32", "whoami.exe")
-	req, err := buildCodexRequest(probe, probe, whoami, []string{whoami},
+	req, err := buildCodexRequest(BackendCodexElevated, probe, probe, whoami, []string{whoami},
 		[]string{"PATH=" + filepath.Join(sysroot, "System32")}, 60, 4096)
 	if err != nil {
 		return err
@@ -224,14 +254,64 @@ func CodexCheck(helper, workRoot string) error {
 	}
 	got, _ := base64.StdEncoding.DecodeString(resp.StdoutB64)
 	me, _ := exec.Command(whoami).Output()
-	// SECURITY: the probe must run as another account; same account = no isolation (fail closed).
 	if len(bytes.TrimSpace(got)) == 0 || bytes.EqualFold(bytes.TrimSpace(got), bytes.TrimSpace(me)) {
 		return errors.New("the codex-elevated probe ran as the runner's own account; refusing")
 	}
-	if err := codexSiblingWriteProbe(helper, workRoot, sysroot); err != nil {
+	return nil
+}
+
+// mxcReadProbe proves windows-mxc limits reads: the runner writes a marker file in a sibling
+// folder, and a sandboxed `cmd.exe /c type` of it must not print the marker. A run that prints
+// nothing at all (cmd.exe could not start) also fails, so a broken backend is never reported.
+//
+// SECURITY: fail closed (NIST AC-3, CWE-284).
+func mxcReadProbe(helper, workRoot, sysroot string) error {
+	ws, err := os.MkdirTemp(workRoot, "mxc-probe-ws-")
+	if err != nil {
+		return fmt.Errorf("probe folder: %w", err)
+	}
+	defer os.RemoveAll(ws)
+	other, err := os.MkdirTemp(workRoot, "mxc-probe-other-")
+	if err != nil {
+		return fmt.Errorf("probe folder: %w", err)
+	}
+	defer os.RemoveAll(other)
+	const marker = "p2p-mxc-read-probe-7c1e"
+	secret := filepath.Join(other, "secret.txt")
+	if err := os.WriteFile(secret, []byte(marker), 0o600); err != nil {
+		return fmt.Errorf("probe file: %w", err)
+	}
+	cmdExe := filepath.Join(sysroot, "System32", "cmd.exe")
+	run := func(args ...string) (codexResponse, error) {
+		req, err := buildCodexRequest(BackendWindowsMXC, ws, ws, cmdExe, append([]string{cmdExe}, args...),
+			[]string{"PATH=" + filepath.Join(sysroot, "System32")}, 60, 4096)
+		if err != nil {
+			return codexResponse{}, err
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+		defer cancel()
+		resp, code := callCodexHelper(ctx, helper, req, 4096)
+		if code != 0 {
+			return resp, errors.New("the windows-mxc probe command did not run")
+		}
+		return resp, nil
+	}
+	// A control run first: the backend must run a program and return its output.
+	resp, err := run("/c", "echo", "p2p-mxc-ok")
+	if err != nil {
 		return err
 	}
-	return codexNetworkProbe(helper, workRoot, sysroot)
+	if got, _ := base64.StdEncoding.DecodeString(resp.StdoutB64); !bytes.Contains(got, []byte("p2p-mxc-ok")) {
+		return errors.New("the windows-mxc probe command gave no output")
+	}
+	resp, err = run("/c", "type", secret)
+	if err != nil {
+		return err
+	}
+	if got, _ := base64.StdEncoding.DecodeString(resp.StdoutB64); bytes.Contains(got, []byte(marker)) {
+		return errors.New("a windows-mxc job could read a file outside its workspace; refusing")
+	}
+	return nil
 }
 
 // codexSiblingWriteProbe proves that one job cannot write into another job's workspace: a sandboxed
@@ -255,7 +335,7 @@ func codexSiblingWriteProbe(helper, workRoot, sysroot string) error {
 	defer os.RemoveAll(b)
 	target := filepath.Join(b, "x.txt")
 	cmdExe := filepath.Join(sysroot, "System32", "cmd.exe")
-	req, err := buildCodexRequest(a, a, cmdExe, []string{cmdExe, "/c", "echo x>" + target},
+	req, err := buildCodexRequest(HelperBackend(helper), a, a, cmdExe, []string{cmdExe, "/c", "echo x>" + target},
 		[]string{"PATH=" + filepath.Join(sysroot, "System32")}, 60, 4096)
 	if err != nil {
 		return err
@@ -263,7 +343,7 @@ func codexSiblingWriteProbe(helper, workRoot, sysroot string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
 	if _, code := callCodexHelper(ctx, helper, req, 4096); code != 0 {
-		return errors.New("the codex-elevated write probe did not run")
+		return errors.New("the " + HelperBackend(helper) + " write probe did not run")
 	}
 	if _, err := os.Stat(target); err == nil {
 		return errors.New("the work folder lets Everyone write, so jobs could change each other's files; " +
@@ -281,7 +361,7 @@ func codexSiblingWriteProbe(helper, workRoot, sysroot string) error {
 func codexNetworkProbe(helper, workRoot, sysroot string) error {
 	curl := filepath.Join(sysroot, "System32", "curl.exe")
 	if _, err := os.Stat(curl); err != nil {
-		return errors.New("the codex-elevated network probe needs curl.exe in System32")
+		return errors.New("the network probe needs curl.exe in System32")
 	}
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
@@ -301,7 +381,7 @@ func codexNetworkProbe(helper, workRoot, sysroot string) error {
 	}
 	defer os.RemoveAll(probe)
 	url := "http://" + ln.Addr().String() + "/"
-	req, err := buildCodexRequest(probe, probe, curl, []string{curl, "-s", "-m", "5", url},
+	req, err := buildCodexRequest(HelperBackend(helper), probe, probe, curl, []string{curl, "-s", "-m", "5", url},
 		[]string{"PATH=" + filepath.Join(sysroot, "System32")}, 30, 4096)
 	if err != nil {
 		return err
@@ -310,15 +390,15 @@ func codexNetworkProbe(helper, workRoot, sysroot string) error {
 	defer cancel()
 	resp, code := callCodexHelper(ctx, helper, req, 4096)
 	if code != 0 {
-		return errors.New("the codex-elevated network probe did not run")
+		return errors.New("the " + HelperBackend(helper) + " network probe did not run")
 	}
 	select {
 	case <-reached:
-		return errors.New("a codex-elevated job reached a loopback port; refusing (network not blocked)")
+		return errors.New("a " + HelperBackend(helper) + " job reached a loopback port; refusing (network not blocked)")
 	default:
 	}
 	if *resp.ExitCode == 0 {
-		return errors.New("a codex-elevated job could connect; refusing (network not blocked)")
+		return errors.New("a " + HelperBackend(helper) + " job could connect; refusing (network not blocked)")
 	}
 	return nil
 }

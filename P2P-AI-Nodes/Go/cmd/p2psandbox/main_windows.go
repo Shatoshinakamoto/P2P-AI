@@ -25,7 +25,10 @@
 //	P2P_SANDBOX_BACKEND               vm (default: the VM's runner, low-integrity job helper behind the VM firewall)
 //	                                  | codex-elevated (a desktop: every step runs through p2p-winbox-codex.exe as
 //	                                  Codex's offline sandbox account; ADR-036, docs/features/codex-windows-sandbox.md)
+//	                                  | windows-mxc (a Windows 11 desktop: every step runs through p2p-nativebox.exe
+//	                                  in a Microsoft MXC ProcessContainer, no setup; ADR-057, docs/features/native-sandbox.md)
 //	P2P_SANDBOX_CODEX_HELPER          absolute path of p2p-winbox-codex.exe (required with codex-elevated)
+//	P2P_SANDBOX_NATIVEBOX             absolute path of p2p-nativebox.exe (required with windows-mxc)
 //	P2P_SANDBOX_LOG_FILE              absolute path of a .log file for the log and start-up messages (default stderr)
 //
 // --env-file reads these settings from a file instead (envfile.go): the VM's scheduled task starts the runner with
@@ -164,7 +167,8 @@ func openLogFile(path string) error {
 	return nil
 }
 
-// readBackend validates P2P_SANDBOX_BACKEND and, for codex-elevated, P2P_SANDBOX_CODEX_HELPER.
+// readBackend validates P2P_SANDBOX_BACKEND and the helper path its backend needs:
+// P2P_SANDBOX_CODEX_HELPER for codex-elevated, P2P_SANDBOX_NATIVEBOX for windows-mxc.
 //
 // SECURITY: allow-list of backends (fail closed on anything else, CWE-20); codex-restricted is not
 // offered at all, because it does not limit reads or network and gateways never send it code. The
@@ -182,8 +186,18 @@ func readBackend() (backend, helper string, err error) {
 			return "", "", cfgError{"P2P_SANDBOX_CODEX_HELPER does not name a file"}
 		}
 		return v, helper, nil
+	case sandbox.BackendWindowsMXC:
+		helper = os.Getenv("P2P_SANDBOX_NATIVEBOX")
+		// SECURITY: same rules as the Codex helper (absolute drive path, exact file name, CWE-426).
+		if !winPathRe.MatchString(helper) || !strings.EqualFold(filepath.Base(helper), "p2p-nativebox.exe") {
+			return "", "", cfgError{"P2P_SANDBOX_NATIVEBOX must be the absolute path of p2p-nativebox.exe"}
+		}
+		if fi, err := os.Stat(helper); err != nil || !fi.Mode().IsRegular() {
+			return "", "", cfgError{"P2P_SANDBOX_NATIVEBOX does not name a file"}
+		}
+		return v, helper, nil
 	default:
-		return "", "", cfgError{"P2P_SANDBOX_BACKEND must be vm or codex-elevated"}
+		return "", "", cfgError{"P2P_SANDBOX_BACKEND must be vm, codex-elevated or windows-mxc"}
 	}
 }
 
@@ -261,12 +275,15 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	if err != nil {
 		return die(2, err)
 	}
+	// desktop: the backend runs steps through a helper program on the user's own desktop
+	// (codex-elevated or windows-mxc), not in the dedicated VM.
+	desktop := backend != sandbox.BackendVM
 	network := "none"
 	// With the Codex backend jobs run as Codex's offline account, whose network is blocked by its own
 	// firewall and WFP rules; CodexCheck below proves it with a loopback probe instead of requiring
 	// the desktop's own firewall to block the runner's account (which would cut off the node itself).
-	if backend == sandbox.BackendCodexElevated {
-		log.Printf("p2psandbox: backend codex-elevated: the network check runs as a probe through the backend")
+	if desktop {
+		log.Printf("p2psandbox: backend %s: the network check runs as a probe through the backend", backend)
 	} else if err := sandbox.CheckNoNetwork(); err != nil {
 		if !allowNet {
 			return die(2, err)
@@ -294,8 +311,8 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	}
 	// SECURITY: KILL_ALL ends every process of the runner's account; on a desktop (the Codex backend)
 	// that would be the user's own programs, so the two cannot be combined.
-	if killAll && backend == sandbox.BackendCodexElevated {
-		return die(2, cfgError{"P2P_SANDBOX_KILL_ALL cannot be used with P2P_SANDBOX_BACKEND=codex-elevated"})
+	if killAll && desktop {
+		return die(2, cfgError{"P2P_SANDBOX_KILL_ALL cannot be used with P2P_SANDBOX_BACKEND=" + backend})
 	}
 	path, err := jobPath()
 	if err != nil {
@@ -328,9 +345,11 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	if err != nil {
 		return die(2, fmt.Errorf("cannot find the runner's own program: %w", err))
 	}
-	if backend == sandbox.BackendCodexElevated {
-		// SECURITY: the backend is proven end to end (setup done, a probe runs as another account,
-		// a loopback connection fails) before the runner reports it (fail closed, NIST SI-6).
+	if desktop {
+		// SECURITY: the backend is proven end to end (codex-elevated: setup done, a probe runs as
+		// another account; windows-mxc: ProcessContainer available, a sibling file cannot be read;
+		// both: no write into a sibling workspace, a loopback connection fails) before the runner
+		// reports it (fail closed, NIST SI-6).
 		if err := sandbox.CodexCheck(codexHelper, work); err != nil {
 			return die(2, err)
 		}
@@ -339,7 +358,7 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		// run with LOCALAPPDATA inside their workspace, so the runner hands the real one over.
 		runner.CodexHome, runner.CodexProfile = os.Getenv("LOCALAPPDATA"), os.Getenv("USERPROFILE")
 		if !filepath.IsAbs(runner.CodexHome) || !filepath.IsAbs(runner.CodexProfile) {
-			return die(2, errors.New("codex-elevated needs LOCALAPPDATA and USERPROFILE (the helper's setup and the protected profile)"))
+			return die(2, errors.New(backend+" needs LOCALAPPDATA and USERPROFILE (the helper's home and the protected profile)"))
 		}
 	} else if err := sandbox.ConfineCheck(exe, work); err != nil {
 		return die(2, err)
@@ -351,7 +370,7 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	}
 	srv := &sandbox.Server{Runner: runner, Verifier: node.NewEnvelopeVerifier(gid, pub), Platform: plat, Network: network}
 	// How this runner isolates jobs, for the gateway's backend routing (NODE-SPEC section 3, ADR-036).
-	if backend == sandbox.BackendCodexElevated {
+	if desktop {
 		srv.Isolation, srv.Backend, srv.Backends = "host-os", backend, []string{backend}
 	} else {
 		srv.Isolation, srv.Backend, srv.Backends = "container", sandbox.BackendVM, []string{sandbox.BackendVM}

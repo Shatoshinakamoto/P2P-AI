@@ -37,6 +37,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -82,6 +83,21 @@ func probe(a []string) int {
 			fmt.Println("write=denied")
 		} else {
 			fmt.Println("write=ok")
+		}
+	case "read": // read a[1] (windows-mxc tests, native_windows_test.go)
+		if b, err := os.ReadFile(a[1]); err != nil {
+			fmt.Println("read=denied")
+		} else {
+			fmt.Println("read=" + strings.TrimSpace(string(b)))
+		}
+	case "exit3": // exit with code 3 (exit codes pass through the backend)
+		return 3
+	case "dial": // TCP connect to a[1] within 3 s
+		if c, err := net.DialTimeout("tcp4", a[1], 3*time.Second); err != nil {
+			fmt.Println("dial=denied")
+		} else {
+			c.Close()
+			fmt.Println("dial=ok")
 		}
 	case "integrity":
 		sid, err := integritySID()
