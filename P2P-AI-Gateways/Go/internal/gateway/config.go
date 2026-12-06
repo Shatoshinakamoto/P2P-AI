@@ -109,6 +109,10 @@ type Config struct {
 	Credits         bool
 	CreditsHoldDays float64
 	CreditsFile     string
+	// CreditsSolvedBonusPct (GATEWAY_CREDITS_SOLVED_BONUS_PCT, default 0 = off, 0..50) is P11-8 (run_bonus.go): an
+	// agent run that ends completed with its last test result passing adds a bonus of this percent of the model
+	// tokens it used, split over the small-model, top-tier and tools-node contributors that worked on it.
+	CreditsSolvedBonusPct float64
 	// ContributorTermsVersion (GATEWAY_CONTRIBUTOR_TERMS_VERSION, optional, 1..32 of A-Z a-z 0-9 . _ -) is the
 	// version of the contributor terms in force: an approval must record it, and an approval that records another
 	// version no longer counts (the node gets no work until it is approved again). Needs node approval.
@@ -936,6 +940,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	}
 	c.CreditsHoldDays = num("CREDITS_HOLD_DAYS", c.CreditsHoldDays)
 	c.CreditsFile = g("CREDITS_FILE", "")
+	c.CreditsSolvedBonusPct = num("CREDITS_SOLVED_BONUS_PCT", c.CreditsSolvedBonusPct)
 	// SECURITY: read verbatim and allow-listed in Validate (CWE-20).
 	c.ContributorTermsVersion = g("CONTRIBUTOR_TERMS_VERSION", "")
 	// SECURITY: the three host runner switches are off unless set to a true word (fail closed).
@@ -1405,6 +1410,10 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_CANARY_FILE and GATEWAY_DUPLICATE_SHARE need GATEWAY_REPUTATION=on")
 	case !(c.CreditsHoldDays >= 0.01 && c.CreditsHoldDays <= 90):
 		return errors.New("GATEWAY_CREDITS_HOLD_DAYS must be 0.01..90")
+	case !(c.CreditsSolvedBonusPct >= 0 && c.CreditsSolvedBonusPct <= 50): // also refuses NaN (CWE-20)
+		return errors.New("GATEWAY_CREDITS_SOLVED_BONUS_PCT must be 0..50")
+	case c.CreditsSolvedBonusPct > 0 && !c.Credits:
+		return errors.New("GATEWAY_CREDITS_SOLVED_BONUS_PCT needs GATEWAY_CREDITS=on")
 	// SECURITY: credits reward only audited work from nodes an admin approved for a named contributor (design 5).
 	case c.Credits && (!c.Reputation || !c.NodeRequireApproval):
 		return errors.New("GATEWAY_CREDITS needs GATEWAY_REPUTATION=on and GATEWAY_NODE_REQUIRE_APPROVAL=true")

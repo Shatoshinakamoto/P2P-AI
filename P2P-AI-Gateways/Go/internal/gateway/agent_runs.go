@@ -629,6 +629,16 @@ func (s *agentStore) finish(id, state, code string, update func(r *agentRun)) {
 	s.notifyLocked()
 }
 
+// stateOf returns run id's state, or "" when unknown.
+func (s *agentStore) stateOf(id string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r := s.runs[id]; r != nil {
+		return r.State
+	}
+	return ""
+}
+
 // done is called by an executor when it returns.
 func (s *agentStore) done() { s.wg.Done() }
 
