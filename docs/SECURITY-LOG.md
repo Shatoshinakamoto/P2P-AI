@@ -9,6 +9,16 @@
 - **Dependencies:** none added.
 - **Verification:** core `cargo test` (all pass, 9 new), `cargo clippy` on the core lib (new code clean) and the shell, `npm test` 39/39, `tsc`, `volunteer_options.py check`, `setup_bundle.py check`. HistoryTest runs: `HistoryTest/runs/2026-12-06_111351Z_desktop_ef0e716` (cloud, pass), `2026-12-06_111628Z_desktop_010dcc5` (PC probe, pass), `2026-12-06_114346Z_desktop_304fc6c` (PC click-through 6/6, pass).
 
+## 2026-12-06 — Dev-Orchestrator mode with start-up lock-down (ADR-039 M3a)
+
+- **Type:** hardening (new opt-in mode built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-209, CWE-284
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{orchestrator.go,config.go,admin_ui.go,discovery_advertise.go}`
+- **What changed:** `GATEWAY_ROLE=dev-orchestrator` with lower-only slot caps and an advert carrying `role` and `open_slots`.
+- **Why it is secure now:** the mode refuses at start every setting that would let others use it (federation member or hub, master gateway, offered hub, client access, open node or discovery enrollment) (NIST AC-3, AC-6, CWE-284); caps are whole numbers in [0, default] and anything else stops the start rather than being clamped (CWE-20, NIST CM-6); the advert holds counts only (CWE-200) in the exact shape the strict parsers check; errors name settings, never values (CWE-209).
+- **Verification:** `go vet ./...` and `go test -count=1 ./...` in `P2P-AI-Gateways/Go` pass, including `orchestrator_test.go`. HistoryTest run: `HistoryTest/runs/2026-12-06_091524Z_gateway_05ee391`.
+
 ## 2026-12-06 — Gateway reads node upstream load (ADR-039 M2)
 
 - **Type:** hardening

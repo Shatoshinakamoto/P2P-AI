@@ -13,6 +13,20 @@
   **Show anyway** checkbox (not saved) lifts the greying and the shell check for that session.
   ([features/hardware-gating.md](features/hardware-gating.md)).
 
+## 2026-12-06 - Dev-Orchestrator mode in the Go gateway (ADR-039 M3a)
+
+### Added
+- `GATEWAY_ROLE=dev-orchestrator` (`P2P-AI-Gateways/Go/internal/gateway/orchestrator.go`): one developer's private
+  hub. At start it refuses federation (member or hub), the master gateway, an offered hub, client access and open
+  enrollment. Eight lower-only slot caps `GATEWAY_ORCH_SLOTS_*` (defaults 10/5/20/10/40/20 model slots, 12 tools, 3 per
+  OS). The signed discovery advert adds `role` and `open_slots` (counts only); a plain gateway's advert is
+  unchanged. Slot enrollment, class measurement, leases and the standby list follow in M3b-M3d
+  ([features/dev-orchestrator.md](features/dev-orchestrator.md)). Evidence: `HistoryTest/runs/2026-12-06_091524Z_gateway_05ee391`.
+
+### Fixed
+- PC evidence for M2 (PR 659): local-ci 4/4 on c0d2a9cb (2026-12-06 07:52 UTC) is recorded in
+  `HistoryTest/runs/` (see the M3a PR).
+
 ## 2026-12-06 - Desktop options test fills "not" rules
 
 ### Fixed

@@ -1,0 +1,11 @@
+id: 2026-12-06_091810Z_local-ci_c0d2a9c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.0
+commit: c0d2a9cb
+machine: pc

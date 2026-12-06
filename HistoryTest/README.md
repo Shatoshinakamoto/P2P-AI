@@ -155,6 +155,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-06 11:43:46 | desktop | `304fc6c` | pass | [PC click-through: hardware gating and Show anyway (PR 661)](runs/2026-12-06_114346Z_desktop_304fc6c/RUN.md) |
 | 2026-12-06 11:16:28 | desktop | `010dcc5` | pass | [Hardware probe script on the Windows PC](runs/2026-12-06_111628Z_desktop_010dcc5/RUN.md) |
 | 2026-12-06 11:13:51 | desktop | `ef0e716` | pass | [Hardware gating of setup options (cloud)](runs/2026-12-06_111351Z_desktop_ef0e716/RUN.md) |
+| 2026-12-06 09:18:10 | local-ci | `c0d2a9c` | pass | [PC local-ci on PR 659 (M2) head c0d2a9cb](runs/2026-12-06_091810Z_local-ci_c0d2a9c/RUN.md) |
+| 2026-12-06 09:15:24 | gateway | `05ee391` | pass | [Go gateway tests after ADR-039 M3a Dev-Orchestrator mode](runs/2026-12-06_091524Z_gateway_05ee391/RUN.md) |
 | 2026-12-06 06:49:06 | desktop | `80466e6` | pass | [Desktop core options_list after teaching it 'not' requires rules](runs/2026-12-06_064906Z_desktop_80466e6/RUN.md) |
 | 2026-12-06 05:29:55 | gateway | `0919e88` | pass | [Go gateway tests after ADR-039 M2 upstream load](runs/2026-12-06_052955Z_gateway_0919e88/RUN.md) |
 | 2026-12-05 20:25:36 | licence | `bc5e0b1` | pass | [Desktop node tests + tsc after LIC-11](runs/2026-12-05_202536Z_licence_bc5e0b1/RUN.md) |

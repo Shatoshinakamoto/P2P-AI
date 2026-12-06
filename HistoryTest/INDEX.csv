@@ -1617,6 +1617,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_202536Z_licence_bc5e0b1,2026-12-05T20:25:36Z,licence,bc5e0b1,,cloud container,pass,32,0,0,Desktop node tests + tsc after LIC-11
 2026-12-06_052955Z_gateway_0919e88,2026-12-06T05:29:55Z,gateway,0919e88,M2,cloud container,pass,8,0,2,Go gateway tests after ADR-039 M2 upstream load
 2026-12-06_064906Z_desktop_80466e6,2026-12-06T06:49:06Z,desktop,80466e6,PR 659,cloud container,pass,,,,Desktop core options_list after teaching it 'not' requires rules
+2026-12-06_091524Z_gateway_05ee391,2026-12-06T09:15:24Z,gateway,05ee391,M3a,cloud container,pass,8,0,2,Go gateway tests after ADR-039 M3a Dev-Orchestrator mode
+2026-12-06_091810Z_local-ci_c0d2a9c,2026-12-06T09:18:10Z,local-ci,c0d2a9c,PR 659 (merged as 05ee391),user PC (Windows),pass,4,0,,PC local-ci on PR 659 (M2) head c0d2a9cb
 2026-12-06_111351Z_desktop_ef0e716,2026-12-06T11:13:51Z,desktop,ef0e716,claude/project-thread-hzfols,cloud container,pass,,,,Hardware gating of setup options (cloud)
 2026-12-06_111628Z_desktop_010dcc5,2026-12-06T11:16:28Z,desktop,010dcc5,PR 661,user PC (Windows),pass,,,,Hardware probe script on the Windows PC
 2026-12-06_114346Z_desktop_304fc6c,2026-12-06T11:43:46Z,desktop,304fc6c,PR 661,user PC (Windows),pass,6,0,,PC click-through: hardware gating and Show anyway (PR 661)
