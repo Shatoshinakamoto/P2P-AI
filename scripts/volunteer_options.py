@@ -29,10 +29,10 @@ OPTIONS = VOL / "options.json"
 SETUP = VOL / "setup.sh"
 PAGE = ROOT / "docs" / "run-without-the-app.md"
 
-TOP_KEYS = {"schema", "about", "groups", "patterns", "options", "internal_flags"}
+TOP_KEYS = {"schema", "about", "groups", "patterns", "options", "internal_flags", "hardware"}
 OPTION_KEYS = {"id", "flag", "type", "group", "default", "label", "hint", "choices", "roles", "experimental",
                "opens", "profiles", "overlays", "needs", "requires", "pattern", "range", "alt_flags", "cost",
-               "presets", "warns", "recommended"}
+               "presets", "warns", "recommended", "hardware"}
 REQUIRED = {"id", "flag", "type", "group", "default", "label", "hint", "roles", "experimental", "opens",
             "profiles", "needs"}
 TYPES = {"bool", "choice", "text", "list", "number", "file", "secret"}
@@ -42,6 +42,48 @@ NEEDS = {"kvm", "linux-engine", "docker-26", "nvidia", "linux-host"}
 TEXT_RE = re.compile(r"^[A-Za-z0-9 .,:;'()/+%=_\-?!\"é]+$")
 ID_RE = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
 FLAG_RE = re.compile(r"^--[a-z][a-z0-9-]{0,39}$")
+
+
+# Minimum hardware (2026-12-06, docs/features/hardware-gating.md): the desktop app greys out an option, or one value
+# of a choice, on a computer that lacks this, and says why. Same rules as P2P-AI-Desktop/core/src/hardware.rs.
+NEED_KEYS = {"why", "os", "cpus", "ram_gib", "ram_plus_option", "disk_gib", "disk_plus_option", "virtualization",
+             "vram_gib", "gpus", "gpu_vendor", "rocm"}
+OS_NAMES = {"windows", "linux", "macos"}
+NEED_LIMITS = {"cpus": 256, "ram_gib": 1024, "disk_gib": 4096, "vram_gib": 1024, "gpus": 16}
+
+
+def need_errors(need, numbers: set) -> list:
+    """Problems of one `hardware` entry (empty list when it is fine).
+
+    Args:
+        need: the parsed `hardware` value (untrusted JSON).
+        numbers: ids of number options, which `ram_plus_option` / `disk_plus_option` may name.
+    Security: only known keys, bounded integers and plain text (CWE-20, CWE-79), so the app can render it as text.
+    """
+    if not isinstance(need, dict):
+        return ["hardware must be an object"]
+    errs = []
+    if set(need) - NEED_KEYS:
+        errs.append(f"hardware: unknown keys {sorted(set(need) - NEED_KEYS)}")
+    why = need.get("why")
+    if not isinstance(why, str) or not why or len(why) > 300 or not TEXT_RE.match(why):
+        errs.append("hardware: why must be 1-300 characters of plain text")
+    for key in ("os", "virtualization"):
+        v = need.get(key, [])
+        if not isinstance(v, list) or set(v) - OS_NAMES:
+            errs.append(f"hardware: {key} must be a list of {sorted(OS_NAMES)}")
+    for key, limit in NEED_LIMITS.items():
+        v = need.get(key)
+        if v is not None and not (isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= limit):
+            errs.append(f"hardware: {key} must be 1-{limit}")
+    for key in ("ram_plus_option", "disk_plus_option"):
+        if key in need and need[key] not in numbers:
+            errs.append(f"hardware: {key} must name a number option")
+    if "gpu_vendor" in need and need["gpu_vendor"] not in {"nvidia", "amd", "apple"}:
+        errs.append("hardware: gpu_vendor must be nvidia, amd or apple")
+    if "rocm" in need and not isinstance(need["rocm"], bool):
+        errs.append("hardware: rocm must be true or false")
+    return errs
 
 
 def load(path: Path) -> dict:
@@ -92,6 +134,8 @@ def check(doc: dict, src: str) -> list:
     ids, covered = set(), set()
     opts = doc.get("options", [])
     by_id = {o.get("id"): o for o in opts}
+    if "hardware" in doc:
+        errs.extend(f"top-level {e}" for e in need_errors(doc["hardware"], {x.get("id") for x in opts if x.get("type") == "number"}))
     for o in opts:
         oid = o.get("id", "?")
         where = f"option {oid}"
@@ -168,6 +212,16 @@ def check(doc: dict, src: str) -> list:
                   or (t == "choice" and rv in [c.get("value") for c in o.get("choices", [])]))
             if not ok:
                 errs.append(f"{where}: recommended must be a bool or one of the choices")
+        numbers = {x.get("id") for x in opts if x.get("type") == "number"}
+        if "hardware" in o:
+            if t not in ("bool", "choice"):
+                errs.append(f"{where}: hardware only on a bool or choice option")
+            errs.extend(f"{where}: {e}" for e in need_errors(o["hardware"], numbers))
+        for c in o.get("choices", []):
+            if "hardware" in c:
+                if c.get("value") == o["default"]:
+                    errs.append(f"{where}: the default choice cannot need hardware")
+                errs.extend(f"{where}: choice {c.get('value')} {e}" for e in need_errors(c["hardware"], numbers))
         if t == "secret" and o["default"] != "":
             errs.append(f"{where}: a secret never has a default")
         # Presets (ADR-032 phase 1): buttons that fill a text option with a fixed value, e.g. "Use TandemForge

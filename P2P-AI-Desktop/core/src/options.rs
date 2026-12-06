@@ -4,6 +4,7 @@
 //! must have a fixed shape, every pattern must be anchored (`^...$`) and compile, and every reference (a pattern
 //! name, a `requires` option) must exist. Anything else fails closed with [`CatalogError`] (NIST SI-10, CWE-20).
 
+use crate::hardware::Need;
 use regex::Regex;
 use serde::Deserialize;
 use serde_json::Value;
@@ -37,6 +38,10 @@ pub struct Choice {
     pub label: String,
     #[serde(default)]
     pub hint: Option<String>,
+    /// The least hardware this value needs (2026-12-06, [`crate::hardware`]); the app greys the value out and says
+    /// why on a computer that lacks it. Never on the option's default value.
+    #[serde(default)]
+    pub hardware: Option<Need>,
 }
 
 /// A button that fills a text option with a fixed value (ADR-032 phase 1), e.g. "Use TandemForge template" for the
@@ -130,6 +135,9 @@ pub struct OptionDef {
     /// stays minimal for scripts. Only a bool or one of the choices (checked in [`Catalog::from_json`]).
     #[serde(default)]
     pub recommended: Option<Value>,
+    /// The least hardware this option needs when it is switched on (2026-12-06, [`crate::hardware`]).
+    #[serde(default)]
+    pub hardware: Option<Need>,
 }
 
 impl OptionDef {
@@ -147,6 +155,8 @@ struct RawCatalog {
     options: Vec<OptionDef>,
     #[serde(default)]
     internal_flags: Vec<InternalFlag>,
+    #[serde(default)]
+    hardware: Option<Need>,
 }
 
 /// The checked options list with its compiled patterns.
@@ -155,6 +165,8 @@ pub struct Catalog {
     pub groups: Vec<Group>,
     pub options: Vec<OptionDef>,
     pub internal_flags: Vec<InternalFlag>,
+    /// The least hardware any container setup needs (Docker or Podman itself), from the list's top-level `hardware`.
+    pub hardware: Option<Need>,
     patterns: BTreeMap<String, Regex>,
 }
 
@@ -276,8 +288,42 @@ impl Catalog {
             groups: raw.groups,
             options: raw.options,
             internal_flags: raw.internal_flags,
+            hardware: raw.hardware,
             patterns,
         };
+        // SECURITY: every minimum-hardware entry is bounded plain data (crate::hardware::Need::validate, CWE-20), and
+        // an option's default value never needs hardware, so "nothing chosen" always runs where the baseline does.
+        let numbers: Vec<&str> = cat
+            .options
+            .iter()
+            .filter(|o| o.kind == Kind::Number)
+            .map(|o| o.id.as_str())
+            .collect();
+        if let Some(n) = &cat.hardware {
+            if let Err(what) = n.validate(&numbers) {
+                return bad(format!("hardware: {what}"));
+            }
+        }
+        for o in &cat.options {
+            if let Some(n) = &o.hardware {
+                if o.kind != Kind::Bool && o.kind != Kind::Choice {
+                    return bad(format!("hardware of option {} (bool or choice only)", o.id));
+                }
+                if let Err(what) = n.validate(&numbers) {
+                    return bad(format!("hardware of option {}: {what}", o.id));
+                }
+            }
+            for c in &o.choices {
+                if let Some(n) = &c.hardware {
+                    if o.default.as_str() == Some(c.value.as_str()) {
+                        return bad(format!("hardware of the default choice of option {}", o.id));
+                    }
+                    if let Err(what) = n.validate(&numbers) {
+                        return bad(format!("hardware of a choice of option {}: {what}", o.id));
+                    }
+                }
+            }
+        }
         // Every default must pass its own rules, so "nothing chosen" is always a valid setup.
         // SECURITY: a secret never has a default value in the list (CWE-798).
         for o in &cat.options {
