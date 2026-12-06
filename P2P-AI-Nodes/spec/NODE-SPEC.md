@@ -58,6 +58,13 @@ held request as departed: no new work until its next heartbeat, and work waiting
 does). Gateways that do not know `wait_ms` ignore it and answer at once without `held`; nodes that do not send it are
 never held. Both keep the old behaviour.
 
+**Dev-Orchestrator slot state** (optional; added 2026-12-06, ADR-039 M3d). A Dev-Orchestrator (a Go gateway with
+`GATEWAY_ROLE=dev-orchestrator`) adds `orchestrator_slot: {state, pool, tools}` to the heartbeat answer of a node that
+signed in without the enrollment token: `state` is `held`, `measuring` or `standby`, `pool` the model pool place held
+(`""` = none) and `tools` the sandbox OSes it holds tools places for. It is informational; nodes that do not know it
+ignore it. A slot that ends is signalled by the session ending (HTTP 401), after which the node signs in again
+([dev-orchestrator.md](../../docs/features/dev-orchestrator.md)).
+
 **Heartbeats while busy** (added 2026-11-17 after the first real-model load runs, where nodes' heartbeats came about
 20 s late while a model ran and the gateway failed their jobs). A node SHOULD keep heartbeating on schedule while it runs
 jobs: reads of the backend's status (Ollama `/api/tags`, `/api/ps`) on the heartbeat loop and in the policy check before

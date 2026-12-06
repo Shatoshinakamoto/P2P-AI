@@ -751,6 +751,7 @@ func (g *Gateway) maintainLoop() {
 			g.RefreshLocal()
 			g.Reg.Rebalance()
 			g.Reg.SweepIdle()      // idle-TTL unload policy (scheduler.go)
+			g.attach.slotSweep()   // Dev-Orchestrator slot leases and promotions (orchestrator_slots.go); no-op otherwise
 			g.Reg.SaveReputation() // reputation records, when changed (reputation.go)
 			if g.credits != nil {
 				g.credits.save() // credits ledger, when changed (credits.go)
@@ -1443,6 +1444,15 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			resp["data_kept"] = g.keyDataSummary(id)
 		}
 		return ok(w, resp)
+	case m == "GET" && p == "/v1/admin/orchestrator/slots":
+		// ADR-039 M3b-M3d: the Dev-Orchestrator slot board (orchestrator_slots.go). SECURITY: admin key (NIST AC-3).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if g.attach == nil || !g.attach.slotMode() {
+			return newErr(404, "this gateway is not a Dev-Orchestrator with node attachment", "not_found")
+		}
+		return ok(w, g.attach.slotBoard())
 	case m == "GET" && p == "/v1/admin/nodes/attached":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e

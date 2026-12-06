@@ -1,17 +1,19 @@
 # Dev-Orchestrator mode of the Go gateway
 
-ADR-039 phase M3 ([plan](multi-upstream-dev-orchestrators-plan.md), Part B and C). **M3a built 2026-12-06**: the mode,
-its lock-down, the slot caps and the advert. Slot enrollment with measured classes, leases and the standby list follow
-in M3b-M3d. Status: **EXPERIMENTAL**.
+ADR-039 phase M3 ([plan](multi-upstream-dev-orchestrators-plan.md), Part B and C). **M3a built 2026-12-06** (the
+mode, its lock-down, the slot caps and the advert). **M3b-M3d built 2026-12-06** (slot enrollment, class measurement,
+leases and the standby list). Setup flags and the desktop slot board come in M4. Status: **EXPERIMENTAL**.
 
 ## 1. Overview
 
 A **Dev-Orchestrator** is one developer's own hub. It gathers nodes that opted in to help Dev-Orchestrators into
 capped slot pools and serves only its owner (their IDE, TandemForge, scripts and agents). It is the Go gateway with
 `GATEWAY_ROLE=dev-orchestrator`, so node sign-in, signed commands, routing, tool loops and p2preach all work as on a
-gateway. What changes is who may use it and how many nodes it may hold.
+gateway. What changes is who may use it, how nodes get in, and how many it may hold.
 
 ## 2. How it works
+
+### 2.1 The mode and its lock-down (M3a)
 
 - **Role switch.** `GATEWAY_ROLE` is `gateway` (default) or `dev-orchestrator`. Any other value stops the start.
 - **Lock-down at start.** In this mode the gateway refuses to start when any of these is set, because each would let
@@ -30,30 +32,111 @@ gateway. What changes is who may use it and how many nodes it may hold.
 - **Slot caps.** Eight `GATEWAY_ORCH_SLOTS_*` settings cap the pools at Pheonix's numbers (section 4.2 of the plan).
   They can only be **lowered**.
 - **Advert.** With `GATEWAY_DISCOVERY_ADVERTISE=on`, the signed advert adds `role: "dev-orchestrator"` and
-  `open_slots` (free places per pool, swarm entry places, tools places per OS). Every strict advert parser already
-  accepts these fields (ADR-039 M0). A plain gateway's advert is unchanged. Go nodes only consider a Dev-Orchestrator
-  when their owner set `help_dev_orchestrators` (M1b).
-- **Until M3b**, `open_slots` equals the caps, and nodes still join with the enrollment token or operator approval
-  like on any gateway. Slot enrollment, class measurement and leases replace that in M3b-M3d.
+  `open_slots`: the places still free per pool, swarm entry places and tools places per OS. Every strict advert parser
+  already accepts these fields (ADR-039 M0). A plain gateway's advert is unchanged. Go nodes only consider a
+  Dev-Orchestrator when their owner set `help_dev_orchestrators` (M1b).
+
+### 2.2 Slot enrollment (M3b)
+
+Two kinds of node attach to a Dev-Orchestrator:
+
+- **Owner nodes** present the enrollment token, as on any gateway. They are outside the slots and are not counted,
+  like the owner's own sandboxes (choice O6).
+- **Slot nodes** sign in **without** the token. Their `hello` is admitted while the tokenless sessions stay under
+  twice the sum of all places (every place plus a full standby list), and the per-address and per-range daily limits
+  of open enrollment still apply. A slot node is always at **public** trust.
+
+When a slot node sends its capabilities, the gateway reads its **claim**:
+
+| Claim | Read from |
+|---|---|
+| Model | The biggest model the node lists that the operator catalog allows (by the size in its name, `qwen3:235b` = 235B) |
+| Class | big = 600B or more, medium = 30B to under 600B, small = under 30B (choice O2); a name with no size counts as small until measured |
+| Engine | `model_engine` `nexus-proxy` or `nexus-runtime` = Nexus, anything else = Ollama |
+| Tools OS | The sandbox runner's OS: `linux`, `windows`, `darwin` = `mac`, or `universal` for the universal sandbox |
+
+The node then gets a place in its model pool (`<class>_<engine>`) and one tools place for each OS it offers (choice
+O4), while they are free. The tools places are capped per OS (`TOOLS_PER_OS`) and in total (`TOOLS`). A node in role
+`both` can hold a model place and tools places. With no free place it goes to the **standby list** of its pool (up to
+the pool's cap); with no room there, its capabilities get `503 no free slot for this node's class` (retry after 300 s)
+and its session ends. A node with no catalog model and no sandbox gets `403`.
+
+A standby node keeps **no tool record** (no sandbox, web or compose runner, no workspace record), so no code is sent
+to it. Its model work is **overflow only**: the scheduler ranks it after every slot holder.
+
+### 2.3 Class measurement (M3c)
+
+A model place is not used until the class is measured. Once the node is routed, the gateway (at most 4 at a time):
+
+1. sends a signed `model_info` command for the digest the node lists and reads the parameter count
+   (`general.parameter_count`, else `details.parameter_size`);
+2. for an Ollama node, checks that the memory it reports (all GPU memory plus RAM) can hold the model at 4 bits
+   (0.5 GB per billion parameters); Nexus nodes may slice a model over a swarm and are not held to this;
+3. sends a short check prompt ("Reply with the single word: ready") that must answer within 120 seconds.
+
+| Outcome | What happens |
+|---|---|
+| Passed, same class | The model place is used; the node gets model work |
+| Passed, bigger class than claimed | The node moves to the bigger pool (or its standby list, or is refused when both are full) |
+| Smaller class than claimed | Session ended, key **blocked** until the gateway restarts |
+| Memory too small for the model | Session ended, key **blocked** until the gateway restarts |
+| No `model_info_v1`, no answer, digest not served, check prompt failed or too slow | Session ended, key waits a 10-minute cool-down |
+
+A blocked key's `hello` gets `403 node key blocked by this Dev-Orchestrator`. A node that changes its model or sandbox
+is placed and measured again.
+
+### 2.4 Leases and the standby list (M3d)
+
+The maintenance loop (every `GATEWAY_REBALANCE_INTERVAL_SEC`) runs the leases:
+
+| Rule | Effect |
+|---|---|
+| No heartbeat (or other signed request) for 2 minutes, no job running | Places freed, session ended; the node signs in again |
+| No work for 30 minutes while a node waits for the same pool | The holder goes to the back of the standby list; the node that waited longest takes the place |
+| Reporting standby for its main upstream (M2) for 2 minutes while a node waits | Same as above |
+| A place is free | Standby nodes are promoted, oldest first, skipping ones whose main upstream keeps them busy |
+
+Every heartbeat answer to a slot node carries `orchestrator_slot: {state, pool, tools}` with state `held`,
+`measuring` or `standby`, so the node knows where it stands. Nodes that do not know the field ignore it.
 
 ```mermaid
-flowchart LR
-  E[GATEWAY_ROLE=dev-orchestrator] --> V{validateOrchestrator}
-  V -- federation / master / open enrollment / client access --> X[start refused]
-  V -- private --> S[ORCH_SLOTS caps, lower only]
-  S --> A[signed advert: role + open_slots]
-  A --> D[directories]
-  D --> N[Go nodes with help_dev_orchestrators]
+flowchart TD
+  H[tokenless hello] -->|blocked key| R1[403]
+  H -->|sessions at cap| R2[503 retry 60]
+  H --> C[capabilities: claim class, engine, OS]
+  C -->|free place| P[held: measuring]
+  C -->|pool full, standby room| S[standby: overflow work only, no tools]
+  C -->|both full| R3[503 retry 300, session ends]
+  P --> M{model_info + memory + check prompt}
+  S --> M
+  M -->|over-claim or memory too small| B[key blocked]
+  M -->|other failure| CD[10 min cool-down]
+  M -->|pass| W[model work]
+  W -->|30 min idle / main upstream busy while others wait| S
+  S -->|place frees| P
+  W -->|2 min silent| E[session ends]
 ```
+
+### 2.5 The slot board
+
+`GET /v1/admin/orchestrator/slots` (admin key) returns the caps, the places used, the advert's `open_slots`, each slot
+node (peer id, the node's own name labelled as a claim, state, pool and tools places held, claimed pool and size,
+measured size, since, last work), the last 32 refusals and releases with their reasons, and the number of blocked
+keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
 
 ## 3. How it is secure
 
 | Threat | Control | Standard |
 |---|---|---|
 | The mode used to run a public gateway past its caps | Federation, hub, master, client access and open enrollment are refused at start; the mode cannot be combined with them | NIST AC-3, AC-6, CWE-284 |
-| A typo opens more slots than meant | Caps are whole numbers from 0 to the default; anything else (larger, negative, fractional, text) stops the start instead of being clamped; the per-OS tools cap may not exceed the tools total | CWE-20, NIST CM-6 |
-| The advert reveals who is connected | `open_slots` holds counts only, never node names or addresses | CWE-200 |
-| A malformed advert breaks nodes or other gateways | The record is built in the exact shape `advertRoleOK` checks, values clamped to `[0, cap]`, swarm places never above their Nexus pool; a test signs one and runs it through the strict parser | CWE-20 |
+| A typo opens more slots than meant | Caps are whole numbers from 0 to the default; anything else stops the start instead of being clamped; the per-OS tools cap may not exceed the tools total | CWE-20, NIST CM-6 |
+| A 7B node takes a 600B place | Places are used only after measurement; a smaller measured class or too little memory blocks the key; claims only decide where a node waits | CWE-345, NIST SI-10 |
+| Tokenless nodes flood the hub | Tokenless sessions bounded by the places plus the standby list; per-address and per-range daily limits; full pools refuse; measurements, refusal log and block list bounded | CWE-770, NIST SC-5 |
+| A slot node gets more than a public node | Slot nodes are always public trust; a standby node keeps no tool record, so no code reaches it | NIST AC-6, CWE-269 |
+| Idle nodes hog places | 2-minute heartbeat lease, 30-minute idle release while others wait | CWE-400 |
+| The advert or board reveals who is connected | `open_slots` holds counts only; the board needs the admin key | CWE-200 |
+| Node text in logs | Refusal reasons are fixed texts built by the gateway | CWE-117 |
+| A malformed advert breaks nodes or other gateways | Built in the exact shape `advertRoleOK` checks, values clamped to `[0, cap]`; a test signs one and runs it through the strict parser | CWE-20 |
 
 The lock-down errors name settings, never values (CWE-209). Formal compliance needs an assessment; these controls do
 not by themselves make a deployment compliant.
@@ -70,16 +153,24 @@ GATEWAY_ORCH_SLOTS_TOOLS_PER_OS=2
 GATEWAY_FEDERATION=off
 GATEWAY_MASTER=off
 GATEWAY_NODE_OPEN_ENROLLMENT=false
+# Nodes find you through your signed advert (discovery-advertise.md):
+GATEWAY_DISCOVERY_ADVERTISE=on
 ```
 
-`setup.sh --role dev-orchestrator` and the desktop app's slot board come in M4.
+Watch the slots:
+
+```bash
+curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" http://127.0.0.1:8080/v1/admin/orchestrator/slots | jq '.used, .nodes'
+```
+
+`setup.sh --role dev-orchestrator` (with p2preach reach on by default) and the desktop app's slot board come in M4.
 
 ### Configuration keys
 
 | Key | Type | Default | Allowed | Required | Description and security impact |
 |---|---|---|---|---|---|
-| `GATEWAY_ROLE` | enum | `gateway` | `gateway`, `dev-orchestrator` | no | Switches the mode on. In `dev-orchestrator` the lock-down above applies (NIST AC-6). |
-| `GATEWAY_ORCH_SLOTS_BIG_NEXUS` | integer | `10` | 0-10 | no | Nexus nodes with 600B+ models or swarm entry nodes (up to half of them swarm entries). |
+| `GATEWAY_ROLE` | enum | `gateway` | `gateway`, `dev-orchestrator` | no | Switches the mode on: the lock-down above and slot enrollment for tokenless nodes (NIST AC-6). |
+| `GATEWAY_ORCH_SLOTS_BIG_NEXUS` | integer | `10` | 0-10 | no | Nexus nodes with 600B+ models (up to half of them swarm entries, once ADR-038 E10 exists). |
 | `GATEWAY_ORCH_SLOTS_BIG_OLLAMA` | integer | `5` | 0-5 | no | Ollama nodes with 600B+ models. |
 | `GATEWAY_ORCH_SLOTS_MEDIUM_NEXUS` | integer | `20` | 0-20 | no | Nexus nodes with 30B to under 600B models. |
 | `GATEWAY_ORCH_SLOTS_MEDIUM_OLLAMA` | integer | `10` | 0-10 | no | Ollama nodes with 30B to under 600B models. |
@@ -88,33 +179,49 @@ GATEWAY_NODE_OPEN_ENROLLMENT=false
 | `GATEWAY_ORCH_SLOTS_TOOLS` | integer | `12` | 0-12 | no | Tools (sandbox) places in total. |
 | `GATEWAY_ORCH_SLOTS_TOOLS_PER_OS` | integer | `3` | 0-3, not above `TOOLS` | no | Places for each sandbox OS (Linux, Windows, macOS, universal). |
 
-The caps are read on a plain gateway too (a malformed one stops the start) but have no effect there. Setting names
-differ from the plan's `ORCH_SLOTS_*` only by the gateway's usual `GATEWAY_` prefix. All of them appear in the admin
-page's settings schema (`GET /v1/admin/config/schema`).
+Each pool's standby list holds up to the pool's cap. A cap of 0 closes the pool: such nodes are refused. The lease
+times (2 minutes, 30 minutes), the check prompt's limit (120 seconds), the cool-down (10 minutes) and the 4
+measurements at a time are fixed in this phase. The caps are read on a plain gateway too (a malformed one stops the
+start) but have no effect there. All settings appear in the admin page's settings schema
+(`GET /v1/admin/config/schema`).
 
 ## 5. Dependencies
 
-None added: Go standard library only (`strconv`, `strings`, `errors`, `fmt`).
+None added: Go standard library only.
 
 ## 6. Limitations and known risks
 
-- M3a only: no slot enrollment, class measurement, leases or standby list yet, so `open_slots` always shows the caps
-  and nodes join only with a token or approval. Do not expect nodes to fill slots by themselves before M3b.
-- The per-OS tools places each show up to `TOOLS_PER_OS` even when `TOOLS` is lower than four times that; the total
-  is enforced when slots are given out (M3b).
+- **Measurement proves size and speed, not identity.** The check prompt shows the model answers in time; a node can
+  still serve a smaller model under a bigger model's name and digest, held back only by the memory check (Ollama) and
+  the answer time. The class is a routing aid, not a guarantee. Mitigation: pin digests in the operator catalog.
+- **Blocks live in memory** and end when the gateway restarts. `TODO(security):` keep them in the state folder.
+- **Swarm entry places and sliced big Nexus nodes** (`nexus.swarm`, `stage_engines`) are not detected yet: `swarm_*`
+  places always show free and Nexus nodes are classed by their own model until ADR-038 E4/E10.
+- **A model name without a size** counts as small until measured; a bigger measured model then moves pools.
+- **Standby nodes get no tool work**, only model overflow; tools overflow is not built.
+- **Each node offers one sandbox OS today** (one runner per node); the per-OS places already handle several.
+- With `GATEWAY_NODE_REQUIRE_APPROVAL` on, slot nodes also need approval and are measured only once approved, but
+  hold their place meanwhile (until the 30-minute idle rule frees it for a waiting node).
 - Owner-only API keys are a matter of who holds the admin key and which keys the owner creates; the mode adds no
-  separate key check yet.
+  separate key check yet. The p2preach reach defaults of the plan are set up by `setup.sh` in M4.
 
 ## 7. Troubleshooting
 
-| Message at start | Fix |
+| Message | Fix |
 |---|---|
 | `GATEWAY_ROLE must be gateway or dev-orchestrator` | Fix the spelling. |
 | `GATEWAY_ROLE=dev-orchestrator: GATEWAY_<X> must stay off` (or empty, or not open) | Turn that setting off; a Dev-Orchestrator serves only its owner. Run a normal gateway if you want to share. |
 | `GATEWAY_ORCH_SLOTS_<POOL> must be a whole number from 0 to N (caps can only be lowered)` | Use a whole number no larger than the default. |
 | `GATEWAY_ORCH_SLOTS_TOOLS_PER_OS must not exceed GATEWAY_ORCH_SLOTS_TOOLS` | Lower the per-OS value or raise the total (up to 12). |
+| Node log: `503 no free slot for this node's class` | That pool and its standby list are full, or the pool is closed (cap 0). The node retries after 300 s. |
+| Node log: `403 node key blocked by this Dev-Orchestrator` | The node over-claimed its class or memory (until restart) or failed a measurement (10 minutes). The reason is on the slot board under `recent`. |
+| Node stays `measuring` | It does not list `model_info_v1`, or is not approved yet; see the board and the gateway log. |
+| Explain shows `slot class is being measured (ADR-039 M3c)` | Wait for the measurement (up to a few minutes for big models). |
 
 ## 8. Test evidence
 
 - M3a cloud: `HistoryTest/runs/2026-12-06_091524Z_gateway_05ee391` (Go gateway `go vet` and `go test ./...`, including
   `orchestrator_test.go`: role and caps, lock-down, advert through the strict parser, clamping).
+- M3b-M3d cloud: see the HistoryTest run linked from the M3b-M3d PR (`orchestrator_slots_test.go`: claims, places,
+  standby and refusal, block list, hold and overflow ranking, end-to-end enrollment and measurement, over-claim and
+  memory blocks, leases and promotion, refusal when full).

@@ -243,6 +243,7 @@ also limit them to listed networks. Every change is written to the audit log.
 | `POST` | `/v1/admin/rebalance` | admin | Move nodes between clusters now | [cluster-architecture.md](../features/cluster-architecture.md) |
 | `POST` | `/v1/admin/nodes/state` | admin | Set a node to `draining`, `quarantined` or `ready` | [node-lifecycle.md](../features/node-lifecycle.md) |
 | `POST` | `/v1/admin/nodes/{peer}/trust` | admin | Set one node's trust level | [gateway-trust-levels.md](../features/gateway-trust-levels.md) |
+| `GET` | `/v1/admin/orchestrator/slots` | admin | Dev-Orchestrator slot board: caps, places used, open slots, slot nodes, recent refusals, blocked keys (404 on a plain gateway) | `ROLE=dev-orchestrator`; [dev-orchestrator.md](../features/dev-orchestrator.md) |
 | `GET` | `/v1/admin/nodes/attached` | admin | Nodes on the node port: peer id, name, claimed hardware, approval | `NODE_LISTEN`; [node-approval.md](../features/node-approval.md) |
 | `POST` | `/v1/admin/nodes/approve` | admin | Approve a node with hardware limits `{peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?}` | `NODE_REQUIRE_APPROVAL` |
 | `DELETE` | `/v1/admin/nodes/approved/{peer_id}` | admin | Revoke an approval; the node leaves routing at once | |
