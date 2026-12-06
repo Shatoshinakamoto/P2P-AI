@@ -1,0 +1,11 @@
+id: 2026-12-06_110109Z_local-ci_58215d0
+verdict: fail
+verdict_reason: not recorded
+passed: 3
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 58215d0397e060ceca7fe7adb93369926dd3ee0d
+machine: pc

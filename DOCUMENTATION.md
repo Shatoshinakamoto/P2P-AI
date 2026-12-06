@@ -18050,6 +18050,7 @@ None added: Go standard library only.
 
 ### 8. Test evidence
 
+- M3a PC (PR 660): `HistoryTest/runs/2026-12-06_110109Z_local-ci_58215d0` (test-all load timeout) and `HistoryTest/runs/2026-12-06_113156Z_local-ci_58215d0` (re-run, pass; 4/4 together).
 - M3a cloud: `HistoryTest/runs/2026-12-06_091524Z_gateway_05ee391` (Go gateway `go vet` and `go test ./...`, including
   `orchestrator_test.go`: role and caps, lock-down, advert through the strict parser, clamping).
 - M3b-M3d cloud: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`, then with node-reported sizes `HistoryTest/runs/2026-12-06_105418Z_gateway_c7e28cd` (gateway) and

@@ -1,0 +1,26 @@
+Excerpt of the PC local-ci pass D:\p2p-ai-ci\local-ci\runs\2026-12-06_110109Z_Shatoshinakamoto__P2P-AI_58215d0397e0
+(summary.json plus the result lines of each check log; the full test-all.log is 2.7 MB and stays on the PC)
+
+summary: failure, finished 2026-12-06T11:31:43Z, os windows, sha 58215d0397e060ceca7fe7adb93369926dd3ee0d (PR #660)
+- test-all: failure - failed at step 2 (Gateway Go) (13m51s)
+- desktop: success - passed 10 steps (14m26s); all cargo test results ok
+- volunteer-setup-ps1: success (13s)
+- scripts: success (7s)
+
+test-all.log result lines:
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.361s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	(cached)
+--- FAIL: TestSharedRegistryAcrossReplicas (1.24s)
+    shared_test.go:252: heartbeat through the other replica: got 503 want 200
+panic: test timed out after 10m0s
+	running tests:
+		TestPairedToolsShardSpreadsAndKeepsTrustClass (1s)
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	607.798s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	(cached)
+FAIL
+FAILED: Gateway Go
+exit 1
