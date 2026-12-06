@@ -43,9 +43,9 @@ mod account_cmds;
 
 use p2p_desktop_core::{
     build_args, bundle, connectivity, control, current, engine, experimental_control, federation,
-    gwsettings, hardware, host, insight, issue, keys, master_list, network, node_local, observe, ollama,
-    security, setup_info, split, virt, winjobs, Admin, Attached, Catalog, Current, JoinFile,
-    KeyRow, Request,
+    gwsettings, hardware, host, insight, issue, keys, master_list, network, node_local, observe,
+    ollama, security, setup_info, split, virt, winjobs, Admin, Attached, Catalog, Current,
+    JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -671,7 +671,11 @@ fn facts_for(d: &Path, refresh: bool) -> hardware::Facts {
 /// fixed programs (hardware.rs; CWE-78).
 #[tauri::command]
 async fn hardware_facts(dir: String, refresh: bool) -> Result<hardware::Facts, String> {
-    let d = if dir.trim().is_empty() { PathBuf::from(".") } else { setup_dir(&dir)? };
+    let d = if dir.trim().is_empty() {
+        PathBuf::from(".")
+    } else {
+        setup_dir(&dir)?
+    };
     tauri::async_runtime::spawn_blocking(move || facts_for(&d, refresh))
         .await
         .map_err(|_| "the hardware check stopped unexpectedly".to_string())
