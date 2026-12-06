@@ -7,7 +7,7 @@
 - **What changed:** the app probes hardware with fixed programs and greys out choices the computer cannot run; the shell re-checks the request before `setup.sh` runs.
 - **Why it is secure now:** probes are fixed programs with argument lists; the only variable parts are the setup folder after `--` for `df` and one checked ASCII drive letter in the PowerShell script (CWE-78, CWE-88); probe output is bounded to 16 KB and reduced to digits or fixed vendor words (CWE-20, CWE-400); requirement texts are bounded plain text validated in Python and Rust and rendered as React text (CWE-79); `run_setup` refuses a request the computer cannot run, so a changed webview cannot bypass the gate (NIST SI-10). Unreadable facts are treated as met (fail-open by design: this is a usability gate, not access control; setup.sh keeps its own KVM and memory checks).
 - **Dependencies:** none added.
-- **Verification:** core `cargo test` (all pass, 9 new), `cargo clippy` on the core lib (new code clean) and the shell, `npm test` 39/39, `tsc`, `volunteer_options.py check`, `setup_bundle.py check`. HistoryTest: see the run linked in [features/hardware-gating.md](features/hardware-gating.md). PC check pending.
+- **Verification:** core `cargo test` (all pass, 9 new), `cargo clippy` on the core lib (new code clean) and the shell, `npm test` 39/39, `tsc`, `volunteer_options.py check`, `setup_bundle.py check`. HistoryTest run: `HistoryTest/runs/2026-12-06_111351Z_desktop_ef0e716` (pass). PC check pending.
 
 ## 2026-12-06 — Gateway reads node upstream load (ADR-039 M2)
 

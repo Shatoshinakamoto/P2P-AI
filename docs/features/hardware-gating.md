@@ -92,5 +92,5 @@ None added (standard library and the existing serde crates in the core; React in
 
 ## 8. Test evidence
 
-- Cloud: [HistoryTest/runs/ (hardware gating run)](../../HistoryTest/README.md), core `cargo test`, `npm test`,
+- Cloud: [2026-12-06_111351Z_desktop_ef0e716](../../HistoryTest/runs/2026-12-06_111351Z_desktop_ef0e716/RUN.md), **pass**: core `cargo test`, `npm test` 39/39, tsc, shell clippy,
   options check. PC (Windows) click-through pending.
