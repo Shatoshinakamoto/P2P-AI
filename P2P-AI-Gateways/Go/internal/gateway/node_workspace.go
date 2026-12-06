@@ -66,6 +66,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow"
 )
 
 const (
@@ -707,7 +709,9 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 		"total_bytes": total, "manifest_sha256": digest, "grant": token, "origin": "public"}
 	peerID, sess := best.peerID, best.tokenHash
 	backend := ""
-	if osWant == syncOSWindows && best.sandbox != nil {
+	// The copy names the backend that confines it: a Windows backend, or linux-native for a Linux
+	// copy on a built-in native runner (ADR-057); a container runner reports none.
+	if best.sandbox != nil && (osWant == syncOSWindows || containsStr(flow.LinuxBackends, best.sandbox.Backend)) {
 		backend = best.sandbox.Backend
 	}
 	cid, ch, queued := a.enqueueLocked(best, "workspace_materialize", body, true)

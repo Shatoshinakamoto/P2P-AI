@@ -57,6 +57,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -244,7 +245,17 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	} else if err := setupConfinement(runner, work); err != nil {
 		return die(2, err)
 	}
-	plat, err := probePlatform(os.Getenv("P2P_SANDBOX_PLATFORM"))
+	platMode := os.Getenv("P2P_SANDBOX_PLATFORM")
+	var plat map[string]any
+	if native && (platMode == "" || platMode == "auto") {
+		// The container's probe script is not on a desktop; "auto" reports the OS and the CPU only,
+		// as the Windows runner does. The gateway needs os.family linux to accept the linux-native
+		// record (runs.go parseSandboxBackend); host toolchains are not advertised (ADR-057 N2: the
+		// host's tools are opt-in, toolchain packs come with NB5).
+		plat = nativePlatform()
+	} else {
+		plat, err = probePlatform(platMode)
+	}
 	if err != nil {
 		var ce cfgError
 		if errors.As(err, &ce) {
@@ -321,6 +332,14 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		os.Exit(3)
 	}
 	return srv, ln, -1
+}
+
+// nativePlatform is the capability record v1 of a linux-native runner (docs/features/peer-capabilities.md):
+// the OS family and the CPU architecture only. SECURITY: both values come from the Go runtime, never from
+// the environment or a program's output (CWE-20).
+func nativePlatform() map[string]any {
+	return map[string]any{"capabilities_version": 1, "os": map[string]any{"family": "linux", "arch": runtime.GOARCH},
+		"image": map[string]any{"name": "p2p-sandbox-native"}}
 }
 
 // readBackend validates P2P_SANDBOX_BACKEND and, for linux-native, P2P_SANDBOX_NATIVEBOX.
