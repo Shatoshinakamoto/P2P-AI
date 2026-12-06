@@ -32,6 +32,7 @@ type fakeNexus struct {
 	hsStatus  int               // non-zero: the handshake answers this status (ADR-054 C1 busy handling)
 	hdr       map[string]string // extra headers on inference answers (the token-ledger headers, ADR-054 C2)
 	doneExtra map[string]any    // extra fields in the final (done) chunk, e.g. a forged nexus_tokens
+	lastBody  map[string]any    // the last inference request body (LIC-10b pass-through checks)
 }
 
 func newFakeNexus(t *testing.T) *fakeNexus {
@@ -58,6 +59,8 @@ func newFakeNexus(t *testing.T) *fakeNexus {
 			writeJSON(w, f.handshake)
 		case "/api/chat", "/api/generate", "/api/embed":
 			f.calls = append(f.calls, r.URL.Path)
+			f.lastBody = nil
+			_ = json.NewDecoder(r.Body).Decode(&f.lastBody)
 			if f.status != 0 {
 				w.WriteHeader(f.status)
 				return

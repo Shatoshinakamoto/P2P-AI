@@ -374,7 +374,7 @@ func (n *Node) Capabilities() map[string]any {
 		"limits": map[string]any{"max_concurrent_jobs": n.Cfg.MaxConcurrentJobs, "rate_limit_per_min": n.Cfg.RateLimitPerMin},
 		// Node-side commands beyond the base set; the gateway sends `embed` / `model_info` only to a node that lists
 		// embed_v1 / model_info_v1.
-		"features": []string{embedFeature, modelInfoFeature},
+		"features": n.featuresWire(),
 		// ADR-037 P3: which work this node takes (role.go); the gateway routes by it and the node enforces it.
 		"role": n.Cfg.Role}
 	if n.servesModels() {
