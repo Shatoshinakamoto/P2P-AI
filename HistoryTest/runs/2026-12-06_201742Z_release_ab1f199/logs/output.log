@@ -1,0 +1,38 @@
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.013s
+
+OK
+test_allowed (__main__.LicencePolicy.test_allowed) ... ok
+test_denied (__main__.LicencePolicy.test_denied) ... ok
+test_dedupe_and_failures (__main__.Notices.test_dedupe_and_failures) ... ok
+test_missing_file_and_mpl_source (__main__.Notices.test_missing_file_and_mpl_source) ... ok
+test_npm_name_check (__main__.Notices.test_npm_name_check) ... ok
+test_clean_tree_and_tag (__main__.ReleaseAppChecks.test_clean_tree_and_tag) ... ok
+test_collect_renames (__main__.ReleaseAppChecks.test_collect_renames) ... ok
+test_conf_version (__main__.ReleaseAppChecks.test_conf_version) ... ok
+test_ide_needs_repo (__main__.ReleaseAppChecks.test_ide_needs_repo) ... ok
+test_linux_build_explicit_cache_dir_is_a_bind (__main__.ReleaseAppChecks.test_linux_build_explicit_cache_dir_is_a_bind) ... ok
+test_linux_build_follows_the_engine_setting (__main__.ReleaseAppChecks.test_linux_build_follows_the_engine_setting)
+P2P_CONTAINER_ENGINE=podman: every step runs podman (docs/features/container-engines.md). ... ok
+test_linux_build_keeps_cargo_on_linux_fs (__main__.ReleaseAppChecks.test_linux_build_keeps_cargo_on_linux_fs)
+Source, target/ and crate cache live in Docker volumes, not host bind mounts (WSL 9P slowness). ... ok
+test_linux_build_volume_names_are_unique (__main__.ReleaseAppChecks.test_linux_build_volume_names_are_unique) ... ok
+test_names_pass_sums_check (__main__.ReleaseAppChecks.test_names_pass_sums_check) ... ok
+test_signing_inputs (__main__.ReleaseAppChecks.test_signing_inputs) ... ok
+test_upload_is_draft_and_never_clobbers (__main__.ReleaseAppChecks.test_upload_is_draft_and_never_clobbers) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.148s
+
+OK
+    p2p-ai-ide-v0.1.0-windows-x64-setup.exe
+==> build the Linux builder image
+==> build the Linux builder image
+==> build the Linux builder image
+==> build the Linux builder image
+==> build the Linux builder image
+==> build the Linux builder image
+==> create draft release v0.1.0 on Shatoshinakamoto/P2P-AI-IDE
+==> upload 1 file(s)
+uploaded to the draft release v0.1.0; publish it on GitHub after a last look

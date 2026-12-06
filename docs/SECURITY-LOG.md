@@ -1,3 +1,13 @@
+## 2026-12-06 — Native sandbox: Linux backend allow-list and checked program install
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-367, CWE-426, CWE-494
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/{flow/{schema,policy,presets}.go,gateway/{config,flow_api,node_workspace,admin_ui}.go}`; `P2P-AI-Desktop/{core/src/builtin.rs,app/src-tauri/src/main.rs}`; `scripts/{native_bin.py,release_app.py}`
+- **What changed:** (1) Operators, owners and flow files can keep a project's Linux copy off native (host-os) runners: `GATEWAY_FLOW_LINUX_BACKENDS`, `linux_backends` and `linux.backends` are allow-lists that only narrow, and the copy never falls back to a backend outside the list. (2) Installers can ship the three native programs; the app copies them into `native-bin/` only after every file matches the shipped `SHA256SUMS`, writes each copy to a temporary file, hashes it again and renames it into place, owner-only (0700) on Unix; a program the person put there is never overwritten.
+- **Why it is secure now:** least privilege on where project files go (NIST AC-6, AC-4); integrity of shipped code (NIST SI-7, SSDF PS.2, CWE-494); the list names only the three fixed programs, so nothing else can be written (CWE-22, CWE-426); the hash of the copy, not only the source, is checked before use (CWE-367); fail closed on any mismatch.
+- **Verification:** `HistoryTest/runs/2026-12-06_201531Z_gateway_ab1f199` (Go gateway full suite), `HistoryTest/runs/2026-12-06_201737Z_desktop_ab1f199` (builtin tests incl. tampered program refused), `HistoryTest/runs/2026-12-06_201742Z_release_ab1f199` (native_bin verify refusals, staging), `HistoryTest/runs/2026-12-06_201746Z_desktop_ab1f199` (shell check, clippy, fmt).
+
 ## 2026-12-07 — Multi-factor sign-in required for the `operate` scope
 
 - **Type:** hardening

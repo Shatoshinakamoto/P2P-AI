@@ -187,6 +187,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-06 20:45:05 | licence | `749f675` | pass | [Desktop per-project licence store: node --test (38) + tsc + vite build](runs/2026-12-06_204505Z_licence_749f675/RUN.md) |
 | 2026-12-06 20:30:25 | licence | `400846d` | pass | [LIC-7b: gateway licence attestations + full gateway Go suite (race on the new tests)](runs/2026-12-06_203025Z_licence_400846d/RUN.md) |
 | 2026-12-06 20:20:11 | licence | `a640061` | pass | [LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite](runs/2026-12-06_202011Z_licence_a640061/RUN.md) |
+| 2026-12-06 20:17:46 | desktop | `ab1f199` | pass | [Tauri shell cargo check + clippy](runs/2026-12-06_201746Z_desktop_ab1f199/RUN.md) |
+| 2026-12-06 20:17:42 | release | `ab1f199` | pass | [native_bin.py and release_app.py tests](runs/2026-12-06_201742Z_release_ab1f199/RUN.md) |
+| 2026-12-06 20:17:37 | desktop | `ab1f199` | pass | [Desktop core builtin tests incl. install_bundled](runs/2026-12-06_201737Z_desktop_ab1f199/RUN.md) |
+| 2026-12-06 20:15:31 | gateway | `ab1f199` | pass | [Go gateway full suite with linux.backends](runs/2026-12-06_201531Z_gateway_ab1f199/RUN.md) |
 | 2026-12-06 20:12:17 | gateway | `b172e9c` | pass | [NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet](runs/2026-12-06_201217Z_gateway_b172e9c/RUN.md) |
 | 2026-12-06 20:11:22 | node-go | `b172e9c` | pass | [NR-10 part 2: Go node foreman loop, full node suite and go vet](runs/2026-12-06_201122Z_node-go_b172e9c/RUN.md) |
 | 2026-12-06 20:10:07 | gateway | `9001357` | pass | [Gateway package after merging main (M3a) into PR 662](runs/2026-12-06_201007Z_gateway_9001357/RUN.md) |
