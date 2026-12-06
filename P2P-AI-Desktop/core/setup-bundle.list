@@ -515,6 +515,8 @@
 644 P2P-AI-Nodes/Go/internal/node/mem.go
 644 P2P-AI-Nodes/Go/internal/node/mem_test.go
 644 P2P-AI-Nodes/Go/internal/node/mocks_test.go
+644 P2P-AI-Nodes/Go/internal/node/model_class.go
+644 P2P-AI-Nodes/Go/internal/node/model_class_test.go
 644 P2P-AI-Nodes/Go/internal/node/model_info.go
 644 P2P-AI-Nodes/Go/internal/node/model_info_test.go
 644 P2P-AI-Nodes/Go/internal/node/models.go

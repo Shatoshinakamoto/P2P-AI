@@ -201,11 +201,29 @@ func orchToolsOS(sb *sandboxCaps, plat *PlatformCaps) []string {
 	return nil
 }
 
-// claimOf builds a node's claim from its loaded models, capabilities and sandbox record.
+// reportedSizes reads the `params_b` a node reports for each loaded model (its own backend's parameter count, Go node
+// model_class.go), by model name. SECURITY: a finite number in (0, 100000) or nothing (CWE-20); it only decides where
+// the node waits, the class is measured before a place is used (CWE-345).
+func reportedSizes(v any) map[string]float64 {
+	out := map[string]float64{}
+	l, _ := v.([]any)
+	for _, x := range l {
+		e, _ := x.(Map)
+		name, _ := e["name"].(string)
+		b, ok := e["params_b"].(float64)
+		if name != "" && ok && b > 0 && b < 100000 && !math.IsNaN(b) && len(out) < 64 {
+			out[name] = b
+		}
+	}
+	return out
+}
+
+// claimOf builds a node's claim from its loaded models (with the sizes it reported, else the size in the model name),
+// capabilities and sandbox record.
 //
 // Only models the operator catalog allows (with the pinned digest, when one is pinned) count, because no other model
 // is routed here anyway. SECURITY: every field is a claim; it decides only where the node waits (CWE-345).
-func (a *nodeAttach) claimOf(loaded map[string]string, caps Map, sb *sandboxCaps, plat *PlatformCaps) orchClaim {
+func (a *nodeAttach) claimOf(loaded map[string]string, sizes map[string]float64, caps Map, sb *sandboxCaps, plat *PlatformCaps) orchClaim {
 	c := orchClaim{Engine: orchEngineOf(caps), ToolsOS: orchToolsOS(sb, plat)}
 	names := make([]string, 0, len(loaded))
 	for name := range loaded {
@@ -217,7 +235,11 @@ func (a *nodeAttach) claimOf(loaded map[string]string, caps Map, sb *sandboxCaps
 		if pin, listed := a.g.Reg.catalog.PinnedDigest(name); !listed || (pin != "" && normDigest(digest) != pin) {
 			continue
 		}
-		if b := orchNameParams(name); c.Model == "" || b > c.ParamsB {
+		b, reported := sizes[name]
+		if !reported {
+			b = orchNameParams(name)
+		}
+		if c.Model == "" || b > c.ParamsB {
 			c.Model, c.Digest, c.ParamsB = name, digest, b
 		}
 	}
@@ -411,7 +433,7 @@ func (a *nodeAttach) slotAdmit(p *attachedPeer, b Map, sb *sandboxCaps, nt *netC
 	plat *PlatformCaps, role string) (Map, *sandboxCaps, *netCaps, *composeCaps, *apiErr) {
 	tmp := &attachedPeer{role: role}
 	setLoaded(tmp, b["loaded"])
-	claim := a.claimOf(tmp.loaded, b, sb, plat)
+	claim := a.claimOf(tmp.loaded, reportedSizes(b["loaded"]), b, sb, plat)
 	now := a.now()
 	a.mu.Lock()
 	id := p.peerID

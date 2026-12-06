@@ -56,12 +56,21 @@ func TestOrchClassEngineAndSizes(t *testing.T) {
 // The claim uses the biggest model the catalog allows.
 func TestOrchClaimPicksTheBiggestModel(t *testing.T) {
 	ae := setupAttach(t, func(c *Config) { c.Role, c.OrchSlots = roleDevOrchestrator, defaultOrchSlots() })
-	c := ae.gw.attach.claimOf(map[string]string{"a:8b": "d1", "b:70b": "d2", "c": "d3"}, Map{"model_engine": "nexus-proxy"}, nil, nil)
+	c := ae.gw.attach.claimOf(map[string]string{"a:8b": "d1", "b:70b": "d2", "c": "d3"}, nil, Map{"model_engine": "nexus-proxy"}, nil, nil)
 	if c.Model != "b:70b" || c.Digest != "d2" || c.Pool != "medium_nexus" || c.ParamsB != 70 {
 		t.Fatalf("claim: %+v", c)
 	}
-	if c := ae.gw.attach.claimOf(nil, Map{}, nil, nil); c.Pool != "" || c.Model != "" {
+	if c := ae.gw.attach.claimOf(nil, nil, Map{}, nil, nil); c.Pool != "" || c.Model != "" {
 		t.Fatalf("no models, no pool: %+v", c)
+	}
+	// The size the node read from its own backend wins over the name; a bad report is ignored (CWE-20).
+	sizes := reportedSizes([]any{Map{"name": "c", "params_b": 671.0}, Map{"name": "a:8b", "params_b": "8"}, Map{"name": "b:70b", "params_b": -1.0}})
+	if len(sizes) != 1 || sizes["c"] != 671 {
+		t.Fatalf("reported sizes: %v", sizes)
+	}
+	c = ae.gw.attach.claimOf(map[string]string{"a:8b": "d1", "c": "d3"}, sizes, Map{}, nil, nil)
+	if c.Model != "c" || c.Pool != "big_ollama" || c.ParamsB != 671 {
+		t.Fatalf("claim from reported sizes: %+v", c)
 	}
 }
 

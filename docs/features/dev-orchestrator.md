@@ -46,12 +46,18 @@ Two kinds of node attach to a Dev-Orchestrator:
   twice the sum of all places (every place plus a full standby list), and the per-address and per-range daily limits
   of open enrollment still apply. A slot node is always at **public** trust.
 
+**Nobody configures a class.** A Go node reads each loaded model's parameter count from its own backend (`/api/show`,
+cached by digest; `P2P-AI-Nodes/Go/internal/node/model_class.go`) and reports it as `params_b` on every `loaded` entry,
+plus `model_class: {model, params_b, class}` in its capabilities. It logs its class once whenever it changes
+(`node: model class medium (qwen2.5:32b, 32.8B parameters), measured from the backend`). The heartbeat uses the cache
+only, so a slow backend never delays it.
+
 When a slot node sends its capabilities, the gateway reads its **claim**:
 
 | Claim | Read from |
 |---|---|
-| Model | The biggest model the node lists that the operator catalog allows (by the size in its name, `qwen3:235b` = 235B) |
-| Class | big = 600B or more, medium = 30B to under 600B, small = under 30B (choice O2); a name with no size counts as small until measured |
+| Model | The biggest model the node lists that the operator catalog allows, by the size the node reports (`params_b`), else the size in its name (`qwen3:235b` = 235B) |
+| Class | big = 600B or more, medium = 30B to under 600B, small = under 30B (choice O2); a model with neither size counts as small until measured |
 | Engine | `model_engine` `nexus-proxy` or `nexus-runtime` = Nexus, anything else = Ollama |
 | Tools OS | The sandbox runner's OS: `linux`, `windows`, `darwin` = `mac`, or `universal` for the universal sandbox |
 
@@ -197,7 +203,8 @@ None added: Go standard library only.
 - **Blocks live in memory** and end when the gateway restarts. `TODO(security):` keep them in the state folder.
 - **Swarm entry places and sliced big Nexus nodes** (`nexus.swarm`, `stage_engines`) are not detected yet: `swarm_*`
   places always show free and Nexus nodes are classed by their own model until ADR-038 E4/E10.
-- **A model name without a size** counts as small until measured; a bigger measured model then moves pools.
+- **A model without a reported size or a size in its name** (an older node) counts as small until measured; a bigger
+  measured model then moves pools.
 - **Standby nodes get no tool work**, only model overflow; tools overflow is not built.
 - **Each node offers one sandbox OS today** (one runner per node); the per-OS places already handle several.
 - With `GATEWAY_NODE_REQUIRE_APPROVAL` on, slot nodes also need approval and are measured only once approved, but
