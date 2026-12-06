@@ -103,7 +103,10 @@ pub fn parse_lock(lock: &str) -> Result<Vec<Entry>, String> {
             return Err(format!("lock line {}: bad SHA-256", i + 1));
         }
         if !is_url(url) {
-            return Err(format!("lock line {}: the url must be https from one host", i + 1));
+            return Err(format!(
+                "lock line {}: the url must be https from one host",
+                i + 1
+            ));
         }
         if !matches!(name, "windows" | "linux") {
             return Err(format!("lock line {}: unknown installer name", i + 1));
@@ -130,8 +133,7 @@ fn is_version(v: &str) -> bool {
     !v.is_empty()
         && v.len() <= 32
         && v.as_bytes()[0].is_ascii_digit()
-        && v
-            .bytes()
+        && v.bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'+' || b == b'-')
 }
 
@@ -161,7 +163,11 @@ fn is_url(u: &str) -> bool {
         return false;
     };
     let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
-    if host.is_empty() || !host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-') {
+    if host.is_empty()
+        || !host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+    {
         return false;
     }
     // A numeric dotted host (192.0.2.1) or a bracketed IPv6 literal is not a published hostname: an edit
@@ -173,8 +179,7 @@ fn is_url(u: &str) -> bool {
         && host.len() <= 253
         && !path.is_empty()
         && path.bytes().all(|b| {
-            b.is_ascii_alphanumeric()
-                || matches!(b, b'.' | b'/' | b'_' | b'-' | b'~' | b'+')
+            b.is_ascii_alphanumeric() || matches!(b, b'.' | b'/' | b'_' | b'-' | b'~' | b'+')
         })
 }
 
@@ -204,10 +209,8 @@ impl Temp {
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        let path = std::env::temp_dir().join(format!(
-            "p2p-ollama-{tag}-{}-{nanos}",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("p2p-ollama-{tag}-{}-{nanos}", std::process::id()));
         std::fs::create_dir(&path)
             .map_err(|_| "could not create a temporary folder for the installer".to_string())?;
         Ok(Temp { path, keep: false })
@@ -313,7 +316,10 @@ fn short_tail(out: &Output) -> String {
         }
         t.push_str(&o);
     }
-    let clean: String = t.chars().map(|c| if c.is_control() { '\n' } else { c }).collect();
+    let clean: String = t
+        .chars()
+        .map(|c| if c.is_control() { '\n' } else { c })
+        .collect();
     let last: Vec<&str> = clean.lines().rev().take(3).collect();
     let mut s = last.join(" ");
     if s.chars().count() > 300 {
@@ -331,7 +337,13 @@ fn short_tail(out: &Output) -> String {
 fn run_installer(e: &Entry, installer: &Path) -> Result<(), String> {
     let mut c = if cfg!(windows) {
         let mut c = Command::new("powershell.exe");
-        c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"]);
+        c.args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+        ]);
         c
     } else if cfg!(target_os = "linux") {
         let mut c = Command::new("pkexec");
@@ -440,9 +452,13 @@ pub fn install() -> Result<String, String> {
     let _guard = CleanupDir(dir);
     run_installer(&e, &installer)?;
     match wait_for_ollama(15) {
-        Some(v) => Ok(format!("Ollama {v} is installed and answers on 127.0.0.1:11434.")),
-        None => Ok("Ollama's installer finished, but Ollama has not answered on 127.0.0.1:11434 yet. \
+        Some(v) => Ok(format!(
+            "Ollama {v} is installed and answers on 127.0.0.1:11434."
+        )),
+        None => Ok(
+            "Ollama's installer finished, but Ollama has not answered on 127.0.0.1:11434 yet. \
                     Start Ollama, then press Check again."
-            .to_string()),
+                .to_string(),
+        ),
     }
 }

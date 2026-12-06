@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4b9799943ce94a64a798e3dfeab23095e34cddd2f8e6f0dd106e2b98ce1404f3",
+   "size": 1425
+  },
+  "command.txt": {
+   "sha256": "be4f53cfb03ce4c5d2bf6d38cac0f248b051c2398622e101a69a42760806d573",
+   "size": 68
+  },
+  "environment.md": {
+   "sha256": "e7398d8a3ca570c9191709d73f66c2ad56c6796a664df565b3d9fd9237401cef",
+   "size": 200
+  },
+  "logs/m2-pc.log": {
+   "sha256": "34fbceb43eaebb4cf0170d3fa6a7756127a89c336cd89d9586bc32b3ee71f9d7",
+   "size": 346
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "3d30de7c396ba5d46716cd9fae2295445c73d5454f5e0eecc612382b5d998b08",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b49cb7519abee20402ff9ff925fb7ca5005b8a66a27c1a0453ae69b8efcb58f5",
+  "run_id": "2026-12-06_091524Z_gateway_05ee391"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "PR 659 (merged as 05ee391)",
+  "collected_utc": "",
+  "commit": "c0d2a9cb",
+  "count_unit": "",
+  "date_utc": "2026-12-06T09:18:10Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_091810Z_local-ci_c0d2a9c",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci on PR 659 (M2) head c0d2a9cb",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
