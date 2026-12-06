@@ -1620,3 +1620,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_091524Z_gateway_05ee391,2026-12-06T09:15:24Z,gateway,05ee391,M3a,cloud container,pass,8,0,2,Go gateway tests after ADR-039 M3a Dev-Orchestrator mode
 2026-12-06_091810Z_local-ci_c0d2a9c,2026-12-06T09:18:10Z,local-ci,c0d2a9c,PR 659 (merged as 05ee391),user PC (Windows),pass,4,0,,PC local-ci on PR 659 (M2) head c0d2a9cb
 2026-12-06_103954Z_gateway_37132f6,2026-12-06T10:39:54Z,gateway,37132f6,claude/project-thread-b9erpn,cloud container,pass,8,0,2,Go gateway vet + tests with Dev-Orchestrator slots (ADR-039 M3b-M3d)
+2026-12-06_105332Z_node-go_c7e28cd,2026-12-06T10:53:32Z,node-go,c7e28cd,claude/project-thread-b9erpn,cloud container,pass,12,0,7,Go node vet + tests with self-measured model class (ADR-039 M3)
+2026-12-06_105418Z_gateway_c7e28cd,2026-12-06T10:54:18Z,gateway,c7e28cd,claude/project-thread-b9erpn,cloud container,pass,8,0,2,Go gateway vet + tests with node-reported sizes (ADR-039 M3b-M3d)

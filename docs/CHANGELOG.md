@@ -12,7 +12,7 @@
   board ([features/dev-orchestrator.md](features/dev-orchestrator.md)).
 - Go node `model_class.go`: the node reads each loaded model's parameter count from its own backend and reports
   `params_b` per loaded model and `model_class {model, params_b, class}`, so the owner configures no class; the
-  gateway's slot claim uses it (still measured). Evidence: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`.
+  gateway's slot claim uses it (still measured). Evidence: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`, `HistoryTest/runs/2026-12-06_105418Z_gateway_c7e28cd`, `HistoryTest/runs/2026-12-06_105332Z_node-go_c7e28cd`.
 
 ## 2026-12-06 - Dev-Orchestrator mode in the Go gateway (ADR-039 M3a)
 
