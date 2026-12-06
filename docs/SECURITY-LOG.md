@@ -1,3 +1,17 @@
+## 2026-12-06 — Licence pools on the Go node fail closed (LIC-10b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-209, CWE-367, CWE-400, CWE-863
+- **Severity:** not applicable (opt-in gateway feature, default off)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/licence_pool.go` (new), `executor.go`, `ollama.go`, `node.go`
+- **What changed:** the node runs a job that names model parts to leave out only when its engine is a forced NEXUS
+  proxy (no Ollama fallback) that lists `licence_pool_v1`, checks the list against a fixed allow-list, forwards it,
+  and re-checks readiness just before sending so a proxy that dropped the feature cannot run the excluded parts.
+- **Why it is secure now:** a licence restriction the backend cannot honour is refused, never ignored (NIST AC-3,
+  CWE-863); the time-of-check / time-of-use gap is closed at send time (CWE-367); input is bounded and allow-listed
+  (CWE-20, CWE-400); fixed error texts (CWE-209).
+- **Verification:** `go test -count=1 ./...` in `P2P-AI-Nodes/Go`, all packages pass:
+  `HistoryTest/runs/2026-12-06_202011Z_licence_a640061`.
+
 ## 2026-12-06 — Dev-Orchestrator mode with start-up lock-down (ADR-039 M3a)
 
 - **Type:** hardening (new opt-in mode built to the controls below)

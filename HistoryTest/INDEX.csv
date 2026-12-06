@@ -1619,3 +1619,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_064906Z_desktop_80466e6,2026-12-06T06:49:06Z,desktop,80466e6,PR 659,cloud container,pass,,,,Desktop core options_list after teaching it 'not' requires rules
 2026-12-06_091524Z_gateway_05ee391,2026-12-06T09:15:24Z,gateway,05ee391,M3a,cloud container,pass,8,0,2,Go gateway tests after ADR-039 M3a Dev-Orchestrator mode
 2026-12-06_091810Z_local-ci_c0d2a9c,2026-12-06T09:18:10Z,local-ci,c0d2a9c,PR 659 (merged as 05ee391),user PC (Windows),pass,4,0,,PC local-ci on PR 659 (M2) head c0d2a9cb
+2026-12-06_202011Z_licence_a640061,2026-12-06T20:20:11Z,licence,a640061,,cloud container,pass,12,0,7,"LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite"

@@ -119,7 +119,10 @@ it is the universal sandbox container. The Go gateway places a project's univers
 other copy there. Any other value, or the field on a runner that is not a Linux container, makes the record invalid.
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
-2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata").
+2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata"). `licence_pool_v1`
+(Go node, since 2026-12-06, LIC-10b) means the node runs a `run_inference` body that carries `licence_pool`
+(section 3.2) without the listed model parts; it is listed only while the node's engine is a forced NEXUS proxy that
+lists the same feature, and may appear or go with the next capabilities update.
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 Optional `net` (Go node, when `web_socket` is set, the web runner answers and it reports `network: "internal"`): the
 runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
@@ -222,8 +225,11 @@ attention.head_count_kv|feed_forward_length|vocab_size` as whole numbers 0 to 2^
 `completion`, `tools`, `insert`, `vision`, `embedding` and `thinking`, each once. Go node (LIC-7, 2026-12-05): when the
 backend is a NEXUS runtime its `nexus_licence` report is passed as optional `licence_hint{id, source?, conflict?,
 components[]{component, licence}}`, ids `^[a-z0-9][a-z0-9.+-]{0,63}$`, at most 16 components; the gateway shows it as
-advisory only. A `run_inference` body that carries `licence_pool` (LIC-10, sent only to nodes listing
-`licence_pool_v1`) is refused with `invalid_argument` by nodes that do not list that feature. The modelfile, template, parameters,
+advisory only. A `run_inference` body may carry `licence_pool: {"exclude": [part ids]}` (LIC-10, sent only to nodes
+listing `licence_pool_v1`): 1..=64 ids of 1..=128 characters `A-Z a-z 0-9 . _ : / @ + -`, no other key. A node that
+lists the feature forwards the ids to its NEXUS proxy as `nexus_licence_pool` and refuses the job with
+`invalid_argument` when the list is malformed or the proxy no longer honours it; nodes that do not list the feature
+refuse every such body with `invalid_argument`. The modelfile, template, parameters,
 license and tokenizer data are never sent (they can name paths on the node's machine, and are large; CWE-200,
 CWE-400). The gateway checks the same rules again.
 

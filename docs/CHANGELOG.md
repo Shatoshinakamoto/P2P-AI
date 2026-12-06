@@ -1,3 +1,13 @@
+## 2026-12-06 - Go node honours licence pools through a forced NEXUS proxy (LIC-10b)
+
+### Added
+- Go node `licence_pool.go`: lists `licence_pool_v1` only while its engine is a forced `nexus-proxy` whose handshake
+  lists it; checks `licence_pool.exclude` (1..=64 ids, fixed character set, no other key) and forwards it as
+  `nexus_licence_pool`, re-checking readiness just before sending. Pool jobs it cannot honour still fail with
+  `invalid_argument`. nexus-engine's proxy and runtime honour the field (its commit 4233c8d5).
+- Docs: `docs/features/licence-routing.md` §9.4 and §9.5b, `P2P-AI-Nodes/spec/NODE-SPEC.md` (features, model
+  metadata). Evidence: `HistoryTest/runs/2026-12-06_202011Z_licence_a640061`.
+
 ## 2026-12-06 - Dev-Orchestrator mode in the Go gateway (ADR-039 M3a)
 
 ### Added

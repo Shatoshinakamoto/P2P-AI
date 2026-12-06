@@ -352,10 +352,27 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   feature. The exclusion goes to the node in the signed `run_inference` body as `licence_pool.exclude` (built by
   the gateway from the catalogue and the request, never copied from the client). Nodes without the feature stay
   refused for that request.
-- **Nodes refuse pool jobs today** (`checkLicencePool`, fail closed) and do not list `licence_pool_v1`, because the
-  node → nexus-proxy → runtime chain cannot yet promise to run without the excluded units (the proxy may also
-  fall back to Ollama). **LIC-10b (planned):** pass and honour `licence_pool.exclude` through the node, nexus-proxy
-  and runtime, then list the feature on a node whose engine is forced to NEXUS.
+- **LIC-10b (done 2026-12-06): nodes honour pools through a forced NEXUS proxy.** The Go node
+  (`P2P-AI-Nodes/Go/internal/node/licence_pool.go`) lists `licence_pool_v1` only while its engine is a **forced**
+  `nexus-proxy` (`model_engine nexus-proxy`, no Ollama fallback) whose handshake lists `licence_pool_v1`; the
+  capabilities follow a handshake change within one recheck. A pool job is checked (object with only `exclude`,
+  1..=64 ids of 1..=128 characters `A-Z a-z 0-9 . _ : / @ + -`, the same allow-list as nexus-engine), sent to the
+  proxy as `nexus_licence_pool: {"exclude": [...]}` on `/api/chat` or `/api/generate`, and readiness is checked
+  again just before sending. Otherwise the job fails with `invalid_argument` and nothing runs. nexus-proxy refuses
+  the field for Ollama-served models; nexus-runtime runs it only when every id is an optional component of the
+  `.nxm` v2.1 composite (nexus-engine `docs/features/licence-detection-and-pools.md` §2.8).
+- The other nodes (Python, TypeScript, Rust, C++) do not list the feature and keep refusing pool jobs.
+- Contract: the gateway's manifest unit `id` must equal the composite's component id, because that is what the
+  runtime checks the list against.
+
+### 9.5b LIC-10b test evidence (2026-12-06)
+
+| Run | What | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-06_202011Z_licence_a640061` | Node Go all packages, incl. `TestCheckLicencePool`, `TestLicencePoolReadyNeedsForcedProxyWithFeature`, `TestLicencePoolReachesProxyOnly`, `TestCapabilitiesListLicencePoolOnlyWhenReady` | pass |
+
+nexus-engine runs: `2026-12-06_201955Z_licence_4233c8d` (live runtime, real GGUF, 8/8), `201958Z` (unit), `202004Z`
+(full proxy and profile suites).
 
 ### 9.6 LIC-11 registry licences added 2026-12-05
 
