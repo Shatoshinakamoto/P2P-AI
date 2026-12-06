@@ -20,7 +20,10 @@
 //!   - NIST AC-3/AC-6, CWE-284: read-write only the writable roots, read-only the read roots and
 //!     the program's folder, deny_read on top; everything else is denied by ProcessContainer.
 //!   - NIST SC-7, CWE-918: egress default Deny, ingress default Deny, host loopback Deny.
-//!   - UI isolation (MXC UiPolicy default: no clipboard, no input injection, own desktop objects).
+//!   - UI isolation: no clipboard, no input injection, no handles to outside windows, no global
+//!     atoms, no desktop switching, logoff or settings changes (MXC job-object UI limits). Win32k
+//!     system calls stay allowed: with them off PowerShell, git, node and whoami fail to start
+//!     (STATUS_DLL_INIT_FAILED, PC test 2026-12-06); accepted risk in docs/SECURITY-LOG.md.
 //!   - CWE-78/CWE-88: only `.exe` programs (contract.rs); arguments are quoted with the MSVC
 //!     CommandLineToArgvW rules, so each argument reaches the program exactly as sent.
 //!   - CWE-400/CWE-770: wall-clock timeout enforced by MXC (whole process tree), bounded output.
@@ -33,8 +36,8 @@
 use crate::cmdline::command_line;
 use crate::contract::{self, Backend, Checked, Response};
 use mxc_sdk::v1::{
-    self, ContainerRequest, FilesystemPolicy, NetworkAction, NetworkEgressPolicy,
-    NetworkIngressPolicy, NetworkPolicy, SpawnOptions, WaitResult,
+    self, ClipboardPolicy, ContainerRequest, FilesystemPolicy, NetworkAction, NetworkEgressPolicy,
+    NetworkIngressPolicy, NetworkPolicy, SpawnOptions, UiPolicy, WaitResult,
 };
 use std::io::{Read, Write};
 
@@ -49,7 +52,7 @@ fn program_dir(program: &str) -> Option<String> {
 /// Builds the MXC request for a checked contract request.
 ///
 /// Security: deny-by-default network in both directions (host loopback included), filesystem
-/// limited to the given roots, UI policy left at MXC's deny-all default.
+/// limited to the given roots, every MXC UI limit on except the Win32k system-call block.
 pub fn container_request(c: &Checked) -> ContainerRequest {
     let mut readonly = c.read_roots.clone();
     if let Some(d) = program_dir(&c.program) {
@@ -77,6 +80,17 @@ pub fn container_request(c: &Checked) -> ContainerRequest {
             host_loopback: Some(NetworkAction::Deny),
         }),
         runtime_config: None,
+    });
+    // SECURITY: every job-object UI limit stays on (no clipboard, no input injection, no outside
+    // window handles or global atoms, no desktop switching, logoff or system settings; MXC's
+    // base-process UI defaults). Only `disable` (DisallowWin32kSystemCalls) is off, because most
+    // developer tools link user32 and fail to start without Win32k (STATUS_DLL_INIT_FAILED).
+    // SECURITY-WARNING: the Win32k system-call surface stays reachable and the job can show a
+    // window on the user's desktop; accepted risk (docs/SECURITY-LOG.md 2026-12-06, ADR-057).
+    r.ui = Some(UiPolicy {
+        disable: false,
+        clipboard: ClipboardPolicy::None,
+        allow_input_injection: false,
     });
     r.working_directory = Some(c.cwd.clone());
     // SECURITY: the command gets exactly the checked environment plus the fixed system variables;
