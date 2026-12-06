@@ -454,8 +454,8 @@ func permissiveFamily(name string) bool {
 // is non-empty, and no two ids share a row's id. This is the "the registry is the single
 // source" check (page 12 experiment 1).
 func TestRegistryInvariants(t *testing.T) {
-	if got := len(LicenceIds()); got != 17 {
-		t.Fatalf("the registry must have 17 ids, got %d", got)
+	if got := len(LicenceIds()); got != 25 {
+		t.Fatalf("the registry must have 25 ids, got %d", got)
 	}
 	// Every id resolves to itself and has at least one flag, except `unknown`, which has one.
 	for _, id := range LicenceIds() {
@@ -783,5 +783,40 @@ func TestFlagsOfIdsCanonicalisesCase(t *testing.T) {
 	// A mixed-case variant must still refuse unknown ids rather than drop them.
 	if _, ok := FlagsOfIds([]string{"NOT-A-LICENCE"}); ok {
 		t.Fatal("unknown id must not yield flags")
+	}
+}
+
+// TestEvaluateLaneOnePool (LIC-10): optional units that do not fit are left out only when pools are allowed;
+// a required unit that does not fit still refuses; strict mode is unchanged.
+func TestEvaluateLaneOnePool(t *testing.T) {
+	req := reqFor(nil, nil, false, false)
+	acc := accFor([]string{"apache-2.0", "mit"}, nil, false)
+	man := []ManifestUnit{
+		{ID: "backbone", Declared: "apache-2.0", Scope: "model"},
+		{ID: "nc-expert", Declared: "cc-by-nc-4.0", Scope: "merged-component", Optional: true},
+		{ID: "lora", Declared: "mit", Scope: "adapter", Optional: true},
+	}
+	// Strict (pools off): the optional NC unit refuses the model, as before.
+	if d, refused := EvaluateLaneOne("m", "apache-2.0", "", man, req, acc); !refused || d.Outcome != LicencePoolDenied {
+		t.Fatalf("strict: %+v refused=%v", d, refused)
+	}
+	// Pools on: routed with the NC unit excluded.
+	d, refused := EvaluateLaneOnePool("m", "apache-2.0", "", man, req, acc, true)
+	if refused || d.Outcome != Routed || !reflect.DeepEqual(d.ExcludedUnits, []string{"nc-expert"}) {
+		t.Fatalf("pool: %+v refused=%v", d, refused)
+	}
+	// A required unit that does not fit refuses even with pools on.
+	man[1].Optional = false
+	if d, refused := EvaluateLaneOnePool("m", "apache-2.0", "", man, req, acc, true); !refused || d.Outcome != LicencePoolDenied {
+		t.Fatalf("required: %+v refused=%v", d, refused)
+	}
+	// An unknown optional unit is excluded, never routed.
+	man2 := []ManifestUnit{{ID: "x", Declared: "Custom Terms", Optional: true}}
+	if d, refused := EvaluateLaneOnePool("m", "mit", "", man2, req, acc, true); refused || len(d.ExcludedUnits) != 1 {
+		t.Fatalf("unknown optional: %+v refused=%v", d, refused)
+	}
+	// Everything fits: no exclusions, no reason text.
+	if d, refused := EvaluateLaneOnePool("m", "mit", "", man[:1], req, acc, true); refused || len(d.ExcludedUnits) != 0 {
+		t.Fatalf("all fit: %+v", d)
 	}
 }

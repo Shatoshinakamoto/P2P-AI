@@ -441,6 +441,13 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 		return
 	}
 	e.send(id, map[string]any{"type": "scheduled"})
+	// LIC-10 (fail closed): a gateway asks for a licence pool (some optional model units left out) only from a node
+	// that lists licence_pool_v1. This node does not list it yet, because no backend in its chain can promise to load
+	// without those units; a job that carries one anyway is refused rather than run with the units (CWE-863).
+	if err := checkLicencePool(body); err != nil {
+		e.fail(id, "invalid_argument", err.Error())
+		return
+	}
 	prompt, err := PreparePrompt(body, e.cfg.MaxDecompressedBytes, e.cfg.MaxPromptBytes)
 	if err != nil {
 		e.fail(id, "invalid_argument", err.Error())
@@ -529,4 +536,17 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	}
 	e.send(id, ev)
 	e.count("jobs_ok")
+}
+
+// errLicencePool is the fixed refusal for a run that asks for a licence pool this node cannot honour (LIC-10).
+var errLicencePool = errors.New("licence pools are not supported by this node")
+
+// checkLicencePool refuses a run_inference body that carries a `licence_pool` (LIC-10): until the node's backend
+// chain can exclude model units, honouring it is impossible, so running would load units the request's licence set
+// excluded. SECURITY: fail closed (CWE-863, NIST AC-3); fixed message, nothing echoed (CWE-209).
+func checkLicencePool(body map[string]any) error {
+	if _, has := body["licence_pool"]; has {
+		return errLicencePool
+	}
+	return nil
 }

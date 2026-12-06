@@ -179,3 +179,24 @@ func TestModelInfoCacheBound(t *testing.T) {
 		t.Fatal("ttl")
 	}
 }
+
+// TestSanitizeLicenceHint: LIC-7 shows a node's licence report only with registry ids, always with routes:false, and
+// drops the whole record when any id is not a registry id.
+func TestSanitizeLicenceHint(t *testing.T) {
+	out := sanitizeModelInfo(Map{"licence_hint": Map{"id": "qwen-research", "source": "model_card", "path": "/x"}})
+	adv, ok := out["licence_advisory"].(Map)
+	if !ok || adv["id"] != "qwen-research" || adv["routes"] != false || adv["source"] != "model_card" || adv["path"] != nil {
+		t.Fatalf("advisory = %#v", out["licence_advisory"])
+	}
+	for _, bad := range []Map{{"id": "MIT"}, {"id": "Custom Terms"}, {"id": "composite", "components": []any{
+		Map{"component": "backbone", "licence": "apache-2.0"}, Map{"component": "x", "licence": "made-up"}}}} {
+		if sanitizeLicenceHint(bad) != nil {
+			t.Fatalf("bad hint kept: %#v", bad)
+		}
+	}
+	c := sanitizeLicenceHint(Map{"id": "composite", "source": "nxm_component", "components": []any{
+		Map{"component": "backbone", "licence": "apache-2.0"}, Map{"component": "nc-expert", "licence": "cc-by-nc-4.0"}}})
+	if cs, _ := c["components"].([]Map); len(cs) != 2 {
+		t.Fatalf("composite = %#v", c)
+	}
+}

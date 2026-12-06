@@ -219,7 +219,11 @@ model_info{...}, capabilities[]}}`, where `format` matches `^[a-z0-9_]{1,16}$`, 
 `^[A-Za-z0-9_]{1,16}$`; `model_info` holds at most 16 entries: `general.architecture` (`^[a-z0-9_-]{1,32}$`),
 `general.parameter_count` and `<arch>.context_length|embedding_length|block_count|attention.head_count|
 attention.head_count_kv|feed_forward_length|vocab_size` as whole numbers 0 to 2^53; `capabilities` holds only
-`completion`, `tools`, `insert`, `vision`, `embedding` and `thinking`, each once. The modelfile, template, parameters,
+`completion`, `tools`, `insert`, `vision`, `embedding` and `thinking`, each once. Go node (LIC-7, 2026-12-05): when the
+backend is a NEXUS runtime its `nexus_licence` report is passed as optional `licence_hint{id, source?, conflict?,
+components[]{component, licence}}`, ids `^[a-z0-9][a-z0-9.+-]{0,63}$`, at most 16 components; the gateway shows it as
+advisory only. A `run_inference` body that carries `licence_pool` (LIC-10, sent only to nodes listing
+`licence_pool_v1`) is refused with `invalid_argument` by nodes that do not list that feature. The modelfile, template, parameters,
 license and tokenizer data are never sent (they can name paths on the node's machine, and are large; CWE-200,
 CWE-400). The gateway checks the same rules again.
 

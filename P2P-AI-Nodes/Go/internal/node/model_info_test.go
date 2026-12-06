@@ -123,3 +123,39 @@ func TestReduceModelInfoHostile(t *testing.T) {
 		t.Fatal(half)
 	}
 }
+
+// TestReduceLicenceHint: LIC-7 keeps only registry-shaped ids, known sources and bounded components; raw text,
+// paths and odd shapes are dropped.
+func TestReduceLicenceHint(t *testing.T) {
+	out := reduceModelInfo(map[string]any{"nexus_licence": map[string]any{
+		"id": "llama3.1", "source": "model_card", "spdx": "LicenseRef-Llama-3.1-Community", "path": "/home/x/model.gguf",
+	}})
+	hint, ok := out["licence_hint"].(map[string]any)
+	if !ok || hint["id"] != "llama3.1" || hint["source"] != "model_card" || hint["path"] != nil || hint["spdx"] != nil {
+		t.Fatalf("hint = %#v", out["licence_hint"])
+	}
+	for _, bad := range []any{"mit", map[string]any{"id": "MIT License text"}, map[string]any{"id": "../etc"}, map[string]any{}} {
+		if h := reduceModelInfo(map[string]any{"nexus_licence": bad}); h["licence_hint"] != nil {
+			t.Fatalf("bad hint %#v kept: %#v", bad, h["licence_hint"])
+		}
+	}
+	comp := reduceLicenceHint(map[string]any{"id": "composite", "source": "made-up", "components": []any{
+		map[string]any{"component": "backbone", "licence": "apache-2.0"},
+		map[string]any{"component": "nc expert", "licence": "cc-by-nc-4.0"},
+		map[string]any{"component": "lora", "licence": "Custom Terms"},
+	}})
+	cs, _ := comp["components"].([]map[string]any)
+	if comp["source"] != nil || len(cs) != 1 || cs[0]["licence"] != "apache-2.0" {
+		t.Fatalf("composite = %#v", comp)
+	}
+}
+
+// TestCheckLicencePool: LIC-10 jobs asking for a licence pool are refused until the backend can honour them.
+func TestCheckLicencePool(t *testing.T) {
+	if checkLicencePool(map[string]any{"messages": []any{}}) != nil {
+		t.Fatal("a plain run must pass")
+	}
+	if checkLicencePool(map[string]any{"licence_pool": map[string]any{"exclude": []any{"nc-expert"}}}) == nil {
+		t.Fatal("a licence pool run must be refused")
+	}
+}

@@ -1,0 +1,11 @@
+id: 2026-12-05_202123Z_licence_2c6ec26
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 7
+count_unit: packages
+exit_code: 0
+duration_s: 52.2
+commit: 2c6ec269f35ff3ee6a3dcfac978d2db7c42df77d
+machine: cloud

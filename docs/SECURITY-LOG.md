@@ -1,3 +1,13 @@
+## 2026-12-05 — Licence advisory from nodes, opt-in gateway licence pools, 8 registry licences (LIC-7, LIC-10, LIC-11)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-209, CWE-345, CWE-770, CWE-863
+- **Severity:** no vulnerability (new controls; pools off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/{licence/licence.go,gateway/{node_model_info.go,server.go,config.go,core.go,node_attach.go,admin_ui.go,api_models.go}}`; `P2P-AI-Nodes/Go/internal/node/{model_info.go,executor.go}`; CLI/desktop/web licence mirrors; `scripts/licence_mirror_sync_check.py`
+- **What changed:** node licence reports are reduced to registry-shaped ids on the node and to registry ids on the gateway, and shown with `routes:false` only; optional manifest units can be excluded only when the operator turns pools on and the node promised the feature; nodes refuse a pool job they cannot honour.
+- **Why it is secure now:** contributor-supplied licence data never widens routing (CWE-345, CWE-863, NIST AC-3); every value is allow-listed and bounded (CWE-20, CWE-116, CWE-770); no paths or licence text are passed on (CWE-200); pool exclusions are gateway-built inside the signed command, never client-supplied; unsupported pool jobs fail closed with a fixed message (CWE-209); required units still refuse (D31 unchanged when pools are off).
+- **Dependencies:** none added.
+- **Verification:** HistoryTest `2026-12-05_202248Z_licence_bc5e0b1` (gateway, pass), `2026-12-05_202123Z_licence_2c6ec26` (node, pass), `..._202215Z_...` (CLI), `..._202217Z_...` (sync-check), `2026-12-05_2025*Z_licence_bc5e0b1` (web 170/170, tsc, desktop 32/32); first gateway run `..._201848Z_...` failed on the config schema and was fixed.
+
 ## 2026-12-05 — Foreman run grants for tools nodes (NR-10 part 1)
 
 - **Type:** hardening (new opt-in feature built to the controls below)

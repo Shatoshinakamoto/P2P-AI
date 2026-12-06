@@ -1,0 +1,11 @@
+id: 2026-12-05_202217Z_licence_2c6ec26
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.4
+commit: 2c6ec269f35ff3ee6a3dcfac978d2db7c42df77d
+machine: cloud

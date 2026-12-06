@@ -1889,6 +1889,9 @@ type Canon struct {
 	// LicenceAccepted is the accepted-set side of the decision (licences the person agreed to,
 	// plus per-request unknown handling). Required when Licence is set.
 	LicenceAccepted licence.Accepted
+	// LicencePoolExclude (LIC-10) is the list of optional runtime manifest units the licence filter left out
+	// for this request; set only when GATEWAY_LICENCE_POOLS is on and the node promised licence_pool_v1.
+	LicencePoolExclude []string
 	// LicenceOutcome is the refusal text recorded when no node survived the licence filter
 	// (empty when a model was chosen or no licence filter was applied). It is why-line text
 	// from internal/licence.go, never prompt text and never node names.
@@ -2163,6 +2166,11 @@ func (c *Canon) nodeBody(msgs []Map, stream bool, tools []Map, opts Map) Map {
 	if len(c.Format) > 0 {
 		b["format"] = c.Format
 	}
+	if len(c.LicencePoolExclude) > 0 {
+		// SECURITY (LIC-10): gateway-built, never copied from the client; only licence_pool_v1 nodes pass
+		// the licence filter when this is set, so every node that receives it promised to honour it.
+		b["licence_pool"] = Map{"exclude": append([]string(nil), c.LicencePoolExclude...)}
+	}
 	return b
 }
 
@@ -2339,7 +2347,13 @@ func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
 	// pre-D31 model-only behaviour. A manifest that cannot be read or is
 	// malformed (unknown unit ids, oversized) fails closed rather than
 	// silently dropping units (CWE-20/CWE-863).
-	d, refused := licence.EvaluateLaneOne(c.Model, declared, "", manifest, *c.Licence, c.LicenceAccepted)
+	// LIC-10: optional units may be left out only on a node that promised to load without them.
+	allowPartial := g.Cfg.LicencePools && n.LicencePools
+	d, refused := licence.EvaluateLaneOnePool(c.Model, declared, "", manifest, *c.Licence, c.LicenceAccepted, allowPartial)
+	if !refused && d.Outcome == licence.Routed && len(d.ExcludedUnits) > 0 {
+		// The list depends only on the catalogue and the request, so every pool node gets the same one.
+		c.LicencePoolExclude = d.ExcludedUnits
+	}
 	// SECURITY (D31, page 12 section 2.5 / CWE-269 / NIST AC-6): when the base model
 	// or any manifest unit is not acceptable, refuse with no lower-tier fallback.
 	// The pool-denied reason names the failing unit (scrubbed/bounded, CWE-532).

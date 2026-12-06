@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ee896ba876ca3caf694c4fc37fe95919ba85da09d79d3b4f3149e49fdf2679db",
+   "size": 1463
+  },
+  "command.txt": {
+   "sha256": "bd393f308a6df1d848293dc825d04dbb8820b61cfc47b63c8b426290ec91a4e7",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "c2a08e0be0e98eb2571033d83e1fc58e0e24424f3374d12ddebc86c081229816",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f5eebcbd3707d07b508e45c0d1025015b354c68c518199968cfc2b594825ee79",
+   "size": 1557
+  },
+  "results/summary.txt": {
+   "sha256": "c48128df8590320cd93f9233f1035cd887b49486993a87bb57eaed30bc66abaf",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c985d936bcc70e3866862ec2dfb87d081cb82ff831e2eee88b292b671dc2f884",
+  "run_id": "2026-12-05_201848Z_licence_2c6ec26"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2c6ec269f35ff3ee6a3dcfac978d2db7c42df77d",
+  "count_unit": "packages",
+  "date_utc": "2026-12-05T20:21:23Z",
+  "dirty": false,
+  "duration_s": 52.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202123Z_licence_2c6ec26",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Node tests after LIC-7 licence_hint and LIC-10 pool refusal",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

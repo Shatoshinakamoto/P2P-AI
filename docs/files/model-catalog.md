@@ -43,6 +43,8 @@ gateway reads the file the same way.
 | `models[].name` | string | yes | Ollama reference `[host/][namespace/]model[:tag]`, lower-case path, tag `[A-Za-z0-9._-]`, no `..` | the name clients use; `:latest` and no tag are the same model; each name once |
 | `models[].digest` | string | yes | `sha256:` + 64 lower-case hex, or the 64 hex alone | the model's identity (Ollama manifest digest, as `/api/tags` shows it) |
 | `models[].vram_gb` | number | no | 0-4096 | memory the scheduler reserves for it (unless `GATEWAY_MODEL_VRAM_GB` sizes it) |
+| `models[].licence` | string | no | a registry licence id (25, `internal/licence`) or an SPDX expression of them | the model's declared licence; empty means `unknown` for the licence gate ([features/licence-routing.md](../features/licence-routing.md)) |
+| `models[].manifest[]` | list | no | at most 256 units of `{id, declared, source?, scope?, optional?}`; `scope` one of `model`, `adapter`, `dataset`, `index`, `merged-component`, `pool-member` | D31 runtime licence manifest: every unit must fit the request's licence set. `optional: true` (LIC-10, added 2026-12-05) lets the unit be left out instead, only with `GATEWAY_LICENCE_POOLS=true` and on nodes listing `licence_pool_v1`; leave it `false` (required, stricter) unless the model really runs without that unit |
 | `models[].auto_provision` | boolean | no (`false`) | | with `GATEWAY_MODEL_AUTO_PROVISION=true`, the Go gateway may ask an attached node to pull and load it. The other gateways accept the key and show it on the admin route, but have no attached nodes, so it does nothing there |
 
 The registry host of a name is its first path segment when that segment contains a dot

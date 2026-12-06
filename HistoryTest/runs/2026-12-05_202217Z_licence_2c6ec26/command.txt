@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 -I scripts/test_licence_mirror_sync_check.py && python3 -I scripts/licence_mirror_sync_check.py

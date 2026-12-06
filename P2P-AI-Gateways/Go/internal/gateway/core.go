@@ -1069,6 +1069,10 @@ type Node struct {
 	// ModelInfo marks an attached node whose capabilities list "model_info_v1": it answers the
 	// signed model_info command, so /api/show can give its model metadata (node_model_info.go).
 	ModelInfo bool
+	// LicencePools marks an attached node whose capabilities list "licence_pool_v1" (LIC-10): its NEXUS backend
+	// loads a composite model without the optional units the gateway names in `licence_pool.exclude`. Strict list
+	// of strings, anything else means false (CWE-20). Used only when GATEWAY_LICENCE_POOLS is on.
+	LicencePools bool
 	// ModelEngine is what an attached node says its inference goes to (capabilities model_engine, ADR-038 E1):
 	// "ollama" or "nexus-proxy"; empty for HTTP nodes and nodes that do not report it. NexusVersion is the NEXUS
 	// Engine version from the node's validated `nexus` record, or empty. Both are shown to operators only; routing

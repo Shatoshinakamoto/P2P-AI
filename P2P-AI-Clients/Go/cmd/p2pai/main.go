@@ -389,29 +389,37 @@ func licenceFlagMap(accepted, licAny, required, denyUse, unknown []string) map[s
 // (scripts/licence_mirror_sync_check.py, wired into the CI `scripts` job)
 // diffs this mirror against the Go registry and fails closed on drift.
 type licenceInfo struct {
-	Spdx   string
-	Flags  []string
-	Plain  string // one-sentence plain-language description
+	Spdx  string
+	Flags []string
+	Plain string // one-sentence plain-language description
 }
 
 var licenceInfoMirror = map[string]licenceInfo{
-	"apache-2.0":               {Spdx: "Apache-2.0", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use, modify, copy, redistribute freely; keep the notice. Commercial: yes."},
-	"mit":                      {Spdx: "MIT", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use, modify, copy, redistribute freely; keep the notice. Commercial: yes."},
-	"bsd-3-clause":             {Spdx: "BSD-3-Clause", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use, modify, copy, redistribute; keep notice, don't use names to endorse. Commercial: yes."},
-	"cc0-1.0":                  {Spdx: "CC0-1.0", Flags: []string{"permissive", "commercial-allowed"}, Plain: "Public domain waiver — no licence conditions at all. Commercial: yes."},
-	"cc-by-4.0":                {Spdx: "CC-BY-4.0", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use and share freely with attribution. Commercial: yes."},
-	"cc-by-sa-4.0":             {Spdx: "CC-BY-SA-4.0", Flags: []string{"commercial-allowed", "attribution", "share-alike"}, Plain: "Share with attribution; derivatives must use the same licence. Commercial: yes."},
-	"cc-by-nc-4.0":             {Spdx: "CC-BY-NC-4.0", Flags: []string{"non-commercial", "attribution"}, Plain: "Share with attribution; no commercial use. Commercial: no."},
-	"cc-by-nc-sa-4.0":          {Spdx: "CC-BY-NC-SA-4.0", Flags: []string{"non-commercial", "attribution", "share-alike"}, Plain: "Share with attribution, no commercial use, derivatives same licence. Commercial: no."},
-	"creativeml-openrail-m":    {Spdx: "LicenseRef-CreativeML-OpenRAIL-M", Flags: []string{"commercial-allowed", "use-restrictions", "rail"}, Plain: "Creative ML OpenRAIL-M: commercial use allowed but conduct/field-of-use restrictions apply; record acceptance."},
-	"openrail++":               {Spdx: "LicenseRef-OpenRAIL++", Flags: []string{"commercial-allowed", "use-restrictions", "rail"}, Plain: "OpenRAIL++: commercial use allowed with conduct/field-of-use restrictions; responsible-AI obligations."},
-	"llama3.2":                 {Spdx: "LicenseRef-Llama-3.2-Community", Flags: []string{"use-restrictions", "attribution"}, Plain: "Llama 3.2 Community Licence: use restrictions (including a fair-use and prohibited-use section); attribution required."},
-	"gemma":                    {Spdx: "LicenseRef-Gemma-Terms", Flags: []string{"use-restrictions", "attribution"}, Plain: "Gemma Terms of Use: weights-only model licence with use restrictions; attribution required."},
+	"apache-2.0":                        {Spdx: "Apache-2.0", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use, modify, copy, redistribute freely; keep the notice. Commercial: yes."},
+	"mit":                               {Spdx: "MIT", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use, modify, copy, redistribute freely; keep the notice. Commercial: yes."},
+	"bsd-3-clause":                      {Spdx: "BSD-3-Clause", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use, modify, copy, redistribute; keep notice, don't use names to endorse. Commercial: yes."},
+	"cc0-1.0":                           {Spdx: "CC0-1.0", Flags: []string{"permissive", "commercial-allowed"}, Plain: "Public domain waiver — no licence conditions at all. Commercial: yes."},
+	"cc-by-4.0":                         {Spdx: "CC-BY-4.0", Flags: []string{"permissive", "commercial-allowed", "attribution"}, Plain: "Use and share freely with attribution. Commercial: yes."},
+	"cc-by-sa-4.0":                      {Spdx: "CC-BY-SA-4.0", Flags: []string{"commercial-allowed", "attribution", "share-alike"}, Plain: "Share with attribution; derivatives must use the same licence. Commercial: yes."},
+	"cc-by-nc-4.0":                      {Spdx: "CC-BY-NC-4.0", Flags: []string{"non-commercial", "attribution"}, Plain: "Share with attribution; no commercial use. Commercial: no."},
+	"cc-by-nc-sa-4.0":                   {Spdx: "CC-BY-NC-SA-4.0", Flags: []string{"non-commercial", "attribution", "share-alike"}, Plain: "Share with attribution, no commercial use, derivatives same licence. Commercial: no."},
+	"creativeml-openrail-m":             {Spdx: "LicenseRef-CreativeML-OpenRAIL-M", Flags: []string{"commercial-allowed", "use-restrictions", "rail"}, Plain: "Creative ML OpenRAIL-M: commercial use allowed but conduct/field-of-use restrictions apply; record acceptance."},
+	"openrail++":                        {Spdx: "LicenseRef-OpenRAIL++", Flags: []string{"commercial-allowed", "use-restrictions", "rail"}, Plain: "OpenRAIL++: commercial use allowed with conduct/field-of-use restrictions; responsible-AI obligations."},
+	"llama3.2":                          {Spdx: "LicenseRef-Llama-3.2-Community", Flags: []string{"use-restrictions", "attribution"}, Plain: "Llama 3.2 Community Licence: use restrictions (including a fair-use and prohibited-use section); attribution required."},
+	"gemma":                             {Spdx: "LicenseRef-Gemma-Terms", Flags: []string{"use-restrictions", "attribution"}, Plain: "Gemma Terms of Use: weights-only model licence with use restrictions; attribution required."},
 	"flux-1-dev-non-commercial-license": {Spdx: "LicenseRef-FLUX.1-dev-NC", Flags: []string{"non-commercial", "use-restrictions"}, Plain: "FLUX.1-dev Non-Commercial Licence: no commercial use; use restrictions apply."},
-	"agpl-3.0":                 {Spdx: "AGPL-3.0-or-later", Flags: []string{"copyleft", "share-alike", "attribution"}, Plain: "AGPL v3: strong copyleft; network use (SaaS) counts as distribution. Share-alike obligations."},
-	"gpl-3.0":                  {Spdx: "GPL-3.0-or-later", Flags: []string{"copyleft", "share-alike", "attribution"}, Plain: "GPL v3: strong copyleft; derivatives must be GPL. Share-alike obligations."},
-	"lgpl-3.0":                 {Spdx: "LGPL-3.0-or-later", Flags: []string{"copyleft", "attribution"}, Plain: "LGPL v3: weak copyleft for libraries; can be linked by permissive code."},
-	"unknown":                  {Spdx: "NOASSERTION", Flags: []string{"unknown"}, Plain: "Licence could not be identified. The gateway will not route to this model unless the project explicitly allows unknown."},
+	"agpl-3.0":                          {Spdx: "AGPL-3.0-or-later", Flags: []string{"copyleft", "share-alike", "attribution"}, Plain: "AGPL v3: strong copyleft; network use (SaaS) counts as distribution. Share-alike obligations."},
+	"gpl-3.0":                           {Spdx: "GPL-3.0-or-later", Flags: []string{"copyleft", "share-alike", "attribution"}, Plain: "GPL v3: strong copyleft; derivatives must be GPL. Share-alike obligations."},
+	"lgpl-3.0":                          {Spdx: "LGPL-3.0-or-later", Flags: []string{"copyleft", "attribution"}, Plain: "LGPL v3: weak copyleft for libraries; can be linked by permissive code."},
+	"llama3.1":                          {Spdx: "LicenseRef-Llama-3.1-Community", Flags: []string{"use-restrictions", "attribution"}, Plain: "Meta Llama 3.1 Community Licence: use allowed with attribution and an acceptable-use policy; over 700M monthly users needs Meta's permission. Commercial: conditional per terms."},
+	"llama3.3":                          {Spdx: "LicenseRef-Llama-3.3-Community", Flags: []string{"use-restrictions", "attribution"}, Plain: "Meta Llama 3.3 Community Licence: use allowed with attribution and an acceptable-use policy; over 700M monthly users needs Meta's permission. Commercial: conditional per terms."},
+	"llama4":                            {Spdx: "LicenseRef-Llama-4-Community", Flags: []string{"use-restrictions", "attribution"}, Plain: "Meta Llama 4 Community Licence: use allowed with attribution and an acceptable-use policy; over 700M monthly users needs Meta's permission. Commercial: conditional per terms."},
+	"qwen":                              {Spdx: "LicenseRef-Qwen-License", Flags: []string{"use-restrictions", "attribution"}, Plain: "Qwen Licence Agreement (Alibaba Cloud): use allowed with \"Built with Qwen\" attribution; over 100M monthly users needs a licence. Commercial: conditional per terms."},
+	"qwen-research":                     {Spdx: "LicenseRef-Qwen-Research-License", Flags: []string{"non-commercial", "use-restrictions", "attribution"}, Plain: "Qwen Research Licence: research and evaluation only. Commercial: no."},
+	"stabilityai-ai-community":          {Spdx: "LicenseRef-Stability-AI-Community", Flags: []string{"use-restrictions", "attribution"}, Plain: "Stability AI Community Licence: free for research, non-commercial and commercial use under US$1M yearly revenue (registration needed); acceptable-use policy. Commercial: conditional per terms."},
+	"deepseek":                          {Spdx: "LicenseRef-DeepSeek-License", Flags: []string{"commercial-allowed", "use-restrictions", "rail", "attribution"}, Plain: "DeepSeek Licence Agreement: OpenRAIL-style; commercial use allowed, use restrictions must be passed on. Commercial: yes (with use restrictions)."},
+	"mrl":                               {Spdx: "LicenseRef-Mistral-Research-License", Flags: []string{"non-commercial", "use-restrictions"}, Plain: "Mistral AI Research Licence: personal, scientific or academic research only. Commercial: no."},
+	"unknown":                           {Spdx: "NOASSERTION", Flags: []string{"unknown"}, Plain: "Licence could not be identified. The gateway will not route to this model unless the project explicitly allows unknown."},
 }
 
 // explainLicences prints a one-line plain-language description for each id in accepted and

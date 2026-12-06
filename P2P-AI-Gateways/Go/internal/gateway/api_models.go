@@ -411,6 +411,8 @@ func (g *Gateway) show(w http.ResponseWriter, ctx context.Context, k *APIKey, b 
 	} else if meta := g.attachedModelInfo(ctx, k, c.ID); meta != nil {
 		// SECURITY: contributor metadata is already reduced to an allow-list (sanitizeModelInfo,
 		// CWE-20/CWE-116); no template, parameters or modelfile come from a contributor node.
+		// LIC-7: a `licence_advisory` here is the node's own report, shown with routes:false; routing
+		// uses the catalogue licence only.
 		for f, v := range meta {
 			out[f] = v
 		}

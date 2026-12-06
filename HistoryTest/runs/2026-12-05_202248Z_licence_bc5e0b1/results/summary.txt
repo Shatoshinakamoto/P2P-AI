@@ -1,0 +1,11 @@
+id: 2026-12-05_202248Z_licence_bc5e0b1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 137.7
+commit: bc5e0b14ff820205f772b3d344592212e004b939
+machine: cloud

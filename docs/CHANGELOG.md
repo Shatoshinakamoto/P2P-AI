@@ -1,3 +1,17 @@
+## 2026-12-05 - Licence advisory, gateway licence pools, 8 more licences (LIC-7, LIC-10, LIC-11)
+
+### Added
+- **LIC-11:** `llama3.1`, `llama3.3`, `llama4`, `qwen`, `qwen-research`, `stabilityai-ai-community`, `deepseek`, `mrl`
+  in the gateway registry, CLI/desktop/web mirrors and all licence-text fingerprint tables (25 ids).
+- **LIC-7:** nodes pass a NEXUS backend's licence report as `licence_hint`; the gateway's `/api/show` shows it as
+  `licence_advisory` with `routes: false`.
+- **LIC-10:** catalogue manifest units can be `optional`; `GATEWAY_LICENCE_POOLS` (default `false`) leaves
+  optional units that do not fit out, only on nodes listing `licence_pool_v1`, and sends `licence_pool.exclude`
+  to the node. Nodes refuse such jobs until their backend chain can honour them (LIC-10b).
+
+### Changed
+- `scripts/licence_mirror_sync_check.py` reads ids from the CLI mirror instead of a fixed list; expects 25 ids.
+
 ## 2026-12-05 - Brainstorm passes 6 to 10 merged from PR 658, without the private mirror
 
 ### Added

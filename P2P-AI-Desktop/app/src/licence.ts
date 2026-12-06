@@ -31,7 +31,7 @@ export interface LicenceInfo {
   sentinel?: boolean;
 }
 
-/** The 17 registry licences + the "unknown" sentinel, in stable display order.
+/** The 25 registry licences + the "unknown" sentinel, in stable display order.
  *  SECURITY: keep ids/flags identical to internal/licence/licence.go (SSDF PW.5). */
 export const LICENCES: readonly LicenceInfo[] = [
   // SECURITY: ids/spdx/flags are a verbatim mirror of internal/licence/licence.go (SSDF PW.5).
@@ -52,6 +52,14 @@ export const LICENCES: readonly LicenceInfo[] = [
   { id: "agpl-3.0", spdx: "AGPL-3.0-or-later", flags: ["copyleft", "share-alike", "attribution"], plain: "Copyleft: network use counts as distribution; share source under AGPL. Commercial: yes (copyleft obligations)." },
   { id: "gpl-3.0", spdx: "GPL-3.0-or-later", flags: ["copyleft", "share-alike", "attribution"], plain: "Copyleft: share source of derivatives under GPL. Commercial: yes (copyleft obligations)." },
   { id: "lgpl-3.0", spdx: "LGPL-3.0-or-later", flags: ["copyleft", "attribution"], plain: "Weaker copyleft: linking allowed; modified library stays LGPL. Commercial: yes (copyleft obligations)." },
+  { id: "llama3.1", spdx: "LicenseRef-Llama-3.1-Community", flags: ["use-restrictions", "attribution"], plain: "Meta Llama 3.1 Community Licence: use allowed with attribution and an acceptable-use policy; over 700M monthly users needs Meta's permission. Commercial: conditional per terms." },
+  { id: "llama3.3", spdx: "LicenseRef-Llama-3.3-Community", flags: ["use-restrictions", "attribution"], plain: "Meta Llama 3.3 Community Licence: use allowed with attribution and an acceptable-use policy; over 700M monthly users needs Meta's permission. Commercial: conditional per terms." },
+  { id: "llama4", spdx: "LicenseRef-Llama-4-Community", flags: ["use-restrictions", "attribution"], plain: "Meta Llama 4 Community Licence: use allowed with attribution and an acceptable-use policy; over 700M monthly users needs Meta's permission. Commercial: conditional per terms." },
+  { id: "qwen", spdx: "LicenseRef-Qwen-License", flags: ["use-restrictions", "attribution"], plain: "Qwen Licence Agreement (Alibaba Cloud): use allowed with \"Built with Qwen\" attribution; over 100M monthly users needs a licence. Commercial: conditional per terms." },
+  { id: "qwen-research", spdx: "LicenseRef-Qwen-Research-License", flags: ["non-commercial", "use-restrictions", "attribution"], plain: "Qwen Research Licence: research and evaluation only. Commercial: no." },
+  { id: "stabilityai-ai-community", spdx: "LicenseRef-Stability-AI-Community", flags: ["use-restrictions", "attribution"], plain: "Stability AI Community Licence: free for research, non-commercial and commercial use under US$1M yearly revenue (registration needed); acceptable-use policy. Commercial: conditional per terms." },
+  { id: "deepseek", spdx: "LicenseRef-DeepSeek-License", flags: ["commercial-allowed", "use-restrictions", "rail", "attribution"], plain: "DeepSeek Licence Agreement: OpenRAIL-style; commercial use allowed, use restrictions must be passed on. Commercial: yes (with use restrictions)." },
+  { id: "mrl", spdx: "LicenseRef-Mistral-Research-License", flags: ["non-commercial", "use-restrictions"], plain: "Mistral AI Research Licence: personal, scientific or academic research only. Commercial: no." },
   { id: "unknown", spdx: "NOASSERTION", flags: ["unknown"], plain: "Licence could not be identified. The gateway will not route to this model unless the project explicitly allows unknown.", sentinel: true },
 ] as const;
 

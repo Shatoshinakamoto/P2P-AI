@@ -31,7 +31,7 @@ import (
 	"strings"
 )
 
-// Licence IDs: the 17 ids of the registry. A request or a descriptor must name one of these,
+// Licence IDs: the 25 ids of the registry (17 + 8 added by LIC-11). A request or a descriptor must name one of these,
 // or `unknown`.
 const (
 	LicenceApache2             = "apache-2.0"
@@ -50,6 +50,14 @@ const (
 	LicenceAGPL3               = "agpl-3.0"
 	LicenceGPL3                = "gpl-3.0"
 	LicenceLGPL3               = "lgpl-3.0"
+	LicenceLlama31             = "llama3.1"                 // LIC-11 (2026-12-05)
+	LicenceLlama33             = "llama3.3"                 // LIC-11 (2026-12-05)
+	LicenceLlama4              = "llama4"                   // LIC-11 (2026-12-05)
+	LicenceQwen                = "qwen"                     // LIC-11 (2026-12-05)
+	LicenceQwenResearch        = "qwen-research"            // LIC-11 (2026-12-05)
+	LicenceStabilityCommunity  = "stabilityai-ai-community" // LIC-11 (2026-12-05)
+	LicenceDeepSeek            = "deepseek"                 // LIC-11 (2026-12-05)
+	LicenceMistralResearch     = "mrl"                      // LIC-11 (2026-12-05)
 	LicenceUnknown             = "unknown"
 )
 
@@ -72,6 +80,14 @@ var spdxOf = map[string]string{
 	LicenceAGPL3:               "AGPL-3.0-or-later",
 	LicenceGPL3:                "GPL-3.0-or-later",
 	LicenceLGPL3:               "LGPL-3.0-or-later",
+	LicenceLlama31:             "LicenseRef-Llama-3.1-Community",
+	LicenceLlama33:             "LicenseRef-Llama-3.3-Community",
+	LicenceLlama4:              "LicenseRef-Llama-4-Community",
+	LicenceQwen:                "LicenseRef-Qwen-License",
+	LicenceQwenResearch:        "LicenseRef-Qwen-Research-License",
+	LicenceStabilityCommunity:  "LicenseRef-Stability-AI-Community",
+	LicenceDeepSeek:            "LicenseRef-DeepSeek-License",
+	LicenceMistralResearch:     "LicenseRef-Mistral-Research-License",
 	LicenceUnknown:             "NOASSERTION",
 }
 
@@ -119,6 +135,17 @@ var registry = map[string]entry{
 	LicenceAGPL3:               {spdxOf[LicenceAGPL3], []string{FlagCopyleft, FlagShareAlike, FlagAttribution}, ""},
 	LicenceGPL3:                {spdxOf[LicenceGPL3], []string{FlagCopyleft, FlagShareAlike, FlagAttribution}, ""},
 	LicenceLGPL3:               {spdxOf[LicenceLGPL3], []string{FlagCopyleft, FlagAttribution}, ""},
+	// LIC-11 (2026-12-05): model licences seen on Hugging Face cards (`license:` tag or
+	// `license: other` + `license_name:`). Flags follow the published texts; a licence with a
+	// user-count or revenue threshold is NOT commercial-allowed here (same rule as llama3.2).
+	LicenceLlama31:            {spdxOf[LicenceLlama31], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
+	LicenceLlama33:            {spdxOf[LicenceLlama33], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
+	LicenceLlama4:             {spdxOf[LicenceLlama4], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
+	LicenceQwen:               {spdxOf[LicenceQwen], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
+	LicenceQwenResearch:       {spdxOf[LicenceQwenResearch], []string{FlagNonCommercial, FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
+	LicenceStabilityCommunity: {spdxOf[LicenceStabilityCommunity], []string{FlagUseRestrictions, FlagAttribution}, "model licence, weights only"},
+	LicenceDeepSeek:           {spdxOf[LicenceDeepSeek], []string{FlagCommercialOK, FlagUseRestrictions, FlagRail, FlagAttribution}, "model licence, weights only"},
+	LicenceMistralResearch:    {spdxOf[LicenceMistralResearch], []string{FlagNonCommercial, FlagUseRestrictions}, "model licence, weights only"},
 	// `unknown` is a first-class entry: the resolution of a missing, unrecognised or unusable
 	// licence. It carries only `unknown`, so it can never satisfy a named requirement.
 	LicenceUnknown: {spdxOf[LicenceUnknown], []string{FlagUnknown}, "not identified; ask, never guess"},
@@ -648,6 +675,9 @@ type Decision struct {
 	// ChosenBranch records which branch of an OR the person's accepted set satisfies, when the
 	// expression had one. It is what makes "OR" auditable rather than guessed.
 	ChosenBranch string `json:"chosen_branch,omitempty"`
+	// ExcludedUnits (LIC-10) lists the optional runtime manifest units left out so the rest of the
+	// model fits the licence requirement (a "routed_partial" pool). Empty for a full route.
+	ExcludedUnits []string `json:"excluded_units,omitempty"`
 }
 
 // Evaluate decides whether model may serve the project, given the project's requirement and the
@@ -961,6 +991,18 @@ func EvaluateLane(model string, candidates []Candidate, req Requirement, acc Acc
 // SECURITY: never fall back to a lower tier or drop a manifest unit when the base
 // model routes; fail closed with the strongest reason (CWE-269 / NIST AC-6).
 func EvaluateLaneOne(model, declared, source string, manifest []ManifestUnit, req Requirement, acc Accepted) (Decision, bool) {
+	return EvaluateLaneOnePool(model, declared, source, manifest, req, acc, false)
+}
+
+// EvaluateLaneOnePool is EvaluateLaneOne with LIC-10 licence pools: when allowPartial is true, an
+// OPTIONAL manifest unit that is not acceptable is left out (listed in Decision.ExcludedUnits) and the
+// model still routes; a REQUIRED unit that is not acceptable still refuses the whole model. With
+// allowPartial false it is exactly EvaluateLaneOne (every unit required).
+//
+// SECURITY: the caller may only pass allowPartial=true for a node that has promised to load without
+// the excluded units (the licence_pool_v1 feature) and must send the list to it; otherwise the
+// excluded unit could still be loaded (CWE-863, NIST AC-3).
+func EvaluateLaneOnePool(model, declared, source string, manifest []ManifestUnit, req Requirement, acc Accepted, allowPartial bool) (Decision, bool) {
 	d := Evaluate(model, declared, req, acc)
 	d.Source = source
 	if d.Outcome != Routed {
@@ -969,8 +1011,41 @@ func EvaluateLaneOne(model, declared, source string, manifest []ManifestUnit, re
 	if len(manifest) == 0 {
 		return d, false
 	}
-	if md, denied := evaluateManifest(model, manifest, req, acc); denied {
+	if !allowPartial {
+		if md, denied := evaluateManifest(model, manifest, req, acc); denied {
+			return md, true
+		}
+		return d, false
+	}
+	// LIC-10: required units first (any refusal refuses the model), then optional units are
+	// excluded one by one. The order of the manifest is kept in the excluded list.
+	var required, optional []ManifestUnit
+	for _, u := range manifest {
+		if u.Optional {
+			optional = append(optional, u)
+		} else {
+			required = append(required, u)
+		}
+	}
+	if len(manifest) > maxLicenceEntries {
+		// SECURITY (CWE-770): same bound as the strict path, fail closed.
+		md, _ := evaluateManifest(model, manifest, req, acc)
 		return md, true
+	}
+	if md, denied := evaluateManifest(model, required, req, acc); denied {
+		return md, true
+	}
+	for i, u := range optional {
+		if _, denied := evaluateManifest(model, []ManifestUnit{u}, req, acc); denied {
+			id := strings.TrimSpace(u.ID)
+			if id == "" {
+				id = fmt.Sprintf("optional-unit-%d", i)
+			}
+			d.ExcludedUnits = append(d.ExcludedUnits, id)
+		}
+	}
+	if len(d.ExcludedUnits) > 0 {
+		d.Reason = fmt.Sprintf("licence ok with %d optional unit(s) left out (licence pool)", len(d.ExcludedUnits))
 	}
 	return d, false
 }
@@ -1078,6 +1153,10 @@ type ManifestUnit struct {
 	Source string `json:"source,omitempty"`
 	// Scope is the unit kind: model, adapter, dataset, index, merged-component, pool-member.
 	Scope string `json:"scope,omitempty"`
+	// Optional marks a unit the model can run without (an NC expert, a RAIL adapter). LIC-10: when the
+	// gateway's licence pools are on and the node can exclude units, an optional unit that does not fit
+	// is left out (routed_partial) instead of refusing the model. Default false: required (stricter).
+	Optional bool `json:"optional,omitempty"`
 }
 
 // LicenceIdsOf returns the ids a declaration resolves to (one, or every id of an OR), or nil.

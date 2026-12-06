@@ -314,6 +314,7 @@ var configSchema = []configSetting{
 	{"CLUSTERS", "routing", "string", "edge:0,mid:16,apex:64", nil, nil, nil, "Tiers name:min_vram_gb, strictly ascending."},
 	{"APEX_MIN_VRAM_GB", "routing", "number", "", fp(0), fp(4096), nil, "Overrides the last tier's minimum VRAM."},
 	{"ROUTING_MODE", "routing", "enum", "climb", nil, nil, []string{"climb", "tiered"}, "climb = lower tiers add notes; tiered = one tier."},
+	{"LICENCE_POOLS", "routing", "bool", "false", nil, nil, nil, "LIC-10: leave a model's optional licence-manifest units out instead of refusing it, only on nodes listing licence_pool_v1."},
 	{"DISTRIBUTED_MODELS", "routing", "list", "", nil, nil, nil, "Comma-separated models served by the distributed cluster."},
 	{"LOCAL_VRAM_GB", "routing", "number", "24", fp(0), fp(4096), nil, "VRAM credited to the local Ollama node."},
 	{"OLLAMA_URL", "routing", "string", "", nil, nil, nil, "Local Ollama fallback URL. Forbidden with P2P_ONLY."},

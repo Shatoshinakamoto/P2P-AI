@@ -39,6 +39,7 @@ package gateway
 
 import (
 	"context"
+	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence"
 	"math"
 	"regexp"
 	"sync"
@@ -48,6 +49,8 @@ import (
 const (
 	// modelInfoFeature is the capabilities `features` entry of a node that answers `model_info`.
 	modelInfoFeature = "model_info_v1"
+	// licencePoolFeature (LIC-10) is listed by a node whose NEXUS backend honours licence_pool.exclude.
+	licencePoolFeature = "licence_pool_v1"
 	// modelInfoTTL is how long a digest's metadata is reused.
 	modelInfoTTL = 10 * time.Minute
 	// modelInfoCacheMax bounds the cache (CWE-770); when full, expired entries go first, then all.
@@ -251,15 +254,68 @@ func sanitizeModelInfo(v any) Map {
 			}
 		}
 	}
-	if len(details) == 0 && len(info) == 0 && len(caps) == 0 {
+	advisory := sanitizeLicenceHint(in["licence_hint"])
+	if len(details) == 0 && len(info) == 0 && len(caps) == 0 && advisory == nil {
 		return nil
 	}
 	out := Map{"details": details, "model_info": info}
 	if len(caps) > 0 {
 		out["capabilities"] = caps
 	}
+	if advisory != nil {
+		out["licence_advisory"] = advisory
+	}
 	return out
 }
+
+// sanitizeLicenceHint turns a node's `licence_hint` (LIC-7: the licence a NEXUS backend detected for the model) into
+// an advisory record: {id, source?, conflict?, components[]{component, licence}, routes:false}. Every id must be a
+// registry id (internal/licence) or `unknown` (the top-level id may also be `composite`); a record with any other id
+// is dropped whole rather than partly shown. It is NEVER used for routing: the catalogue's licence stays the
+// authority (page 12 §3.5), because a contributor node can report anything. SECURITY: CWE-20, CWE-116, CWE-345.
+func sanitizeLicenceHint(v any) Map {
+	in, isMap := v.(Map)
+	if !isMap {
+		return nil
+	}
+	id, isStr := in["id"].(string)
+	if !isStr || !(licence.IsKnownId(id) || id == "composite") {
+		return nil
+	}
+	out := Map{"id": id, "routes": false, "reported_by": "contributor node"}
+	if src, isStr := in["source"].(string); isStr && licenceHintSources[src] {
+		out["source"] = src
+	}
+	if c, isBool := in["conflict"].(bool); isBool && c {
+		out["conflict"] = true
+	}
+	if list, isList := in["components"].([]any); isList {
+		if len(list) > modelInfoMaxEntries {
+			return nil
+		}
+		comps := []Map{}
+		for _, x := range list {
+			c, isMap := x.(Map)
+			if !isMap {
+				return nil
+			}
+			cid, ok1 := c["component"].(string)
+			lic, ok2 := c["licence"].(string)
+			if !ok1 || !ok2 || !miFamilyRe.MatchString(cid) || !licence.IsKnownId(lic) {
+				return nil
+			}
+			comps = append(comps, Map{"component": cid, "licence": lic})
+		}
+		if len(comps) > 0 {
+			out["components"] = comps
+		}
+	}
+	return out
+}
+
+// licenceHintSources are the evidence classes a NEXUS backend names (nexus-engine licence_detect.rs).
+var licenceHintSources = map[string]bool{"nxm_component": true, "weight_header": true, "model_card": true,
+	"ollama_layer": true, "licence_file": true, "package_manifest": true}
 
 // copyIf copies d[key] into dst when it is a string matching re.
 func copyIf(dst, d Map, key string, re *regexp.Regexp) {

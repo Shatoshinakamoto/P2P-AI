@@ -30,7 +30,7 @@ func TestIdentifyLicenceText(t *testing.T) {
 		"Attribution-NonCommercial-ShareAlike 4.0 International":                     "cc-by-nc-sa-4.0",
 		"GNU General Public License version 2":                                       "",
 		testMIT + "\n" + testApache:                                                  "",
-		"all rights reserved":                                                         "",
+		"all rights reserved":                                                        "",
 	}
 	for in, want := range cases {
 		if got := identifyLicenceText(in); got != want {

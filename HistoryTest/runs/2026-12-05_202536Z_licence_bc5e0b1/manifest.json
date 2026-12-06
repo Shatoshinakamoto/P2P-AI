@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "865c95229c5f474246ddaaafb55a920a3fb625fe7e247cba30d8a4fb4dc71f48",
+   "size": 1393
+  },
+  "command.txt": {
+   "sha256": "8875014d96e5d5cee5ea38313e1b6024b3a11498e3c06cc6f425c862adc48cde",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "3f8687c0fbc6abf1762320326cace11b102602057ed009240b112537cf4c3ab8",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "4212561b23d212ef03ddbffceff3fc303c54d1a0e92d41568b6cf5e864585921",
+   "size": 6561
+  },
+  "results/summary.txt": {
+   "sha256": "6343af0721bb8ee9fac757a6b689eb2fad2c3cd51da17b409d2f7a603a3209d9",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "72db7d5cbda73271b626f16e9be0ad16d16688a5d3173401ef898e87727f97b7",
+  "run_id": "2026-12-05_202533Z_licence_bc5e0b1"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bc5e0b14ff820205f772b3d344592212e004b939",
+  "count_unit": "packages",
+  "date_utc": "2026-12-05T20:25:36Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202536Z_licence_bc5e0b1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 32,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop node tests + tsc after LIC-11",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

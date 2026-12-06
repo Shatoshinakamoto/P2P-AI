@@ -1141,6 +1141,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	n.JobLimit, n.RatePerMin = jobLimitsOf(caps["limits"])
 	n.Embeds = nodeFeature(caps["features"], embedFeature)
 	n.ModelInfo = nodeFeature(caps["features"], modelInfoFeature)
+	n.LicencePools = nodeFeature(caps["features"], licencePoolFeature) // LIC-10 (licence thread)
 	n.ModelEngine, n.NexusVersion = modelEngineOf(caps)
 	// NX-1 engine lanes and the ADR-037 role: bounded node claims used only to order/narrow eligible nodes and to
 	// pick the automatic-cluster pool (engine_lanes.go; NIST AC-6: they grant nothing).
@@ -1366,7 +1367,8 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 		run["gateway_request_id"] = id
 	}
 	// "format" (NODE-SPEC section 4) is set only by the gateway itself; nodes that do not know it ignore it.
-	for _, k := range []string{"tools", "files", "format"} {
+	// "licence_pool" (LIC-10) is set only by the gateway (Canon.nodeBody), and only for licence_pool_v1 nodes.
+	for _, k := range []string{"tools", "files", "format", "licence_pool"} {
 		if v, ok := body[k]; ok && v != nil {
 			run[k] = v
 		}

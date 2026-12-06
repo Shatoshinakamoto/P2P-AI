@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f09a1fd03c91906e8cc0fb983e8650da9ab6b2c3da29efa8980f77c16f0c99e9",
+   "size": 1399
+  },
+  "command.txt": {
+   "sha256": "0fc5b9bfb5b9593f78f567f419e5f060d466db3d015d4fbc45fa6e06f592ada7",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "28289cf06a332e3f67c1c1a981dbfe5b0c84bb5a9dc560c3007c888265ee3a63",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "21c6066a31370fb4c06501ae2697ecd65be86450a5c1b443d7debd80bc0710c7",
+   "size": 132
+  },
+  "results/summary.txt": {
+   "sha256": "5d715ae9a1922d748a75d1849e99903499bab8db4a11c5fb15c443437a75902c",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "47de0f6b622416baac18699bc90f3f8eabe52275b237b2a8f55ccdd85fb3b81d",
+  "run_id": "2026-12-05_202123Z_licence_2c6ec26"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2c6ec269f35ff3ee6a3dcfac978d2db7c42df77d",
+  "count_unit": "packages",
+  "date_utc": "2026-12-05T20:22:15Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-05_202215Z_licence_2c6ec26",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CLI tests after LIC-11 mirror",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
