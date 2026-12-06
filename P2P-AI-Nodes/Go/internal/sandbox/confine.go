@@ -90,11 +90,11 @@ func (r *Runner) clearShm() {
 	}
 }
 
-// Confinement names the job confinement for the info record: "landlock" (Linux), "job_object" (Windows) or
-// "none".
+// Confinement names the job confinement for the info record: "landlock" (Linux), "job_object" (Windows),
+// the helper backend ("codex-elevated", "windows-mxc", "linux-native") or "none".
 func (r *Runner) Confinement() string {
 	if r.ConfineExe != "" && r.CodexHelper != "" {
-		return BackendCodexElevated
+		return HelperBackend(r.CodexHelper)
 	}
 	if r.ConfineExe != "" && r.NativeBox != "" {
 		return BackendLinuxNative

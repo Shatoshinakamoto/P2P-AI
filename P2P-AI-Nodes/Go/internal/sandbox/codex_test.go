@@ -103,3 +103,15 @@ func TestHelperBackendByFileName(t *testing.T) {
 		t.Fatalf("request %s, %v", raw, err)
 	}
 }
+
+// TestConfinementNamesTheHelperBackend: the info record names the backend that really confines jobs.
+func TestConfinementNamesTheHelperBackend(t *testing.T) {
+	r := &Runner{ConfineExe: "x", CodexHelper: `C:\b\p2p-nativebox.exe`}
+	if got := r.Confinement(); got != BackendWindowsMXC {
+		t.Fatalf("got %q", got)
+	}
+	r.CodexHelper = `C:\b\p2p-winbox-codex.exe`
+	if got := r.Confinement(); got != BackendCodexElevated {
+		t.Fatalf("got %q", got)
+	}
+}
