@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "40afeff8771ebee35c6b387ff60159b05269b52364591fb20b88c16a58f00046",
+   "size": 1794
+  },
+  "command.txt": {
+   "sha256": "b30286e79512c245bb80a633129e9e4e6829d466c32246500f2eaa358358f026",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "133f49649541317cf4a5e0a5e04a43cd376171b502033e186195009a7b8757e6",
+   "size": 126
+  },
+  "logs/desk-smoke.log": {
+   "sha256": "c0e9cc2100d13dd52485f66b53f2829c30bf23c08db3b50297c6d5c99b6c37c4",
+   "size": 3363
+  },
+  "logs/desk-smoke0.log": {
+   "sha256": "f233d2ee37fdcaf816dbef99ec1241618fd9f328bd5197d633ae946bc4291b0b",
+   "size": 3396
+  },
+  "results/summary.txt": {
+   "sha256": "a062607264d30562b215ccfbff53546b2c7d33d8bc1867060775997e4776bc29",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9974c444abf213e581596ec897493099ffc53565389158976578296f95e759c2",
+  "run_id": "2026-12-06_204508Z_licence_749f675"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T20:45:24Z",
+  "commit": "749f6752ffaf3f4ec6c938b97e0623345c1b77a7",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:45:24Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_204524Z_desktop_749f675",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "licence routing thread (desktop licence store)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop ui-smoke: fails at its first test, same with and without the licence-store change",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

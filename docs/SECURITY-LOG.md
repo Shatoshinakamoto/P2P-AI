@@ -1,3 +1,16 @@
+## 2026-12-06 — Desktop per-project licence store re-validates every record (licence routing)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-770
+- **Severity:** not applicable
+- **Affected:** `P2P-AI-Desktop/app/src/licenceProfiles.ts` (new), `components/LicencePanel.tsx`
+- **What changed:** the per-project licence store moved into a tested module; the detected project licence is kept
+  with file-name evidence only; records are written only after the selected project loaded and something changed.
+- **Why it is secure now:** stored values are untrusted on read and pass the registry allow-list (CWE-20); planted
+  markup is never rendered as HTML and evidence is bounded and stripped of control characters (CWE-116); no paths or
+  secrets are stored (CWE-200); list and record sizes are bounded (CWE-770). The gateway remains the enforcer.
+- **Verification:** `HistoryTest/runs/2026-12-06_204505Z_licence_749f675` (38/38 + build) and
+  `2026-12-06_204508Z_licence_749f675` (headless Chromium 13/13, incl. a planted hostile record), pass.
+
 ## 2026-12-06 — Node licence reports may route only from operator-listed nodes, bound to the pinned digest (LIC-7b)
 - **Type:** hardening (new opt-in trust path, default off)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400, CWE-494, CWE-770, CWE-863

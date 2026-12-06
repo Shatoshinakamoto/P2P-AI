@@ -1,3 +1,17 @@
+## 2026-12-06 - Desktop remembers each project's licence choices and detected licence
+
+### Added
+- `P2P-AI-Desktop/app/src/licenceProfiles.ts`: validated per-project licence records (accepted set, flags, uses,
+  unknown policies, last detected project licence) and the saved-project list; tests
+  `tests/licence-profiles.test.ts` (in `npm test`).
+- Licence panel shows a project's last detected licence and lists saved projects.
+
+### Fixed
+- Switching the profile name could write the previous project's choices under the new name before the new record
+  loaded, and typing a name saved a record for every partial name. Saving now waits for the load and for a change.
+- Docs: `docs/features/licence-routing.md` §9.1, §9.2b. Evidence: `HistoryTest/runs/2026-12-06_204505Z_licence_749f675`,
+  `2026-12-06_204508Z_licence_749f675`; unrelated pre-existing ui-smoke failure `2026-12-06_204524Z_desktop_749f675`.
+
 ## 2026-12-06 - Licence attestations from the operator's own nodes (LIC-7b)
 
 ### Added

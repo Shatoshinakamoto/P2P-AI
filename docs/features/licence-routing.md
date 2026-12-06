@@ -284,7 +284,7 @@ models so routing can target **licence pools**. The shared plan (`LIC-1`..`LIC-1
 | Surface | How | Files |
 |---|---|---|
 | CLI | `p2pai chat --licence-from-project DIR`: reads the project's licence and, when no `--licence`/`--licence-any` was given, sends the suggested accepted set; an unknown or conflicting project licence stops with exit 2 ("choose with --licence") | `P2P-AI-Clients/Go/cmd/p2pai/project_licence.go` |
-| Desktop | Licence panel → "Detect from your project": pick LICENSE / package.json / Cargo.toml / pyproject.toml; result, evidence and a **Use suggestion** button | `P2P-AI-Desktop/app/src/licenceDetect.ts`, `components/LicencePanel.tsx` |
+| Desktop | Licence panel → "Detect from your project": pick LICENSE / package.json / Cargo.toml / pyproject.toml; result, evidence and a **Use suggestion** button. Since 2026-12-06 each project (profile name) keeps its accepted set **and** its last detected licence; saved projects are listed in the name field | `P2P-AI-Desktop/app/src/licenceDetect.ts`, `licenceProfiles.ts`, `components/LicencePanel.tsx` |
 | Web | Same control in the web licence panel | `P2P-AI-Web/TypeScript/src/lib/licence-detect.ts`, `components/licence-panel.tsx` |
 
 **Evidence:** `package.json` `license` (string or `{type}`), `Cargo.toml` / `pyproject.toml` `license`
@@ -327,6 +327,24 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
 - **Fixed on the way:** `PATCH /api/projects/:id` used `projectSchema.partial()`, and zod 4 still fills `.default()`
   values in a partial schema, so `PATCH {name}` reset description, instructions, temperature and output length to
   defaults. `projectPatchSchema` (no defaults) replaces it; regression test in `tests/unit/project-licence.test.ts`.
+
+### 9.2b Desktop per-project licence store (built 2026-12-06)
+
+- **Store:** `P2P-AI-Desktop/app/src/licenceProfiles.ts`, one record per project name in the webview's
+  localStorage (`p2p-ai.licence-profile.<name>`, name normalised to 1..64 of `[a-z0-9._-]`): accepted ids, required
+  flags, denied uses, the two unknown policies, and `project_licence {id, conflict, evidence[], at}` from the last
+  detection (file names only, at most 8 evidence lines of 200 characters).
+- **Panel:** reopening a project shows "Last detected for this project: <id>"; the name field lists saved projects.
+  A project is saved only after its own record has loaded (switching never copies one project's choices onto
+  another) and only once something differs from what was loaded (typing a name saves nothing for partial names).
+- **Security:** every read is re-validated against the compiled-in registry mirror; a corrupt or planted record
+  reads as defaults; only safe names are listed (at most 64); nothing secret is stored (CWE-20, CWE-116, CWE-200,
+  CWE-770). The gateway still enforces the block; the desktop has no chat runs of its own, so the block is copied
+  into flows or a gateway request as before.
+- **Evidence:** `HistoryTest/runs/2026-12-06_204505Z_licence_749f675` (node --test 38/38, tsc, vite build);
+  `2026-12-06_204508Z_licence_749f675` (panel in headless Chromium, 13/13). The full desktop `ui-smoke.mjs` fails
+  at its first test with or without this change (`2026-12-06_204524Z_desktop_749f675`); that is a separate,
+  pre-existing problem.
 
 ### 9.3 LIC-7 licence reports from NEXUS nodes (built: advisory)
 
