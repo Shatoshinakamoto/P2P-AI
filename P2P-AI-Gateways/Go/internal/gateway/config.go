@@ -639,6 +639,11 @@ type Config struct {
 	DiscoveryClientTermsURL      string
 	DiscoveryClientLogsPrompts   string // "true" | "false"; "" = not stated (refused when client access is on)
 	DiscoveryClientRetentionDays int
+	// Role (GATEWAY_ROLE, "gateway" default or "dev-orchestrator") switches on the Dev-Orchestrator mode (ADR-039
+	// M3, orchestrator.go): owner-only, locked down at start. OrchSlots are its slot caps (GATEWAY_ORCH_SLOTS_*,
+	// lower-only); a plain gateway ignores them.
+	Role      string
+	OrchSlots OrchSlots
 	// Fabric holds the NEXUS-node restructure settings: engine routing and automatic clusters
 	// (nexus_fabric_config.go). The zero value is "all off".
 	Fabric FabricConfig
@@ -671,6 +676,7 @@ func DefaultConfig() Config {
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
 		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		Role: roleGateway, OrchSlots: defaultOrchSlots(),
 	}
 }
 
@@ -1277,6 +1283,22 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryClientTermsURL = strings.TrimSpace(g("DISCOVERY_CLIENT_TERMS_URL", ""))
 	c.DiscoveryClientLogsPrompts = strings.ToLower(strings.TrimSpace(g("DISCOVERY_CLIENT_LOGS_PROMPTS", "")))
 	c.DiscoveryClientRetentionDays = int(num("DISCOVERY_CLIENT_RETENTION_DAYS", 0))
+	// ADR-039 M3a (orchestrator.go): the role is checked in validateOrchestrator; the slot caps are parsed here so a
+	// bad cap stops the start (CWE-20).
+	c.Role = strings.ToLower(strings.TrimSpace(g("ROLE", roleGateway)))
+	orchRaw := map[string]string{
+		"ORCH_SLOTS_BIG_NEXUS": g("ORCH_SLOTS_BIG_NEXUS", ""), "ORCH_SLOTS_BIG_OLLAMA": g("ORCH_SLOTS_BIG_OLLAMA", ""),
+		"ORCH_SLOTS_MEDIUM_NEXUS": g("ORCH_SLOTS_MEDIUM_NEXUS", ""), "ORCH_SLOTS_MEDIUM_OLLAMA": g("ORCH_SLOTS_MEDIUM_OLLAMA", ""),
+		"ORCH_SLOTS_SMALL_NEXUS": g("ORCH_SLOTS_SMALL_NEXUS", ""), "ORCH_SLOTS_SMALL_OLLAMA": g("ORCH_SLOTS_SMALL_OLLAMA", ""),
+		"ORCH_SLOTS_TOOLS": g("ORCH_SLOTS_TOOLS", ""), "ORCH_SLOTS_TOOLS_PER_OS": g("ORCH_SLOTS_TOOLS_PER_OS", ""),
+	}
+	if slots, err := parseOrchSlots(orchRaw); err != nil {
+		if firstErr == nil {
+			firstErr = err
+		}
+	} else {
+		c.OrchSlots = slots
+	}
 	return c, firstErr
 }
 
@@ -1302,6 +1324,10 @@ func (c *Config) Validate() error {
 // admin config wizard can run it on proposed settings without letting an admin probe the
 // gateway host's file system (CWE-22, CWE-200).
 func (c *Config) validateRules() error {
+	// ADR-039 M3a: GATEWAY_ROLE and the Dev-Orchestrator lock-down (orchestrator.go).
+	if err := c.validateOrchestrator(); err != nil {
+		return err
+	}
 	switch {
 	case len(c.AdminKey) < 16:
 		return errors.New("GATEWAY_ADMIN_KEY is required and must be at least 16 characters")

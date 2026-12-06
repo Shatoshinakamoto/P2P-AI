@@ -1,0 +1,9 @@
+{"repo":"Shatoshinakamoto/P2P-AI","sha":"4272f384ca4385c7a4980f7370e1393752e793c6","label":"PR #662","os":"windows",
+ "passes":[
+  {"finished":"2026-12-06T14:20:34Z","summary":"error","checks":[
+   {"name":"test-all","state":"error","description":"timed out at step 2 (60m00s) in Node Rust cargo build; Gateway Go ok internal/gateway 264.8s, conformance go 129/0/0 passed before it"},
+   {"name":"desktop","state":"success","description":"passed 10 steps (10m30s)"},
+   {"name":"volunteer-setup-ps1","state":"success","description":"passed 1 steps (8s)"},
+   {"name":"scripts","state":"success","description":"passed 1 steps (5s)"}]},
+  {"finished":"2026-12-06T14:58:43Z","summary":"success","forced_rerun":true,"checks":[
+   {"name":"test-all","state":"success","description":"passed 2 steps (15m26s)"}]}]}

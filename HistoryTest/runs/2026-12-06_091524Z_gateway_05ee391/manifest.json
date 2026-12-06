@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ffe33db40e052ec20e8cd2db33eefd0032910e888e803020397b1192f79d964e",
+   "size": 1526
+  },
+  "command.txt": {
+   "sha256": "8561ac0f6d316ca4cebd57baf568d5c2a8962c4f2bd81be9cd4930cf5be8ae84",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "1a543c674574d9a2ca07a9743d1f2835d9de4ea3f6f738bd84e29f787527da50",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "62c711ef9b8975218b19cbcdb4124cc8598190522b95298ef09183beba0d89d3",
+   "size": 732
+  },
+  "results/summary.txt": {
+   "sha256": "64b30da0e7da90318259998c7af6d683faf37559273d8e5b8aafac169c63cabf",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5408a92562ff8887af586e1a0ea769a47d15cd5d73ec4e54685c16a918eca528",
+  "run_id": "2026-12-06_064906Z_desktop_80466e6"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "M3a",
+  "collected_utc": "",
+  "commit": "05ee3914d8ebf785e3ec85738cca4f631501bab7",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T09:15:24Z",
+  "dirty": true,
+  "duration_s": 138.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_091524Z_gateway_05ee391",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway tests after ADR-039 M3a Dev-Orchestrator mode",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

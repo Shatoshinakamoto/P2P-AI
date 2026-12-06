@@ -7,9 +7,7 @@
 //! (CWE-20); a downloaded file is untrusted until its SHA-256 matches (CWE-494); a URL may only be https with
 //! a plain host (CWE-918, CWE-319).
 
-use p2p_desktop_core::ollama::{
-    check_sha256, entry_for, parse_lock, VERSION, OFFICIAL_PAGE, LOCK,
-};
+use p2p_desktop_core::ollama::{check_sha256, entry_for, parse_lock, LOCK, OFFICIAL_PAGE, VERSION};
 
 const GOOD: &str = "\
 windows 0.40.21 install.ps1 0181d1cdce7a2035dfda368dc6ac25571fe73c0617128059f0dc44adc8f1ccda https://github.com/ollama/ollama/releases/download/v0.40.21/install.ps1
@@ -47,15 +45,25 @@ fn the_lock_matches_the_published_release() {
             e.url
         );
         assert_eq!(e.sha256.len(), 64);
-        assert!(e.sha256.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
-        assert!(e.file.starts_with("install."), "installer file name: {}", e.file);
+        assert!(e
+            .sha256
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+        assert!(
+            e.file.starts_with("install."),
+            "installer file name: {}",
+            e.file
+        );
     }
 }
 
 #[test]
 fn lock_lines_and_comments_are_skipped_and_shape_is_checked() {
     assert_eq!(parse_lock("").unwrap_err(), "the lock is empty");
-    assert_eq!(parse_lock("\n\n  # only comments\n\n").unwrap_err(), "the lock is empty");
+    assert_eq!(
+        parse_lock("\n\n  # only comments\n\n").unwrap_err(),
+        "the lock is empty"
+    );
 
     let mut with_comments = String::from("# a comment\n   \n");
     with_comments.push_str(GOOD);
@@ -67,12 +75,19 @@ fn lock_lines_and_comments_are_skipped_and_shape_is_checked() {
     for line in GOOD.lines() {
         assert!(parse_lock(line).is_ok(), "line is valid: {}", line);
         let fields: Vec<&str> = line.split_whitespace().collect();
-        assert!(parse_lock(&fields[..4].join(" ")).is_err(), "four fields fail: {}", line);
+        assert!(
+            parse_lock(&fields[..4].join(" ")).is_err(),
+            "four fields fail: {}",
+            line
+        );
         let extra = format!("{} extra", line);
         assert!(parse_lock(&extra).is_err(), "six fields fail: {}", line);
         // The name is not echoed back in the error (CWE-209).
         if let Err(e) = parse_lock(&fields[..4].join(" ")) {
-            assert!(!e.contains("install.sh"), "an error names the line, not the value: {e}");
+            assert!(
+                !e.contains("install.sh"),
+                "an error names the line, not the value: {e}"
+            );
         }
     }
 }
@@ -86,7 +101,11 @@ fn every_field_shape_is_enforced() {
     assert!(parse_lock(&format!("{}\n{}", GOOD, GOOD.lines().last().unwrap())).is_err());
     // Bad version: not starting with a digit, or a path separator.
     assert!(parse_lock(&l.replace("0.40.21 install.ps1", "v0.40.21 install.ps1")).is_err());
-    assert!(parse_lock(&l.replace("install.sh", "0181d1cdce7a2035dfda368dc6ac25571fe73c0617128059f0dc44adc8f1ccda install.sh")).is_err());
+    assert!(parse_lock(&l.replace(
+        "install.sh",
+        "0181d1cdce7a2035dfda368dc6ac25571fe73c0617128059f0dc44adc8f1ccda install.sh"
+    ))
+    .is_err());
     // Bad file name: a path escape or a drive letter.
     assert!(parse_lock(&l.replace("install.ps1", "../install.ps1")).is_err());
     assert!(parse_lock(&l.replace("install.ps1", "C:\\install.ps1")).is_err());
@@ -109,7 +128,10 @@ fn every_field_shape_is_enforced() {
         "/download/v0.40.21/install.ps1",
         "/download/v0.40.21/install.ps1/",
     );
-    assert!(parse_lock(&with_slash).is_ok(), "a trailing slash is a valid path character");
+    assert!(
+        parse_lock(&with_slash).is_ok(),
+        "a trailing slash is a valid path character"
+    );
     assert!(parse_lock(&l.replace("install.ps1", "install.ps1?x=1")).is_err());
     assert!(parse_lock(&l.replace("install.ps1", "install.ps1#f")).is_err());
     assert!(parse_lock(&l.replace("https://github.com", "https://user:pass@github.com")).is_err());
@@ -156,7 +178,10 @@ fn entry_for_answers_by_os_name() {
         "https://github.com/ollama/ollama/releases/download/v0.40.21/install.sh"
     );
     assert!(entry_for("darwin").is_err());
-    assert!(entry_for("Windows").is_err(), "the name is case-sensitive and never echoed");
+    assert!(
+        entry_for("Windows").is_err(),
+        "the name is case-sensitive and never echoed"
+    );
     assert!(entry_for("").is_err());
 }
 
@@ -167,8 +192,14 @@ fn the_digest_check_is_exact() {
     assert!(check_sha256(&good, hello));
     assert!(!check_sha256(&good, b"hellp"));
     assert!(!check_sha256(&good, b""));
-    assert!(!check_sha256("0000000000000000000000000000000000000000000000000000000000000000", hello));
-    assert!(!check_sha256("0000000000000000000000000000000000000000000000000000000000000000", b""));
+    assert!(!check_sha256(
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        hello
+    ));
+    assert!(!check_sha256(
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        b""
+    ));
 
     // The same bytes never hash to a different value; a one-byte change fails (CWE-494).
     let mut changed = hello.to_vec();

@@ -6,13 +6,27 @@
   runs stuck to a shard (NR-6) but the queue term could move steps between nodes, and each move re-read the whole
   conversation (about 18 s at 12k tokens on an RTX 3060). `inference.completed` events gain `node_changed` and
   `prefill_s` ([features/agent-runs.md](features/agent-runs.md), "Node affinity"). Design: arena-nexus-engine
-  `P2P-AI/09-agent-locality-exact-decoding-escalation-and-credit.md`. Evidence: `HistoryTest/runs/2026-12-06_112415Z_gateway_1d4cc42` (cloud); PC run pending.
+  `P2P-AI/09-agent-locality-exact-decoding-escalation-and-credit.md`. Evidence: `HistoryTest/runs/2026-12-06_112415Z_gateway_1d4cc42` (cloud) and `HistoryTest/runs/2026-12-06_145843Z_gateway_4272f38` (PC local-ci 4/4).
 
 ### Fixed
 - Engine heaviness (`engine_routing.go`): a prompt longer than 32,768 tokens now counts as long context even with
   the default `num_ctx`, and the heavy/light thresholds use a 1e-9 tolerance, so `0.35 + 0.10` (binary64
   0.44999…) is heavy as the documented rule says. Before, neither a long document nor a large requested window
   alone could make a request heavy ([features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md)).
+
+## 2026-12-06 - Dev-Orchestrator mode in the Go gateway (ADR-039 M3a)
+
+### Added
+- `GATEWAY_ROLE=dev-orchestrator` (`P2P-AI-Gateways/Go/internal/gateway/orchestrator.go`): one developer's private
+  hub. At start it refuses federation (member or hub), the master gateway, an offered hub, client access and open
+  enrollment. Eight lower-only slot caps `GATEWAY_ORCH_SLOTS_*` (defaults 10/5/20/10/40/20 model slots, 12 tools, 3 per
+  OS). The signed discovery advert adds `role` and `open_slots` (counts only); a plain gateway's advert is
+  unchanged. Slot enrollment, class measurement, leases and the standby list follow in M3b-M3d
+  ([features/dev-orchestrator.md](features/dev-orchestrator.md)). Evidence: `HistoryTest/runs/2026-12-06_091524Z_gateway_05ee391`.
+
+### Fixed
+- PC evidence for M2 (PR 659): local-ci 4/4 on c0d2a9cb (2026-12-06 07:52 UTC) is recorded in
+  `HistoryTest/runs/` (see the M3a PR).
 
 ## 2026-12-06 - Desktop options test fills "not" rules
 
