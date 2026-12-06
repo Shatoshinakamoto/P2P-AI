@@ -23888,7 +23888,7 @@ models so routing can target **licence pools**. The shared plan (`LIC-1`..`LIC-1
 | Surface | How | Files |
 |---|---|---|
 | CLI | `p2pai chat --licence-from-project DIR`: reads the project's licence and, when no `--licence`/`--licence-any` was given, sends the suggested accepted set; an unknown or conflicting project licence stops with exit 2 ("choose with --licence") | `P2P-AI-Clients/Go/cmd/p2pai/project_licence.go` |
-| Desktop | Licence panel → "Detect from your project": pick LICENSE / package.json / Cargo.toml / pyproject.toml; result, evidence and a **Use suggestion** button | `P2P-AI-Desktop/app/src/licenceDetect.ts`, `components/LicencePanel.tsx` |
+| Desktop | Licence panel → "Detect from your project": pick LICENSE / package.json / Cargo.toml / pyproject.toml; result, evidence and a **Use suggestion** button. Since 2026-12-06 each project (profile name) keeps its accepted set **and** its last detected licence; saved projects are listed in the name field | `P2P-AI-Desktop/app/src/licenceDetect.ts`, `licenceProfiles.ts`, `components/LicencePanel.tsx` |
 | Web | Same control in the web licence panel | `P2P-AI-Web/TypeScript/src/lib/licence-detect.ts`, `components/licence-panel.tsx` |
 
 **Evidence:** `package.json` `license` (string or `{type}`), `Cargo.toml` / `pyproject.toml` `license`
@@ -23932,6 +23932,24 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   values in a partial schema, so `PATCH {name}` reset description, instructions, temperature and output length to
   defaults. `projectPatchSchema` (no defaults) replaces it; regression test in `tests/unit/project-licence.test.ts`.
 
+#### 9.2b Desktop per-project licence store (built 2026-12-06)
+
+- **Store:** `P2P-AI-Desktop/app/src/licenceProfiles.ts`, one record per project name in the webview's
+  localStorage (`p2p-ai.licence-profile.<name>`, name normalised to 1..64 of `[a-z0-9._-]`): accepted ids, required
+  flags, denied uses, the two unknown policies, and `project_licence {id, conflict, evidence[], at}` from the last
+  detection (file names only, at most 8 evidence lines of 200 characters).
+- **Panel:** reopening a project shows "Last detected for this project: <id>"; the name field lists saved projects.
+  A project is saved only after its own record has loaded (switching never copies one project's choices onto
+  another) and only once something differs from what was loaded (typing a name saves nothing for partial names).
+- **Security:** every read is re-validated against the compiled-in registry mirror; a corrupt or planted record
+  reads as defaults; only safe names are listed (at most 64); nothing secret is stored (CWE-20, CWE-116, CWE-200,
+  CWE-770). The gateway still enforces the block; the desktop has no chat runs of its own, so the block is copied
+  into flows or a gateway request as before.
+- **Evidence:** `HistoryTest/runs/2026-12-06_204505Z_licence_749f675` (node --test 38/38, tsc, vite build);
+  `2026-12-06_204508Z_licence_749f675` (panel in headless Chromium, 13/13). The full desktop `ui-smoke.mjs` fails
+  at its first test with or without this change (`2026-12-06_204524Z_desktop_749f675`); that is a separate,
+  pre-existing problem.
+
 #### 9.3 LIC-7 licence reports from NEXUS nodes (built: advisory)
 
 - **NEXUS runtime** `POST /api/show` returns `nexus_licence {id, source, conflict, components[]}` (registry ids and
@@ -23943,8 +23961,16 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   nodes shows it as `licence_advisory {id, source, conflict, components, routes: false, reported_by}`. Every id must
   be a registry id, or the whole record is dropped. **It never routes:** the catalogue licence stays the authority,
   because a contributor node can report anything (page 12 §3.5, CWE-345).
-- **LIC-7b (planned):** use a node's report for routing only when the operator trusts that node for licence
-  attestations and the report is bound to the catalogue's pinned digest.
+- **LIC-7b (done 2026-12-06, `licence_attest.go`, opt-in):** `GATEWAY_LICENCE_ATTESTERS` lists up to 16 peer ids
+  of the operator's own nodes. When a catalogue entry declares **no** licence, a report from one of them fills it for
+  routing, if all of these hold: the catalogue pins a digest for the model; the node's loaded digest equals the pin
+  (checked before the command is sent); the answer is fresh from that node (never the shared `model_info` cache);
+  the advisory names one registry id (not `unknown`, not `composite`) with no conflict. Without one on record the
+  request is decided as `unknown` (fail closed) and one bounded background collection starts (one per model at a
+  time, at most one a minute, 2-minute limit); later requests use the result. Attestations last 24 h, are keyed by
+  the pinned digest (a new pin needs a new one), are capped at 1024, and each new or changed one is written to the
+  audit trail (`kind: licence`, `path: licence-attested:<id>`, `subject: <peer id>`). A declared catalogue licence
+  always wins, and `/api/show` keeps showing reports as advisory (`routes: false`).
 
 #### 9.4 LIC-10 routing to a licence pool (built in the gateway, off by default)
 
@@ -23956,10 +23982,33 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   feature. The exclusion goes to the node in the signed `run_inference` body as `licence_pool.exclude` (built by
   the gateway from the catalogue and the request, never copied from the client). Nodes without the feature stay
   refused for that request.
-- **Nodes refuse pool jobs today** (`checkLicencePool`, fail closed) and do not list `licence_pool_v1`, because the
-  node → nexus-proxy → runtime chain cannot yet promise to run without the excluded units (the proxy may also
-  fall back to Ollama). **LIC-10b (planned):** pass and honour `licence_pool.exclude` through the node, nexus-proxy
-  and runtime, then list the feature on a node whose engine is forced to NEXUS.
+- **LIC-10b (done 2026-12-06): nodes honour pools through a forced NEXUS proxy.** The Go node
+  (`P2P-AI-Nodes/Go/internal/node/licence_pool.go`) lists `licence_pool_v1` only while its engine is a **forced**
+  `nexus-proxy` (`model_engine nexus-proxy`, no Ollama fallback) whose handshake lists `licence_pool_v1`; the
+  capabilities follow a handshake change within one recheck. A pool job is checked (object with only `exclude`,
+  1..=64 ids of 1..=128 characters `A-Z a-z 0-9 . _ : / @ + -`, the same allow-list as nexus-engine), sent to the
+  proxy as `nexus_licence_pool: {"exclude": [...]}` on `/api/chat` or `/api/generate`, and readiness is checked
+  again just before sending. Otherwise the job fails with `invalid_argument` and nothing runs. nexus-proxy refuses
+  the field for Ollama-served models; nexus-runtime runs it only when every id is an optional component of the
+  `.nxm` v2.1 composite (nexus-engine `docs/features/licence-detection-and-pools.md` §2.8).
+- The other nodes (Python, TypeScript, Rust, C++) do not list the feature and keep refusing pool jobs.
+- Contract: the gateway's manifest unit `id` must equal the composite's component id, because that is what the
+  runtime checks the list against.
+
+#### 9.5b LIC-10b test evidence (2026-12-06)
+
+| Run | What | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-06_202011Z_licence_a640061` | Node Go all packages, incl. `TestCheckLicencePool`, `TestLicencePoolReadyNeedsForcedProxyWithFeature`, `TestLicencePoolReachesProxyOnly`, `TestCapabilitiesListLicencePoolOnlyWhenReady` | pass |
+
+nexus-engine runs: `2026-12-06_201955Z_licence_4233c8d` (live runtime, real GGUF, 8/8), `201958Z` (unit), `202004Z`
+(full proxy and profile suites).
+
+#### 9.5c LIC-7b test evidence (2026-12-06)
+
+| Run | What | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-06_203025Z_licence_400846d` | Gateway `go vet` + all packages, incl. `TestLicenceAttestationFillsMissingLicence`, `TestLicenceAttestationOnlyFromListedNodes`, `TestLicenceAttestationCatalogueWins`, `TestRecordLicenceAttestationRules`, `TestLicenceAttestersConfig`; `-race` on those | pass |
 
 #### 9.6 LIC-11 registry licences added 2026-12-05
 
@@ -54733,7 +54782,8 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run -
 | `GATEWAY_SIGNING_KEY` | secret string | none | yes | gateway | HMAC key for HTTP-registered nodes (not used by attached nodes) |
 | `GATEWAY_NODE_REQUIRE_APPROVAL` | `true`, `false` | `false` | no | gateway, smoke | `true`: the node gets no work until approved; the smoke then tests approval ([features/node-approval.md](docs/features/node-approval.md)) |
 | `GATEWAY_EXEC` | `off`, `admin`, `all` | `off` | no | gateway | Who may call `POST /v1/runs` ([features/sandbox-runner.md](docs/features/sandbox-runner.md)). `off` answers 404. Secure value: `off`, or `admin` outside a test |
-| `GATEWAY_LICENCE_POOLS` | `true`, `false` | `false` | no | gateway | LIC-10: route a model whose OPTIONAL catalogue manifest units do not fit the request's licences, with those units left out, only to nodes listing `licence_pool_v1` ([features/licence-routing.md](docs/features/licence-routing.md) §9.4). No node lists it yet, so `true` changes nothing today. Secure value: `false` until your nodes honour pools (NIST AC-3) |
+| `GATEWAY_LICENCE_POOLS` | `true`, `false` | `false` | no | gateway | LIC-10: route a model whose OPTIONAL catalogue manifest units do not fit the request's licences, with those units left out, only to nodes listing `licence_pool_v1` ([features/licence-routing.md](docs/features/licence-routing.md) §9.4). Since 2026-12-06 (LIC-10b) a Go node lists it only while its engine is a forced NEXUS proxy that honours pools. Secure value: `false` unless your nodes run that setup (NIST AC-3) |
+| `GATEWAY_LICENCE_ATTESTERS` | comma-separated 40-hex peer ids, at most 16 | empty (off) | no | gateway | LIC-7b: nodes whose licence report (fresh `model_info`, bound to the catalogue's pinned digest, one registry id, no conflict) may fill a model's MISSING catalogue licence for routing. A declared catalogue licence always wins; until a report arrives the model stays `unknown`. Every recorded attestation goes to the audit trail. Security: list only nodes you run yourself, because their report is trusted for routing (NIST AC-3, CWE-345). Secure value: empty |
 | `GATEWAY_WORKSPACE_SYNC` | `true`, `false` | `false` | no | gateway | Copy projects to the attached Go node ([features/node-workspace-sync.md](docs/features/node-workspace-sync.md)). Secure value: `false` unless projects are copied to nodes (NIST CM-7) |
 | `GATEWAY_WORKSPACE_TOOLS` | `true`, `false` | `false` | no | gateway | Workspace tools on a project's node copy; needs `GATEWAY_WORKSPACE_SYNC`. The sandbox tools (`run_command`, `run_tests`, git) also need `GATEWAY_EXEC` and the `sandbox` profile ([features/sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md)). Secure value: `false` unless used |
 | `GATEWAY_RUN_PROBE` | `on`, `off` | `on` | no | gateway | With runs on, probe each runner's claimed toolchains and match run `requirements` only on what the probe confirmed ([features/probe-jobs.md](docs/features/probe-jobs.md)). `off` matches the self-reported record. Secure value: `on` (CWE-345) |
@@ -61146,7 +61196,10 @@ it is the universal sandbox container. The Go gateway places a project's univers
 other copy there. Any other value, or the field on a runner that is not a Linux container, makes the record invalid.
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
-2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata").
+2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata"). `licence_pool_v1`
+(Go node, since 2026-12-06, LIC-10b) means the node runs a `run_inference` body that carries `licence_pool`
+(section 3.2) without the listed model parts; it is listed only while the node's engine is a forced NEXUS proxy that
+lists the same feature, and may appear or go with the next capabilities update.
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 Optional `net` (Go node, when `web_socket` is set, the web runner answers and it reports `network: "internal"`): the
 runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
@@ -61249,8 +61302,11 @@ attention.head_count_kv|feed_forward_length|vocab_size` as whole numbers 0 to 2^
 `completion`, `tools`, `insert`, `vision`, `embedding` and `thinking`, each once. Go node (LIC-7, 2026-12-05): when the
 backend is a NEXUS runtime its `nexus_licence` report is passed as optional `licence_hint{id, source?, conflict?,
 components[]{component, licence}}`, ids `^[a-z0-9][a-z0-9.+-]{0,63}$`, at most 16 components; the gateway shows it as
-advisory only. A `run_inference` body that carries `licence_pool` (LIC-10, sent only to nodes listing
-`licence_pool_v1`) is refused with `invalid_argument` by nodes that do not list that feature. The modelfile, template, parameters,
+advisory only. A `run_inference` body may carry `licence_pool: {"exclude": [part ids]}` (LIC-10, sent only to nodes
+listing `licence_pool_v1`): 1..=64 ids of 1..=128 characters `A-Z a-z 0-9 . _ : / @ + -`, no other key. A node that
+lists the feature forwards the ids to its NEXUS proxy as `nexus_licence_pool` and refuses the job with
+`invalid_argument` when the list is malformed or the proxy no longer honours it; nodes that do not list the feature
+refuse every such body with `invalid_argument`. The modelfile, template, parameters,
 license and tokenizer data are never sent (they can name paths on the node's machine, and are large; CWE-200,
 CWE-400). The gateway checks the same rules again.
 

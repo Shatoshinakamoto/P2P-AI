@@ -1,3 +1,17 @@
+## 2026-12-06 - Desktop UI smoke test brought up to date (78/78 pass)
+
+### Fixed
+- `P2P-AI-Desktop/app/tests/ui-smoke.mjs` failed at its first Setup check and then everywhere
+  (`HistoryTest/runs/2026-12-06_204524Z_desktop_749f675`). The app had moved on and the test had not: the mocked
+  Rust core did not answer `setup_folder_info` / `prepare_setup` (bundled setup files), the source-checkout field
+  is now behind its link, the recommended all-in-one choices ask to confirm several things that open something, the
+  STUN default is now public servers and master sharing is off by default (ADR-037 P1), and the Windows VM option was
+  renamed. One confirmation left open by the first failure then blocked every later click.
+- The test now mocks those commands, checks the carried setup files open on first launch (written only to the app's
+  own folder), answers each open-something pair, and cancels any dialog a failed check leaves open so one failure no
+  longer hides the rest. Failure lines name the locator Playwright waited for; `SMOKE_TIMEOUT_MS` shortens waits while
+  fixing a check. Evidence: `HistoryTest/runs/2026-12-06_211632Z_desktop_595b27d` (78 passed, 0 failed).
+
 ## 2026-12-06 - Desktop remembers each project's licence choices and detected licence
 
 ### Added
