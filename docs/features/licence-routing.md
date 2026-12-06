@@ -284,7 +284,7 @@ models so routing can target **licence pools**. The shared plan (`LIC-1`..`LIC-1
 | Surface | How | Files |
 |---|---|---|
 | CLI | `p2pai chat --licence-from-project DIR`: reads the project's licence and, when no `--licence`/`--licence-any` was given, sends the suggested accepted set; an unknown or conflicting project licence stops with exit 2 ("choose with --licence") | `P2P-AI-Clients/Go/cmd/p2pai/project_licence.go` |
-| Desktop | Licence panel → "Detect from your project": pick LICENSE / package.json / Cargo.toml / pyproject.toml; result, evidence and a **Use suggestion** button | `P2P-AI-Desktop/app/src/licenceDetect.ts`, `components/LicencePanel.tsx` |
+| Desktop | Licence panel → "Detect from your project": pick LICENSE / package.json / Cargo.toml / pyproject.toml; result, evidence and a **Use suggestion** button. Since 2026-12-06 each project (profile name) keeps its accepted set **and** its last detected licence; saved projects are listed in the name field | `P2P-AI-Desktop/app/src/licenceDetect.ts`, `licenceProfiles.ts`, `components/LicencePanel.tsx` |
 | Web | Same control in the web licence panel | `P2P-AI-Web/TypeScript/src/lib/licence-detect.ts`, `components/licence-panel.tsx` |
 
 **Evidence:** `package.json` `license` (string or `{type}`), `Cargo.toml` / `pyproject.toml` `license`
@@ -328,6 +328,24 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   values in a partial schema, so `PATCH {name}` reset description, instructions, temperature and output length to
   defaults. `projectPatchSchema` (no defaults) replaces it; regression test in `tests/unit/project-licence.test.ts`.
 
+### 9.2b Desktop per-project licence store (built 2026-12-06)
+
+- **Store:** `P2P-AI-Desktop/app/src/licenceProfiles.ts`, one record per project name in the webview's
+  localStorage (`p2p-ai.licence-profile.<name>`, name normalised to 1..64 of `[a-z0-9._-]`): accepted ids, required
+  flags, denied uses, the two unknown policies, and `project_licence {id, conflict, evidence[], at}` from the last
+  detection (file names only, at most 8 evidence lines of 200 characters).
+- **Panel:** reopening a project shows "Last detected for this project: <id>"; the name field lists saved projects.
+  A project is saved only after its own record has loaded (switching never copies one project's choices onto
+  another) and only once something differs from what was loaded (typing a name saves nothing for partial names).
+- **Security:** every read is re-validated against the compiled-in registry mirror; a corrupt or planted record
+  reads as defaults; only safe names are listed (at most 64); nothing secret is stored (CWE-20, CWE-116, CWE-200,
+  CWE-770). The gateway still enforces the block; the desktop has no chat runs of its own, so the block is copied
+  into flows or a gateway request as before.
+- **Evidence:** `HistoryTest/runs/2026-12-06_204505Z_licence_749f675` (node --test 38/38, tsc, vite build);
+  `2026-12-06_204508Z_licence_749f675` (panel in headless Chromium, 13/13). The full desktop `ui-smoke.mjs` fails
+  at its first test with or without this change (`2026-12-06_204524Z_desktop_749f675`); that was test drift,
+  fixed on main in c0456b6c. Rerun with the licence store included: `2026-12-06_211907Z_desktop_c0456b6`, 78/78.
+
 ### 9.3 LIC-7 licence reports from NEXUS nodes (built: advisory)
 
 - **NEXUS runtime** `POST /api/show` returns `nexus_licence {id, source, conflict, components[]}` (registry ids and
@@ -339,8 +357,16 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   nodes shows it as `licence_advisory {id, source, conflict, components, routes: false, reported_by}`. Every id must
   be a registry id, or the whole record is dropped. **It never routes:** the catalogue licence stays the authority,
   because a contributor node can report anything (page 12 §3.5, CWE-345).
-- **LIC-7b (planned):** use a node's report for routing only when the operator trusts that node for licence
-  attestations and the report is bound to the catalogue's pinned digest.
+- **LIC-7b (done 2026-12-06, `licence_attest.go`, opt-in):** `GATEWAY_LICENCE_ATTESTERS` lists up to 16 peer ids
+  of the operator's own nodes. When a catalogue entry declares **no** licence, a report from one of them fills it for
+  routing, if all of these hold: the catalogue pins a digest for the model; the node's loaded digest equals the pin
+  (checked before the command is sent); the answer is fresh from that node (never the shared `model_info` cache);
+  the advisory names one registry id (not `unknown`, not `composite`) with no conflict. Without one on record the
+  request is decided as `unknown` (fail closed) and one bounded background collection starts (one per model at a
+  time, at most one a minute, 2-minute limit); later requests use the result. Attestations last 24 h, are keyed by
+  the pinned digest (a new pin needs a new one), are capped at 1024, and each new or changed one is written to the
+  audit trail (`kind: licence`, `path: licence-attested:<id>`, `subject: <peer id>`). A declared catalogue licence
+  always wins, and `/api/show` keeps showing reports as advisory (`routes: false`).
 
 ### 9.4 LIC-10 routing to a licence pool (built in the gateway, off by default)
 
@@ -352,10 +378,33 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   feature. The exclusion goes to the node in the signed `run_inference` body as `licence_pool.exclude` (built by
   the gateway from the catalogue and the request, never copied from the client). Nodes without the feature stay
   refused for that request.
-- **Nodes refuse pool jobs today** (`checkLicencePool`, fail closed) and do not list `licence_pool_v1`, because the
-  node → nexus-proxy → runtime chain cannot yet promise to run without the excluded units (the proxy may also
-  fall back to Ollama). **LIC-10b (planned):** pass and honour `licence_pool.exclude` through the node, nexus-proxy
-  and runtime, then list the feature on a node whose engine is forced to NEXUS.
+- **LIC-10b (done 2026-12-06): nodes honour pools through a forced NEXUS proxy.** The Go node
+  (`P2P-AI-Nodes/Go/internal/node/licence_pool.go`) lists `licence_pool_v1` only while its engine is a **forced**
+  `nexus-proxy` (`model_engine nexus-proxy`, no Ollama fallback) whose handshake lists `licence_pool_v1`; the
+  capabilities follow a handshake change within one recheck. A pool job is checked (object with only `exclude`,
+  1..=64 ids of 1..=128 characters `A-Z a-z 0-9 . _ : / @ + -`, the same allow-list as nexus-engine), sent to the
+  proxy as `nexus_licence_pool: {"exclude": [...]}` on `/api/chat` or `/api/generate`, and readiness is checked
+  again just before sending. Otherwise the job fails with `invalid_argument` and nothing runs. nexus-proxy refuses
+  the field for Ollama-served models; nexus-runtime runs it only when every id is an optional component of the
+  `.nxm` v2.1 composite (nexus-engine `docs/features/licence-detection-and-pools.md` §2.8).
+- The other nodes (Python, TypeScript, Rust, C++) do not list the feature and keep refusing pool jobs.
+- Contract: the gateway's manifest unit `id` must equal the composite's component id, because that is what the
+  runtime checks the list against.
+
+### 9.5b LIC-10b test evidence (2026-12-06)
+
+| Run | What | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-06_202011Z_licence_a640061` | Node Go all packages, incl. `TestCheckLicencePool`, `TestLicencePoolReadyNeedsForcedProxyWithFeature`, `TestLicencePoolReachesProxyOnly`, `TestCapabilitiesListLicencePoolOnlyWhenReady` | pass |
+
+nexus-engine runs: `2026-12-06_201955Z_licence_4233c8d` (live runtime, real GGUF, 8/8), `201958Z` (unit), `202004Z`
+(full proxy and profile suites).
+
+### 9.5c LIC-7b test evidence (2026-12-06)
+
+| Run | What | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-06_203025Z_licence_400846d` | Gateway `go vet` + all packages, incl. `TestLicenceAttestationFillsMissingLicence`, `TestLicenceAttestationOnlyFromListedNodes`, `TestLicenceAttestationCatalogueWins`, `TestRecordLicenceAttestationRules`, `TestLicenceAttestersConfig`; `-race` on those | pass |
 
 ### 9.6 LIC-11 registry licences added 2026-12-05
 

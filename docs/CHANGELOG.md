@@ -14,6 +14,54 @@
   `params_b` per loaded model and `model_class {model, params_b, class}`, so the owner configures no class; the
   gateway's slot claim uses it (still measured). Evidence: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`, `HistoryTest/runs/2026-12-06_105418Z_gateway_c7e28cd`, `HistoryTest/runs/2026-12-06_105332Z_node-go_c7e28cd`.
 
+## 2026-12-06 - Desktop UI smoke test brought up to date (78/78 pass)
+
+### Fixed
+- `P2P-AI-Desktop/app/tests/ui-smoke.mjs` failed at its first Setup check and then everywhere
+  (`HistoryTest/runs/2026-12-06_204524Z_desktop_749f675`). The app had moved on and the test had not: the mocked
+  Rust core did not answer `setup_folder_info` / `prepare_setup` (bundled setup files), the source-checkout field
+  is now behind its link, the recommended all-in-one choices ask to confirm several things that open something, the
+  STUN default is now public servers and master sharing is off by default (ADR-037 P1), and the Windows VM option was
+  renamed. One confirmation left open by the first failure then blocked every later click.
+- The test now mocks those commands, checks the carried setup files open on first launch (written only to the app's
+  own folder), answers each open-something pair, and cancels any dialog a failed check leaves open so one failure no
+  longer hides the rest. Failure lines name the locator Playwright waited for; `SMOKE_TIMEOUT_MS` shortens waits while
+  fixing a check. Evidence: `HistoryTest/runs/2026-12-06_211632Z_desktop_595b27d` (78 passed, 0 failed).
+
+## 2026-12-06 - Desktop remembers each project's licence choices and detected licence
+
+### Added
+- `P2P-AI-Desktop/app/src/licenceProfiles.ts`: validated per-project licence records (accepted set, flags, uses,
+  unknown policies, last detected project licence) and the saved-project list; tests
+  `tests/licence-profiles.test.ts` (in `npm test`).
+- Licence panel shows a project's last detected licence and lists saved projects.
+
+### Fixed
+- Switching the profile name could write the previous project's choices under the new name before the new record
+  loaded, and typing a name saved a record for every partial name. Saving now waits for the load and for a change.
+- Docs: `docs/features/licence-routing.md` §9.1, §9.2b. Evidence: `HistoryTest/runs/2026-12-06_204505Z_licence_749f675`,
+  `2026-12-06_204508Z_licence_749f675`; unrelated pre-existing ui-smoke failure `2026-12-06_204524Z_desktop_749f675`.
+
+## 2026-12-06 - Licence attestations from the operator's own nodes (LIC-7b)
+
+### Added
+- `GATEWAY_LICENCE_ATTESTERS` (default empty = off; `P2P-AI-Gateways/Go/internal/gateway/licence_attest.go`): a
+  fresh licence report from a listed node, bound to the catalogue's pinned digest, fills a model's missing
+  catalogue licence for routing. A declared catalogue licence always wins; until a report arrives the model is
+  `unknown` and one bounded background collection starts. Each attestation is audited. Admin config schema row
+  added. Docs: `docs/features/licence-routing.md` §9.3 and §9.5c, `docs/configuration/deploy-compose.md`.
+  Evidence: `HistoryTest/runs/2026-12-06_203025Z_licence_400846d`.
+
+## 2026-12-06 - Go node honours licence pools through a forced NEXUS proxy (LIC-10b)
+
+### Added
+- Go node `licence_pool.go`: lists `licence_pool_v1` only while its engine is a forced `nexus-proxy` whose handshake
+  lists it; checks `licence_pool.exclude` (1..=64 ids, fixed character set, no other key) and forwards it as
+  `nexus_licence_pool`, re-checking readiness just before sending. Pool jobs it cannot honour still fail with
+  `invalid_argument`. nexus-engine's proxy and runtime honour the field (its commit 4233c8d5).
+- Docs: `docs/features/licence-routing.md` §9.4 and §9.5b, `P2P-AI-Nodes/spec/NODE-SPEC.md` (features, model
+  metadata). Evidence: `HistoryTest/runs/2026-12-06_202011Z_licence_a640061`.
+
 ## 2026-12-06 - Dev-Orchestrator mode in the Go gateway (ADR-039 M3a)
 
 ### Added
@@ -146,6 +194,16 @@
   (AUD-P2P-13); flood test added. Run: `HistoryTest/runs/2026-12-05_150552Z_gateway-core_ee83d37` (65/65 pass).
 - `P2P-AI-Nodes/Python/requirements.txt` pinned exactly to the hashed lock's versions (AUD-P2P-09).
 - Leading byte-order mark removed from `P2P-AI-Gateways/SPEC.md`; `DOCUMENTATION.md` and the site rebuilt (AUD-P2P-10).
+
+## 2026-12-06 - Go node runs foreman loops under run grants (NR-10, part 2)
+
+### Added
+- Go node `foreman.go`: config `foreman` (default false) adds capabilities feature `foreman_v1`; `run_grant` starts a
+  bounded agent loop (model calls through the gateway, five allow-listed fs-workspace tools on the grant's copy) that
+  ends with `POST /v1/node/foreman_report`; `run_grant_revoke` stops it.
+- Gateway: grants take `goal` (required) and `project_id` (the node holding the ready copy), go only to nodes listing
+  `foreman_v1`, and store the node's report (untrusted), which ends the grant (`state: finished`).
+- Runs: `HistoryTest/runs/2026-12-06_201122Z_node-go_b172e9c` (pass), `HistoryTest/runs/2026-12-06_201217Z_gateway_b172e9c` (pass).
 
 ## 2026-12-05 - Foreman run grants for tools nodes (NR-10, part 1)
 

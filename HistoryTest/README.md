@@ -153,7 +153,16 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-06 23:04:46 | local-ci | `f2f2917` | pass | [PC local-ci re-run on PR 664 (M3b-M3d): test-all pass](runs/2026-12-06_230446Z_local-ci_f2f2917/RUN.md) |
+| 2026-12-06 21:19:07 | desktop | `c0456b6` | pass | [Desktop ui-smoke rerun on main after the smoke fix, with the per-project licence store](runs/2026-12-06_211907Z_desktop_c0456b6/RUN.md) |
 | 2026-12-06 21:17:04 | local-ci | `f2f2917` | fail | [PC local-ci on PR 664 (M3b-M3d): test-all timing failures under load](runs/2026-12-06_211704Z_local-ci_f2f2917/RUN.md) |
+| 2026-12-06 21:16:32 | desktop | `595b27d` | pass | [Desktop ui-smoke brought up to date with the bundled setup files and ADR-037 P1 defaults](runs/2026-12-06_211632Z_desktop_595b27d/RUN.md) |
+| 2026-12-06 20:45:24 | desktop | `749f675` | fail | [Desktop ui-smoke: fails at its first test, same with and without the licence-store change](runs/2026-12-06_204524Z_desktop_749f675/RUN.md) |
+| 2026-12-06 20:45:08 | licence | `749f675` | pass | [Desktop licence panel in headless Chromium: per-project store (13 checks)](runs/2026-12-06_204508Z_licence_749f675/RUN.md) |
+| 2026-12-06 20:45:05 | licence | `749f675` | pass | [Desktop per-project licence store: node --test (38) + tsc + vite build](runs/2026-12-06_204505Z_licence_749f675/RUN.md) |
+| 2026-12-06 20:30:25 | licence | `400846d` | pass | [LIC-7b: gateway licence attestations + full gateway Go suite (race on the new tests)](runs/2026-12-06_203025Z_licence_400846d/RUN.md) |
+| 2026-12-06 20:20:11 | licence | `a640061` | pass | [LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite](runs/2026-12-06_202011Z_licence_a640061/RUN.md) |
+| 2026-12-06 20:12:17 | gateway | `b172e9c` | pass | [NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet](runs/2026-12-06_201217Z_gateway_b172e9c/RUN.md) |
+| 2026-12-06 20:11:22 | node-go | `b172e9c` | pass | [NR-10 part 2: Go node foreman loop, full node suite and go vet](runs/2026-12-06_201122Z_node-go_b172e9c/RUN.md) |
 | 2026-12-06 11:31:56 | local-ci | `58215d0` | pass | [PC local-ci test-all re-run on PR 660 (M3a): pass](runs/2026-12-06_113156Z_local-ci_58215d0/RUN.md) |
 | 2026-12-06 11:01:09 | local-ci | `58215d0` | fail | [PC local-ci on PR 660 (M3a): test-all timed out under load](runs/2026-12-06_110109Z_local-ci_58215d0/RUN.md) |
 | 2026-12-06 10:54:18 | gateway | `c7e28cd` | pass | [Go gateway vet + tests with node-reported sizes (ADR-039 M3b-M3d)](runs/2026-12-06_105418Z_gateway_c7e28cd/RUN.md) |

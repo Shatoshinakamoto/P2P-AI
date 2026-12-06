@@ -1624,5 +1624,14 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_105418Z_gateway_c7e28cd,2026-12-06T10:54:18Z,gateway,c7e28cd,claude/project-thread-b9erpn,cloud container,pass,8,0,2,Go gateway vet + tests with node-reported sizes (ADR-039 M3b-M3d)
 2026-12-06_110109Z_local-ci_58215d0,2026-12-06T11:01:09Z,local-ci,58215d0,PR 660,user PC (Windows),fail,3,1,,PC local-ci on PR 660 (M3a): test-all timed out under load
 2026-12-06_113156Z_local-ci_58215d0,2026-12-06T11:31:56Z,local-ci,58215d0,PR 660,user PC (Windows),pass,4,0,,PC local-ci test-all re-run on PR 660 (M3a): pass
+2026-12-06_201122Z_node-go_b172e9c,2026-12-06T20:11:22Z,node-go,b172e9c,,cloud container,pass,12,0,7,"NR-10 part 2: Go node foreman loop, full node suite and go vet"
+2026-12-06_201217Z_gateway_b172e9c,2026-12-06T20:12:17Z,gateway,b172e9c,,cloud container,pass,8,0,2,"NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet"
+2026-12-06_202011Z_licence_a640061,2026-12-06T20:20:11Z,licence,a640061,,cloud container,pass,12,0,7,"LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite"
+2026-12-06_203025Z_licence_400846d,2026-12-06T20:30:25Z,licence,400846d,,cloud container,pass,9,0,2,LIC-7b: gateway licence attestations + full gateway Go suite (race on the new tests)
+2026-12-06_204505Z_licence_749f675,2026-12-06T20:45:05Z,licence,749f675,,cloud container,pass,38,0,0,Desktop per-project licence store: node --test (38) + tsc + vite build
+2026-12-06_204508Z_licence_749f675,2026-12-06T20:45:08Z,licence,749f675,,cloud container,pass,13,0,,Desktop licence panel in headless Chromium: per-project store (13 checks)
+2026-12-06_204524Z_desktop_749f675,2026-12-06T20:45:24Z,desktop,749f675,,cloud container,fail,,,,"Desktop ui-smoke: fails at its first test, same with and without the licence-store change"
+2026-12-06_211632Z_desktop_595b27d,2026-12-06T21:16:32Z,desktop,595b27d,,cloud container,pass,,,,Desktop ui-smoke brought up to date with the bundled setup files and ADR-037 P1 defaults
 2026-12-06_211704Z_local-ci_f2f2917,2026-12-06T21:17:04Z,local-ci,f2f2917,PR 664,user PC (Windows),fail,3,1,,PC local-ci on PR 664 (M3b-M3d): test-all timing failures under load
+2026-12-06_211907Z_desktop_c0456b6,2026-12-06T21:19:07Z,desktop,c0456b6,,cloud container,pass,,,,"Desktop ui-smoke rerun on main after the smoke fix, with the per-project licence store"
 2026-12-06_230446Z_local-ci_f2f2917,2026-12-06T23:04:46Z,local-ci,f2f2917,PR 664,user PC (Windows),pass,1,0,,PC local-ci re-run on PR 664 (M3b-M3d): test-all pass

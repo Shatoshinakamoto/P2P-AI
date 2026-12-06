@@ -378,7 +378,7 @@ func (n *Node) Capabilities() map[string]any {
 		"limits": map[string]any{"max_concurrent_jobs": n.Cfg.MaxConcurrentJobs, "rate_limit_per_min": n.Cfg.RateLimitPerMin},
 		// Node-side commands beyond the base set; the gateway sends `embed` / `model_info` only to a node that lists
 		// embed_v1 / model_info_v1.
-		"features": []string{embedFeature, modelInfoFeature},
+		"features": n.featuresWire(),
 		// ADR-037 P3: which work this node takes (role.go); the gateway routes by it and the node enforces it.
 		"role": n.Cfg.Role}
 	if n.servesModels() {
@@ -414,6 +414,10 @@ func (n *Node) Capabilities() map[string]any {
 	if n.platform != nil {
 		// Routing hint only; the gateway validates every field (NODE-SPEC section 10).
 		caps["platform"] = n.platform
+	}
+	if n.Cfg.Foreman {
+		// NR-10 (foreman.go): the operator opted in to foreman loops; the gateway sends run_grant only to such nodes.
+		caps["features"] = append(caps["features"].([]string), foremanFeature)
 	}
 	sb := n.sandboxInfo()
 	if sb != nil {
@@ -609,6 +613,10 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 		// Forwarded with the original signed envelope so the web runner can verify it itself.
 		n.handleWebFetch(e, cmd)
 		n.act.Settle(actID) // the runner sends the result: recorded as forwarded unless refused here
+		return
+	case "run_grant", "run_grant_revoke":
+		// NR-10 (foreman.go): an agent loop under the gateway's grant; opt-in with "foreman": true.
+		n.handleForeman(str(cmd, "command_id"), str(cmd, "type"), sub(cmd, str(cmd, "type")))
 		return
 	case "compose_up_test":
 		// Forwarded unchanged to the compose broker, which verifies it and alone holds the engine (compose_client.go).

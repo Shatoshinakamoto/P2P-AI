@@ -26,7 +26,7 @@ func foremanEnv(t *testing.T, on bool) (*attachEnv, *fakeNode, *fakeNode, *[]Map
 	var mu sync.Mutex
 	grants := &[]Map{}
 	tools := newFakeNode(t, ae)
-	tools.extraCaps = Map{"role": "tools"}
+	tools.extraCaps = Map{"role": "tools", "features": []any{foremanFeature}}
 	tools.onCmd = func(cmd Map) {
 		if cmd["type"] == foremanGrantField || cmd["type"] == "run_grant_revoke" {
 			mu.Lock()
@@ -45,7 +45,7 @@ func userMsg(content string) []Map { return []Map{{"role": "user", "content": co
 func TestForemanGrantAndModelCall(t *testing.T) {
 	ae, model, tools, grants := foremanEnv(t, true)
 	key := ae.userKey(-1)
-	r := ae.call("POST", "/v1/foreman/grants", key, Map{"model": "m", "max_calls": 2, "width": 1, "ttl_s": 120})
+	r := ae.call("POST", "/v1/foreman/grants", key, Map{"model": "m", "goal": "fix the build", "max_calls": 2, "width": 1, "ttl_s": 120})
 	if r.status != 201 {
 		t.Fatalf("create: %d %s", r.status, r.text)
 	}
@@ -115,13 +115,13 @@ func TestForemanRevokeAndCreateValidation(t *testing.T) {
 			t.Errorf("%s: %d %s", name, r.status, r.text)
 		}
 	}
-	r := ae.call("POST", "/v1/foreman/grants", key, Map{"model": "m"})
+	r := ae.call("POST", "/v1/foreman/grants", key, Map{"model": "m", "goal": "g"})
 	if r.status != 201 {
 		t.Fatalf("create: %d %s", r.status, r.text)
 	}
 	gid := r.json["id"].(string)
 	// A stricter trust floor than any attached node finds no tools node (fail closed, NIST AC-4).
-	if r := ae.call("POST", "/v1/foreman/grants", key, Map{"model": "m", "trust": "private"}); r.status != 503 {
+	if r := ae.call("POST", "/v1/foreman/grants", key, Map{"model": "m", "goal": "g", "trust": "private"}); r.status != 503 {
 		t.Fatalf("private grant with only trusted nodes: %d %s", r.status, r.text)
 	}
 	if d := ae.call("DELETE", "/v1/foreman/grants/"+gid, key, nil); d.status != 200 || d.json["state"] != "revoked" {
@@ -135,10 +135,93 @@ func TestForemanRevokeAndCreateValidation(t *testing.T) {
 
 func TestForemanOffByDefault(t *testing.T) {
 	ae, _, tools, _ := foremanEnv(t, false)
-	if r := ae.call("POST", "/v1/foreman/grants", ae.userKey(-1), Map{"model": "m"}); r.status != 404 {
+	if r := ae.call("POST", "/v1/foreman/grants", ae.userKey(-1), Map{"model": "m", "goal": "g"}); r.status != 404 {
 		t.Fatalf("grants route with the feature off: %d", r.status)
 	}
 	if st, _ := tools.post("/v1/node/model_call", tools.token, Map{"grant_id": "fg_000000000000000000000000", "messages": userMsg("hi")}); st != 404 {
 		t.Fatalf("model_call with the feature off: %d", st)
+	}
+}
+
+func TestForemanGoalReachesNodeAndReportEndsGrant(t *testing.T) {
+	ae, model, tools, grants := foremanEnv(t, true)
+	key := ae.userKey(-1)
+	r := ae.call("POST", "/v1/foreman/grants", key, Map{"model": "m", "goal": "add a README"})
+	if r.status != 201 {
+		t.Fatalf("create: %d %s", r.status, r.text)
+	}
+	gid := r.json["id"].(string)
+	waitFor(t, func() bool { return len(*grants) == 1 }, "run_grant delivered")
+	if body := (*grants)[0][foremanGrantField].(Map); body["goal"] != "add a README" || body["workspace_id"] != nil {
+		t.Fatalf("run_grant body: %v", body)
+	}
+	// Bad reports, and a report from another node, are refused.
+	for name, body := range map[string]Map{
+		"bad status":   {"grant_id": gid, "status": "great", "steps": 1, "summary": ""},
+		"neg steps":    {"grant_id": gid, "status": "done", "steps": -1, "summary": ""},
+		"long summary": {"grant_id": gid, "status": "done", "steps": 1, "summary": strings.Repeat("s", foremanMaxSummary+1)},
+		"extra field":  {"grant_id": gid, "status": "done", "steps": 1, "summary": "", "x": 1},
+	} {
+		if st, _ := tools.post("/v1/node/foreman_report", tools.token, body); st != 400 {
+			t.Errorf("%s: %d", name, st)
+		}
+	}
+	if st, _ := model.post("/v1/node/foreman_report", model.token, Map{"grant_id": gid, "status": "done", "steps": 1, "summary": "x"}); st != 404 {
+		t.Fatalf("other node reported: %d", st)
+	}
+	if st, _ := tools.post("/v1/node/foreman_report", tools.token, Map{"grant_id": gid, "status": "done", "steps": 3, "summary": "wrote README.md"}); st != 200 {
+		t.Fatalf("report: %d", st)
+	}
+	if st, _ := tools.post("/v1/node/foreman_report", tools.token, Map{"grant_id": gid, "status": "done", "steps": 3, "summary": "again"}); st != 409 {
+		t.Fatalf("second report: %d", st)
+	}
+	v := ae.call("GET", "/v1/foreman/grants/"+gid, key, nil)
+	rep, _ := v.json["report"].(Map)
+	if v.json["state"] != "finished" || rep["summary"] != "wrote README.md" || rep["untrusted"] != true {
+		t.Fatalf("view after report: %v", v.json)
+	}
+	if st, _ := tools.post("/v1/node/model_call", tools.token, Map{"grant_id": gid, "messages": userMsg("hi")}); st != 410 {
+		t.Fatalf("call after report: %d", st)
+	}
+}
+
+func TestForemanNeedsOptInAndProjectCopy(t *testing.T) {
+	ae, _, tools, _ := foremanEnv(t, true)
+	// A tools node without foreman_v1 is never chosen (the operator did not opt in).
+	ae.gw.attach.mu.Lock()
+	ae.gw.attach.peers[tools.peer].caps["features"] = []any{}
+	ae.gw.attach.mu.Unlock()
+	owner, _ := projectKey(t, ae.env)
+	pid := newProject(t, ae.env, owner, "Foreman")
+	if r := ae.call("POST", "/v1/foreman/grants", owner, Map{"model": "m", "goal": "g"}); r.status != 503 {
+		t.Fatalf("no opted-in node: %d %s", r.status, r.text)
+	}
+	ae.gw.attach.mu.Lock()
+	ae.gw.attach.peers[tools.peer].caps["features"] = []any{foremanFeature}
+	ae.gw.attach.mu.Unlock()
+	// A project without a ready copy: 409; someone else's project: 404.
+	if r := ae.call("POST", "/v1/foreman/grants", owner, Map{"model": "m", "goal": "g", "project_id": pid}); r.status != 409 {
+		t.Fatalf("no copy: %d %s", r.status, r.text)
+	}
+	other, _ := projectKey(t, ae.env)
+	if r := ae.call("POST", "/v1/foreman/grants", other, Map{"model": "m", "goal": "g", "project_id": pid}); r.status != 404 {
+		t.Fatalf("outsider: %d %s", r.status, r.text)
+	}
+	// With a ready copy on the tools node, the grant goes there and names the copy's workspace.
+	a := ae.gw.attach
+	a.wsync.mu.Lock()
+	a.wsync.initLocked()
+	a.wsync.projects[copyKey(pid, "")] = &projectSync{PeerID: tools.peer, WorkspaceID: nodeWorkspaceID(pid), State: "ready"}
+	a.wsync.mu.Unlock()
+	r := ae.call("POST", "/v1/foreman/grants", owner, Map{"model": "m", "goal": "g", "project_id": pid})
+	if r.status != 201 || r.json["project_id"] != pid {
+		t.Fatalf("with copy: %d %s", r.status, r.text)
+	}
+	foremen.mu.Lock()
+	fg := foremen.grants[r.json["id"].(string)]
+	ws := fg.WorkspaceID
+	foremen.mu.Unlock()
+	if ws != nodeWorkspaceID(pid) {
+		t.Fatalf("workspace: %s", ws)
 	}
 }

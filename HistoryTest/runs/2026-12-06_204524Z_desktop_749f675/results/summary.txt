@@ -1,0 +1,11 @@
+id: 2026-12-06_204524Z_desktop_749f675
+verdict: fail
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 749f6752ffaf3f4ec6c938b97e0623345c1b77a7
+machine: cloud

@@ -1,0 +1,14 @@
+PASS starts on proj-a
+PASS default accepts mit
+PASS detection shows mit
+PASS proj-b starts from defaults (mit ticked)
+PASS proj-b has no detected licence
+PASS proj-a record kept its own choices and licence
+PASS proj-a keeps mit unticked
+PASS proj-a shows its last detected licence
+PASS only changed projects are saved (proj-b untouched): proj-a
+PASS no partial-name records: p2p-ai.licence-profile.proj-a,p2p-ai.licence-profile.proj-c
+PASS survives a reload
+PASS planted record ignored (no markup, no licence)
+PASS no page errors 
+passed 13 failed 0

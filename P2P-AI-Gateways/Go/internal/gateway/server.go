@@ -130,6 +130,8 @@ type Gateway struct {
 	certErr  error
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
 	attach *nodeAttach
+	// licenceAttest holds LIC-7b licence attestations from GATEWAY_LICENCE_ATTESTERS nodes (licence_attest.go).
+	licenceAttest licenceAttestStore
 	// sandbox is the built-in tools node (GATEWAY_SANDBOX=local, gateway_sandbox.go); nil when off.
 	sandbox *builtinSandbox
 	// relay is the replica relay (shared_relay.go), nil unless GATEWAY_REPLICA_RELAY is on with Redis.
@@ -2350,6 +2352,14 @@ func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
 	if m, ok := g.Reg.catalog.Lookup(c.Model); ok {
 		declared = m.Licence
 		manifest = m.Manifest
+	}
+	// LIC-7b: with no catalogue licence, an operator-trusted node's attestation bound to the pinned digest may fill
+	// it (licence_attest.go). None on record yet: start a bounded collection and decide this request as unknown.
+	// SECURITY: a catalogue declaration always wins; unknown stays fail closed (CWE-863, CWE-345).
+	if declared == "" {
+		if declared = g.attestedLicence(c.Model); declared == "" {
+			g.startLicenceAttestation(c.Model)
+		}
 	}
 	// D31: evaluate the base model AND every runtime manifest unit as a
 	// conjunction. The manifest is catalogue/operator metadata bound to the

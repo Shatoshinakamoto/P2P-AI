@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6943c89197d6f4135bb5ca8104feb36586fd7fceaaf6436e94bc77bda825e7dc",
+   "size": 1965
+  },
+  "artifacts/check.mjs": {
+   "sha256": "fba8b1d7a2eaa5c668895a205cf37892b173d4eb160027a916f1e23a1f37f787",
+   "size": 4528
+  },
+  "artifacts/index.html": {
+   "sha256": "583933b4450fbeb51cf45addcf646e9377a9a74b5a8011219d9bd4f4b0d7376d",
+   "size": 111
+  },
+  "artifacts/main.tsx": {
+   "sha256": "822c7d810382ef37c654c8afb7c6279f1f2e385f69617889eedfc9b132fd082b",
+   "size": 202
+  },
+  "artifacts/panel.png": {
+   "sha256": "ee3561f9bb75138a885225c95e4e2a69f13ccfe0e5b53e177550a121609d48e9",
+   "size": 399649
+  },
+  "artifacts/vite.config.mjs": {
+   "sha256": "e3b3b13658872a86fba85ee6ac84461179f4f93cf00172d10896e88027bc289a",
+   "size": 199
+  },
+  "command.txt": {
+   "sha256": "eaad6c9f6403386c8183ec429b2e2e3cc2268836a3a156904ffdea54baa9d1fd",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "c18240d2d45c3e61c1019dc0fe547e0fdaf219d93cef4633dd7fb69316b99dd3",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "80becfc2cac697def4b74f220e7e38b61349cf28d9aded02c2848345dacaf235",
+   "size": 550
+  },
+  "results/summary.txt": {
+   "sha256": "29791f836785131eccbdc30d0c4b00d30426a9517ea554245836d3d7dc88ff6c",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "501e630deee55ce04f14212c5f3eb2f654e505d28ebcb1a9c44d02ec68c0e401",
+  "run_id": "2026-12-06_204505Z_licence_749f675"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "749f6752ffaf3f4ec6c938b97e0623345c1b77a7",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:45:08Z",
+  "dirty": false,
+  "duration_s": 2.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_204508Z_licence_749f675",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "licence routing thread (desktop licence store)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop licence panel in headless Chromium: per-project store (13 checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
