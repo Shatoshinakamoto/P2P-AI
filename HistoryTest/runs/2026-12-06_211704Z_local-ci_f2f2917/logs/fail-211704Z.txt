@@ -1,0 +1,30 @@
+Excerpt of the PC local-ci pass D:\p2p-ai-ci\local-ci\runs\2026-12-06_211704Z_Shatoshinakamoto__P2P-AI_f2f29170c737
+(summary.json plus the result lines of test-all.log; the full test-all.log is 2.5 MB and stays on the PC)
+
+summary: failure, finished 2026-12-06T21:55:27Z, os windows, sha f2f29170c7378d95b59dc3e8e9e72cc0af6e0380 (PR #664)
+- test-all: failure - failed at step 2 (Gateway Go) (10m00s)
+- desktop: success - passed 10 steps (21m23s)
+- volunteer-setup-ps1: success (8s)
+- scripts: success (6s)
+
+test-all.log result lines:
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.188s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	(cached)
+--- FAIL: TestDiagnosticsScriptWithRealTools (26.71s)
+    quality_tools_test.go:244: go: map[checker:go errors:0 files_checked:1 findings:[] truncated:false warnings:0]
+--- FAIL: TestSharedNodeApprovalsAcrossReplicas (1.28s)
+    shared_nodes_test.go:77: a replica with the same key must join: checking the shared node signing key: timeout
+--- FAIL: TestSharedConcurrencyAcrossReplicas (1.10s)
+    shared_test.go:433: lease count: got context deadline exceeded want <nil>
+--- FAIL: TestTrustAutoProvision (1.65s)
+    trust_test.go:630: private after provisioning: got 429 {"error":{"code":"rate_limit_exceeded",...}}, want 503 no_eligible_node
+FAIL
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	462.596s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	(cached)
+FAIL
+FAILED: Gateway Go
+exit 1

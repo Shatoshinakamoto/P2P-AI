@@ -1624,3 +1624,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_105418Z_gateway_c7e28cd,2026-12-06T10:54:18Z,gateway,c7e28cd,claude/project-thread-b9erpn,cloud container,pass,8,0,2,Go gateway vet + tests with node-reported sizes (ADR-039 M3b-M3d)
 2026-12-06_110109Z_local-ci_58215d0,2026-12-06T11:01:09Z,local-ci,58215d0,PR 660,user PC (Windows),fail,3,1,,PC local-ci on PR 660 (M3a): test-all timed out under load
 2026-12-06_113156Z_local-ci_58215d0,2026-12-06T11:31:56Z,local-ci,58215d0,PR 660,user PC (Windows),pass,4,0,,PC local-ci test-all re-run on PR 660 (M3a): pass
+2026-12-06_211704Z_local-ci_f2f2917,2026-12-06T21:17:04Z,local-ci,f2f2917,PR 664,user PC (Windows),fail,3,1,,PC local-ci on PR 664 (M3b-M3d): test-all timing failures under load
+2026-12-06_230446Z_local-ci_f2f2917,2026-12-06T23:04:46Z,local-ci,f2f2917,PR 664,user PC (Windows),pass,1,0,,PC local-ci re-run on PR 664 (M3b-M3d): test-all pass

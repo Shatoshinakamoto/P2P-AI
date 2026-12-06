@@ -234,3 +234,5 @@ None added: Go standard library only.
   `HistoryTest/runs/2026-12-06_105332Z_node-go_c7e28cd` (Go node, `model_class_test.go`) (`orchestrator_slots_test.go`: claims, places,
   standby and refusal, block list, hold and overflow ranking, end-to-end enrollment and measurement, over-claim and
   memory blocks, leases and promotion, refusal when full).
+- M3b-M3d PC (PR 664): `HistoryTest/runs/2026-12-06_211704Z_local-ci_f2f2917` (3/4; four gateway timing tests outside this
+  change failed under load) and `HistoryTest/runs/2026-12-06_230446Z_local-ci_f2f2917` (test-all re-run, pass; 4/4 together).
