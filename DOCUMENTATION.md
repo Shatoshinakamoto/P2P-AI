@@ -1431,7 +1431,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/nexus-profile-contract.md](docs/files/nexus-profile-contract.md) | `deploy/nexus/profile-contract.json`: the pinned p2p-ai profile facts (features, routes, limits, copies, headers, advert OS names), how to change it |
 | [features/universal-sandbox-and-flows-design.md](docs/features/universal-sandbox-and-flows-design.md) | Design (accepted 2026-11-23, ADR-035): universal sandbox container on by default, one project copy per kind (universal, Linux, Windows, macOS) synced through gateway draft lines, the `P2P-AI.md` flow file and presets, new containers, threat model, phases U0-U9, choices S1-S6 |
 | [features/engine-routing-and-auto-clusters.md](docs/features/engine-routing-and-auto-clusters.md) | Engine lanes (Ollama vs NEXUS proxy/native/slice), heavy/light engine routing, climb-up/down/custom routes, automatic clusters by engine pool (NR-1..NR-4, built 2026-12-05, opt-in) |
-| [features/foreman-run-grants.md](docs/features/foreman-run-grants.md) | Foreman run grants: tools nodes run agent loops and make scoped model calls through the gateway (NR-10 part 1, built 2026-12-05, opt-in) |
+| [features/foreman-run-grants.md](docs/features/foreman-run-grants.md) | Foreman run grants: tools nodes run agent loops and make scoped model calls through the gateway (NR-10, built 2026-12-05/06, opt-in; Go node loop with file tools) |
 | [features/sync-fabric.md](docs/features/sync-fabric.md) | Sync fabric building blocks (NR-11, built 2026-12-05; inventory digests on the federation link wired): hybrid logical clocks, CRDT task boards with claims, Merkle anti-entropy digests, signed replay-checked envelopes |
 | [features/licence-routing.md](docs/features/licence-routing.md) | Licence selection, detection and routing (ADR-046/047, page 12): registry, 25-licence/11-flag vocabulary (LIC-11), flow file `licence` block (built 2026-12-04), routing outcomes, CLI flags, checkbox UI, project licence auto-detect (LIC-8) and per-project licence blocks (LIC-9), node licence advisory (LIC-7) and opt-in licence pools (LIC-10), 2026-12-05 |
 | [features/network-capabilities-brainstorm.md](docs/features/network-capabilities-brainstorm.md) | Brainstorm (2026-11-23): further network capabilities with and without Nexus Engine (community CI, attestations, remote dev environments, agent teams, batch API, ToolCards per stage, task contracts) |
@@ -20692,8 +20692,8 @@ Following these controls does not by itself make the system compliant with any s
 
 ## Foreman run grants for tools nodes (NR-10)
 
-Status: **part 1 built 2026-12-05** (gateway side, opt-in `GATEWAY_FOREMAN=on`). Part 2, the Go node's own agent
-loop under a grant, is next. Plan: [restructure NR-10](docs/restructure/NEXUS-NODES-RESTRUCTURE.md); design:
+Status: **built** (opt-in on both sides). Part 1, 2026-12-05: gateway grants and model calls (`GATEWAY_FOREMAN=on`).
+Part 2, 2026-12-06: grants carry a goal and an optional project; the Go node runs the loop (`"foreman": true`). Plan: [restructure NR-10](docs/restructure/NEXUS-NODES-RESTRUCTURE.md); design:
 [brainstorm/07 TN-1](docs/brainstorm/07-tool-only-nodes-and-sync.md).
 
 ### 1. Overview
@@ -20712,20 +20712,29 @@ sequenceDiagram
   participant G as gateway
   participant T as tools node (role tools)
   participant M as model node
-  U->>G: POST /v1/foreman/grants {model, max_calls, max_tokens, width, ttl_s, trust?}
-  G->>T: signed command run_grant {grant_id, model, budgets, expires_at}
+  U->>G: POST /v1/foreman/grants {model, goal, project_id?, max_calls, max_tokens, width, ttl_s, trust?}
+  G->>T: signed command run_grant {grant_id, model, budgets, expires_at, goal, workspace_id?}
   loop each step of the node's loop
     T->>G: POST /v1/node/model_call {grant_id, messages, tools?, options?}
     G->>M: signed run_inference (normal routing)
     M-->>G: answer
     G-->>T: {message, done_reason, usage, job_id}
+    T->>T: allow-listed file tools on the project copy
   end
+  T->>G: POST /v1/node/foreman_report {grant_id, status, steps, summary}
   U->>G: GET or DELETE /v1/foreman/grants/{id}
   G->>T: run_grant_revoke (on DELETE)
 ```
 
-* **Choice of node:** an approved, online node with `role: tools` whose trust level meets the grant's floor; the
-  least busy wins.
+* **Choice of node:** an approved, online node with `role: tools` that lists `foreman_v1` (its operator opted in) and
+  whose trust level meets the grant's floor; the least busy wins. With `project_id` it must be the node holding the
+  project's ready copy (copy first with `POST /v1/projects/{id}/workspace/sync`); viewers may not start one.
+* **The node's loop (Go node, `foreman.go`):** system prompt plus the goal; each step is one model call; tool calls run
+  only `list_files`, `read_file`, `search_text`, `find_files` and `write_file` (not in read-only mode) of the
+  fs-workspace toolkit, through the same checks as the signed `workspace_tool` command, on the grant's copy. Results go
+  back marked untrusted and size-capped; history is trimmed to 512 KiB. It ends on an answer without tool calls
+  (`done`), a spent budget (`budget`), revoke, expiry or node stop (`stopped`), or an error (`failed`), and reports.
+  Changes stay in the node's copy; collect them with the existing delta flow (`workspace/delta`).
 * **Budgets:** `max_calls` (1..2000, default 100), `max_tokens` (1000..20,000,000, default 1,000,000; prompt plus
   completion), `width` (concurrent calls, 1..8, default 1), `ttl_s` (60..21600, default 1800). A malformed call is
   refused before anything is counted; a call that never reached a model node gives its call back.
@@ -20743,6 +20752,9 @@ sequenceDiagram
 | Trust bypass | Grant floor is the stricter of the request and the owner key's level; node choice and every model call use it | NIST AC-4 |
 | Deleted or over-quota owner | Owner key looked up per call; missing key ends the grant (410); `enforce` applies rate and quota | CWE-636 |
 | State exhaustion | At most 256 live grants, 8 per key; ended grants pruned | CWE-770 |
+| A model's tool call escapes the project or runs commands | Five allow-listed file tools only, run through `runWorkspaceTool` (path, size and read-only checks) and the toolkit's own checks, in the grant's workspace only; no shell or run tool | CWE-22, CWE-78, NIST AC-6 |
+| Prompt injection through file contents | Tool results are wrapped as untrusted data; the fixed system prompt says so; the summary returns marked untrusted | OWASP LLM01 |
+| A node runs loops its operator did not want | Node config `foreman` defaults to false; the gateway only picks nodes listing `foreman_v1` | NIST CM-7 |
 | Leaks in logs | Grant ids and counts only; prompts and answers are never logged | CWE-532 |
 
 Standards: NIST SP 800-218 PW.1/PW.5; SP 800-53 AC-3, AC-4, AC-6; OWASP API1/API4. Not a formal compliance assessment.
@@ -20753,8 +20765,8 @@ Standards: NIST SP 800-218 PW.1/PW.5; SP 800-53 AC-3, AC-4, AC-6; OWASP API1/API
 2. Attach a tools node (`role: tools`, ADR-037) and approve it.
 3. Create a grant:
    `curl -s -H "Authorization: Bearer $KEY" -d '{"model":"qwen2.5-coder:7b","max_calls":50,"width":2}' $GW/v1/foreman/grants`
-4. The node receives `run_grant` and calls `POST /v1/node/model_call` on the node listener with its session token.
-   Until part 2 ships, no shipped node acts on `run_grant` (older nodes ignore unknown commands).
+4. On the tools node set `"foreman": true` (and `"role": "tools"`) in its config and restart it. It then runs the loop
+   for each grant and reports at the end.
 5. Watch usage with `GET /v1/foreman/grants/{id}`; stop with `DELETE`.
 
 ### 5. Dependencies
@@ -20764,8 +20776,11 @@ Go standard library only. No new module.
 ### 6. Limitations and known risks
 
 * Grants live in memory: a gateway restart ends them (fail closed). Shared (Redis) mode keeps them per replica.
-* No project binding yet: a grant does not pin a project version (TN-1 lists it). Planned with part 2.
-* The node's own loop (part 2) and model-node pairing by the tools node's shard are next.
+* The grant binds the project's copy on one node, not a version number; a newer copy started meanwhile replaces the
+  folder under the loop (the workspace lock keeps each tool call consistent).
+* The loop edits files only; running tests still needs a gateway-signed `run_job` (a later step could add a grant-scoped
+  run tool). Only the Go node implements the loop.
+* Model-node pairing by the tools node's shard is not wired into foreman calls yet.
 
 ### 7. Troubleshooting
 
@@ -20780,7 +20795,11 @@ Go standard library only. No new module.
 
 `foreman_test.go`: grant command to the tools node, routed model call, another node refused, six hostile bodies,
 budget exhaustion, usage view, other user's key refused, seven bad create requests, trust floor with no eligible node,
-revoke (410 and `run_grant_revoke`), off by default. Archived run: `HistoryTest/runs/2026-12-05_200400Z_gateway_717cc2f` (full gateway suite and `go vet`, pass).
+revoke (410 and `run_grant_revoke`), off by default; part 2: goal delivered, four bad reports, another node's report,
+one report only, finished state, no opted-in node, no copy (409), outsider (404), grant bound to the copy's node.
+Node `foreman_test.go` (real fs-workspace toolkit): write, refused `delete_path`, path escape refused, report `done`
+after 4 steps; opt-in and five bad grants; revoke during a call ends `stopped`. Runs: `HistoryTest/runs/2026-12-06_201122Z_node-go_b172e9c` (Go node suite,
+pass), `HistoryTest/runs/2026-12-06_201217Z_gateway_b172e9c` (gateway suite, pass). Archived run: `HistoryTest/runs/2026-12-05_200400Z_gateway_717cc2f` (full gateway suite and `go vet`, pass).
 
 
 <!-- source: docs/features/fuzz-testing.md -->
@@ -61357,13 +61376,20 @@ since 2026-11-12) only to nodes whose capabilities carry a valid `compose` recor
 `timeout_s` no higher than the record's `limits.max_timeout_s`, and never passes the node's message on.
 
 `run_grant` / `run_grant_revoke` (optional, NR-10, added 2026-12-05; Go gateway with `GATEWAY_FOREMAN=on`): sent only
-to approved nodes with `role: tools`, no result expected. `run_grant{grant_id, model, max_calls, max_tokens, width,
-expires_at}` (`grant_id` is `fg_` and 24 lower-case hex characters) lets the node run an agent loop and make model calls
+to approved nodes with `role: tools` whose capabilities `features` list `foreman_v1` (since 2026-12-06), no result
+expected. `run_grant{grant_id, model, max_calls, max_tokens, width, expires_at, goal, workspace_id?}` (goal at most
+16384 bytes; workspace_id is the node's copy of the grant's project, when the grant names one) (`grant_id` is `fg_` and 24 lower-case hex characters) lets the node run an agent loop and make model calls
 with `POST /v1/node/model_call {grant_id, messages, tools?, options?}` on the node listener (node session token; the
 same message, tool and option rules as `/api/chat`; no `model`, `workspace_id`, `session_id` or file ids). The answer is
 `{object:"foreman.model_call", grant_id, job_id, message, done_reason, usage{prompt_tokens, completion_tokens}}`, or 404
 (not this node's grant), 410 `grant_ended`, 429 `budget_exhausted` / `concurrency_limit`. `run_grant_revoke{grant_id}`
 asks the node to stop; the gateway refuses the grant's calls either way. Nodes that do not support it ignore both.
+When the loop ends the node sends `POST /v1/node/foreman_report {grant_id, status, steps, summary}` (status `done` |
+`failed` | `stopped` | `budget`, summary at most 8192 bytes, once per grant); it ends the grant (later calls 410).
+**Go node** (since 2026-12-06): config `foreman` (bool, default `false`) opts in and adds `foreman_v1`; the loop offers
+the model only `list_files`, `read_file`, `search_text`, `find_files` and (unless read-only) `write_file` of the
+fs-workspace toolkit, runs them through the checked `workspace_tool` path on `workspace_id`, at most 2 loops and 200
+steps, the grant's expiry as deadline; it has no shell or run tool.
 
 #### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
@@ -74798,7 +74824,7 @@ as equal to the Ollama original without the gateway's own parity list (ADR-038 E
 | 4 | Routing modes: NEXUS (with/without slices), proxy, Ollama, mixes | **Built 2026-12-05 (NR-2)**: header `X-P2P-Engine-Policy: auto | ollama | nexus | nexus-proxy | nexus-native | nexus-slice | mixed`. Native and slice lanes route only once nodes advertise them (Go node: after ADR-038 E4, **NR-8**). | `engine_routing.go` |
 | 5 | Tier ladder up and down, custom routes | **Built 2026-12-05 (NR-3)**: header `X-P2P-Route: climb-up | climb-down | custom:STEP,...` (STEP = tier, tier/engine or */engine). | `route_ladder.go` |
 | 6 | Until-solved, repetitive ladder up/down | **Built 2026-12-05 (NR-5)** for agent runs (they have tests that say "solved"): `X-P2P-Route: until-solved[:tiers]` climbs a rung after 2 failing test results in a row; `ladder-bounce[:tiers]` also climbs down after a pass. Engine policy applies to every model call of the run. Not offered on plain chat (no check says "solved"). | `run_route.go`, section 3 |
-| 7 | Tool/sandbox-only nodes synchronised with model-only nodes | Roles `models`/`tools`/`both`, tool host selection and signed workspace sync are **built** (ADR-037). Tool-only nodes now get their own auto-cluster pool (`tools`). Tools node as run orchestrator with a scoped grant (TN-1): gateway side **built 2026-12-05** (NR-10 part 1); the node's loop is next. | [brainstorm/07](docs/brainstorm/07-tool-only-nodes-and-sync.md) |
+| 7 | Tool/sandbox-only nodes synchronised with model-only nodes | Roles `models`/`tools`/`both`, tool host selection and signed workspace sync are **built** (ADR-037). Tool-only nodes now get their own auto-cluster pool (`tools`). Tools node as run orchestrator with a scoped grant (TN-1) is **built** (NR-10, 2026-12-05/06, opt-in). | [brainstorm/07](docs/brainstorm/07-tool-only-nodes-and-sync.md) |
 | 8 | Sync in clusters, dev orchestration, gateways, federations | Workspace sync (L2) **built**. The pure, tested `internal/syncfabric` package (HLC, CRDT boards, Merkle digests, signed envelopes) is **built 2026-12-05**; wiring: **L1 inventory digests gateway <-> federation hub built 2026-12-05** (`GATEWAY_FABRIC_INVENTORY_SYNC=on`); shared boards between Dev-Orchestrators next. | [brainstorm/07](docs/brainstorm/07-tool-only-nodes-and-sync.md) TN-2/TN-3 |
 | 9 | Light desktop node: Codex sandbox (Windows + Linux), sandboxed Playwright, one-click Ollama, bundled installers | One-click Ollama install **built** (2026-12-04, pinned installers). Codex Windows sandbox C1/C3/C5 **built**, C2/C4 open. Barebone runner contract for every OS is **designed** (page 13). Playwright runs in the `dev-web` image today. **Next (NR-12)**. | [brainstorm/13](docs/brainstorm/13-barebone-sandboxed-node.md), [desktop-ollama-install](docs/features/desktop-ollama-install.md), [codex-windows-sandbox](docs/features/codex-windows-sandbox.md) |
 | 10 | Move the master gateway and its frontend to P2P-AI-Private; P2P-AI becomes the public release | P2P-AI-Private **exists** with the master registry, root-hub deploy and a routing-studio page. The split rule ("consume, do not fork"; member-side code stays public) and the phases are **designed**. **Next (NR-13)**, plus the history/secret review before going public (page 06 section 5). | [brainstorm/06](docs/brainstorm/06-repo-split-private-master.md) |
@@ -74822,7 +74848,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-7 | Dual-engine memory ledger per device and slot split (NX-3) | next (PC) |
 | NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field | next (PC) |
 | NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes: **done 2026-12-05**, each sends `[{"kind":"ollama"}]` (the only lane they serve; they are deprecated by ADR-034 and have no NEXUS backend, so a NEXUS lane there would need a port of the Go node's `nexus_backend.go` first) | done |
-| NR-10 | Tools node as run orchestrator with a scoped run grant (TN-1): **part 1 done 2026-12-05** (gateway: `foreman.go`, `GATEWAY_FOREMAN=on`, `/v1/foreman/grants`, signed `run_grant`, `/v1/node/model_call`; [feature page](docs/features/foreman-run-grants.md)); part 2 (Go node loop, project binding) next | partly done |
+| NR-10 | Tools node as run orchestrator with a scoped run grant (TN-1): **done** (part 1 2026-12-05: gateway `foreman.go`, `GATEWAY_FOREMAN=on`; part 2 2026-12-06: goal + project copy binding, node opt-in `foreman_v1`, Go node loop with allow-listed file tools, end report; [feature page](docs/features/foreman-run-grants.md)). Follow-ups: grant-scoped test runs, shard pairing for foreman calls | done |
 | NR-11 | `syncfabric` package: HLC, LWW register, OR-Set, task board, Merkle digests, signed envelopes ([feature page](docs/features/sync-fabric.md)); then L1 inventory sync gateway <-> hub and shared boards | **package done 2026-12-05**; **L1 inventory digests on the federation link done 2026-12-05** (`federation_inventory.go`, opt-in); shared boards next | partly done |
 | NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers | next (PC) |
 | NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private | next |

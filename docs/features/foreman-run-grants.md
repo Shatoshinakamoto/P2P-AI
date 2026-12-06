@@ -1,7 +1,7 @@
 # Foreman run grants for tools nodes (NR-10)
 
-Status: **part 1 built 2026-12-05** (gateway side, opt-in `GATEWAY_FOREMAN=on`). Part 2, the Go node's own agent
-loop under a grant, is next. Plan: [restructure NR-10](../restructure/NEXUS-NODES-RESTRUCTURE.md); design:
+Status: **built** (opt-in on both sides). Part 1, 2026-12-05: gateway grants and model calls (`GATEWAY_FOREMAN=on`).
+Part 2, 2026-12-06: grants carry a goal and an optional project; the Go node runs the loop (`"foreman": true`). Plan: [restructure NR-10](../restructure/NEXUS-NODES-RESTRUCTURE.md); design:
 [brainstorm/07 TN-1](../brainstorm/07-tool-only-nodes-and-sync.md).
 
 ## 1. Overview
@@ -20,20 +20,29 @@ sequenceDiagram
   participant G as gateway
   participant T as tools node (role tools)
   participant M as model node
-  U->>G: POST /v1/foreman/grants {model, max_calls, max_tokens, width, ttl_s, trust?}
-  G->>T: signed command run_grant {grant_id, model, budgets, expires_at}
+  U->>G: POST /v1/foreman/grants {model, goal, project_id?, max_calls, max_tokens, width, ttl_s, trust?}
+  G->>T: signed command run_grant {grant_id, model, budgets, expires_at, goal, workspace_id?}
   loop each step of the node's loop
     T->>G: POST /v1/node/model_call {grant_id, messages, tools?, options?}
     G->>M: signed run_inference (normal routing)
     M-->>G: answer
     G-->>T: {message, done_reason, usage, job_id}
+    T->>T: allow-listed file tools on the project copy
   end
+  T->>G: POST /v1/node/foreman_report {grant_id, status, steps, summary}
   U->>G: GET or DELETE /v1/foreman/grants/{id}
   G->>T: run_grant_revoke (on DELETE)
 ```
 
-* **Choice of node:** an approved, online node with `role: tools` whose trust level meets the grant's floor; the
-  least busy wins.
+* **Choice of node:** an approved, online node with `role: tools` that lists `foreman_v1` (its operator opted in) and
+  whose trust level meets the grant's floor; the least busy wins. With `project_id` it must be the node holding the
+  project's ready copy (copy first with `POST /v1/projects/{id}/workspace/sync`); viewers may not start one.
+* **The node's loop (Go node, `foreman.go`):** system prompt plus the goal; each step is one model call; tool calls run
+  only `list_files`, `read_file`, `search_text`, `find_files` and `write_file` (not in read-only mode) of the
+  fs-workspace toolkit, through the same checks as the signed `workspace_tool` command, on the grant's copy. Results go
+  back marked untrusted and size-capped; history is trimmed to 512 KiB. It ends on an answer without tool calls
+  (`done`), a spent budget (`budget`), revoke, expiry or node stop (`stopped`), or an error (`failed`), and reports.
+  Changes stay in the node's copy; collect them with the existing delta flow (`workspace/delta`).
 * **Budgets:** `max_calls` (1..2000, default 100), `max_tokens` (1000..20,000,000, default 1,000,000; prompt plus
   completion), `width` (concurrent calls, 1..8, default 1), `ttl_s` (60..21600, default 1800). A malformed call is
   refused before anything is counted; a call that never reached a model node gives its call back.
@@ -51,6 +60,9 @@ sequenceDiagram
 | Trust bypass | Grant floor is the stricter of the request and the owner key's level; node choice and every model call use it | NIST AC-4 |
 | Deleted or over-quota owner | Owner key looked up per call; missing key ends the grant (410); `enforce` applies rate and quota | CWE-636 |
 | State exhaustion | At most 256 live grants, 8 per key; ended grants pruned | CWE-770 |
+| A model's tool call escapes the project or runs commands | Five allow-listed file tools only, run through `runWorkspaceTool` (path, size and read-only checks) and the toolkit's own checks, in the grant's workspace only; no shell or run tool | CWE-22, CWE-78, NIST AC-6 |
+| Prompt injection through file contents | Tool results are wrapped as untrusted data; the fixed system prompt says so; the summary returns marked untrusted | OWASP LLM01 |
+| A node runs loops its operator did not want | Node config `foreman` defaults to false; the gateway only picks nodes listing `foreman_v1` | NIST CM-7 |
 | Leaks in logs | Grant ids and counts only; prompts and answers are never logged | CWE-532 |
 
 Standards: NIST SP 800-218 PW.1/PW.5; SP 800-53 AC-3, AC-4, AC-6; OWASP API1/API4. Not a formal compliance assessment.
@@ -61,8 +73,8 @@ Standards: NIST SP 800-218 PW.1/PW.5; SP 800-53 AC-3, AC-4, AC-6; OWASP API1/API
 2. Attach a tools node (`role: tools`, ADR-037) and approve it.
 3. Create a grant:
    `curl -s -H "Authorization: Bearer $KEY" -d '{"model":"qwen2.5-coder:7b","max_calls":50,"width":2}' $GW/v1/foreman/grants`
-4. The node receives `run_grant` and calls `POST /v1/node/model_call` on the node listener with its session token.
-   Until part 2 ships, no shipped node acts on `run_grant` (older nodes ignore unknown commands).
+4. On the tools node set `"foreman": true` (and `"role": "tools"`) in its config and restart it. It then runs the loop
+   for each grant and reports at the end.
 5. Watch usage with `GET /v1/foreman/grants/{id}`; stop with `DELETE`.
 
 ## 5. Dependencies
@@ -72,8 +84,11 @@ Go standard library only. No new module.
 ## 6. Limitations and known risks
 
 * Grants live in memory: a gateway restart ends them (fail closed). Shared (Redis) mode keeps them per replica.
-* No project binding yet: a grant does not pin a project version (TN-1 lists it). Planned with part 2.
-* The node's own loop (part 2) and model-node pairing by the tools node's shard are next.
+* The grant binds the project's copy on one node, not a version number; a newer copy started meanwhile replaces the
+  folder under the loop (the workspace lock keeps each tool call consistent).
+* The loop edits files only; running tests still needs a gateway-signed `run_job` (a later step could add a grant-scoped
+  run tool). Only the Go node implements the loop.
+* Model-node pairing by the tools node's shard is not wired into foreman calls yet.
 
 ## 7. Troubleshooting
 
@@ -88,4 +103,8 @@ Go standard library only. No new module.
 
 `foreman_test.go`: grant command to the tools node, routed model call, another node refused, six hostile bodies,
 budget exhaustion, usage view, other user's key refused, seven bad create requests, trust floor with no eligible node,
-revoke (410 and `run_grant_revoke`), off by default. Archived run: `HistoryTest/runs/2026-12-05_200400Z_gateway_717cc2f` (full gateway suite and `go vet`, pass).
+revoke (410 and `run_grant_revoke`), off by default; part 2: goal delivered, four bad reports, another node's report,
+one report only, finished state, no opted-in node, no copy (409), outsider (404), grant bound to the copy's node.
+Node `foreman_test.go` (real fs-workspace toolkit): write, refused `delete_path`, path escape refused, report `done`
+after 4 steps; opt-in and five bad grants; revoke during a call ends `stopped`. Runs: `HistoryTest/runs/2026-12-06_201122Z_node-go_b172e9c` (Go node suite,
+pass), `HistoryTest/runs/2026-12-06_201217Z_gateway_b172e9c` (gateway suite, pass). Archived run: `HistoryTest/runs/2026-12-05_200400Z_gateway_717cc2f` (full gateway suite and `go vet`, pass).

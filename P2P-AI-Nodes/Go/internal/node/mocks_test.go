@@ -327,6 +327,9 @@ type MockGateway struct {
 	// after HoldDelay (the lock is released meanwhile), as a gateway that holds heartbeats does.
 	Hold      bool
 	HoldDelay time.Duration
+	// Handle, when set, answers authenticated paths the mock does not know (foreman_test.go: model_call, reports);
+	// status 0 means "not handled". Called with g.mu held.
+	Handle func(path string, body map[string]any) (int, any)
 }
 
 func NewMockGateway() *MockGateway {
@@ -418,6 +421,14 @@ func NewMockGateway() *MockGateway {
 			g.Results[id] = b
 			writeJSON(w, map[string]any{})
 		default:
+			if g.Handle != nil {
+				if st, v := g.Handle(r.URL.Path, b); st != 0 {
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(st)
+					_ = json.NewEncoder(w).Encode(v)
+					return
+				}
+			}
 			if id, ok := strings.CutPrefix(r.URL.Path, "/v1/node/files/"); ok && r.Method == http.MethodGet {
 				g.Fetches = append(g.Fetches, id)
 				if len(g.FileStatus) > 0 {

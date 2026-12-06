@@ -164,6 +164,10 @@ type Config struct {
 	// (command origin "master"). With false such a command is refused with origin_denied, whatever the gateway says.
 	// The node's mode, sandbox and limits still apply to master work.
 	ServeMaster bool `json:"serve_master"`
+	// Foreman (NR-10, default false: opt in) lets this tools node run agent loops under the gateway's signed run_grant
+	// commands: model calls go through the gateway, file tools run on the grant's project copy (foreman.go). With
+	// false every run_grant is refused with foreman_disabled.
+	Foreman bool `json:"foreman"`
 	// Role (ADR-037 P3) says which work this node takes: "models" (inference only; no runner, web or compose
 	// records are reported and their commands are refused), "tools" (sandbox, project copies, web and compose; no
 	// models are reported or loaded and Ollama is never asked) or "both" (default, as before P3). Reported to the

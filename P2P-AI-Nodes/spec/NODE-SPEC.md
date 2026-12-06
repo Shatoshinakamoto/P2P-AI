@@ -355,13 +355,20 @@ since 2026-11-12) only to nodes whose capabilities carry a valid `compose` recor
 `timeout_s` no higher than the record's `limits.max_timeout_s`, and never passes the node's message on.
 
 `run_grant` / `run_grant_revoke` (optional, NR-10, added 2026-12-05; Go gateway with `GATEWAY_FOREMAN=on`): sent only
-to approved nodes with `role: tools`, no result expected. `run_grant{grant_id, model, max_calls, max_tokens, width,
-expires_at}` (`grant_id` is `fg_` and 24 lower-case hex characters) lets the node run an agent loop and make model calls
+to approved nodes with `role: tools` whose capabilities `features` list `foreman_v1` (since 2026-12-06), no result
+expected. `run_grant{grant_id, model, max_calls, max_tokens, width, expires_at, goal, workspace_id?}` (goal at most
+16384 bytes; workspace_id is the node's copy of the grant's project, when the grant names one) (`grant_id` is `fg_` and 24 lower-case hex characters) lets the node run an agent loop and make model calls
 with `POST /v1/node/model_call {grant_id, messages, tools?, options?}` on the node listener (node session token; the
 same message, tool and option rules as `/api/chat`; no `model`, `workspace_id`, `session_id` or file ids). The answer is
 `{object:"foreman.model_call", grant_id, job_id, message, done_reason, usage{prompt_tokens, completion_tokens}}`, or 404
 (not this node's grant), 410 `grant_ended`, 429 `budget_exhausted` / `concurrency_limit`. `run_grant_revoke{grant_id}`
 asks the node to stop; the gateway refuses the grant's calls either way. Nodes that do not support it ignore both.
+When the loop ends the node sends `POST /v1/node/foreman_report {grant_id, status, steps, summary}` (status `done` |
+`failed` | `stopped` | `budget`, summary at most 8192 bytes, once per grant); it ends the grant (later calls 410).
+**Go node** (since 2026-12-06): config `foreman` (bool, default `false`) opts in and adds `foreman_v1`; the loop offers
+the model only `list_files`, `read_file`, `search_text`, `find_files` and (unless read-only) `write_file` of the
+fs-workspace toolkit, runs them through the checked `workspace_tool` path on `workspace_id`, at most 2 loops and 200
+steps, the grant's expiry as deadline; it has no shell or run tool.
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
