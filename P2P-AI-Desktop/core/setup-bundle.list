@@ -208,6 +208,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer.go
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/kv_cache_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/ladder_index.go
+644 P2P-AI-Gateways/Go/internal/gateway/ladder_index_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_attest.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_attest_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_combine_test.go
