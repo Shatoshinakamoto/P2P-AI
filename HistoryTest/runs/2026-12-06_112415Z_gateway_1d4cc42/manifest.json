@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8bf7560e2a7b1ee6d6bf7cd497a4a88a3546afb72a86ff7ca788b9ba4425fea7",
+   "size": 1717
+  },
+  "command.txt": {
+   "sha256": "ad70dff6cba52244048c06fd33b805b01e982b35417220686e1ed3a811c7e7ef",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "4db5527a4317dfe374bf5c37e62c6aded6975007130eb2c9dc061220af732240",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a9d2f2b55cc5653a90bffed2295449a297964bb6f57475dfcd5e884f510b4813",
+   "size": 73
+  },
+  "results/summary.txt": {
+   "sha256": "01f307e8c0422b3bbf59cc9a76ee04a5a41f20586c3d75e4b26d920b7edbcd4d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5408a92562ff8887af586e1a0ea769a47d15cd5d73ec4e54685c16a918eca528",
+  "run_id": "2026-12-06_064906Z_desktop_80466e6"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-vvj6e2",
+  "collected_utc": "",
+  "commit": "1d4cc424bb274f2473f0d24e826c54430b4f6ac3",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T11:24:15Z",
+  "dirty": false,
+  "duration_s": 129.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_112415Z_gateway_1d4cc42",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Brainstorm and audit P2P-AI architecture (P11)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway package after P11-1/P11-2 (run affinity, long-context heaviness)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
