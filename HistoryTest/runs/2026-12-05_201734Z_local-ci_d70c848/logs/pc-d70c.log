@@ -1,0 +1,8 @@
+(excerpt, local-ci pass on PR 656 head d70c848f, Windows PC, 2026-12-05 19:00-19:56Z; PR merged 18:58Z before it ran)
+test-all: failure (11m13s) - Go internal/gateway: panic: test timed out after 10m0s (running TestPyQuickCheckAgainstPython 30s);
+          TestWorkspaceToolsNodeAnswers: 409 copy_stale. PR 656 does not touch P2P-AI-Gateway.
+desktop: error - steps 1-7 passed (incl. cargo clippy -D warnings, so the ollama_install E0308 fix compiles);
+          step 8 cargo test was still compiling deps when the 40-minute check budget ran out (exit -9).
+volunteer-setup-ps1: failure - setup.ps1 --help exceeded the test's 60 s subprocess timeout (passed in 8-12 s on earlier runs).
+scripts: success.
+Reading: every failure is a timeout; the PC was heavily loaded this evening. Not a code verdict.

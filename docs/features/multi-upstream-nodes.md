@@ -56,7 +56,35 @@ flowchart LR
 - Extra sessions do not run model housekeeping (Reconcile, auto-load) or idle-time self-training, and get no sandbox,
   web or compose runner and no status server: those stay with the main session.
 - `node.go`: `run_inference` and `embed` go through the executor with the session's upstream name. The heartbeat `status` adds
-  `available_slots`, `queued` and `standby` (gateways ignore unknown status keys until M2 reads them).
+  `available_slots`, `queued` and `standby` for the upstream it is sent to.
+
+### What the Go gateway does with the heartbeat fields (M2, built 2026-12-06)
+
+`P2P-AI-Gateways/Go/internal/gateway/upstream_load.go` reads the three fields from each attached node's heartbeat:
+
+- **`standby: true`** (main-first mode while the node's main upstream is busy): the scheduler sends the node no new
+  job. Explain shows "node is on standby: its main upstream is busy (ADR-039 main-first)". The node stays in the model
+  list (it frees up when its main upstream goes quiet, so `/v1/models` does not flap) but does **not** count as
+  capacity: `p2p.providers`, the federation capacity record and the discovery advert leave it out.
+- **`available_slots`**: new work goes only into the slots the node says are free. The gateway's limit is its own
+  in-flight count for the node when the heartbeat arrived plus the reported free slots, so jobs already running here
+  are not counted twice. Explain shows "node has no free slot for this gateway (available_slots)".
+- In both cases the failover wait (`failover_wait.go`) treats the node as busy, not gone, so a request waits a moment
+  for it instead of failing at once.
+- **`queued`** is shown to admins only, with the other two, in `GET /v1/status` under the node's
+  `scheduler.upstream` (`{"standby", "available_slots", "queued"}`).
+- A node that sends none of the fields (older Go nodes, non-Go nodes) is routed exactly as before.
+
+```mermaid
+sequenceDiagram
+  participant N as Go node (2 upstreams)
+  participant G as Go gateway (standby upstream)
+  N->>G: heartbeat status {available_slots: 0, queued: 1, standby: true}
+  G->>G: excludeReason: on standby; catalog: listed, providers 0
+  Note over N: main gateway quiet for main_idle_s
+  N->>G: heartbeat status {available_slots: 1, standby: false}
+  G->>N: run_inference (one job, the free slot)
+```
 
 ## 3. How it is secure
 
@@ -81,6 +109,7 @@ flowchart LR
 | The relay becomes an open way out | `P2P_RELAY_TARGETS` lists exactly the main gateway and the extra ones (at most 8); loopback, link-local, NAT names and (without `--gateway-on-lan`) private addresses refused | CWE-918, NIST SC-7, AC-4 |
 | A join file carries a key instead of a CA | the CA must be exactly one PEM certificate, checked by the node and again by setup | NIST SC-12 |
 | Weak transport to an extra upstream | Same TLS and pin checks as the main gateway; a relay only with https | CWE-295, CWE-319 |
+| A node lies in its heartbeat (M2) to get more work or to block routing | `available_slots`, `queued`, `standby` are strictly parsed (integral, 0-65535; `standby` only the JSON value true; a bad `available_slots` makes the whole report unknown = pre-M2 routing). They only narrow routing: the node's `max_concurrent_jobs`, `GATEWAY_NODE_MAX_INFLIGHT`, trust, approval and model checks still apply | CWE-20, CWE-807, NIST AC-6 |
 
 New files written: one node key per extra upstream (same handling as the main key); with `setup.sh --also-join`,
 `gateway/upstreams.json`, `gateway/upstream-upN-ca.pem` and `secrets/upstream_token_1`..`7`
@@ -185,8 +214,10 @@ module.
 
 ## 6. Limitations and known risks
 
-- The heartbeat fields are informational until the Go gateway reads them (M2): until then a gateway may still send
-  jobs to a node that is on standby for it, and they wait in the bounded queue or are refused.
+- Only the Go gateway reads the heartbeat fields (M2). The fields are as fresh as the last heartbeat, so between
+  heartbeats a gateway may still send a job that then waits in the node's bounded queue. With the gateway replica
+  relay (`GATEWAY_REPLICA_RELAY`), other replicas do not see standby or free slots; the home replica's own checks and
+  the node's queue still apply.
 - Extra upstreams get inference and embeddings, and work copies; sandbox jobs, web fetch and compose tests stay with
   the main gateway until per-upstream runners exist.
 - The status page and activity list on the loopback status server cover all sessions together, without naming the
@@ -227,3 +258,4 @@ module.
   `HistoryTest/runs/2026-12-02_010831Z_volunteer_f0550e1` (91 setup and entrypoint tests pass, options and bundle
   lists current) and `HistoryTest/runs/2026-12-02_010902Z_volunteer_f0550e1` (`docker compose config` of a generated
   stack). M1c PC run: linked in its PR.
+- M2 (gateway reads the fields) cloud: `HistoryTest/runs/2026-12-06_052955Z_gateway_0919e88` (Go gateway `go vet` and `go test ./...`).

@@ -1432,7 +1432,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/engine-routing-and-auto-clusters.md](docs/features/engine-routing-and-auto-clusters.md) | Engine lanes (Ollama vs NEXUS proxy/native/slice), heavy/light engine routing, climb-up/down/custom routes, automatic clusters by engine pool (NR-1..NR-4, built 2026-12-05, opt-in) |
 | [features/foreman-run-grants.md](docs/features/foreman-run-grants.md) | Foreman run grants: tools nodes run agent loops and make scoped model calls through the gateway (NR-10 part 1, built 2026-12-05, opt-in) |
 | [features/sync-fabric.md](docs/features/sync-fabric.md) | Sync fabric building blocks (NR-11, built 2026-12-05; inventory digests on the federation link wired): hybrid logical clocks, CRDT task boards with claims, Merkle anti-entropy digests, signed replay-checked envelopes |
-| [features/licence-routing.md](docs/features/licence-routing.md) | Licence selection, detection and routing (ADR-046/047, page 12): registry, 17-licence/11-flag vocabulary, flow file `licence` block (built 2026-12-04), routing outcomes, CLI flags, checkbox UI, project licence auto-detect (LIC-8) and per-project licence blocks (LIC-9, 2026-12-05) |
+| [features/licence-routing.md](docs/features/licence-routing.md) | Licence selection, detection and routing (ADR-046/047, page 12): registry, 25-licence/11-flag vocabulary (LIC-11), flow file `licence` block (built 2026-12-04), routing outcomes, CLI flags, checkbox UI, project licence auto-detect (LIC-8) and per-project licence blocks (LIC-9), node licence advisory (LIC-7) and opt-in licence pools (LIC-10), 2026-12-05 |
 | [features/network-capabilities-brainstorm.md](docs/features/network-capabilities-brainstorm.md) | Brainstorm (2026-11-23): further network capabilities with and without Nexus Engine (community CI, attestations, remote dev environments, agent teams, batch API, ToolCards per stage, task contracts) |
 | [brainstorm/Brainstormed.md](docs/brainstorm/Brainstormed.md) | **Deep-research brainstorm (2026-12-03, Pass 5)**: index of ideas D1-D63 and EV-1 to EV-6, north star, evidence labels, experiment queue; links pages 01-11 (proposed ADR-040 to ADR-051; Pass 6 added 09-11) |
 | [brainstorm/01-runtime-math-and-throughput.md](docs/brainstorm/01-runtime-math-and-throughput.md) | Brainstorm: faster tokens and parallel prompts on one loaded copy, exact KV accounting, smaller resident models, Strassen/AlphaTensor, Gaussian, Pythagorean, Fibonacci, thermodynamics, the assembly line, quantum mimicry, speculative decoding (RT-1 to RT-8) |
@@ -23788,21 +23788,42 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   values in a partial schema, so `PATCH {name}` reset description, instructions, temperature and output length to
   defaults. `projectPatchSchema` (no defaults) replaces it; regression test in `tests/unit/project-licence.test.ts`.
 
-#### 9.3 LIC-7 node licence adverts (planned, design)
+#### 9.3 LIC-7 licence reports from NEXUS nodes (built: advisory)
 
-Nodes do not send licence strings today, on purpose (§3.5 of page 12: `/api/show` `license` is unnormalised node
-text). The plan: a NEXUS node runs `nexus-runtime licence-detect` / the composite verify route and advertises, per
-served model digest, `{licence_id, source, manifest[]}`. The gateway uses it **only** as `nexus-component`
-evidence when the record is signed by a key the catalogue trusts and bound to the digest the node serves;
-otherwise it is shown to the operator as advisory text in the admin catalogue view and never routes. Catalogue
-entries stay the authority until signing lands.
+- **NEXUS runtime** `POST /api/show` returns `nexus_licence {id, source, conflict, components[]}` (registry ids and
+  evidence class only, nexus-engine `licence_gate::describe`).
+- **Node** (`P2P-AI-Nodes/Go/internal/node/model_info.go`, `reduceLicenceHint`): the `model_info` command passes it
+  on as `licence_hint`, keeping only registry-shaped ids, known evidence classes and at most 16 components; raw
+  licence text, paths and any other key are dropped (CWE-20, CWE-200).
+- **Gateway** (`node_model_info.go`, `sanitizeLicenceHint`): `/api/show` for a model that lives only on contributor
+  nodes shows it as `licence_advisory {id, source, conflict, components, routes: false, reported_by}`. Every id must
+  be a registry id, or the whole record is dropped. **It never routes:** the catalogue licence stays the authority,
+  because a contributor node can report anything (page 12 §3.5, CWE-345).
+- **LIC-7b (planned):** use a node's report for routing only when the operator trusts that node for licence
+  attestations and the report is bound to the catalogue's pinned digest.
 
-#### 9.4 LIC-10 routing to a licence pool (planned)
+#### 9.4 LIC-10 routing to a licence pool (built in the gateway, off by default)
 
-A NEXUS composite can answer `routed_partial` for a policy (nexus-engine `POST /v1/nexus/composites/licence-pool`):
-some optional components (an NC expert, a RAIL adapter) are left out. LIC-10 lets the gateway send the allowed
-component list with the request so the node loads only that pool, and records the pool in the run's licence
-record. Until then the D31 gate treats every manifest unit as required (stricter).
+- Catalogue manifest units may say `optional: true` ([files/model-catalog.md](docs/files/model-catalog.md)).
+- `licence.EvaluateLaneOnePool(..., allowPartial)`: required units still refuse the model; with `allowPartial`, an
+  optional unit that does not fit is listed in `Decision.ExcludedUnits` and the model routes. With
+  `allowPartial=false` it is exactly the D31 rule (every unit required).
+- `allowPartial` is true only when `GATEWAY_LICENCE_POOLS=true` **and** the node lists the `licence_pool_v1`
+  feature. The exclusion goes to the node in the signed `run_inference` body as `licence_pool.exclude` (built by
+  the gateway from the catalogue and the request, never copied from the client). Nodes without the feature stay
+  refused for that request.
+- **Nodes refuse pool jobs today** (`checkLicencePool`, fail closed) and do not list `licence_pool_v1`, because the
+  node → nexus-proxy → runtime chain cannot yet promise to run without the excluded units (the proxy may also
+  fall back to Ollama). **LIC-10b (planned):** pass and honour `licence_pool.exclude` through the node, nexus-proxy
+  and runtime, then list the feature on a node whose engine is forced to NEXUS.
+
+#### 9.6 LIC-11 registry licences added 2026-12-05
+
+`llama3.1`, `llama3.3`, `llama4`, `qwen`, `qwen-research`, `stabilityai-ai-community`, `deepseek`, `mrl` (25 ids
+now). Flags, SPDX ids and fingerprints are in nexus-engine `docs/features/licence-detection-and-pools.md` §2.7;
+the gateway, CLI, desktop and web mirrors and their fingerprint tables carry the same rows, and
+`scripts/licence_mirror_sync_check.py` now takes the ids from each file (no fixed id list) and expects 25.
+Project licence suggestions never pre-tick any of these terms (all carry use restrictions or are non-commercial).
 
 #### 9.5 Test evidence (LIC-8, LIC-9, 2026-12-05, merged commit `4b17855`, all `pass`)
 
@@ -23817,6 +23838,21 @@ record. Until then the D31 gate treats every manifest unit as required (stricter
 | `HistoryTest/runs/2026-12-05_143516Z_licence_4b17855-2` | Licence mirror + fingerprint sync-check tests 6/6 |
 
 nexus-engine side (LIC-1..LIC-5): runs `2026-12-05_1431*Z_licence_2d2aace` and `2026-12-05_143251Z_licence_2d2aace` in that repo.
+
+#### 9.7 Test evidence (LIC-7, LIC-10, LIC-11, 2026-12-05)
+
+| Run | What | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-05_201848Z_licence_2c6ec26` | Gateway licence + gateway packages: 1 failure (new setting missing from the admin config schema), fixed next commit | fail (fixed) |
+| `HistoryTest/runs/2026-12-05_202248Z_licence_bc5e0b1` | Same packages after the fix, incl. `TestLicencePoolRouting`, `TestSanitizeLicenceHint`, `TestEvaluateLaneOnePool` | pass |
+| `HistoryTest/runs/2026-12-05_202123Z_licence_2c6ec26` | Node Go `go vet` + all 12 packages, incl. `TestReduceLicenceHint`, `TestCheckLicencePool` | pass |
+| `HistoryTest/runs/2026-12-05_202215Z_licence_2c6ec26` | CLI `go vet` + tests | pass |
+| `HistoryTest/runs/2026-12-05_202217Z_licence_2c6ec26` | Sync-check tests 6/6 and the repo check (25 ids, fingerprints) | pass |
+| `HistoryTest/runs/2026-12-05_202513Z_licence_bc5e0b1` | Web vitest 170/170 | pass |
+| `HistoryTest/runs/2026-12-05_202533Z_licence_bc5e0b1` | Web `tsc --noEmit` | pass |
+| `HistoryTest/runs/2026-12-05_202536Z_licence_bc5e0b1` | Desktop `node --test` 32/32 + `tsc --noEmit` | pass |
+
+nexus-engine runs for LIC-6/7/11 (real licence texts 11/11, live loader gate 7/7): `2026-12-05_2012*Z`/`2016*Z_licence_a6f8a7c` in that repo.
 
 
 <!-- source: docs/features/local-ci.md -->
@@ -24959,7 +24995,7 @@ Writing to these standards does not by itself make a deployment compliant; forma
 |---|---|---|---|
 | M0 | Spec: advert `role`, `open_slots`, `offers.sandbox_os` (strict shapes, shared vectors); parser catch-up in the reference, Go gateway (hub choice skips dev-orchestrators), Go node (auto-join skips them), deprecated nodes (minimal), IDE, TandemForge, Nexus. Capability and heartbeat fields (`available_slots`, `queued`, `standby`, `sandbox_backends`) are specified with the phase that uses them (M1, M11). **Built 2026-12-01** (P2P-AI, then IDE/TF/Nexus PRs) | P2P-AI, IDE, TF, nexus-engine | O1-O5 |
 | M1 | Go node: several sessions, upstream scheduler (main-first and parallel), bounded queues, model-load guard, per-upstream copies, keys and trust. Split: **M1a** scheduler, config keys, executor wiring, heartbeat `available_slots` / `queued` / `standby` (**built 2026-12-01**, [multi-upstream-nodes.md](docs/features/multi-upstream-nodes.md)); **M1b** one session per upstream (own key, pin, trust and work copies; `upstreams`, `help_dev_orchestrators`; **built 2026-12-02**); **M1c** setup flags `--also-join` (join files checked by `p2pnode --join-check`, or `auto`), `--upstream-mode`, `--help-dev-orchestrators`, `upstreams_file`, overlay `compose.upstreams.yml` (**built 2026-12-02**, EXPERIMENTAL) | P2P-AI | M0 |
-| M2 | Go gateway: reads `available_slots` / `standby`, does not count standby nodes as capacity; relay with an exact pinned list | P2P-AI | M1 |
+| M2 | Go gateway: reads `available_slots` / `standby`, does not count standby nodes as capacity; relay with an exact pinned list. **Built 2026-12-06** (`upstream_load.go`, [multi-upstream-nodes.md](docs/features/multi-upstream-nodes.md)); the exact pinned relay list shipped with M1c (`P2P_RELAY_TARGETS`) | P2P-AI | M1 |
 | M3 | Dev-Orchestrator mode in the Go gateway: owner-only, slot pools, class measurement, leases, standby list, advert, p2preach reach | P2P-AI | M2 |
 | M4 | Setup and desktop: `--also-join`, `--upstream-mode`, `--help-dev-orchestrators`, `--role dev-orchestrator`, Upstreams page, slot board | P2P-AI | M3 |
 | M5 | Directory and master listing of Dev-Orchestrators with account and rate limits | P2P-AI, P2P-AI-Private | M3 |
@@ -25068,7 +25104,35 @@ flowchart LR
 - Extra sessions do not run model housekeeping (Reconcile, auto-load) or idle-time self-training, and get no sandbox,
   web or compose runner and no status server: those stay with the main session.
 - `node.go`: `run_inference` and `embed` go through the executor with the session's upstream name. The heartbeat `status` adds
-  `available_slots`, `queued` and `standby` (gateways ignore unknown status keys until M2 reads them).
+  `available_slots`, `queued` and `standby` for the upstream it is sent to.
+
+#### What the Go gateway does with the heartbeat fields (M2, built 2026-12-06)
+
+`P2P-AI-Gateways/Go/internal/gateway/upstream_load.go` reads the three fields from each attached node's heartbeat:
+
+- **`standby: true`** (main-first mode while the node's main upstream is busy): the scheduler sends the node no new
+  job. Explain shows "node is on standby: its main upstream is busy (ADR-039 main-first)". The node stays in the model
+  list (it frees up when its main upstream goes quiet, so `/v1/models` does not flap) but does **not** count as
+  capacity: `p2p.providers`, the federation capacity record and the discovery advert leave it out.
+- **`available_slots`**: new work goes only into the slots the node says are free. The gateway's limit is its own
+  in-flight count for the node when the heartbeat arrived plus the reported free slots, so jobs already running here
+  are not counted twice. Explain shows "node has no free slot for this gateway (available_slots)".
+- In both cases the failover wait (`failover_wait.go`) treats the node as busy, not gone, so a request waits a moment
+  for it instead of failing at once.
+- **`queued`** is shown to admins only, with the other two, in `GET /v1/status` under the node's
+  `scheduler.upstream` (`{"standby", "available_slots", "queued"}`).
+- A node that sends none of the fields (older Go nodes, non-Go nodes) is routed exactly as before.
+
+```mermaid
+sequenceDiagram
+  participant N as Go node (2 upstreams)
+  participant G as Go gateway (standby upstream)
+  N->>G: heartbeat status {available_slots: 0, queued: 1, standby: true}
+  G->>G: excludeReason: on standby; catalog: listed, providers 0
+  Note over N: main gateway quiet for main_idle_s
+  N->>G: heartbeat status {available_slots: 1, standby: false}
+  G->>N: run_inference (one job, the free slot)
+```
 
 ### 3. How it is secure
 
@@ -25093,6 +25157,7 @@ flowchart LR
 | The relay becomes an open way out | `P2P_RELAY_TARGETS` lists exactly the main gateway and the extra ones (at most 8); loopback, link-local, NAT names and (without `--gateway-on-lan`) private addresses refused | CWE-918, NIST SC-7, AC-4 |
 | A join file carries a key instead of a CA | the CA must be exactly one PEM certificate, checked by the node and again by setup | NIST SC-12 |
 | Weak transport to an extra upstream | Same TLS and pin checks as the main gateway; a relay only with https | CWE-295, CWE-319 |
+| A node lies in its heartbeat (M2) to get more work or to block routing | `available_slots`, `queued`, `standby` are strictly parsed (integral, 0-65535; `standby` only the JSON value true; a bad `available_slots` makes the whole report unknown = pre-M2 routing). They only narrow routing: the node's `max_concurrent_jobs`, `GATEWAY_NODE_MAX_INFLIGHT`, trust, approval and model checks still apply | CWE-20, CWE-807, NIST AC-6 |
 
 New files written: one node key per extra upstream (same handling as the main key); with `setup.sh --also-join`,
 `gateway/upstreams.json`, `gateway/upstream-upN-ca.pem` and `secrets/upstream_token_1`..`7`
@@ -25197,8 +25262,10 @@ module.
 
 ### 6. Limitations and known risks
 
-- The heartbeat fields are informational until the Go gateway reads them (M2): until then a gateway may still send
-  jobs to a node that is on standby for it, and they wait in the bounded queue or are refused.
+- Only the Go gateway reads the heartbeat fields (M2). The fields are as fresh as the last heartbeat, so between
+  heartbeats a gateway may still send a job that then waits in the node's bounded queue. With the gateway replica
+  relay (`GATEWAY_REPLICA_RELAY`), other replicas do not see standby or free slots; the home replica's own checks and
+  the node's queue still apply.
 - Extra upstreams get inference and embeddings, and work copies; sandbox jobs, web fetch and compose tests stay with
   the main gateway until per-upstream runners exist.
 - The status page and activity list on the loopback status server cover all sessions together, without naming the
@@ -25239,6 +25306,7 @@ module.
   `HistoryTest/runs/2026-12-02_010831Z_volunteer_f0550e1` (91 setup and entrypoint tests pass, options and bundle
   lists current) and `HistoryTest/runs/2026-12-02_010902Z_volunteer_f0550e1` (`docker compose config` of a generated
   stack). M1c PC run: linked in its PR.
+- M2 (gateway reads the fields) cloud: `HistoryTest/runs/2026-12-06_052955Z_gateway_0919e88` (Go gateway `go vet` and `go test ./...`).
 
 
 <!-- source: docs/features/nat-traversal-design.md -->
@@ -54521,6 +54589,7 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run -
 | `GATEWAY_SIGNING_KEY` | secret string | none | yes | gateway | HMAC key for HTTP-registered nodes (not used by attached nodes) |
 | `GATEWAY_NODE_REQUIRE_APPROVAL` | `true`, `false` | `false` | no | gateway, smoke | `true`: the node gets no work until approved; the smoke then tests approval ([features/node-approval.md](docs/features/node-approval.md)) |
 | `GATEWAY_EXEC` | `off`, `admin`, `all` | `off` | no | gateway | Who may call `POST /v1/runs` ([features/sandbox-runner.md](docs/features/sandbox-runner.md)). `off` answers 404. Secure value: `off`, or `admin` outside a test |
+| `GATEWAY_LICENCE_POOLS` | `true`, `false` | `false` | no | gateway | LIC-10: route a model whose OPTIONAL catalogue manifest units do not fit the request's licences, with those units left out, only to nodes listing `licence_pool_v1` ([features/licence-routing.md](docs/features/licence-routing.md) §9.4). No node lists it yet, so `true` changes nothing today. Secure value: `false` until your nodes honour pools (NIST AC-3) |
 | `GATEWAY_WORKSPACE_SYNC` | `true`, `false` | `false` | no | gateway | Copy projects to the attached Go node ([features/node-workspace-sync.md](docs/features/node-workspace-sync.md)). Secure value: `false` unless projects are copied to nodes (NIST CM-7) |
 | `GATEWAY_WORKSPACE_TOOLS` | `true`, `false` | `false` | no | gateway | Workspace tools on a project's node copy; needs `GATEWAY_WORKSPACE_SYNC`. The sandbox tools (`run_command`, `run_tests`, git) also need `GATEWAY_EXEC` and the `sandbox` profile ([features/sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md)). Secure value: `false` unless used |
 | `GATEWAY_RUN_PROBE` | `on`, `off` | `on` | no | gateway | With runs on, probe each runner's claimed toolchains and match run `requirements` only on what the probe confirmed ([features/probe-jobs.md](docs/features/probe-jobs.md)). `off` matches the self-reported record. Secure value: `on` (CWE-345) |
@@ -58823,6 +58892,8 @@ gateway reads the file the same way.
 | `models[].name` | string | yes | Ollama reference `[host/][namespace/]model[:tag]`, lower-case path, tag `[A-Za-z0-9._-]`, no `..` | the name clients use; `:latest` and no tag are the same model; each name once |
 | `models[].digest` | string | yes | `sha256:` + 64 lower-case hex, or the 64 hex alone | the model's identity (Ollama manifest digest, as `/api/tags` shows it) |
 | `models[].vram_gb` | number | no | 0-4096 | memory the scheduler reserves for it (unless `GATEWAY_MODEL_VRAM_GB` sizes it) |
+| `models[].licence` | string | no | a registry licence id (25, `internal/licence`) or an SPDX expression of them | the model's declared licence; empty means `unknown` for the licence gate ([features/licence-routing.md](docs/features/licence-routing.md)) |
+| `models[].manifest[]` | list | no | at most 256 units of `{id, declared, source?, scope?, optional?}`; `scope` one of `model`, `adapter`, `dataset`, `index`, `merged-component`, `pool-member` | D31 runtime licence manifest: every unit must fit the request's licence set. `optional: true` (LIC-10, added 2026-12-05) lets the unit be left out instead, only with `GATEWAY_LICENCE_POOLS=true` and on nodes listing `licence_pool_v1`; leave it `false` (required, stricter) unless the model really runs without that unit |
 | `models[].auto_provision` | boolean | no (`false`) | | with `GATEWAY_MODEL_AUTO_PROVISION=true`, the Go gateway may ask an attached node to pull and load it. The other gateways accept the key and show it on the admin route, but have no attached nodes, so it does nothing there |
 
 The registry host of a name is its first path segment when that segment contains a dot
@@ -61030,7 +61101,11 @@ model_info{...}, capabilities[]}}`, where `format` matches `^[a-z0-9_]{1,16}$`, 
 `^[A-Za-z0-9_]{1,16}$`; `model_info` holds at most 16 entries: `general.architecture` (`^[a-z0-9_-]{1,32}$`),
 `general.parameter_count` and `<arch>.context_length|embedding_length|block_count|attention.head_count|
 attention.head_count_kv|feed_forward_length|vocab_size` as whole numbers 0 to 2^53; `capabilities` holds only
-`completion`, `tools`, `insert`, `vision`, `embedding` and `thinking`, each once. The modelfile, template, parameters,
+`completion`, `tools`, `insert`, `vision`, `embedding` and `thinking`, each once. Go node (LIC-7, 2026-12-05): when the
+backend is a NEXUS runtime its `nexus_licence` report is passed as optional `licence_hint{id, source?, conflict?,
+components[]{component, licence}}`, ids `^[a-z0-9][a-z0-9.+-]{0,63}$`, at most 16 components; the gateway shows it as
+advisory only. A `run_inference` body that carries `licence_pool` (LIC-10, sent only to nodes listing
+`licence_pool_v1`) is refused with `invalid_argument` by nodes that do not list that feature. The modelfile, template, parameters,
 license and tokenizer data are never sent (they can name paths on the node's machine, and are large; CWE-200,
 CWE-400). The gateway checks the same rules again.
 
@@ -61409,7 +61484,9 @@ has nothing queued and sent no job for `main_idle_s` (default 30 s) or is offlin
 go over it only while no other upstream waits; queued work starts in turn. With one upstream, queues are off and the
 node admits or refuses exactly as before. A model load for a standby upstream is refused while the main upstream is
 running or waiting for work. Heartbeat `status` (Go node) adds `available_slots`, `queued` and `standby` for the
-upstream it is sent to; gateways ignore status keys they do not know.
+upstream it is sent to; gateways ignore status keys they do not know. The Go gateway (ADR-039 M2) sends no new job
+while `standby` is true, only as many as `available_slots` allows, and does not count a standby node as capacity; it
+reads the fields strictly and they can only narrow routing.
 
 **Output-token cap** (vectors `max_tokens`; CWE-770). Config `max_output_tokens` (integer 1-1048576, default 4096; anything else
 is a config error) bounds every generation. `options.max_tokens` absent or `null` ⇒ the limit; an integer ≥ 1 (an integral JSON number such as

@@ -602,7 +602,9 @@ has nothing queued and sent no job for `main_idle_s` (default 30 s) or is offlin
 go over it only while no other upstream waits; queued work starts in turn. With one upstream, queues are off and the
 node admits or refuses exactly as before. A model load for a standby upstream is refused while the main upstream is
 running or waiting for work. Heartbeat `status` (Go node) adds `available_slots`, `queued` and `standby` for the
-upstream it is sent to; gateways ignore status keys they do not know.
+upstream it is sent to; gateways ignore status keys they do not know. The Go gateway (ADR-039 M2) sends no new job
+while `standby` is true, only as many as `available_slots` allows, and does not count a standby node as capacity; it
+reads the fields strictly and they can only narrow routing.
 
 **Output-token cap** (vectors `max_tokens`; CWE-770). Config `max_output_tokens` (integer 1-1048576, default 4096; anything else
 is a config error) bounds every generation. `options.max_tokens` absent or `null` ⇒ the limit; an integer ≥ 1 (an integral JSON number such as

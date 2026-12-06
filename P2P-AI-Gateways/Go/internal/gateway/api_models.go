@@ -138,7 +138,7 @@ func errModelNotFound() *apiErr { return newErr(404, "model not found", "model_n
 // catalogModel is one routable model, aggregated over every node that serves it.
 type catalogModel struct {
 	ID        string
-	Providers int      // online, healthy nodes that would be picked for it
+	Providers int      // online, healthy nodes that would be picked for it (ADR-039: nodes on standby not counted)
 	Clusters  []string // their clusters, sorted
 	Digests   []string // content digests reported by attached nodes, sorted (may be empty)
 	// HTTPNodes counts providers reachable over HTTP (static Ollama or registered nodes).
@@ -220,7 +220,12 @@ func (g *Gateway) catalogFor(k *APIKey, req *Requirements) []catalogModel {
 				a = &agg{clusters: map[string]bool{}}
 				byID[m] = a
 			}
-			a.providers++
+			// ADR-039 M2: a node on standby for another upstream stays listed (it frees up when its main upstream
+			// goes quiet, so the list does not flap) but is not counted as capacity: providers feeds the federation
+			// capacity record and the discovery advert (upstream_load.go).
+			if !(n.upKnown && n.upStandby) {
+				a.providers++
+			}
 			a.clusters[n.Cluster] = true
 			if n.Attached {
 				a.peers = append(a.peers, n.attachPeer)

@@ -1167,6 +1167,9 @@ func (m *fedMember) capacity() Map {
 		k := &APIKey{ID: fedKeyID, Role: "user", MinTrust: lvl.String(), Models: m.key.Models}
 		cum[lvl] = map[string]int{}
 		for _, c := range m.g.catalog(k) {
+			if c.Providers == 0 {
+				continue // ADR-039 M2: only nodes on standby serve it now, so this member offers no capacity for it
+			}
 			cum[lvl][c.ID] = c.Providers
 			if digests[c.ID] == nil {
 				digests[c.ID] = map[string]bool{}

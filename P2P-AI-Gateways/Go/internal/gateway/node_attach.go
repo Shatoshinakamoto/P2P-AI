@@ -307,6 +307,7 @@ type attachedPeer struct {
 	lastContact time.Time
 	jobs        map[string]*attachJob
 	active      int
+	upLoad      upstreamLoad // ADR-039 M2: latest heartbeat's available_slots / queued / standby (upstream_load.go)
 	lastSeen    time.Time
 	node        *Node // the registry entry routing uses; nil until capabilities arrive (and approval, when required)
 	// awaitLogged / overClaimLogged keep the approval log lines to one per state change.
@@ -834,6 +835,9 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 		p.active = int(n)
 	}
 	setLoaded(p, st["loaded"])
+	// ADR-039 M2: what the node can take from this gateway now. SECURITY: strictly parsed, only narrows routing
+	// (upstream_load.go, CWE-20, NIST AC-6).
+	p.upLoad = parseUpstreamLoad(st)
 	// SECURITY: only the JSON value true counts as idle; a node that leaves the field out is never sent idle work.
 	ready, isBool := st["idle_ready"].(bool)
 	p.idleReady = isBool && ready
@@ -1073,7 +1077,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	}
 	sort.Strings(models)
 	cur, caps, name, peerID, plat := p.node, p.caps, p.nodeName, p.peerID, p.platform
-	loaded := loadedList(p)
+	loaded, up := loadedList(p), p.upLoad
 	a.mu.Unlock()
 	est := func(m string) float64 { return ModelVRAMGB(m, a.g.Cfg.ModelVRAMGB) }
 	if caps == nil {
@@ -1105,6 +1109,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 				return err
 			}
 			a.g.Reg.SetLoaded(cur, loaded, est) // per-device accounting (scheduler.go)
+			a.g.Reg.SetUpstreamLoad(cur, up)    // ADR-039 M2 (upstream_load.go)
 			return nil
 		}
 	}
@@ -1164,6 +1169,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		return err
 	}
 	a.g.Reg.SetLoaded(n, loaded, est)
+	a.g.Reg.SetUpstreamLoad(n, up) // ADR-039 M2: a rebuilt entry keeps the latest report (upstream_load.go)
 	a.mu.Lock()
 	// Re-check under a.mu: a revoke that ran while registering must not leave the node routed
 	// (revoke removes the approval first, then takes a.mu to unroute).

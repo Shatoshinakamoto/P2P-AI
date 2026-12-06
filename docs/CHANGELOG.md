@@ -1,3 +1,21 @@
+## 2026-12-06 - Desktop options test fills "not" rules
+
+### Fixed
+- `P2P-AI-Desktop/core/tests/options_list.rs` `every_choice_value_becomes_its_flag` only filled `requires` rules that
+  name a value (`is`), so `upstream-mode` (which needs `also-join` to be set, a `not` rule from M1c) failed on the PC
+  desktop check. The test now fills such rules with a valid sample of the required option's kind. Test-only change.
+  Evidence: `HistoryTest/runs/2026-12-06_064906Z_desktop_80466e6`.
+
+## 2026-12-06 - Go gateway reads node free slots and standby (ADR-039 M2)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/upstream_load.go`: the gateway reads `available_slots`, `queued` and
+  `standby` from an attached node's heartbeat. A node on standby for its main upstream gets no new job and is not
+  counted as capacity (`p2p.providers`, federation capacity record, discovery advert) but stays in the model list;
+  new work goes only into the slots the node says are free; the failover wait treats both as busy. Admins see the
+  report under `scheduler.upstream` in `GET /v1/status`. Nodes that send none of the fields are routed as before
+  ([features/multi-upstream-nodes.md](features/multi-upstream-nodes.md)). Evidence: `HistoryTest/runs/2026-12-06_052955Z_gateway_0919e88`.
+
 ## 2026-12-05 - Licence advisory, gateway licence pools, 8 more licences (LIC-7, LIC-10, LIC-11)
 
 ### Added

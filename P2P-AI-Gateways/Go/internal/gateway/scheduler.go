@@ -469,6 +469,10 @@ func (r *Registry) excludeReason(n *Node, model string, now float64) string {
 	if n.RatePerMin > 0 && r.jobTokensLocked(n, now) < 1 {
 		return "node is at its own rate limit (rate_limit_per_min)"
 	}
+	// ADR-039 M2: a node that serves several upstreams says what it can take from this gateway (upstream_load.go).
+	if why := upstreamReasonLocked(n); why != "" {
+		return why
+	}
 	if !n.hasModel(model) {
 		return "model not available on node"
 	}
@@ -645,7 +649,8 @@ func (r *Registry) CandidatesKV(model string, need, kv float64, minTrust Trust) 
 }
 
 // Saturated lists the nodes that would take a request for model at minTrust but are at a capacity limit right now:
-// GATEWAY_NODE_MAX_INFLIGHT, or the node's own job or rate limit, while its state, trust and models all pass. Not
+// GATEWAY_NODE_MAX_INFLIGHT, the node's own job or rate limit, or (ADR-039 M2) no free slot for this gateway or standby
+// for another upstream, while its state, trust and models all pass. Not
 // ranked. Used only by the bounded failover wait after a node fault (failover_wait.go), to tell "wait a moment" from
 // "no other node can serve this".
 // SECURITY: minTrust is required, as for Candidates (NIST AC-4); distributed-cluster nodes are left out, as there.
@@ -664,7 +669,8 @@ func (r *Registry) Saturated(model string, minTrust Trust) []*Node {
 		}
 		if (r.sched.MaxInflight > 0 && n.Inflight >= r.sched.MaxInflight) ||
 			(n.JobLimit > 0 && n.Inflight >= n.JobLimit) ||
-			(n.RatePerMin > 0 && r.jobTokensLocked(n, now) < 1) {
+			(n.RatePerMin > 0 && r.jobTokensLocked(n, now) < 1) ||
+			upstreamReasonLocked(n) != "" { // ADR-039 M2: full or on standby for now, may free up
 			out = append(out, n)
 		}
 	}
@@ -1202,6 +1208,9 @@ func (r *Registry) schedStatusLocked(n *Node) Map {
 	// SECURITY: /v1/status needs the admin key, so scores are seen by admins only (CWE-359).
 	if rs := r.repStatusLocked(n, now); rs != nil {
 		out["reputation"] = rs
+	}
+	if up := upstreamStatusLocked(n); up != nil {
+		out["upstream"] = up // ADR-039 M2: what the node reports it can take from this gateway
 	}
 	if n.sched.quarantinedUntil > now {
 		out["quarantined_for_s"] = math.Ceil(n.sched.quarantinedUntil - now)

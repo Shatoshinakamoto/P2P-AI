@@ -487,6 +487,9 @@ func (d *discovery) summary() (models []string, nodes map[string]any) {
 	for _, lvl := range levels {
 		k := &APIKey{ID: "discovery", Role: "user", MinTrust: lvl.String()}
 		for _, c := range d.g.catalog(k) {
+			if c.Providers == 0 {
+				continue // ADR-039 M2: only nodes on standby serve it now; not advertised as capacity
+			}
 			cum[lvl] = max(cum[lvl], c.Providers)
 			seen[c.ID] = true
 		}

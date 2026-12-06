@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad0c0b9765de5528c51b865717fd5ca13634ec0033262d0d14fbfaa872d917a2",
+   "size": 1441
+  },
+  "command.txt": {
+   "sha256": "8561ac0f6d316ca4cebd57baf568d5c2a8962c4f2bd81be9cd4930cf5be8ae84",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "cd1f065adb267c33551bdc00040fbb088d12706a806e939cca819e8e4fbe1f18",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "eecbc8647dc1a61adf9adfd2ca63b8379aba9094a1b2243f7e188435905735fe",
+   "size": 732
+  },
+  "results/summary.txt": {
+   "sha256": "57ba41c4d6e239cb2eb1191d93d839085e4479dcf012623c20dba5385b1c936e",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f34d33007a3308ebeff1380857c7800ce8e59d5d59b97657e5628a59a6743a48",
+  "run_id": "2026-12-05_202536Z_licence_bc5e0b1"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "M2",
+  "collected_utc": "",
+  "commit": "0919e88d8cc4a3ce0433e1c54b0a1c0f6d7d9983",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T05:29:55Z",
+  "dirty": true,
+  "duration_s": 138.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_052955Z_gateway_0919e88",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway tests after ADR-039 M2 upstream load",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

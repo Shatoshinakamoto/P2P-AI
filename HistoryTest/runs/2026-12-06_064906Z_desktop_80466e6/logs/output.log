@@ -1,0 +1,21 @@
+   Compiling p2p-desktop-core v0.1.0 (/home/user/P2P-AI/P2P-AI-Desktop/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.66s
+     Running tests/options_list.rs (target/debug/deps/options_list-18d49e4f42705b58)
+
+running 13 tests
+test bools_numbers_and_requires ... ok
+test every_choice_value_becomes_its_flag ... ok
+test every_opens_option_needs_a_second_confirmation ... ok
+test force_is_added_only_when_asked ... ok
+test injection_and_option_smuggling_are_refused ... ok
+test broken_presets_fail_closed ... ok
+test options_are_limited_to_their_roles ... ok
+test shipped_list_loads_and_defaults_give_only_the_role ... ok
+test master_switch_and_its_warning ... ok
+test recommended_values_are_the_all_in_one_layout ... ok
+test broken_lists_fail_closed ... ok
+test the_token_is_passed_only_as_a_file_path ... ok
+test stun_servers_preset_and_refusals ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
