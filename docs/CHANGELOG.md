@@ -9,7 +9,8 @@
   `P2P_SANDBOX_MAX_JOB_MEMORY_MB`) and, on Windows, `windows-mxc`; start-up proof through the helper; subreaper;
   record `isolation: host-os` with the backend name ([commands/p2psandbox.md](commands/p2psandbox.md)).
 - Gateway: backends `linux-native` and `windows-mxc` in runner records and flow files (`windows.backends`); a
-  Linux copy on a native runner records its backend.
+  Linux copy on a native runner records its backend. `GATEWAY_FLOW_WINDOWS_BACKENDS` now defaults to
+  `vm,appcontainer,codex-elevated,windows-mxc` (host backends still need `GATEWAY_ACCEPT_HOST_RUNNERS`).
 - Desktop app: the Built-in engine (`core/src/builtin.rs`: Auto rule, `node.json`, runner environment) and the
   Setup panel **Built-in sandbox** (Join, Start, Stop) ([features/desktop-app.md](features/desktop-app.md)).
 - `scripts/native_sandbox_e2e.py`: gateway + Go node + native runner end-to-end check on Linux or Windows
