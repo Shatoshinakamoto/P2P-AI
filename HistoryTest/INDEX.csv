@@ -1629,3 +1629,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_130107Z_native-sandbox_edf8354,2026-12-06T13:01:07Z,native-sandbox,edf8354,claude/project-thread-tzb64y,user PC (Windows),pass,10,0,,Built-in native sandbox e2e on the Windows PC (windows-mxc): 10/10
 2026-12-06_130155Z_nativebox_edf8354,2026-12-06T13:01:55Z,nativebox,edf8354,claude/project-thread-tzb64y,user PC (Windows),pass,8,0,,Programs start inside windows-mxc with Win32k allowed
 2026-12-06_130500Z_nativebox_f193298,2026-12-06T13:05:00Z,nativebox,f193298,claude/project-thread-tzb64y,user PC (Windows),fail,4,4,,Which programs start inside windows-mxc with Win32k disabled (MXC default UI policy)
+2026-12-06_135419Z_desktop_6cde799,2026-12-06T13:54:19Z,desktop,6cde799,663,cloud container,pass,,,,setup-bundle.list is current after the native sandbox files
