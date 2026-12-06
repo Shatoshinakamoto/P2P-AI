@@ -190,6 +190,10 @@ type Config struct {
 	// with those units left out, but only on nodes that list the `licence_pool_v1` feature (a NEXUS
 	// backend that loads without them). Off: every manifest unit is required (stricter, the D31 rule).
 	LicencePools bool
+	// LicenceAttesters (GATEWAY_LICENCE_ATTESTERS, default empty = off; LIC-7b, licence_attest.go) lists up to 16
+	// attached node peer ids (40 hex) whose licence report, bound to the catalogue's pinned digest, may fill a
+	// model's MISSING catalogue licence for routing. List only nodes the operator runs: their report is trusted.
+	LicenceAttesters []string
 	// WorkspaceTools (GATEWAY_WORKSPACE_TOOLS, default false; node_workspace_tools.go,
 	// docs/features/node-workspace-tools.md) lets project members run workspace tools on a
 	// project's node copy (viewers read tools, editors write tools). Needs WorkspaceSync.
@@ -1125,6 +1129,11 @@ func parseEnv(get func(string) string) (Config, error) {
 			c.LocalToolPeers = append(c.LocalToolPeers, p)
 		}
 	}
+	for _, p := range strings.Split(g("LICENCE_ATTESTERS", ""), ",") {
+		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
+			c.LicenceAttesters = append(c.LicenceAttesters, p)
+		}
+	}
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
 			c.NodeAllowedPeers = append(c.NodeAllowedPeers, p)
@@ -1542,6 +1551,15 @@ func (c *Config) validateRules() error {
 	}
 	if c.AdminHistoryDays < 1 || c.AdminHistoryDays > 90 {
 		return errors.New("GATEWAY_ADMIN_HISTORY_DAYS must be 1..90")
+	}
+	// SECURITY (LIC-7b): attesters are trusted for routing, so the list is short and every entry exact (CWE-20).
+	if len(c.LicenceAttesters) > licenceAttestMaxPeers {
+		return errors.New("GATEWAY_LICENCE_ATTESTERS lists at most 16 peer ids")
+	}
+	for _, p := range c.LicenceAttesters {
+		if !peerIDRe.MatchString(p) {
+			return errors.New("GATEWAY_LICENCE_ATTESTERS must list 40-hex-character peer ids")
+		}
 	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {
