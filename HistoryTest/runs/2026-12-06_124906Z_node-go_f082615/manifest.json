@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0c2ba32db508e9a0af32ab4da77f236b83e44fe0b0d1d2f5a9fb9a3c14bb50f4",
+   "size": 1672
+  },
+  "command.txt": {
+   "sha256": "442523e5c64f1aecda5e506bbc9208e4ac94b881779dadc6f99fcdddb1ec2e14",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "cc91313b2b808bf66bb3db6941a84f2fb71ed4e60c7cba8bd73ecd10148f94e7",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "dc92fc6976f35e0d034b29d3640405694ee0d73b65d03d5de243438ad73ef30c",
+   "size": 6090
+  },
+  "results/summary.txt": {
+   "sha256": "f155b6ad4e64921ecf5d8074a5d588539fcbd6efc17317ae661b38dc3877c643",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9dfb8e30cb0e166b20755330280f69a55d748568e285cabd77d27feb9119151a",
+  "run_id": "2026-12-06_124906Z_nativebox_f082615"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "",
+  "commit": "f0826153835d883efec9107ba2e87bdda2e102e4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T12:49:06Z",
+  "dirty": false,
+  "duration_s": 15.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_124906Z_node-go_f082615",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 40,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native sandbox build thread (NB1-NB4)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go sandbox package + p2psandbox tests through p2p-nativebox (non-root)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

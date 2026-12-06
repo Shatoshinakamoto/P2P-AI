@@ -1,0 +1,11 @@
+id: 2026-12-06_122702Z_nativebox_f082615
+verdict: pass
+verdict_reason: not recorded
+passed: 6
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 30.0
+commit: f0826153835d883efec9107ba2e87bdda2e102e4
+machine: pc

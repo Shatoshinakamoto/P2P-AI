@@ -1,0 +1,11 @@
+id: 2026-12-06_130500Z_nativebox_f193298
+verdict: fail
+verdict_reason: not recorded
+passed: 4
+failed: 4
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 20.0
+commit: f193298a
+machine: pc

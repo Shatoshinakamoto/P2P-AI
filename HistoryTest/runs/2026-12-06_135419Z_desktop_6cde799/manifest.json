@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "33ada156a974e46d2e09cc4f9b47b3df9a106f34c8426dcfcbab50ca92f9f5ec",
+   "size": 1481
+  },
+  "command.txt": {
+   "sha256": "aad70ba4ea7a381b9c971e22cf0c4d5af6d8c47b323d02b6068ae17eef87e236",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "b5226f3173c806c1d1847e5370357e0ace60de838cbb7b941c9a778c0f47d115",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "1ed8bc6f0738aef13a4b9fac949e29315f56432a9a66eb1b59bcf4a0d70e480c",
+   "size": 30
+  },
+  "results/summary.txt": {
+   "sha256": "a00945f666ca22c7ceb6052cd521a253b9531463d462e2db9e28d3956a1ca70f",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f5224437b97c57c9a6c91f794e6d342e10152722eed8eb51e0dcd437256cb377",
+  "run_id": "2026-12-06_130500Z_nativebox_f193298"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "663",
+  "collected_utc": "",
+  "commit": "6cde79941a2708e1fc04519a8b18a7ec53275461",
+  "count_unit": "",
+  "date_utc": "2026-12-06T13:54:19Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_135419Z_desktop_6cde799",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native sandbox build thread (NB1-NB4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "setup-bundle.list is current after the native sandbox files",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

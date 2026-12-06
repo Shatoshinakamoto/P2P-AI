@@ -1,0 +1,11 @@
+id: 2026-12-06_130107Z_native-sandbox_edf8354
+verdict: pass
+verdict_reason: not recorded
+passed: 10
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 46.0
+commit: edf83549
+machine: pc

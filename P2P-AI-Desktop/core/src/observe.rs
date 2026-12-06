@@ -503,7 +503,10 @@ fn parse_licence_detection(m: &Value) -> Option<LicenceDetection> {
         .filter(|x| !x.is_empty())
         .collect::<Vec<_>>();
     let id = s(d, "id", 80);
-    let unknown = d.get("unknown").and_then(Value::as_bool).unwrap_or_else(|| id.is_empty() || id == "unknown");
+    let unknown = d
+        .get("unknown")
+        .and_then(Value::as_bool)
+        .unwrap_or_else(|| id.is_empty() || id == "unknown");
     Some(LicenceDetection {
         id,
         ids,
@@ -700,7 +703,10 @@ mod tests {
         assert_eq!(d.ids, vec!["apache-2.0".to_string()]);
         assert_eq!(d.source, "weight-metadata");
         // Unknown/missing detection must not fail the parse (older gateway).
-        let old = parse_model_catalog("{\"enabled\":true,\"models\":[{\"name\":\"m\",\"digest\":\"sha256:ab\"}]}").unwrap();
+        let old = parse_model_catalog(
+            "{\"enabled\":true,\"models\":[{\"name\":\"m\",\"digest\":\"sha256:ab\"}]}",
+        )
+        .unwrap();
         assert!(old.models[0].licence.is_empty());
         assert!(old.models[0].licence_detection.is_none());
         // A malformed detection record degrades to None, never a panic.

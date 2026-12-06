@@ -1,3 +1,33 @@
+## 2026-12-06 — Built-in native sandbox: per-step confinement without a container (ADR-057)
+
+- **Type:** hardening (new opt-in feature built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-269, CWE-284, CWE-400, CWE-403, CWE-426, CWE-636, CWE-732, CWE-770, CWE-918
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Nodes/nativebox/`; `P2P-AI-Nodes/Go/{cmd/p2psandbox,internal/sandbox}`; `P2P-AI-Gateways/Go/internal/{flow/schema.go,gateway/{runs.go,node_workspace.go}}`; `P2P-AI-Desktop/{core/src/builtin.rs,app}`
+- **What changed:** job steps on desktops without Docker run through `p2p-nativebox`: Linux Landlock (writes only in the workspace, reads only in system roots), seccomp (no sockets, ptrace, namespaces, io_uring, bpf), namespaces when allowed, rlimits; Windows MXC ProcessContainer with deny-all network and file allow-lists.
+- **Why it is secure now:** deny by default and fail closed: the helper exits 126 before running anything if any layer fails, and the runner refuses to serve until a start-up probe proves outside reads/writes and network are blocked (NIST AC-3, AC-6, SC-7, SI-6). The helper path is checked (absolute, fixed name, not group/other-writable; CWE-426, CWE-732). Runners report `isolation: host-os`, so gateways send code only when the operator opts in (`GATEWAY_ACCEPT_HOST_RUNNERS`, public code also `GATEWAY_PUBLIC_HOST_CODE`; NIST AC-4); the gateway accepts `linux-native` only with a Linux platform record (CWE-20). The desktop writes its node config owner-only, loopback-only Ollama, model pulls and public serving off.
+- **Verification:** `HistoryTest/runs/2026-12-06_124852Z_native-sandbox_f082615` (Linux e2e 10/10), `..._124906Z_node-go_f082615`, `..._124906Z_nativebox_f082615` (21/21), `..._124921Z_gateway_f082615`, PC `2026-12-06_123416Z_nativebox_ab7ec5b` (cargo 21/21, Go MXC 8/8) and `2026-12-06_122702Z_nativebox_f082615` (MXC spike 6/6).
+
+## 2026-12-06 — MXC telemetry component kept out of Windows builds
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-359
+- **Severity:** no CVSS (privacy hardening)
+- **Affected:** `P2P-AI-Nodes/nativebox/.cargo/config.toml`, Windows builds of `p2p-nativebox.exe`
+- **What changed:** `mxc-sdk` release builds on Windows embed Microsoft's signed telemetry component and mark the build eligible for required collection unless `MXC_TELEMETRY_COMPONENT_PATH` is empty; the crate's Cargo config now sets it empty.
+- **Why it is secure now:** volunteers' job activity is not sent to a third party by default (NIST SA-9, privacy by default).
+- **Verification:** the PC build prints `MXC_BUILD_REQUIRED_COLLECTION_ELIGIBLE=0`; spike and NB3 runs above.
+
+## 2026-12-06 — Accepted risks of the built-in native sandbox
+
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** RUSTSEC-2026-0543 (chrono 0.4.45 unmaintained, no CVE); CWE-1104, CWE-200, CWE-400
+- **Severity:** no CVSS; informational advisory
+- **Affected:** `P2P-AI-Nodes/nativebox/Cargo.lock` (chrono via mxc-sdk 1.2.0, Windows only); Linux `linux-native` runners
+- **What changed:** nothing; recorded as accepted. (0) Windows: Win32k system calls stay allowed inside the MXC container (`UiPolicy.disable=false`), because with them blocked PowerShell, git, node and whoami exit 0xC0000142 (PC test `2026-12-06_130500Z_nativebox_f193298`); the job can show a window on the desktop and reach the Win32k kernel surface, while clipboard, input injection, outside window handles, global atoms, desktop switching, logoff and system settings stay blocked by MXC's job-object UI limits. (1) chrono comes only through mxc-sdk and is used for MXC internals; replace when mxc-sdk moves. (2) Linux: `/proc` is readable (other processes' command lines are visible; ptrace is blocked); memory is limited per process (RLIMIT_AS), not per job tree (no cgroups); jobs share the desktop user's UID and kernel. (3) bubblewrap is not shipped (Codex's vendored 0.11.2 has CVE-2026-87766, CVSS 8.8, not KEV, EPSS 0.002).
+- **Why it is acceptable:** the feature is opt-in per gateway (host runners refused by default), no secret is a read root, network and ptrace are blocked by seccomp, and the runner's wall-clock, output and process limits still apply. Operators who need stronger isolation keep the container backend.
+- **Verification:** OSV scan of the nativebox lockfile 2026-12-06 (170 crates, 1 advisory, the one above).
+
 ## 2026-12-06 — Gateway reads node upstream load (ADR-039 M2)
 
 - **Type:** hardening

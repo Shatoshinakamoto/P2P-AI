@@ -45,6 +45,7 @@
 pub mod account;
 pub mod admin;
 pub mod args;
+pub mod builtin;
 pub mod bundle;
 pub mod connectivity;
 pub mod control;
@@ -62,8 +63,8 @@ pub mod keys;
 pub mod master_list;
 pub mod network;
 pub mod node_local;
-pub mod ollama;
 pub mod observe;
+pub mod ollama;
 pub mod options;
 pub mod security;
 pub mod setup_info;

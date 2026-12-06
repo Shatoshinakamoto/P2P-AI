@@ -1,3 +1,30 @@
+## 2026-12-06 - Built-in native sandbox, no Docker or VM (ADR-057 NB1-NB4)
+
+### Added
+- `P2P-AI-Nodes/nativebox/`: `p2p-nativebox`, a Rust helper that confines one job step. Linux backend
+  `linux-native` (`exec`, `probe`): Landlock, seccomp-BPF, best-effort user/net/IPC/mount namespaces, rlimits, then
+  `execve` in place. Windows backend `windows-mxc` (`run`, `check`): Microsoft MXC ProcessContainer through the
+  ADR-036 JSON contract ([commands/p2p-nativebox.md](commands/p2p-nativebox.md)).
+- `p2psandbox`: `P2P_SANDBOX_BACKEND=linux-native` (with `P2P_SANDBOX_NATIVEBOX`, `P2P_SANDBOX_READ_ROOTS`,
+  `P2P_SANDBOX_MAX_JOB_MEMORY_MB`) and, on Windows, `windows-mxc`; start-up proof through the helper; subreaper;
+  record `isolation: host-os` with the backend name ([commands/p2psandbox.md](commands/p2psandbox.md)).
+- Gateway: backends `linux-native` and `windows-mxc` in runner records and flow files (`windows.backends`); a
+  Linux copy on a native runner records its backend. `GATEWAY_FLOW_WINDOWS_BACKENDS` now defaults to
+  `vm,appcontainer,codex-elevated,windows-mxc` (host backends still need `GATEWAY_ACCEPT_HOST_RUNNERS`).
+- Desktop app: the Built-in engine (`core/src/builtin.rs`: Auto rule, `node.json`, runner environment) and the
+  Setup panel **Built-in sandbox** (Join, Start, Stop) ([features/desktop-app.md](features/desktop-app.md)).
+- `scripts/native_sandbox_e2e.py`: gateway + Go node + native runner end-to-end check on Linux or Windows
+  ([commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md)).
+- ADR-057 and [features/native-sandbox.md](features/native-sandbox.md).
+
+### Fixed
+- A `linux-native` runner sent no platform record (the container's probe script is not on a desktop), so the
+  gateway refused its sandbox record and tools answered `tool_unavailable`; `auto` now reports the OS and CPU.
+  Evidence: `HistoryTest/runs/2026-12-06_124852Z_native-sandbox_f082615` (10/10).
+- `windows-mxc` jobs keep Win32k system calls (every other MXC UI limit stays on): with MXC's default PowerShell, git,
+  node and whoami could not start, and the gateway's PowerShell OS probe never confirmed the runner. Windows PC
+  end-to-end 10/10: `HistoryTest/runs/2026-12-06_130107Z_native-sandbox_edf8354`.
+
 ## 2026-12-06 - Desktop options test fills "not" rules
 
 ### Fixed

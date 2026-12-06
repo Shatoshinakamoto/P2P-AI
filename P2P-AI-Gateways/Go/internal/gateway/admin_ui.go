@@ -461,7 +461,7 @@ var configSchema = []configSetting{
 	{"FLOW_MAX_STEPS", "agents", "integer", "200", fp(1), fp(1000), nil, "Most model steps any flow may set."},
 	{"FLOW_WALL_MINUTES", "agents", "integer", "120", fp(1), fp(1440), nil, "Longest run in minutes any flow may set."},
 	{"FLOW_IMAGES", "agents", "list", "", nil, nil, nil, "Signed image names flows may pick, as kind=name,kind=name. Empty = the setup default image only."},
-	{"FLOW_WINDOWS_BACKENDS", "agents", "list", "vm,appcontainer,codex-elevated", nil, nil, nil, "Windows sandbox backends Windows project copies may use, in preference order: vm, appcontainer, codex-elevated. codex-restricted is never allowed for model work."},
+	{"FLOW_WINDOWS_BACKENDS", "agents", "list", "vm,appcontainer,codex-elevated,windows-mxc", nil, nil, nil, "Windows sandbox backends Windows project copies may use, in preference order: vm, appcontainer, codex-elevated, windows-mxc (built-in native sandbox). codex-restricted is never allowed for model work."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
 	// Request tracing (tracing.go): opt-in; spans never hold prompts, answers, keys or tokens.
