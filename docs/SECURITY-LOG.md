@@ -6,7 +6,7 @@
 - **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{orchestrator_slots.go,node_attach.go,scheduler.go,core.go,upstream_load.go,server.go,discovery_advertise.go}`
 - **What changed:** a Dev-Orchestrator admits tokenless nodes only into free places of capped pools (or a bounded standby list), measures each node's class before its model place is used, and runs heartbeat and idle leases.
 - **Why it is secure now:** claims only decide where a node waits; model work needs a measured class (`model_info` count, memory check for Ollama, timed check prompt), and an over-claim blocks the key (CWE-345, NIST SI-10). Tokenless sessions, standby lists, measurements in flight, the refusal log and the block list are all bounded, and the per-address enrollment limits still apply (CWE-770, NIST SC-5). Slot nodes stay at public trust and a standby node keeps no tool record (NIST AC-6, CWE-269). Leases free idle or silent places (CWE-400). The advert carries counts only and the board needs the admin key (CWE-200); refusal reasons are fixed texts (CWE-117). Accepted risk: the check proves size and speed, not model identity; blocks end at restart.
-- **Verification:** `go vet ./...` and `go test -count=1 ./...` in `P2P-AI-Gateways/Go`, including `orchestrator_slots_test.go`; see the HistoryTest run linked from the PR.
+- **Verification:** `go vet ./...` and `go test -count=1 ./...` in `P2P-AI-Gateways/Go`, including `orchestrator_slots_test.go`. HistoryTest run: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`.
 
 ## 2026-12-06 — Dev-Orchestrator mode with start-up lock-down (ADR-039 M3a)
 

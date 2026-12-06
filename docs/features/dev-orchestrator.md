@@ -222,6 +222,6 @@ None added: Go standard library only.
 
 - M3a cloud: `HistoryTest/runs/2026-12-06_091524Z_gateway_05ee391` (Go gateway `go vet` and `go test ./...`, including
   `orchestrator_test.go`: role and caps, lock-down, advert through the strict parser, clamping).
-- M3b-M3d cloud: see the HistoryTest run linked from the M3b-M3d PR (`orchestrator_slots_test.go`: claims, places,
+- M3b-M3d cloud: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6` (`orchestrator_slots_test.go`: claims, places,
   standby and refusal, block list, hold and overflow ranking, end-to-end enrollment and measurement, over-claim and
   memory blocks, leases and promotion, refusal when full).

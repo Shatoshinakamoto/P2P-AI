@@ -9,7 +9,7 @@
   after 2 minutes without a heartbeat; 30 minutes without work (or 2 minutes on standby for its main upstream) while
   another node waits moves the holder to standby and promotes the oldest waiting node. The advert's `open_slots` now
   counts places in use, heartbeat answers carry `orchestrator_slot`, and `GET /v1/admin/orchestrator/slots` shows the
-  board ([features/dev-orchestrator.md](features/dev-orchestrator.md)).
+  board ([features/dev-orchestrator.md](features/dev-orchestrator.md)). Evidence: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`.
 
 ## 2026-12-06 - Dev-Orchestrator mode in the Go gateway (ADR-039 M3a)
 
