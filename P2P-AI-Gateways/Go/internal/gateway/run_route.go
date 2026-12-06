@@ -154,6 +154,7 @@ func (g *Gateway) rememberRunRoute(id string, r *http.Request) *apiErr {
 
 // forgetRunRoute drops a finished run's entry.
 func forgetRunRoute(id string) {
+	forgetRunNode(id) // P11-2 affinity state ends with the run too (run_affinity.go)
 	runRoutesMu.Lock()
 	delete(runRoutes, id)
 	runRoutesMu.Unlock()
@@ -203,7 +204,9 @@ func (g *Gateway) applyRunRoute(ctx context.Context, finals []*Node, promptToken
 	if g.Cfg.Fabric.autoClustersOn() {
 		finals = g.stickToHomeShard(id, finals)
 	}
-	return finals
+	// P11-2 (run_affinity.go): the node holding the run's prompt prefix goes first inside its tier while it is free.
+	// Applied last, so it refines the shard and rung order above and never overrides a tier choice.
+	return g.stickToRunNode(id, finals)
 }
 
 var (

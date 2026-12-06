@@ -253,6 +253,10 @@ type Config struct {
 	// checker for its type (`diagnostics`) runs and its findings come back in the edit's result (edit_lint.go).
 	// SECURITY: it runs only where the caller's key may run code (GATEWAY_EXEC); false switches it off (NIST CM-7).
 	EditLint bool
+	// RunAffinity (GATEWAY_RUN_AFFINITY, default true): an agent run's next model call prefers, inside its tier, the
+	// node that served its previous call while that node is free, so the run's prompt prefix stays in one KV cache
+	// (run_affinity.go, P11-2). Ordering only: it never adds a node a filter removed. false turns it off.
+	RunAffinity bool
 	// AgentWriteGuard (GATEWAY_AGENT_WRITE_GUARD, default true): for write_file calls of agent runs, line breaks that
 	// arrived as backslash-n are written as line breaks when the file type proves it, a Python or Go file that
 	// cannot parse is answered instead of written, and the result carries the lint gate's findings
@@ -654,6 +658,7 @@ func DefaultConfig() Config {
 		Tracing: "off", TracingSample: 1, TracingServiceName: "p2p-ai-gateway",
 		AgentToolShortlist:      8,
 		EditLint:                true,
+		RunAffinity:             true,
 		AgentWriteGuard:         true,
 		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, ExperienceMaxRecords: 5000, ExperienceAcceptTrust: "none", SelfTrainingScoreTrust: "trusted", SelfTrainingEvalHours: 24, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000,
@@ -1004,6 +1009,10 @@ func parseEnv(get func(string) string) (Config, error) {
 		}
 	}
 	c.AgentToolShortlist = int(num("AGENT_TOOL_SHORTLIST", float64(c.AgentToolShortlist)))
+	switch strings.ToLower(g("RUN_AFFINITY", "true")) {
+	case "0", "false", "no", "off":
+		c.RunAffinity = false
+	}
 	switch strings.ToLower(g("EDIT_LINT", "true")) {
 	case "0", "false", "no", "off":
 		c.EditLint = false
