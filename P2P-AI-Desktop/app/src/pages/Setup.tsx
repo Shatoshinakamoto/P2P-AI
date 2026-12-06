@@ -8,11 +8,16 @@
  * text, never as HTML (CWE-79, ASVS V5.3.3). The person's input is checked again in Rust before setup runs (CWE-20).
  * Security: an option with `opens` is confirmed twice before Show command or Set up, as before (NIST CM-7); a changed
  * value must be confirmed again (state.tsx). The live log keeps the newest LIVE_LINES lines only (CWE-400).
+ * Minimum hardware (docs/features/hardware-gating.md, 2026-12-06): the page reads this computer's facts once per
+ * setup folder; options and choice values it cannot run are greyed out with the requirement that fails and why, and
+ * when Docker or Podman cannot run at all the choices and Set up are greyed out with an explanation. Values that do
+ * not fit are put back to their defaults (fitToHardware) and dropped from the request (toRequest); the Rust shell
+ * refuses them again before setup runs.
  * Dependencies: react 19.3.1, the app's ui components, model.ts and ipc.ts.
  */
 import { useEffect, useRef, useState } from "react";
 import * as ipc from "../ipc.ts";
-import { effective, enabled, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, parseList, presetsOf, recommendedValues, selectAllIds, warningsFor, toRequest, type OptionDef } from "../model.ts";
+import { baseShortfalls, choiceShortfalls, effective, enabled, fitToHardware, fromInput, hostText, layout, LIVE_LINES, LiveLog, needsConfirmation, optionShortfalls, parseList, presetsOf, recommendedValues, selectAllIds, warningsFor, toRequest, type Facts, type OptionDef, type OptionsList, type Value } from "../model.ts";
 import { liveCompose } from "../live.ts";
 import { useApp } from "../state.tsx";
 import { ROLES, runText, type Role } from "../view.ts";
@@ -21,6 +26,7 @@ import { useConfirm } from "../components/ui/confirm.tsx";
 import { SetupDetails } from "../components/SetupDetails.tsx";
 import { skippedReason, VirtHelp } from "../components/VirtHelp.tsx";
 import { WinJobs } from "../components/WinJobs.tsx";
+import { HardwareCheck, HardwareNote } from "../components/HardwareCheck.tsx";
 
 /** The container engine (Docker or Podman) and Ollama line, checked when the window opens and on every Open. */
 export function HostLine() {
@@ -72,10 +78,17 @@ function StunsPreset({ disabled, onPick }: { disabled: boolean; onPick: (v: stri
 }
 
 function OptionControl({ o }: { o: OptionDef }) {
-  const { list, values, setValue } = useApp();
+  const { list, values, setValue, hw } = useApp();
   if (!list) return null;
   const current = effective(o, values);
-  const off = !enabled(list, o, values);
+  // Greyed out when this computer lacks the option's minimum hardware; the note below says which part and why.
+  const short = optionShortfalls(list, o, hw, values);
+  const off = !enabled(list, o, values) || (short.length > 0 && current === o.default);
+  const hwNote = <HardwareNote need={o.hardware} shortfalls={short} />;
+  // Choice values this computer cannot run: disabled in the list, and explained under it.
+  const badChoices = (o.choices ?? [])
+    .map((c) => ({ c, s: choiceShortfalls(list, o, c.value, hw, values) }))
+    .filter((x) => x.s.length > 0);
   const set = (raw: string | boolean) => setValue(o.id, fromInput(o, raw));
   const tag = o.experimental ? <Badge tone="info">Experimental</Badge> : null;
   const opens = o.opens && !off && current !== o.default
@@ -88,14 +101,18 @@ function OptionControl({ o }: { o: OptionDef }) {
     : null;
 
   if (o.type === "bool") {
-    return <div className="flex flex-col gap-1"><Checkbox label={o.label} hint={o.hint} checked={current === true} disabled={off} onChange={set} extra={tag} />{opens}{warnLines}</div>;
+    return <div className={cx("flex flex-col gap-1", short.length > 0 && "opacity-80")}><Checkbox label={o.label} hint={o.hint} checked={current === true} disabled={off} onChange={set} extra={tag} />{hwNote}{opens}{warnLines}</div>;
   }
   return (
     <div className="flex flex-col gap-1">
       <Field label={<>{o.label}{tag}</>} hint={o.hint}>
         {o.type === "choice" ? (
           <Select value={String(current)} disabled={off} onChange={(e) => set(e.target.value)}>
-            {(o.choices ?? []).map((c) => <option key={c.value} value={c.value} title={c.hint}>{c.label}</option>)}
+            {(o.choices ?? []).map((c) => {
+              // SECURITY: a value this computer cannot run cannot be picked (the shell refuses it again).
+              const bad = badChoices.some((x) => x.c.value === c.value);
+              return <option key={c.value} value={c.value} title={c.hint} disabled={bad && c.value !== current}>{c.label}{bad ? " (not on this computer)" : ""}</option>;
+            })}
           </Select>
         ) : (
           <OptionText o={o} value={String(current)} disabled={off} onCommit={set} />
@@ -112,10 +129,26 @@ function OptionControl({ o }: { o: OptionDef }) {
           {current !== o.default && <Button className="min-h-7 px-2" disabled={off} onClick={() => set(String(o.default))}>Clear</Button>}
         </div>
       )}
+      {hwNote}
+      {badChoices.length > 0 && (
+        <details className="text-xs">
+          <summary className="cursor-pointer text-muted">Why {badChoices.length === 1 ? "one choice is" : `${badChoices.length} choices are`} greyed out</summary>
+          <div className="mt-1 flex flex-col gap-1">
+            {badChoices.map(({ c, s }) => <HardwareNote key={c.value} title={c.label} need={c.hardware} shortfalls={s} />)}
+          </div>
+        </details>
+      )}
       {opens}
       {warnLines}
     </div>
   );
+}
+
+/** Labels of the options that fitToHardware put back to their defaults, for the message bar. */
+function resetText(list: OptionsList, ids: string[]): string {
+  if (ids.length === 0) return "";
+  const names = ids.map((id) => list.options.find((o) => o.id === id)?.label ?? id);
+  return ` Left out because this computer cannot run them: ${names.join(", ")} (the greyed-out choices say why).`;
 }
 
 /** The Ollama panel: whether Ollama answers on this computer, and what the app can do about it. */
@@ -181,6 +214,26 @@ export function SetupPage() {
   };
   const logBox = useRef<HTMLPreElement>(null);
   const dir = app.dir.trim();
+
+  // This computer's hardware (docs/features/hardware-gating.md). Kept in a ref too, so open() fits the values it
+  // loads with the facts already read; facts that arrive later fit the values on the page then.
+  const hwRef = useRef<Facts | null>(app.hw);
+  const fit = (list: OptionsList, values: Record<string, Value>) => fitToHardware(list, hwRef.current, values);
+  const readHardware = async (refresh: boolean) => {
+    const r = await ipc.hardwareFacts(dir, refresh);
+    if (!r.ok) return; // unknown facts block nothing; setup.sh still makes its own checks
+    hwRef.current = r.value;
+    app.setHw(r.value);
+    if (app.list) {
+      const f = fitToHardware(app.list, r.value, app.values);
+      if (f.reset.length > 0) {
+        // Only the reset ids, so values chosen since this closure was made are kept.
+        app.mergeValues(Object.fromEntries(f.reset.map((id) => [id, f.values[id]])));
+        app.say(resetText(app.list, f.reset).trim());
+      }
+    }
+  };
+  useEffect(() => { void readHardware(false); }, [dir]);
   // Bumped after Open and Set up so "Sign-ins and keys" reads the folder again.
   const [infoRev, setInfoRev] = useState(0);
 
@@ -210,14 +263,18 @@ export function SetupPage() {
       const r = now.value.role;
       // SECURITY: the role picks which controls show; only the three known roles are accepted (CWE-20).
       if ((ROLES as readonly string[]).includes(r)) app.setRole(r as Role);
-      app.replaceValues(now.value.values);
+      const f = fit(list, now.value.values);
+      app.replaceValues(f.values);
       app.say("This folder already has a setup; the form shows its current choices. Change what you need, tick Replace " +
         "the existing setup files and press Set up." +
-        (r === "node" && now.value.values.join !== "auto" ? " For a node, import the join file again first." : ""));
+        (r === "node" && now.value.values.join !== "auto" ? " For a node, import the join file again first." : "") +
+        resetText(list, f.reset));
     } else {
-      // A new setup starts from the all-in-one layout; the person can untick anything.
-      app.replaceValues(recommendedValues(list));
-      app.say("Options loaded with the recommended all-in-one choices. Hover over a setting to see what it does.");
+      // A new setup starts from the all-in-one layout, minus what this computer cannot run; the person can untick
+      // anything.
+      const f = fit(list, recommendedValues(list));
+      app.replaceValues(f.values);
+      app.say("Options loaded with the recommended all-in-one choices. Hover over a setting to see what it does." + resetText(list, f.reset));
     }
   };
 
@@ -285,7 +342,7 @@ export function SetupPage() {
   const preview = async () => {
     const done = await confirmOpens();
     if (!done || !app.list) return;
-    const args = await ipc.previewCommand(dir, toRequest(app.list, app.role, app.values, done, app.force));
+    const args = await ipc.previewCommand(dir, toRequest(app.list, app.role, app.values, done, app.force, app.hw));
     if (!args.ok) return app.fail(args.error);
     app.setLog(["setup.sh", ...args.value].join(" "));
   };
@@ -307,7 +364,7 @@ export function SetupPage() {
     app.setLog("Setting up. This can take several minutes the first time.");
     const live = new LiveLog(LIVE_LINES);
     let skipped: string | null = null;
-    const r = await ipc.runSetup(dir, toRequest(app.list, app.role, app.values, done, force), (line) => {
+    const r = await ipc.runSetup(dir, toRequest(app.list, app.role, app.values, done, force, app.hw), (line) => {
       skipped = skippedReason(line) ?? skipped; // read from every streamed line, since the final output is capped
       app.setLog(live.push(line));
       follow();
@@ -327,6 +384,11 @@ export function SetupPage() {
   };
 
   const groups = app.list ? layout(app.list, app.role) : [];
+  // When Docker or Podman cannot run here at all, the choices and Set up are greyed out with the reason.
+  const base = app.list ? baseShortfalls(app.list, app.hw, app.values) : [];
+  const blocked = base.length > 0;
+  const winShort = app.list ? optionShortfalls(app.list, app.list.options.find((o) => o.id === "windows") ?? app.list.options[0], app.hw, app.values) : [];
+  const virtOff = [...base, ...winShort].some((s) => s.what === "virtualization");
 
   return (
     <>
@@ -348,6 +410,7 @@ export function SetupPage() {
           </div>
         )}
         <HostLine />
+        <HardwareCheck facts={app.hw} base={base} need={app.list?.hardware} onRefresh={() => void readHardware(true)} />
         <OllamaPanel status={ollama} note={ollamaNote} onRefresh={() => void refreshOllama()} onInstall={() => void installOllama()} />
       </Panel>
 
@@ -375,7 +438,9 @@ export function SetupPage() {
       <Panel title="Choices for this computer" actions={app.list ? <span className="text-xs text-muted">Hover any choice for what it does</span> : null}>
         {!app.list && <p className="m-0 text-[13px] text-muted">Writing the setup files and loading the choices...</p>}
         {groups.map((g) => (
-          <fieldset key={g.id} className="m-0 flex flex-col gap-3 rounded-[10px] border border-line px-4 pb-4 pt-3.5">
+          // SECURITY: a disabled fieldset disables every control in it, so nothing can be chosen while the computer
+          // is below the setup's minimum (the shell refuses Set up then too).
+          <fieldset key={g.id} disabled={blocked} aria-disabled={blocked} className={cx("m-0 flex flex-col gap-3 rounded-[10px] border border-line px-4 pb-4 pt-3.5", blocked && "pointer-events-none select-none opacity-40 blur-[1px]")}>
             <legend className="px-1.5 text-[13px] font-semibold">{g.label}</legend>
             {g.select_all && app.list && (
               <div>
@@ -395,8 +460,8 @@ export function SetupPage() {
             <Checkbox label="Replace the existing setup files" hint="Write new settings and keys over the ones already in this folder." checked={app.force} onChange={app.setForce} />
           </div>
           <Button onClick={() => void preview()}>Show command</Button>
-          <Button variant="primary" onClick={() => void run()}>Set up</Button>
-          <Button onClick={() => void docker("start")}>Start</Button>
+          <Button variant="primary" disabled={blocked} title={blocked ? "This computer is below the setup's minimum hardware; see This computer above" : undefined} onClick={() => void run()}>Set up</Button>
+          <Button disabled={blocked} onClick={() => void docker("start")}>Start</Button>
           <Button onClick={() => void docker("stop")}>Stop</Button>
           <Button onClick={() => void docker("status")}>Status</Button>
         </div>
@@ -406,7 +471,7 @@ export function SetupPage() {
         </div>
       </Panel>
 
-      {app.list && (winSkipped || app.values.windows === true) && <VirtHelp reason={winSkipped} />}
+      {app.list && (winSkipped || app.values.windows === true || virtOff) && <VirtHelp reason={winSkipped} />}
 
       {/* ADR-037 P2: Codex set up and the runner, when Windows jobs run on this computer (re-read after Set up). */}
       {app.list && dir && app.values["windows-jobs"] === "codex-elevated" && <WinJobs key={infoRev} dir={dir} />}

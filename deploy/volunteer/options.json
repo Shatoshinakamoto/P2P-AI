@@ -1,6 +1,16 @@
 {
   "schema": "p2p-volunteer-options/1",
   "about": "Every choice a person can make for deploy/volunteer, for the desktop app and setup.sh. Format and rules: docs/files/volunteer-options.md. Checked by scripts/volunteer_options.py check.",
+  "hardware": {
+    "why": "Docker Desktop and Podman run containers in a small Linux VM on Windows and macOS, which needs hardware virtualization and at least 4 GB of memory (Docker's own minimum); the setup's images need about 20 GB of disk.",
+    "cpus": 2,
+    "ram_gib": 4,
+    "disk_gib": 20,
+    "virtualization": [
+      "windows",
+      "macos"
+    ]
+  },
   "groups": [
     {
       "id": "role",
@@ -185,7 +195,13 @@
           "not": "tools"
         }
       ],
-      "cost": "about 512 MB of memory and a one-time build of several minutes"
+      "cost": "about 512 MB of memory and a one-time build of several minutes",
+      "hardware": {
+        "why": "The NEXUS Engine proxy is built once from source (Rust and Node.js), a large build that needs memory, cores and disk.",
+        "cpus": 4,
+        "ram_gib": 8,
+        "disk_gib": 15
+      }
     },
     {
       "id": "engine",
@@ -277,22 +293,38 @@
         {
           "value": "gpu-small",
           "label": "GPU with 8 to 15 GB",
-          "hint": "qwen2.5-coder:7b, 16384 context, 2 at once, flash attention, q8_0 cache."
+          "hint": "qwen2.5-coder:7b, 16384 context, 2 at once, flash attention, q8_0 cache.",
+          "hardware": {
+            "why": "This profile loads a 7B coding model fully on the GPU, which needs about 8 GB of GPU memory.",
+            "vram_gib": 8
+          }
         },
         {
           "value": "gpu-large",
           "label": "GPU with 16 GB or more",
-          "hint": "As gpu-small plus the embeddinggemma model for repository search. qwen3-coder:30b can be chosen in Models to serve."
+          "hint": "As gpu-small plus the embeddinggemma model for repository search. qwen3-coder:30b can be chosen in Models to serve.",
+          "hardware": {
+            "why": "This profile adds an embedding model beside the 7B coding model, which needs about 16 GB of GPU memory.",
+            "vram_gib": 16
+          }
         },
         {
           "value": "unified-64",
           "label": "Unified memory, 64 to 127 GB (experimental)",
-          "hint": "qwen3-coder:30b, 32768 context, embeddinggemma."
+          "hint": "qwen3-coder:30b, 32768 context, embeddinggemma.",
+          "hardware": {
+            "why": "This profile loads qwen3-coder:30b (about 18 GB) with long contexts, sized for 64 GB unified-memory machines.",
+            "ram_gib": 64
+          }
         },
         {
           "value": "unified-128",
           "label": "Unified memory, 128 GB or more (experimental)",
-          "hint": "qwen3-coder-next:q4_K_M (52 GB), or qwen3-coder:30b when memory is short, 32768 context, qwen3-embedding:8b."
+          "hint": "qwen3-coder-next:q4_K_M (52 GB), or qwen3-coder:30b when memory is short, 32768 context, qwen3-embedding:8b.",
+          "hardware": {
+            "why": "This profile loads the 52 GB qwen3-coder-next model plus context, sized for 128 GB unified-memory machines.",
+            "ram_gib": 128
+          }
         }
       ],
       "roles": [
@@ -361,11 +393,23 @@
         },
         {
           "value": "nvidia",
-          "label": "NVIDIA"
+          "label": "NVIDIA",
+          "hardware": {
+            "why": "The NVIDIA overlay passes an NVIDIA GPU into the bundled Ollama.",
+            "gpu_vendor": "nvidia"
+          }
         },
         {
           "value": "amd",
-          "label": "AMD (Linux only, bundled Ollama)"
+          "label": "AMD (Linux only, bundled Ollama)",
+          "hardware": {
+            "why": "The AMD overlay passes an AMD GPU into the bundled Ollama through ROCm, which works on Linux only.",
+            "os": [
+              "linux"
+            ],
+            "gpu_vendor": "amd",
+            "rocm": true
+          }
         },
         {
           "value": "none",
@@ -704,7 +748,11 @@
         "compose.website.yml"
       ],
       "needs": [],
-      "cost": "about 1 GB of memory"
+      "cost": "about 1 GB of memory",
+      "hardware": {
+        "why": "The website uses about 1 GB of memory beside the gateway.",
+        "ram_gib": 8
+      }
     },
     {
       "id": "website-admin-email",
@@ -770,7 +818,11 @@
         "compose.split.yml"
       ],
       "needs": [],
-      "cost": "the model's size in GPU memory, shared by the two GPUs"
+      "cost": "the model's size in GPU memory, shared by the two GPUs",
+      "hardware": {
+        "why": "Splitting one model needs at least two GPUs on this computer.",
+        "gpus": 2
+      }
     },
     {
       "id": "split-model-file",
@@ -858,19 +910,38 @@
         },
         {
           "value": "cuda",
-          "label": "CUDA (NVIDIA)"
+          "label": "CUDA (NVIDIA)",
+          "hardware": {
+            "why": "CUDA runs on NVIDIA GPUs only.",
+            "gpu_vendor": "nvidia"
+          }
         },
         {
           "value": "rocm",
-          "label": "ROCm (AMD, Linux)"
+          "label": "ROCm (AMD, Linux)",
+          "hardware": {
+            "why": "ROCm runs on AMD GPUs only.",
+            "gpu_vendor": "amd"
+          }
         },
         {
           "value": "hip",
-          "label": "HIP (AMD)"
+          "label": "HIP (AMD)",
+          "hardware": {
+            "why": "HIP runs on AMD GPUs only.",
+            "gpu_vendor": "amd"
+          }
         },
         {
           "value": "metal",
-          "label": "Metal (Apple)"
+          "label": "Metal (Apple)",
+          "hardware": {
+            "why": "Metal runs on Apple Silicon Macs only.",
+            "os": [
+              "macos"
+            ],
+            "gpu_vendor": "apple"
+          }
         },
         {
           "value": "cpu",
@@ -1400,7 +1471,11 @@
         },
         {
           "value": "dev-all-debian12",
-          "label": "Everything in one image (about 5 GB), Debian 12"
+          "label": "Everything in one image (about 5 GB), Debian 12",
+          "hardware": {
+            "why": "The everything-in-one image is about 5 GB, on top of the rest of the setup.",
+            "disk_gib": 30
+          }
         },
         {
           "value": "off",
@@ -1466,7 +1541,12 @@
         "compose.universal.yml"
       ],
       "needs": [],
-      "cost": "about 6 GB of disk, 2 GB of memory"
+      "cost": "about 6 GB of disk, 2 GB of memory",
+      "hardware": {
+        "why": "The universal sandbox is a second node with an image of about 6 GB that holds projects' copies.",
+        "ram_gib": 8,
+        "disk_gib": 15
+      }
     },
     {
       "id": "web",
@@ -1528,7 +1608,11 @@
         }
       ],
       "cost": "about 1 GB of memory",
-      "recommended": true
+      "recommended": true,
+      "hardware": {
+        "why": "The headless Chromium browser uses about 1 GB of memory beside the rest of the stack.",
+        "ram_gib": 8
+      }
     },
     {
       "id": "windows-jobs",
@@ -1547,7 +1631,13 @@
         {
           "value": "codex-elevated",
           "label": "This computer, Codex sandbox (experimental)",
-          "hint": "Windows with Docker Desktop only. Jobs run as Codex's offline sandbox account. AppContainer and Codex restricted arrive with the native Windows mode."
+          "hint": "Windows with Docker Desktop only. Jobs run as Codex's offline sandbox account. AppContainer and Codex restricted arrive with the native Windows mode.",
+          "hardware": {
+            "why": "Windows jobs on this computer run in OpenAI Codex's Windows sandbox, which exists only on Windows.",
+            "os": [
+              "windows"
+            ]
+          }
         }
       ],
       "roles": [
@@ -1600,7 +1690,23 @@
           "option": "windows-jobs",
           "is": "vm"
         }
-      ]
+      ],
+      "hardware": {
+        "why": "The Windows VM runs Windows 11 under QEMU with KVM: it needs virtualization, its own memory plus 4 GB for QEMU and the stack, its disk plus room for images, and it cannot run on a Mac.",
+        "os": [
+          "windows",
+          "linux"
+        ],
+        "virtualization": [
+          "windows",
+          "linux"
+        ],
+        "cpus": 4,
+        "ram_gib": 4,
+        "ram_plus_option": "windows-ram",
+        "disk_gib": 10,
+        "disk_plus_option": "windows-disk"
+      }
     },
     {
       "id": "windows-version",

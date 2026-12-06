@@ -43,7 +43,7 @@ mod account_cmds;
 
 use p2p_desktop_core::{
     build_args, bundle, connectivity, control, current, engine, experimental_control, federation,
-    gwsettings, host, insight, issue, keys, master_list, network, node_local, observe, ollama,
+    gwsettings, hardware, host, insight, issue, keys, master_list, network, node_local, observe, ollama,
     security, setup_info, split, virt, winjobs, Admin, Attached, Catalog, Current, JoinFile,
     KeyRow, Request,
 };
@@ -599,8 +599,13 @@ async fn run_setup(
     on_line: Channel<String>,
 ) -> Result<RunResult, String> {
     let d = setup_dir(&dir)?;
-    let args = build_args(&catalog(&d)?, &request.into()).map_err(|e| e.to_string())?;
+    let cat = catalog(&d)?;
+    let req: Request = request.into();
+    let args = build_args(&cat, &req).map_err(|e| e.to_string())?;
     tauri::async_runtime::spawn_blocking(move || {
+        // SECURITY: the minimum-hardware rules the page shows are checked again here, so a changed webview cannot
+        // set up what this computer cannot run (docs/features/hardware-gating.md; NIST SI-10, defence in depth).
+        hardware::check_request(&cat, &req, &facts_for(&d, false))?;
         // SECURITY: a fixed program and an argument list; no shell, no value joined into a string (CWE-78, CWE-88).
         let mut cmd = if cfg!(windows) {
             let mut c = Command::new("powershell.exe");
@@ -626,6 +631,41 @@ async fn run_setup(
     })
     .await
     .map_err(|_| "setup stopped unexpectedly".to_string())?
+}
+
+/// The facts of this computer, read once per setup folder and kept for the app's lifetime (the Windows probe starts
+/// PowerShell, about a second); `refresh` reads them again (the page's Check again button).
+static HARDWARE: std::sync::Mutex<Option<(PathBuf, hardware::Facts)>> = std::sync::Mutex::new(None);
+
+/// This computer's hardware facts for `d` (free disk is read where the setup folder is). Blocking; call it off the
+/// UI thread. A poisoned lock is treated as empty (the facts are re-read, nothing is trusted from it).
+fn facts_for(d: &Path, refresh: bool) -> hardware::Facts {
+    if !refresh {
+        if let Ok(g) = HARDWARE.lock() {
+            if let Some((p, f)) = g.as_ref() {
+                if p == d {
+                    return f.clone();
+                }
+            }
+        }
+    }
+    let f = hardware::probe(d);
+    if let Ok(mut g) = HARDWARE.lock() {
+        *g = Some((d.to_path_buf(), f.clone()));
+    }
+    f
+}
+
+/// What this computer has (memory, cores, free disk, virtualization, GPUs), for greying out setup choices it cannot
+/// run (docs/features/hardware-gating.md). `dir` may be empty before the setup folder is written; free disk is then
+/// read for the app's working folder. SECURITY: the folder is checked by setup_dir when given; the probe runs only
+/// fixed programs (hardware.rs; CWE-78).
+#[tauri::command]
+async fn hardware_facts(dir: String, refresh: bool) -> Result<hardware::Facts, String> {
+    let d = if dir.trim().is_empty() { PathBuf::from(".") } else { setup_dir(&dir)? };
+    tauri::async_runtime::spawn_blocking(move || facts_for(&d, refresh))
+        .await
+        .map_err(|_| "the hardware check stopped unexpectedly".to_string())
 }
 
 /// Lists this setup's containers and their state (`docker compose ps` or `podman compose ps`), only our project.
@@ -2038,6 +2078,7 @@ fn main() {
             ollama_install,
             current_setup,
             check_host,
+            hardware_facts,
             preview_command,
             import_join,
             issue_join,

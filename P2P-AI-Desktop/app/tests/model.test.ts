@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { baseShortfalls, choiceShortfalls, fitToHardware, optionShortfalls, vramOf, type Facts } from "../src/model.ts";
 import { capFromText, effective, hostText, LiveLog, enabled, fromInput, layout, needsConfirmation, parseList, presetsOf, recommendedValues, selectAllIds, toRequest, usageText, warningsFor } from "../src/model.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -206,4 +207,64 @@ test("ADR-037 P4: Find one for me drops the join-file values; the directories an
   assert.deepEqual(on.values, { "open-enrollment": true, "advert-directories": dirs });
   assert.ok(!layout(list, "node").some((g) => g.options.some((o) => o.id === "open-enrollment")));
   assert.ok(!layout(list, "gateway").some((g) => g.options.some((o) => o.id === "join")));
+});
+
+// ---- Minimum hardware (docs/features/hardware-gating.md) --------------------------------------------------------
+const pc: Facts = {
+  os: "windows", cpus: 32, ram_gib: 64, disk_free_gib: 500, virtualization: true, unified_memory: false,
+  gpus: [{ vendor: "amd", vram_gib: 20 }, { vendor: "amd", vram_gib: 8 }], gpus_known: true, rocm: null,
+};
+const laptop: Facts = { ...pc, cpus: 4, ram_gib: 8, disk_free_gib: 40, gpus: [{ vendor: "intel", vram_gib: 0 }] };
+
+test("a big PC meets the baseline and the Windows VM", () => {
+  assert.deepEqual(baseShortfalls(list, pc, {}), []);
+  assert.deepEqual(optionShortfalls(list, opt("windows"), pc, { windows: true }), []);
+});
+
+test("unknown facts block nothing", () => {
+  assert.deepEqual(baseShortfalls(list, null, {}), []);
+  const unknown: Facts = { os: "linux", cpus: null, ram_gib: null, disk_free_gib: null, virtualization: null, unified_memory: false, gpus: [], gpus_known: false, rocm: null };
+  for (const o of list.options) assert.deepEqual(optionShortfalls(list, o, unknown, {}), [], o.id);
+});
+
+test("Docker cannot run on Windows without virtualization, and the reason is named", () => {
+  const s = baseShortfalls(list, { ...pc, virtualization: false }, {});
+  assert.ok(s.some((x) => x.what === "virtualization"));
+  // Docker Engine on Linux needs none.
+  assert.deepEqual(baseShortfalls(list, { ...pc, os: "linux", virtualization: false }, {}), []);
+  assert.ok(baseShortfalls(list, { ...pc, ram_gib: 2 }, {}).some((x) => x.what === "ram"));
+});
+
+test("the Windows VM needs its own memory plus 4 GB, and never runs on a Mac", () => {
+  const s = optionShortfalls(list, opt("windows"), laptop, { windows: true });
+  assert.ok(s.some((x) => x.what === "ram" && x.text.includes("12 GB")), JSON.stringify(s));
+  assert.ok(optionShortfalls(list, opt("windows"), { ...pc, os: "macos" }, {}).some((x) => x.what === "os"));
+  assert.ok(optionShortfalls(list, opt("windows"), pc, { "windows-ram": 64 }).some((x) => x.text.includes("68 GB")));
+});
+
+test("choice values are gated: GPU profiles, GPU vendor, Codex on Windows only", () => {
+  assert.deepEqual(choiceShortfalls(list, opt("hardware"), "gpu-large", pc, {}), []);
+  assert.ok(choiceShortfalls(list, opt("hardware"), "gpu-small", laptop, {}).some((x) => x.what === "vram"));
+  assert.ok(choiceShortfalls(list, opt("hardware"), "unified-128", pc, {}).some((x) => x.what === "ram"));
+  assert.ok(choiceShortfalls(list, opt("gpu"), "nvidia", pc, {}).some((x) => x.what === "gpu_vendor"));
+  assert.ok(choiceShortfalls(list, opt("windows-jobs"), "codex-elevated", { ...pc, os: "linux" }, {}).some((x) => x.what === "os"));
+  // No default value ever needs hardware.
+  for (const o of list.options) assert.deepEqual(choiceShortfalls(list, o, String(o.default), laptop, {}), [], o.id);
+});
+
+test("unified memory counts three quarters of the main memory as GPU memory", () => {
+  assert.equal(vramOf({ ...pc, os: "macos", unified_memory: true, ram_gib: 64 }), 48);
+});
+
+test("fitToHardware puts unrunnable values back and toRequest drops them", () => {
+  const rec = recommendedValues(list);
+  const v = { ...rec, windows: true, hardware: "gpu-large", nexus: true };
+  const f = fitToHardware(list, laptop, v);
+  assert.ok(f.reset.includes("windows") && f.reset.includes("hardware"), f.reset.join(","));
+  assert.equal(f.values.windows, false);
+  assert.equal(f.values.hardware, "auto");
+  assert.deepEqual(fitToHardware(list, pc, { windows: true, hardware: "gpu-large" }).reset, []);
+  const req = toRequest(list, "both", { windows: true, hardware: "gpu-large" }, new Set(["windows"]), false, laptop);
+  assert.ok(!("windows" in req.values) && !("hardware" in req.values));
+  assert.ok(!req.confirmed.includes("windows"));
 });

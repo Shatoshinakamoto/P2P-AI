@@ -10,7 +10,7 @@
  * Dependencies: react 19.3.1.
  */
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import type { OptionsList, Value } from "./model.ts";
+import type { Facts, OptionsList, Value } from "./model.ts";
 import type { HostReport } from "./ipc.ts";
 import type { Role } from "./view.ts";
 
@@ -30,6 +30,8 @@ export interface AppState {
   force: boolean; setForce: (f: boolean) => void;
   log: string; setLog: (t: string) => void;
   host: HostReport | null; setHost: (h: HostReport | null) => void;
+  /** This computer's hardware facts (docs/features/hardware-gating.md); null until read, or when unreadable. */
+  hw: Facts | null; setHw: (f: Facts | null) => void;
   notice: NoticeState | null;
   /** Shows a result in the message bar. */
   say: (text: string) => void;
@@ -55,6 +57,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [force, setForce] = useState(false);
   const [log, setLog] = useState("");
   const [host, setHost] = useState<HostReport | null>(null);
+  const [hw, setHw] = useState<Facts | null>(null);
   const [notice, setNotice] = useState<NoticeState | null>(null);
 
   const state = useMemo<AppState>(() => ({
@@ -68,11 +71,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     mergeValues: (v) => setValues((old) => ({ ...old, ...v })),
     confirmed,
     confirm: (id) => setConfirmed((old) => new Set(old).add(id)),
-    force, setForce, log, setLog, host, setHost, notice,
+    force, setForce, log, setLog, host, setHost, hw, setHw, notice,
     say: (text) => setNotice({ kind: "info", text }),
     fail: (text) => setNotice({ kind: "error", text }),
     clearNotice: () => setNotice(null),
-  }), [dir, list, role, values, confirmed, force, log, host, notice]);
+  }), [dir, list, role, values, confirmed, force, log, host, hw, notice]);
 
   return <Ctx.Provider value={state}>{children}</Ctx.Provider>;
 }
