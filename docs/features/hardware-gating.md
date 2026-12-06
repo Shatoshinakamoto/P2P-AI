@@ -93,4 +93,5 @@ None added (standard library and the existing serde crates in the core; React in
 ## 8. Test evidence
 
 - Cloud: [2026-12-06_111351Z_desktop_ef0e716](../../HistoryTest/runs/2026-12-06_111351Z_desktop_ef0e716/RUN.md), **pass**: core `cargo test`, `npm test` 39/39, tsc, shell clippy,
-  options check. PC (Windows) click-through pending.
+  options check.
+- PC probe: [2026-12-06_111628Z_desktop_010dcc5](../../HistoryTest/runs/2026-12-06_111628Z_desktop_010dcc5/RUN.md), **pass**: the Windows script read 96 GB, virtualization on, AMD RX 7900 XT 20 GB + RX 580 8 GB. PC local-ci on the PR and an app click-through pending.
