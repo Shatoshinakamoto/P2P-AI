@@ -1133,6 +1133,13 @@ type Node struct {
 	// claims more than it takes still refuses the excess, which fails over without a fault (Outcome.Busy).
 	JobLimit   int
 	RatePerMin float64
+	// upKnown, upStandby, upQueued and upSlotLimit are the node's latest ADR-039 upstream report for this gateway
+	// (upstream_load.go): standby, its queue for this gateway, and the in-flight count up to which it has free slots.
+	// Guarded by Registry.mu. SECURITY: node claims that only narrow routing (NIST AC-6).
+	upKnown     bool
+	upStandby   bool
+	upQueued    int
+	upSlotLimit int
 	// Digests maps modelKey(name) to the sha256 digest the node reports for an installed model
 	// (the local Ollama's /api/tags). Attached nodes report digests per loaded model instead
 	// (scheduler residents). Used for catalog digest pinning (models_catalog.go).

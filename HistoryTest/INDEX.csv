@@ -1615,3 +1615,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_202513Z_licence_bc5e0b1,2026-12-05T20:25:13Z,licence,bc5e0b1,,cloud container,pass,,,,Web vitest after LIC-11 mirror
 2026-12-05_202533Z_licence_bc5e0b1,2026-12-05T20:25:33Z,licence,bc5e0b1,,cloud container,pass,,,,Web tsc after LIC-11
 2026-12-05_202536Z_licence_bc5e0b1,2026-12-05T20:25:36Z,licence,bc5e0b1,,cloud container,pass,32,0,0,Desktop node tests + tsc after LIC-11
+2026-12-06_052955Z_gateway_0919e88,2026-12-06T05:29:55Z,gateway,0919e88,M2,cloud container,pass,8,0,2,Go gateway tests after ADR-039 M2 upstream load

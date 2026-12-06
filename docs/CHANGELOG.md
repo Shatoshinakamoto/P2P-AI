@@ -1,3 +1,13 @@
+## 2026-12-06 - Go gateway reads node free slots and standby (ADR-039 M2)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/upstream_load.go`: the gateway reads `available_slots`, `queued` and
+  `standby` from an attached node's heartbeat. A node on standby for its main upstream gets no new job and is not
+  counted as capacity (`p2p.providers`, federation capacity record, discovery advert) but stays in the model list;
+  new work goes only into the slots the node says are free; the failover wait treats both as busy. Admins see the
+  report under `scheduler.upstream` in `GET /v1/status`. Nodes that send none of the fields are routed as before
+  ([features/multi-upstream-nodes.md](features/multi-upstream-nodes.md)). Evidence: `HistoryTest/runs/2026-12-06_052955Z_gateway_0919e88`.
+
 ## 2026-12-05 - Licence advisory, gateway licence pools, 8 more licences (LIC-7, LIC-10, LIC-11)
 
 ### Added

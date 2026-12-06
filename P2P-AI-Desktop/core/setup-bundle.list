@@ -164,6 +164,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_place.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_place_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_inventory.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_inventory_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_member.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_member_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_nested.go
@@ -173,6 +175,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/federation_trace_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/flow_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/flow_api_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/foreman.go
+644 P2P-AI-Gateways/Go/internal/gateway/foreman_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/format_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/format_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go
@@ -189,6 +193,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/licence_combine_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_flow_bridge.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_flow_bridge_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/licence_pool_route_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_request.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_request_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/logging.go
@@ -370,6 +375,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/universal_copy_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/uploads_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/uploads_api_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/upstream_load.go
+644 P2P-AI-Gateways/Go/internal/gateway/upstream_load_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/usage_models_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/windows_backends_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/windows_copies_test.go

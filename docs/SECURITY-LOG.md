@@ -1,3 +1,13 @@
+## 2026-12-06 — Gateway reads node upstream load (ADR-039 M2)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-400, CWE-807
+- **Severity:** no CVSS (no vulnerability; new controls)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{upstream_load.go,node_attach.go,scheduler.go,core.go,api_models.go,federation_member.go,discovery_advertise.go}`
+- **What changed:** the Go gateway reads a node's `available_slots`, `queued` and `standby` heartbeat fields and stops sending new work to a node that is on standby or has no free slot for it.
+- **Why it is secure now:** the fields are node claims, parsed strictly (integral 0-65535, `standby` only the JSON value true; a malformed `available_slots` makes the report unknown and routing falls back to the earlier behaviour) (CWE-20). They can only narrow routing: the node's own job limit, `GATEWAY_NODE_MAX_INFLIGHT`, trust, approval and model checks are unchanged, so a node cannot claim its way to more work or a higher level (CWE-807, NIST AC-6). Work is no longer piled onto nodes busy for another upstream (CWE-400). The status record is admin-only and holds counts only, naming no other upstream (CWE-200).
+- **Verification:** `go vet ./...` and `go test -count=1 ./...` in `P2P-AI-Gateways/Go` (8 packages pass, 5 new tests in `upstream_load_test.go`). HistoryTest run: `HistoryTest/runs/2026-12-06_052955Z_gateway_0919e88`.
+
 ## 2026-12-05 — Licence advisory from nodes, opt-in gateway licence pools, 8 registry licences (LIC-7, LIC-10, LIC-11)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-209, CWE-345, CWE-770, CWE-863
