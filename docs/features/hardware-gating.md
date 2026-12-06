@@ -99,4 +99,9 @@ None added (standard library and the existing serde crates in the core; React in
 
 - Cloud: [2026-12-06_111351Z_desktop_ef0e716](../../HistoryTest/runs/2026-12-06_111351Z_desktop_ef0e716/RUN.md), **pass**: core `cargo test`, `npm test` 39/39, tsc, shell clippy,
   options check.
-- PC probe: [2026-12-06_111628Z_desktop_010dcc5](../../HistoryTest/runs/2026-12-06_111628Z_desktop_010dcc5/RUN.md), **pass**: the Windows script read 96 GB, virtualization on, AMD RX 7900 XT 20 GB + RX 580 8 GB. PC local-ci on the PR and an app click-through pending.
+- PC probe: [2026-12-06_111628Z_desktop_010dcc5](../../HistoryTest/runs/2026-12-06_111628Z_desktop_010dcc5/RUN.md), **pass**: the Windows script read 96 GB, virtualization on, AMD RX 7900 XT 20 GB + RX 580 8 GB. 
+- PC click-through: [2026-12-06_114346Z_desktop_304fc6c](../../HistoryTest/runs/2026-12-06_114346Z_desktop_304fc6c/RUN.md),
+  **pass** 6/6 (real facts, greyed values, faked small PC greys everything and disables Set up, Show anyway on and
+  off). Two earlier attempts found and fixed bugs: every Windows fact read "unknown" (the PowerShell probe exited 1
+  on an unreadable registry subkey; now `exit 0`) and free disk read from the app's own drive (the page now reads
+  only for the setup folder, newest read wins).

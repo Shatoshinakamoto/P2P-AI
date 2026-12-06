@@ -1,0 +1,9 @@
+Earlier attempts on the same day (same harness, kept on the PC):
+- hw1-drive (head 3a464e95): harness selectors ambiguous (two "Setup" headings, two "Check again" buttons) AND a real bug: the app showed
+  "memory unknown, free disk unknown, virtualization unknown, GPUs unknown" on Windows. Cause: the probe's PowerShell exited 1 (a non-readable
+  "Properties" subkey under the display class key) and run() keeps output only on exit 0. Fixed in 67670170 (script ends with exit 0);
+  confirmed with an example binary on the PC (status 0, all lines read).
+- hw1-drive2 (head 67670170): facts read (96 GB, virtualization on, AMD 8 + 20 GB) but free disk said 236 GB: a first read for the app's own
+  folder (C:) landed after the setup folder's read (D:). Fixed in 304fc6cf (read only once the folder is known, newest read wins). The
+  small-PC fake via window.__TAURI_INTERNALS__.invoke did not take; the harness now fakes the hardware_facts IPC reply with page.route.
+- hw1-drive3 (head 304fc6cf): this run, 6/6 pass.
