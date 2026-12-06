@@ -1704,14 +1704,19 @@ fn stop_builtin() {
 #[derive(Serialize)]
 struct BuiltinStatus {
     running: bool,
+    /// What copying the installer's programs into native-bin did (None: engine running, nothing tried).
+    bundled: Option<builtin::InstallReport>,
+    /// Why that copy failed, if it did (plain text, no paths).
+    bundled_error: Option<String>,
     #[serde(flatten)]
     info: builtin::Info,
 }
 
 /// The built-in engine's state for this setup. Read-only.
 #[tauri::command]
-async fn builtin_status(dir: String) -> Result<BuiltinStatus, String> {
+async fn builtin_status(app: tauri::AppHandle, dir: String) -> Result<BuiltinStatus, String> {
     let d = setup_dir(&dir)?;
+    let res = bundled_native_bin(&app);
     tauri::async_runtime::spawn_blocking(move || {
         let running = {
             let mut slot = BUILTIN.lock().unwrap_or_else(|p| p.into_inner());
@@ -1729,13 +1734,36 @@ async fn builtin_status(dir: String) -> Result<BuiltinStatus, String> {
             }
             slot.as_ref().is_some_and(|(p, _, _)| *p == d)
         };
+        // The installer's programs go into native-bin while the engine is stopped (a running program cannot be
+        // replaced on Windows). SECURITY: install_bundled checks every file against the shipped SHA-256 list.
+        let (bundled, bundled_error) = match (running, res) {
+            (false, Some(res)) => match builtin::install_bundled(&res, &d) {
+                Ok(r) => (Some(r), None),
+                Err(e) => (None, Some(e)),
+            },
+            _ => (None, None),
+        };
         Ok(BuiltinStatus {
             running,
+            bundled,
+            bundled_error,
             info: builtin::info(&d),
         })
     })
     .await
     .map_err(|_| "the built-in sandbox check stopped unexpectedly".to_string())?
+}
+
+/// `<resources>/native-bin`, where an installer that ships the built-in engine's programs puts them with their
+/// SHA256SUMS (scripts/native_bin.py, release_app.py --native-bin). None when the resource folder is unknown.
+///
+/// Security: the folder comes from Tauri's resolver for the app's own install location, never from the webview.
+fn bundled_native_bin(app: &tauri::AppHandle) -> Option<PathBuf> {
+    use tauri::Manager;
+    app.path()
+        .resource_dir()
+        .ok()
+        .map(|r| r.join(builtin::BIN_DIR))
 }
 
 /// The person's node settings for the built-in engine, as the Setup page sends them.
@@ -1835,11 +1863,20 @@ fn spawn_builtin(
 /// Linux the owner-only `builtin/runner-work`. A runner that does not come up in 60 s is stopped and the node is not
 /// started (fail closed).
 #[tauri::command]
-async fn builtin_start(dir: String) -> Result<(), String> {
+async fn builtin_start(app: tauri::AppHandle, dir: String) -> Result<(), String> {
     let d = setup_dir(&dir)?;
+    let res = bundled_native_bin(&app);
     tauri::async_runtime::spawn_blocking(move || {
         if builtin::backend().is_none() {
             return Err("the built-in sandbox is not available on this system yet; use Docker".to_string());
+        }
+        // Programs from the installer first (checked against their SHA-256 list; a mismatch stops the start), and
+        // only while no engine runs, so a program in use is never replaced.
+        if BUILTIN.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
+            return Err("the built-in sandbox is already running".into());
+        }
+        if let Some(res) = res {
+            builtin::install_bundled(&res, &d)?;
         }
         let info = builtin::info(&d);
         if !info.programs_found {

@@ -2,7 +2,8 @@
 
 Status: ADR-057 accepted 2026-12-06 (N1–N5 answered by the maintainer). Built: NB1 the Linux backend
 `linux-native`, NB2 the runner and gateway wiring, NB3 the Windows backend `windows-mxc`, NB4 the desktop app's
-Built-in engine. Open: NB5 toolchain packs, NB6 macOS (Seatbelt), NB7 the gateway side of public opt-in and the
+Built-in engine. Follow-ups built 2026-12-06: the `linux.backends` flow key and installers that ship the programs.
+Open: NB5 toolchain packs, NB6 macOS (Seatbelt), NB7 the gateway side of public opt-in and the
 web tools. Decision: [ADR-057](../DECISIONS.md#adr-057--built-in-native-sandbox-own-helper-per-os-backends-no-vm).
 
 ## 1. Overview
@@ -82,8 +83,13 @@ Formal compliance needs an assessment; following these controls does not by itse
 
 ## 4. How to use it
 
-**Desktop app.** The installers do not ship the three programs yet (follow-up): build `p2pnode` and `p2psandbox`
-(`go build ./cmd/p2pnode ./cmd/p2psandbox` in `P2P-AI-Nodes/Go`) and `p2p-nativebox` (below), and copy them into
+**Desktop app.** An installer built with `release_app.py build --native-bin` ships the three programs as the
+resource folder `native-bin/` with a `SHA256SUMS` list ([commands/native-bin.md](../commands/native-bin.md)). The
+Setup page's status check (and **Start**) copies them into the setup's `native-bin/` after checking every hash,
+while the engine is stopped. An app update replaces the programs an earlier install copied; a program the person put
+there themselves is kept. Without such an installer, build `p2pnode` and `p2psandbox`
+(`go build ./cmd/p2pnode ./cmd/p2psandbox` in `P2P-AI-Nodes/Go`) and `p2p-nativebox` (below), or run
+`python3 -I scripts/native_bin.py build --out <folder>`, and copy them into
 `native-bin/` of the app's setup folder (`%APPDATA%\P2P-AI\deploy\volunteer\native-bin` on Windows,
 `~/.p2p-ai/deploy/volunteer/native-bin` on Linux; `.exe` names on Windows). Then open Setup. Without Docker the Built-in sandbox panel is shown; otherwise press **Use the built-in
 sandbox instead of Docker**. Pick the gateway's join file, a node name, role (`both` or `tools`) and models, press
@@ -138,10 +144,13 @@ Codex's `linux-sandbox` (Apache-2.0), credited in `NOTICE`.
   clipboard, input injection, outside handles, atoms, desktop switching, logoff and settings stay blocked.
 - **Windows:** needs Windows 11 with the MXC base-container API; MXC is new (preview-grade). Programs on `PATH`
   outside the read roots (for example a per-user Python) do not start until toolchain packs (NB5) exist.
-- **Packaging:** the installers do not yet put the programs into `native-bin/` (section 4); follow-up.
+- **Packaging:** only installers built with `--native-bin` carry the programs; the folder is built on the target OS
+  (a Linux installer's programs on Linux or WSL). The installer's own signature covers them only through the
+  release's signed SHA256SUMS; the app checks the shipped list, not a separate signature.
 - **Scope:** node mode only (no gateway mode in the desktop's Built-in engine), no reach relays, no macOS, no
-  universal copy (`P2P_SANDBOX_COPY_KIND=universal` needs the container backend). There is no `linux.backends`
-  flow key yet; Linux copies go to any accepted Linux runner.
+  universal copy (`P2P_SANDBOX_COPY_KIND=universal` needs the container backend). `linux.backends` (and
+  `GATEWAY_FLOW_LINUX_BACKENDS`) decides whether a Linux copy may go to a native runner; the default allows both and
+  prefers the container runner.
 
 ## 7. Troubleshooting
 
