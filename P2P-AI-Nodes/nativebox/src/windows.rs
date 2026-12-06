@@ -82,7 +82,15 @@ pub fn container_request(c: &Checked) -> ContainerRequest {
     // SECURITY: the command gets exactly the checked environment plus the fixed system variables;
     // nothing of the helper's own environment (tokens, the user's profile paths) leaks in.
     let mut env: Vec<(String, String)> = contract::system_env(|k| std::env::var(k).ok());
-    env.extend(c.env.iter().map(|(k, v)| (k.clone(), v.clone())));
+    // A request entry with a system name (any case) is dropped: the checked system value wins, as
+    // in p2p-winbox-codex, and Windows never sees the same name twice (CWE-454).
+    let user: Vec<(String, String)> = c
+        .env
+        .iter()
+        .filter(|(k, _)| !env.iter().any(|(s, _)| s.eq_ignore_ascii_case(k)))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    env.extend(user);
     r.environment = Some(env);
     r.inherit_default_environment = Some(false);
     // wall_s is at most 86400 (contract.rs), so the product fits in u32.
