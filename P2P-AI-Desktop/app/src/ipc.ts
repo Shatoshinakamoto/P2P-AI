@@ -476,3 +476,24 @@ export const winjobsAction = (dir: string, action: "setup" | "uninstall") => cal
 export const winjobsStart = (dir: string) => call<null>("winjobs_start", { dir });
 /** Stops the Windows jobs runner. */
 export const winjobsStop = () => call<null>("winjobs_stop", {});
+
+/** The built-in sandbox engine (ADR-057 NB4, builtin.rs Info): Go node + native sandbox runner as programs. */
+export interface BuiltinStatus {
+  running: boolean;
+  /** "linux-native", "windows-mxc", or null where the system has no built-in backend yet (macOS). */
+  backend: string | null;
+  programs_found: boolean;
+  prepared: boolean;
+}
+/** The node settings sent with a join file; Rust reads the file and checks every value (builtin.rs). */
+export interface BuiltinJoin {
+  path: string; name: string; models: string[]; role: "both" | "tools"; ollama_url: string; runner_port?: number;
+}
+/** Reads the built-in engine's state for this setup (read-only). */
+export const builtinStatus = (dir: string) => call<BuiltinStatus>("builtin_status", { dir });
+/** Joins a gateway with the built-in engine: Rust reads the join file and writes node.json (owner-only). */
+export const builtinJoin = (dir: string, request: BuiltinJoin) => call<null>("builtin_join", { dir, request });
+/** Starts the runner (it proves its sandbox first) and then the node, until Stop or the app closes. */
+export const builtinStart = (dir: string) => call<null>("builtin_start", { dir });
+/** Stops the built-in node and runner. */
+export const builtinStop = () => call<null>("builtin_stop", {});
