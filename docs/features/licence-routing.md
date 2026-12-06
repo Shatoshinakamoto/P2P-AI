@@ -343,8 +343,8 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   into flows or a gateway request as before.
 - **Evidence:** `HistoryTest/runs/2026-12-06_204505Z_licence_749f675` (node --test 38/38, tsc, vite build);
   `2026-12-06_204508Z_licence_749f675` (panel in headless Chromium, 13/13). The full desktop `ui-smoke.mjs` fails
-  at its first test with or without this change (`2026-12-06_204524Z_desktop_749f675`); that is a separate,
-  pre-existing problem.
+  at its first test with or without this change (`2026-12-06_204524Z_desktop_749f675`); that was test drift,
+  fixed on main in c0456b6c. Rerun with the licence store included: `2026-12-06_211907Z_desktop_c0456b6`, 78/78.
 
 ### 9.3 LIC-7 licence reports from NEXUS nodes (built: advisory)
 

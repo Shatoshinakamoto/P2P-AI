@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/app`, as an argument list (no shell)
+bash -c NODE_PATH=$(npm root -g) timeout 900 node tests/ui-smoke.mjs /tmp/desk-shots2

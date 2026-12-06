@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b1723eb01f495e1bfc6eb05b52c79de57bc2e33c4e1aad7bd32e204554416d00",
+   "size": 1428
+  },
+  "command.txt": {
+   "sha256": "f834311a7308cbee3d3d1cd7bf1f9fc31afb315d26ef32b4d78a22e74c6787bc",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "a3d4305d8fc602ecfd7b73a0b775ec4141bbec5dd4eab14124114870618d39bb",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "93a237ff8523da54c8f7560b8302876e30f09679b6d5e64290d6f94850a6acc2",
+   "size": 14335
+  },
+  "results/summary.txt": {
+   "sha256": "49e36403cc96528890979359a07f7af7186bc8d53cfdf0b0adb7e3e5136131de",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "17aec83ee158450685706dd741993c3a495785d221d216338af6c5589df94300",
+  "run_id": "2026-12-06_211632Z_desktop_595b27d"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c0456b6c354fe078cc816c8fd5b3b3c9f5779786",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:19:07Z",
+  "dirty": false,
+  "duration_s": 86.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_211907Z_desktop_c0456b6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "licence routing thread (desktop licence store)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop ui-smoke rerun on main after the smoke fix, with the per-project licence store",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
