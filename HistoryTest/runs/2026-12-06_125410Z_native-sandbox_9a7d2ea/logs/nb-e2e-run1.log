@@ -1,0 +1,27 @@
+=== fetch Sun 12/06/2026  7:54:10.77 
+From https://github.com/shatoshinakamoto/p2p-ai
+ * branch              claude/project-thread-tzb64y -> FETCH_HEAD
+ + ab7ec5b5...9a7d2eaa claude/project-thread-tzb64y -> origin/claude/project-thread-tzb64y  (forced update)
+HEAD is now at 9a7d2eaa HistoryTest: native sandbox runs (Linux e2e 10/10, Go native + nativebox + gateway suites, PC NB3 and MXC spike)
+9a7d2eaa HistoryTest: native sandbox runs (Linux e2e 10/10, Go native + nativebox + gateway suites, PC NB3 and MXC spike)
+    Finished `release` profile [optimized] target(s) in 2.99s
+=== cargo build exit 0 
+        1 file(s) copied.
+=== e2e Sun 12/06/2026  7:54:17.45 
+PASS: runner: passed its start-up proof, record host-os/windows-mxc
+PASS: gateway: the node (wired to the native runner) is attached and sent capabilities
+PASS: project: files committed (200)
+FAIL: sync: windows copy placed on the native runner (422 {"error": {"code": "policy_narrow_only", "message": "the project's flow file: windows.backends: the Windows backends allowed for this project are vm, appcontainer, codex-elevated", "type": "policy_nar)
+  (timed out after 120 s waiting for: copy ready)
+FAIL: sync: the windows copy is ready
+FAIL: tool: run_command read a.txt inside the copy (409)
+  run_command answer: {"error": {"code": "copy_os_unavailable", "message": "this project has no ready windows copy; start one with POST .../workspace/sync", "type": "copy_os_unavailable"}}
+FAIL: tool: a file outside the copy cannot be read (409)
+FAIL: tool: a file outside the copy cannot be written (409)
+FAIL: tool: no loopback connection to the gateway (409)
+  network answer: {"error": {"code": "copy_os_unavailable", "message": "this project has no ready windows copy; start one with POST .../workspace/sync", "type": "copy_os_unavailable"}}
+FAIL: copies: the windows copy names backend windows-mxc
+  copies answer: {"data": [], "main_version": 1, "object": "list", "project_id": "497c46c7da8dff6eaa0b7681c9292fb4"}
+summary: 3 passed, 7 failed
+=== e2e exit 1 
+=== done Sun 12/06/2026  7:56:35.59 

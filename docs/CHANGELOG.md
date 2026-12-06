@@ -21,6 +21,9 @@
 - A `linux-native` runner sent no platform record (the container's probe script is not on a desktop), so the
   gateway refused its sandbox record and tools answered `tool_unavailable`; `auto` now reports the OS and CPU.
   Evidence: `HistoryTest/runs/2026-12-06_124852Z_native-sandbox_f082615` (10/10).
+- `windows-mxc` jobs keep Win32k system calls (every other MXC UI limit stays on): with MXC's default PowerShell, git,
+  node and whoami could not start, and the gateway's PowerShell OS probe never confirmed the runner. Windows PC
+  end-to-end 10/10: `HistoryTest/runs/2026-12-06_130107Z_native-sandbox_edf8354`.
 
 ## 2026-12-06 - Desktop options test fills "not" rules
 

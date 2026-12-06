@@ -1624,3 +1624,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_124906Z_nativebox_f082615,2026-12-06T12:49:06Z,nativebox,f082615,claude/project-thread-tzb64y,cloud container,pass,,,,p2p-nativebox Rust unit tests on Linux
 2026-12-06_124906Z_node-go_f082615,2026-12-06T12:49:06Z,node-go,f082615,claude/project-thread-tzb64y,cloud container,pass,40,0,0,Go sandbox package + p2psandbox tests through p2p-nativebox (non-root)
 2026-12-06_124921Z_gateway_f082615,2026-12-06T12:49:21Z,gateway,f082615,claude/project-thread-tzb64y,cloud container,pass,2,0,0,Gateway flow + gateway packages with linux-native / windows-mxc backends
+2026-12-06_125410Z_native-sandbox_9a7d2ea,2026-12-06T12:54:10Z,native-sandbox,9a7d2ea,claude/project-thread-tzb64y,user PC (Windows),fail,3,7,,"Built-in native sandbox e2e on the Windows PC (windows-mxc), first run"
+2026-12-06_125800Z_native-sandbox_f193298,2026-12-06T12:58:00Z,native-sandbox,f193298,claude/project-thread-tzb64y,user PC (Windows),fail,3,7,,"Built-in native sandbox e2e on the Windows PC (windows-mxc), second run"
+2026-12-06_130107Z_native-sandbox_edf8354,2026-12-06T13:01:07Z,native-sandbox,edf8354,claude/project-thread-tzb64y,user PC (Windows),pass,10,0,,Built-in native sandbox e2e on the Windows PC (windows-mxc): 10/10
+2026-12-06_130155Z_nativebox_edf8354,2026-12-06T13:01:55Z,nativebox,edf8354,claude/project-thread-tzb64y,user PC (Windows),pass,8,0,,Programs start inside windows-mxc with Win32k allowed
+2026-12-06_130500Z_nativebox_f193298,2026-12-06T13:05:00Z,nativebox,f193298,claude/project-thread-tzb64y,user PC (Windows),fail,4,4,,Which programs start inside windows-mxc with Win32k disabled (MXC default UI policy)

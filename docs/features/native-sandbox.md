@@ -14,7 +14,7 @@ computers the same flow with kernel features an ordinary user can turn on for th
 | OS | Backend | What confines a step |
 |---|---|---|
 | Linux | `linux-native` | Landlock (files, TCP), seccomp-BPF (no sockets, ptrace, io_uring, namespaces), best-effort user/net/IPC/mount namespaces, rlimits, subreaper |
-| Windows 11 | `windows-mxc` | Microsoft MXC ProcessContainer (`mxc-sdk` 1.2.0, tier `base-container`): file allow-lists, deny-all network, UI deny |
+| Windows 11 | `windows-mxc` | Microsoft MXC ProcessContainer (`mxc-sdk` 1.2.0, tier `base-container`): file allow-lists, deny-all network, job-object UI limits |
 | macOS | none yet | NB6 (Seatbelt), when a Mac can test it |
 
 The runner (`p2psandbox`), the Go node and the gateway are unchanged in how they talk; only how a step is started
@@ -43,7 +43,7 @@ flowchart LR
   forks cannot escape the kill.
 - **Windows.** The runner sends the same JSON contract as `p2p-winbox-codex` (version 1) to `p2p-nativebox run`.
   The helper turns it into an MXC request: read-write = the job's workspace, read-only = the read roots plus the
-  program's folder, egress/ingress/host-loopback Deny, UI default deny, an environment built from scratch
+  program's folder, egress/ingress/host-loopback Deny, every MXC UI limit except the Win32k block (see section 6), an environment built from scratch
   (system variables, then the job's, then `LOCALAPPDATA`/`TEMP`/`TMP` pointing into the workspace because MXC
   refuses to start without `LOCALAPPDATA`), and a wall-clock timeout. Output is read with a byte cap.
 - **Start-up proof (fail closed).** Before serving, the runner proves the sandbox end to end and exits 2 if any
@@ -133,6 +133,9 @@ Codex's `linux-sandbox` (Apache-2.0), credited in `NOTICE`.
   No cgroups: memory is per process (RLIMIT_AS), not per job tree. Landlock may be `partial` on older kernels (the
   probe still requires write and read confinement); namespaces are best effort (Ubuntu 24.04's AppArmor rule blocks
   them; seccomp still blocks the network). Jobs run as the desktop user's UID, so a kernel bug is the boundary.
+- **Windows:** Win32k system calls are allowed (MXC's `disable` off): with them blocked PowerShell, git, node and
+  whoami do not start. A job can therefore show a window on the desktop and reaches the Win32k kernel surface;
+  clipboard, input injection, outside handles, atoms, desktop switching, logoff and settings stay blocked.
 - **Windows:** needs Windows 11 with the MXC base-container API; MXC is new (preview-grade). Programs on `PATH`
   outside the read roots (for example a per-user Python) do not start until toolchain packs (NB5) exist.
 - **Packaging:** the installers do not yet put the programs into `native-bin/` (section 4); follow-up.
@@ -160,4 +163,8 @@ Codex's `linux-sandbox` (Apache-2.0), credited in `NOTICE`.
 - `p2p-nativebox` unit tests (Linux) 21/21: `HistoryTest/runs/2026-12-06_124906Z_nativebox_f082615`.
 - Gateway flow + gateway packages: `HistoryTest/runs/2026-12-06_124921Z_gateway_f082615`.
 - Windows PC (NB3): cargo 21/21, Go MXC tests 8/8, runner `--check` ok: `HistoryTest/runs/2026-12-06_123416Z_nativebox_ab7ec5b`.
+- Windows PC end-to-end, gateway + Go node + `p2psandbox windows-mxc`, 10/10: `HistoryTest/runs/2026-12-06_130107Z_native-sandbox_edf8354`.
+  Earlier PC runs that failed and led to fixes: `..._125410Z_native-sandbox_9a7d2ea` (gateway default ceiling lacked
+  `windows-mxc`), `..._125800Z_native-sandbox_f193298` and `..._130500Z_nativebox_f193298` (Win32k block stopped
+  PowerShell, git, node); after the fix all 8 tools start: `..._130155Z_nativebox_edf8354`.
 - Windows PC MXC spike 6/6: `HistoryTest/runs/2026-12-06_122702Z_nativebox_f082615`.
