@@ -274,22 +274,24 @@ func parseSandboxCaps(v any) (*sandboxCaps, error) {
 // or match a narrower allow-list, so a false claim cannot draw more work to it.
 func parseSandboxBackend(m Map, s *sandboxCaps) error {
 	win := s.Platform != nil && s.Platform.OS.Family == "windows"
+	// Every name a runner may report: the Windows backends and the Linux native one (ADR-040).
+	known := append(append([]string(nil), flow.WindowsBackends...), flow.LinuxBackends...)
 	bv, has := m["backend"]
 	if has && bv != nil {
 		str, _ := bv.(string)
-		if !containsStr(flow.WindowsBackends, str) {
+		if !containsStr(known, str) {
 			return errors.New("sandbox.backend is invalid")
 		}
 		s.Backend = str
 	}
 	if lv, has := m["backends"]; has && lv != nil {
 		arr, ok := lv.([]any)
-		if !ok || len(arr) == 0 || len(arr) > len(flow.WindowsBackends) {
+		if !ok || len(arr) == 0 || len(arr) > len(known) {
 			return errors.New("sandbox.backends is invalid")
 		}
 		for _, x := range arr {
 			str, _ := x.(string)
-			if !containsStr(flow.WindowsBackends, str) || containsStr(s.Backends, str) {
+			if !containsStr(known, str) || containsStr(s.Backends, str) {
 				return errors.New("sandbox.backends is invalid")
 			}
 			s.Backends = append(s.Backends, str)
@@ -310,11 +312,19 @@ func parseSandboxBackend(m Map, s *sandboxCaps) error {
 	if s.Backend == "" {
 		return nil
 	}
-	if s.Platform != nil && !win {
-		return errors.New("sandbox.backend is only for Windows runners")
-	}
 	if len(s.Backends) == 0 {
 		s.Backends = []string{s.Backend}
+	}
+	// SECURITY: a backend belongs to one OS: Windows names only on Windows runners, linux-native
+	// only on Linux runners (a record without a platform may claim neither OS's routing, CWE-20).
+	linux := s.Platform != nil && s.Platform.OS.Family == "linux"
+	for _, b := range s.Backends {
+		if containsStr(flow.LinuxBackends, b) && !linux {
+			return errors.New("sandbox.backend linux-native is only for Linux runners")
+		}
+		if containsStr(flow.WindowsBackends, b) && s.Platform != nil && !win {
+			return errors.New("sandbox.backend is only for Windows runners")
+		}
 	}
 	// Each backend has one isolation; vm is the only one inside a VM.
 	for _, b := range s.Backends {

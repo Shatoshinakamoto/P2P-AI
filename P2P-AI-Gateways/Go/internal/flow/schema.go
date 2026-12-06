@@ -101,22 +101,32 @@ type Windows struct {
 //   - vm: the Windows VM behind the node (isolation container);
 //   - appcontainer: the AppContainer toolkit on the desktop (isolation host-os);
 //   - codex-elevated: the Codex sandbox with its own sandbox user and firewall rules (host-os);
-//   - codex-restricted: the Codex restricted-token mode, which does not limit reads or network.
+//   - codex-restricted: the Codex restricted-token mode, which does not limit reads or network;
+//   - windows-mxc: the built-in native sandbox on Microsoft's MXC ProcessContainer (host-os, ADR-040).
 const (
 	BackendVM              = "vm"
 	BackendAppContainer    = "appcontainer"
 	BackendCodexElevated   = "codex-elevated"
 	BackendCodexRestricted = "codex-restricted"
+	BackendWindowsMXC      = "windows-mxc"
 )
 
+// BackendLinuxNative is the built-in native sandbox on Linux (p2p-nativebox: Landlock, seccomp,
+// namespaces; isolation host-os, ADR-040).
+const BackendLinuxNative = "linux-native"
+
+// LinuxBackends lists every backend name a Linux runner may report. A Linux runner that reports
+// none is the container runner (isolation container) or an older host runner.
+var LinuxBackends = []string{BackendLinuxNative}
+
 // WindowsBackends lists every backend name a node may report, in a fixed order.
-var WindowsBackends = []string{BackendVM, BackendAppContainer, BackendCodexElevated, BackendCodexRestricted}
+var WindowsBackends = []string{BackendVM, BackendAppContainer, BackendCodexElevated, BackendCodexRestricted, BackendWindowsMXC}
 
 // FlowWindowsBackends are the backends a flow, an owner or a gateway ceiling may name.
 // SECURITY: codex-restricted is left out on purpose: it limits neither reads nor network, so it
 // is only for commands a person starts on their own computer, never for flow stages or other
 // model-initiated work (CWE-269, NIST AC-6).
-var FlowWindowsBackends = []string{BackendVM, BackendAppContainer, BackendCodexElevated}
+var FlowWindowsBackends = []string{BackendVM, BackendAppContainer, BackendCodexElevated, BackendWindowsMXC}
 
 // Targets are the OS copies a run uses.
 type Targets struct {

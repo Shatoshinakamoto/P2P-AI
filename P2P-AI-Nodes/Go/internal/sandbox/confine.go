@@ -96,6 +96,9 @@ func (r *Runner) Confinement() string {
 	if r.ConfineExe != "" && r.CodexHelper != "" {
 		return BackendCodexElevated
 	}
+	if r.ConfineExe != "" && r.NativeBox != "" {
+		return BackendLinuxNative
+	}
 	if r.ConfineExe != "" {
 		return confinementName
 	}

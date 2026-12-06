@@ -132,8 +132,17 @@ type Runner struct {
 	// its workspace a confined job may write (/dev/shm). cmd/p2psandbox sets it when it is PID 1,
 	// so every job process is gone by then.
 	ShmDir string
-	mu     sync.Mutex
-	busy   bool
+	// NativeBox, when set (Linux, P2P_SANDBOX_BACKEND=linux-native), is the absolute path of the
+	// p2p-nativebox helper; every step then runs through `p2p-nativebox exec` (native.go, ADR-040)
+	// and ConfineExe is the same path. NativeReads are the read roots passed to it.
+	NativeBox   string
+	NativeReads []string
+	// Subreaper, when true (native backend, the runner is not PID 1), makes reap kill every
+	// descendant process left after a job: the runner is the child subreaper, so orphans of a job
+	// stay below it (sys_linux.go).
+	Subreaper bool
+	mu        sync.Mutex
+	busy      bool
 	// The running job, so a gateway-signed cancel_run can stop it (server.go). Guarded by mu.
 	curJob    string
 	curCancel context.CancelFunc

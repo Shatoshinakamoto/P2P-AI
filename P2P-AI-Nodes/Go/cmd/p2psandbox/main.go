@@ -27,6 +27,11 @@
 //	P2P_SANDBOX_CONFINE              auto (default) | require | off  -- Landlock per job (off is INSECURE)
 //	P2P_SANDBOX_ALLOW_NETWORK        0 (default) | 1  -- 1 is INSECURE, DEV ONLY
 //	P2P_SANDBOX_REQUIRE_PID1         1 (default) | 0  -- 0 only for tests outside a container
+//	P2P_SANDBOX_BACKEND              container (default) | linux-native  -- linux-native: no container,
+//	                                 every step runs through p2p-nativebox (ADR-040, docs/features/native-sandbox.md)
+//	P2P_SANDBOX_NATIVEBOX            absolute path of p2p-nativebox (required with linux-native)
+//	P2P_SANDBOX_READ_ROOTS           linux-native: ':'-separated read-only roots (default: system folders)
+//	P2P_SANDBOX_MAX_JOB_MEMORY_MB    linux-native: address space per job process in MB, 0-1048576 (default 4096)
 //
 // Exit codes: 0 clean stop or --check ok, 1 runtime failure, 2 invalid configuration or an
 // unsafe environment (root, network, not PID 1), 3 the sandbox detected tampering and stopped.
@@ -50,6 +55,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"syscall"
@@ -172,7 +178,12 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	if os.Geteuid() == 0 {
 		return die(2, errors.New("refusing to run as root; run as a dedicated non-root UID"))
 	}
-	requirePID1, err := envFlag("P2P_SANDBOX_REQUIRE_PID1", true)
+	backend, nativeBox, err := readBackend()
+	if err != nil {
+		return die(2, err)
+	}
+	native := backend == sandbox.BackendLinuxNative
+	requirePID1, err := envFlag("P2P_SANDBOX_REQUIRE_PID1", !native)
 	if err != nil {
 		return die(2, err)
 	}
@@ -184,7 +195,11 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		return die(2, err)
 	}
 	network := "none"
-	if err := sandbox.CheckNoNetwork(); err != nil {
+	if native {
+		// The host has network interfaces; jobs get none (seccomp socket ban, empty network
+		// namespace when allowed). NativeCheck below proves it with a loopback probe (fail closed).
+		log.Printf("p2psandbox: backend linux-native: the network check runs as a probe through p2p-nativebox")
+	} else if err := sandbox.CheckNoNetwork(); err != nil {
 		if !allowNet {
 			return die(2, err)
 		}
@@ -217,12 +232,16 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	if err != nil {
 		return die(2, cfgError{"P2P_SANDBOX_WORK_DIR: " + err.Error()})
 	}
-	runner.KillAll = os.Getpid() == 1
+	runner.KillAll = os.Getpid() == 1 && !native
 	if runner.KillAll {
 		// SECURITY: empty /dev/shm after every job (only safe once reap has killed every job process).
 		runner.ShmDir = "/dev/shm"
 	}
-	if err := setupConfinement(runner, work); err != nil {
+	if native {
+		if err := setupNative(runner, nativeBox, work); err != nil {
+			return die(2, err)
+		}
+	} else if err := setupConfinement(runner, work); err != nil {
 		return die(2, err)
 	}
 	plat, err := probePlatform(os.Getenv("P2P_SANDBOX_PLATFORM"))
@@ -240,13 +259,27 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		return die(2, err)
 	}
 	srv := &sandbox.Server{Runner: runner, Verifier: node.NewEnvelopeVerifier(gid, pub), Platform: plat, Network: network, CopyKind: kind}
+	if native {
+		// How this runner isolates jobs, for the gateway's routing (NODE-SPEC section 3, ADR-040):
+		// on the host inside an OS sandbox, so GATEWAY_ACCEPT_HOST_RUNNERS decides whether it gets code.
+		if kind != "" {
+			return die(2, cfgError{"P2P_SANDBOX_COPY_KIND universal needs the container backend"})
+		}
+		srv.Isolation, srv.Backend, srv.Backends = "host-os", backend, []string{backend}
+	}
 	if checkOnly {
 		out, _ := json.MarshalIndent(srv.Info(), "", "  ")
 		fmt.Println(string(out))
 		return nil, nil, 0
 	}
 	// SECURITY: limits every job process inherits; no_new_privs; non-dumpable (sys_linux.go).
-	if err := sandbox.Harden(sandbox.HardenOptions{MaxOpenFiles: uint64(nofile), MaxFileBytes: uint64(fsize), MaxProcs: uint64(procs)}); err != nil {
+	hardenProcs := uint64(procs)
+	if native {
+		// The desktop user's own processes count against RLIMIT_NPROC; the helper adds the job's
+		// allowance on top of what is running at each step instead (native.go nativeArgv).
+		runner.JobProcs, hardenProcs = int(procs), 0
+	}
+	if err := sandbox.Harden(sandbox.HardenOptions{MaxOpenFiles: uint64(nofile), MaxFileBytes: uint64(fsize), MaxProcs: hardenProcs}); err != nil {
 		return die(2, fmt.Errorf("hardening failed: %w", err))
 	}
 	sock := os.Getenv("P2P_SANDBOX_SOCKET")
@@ -288,6 +321,58 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		os.Exit(3)
 	}
 	return srv, ln, -1
+}
+
+// readBackend validates P2P_SANDBOX_BACKEND and, for linux-native, P2P_SANDBOX_NATIVEBOX.
+//
+// SECURITY: allow-list (fail closed, CWE-20); the helper must be an absolute path to an existing
+// regular file named p2p-nativebox, not writable by group or others (CWE-426, CWE-732).
+func readBackend() (backend, helper string, err error) {
+	switch v := os.Getenv("P2P_SANDBOX_BACKEND"); v {
+	case "", "container":
+		return "container", "", nil
+	case sandbox.BackendLinuxNative:
+		helper = os.Getenv("P2P_SANDBOX_NATIVEBOX")
+		if !strings.HasPrefix(helper, "/") || filepath.Base(helper) != "p2p-nativebox" || filepath.Clean(helper) != helper {
+			return "", "", cfgError{"P2P_SANDBOX_NATIVEBOX must be the absolute path of p2p-nativebox"}
+		}
+		fi, err := os.Stat(helper)
+		if err != nil || !fi.Mode().IsRegular() {
+			return "", "", cfgError{"P2P_SANDBOX_NATIVEBOX does not name a file"}
+		}
+		if fi.Mode().Perm()&0o022 != 0 {
+			return "", "", cfgError{"P2P_SANDBOX_NATIVEBOX must not be writable by group or others"}
+		}
+		return v, helper, nil
+	default:
+		return "", "", cfgError{"P2P_SANDBOX_BACKEND must be container or linux-native"}
+	}
+}
+
+// setupNative turns on the native backend: read roots, the per-job memory cap, the start-up probe
+// (fail closed) and the child subreaper.
+//
+// SECURITY: the runner refuses to serve unless p2p-nativebox proves, end to end, that a step cannot
+// write or read outside its workspace, open any socket, ptrace or create namespaces (NIST SI-6).
+func setupNative(r *sandbox.Runner, helper, work string) error {
+	reads, err := sandbox.ParseReadRoots(os.Getenv("P2P_SANDBOX_READ_ROOTS"))
+	if err != nil {
+		return cfgError{err.Error()}
+	}
+	memMB, err := envInt("P2P_SANDBOX_MAX_JOB_MEMORY_MB", 4096, 0, 1<<20)
+	if err != nil {
+		return err
+	}
+	rep, err := sandbox.NativeCheck(helper, work, reads)
+	if err != nil {
+		return err
+	}
+	if err := sandbox.SetSubreaper(); err != nil {
+		return err
+	}
+	r.NativeBox, r.ConfineExe, r.NativeReads, r.JobMemoryMB, r.Subreaper = helper, helper, reads, int(memMB), true
+	log.Printf("p2psandbox: jobs confined by p2p-nativebox %s (%v)", rep.Version, rep.Confinement)
+	return nil
 }
 
 // setupConfinement turns on Landlock job confinement (internal/sandbox/confine_linux.go) as
