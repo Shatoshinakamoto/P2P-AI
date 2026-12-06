@@ -339,8 +339,16 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   nodes shows it as `licence_advisory {id, source, conflict, components, routes: false, reported_by}`. Every id must
   be a registry id, or the whole record is dropped. **It never routes:** the catalogue licence stays the authority,
   because a contributor node can report anything (page 12 §3.5, CWE-345).
-- **LIC-7b (planned):** use a node's report for routing only when the operator trusts that node for licence
-  attestations and the report is bound to the catalogue's pinned digest.
+- **LIC-7b (done 2026-12-06, `licence_attest.go`, opt-in):** `GATEWAY_LICENCE_ATTESTERS` lists up to 16 peer ids
+  of the operator's own nodes. When a catalogue entry declares **no** licence, a report from one of them fills it for
+  routing, if all of these hold: the catalogue pins a digest for the model; the node's loaded digest equals the pin
+  (checked before the command is sent); the answer is fresh from that node (never the shared `model_info` cache);
+  the advisory names one registry id (not `unknown`, not `composite`) with no conflict. Without one on record the
+  request is decided as `unknown` (fail closed) and one bounded background collection starts (one per model at a
+  time, at most one a minute, 2-minute limit); later requests use the result. Attestations last 24 h, are keyed by
+  the pinned digest (a new pin needs a new one), are capped at 1024, and each new or changed one is written to the
+  audit trail (`kind: licence`, `path: licence-attested:<id>`, `subject: <peer id>`). A declared catalogue licence
+  always wins, and `/api/show` keeps showing reports as advisory (`routes: false`).
 
 ### 9.4 LIC-10 routing to a licence pool (built in the gateway, off by default)
 
@@ -373,6 +381,12 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
 
 nexus-engine runs: `2026-12-06_201955Z_licence_4233c8d` (live runtime, real GGUF, 8/8), `201958Z` (unit), `202004Z`
 (full proxy and profile suites).
+
+### 9.5c LIC-7b test evidence (2026-12-06)
+
+| Run | What | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-06_203025Z_licence_400846d` | Gateway `go vet` + all packages, incl. `TestLicenceAttestationFillsMissingLicence`, `TestLicenceAttestationOnlyFromListedNodes`, `TestLicenceAttestationCatalogueWins`, `TestRecordLicenceAttestationRules`, `TestLicenceAttestersConfig`; `-race` on those | pass |
 
 ### 9.6 LIC-11 registry licences added 2026-12-05
 

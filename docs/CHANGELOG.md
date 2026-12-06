@@ -1,3 +1,13 @@
+## 2026-12-06 - Licence attestations from the operator's own nodes (LIC-7b)
+
+### Added
+- `GATEWAY_LICENCE_ATTESTERS` (default empty = off; `P2P-AI-Gateways/Go/internal/gateway/licence_attest.go`): a
+  fresh licence report from a listed node, bound to the catalogue's pinned digest, fills a model's missing
+  catalogue licence for routing. A declared catalogue licence always wins; until a report arrives the model is
+  `unknown` and one bounded background collection starts. Each attestation is audited. Admin config schema row
+  added. Docs: `docs/features/licence-routing.md` §9.3 and §9.5c, `docs/configuration/deploy-compose.md`.
+  Evidence: `HistoryTest/runs/2026-12-06_203025Z_licence_400846d`.
+
 ## 2026-12-06 - Go node honours licence pools through a forced NEXUS proxy (LIC-10b)
 
 ### Added

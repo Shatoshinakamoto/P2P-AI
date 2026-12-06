@@ -1,3 +1,19 @@
+## 2026-12-06 — Node licence reports may route only from operator-listed nodes, bound to the pinned digest (LIC-7b)
+- **Type:** hardening (new opt-in trust path, default off)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400, CWE-494, CWE-770, CWE-863
+- **Severity:** not applicable
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/licence_attest.go` (new), `node_model_info.go`, `server.go`
+  (`licenceReasonLocked`), `config.go`, `admin_ui.go`
+- **What changed:** a node's licence report can fill a model's missing catalogue licence, but only from peers on
+  `GATEWAY_LICENCE_ATTESTERS`, only as a fresh answer from that peer, only when the model is pinned and the node's
+  digest equals the pin, only for one registry id without conflict; expires after 24 h; audited.
+- **Why it is secure now:** off by default and deny by default (NIST AC-3, CWE-863); data integrity bound to the
+  operator's digest pin (CWE-494) and to an explicit trust list rather than any contributor (CWE-345); a declared
+  catalogue licence is never replaced; bounded store and collections (CWE-400, CWE-770); start-up validation of the
+  list (CWE-20); every attestation recorded in the audit trail (NIST AU-2). Accepted risk: a listed node that is
+  compromised can attest a wrong licence for models without a catalogue licence; list only nodes you run.
+- **Verification:** `HistoryTest/runs/2026-12-06_203025Z_licence_400846d` (gateway vet + all packages + race), pass.
+
 ## 2026-12-06 — Licence pools on the Go node fail closed (LIC-10b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-209, CWE-367, CWE-400, CWE-863
