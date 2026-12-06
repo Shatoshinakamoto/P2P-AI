@@ -480,6 +480,8 @@ pub fn probe(dir: &Path) -> Facts {
     if cfg!(windows) {
         let drive = drive_letter(dir).unwrap_or('C');
         // SECURITY: a fixed script; the only variable part is one checked ASCII letter (CWE-78).
+        // `exit 0`: the display class key holds a "Properties" subkey that ordinary users may not read; that error
+        // made PowerShell exit 1 and every fact read as unknown (found in the PC click-through, 2026-12-06).
         let script = format!(
             "$ErrorActionPreference='SilentlyContinue';\
              \"ram=\"+(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory;\
@@ -487,7 +489,8 @@ pub fn probe(dir: &Path) -> Facts {
              $h=(Get-CimInstance Win32_ComputerSystem).HypervisorPresent;\"virt=$p $h\";\
              \"free=\"+(Get-PSDrive -Name {drive}).Free;\
              Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Class\\{{4d36e968-e325-11ce-bfc1-08002be10318}}'|\
-             ForEach-Object {{$i=Get-ItemProperty $_.PSPath; if ($i.DriverDesc) {{\"gpu=\"+$i.ProviderName+' '+$i.DriverDesc+'|'+$i.'HardwareInformation.qwMemorySize'}}}}"
+             ForEach-Object {{$i=Get-ItemProperty $_.PSPath; if ($i.DriverDesc) {{\"gpu=\"+$i.ProviderName+' '+$i.DriverDesc+'|'+$i.'HardwareInformation.qwMemorySize'}}}};\
+             exit 0"
         );
         if let Some(out) = run(
             "powershell.exe",
