@@ -11,7 +11,7 @@
  * Dependencies: react, the app's ui components, model.ts.
  */
 import type { Facts, Need, Shortfall } from "../model.ts";
-import { Badge, Button } from "./ui/index.tsx";
+import { Badge, Button, Checkbox } from "./ui/index.tsx";
 
 const OS_LABEL: Record<string, string> = { windows: "Windows", linux: "Linux", macos: "macOS" };
 const VENDOR: Record<string, string> = { nvidia: "NVIDIA", amd: "AMD", intel: "Intel", apple: "Apple", other: "other" };
@@ -30,11 +30,11 @@ export function factsText(f: Facts): string {
 }
 
 /** The shortfalls of one option or choice, with the list's reason why it needs that hardware. */
-export function HardwareNote({ title, need, shortfalls }: { title?: string; need?: Need; shortfalls: Shortfall[] }) {
+export function HardwareNote({ title, need, shortfalls, overridden }: { title?: string; need?: Need; shortfalls: Shortfall[]; overridden?: boolean }) {
   if (shortfalls.length === 0) return null;
   return (
     <div role="note" className="flex flex-col gap-0.5 rounded-md border border-line bg-well px-2 py-1.5 text-xs leading-snug">
-      <span className="font-semibold text-warn">{title ?? "Not available on this computer"}</span>
+      <span className="font-semibold text-warn">{title ?? (overridden ? "Below this computer's hardware (shown anyway)" : "Not available on this computer")}</span>
       {shortfalls.map((s) => <span key={s.what}>{s.text}</span>)}
       {need?.why && <span className="text-muted">Why: {need.why}</span>}
     </div>
@@ -46,7 +46,11 @@ export function HardwareNote({ title, need, shortfalls }: { title?: string; need
  * @param facts the probe's result, or null while it runs
  * @param base what keeps the container setup from running (empty when it can)
  */
-export function HardwareCheck({ facts, base, need, onRefresh }: { facts: Facts | null; base: Shortfall[]; need?: Need; onRefresh: () => void }) {
+export function HardwareCheck({ facts, base, need, onRefresh, anyShort, override, onOverride }: {
+  facts: Facts | null; base: Shortfall[]; need?: Need; onRefresh: () => void;
+  /** True when anything on the page is greyed out, so Show anyway is worth offering. */
+  anyShort: boolean; override: boolean; onOverride: (on: boolean) => void;
+}) {
   if (!facts) return <p className="m-0 text-[13px] text-muted" aria-live="polite">Checking this computer's memory, processor, disk and GPUs...</p>;
   return (
     <div className="flex flex-col gap-2">
@@ -58,9 +62,17 @@ export function HardwareCheck({ facts, base, need, onRefresh }: { facts: Facts |
       </div>
       {base.length > 0 && (
         <HardwareNote
-          title="Docker and Podman cannot run on this computer, so the setup choices below are greyed out"
+          title={override ? "Docker and Podman may not run on this computer (shown anyway)" : "Docker and Podman cannot run on this computer, so the setup choices below are greyed out"}
           need={need}
           shortfalls={base}
+        />
+      )}
+      {(anyShort || override) && (
+        <Checkbox
+          label="Show anyway"
+          hint="Lets you pick choices this computer looks too small for, for example when a reading is wrong. Setup may then fail or run slowly. Not saved: the app greys them out again next time."
+          checked={override}
+          onChange={onOverride}
         />
       )}
     </div>

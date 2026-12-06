@@ -9,7 +9,8 @@
 - Desktop Setup page: a "This computer" line with Check again; options and choice values the computer cannot run are
   greyed out with the requirement that fails and why; below the baseline the whole form, Set up and Start are
   greyed out with an explanation (and Turn on virtualization when that is the cause). Recommended values that do not
-  fit are left out and named. Shell command `hardware_facts`; `run_setup` refuses such requests again.
+  fit are left out and named. Shell command `hardware_facts`; `run_setup` refuses such requests again. A confirmed
+  **Show anyway** checkbox (not saved) lifts the greying and the shell check for that session.
   ([features/hardware-gating.md](features/hardware-gating.md)).
 
 ## 2026-12-06 - Desktop options test fills "not" rules

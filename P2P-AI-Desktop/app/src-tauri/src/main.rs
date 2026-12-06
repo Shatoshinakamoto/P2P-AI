@@ -67,6 +67,10 @@ struct RequestDto {
     values: BTreeMap<String, Value>,
     confirmed: BTreeSet<String>,
     force: bool,
+    /// "Show anyway" on the Setup page (docs/features/hardware-gating.md): the person confirmed they want choices this
+    /// computer looks too small for. Skips only the minimum-hardware check; every other check stays (build_args).
+    #[serde(default)]
+    hardware_override: bool,
 }
 
 impl From<RequestDto> for Request {
@@ -600,12 +604,17 @@ async fn run_setup(
 ) -> Result<RunResult, String> {
     let d = setup_dir(&dir)?;
     let cat = catalog(&d)?;
+    let skip_hardware = request.hardware_override;
     let req: Request = request.into();
     let args = build_args(&cat, &req).map_err(|e| e.to_string())?;
     tauri::async_runtime::spawn_blocking(move || {
         // SECURITY: the minimum-hardware rules the page shows are checked again here, so a changed webview cannot
         // set up what this computer cannot run (docs/features/hardware-gating.md; NIST SI-10, defence in depth).
-        hardware::check_request(&cat, &req, &facts_for(&d, false))?;
+        // SECURITY-WARNING: "Show anyway" skips this usability gate at the person's confirmed request (asked once in
+        // the page); it grants nothing else: values are still allow-listed and `opens` still needs confirming.
+        if !skip_hardware {
+            hardware::check_request(&cat, &req, &facts_for(&d, false))?;
+        }
         // SECURITY: a fixed program and an argument list; no shell, no value joined into a string (CWE-78, CWE-88).
         let mut cmd = if cfg!(windows) {
             let mut c = Command::new("powershell.exe");

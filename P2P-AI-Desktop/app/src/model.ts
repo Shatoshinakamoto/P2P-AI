@@ -31,7 +31,7 @@ export interface Preset { label: string; value: string; hint?: string }
 export interface OptionsList { schema: string; groups: { id: string; label: string; select_all?: boolean }[]; patterns: Record<string, string>; options: OptionDef[]; hardware?: Need }
 
 /** What the webview sends to the Rust commands `preview_command` and `run_setup`. */
-export interface RequestDto { role: string; values: Record<string, Value>; confirmed: string[]; force: boolean }
+export interface RequestDto { role: string; values: Record<string, Value>; confirmed: string[]; force: boolean; hardware_override?: boolean }
 
 /** The role is the header switch; it is not drawn as a normal control. */
 export const ROLE_ID = "role";

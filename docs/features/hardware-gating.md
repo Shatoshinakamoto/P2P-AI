@@ -18,6 +18,10 @@ folder's drive, hardware virtualization, GPUs) and compares it with the minimum 
 - **A choice value it cannot run** (for example the "GPU with 16 GB or more" profile on an 8 GB GPU): the value is
   disabled in the list with "(not on this computer)", and "Why N choices are greyed out" lists each reason.
 - Recommended all-in-one values that do not fit are left out on a new setup, and named in the message bar.
+- **Show anyway** (added the same day at Pheonix's request): a checkbox under "This computer", offered when anything
+  is greyed out. After one confirmation every choice is usable again; the notes stay as warnings ("shown anyway"),
+  nothing is put back to its default, and the shell skips only the minimum-hardware check for that request
+  (`hardware_override`). It is not saved: the next start greys things out again.
 
 ## 2. How it works
 
@@ -54,7 +58,7 @@ as off.
 | Command injection through the probe | Fixed programs with argument lists; the folder goes to `df` after `--`; only one checked drive letter reaches the PowerShell script | CWE-78, CWE-88 |
 | Hostile or huge probe output | 16 KB cap, values reduced to digits or fixed vendor words, never echoed raw | CWE-20, CWE-400, CWE-117 |
 | Markup in requirement texts | `why` is 1-300 plain-text characters (validated in Python and Rust), rendered as React text | CWE-79 |
-| A changed webview setting up an unrunnable choice | `run_setup` re-checks with `check_request` | NIST SI-10 |
+| A changed webview setting up an unrunnable choice | `run_setup` re-checks with `check_request`; `hardware_override` (Show anyway, confirmed once, not saved) skips only this check, never the allow-lists or `opens` confirmations | NIST SI-10, CM-7 |
 | A broken list locking everyone out | An option's default value may never need hardware (both checkers refuse it), and unknown facts never block | NIST CM-7 (least functionality without denial) |
 
 Fail-open on unknown facts is deliberate: this is a usability gate, not an access control, and `setup.sh` still
@@ -80,7 +84,8 @@ None added (standard library and the existing serde crates in the core; React in
 - AMD Ryzen AI "Halo" style unified memory on Linux/Windows is not detected as unified; the unified profiles are gated
   by total memory only.
 - The Windows VM's need uses the VM memory chosen at the time; at the default 8 GB it needs 12 GB of memory.
-- There is no "show anyway" override; if a probe is wrong, the shell refuses too. Ask for one if needed.
+- With **Show anyway** a person can start a setup this computer cannot carry; setup.sh's own checks (KVM, Docker's
+  memory for the VM) still stop the Windows VM, but other choices may fail late or run slowly.
 
 ## 7. Troubleshooting
 

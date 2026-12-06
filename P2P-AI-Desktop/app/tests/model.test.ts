@@ -268,3 +268,10 @@ test("fitToHardware puts unrunnable values back and toRequest drops them", () =>
   assert.ok(!("windows" in req.values) && !("hardware" in req.values));
   assert.ok(!req.confirmed.includes("windows"));
 });
+
+test("Show anyway: with no gating facts nothing is dropped or put back", () => {
+  const req = toRequest(list, "both", { windows: true, hardware: "gpu-large" }, new Set(["windows"]), false, null);
+  assert.equal(req.values.windows, true);
+  assert.equal(req.values.hardware, "gpu-large");
+  assert.deepEqual(fitToHardware(list, null, { windows: true }).reset, []);
+});

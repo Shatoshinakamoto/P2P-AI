@@ -78,13 +78,14 @@ function StunsPreset({ disabled, onPick }: { disabled: boolean; onPick: (v: stri
 }
 
 function OptionControl({ o }: { o: OptionDef }) {
-  const { list, values, setValue, hw } = useApp();
+  const { list, values, setValue, hw, hwOverride } = useApp();
   if (!list) return null;
   const current = effective(o, values);
   // Greyed out when this computer lacks the option's minimum hardware; the note below says which part and why.
   const short = optionShortfalls(list, o, hw, values);
-  const off = !enabled(list, o, values) || (short.length > 0 && current === o.default);
-  const hwNote = <HardwareNote need={o.hardware} shortfalls={short} />;
+  // "Show anyway" keeps the note (as a warning) but leaves the control usable.
+  const off = !enabled(list, o, values) || (!hwOverride && short.length > 0 && current === o.default);
+  const hwNote = <HardwareNote need={o.hardware} shortfalls={short} overridden={hwOverride} />;
   // Choice values this computer cannot run: disabled in the list, and explained under it.
   const badChoices = (o.choices ?? [])
     .map((c) => ({ c, s: choiceShortfalls(list, o, c.value, hw, values) }))
@@ -111,7 +112,7 @@ function OptionControl({ o }: { o: OptionDef }) {
             {(o.choices ?? []).map((c) => {
               // SECURITY: a value this computer cannot run cannot be picked (the shell refuses it again).
               const bad = badChoices.some((x) => x.c.value === c.value);
-              return <option key={c.value} value={c.value} title={c.hint} disabled={bad && c.value !== current}>{c.label}{bad ? " (not on this computer)" : ""}</option>;
+              return <option key={c.value} value={c.value} title={c.hint} disabled={bad && !hwOverride && c.value !== current}>{c.label}{bad ? (hwOverride ? " (below this computer)" : " (not on this computer)") : ""}</option>;
             })}
           </Select>
         ) : (
@@ -218,13 +219,18 @@ export function SetupPage() {
   // This computer's hardware (docs/features/hardware-gating.md). Kept in a ref too, so open() fits the values it
   // loads with the facts already read; facts that arrive later fit the values on the page then.
   const hwRef = useRef<Facts | null>(app.hw);
-  const fit = (list: OptionsList, values: Record<string, Value>) => fitToHardware(list, hwRef.current, values);
+  // The facts that gate choices: none while Show anyway is on (shortfall notes still use app.hw).
+  const gateFacts = app.hwOverride ? null : app.hw;
+  const overrideRef = useRef(app.hwOverride);
+  overrideRef.current = app.hwOverride;
+  // With Show anyway on, nothing is put back to its default.
+  const fit = (list: OptionsList, values: Record<string, Value>) => fitToHardware(list, overrideRef.current ? null : hwRef.current, values);
   const readHardware = async (refresh: boolean) => {
     const r = await ipc.hardwareFacts(dir, refresh);
     if (!r.ok) return; // unknown facts block nothing; setup.sh still makes its own checks
     hwRef.current = r.value;
     app.setHw(r.value);
-    if (app.list) {
+    if (app.list && !overrideRef.current) {
       const f = fitToHardware(app.list, r.value, app.values);
       if (f.reset.length > 0) {
         // Only the reset ids, so values chosen since this closure was made are kept.
@@ -342,7 +348,7 @@ export function SetupPage() {
   const preview = async () => {
     const done = await confirmOpens();
     if (!done || !app.list) return;
-    const args = await ipc.previewCommand(dir, toRequest(app.list, app.role, app.values, done, app.force, app.hw));
+    const args = await ipc.previewCommand(dir, { ...toRequest(app.list, app.role, app.values, done, app.force, gateFacts), hardware_override: app.hwOverride });
     if (!args.ok) return app.fail(args.error);
     app.setLog(["setup.sh", ...args.value].join(" "));
   };
@@ -364,7 +370,7 @@ export function SetupPage() {
     app.setLog("Setting up. This can take several minutes the first time.");
     const live = new LiveLog(LIVE_LINES);
     let skipped: string | null = null;
-    const r = await ipc.runSetup(dir, toRequest(app.list, app.role, app.values, done, force, app.hw), (line) => {
+    const r = await ipc.runSetup(dir, { ...toRequest(app.list, app.role, app.values, done, force, gateFacts), hardware_override: app.hwOverride }, (line) => {
       skipped = skippedReason(line) ?? skipped; // read from every streamed line, since the final output is capped
       app.setLog(live.push(line));
       follow();
@@ -386,7 +392,20 @@ export function SetupPage() {
   const groups = app.list ? layout(app.list, app.role) : [];
   // When Docker or Podman cannot run here at all, the choices and Set up are greyed out with the reason.
   const base = app.list ? baseShortfalls(app.list, app.hw, app.values) : [];
-  const blocked = base.length > 0;
+  const blocked = base.length > 0 && !app.hwOverride;
+  // Anything greyed out anywhere: the baseline, an option, or one value of a choice (Show anyway is offered then).
+  const anyShort = !!app.list && (base.length > 0 || app.list.options.some((o) => o.roles.includes(app.role) && (
+    optionShortfalls(app.list!, o, app.hw, app.values).length > 0
+    || (o.choices ?? []).some((c) => choiceShortfalls(app.list!, o, c.value, app.hw, app.values).length > 0))));
+  /** Turns Show anyway on (after one confirmation) or off. */
+  const setOverride = async (on: boolean) => {
+    if (on && !(await ask({
+      title: "Show choices this computer looks too small for?",
+      body: "The app read this computer's memory, processor, disk, virtualization and GPUs, and greyed out what they fall short for. Show anyway lets you pick those choices; setup may then fail or run slowly. Use it when a reading is wrong. It is not saved.",
+      yes: "Show anyway",
+    }))) return;
+    app.setHwOverride(on);
+  };
   const winShort = app.list ? optionShortfalls(app.list, app.list.options.find((o) => o.id === "windows") ?? app.list.options[0], app.hw, app.values) : [];
   const virtOff = [...base, ...winShort].some((s) => s.what === "virtualization");
 
@@ -410,7 +429,7 @@ export function SetupPage() {
           </div>
         )}
         <HostLine />
-        <HardwareCheck facts={app.hw} base={base} need={app.list?.hardware} onRefresh={() => void readHardware(true)} />
+        <HardwareCheck facts={app.hw} base={base} need={app.list?.hardware} onRefresh={() => void readHardware(true)} anyShort={anyShort} override={app.hwOverride} onOverride={(on) => void setOverride(on)} />
         <OllamaPanel status={ollama} note={ollamaNote} onRefresh={() => void refreshOllama()} onInstall={() => void installOllama()} />
       </Panel>
 
