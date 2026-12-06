@@ -1,3 +1,13 @@
+## 2026-12-06 — Foreman loops on tools nodes (NR-10 part 2)
+
+- **Type:** hardening (new opt-in feature built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-78, CWE-209, CWE-400, CWE-532, CWE-639, CWE-770; OWASP LLM01
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/foreman.go` (+ hooks in `node.go`, `role.go`, `config.go`); `P2P-AI-Gateways/Go/internal/gateway/foreman.go` (+ hook in `node_attach.go`)
+- **What changed:** a tools node whose operator opted in runs an agent loop for a user's grant, editing the grant's project copy with file tools.
+- **Why it is secure now:** node opt-in, default off (NIST CM-7); five allow-listed file tools through the existing checked path, no shell or run tool (CWE-22, CWE-78, NIST AC-6); tool results marked untrusted (OWASP LLM01); loops, steps, history and summary bounded with the grant's expiry as deadline (CWE-400, CWE-770); fixed error codes to the model (CWE-209); the gateway binds a project grant to the node holding its copy, refuses viewers and outsiders (CWE-639, NIST AC-3), accepts one bounded report from the grant's node only (CWE-20); no goal, prompt or answer text is logged (CWE-532).
+- **Verification:** `go vet ./...` and `go test ./... -count=1` in `P2P-AI-Nodes/Go` and `P2P-AI-Gateways/Go`, pass. HistoryTest runs: `HistoryTest/runs/2026-12-06_201122Z_node-go_b172e9c`, `HistoryTest/runs/2026-12-06_201217Z_gateway_b172e9c`.
+
 ## 2026-12-06 — Dev-Orchestrator mode with start-up lock-down (ADR-039 M3a)
 
 - **Type:** hardening (new opt-in mode built to the controls below)

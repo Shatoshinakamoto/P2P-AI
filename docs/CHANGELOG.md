@@ -131,6 +131,16 @@
 - `P2P-AI-Nodes/Python/requirements.txt` pinned exactly to the hashed lock's versions (AUD-P2P-09).
 - Leading byte-order mark removed from `P2P-AI-Gateways/SPEC.md`; `DOCUMENTATION.md` and the site rebuilt (AUD-P2P-10).
 
+## 2026-12-06 - Go node runs foreman loops under run grants (NR-10, part 2)
+
+### Added
+- Go node `foreman.go`: config `foreman` (default false) adds capabilities feature `foreman_v1`; `run_grant` starts a
+  bounded agent loop (model calls through the gateway, five allow-listed fs-workspace tools on the grant's copy) that
+  ends with `POST /v1/node/foreman_report`; `run_grant_revoke` stops it.
+- Gateway: grants take `goal` (required) and `project_id` (the node holding the ready copy), go only to nodes listing
+  `foreman_v1`, and store the node's report (untrusted), which ends the grant (`state: finished`).
+- Runs: `HistoryTest/runs/2026-12-06_201122Z_node-go_b172e9c` (pass), `HistoryTest/runs/2026-12-06_201217Z_gateway_b172e9c` (pass).
+
 ## 2026-12-05 - Foreman run grants for tools nodes (NR-10, part 1)
 
 ### Added
