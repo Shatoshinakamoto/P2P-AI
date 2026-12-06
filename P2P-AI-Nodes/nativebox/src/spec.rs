@@ -65,11 +65,19 @@ impl std::fmt::Display for SpecError {
 /// runner meant (CWE-22).
 pub fn check_path(p: &str) -> Result<PathBuf, SpecError> {
     if p.is_empty() || p.len() > MAX_PATH_BYTES || p.contains('\0') || !p.starts_with('/') {
-        return Err(SpecError("paths must be absolute, at most 4096 bytes, without NUL"));
+        return Err(SpecError(
+            "paths must be absolute, at most 4096 bytes, without NUL",
+        ));
     }
     // SECURITY: check the raw segments too; Path::components silently drops "." and "//".
-    if p.len() > 1 && p[1..].split('/').any(|seg| seg.is_empty() || seg == "." || seg == "..") {
-        return Err(SpecError("paths must not contain ., .. or empty components"));
+    if p.len() > 1
+        && p[1..]
+            .split('/')
+            .any(|seg| seg.is_empty() || seg == "." || seg == "..")
+    {
+        return Err(SpecError(
+            "paths must not contain ., .. or empty components",
+        ));
     }
     let path = Path::new(p);
     for c in path.components() {
@@ -87,7 +95,9 @@ fn number(v: &str, max: u64) -> Result<u64, SpecError> {
     if v.is_empty() || v.len() > 12 || !v.bytes().all(|b| b.is_ascii_digit()) {
         return Err(SpecError("limits must be decimal numbers"));
     }
-    let n: u64 = v.parse().map_err(|_| SpecError("limits must be decimal numbers"))?;
+    let n: u64 = v
+        .parse()
+        .map_err(|_| SpecError("limits must be decimal numbers"))?;
     if n > max {
         return Err(SpecError("a limit is out of range"));
     }
@@ -112,7 +122,9 @@ pub fn parse_exec(args: &[String]) -> Result<ExecSpec, SpecError> {
             i += 1;
             break;
         }
-        let v = args.get(i + 1).ok_or(SpecError("an option is missing its value"))?;
+        let v = args
+            .get(i + 1)
+            .ok_or(SpecError("an option is missing its value"))?;
         // Limits: memory up to 1 TiB, CPU up to a day, counts and file size bounded.
         let set = |slot: &mut Option<u64>, max: u64| -> Result<(), SpecError> {
             if slot.is_some() {
@@ -180,9 +192,27 @@ mod tests {
     #[test]
     fn parses_a_full_line() {
         let spec = parse_exec(&s(&[
-            "--workspace", "/w/job1", "--read", "/usr", "--read", "/lib", "--mem-mb", "512",
-            "--cpu-s", "60", "--nproc", "128", "--nofile", "256", "--fsize-mb", "64", "--",
-            "/usr/bin/python3", "python3", "-c", "print(1)",
+            "--workspace",
+            "/w/job1",
+            "--read",
+            "/usr",
+            "--read",
+            "/lib",
+            "--mem-mb",
+            "512",
+            "--cpu-s",
+            "60",
+            "--nproc",
+            "128",
+            "--nofile",
+            "256",
+            "--fsize-mb",
+            "64",
+            "--",
+            "/usr/bin/python3",
+            "python3",
+            "-c",
+            "print(1)",
         ]))
         .unwrap();
         assert_eq!(spec.workspace, PathBuf::from("/w/job1"));
@@ -202,11 +232,66 @@ mod tests {
 
     #[test]
     fn refuses_unknown_repeated_and_out_of_range() {
-        assert!(parse_exec(&s(&["--net", "on", "--workspace", "/w", "--", "/bin/true", "true"])).is_err());
-        assert!(parse_exec(&s(&["--workspace", "/w", "--workspace", "/x", "--", "/bin/true", "t"])).is_err());
-        assert!(parse_exec(&s(&["--workspace", "/w", "--mem-mb", "-1", "--", "/bin/true", "t"])).is_err());
-        assert!(parse_exec(&s(&["--workspace", "/w", "--cpu-s", "999999", "--", "/bin/true", "t"])).is_err());
-        assert!(parse_exec(&s(&["--workspace", "/w", "--mem-mb", "0x10", "--", "/bin/true", "t"])).is_err());
+        assert!(
+            parse_exec(&s(&[
+                "--net",
+                "on",
+                "--workspace",
+                "/w",
+                "--",
+                "/bin/true",
+                "true"
+            ]))
+            .is_err()
+        );
+        assert!(
+            parse_exec(&s(&[
+                "--workspace",
+                "/w",
+                "--workspace",
+                "/x",
+                "--",
+                "/bin/true",
+                "t"
+            ]))
+            .is_err()
+        );
+        assert!(
+            parse_exec(&s(&[
+                "--workspace",
+                "/w",
+                "--mem-mb",
+                "-1",
+                "--",
+                "/bin/true",
+                "t"
+            ]))
+            .is_err()
+        );
+        assert!(
+            parse_exec(&s(&[
+                "--workspace",
+                "/w",
+                "--cpu-s",
+                "999999",
+                "--",
+                "/bin/true",
+                "t"
+            ]))
+            .is_err()
+        );
+        assert!(
+            parse_exec(&s(&[
+                "--workspace",
+                "/w",
+                "--mem-mb",
+                "0x10",
+                "--",
+                "/bin/true",
+                "t"
+            ]))
+            .is_err()
+        );
     }
 
     #[test]

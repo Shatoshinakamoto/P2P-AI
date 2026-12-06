@@ -1,6 +1,6 @@
 package sandbox
 
-// native.go -- the built-in native sandbox backend (ADR-040, docs/features/native-sandbox.md): job
+// native.go -- the built-in native sandbox backend (ADR-057, docs/features/native-sandbox.md): job
 // steps run on the volunteer's own computer, confined by the helper program p2p-nativebox
 // (P2P-AI-Nodes/nativebox, Rust) instead of a container or VM.
 //

@@ -28,7 +28,7 @@
 //	P2P_SANDBOX_ALLOW_NETWORK        0 (default) | 1  -- 1 is INSECURE, DEV ONLY
 //	P2P_SANDBOX_REQUIRE_PID1         1 (default) | 0  -- 0 only for tests outside a container
 //	P2P_SANDBOX_BACKEND              container (default) | linux-native  -- linux-native: no container,
-//	                                 every step runs through p2p-nativebox (ADR-040, docs/features/native-sandbox.md)
+//	                                 every step runs through p2p-nativebox (ADR-057, docs/features/native-sandbox.md)
 //	P2P_SANDBOX_NATIVEBOX            absolute path of p2p-nativebox (required with linux-native)
 //	P2P_SANDBOX_READ_ROOTS           linux-native: ':'-separated read-only roots (default: system folders)
 //	P2P_SANDBOX_MAX_JOB_MEMORY_MB    linux-native: address space per job process in MB, 0-1048576 (default 4096)
@@ -260,7 +260,7 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	}
 	srv := &sandbox.Server{Runner: runner, Verifier: node.NewEnvelopeVerifier(gid, pub), Platform: plat, Network: network, CopyKind: kind}
 	if native {
-		// How this runner isolates jobs, for the gateway's routing (NODE-SPEC section 3, ADR-040):
+		// How this runner isolates jobs, for the gateway's routing (NODE-SPEC section 3, ADR-057):
 		// on the host inside an OS sandbox, so GATEWAY_ACCEPT_HOST_RUNNERS decides whether it gets code.
 		if kind != "" {
 			return die(2, cfgError{"P2P_SANDBOX_COPY_KIND universal needs the container backend"})

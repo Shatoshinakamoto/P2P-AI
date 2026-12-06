@@ -274,7 +274,7 @@ func parseSandboxCaps(v any) (*sandboxCaps, error) {
 // or match a narrower allow-list, so a false claim cannot draw more work to it.
 func parseSandboxBackend(m Map, s *sandboxCaps) error {
 	win := s.Platform != nil && s.Platform.OS.Family == "windows"
-	// Every name a runner may report: the Windows backends and the Linux native one (ADR-040).
+	// Every name a runner may report: the Windows backends and the Linux native one (ADR-057).
 	known := append(append([]string(nil), flow.WindowsBackends...), flow.LinuxBackends...)
 	bv, has := m["backend"]
 	if has && bv != nil {

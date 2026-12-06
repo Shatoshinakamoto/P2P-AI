@@ -64,7 +64,14 @@ pub struct Confinement {
 }
 
 /// Device files a job may read and write (they exist on every system; writing them stores nothing).
-const DEV_FILES: &[&str] = &["/dev/null", "/dev/zero", "/dev/full", "/dev/random", "/dev/urandom", "/dev/tty"];
+const DEV_FILES: &[&str] = &[
+    "/dev/null",
+    "/dev/zero",
+    "/dev/full",
+    "/dev/random",
+    "/dev/urandom",
+    "/dev/tty",
+];
 
 /// Closes every descriptor above 2.
 ///
@@ -77,7 +84,10 @@ fn close_inherited_fds() -> Result<(), &'static str> {
     }
     // Kernels before 5.9: close one by one up to the descriptor limit.
     // SAFETY: getrlimit writes into a local struct; close on an unused number is harmless.
-    let mut rl = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+    let mut rl = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
     if unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &mut rl) } != 0 {
         return Err("cannot read the descriptor limit");
     }
@@ -126,13 +136,27 @@ fn private_tmp() -> bool {
     let (none, root, tmpfs) = (c("none"), c("/"), c("tmpfs"));
     // SAFETY: mount with valid C strings; only affects this process's private mount namespace.
     unsafe {
-        if libc::mount(none.as_ptr(), root.as_ptr(), std::ptr::null(), libc::MS_REC | libc::MS_PRIVATE, std::ptr::null()) != 0 {
+        if libc::mount(
+            none.as_ptr(),
+            root.as_ptr(),
+            std::ptr::null(),
+            libc::MS_REC | libc::MS_PRIVATE,
+            std::ptr::null(),
+        ) != 0
+        {
             return false;
         }
         for dir in ["/tmp", "/dev/shm"] {
             let (d, opts) = (c(dir), c("size=64m,mode=0700"));
             let fl = libc::MS_NOSUID | libc::MS_NODEV;
-            if libc::mount(tmpfs.as_ptr(), d.as_ptr(), tmpfs.as_ptr(), fl, opts.as_ptr() as *const libc::c_void) != 0 {
+            if libc::mount(
+                tmpfs.as_ptr(),
+                d.as_ptr(),
+                tmpfs.as_ptr(),
+                fl,
+                opts.as_ptr() as *const libc::c_void,
+            ) != 0
+            {
                 return false;
             }
         }
@@ -142,7 +166,10 @@ fn private_tmp() -> bool {
 
 /// Sets one resource limit (soft = hard, so the job cannot raise it again).
 fn set_limit(res: libc::__rlimit_resource_t, v: u64) -> Result<(), &'static str> {
-    let rl = libc::rlimit { rlim_cur: v, rlim_max: v };
+    let rl = libc::rlimit {
+        rlim_cur: v,
+        rlim_max: v,
+    };
     // SAFETY: setrlimit reads a local struct.
     if unsafe { libc::setrlimit(res, &rl) } != 0 {
         return Err("cannot set a resource limit");
@@ -163,7 +190,9 @@ fn user_process_count() -> u64 {
             }
             if let Ok(md) = std::fs::metadata(e.path()) {
                 if md.uid() == uid {
-                    let threads = std::fs::read_dir(e.path().join("task")).map(|t| t.count() as u64).unwrap_or(1);
+                    let threads = std::fs::read_dir(e.path().join("task"))
+                        .map(|t| t.count() as u64)
+                        .unwrap_or(1);
                     n = n.saturating_add(threads.max(1));
                 }
             }
@@ -185,7 +214,10 @@ fn apply_limits(spec: &ExecSpec) -> Result<(), &'static str> {
     if spec.nproc > 0 {
         // RLIMIT_NPROC counts every process of this user, and on a desktop the user's own programs
         // run under the same uid: the job gets its allowance on top of what runs now (CWE-400).
-        set_limit(libc::RLIMIT_NPROC, user_process_count().saturating_add(spec.nproc))?;
+        set_limit(
+            libc::RLIMIT_NPROC,
+            user_process_count().saturating_add(spec.nproc),
+        )?;
     }
     if spec.nofile > 0 {
         set_limit(libc::RLIMIT_NOFILE, spec.nofile)?;
@@ -201,7 +233,8 @@ fn apply_limits(spec: &ExecSpec) -> Result<(), &'static str> {
 /// Security: the runner made it; refusing anything else stops a confused caller from opening a
 /// folder it does not own to the job (CWE-59, CWE-732).
 fn check_workspace(spec: &ExecSpec) -> Result<(), &'static str> {
-    let md = std::fs::symlink_metadata(&spec.workspace).map_err(|_| "the workspace does not exist")?;
+    let md =
+        std::fs::symlink_metadata(&spec.workspace).map_err(|_| "the workspace does not exist")?;
     // SAFETY: geteuid cannot fail.
     if !md.is_dir() || md.uid() != unsafe { libc::geteuid() } {
         return Err("the workspace must be a directory owned by this user");
@@ -236,26 +269,39 @@ fn apply_landlock(spec: &ExecSpec, private_tmp: bool) -> Result<(&'static str, i
             } else {
                 read & AccessFs::from_file(abi)
             };
-            rs = rs.add_rule(PathBeneath::new(fd, acc)).map_err(|_| "landlock: cannot add a read root")?;
+            rs = rs
+                .add_rule(PathBeneath::new(fd, acc))
+                .map_err(|_| "landlock: cannot add a read root")?;
         }
     }
     for dev in DEV_FILES {
         if let Ok(fd) = PathFd::new(dev) {
-            let acc = (AccessFs::ReadFile | AccessFs::WriteFile | AccessFs::Truncate | AccessFs::IoctlDev)
+            let acc = (AccessFs::ReadFile
+                | AccessFs::WriteFile
+                | AccessFs::Truncate
+                | AccessFs::IoctlDev)
                 & AccessFs::from_file(abi);
-            rs = rs.add_rule(PathBeneath::new(fd, acc)).map_err(|_| "landlock: cannot add a device")?;
+            rs = rs
+                .add_rule(PathBeneath::new(fd, acc))
+                .map_err(|_| "landlock: cannot add a device")?;
         }
     }
     if private_tmp {
         // The job's own tmpfs folders (private_tmp): full rights, nothing else lives there.
         for dir in ["/tmp", "/dev/shm"] {
             let fd = PathFd::new(dir).map_err(|_| "landlock: cannot open a private folder")?;
-            rs = rs.add_rule(PathBeneath::new(fd, all)).map_err(|_| "landlock: cannot add a private folder")?;
+            rs = rs
+                .add_rule(PathBeneath::new(fd, all))
+                .map_err(|_| "landlock: cannot add a private folder")?;
         }
     }
     let ws = PathFd::new(&spec.workspace).map_err(|_| "landlock: cannot open the workspace")?;
-    rs = rs.add_rule(PathBeneath::new(ws, all)).map_err(|_| "landlock: cannot add the workspace")?;
-    let st = rs.restrict_self().map_err(|_| "landlock: restrict_self failed")?;
+    rs = rs
+        .add_rule(PathBeneath::new(ws, all))
+        .map_err(|_| "landlock: cannot add the workspace")?;
+    let st = rs
+        .restrict_self()
+        .map_err(|_| "landlock: restrict_self failed")?;
     let abi_num = match st.landlock {
         LandlockStatus::Available { effective_abi, .. } => effective_abi as i32,
         _ => 0,
@@ -264,7 +310,9 @@ fn apply_landlock(spec: &ExecSpec, private_tmp: bool) -> Result<(&'static str, i
         RulesetStatus::FullyEnforced => Ok(("full", abi_num)),
         RulesetStatus::PartiallyEnforced => Ok(("partial", abi_num)),
         // SECURITY: no Landlock = no file isolation; never run the job (fail closed).
-        RulesetStatus::NotEnforced => Err("landlock is not available on this kernel (Linux 5.13+ with Landlock enabled)"),
+        RulesetStatus::NotEnforced => {
+            Err("landlock is not available on this kernel (Linux 5.13+ with Landlock enabled)")
+        }
     }
 }
 
@@ -296,7 +344,11 @@ fn deny(rules: &mut Rules, nr: i64) {
 }
 
 fn arch() -> TargetArch {
-    if cfg!(target_arch = "aarch64") { TargetArch::aarch64 } else { TargetArch::x86_64 }
+    if cfg!(target_arch = "aarch64") {
+        TargetArch::aarch64
+    } else {
+        TargetArch::x86_64
+    }
 }
 
 /// Builds the main filter (EPERM on match) and the clone3 filter (ENOSYS, so libc falls back to
@@ -308,55 +360,109 @@ fn build_filters() -> Result<(BpfProgram, BpfProgram), &'static str> {
     // own processes (CWE-918, NIST SC-7). Blocks D-Bus, docker.sock, X11, the LAN and loopback.
     deny(&mut rules, libc::SYS_socket);
     let non_unix = SeccompRule::new(vec![
-        SeccompCondition::new(0, SeccompCmpArgLen::Dword, SeccompCmpOp::Ne, libc::AF_UNIX as u64).map_err(e)?,
+        SeccompCondition::new(
+            0,
+            SeccompCmpArgLen::Dword,
+            SeccompCmpOp::Ne,
+            libc::AF_UNIX as u64,
+        )
+        .map_err(e)?,
     ])
     .map_err(e)?;
     add(&mut rules, libc::SYS_socketpair, vec![non_unix]);
-    for nr in [libc::SYS_connect, libc::SYS_bind, libc::SYS_listen, libc::SYS_accept, libc::SYS_accept4] {
+    for nr in [
+        libc::SYS_connect,
+        libc::SYS_bind,
+        libc::SYS_listen,
+        libc::SYS_accept,
+        libc::SYS_accept4,
+    ] {
         deny(&mut rules, nr);
     }
     // SECURITY: no debugging or memory access of other processes (CWE-269).
-    for nr in [libc::SYS_ptrace, libc::SYS_process_vm_readv, libc::SYS_process_vm_writev] {
+    for nr in [
+        libc::SYS_ptrace,
+        libc::SYS_process_vm_readv,
+        libc::SYS_process_vm_writev,
+    ] {
         deny(&mut rules, nr);
     }
     // SECURITY: kernel attack surface a build or test never needs (CWE-1188): io_uring (can make
     // sockets without socket()), bpf, perf, userfaultfd, keyrings, mounts, namespaces, modules.
     for nr in [
-        libc::SYS_io_uring_setup, libc::SYS_io_uring_enter, libc::SYS_io_uring_register,
-        libc::SYS_bpf, libc::SYS_perf_event_open, libc::SYS_userfaultfd,
-        libc::SYS_add_key, libc::SYS_request_key, libc::SYS_keyctl,
-        libc::SYS_mount, libc::SYS_umount2, libc::SYS_pivot_root, libc::SYS_unshare, libc::SYS_setns,
-        libc::SYS_init_module, libc::SYS_finit_module, libc::SYS_delete_module,
-        libc::SYS_kexec_load, libc::SYS_reboot, libc::SYS_swapon, libc::SYS_swapoff,
-        libc::SYS_open_by_handle_at, libc::SYS_name_to_handle_at,
-        libc::SYS_fsopen, libc::SYS_fsmount, libc::SYS_move_mount, libc::SYS_open_tree,
+        libc::SYS_io_uring_setup,
+        libc::SYS_io_uring_enter,
+        libc::SYS_io_uring_register,
+        libc::SYS_bpf,
+        libc::SYS_perf_event_open,
+        libc::SYS_userfaultfd,
+        libc::SYS_add_key,
+        libc::SYS_request_key,
+        libc::SYS_keyctl,
+        libc::SYS_mount,
+        libc::SYS_umount2,
+        libc::SYS_pivot_root,
+        libc::SYS_unshare,
+        libc::SYS_setns,
+        libc::SYS_init_module,
+        libc::SYS_finit_module,
+        libc::SYS_delete_module,
+        libc::SYS_kexec_load,
+        libc::SYS_reboot,
+        libc::SYS_swapon,
+        libc::SYS_swapoff,
+        libc::SYS_open_by_handle_at,
+        libc::SYS_name_to_handle_at,
+        libc::SYS_fsopen,
+        libc::SYS_fsmount,
+        libc::SYS_move_mount,
+        libc::SYS_open_tree,
     ] {
         deny(&mut rules, nr);
     }
     // SECURITY: clone() may not create namespaces either (one rule per flag; rules are OR-ed).
     let mut clone_rules = Vec::new();
     for flag in [
-        libc::CLONE_NEWUSER, libc::CLONE_NEWNS, libc::CLONE_NEWNET, libc::CLONE_NEWPID,
-        libc::CLONE_NEWIPC, libc::CLONE_NEWUTS, libc::CLONE_NEWCGROUP,
+        libc::CLONE_NEWUSER,
+        libc::CLONE_NEWNS,
+        libc::CLONE_NEWNET,
+        libc::CLONE_NEWPID,
+        libc::CLONE_NEWIPC,
+        libc::CLONE_NEWUTS,
+        libc::CLONE_NEWCGROUP,
     ] {
         let f = flag as u64;
         clone_rules.push(
             SeccompRule::new(vec![
-                SeccompCondition::new(0, SeccompCmpArgLen::Qword, SeccompCmpOp::MaskedEq(f), f).map_err(e)?,
+                SeccompCondition::new(0, SeccompCmpArgLen::Qword, SeccompCmpOp::MaskedEq(f), f)
+                    .map_err(e)?,
             ])
             .map_err(e)?,
         );
     }
     add(&mut rules, libc::SYS_clone, clone_rules);
-    let main = SeccompFilter::new(rules, SeccompAction::Allow, SeccompAction::Errno(libc::EPERM as u32), arch())
-        .map_err(|_| "seccomp: cannot build the filter")?;
+    let main = SeccompFilter::new(
+        rules,
+        SeccompAction::Allow,
+        SeccompAction::Errno(libc::EPERM as u32),
+        arch(),
+    )
+    .map_err(|_| "seccomp: cannot build the filter")?;
     let mut c3: Rules = BTreeMap::new();
     deny(&mut c3, libc::SYS_clone3);
-    let clone3 = SeccompFilter::new(c3, SeccompAction::Allow, SeccompAction::Errno(libc::ENOSYS as u32), arch())
-        .map_err(|_| "seccomp: cannot build the clone3 filter")?;
+    let clone3 = SeccompFilter::new(
+        c3,
+        SeccompAction::Allow,
+        SeccompAction::Errno(libc::ENOSYS as u32),
+        arch(),
+    )
+    .map_err(|_| "seccomp: cannot build the clone3 filter")?;
     Ok((
-        main.try_into().map_err(|_| "seccomp: cannot compile the filter")?,
-        clone3.try_into().map_err(|_| "seccomp: cannot compile the clone3 filter")?,
+        main.try_into()
+            .map_err(|_| "seccomp: cannot compile the filter")?,
+        clone3
+            .try_into()
+            .map_err(|_| "seccomp: cannot compile the clone3 filter")?,
     ))
 }
 
@@ -384,7 +490,13 @@ pub fn confine(spec: &ExecSpec) -> Result<Confinement, &'static str> {
     let (main, clone3) = build_filters()?;
     seccompiler::apply_filter(&main).map_err(|_| "seccomp: cannot install the filter")?;
     seccompiler::apply_filter(&clone3).map_err(|_| "seccomp: cannot install the clone3 filter")?;
-    Ok(Confinement { landlock, landlock_abi, netns, private_tmp, seccomp: true })
+    Ok(Confinement {
+        landlock,
+        landlock_abi,
+        netns,
+        private_tmp,
+        seccomp: true,
+    })
 }
 
 /// Replaces this process with the program (step 6). Returns only on failure (exit 127 then).
@@ -396,7 +508,12 @@ pub fn exec(spec: &ExecSpec) -> &'static str {
         Ok(p) => p,
         Err(_) => return "the program path is not valid",
     };
-    let argv: Vec<CString> = match spec.argv.iter().map(|a| CString::new(a.as_bytes())).collect() {
+    let argv: Vec<CString> = match spec
+        .argv
+        .iter()
+        .map(|a| CString::new(a.as_bytes()))
+        .collect()
+    {
         Ok(v) => v,
         Err(_) => return "an argument is not valid",
     };

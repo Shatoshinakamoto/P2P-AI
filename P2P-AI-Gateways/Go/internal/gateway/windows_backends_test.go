@@ -55,7 +55,7 @@ func TestSandboxBackendParse(t *testing.T) {
 		{"list mixes vm and host", backendRecord("host-os", "appcontainer", []any{"appcontainer", "vm"}), ""},
 		{"list not a list", backendRecord("host-os", "appcontainer", "appcontainer"), ""},
 		{"list empty", backendRecord("host-os", "appcontainer", []any{}), ""},
-		// ADR-040 built-in native sandbox.
+		// ADR-057 built-in native sandbox.
 		{"windows-mxc", backendRecord("host-os", "windows-mxc", []any{"windows-mxc", "codex-elevated"}), "windows-mxc"},
 		{"windows-mxc in a container", backendRecord("container", "windows-mxc", nil), ""},
 		{"linux-native on Windows", backendRecord("host-os", "linux-native", nil), ""},
@@ -81,7 +81,7 @@ func TestSandboxBackendParse(t *testing.T) {
 	if _, err := parseSandboxCaps(lin); err == nil {
 		t.Fatal("a backend on a Linux runner was accepted")
 	}
-	// linux-native: only on a Linux runner, only with isolation host-os (ADR-040).
+	// linux-native: only on a Linux runner, only with isolation host-os (ADR-057).
 	lin["backend"], lin["isolation"] = "linux-native", "host-os"
 	if s, err := parseSandboxCaps(lin); err != nil || s.Backend != flow.BackendLinuxNative || s.Isolation != isoHostOS {
 		t.Fatalf("linux-native record: %v %+v", err, s)

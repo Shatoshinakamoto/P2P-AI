@@ -1,0 +1,7 @@
+# SECURITY (privacy, NIST AC-21, CISA Secure by Design): an empty MXC_TELEMETRY_COMPONENT_PATH
+# forces mxc-sdk's unrouted build. Without it, Windows *release* builds embed Microsoft's signed
+# telemetry component (resources/telemetry-component/) and set REQUIRED_COLLECTION_ELIGIBLE=1,
+# which lets MXC send "Required" diagnostics without asking. P2P-AI sends no hidden telemetry.
+# The build check in docs/commands/p2p-nativebox.md verifies MXC_BUILD_REQUIRED_COLLECTION_ELIGIBLE=0.
+[env]
+MXC_TELEMETRY_COMPONENT_PATH = ""

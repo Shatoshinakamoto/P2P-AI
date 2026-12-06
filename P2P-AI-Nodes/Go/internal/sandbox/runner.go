@@ -133,7 +133,7 @@ type Runner struct {
 	// so every job process is gone by then.
 	ShmDir string
 	// NativeBox, when set (Linux, P2P_SANDBOX_BACKEND=linux-native), is the absolute path of the
-	// p2p-nativebox helper; every step then runs through `p2p-nativebox exec` (native.go, ADR-040)
+	// p2p-nativebox helper; every step then runs through `p2p-nativebox exec` (native.go, ADR-057)
 	// and ConfineExe is the same path. NativeReads are the read roots passed to it.
 	NativeBox   string
 	NativeReads []string

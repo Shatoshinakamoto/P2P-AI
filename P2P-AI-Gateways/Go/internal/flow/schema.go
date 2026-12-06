@@ -102,7 +102,7 @@ type Windows struct {
 //   - appcontainer: the AppContainer toolkit on the desktop (isolation host-os);
 //   - codex-elevated: the Codex sandbox with its own sandbox user and firewall rules (host-os);
 //   - codex-restricted: the Codex restricted-token mode, which does not limit reads or network;
-//   - windows-mxc: the built-in native sandbox on Microsoft's MXC ProcessContainer (host-os, ADR-040).
+//   - windows-mxc: the built-in native sandbox on Microsoft's MXC ProcessContainer (host-os, ADR-057).
 const (
 	BackendVM              = "vm"
 	BackendAppContainer    = "appcontainer"
@@ -112,7 +112,7 @@ const (
 )
 
 // BackendLinuxNative is the built-in native sandbox on Linux (p2p-nativebox: Landlock, seccomp,
-// namespaces; isolation host-os, ADR-040).
+// namespaces; isolation host-os, ADR-057).
 const BackendLinuxNative = "linux-native"
 
 // LinuxBackends lists every backend name a Linux runner may report. A Linux runner that reports
