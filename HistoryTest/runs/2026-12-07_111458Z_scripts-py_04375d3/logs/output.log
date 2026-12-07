@@ -1,0 +1,84 @@
+PASS scripts/test_backup.py
+PASS scripts/test_build_docs_bundle.py
+PASS scripts/test_capacity_model.py
+FAIL scripts/test_check_api_docs.py
+          "where": "deploy/ollama_guard.py",
+          "documented": true
+        }
+      ]
+    }
+  ],
+  "missing": 2,
+  "routes": 422
+}
+
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.401s
+
+FAILED (failures=1)
+PASS scripts/test_check_dockerfile_pins.py
+PASS scripts/test_compose_hardening_check.py
+PASS scripts/test_compose_smoke.py
+PASS scripts/test_container_engine.py
+PASS scripts/test_cpu_bench.py
+PASS scripts/test_history_test.py
+PASS scripts/test_isolation_probe.py
+PASS scripts/test_latency_baseline.py
+PASS scripts/test_licence_mirror_sync_check.py
+PASS scripts/test_licence_review.py
+PASS scripts/test_license_policy.py
+PASS scripts/test_load_test.py
+PASS scripts/test_local_ci.py
+FAIL scripts/test_matrix_stack_e2e.py
+runner image p2p-ai/sandbox:dev-core-debian12 is not on this host; build it first (docs/commands/test-matrix-stack-e2e.md)
+PASS scripts/test_mock_ollama.py
+PASS scripts/test_native_bin.py
+PASS scripts/test_nexus_parity_gate.py
+PASS scripts/test_nexus_profile_contract.py
+PASS scripts/test_node_dns_opt.py
+PASS scripts/test_node_entrypoint.py
+PASS scripts/test_ollama_guard.py
+PASS scripts/test_ollama_models.py
+PASS scripts/test_ollama_replay.py
+PASS scripts/test_p2p_network_check.py
+PASS scripts/test_p2p_runner.py
+PASS scripts/test_peer_node_relay.py
+PASS scripts/test_release.py
+PASS scripts/test_release_app.py
+PASS scripts/test_remote_gateway_e2e.py
+PASS scripts/test_sast_gate.py
+PASS scripts/test_setup_images.py
+FAIL scripts/test_shell_regex_bounds.py
+    self.assertEqual(bad, [], "repeat bounds over RE_DUP_MAX 255 break Git Bash and musl")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['deploy/volunteer/setup.sh:1385: {1,22000}'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'deploy/volunteer/setup.sh:1385: {1,22000}'
+
+- ['deploy/volunteer/setup.sh:1385: {1,22000}']
++ [] : repeat bounds over RE_DUP_MAX 255 break Git Bash and musl
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.032s
+
+FAILED (failures=1)
+PASS scripts/test_sync_project_memory.py
+PASS scripts/test_third_party_notices.py
+PASS scripts/test_toolcall_scorecard.py
+PASS scripts/test_universal_roadmap_inventory.py
+PASS scripts/test_volunteer_compare.py
+PASS scripts/test_volunteer_dev_orchestrator.py
+PASS scripts/test_volunteer_gateway_sandbox.py
+PASS scripts/test_volunteer_hardware.py
+PASS scripts/test_volunteer_join.py
+PASS scripts/test_volunteer_ollama_pick.py
+PASS scripts/test_volunteer_options.py
+PASS scripts/test_volunteer_reach.py
+PASS scripts/test_volunteer_roles.py
+PASS scripts/test_volunteer_setup_ps1.py
+PASS scripts/test_volunteer_upstreams.py
+PASS scripts/test_volunteer_windows_jobs.py
+failed files: 3

@@ -1848,4 +1848,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_110210Z_gateway_59e3346,2026-12-07T11:02:10Z,gateway,59e3346,,cloud container,pass,8,0,3,main verification: P2P-AI-Gateways/Go go test ./...
 2026-12-07_110450Z_node-go_59e3346,2026-12-07T11:04:50Z,node-go,59e3346,,cloud container,pass,16,0,7,main verification: P2P-AI-Nodes/Go go test ./...
 2026-12-07_110551Z_client-go_59e3346,2026-12-07T11:05:51Z,client-go,59e3346,,cloud container,pass,2,0,0,main verification: P2P-AI-Clients/Go go test ./...
+2026-12-07_111213Z_gateway_a3f6ff4,2026-12-07T11:12:13Z,gateway,a3f6ff4,claude/project-thread-hkmdqq,cloud container,pass,8,0,3,Go gateway full suite with E10 swarm grants
+2026-12-07_111350Z_desktop-app_04375d3,2026-12-07T11:13:50Z,desktop-app,04375d3,,cloud container,pass,46,0,0,main verification: P2P-AI-Desktop/app npm test
+2026-12-07_111350Z_web_04375d3,2026-12-07T11:13:50Z,web,04375d3,,cloud container,pass,,,,main verification: P2P-AI-Web/TypeScript npm test
+2026-12-07_111410Z_decentralized-directory_04375d3,2026-12-07T11:14:10Z,decentralized-directory,04375d3,,cloud container,pass,35,0,0,main verification: decentralized/directory npm test
+2026-12-07_111415Z_decentralized-protocol_04375d3,2026-12-07T11:14:15Z,decentralized-protocol,04375d3,,cloud container,pass,18,0,0,main verification: decentralized/protocol npm test
+2026-12-07_111421Z_desktop-core_04375d3,2026-12-07T11:14:21Z,desktop-core,04375d3,,cloud container,pass,,,,main verification: P2P-AI-Desktop/core cargo test
+2026-12-07_111440Z_node-go_a3f6ff4,2026-12-07T11:14:40Z,node-go,a3f6ff4,claude/project-thread-hkmdqq,cloud container,pass,16,0,7,Go node full suite with E10 swarm grant commands
+2026-12-07_111458Z_scripts-py_04375d3,2026-12-07T11:14:58Z,scripts-py,04375d3,,cloud container,fail,16,2,0,main verification: every scripts/test_*.py run as python3 -I <file>
+2026-12-07_111807Z_scripts-py_0d6a9f0,2026-12-07T11:18:07Z,scripts-py,0d6a9f0,,cloud container,fail,0,1,0,main verification: every scripts/test_*.py after the fixes
 2026-12-07_111820Z_gateway_64f7e89,2026-12-07T11:18:20Z,gateway,64f7e89,claude/project-thread-b9erpn,cloud container,pass,8,0,3,ADR-039 M6 groundwork: swarm places

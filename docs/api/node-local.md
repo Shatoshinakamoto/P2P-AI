@@ -146,6 +146,11 @@ A Go node whose engine is the NEXUS proxy (`nexus-proxy`) also calls `POST /api/
 for a signed `inject_job` from its gateway (ADR-039 M9 inject relay, `P2P-AI-Nodes/Go/internal/node/nexus_inject.go`; the
 id is the proxy's own 32-hex session id, the body `{content, as, when, extend_tokens}`). It never goes to plain Ollama.
 
+A Go node with the native NEXUS lane calls `POST /v1/embeddings` (OpenAI form) on its local `nexus-runtime` for a
+signed `embed` command whose model is a `nexus/` model (ADR-038 E9b, `P2P-AI-Nodes/Go/internal/node/native_lane.go`):
+the `nexus/` prefix is removed, the profile's input limits apply and every returned index is checked. It never goes to
+plain Ollama ([features/nexus-native-lane.md](../features/nexus-native-lane.md)).
+
 All five nodes call `/api/embed` (for `embed`, since 2026-11-12). The
 Ollama guard also allows `/api/embeddings` and `/api/show` for other clients of the host Ollama.
 
