@@ -26,6 +26,7 @@ import (
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
@@ -50,6 +51,82 @@ type RunOptions struct {
 	TailWait time.Duration // how long the tail may take to hash the file and load its layers (default 30 min)
 	// GatewayURL overrides https://127.0.0.1:<GATEWAY_API_PORT> (tests only).
 	GatewayURL string
+	// Engine overrides the state's engine for this run ("" = the state's; ADR-038 E5, `p2psplit run --engine`).
+	Engine string
+}
+
+// RunInfo is <setup>/split/run.json, written at every start so the desktop Split page can show which engine ran.
+type RunInfo struct {
+	Engine string `json:"engine"`
+	Reason string `json:"reason"`
+}
+
+// ResolveEngine picks the stage engine for this run (ADR-038 E5): a fixed choice is kept (and checked); auto
+// takes NEXUS when the backend is cpu, nexus-runtime is in the bin folder and the split CA has no URI name
+// constraint (setups made before E5 have one, which rustls refuses), else C++. reason is a short, fixed text.
+//
+// Security: the result is always from the closed allow-list; a fixed nexus choice that cannot work is refused
+// rather than silently changed (fail closed).
+func ResolveEngine(s *State, o RunOptions) (engine, reason string, err error) {
+	want := s.Engine
+	if o.Engine != "" {
+		want = o.Engine
+	}
+	if want == "" {
+		want = EngineAuto
+	}
+	if !contains(Engines, want) {
+		return "", "", errors.New("--engine must be auto, cpp or nexus")
+	}
+	nexusOK, why := nexusUsable(s, o)
+	switch want {
+	case EngineCPP:
+		return EngineCPP, "chosen", nil
+	case EngineNexus:
+		if !nexusOK {
+			return "", "", errors.New("engine nexus: " + why)
+		}
+		return EngineNexus, "chosen", nil
+	}
+	if nexusOK {
+		return EngineNexus, "auto: NEXUS Engine found", nil
+	}
+	return EngineCPP, "auto: " + why, nil
+}
+
+// nexusUsable reports whether the NEXUS stage can run this split, with a fixed reason when not.
+func nexusUsable(s *State, o RunOptions) (bool, string) {
+	if s.Backend != "cpu" {
+		return false, "the NEXUS stage runs on the CPU only, this split uses " + s.Backend
+	}
+	if st, err := os.Stat(exe(o.BinDir, "nexus-runtime")); err != nil || !st.Mode().IsRegular() {
+		return false, "nexus-runtime is not in the bin folder"
+	}
+	if caHasURIConstraint(filepath.Join(o.SetupDir, StateDir, "ca.pem")) {
+		return false, "this split's CA was made before NEXUS support: run p2psplit init again"
+	}
+	return true, ""
+}
+
+// caHasURIConstraint reports whether the PEM CA at path carries a URI name constraint (or cannot be read: treated
+// as unusable for NEXUS, fail closed).
+func caHasURIConstraint(path string) bool {
+	raw, err := readBounded(path, 64<<10)
+	if err != nil {
+		return true
+	}
+	block, _ := pem.Decode(raw)
+	if block == nil {
+		return true
+	}
+	c, err := x509.ParseCertificate(block.Bytes)
+	return err != nil || len(c.PermittedURIDomains) > 0 || len(c.ExcludedURIDomains) > 0
+}
+
+// stageReady reports whether a tail log shows the stage listening: the C++ worker's "event=listening" or the NEXUS
+// worker's "worker ready" line.
+func stageReady(log string) bool {
+	return strings.Contains(log, "event=listening") || strings.Contains(log, "nexus stage: worker ready")
 }
 
 func exe(dir, name string) string {
@@ -155,6 +232,11 @@ func Prepare(ctx context.Context, o RunOptions) (tail, shard *exec.Cmd, logs [2]
 	if err != nil {
 		return nil, nil, logs, err
 	}
+	o.SetupDir = setup
+	engine, reason, err := ResolveEngine(s, o)
+	if err != nil {
+		return nil, nil, logs, err
+	}
 	if st, err := os.Stat(s.ModelPath); err != nil || st.Size() != s.ModelBytes {
 		return nil, nil, logs, errors.New("the model file is missing or changed since init: run p2psplit init again")
 	}
@@ -211,6 +293,15 @@ func Prepare(ctx context.Context, o RunOptions) (tail, shard *exec.Cmd, logs [2]
 		}
 	}
 	p := func(name string) string { return filepath.Join(dir, name) }
+	// ADR-038 E5: both stages run the chosen engine (the protocol would also allow a mixed pair).
+	headBin, tailBin, tailPre := exe(o.BinDir, "p2p_stage_head"), exe(o.BinDir, "p2p_stage_worker"), []string(nil)
+	if engine == EngineNexus {
+		headBin, tailBin, tailPre = exe(o.BinDir, "nexus-runtime"), exe(o.BinDir, "nexus-runtime"), []string{"stage", "worker"}
+	}
+	ri, _ := json.Marshal(RunInfo{Engine: engine, Reason: reason})
+	if err := writeOwnerOnly(filepath.Join(dir, "run.json"), append(ri, '\n')); err != nil {
+		return nil, nil, logs, err
+	}
 	cfg := map[string]any{
 		"name": HeadNode, "listen": s.Listen, "endpoint": s.Endpoint,
 		"tls_cert": p("https.pem"), "tls_key": p("https.key"),
@@ -218,7 +309,7 @@ func Prepare(ctx context.Context, o RunOptions) (tail, shard *exec.Cmd, logs [2]
 		"enroll_token_file": p("enroll_token"), "signing_key_file": p("signing_key"),
 		"model": map[string]any{"name": s.ModelName, "path": s.ModelPath, "sha256": s.ModelSHA256},
 		"head": map[string]any{
-			"binary": exe(o.BinDir, "p2p_stage_head"), "connect": "127.0.0.1:" + strconv.Itoa(s.TailPort),
+			"binary": headBin, "engine": engine, "connect": "127.0.0.1:" + strconv.Itoa(s.TailPort),
 			"ca": p("ca.pem"), "cert": p("head.pem"), "key": p("head.key"), "trust_domain": TrustDomain,
 			"peer_id": HeadID, "identity_seed": p("head.seed"), "trust": p("head.trust"),
 			"trusted_gateways": []string{gwID}, "backend": s.Backend, "gpu_device": s.HeadGPU, "n_ctx": s.NCtx,
@@ -244,7 +335,7 @@ func Prepare(ctx context.Context, o RunOptions) (tail, shard *exec.Cmd, logs [2]
 	if s.ModelBytes > 8<<30 {
 		targs = append(targs, "--max-model-bytes", strconv.FormatInt(s.ModelBytes, 10))
 	}
-	tail = exec.Command(exe(o.BinDir, "p2p_stage_worker"), targs...)
+	tail = exec.Command(tailBin, append(tailPre, targs...)...)
 	shard = exec.Command(exe(o.BinDir, "p2pshard"), "serve", "--config", p("p2pshard.json"))
 	for _, c := range []*exec.Cmd{tail, shard} {
 		c.Dir = dir
@@ -324,7 +415,7 @@ func Run(ctx context.Context, o RunOptions) error {
 	// Wait for the tail's "event=listening" line (it logs it after the model is loaded).
 	deadline := time.Now().Add(o.TailWait)
 	for {
-		if b, _ := readBounded(logs[0], 4<<20); strings.Contains(string(b), "event=listening") {
+		if b, _ := readBounded(logs[0], 4<<20); stageReady(string(b)) {
 			break
 		}
 		select {
@@ -391,7 +482,15 @@ func Check(o RunOptions) (*State, error) {
 	if st, err := os.Stat(s.ModelPath); err != nil || st.Size() != s.ModelBytes {
 		return nil, errors.New("the model file is missing or changed since init")
 	}
-	for _, n := range []string{"p2pshard", "p2p_stage_head", "p2p_stage_worker"} {
+	engine, _, err := ResolveEngine(s, o)
+	if err != nil {
+		return nil, err
+	}
+	need := []string{"p2pshard", "p2p_stage_head", "p2p_stage_worker"}
+	if engine == EngineNexus {
+		need = []string{"p2pshard", "nexus-runtime"}
+	}
+	for _, n := range need {
 		if st, err := os.Stat(exe(o.BinDir, n)); err != nil || !st.Mode().IsRegular() {
 			return nil, errors.New(n + " is not in " + o.BinDir)
 		}

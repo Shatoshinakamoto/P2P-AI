@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0d8a68c7e62cdfd780dadf729895b1256b802a242341d6da362a505ac6103c3",
+   "size": 1620
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "47c9c93fd8fb0fa33c7ba49c112e6c179e26f57e85f25c7f56948dbfd033ec2b",
+   "size": 126
+  },
+  "logs/w2c-core.log": {
+   "sha256": "dcd15bd13829f7ce1255a1090cd4ec695342766f5b711133066fdb966aa52890",
+   "size": 16640
+  },
+  "logs/w2c-gw.log": {
+   "sha256": "06ad87ac3173f42812af347396926528570240e6dbd0c6332e7bdd3d600678bb",
+   "size": 73
+  },
+  "logs/w2c-node.log": {
+   "sha256": "ec147237b9503b1b95045ee75a33999277cb8ed22bfdd84a69b99b523281c264",
+   "size": 1568
+  },
+  "results/summary.txt": {
+   "sha256": "00109f5185b4bd68e090b5919c57615713b847dfd9fa56eadb171f531a90394c",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5f4a128595f0d9adb4847543e2d4703724405c37c8bc0abc08227a4d1e1705db",
+  "run_id": "2026-12-07_081319Z_gateway_f2dc16b"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-vvj6e2 (W2 PR)",
+  "collected_utc": "2026-12-07T08:19:44Z",
+  "commit": "d4042deb95f5b04580f42a0c516e46cf7f08f125",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:19:44Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_081944Z_gateway_d4042de",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 199,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W2 PR head on main 905cf08a: gateway, Go node, desktop core suites + tsc (cloud)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

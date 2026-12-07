@@ -12,7 +12,6 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -134,6 +133,12 @@ type Config struct {
 	// SECURITY: deny by default (NIST AC-4, CM-7); a peer this gateway does not accept is treated
 	// as having no runner at all, so no code path can send it code.
 	AcceptHostRunners bool
+	// NetAcceptUnconfined (GATEWAY_NET_ACCEPT_UNCONFINED, default false) lets web tools go to a node whose web
+	// runner reports network "unconfined": the built-in (native) web runner started without its sandbox
+	// (P2P_WEB_NATIVE=unsandboxed, ADR-057 NB7). SECURITY-WARNING: such a runner still sends pages through its
+	// egress proxy, but nothing stops a compromised runner from reaching the volunteer's LAN; opt-in only
+	// (maintainer decision 2026-12-07). The node must opt in too (web_allow_unconfined).
+	NetAcceptUnconfined bool
 	// ToolHost (GATEWAY_TOOL_HOST: any | gateway | tools-node, default any) chooses which nodes may host tools
 	// (copies, runs, web, compose; ADR-037 P3, tool_host.go). LocalToolPeers (GATEWAY_LOCAL_TOOL_PEERS, comma-separated
 	// 40-hex peer ids) names the gateway's own tools nodes; they are routed at trust "private".
@@ -349,10 +354,10 @@ type Config struct {
 	// SECURITY: codex-restricted is refused here (it limits neither reads nor network), so no
 	// configuration can send model work to it (validateFlowConfig, NIST AC-6).
 	FlowWindowsBackends []string
-	// FlowLinuxBackends (GATEWAY_FLOW_LINUX_BACKENDS, default "container,linux-native"): the Linux
-	// sandbox backends a project's Linux copies may use, in preference order (ADR-057). container
-	// is the container runner (or an older host runner GATEWAY_ACCEPT_HOST_RUNNERS let in);
-	// linux-native is the built-in native sandbox. SECURITY: an allow-list (validateFlowConfig);
+	// FlowLinuxBackends (GATEWAY_FLOW_LINUX_BACKENDS, default "container,linux-native,codex-linux"):
+	// the Linux sandbox backends a project's Linux copies may use, in preference order (ADR-057).
+	// container is the container runner (or an older host runner GATEWAY_ACCEPT_HOST_RUNNERS let in);
+	// linux-native is the built-in native sandbox; codex-linux is the Codex sandbox (ADR-039 M11). SECURITY: an allow-list (validateFlowConfig);
 	// the owner and the flow file can only narrow it (NIST AC-6).
 	FlowLinuxBackends []string
 	// ContextPool (GATEWAY_CONTEXT_POOL, default false; context_pool.go,
@@ -660,8 +665,6 @@ type Config struct {
 	// NEXUS settings share codes relay (settings_shares.go): off | open | keys, and the share cap.
 	SettingsShares    string
 	SettingsSharesMax int
-	// SettingsSharesDir keeps settings shares on disk so they survive a restart (empty = memory only).
-	SettingsSharesDir string
 	// ADR-030 phase A2 (2026-11-17, docs/features/gateway-universal-accounts.md): accept universal account
 	// tokens from the account services (homes) listed in GATEWAY_ACCOUNTS_HOMES. GATEWAY_ACCOUNTS_ACCEPT off
 	// (default) | on. GATEWAY_ACCOUNTS_KEY (secret, 32+ characters, or GATEWAY_ACCOUNTS_KEY_FILE) derives each
@@ -984,6 +987,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.AcceptHostRunners = true
 	}
+	switch strings.ToLower(g("NET_ACCEPT_UNCONFINED", "false")) {
+	case "1", "true", "yes", "on":
+		c.NetAcceptUnconfined = true
+	}
 	switch strings.ToLower(g("ACCEPT_POLICY_ONLY_RUNNERS", "false")) {
 	case "1", "true", "yes", "on":
 		c.AcceptPolicyOnlyRunners = true
@@ -1150,7 +1157,7 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.FlowImages[kind] = append(c.FlowImages[kind], name)
 	}
 	c.FlowWindowsBackends = splitList(g("FLOW_WINDOWS_BACKENDS", "vm,appcontainer,codex-elevated,windows-mxc"))
-	c.FlowLinuxBackends = splitList(g("FLOW_LINUX_BACKENDS", "container,linux-native"))
+	c.FlowLinuxBackends = splitList(g("FLOW_LINUX_BACKENDS", "container,linux-native,codex-linux"))
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.PlanJournalFile = strings.TrimSpace(g("PLAN_JOURNAL_FILE", ""))
 	c.ShardedPipelinesFile = strings.TrimSpace(g("SHARDED_PIPELINES_FILE", ""))
@@ -1355,7 +1362,6 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ReachRelayAllowIDsFile = strings.TrimSpace(g("REACH_RELAY_ALLOW_IDS_FILE", ""))
 	c.SettingsShares = strings.ToLower(strings.TrimSpace(g("SETTINGS_SHARES", "off")))
 	c.SettingsSharesMax = int(num("SETTINGS_SHARES_MAX", float64(c.SettingsSharesMax)))
-	c.SettingsSharesDir = strings.TrimSpace(g("SETTINGS_SHARES_DIR", ""))
 	c.AccountsAccept = strings.ToLower(strings.TrimSpace(g("ACCOUNTS_ACCEPT", "off")))
 	c.AccountsHomes = splitList(g("ACCOUNTS_HOMES", ""))
 	c.AccountsKey = g("ACCOUNTS_KEY", "")
@@ -1716,10 +1722,6 @@ func (c *Config) validateRules() error {
 	}
 	if c.SettingsSharesMax < 1 || c.SettingsSharesMax > 100000 {
 		return errors.New("GATEWAY_SETTINGS_SHARES_MAX must be 1-100000")
-	}
-	// SECURITY: an absolute folder only, so a relative path cannot land somewhere surprising (CWE-73).
-	if c.SettingsSharesDir != "" && !filepath.IsAbs(c.SettingsSharesDir) {
-		return errors.New("GATEWAY_SETTINGS_SHARES_DIR must be an absolute path")
 	}
 	if err := validReachRendezvousConfig(c); err != nil {
 		return err

@@ -25,11 +25,8 @@
 //   - CWE-770 / NIST SC-5: at most GATEWAY_SETTINGS_SHARES_MAX shares and 64 MiB in total; requests already passed
 //     the gateway's per-IP limiter and lock-out; at most 30 PUTs per address per hour in open mode.
 //   - CWE-640 / CWE-208: revoking needs the token whose SHA-256 was stored; compared in constant time.
-//   - NIST SI-12: expired and used-up shares are deleted on access and by a sweep. Memory only by default (a restart
-//     forgets every share); with GATEWAY_SETTINGS_SHARES_DIR each share is also kept as two owner-only files
-//     (<id>.nxe ciphertext, <id>.json expiry/uses/revoke hash) in a 0700 folder, written atomically, so shares
-//     survive a restart. Files hold nothing the gateway could decrypt (NIST SC-28). A share whose use count cannot
-//     be saved is deleted rather than served again after a restart (fail closed, CWE-636).
+//   - NIST SI-12: expired and used-up shares are deleted on access and by a sweep; kept in memory only, so a
+//     restart forgets every share (documented: shares are short-lived by design).
 //   - CWE-532: ids and envelopes are never logged.
 //
 // Dependencies: Go standard library only.
@@ -39,12 +36,8 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
-	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -83,135 +76,6 @@ type settingsShares struct {
 	puts   map[string][]time.Time // per client address, open mode
 	now    func() time.Time
 	sweepN int
-	dir    string // "" = memory only
-}
-
-// shareMeta is the <id>.json file next to <id>.nxe (only with GATEWAY_SETTINGS_SHARES_DIR).
-type shareMeta struct {
-	V          int    `json:"v"`
-	Expires    int64  `json:"expiresAt"`
-	MaxUses    int    `json:"maxUses"`
-	Uses       int    `json:"uses"`
-	RevokeHash string `json:"revokeHash"`
-}
-
-// openDir turns on the disk copy: creates the folder owner-only, loads every valid share and deletes expired,
-// used-up, damaged or over-cap ones. Returns how many shares were loaded.
-func (s *settingsShares) openDir(dir string) (int, error) {
-	// SECURITY: owner-only folder (CWE-732); refuse a symlink in place of it (CWE-59).
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return 0, err
-	}
-	if fi, err := os.Lstat(dir); err != nil || !fi.IsDir() {
-		return 0, errors.New("not a folder")
-	}
-	_ = os.Chmod(dir, 0o700)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.dir = dir
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return 0, err
-	}
-	now := s.now()
-	for _, e := range entries {
-		name := e.Name()
-		id, isMeta := strings.CutSuffix(name, ".json")
-		if !isMeta {
-			// Leftover temporary files from an interrupted write, and .nxe files without metadata, go.
-			if base, ok := strings.CutSuffix(name, ".nxe"); ok && shareIDRe.MatchString(base) {
-				if _, err := os.Stat(filepath.Join(dir, base+".json")); err == nil {
-					continue
-				}
-			}
-			if strings.HasPrefix(name, ".") && strings.HasSuffix(name, ".tmp") || strings.HasSuffix(name, ".nxe") {
-				_ = os.Remove(filepath.Join(dir, name))
-			}
-			continue
-		}
-		if !shareIDRe.MatchString(id) || !e.Type().IsRegular() {
-			continue
-		}
-		it, ok := s.readShareLocked(id)
-		if !ok || !now.Before(it.expires) || (it.maxUses > 0 && it.uses >= it.maxUses) ||
-			len(s.items) >= s.max || s.total+len(it.blob) > shareMaxTotal {
-			s.removeFilesLocked(id)
-			continue
-		}
-		s.items[id] = it
-		s.total += len(it.blob)
-	}
-	return len(s.items), nil
-}
-
-// readShareLocked reads one share's two files with size caps and the same checks as a PUT.
-func (s *settingsShares) readShareLocked(id string) (*settingsShare, bool) {
-	mb, err := readShareFileCapped(filepath.Join(s.dir, id+".json"), 4096)
-	if err != nil {
-		return nil, false
-	}
-	var m shareMeta
-	if json.Unmarshal(mb, &m) != nil || m.V != 1 || m.MaxUses < 0 || m.MaxUses > 1000 || m.Uses < 0 ||
-		!shareHashRe.MatchString(m.RevokeHash) {
-		return nil, false
-	}
-	blob, err := readShareFileCapped(filepath.Join(s.dir, id+".nxe"), shareMaxBody)
-	if err != nil || len(blob) < 40 || string(blob[:3]) != "NXE" {
-		return nil, false
-	}
-	var h [32]byte
-	hb, _ := hex.DecodeString(m.RevokeHash)
-	copy(h[:], hb)
-	return &settingsShare{blob: blob, expires: time.Unix(m.Expires, 0), maxUses: m.MaxUses, uses: m.Uses, revokeHash: h}, true
-}
-
-// readShareFileCapped reads a regular file (not a link) of at most max bytes (CWE-59, CWE-400).
-func readShareFileCapped(path string, max int64) ([]byte, error) {
-	fi, err := os.Lstat(path)
-	if err != nil || !fi.Mode().IsRegular() || fi.Size() > max {
-		return nil, errors.New("bad file")
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	b, err := io.ReadAll(io.LimitReader(f, max+1))
-	if err != nil || int64(len(b)) > max {
-		return nil, errors.New("bad file")
-	}
-	return b, nil
-}
-
-// saveMetaLocked writes <id>.json (expiry, uses, revoke hash) atomically.
-func (s *settingsShares) saveMetaLocked(id string, it *settingsShare) error {
-	b, _ := json.Marshal(shareMeta{V: 1, Expires: it.expires.Unix(), MaxUses: it.maxUses, Uses: it.uses,
-		RevokeHash: hex.EncodeToString(it.revokeHash[:])})
-	return writeFileAtomic(filepath.Join(s.dir, id+".json"), b)
-}
-
-// saveLocked writes a new share: ciphertext first, then the metadata that makes it count on load.
-func (s *settingsShares) saveLocked(id string, it *settingsShare) error {
-	if s.dir == "" {
-		return nil
-	}
-	if err := writeFileAtomic(filepath.Join(s.dir, id+".nxe"), it.blob); err != nil {
-		return err
-	}
-	if err := s.saveMetaLocked(id, it); err != nil {
-		_ = os.Remove(filepath.Join(s.dir, id+".nxe"))
-		return err
-	}
-	return nil
-}
-
-// removeFilesLocked deletes a share's files (metadata first, so a half-deleted share never loads).
-func (s *settingsShares) removeFilesLocked(id string) {
-	if s.dir == "" {
-		return
-	}
-	_ = os.Remove(filepath.Join(s.dir, id+".json"))
-	_ = os.Remove(filepath.Join(s.dir, id+".nxe"))
 }
 
 func newSettingsShares(max int) *settingsShares {
@@ -223,7 +87,6 @@ func (s *settingsShares) dropLocked(id string) {
 		s.total -= len(it.blob)
 		delete(s.items, id)
 	}
-	s.removeFilesLocked(id)
 }
 
 // sweepLocked deletes expired shares (every 64 calls, and when the store is full).
@@ -315,12 +178,7 @@ func (g *Gateway) settingsShareRoute(w http.ResponseWriter, r *http.Request, ip 
 				return newErr(507, "share store full", "insufficient_storage")
 			}
 		}
-		it := &settingsShare{blob: body, expires: expires, maxUses: uses, revokeHash: h}
-		if err := s.saveLocked(id, it); err != nil {
-			s.removeFilesLocked(id)
-			return newErr(507, "share could not be stored", "insufficient_storage")
-		}
-		s.items[id] = it
+		s.items[id] = &settingsShare{blob: body, expires: expires, maxUses: uses, revokeHash: h}
 		s.total += len(body)
 		if g.Cfg.SettingsShares == "open" {
 			s.puts[ip] = append(s.puts[ip], now)
@@ -339,10 +197,6 @@ func (g *Gateway) settingsShareRoute(w http.ResponseWriter, r *http.Request, ip 
 			it.uses++
 			blob = it.blob
 			if it.maxUses > 0 && it.uses >= it.maxUses {
-				s.dropLocked(id)
-			} else if it.maxUses > 0 && s.dir != "" && s.saveMetaLocked(id, it) != nil {
-				// SECURITY: if the use count cannot be saved, a restart could serve the share again; delete it now
-				// (this fetch still gets it) rather than exceed the use limit (fail closed, CWE-636).
 				s.dropLocked(id)
 			}
 		}

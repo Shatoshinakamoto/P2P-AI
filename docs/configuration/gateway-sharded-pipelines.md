@@ -21,6 +21,8 @@
 | `stages[].device_index` | integer | none | 0 for today's stages | yes | Device index in the plan. Each stage process uses one device and picks it with its own `--gpu-device` |
 | `stages[].layer_begin`, `layer_end` | integer | none | contiguous, together `[0, layer_count)` | yes | The layer range of the stage |
 | `pipelines[].ttl_s` | integer | 120 | 30-3600 | no | Plan lifetime in seconds. Make it long enough for one answer: the head loads its layers inside this window |
+| `pipelines[].engine` | string | `auto` | `auto`, `cpp`, `nexus` | no | Added 2026-12-07 (ADR-038 E5). Which stage engine the head runs. Head nodes advertise `stage_engines` when they register (p2pshard sends its `head.engine`; a node that sends none counts as `cpp`). `cpp` / `nexus`: only heads that advertise that engine get the model, with no fallback to the other engine (fail closed). `auto`: heads running NEXUS first when the gateway's own parity pass list (`GATEWAY_NEXUS_PARITY_LIST_FILE`) has this model name and digest, else C++ heads first. The engine is the head node's own setting, never a request field (NIST AC-6) |
+| `pipelines[].fallback_head_node` | string | empty | `[A-Za-z0-9._-]{1,64}`, not equal to `head_node` | no | Added 2026-12-07 (ADR-038 E5). A second head node for the same pipeline (same stage 0 peer id, other engine), for example the C++ head when `head_node` runs NEXUS. When the first head fails before it answers, the gateway retries once on this one; nothing switches engines in the middle of an answer. Only these two nodes ever get the model and its plans (NIST AC-3) |
 
 ## Example
 ```json
@@ -35,7 +37,9 @@
         {"peer_id": "pc-head", "device_index": 0, "layer_begin": 0, "layer_end": 46},
         {"peer_id": "pc-tail", "device_index": 0, "layer_begin": 46, "layer_end": 64}
       ],
-      "ttl_s": 600
+      "ttl_s": 600,
+      "engine": "auto",
+      "fallback_head_node": "shard-head-cpp"
     }
   ]
 }

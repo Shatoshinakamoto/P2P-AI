@@ -61,6 +61,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/admin_scopes_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/admin_ui.go
 644 P2P-AI-Gateways/Go/internal/gateway/admin_ui_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/advert_rendezvous_only_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/advert_role.go
 644 P2P-AI-Gateways/Go/internal/gateway/advert_role_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_args.go
@@ -181,6 +182,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_clusters_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_place.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_place_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_shard_route.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_shard_route_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_inventory.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_inventory_test.go
@@ -200,7 +203,11 @@
 644 P2P-AI-Gateways/Go/internal/gateway/foreman.go
 644 P2P-AI-Gateways/Go/internal/gateway/foreman_boards.go
 644 P2P-AI-Gateways/Go/internal/gateway/foreman_boards_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/foreman_pairing.go
+644 P2P-AI-Gateways/Go/internal/gateway/foreman_pairing_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/foreman_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/foreman_tests.go
+644 P2P-AI-Gateways/Go/internal/gateway/foreman_tests_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/format_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/format_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go
@@ -498,6 +505,8 @@
 644 P2P-AI-Nodes/Go/cmd/p2psplit/main.go
 644 P2P-AI-Nodes/Go/cmd/p2pweb-probe/main.go
 644 P2P-AI-Nodes/Go/cmd/p2pweb/main.go
+644 P2P-AI-Nodes/Go/cmd/p2pweb/native.go
+644 P2P-AI-Nodes/Go/cmd/p2pweb/native_test.go
 644 P2P-AI-Nodes/Go/go.mod
 644 P2P-AI-Nodes/Go/go.sum
 644 P2P-AI-Nodes/Go/internal/composebroker/compat.go
@@ -522,6 +531,7 @@
 644 P2P-AI-Nodes/Go/internal/node/activity.go
 644 P2P-AI-Nodes/Go/internal/node/activity_test.go
 644 P2P-AI-Nodes/Go/internal/node/activity_vectors_test.go
+644 P2P-AI-Nodes/Go/internal/node/advert_rendezvous_test.go
 644 P2P-AI-Nodes/Go/internal/node/advert_role.go
 644 P2P-AI-Nodes/Go/internal/node/advert_role_test.go
 644 P2P-AI-Nodes/Go/internal/node/autoload_test.go
@@ -702,6 +712,9 @@
 644 P2P-AI-Nodes/Go/internal/reach/stun.go
 644 P2P-AI-Nodes/Go/internal/reach/tunnel.go
 644 P2P-AI-Nodes/Go/internal/sandbox/codex.go
+644 P2P-AI-Nodes/Go/internal/sandbox/codex_linux.go
+644 P2P-AI-Nodes/Go/internal/sandbox/codex_linux_run_test.go
+644 P2P-AI-Nodes/Go/internal/sandbox/codex_linux_test.go
 644 P2P-AI-Nodes/Go/internal/sandbox/codex_other.go
 644 P2P-AI-Nodes/Go/internal/sandbox/codex_test.go
 644 P2P-AI-Nodes/Go/internal/sandbox/codex_windows.go
@@ -747,6 +760,9 @@
 644 P2P-AI-Nodes/Go/internal/splitlocal/run.go
 644 P2P-AI-Nodes/Go/internal/splitlocal/splitlocal_test.go
 644 P2P-AI-Nodes/Go/internal/splitlocal/state.go
+644 P2P-AI-Nodes/Go/internal/webbroker/broker.go
+644 P2P-AI-Nodes/Go/internal/webbroker/broker_test.go
+644 P2P-AI-Nodes/Go/internal/webbroker/child.go
 644 P2P-AI-Nodes/Go/internal/webrunner/browse.go
 644 P2P-AI-Nodes/Go/internal/webrunner/browse_proc_linux.go
 644 P2P-AI-Nodes/Go/internal/webrunner/browse_proc_other.go

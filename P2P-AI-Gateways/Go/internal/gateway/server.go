@@ -416,7 +416,7 @@ func New(cfg Config) *Gateway {
 			g.pipelines = pl
 			names := make([]string, 0, len(pl))
 			for m, p := range pl {
-				names = append(names, m+"@"+p.HeadNode)
+				names = append(names, m+"@"+p.HeadNode+" engine="+p.Engine)
 			}
 			sort.Strings(names)
 			log.Printf("sharded pipelines on: %s", strings.Join(names, ", "))
@@ -472,22 +472,9 @@ func New(cfg Config) *Gateway {
 		}
 	}
 	if cfg.SettingsShares == "open" || cfg.SettingsShares == "keys" {
-		// NEXUS settings share codes: end-to-end encrypted blobs only, capped (settings_shares.go); kept on disk
-		// across restarts when GATEWAY_SETTINGS_SHARES_DIR is set.
+		// NEXUS settings share codes: end-to-end encrypted blobs only, in memory, capped (settings_shares.go).
 		g.shares = newSettingsShares(cfg.SettingsSharesMax)
-		if cfg.SettingsSharesDir != "" {
-			n, err := g.shares.openDir(cfg.SettingsSharesDir)
-			if err != nil {
-				// SECURITY: a folder that cannot be used stops start-up instead of silently losing shares (CWE-636).
-				if g.initErr == nil {
-					g.initErr = fmt.Errorf("settings shares folder: %w", err)
-				}
-			} else {
-				log.Printf("settings shares relay on (mode %s, %d kept shares loaded)", cfg.SettingsShares, n)
-			}
-		} else {
-			log.Printf("settings shares relay on (mode %s, memory only)", cfg.SettingsShares)
-		}
+		log.Printf("settings shares relay on (mode %s)", cfg.SettingsShares)
 	}
 	if cfg.ReachRendezvous == "on" {
 		// ADR-026 phase 3b: hole-punch signaling for gateways behind NAT; logs carry ids, never addresses (CWE-532).
@@ -1880,6 +1867,9 @@ func (g *Gateway) Status() Map {
 		// (node_approval.go) they are already capped at the approved limits.
 		e := Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "trust": n.Trust().String(), "vram_gb": n.VRAMGB,
 			"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)}
+		if len(n.StageEngines) > 0 {
+			e["stage_engines"] = n.StageEngines // ADR-038 E5 (sharded_pipelines.go)
+		}
 		if n.ModelEngine != "" {
 			e["model_engine"] = n.ModelEngine // ADR-038 E1 (node_model_engine.go)
 			if n.NexusVersion != "" {
@@ -1973,6 +1963,15 @@ func (g *Gateway) nodeRegister(w http.ResponseWriter, r *http.Request, ip string
 	}
 	gz, _ := b["accepts_gzip"].(bool)
 	n := &Node{Name: name, Kind: kind, VRAMGB: vram, RAMGB: ram, CPUCores: int(cores), Endpoint: strings.TrimRight(ep, "/"), Models: models, AcceptsGzip: gz}
+	if v, has := b["stage_engines"]; has && v != nil {
+		// ADR-038 E5: split-session engines of a head node. SECURITY: distributed nodes only, closed allow-list,
+		// at most two entries (CWE-20); a claim that only narrows or orders configured pipeline heads.
+		se, ok := parseStageEngines(v)
+		if !ok || kind != "distributed" {
+			return newErr(400, "invalid stage_engines (distributed nodes only; cpp and/or nexus)", "invalid_request")
+		}
+		n.StageEngines = se
+	}
 	// SECURITY: the level comes from GATEWAY_NODE_TRUST only; a "trust" field in the body is
 	// never read (CWE-807, CWE-639). Registering again under the same name replaces the node,
 	// so an admin's earlier change does not carry over to the new registration.
@@ -3199,6 +3198,9 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		if ce != nil {
 			return ce
 		}
+		// NR-6 / NR-13: members with a free shard of the request's trust class first (federation_hub_shard_route.go);
+		// before placement, so a project's placed members still lead.
+		finals = g.hub.preferMemberShards(trust, finals)
 		if project != "" {
 			finals = g.hub.preferPlaced(project, pin, trust, finals)
 		}

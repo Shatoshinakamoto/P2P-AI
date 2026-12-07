@@ -159,7 +159,7 @@ It serves two routes on a Unix socket shared with the node container:
 
 | Route | Body | Answer |
 |---|---|---|
-| `GET /v1/web/info` | none | `{"version", "network": "internal"\|"direct", "tools": ["web_fetch"], "limits": {...}}` |
+| `GET /v1/web/info` | none | `{"version", "network": "internal"\|"unconfined"\|"direct", "tools": ["web_fetch"], "limits": {...}}` |
 | `POST /v1/web/fetch` | `{"envelope": SignedEnvelope}` | `{"ok": true, "result": {...}}` or `{"ok": false, "error": {"code", "reason"?, "message"}}` |
 
 For a fetch it:
@@ -424,7 +424,7 @@ day, EPSS had no score and it is not in the CISA KEV catalog. See the entry "Go 
 | Result with `redirect_to` and no text | The site redirected to another host. Fetch that address in a new call if it is wanted. |
 | `unsupported_content_type` | The address returns a file that is not text. |
 | The node answers `net_tools_disabled` | `web_socket` is not set in the node's configuration (`P2P_NODE_WEB_SOCKET`). |
-| The node answers `unavailable` | The runner does not answer on the socket, or it reports `"network": "direct"`. |
+| The node answers `unavailable` | The runner does not answer on the socket, or it reports `"network": "direct"` (or `"unconfined"` without the node's `web_allow_unconfined`; see [native-web-tools.md](native-web-tools.md)). |
 | No `net` record in the node's capabilities | As above; the record appears within 30 seconds after the runner is up and confined. |
 | 403 `net_not_allowed` | `GATEWAY_NET_TOOLS` is `off`, or `admin` and the key is not an admin key. |
 | The gateway does not start: `GATEWAY_NET_TOOLS needs GATEWAY_NODE_LISTEN and GATEWAY_WORKSPACE_TOOLS` | Set both: pages are fetched only by attached nodes, through the tool routes. |

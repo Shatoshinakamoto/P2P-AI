@@ -14,6 +14,9 @@ NOTICE). P2P-AI-Nodes/nativebox (the built-in native sandbox helper) follows the
 seccomp rule layout of OpenAI Codex's codex-rs/linux-sandbox (Apache-2.0, Copyright
 2025 OpenAI, tag rust-v0.174.0); no Codex source file is copied. On Windows it links
 Microsoft's mxc-sdk crate (MIT) and is built without Microsoft's telemetry component.
+P2P-AI-Nodes/codexbox-linux links OpenAI Codex's codex-linux-sandbox and
+codex-protocol crates (github.com/openai/codex, Apache-2.0, Copyright 2025 OpenAI,
+tag rust-v0.172.0) unchanged; it uses the system's bubblewrap and never ships one.
 The CycloneDX SBOM produced by the CI
 "security-scans" job lists every dependency and its declared license.
 

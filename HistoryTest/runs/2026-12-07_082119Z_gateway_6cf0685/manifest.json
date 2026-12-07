@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "88dea3c9bbbbce21552fdb0bff51a37c94e2fbac3692c467f5522a188a628f0b",
+   "size": 1473
+  },
+  "command.txt": {
+   "sha256": "680341a7fbb413a314257dd1b85785aef47bc4b00a5030aebfd194746ffb681f",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "28fdbd8e1e9f3ca0390364163cb1b0bcd634e02860a8d91ff67275a2f4bc0167",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a9e78f75d44babe511c8c6d7c857da1f4894219014d92e0c1c3ba8770240aa9f",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "f07bc2324b2f490f4c68ffafc7e560f0976ca4b1379b4cf61fa12789807cbc0a",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7ae46ebf1ac3a14b56d74cc6c043338763286a318aaf7e438d2a1cffcc23b08a",
+  "run_id": "2026-12-07_074706Z_reach-native_782aedf"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6cf06858905696079e7012bd98c9c00e102d5d44",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T08:21:19Z",
+  "dirty": false,
+  "duration_s": 153.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082119Z_gateway_6cf0685",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-038 E5: Go gateway full package tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

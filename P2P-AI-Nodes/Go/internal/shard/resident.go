@@ -113,7 +113,8 @@ func (r *ResidentRunner) startLocked(ctx context.Context) error {
 	r.stopLocked()
 	// SECURITY: the configured binary, run directly with a fixed argv; no shell (CWE-78). Not CommandContext: the
 	// process must outlive the request that started it; stopLocked and the deadlines below end it.
-	cmd := exec.Command(r.Cfg.Head.Binary, ResidentArgs(r.Cfg)...)
+	bin, pre := r.Cfg.HeadCommand() // ADR-038 E5: C++ head or `nexus-runtime stage head`
+	cmd := exec.Command(bin, append(pre, ResidentArgs(r.Cfg)...)...)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return &RunError{ExitCode: -1, Detail: "cannot create the head's input pipe"}

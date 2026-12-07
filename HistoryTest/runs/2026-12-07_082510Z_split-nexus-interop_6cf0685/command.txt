@@ -1,0 +1,1 @@
+python3 scripts/p2pg_stage_e2e.py --model qwen2.5-0.5b-instruct-q8_0.gguf --sha256 ca59ca7f...844e --nexus nexus-runtime --cpp-dir cppbuild --layer-count 24 --split 12 --tokens 16 --out OUT (PKI from splitlocal.IssuePKI)

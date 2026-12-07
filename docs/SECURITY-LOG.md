@@ -61,6 +61,81 @@
   SC-8, SC-23, CWE-295), the relay still only joins signed-registered gateways and sees ciphertext only (CWE-441,
   CWE-319), and resources are capped (NIST SC-5, CWE-770). Default off (NIST CM-7).
 - **Verification:** `HistoryTest/runs/2026-12-07_080815Z_reach-relay_3ec5974` (pass: Go reach and p2preach, gateway relay offer 5/5, desktop core 19/19, setup refusals 4/4, UI smoke 78/78)
+
+## 2026-12-07 — Web tools on native nodes: brokered runner without socket rights (ADR-057 NB7)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-426, CWE-526, CWE-732, CWE-918
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Nodes/Go/internal/webbroker/*`, `P2P-AI-Nodes/Go/cmd/p2pweb/{main.go,native.go}`, `P2P-AI-Nodes/Go/internal/webrunner/{fetch.go,server.go}`, `P2P-AI-Nodes/Go/internal/node/{config.go,web_client.go}`, `P2P-AI-Gateways/Go/internal/gateway/{config.go,net_tools.go,node_attach.go}`, `P2P-AI-Desktop/{core/src/builtin.rs,app/src-tauri/src/main.rs,app/src/components/BuiltinSandbox.tsx}`, `scripts/native_bin.py`
+- **What changed:** nodes using the built-in native sandbox can offer `web_fetch`/`web_search`. By default the web runner runs inside `p2p-nativebox` (seccomp forbids socket, connect, bind, accept; Landlock limits reads to itself, the gateway key, CA folders and loader libraries). A host process outside the sandbox owns the node socket (0600) and runs the egress proxy in-process; it passes the runner only accepted node connections and proxy socketpairs. The runner proves at start that it cannot create sockets before it reports `internal`. Channel messages are one-byte tags with at most one descriptor; anything else closes the channel; at most 32 proxy connections per runner. The child environment is built from scratch; the helper path must be a regular file not writable by group or others; the host refuses root.
+- **Why it is secure now:** boundary protection equal to the container stack without a VM (NIST SC-7, AC-6, CWE-918); input validation on the broker channel (CWE-20); resource limits (CWE-400); no inherited secrets or proxy settings (CWE-526); trusted helper path (CWE-426, CWE-732).
+- **Dependency check:** no new dependency (Go standard library `syscall`); `p2p-nativebox` crates unchanged since the 2026-12-06 check.
+- **Verification:** `HistoryTest/runs/2026-12-07_080857Z_native-web_f4ea4a3` (Linux e2e brokered: runner `internal`, real fetch through the proxy, private address refused, 13/13 pass); `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc` (webbroker tests incl. two-descriptor message, wrong tag, descriptor on the dial channel, sockets blocked check; config refusals; node and gateway opt-in tests — pass). Windows not built.
+
+## 2026-12-07 — Accepted risk: unsandboxed web runner on native nodes (ADR-057 NB7)
+
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-918 (possible if the runner is compromised), CWE-1188 avoided by default off
+- **Severity:** no CVSS (configuration choice)
+- **Affected:** `P2P_WEB_NATIVE=unsandboxed` (`p2pweb --native-host`), node `web_allow_unconfined`, gateway `GATEWAY_NET_ACCEPT_UNCONFINED`, desktop choice "Without sandbox (not safe)"
+- **What changed:** the maintainer chose (2026-12-07) to offer an unsandboxed web runner for machines where the brokered one cannot run. The runner still sends every page through the in-process egress proxy, but a compromised runner (for example through a parser bug triggered by a hostile page) could open its own connections to the LAN or the host. It reports network `unconfined`; nodes use it only with `web_allow_unconfined`, gateways only with `GATEWAY_NET_ACCEPT_UNCONFINED` (all default off), and the desktop app shows a red warning next to the choice.
+- **Why it is acceptable:** three separate explicit opt-ins (CISA Secure by Design, NIST CM-7); signed commands still bind every fetch to the gateway (CWE-345); the default stays brokered. Use only on a machine with nothing private on it and no reachable private services.
+- **Verification:** `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3` (unsandboxed with both opt-ins, 13/13 pass); `TestWebUnconfinedRunnerNeedsOptIn`, `TestParseNetCapsUnconfined` in `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc` (refused without opt-ins — pass).
+
+## 2026-12-07 — Split-session engine choice and split CA without URI constraint (ADR-038 E5)
+
+- **Type:** hardening (new routing option) and a reviewed relaxation (CA name constraint)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-295, CWE-807, CWE-426
+- **Severity:** no CVSS (no vulnerability fixed); no new dependency
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{sharded_pipelines,server,core,shared_registry,nexus_parity}.go`,
+  `P2P-AI-Nodes/Go/internal/shard/*`, `P2P-AI-Nodes/Go/internal/splitlocal/{pki,run,state}.go`,
+  `P2P-AI-Desktop/core/src/split.rs`, `P2P-AI-Desktop/app/src/pages/Split.tsx`
+- **What changed:** pipelines may fix or auto-pick the head's stage engine. `stage_engines` is a node claim: closed
+  allow-list, distributed nodes only, at most two values; it only narrows or orders the operator's configured heads,
+  and auto prefers NEXUS only on the gateway's own parity list (NIST AC-6, CWE-807). A fixed engine never falls back
+  to the other (fail closed). The engine is the head node's own setting, not a request field, so a client cannot pick
+  it. p2pshard and p2psplit validate `--engine` against the same allow-list and build argv from fixed words plus
+  config paths (CWE-78, CWE-88). The desktop shows only allow-listed engine words from `split/run.json` (CWE-79).
+- **Accepted risk:** the p2psplit CA lost its URI name constraint, because rustls refuses CAs with URI constraints.
+  The CA keeps critical DNS (`host.docker.internal`, `host.containers.internal`) and IP (127.0.0.0/8) constraints; its
+  private key is discarded at the end of `init`, so it can issue nothing more; the stages accept only the two peer
+  ids in their trust files. Net effect: no new certificate can ever claim another URI under this CA.
+- **Why it is secure now:** NIST AC-3 (only configured heads get the model and its plans), AC-6, SC-23; CWE controls above.
+- **Verification:** `HistoryTest/runs/2026-12-07_082119Z_gateway_6cf0685`, `2026-12-07_082358Z_node-go_6cf0685`, `2026-12-07_082454Z_desktop_6cf0685`, `2026-12-07_082510Z_split-nexus-interop_6cf0685` (pass); `2026-12-07_082511Z_desktop-ui-smoke_6cf0685` (UI smoke fails on main too).
+## 2026-12-07 — Foreman test runs stay gateway-signed and owner-gated (NR-10 follow-ups)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-78, CWE-88, CWE-20, CWE-22, CWE-367, CWE-639, CWE-770, CWE-636
+- **Severity:** none (new opt-in capability, default off)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/foreman_tests.go`, `foreman_pairing.go`, `foreman.go`,
+  `federation_hub_shard_route.go` (member summaries only reorder members inside a tier: NIST AC-4, SC-5),
+  `P2P-AI-Desktop/core/src/boards.rs` + `components/Boards.tsx` (read-only boards panel: board text from other
+  gateways and models is cleaned in Rust and shown as text only, board names allow-listed before any path: CWE-79,
+  CWE-22, OWASP LLM01),
+  `node_attach.go`; `P2P-AI-Nodes/Go/internal/node/foreman.go`
+- **What changed:** a foreman grant may include test runs. The tools node never builds or signs a job: it names one of
+  six frameworks and a folder; the gateway re-checks exec, workspace tools, project role, owner key, the grant's peer,
+  budget and copy identity on every run, then signs a normal `run_job` the runner verifies. Grant shard pairing only
+  reorders inside a tier and never crosses trust classes. Routing state keyed by a grant is dropped when it ends.
+- **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6, CM-7), the gateway stays the only
+  signer (ADR-001), bounded per-grant budgets (CWE-770), no command text from the node or model (CWE-78).
+- **Verification:** `go test ./internal/gateway/ -run Foreman` and `go test ./internal/node/ -run Foreman`; full
+  packages pass in `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c`.
+
+## 2026-12-07 — Federated coordinator queues stay in each member's namespace (CWF-17)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-522, CWE-639, CWE-770)
+- **Severity:** n/a (new opt-in setting, off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/coord_federation.go`, `coord_queues.go`, `federation_hub.go`, `federation_member.go`
+- **What changed:** the hub's `POST /v1/member/coord` takes a live session of an approved member at trust
+  "trusted" only, builds the ticket owner `fm:<member_id>:<key_id>` from the session (key ids may not contain `:`),
+  lists and joins only resources an admin marked `shared`, applies the local join checks plus per-member caps (64
+  tickets, 32 concurrent waits), and ends a member's waiting ticket after 5 idle minutes. Member gateways forward
+  only the caller's key id and accept only capped JSON answers. Accepted risk: a trusted member can act for any of
+  its own keys inside its namespace.
+- **Why it is secure now:** deny-by-default sharing and owner isolation across sites (NIST AC-3, AC-4, AC-6).
+- **Verification:** `go test -run TestCoord ./internal/gateway` (13 pass) and `go test ./...` all ok:
+  HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26.
 ## 2026-12-07 — Settings-share relay disk copy (GATEWAY_SETTINGS_SHARES_DIR)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-276, CWE-312, CWE-367, CWE-400
@@ -74,6 +149,17 @@
   controls (CWE-22, CWE-276); fail closed on write errors (SI-10, SC-24).
 - **Verification:** `go test ./...` in `P2P-AI-Gateways/Go` [`2026-12-07_080057Z_gateway-go_91b1e5e`](../HistoryTest/runs/2026-12-07_080057Z_gateway-go_91b1e5e/RUN.md);
   end to end restart check in nexus-engine (24/24), which also checks no plaintext is on disk.
+## 2026-12-07 — Codex Linux sandbox backend: system bubblewrap only (ADR-039 M11)
+
+- **Type:** hardening (new backend built to the controls below); accepted risk (see below)
+- **CVE / CWE / advisory:** CVE-2026-87766 (bubblewrap ≤ 0.11.2, fixed in 0.12.0; CVSS 3.1 8.8 AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H per OSV, KEV listing not checked); CWE-59, CWE-88, CWE-250, CWE-400, CWE-426, CWE-732; RUSTSEC-2026-0596, RUSTSEC-2026-0514 and other hickory advisories, GHSA-w9wp-h8wv-79jx, RUSTSEC-2026-0574..0582 (transitive, see below)
+- **Severity:** no vulnerability in P2P-AI code; the CVE is in a third-party program this backend avoids
+- **Affected:** `P2P-AI-Nodes/codexbox-linux/**`, `P2P-AI-Nodes/Go/cmd/p2psandbox/main.go`, `P2P-AI-Nodes/Go/internal/sandbox/{codex_linux.go,native.go,runner.go,confine.go}`, `P2P-AI-Gateways/Go/internal/{flow/schema.go,gateway/flow_api.go,gateway/config.go,gateway/node_workspace.go,gateway/runs.go,gateway/admin_ui.go}`
+- **What changed:** job steps can run in Codex's Linux sandbox. The helper refuses Codex's bundled bubblewrap (a file where Codex would look for it stops the run), requires the first `bwrap` on PATH to be root-owned in a root-owned folder and version 0.12.0 or later unless the operator opts in, hands over to Codex only with a restricted file-system and network profile, and the runner proves the sandbox with a 9-check probe at start-up.
+- **Why it is secure now:** fail-closed start-up probe (NIST SI-6, CA-7); deny-by-default file system with one writable workspace and no network (NIST AC-6, SC-7); no_new_privs, seccomp, all capabilities dropped (CWE-250); untrusted search path closed (CWE-426); job argv only after `--` (CWE-88); rlimits soft = hard (CWE-400).
+- **Accepted risk:** (1) all of `/etc` readable inside the sandbox (Codex platform defaults; world-readable files only). (2) With `P2P_SANDBOX_CODEX_BWRAP_UNFIXED=accept`, an older distribution bubblewrap is trusted on the operator's word. (3) Transitive crates with advisories that stay in the lock because Codex pins or pulls them on code paths the helper never runs: `etherparse =0.21.0` (transparent TCP, refused), `hickory-proto`/`hickory-resolver 0.25.2` (managed network proxy, refused), `heapless 0.7.17` (exec-policy parsing), `opentelemetry_sdk 0.31.0` (telemetry, never set up); unmaintained notices for `atomic-polyfill`, `chrono`, `derivative`, `fxhash`, `paste`, `pin-utils`. Semver-compatible fixes were applied for the rest. Re-check on every Codex tag bump.
+- **Verification:** `HistoryTest/runs/2026-12-07_080852Z_codexbox-linux_47549fc`, `HistoryTest/runs/2026-12-07_081410Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081415Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081422Z_gateway_a98ce5c`, `HistoryTest/runs/2026-12-07_081658Z_node-go_a98ce5c` (unit, e2e as non-root and gateway/node suites pass; the OSV scan is partial as listed). Not yet run on a host with bubblewrap 0.12.0+ or on the PC.
+
 ## 2026-12-07 — Routing setup and NEXUS inject relay (ADR-039 M9/M10)
 
 - **Type:** hardening (new routing and relay paths built to the controls below)

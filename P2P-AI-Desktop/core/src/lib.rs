@@ -48,6 +48,7 @@
 pub mod account;
 pub mod admin;
 pub mod args;
+pub mod boards;
 pub mod builtin;
 pub mod bundle;
 pub mod connectivity;

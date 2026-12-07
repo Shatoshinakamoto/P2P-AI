@@ -13,7 +13,7 @@ The web runner of a volunteer node's internet tools and its test client
 ([p2pegress.md](p2pegress.md)). In the browser image (`P2P_WEB_BROWSER=1`) it also serves `web_browse`: one page in a
 new headless Chromium through Playwright MCP, up to 8 allow-listed steps, an accessibility snapshot back.
 
-**Synopsis:** `p2pweb [--check] [--healthcheck] [--version]`
+**Synopsis:** `p2pweb [--check] [--healthcheck] [--version]`, `p2pweb --native-host [--check]` (Linux desktop, ADR-057 NB7), `p2pweb --brokered` (started by `--native-host` only)
 
 **Privileges:** none. It opens no network port, needs no capability and **refuses to run as root** (exit 2). In the
 image it runs as UID 10005 with the node's group (10001), so the node can connect to the socket.
@@ -25,9 +25,30 @@ image it runs as UID 10005 with the node's group (10001), so the node can connec
 | `--check` | none | off | Reads the configuration, checks the environment (not root, no default route), prints the info record as JSON and exits 0, or 2 when something is wrong. Opens no socket. | Use it before starting a changed configuration. |
 | `--healthcheck` | none | off | Asks the running runner on its socket for `GET /v1/web/info`; exit 0 or 1. For the compose healthcheck (the image has no shell). | Connects to the Unix socket only. |
 | `--version` | none | off | Prints `p2pweb <version>` and exits. | none |
+| `--native-host` | none | off | Linux only. Runs the web runner on a desktop without containers ([features/native-web-tools.md](../features/native-web-tools.md)): listens on `P2P_WEB_SOCKET` for the node, runs the egress proxy in-process and starts `p2pweb --brokered` as a child, inside `p2p-nativebox` (`P2P_WEB_NATIVE=brokered`) or as a plain process (`unsandboxed`). Restarts the child with a back-off (1 s to 1 min). With `--check` it validates the settings below and exits. | Refuses root. Node socket mode 0600. The child gets a fresh environment (no proxy variables, no secrets) and only the read roots it needs. |
+| `--brokered` | none | off | The child side: reads node connections from stdin and asks for proxy connections on stdout (both must be `SOCK_SEQPACKET` sockets passed by the host). Reports network `internal` only after it proved it cannot create sockets, else `unconfined`. Not allowed with `--check` or `--healthcheck`; refuses `P2P_WEB_BROWSER=1`. | Not for direct use: the host builds its channels. |
 
 There are no flags that weaken a control. The one setting that does is the environment variable
 `P2P_WEB_ALLOW_DIRECT` below, and a node refuses a runner started with it.
+`P2P_WEB_NATIVE=unsandboxed` (with `--native-host`) also weakens one: the runner reports `unconfined`, and nodes and
+gateways use it only after their own explicit opt-ins (`web_allow_unconfined`, `GATEWAY_NET_ACCEPT_UNCONFINED`).
+
+### Environment variables of `--native-host` (Linux desktop)
+
+The host also passes the runner's own `P2P_WEB_GATEWAY_ID`, `P2P_WEB_GATEWAY_PUBKEY_FILE`, `P2P_WEB_MAX_*` and
+`P2P_WEB_TIMEOUT_S` (table below) to the child. `P2P_WEB_PROXY` is not used: the proxy runs inside the host.
+
+| Variable | Type | Default | Allowed | What it does | Security |
+|---|---|---|---|---|---|
+| `P2P_WEB_SOCKET` | absolute path | none, **required** here | at most 100 bytes | The node-facing socket (mode 0600). | Same user as the node only. |
+| `P2P_WEB_NATIVE` | word | `brokered` | `brokered`, `unsandboxed` | How the child runs. | `unsandboxed` is **INSECURE** (accepted risk 2026-12-07): the child can open its own connections. |
+| `P2P_WEB_NATIVEBOX` | absolute path | none, required for `brokered` | a regular file named `p2p-nativebox`, not group/other writable | The sandbox helper. | CWE-426, CWE-732. |
+| `P2P_WEB_WORK_DIR` | absolute, clean path | none, **required** | | The child's working, home and temp folder (its only write root). | Keep it owner-only. |
+| `P2P_WEB_EGRESS_MODE` | word | `docs` | `docs`, `open` | Proxy mode: `docs` lets through the documentation host list only; `open` any public host. | Private addresses are refused in both (CWE-918). |
+| `P2P_WEB_EGRESS_ALLOW_HOSTS` | host list | empty | as `p2pegress` | Hosts added to the docs list. | Keep it short. |
+| `P2P_WEB_EGRESS_BLOCK_HOSTS` | host list | empty | as `p2pegress` | Hosts always refused. | |
+| `P2P_WEB_EGRESS_MAX_MB_PER_DAY` | integer | `500` | 1-102400 | Bytes per day through the proxy. | CWE-770. |
+| `P2P_WEB_EGRESS_RATE_PER_MIN` | integer | `60` | 1-6000 | Requests per minute through the proxy. | CWE-400. |
 
 ### Environment variables
 
@@ -54,7 +75,7 @@ No variable holds a secret. A value out of range is an error (exit 2), never cla
 |---|---|
 | 0 | Clean stop (SIGINT, SIGTERM), `--check` ok, `--healthcheck` ok, `--version`. |
 | 1 | Runtime failure (cannot create the socket), or `--healthcheck` found the runner unhealthy. |
-| 2 | Invalid configuration, started as root, or a default route in the container without `P2P_WEB_ALLOW_DIRECT=1`. |
+| 2 | Invalid configuration, started as root, or a default route in the container without `P2P_WEB_ALLOW_DIRECT=1`; with `--brokered`, stdin or stdout is not a socket. |
 
 ### Output
 

@@ -1,0 +1,11 @@
+id: 2026-12-07_082315Z_gateway_c596d21
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c596d21bbc2125e6bf7c58a2e78f9f20bfa03626
+machine: cloud

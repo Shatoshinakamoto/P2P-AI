@@ -97,6 +97,21 @@ export interface SlotBoard {
 }
 /** Reads the slot board of this setup's Dev-Orchestrator. A plain gateway answers with an error. */
 export const slotBoard = (dir: string) => call<SlotBoard>("slot_board", { dir });
+/** One board in the list (GET /v1/admin/fabric/boards). Text is cleaned and cut in Rust; shown as React text only. */
+export interface BoardSummary { name: string; shared: boolean; tasks: number; updated: number; last_sync: number; remote: boolean }
+/** One board's live tasks: field name to value, `id` always present. Board text may come from other gateways and from
+ * models' foreman grants: untrusted, shown as text only (CWE-79, OWASP LLM01). */
+export interface FabricBoard {
+  name: string; shared: boolean; updated: number; last_sync: number; remote: boolean; digest: string;
+  tasks: Record<string, string>[];
+}
+/** The board list with the switch and sync counters, plus one board when a name was given. */
+export interface BoardsView {
+  list: { boards: BoardSummary[]; status: { mode: string; writer: string; syncs: number; refusals: number } };
+  board: FabricBoard | null;
+}
+/** Reads this setup's gateway task boards (NR-11), read-only; `name` "" reads the list only. */
+export const fabricBoards = (dir: string, name = "") => call<BoardsView>("fabric_boards", { dir, name });
 /** The nodes attached to this setup's gateway. */
 export const listNodes = (dir: string) => call<NodeList>("nodes", { dir });
 /** Approves or revokes one node, with an optional trust level for approvals. */
@@ -489,6 +504,8 @@ export interface SplitStatus {
   running: boolean; configured: boolean; helper_found: boolean;
   model_name: string; arch: string; layers: number; split: number; backend: string;
   head_gpu: number; tail_gpu: number; model_bytes: number;
+  /** ADR-038 E5: engine chosen at init ("auto" | "cpp" | "nexus") and the one used at the last start ("" before). */
+  engine: string; last_engine: string; last_engine_reason: string;
   helper_log: string[]; tail_log: string[]; head_log: string[];
 }
 /** Reads the split model's state and logs (read-only). */
@@ -527,6 +544,9 @@ export interface BuiltinStatus {
 /** The node settings sent with a join file; Rust reads the file and checks every value (builtin.rs). */
 export interface BuiltinJoin {
   path: string; name: string; models: string[]; role: "both" | "tools"; ollama_url: string; runner_port?: number;
+  /** Web tools on this node (ADR-057 NB7): "brokered" (Linux default: sandboxed runner, host-side proxy), "off",
+   *  or "unsandboxed" (INSECURE opt-in; the gateway must also allow it). Rust checks the value. */
+  web?: "brokered" | "off" | "unsandboxed";
 }
 /** Reads the built-in engine's state for this setup (read-only). */
 export const builtinStatus = (dir: string) => call<BuiltinStatus>("builtin_status", { dir });

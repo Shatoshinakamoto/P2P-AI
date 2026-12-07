@@ -1,0 +1,55 @@
+# p2p-codexbox-linux: P2P-AI's helper program around OpenAI Codex's Linux sandbox (ADR-039 M11,
+# choice O10; docs/features/codex-linux-sandbox.md, docs/commands/p2p-codexbox-linux.md).
+#
+# It speaks the same command line as p2p-nativebox (`exec ... -- PROGRAM ARGV`, `probe`), so the Go
+# sandbox runner drives it with the code it already has, and it confines each job step with
+# Codex's sandbox: bubblewrap (system copy only) for the file system and namespaces, plus seccomp
+# and no_new_privs.
+#
+# It is its own Cargo workspace (the empty [workspace] table below) so its Cargo.lock, and every
+# third-party version it ships, is reviewed and scanned on its own (NIST SSDF PS.3, SR-3).
+#
+# SECURITY: every Codex crate is pinned to one release tag (the same tag as p2p-winbox-codex); a
+# bump is a deliberate change that re-runs the tests and the dependency scan. Codex's bundled
+# bubblewrap is NEVER shipped or used (CVE-2026-87766 in bubblewrap <= 0.11.2): see src/bwrap.rs.
+
+[package]
+name = "p2p-codexbox-linux"
+version = "0.1.0"
+edition = "2024"
+# Apache-2.0 like the Codex code it links.
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "p2p-codexbox-linux"
+path = "src/main.rs"
+
+[dependencies]
+# serde_json: the probe report and the Codex permission profile. Already in Codex's graph.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# SECURITY: from github.com/openai/codex at tag rust-v0.172.0 (commit
+# 3d86e43b075adeba2193ec5c22ac92f55afd82e6), Apache-2.0. Not on crates.io, so a git tag is the
+# only pin; Cargo.lock records the exact commit.
+codex-linux-sandbox = { git = "https://github.com/openai/codex", tag = "rust-v0.172.0" }
+codex-protocol = { git = "https://github.com/openai/codex", tag = "rust-v0.172.0" }
+# libc: setrlimit for the per-job limits and getuid for the bubblewrap owner check.
+libc = "0.2"
+
+[patch.crates-io]
+# Codex's crates are built against OpenAI's forks of these crates (their workspace patches them
+# the same way). Pinned by commit.
+tokio-tungstenite = { git = "https://github.com/openai-oss-forks/tokio-tungstenite", rev = "7a920470d62138955446b64220c7609e46ad770e" }
+tungstenite = { git = "https://github.com/openai-oss-forks/tungstenite-rs", rev = "e19950ef7828cb311e6d51a6bedcebf0192e055c" }
+
+[profile.release]
+# SECURITY: overflow checks stay on (CWE-190); panics abort so no half-set-up sandbox lingers.
+overflow-checks = true
+panic = "abort"
+lto = "thin"
+strip = "symbols"

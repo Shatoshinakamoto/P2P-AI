@@ -124,7 +124,7 @@ func validateFlowConfig(c *Config) error {
 	for _, b := range c.FlowLinuxBackends {
 		if !containsStr(flow.FlowLinuxBackends, b) {
 			// SECURITY: allow-list (CWE-20); an unknown name never reaches placement.
-			return errors.New("GATEWAY_FLOW_LINUX_BACKENDS: use container, linux-native")
+			return errors.New("GATEWAY_FLOW_LINUX_BACKENDS: use container, linux-native, codex-linux")
 		}
 	}
 	for kind, names := range c.FlowImages {
@@ -162,7 +162,7 @@ func (c *Config) flowDefaults() {
 		c.FlowWindowsBackends = []string{flow.BackendVM, flow.BackendAppContainer, flow.BackendCodexElevated, flow.BackendWindowsMXC}
 	}
 	if len(c.FlowLinuxBackends) == 0 {
-		c.FlowLinuxBackends = []string{flow.BackendContainer, flow.BackendLinuxNative}
+		c.FlowLinuxBackends = []string{flow.BackendContainer, flow.BackendLinuxNative, flow.BackendCodexLinux}
 	}
 }
 

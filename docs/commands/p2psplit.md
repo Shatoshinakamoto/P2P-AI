@@ -14,8 +14,9 @@ Source: `P2P-AI-Nodes/Go/cmd/p2psplit`, `internal/splitlocal`.
 ```
 p2psplit init  --setup DIR --model FILE.gguf [--split K] [--backend B] [--head-gpu I] [--tail-gpu J]
                [--name NAME] [--model-sha256 HEX] [--n-ctx N] [--listen IPV4:PORT] [--tail-port P] [--max-new-tokens N]
-p2psplit run   --setup DIR [--bin DIR]
-p2psplit check --setup DIR [--bin DIR]
+               [--engine auto|cpp|nexus]
+p2psplit run   --setup DIR [--bin DIR] [--engine auto|cpp|nexus]
+p2psplit check --setup DIR [--bin DIR] [--engine auto|cpp|nexus]
 p2psplit version
 ```
 
@@ -43,7 +44,7 @@ It listens on one address, never `0.0.0.0`.
 |---|---|---|---|---|---|
 | `init` | | | | Prepares `split/` and `split-gateway/` (see Files). Running it again makes new keys and a new CA. It reuses the earlier SHA-256 when the same file (path, size and modification time) was hashed before | The CA key exists only in memory during `init` (CWE-798) |
 | `run` | | | | Asks the gateway for its plan key, writes the trust files and the p2pshard config, copies two gateway secrets into `split/`, starts the tail, waits until it has loaded, then starts p2pshard. If either one stops, the other is stopped and `run` exits 1. SIGINT or SIGTERM stops both cleanly | Gateway called over HTTPS with the setup's CA pinned and no redirects (CWE-295, CWE-601) |
-| `check` | | | | Checks the state, the model file and that the three programs are in `--bin`. Starts nothing | |
+| `check` | | | | Checks the state, the model file and that the programs of the chosen engine are in `--bin` (C++: `p2pshard`, `p2p_stage_head`, `p2p_stage_worker`; NEXUS: `p2pshard`, `nexus-runtime`). Prints the engine and why. Starts nothing | |
 | `version` | | | | Prints the version | |
 | `--setup` | folder | none (required) | a folder `setup.sh` set up | The volunteer setup folder (`deploy/volunteer`) | |
 | `--bin` | folder | the folder of `p2psplit` itself | | Where `p2pshard`, `p2p_stage_head` and `p2p_stage_worker` are (`.exe` on Windows) | Keep it writable only by you: it names the programs that run (CWE-426) |
@@ -57,6 +58,7 @@ It listens on one address, never `0.0.0.0`.
 | `--listen` | `IPV4:PORT` | `127.0.0.1:11500`; on Linux the `docker0` address | port 1024-65535, not `0.0.0.0` | Where p2pshard listens, so the gateway container reaches it as `host.docker.internal` | This computer only (NIST SC-7) |
 | `--tail-port` | port | `7400` | 1024-65535 | The tail's port on 127.0.0.1 | Loopback only; mTLS |
 | `--max-new-tokens` | count | `512` | 1-4096 | Upper bound per answer | CWE-770 |
+| `--engine` | name | `auto` | `auto`, `cpp`, `nexus` | Added 2026-12-07 (ADR-038 E5). Stage engine of both stages. `init` stores it in `state.json`; `run` and `check` may override it for one run. `auto` uses NEXUS Engine (`nexus-runtime stage worker` / `stage head`) when the backend is `cpu`, `nexus-runtime` is in `--bin` and the split CA has no URI name constraint (setups from before 2026-12-07 have one: run `init` again), else the C++ stages. `nexus` that cannot run is refused, never switched. With `--engine nexus` and no `--backend`, `init` picks `cpu`. `run` writes the engine it used and why to `split/run.json` (the desktop Split page shows it) | Closed allow-list; the choice only picks which operator-installed program runs (CWE-20, CWE-426) |
 
 ## Environment
 | Variable | Effect |
@@ -67,10 +69,10 @@ It listens on one address, never `0.0.0.0`.
 ## Files
 | Path | Mode | Holds |
 |---|---|---|
-| `split/` | 0700; on Windows a protected DACL (this account, SYSTEM, Administrators) | `state.json`, `ca.pem`, `head.pem/key`, `tail.pem/key`, `https.pem/key`, `head.seed`, `tail.seed`. At run time also `head.trust`, `tail.trust`, `p2pshard.json`, copies of `enroll_token` and `signing_key`, `tail.ledger` and `logs/` (`helper.log`, `tail.log`, `p2pshard.log`). Every file is 0600 |
+| `split/` | 0700; on Windows a protected DACL (this account, SYSTEM, Administrators) | `state.json`, `ca.pem`, `head.pem/key`, `tail.pem/key`, `https.pem/key`, `head.seed`, `tail.seed`. At run time also `run.json` (engine used and why), `head.trust`, `tail.trust`, `p2pshard.json`, copies of `enroll_token` and `signing_key`, `tail.ledger` and `logs/` (`helper.log`, `tail.log`, `p2pshard.log`). Every file is 0600 |
 | `split-gateway/` | 0755, files 0644 | `pipelines.json` and `ca/ca.pem`, mounted read-only into the gateway by `compose.split.yml`. Public data only. Both stages list `device_index` 0 on purpose: each stage process sees only the one GPU it was started on (`head_gpu`, `tail_gpu` in `state.json`) |
 
-The helper's CA has critical name constraints. It can only vouch for `host.docker.internal`, `host.containers.internal`, `127.0.0.0/8` and URIs in the trust domain `p2p-split.local`. The gateway trusts it for calling nodes, and the constraints keep that trust from reaching any other site.
+The helper's CA has critical name constraints. It can only vouch for `host.docker.internal`, `host.containers.internal` and `127.0.0.0/8`. The gateway trusts it for calling nodes, and the constraints keep that trust from reaching any other site. Since 2026-12-07 (ADR-038 E5) it has no URI name constraint: rustls, which the NEXUS stage uses, refuses any CA with one. That constraint was defence in depth only, because the CA key is thrown away at the end of `init`, so no further certificate can come from it, and the stages accept only the two peer ids in their trust files.
 
 ## Exit codes and output
 | Code | Meaning |

@@ -65,6 +65,7 @@
 
 ### Security
 - See SECURITY-LOG 2026-12-07 (Volunteer relays). Evidence: `HistoryTest/runs/2026-12-07_080815Z_reach-relay_3ec5974` (pass: Go reach and p2preach, gateway relay offer 5/5, desktop core 19/19, setup refusals 4/4, UI smoke 78/78).
+
 ## 2026-12-07 - Settings-share relay: shares can survive a gateway restart
 
 ### Added
@@ -79,6 +80,107 @@
 ### Evidence
 - `HistoryTest/runs/2026-12-07_080057Z_gateway-go_91b1e5e` (all 8 Go packages ok); NEXUS end to end 24/24 incl. a
   real restart: nexus-engine `HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6`.
+
+## 2026-12-07 - Desktop UI smoke test green again
+
+### Fixed
+- `P2P-AI-Desktop/app/tests/ui-smoke.mjs`: the mocked node status had no `upstreams` list (added by ADR-039 M4), so the
+  Models page crashed (`upstreams.length` of undefined) and about 20 checks per colour scheme timed out after it. The
+  mock now carries `upstream_mode` and two upstreams (one hostile name), and the Models check also checks the Upstreams
+  panel. The Nodes check's `Refresh` button is matched exactly.
+
+### Added
+- Smoke check for the read-only Task boards panel (hostile board text stays text). The panel's button is now
+  "Refresh boards".
+
+Evidence: `HistoryTest/runs/2026-12-07_083033Z_desktop_00dcfa1` (80 passed, 0 failed).
+
+## 2026-12-07 - Web tools on native nodes (ADR-057 NB7)
+
+### Added
+- `P2P-AI-Nodes/Go/internal/webbroker`: runs the web runner without containers. The host side runs the egress proxy
+  in-process and hands the confined runner its node connections and proxy connections over `SOCK_SEQPACKET`
+  channels (`SCM_RIGHTS`); the runner itself holds no socket rights ([features/native-web-tools.md](features/native-web-tools.md)).
+- `p2pweb --native-host` and `p2pweb --brokered`, with `P2P_WEB_NATIVE` (`brokered` default, `unsandboxed`),
+  `P2P_WEB_NATIVEBOX`, `P2P_WEB_WORK_DIR` and `P2P_WEB_EGRESS_*` ([commands/p2pweb.md](commands/p2pweb.md)).
+- Web runner network value `unconfined`; Go node key `web_allow_unconfined` and gateway setting
+  `GATEWAY_NET_ACCEPT_UNCONFINED` (both default off) to use such a runner ([configuration/gateway-compose.md](configuration/gateway-compose.md)).
+- Desktop app, Built-in sandbox: **Web tools** setting (Sandboxed (recommended) / Off / Without sandbox (not safe),
+  Linux only; Off elsewhere); the engine starts and stops `p2pweb --native-host` with the node.
+- `scripts/native_bin.py` builds and checks `p2pweb` on Linux too; `scripts/native_sandbox_e2e.py --web brokered|unsandboxed`
+  ([commands/native-bin.md](commands/native-bin.md), [commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md)).
+
+### Changed
+- The web runner info record keeps network `unconfined` (it was turned into `direct`); `p2pweb --brokered` refuses the browser.
+- Desktop core: `EnvList` type for child environments (clippy `type_complexity`).
+
+Evidence: `HistoryTest/runs/2026-12-07_080857Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc`.
+
+## 2026-12-07 - Split sessions choose NEXUS Engine or the C++ stages (ADR-038 E5)
+
+### Added
+- Gateway pipelines file: `engine` (`auto` | `cpp` | `nexus`, default `auto`) and `fallback_head_node`. `auto` puts
+  NEXUS heads first only when the gateway's parity pass list has the model name and digest, else C++ heads; a head
+  that fails before answering is retried once on the fallback head (`sharded_pipelines.go`,
+  [configuration/gateway-sharded-pipelines.md](configuration/gateway-sharded-pipelines.md)).
+- `POST /v1/nodes/register`: optional `stage_engines` for `distributed` nodes (`cpp`, `nexus`), kept in the shared
+  registry and shown in `/v1/status`.
+- p2pshard: `head.engine` and `--engine cpp|nexus`; `nexus` runs `nexus-runtime stage head` with the same flags and
+  registers `stage_engines`.
+- p2psplit: `--engine auto|cpp|nexus` on `init`, `run` and `check`; `split/run.json` records the engine used and why;
+  the tail stage accepts the NEXUS worker's ready line.
+- Desktop Split page: an Engine tile (setting and last start).
+
+### Changed
+- The p2psplit helper CA no longer has a URI name constraint (rustls, used by the NEXUS stage, refuses one); DNS and
+  IP constraints stay. Setups made before this keep working with the C++ stages; `init` again to use NEXUS.
+
+### Evidence
+- [`2026-12-07_082119Z_gateway_6cf0685`](../HistoryTest/runs/2026-12-07_082119Z_gateway_6cf0685/RUN.md) gateway Go suite pass; [`2026-12-07_082358Z_node-go_6cf0685`](../HistoryTest/runs/2026-12-07_082358Z_node-go_6cf0685/RUN.md) Go node
+  suite pass; [`2026-12-07_082454Z_desktop_6cf0685`](../HistoryTest/runs/2026-12-07_082454Z_desktop_6cf0685/RUN.md) desktop core split_info 7/7 + typecheck.
+- [`2026-12-07_082510Z_split-nexus-interop_6cf0685`](../HistoryTest/runs/2026-12-07_082510Z_split-nexus-interop_6cf0685/RUN.md): the new split CA with every NEXUS/C++ pairing on qwen2.5 0.5B, 8/8.
+- [`2026-12-07_082511Z_desktop-ui-smoke_6cf0685`](../HistoryTest/runs/2026-12-07_082511Z_desktop-ui-smoke_6cf0685/RUN.md): desktop UI smoke **fail**, the same on main (Models R3 check), so the
+  Split page check is not reached.
+## 2026-12-07 - Foreman grants: grant-scoped test runs and shard pairing (NR-10 follow-ups)
+
+### Added
+- `max_test_runs` on `POST /v1/foreman/grants` (0..50, default 0) and `POST /v1/node/foreman_test`
+  (`foreman_tests.go`): a foreman loop may run the project's tests (six fixed frameworks) on its grant's copy. The
+  gateway builds and signs the `run_job` exactly like a direct `run_tests` call; exec, workspace tools, project role
+  and owner key are checked at grant time and on every run. The Go node offers `run_tests` to its model only for such
+  grants and forwards only `framework` and `cwd`.
+- Hub-side routing on member shards (`federation_hub_shard_route.go`, NR-6/NR-13): a Federation Hub with automatic
+  clusters on orders member gateways inside each tier by their shard summaries (a free shard of the request's trust
+  class first). Ordering only; project placement still leads.
+- Desktop **Task boards** panel on the Gateway page (`core/src/boards.rs`, command `fabric_boards`,
+  `components/Boards.tsx`): read-only list of the gateway's NR-11 boards and one board's tasks
+  ([features/desktop-boards-page.md](features/desktop-boards-page.md)).
+- Foreman shard pairing (`foreman_pairing.go`): with automatic clusters on, a grant's model calls start in the model
+  shard paired with its tools node's shard; the home and other routing state keyed by the grant end with the grant.
+
+Evidence: `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c` (cloud; full gateway and Go node suites, pass).
+Later in the batch: `HistoryTest/runs/2026-12-07_081319Z_gateway_f2dc16b` (gateway suite, desktop core 184/184) and
+`HistoryTest/runs/2026-12-07_081319Z_desktop_f2dc16b` (desktop view; ui-smoke failures match main's).
+
+## 2026-12-07 - Coordinator queues across federation members (CWF-17)
+## 2026-12-07 - Codex Linux sandbox backend `codex-linux` (ADR-039 M11)
+
+### Added
+- `P2P-AI-Nodes/codexbox-linux`: helper `p2p-codexbox-linux` (`exec`, `probe`, `version`) around OpenAI Codex's
+  `codex-linux-sandbox` at tag `rust-v0.172.0`, with the same command line as `p2p-nativebox`. System bubblewrap only
+  (root-owned, ≥ 0.12.0 or the operator's `--accept-unfixed-bwrap`), never Codex's bundled copy.
+- `p2psandbox`: `P2P_SANDBOX_BACKEND=codex-linux`, `P2P_SANDBOX_CODEXBOX`, `P2P_SANDBOX_CODEX_BWRAP_UNFIXED`; the runner
+  reports `backend: "codex-linux"`, `isolation: "host-os"`.
+- Gateway: `codex-linux` in `flow.LinuxBackends` / `FlowLinuxBackends`, default `GATEWAY_FLOW_LINUX_BACKENDS` is now
+  `container,linux-native,codex-linux`; `linux.backends` and owner `linux_backends` may name it.
+- Docs: [features/codex-linux-sandbox.md](features/codex-linux-sandbox.md),
+  [commands/p2p-codexbox-linux.md](commands/p2p-codexbox-linux.md), `commands/p2psandbox.md`, NOTICE.
+  Evidence: `HistoryTest/runs/2026-12-07_080852Z_codexbox-linux_47549fc`, `HistoryTest/runs/2026-12-07_081410Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081415Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081422Z_gateway_a98ce5c`, `HistoryTest/runs/2026-12-07_081658Z_node-go_a98ce5c`.
+
+### Changed
+- `sandbox.NativeCheck` takes runner options and passes `PATH` to the probe; `sandbox.CheckHelperPath` shared by both
+  host helpers.
+
 ## 2026-12-07 - Routing setup: combos, pool picker, decision model and NEXUS inject relay (ADR-039 M9/M10)
 
 ### Added

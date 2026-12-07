@@ -476,6 +476,45 @@ async fn slot_board(dir: String) -> Result<p2p_desktop_core::orch::SlotBoard, St
     .map_err(|_| "the slot board stopped unexpectedly".to_string())?
 }
 
+/// Reads the gateway's task boards (NR-11 sync fabric; Gateway view, read-only): the list, and one board when `name`
+/// is given.
+///
+/// * `name` -- "" for the list only, else a board name; the core checks it against the gateway's allow-list before
+///   it goes into a request path (CWE-22).
+///
+/// Security: as [`nodes`]: the admin key and CA are read in Rust, the call goes to 127.0.0.1 over TLS to the stack's
+/// own CA only, and the webview gets bounded, typed, cleaned data, never the key (CWE-522, NIST SC-8, CWE-400).
+#[tauri::command]
+async fn fabric_boards(dir: String, name: String) -> Result<BoardsDto, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let admin = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        let off = |e: p2p_desktop_core::admin::AdminError| match e {
+            // Boards are off unless GATEWAY_FABRIC_BOARDS is local or shared; say so instead of a bare 404.
+            p2p_desktop_core::admin::AdminError::Status(404) => {
+                "task boards are off on this gateway (GATEWAY_FABRIC_BOARDS)".to_string()
+            }
+            e => e.to_string(),
+        };
+        let list = admin.fabric_boards().map_err(off)?;
+        let board = if name.is_empty() {
+            None
+        } else {
+            Some(admin.fabric_board(&name).map_err(off)?)
+        };
+        Ok(BoardsDto { list, board })
+    })
+    .await
+    .map_err(|_| "the boards view stopped unexpectedly".to_string())?
+}
+
+/// The board list plus, when asked for, one board (see [`fabric_boards`]).
+#[derive(serde::Serialize)]
+struct BoardsDto {
+    list: p2p_desktop_core::boards::BoardList,
+    board: Option<p2p_desktop_core::boards::Board>,
+}
+
 /// Approves (`approve` true) or revokes one node by peer id; `trust` is private, trusted, public or empty.
 ///
 /// Security: the peer id and trust level are allow-listed in the core before any request (CWE-20); the view asks
@@ -1722,7 +1761,14 @@ static BUILTIN: std::sync::Mutex<Option<(PathBuf, std::process::Child, std::proc
     std::sync::Mutex::new(None);
 
 /// Stops the built-in node and runner, if this app started them (the node first, so it stops taking jobs).
+/// The built-in web runner host (`p2pweb --native-host`, ADR-057 NB7), when web tools are on.
+static BUILTIN_WEB: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
+
 fn stop_builtin() {
+    if let Some(mut w) = BUILTIN_WEB.lock().unwrap_or_else(|p| p.into_inner()).take() {
+        let _ = w.kill();
+        let _ = w.wait();
+    }
     let mut slot = BUILTIN.lock().unwrap_or_else(|p| p.into_inner());
     if let Some((_, mut runner, mut node)) = slot.take() {
         let _ = node.kill();
@@ -1809,6 +1855,9 @@ struct BuiltinJoinDto {
     role: String,
     ollama_url: String,
     runner_port: Option<u16>,
+    /// Web tools: brokered (default), off or unsandboxed (builtin::WEB_CHOICES). Missing = brokered on Linux, off
+    /// elsewhere.
+    web: Option<String>,
 }
 
 /// Joins a gateway with the built-in engine: reads and checks the join file (join.rs, same rules as Node setup),
@@ -1851,6 +1900,14 @@ async fn builtin_join(dir: String, request: BuiltinJoinDto) -> Result<(), String
             role: request.role,
             ollama_url: request.ollama_url,
             runner_port: request.runner_port.unwrap_or(builtin::DEFAULT_PORT),
+            web: request.web.unwrap_or_else(|| {
+                if cfg!(target_os = "linux") {
+                    "brokered"
+                } else {
+                    "off"
+                }
+                .to_string()
+            }),
         };
         builtin::prepare(&d, &choices, &settings).map(|_| ())
     })
@@ -1930,6 +1987,13 @@ async fn builtin_start(app: tauri::AppHandle, dir: String) -> Result<(), String>
         };
         std::fs::create_dir_all(&work).map_err(|_| "cannot create the runner's work folder".to_string())?;
         let env = builtin::runner_env(&d, &work)?;
+        // Web tools (NB7): checked before anything starts, so a missing p2pweb stops the start cleanly.
+        let web = builtin::web_env(&d)?;
+        // Node arguments are read before anything starts, so a bad config cannot leave a runner behind.
+        let node_args = builtin::node_args(&d)?;
+        if web.is_some() && !builtin::program(&d, builtin::WEB_PROGRAM).is_file() {
+            return Err("web tools are on: put p2pweb in native-bin, or join again with web tools off".into());
+        }
         let mut slot = BUILTIN.lock().unwrap_or_else(|p| p.into_inner());
         if slot.is_some() {
             return Err("the built-in sandbox is already running".into());
@@ -1962,9 +2026,26 @@ async fn builtin_start(app: tauri::AppHandle, dir: String) -> Result<(), String>
             }
             std::thread::sleep(std::time::Duration::from_millis(250));
         }
-        let node = match spawn_builtin(&builtin::program(&d, "p2pnode"), &builtin::node_args(&d)?, &[], &builtin::dir(&d)) {
+        if let Some(wenv) = &web {
+            // The web runner host runs the egress proxy in-process and its runner inside p2p-nativebox (brokered),
+            // or unsandboxed only when the person chose that. A failure to start leaves the node without web tools.
+            match spawn_builtin(&builtin::program(&d, builtin::WEB_PROGRAM), &["--native-host".to_string()], wenv, &builtin::dir(&d)) {
+                Ok(w) => *BUILTIN_WEB.lock().unwrap_or_else(|p| p.into_inner()) = Some(w),
+                Err(()) => {
+                    let _ = runner.kill();
+                    let _ = runner.wait();
+                    return Err("the web runner could not start".into());
+                }
+            }
+        }
+        let node = match spawn_builtin(&builtin::program(&d, "p2pnode"), &node_args, &[], &builtin::dir(&d)) {
             Ok(n) => n,
             Err(()) => {
+                // SECURITY: fail closed and leave no helper behind (the web runner holds a proxy, CWE-772).
+                if let Some(mut w) = BUILTIN_WEB.lock().unwrap_or_else(|p| p.into_inner()).take() {
+                    let _ = w.kill();
+                    let _ = w.wait();
+                }
                 let _ = runner.kill();
                 let _ = runner.wait();
                 return Err("the node could not start".into());
@@ -2478,6 +2559,7 @@ fn main() {
             issue_join,
             nodes,
             slot_board,
+            fabric_boards,
             set_approval,
             keys,
             create_key,
