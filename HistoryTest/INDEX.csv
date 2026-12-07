@@ -1774,3 +1774,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_083033Z_desktop_00dcfa1,2026-12-07T08:30:33Z,desktop,00dcfa1,claude/project-thread-vvj6e2 (ui-smoke fix PR),cloud container,pass,80,0,,"Desktop ui-smoke after the mock and locator fixes (cloud, headless Chromium)"
 2026-12-07_083121Z_gateway-answer-options_14137dd,2026-12-07T08:31:21Z,gateway-answer-options,14137dd,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway full suite after merging main (ADR-039 M9 inject + PRV-23b answer options)
 2026-12-07_083652Z_desktop_fecc8ae,2026-12-07T08:36:52Z,desktop,fecc8ae,,cloud container,pass,,,,Desktop UI smoke after merging main (PR 679) into PR 680
+2026-12-07_083830Z_gateway-answer-options_47a3704,2026-12-07T08:38:30Z,gateway-answer-options,47a3704,PR 681,cloud container,pass,8,0,3,Go gateway suite after merging main (PR 681)
+2026-12-07_084113Z_node-go-answer-options_47a3704,2026-12-07T08:41:13Z,node-go-answer-options,47a3704,PR 681,cloud container,pass,15,0,7,Go node suite after merging main (PR 681)
