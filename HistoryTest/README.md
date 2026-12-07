@@ -246,6 +246,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-07 08:08:57 | codexbox-linux | `47549fc` | pass | [codex-linux backend end to end as a non-root user (release helper, Ubuntu bubblewrap 0.9.0 with the opt-in)](runs/2026-12-07_080857Z_codexbox-linux_47549fc/RUN.md) |
 | 2026-12-07 08:08:52 | codexbox-linux | `47549fc` | pass | [p2p-codexbox-linux unit tests + clippy](runs/2026-12-07_080852Z_codexbox-linux_47549fc/RUN.md) |
 | 2026-12-07 08:08:15 | reach-relay | `3ec5974` | pass | [reach-relay](runs/2026-12-07_080815Z_reach-relay_3ec5974/RUN.md) |
+| 2026-12-07 08:04:26 | gateway-coord-federation | `f8bce26` | pass | [CWF-17 hub queues across members + full gateway suite](runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26/RUN.md) |
+| 2026-12-07 08:00:57 | gateway-go | `91b1e5e` | pass | [Gateway Go suite with settings-share disk persistence](runs/2026-12-07_080057Z_gateway-go_91b1e5e/RUN.md) |
 | 2026-12-07 08:00:20 | gateway | `dff3320` | pass | [Go gateway vet + tests, PR 675 after main (CWF-16) merged in](runs/2026-12-07_080020Z_gateway_dff3320/RUN.md) |
 | 2026-12-07 07:58:11 | node-go | `320219c` | pass | [Go node vet + tests, PR 675 after main merged in](runs/2026-12-07_075811Z_node-go_320219c/RUN.md) |
 | 2026-12-07 07:56:18 | gateway-coord-file | `aa6f947` | pass | [CWF-16 coordinator queue file: restart, deleted keys, fail closed + full gateway suite](runs/2026-12-07_075618Z_gateway-coord-file_aa6f947/RUN.md) |

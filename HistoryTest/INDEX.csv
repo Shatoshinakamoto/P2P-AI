@@ -1746,6 +1746,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_075618Z_gateway-coord-file_aa6f947,2026-12-07T07:56:18Z,gateway-coord-file,aa6f947,,cloud container,pass,10,0,0,"CWF-16 coordinator queue file: restart, deleted keys, fail closed + full gateway suite"
 2026-12-07_075811Z_node-go_320219c,2026-12-07T07:58:11Z,node-go,320219c,PR-675,cloud container,pass,13,0,8,"Go node vet + tests, PR 675 after main merged in"
 2026-12-07_080020Z_gateway_dff3320,2026-12-07T08:00:20Z,gateway,dff3320,PR-675,cloud container,pass,8,0,3,"Go gateway vet + tests, PR 675 after main (CWF-16) merged in"
+2026-12-07_080057Z_gateway-go_91b1e5e,2026-12-07T08:00:57Z,gateway-go,91b1e5e,,cloud container,pass,8,0,3,Gateway Go suite with settings-share disk persistence
+2026-12-07_080426Z_gateway-coord-federation_f8bce26,2026-12-07T08:04:26Z,gateway-coord-federation,f8bce26,,cloud container,pass,13,0,0,CWF-17 hub queues across members + full gateway suite
 2026-12-07_080815Z_reach-relay_3ec5974,2026-12-07T08:08:15Z,reach-relay,3ec5974,claude/project-thread-1k8n99,cloud container,pass,5,0,0,reach-relay
 2026-12-07_080852Z_codexbox-linux_47549fc,2026-12-07T08:08:52Z,codexbox-linux,47549fc,claude/project-thread-bfm2wz,cloud container,pass,,,,p2p-codexbox-linux unit tests + clippy
 2026-12-07_080857Z_codexbox-linux_47549fc,2026-12-07T08:08:57Z,codexbox-linux,47549fc,claude/project-thread-bfm2wz,cloud container,pass,4,0,0,"codex-linux backend end to end as a non-root user (release helper, Ubuntu bubblewrap 0.9.0 with the opt-in)"

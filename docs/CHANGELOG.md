@@ -490,6 +490,20 @@ Later in the batch: `HistoryTest/runs/2026-12-07_081319Z_gateway_f2dc16b` (gatew
 - Docs: [features/gateway-routing-setup.md](features/gateway-routing-setup.md),
   [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md).
   Evidence: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06`.
+## 2026-12-07 - Coordinator queues across federation members (CWF-17)
+
+### Added
+- `GATEWAY_COORD_QUEUES_FEDERATION` (`P2P-AI-Gateways/Go/internal/gateway/coord_federation.go`): hub resources created
+  with `"shared": true` can be joined by keys of approved trusted members through `/v1/coord/hub/...` on their own
+  gateway; the hub keeps one line for all sites ([features/coordinator-queues.md](features/coordinator-queues.md)).
+
+### Changed
+- Coordinator join and ticket operations are shared helpers (`joinLocked`, `coordTicketOp`) used by local keys and
+  members; resources carry `shared` (also kept in `GATEWAY_COORD_QUEUES_FILE`).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26`](../HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26/RUN.md)
+
 ## 2026-12-07 - Coordinator queues survive gateway restarts (CWF-16)
 
 ### Added

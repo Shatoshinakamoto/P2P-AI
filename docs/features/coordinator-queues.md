@@ -40,12 +40,37 @@ sequenceDiagram
   held; the grant's expiry is capped at the lease; releasing, losing or removing the ticket revokes the grant and
   sends `run_grant_revoke` to the tools node.
 
+- **Across a federation (CWF-17)**: with `GATEWAY_COORD_QUEUES_FEDERATION=on` on the hub and on member gateways, a
+  hub resource created with `"shared": true` can be joined by keys of approved, trusted members. A member's user calls
+  `/v1/coord/hub/...` on its own gateway; the member forwards the operation with only the key id over its federation
+  session (`POST /v1/member/coord`); the hub keeps the ticket as `fm:<member_id>:<key_id>` in the same line as its
+  own keys, so a release at any site wakes the next waiter at any site. Waits through a member last at most 25 s per
+  call (the member's hub calls time out at 30 s). A member waiter that has not asked about its ticket for 5 minutes
+  ends, so a member that left cannot block the queue. Foreman grants stay local (no `coord_ticket` on hub tickets).
+
+```mermaid
+sequenceDiagram
+  participant UA as user at site A
+  participant MA as member gateway A
+  participant H as hub (owns "Owner PC")
+  participant MB as member gateway B
+  participant UB as user at site B
+  UA->>MA: POST /v1/coord/hub/resources/{id}/join -> held
+  UB->>MB: POST /v1/coord/hub/resources/{id}/join -> waiting
+  UB->>MB: GET /v1/coord/hub/tickets/{t}/wait?timeout_s=25
+  MB->>H: POST /v1/member/coord {op:wait, key_id, ticket} (parked on the hub)
+  UA->>MA: DELETE /v1/coord/hub/tickets/{t}
+  MA->>H: {op:release}
+  H-->>MB: held
+  MB-->>UB: held
+```
+
 Routes (file `P2P-AI-Gateways/Go/internal/gateway/coord_queues.go`):
 
 | Method and path | Key | What |
 |---|---|---|
 | `GET /v1/admin/coord/resources` | full admin | resources with holder and waiting ticket ids |
-| `POST /v1/admin/coord/resources` | full admin | create `{name, capacity?, lease_s?, order?}` -> 201 |
+| `POST /v1/admin/coord/resources` | full admin | create `{name, capacity?, lease_s?, order?, shared?}` -> 201 (`shared`: members may join, CWF-17) |
 | `DELETE /v1/admin/coord/resources/{cr_id}` | full admin | remove; every ticket ends `removed`, waiters wake |
 | `GET /v1/coord/resources` | user or admin | resources, counts only |
 | `POST /v1/coord/resources/{cr_id}/join` | user or admin | `{units?, note?}` -> 201 ticket |
@@ -53,6 +78,10 @@ Routes (file `P2P-AI-Gateways/Go/internal/gateway/coord_queues.go`):
 | `GET /v1/coord/tickets/{ct_id}/wait?timeout_s=0..50` | owner | long poll until granted or ended |
 | `POST /v1/coord/tickets/{ct_id}/renew` | owner | extend a held lease |
 | `DELETE /v1/coord/tickets/{ct_id}` | owner | release (held) or leave (waiting) |
+| `GET /v1/coord/hub/resources` | user or admin (member gateway) | the hub's shared resources, counts only (CWF-17, `coord_federation.go`) |
+| `POST /v1/coord/hub/resources/{cr_id}/join` | user or admin (member gateway) | `{units?, note?}` -> ticket on the hub |
+| `GET`/`DELETE /v1/coord/hub/tickets/{ct_id}`, `GET .../wait?timeout_s=0..25`, `POST .../renew` | owner | the same ticket operations on the hub |
+| `POST /v1/member/coord` (hub listener) | member session | `{op: list\|join\|view\|wait\|renew\|release, key_id, resource?, ticket?, units?, note?, timeout_s?}` |
 
 ## 3. How it is secure
 
@@ -64,7 +93,10 @@ Routes (file `P2P-AI-Gateways/Go/internal/gateway/coord_queues.go`):
 | Hostile bodies, log injection | strict field allow-lists, whole numbers in range, printable name/note only | CWE-20, CWE-117 |
 | Memory or connection exhaustion | 64 resources, 1024 live tickets, 16 per key, 8 grants per ticket, ended tickets pruned after 10 min, waits <= 50 s and end with the client | CWE-400, CWE-770 |
 | Leaking who waits | the public list shows counts only; logs carry ids and counts, never notes | CWE-200, CWE-532 |
-| A crash leaves stale turns | in memory only: a restart empties every queue (fail closed) | CWE-636 |
+| A crash leaves stale turns | in memory only by default: a restart empties every queue (fail closed); with the file, every value is re-checked and a bad file answers 503 | CWE-636 |
+| A member reaches the hub's or another member's tickets | hub-side owner `fm:<member>:<key_id>` built from the session's member id; key ids without `:`; only approved trusted members; only `shared` resources | CWE-639, NIST AC-3, AC-4, AC-6 |
+| A member that left blocks the line, or floods waits | member waiters end after 5 idle minutes; 64 live tickets and 32 concurrent waits per member; 8 KiB bodies | CWE-400, CWE-770 |
+| A member leaks key secrets to the hub | only the key id travels; answers capped at 64 KiB and must be JSON | CWE-522, CWE-20 |
 
 ## 4. How to use it
 
@@ -94,7 +126,8 @@ Go standard library only (`sync`, `context`, `net/http`, `sort`, `regexp`). No n
   `GATEWAY_COORD_QUEUES_FILE` (CWF-16) to keep resources and live tickets: holders keep their turn until their
   lease time, waiters keep their place. Foreman grants are not kept (nodes ask again). A crash in the instant
   between an answer and its save can lose that one change.
-- One gateway's queue. Members of a federation do not share queues yet (would ride NR-11 boards).
+- Across a federation, a trusted member can act for any of its own keys (the hub believes the member inside its
+  namespace). Approve only members you trust with the shared resources; keep other resources unshared.
 - Renewing a lease does not extend a foreman grant already capped at the old lease; issue a new grant.
 - Fair order counts held time since the resource was created on this gateway; across restarts only with the file.
 
@@ -119,3 +152,8 @@ CWF-16 queue file: `coord_queues_file_test.go` (restart keeps holder and waiter,
 file 0600 without key secrets, deleted key's ticket dropped, expired lease ends on load, six bad files and a link
 answer 503 and stay untouched, relative path refused) plus the full Go suite:
 `HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947` (10 coord tests pass, all packages ok).
+
+CWF-17 hub queues: `coord_federation_test.go` (two members and the hub share "Owner PC"; a member waiter woke on
+another site's release; unshared resources, other keys, public members, `:` in key ids, unknown fields refused;
+idle member waiter ended; off on either side = no hub routes) plus the full Go suite:
+`HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26` (13 coord tests pass, all packages ok).
