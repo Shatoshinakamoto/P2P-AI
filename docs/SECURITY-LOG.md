@@ -1,3 +1,16 @@
+## 2026-12-07 — Routing presets endpoint (NR-13, RS-2d)
+- **Type:** hardening (new opt-in admin feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-78, CWE-93, CWE-113, CWE-209, CWE-732, CWE-770
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `routing_presets.go` and hooks; off by default
+- **What changed:** admin routes check presets with the gateway's own parsers and store them. Each preset has a
+  closed shape, allow-listed headers and setting keys, and no control characters. Errors use fixed text. The store
+  holds at most 32 presets of 16 KiB each, in a 0600 atomic file, and an unreadable file fails closed.
+- **Why it is secure now:** a stored preset grants and changes nothing (NIST AC-6, CM-3). Input is closed and
+  bounded (CWE-20, CWE-770). Admin writes are audited (NIST AU-2). **Accepted risk until RS-2a:** there are no
+  admin scopes, so any admin key may store or delete presets.
+- **Verification:** `HistoryTest/runs/2026-12-07_043532Z_gateway_b9478a1`.
+
 ## 2026-12-07 — Project memory copy: redaction and integrity checks
 - **Type:** hardening (new published content)
 - **CVE / CWE / advisory:** none; controls for CWE-200, CWE-359, CWE-20, CWE-22, CWE-59, CWE-400

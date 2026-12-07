@@ -174,6 +174,9 @@ type Gateway struct {
 	// shadow: NR-14 engine routing shadow counters and trace (engine_shadow.go); nil unless used.
 	shadow     *engineShadowState
 	shadowOnce sync.Once
+	// presets: NR-13 RS-2d stored routing studio presets (routing_presets.go); nil unless GATEWAY_ROUTING_PROFILES=on.
+	presets     *presetStore
+	presetsOnce sync.Once
 }
 
 func New(cfg Config) *Gateway {
@@ -1183,6 +1186,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleAgentRuns(w, r, ip)
 	case p == "/v1/admin/fit":
 		return g.handleFitView(w, r) // NR-15 (fit_routing.go); adminGuard already checked the key
+	case p == presetsRoute || strings.HasPrefix(p, presetsRoute+"/"):
+		return g.handleRoutingPresets(w, r) // NR-13 RS-2d (routing_presets.go); adminGuard already checked the key
 	case p == "/v1/admin/engine/shadow":
 		return g.handleEngineShadow(w, r) // NR-14 (engine_shadow.go); adminGuard already checked the key
 	case p == "/v1/admin/fabric/boards" || strings.HasPrefix(p, "/v1/admin/fabric/boards/"):

@@ -53,6 +53,11 @@ type FabricConfig struct {
 	// FitRouting (off|on, default off; GATEWAY_FIT_ROUTING): NR-15 order each tier by predicted completion time
 	// from fit cards and the gateway's own per-model measurements (fit_routing.go).
 	FitRouting string
+	// RoutingProfiles (off|on, default off; GATEWAY_ROUTING_PROFILES): NR-13 RS-2d admin routes that check and store
+	// routing studio presets (routing_presets.go). RoutingProfilesFile (GATEWAY_ROUTING_PROFILES_FILE, optional)
+	// keeps them across restarts (mode 0600).
+	RoutingProfiles     string
+	RoutingProfilesFile string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -100,6 +105,8 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.BoardsFile = strings.TrimSpace(g("FABRIC_BOARDS_FILE", ""))
 	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
 	f.FitRouting = strings.ToLower(strings.TrimSpace(g("FIT_ROUTING", "off")))
+	f.RoutingProfiles = strings.ToLower(strings.TrimSpace(g("ROUTING_PROFILES", "off")))
+	f.RoutingProfilesFile = strings.TrimSpace(g("ROUTING_PROFILES_FILE", ""))
 	return f, firstErr
 }
 
@@ -125,6 +132,11 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_FIT_ROUTING must be off or on")
+	}
+	switch f.RoutingProfiles {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_ROUTING_PROFILES must be off or on")
 	}
 	switch f.Boards {
 	case "", "off", "local", "shared":
