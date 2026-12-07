@@ -4,6 +4,9 @@
 //	POST   /v1/connectors/{id}/connect       start a sign-in: {authorize_url, expires_at}           (API key)
 //	DELETE /v1/connectors/{id}               revoke at the service (best effort) and delete here     (API key)
 //	GET    /v1/connectors/oauth/callback     the service sends the person's browser back here       (no key: state)
+//	GET    /v1/connectors/{id}/tools         the tools this key gets from the connector (CN2)       (API key)
+//	GET    /v1/connectors/settings           this key's connector_trust and connector_approvals     (API key)
+//	PUT    /v1/connectors/settings           change them: {connector_trust, connector_approvals}    (API key)
 //
 // Inputs: API keys, connector ids (path), and the callback's code, state, iss and error query values (untrusted).
 // Outputs: JSON views without tokens, and a small static HTML page for the callback.
@@ -65,6 +68,9 @@ func (g *Gateway) connectorRoute(w http.ResponseWriter, r *http.Request, ip stri
 		}
 		return true, ok(w, Map{"object": "list", "data": data})
 	}
+	if p == "/v1/connectors/settings" {
+		return true, g.connectorSettingsRoute(w, r, k, ip)
+	}
 	rest := strings.TrimPrefix(p, "/v1/connectors/")
 	id, action, _ := strings.Cut(rest, "/")
 	c := g.conns.catalog[id]
@@ -96,6 +102,22 @@ func (g *Gateway) connectorRoute(w http.ResponseWriter, r *http.Request, ip stri
 		return true, ok(w, Map{"object": "connector", "id": c.ID, "deleted": had, "state": "not_connected"})
 	case action == "" && m == http.MethodGet:
 		return true, ok(w, g.conns.view(k.ID, c))
+	case action == "tools" && m == http.MethodGet:
+		// The Tools view shows these before a person switches a connector on (ADR-058 s2.4). The descriptions
+		// are the service's text, cleaned and capped; clients show them as text, never as markup.
+		ctx, cancel := context.WithTimeout(r.Context(), connectorCallTimeout)
+		defer cancel()
+		tools, err := g.conns.listTools(ctx, k.ID, c)
+		if e := connectorAPIErr(err); e != nil {
+			return true, e
+		}
+		data := make([]any, 0, len(tools))
+		for _, t := range tools {
+			access := map[bool]string{true: "read", false: "write"}[t.Read]
+			data = append(data, Map{"name": connectorModelName(c.ID, t.Remote), "tool": t.Remote, "connector": c.ID,
+				"connector_access": access, "description": t.Desc, "parameters": t.Schema})
+		}
+		return true, ok(w, Map{"object": "list", "connector": c.ID, "data": data})
 	}
 	return true, newErr(405, "method not allowed", "method_not_allowed")
 }
@@ -151,4 +173,46 @@ func (g *Gateway) connectorCallback(w http.ResponseWriter, r *http.Request, ip s
 	}
 	audit(200)
 	connectorPage(w, http.StatusOK, "Connected.")
+}
+
+// connectorSettingsRoute serves GET and PUT /v1/connectors/settings: the key's own defaults for runs that name
+// connectors (ADR-058 C2, C3). A run may still choose other values per request (per chat in the app).
+//
+// SECURITY: a key reads and changes only its own settings (CWE-639); both fields are required on PUT and must be
+// one of the closed values (CWE-20); the change is audited without values beyond the two choices (NIST AU-2).
+func (g *Gateway) connectorSettingsRoute(w http.ResponseWriter, r *http.Request, k *APIKey, ip string) *apiErr {
+	view := func(st connectorSettings) Map {
+		return Map{"object": "connector.settings", "connector_trust": st.Trust, "connector_approvals": st.Approvals}
+	}
+	switch r.Method {
+	case http.MethodGet:
+		return ok(w, view(g.conns.store.settingsOf(k.ID)))
+	case http.MethodPut:
+	default:
+		return newErr(405, "method not allowed", "method_not_allowed")
+	}
+	body, e := g.readBody(w, r)
+	if e != nil {
+		return e
+	}
+	for key := range body {
+		if key != "connector_trust" && key != "connector_approvals" {
+			return newErr(400, "unknown field "+safeField(key), "invalid_request")
+		}
+	}
+	trust, _ := body["connector_trust"].(string)
+	approvals, _ := body["connector_approvals"].(string)
+	if !validConnectorTrust(trust) {
+		return newErr(400, `connector_trust must be "trusted", "any" or "own"`, "invalid_request")
+	}
+	if !validConnectorApprovals(approvals) {
+		return newErr(400, `connector_approvals must be "reads_once" or "every_call"`, "invalid_request")
+	}
+	st := connectorSettings{Trust: trust, Approvals: approvals}
+	if err := g.conns.store.putSettings(k.ID, st); err != nil {
+		return newErr(500, "the settings could not be stored", "internal")
+	}
+	g.auditAdd(auditEvent{At: time.Now().Unix(), Kind: "change", Method: "PUT", Path: "/v1/connectors/settings", KeyID: k.ID, IP: ip, Status: 200})
+	log.Printf("connectors: key %s set connector_trust=%s connector_approvals=%s", k.ID, trust, approvals)
+	return ok(w, view(st))
 }

@@ -167,6 +167,8 @@ type fakeOAuth struct {
 	refreshFails       bool
 	codeChallenge      string
 	authorizationCalls int
+	// MCP side (CN2, connector_tools_test.go): mcp answers requests that carry a known access token.
+	mcp *fakeMCP
 }
 
 func newFakeOAuth(t *testing.T) *fakeOAuth {
@@ -176,7 +178,12 @@ func newFakeOAuth(t *testing.T) *fakeOAuth {
 	t.Cleanup(f.srv.Close)
 	base := f.srv.URL
 	f.issuer = base + "/as"
+	f.mcp = &fakeMCP{version: "2025-11-25", result: "issue 7: crash on start"}
 	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
+		if a := r.Header.Get("Authorization"); a == "Bearer AT-1" || a == "Bearer AT-2" {
+			f.mcp.serve(w, r)
+			return
+		}
 		w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="`+base+`/.well-known/oauth-protected-resource/mcp", scope="repo read:org"`)
 		w.WriteHeader(401)
 	})
@@ -385,12 +392,12 @@ func TestConnectorRoutes(t *testing.T) {
 	if r := cb("state=" + strings.Repeat("A", 43) + "&code=x"); r.status != 400 || strings.Contains(r.text, "AAAA") {
 		t.Fatalf("unknown state: %d %s", r.status, r.text)
 	}
-	r = cb("state=" + url.QueryEscape(state) + "&code=c1&iss=" + url.QueryEscape(f.issuer))
-	if r.status != 200 || !strings.Contains(r.text, "Connected.") || strings.Contains(r.text, "c1") ||
+	r = cb("state=" + url.QueryEscape(state) + "&code=authcode-Q7z&iss=" + url.QueryEscape(f.issuer))
+	if r.status != 200 || !strings.Contains(r.text, "Connected.") || strings.Contains(r.text, "authcode-Q7z") ||
 		!strings.Contains(r.h.Get("Content-Security-Policy"), "default-src 'none'") || r.h.Get("Cache-Control") != "no-store" {
 		t.Fatalf("callback: %d %s %v", r.status, r.text, r.h)
 	}
-	if r := cb("state=" + url.QueryEscape(state) + "&code=c1&iss=" + url.QueryEscape(f.issuer)); r.status != 400 {
+	if r := cb("state=" + url.QueryEscape(state) + "&code=authcode-Q7z&iss=" + url.QueryEscape(f.issuer)); r.status != 400 {
 		t.Fatalf("replayed callback: %d", r.status)
 	}
 	r = e.call("GET", "/v1/connectors", user, nil)
@@ -414,7 +421,7 @@ func TestConnectorRoutes(t *testing.T) {
 	for _, ev := range e.gw.audit.view(50) {
 		if strings.HasPrefix(ev.Path, "/v1/connectors/github") {
 			found++
-			if strings.Contains(fmt.Sprint(ev), "c1") {
+			if strings.Contains(fmt.Sprint(ev), "authcode-Q7z") {
 				t.Fatal("code in audit")
 			}
 		}

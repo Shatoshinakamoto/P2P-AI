@@ -303,6 +303,11 @@ func (g *Gateway) initMissions() error {
 		// that make the model write or run something, or send project data out in an address or in text typed into
 		// a page (web_browse). Those calls stay pending for a person (net_tools.go, net_browse.go; the exfiltration
 		// rule of the design; OWASP LLM01, LLM06).
+		// SECURITY (not switchable): a connector call acts with the person's own account at another service, so a
+		// person decides every one (ADR-058 s2.5; OWASP LLM06).
+		if p.Connector != "" {
+			return p.Tool, "", "a call to a connected service waits for a person", false
+		}
 		if t, known := workspaceTools[p.Tool]; known && t.Net {
 			return p.Tool, "", "a request to a website that is not on the operator's list waits for a person", false
 		}

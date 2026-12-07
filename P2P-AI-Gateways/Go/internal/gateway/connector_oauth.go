@@ -91,6 +91,10 @@ type connectorService struct {
 	// allowPrivate lets endpoints from metadata be private addresses (tests only).
 	allowPrivate bool
 
+	// mcp is the client of MCP requests (connector_mcp.go; nil = client); tools caches tool lists (CN2).
+	mcp   *http.Client
+	tools connectorToolCache
+
 	mu      sync.Mutex
 	pending map[string]*connectorPending // by state
 	meta    map[string]*connectorMeta    // by connector id
@@ -481,6 +485,7 @@ func (cs *connectorService) finish(ctx context.Context, p *connectorPending, cod
 	if t.ExpiresIn > 0 {
 		rec.ExpiresAt = now.Add(time.Duration(t.ExpiresIn) * time.Second)
 	}
+	cs.forgetTools(p.keyID, p.connID) // a new sign-in may have other scopes, so other tools
 	return cs.store.put(p.keyID, p.connID, rec)
 }
 
@@ -544,6 +549,7 @@ func (cs *connectorService) markExpired(keyID, connID string, t *connectorTokens
 func (cs *connectorService) revoke(ctx context.Context, keyID, connID string) (bool, error) {
 	t, err := cs.store.get(keyID, connID)
 	if err != nil || t == nil {
+		cs.forgetTools(keyID, connID)
 		return cs.store.remove(keyID, connID)
 	}
 	if c := cs.catalog[connID]; c != nil && t.RevocationEndpoint != "" {
@@ -560,6 +566,7 @@ func (cs *connectorService) revoke(ctx context.Context, keyID, connID string) (b
 			resp.Body.Close()
 		}
 	}
+	cs.forgetTools(keyID, connID)
 	return cs.store.remove(keyID, connID)
 }
 

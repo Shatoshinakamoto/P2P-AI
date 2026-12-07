@@ -269,6 +269,12 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			}
 		}
 		for _, t := range in.tools {
+			if t.Kind == toolKindConnector {
+				note += agentConnectorNote
+				break
+			}
+		}
+		for _, t := range in.tools {
 			if t.Name == "environments" {
 				note += agentEnvironmentsNote
 				break
@@ -522,7 +528,8 @@ func (g *Gateway) agentBudgetedCall(ctx context.Context, run *agentRun, step, n 
 	if !ok || c.args == nil {
 		return g.agentToolCall(ctx, run, step, n, c, allowed) // the policy checks there refuse it
 	}
-	mutating := t.Write || t.Exec || t.Kind == toolKindSandbox || toolNeedsApproval(t)
+	// Connector calls are never cached: the remote service's data changes outside this run (ADR-058 CN2).
+	mutating := t.Write || t.Exec || t.Kind == toolKindSandbox || t.Kind == toolKindConnector || toolNeedsApproval(t)
 	key := ""
 	if !mutating {
 		if b, err := json.Marshal(Map{"t": c.name, "a": c.args}); err == nil { // map keys marshal sorted
@@ -597,6 +604,11 @@ func (g *Gateway) agentTrust(run *agentRun, key *APIKey) Trust {
 	t, known := ParseTrust(run.Trust)
 	if !known {
 		t = TrustPrivate
+	}
+	// SECURITY: once a connector result is in the conversation, the run's connector_trust floor applies to every
+	// later model and tool call (ADR-058 C2, s2.6; NIST AC-4): raised, never lowered.
+	if floor, holds := g.agents.connectorFloor(run.ID); holds {
+		t = stricterTrust(t, floor)
 	}
 	return stricterTrust(t, g.Keys.TrustOf(key))
 }
@@ -964,6 +976,8 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		if known.Net {
 			proposed["access"] = "net"
 		}
+	} else if enabled && t.Kind == toolKindConnector {
+		proposed["access"], proposed["connector"] = "connector", t.Conn
 	}
 	g.agents.emit(run.ID, "tool.proposed", "", ev(proposed), nil)
 	refuse := func(code, msg string) (string, *apiErr) {
@@ -984,6 +998,11 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	}
 	if c.args == nil {
 		return refuse("invalid_arguments", "the arguments must be a JSON object")
+	}
+	if t.Kind == toolKindConnector {
+		// A connector tool is a remote service's tool, not a workspace tool: its own checks, approvals and trust
+		// floor (connector_tools.go, ADR-058 CN2).
+		return g.agentConnectorCall(ctx, run, step, n, c, t, ev, refuse)
 	}
 	// Repair slips with one reading ("5" for 5, "src/" for "src"), then check the call against the tool's schema
 	// so a wrong call is answered with the field at fault and the signature (agent_args.go).

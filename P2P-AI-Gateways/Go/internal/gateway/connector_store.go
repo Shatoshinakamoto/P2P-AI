@@ -63,6 +63,60 @@ type connectorStore struct {
 	file string
 	mu   sync.Mutex
 	recs map[connectorRecordKey][]byte // nonce || ciphertext
+	// settings are each key's connector defaults (CN2: connector_trust, connector_approvals). Not secret: they
+	// are choices, not credentials, so they are stored as plain values next to the sealed records.
+	settings map[string]connectorSettings
+}
+
+// Values of connector_trust (ADR-058 C2) and connector_approvals (C3).
+const (
+	connectorTrustTrusted   = "trusted" // default: trusted or private nodes only
+	connectorTrustAny       = "any"     // any node the key may use (the app warns first)
+	connectorTrustOwn       = "own"     // private nodes only
+	connectorApprovalsOnce  = "reads_once"
+	connectorApprovalsEvery = "every_call"
+)
+
+// connectorSettings is one key's connector defaults; empty fields mean the defaults.
+type connectorSettings struct {
+	Trust     string `json:"connector_trust,omitempty"`
+	Approvals string `json:"connector_approvals,omitempty"`
+}
+
+// validConnectorTrust and validConnectorApprovals are the closed value sets (CWE-20).
+func validConnectorTrust(v string) bool {
+	return v == connectorTrustTrusted || v == connectorTrustAny || v == connectorTrustOwn
+}
+func validConnectorApprovals(v string) bool {
+	return v == connectorApprovalsOnce || v == connectorApprovalsEvery
+}
+
+// settingsOf returns keyID's connector defaults with the defaults filled in.
+func (s *connectorStore) settingsOf(keyID string) connectorSettings {
+	s.mu.Lock()
+	st := s.settings[keyID]
+	s.mu.Unlock()
+	if !validConnectorTrust(st.Trust) {
+		st.Trust = connectorTrustTrusted // SECURITY: an unknown stored value falls back to the safe default
+	}
+	if !validConnectorApprovals(st.Approvals) {
+		st.Approvals = connectorApprovalsOnce
+	}
+	return st
+}
+
+// putSettings stores keyID's connector defaults (both values checked) and saves the file.
+func (s *connectorStore) putSettings(keyID string, st connectorSettings) error {
+	if !validConnectorTrust(st.Trust) || !validConnectorApprovals(st.Approvals) {
+		return errors.New("invalid connector settings")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, exists := s.settings[keyID]; !exists && len(s.settings) >= connectorMaxRecords {
+		return errors.New("the connector store is full")
+	}
+	s.settings[keyID] = st
+	return s.saveLocked()
 }
 
 // newConnectorStore builds the store and loads the file when one is set.
@@ -78,7 +132,7 @@ func newConnectorStore(key []byte, file string) (*connectorStore, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &connectorStore{aead: aead, file: file, recs: map[connectorRecordKey][]byte{}}
+	s := &connectorStore{aead: aead, file: file, recs: map[connectorRecordKey][]byte{}, settings: map[string]connectorSettings{}}
 	if err := s.load(); err != nil {
 		return nil, err
 	}
@@ -169,13 +223,14 @@ type connectorStoreFile struct {
 		Connector string `json:"connector"`
 		Sealed    string `json:"sealed"` // base64 of nonce || ciphertext
 	} `json:"records"`
+	Settings map[string]connectorSettings `json:"settings,omitempty"`
 }
 
 func (s *connectorStore) saveLocked() error {
 	if s.file == "" {
 		return nil
 	}
-	doc := connectorStoreFile{Version: connectorStoreVersion}
+	doc := connectorStoreFile{Version: connectorStoreVersion, Settings: s.settings}
 	for k, v := range s.recs {
 		doc.Records = append(doc.Records, struct {
 			KeyID     string `json:"key_id"`
@@ -223,6 +278,15 @@ func (s *connectorStore) load() error {
 			return errors.New("a record does not open with GATEWAY_CONNECTOR_KEY_FILE")
 		}
 		s.recs[k] = sealed
+	}
+	if len(doc.Settings) > connectorMaxRecords {
+		return errors.New("too many settings")
+	}
+	for keyID, st := range doc.Settings {
+		if !validConnectorTrust(st.Trust) || !validConnectorApprovals(st.Approvals) {
+			return errors.New("a connector setting is not valid")
+		}
+		s.settings[keyID] = st
 	}
 	return nil
 }
