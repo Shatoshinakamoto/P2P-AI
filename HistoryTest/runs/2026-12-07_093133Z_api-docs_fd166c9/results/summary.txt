@@ -1,0 +1,11 @@
+id: 2026-12-07_093133Z_api-docs_fd166c9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 20
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.4
+commit: fd166c92a9fa7b9031878e97a8975d2a46d77374
+machine: cloud

@@ -14,6 +14,13 @@
 ### Evidence
 - `HistoryTest/runs/2026-12-07_092629Z_gateway_781193c` (Go gateway vet + all 8 packages pass), `HistoryTest/runs/2026-12-07_092909Z_desktop_781193c` (desktop core, app and Tauri: fmt, clippy, 193 Rust tests and the app tests pass), `HistoryTest/runs/2026-12-07_093027Z_volunteer_781193c` (fail: only `test_volunteer_options.py`, 3 tests, from main PR 683's `--offer-relay`; red on main too; the other suites pass).
 
+## 2026-12-07 - API docs: node-port discovery routes
+
+### Fixed
+- `docs/api/node-port.md` now lists `GET /v1/probe` and `GET /v1/discovery/advert` on the gateway's node port (LAN
+  discovery, PR 683); `scripts/check_api_docs.py` reported 3 missing routes on main. Evidence: `scripts/check_api_docs.py`
+  0 missing (`HistoryTest/runs/2026-12-07_093133Z_api-docs_fd166c9`, pass).
+
 ## 2026-12-07 - Operator-run TURN for UDP-blocked networks (ADR-026 phase 7)
 
 ### Added

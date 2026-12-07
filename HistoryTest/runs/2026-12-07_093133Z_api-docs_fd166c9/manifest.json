@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "44ec633cfea1d352e645af8d81d244ace70e214daf3df2257c00e74a619dd832",
+   "size": 1609
+  },
+  "command.txt": {
+   "sha256": "f437a399f33b437f6f5ee2e01b10f3e01d44dd95d6a5255203f986a3986d974e",
+   "size": 220
+  },
+  "environment.md": {
+   "sha256": "9a65e27dd7c008b486384e8ce5674429404b1870d6f16a4d939d7b25f672b704",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "27c62468a99924085bf5191626917e1a16b1c46492e86e04abd1a57052527e3d",
+   "size": 2518
+  },
+  "results/summary.txt": {
+   "sha256": "5ca4529e0236fe0cd87bcf17d71ce1269b9722d123bea3bdeef04475f87b0404",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "de8c93b7b8fa795c9e97a6a7babf497af7969939da7673ad460b3ebe8c8abdd1",
+  "run_id": "2026-12-07_092555Z_turn-merged_daa64a6"
+ },
+ "run": {
+  "area": "api-docs",
+  "branch_or_pr": "claude/project-thread-1k8n99",
+  "collected_utc": "",
+  "commit": "fd166c92a9fa7b9031878e97a8975d2a46d77374",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:31:33Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093133Z_api-docs_fd166c9",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W5 network reach thread, API docs fix after PR 683",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "check_api_docs and volunteer options after documenting node-port discovery routes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
