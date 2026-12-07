@@ -1888,3 +1888,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_193303Z_volunteer_75e9657,2026-12-07T19:33:03Z,volunteer,75e9657,,cloud container,pass,15,0,0,NR-18 setup options + options catalogue (re-run after setup-bundle.list refresh)
 2026-12-07_195052Z_gateway_ed37e02,2026-12-07T19:50:52Z,gateway,ed37e02,PR 710 (claude/project-thread-s9djwn),cloud container,pass,8,0,3,Gateway Go suite after open hub joins with operator identity (NR-18 follow-up)
 2026-12-07_200413Z_gateway_1c5b78e,2026-12-07T20:04:13Z,gateway,1c5b78e,claude/project-thread-s9djwn,cloud container,pass,8,0,3,Gateway Go suite after chat channels bridge and browser bundle (PRV-23m)
+2026-12-07_202607Z_gateway_d266dc6,2026-12-07T20:26:07Z,gateway,d266dc6,claude/project-thread-s9djwn,cloud container,pass,8,0,3,Gateway opt-in runtime routing (ADR-048/049/050)
+2026-12-07_202851Z_node-go_d266dc6,2026-12-07T20:28:51Z,node-go,d266dc6,claude/project-thread-s9djwn,cloud container,pass,16,0,7,Go node opt-in runtime hints (ADR-048 A6/A7/D2/D32)

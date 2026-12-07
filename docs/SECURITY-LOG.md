@@ -1,3 +1,21 @@
+## 2026-12-07 — Opt-in runtime routing: hashed prefix index, bounded node hints (ADR-048/049/050)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-190, CWE-200, CWE-330, CWE-770)
+- **Severity:** n/a (new opt-in features, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/runtime_routing.go (new), scheduler.go, node_attach.go, server.go,
+  config.go, core.go; P2P-AI-Nodes/Go/internal/node/runtime_hints.go (new), executor.go, model_class.go, ollama.go, config.go
+- **What changed:** new routing inputs. The prefix index stores only salted chained SHA-256 hashes (per-start
+  crypto/rand salt, model-bound), never prompt text, bounded by LRU eviction one entry at a time (ADR-053). Node-reported
+  `context_tokens` and `kv_bytes_per_token` are whole numbers in fixed ranges on both sides; KV factors are bounded so
+  the product cannot overflow. Context buckets never exceed `max_context_tokens`. All bonuses and the tier spill act
+  after every trust, licence, origin and tools filter, so they only reorder eligible nodes. Malformed switches and
+  `OLLAMA_NUM_PARALLEL` values stop start-up.
+- **Why it is secure now:** least functionality and flow control (NIST AC-4, AC-6), no prompt disclosure through
+  routing state (CWE-200), bounded state (CWE-770, NIST SC-5), input validation (CWE-20, CWE-190), fail closed.
+- **Verification:** gateway and Go node suites pass with the new tests:
+  [2026-12-07_202607Z_gateway_d266dc6](../HistoryTest/runs/2026-12-07_202607Z_gateway_d266dc6/RUN.md),
+  [2026-12-07_202851Z_node-go_d266dc6](../HistoryTest/runs/2026-12-07_202851Z_node-go_d266dc6/RUN.md).
+
 ## 2026-12-07 — Chat channels bridge: signed webhooks, one-time link codes, Ask only (PRV-23m H3)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-294, CWE-307, CWE-345, CWE-347, CWE-208, CWE-522, CWE-532, CWE-639, CWE-770)

@@ -428,6 +428,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/run_tree_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/runtime_routing.go
+644 P2P-AI-Gateways/Go/internal/gateway/runtime_routing_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/schedule_rules.go
 644 P2P-AI-Gateways/Go/internal/gateway/schedule_rules_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/scheduler.go
@@ -694,6 +696,8 @@
 644 P2P-AI-Nodes/Go/internal/node/role.go
 644 P2P-AI-Nodes/Go/internal/node/role_test.go
 644 P2P-AI-Nodes/Go/internal/node/run_hold_test.go
+644 P2P-AI-Nodes/Go/internal/node/runtime_hints.go
+644 P2P-AI-Nodes/Go/internal/node/runtime_hints_test.go
 644 P2P-AI-Nodes/Go/internal/node/sandbox_client.go
 644 P2P-AI-Nodes/Go/internal/node/sandbox_client_test.go
 644 P2P-AI-Nodes/Go/internal/node/sandbox_session.go
