@@ -143,3 +143,50 @@ func TestSpawnAgent(t *testing.T) {
 		t.Fatalf("a refused helper was counted: %v", run["children"])
 	}
 }
+
+// TestSpawnChildWaiting checks that a helper's approval card is announced on the parent's
+// stream (run.child_waiting) and is decided against the helper's own run id.
+func TestSpawnChildWaiting(t *testing.T) {
+	ae := agentEnv(t, func(c *Config) { c.SpawnAgent = true })
+	f, _ := newToolNode(t, ae, toolCaps(false))
+	owner, _, pid := copiedProject(t, ae)
+	newScript(f,
+		callTools(toolCallOf("spawn_agent", Map{"task": "Write b.txt.", "tools": []any{"write_file"}})),
+		callTools(toolCallOf("write_file", Map{"path": "b.txt", "text": "beta"})), // helper step 1
+		func(b Map) []Map { return answer("helper wrote it") },                    // helper step 2
+		func(b Map) []Map { return answer("parent done") })
+	b := runBody(pid, "read_file", "write_file", "spawn_agent")
+	b["max_steps"] = 6
+	id := startRun(t, ae, owner, b)
+	var kid string
+	waitUntil(t, "a helper", func() bool {
+		d, _ := mustStatus(t, ae.call("GET", "/v1/agents/runs?parent="+id, owner, nil), 200, "children").json["data"].([]any)
+		if len(d) == 1 {
+			kid, _ = d[0].(map[string]any)["id"].(string)
+		}
+		return kid != ""
+	})
+	a := pendingOf(t, ae, owner, kid)
+	// SECURITY: the parent's run id does not hold the helper's card; deciding there is refused.
+	if r := ae.call("GET", "/v1/agents/runs/"+id+"/approvals", owner, nil); r.status != 200 || len(r.json["data"].([]any)) != 0 {
+		t.Fatalf("parent approvals: %d %s", r.status, r.text)
+	}
+	mustStatus(t, decide(ae, owner, kid, Map{"approval_id": a["id"], "decision": "approve",
+		"arguments_sha256": a["arguments_sha256"]}), 200, "decide on the helper")
+	if run := waitRun(t, ae, owner, id); run["state"] != agentCompleted || run["result"] != "parent done" {
+		t.Fatalf("parent: %v", run)
+	}
+	seen := false
+	for _, ev := range openEvents(t, ae, owner, id, "").all(t) {
+		pl, _ := ev.data["payload"].(map[string]any)
+		if ev.typ == "run.child_waiting" {
+			if pl["child_run"] != kid || pl["approval_id"] != a["id"] || pl["tool"] != "write_file" || pl["arguments"] != nil {
+				t.Fatalf("child_waiting payload: %v", pl)
+			}
+			seen = true
+		}
+	}
+	if !seen {
+		t.Fatal("no run.child_waiting on the parent")
+	}
+}

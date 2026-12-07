@@ -101,7 +101,7 @@ var agentEventTypes = map[string]bool{
 	// agent_repair.go, agent_environment.go). TestAgentEventTypesCoverEveryEmit keeps this list complete: a type
 	// that is emitted but not listed here would be dropped without a trace.
 	// Approval window and run trees (approval_window.go, run_tree.go; ADR-060).
-	"tool.window_approved": true, "tool.window_held": true, "run.child_started": true, "run.child_finished": true,
+	"tool.window_approved": true, "tool.window_held": true, "run.child_started": true, "run.child_finished": true, "run.child_waiting": true,
 	"run.small_model": true, "run.environment": true, "run.os_baseline": true, "run.experience_hint": true, "tools.shortlisted": true, "tool.cleaned": true, "tool.repair": true,
 	// Autopilot auto-test (GATEWAY_AUTOPILOT_AUTO_TEST): the executor ran the tests after a step that changed a file.
 	"tool.auto_test": true,
