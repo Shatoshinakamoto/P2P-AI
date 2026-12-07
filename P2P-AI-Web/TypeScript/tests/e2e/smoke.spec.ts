@@ -241,7 +241,8 @@ test.describe("browser UI", () => {
     // Projects: the card shows the API header, and "Open chat" opens the chat with the project selected (R-030).
     await nav.getByRole("link", { name: "Projects" }).click();
     await page.getByRole("button", { name: "New project" }).click();
-    await page.getByLabel("Name").fill("Pirates");
+    // exact: the licence panel on this page also has a "Licence profile name" field.
+    await page.getByLabel("Name", { exact: true }).fill("Pirates");
     await page.getByLabel("Instructions").fill("Answer like a pirate.");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByTestId("project-header")).toContainText("X-P2P-Project: ");

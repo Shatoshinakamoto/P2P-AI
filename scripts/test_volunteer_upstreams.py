@@ -176,6 +176,38 @@ def test_auto(self) -> None:
 
 
 @_test
+def test_auto_orch(self) -> None:
+    """ADR-039 M5: --also-join auto-orch picks a verified Dev-Orchestrator with a place for this node."""
+    d = ("--directories", "https://dir.example.org")
+    # SECURITY: a discovered hub is helped only with the owner's explicit "auto" (NIST AC-6).
+    self.refused(self.node("--also-join", "auto-orch", *d), 1, "needs --help-dev-orchestrators auto")
+    self.refused(self.node("--also-join", "auto-orch", *d, "--help-dev-orchestrators", "ask"), 1,
+                 "needs --help-dev-orchestrators auto")
+    self.stub["PICK_OUT"] = PICK + "role=dev-orchestrator\n"
+    self.ok(self.node("--force", "--also-join", "auto-orch", *d, "--help-dev-orchestrators", "auto"))
+    up = self.upstreams()[0]
+    self.assertEqual((up["kind"], up["gateway_url"], up["gateway_id"]),
+                     ("dev-orchestrator", "https://picked.example.org:8090", "picked-gw"))
+    # SECURITY: no token goes to a discovered hub (CWE-522).
+    self.assertNotIn("enroll_token_file", up)
+    self.assertEqual((self.dir / "secrets" / "upstream_token_1").read_text(), "")
+    cfg = json.loads(self.pick_in.read_text())
+    self.assertEqual((cfg["help_dev_orchestrators"], cfg["role"]), ("auto", "both"))
+    self.assertEqual(cfg["discovery_directories"], ["https://dir.example.org"])
+    log = [ln for ln in self.log.read_text().splitlines() if "--join-pick-orch" in ln]
+    self.assertEqual(len(log), 1)
+    # A Dev-Orchestrator pick that does not name its role is refused, and so is a plain pick that names one (CWE-20).
+    self.stub["PICK_OUT"] = PICK
+    self.refused(self.node("--force", "--also-join", "auto-orch", *d, "--help-dev-orchestrators", "auto"), 6,
+                 "did not name its role")
+    self.stub["PICK_OUT"] = PICK + "role=dev-orchestrator\n"
+    self.refused(self.node("--force", "--also-join", "auto", *d), 6, "unexpected role")
+    self.stub["PICK_OUT"] = PICK + "role=gateway\n"
+    self.refused(self.node("--force", "--also-join", "auto-orch", *d, "--help-dev-orchestrators", "auto"), 6,
+                 "unexpected role")
+
+
+@_test
 def test_refusals(self) -> None:
     j = str(self.join)
     self.refused(self.run_setup("--role", "both", "--ollama", "bundled", "--also-join", j), 1, "--role node")

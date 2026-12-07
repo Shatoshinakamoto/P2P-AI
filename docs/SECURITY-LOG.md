@@ -21,6 +21,85 @@
 - **Verification:** `HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f` and `HistoryTest/runs/2026-12-07_072303Z_reach-native_7a589f7` (after merging main; cloud: 22 Go packages ok incl. new relay end-to-end tests, 5/5 desktop builtin tests, 0
   failures). PC two-NAT run (`scripts/punch_nat_e2e.py`) pending the next full PC pass.
 
+## 2026-12-07 — Dev-Orchestrator listing needs a signed-in operator (ADR-039 M5)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-770, CWE-359, CWE-522, CWE-20, CWE-345
+- **Severity:** no CVSS (no vulnerability; new listing rules)
+- **Affected:** `decentralized/directory/src/{store.ts,server.ts,main.ts}`, `P2P-AI-Nodes/Go/internal/node/{discovery.go,config.go,upstreams.go}`, `P2P-AI-Nodes/Go/cmd/p2pnode/main.go`, `deploy/volunteer/setup.sh`; P2P-AI-Private `master/registry/src/*`
+- **What changed:** directories and the master list a Dev-Orchestrator only when a signed-in person published it, and
+  name those advert ids in `operator_verified`; a node can look for such a hub only when its owner chose `auto`.
+- **Why it is secure now:** anonymous hubs cannot be listed, so the one-per-person cap (NR-17) always applies
+  (NIST SC-5, IA-2, CWE-770); the verified list carries advert ids only, never the pairwise operator id (CWE-359); the
+  node checks each id's shape and caps the list (CWE-20), still verifies each signed advert and probe (CWE-345), sends
+  no token to a picked hub and joins as a public-trust slot node (CWE-522, NIST AC-6); setup accepts the pick's role
+  line only for `auto-orch` and only the one value. Accepted risk: `operator_verified` is the directory's own
+  statement and is not signed (`TODO(security):` master-signed list); `allow` is labelled INSECURE, DEV ONLY.
+- **Verification:** `HistoryTest/runs/2026-12-07_071403Z_directory_ddb6f13` (34/34), `HistoryTest/runs/2026-12-07_071415Z_node-go_ddb6f13` (pass), `HistoryTest/runs/2026-12-07_071503Z_volunteer_ddb6f13` (117/117); after 669 merged in `HistoryTest/runs/2026-12-07_073551Z_directory_88ff6f9`, `HistoryTest/runs/2026-12-07_073556Z_node-go_88ff6f9`, `HistoryTest/runs/2026-12-07_073651Z_volunteer_88ff6f9` (all pass); registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_071535Z_registry_192f9d3` (65/65) and, after its main was merged in, `HistoryTest/runs/2026-12-07_071627Z_registry_2f57b0e` (79/79).
+
+## 2026-12-07 — Phase routing hints are allow-listed and rank-only (P11-5, P11-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (input validation), CWE-400 (resource exhaustion)
+- **Severity:** none (new opt-in feature, off by default)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/phase_hints.go`, `P2P-AI-Gateways/Go/internal/gateway/phase_routing.go`
+- **What changed:** node `power_mode` and `draftless_spec` accept only fixed allow-listed values (at most 4, no
+  repeats) or the node refuses to start. The gateway reads the capability hints with the same allow-list, drops
+  anything else, and uses them only to reorder nodes inside one ranking tier. The per-run "last tool" memory is
+  bounded and cleared with the run's route.
+- **Why it is secure now:** a node cannot claim its way across trust or speed tiers (OWASP API4/API8, NIST SI-10);
+  the hint grants no credits or capacity, and the app never writes GPU power settings.
+- **Verification:** `go test ./internal/node/` and `go test ./internal/gateway/` (phase tests); HistoryTest run below.
+## 2026-12-07 — Shadow trace file handle closed on shutdown; LF-pinned token vectors
+
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-772 (missing release of resource), CWE-404
+- **Severity:** low, no CVSS (opt-in feature, `GATEWAY_ENGINE_ROUTING=shadow` with `GATEWAY_ENGINE_SHADOW_FILE`); KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/engine_shadow.go`, `server.go`; `.gitattributes`;
+  `internal/accounts/operate_test.go`
+- **What changed:** `Gateway.Close` closes the NR-14 trace file. The shared operator token vector is checked out LF
+  on every OS so the byte-for-byte cross-verifier check holds on Windows. The routing-presets test skips the POSIX mode
+  check on Windows only (PR 665 did the shadow and boards tests); Linux and macOS still require `0600`.
+- **Why it is secure now:** the OS handle is released deterministically (CWE-772); the vector stays pinned across the
+  Go and TypeScript verifiers (NIST SI-7). Owner-only modes are unchanged in product code (CWE-732).
+- **Verification:** `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323` (PC before, 4 fail) and
+  `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud after: vet linux+windows, Windows test build,
+  accounts + gateway suites pass). PC re-run comes with the later full PC pass.
+
+## 2026-12-07 — Licence routing: "unknown" never accepted, OR-expression accepted entries match
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-863, CWE-20
+- **Severity:** no CVSS (internal finding by the P2P-AI-Private studio licence-parity run); KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/licence/licence.go` (`Evaluate`, `matchAccepted`, new `ValidAcceptedEntry`), `internal/gateway/licence_request.go`, `internal/flow/schema.go`
+- **What changed:** (1) a model declaring `unknown`/`NOASSERTION` (alone or inside an expression) now always takes the unknown path (`licence_unknown`, routed only with the per-request `allow-this-request`), even when an accepted list names `unknown`; before, such a list routed every unidentified model. (2) The request and flow validators refuse `unknown`/`NOASSERTION` as an accepted or required entry, as their comments already said. (3) An accepted entry that is an expression (the CLI's `--licence-any "A OR B"`) now accepts each id it names; before it matched nothing (failed closed, a usability bug, not a widening).
+- **Why it is secure now:** "not identified" can only be routed by the explicit per-request allow (NIST AC-3, CWE-863); untrusted list entries are validated against the registry at the trust boundary (CWE-20, ASVS V5.1.3). Expression entries add only ids they name, and a malformed entry adds nothing.
+- **Verification:** `HistoryTest/runs/2026-12-07_073139Z_gateway_285df0e` (go vet + go test ./..., pass, incl. `or_accepted_test.go` and new flow/request validator cases) and `HistoryTest/runs/2026-12-07_073412Z_scripts_285df0e` (licence mirror sync check + CLI Go tests, pass).
+
+## 2026-12-07 — Web app passkeys as a phishing-resistant second factor
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-308, CWE-346, CWE-294, CWE-327, CWE-400, CWE-1021; closes the `TODO(security)` "TOTP is phishable" in features/mfa.md
+- **Severity:** no CVSS (new control); KEV no
+- **Affected:** `P2P-AI-Web/TypeScript/src/lib/webauthn.ts`, `passkeys.ts`, `passkey-client.ts`, `mfa.ts`, `config.ts`, `db.ts`, `src/app/api/auth/mfa/passkey*`, `src/app/api/auth/{login,mfa/verify}`, Security and sign-in pages; compose files pass `WEB_WEBAUTHN_ORIGIN`
+- **What changed:** web accounts can register passkeys (WebAuthn) and use them as the second sign-in step beside or instead of TOTP; on only when the operator sets `WEB_WEBAUTHN_ORIGIN`.
+- **Why it is secure now:** the browser signs the page origin and the server accepts only the configured origin and RP ID hash, so a real-time phishing proxy cannot relay the second step (NIST SP 800-63B verifier-impersonation resistance, IA-2(1), IA-2(8)); single-use 32-byte challenges bound to their sign-in, sign-count clone check, user verification required, ES256/Ed25519/RS256-3072 only via node:crypto, bounded CBOR, closed request shapes; adding needs session + password, removing needs password + a code (ASVS V2.5, V2.7, V2.8).
+- **Verification:** `HistoryTest/runs/2026-12-07_071844Z_web_482f1e0` (tsc, eslint, vitest 182/182 incl. 12 passkey tests) and `HistoryTest/runs/2026-12-07_071931Z_web_482f1e0` (Playwright 21/21 incl. passkey sign-in with a CTAP2 virtual authenticator). Not yet tried with Windows Hello or a phone on a real device.
+
+## 2026-12-07 — winbox-codex: bounded memory for captured command output
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770; closes the `TODO(security)` in `P2P-AI-Nodes/winbox-codex/src/run_windows.rs`
+- **Severity:** no CVSS (local resource exhaustion of the helper, bounded before by the callers' job objects); KEV no
+- **Affected:** `P2P-AI-Nodes/winbox-codex/src/memguard.rs` (new), `run_windows.rs`, `contract.rs`, `Cargo.toml` (windows-sys `Win32_System_ProcessStatus`); `P2P-AI-Nodes/Go/internal/sandbox/codex.go`, `codex_windows.go`
+- **What changed:** a cancellation predicate the Codex library polls every 50 ms ends the command when the helper's private bytes grew past 4 x `max_output_bytes` + 128 MiB; the result says `output_limited: true`, exit code 125.
+- **Why it is secure now:** a job that floods stdout/stderr can no longer make the helper hold gigabytes until its wall time ends (NIST SC-6); the outcome is reported, not hidden (CWE-754). An unreadable counter does not cancel (availability), and the callers' job objects stay as the outer bound.
+- **Verification:** `HistoryTest/runs/2026-12-07_071523Z_winbox-codex_482f1e0` (cargo test 19/19, clippy -D warnings) and `HistoryTest/runs/2026-12-07_071538Z_node-go_482f1e0`; the Windows API call was compile-checked for x86_64-pc-windows-msvc. **Pending:** a run on the owner's Windows PC (full helper build and a flooding job).
+
+## 2026-12-07 — Stale TODO(security) markers closed, AUD-P2P-11 formatting
+- **Type:** hardening (documentation of existing controls)
+- **CVE / CWE / advisory:** none; AUD-P2P-11 (docs/security/audit-2026-12-05.md)
+- **Severity:** informational; KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/routing_presets.go`, `licence_combine_test.go`, `plan_sign.go`, `plan_sign_test.go`; `P2P-AI-Clients/Go/cmd/p2pai/main.go`
+- **What changed:** comments now name the controls that already enforce what the TODOs asked for: the routing profiles' propose/apply split (admin scopes, `admin_scopes.go`, tested in `admin_scopes_test.go`, NIST AC-6) and the CLI licence mirror sync (`scripts/licence_mirror_sync_check.py`, CWE-20); `gofmt` on three files.
+- **Why it is secure now:** no behaviour change; reviewers are no longer pointed at open risks that are closed.
+- **Verification:** `HistoryTest/runs/2026-12-07_071538Z_gateway_482f1e0` (gofmt -l empty, go vet, go test ./... pass), `HistoryTest/runs/2026-12-07_072005Z_scripts_482f1e0`.
 ## 2026-12-07 — Dev-Orchestrator setup and tokenless slot invitations (ADR-039 M4)
 
 - **Type:** hardening (new setup role and join-file form built to the controls below); accepted risk (approval off)
@@ -31,6 +110,16 @@
 - **Why it is secure now:** setup refuses everything that would open the hub to other people, as the gateway does at start (NIST AC-6, AC-3); caps can only be lowered and malformed `--slots` stop setup (CWE-1188, CWE-20, CWE-88). A slot invitation never reads the token file and is refused on a plain gateway, and a Dev-Orchestrator file can never become a node's main gateway, so a tokenless file cannot downgrade an ordinary join (CWE-522). The board and status answers are parsed into fixed types with allow-listed states and kinds, bounded lists and cleaned strings, and shown as React text only (CWE-20, CWE-79, CWE-117, CWE-400); the admin key stays in Rust.
 - **Accepted risk:** node approval is off on a Dev-Orchestrator, because a slot node waiting for approval would hold a place without working; measurement, caps, leases, per-address limits, public trust for slot nodes and the key block list are the gate. A slot invitation is not a secret: anyone holding it can try for a slot under those rules.
 - **Verification:** `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (all pass, cloud). PC local-ci run pending on the PR.
+
+## 2026-12-06 — Native sandbox: Linux backend allow-list and checked program install
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-367, CWE-426, CWE-494
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/{flow/{schema,policy,presets}.go,gateway/{config,flow_api,node_workspace,admin_ui}.go}`; `P2P-AI-Desktop/{core/src/builtin.rs,app/src-tauri/src/main.rs}`; `scripts/{native_bin.py,release_app.py}`
+- **What changed:** (1) Operators, owners and flow files can keep a project's Linux copy off native (host-os) runners: `GATEWAY_FLOW_LINUX_BACKENDS`, `linux_backends` and `linux.backends` are allow-lists that only narrow, and the copy never falls back to a backend outside the list. (2) Installers can ship the three native programs; the app copies them into `native-bin/` only after every file matches the shipped `SHA256SUMS`, writes each copy to a temporary file, hashes it again and renames it into place, owner-only (0700) on Unix; a program the person put there is never overwritten.
+- **Why it is secure now:** least privilege on where project files go (NIST AC-6, AC-4); integrity of shipped code (NIST SI-7, SSDF PS.2, CWE-494); the list names only the three fixed programs, so nothing else can be written (CWE-22, CWE-426); the hash of the copy, not only the source, is checked before use (CWE-367); fail closed on any mismatch.
+- **Verification:** `HistoryTest/runs/2026-12-06_201531Z_gateway_ab1f199` (Go gateway full suite), `HistoryTest/runs/2026-12-06_201737Z_desktop_ab1f199` (builtin tests incl. tampered program refused), `HistoryTest/runs/2026-12-06_201742Z_release_ab1f199` (native_bin verify refusals, staging), `HistoryTest/runs/2026-12-06_201746Z_desktop_ab1f199` (shell check, clippy, fmt).
 
 ## 2026-12-07 — Multi-factor sign-in required for the `operate` scope
 

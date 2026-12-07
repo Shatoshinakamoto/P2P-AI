@@ -31,14 +31,21 @@ rate-limited per IP.
 |---|---|---|---|
 | `POST` | `/api/auth/register` | public | Create an account `{email, name, password}` (10 to 256 characters, NIST SP 800-63B) |
 | `POST` | `/api/auth/login` | public | Sign in `{email, password}`; sets the session cookie, or returns an MFA challenge for a two-step account |
-| `POST` | `/api/auth/mfa/verify` | public, needs a live challenge | Step 2 of sign-in `{challenge, code}` (authenticator or recovery code); sets a new session |
+| `POST` | `/api/auth/mfa/verify` | public, needs a live challenge | Step 2 of sign-in `{challenge, code}` (authenticator or recovery code) or `{challenge, passkey}` (the browser's passkey answer); sets a new session |
 | `POST` | `/api/auth/logout` | public | Clear the caller's own cookie |
+| `GET` | `/api/auth/account` | public | Whether "Sign in with a P2P-AI account" is offered here, and the account service's host for the button `{enabled, host}` ([web-account-sign-in.md](../features/web-account-sign-in.md)) |
+| `GET` | `/api/auth/account/start` | public, 20 per client | Redirect (302) to the configured account service; sets a 10-minute, HttpOnly, path-scoped state cookie |
+| `GET` | `/api/auth/account/callback` | public, 20 per client, needs the state cookie | Finish the account sign-in with the returned code, start a normal session and go to `/app`; every failure goes to `/login?account_error=<fixed code>` |
 | `GET` | `/api/auth/me` | user | The signed-in user, CSRF token, limits and MFA state |
-| `GET` | `/api/auth/mfa` | user | MFA status: on, pending setup, recovery codes left |
+| `GET` | `/api/auth/mfa` | user | MFA status: on (any factor), authenticator app on or pending, recovery codes left, passkeys (names and dates only) |
 | `POST` | `/api/auth/mfa/setup` | user (session only) | Start enrollment `{password}`: a new TOTP secret and `otpauth://` URI, shown once |
 | `POST` | `/api/auth/mfa/enable` | user (session only) | Confirm `{code}`, turn MFA on, return 10 recovery codes once, sign out other sessions |
 | `POST` | `/api/auth/mfa/disable` | user (session only) | Turn MFA off `{password, code}` |
 | `POST` | `/api/auth/mfa/recovery-codes` | user (session only) | Replace the recovery codes `{password, code}` |
+| `POST` | `/api/auth/mfa/passkeys/options` | user (session only) | Start adding a passkey `{password}`: options for `navigator.credentials.create`; 503 without `WEB_WEBAUTHN_ORIGIN` ([mfa.md](../features/mfa.md#passkeys-webauthn-2026-12-07)) |
+| `POST` | `/api/auth/mfa/passkeys` | user (session only) | Finish adding it `{credential, name?}`; the account's first factor also returns 10 recovery codes once and signs out other sessions |
+| `DELETE` | `/api/auth/mfa/passkeys/{id}` | user (session only) | Remove one of the caller's passkeys `{password, code}` (authenticator or recovery code) |
+| `POST` | `/api/auth/mfa/passkey-options` | public, needs a live challenge | Sign-in step 2 with a passkey `{challenge}`: options for `navigator.credentials.get`; then `POST /api/auth/mfa/verify {challenge, passkey}` |
 | `GET` | `/api/api-keys` | user | The user's web API keys (never the secrets) |
 | `POST` | `/api/api-keys` | user | Create a web API key `{name}`; the secret is shown once |
 | `DELETE` | `/api/api-keys/{id}` | user | Revoke one of the user's own keys |

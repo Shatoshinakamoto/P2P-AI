@@ -5,7 +5,8 @@ import { verifyPassword, hashPassword, needsRehash } from "@/lib/crypto";
 import { json, open, readBody, clientIp, assertSameOrigin } from "@/lib/http";
 import { assertNotThrottled, clearKey, recordFailure } from "@/lib/ratelimit";
 import { ApiError } from "@/lib/errors";
-import { createChallenge, mfaEnabled } from "@/lib/mfa";
+import { createChallenge, mfaEnabled, totpEnabled } from "@/lib/mfa";
+import { passkeyLoginAvailable } from "@/lib/passkeys";
 
 const schema = z.object({ email: z.string().trim().toLowerCase().email().max(255), password: z.string().min(1).max(256) });
 // SECURITY: unknown users are verified against a real hash so failure timing does not reveal account existence (CWE-208).
@@ -35,7 +36,10 @@ export const POST = open(async (req) => {
     // SECURITY: the password alone does not create a session for an MFA account (NIST SP 800-63B AAL2).
     // The client must answer the challenge at /api/auth/mfa/verify within 5 minutes.
     audit(u.id, "login_mfa_challenge", `ip=${clientIp(req)}`);
-    return json({ mfaRequired: true, challenge: createChallenge(u.id) });
+    // methods: which second steps this account can use, so the page offers the passkey button only when it works
+    // (recovery codes are always accepted). Reveals nothing before the password was right (CWE-204).
+    const methods = [...(totpEnabled(u.id) ? ["totp"] : []), ...(passkeyLoginAvailable(u.id) ? ["passkey"] : []), "recovery"];
+    return json({ mfaRequired: true, challenge: createChallenge(u.id), methods });
   }
   const { token, csrf } = createSession(u.id);
   audit(u.id, "login");

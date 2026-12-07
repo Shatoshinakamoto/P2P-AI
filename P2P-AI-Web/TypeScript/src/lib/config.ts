@@ -60,6 +60,31 @@ export function contactLink(v: string | undefined): string {
   }
 }
 
+/**
+ * Validate the relying party for the web app's own passkeys (WEB_WEBAUTHN_ORIGIN, webauthn.ts / passkeys.ts).
+ * @param v raw environment value: the exact origin users open, for example `https://ai.example.org`
+ * @returns `{origin, rpId}` (rpId = the host name without port), or null when unset (passkeys are then not offered)
+ * @throws Error when set but not an https origin (http only for localhost) without path, query or user info
+ * Security: the RP ID and origin are fixed by the operator, never taken from the request's Host header, so a forged
+ * Host cannot change what a passkey is bound to (CWE-346, WebAuthn §7.1 step 9). Plain http is refused off loopback
+ * because browsers only allow WebAuthn in a secure context (CWE-319).
+ */
+export function webauthnRelyingParty(v: string | undefined): { origin: string; rpId: string } | null {
+  const raw = (v ?? "").trim();
+  if (!raw) return null;
+  let u: URL;
+  try { u = new URL(raw); } catch { throw new Error("WEB_WEBAUTHN_ORIGIN must be an origin such as https://ai.example.org"); }
+  // Browsers refuse IP addresses as an RP ID, so the only plain-http exception is the name "localhost".
+  const loopback = u.hostname === "localhost";
+  const okScheme = u.protocol === "https:" || (u.protocol === "http:" && loopback);
+  if (!okScheme || u.username || u.password || u.search || u.hash || (u.pathname !== "/" && u.pathname !== "") || raw.replace(/\/$/, "") !== u.origin) {
+    throw new Error("WEB_WEBAUTHN_ORIGIN must be an https origin without path, query or user info (http only for localhost)");
+  }
+  // SECURITY: an IP address is not a valid RP ID (WebAuthn §5.1.4.1); refuse it here rather than at the first ceremony.
+  if (/^[\d.]+$/.test(u.hostname) || u.hostname.startsWith("[")) throw new Error("WEB_WEBAUTHN_ORIGIN must use a host name, not an IP address");
+  return { origin: u.origin, rpId: u.hostname };
+}
+
 export const config = {
   dbPath: process.env.DB_PATH || "./data/p2p.sqlite",
   ollamaUrl: (process.env.OLLAMA_URL || "").replace(/\/+$/, ""),
@@ -105,6 +130,9 @@ export const config = {
   mfaRequireAdmin: process.env.MFA_REQUIRE_ADMIN === "true",
   // TOTP HMAC: SHA1 (default; what authenticator apps support everywhere) or SHA256. See totp.ts.
   mfaAlgorithm: (process.env.MFA_TOTP_ALGORITHM?.toUpperCase() === "SHA256" ? "SHA256" : "SHA1") as "SHA1" | "SHA256",
+  // Passkeys as a second factor (passkeys.ts): the exact origin users open, e.g. https://ai.example.org. Unset = the
+  // web app offers authenticator codes only. SECURITY: phishing-resistant second factor (NIST SP 800-63B AAL2/AAL3).
+  webauthn: webauthnRelyingParty(process.env.WEB_WEBAUTHN_ORIGIN),
   simulatePeers: (process.env.SIMULATED_PEERS ?? "true") !== "false",
   // Public contact for compute suppliers (enrollment tokens, questions), shown on /support. https: or mailto: only.
   supportContact: contactLink(process.env.SUPPORT_CONTACT),

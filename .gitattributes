@@ -24,3 +24,9 @@ P2P-AI-Nodes/Go/internal/node/toolkits/** -text
 P2P-AI-Private/ export-ignore
 P2P-AI-Private/** export-ignore
 P2P-AI-Private-main.zip export-ignore
+
+# Shared test vectors are compared byte for byte (Go accounts TestOperatorVector writes and checks
+# decentralized/directory/tests/fixtures/operator-vector.json, which the TypeScript directory tests read). With
+# core.autocrlf=true a Windows checkout rewrote it to CRLF and the Go check failed on the PC (2026-12-07). Keep LF.
+# SECURITY: the vector pins signed-token bytes across two verifiers (NIST SI-7); only the checkout stops changing them.
+decentralized/directory/tests/fixtures/** text eol=lf

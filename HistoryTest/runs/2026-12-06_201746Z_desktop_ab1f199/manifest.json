@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b3cb02698b577d580c718af57030f02899c79ad14c0ec11f5962dd54c4c2fc7d",
+   "size": 1550
+  },
+  "command.txt": {
+   "sha256": "08c7cd841e41bd744596c56fb14c6065782e677e9ec8ba48eee7cde86a42db48",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "0e83796b81f99897a3edd3e9d93a276b12afacdfbd386ccbed24613b3b115fb8",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "64dd1ef95e4156b1c63cf1b57511af323ee29c54dabdabdba06c2161c1ba45b1",
+   "size": 383
+  },
+  "results/summary.txt": {
+   "sha256": "1d00acc3957a988145b32b5ae9f316ca8b910cac0bb26ec2b6d4e2bb400f6d0e",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa0da2a3cb3daaacf02ffa5119bcaee9c5778de1219ee643bd37174136be5c93",
+  "run_id": "2026-12-06_201742Z_release_ab1f199"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "",
+  "commit": "ab1f1996ffb632c9c2e859731d892e4c8579f9f4",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:17:46Z",
+  "dirty": false,
+  "duration_s": 5.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201746Z_desktop_ab1f199",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native sandbox follow-ups",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Tauri shell cargo check + clippy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

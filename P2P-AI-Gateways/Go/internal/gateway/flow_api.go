@@ -65,8 +65,11 @@ type FlowSettings struct {
 	// WindowsBackends the owner allows for Windows copies (subset of GATEWAY_FLOW_WINDOWS_BACKENDS,
 	// in the gateway's order); empty means all of the gateway's.
 	WindowsBackends []string `json:"windows_backends,omitempty"`
-	UpdatedAt       int64    `json:"updated_at,omitempty"`
-	UpdatedBy       string   `json:"updated_by,omitempty"`
+	// LinuxBackends the owner allows for Linux copies (subset of GATEWAY_FLOW_LINUX_BACKENDS, in
+	// the gateway's order); empty means all of the gateway's.
+	LinuxBackends []string `json:"linux_backends,omitempty"`
+	UpdatedAt     int64    `json:"updated_at,omitempty"`
+	UpdatedBy     string   `json:"updated_by,omitempty"`
 }
 
 func (s *FlowSettings) clone() *FlowSettings {
@@ -74,6 +77,7 @@ func (s *FlowSettings) clone() *FlowSettings {
 	c.CopyKinds = append([]string(nil), s.CopyKinds...)
 	c.SyncMethods = append([]string(nil), s.SyncMethods...)
 	c.WindowsBackends = append([]string(nil), s.WindowsBackends...)
+	c.LinuxBackends = append([]string(nil), s.LinuxBackends...)
 	return &c
 }
 
@@ -117,6 +121,12 @@ func validateFlowConfig(c *Config) error {
 			return errors.New("GATEWAY_FLOW_WINDOWS_BACKENDS: use vm, appcontainer, codex-elevated, windows-mxc (codex-restricted is not allowed)")
 		}
 	}
+	for _, b := range c.FlowLinuxBackends {
+		if !containsStr(flow.FlowLinuxBackends, b) {
+			// SECURITY: allow-list (CWE-20); an unknown name never reaches placement.
+			return errors.New("GATEWAY_FLOW_LINUX_BACKENDS: use container, linux-native")
+		}
+	}
 	for kind, names := range c.FlowImages {
 		if !containsStr(flow.CopyKinds, kind) {
 			return errors.New("GATEWAY_FLOW_IMAGES: unknown copy kind (use kind=name)")
@@ -150,6 +160,9 @@ func (c *Config) flowDefaults() {
 	}
 	if len(c.FlowWindowsBackends) == 0 {
 		c.FlowWindowsBackends = []string{flow.BackendVM, flow.BackendAppContainer, flow.BackendCodexElevated, flow.BackendWindowsMXC}
+	}
+	if len(c.FlowLinuxBackends) == 0 {
+		c.FlowLinuxBackends = []string{flow.BackendContainer, flow.BackendLinuxNative}
 	}
 }
 
@@ -211,6 +224,15 @@ func (g *Gateway) flowPolicy(p *Project) flow.Policy {
 		// Nothing left: an impossible entry so every Windows copy is refused rather than widened.
 		win = []string{"none"}
 	}
+	lin := append([]string(nil), g.Cfg.FlowLinuxBackends...)
+	if len(s.LinuxBackends) > 0 {
+		lin = intersect(lin, s.LinuxBackends)
+	}
+	lin = intersect(lin, flow.FlowLinuxBackends) // SECURITY: defence in depth against a tampered record
+	if len(lin) == 0 {
+		// Nothing left: an impossible entry so every Linux copy is refused rather than widened.
+		lin = []string{"none"}
+	}
 	images := map[string][]string{}
 	for k, v := range g.Cfg.FlowImages {
 		images[k] = append([]string(nil), v...)
@@ -229,6 +251,7 @@ func (g *Gateway) flowPolicy(p *Project) flow.Policy {
 		PersistUniversal: s.PersistUniversal,
 		Images:           images,
 		WindowsBackends:  win,
+		LinuxBackends:    lin,
 	}
 }
 
@@ -253,6 +276,30 @@ func (g *Gateway) windowsBackendsFor(pr *Project) ([]string, error) {
 		if !containsStr(pol.WindowsBackends, b) {
 			return nil, &flow.Error{Code: "policy_narrow_only", Path: "windows.backends",
 				Message: "the Windows backends allowed for this project are " + strings.Join(pol.WindowsBackends, ", ")}
+		}
+	}
+	return append([]string(nil), want...), nil
+}
+
+// linuxBackendsFor is the list of Linux sandbox backends a project's Linux copy may use, in
+// preference order: the policy's list, or the flow file's linux.backends when it sets one, which
+// must stay inside the policy. Same rules as windowsBackendsFor.
+//
+// SECURITY: main version only; errors are returned so the caller fails closed (CWE-15, NIST AC-6).
+func (g *Gateway) linuxBackendsFor(pr *Project) ([]string, error) {
+	pol := g.flowPolicy(pr)
+	pf, err := g.loadProjectFlow(pr, "")
+	if err != nil {
+		return nil, err
+	}
+	if pf.parsed == nil || pf.parsed.Flow.Linux == nil || len(pf.parsed.Flow.Linux.Backends) == 0 {
+		return pol.LinuxBackends, nil
+	}
+	want := pf.parsed.Flow.Linux.Backends
+	for _, b := range want {
+		if !containsStr(pol.LinuxBackends, b) {
+			return nil, &flow.Error{Code: "policy_narrow_only", Path: "linux.backends",
+				Message: "the Linux backends allowed for this project are " + strings.Join(pol.LinuxBackends, ", ")}
 		}
 	}
 	return append([]string(nil), want...), nil
@@ -555,11 +602,11 @@ func (g *Gateway) flowSettingsResponse(pr *Project) Map {
 		"gateway": Map{"copy_kinds": g.Cfg.FlowCopyKinds, "sync_methods": g.Cfg.FlowSyncMethods,
 			"default_preset": g.Cfg.FlowDefaultPreset, "allow_registries": g.Cfg.FlowAllowRegistries,
 			"max_steps": g.Cfg.FlowMaxSteps, "wall_minutes": g.Cfg.FlowWallMinutes, "images": g.Cfg.FlowImages,
-			"windows_backends": g.Cfg.FlowWindowsBackends, "exec": g.Cfg.Exec != "" && g.Cfg.Exec != "off"},
+			"windows_backends": g.Cfg.FlowWindowsBackends, "linux_backends": g.Cfg.FlowLinuxBackends, "exec": g.Cfg.Exec != "" && g.Cfg.Exec != "off"},
 		"effective": Map{"copy_kinds": pol.CopyKinds, "sync_methods": pol.SyncMethods, "public": pol.PublicProject,
 			"allow_registries": pol.AllowRegistries, "auto_writes": pol.AllowAutoWrites, "auto_exec": pol.AllowAutoExec,
 			"default_preset": pol.DefaultPreset, "persist_universal": pol.PersistUniversal,
-			"windows_backends": pol.WindowsBackends},
+			"windows_backends": pol.WindowsBackends, "linux_backends": pol.LinuxBackends},
 		"presets": flow.PresetNames()}
 }
 
@@ -573,7 +620,7 @@ func (g *Gateway) putFlowSettings(w http.ResponseWriter, r *http.Request, k *API
 		return e
 	}
 	allowedKeys := map[string]bool{"copy_kinds": true, "sync_methods": true, "public": true, "allow_registries": true,
-		"auto_writes": true, "auto_exec": true, "default_preset": true, "persist_universal": true, "windows_backends": true}
+		"auto_writes": true, "auto_exec": true, "default_preset": true, "persist_universal": true, "windows_backends": true, "linux_backends": true}
 	for key := range b {
 		if !allowedKeys[key] {
 			return newErr(400, "unknown setting", "invalid_request")
@@ -608,6 +655,10 @@ func (g *Gateway) putFlowSettings(w http.ResponseWriter, r *http.Request, k *API
 	}
 	// SECURITY: only backends the gateway offers, which never include codex-restricted (CWE-20).
 	if e := list("windows_backends", g.Cfg.FlowWindowsBackends, &s.WindowsBackends); e != nil {
+		return e
+	}
+	// SECURITY: only Linux backends the gateway offers (CWE-20).
+	if e := list("linux_backends", g.Cfg.FlowLinuxBackends, &s.LinuxBackends); e != nil {
 		return e
 	}
 	flag := func(key string, dst *bool) *apiErr {

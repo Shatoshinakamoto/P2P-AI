@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d6c88312b7be0bbbc4414228769a92fc5a729884a55d99fcfe552aa7c89c735e",
+   "size": 1835
+  },
+  "command.txt": {
+   "sha256": "d367bac5e7091b968fbc767e05c525d1a1447ace6653d10174b08376a3035ec7",
+   "size": 294
+  },
+  "environment.md": {
+   "sha256": "f82c35a241477d285031a2ae49ef3ced1bdad2515ee0fe664d3900ffa372ac07",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f7f842faa89881e510898a40deb54aee091daedbe17c4ea16ab03cc5f0aaa872",
+   "size": 2219
+  },
+  "results/summary.txt": {
+   "sha256": "fc393d6f939a9a89c24fedbdd46aa6667877332dca56cd124ea76d4d0acb7249",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "035092e3ed63eebb45056e85240867c631e82c94b645fa9e3b3c0bc7165cdfc9",
+  "run_id": "2026-12-07_071931Z_web_482f1e0"
+ },
+ "run": {
+  "area": "scripts",
+  "branch_or_pr": "claude/project-thread-2g6zsr",
+  "collected_utc": "",
+  "commit": "482f1e079ab5d5211205a989054c8a8e142ca33c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:20:05Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_072005Z_scripts_482f1e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6 security leftovers thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "API docs coverage, licence mirror sync check, setup bundle list check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

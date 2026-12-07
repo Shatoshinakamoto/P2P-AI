@@ -472,7 +472,7 @@ func TestPlanJournalCorruptFailsClosed(t *testing.T) {
 func TestPlanJournalNeedsKey(t *testing.T) {
 	dir := t.TempDir()
 	cfg := DefaultConfig()
-	cfg.AdminKey, cfg.EnrollToken = adminKey, enroll // satisfy the base config so we reach the plan checks
+	cfg.AdminKey, cfg.EnrollToken = adminKey, enroll        // satisfy the base config so we reach the plan checks
 	cfg.PlanJournalFile = filepath.Join(dir, "plans.jsonl") // no PlanKeyFile
 	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "PLAN_KEY_FILE") {
 		t.Fatalf("journal without plan key: %v", err)

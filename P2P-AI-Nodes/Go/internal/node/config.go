@@ -216,6 +216,9 @@ type Config struct {
 	MainWeight int `json:"main_weight"`
 	// HelpDevOrchestrators: "off" (default; dev-orchestrator upstreams refused), "ask" or "auto" (owner opt-in).
 	HelpDevOrchestrators string `json:"help_dev_orchestrators"`
+	// HelpDevAllowUnverified (ADR-039 M5, default false): with help_dev_orchestrators "auto", also pick hubs no
+	// directory names as published by a signed-in person. SECURITY-WARNING: for a private network or a test.
+	HelpDevAllowUnverified bool `json:"help_dev_allow_unverified"`
 	// SeparateNodeKeys: each extra upstream gets its own node key (identity_key_file + "." + name) so upstreams
 	// cannot link the node; default true (nil = true). false shares the main key.
 	SeparateNodeKeys *bool `json:"separate_node_keys"`
@@ -228,6 +231,11 @@ type Config struct {
 	// machine's name and id, the same for every node on the machine) or 16-64 lower-case hex chosen by the owner.
 	// It lets the gateway count jobs of all nodes on this machine against one memory bus. Only a hash is sent.
 	FitHost string `json:"fit_host"`
+	// P11-7 / P11-5 (phase_hints.go, owner-declared, default off): PowerMode "eco" says the owner capped this GPU's
+	// power outside P2P-AI; DraftlessSpec lists exact model-free decode speed-ups the owner turned on and measured
+	// (ngram, prompt_lookup, mtp, grammar_jump). Sent as capabilities; a gateway only reorders inside a tier on them.
+	PowerMode     string   `json:"power_mode"`
+	DraftlessSpec []string `json:"draftless_spec"`
 }
 
 var ErrConfig = errors.New("config error")
@@ -373,6 +381,9 @@ func ParseConfig(data []byte) (Config, error) {
 		return c, err
 	}
 	if err := validateUpstreamPolicy(c); err != nil {
+		return c, err
+	}
+	if err := validatePhaseHints(&c); err != nil { // P11-5 / P11-7 (phase_hints.go)
 		return c, err
 	}
 	if err := validateUpstreams(&c); err != nil {

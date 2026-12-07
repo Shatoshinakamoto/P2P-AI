@@ -31,14 +31,15 @@
 //!   * Fail closed: a missing program, an unsupported system or a bad value is an error, never a silent fallback to an
 //!     unconfined run (NIST SI-6). The runner itself refuses to start when its sandbox probe fails.
 //!
-//! Dependencies: serde and serde_json (already in the crate).
+//! Dependencies: serde, serde_json and sha2 (already in the crate; sha2 checks the programs an installer ships).
 
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// Folder of the setup that holds the native programs (filled by the person or a release, like `winbox-bin`).
+/// Folder of the setup that holds the native programs (filled from the installer by [`install_bundled`], or by the
+/// person with their own builds).
 pub const BIN_DIR: &str = "native-bin";
 /// Folder of the setup that holds the built-in engine's own files (node.json, key, runner socket, logs).
 pub const DIR: &str = "builtin";
@@ -463,6 +464,160 @@ pub fn runner_env(setup: &Path, work: &Path) -> Result<Vec<(String, String)>, St
     Ok(env)
 }
 
+/// Name of the checksum list next to the programs an installer ships (`<resources>/native-bin/SHA256SUMS`), and of
+/// the copy kept in the setup's `native-bin/` that records which files came from the installer.
+pub const SUMS: &str = "SHA256SUMS";
+/// Largest program the installer may copy (a release build of p2pnode is about 20 MB).
+const MAX_PROGRAM_BYTES: u64 = 256 << 20;
+
+/// The SHA-256 list in `text`: one `<64 lowercase hex>  <file>` line for each program of [`PROGRAMS`] (with `.exe`
+/// on Windows), nothing else. Returns file name -> hash.
+///
+/// SECURITY: strict format and an exact set of fixed names (CWE-20, CWE-22): a list that names another file, a path
+/// or a program twice is refused, so the copy below can only ever write the three known names.
+pub fn parse_sums(text: &str) -> Result<BTreeMap<String, String>, String> {
+    let want: Vec<String> = PROGRAMS
+        .iter()
+        .map(|n| program(Path::new(""), n))
+        .map(|p| {
+            p.file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect();
+    let mut out = BTreeMap::new();
+    for line in text.lines().map(str::trim_end).filter(|l| !l.is_empty()) {
+        let (hash, name) = line
+            .split_once("  ")
+            .ok_or_else(|| "the installer's program list is not valid".to_string())?;
+        let hash_ok = hash.len() == 64
+            && hash
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+        if !hash_ok
+            || !want.iter().any(|w| w == name)
+            || out.insert(name.to_string(), hash.to_string()).is_some()
+        {
+            return Err("the installer's program list is not valid".into());
+        }
+    }
+    if out.len() != want.len() {
+        return Err("the installer's program list is not complete".into());
+    }
+    Ok(out)
+}
+
+/// SHA-256 of a file as lowercase hex, reading at most [`MAX_PROGRAM_BYTES`].
+fn file_sha256(path: &Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let f = std::fs::File::open(path).map_err(|_| "cannot read a program".to_string())?;
+    let mut r = f.take(MAX_PROGRAM_BYTES + 1);
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 64 << 10];
+    let mut total: u64 = 0;
+    loop {
+        let n = r
+            .read(&mut buf)
+            .map_err(|_| "cannot read a program".to_string())?;
+        if n == 0 {
+            break;
+        }
+        total += n as u64;
+        if total > MAX_PROGRAM_BYTES {
+            return Err("a program is too large".into());
+        }
+        h.update(&buf[..n]);
+    }
+    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// What [`install_bundled`] did.
+#[derive(Serialize, Debug, Default, PartialEq, Eq)]
+pub struct InstallReport {
+    /// Programs copied from the installer into `native-bin`.
+    pub copied: Vec<String>,
+    /// Programs left as they were because the person put their own build there.
+    pub kept_own: Vec<String>,
+}
+
+/// Copies the programs an installer ships (`res/SHA256SUMS` and the three files beside it) into
+/// `<setup>/native-bin/`, so the built-in engine works right after installing the app (ADR-057 packaging).
+///
+/// A program is copied when it is missing, or when it is the installer's earlier copy (its hash is in the
+/// `native-bin/SHA256SUMS` an earlier install wrote) and differs from the new one: an app update updates it. A file
+/// the person put there themselves (a hash no install wrote) is kept. Without `res/SHA256SUMS` (a development build,
+/// or an installer without the programs) nothing happens.
+///
+/// SECURITY:
+///   * Every source file is hashed and must match the list before anything is written (NIST SI-7, CWE-494); the list
+///     names only the three fixed programs (parse_sums, CWE-22).
+///   * Each copy is written to a temporary file in `native-bin`, hashed again, then renamed over the target, so a
+///     half-written or swapped file is never started (CWE-367); on Unix the folder is owner-only and programs 0700.
+///   * Fail closed: any mismatch is an error and leaves the old files as they were.
+pub fn install_bundled(res: &Path, setup: &Path) -> Result<InstallReport, String> {
+    let sums_path = res.join(SUMS);
+    let Ok(text) = std::fs::read_to_string(&sums_path) else {
+        return Ok(InstallReport::default());
+    };
+    let want = parse_sums(&text)?;
+    for (name, hash) in &want {
+        if &file_sha256(&res.join(name))? != hash {
+            return Err("a program in the installer does not match its checksum".into());
+        }
+    }
+    let bin = setup.join(BIN_DIR);
+    std::fs::create_dir_all(&bin).map_err(|_| "cannot create native-bin".to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o700))
+            .map_err(|_| "cannot protect native-bin".to_string())?;
+    }
+    // Hashes an earlier install wrote; a file with one of these is the installer's, not the person's.
+    let earlier = std::fs::read_to_string(bin.join(SUMS))
+        .ok()
+        .and_then(|t| parse_sums(&t).ok())
+        .unwrap_or_default();
+    let mut report = InstallReport::default();
+    for (name, hash) in &want {
+        let dst = bin.join(name);
+        if dst.exists() {
+            let have = file_sha256(&dst)?;
+            if &have == hash {
+                continue;
+            }
+            if earlier.get(name) != Some(&have) {
+                report.kept_own.push(name.clone());
+                continue;
+            }
+        }
+        let tmp = bin.join(format!(".{name}.part"));
+        let _ = std::fs::remove_file(&tmp);
+        std::fs::copy(res.join(name), &tmp)
+            .map_err(|_| "cannot copy a program into native-bin".to_string())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o700))
+                .map_err(|_| "cannot protect a program".to_string())?;
+        }
+        // SECURITY: hash the copy itself, not only the source (CWE-367).
+        if &file_sha256(&tmp)? != hash {
+            let _ = std::fs::remove_file(&tmp);
+            return Err("a copied program does not match its checksum".into());
+        }
+        std::fs::rename(&tmp, &dst).map_err(|_| {
+            let _ = std::fs::remove_file(&tmp);
+            "cannot replace a program in native-bin (is the built-in engine running?)".to_string()
+        })?;
+        report.copied.push(name.clone());
+    }
+    write_private(&bin.join(SUMS), text.as_bytes())?;
+    Ok(report)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -623,5 +778,111 @@ mod tests {
         let i = info(&tmp);
         assert!(!i.programs_found && !i.prepared);
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    fn sha_hex(data: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        Sha256::digest(data)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+
+    fn exe(n: &str) -> String {
+        if cfg!(windows) {
+            format!("{n}.exe")
+        } else {
+            n.to_string()
+        }
+    }
+
+    /// Writes an installer resources folder with the three programs (content = name + tag) and its SHA256SUMS.
+    fn fake_res(root: &Path, tag: &str) -> PathBuf {
+        let res = root.join(format!("res-{tag}"));
+        std::fs::create_dir_all(&res).unwrap();
+        let mut sums = String::new();
+        for n in PROGRAMS {
+            let body = format!("{n}-{tag}");
+            std::fs::write(res.join(exe(n)), &body).unwrap();
+            sums.push_str(&format!("{}  {}\n", sha_hex(body.as_bytes()), exe(n)));
+        }
+        std::fs::write(res.join(SUMS), sums).unwrap();
+        res
+    }
+
+    #[test]
+    fn sums_are_strict() {
+        let h = "a".repeat(64);
+        let good: String = PROGRAMS
+            .iter()
+            .map(|n| format!("{h}  {}\n", exe(n)))
+            .collect();
+        assert_eq!(parse_sums(&good).unwrap().len(), 3);
+        // SECURITY: other names, paths, duplicates, short lists and bad hashes are refused (CWE-20, CWE-22).
+        for bad in [
+            good.replace(&exe("p2pnode"), "../p2pnode"),
+            good.replace(&exe("p2pnode"), "evil"),
+            good.replace(&format!("{h}  {}\n", exe("p2pnode")), ""),
+            format!("{good}{h}  {}\n", exe("p2pnode")),
+            good.replacen(&h, &"A".repeat(64), 1),
+            good.replacen(&h, &"a".repeat(63), 1),
+            good.replace("  ", " "),
+        ] {
+            assert!(parse_sums(&bad).is_err(), "accepted: {bad}");
+        }
+    }
+
+    #[test]
+    fn installs_bundled_programs() {
+        let root = std::env::temp_dir().join(format!("nb-inst-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let setup = root.join("setup");
+        std::fs::create_dir_all(&setup).unwrap();
+        // No list: a development build, nothing happens.
+        assert_eq!(
+            install_bundled(&root.join("none"), &setup).unwrap(),
+            InstallReport::default()
+        );
+        let v1 = fake_res(&root, "v1");
+        let r = install_bundled(&v1, &setup).unwrap();
+        assert_eq!(r.copied.len(), 3);
+        assert!(info(&setup).programs_found);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let m = std::fs::metadata(program(&setup, "p2pnode"))
+                .unwrap()
+                .permissions()
+                .mode();
+            assert_eq!(m & 0o777, 0o700);
+        }
+        // Same again: nothing to copy.
+        assert_eq!(
+            install_bundled(&v1, &setup).unwrap(),
+            InstallReport::default()
+        );
+        // The person's own p2psandbox is kept; the installer's p2pnode and p2p-nativebox are updated.
+        std::fs::write(program(&setup, "p2psandbox"), b"my own build").unwrap();
+        let v2 = fake_res(&root, "v2");
+        let r = install_bundled(&v2, &setup).unwrap();
+        assert_eq!(r.kept_own, vec![exe("p2psandbox")]);
+        assert_eq!(r.copied.len(), 2);
+        assert_eq!(
+            std::fs::read(program(&setup, "p2pnode")).unwrap(),
+            b"p2pnode-v2"
+        );
+        assert_eq!(
+            std::fs::read(program(&setup, "p2psandbox")).unwrap(),
+            b"my own build"
+        );
+        // SECURITY: a program that does not match the list stops the install and changes nothing (NIST SI-7).
+        let v3 = fake_res(&root, "v3");
+        std::fs::write(v3.join(exe("p2pnode")), b"tampered").unwrap();
+        assert!(install_bundled(&v3, &setup).is_err());
+        assert_eq!(
+            std::fs::read(program(&setup, "p2pnode")).unwrap(),
+            b"p2pnode-v2"
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

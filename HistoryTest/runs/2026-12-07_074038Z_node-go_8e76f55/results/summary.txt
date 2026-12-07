@@ -1,0 +1,11 @@
+id: 2026-12-07_074038Z_node-go_8e76f55
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 20
+failed: 0
+skipped: 10
+count_unit: packages
+exit_code: 0
+duration_s: 209.2
+commit: 8e76f5571a08317a668dd2c5ce1e8ab0f85c7869
+machine: cloud

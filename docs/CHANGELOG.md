@@ -21,6 +21,84 @@
 
 ### Security
 - See SECURITY-LOG 2026-12-07 (Native reach). Evidence: `HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f` and, after merging main, `HistoryTest/runs/2026-12-07_072303Z_reach-native_7a589f7`.
+## 2026-12-07 - Dev-Orchestrators listed only with a signed-in operator; nodes find verified hubs (ADR-039 M5)
+
+### Added
+- Directory: a Dev-Orchestrator advert needs a valid operator token (`X-P2P-Operator`); without one it gets 401
+  `operator_required`, even with `DIRECTORY_OPERATOR=off`. New setting `DIRECTORY_ORCH_WITHOUT_OPERATOR`
+  (`refuse` default, `allow` INSECURE, DEV ONLY). `GET /v1/adverts` adds `operator_verified` (advert ids published
+  with a valid operator token; never the person). The per-person caps (1 Dev-Orchestrator per person) came with NR-17.
+- Go node: `p2pnode --join-pick-orch` and `DiscoverOrchestrators`: with `help_dev_orchestrators: auto`, picks the
+  fastest verified Dev-Orchestrator with an open place for the node's role; new key `help_dev_allow_unverified`
+  (only with `auto`).
+- `setup.sh --also-join auto-orch` (needs `--directories` and `--help-dev-orchestrators auto`): adds that hub as a
+  tokenless `dev-orchestrator` upstream.
+- Master registry (P2P-AI-Private): the same change.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_071403Z_directory_ddb6f13` (34/34), `HistoryTest/runs/2026-12-07_071415Z_node-go_ddb6f13`
+  (vet + all packages pass), `HistoryTest/runs/2026-12-07_071503Z_volunteer_ddb6f13` (117/117).
+
+## 2026-12-07 - Phase routing: eco nodes for short prompts, draftless decoding for copy-heavy tool turns (P11-5, P11-7)
+
+### Added
+- Go node keys `power_mode` (`eco`) and `draftless_spec` (`ngram`, `prompt_lookup`, `mtp`, `grammar_jump`)
+  (`P2P-AI-Nodes/Go/internal/node/phase_hints.go`): strictly validated, sent in capabilities only when set.
+- `GATEWAY_PHASE_ROUTING` (default `off`; `phase_routing.go`): with `on`, inside the existing ranking tiers the gateway
+  prefers eco-mode nodes for prompts under 2048 tokens and draftless-decoding nodes for prompts over 8192 tokens or
+  agent-run turns right after a file-reading tool. Never moves a call across tiers, never changes GPU power
+  ([features/phase-routing.md](features/phase-routing.md)).
+## 2026-12-07 - Go gateway tests pass on Windows again (main b2cb323 follow-up)
+
+### Fixed
+- `engine_shadow.go` (NR-14): the gateway now closes the shadow trace file when it stops (`Gateway.Close`). Before,
+  the handle stayed open for the life of the process, and on Windows the file could not be deleted or rotated.
+  (PR 665 closes it in the test; this closes it in the product.)
+- `TestOperatorVector` failed on Windows because Git checked `operator-vector.json` out with CRLF
+  (`core.autocrlf=true`). The vector itself did not change. `.gitattributes` now keeps
+  `decentralized/directory/tests/fixtures/**` LF, and the test ignores CRLF only.
+- `TestRoutingPresetsStoreListGetDeleteAndPersist` skips the POSIX `0600` mode check on Windows (Go reports `0666`
+  there); PR 665 did the same for the shadow and boards tests. Evidence: `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323`
+  (PC, before: 4 failures) and `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud, after: pass).
+
+## 2026-12-07 - Security leftovers: web passkeys, winbox-codex output bound, API docs, stale TODO(security) markers
+
+### Added
+- **Passkeys as a second factor in the web app** (closes the `TODO(security)` "TOTP is phishable" in
+  [features/mfa.md](features/mfa.md#passkeys-webauthn-2026-12-07)): `P2P-AI-Web/TypeScript/src/lib/webauthn.ts`
+  (verifier, a port of the account service's checks), `src/lib/passkeys.ts` (ceremonies, storage),
+  `src/lib/passkey-client.ts` (browser), routes `POST /api/auth/mfa/passkeys/options`, `POST /api/auth/mfa/passkeys`,
+  `DELETE /api/auth/mfa/passkeys/{id}`, `POST /api/auth/mfa/passkey-options`, and `{challenge, passkey}` on
+  `POST /api/auth/mfa/verify`; Security page passkey card and **Use a passkey** on sign-in; tables `user_passkeys`
+  and `webauthn_challenges`. Off until `WEB_WEBAUTHN_ORIGIN` is set (also passed by `docker-compose.yml`,
+  `deploy/gateway/compose.yml` and `deploy/volunteer/compose.website.yml` as `WEBSITE_WEBAUTHN_ORIGIN`).
+- **winbox-codex memory guard** (`P2P-AI-Nodes/winbox-codex/src/memguard.rs`, closes the `TODO(security)` in
+  `run_windows.rs`): the Codex library's in-memory output capture is bounded; a command whose output grows the
+  helper past 4 x `max_output_bytes` + 128 MiB is ended and reported as `output_limited: true`, exit code 125
+  ([commands/p2p-winbox-codex.md](commands/p2p-winbox-codex.md)); `p2psandbox` prints one line for it.
+- API docs for the 16 routes the coverage check listed as missing: gateway fit, engine shadow, routing profiles, fabric
+  boards, master grants, foreman grants, project checkpoints; node port `model_call` and `foreman_report`; hub
+  `/v1/member/boards`; web `/api/auth/account*` ([api/gateway.md](api/gateway.md), [api/node-port.md](api/node-port.md),
+  [api/web.md](api/web.md)). `scripts/check_api_docs.py`: 0 missing.
+
+### Changed
+- `/api/auth/login` answers `methods` with `mfaRequired`; `GET /api/auth/mfa` adds `totp`, `passkeys`,
+  `passkeysAvailable` (`enabled` now means any factor). A passkey counts as MFA for `MFA_REQUIRE_ADMIN`; **Reset 2FA**
+  also removes passkeys; turning the authenticator app off keeps passkeys and their recovery codes.
+- New recovery codes and turning the authenticator app off accept a recovery code as the second proof too.
+
+### Fixed
+- **Licence routing** (reported by the Private studio parity run): an accepted entry that is an SPDX expression
+  (`--licence-any "MIT OR GPL-3.0-or-later"`, flow `accepted: ["Apache-2.0 OR MIT"]`) now accepts each id it names
+  instead of matching nothing; `unknown`/`NOASSERTION` is never an accepted licence (the evaluator takes the unknown path
+  and the request/flow validators refuse it); the `isOperator` comment now says lower-case `or`/`and` are operators
+  ([features/licence-routing.md](features/licence-routing.md)).
+- AUD-P2P-11: `gofmt` on `licence_combine_test.go`, `plan_sign.go`, `plan_sign_test.go` (whitespace only).
+- Stale `TODO(security)` markers: `routing_presets.go` (the propose/apply split is enforced by admin scopes,
+  `admin_scopes.go`, proven by `admin_scopes_test.go`) and the CLI licence mirror in `P2P-AI-Clients/Go/cmd/p2pai/main.go`
+  (guarded by `scripts/licence_mirror_sync_check.py` since 2026-12-05).
+- Web browser smoke test: the Projects step used `getByLabel("Name")`, which also matched the licence panel's
+  "Licence profile name" field (strict-mode failure on main since 2026-12-05); it now matches exactly.
 
 ## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
 
@@ -55,6 +133,22 @@
 ### Changed
 - `docs/restructure/NEXUS-NODES-RESTRUCTURE.md` NR-13 row: the master's two-factor grant issue route is built in
   P2P-AI-Private (`grant_issue.ts`); evidence is in that repository's HistoryTest.
+
+## 2026-12-06 - Native sandbox follow-ups: linux.backends and installer-shipped programs (ADR-057)
+
+### Added
+- Gateway: `GATEWAY_FLOW_LINUX_BACKENDS` (default `container,linux-native`), the owner setting `linux_backends` and
+  the flow key `linux.backends` decide whether the Linux (default) copy may go to the container runner, the built-in
+  native runner or both, in preference order. Narrow only; no allowed backend online is `no_capacity`
+  ([features/node-workspace-sync.md](features/node-workspace-sync.md), [files/flow-file.md](files/flow-file.md)).
+- Desktop app: an installer can ship `p2pnode`, `p2psandbox` and `p2p-nativebox` as the resource `native-bin/` with a
+  `SHA256SUMS` list; the Setup page's status check and **Start** copy them into the setup's `native-bin/` after
+  checking every hash, and keep programs the person put there themselves (`core/src/builtin.rs` `install_bundled`).
+- `scripts/native_bin.py` (build and check the programs) and `release_app.py build --native-bin`
+  ([commands/native-bin.md](commands/native-bin.md), [commands/release-app.md](commands/release-app.md)).
+
+Evidence: `HistoryTest/runs/2026-12-06_201531Z_gateway_ab1f199`, `..._201737Z_desktop_ab1f199`,
+`..._201742Z_release_ab1f199`, `..._201746Z_desktop_ab1f199`.
 
 ## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
 

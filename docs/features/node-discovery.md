@@ -43,6 +43,10 @@ advert (an operator pin is refused in auto mode); when the advertised pin of the
 rejoins with the new one. Go entries carry `tls_pin_sha256` and `relays`. `p2pnode --join-pick` runs one auto-mode pick
 and prints it as `key=value` lines; the volunteer setup's `--join auto` uses it once and locks the node's relay to
 that gateway ([desktop-config-gateway-sandbox.md](desktop-config-gateway-sandbox.md) section 2.5).
+`p2pnode --join-pick-orch` (Go node, ADR-039 M5) does the same for Dev-Orchestrators: it needs
+`help_dev_orchestrators: "auto"`, keeps only hubs the directory lists in `operator_verified` (the answer's advert ids
+published by a signed-in person) with an open place for the node's role, and adds `role=dev-orchestrator`
+([dev-orchestrator.md](dev-orchestrator.md) section 2.7). Plain `Discover` and `--join-pick` still skip Dev-Orchestrators.
 
 **Selection rule for auto mode.** `selectGateway` keeps the gateway in use unless it left the verified list or the best one is at least 20 ms and 25 % faster, so a node does not flap between close gateways. `discovery: "auto"` (Go node) uses this rule at start and, every 15 minutes while running (all five nodes): see section 6.
 

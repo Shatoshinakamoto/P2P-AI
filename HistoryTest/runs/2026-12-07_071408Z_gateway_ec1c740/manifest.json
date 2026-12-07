@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2c0ed314a4ae438e374cca5c72bc1664cbcfef661c53a94e606e197ccde329ad",
+   "size": 1590
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e2df56ab088859d3423aa20631aab4766cf8d7b01baf56004ebb6754f61e6eef",
+   "size": 126
+  },
+  "logs/ph-gw.log": {
+   "sha256": "3aadc9aebaf1a439cb868a10f21eb9084e1523df2926d3438578c39132e369b6",
+   "size": 73
+  },
+  "logs/ph-node.log": {
+   "sha256": "65d972901410270aa2f0610d3f67d44d154ece617811b70f17b380ddd69ffd9b",
+   "size": 1421
+  },
+  "results/summary.txt": {
+   "sha256": "61de9b34c18730c58698986a012ead33530f2d9dab31ae197c2d70bddeb163c9",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87b1434a6cbeb2b27b6312745ecc21a9df419e75b3e5f7fb7bc79e8ceb05e2fa",
+  "run_id": "2026-12-07_070833Z_gateway_9b798aa"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-vvj6e2 (phase routing PR)",
+  "collected_utc": "2026-12-07T07:14:08Z",
+  "commit": "ec1c7407e310ef5d5f244d8441b08c6108bdb978",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:14:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071408Z_gateway_ec1c740",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Phase routing P11-5/P11-7 on main 447cd169: full gateway + Go node packages (cloud)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

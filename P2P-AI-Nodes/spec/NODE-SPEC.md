@@ -762,6 +762,12 @@ name, `^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}$`) to the served model tag. The node t
 `decode_tps` = `predicted_tok_s` for the mapped models it may serve and has installed, skipping `does-not-fit` rows. A
 bad file, a mapped name missing from the report, a mapped row without `predicted_tok_s`, a tag mapped twice or a
 speed outside (0, 100000] is a start error. Read once at start.
+Go node only (P11-5/P11-7, added 2026-12-07): power_mode (`""` default | `eco`) and draftless_spec (list of at most 4
+from `ngram`, `prompt_lookup`, `mtp`, `grammar_jump`, no repeats; sorted at start). Anything else is a start error. The
+node then sends capabilities `power_mode: "eco"` and `draftless_spec[]` only when set. They are routing hints only:
+the gateway (GATEWAY_PHASE_ROUTING=on) prefers eco nodes for short prompts and draftless nodes for copy-heavy tool turns,
+inside its existing ranking tiers; they grant nothing and never change GPU power limits. Guide:
+`docs/features/phase-routing.md`.
 Go node only (ADR-054 C1, added 2026-12-04): nexus_max_tokens (1-131072, default 4096), nexus_max_body_bytes
 (1024-67108864, default 4194304), nexus_max_concurrent (1-256, default 8): the proxy's C8 limits, same names and ranges
 as its flags. In `auto` a call over the token or body limit, or while this node already has nexus_max_concurrent calls
