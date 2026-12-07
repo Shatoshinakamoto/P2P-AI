@@ -1780,3 +1780,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_083830Z_gateway-answer-options_47a3704,2026-12-07T08:38:30Z,gateway-answer-options,47a3704,PR 681,cloud container,pass,8,0,3,Go gateway suite after merging main (PR 681)
 2026-12-07_084113Z_node-go-answer-options_47a3704,2026-12-07T08:41:13Z,node-go-answer-options,47a3704,PR 681,cloud container,pass,15,0,7,Go node suite after merging main (PR 681)
 2026-12-07_084340Z_docs_7e1e539,2026-12-07T08:43:40Z,docs,7e1e539,,cloud container,pass,,,,check_api_docs 409 routes 0 missing + its 15 unit tests
+2026-12-07_084438Z_reach-abc-merged_22832f6,2026-12-07T08:44:38Z,reach-abc-merged,22832f6,683,cloud container,pass,4,0,0,"A+B+C after merging main: Go node, lanfind, gateway packages"
