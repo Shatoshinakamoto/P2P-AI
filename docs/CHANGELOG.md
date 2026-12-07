@@ -38,6 +38,45 @@
   there); PR 665 did the same for the shadow and boards tests. Evidence: `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323`
   (PC, before: 4 failures) and `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud, after: pass).
 
+## 2026-12-07 - Security leftovers: web passkeys, winbox-codex output bound, API docs, stale TODO(security) markers
+
+### Added
+- **Passkeys as a second factor in the web app** (closes the `TODO(security)` "TOTP is phishable" in
+  [features/mfa.md](features/mfa.md#passkeys-webauthn-2026-12-07)): `P2P-AI-Web/TypeScript/src/lib/webauthn.ts`
+  (verifier, a port of the account service's checks), `src/lib/passkeys.ts` (ceremonies, storage),
+  `src/lib/passkey-client.ts` (browser), routes `POST /api/auth/mfa/passkeys/options`, `POST /api/auth/mfa/passkeys`,
+  `DELETE /api/auth/mfa/passkeys/{id}`, `POST /api/auth/mfa/passkey-options`, and `{challenge, passkey}` on
+  `POST /api/auth/mfa/verify`; Security page passkey card and **Use a passkey** on sign-in; tables `user_passkeys`
+  and `webauthn_challenges`. Off until `WEB_WEBAUTHN_ORIGIN` is set (also passed by `docker-compose.yml`,
+  `deploy/gateway/compose.yml` and `deploy/volunteer/compose.website.yml` as `WEBSITE_WEBAUTHN_ORIGIN`).
+- **winbox-codex memory guard** (`P2P-AI-Nodes/winbox-codex/src/memguard.rs`, closes the `TODO(security)` in
+  `run_windows.rs`): the Codex library's in-memory output capture is bounded; a command whose output grows the
+  helper past 4 x `max_output_bytes` + 128 MiB is ended and reported as `output_limited: true`, exit code 125
+  ([commands/p2p-winbox-codex.md](commands/p2p-winbox-codex.md)); `p2psandbox` prints one line for it.
+- API docs for the 16 routes the coverage check listed as missing: gateway fit, engine shadow, routing profiles, fabric
+  boards, master grants, foreman grants, project checkpoints; node port `model_call` and `foreman_report`; hub
+  `/v1/member/boards`; web `/api/auth/account*` ([api/gateway.md](api/gateway.md), [api/node-port.md](api/node-port.md),
+  [api/web.md](api/web.md)). `scripts/check_api_docs.py`: 0 missing.
+
+### Changed
+- `/api/auth/login` answers `methods` with `mfaRequired`; `GET /api/auth/mfa` adds `totp`, `passkeys`,
+  `passkeysAvailable` (`enabled` now means any factor). A passkey counts as MFA for `MFA_REQUIRE_ADMIN`; **Reset 2FA**
+  also removes passkeys; turning the authenticator app off keeps passkeys and their recovery codes.
+- New recovery codes and turning the authenticator app off accept a recovery code as the second proof too.
+
+### Fixed
+- **Licence routing** (reported by the Private studio parity run): an accepted entry that is an SPDX expression
+  (`--licence-any "MIT OR GPL-3.0-or-later"`, flow `accepted: ["Apache-2.0 OR MIT"]`) now accepts each id it names
+  instead of matching nothing; `unknown`/`NOASSERTION` is never an accepted licence (the evaluator takes the unknown path
+  and the request/flow validators refuse it); the `isOperator` comment now says lower-case `or`/`and` are operators
+  ([features/licence-routing.md](features/licence-routing.md)).
+- AUD-P2P-11: `gofmt` on `licence_combine_test.go`, `plan_sign.go`, `plan_sign_test.go` (whitespace only).
+- Stale `TODO(security)` markers: `routing_presets.go` (the propose/apply split is enforced by admin scopes,
+  `admin_scopes.go`, proven by `admin_scopes_test.go`) and the CLI licence mirror in `P2P-AI-Clients/Go/cmd/p2pai/main.go`
+  (guarded by `scripts/licence_mirror_sync_check.py` since 2026-12-05).
+- Web browser smoke test: the Projects step used `getByLabel("Name")`, which also matched the licence panel's
+  "Licence profile name" field (strict-mode failure on main since 2026-12-05); it now matches exactly.
+
 ## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
 
 ### Added

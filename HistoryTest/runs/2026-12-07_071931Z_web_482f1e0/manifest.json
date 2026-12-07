@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0961893d1f84511747f553845f7eab7d18bd034e57e0ab4efaf08e251df71128",
+   "size": 2164
+  },
+  "command.txt": {
+   "sha256": "c1fea8158b4093cdd2bac7b85deff000ce6a05f668ffe32ad5c7f83eb11fafc6",
+   "size": 198
+  },
+  "environment.md": {
+   "sha256": "915f6cdef1b0d697b2e7d1c9e27867ee7b3ccebc725a3a6fd11e3c775cb5b4f1",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "3bdfd8b933432350ffa8280d27eba3b1ad793c2f81ba8453f60eca49f5519378",
+   "size": 3259
+  },
+  "results/summary.txt": {
+   "sha256": "264e2eb138c1dd557ffb5af862cefc3f140fd827bd6f38bfaf41a1dabef5d6a5",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "65cedd2c417a09fcf672d2c0d918b4d14872c10ef2baa014f7f08d9c671824dc",
+  "run_id": "2026-12-07_071911Z_web_482f1e0"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "claude/project-thread-2g6zsr",
+  "collected_utc": "",
+  "commit": "482f1e079ab5d5211205a989054c8a8e142ca33c",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:19:31Z",
+  "dirty": false,
+  "duration_s": 25.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071931Z_web_482f1e0",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6 security leftovers thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web app Playwright browser suite incl. passkey sign-in with a Chromium virtual authenticator (re-run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

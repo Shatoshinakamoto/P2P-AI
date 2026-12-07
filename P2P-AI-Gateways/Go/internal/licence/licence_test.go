@@ -508,6 +508,14 @@ func TestAllIdsResolveEveryCase(t *testing.T) {
 		}
 		// A decision over a project that requires nothing and accepts the id routes.
 		d := Evaluate("m", id, reqFor(nil, nil, false, false), accFor([]string{id}, nil, false))
+		if id == LicenceUnknown {
+			// "unknown" is never an accepted licence (2026-12-07 fix, CWE-863): it always takes
+			// the unknown path, whatever the accepted list says.
+			if d.Outcome != OutcomeUnknown {
+				t.Fatalf("id %q: %s (%s), want %s", id, d.Outcome, d.Reason, OutcomeUnknown)
+			}
+			continue
+		}
 		if d.Outcome != Routed {
 			t.Fatalf("id %q did not route to a project that accepts it: %s (%s)", id, d.Outcome, d.Reason)
 		}

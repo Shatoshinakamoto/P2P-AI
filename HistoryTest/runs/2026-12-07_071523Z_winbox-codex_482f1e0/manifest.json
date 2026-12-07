@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fef4abc85819b866168da31541c94e60abc3853e80d2a7cc0350a241309a28fe",
+   "size": 1774
+  },
+  "command.txt": {
+   "sha256": "038589f1e44d1a9edcfdeb48f8d044eac224e095dba8fa233b08be666d666400",
+   "size": 181
+  },
+  "environment.md": {
+   "sha256": "ebb3a8744e69335b1ab6b7cc779c596d9452407ec9e793d0aeefedabc882c7a8",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "8f44a0e11ac6d71f3e84e3921ae3f147e0beb1128e593368d198ee20770ec283",
+   "size": 1761
+  },
+  "results/summary.txt": {
+   "sha256": "233a2a647a809d2fadb031cecebbd71d30da35937b982133db4ae37ec08a1f20",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87b1434a6cbeb2b27b6312745ecc21a9df419e75b3e5f7fb7bc79e8ceb05e2fa",
+  "run_id": "2026-12-07_070833Z_gateway_9b798aa"
+ },
+ "run": {
+  "area": "winbox-codex",
+  "branch_or_pr": "claude/project-thread-2g6zsr",
+  "collected_utc": "",
+  "commit": "482f1e079ab5d5211205a989054c8a8e142ca33c",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:15:23Z",
+  "dirty": false,
+  "duration_s": 4.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071523Z_winbox-codex_482f1e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6 security leftovers thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "winbox-codex memguard + contract: cargo test and clippy (Linux)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

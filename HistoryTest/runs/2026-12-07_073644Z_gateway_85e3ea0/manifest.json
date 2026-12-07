@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ea72d8263c082b0764e9c2b445e52cbbffe6cd9c5cddb2fb526b710ede9c7cf",
+   "size": 1462
+  },
+  "command.txt": {
+   "sha256": "e32ca4baf39f654735b0e359e9e3ae54b75ee61a895fb98bd239830373565e9c",
+   "size": 173
+  },
+  "environment.md": {
+   "sha256": "5c94dc4435848b1343245ba3448b119952d8e05a85ef6821000aa74775ddfb90",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "6ef89df6e525fbd96f18c0e6415cb1507321957e36696b19ac9048e9d1eca097",
+   "size": 2371
+  },
+  "results/summary.txt": {
+   "sha256": "5f5af6f84e074d3fb7328733168aaf7e983cb46d472b8d53b56494595cb80a55",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87205191d9a14773d2db565cd437958b5e65f9820fd2b54243fa384dae434730",
+  "run_id": "2026-12-07_073506Z_gateway_b4d3f44"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 671",
+  "collected_utc": "",
+  "commit": "85e3ea0aab95707fa4d7e54fb0c873f384c4672c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:36:44Z",
+  "dirty": false,
+  "duration_s": 216.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073644Z_gateway_85e3ea0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (W6 thread)",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway + Go node unit suites after merging main into PR 671",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

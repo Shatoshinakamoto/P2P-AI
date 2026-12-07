@@ -488,6 +488,9 @@ pub struct Response {
     pub stdout_truncated: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stderr_truncated: Option<bool>,
+    /// True when memguard.rs ended the command because its output passed the memory bound.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_limited: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -507,6 +510,7 @@ impl Response {
             stderr_b64: None,
             stdout_truncated: None,
             stderr_truncated: None,
+            output_limited: None,
             error: Some(code),
             message: Some(message.into()),
         }
@@ -534,9 +538,30 @@ impl Response {
             stderr_b64: Some(b64.encode(err)),
             stdout_truncated: Some(out_cut),
             stderr_truncated: Some(err_cut),
+            output_limited: None,
             error: None,
             message: None,
         }
+    }
+
+    /// A command that the memory guard ended (memguard.rs): what was captured, cut to `cap`,
+    /// both streams marked truncated, exit code `memguard::EXIT_OUTPUT_LIMIT` and
+    /// `output_limited: true`. `ok` stays true (the sandbox worked; the command was stopped),
+    /// so callers pass the exit code on like a timeout's 124.
+    pub fn output_limited(backend: Backend, stdout: &[u8], stderr: &[u8], cap: usize) -> Self {
+        let mut r = Response::finished(
+            backend,
+            crate::memguard::EXIT_OUTPUT_LIMIT,
+            false,
+            stdout,
+            stderr,
+            cap,
+        );
+        // SECURITY: the output is incomplete whatever its length; say so (no silent truncation).
+        r.stdout_truncated = Some(true);
+        r.stderr_truncated = Some(true);
+        r.output_limited = Some(true);
+        r
     }
 }
 
@@ -700,8 +725,34 @@ mod tests {
         let r = Response::finished(Backend::CodexElevated, 3, false, b"abcdef", b"xy", 4);
         assert_eq!(r.stdout_truncated, Some(true));
         assert_eq!(r.stderr_truncated, Some(false));
+        assert_eq!(r.output_limited, None);
         assert_eq!(r.stdout_b64.as_deref(), Some("YWJjZA=="));
         assert_eq!(r.exit_code, Some(3));
+    }
+
+    #[test]
+    fn output_limited_marks_both_streams_and_its_own_exit_code() {
+        let r = Response::output_limited(Backend::CodexRestricted, b"abcdef", b"", 4);
+        assert!(r.ok);
+        assert_eq!(r.output_limited, Some(true));
+        assert_eq!(r.exit_code, Some(crate::memguard::EXIT_OUTPUT_LIMIT));
+        assert_eq!(r.timed_out, Some(false));
+        assert_eq!(r.stdout_truncated, Some(true));
+        assert_eq!(r.stderr_truncated, Some(true));
+        assert_eq!(r.stdout_b64.as_deref(), Some("YWJjZA=="));
+        let v = serde_json::to_value(&r).expect("json");
+        assert_eq!(v["output_limited"], serde_json::json!(true));
+        // A normal result does not carry the field at all (older callers see no change).
+        let n = serde_json::to_value(Response::finished(
+            Backend::CodexRestricted,
+            0,
+            false,
+            b"",
+            b"",
+            4,
+        ))
+        .expect("json");
+        assert!(n.get("output_limited").is_none());
     }
 
     #[test]

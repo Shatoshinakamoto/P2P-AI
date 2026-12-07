@@ -37,6 +37,9 @@ export default defineConfig({
       COOKIE_SECURE: "false", ENGINE_MODE: "simulated", SIM_SPEED: "50", NODE_NO_WARNINGS: "1",
       // Throwaway data key for this test run only (MFA seeds); random each run, never a real secret.
       WEB_DATA_KEY: randomBytes(32).toString("base64"),
+      // Passkeys (passkeys.spec.ts): the relying party is http://localhost:<port> (browsers refuse an IP as RP ID, and
+      // allow plain http only for localhost). Test-only origin; production uses the public https origin.
+      WEB_WEBAUTHN_ORIGIN: `http://localhost:${PORT}`,
       ...(live ? {
         GATEWAY_URL: process.env.E2E_GATEWAY_URL!, GATEWAY_API_KEY: process.env.E2E_GATEWAY_API_KEY ?? "",
         GATEWAY_ADMIN_KEY: process.env.E2E_GATEWAY_ADMIN_KEY ?? "", GATEWAY_ROUTING_MODE: process.env.E2E_ROUTING_MODE ?? "",

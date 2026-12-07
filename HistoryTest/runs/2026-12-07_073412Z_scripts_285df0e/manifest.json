@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "98183161da2b815f1f90e6f471417a24d75b9f166a8f3b377a2c28444cd83387",
+   "size": 1492
+  },
+  "command.txt": {
+   "sha256": "1723a835e34c87498c053489c4d3f99e5cf4763c0e4e0117c8577943fdda950e",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "836a9bda243705456132242fcc1b259a8f560afa4bc3c6c6447000c67e8d3208",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "02113439b02776b569d9769ec7a6d80f8339768057670de6e45438b75130d51a",
+   "size": 197
+  },
+  "results/summary.txt": {
+   "sha256": "4d0f8680b71a5b694cd3f20cde7e4037759fe098310a304452747467b05890da",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba2bbf97c0aed0be9ec283a37878a4ee4e34f358df0b3791953bc78bf1a2dca3",
+  "run_id": "2026-12-07_073139Z_gateway_285df0e"
+ },
+ "run": {
+  "area": "scripts",
+  "branch_or_pr": "PR 671",
+  "collected_utc": "",
+  "commit": "285df0ef3e1fed320096ebb1f486200a38b9bf33",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:34:12Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073412Z_scripts_285df0e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (W6 thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CLI licence mirror sync check + CLI Go tests after licence fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

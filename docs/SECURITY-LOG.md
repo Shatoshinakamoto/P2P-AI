@@ -41,6 +41,42 @@
 - **Verification:** `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323` (PC before, 4 fail) and
   `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud after: vet linux+windows, Windows test build,
   accounts + gateway suites pass). PC re-run comes with the later full PC pass.
+
+## 2026-12-07 — Licence routing: "unknown" never accepted, OR-expression accepted entries match
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-863, CWE-20
+- **Severity:** no CVSS (internal finding by the P2P-AI-Private studio licence-parity run); KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/licence/licence.go` (`Evaluate`, `matchAccepted`, new `ValidAcceptedEntry`), `internal/gateway/licence_request.go`, `internal/flow/schema.go`
+- **What changed:** (1) a model declaring `unknown`/`NOASSERTION` (alone or inside an expression) now always takes the unknown path (`licence_unknown`, routed only with the per-request `allow-this-request`), even when an accepted list names `unknown`; before, such a list routed every unidentified model. (2) The request and flow validators refuse `unknown`/`NOASSERTION` as an accepted or required entry, as their comments already said. (3) An accepted entry that is an expression (the CLI's `--licence-any "A OR B"`) now accepts each id it names; before it matched nothing (failed closed, a usability bug, not a widening).
+- **Why it is secure now:** "not identified" can only be routed by the explicit per-request allow (NIST AC-3, CWE-863); untrusted list entries are validated against the registry at the trust boundary (CWE-20, ASVS V5.1.3). Expression entries add only ids they name, and a malformed entry adds nothing.
+- **Verification:** `HistoryTest/runs/2026-12-07_073139Z_gateway_285df0e` (go vet + go test ./..., pass, incl. `or_accepted_test.go` and new flow/request validator cases) and `HistoryTest/runs/2026-12-07_073412Z_scripts_285df0e` (licence mirror sync check + CLI Go tests, pass).
+
+## 2026-12-07 — Web app passkeys as a phishing-resistant second factor
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-308, CWE-346, CWE-294, CWE-327, CWE-400, CWE-1021; closes the `TODO(security)` "TOTP is phishable" in features/mfa.md
+- **Severity:** no CVSS (new control); KEV no
+- **Affected:** `P2P-AI-Web/TypeScript/src/lib/webauthn.ts`, `passkeys.ts`, `passkey-client.ts`, `mfa.ts`, `config.ts`, `db.ts`, `src/app/api/auth/mfa/passkey*`, `src/app/api/auth/{login,mfa/verify}`, Security and sign-in pages; compose files pass `WEB_WEBAUTHN_ORIGIN`
+- **What changed:** web accounts can register passkeys (WebAuthn) and use them as the second sign-in step beside or instead of TOTP; on only when the operator sets `WEB_WEBAUTHN_ORIGIN`.
+- **Why it is secure now:** the browser signs the page origin and the server accepts only the configured origin and RP ID hash, so a real-time phishing proxy cannot relay the second step (NIST SP 800-63B verifier-impersonation resistance, IA-2(1), IA-2(8)); single-use 32-byte challenges bound to their sign-in, sign-count clone check, user verification required, ES256/Ed25519/RS256-3072 only via node:crypto, bounded CBOR, closed request shapes; adding needs session + password, removing needs password + a code (ASVS V2.5, V2.7, V2.8).
+- **Verification:** `HistoryTest/runs/2026-12-07_071844Z_web_482f1e0` (tsc, eslint, vitest 182/182 incl. 12 passkey tests) and `HistoryTest/runs/2026-12-07_071931Z_web_482f1e0` (Playwright 21/21 incl. passkey sign-in with a CTAP2 virtual authenticator). Not yet tried with Windows Hello or a phone on a real device.
+
+## 2026-12-07 — winbox-codex: bounded memory for captured command output
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770; closes the `TODO(security)` in `P2P-AI-Nodes/winbox-codex/src/run_windows.rs`
+- **Severity:** no CVSS (local resource exhaustion of the helper, bounded before by the callers' job objects); KEV no
+- **Affected:** `P2P-AI-Nodes/winbox-codex/src/memguard.rs` (new), `run_windows.rs`, `contract.rs`, `Cargo.toml` (windows-sys `Win32_System_ProcessStatus`); `P2P-AI-Nodes/Go/internal/sandbox/codex.go`, `codex_windows.go`
+- **What changed:** a cancellation predicate the Codex library polls every 50 ms ends the command when the helper's private bytes grew past 4 x `max_output_bytes` + 128 MiB; the result says `output_limited: true`, exit code 125.
+- **Why it is secure now:** a job that floods stdout/stderr can no longer make the helper hold gigabytes until its wall time ends (NIST SC-6); the outcome is reported, not hidden (CWE-754). An unreadable counter does not cancel (availability), and the callers' job objects stay as the outer bound.
+- **Verification:** `HistoryTest/runs/2026-12-07_071523Z_winbox-codex_482f1e0` (cargo test 19/19, clippy -D warnings) and `HistoryTest/runs/2026-12-07_071538Z_node-go_482f1e0`; the Windows API call was compile-checked for x86_64-pc-windows-msvc. **Pending:** a run on the owner's Windows PC (full helper build and a flooding job).
+
+## 2026-12-07 — Stale TODO(security) markers closed, AUD-P2P-11 formatting
+- **Type:** hardening (documentation of existing controls)
+- **CVE / CWE / advisory:** none; AUD-P2P-11 (docs/security/audit-2026-12-05.md)
+- **Severity:** informational; KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/routing_presets.go`, `licence_combine_test.go`, `plan_sign.go`, `plan_sign_test.go`; `P2P-AI-Clients/Go/cmd/p2pai/main.go`
+- **What changed:** comments now name the controls that already enforce what the TODOs asked for: the routing profiles' propose/apply split (admin scopes, `admin_scopes.go`, tested in `admin_scopes_test.go`, NIST AC-6) and the CLI licence mirror sync (`scripts/licence_mirror_sync_check.py`, CWE-20); `gofmt` on three files.
+- **Why it is secure now:** no behaviour change; reviewers are no longer pointed at open risks that are closed.
+- **Verification:** `HistoryTest/runs/2026-12-07_071538Z_gateway_482f1e0` (gofmt -l empty, go vet, go test ./... pass), `HistoryTest/runs/2026-12-07_072005Z_scripts_482f1e0`.
 ## 2026-12-07 — Dev-Orchestrator setup and tokenless slot invitations (ADR-039 M4)
 
 - **Type:** hardening (new setup role and join-file form built to the controls below); accepted risk (approval off)

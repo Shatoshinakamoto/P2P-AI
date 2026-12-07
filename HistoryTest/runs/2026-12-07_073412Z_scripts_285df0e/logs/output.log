@@ -1,0 +1,3 @@
+licence_mirror_sync_check: OK -- 25 ids match across 3 mirror(s)
+ok  	github.com/shatoshinakamoto/p2p-ai-clients/go/cmd/p2pai	0.041s
+ok  	github.com/shatoshinakamoto/p2p-ai-clients/go/p2pai	0.061s

@@ -1,4 +1,6 @@
-// Multi-factor authentication for web accounts: TOTP authenticator apps plus one-time recovery codes.
+// Multi-factor authentication for web accounts: TOTP authenticator apps, passkeys (passkeys.ts, since 2026-12-07)
+// and one-time recovery codes. A user has MFA on when an authenticator app is confirmed or at least one passkey is
+// registered; recovery codes exist while either does.
 //
 // Flows:
 //   enroll   : setup(password) -> pending secret (sealed) -> enable(code) -> MFA on + 10 recovery codes shown once
@@ -39,20 +41,46 @@ const ISSUER = "P2P AI Network";
 const aad = (userId: string) => `mfa-totp:${userId}`;
 const failKey = (userId: string) => `mfa-fail:${userId}`;
 
-/** True when the user has MFA turned on (a pending, unconfirmed enrollment does not count). */
-export function mfaEnabled(userId: string): boolean {
+/** True when the user's authenticator app is confirmed (a pending, unconfirmed enrollment does not count). */
+export function totpEnabled(userId: string): boolean {
   return !!get("SELECT 1 x FROM user_mfa WHERE user_id=? AND enabled_at IS NOT NULL", userId);
 }
 
-/** Public status for the account page. */
+/** Number of passkeys the user registered as a second factor (passkeys.ts). */
+export function passkeyCount(userId: string): number {
+  return get<{ c: number }>("SELECT COUNT(*) c FROM user_passkeys WHERE user_id=?", userId)!.c;
+}
+
+/**
+ * True when the user has MFA turned on: a confirmed authenticator app or at least one passkey.
+ * SECURITY: sign-in, the admin policy (MFA_REQUIRE_ADMIN) and the API-key rules all use this one check, so a
+ * passkey counts exactly like an authenticator app everywhere (NIST SP 800-63B AAL2, IA-2(1)).
+ */
+export function mfaEnabled(userId: string): boolean {
+  return totpEnabled(userId) || passkeyCount(userId) > 0;
+}
+
+/**
+ * Public status for the account page.
+ * enabled: MFA on by any factor; totp / pending / enabledAt: the authenticator app; passkeys: names and dates only
+ * (never key material); available: TOTP can be stored (data key set); passkeysAvailable: WEB_WEBAUTHN_ORIGIN set.
+ */
 export function mfaStatus(userId: string) {
   const r = get<MfaRow>("SELECT * FROM user_mfa WHERE user_id=?", userId);
   const left = get<{ c: number }>("SELECT COUNT(*) c FROM mfa_recovery_codes WHERE user_id=? AND used_at IS NULL", userId)!.c;
-  return { enabled: !!r?.enabled_at, pending: !!r && !r.enabled_at, enabledAt: r?.enabled_at ?? null, recoveryCodesLeft: r?.enabled_at ? left : 0, available: dataKey() !== null };
+  const passkeys = all<{ id: string; name: string; synced: number; created_at: number; last_used_at: number | null }>(
+    "SELECT id,name,synced,created_at,last_used_at FROM user_passkeys WHERE user_id=? ORDER BY created_at", userId,
+  ).map((p) => ({ id: p.id, name: p.name, synced: !!p.synced, createdAt: p.created_at, lastUsedAt: p.last_used_at }));
+  const enabled = !!r?.enabled_at || passkeys.length > 0;
+  return {
+    enabled, totp: !!r?.enabled_at, pending: !!r && !r.enabled_at, enabledAt: r?.enabled_at ?? null,
+    recoveryCodesLeft: enabled ? left : 0, available: dataKey() !== null,
+    passkeys, passkeysAvailable: config.webauthn !== null,
+  };
 }
 
 /** Re-checks the password for a sensitive change. @throws 401 / 429. */
-function reauth(userId: string, password: string) {
+export function reauth(userId: string, password: string) {
   const key = `reauth-fail:${userId}`;
   assertNotThrottled(key, MAX_FAILS, FAIL_WINDOW_MS);
   const u = get<{ password_hash: string }>("SELECT password_hash FROM users WHERE id=?", userId);
@@ -106,7 +134,7 @@ function checkCode(userId: string, code: string, requireEnabled: boolean): boole
 }
 
 /** Makes 10 recovery codes, stores their hashes and returns the plaintext (shown once). */
-function newRecoveryCodes(userId: string): string[] {
+export function newRecoveryCodes(userId: string): string[] {
   run("DELETE FROM mfa_recovery_codes WHERE user_id=?", userId);
   const codes: string[] = [];
   for (let i = 0; i < RECOVERY_CODES; i++) {
@@ -161,26 +189,45 @@ export function enableMfa(userId: string, code: string, keepSessionHash: string)
   return codes;
 }
 
-/** Turns MFA off after password + code (or recovery code). Signs out other sessions. */
+/**
+ * Proves a second factor for a sensitive change: a 6-digit authenticator code (when the app is on) or a recovery
+ * code. @returns true when it passed (and was consumed: codes are one-time).
+ * SECURITY: removing or weakening a factor needs the password AND a factor, so a stolen session plus password
+ * cannot strip MFA (ASVS V2.5.x, NIST IA-2(1)); throttled per user (CWE-307).
+ */
+export function proveSecondFactor(userId: string, code: string): boolean {
+  const c = code.trim();
+  if (/^\d{6}$/.test(c)) return totpEnabled(userId) && checkCode(userId, c, true);
+  return c !== "" && redeemRecoveryCode(userId, c);
+}
+
+/** Removes recovery codes once no factor is left (they recover a factor, so they mean nothing without one). */
+export function dropRecoveryCodesIfNoFactor(userId: string) {
+  if (!mfaEnabled(userId)) run("DELETE FROM mfa_recovery_codes WHERE user_id=?", userId);
+}
+
+/**
+ * Turns the authenticator app off after password + code (or recovery code). Passkeys stay; recovery codes stay
+ * while a passkey is left. Signs out other sessions.
+ */
 export function disableMfa(userId: string, password: string, code: string, keepSessionHash: string) {
   reauth(userId, password);
-  if (!mfaEnabled(userId)) {
+  if (!totpEnabled(userId)) {
     run("DELETE FROM user_mfa WHERE user_id=?", userId); // drop a pending setup
     return;
   }
-  const ok = /^\d{6}$/.test(code.trim()) ? checkCode(userId, code, true) : redeemRecoveryCode(userId, code);
-  if (!ok) throw new ApiError(401, "Invalid code", "mfa_invalid");
+  if (!proveSecondFactor(userId, code)) throw new ApiError(401, "Invalid code", "mfa_invalid");
   run("DELETE FROM user_mfa WHERE user_id=?", userId);
-  run("DELETE FROM mfa_recovery_codes WHERE user_id=?", userId);
+  dropRecoveryCodesIfNoFactor(userId);
   run("DELETE FROM sessions WHERE user_id=? AND id_hash<>?", userId, keepSessionHash);
   audit(userId, "mfa_disabled", "");
 }
 
-/** New recovery codes after password + current code; the old ones stop working. */
+/** New recovery codes after password + current code (authenticator or a recovery code); the old ones stop working. */
 export function regenerateRecoveryCodes(userId: string, password: string, code: string): string[] {
   reauth(userId, password);
   if (!mfaEnabled(userId)) throw new ApiError(400, "MFA is not on", "mfa_not_enabled");
-  if (!checkCode(userId, code, true)) throw new ApiError(401, "Invalid code", "mfa_invalid");
+  if (!proveSecondFactor(userId, code)) throw new ApiError(401, "Invalid code", "mfa_invalid");
   const codes = newRecoveryCodes(userId);
   audit(userId, "mfa_recovery_regenerated", "");
   return codes;
@@ -190,6 +237,8 @@ export function regenerateRecoveryCodes(userId: string, password: string, code: 
 export function adminResetMfa(userId: string, actor: string) {
   run("DELETE FROM user_mfa WHERE user_id=?", userId);
   run("DELETE FROM mfa_recovery_codes WHERE user_id=?", userId);
+  run("DELETE FROM user_passkeys WHERE user_id=?", userId);
+  run("DELETE FROM webauthn_challenges WHERE user_id=?", userId);
   run("DELETE FROM sessions WHERE user_id=?", userId);
   audit(actor, "mfa_reset_by_admin", userId);
 }
@@ -206,13 +255,12 @@ export function createChallenge(userId: string): string {
 }
 
 /**
- * Sign-in step 2: checks the challenge and the code (or a recovery code).
- * @returns the user id to create a session for.
- * @throws 401 for a bad, expired or used-up challenge or a wrong code (one generic message, CWE-204).
+ * Looks up a live sign-in challenge (not expired, attempts left, user enabled) without using an attempt.
+ * @throws 401 with one generic message (CWE-204); an expired or used-up challenge is deleted.
  */
-export function completeChallenge(token: string, code: string): string {
+export function liveChallenge(token: string): { id_hash: string; user_id: string } {
   const fail = () => new ApiError(401, "Invalid or expired code", "mfa_invalid");
-  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw fail();
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw fail();
   const h = sha256(token);
   const c = get<{ id_hash: string; user_id: string; expires_at: number; attempts: number }>("SELECT * FROM mfa_challenges WHERE id_hash=?", h);
   if (!c || !safeEqual(c.id_hash, h) || c.expires_at < now() || c.attempts >= MAX_FAILS) {
@@ -221,13 +269,28 @@ export function completeChallenge(token: string, code: string): string {
   }
   const u = get<{ disabled: number }>("SELECT disabled FROM users WHERE id=?", c.user_id);
   if (!u || u.disabled) { run("DELETE FROM mfa_challenges WHERE id_hash=?", h); throw fail(); }
-  run("UPDATE mfa_challenges SET attempts=attempts+1 WHERE id_hash=?", h);
+  return { id_hash: c.id_hash, user_id: c.user_id };
+}
+
+/**
+ * Sign-in step 2: checks the challenge and the code (or a recovery code), or a passkey answer via `passkey`.
+ * @returns the user id to create a session for.
+ * @throws 401 for a bad, expired or used-up challenge or a wrong code (one generic message, CWE-204).
+ */
+export function completeChallenge(token: string, code: string, passkey?: (userId: string, challengeHash: string) => boolean): string {
+  const fail = () => new ApiError(401, "Invalid or expired code", "mfa_invalid");
+  const c = liveChallenge(token);
+  run("UPDATE mfa_challenges SET attempts=attempts+1 WHERE id_hash=?", c.id_hash);
   const trimmed = code.trim();
-  const ok = /^\d{6}$/.test(trimmed) ? checkCode(c.user_id, trimmed, true) : redeemRecoveryCode(c.user_id, trimmed);
+  // A passkey answer (passkeys.ts finishPasskeyLogin) or a code; never both, never neither (route schema).
+  const ok = passkey ? passkey(c.user_id, c.id_hash)
+    : /^\d{6}$/.test(trimmed) ? checkCode(c.user_id, trimmed, true) : redeemRecoveryCode(c.user_id, trimmed);
   if (!ok) throw fail();
+  const h = c.id_hash;
   run("DELETE FROM mfa_challenges WHERE id_hash=?", h); // single use
   return c.user_id;
 }
 
-/** Users who have MFA on (admin view). */
-export const mfaUserIds = () => new Set(all<{ user_id: string }>("SELECT user_id FROM user_mfa WHERE enabled_at IS NOT NULL").map((r) => r.user_id));
+/** Users who have MFA on, by an authenticator app or a passkey (admin view). */
+export const mfaUserIds = () => new Set(all<{ user_id: string }>(
+  "SELECT user_id FROM user_mfa WHERE enabled_at IS NOT NULL UNION SELECT user_id FROM user_passkeys").map((r) => r.user_id));

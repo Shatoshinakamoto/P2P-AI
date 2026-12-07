@@ -435,8 +435,10 @@ func (c *cli) explainLicences(accepted, licAny []string) {
 		if info, ok := licenceInfoMirror[id]; ok {
 			fmt.Fprintf(c.out, "%s (%s): %s\n", id, info.Spdx, info.Plain)
 		} else {
-			// SECURITY-WARNING: an unrecognised id is shown as-is; the gateway validates it.
-			// TODO(security): the client mirror lags the gateway; new ids should be added here.
+			// SECURITY: an unrecognised id (an SPDX expression branch, or an id from a newer gateway than this CLI)
+			// is shown as-is and only described as unknown; the gateway's registry stays the authority and
+			// validates it (CWE-20). The mirror above cannot silently fall behind the in-repo registry:
+			// scripts/licence_mirror_sync_check.py fails the scripts check when an id, SPDX string or flag differs.
 			fmt.Fprintf(c.out, "%s: (not in client mirror; the gateway validates this id)\n", id)
 		}
 	}
