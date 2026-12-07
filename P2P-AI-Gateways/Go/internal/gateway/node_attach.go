@@ -1198,6 +1198,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	// GATEWAY_NODE_TRUST; nothing the node sends is consulted (CWE-807, trust.go).
 	if a.isOpen(peerID) {
 		n.SetTrust(TrustPublic) // SECURITY: open enrollment never exceeds public (ADR-021, CWE-269)
+		n.openEnrolled = true   // ADR-039 M9 combo tier "slot" (routing_combos.go)
 	} else if localToolPeer(&a.g.Cfg, peerID) {
 		// ADR-037 P3: the gateway's own tools node runs on its operator's computer, named by peer id (bound to the
 		// node's key) in GATEWAY_LOCAL_TOOL_PEERS; calls still need their own trust level (tool_host.go).

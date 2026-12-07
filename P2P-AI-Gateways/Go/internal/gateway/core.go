@@ -1146,6 +1146,9 @@ type Node struct {
 	// node; guarded by Registry.mu once registered. SECURITY: they only narrow routing (NIST AC-6).
 	orchHold     string
 	orchOverflow bool
+	// openEnrolled is set when the node joined without the enrollment token (open enrollment, e.g. a Dev-Orchestrator
+	// slot node). Set once before Register, read-only after. ADR-039 M9 routes combos by it (tier "slot").
+	openEnrolled bool
 	// Digests maps modelKey(name) to the sha256 digest the node reports for an installed model
 	// (the local Ollama's /api/tags). Attached nodes report digests per loaded model instead
 	// (scheduler residents). Used for catalog digest pinning (models_catalog.go).

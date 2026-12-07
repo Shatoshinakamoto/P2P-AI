@@ -181,12 +181,22 @@ type Gateway struct {
 	// grants: NR-13 RS-2b master scope grants (master_grants.go); nil unless GATEWAY_MASTER_GRANTS=on.
 	grants     *masterGrantState
 	grantsOnce sync.Once
+	// routing: ADR-039 M9/M10 owner routing setup (routing_setup.go); nil unless GATEWAY_ROUTING_SETUP_FILE is set.
+	routing *routingStore
 }
 
 func New(cfg Config) *Gateway {
 	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics(), log: slog.Default()}
 	g.tracer = newTracer(cfg, g.log)
 	g.Cfg.flowDefaults() // flow ceilings (flow_api.go); once here so handlers only read g.Cfg
+	if p := cfg.Fabric.RoutingSetupFile; p != "" {
+		// Validate already loaded it once; a file changed since then is refused here too (fail closed).
+		st, err := loadRoutingStore(p)
+		if err != nil {
+			panic("routing setup: " + err.Error())
+		}
+		g.routing = st
+	}
 	if cfg.AccountsAccept == "on" {
 		// Validate already parsed these; parse again so New never trusts an unchecked Config.
 		homes, err := parseAccountHomes(cfg.AccountsHomes)
@@ -1227,6 +1237,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return g.handleMasterGrants(w, r, k)
+	case p == routingSetupRoute || p == routingSetupRoute+"/check":
+		return g.handleRoutingSetup(w, r) // ADR-039 M9 (routing_setup.go); adminGuard already checked the key
+	case p == routingDryRunRoute:
+		return g.handleRoutingDryRun(w, r) // ADR-039 M9 (routing_combos.go); adminGuard already checked the key
 	case p == presetsRoute || strings.HasPrefix(p, presetsRoute+"/"):
 		return g.handleRoutingPresets(w, r) // NR-13 RS-2d (routing_presets.go); adminGuard already checked the key
 	case p == "/v1/admin/engine/shadow":
@@ -1968,6 +1982,11 @@ type Canon struct {
 	// (empty when a model was chosen or no licence filter was applied). It is why-line text
 	// from internal/licence.go, never prompt text and never node names.
 	LicenceOutcome string
+	// routeFilter and onUsage are set only by routing_combos.go (ADR-039 M9) for one try of a combo: routeFilter
+	// narrows the planned nodes to the combo's pool and tiers, onUsage counts tokens against its budget. SECURITY:
+	// gateway-built, never read from a client body; the filter can only drop or reorder nodes (NIST AC-4).
+	routeFilter func([]*Node) []*Node
+	onUsage     func(prompt, completion int)
 }
 
 func toMaps(v any) []Map {
@@ -3080,6 +3099,11 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	ri := infoOf(r.Context())
 	accepted := ri.startedAt(time.Now()) // latency metrics count from arrival at the gateway
 	ri.update(func(x *reqInfo) { x.model = cutModel(c.Model) })
+	if strings.HasPrefix(c.Model, routingComboPrefix) {
+		// ADR-039 M9: a combo runs as one or more normal tries of this function (routing_combos.go); every model it
+		// names is checked with key.MayUse there. Combo models never start with the prefix, so this cannot recurse.
+		return g.inferCombo(w, r, key, c)
+	}
 	// SECURITY: the same entitlement check as the catalog (api_models.go): a key limited to
 	// some models cannot call others, and the answer equals the unknown-model one (CWE-639).
 	if !key.MayUse(c.Model) {
@@ -3133,6 +3157,16 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		finals = routed
 	}
 	finals = g.fitRoute(c, finals) // NR-15 fit-card order inside each tier, GATEWAY_FIT_ROUTING=on only (fit_routing.go)
+	if c.routeFilter != nil {
+		// ADR-039 M9: a combo try keeps only its pool and tiers (routing_combos.go); narrowing only (NIST AC-4).
+		finals, pre = c.routeFilter(finals), c.routeFilter(pre)
+		if len(finals) == 0 {
+			// No provisioning for a combo try: it would ask a node outside the combo's pool to load the model.
+			e := newErr(503, "no capacity for this model in the combo's pool and tiers", "no_capacity")
+			e.retry = 2
+			return e
+		}
+	}
 	if len(finals) == 0 && trust != TrustPublic {
 		// SECURITY: fail closed, never fall back to a lower level (NIST SC-24, CWE-636). The
 		// planner is asked again without the filter only to choose the error code; that answer
@@ -3176,7 +3210,12 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	ri.update(func(x *reqInfo) { x.jobID = j.ID })
 	g.addJob(j)
 	pt, ct := 0, 0
-	defer func() { g.Keys.RecordModel(key.ID, c.Model, pt, ct) }()
+	defer func() {
+		g.Keys.RecordModel(key.ID, c.Model, pt, ct)
+		if c.onUsage != nil {
+			c.onUsage(pt, ct) // ADR-039 M9 combo token budget (routing_combos.go)
+		}
+	}()
 	ctx := r.Context() // cancelled when the client disconnects
 	fail := func(e *apiErr) *apiErr { g.setJobState(j, "failed"); return e }
 
