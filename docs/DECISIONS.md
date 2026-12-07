@@ -1739,3 +1739,75 @@ nor a feedback route.
   key file, off by default).
 * Operators get per-model up/down counts from people who opted in.
 * Docs: [features/chat-schedules-feedback-design.md](features/chat-schedules-feedback-design.md).
+
+## ADR-060 — Time-Boxed Approval Window and Run Trees for Agent Runs (Proposed)
+
+* **Status:** Proposed 2026-12-07; waits on the maintainer's answers to B1–B4.
+* **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23g part 2).
+* **Sources:** P2P-AI-Private chat plan items A4 and A9; Autopilot auto-approve guard (`missions_approve_guard.go`).
+
+### Context
+
+Agent runs stop at every write for a person's approval, and runs started by missions or best-of-N attempts cannot
+be shown under their parent.
+
+### Decision (proposed)
+
+1. Off by default (`GATEWAY_APPROVAL_WINDOW`). A project owner or editor opens a window of 15, 30 or 60 minutes for
+   their key in one project; during it the gateway approves workspace writes that pass the Autopilot guard and
+   check commands from the project's list (argv only, sandbox runner). `net`, connector, person-only and unknown
+   calls still ask. The window ends on time, on request, on key or role loss and on restart. Every approval is
+   audited.
+2. Agent runs get a `parent` link (mission or run); gateway-started runs set it; a person may name a same-key
+   `parent_run`; children can be listed and a tree cancelled.
+
+### Consequences
+
+* Long runs can work through a short, visible window without a click per file.
+* Docs: [features/chat-bypass-subagents-design.md](features/chat-bypass-subagents-design.md).
+
+## ADR-061 — NEXUS Receipts, Token Savings and Chat Memory (Proposed)
+
+* **Status:** Proposed 2026-12-07; waits on the maintainer's answers to C1–C3.
+* **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23i).
+* **Sources:** nexus-proxy exposed headers; node `nexus_backend.go` and `nexus_inject.go`; gateway `routing_inject.go`.
+
+### Context
+
+NEXUS answers carry `x-nexus-*` receipts, but only three token counts reach the gateway, and only as metrics.
+
+### Decision (proposed)
+
+1. The node forwards an allow-listed, bounded `nexus_receipt`; the gateway re-checks it and shows it with the
+   token counts on the job record of the job's own key and in the stream comment; `/v1/usage` adds saved tokens.
+2. Add to the answer uses the existing injection relay on NEXUS nodes and a stop-and-continue turn on Ollama nodes.
+3. Memories live in the browser's encrypted vault, shown and editable, used as labelled notes in later turns.
+
+### Consequences
+
+* People see per-answer savings and receipts without node identities leaking.
+* Docs: [features/chat-nexus-inspector-design.md](features/chat-nexus-inspector-design.md).
+
+## ADR-062 — Media Generation Jobs on NEXUS Nodes with Gateway Safeguards (Proposed)
+
+* **Status:** Proposed 2026-12-07; waits on the maintainer's answers to D1–D4.
+* **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23k).
+* **Sources:** nexus-engine `docs/features/real-media-production.md`; P2P-AI-Private chat plan items V4 and V5.
+
+### Context
+
+NEXUS runtimes can make images and speech with a locked content gate and signed provenance marks; P2P-AI has no
+media path.
+
+### Decision (proposed)
+
+1. Off by default (`GATEWAY_MEDIA`). Media jobs (image and speech first) go to trusted or private nodes whose NEXUS
+   runtime offers the kind.
+2. The gateway runs its own locked child-safety prompt check before routing; the node's NEXUS gate runs again;
+   outputs need a provenance mark signed by the node's pinned NEXUS key, a matching digest and valid file magic.
+3. Outputs are the key's artifacts for 30 days; voice cloning and likeness are not offered over the network.
+
+### Consequences
+
+* People can create images and speech from the chat with marked, checked outputs.
+* Docs: [features/chat-media-jobs-design.md](features/chat-media-jobs-design.md).

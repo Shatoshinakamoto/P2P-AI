@@ -39,7 +39,10 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [security/audit-2026-12-05.md](security/audit-2026-12-05.md) | Security and source audit of 2026-12-05: scanners run, findings AUD-P2P-01..11, open checklist |
 | [features/chat-answer-options.md](features/chat-answer-options.md) | Chat answer options (2026-12-07): sampling options reach the model, Think with `reasoning_content`, `response_format` structured output, engine on the job record |
 | [features/chat-connectors-design.md](features/chat-connectors-design.md) | Remote connectors and GitHub for chats and agent runs (2026-12-07, ADR-058 accepted): gateway holds OAuth tokens, per-key consent, approved calls |
-| [features/chat-schedules-feedback-design.md](features/chat-schedules-feedback-design.md) | Scheduled prompts and opt-in shared ratings for the chat app (2026-12-07, ADR-059 proposed): sealed gateway schedules, Ask-only unattended runs |
+| [features/chat-schedules-feedback-design.md](features/chat-schedules-feedback-design.md) | Scheduled prompts and opt-in shared ratings for the chat app (2026-12-07, ADR-059 accepted): sealed gateway schedules, Ask-only unattended runs |
+| [features/chat-bypass-subagents-design.md](features/chat-bypass-subagents-design.md) | Time-boxed approval window and run trees for agent runs (2026-12-07, ADR-060 proposed) |
+| [features/chat-nexus-inspector-design.md](features/chat-nexus-inspector-design.md) | NEXUS receipts, token savings, add to the answer and chat memory (2026-12-07, ADR-061 proposed) |
+| [features/chat-media-jobs-design.md](features/chat-media-jobs-design.md) | Media generation jobs on NEXUS nodes with gateway safeguards (2026-12-07, ADR-062 proposed) |
 | [features/chat-connectors.md](features/chat-connectors.md) | Remote connectors CN1 (2026-12-07): OAuth 2.1 sign-in to operator-listed MCP servers, sealed token store, refresh, revoke, `/v1/connectors` routes |
 | [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
 | [features/desktop-installers.md](features/desktop-installers.md) | Windows and Linux installers for the desktop app and the IDE, cosign-signed, uploaded as draft GitHub releases from the PC |
