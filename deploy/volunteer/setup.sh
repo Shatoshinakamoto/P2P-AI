@@ -73,6 +73,10 @@ readonly here
 # Same patterns as deploy/node-native-entrypoint.sh and deploy/peer-node/setup.sh (keep them in step).
 readonly name_re='^[A-Za-z0-9._-]{1,64}$'
 readonly https_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?$'
+# A relay URL may name a volunteer relay's self-signed certificate by its SHA-256 pin (2026-12-07,
+# docs/features/volunteer-relay.md): https://host[:port]/pin/<64 hex>. Nothing else may follow the host.
+readonly relay_url_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/|/pin/[0-9a-f]{64})?$'
+readonly relay_list_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/|/pin/[0-9a-f]{64})?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/|/pin/[0-9a-f]{64})?){0,3}$'
 readonly hex64_re='^[0-9a-f]{64}$'
 readonly email_re='^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63}){0,8}\.[A-Za-z]{2,24}$'
 readonly pin_list_re='^[0-9a-f]{64}(,[0-9a-f]{64}){0,3}$'
@@ -86,6 +90,8 @@ readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
 # A relay name (ADR-026): <40 hex gateway id>.reach.p2p-ai.invalid; ".invalid" never resolves (RFC 6761).
 readonly reach_name_re='^[0-9a-f]{40}\.reach\.p2p-ai\.invalid$'
 readonly reach_volume_re='^p2p-reach-key-[0-9a-f]{8}$'
+# The volunteer relay's certificate volume (setup.sh --offer-relay): kept across --force so its pinned URL holds.
+readonly relay_volume_re='^p2p-relay-state-[0-9a-f]{8}$'
 readonly gwtools_volume_re='^p2p-gateway-tools-[0-9a-f]{8}$'
 # ADR-037 P4: 1 to 8 discovery directory URLs (--directories); each is also checked to be public below.
 readonly directories_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,7}$'
@@ -112,7 +118,7 @@ nexus=0
 nexus_ref="6f1bf532c5a1c5eb75319c2f0e27a8431a68361b"
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" ollama_mode="auto" linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" website=0 tracing=0 website_email="" gpus="" mock=0 start=1 build=1 images_mode=auto probe=1 force=0 gateway_on_lan=0 browser=0
-docker_tests=0 universal=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" stun_mode="" master="off" accounts_homes=""
+docker_tests=0 universal=0 role="" linux_set=0 hardware="auto" apply_ollama=0 models_set=0 relay="" offer_relay="" gateway_relays="" rendezvous="" gateway_rendezvous="" stun_servers="" stun_mode="" master="off" accounts_homes=""
 win_git=0 win_python=0 win_node=0 win_pwsh=0
 split_model=0 split_file="" split_at="auto" split_gpus="0,1" split_backend="vulkan"
 node_role="both" gateway_sandbox="off" tool_host="any" serve_public=0
@@ -245,6 +251,10 @@ Own gateway (roles both and gateway):
   --relay URL          no port forwarding: nodes reach this gateway through this relay (https URL; EXPERIMENTAL,
                        ADR-026). Needs --serve-nodes (role gateway has it). The gateway is then named
                        <id>.reach.p2p-ai.invalid, and --public-host becomes optional
+  --offer-relay PORT   volunteer relay (EXPERIMENTAL, docs/features/volunteer-relay.md): carry the relay traffic of
+                       gateways behind NAT on this public TCP+UDP PORT (1024-65535; forward it on your router when
+                       this computer is behind NAT). Needs --public-host (this computer's public name or IP). Setup
+                       prints the pinned relay URL https://HOST:PORT/pin/<sha256> to give to those gateways
   --rendezvous LIST    with --relay: 1-4 https rendezvous URLs, comma separated, that also carry the hole-punch
                        signaling, as a fallback when the relay cannot (EXPERIMENTAL, ADR-026 phase 3b)
   --open-enrollment    "Let nodes from the public network join" (ADR-037 P4, EXPERIMENTAL; roles both and gateway,
@@ -371,6 +381,7 @@ while [ $# -gt 0 ]; do
         --website-admin-email) need "$@"; website_email="$2"; shift 2 ;;
         --serve-nodes) serve_nodes=1; shift ;;
         --relay) need "$@"; relay="$2"; shift 2 ;;
+        --offer-relay) need "$@"; offer_relay="$2"; shift 2 ;;
         --gateway-relays) need "$@"; gateway_relays="$2"; shift 2 ;;
         --rendezvous) need "$@"; rendezvous="$2"; shift 2 ;;
         --accounts-homes) need "$@"; accounts_homes="$2"; shift 2 ;;
@@ -629,8 +640,21 @@ fi
 if [ -n "$relay" ]; then
     [ "$mode" = local ] || die 1 "--relay is for this machine's own gateway; a node for a remote gateway uses --gateway-relays"
     [ "$serve_nodes" = 1 ] || die 1 "--relay needs --serve-nodes (other machines' nodes reach this gateway through the relay)"
-    match "$relay" "$https_re" || die 2 "--relay must be https://host[:port]"
-    match "${relay#https://}" "$reach_name_re" && die 2 "--relay cannot be a relay name"
+    match "$relay" "$relay_url_re" || die 2 "--relay must be https://host[:port] (or a volunteer relay's https://host:port/pin/<sha256>)"
+    relay_hostport="${relay#https://}"; relay_hostport="${relay_hostport%%/*}"
+    match "${relay_hostport%:*}" "$reach_name_re" && die 2 "--relay cannot be a relay name"
+fi
+# SECURITY: the volunteer relay (2026-12-07) is opt-in, on its own port above 1024 (no capability needed), named by a
+# public host so the self-signed certificate and the pinned URL name what other gateways dial (CWE-918). It only
+# carries gateways that register with a signed message, so it is not an open proxy (CWE-441).
+if [ -n "$offer_relay" ]; then
+    match "$offer_relay" '^[1-9][0-9]{3,4}$' && [ "$offer_relay" -ge 1024 ] && [ "$offer_relay" -le 65535 ] \
+        || die 2 "--offer-relay: a port from 1024 to 65535"
+    case "$offer_relay" in 8080|8090|8443|8444|11434) die 2 "--offer-relay: port $offer_relay is used by the stack; pick another" ;; esac
+    [ -n "$public_host" ] || die 1 "--offer-relay needs --public-host (the public name or IP other gateways reach this relay by)"
+    if [ "$public_host" = localhost ] || match "$public_host" '^(127\.|169\.254\.|0\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)'; then
+        die 2 "--offer-relay needs a public --public-host, not $public_host"
+    fi
 fi
 # check_remote validates the remote gateway's details: given by the operator (--join file, here) or found by discovery
 # (--join auto, after the one-shot pick in section 2b). Same rules either way (CWE-20, CWE-319, CWE-918).
@@ -656,12 +680,13 @@ check_remote() {
     if match "$relay_name" "$reach_name_re"; then
         [ -n "$gateway_relays" ] || die 1 "--gateway-url names a gateway behind NAT (.reach.p2p-ai.invalid): add --gateway-relays"
         [ "$gateway_on_lan" = 0 ] || die 1 "--gateway-on-lan does not apply to a gateway reached through relays"
-        match "$gateway_relays" "$https_list_re" || die 2 "--gateway-relays: 1 to 4 https://host[:port] URLs separated by commas"
+        match "$gateway_relays" "$relay_list_re" || die 2 "--gateway-relays: 1 to 4 https://host[:port] URLs (or pinned volunteer relay URLs) separated by commas"
         n=0
         for r in ${gateway_relays//,/ }; do
             n=$((n + 1))
-            match "$r" "$https_re" || die 2 "--gateway-relays: each entry must be https://host[:port]"
-            match "${r#https://}" "$reach_name_re" && die 2 "--gateway-relays: a relay cannot be a relay name"
+            match "$r" "$relay_url_re" || die 2 "--gateway-relays: each entry must be https://host[:port] or https://host:port/pin/<sha256>"
+            r_host="${r#https://}"; r_host="${r_host%%/*}"
+            match "${r_host%:*}" "$reach_name_re" && die 2 "--gateway-relays: a relay cannot be a relay name"
         done
         [ "$n" -ge 1 ] && [ "$n" -le 4 ] || die 2 "--gateway-relays: 1 to 4 URLs"
     else
@@ -1375,6 +1400,8 @@ if [ "$force" = 1 ] && [ -f secrets/website_admin_password ]; then keep_website_
 # which nodes and their join files use.
 keep_reach_volume="" keep_gwtools_volume=""
 if [ -f .env ]; then keep_reach_volume="$(sed -n 's/^P2P_REACH_KEY_VOLUME=//p' .env | head -n 1)"; fi
+keep_relay_volume=""
+if [ -f .env ]; then keep_relay_volume="$(sed -n 's/^P2P_RELAY_OFFER_VOLUME=//p' .env | head -n 1)"; fi
 # The gateway tools node's key volume (--gateway-sandbox tools-node), kept for the same reason.
 if [ -f .env ]; then keep_gwtools_volume="$(sed -n 's/^P2P_GATEWAY_TOOLS_VOLUME=//p' .env | head -n 1)"; fi
 if [ "$force" = 1 ]; then
@@ -1495,6 +1522,8 @@ add_profile() { profiles="${profiles:+$profiles,}$1"; }
 # ADR-039 M1c: more gateways for the same node (the node reads gateway/upstreams.json; the relay already has the list).
 [ "${#also_joins[@]}" -gt 0 ] && files="$files:compose.upstreams.yml"
 [ -n "$relay" ] && files="$files:compose.reach-gateway.yml"
+# Volunteer relay offer (setup.sh --offer-relay PORT, 2026-12-07): carries other gateways behind NAT.
+[ -n "$offer_relay" ] && files="$files:compose.reach-relay.yml"
 [ "$mode" = local ] && add_profile gateway
 # The gateway role runs no node: P2P_NODE_SCALE=0 (compose.yml scale), written to .env below.
 node_scale=1; [ "$role" = gateway ] && node_scale=0
@@ -1640,6 +1669,21 @@ P2P_REACH_KEY_VOLUME=$reach_volume
 P2P_REACH_NAME=$reach_name
 # Rendezvous services (setup.sh --rendezvous, phase 3b): a fallback for the punch signaling; empty = relay only.
 P2P_REACH_RENDEZVOUS=$rendezvous"
+fi
+
+# Volunteer relay offer (setup.sh --offer-relay PORT): the relay's state volume keeps its self-signed certificate, so
+# the pinned URL it prints stays the same across setup.sh --force. The volume name is random once, then kept.
+# SECURITY: the name is checked against a fixed pattern before use, so a tampered .env cannot inject compose syntax
+# (CWE-20); --public-host was checked above to be a public name or address.
+relay_offer_lines=""
+if [ -n "$offer_relay" ]; then
+    relay_volume="$keep_relay_volume"
+    match "$relay_volume" "$relay_volume_re" || relay_volume="p2p-relay-state-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
+    relay_offer_lines="# Volunteer relay offer (setup.sh --offer-relay; docs/features/volunteer-relay.md): gateways behind NAT use the
+# pinned URL in the reach-relay log line 'p2preach relay url=...' with setup.sh --gateway-relays.
+P2P_RELAY_OFFER_PORT=$offer_relay
+P2P_RELAY_OFFER_NAME=$public_host
+P2P_RELAY_OFFER_VOLUME=$relay_volume"
 fi
 
 # Addresses the probes must NOT reach: this host's default router and its own LAN address. Best effort;
@@ -1789,6 +1833,7 @@ $relay_lines
 P2P_NODE_UPSTREAM_MODE=$upstream_mode
 P2P_NODE_HELP_DEV_ORCHESTRATORS=$help_dev
 $reach_lines
+$relay_offer_lines
 # Split model (setup.sh --split-model): not read by any container. The desktop app reads them back; the split
 # helper's own state is in split/state.json and the gateway's pipeline in split-gateway/pipelines.json.
 P2P_SPLIT_MODEL_FILE=$split_file
@@ -2128,6 +2173,23 @@ if [ "$windows_jobs" = codex-elevated ] && [ "$mode" = local ]; then
         || echo "setup: windows-jobs: could not copy the gateway's public key yet; the app copies it at Start runner" >&2
 fi
 
+# Volunteer relay offer: the pinned URL is printed by the relay itself once its certificate exists (it holds no
+# secret; the pin is a hash of the public certificate). Show it so the operator can hand it to gateways behind NAT.
+if [ -n "$offer_relay" ] && [ "$start" = 1 ]; then
+    relay_url=""
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        relay_url="$(dc logs --no-color reach-relay 2>/dev/null | sed -n 's/.*p2preach relay url=\(https:[^ ]*\).*/\1/p' | tail -n 1 || true)"
+        # SECURITY: only print a URL of the exact pinned form (CWE-117: no log text passes through unchecked).
+        match "$relay_url" "$relay_url_re" && break
+        relay_url=""; sleep 1
+    done
+    echo "Volunteer relay: port $offer_relay (TCP and UDP) must be reachable from the internet."
+    if [ -n "$relay_url" ]; then
+        echo "  Gateways behind NAT use: ./setup.sh ... --gateway-relays $relay_url"
+    else
+        echo "  Its URL is in: ${ctr_cmd} compose logs reach-relay   (the line 'p2preach relay url=...')"
+    fi
+fi
 if [ "$role" = gateway ]; then
     # What a node's operator needs, without any secret: the public key from the running gateway, the CA and the pin.
     # SECURITY: the enrollment token is never printed or written here; it goes to node operators privately (CWE-532).

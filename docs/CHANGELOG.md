@@ -1,3 +1,31 @@
+## 2026-12-07 - Volunteer relays: anyone with a public port can carry gateways behind NAT (ADR-026, option A)
+
+### Added
+- `p2preach relay --self-signed DIR` and `--public-port`: the relay makes its own P-256 certificate once (0600,
+  `O_EXCL`, owner-only folder, name checked on reuse) and logs its pinned URL
+  `https://<name>[:port]/pin/<sha256 of the certificate>`; `--name` may be an IP address
+  (`P2P-AI-Nodes/Go/internal/reach/relaycert.go`, [features/volunteer-relay.md](features/volunteer-relay.md)).
+- Pinned relay URLs everywhere a relay URL is read: the gateway agent and node dialer accept exactly the pinned
+  certificate (constant-time SHA-256 check) instead of a CA. Adverts, directories and join files carry them unchanged.
+- Go gateway and hub: `GATEWAY_REACH_RELAY_OFFER=on` and eight `GATEWAY_REACH_RELAY_*` settings run the relay
+  in-process on its own port (`reach_relay_offer.go`); all nine are in the admin settings schema. The public
+  `reachagent` package also re-exports the relay, the STUN responder and the certificate helpers.
+- `setup.sh --offer-relay PORT` and `deploy/volunteer/compose.reach-relay.yml`: the `reach-relay` container, its
+  certificate volume kept across `--force` (`P2P_RELAY_OFFER_PORT`, `_NAME`, `_VOLUME`), and the pinned URL printed at
+  the end of setup.
+- Desktop Connectivity page: "Relay you offer" panel (pinned URL, gateways registered now, connections carried,
+  refused and failed, bytes, punch help, last problem) from the `reach-relay` log (`connectivity::relay_offer_status`).
+
+### Changed
+- `setup.sh --relay` / `--gateway-relays`, desktop join files (`reach_relays`) and the Connectivity page's relay lists
+  accept a volunteer relay's pinned URL; any other path is still refused.
+
+### Fixed
+- Desktop Models page: a node status without the ADR-039 `upstreams` list (an older node, or the UI smoke's mock) no
+  longer crashes the page; this crash made 50 of 78 UI smoke checks fail on main since ADR-039 M4.
+
+### Security
+- See SECURITY-LOG 2026-12-07 (Volunteer relays). Evidence: EVIDENCE_PLACEHOLDER.
 ## 2026-12-07 - Settings-share relay: shares can survive a gateway restart
 
 ### Added

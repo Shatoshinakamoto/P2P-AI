@@ -660,6 +660,29 @@ set `P2P_EGRESS_REACH_PUNCH=0` for its `gateway-relay` service ([commands/p2pegr
 Fixed in the overlay: `--forward 8090=gateway:8090` (the only port the relay can reach, CWE-441), user `10008:10008`,
 no capabilities, read-only root, 64 MiB, `reach_internal` and `reach_out` only, no published port.
 
+### Volunteer relay offer (`compose.reach-relay.yml`, `setup.sh --offer-relay PORT`, added 2026-12-07, EXPERIMENTAL)
+
+For a volunteer with a public address (or one forwarded port) who wants to carry other gateways that sit behind NAT
+([features/volunteer-relay.md](../features/volunteer-relay.md)). The `reach-relay` container runs
+`p2preach relay --self-signed /key/relay`: it makes a self-signed certificate for `P2P_RELAY_OFFER_NAME` once, keeps
+it in its own volume, and logs `p2preach relay url=https://<name>:<port>/pin/<sha256>`. `setup.sh` prints that URL at
+the end, and the desktop app's Connectivity page shows it with the relay's counts ("Relay you offer"). Gateways behind
+NAT use it with `setup.sh --gateway-relays` (or `--relay` for their own agent).
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_RELAY_OFFER_PORT` | port | none | 1024-65535, not 8080, 8090, 8443, 8444 or 11434 | with the overlay | the host port published for TCP (tunnels, dials) and UDP (STUN answers), and the port in the pinned URL (`--public-port`) | opt-in; above 1024, so the container needs no capability. Open it in the firewall for TCP and UDP |
+| `P2P_RELAY_OFFER_NAME` | host name or IPv4 | `--public-host` | a public DNS name or address (setup refuses localhost, private, CGNAT and link-local addresses) | with the overlay | the relay's `--name`: in its certificate and URL, and part of every signed registration (so a registration cannot be replayed at another relay, CWE-294) | public value |
+| `P2P_RELAY_OFFER_VOLUME` | volume name | `p2p-relay-state-<8 random hex>` | `p2p-relay-state-[0-9a-f]{8}` | with the overlay | the named volume with the relay's certificate and key; kept across `setup.sh --force` so the pinned URL stays the same | key made inside the image (CSPRNG, P-256, 0600, `O_EXCL`, UID 10008), mounted only into `reach-relay` (NIST SC-12, CWE-732). Deleting the volume changes the pin; gateways must then be given the new URL |
+| `P2P_RELAY_OFFER_MAX_GATEWAYS` | integer | `64` | 1-10000 | no | gateways registered at once (`--max-gateways`); not written by setup | CWE-770 |
+| `P2P_RELAY_OFFER_DIALS_PER_MIN` | integer | `120` | 1-6000 | no | dials and punch requests per minute per source /24 or /56 (`--dials-per-min`); not written by setup | NIST SC-5, CWE-400 |
+
+Fixed in the overlay: user `10008:10008`, no capabilities, `no-new-privileges`, read-only root, 128 MiB, 128
+processes, 4096 open files, its own `relay_out` bridge (no route to the gateway, node or Ollama containers, NIST SC-7).
+The relay accepts only gateways that register with a signature by their own key and joins a dialer only to the
+gateway it named, so it is not an open proxy (CWE-441); it sees each gateway's id, timing and byte counts, never the
+traffic inside (the node and gateway keep their own TLS end to end).
+
 ### Isolation probes
 
 | Key | Type | Default | Allowed | Required | Description |

@@ -241,6 +241,10 @@ also help everyone behind NAT.
   only to gateways that registered with a signed message, so it is not an open proxy (CWE-441).
 * Quotas per gateway and per dialler address (connections, bytes per hour, idle time), a total cap, and an operator
   allow-list or deny-list of gateway ids.
+* **Volunteer relays (built 2026-12-07):** `p2preach relay --self-signed` (and `GATEWAY_REACH_RELAY_OFFER=on` in the Go
+  gateway, `setup.sh --offer-relay PORT` in Docker) need no public certificate: the relay prints a pinned URL
+  `https://host:port/pin/<sha256 of its certificate>`, and every relay client accepts exactly that certificate.
+  See [volunteer-relay.md](volunteer-relay.md).
 * Optional standard TURN (RFC 8656, for example coturn) that an operator runs with credentials, for UDP-blocked
   networks where the relay's TCP 443 also fails. Later, only if asked (Q5).
 

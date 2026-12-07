@@ -1,3 +1,26 @@
+## 2026-12-07 — Volunteer relays with pinned self-signed certificates (ADR-026, option A)
+
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-295, CWE-441, CWE-400, CWE-770, CWE-732, CWE-338, CWE-20, CWE-918,
+  CWE-117, CWE-532, CWE-79
+- **Severity:** no CVSS (no vulnerability fixed). No new dependency (Go standard library only); the existing
+  quic-go v0.65.0, x/crypto v0.59.0, x/net v0.62.0 had no OSV advisory on 2026-12-07; KEV not applicable.
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/{dial,tunnel,punch,relaycert}.go`, `P2P-AI-Nodes/Go/cmd/p2preach/relaycmds.go`,
+  `P2P-AI-Nodes/Go/reachagent/`, `P2P-AI-Gateways/Go/internal/gateway/{reach_relay_offer,reach_serve,config,admin_ui,server}.go`,
+  `deploy/volunteer/{setup.sh,compose.reach-relay.yml}`, `P2P-AI-Desktop/core/src/{join,connectivity}.rs`,
+  `P2P-AI-Desktop/app/src/{ipc.ts,pages/Connectivity.tsx}`, `P2P-AI-Desktop/app/src-tauri/src/main.rs`
+- **What changed:** a relay URL may carry `/pin/<64 lowercase hex>`; with it, TLS to the relay skips name and chain
+  checks and instead requires the SHA-256 of the leaf certificate to equal the pin (`crypto/subtle`), TLS 1.2 minimum.
+  The exact URL form is allow-listed in Go, setup.sh and the desktop (no other path, query, fragment or escape). The
+  relay's own certificate key is made with crypto/rand, written 0600 with `O_EXCL` into a folder that must not be
+  group/world-writable, and a stored certificate for another name is refused. Offering a relay is off by default and
+  needs a public host; the container runs as UID 10008 with no capabilities, a read-only root, limits and its own
+  bridge. setup.sh and the desktop only show a logged URL of the exact pinned form; the desktop renders every value as
+  text.
+- **Why it is secure now:** a pin binds the relay to one certificate as strongly as a CA would bind a name (NIST
+  SC-8, SC-23, CWE-295), the relay still only joins signed-registered gateways and sees ciphertext only (CWE-441,
+  CWE-319), and resources are capped (NIST SC-5, CWE-770). Default off (NIST CM-7).
+- **Verification:** EVIDENCE_PLACEHOLDER
 ## 2026-12-07 — Settings-share relay disk copy (GATEWAY_SETTINGS_SHARES_DIR)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-276, CWE-312, CWE-367, CWE-400

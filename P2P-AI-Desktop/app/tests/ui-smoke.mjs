@@ -146,8 +146,13 @@ function mock(optionsText) {
           { time: 1794800200, command: "load_model", tool: "", path: "", workspace: "", model: "qwen2.5:7b", outcome: "refused", code: "<b>quota</b>", ms: 3 },
           { time: 1794800100, command: "run_inference", tool: "", path: "", workspace: "", model: "", outcome: "failed", code: "internal", ms: 920 },
           { time: 1794800000, command: "run_job", tool: "", path: "", workspace: "", model: "", outcome: "forwarded", code: "", ms: 0 }] };
-        case "reach_status": return { setup: { gateway_relay: "https://relay.example.org:8443/", gateway_rendezvous: ["https://rv.example.org/"], reach_name: "ab12.reach.p2p-ai.invalid", node_relays: [], node_rendezvous: [], image: "p2p-ai/reach:dev", stun: ["stun.cloudflare.com:3478"], stun_mode: "custom" },
+        case "reach_status": return { setup: { gateway_relay: "https://relay.example.org:8443/", gateway_rendezvous: ["https://rv.example.org/"], reach_name: "ab12.reach.p2p-ai.invalid", node_relays: [], node_rendezvous: [], image: "p2p-ai/reach:dev", stun: ["stun.cloudflare.com:3478"], stun_mode: "custom",
+            relay_offer_port: 9443, relay_offer_name: "relay.example.org" },
           stun: ["relay.example.org:8443"],
+          // 2026-12-07: the volunteer relay this setup offers; a problem detail carries markup, which must stay text.
+          relay_offer: { lines: 9, url: "https://relay.example.org:9443/pin/" + "ab".repeat(32), gateways: 2, registered: 3, register_refused: 1,
+            dials_ok: 7, dials_refused: 1, dials_failed: 2, bytes_up: 2048, bytes_down: 1048576, punches_ok: 4, punches_failed: 0,
+            last_problem: { at: "2026-12-07T08:00:06Z", ok: false, detail: "dial: <b>failed:timeout</b>" } },
           // Phase 5b: the node side with two gateway links; one upgrade detail carries markup, which must stay text.
           node: { lines: 5, relay: null, rendezvous: [], punch_ok: 1, punch_failed: 0, last_punch: { at: "2026-11-23T09:00:01Z", ok: true, detail: "direct path up" },
             direct: 1, relayed: 2, portmap: null, path: "quic", links: [
@@ -1002,6 +1007,14 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("Signed by the master (registry.example.org)", { exact: false }).waitFor();
     await page.getByText("<img src=x>:1", { exact: true }).waitFor();
     assert.equal(await page.locator("main img").count(), 0, "a listed host is text, not markup");
+    // 2026-12-07: the relay this setup offers: the pinned URL for gateways and the operator counts.
+    await page.getByRole("heading", { name: "Relay you offer" }).waitFor();
+    await page.getByText("https://relay.example.org:9443/pin/" + "ab".repeat(32), { exact: true }).waitFor();
+    await page.getByText("2 registered (3 registrations, 1 refused)").waitFor();
+    await page.getByText("7 carried, 1 refused, 2 failed").waitFor();
+    await page.getByText("2.0 KiB to gateways / 1.0 MiB back").waitFor();
+    // SECURITY: a problem detail is text, not markup (CWE-79).
+    await page.getByText("dial: <b>failed:timeout</b>", { exact: false }).waitFor();
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "connectivity-light.png"), fullPage: true });
   await check(`${scheme}: Account: sign in, profile as text, own password, sessions, gateway value and check, sign out (ADR-030 A3)`, async () => {

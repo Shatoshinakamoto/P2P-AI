@@ -1271,6 +1271,8 @@ struct ReachStatus {
     stun: Vec<String>,
     gateway: Option<connectivity::AgentStatus>,
     node: Option<connectivity::AgentStatus>,
+    /// The volunteer relay this setup offers (setup.sh --offer-relay, 2026-12-07): counts from `reach-relay`'s log.
+    relay_offer: Option<connectivity::RelayOfferStatus>,
 }
 
 #[tauri::command]
@@ -1279,7 +1281,8 @@ async fn reach_status(dir: String) -> Result<ReachStatus, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let setup = connectivity::reach_setup(&read_env(&d));
         let tail = connectivity::LOG_LINES.to_string();
-        let agent = |service: &str| {
+        // SECURITY: fixed service names and a numeric tail; nothing from the page reaches the command (CWE-88).
+        let logs = |service: &str| {
             let mut cmd = compose_cmd(&d);
             cmd.args([
                 "logs",
@@ -1289,8 +1292,9 @@ async fn reach_status(dir: String) -> Result<ReachStatus, String> {
                 tail.as_str(),
                 service,
             ]);
-            output_ok(cmd).ok().map(|o| connectivity::agent_status(&o))
+            output_ok(cmd).ok()
         };
+        let agent = |service: &str| logs(service).map(|o| connectivity::agent_status(&o));
         ReachStatus {
             stun: connectivity::stun_servers(&setup),
             gateway: if setup.gateway_relay.is_empty() && setup.gateway_rendezvous.is_empty() {
@@ -1302,6 +1306,11 @@ async fn reach_status(dir: String) -> Result<ReachStatus, String> {
                 None
             } else {
                 agent("gateway-relay")
+            },
+            relay_offer: if setup.relay_offer_port == 0 {
+                None
+            } else {
+                logs("reach-relay").map(|o| connectivity::relay_offer_status(&o))
             },
             setup,
         }

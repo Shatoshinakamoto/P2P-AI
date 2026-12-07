@@ -201,6 +201,14 @@ fn relays_come_with_a_relay_name_and_become_an_argument() {
     })
     .unwrap();
     assert_eq!(j.reach_relays.len(), 2);
+    // A volunteer relay's pinned URL (p2preach relay --self-signed, 2026-12-07) is a relay too.
+    let pinned = format!("https://203.0.113.7:9443/pin/{}", "ab".repeat(32));
+    let p = with(|v| {
+        v["gateway_url"] = json!(format!("https://{RELAY_NAME}:8090"));
+        v["reach_relays"] = json!([pinned.clone(), format!("{pinned}/")]);
+    })
+    .unwrap();
+    assert_eq!(p.reach_relays.len(), 2);
     let dir = std::env::temp_dir().join(format!("p2p-join-reach-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -289,6 +297,12 @@ fn relay_fields_are_checked() {
         ]),
         json!(["relay.example.org"]),
         json!([]),
+        // Volunteer relay URLs (2026-12-07): only /pin/<64 lowercase hex> is a valid path.
+        json!(["https://203.0.113.7:9443/pin/abcd"]),
+        json!([format!("https://203.0.113.7:9443/pin/{}", "AB".repeat(32))]),
+        json!([format!("https://h:1/x/pin/{}", "ab".repeat(32))]),
+        json!([format!("https://h:1/pin/{}?a=1", "ab".repeat(32))]),
+        json!(["https://relay.example.org/other"]),
     ] {
         assert!(
             field(with(|v| {
