@@ -1,0 +1,11 @@
+id: 2026-12-07_080912Z_native-web_f4ea4a3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 6.0
+commit: f4ea4a35be0bb3d59e446ee9ee0c8d2844d00e40
+machine: cloud

@@ -536,6 +536,9 @@ export interface BuiltinStatus {
 /** The node settings sent with a join file; Rust reads the file and checks every value (builtin.rs). */
 export interface BuiltinJoin {
   path: string; name: string; models: string[]; role: "both" | "tools"; ollama_url: string; runner_port?: number;
+  /** Web tools on this node (ADR-057 NB7): "brokered" (Linux default: sandboxed runner, host-side proxy), "off",
+   *  or "unsandboxed" (INSECURE opt-in; the gateway must also allow it). Rust checks the value. */
+  web?: "brokered" | "off" | "unsandboxed";
 }
 /** Reads the built-in engine's state for this setup (read-only). */
 export const builtinStatus = (dir: string) => call<BuiltinStatus>("builtin_status", { dir });

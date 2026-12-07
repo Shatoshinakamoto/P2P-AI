@@ -359,6 +359,7 @@ var configSchema = []configSetting{
 	{"SANDBOX_DATA_DIR", "trust", "string", "", nil, nil, nil, "Folder for the built-in node's key and project copies (absolute, owner-only)."},
 	{"SANDBOX_NODE_URL", "trust", "string", "", nil, nil, nil, "This gateway's node listener as the built-in node reaches it: https://host:port, or http:// to a loopback address."},
 	{"SANDBOX_NODE_CA_FILE", "trust", "string", "", nil, nil, nil, "Optional CA certificate that signed the node listener's certificate (absolute path)."},
+	{"NET_ACCEPT_UNCONFINED", "trust", "bool", "false", nil, nil, nil, "INSECURE: also send web tools to a node whose built-in web runner runs without its sandbox (network unconfined). The node must opt in too."},
 	{"PUBLIC_HOST_CODE", "trust", "bool", "false", nil, nil, nil, "Let code that came from the public network reach host peers. Needs ACCEPT_HOST_RUNNERS."},
 	{"NODE_OPEN_MAX", "trust", "integer", "20", fp(1), fp(1000), nil, "Most open-enrolled nodes at one time."},
 	{"NODE_OPEN_PER_ADDRESS_DAY", "trust", "integer", "3", fp(1), fp(1000), nil, "Most new open-enrolled node keys a day from one address (IPv4 /32, IPv6 /64)."},

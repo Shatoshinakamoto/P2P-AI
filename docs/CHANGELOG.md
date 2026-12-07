@@ -16,6 +16,41 @@
 ### Evidence
 - [gateway suite](../HistoryTest/runs/2026-12-07_082421Z_gateway-answer-options_9c14b6f/RUN.md), [node suite](../HistoryTest/runs/2026-12-07_082640Z_node-go-answer-options_9c14b6f/RUN.md)
 
+## 2026-12-07 - Desktop UI smoke test green again
+
+### Fixed
+- `P2P-AI-Desktop/app/tests/ui-smoke.mjs`: the mocked node status had no `upstreams` list (added by ADR-039 M4), so the
+  Models page crashed (`upstreams.length` of undefined) and about 20 checks per colour scheme timed out after it. The
+  mock now carries `upstream_mode` and two upstreams (one hostile name), and the Models check also checks the Upstreams
+  panel. The Nodes check's `Refresh` button is matched exactly.
+
+### Added
+- Smoke check for the read-only Task boards panel (hostile board text stays text). The panel's button is now
+  "Refresh boards".
+
+Evidence: `HistoryTest/runs/2026-12-07_083033Z_desktop_00dcfa1` (80 passed, 0 failed).
+
+## 2026-12-07 - Web tools on native nodes (ADR-057 NB7)
+
+### Added
+- `P2P-AI-Nodes/Go/internal/webbroker`: runs the web runner without containers. The host side runs the egress proxy
+  in-process and hands the confined runner its node connections and proxy connections over `SOCK_SEQPACKET`
+  channels (`SCM_RIGHTS`); the runner itself holds no socket rights ([features/native-web-tools.md](features/native-web-tools.md)).
+- `p2pweb --native-host` and `p2pweb --brokered`, with `P2P_WEB_NATIVE` (`brokered` default, `unsandboxed`),
+  `P2P_WEB_NATIVEBOX`, `P2P_WEB_WORK_DIR` and `P2P_WEB_EGRESS_*` ([commands/p2pweb.md](commands/p2pweb.md)).
+- Web runner network value `unconfined`; Go node key `web_allow_unconfined` and gateway setting
+  `GATEWAY_NET_ACCEPT_UNCONFINED` (both default off) to use such a runner ([configuration/gateway-compose.md](configuration/gateway-compose.md)).
+- Desktop app, Built-in sandbox: **Web tools** setting (Sandboxed (recommended) / Off / Without sandbox (not safe),
+  Linux only; Off elsewhere); the engine starts and stops `p2pweb --native-host` with the node.
+- `scripts/native_bin.py` builds and checks `p2pweb` on Linux too; `scripts/native_sandbox_e2e.py --web brokered|unsandboxed`
+  ([commands/native-bin.md](commands/native-bin.md), [commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md)).
+
+### Changed
+- The web runner info record keeps network `unconfined` (it was turned into `direct`); `p2pweb --brokered` refuses the browser.
+- Desktop core: `EnvList` type for child environments (clippy `type_complexity`).
+
+Evidence: `HistoryTest/runs/2026-12-07_080857Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc`.
+
 ## 2026-12-07 - Split sessions choose NEXUS Engine or the C++ stages (ADR-038 E5)
 
 ### Added

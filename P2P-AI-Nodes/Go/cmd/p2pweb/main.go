@@ -8,6 +8,8 @@
 //
 // Usage: p2pweb [--check] [--healthcheck] [--version]
 //
+//	p2pweb --native-host [--check]   (a desktop without containers, ADR-057 NB7: see native.go)
+//
 // Configuration is read from the environment (trust boundary: the volunteer who runs the node):
 //
 //	P2P_WEB_GATEWAY_ID           the gateway's GATEWAY_ID (required)
@@ -57,6 +59,7 @@ import (
 	"time"
 
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node"
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webbroker"
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner"
 )
 
@@ -128,6 +131,8 @@ func run() int {
 	check := fs.Bool("check", false, "validate the configuration and environment, print the info record, exit")
 	health := fs.Bool("healthcheck", false, "ask the running runner for its info record and exit 0 or 1")
 	ver := fs.Bool("version", false, "print the version and exit")
+	nativeHost := fs.Bool("native-host", false, "run as the desktop host: egress proxy in-process, the runner as a confined child (ADR-057 NB7)")
+	brokered := fs.Bool("brokered", false, "internal: the child of --native-host; connections arrive on stdin, proxy connections on stdout")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return 2
 	}
@@ -140,9 +145,18 @@ func run() int {
 		fmt.Fprintln(os.Stderr, "p2pweb:", err)
 		return code
 	}
-	sock, err := socketPath()
-	if err != nil {
-		return die(2, err)
+	if *nativeHost {
+		return runNativeHost(*check)
+	}
+	if *brokered && (*check || *health) {
+		return die(2, errors.New("--brokered cannot be combined with --check or --healthcheck"))
+	}
+	var sock string
+	var err error
+	if !*brokered {
+		if sock, err = socketPath(); err != nil {
+			return die(2, err)
+		}
 	}
 	if *health {
 		if err := healthcheck(sock); err != nil {
@@ -157,7 +171,19 @@ func run() int {
 	// SECURITY: the runner must have no way out of its own; the egress proxy is the only path
 	// (NIST SC-7). Checked on the routing table, without sending a packet.
 	network := "internal"
-	if err := webrunner.CheckNoDefaultRoute(); err != nil {
+	if *brokered {
+		// SECURITY: the host passes its channels as stdin and stdout; anything else is a mistake (fail closed).
+		if !webbroker.IsSocket(os.Stdin) || !webbroker.IsSocket(os.Stdout) {
+			return die(2, errors.New("--brokered needs the host's channels on stdin and stdout"))
+		}
+		// SECURITY: "internal" only when the process provably cannot open a socket (inside p2p-nativebox).
+		// Otherwise the host chose "unsandboxed": the runner says so and nodes use it only when their
+		// operator allowed that explicitly (web_allow_unconfined, NIST SC-7).
+		if err := webbroker.SocketsBlocked(); err != nil {
+			network = "unconfined"
+			log.Printf("p2pweb: WARNING: %v; reporting network unconfined", err)
+		}
+	} else if err := webrunner.CheckNoDefaultRoute(); err != nil {
 		switch os.Getenv("P2P_WEB_ALLOW_DIRECT") {
 		case "1":
 			// SECURITY-WARNING: INSECURE - DEV ONLY. The runner says so in its info record; nodes
@@ -185,7 +211,9 @@ func run() int {
 		return die(2, errors.New("P2P_WEB_GATEWAY_PUBKEY_FILE must hold 64 hex characters"))
 	}
 	proxy := strings.TrimSpace(os.Getenv("P2P_WEB_PROXY"))
-	if !proxyRe.MatchString(proxy) {
+	if *brokered {
+		proxy = brokerProxyAddr
+	} else if !proxyRe.MatchString(proxy) {
 		return die(2, errors.New("P2P_WEB_PROXY must be host:port of the egress proxy, for example egress:3128"))
 	}
 	var lim webrunner.Limits
@@ -206,7 +234,13 @@ func run() int {
 	if err != nil {
 		return die(2, err)
 	}
-	fetcher, err := webrunner.NewFetcher(proxy, lim)
+	var dial func(context.Context) (net.Conn, error)
+	if *brokered {
+		if dial, err = webbroker.Dialer(os.Stdout); err != nil {
+			return die(2, err)
+		}
+	}
+	fetcher, err := webrunner.NewFetcherDial(proxy, lim, dial)
 	if err != nil {
 		return die(2, fmt.Errorf("P2P_WEB_PROXY: %w", err))
 	}
@@ -214,6 +248,10 @@ func run() int {
 	switch os.Getenv("P2P_WEB_BROWSER") {
 	case "", "0":
 	case "1":
+		if *brokered {
+			// The browser needs sockets of its own (Chromium, Node); it is not offered on native nodes yet.
+			return die(2, errors.New("P2P_WEB_BROWSER=1 is not supported on the built-in (native) web runner"))
+		}
 		bsecs, err := envInt("P2P_WEB_BROWSER_TIMEOUT_S", 60, 20, 120)
 		if err != nil {
 			return die(2, err)
@@ -237,18 +275,26 @@ func run() int {
 		fmt.Println(string(out))
 		return 0
 	}
-	// A socket left by an earlier run is removed; anything else at that path is refused.
-	if fi, err := os.Lstat(sock); err == nil {
-		if fi.Mode()&os.ModeSocket == 0 {
-			return die(2, errors.New("P2P_WEB_SOCKET exists and is not a socket"))
+	var ln net.Listener
+	if *brokered {
+		if ln, err = webbroker.Listener(os.Stdin); err != nil {
+			return die(2, err)
 		}
-		_ = os.Remove(sock)
-	}
-	old := syscall.Umask(0o117) // socket created 0660: the node's group may connect, others not
-	ln, err := net.Listen("unix", sock)
-	syscall.Umask(old)
-	if err != nil {
-		return die(1, fmt.Errorf("listen: %w", err))
+		sock = "broker"
+	} else {
+		// A socket left by an earlier run is removed; anything else at that path is refused.
+		if fi, err := os.Lstat(sock); err == nil {
+			if fi.Mode()&os.ModeSocket == 0 {
+				return die(2, errors.New("P2P_WEB_SOCKET exists and is not a socket"))
+			}
+			_ = os.Remove(sock)
+		}
+		old := syscall.Umask(0o117) // socket created 0660: the node's group may connect, others not
+		ln, err = net.Listen("unix", sock)
+		syscall.Umask(old)
+		if err != nil {
+			return die(1, fmt.Errorf("listen: %w", err))
+		}
 	}
 	hs := &http.Server{Handler: srv,
 		// SECURITY: bounded request headers and slow-client timeouts (CWE-400).

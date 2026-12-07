@@ -140,7 +140,10 @@ lists the same feature, and may appear or go with the next capabilities update.
 Optional `net` (Go node, when `web_socket` is set, the web runner answers and it reports `network: "internal"`): the
 runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
 max_text_bytes, max_links, max_redirects, timeout_s, max_concurrent}}`, sent unchanged. A runner that reports any
-other network (it has a route of its own to the outside) is not advertised (`docs/features/web-fetch.md`).
+other network (it has a route of its own to the outside) is not advertised (`docs/features/web-fetch.md`), with one
+exception (2026-12-07, ADR-057 NB7): `network: "unconfined"` (the desktop's unsandboxed native web runner) is
+advertised when the node's config has `web_allow_unconfined: true` (requires `web_socket`), and a gateway uses it
+only with `GATEWAY_NET_ACCEPT_UNCONFINED=true` (`docs/features/native-web-tools.md`).
 Optional `compose` (Go node, since 2026-11-12, when `compose_socket` is set and the compose broker reports
 `network: "none"` and `engine.ok: true`): the broker's own `GET /v1/compose/info` record `{version, network,
 tools["compose_up_test"], engine{ok, version, api_version, min_version}, limits{...}, registries[]}`, sent unchanged
@@ -753,7 +756,7 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256,pin_only},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: sandbox_addr (loopback `127.0.0.1:<port>` of a Windows runner on the same computer, instead of sandbox_socket; ADR-036). Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, workspace_max_bytes. Python and Go nodes (Go since 2026-12-07): reach{relays,ca_file,allow_private_relay,punch,rendezvous,stun}. Go node only: web_socket, compose_socket, gateway_proxy,
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: sandbox_addr (loopback `127.0.0.1:<port>` of a Windows runner on the same computer, instead of sandbox_socket; ADR-036). Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, workspace_max_bytes. Python and Go nodes (Go since 2026-12-07): reach{relays,ca_file,allow_private_relay,punch,rendezvous,stun}. Go node only: web_socket, web_allow_unconfined (NB7), compose_socket, gateway_proxy,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
 Go node only (ADR-038 E1, added 2026-12-01): model_engine (`auto` default | `ollama` | `nexus-proxy`; `nexus-runtime`

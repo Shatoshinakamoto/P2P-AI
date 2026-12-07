@@ -1,0 +1,11 @@
+id: 2026-12-07_083652Z_desktop_fecc8ae
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: fecc8ae7fddbb01d4ae147e612340f898af52dfe
+machine: cloud

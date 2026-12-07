@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c37c2602e935ae5cc77cc908742a78be04d105f21c467bc67ac6a956c659b350",
+   "size": 1608
+  },
+  "artifacts/nb7-units.sh": {
+   "sha256": "e8233ca63bef4f357a8de762689f49b95d6d32bca8050cd0a375260cbec7e488",
+   "size": 1007
+  },
+  "command.txt": {
+   "sha256": "23327235a2fe1f8349f01a349c2682d6b1791133aec3f4738b31dbec8670dd87",
+   "size": 81
+  },
+  "environment.md": {
+   "sha256": "038aaa5fab34ddc8d8c62439631b610682b049172b3dcdc94d6cfeb868761157",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "20ed7df4bbabc7e3d479abcf6e3da9732c0f85b3ea5cf26936a3243ffbb9c7e4",
+   "size": 13035
+  },
+  "results/summary.txt": {
+   "sha256": "603903d92043bec9d700b6fe08c3d01229655117aa02870be4210a6d466d35bd",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "02ba0959af6782cbed62ef16491e170769015b6b0661534bed96abc73318e3ba",
+  "run_id": "2026-12-07_081658Z_node-go_a98ce5c"
+ },
+ "run": {
+  "area": "native-web",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0d55b5cac0882d1134ec7d289dfd1e9ca8e6b280",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T08:21:27Z",
+  "dirty": false,
+  "duration_s": 243.3,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082127Z_native-web_0d55b5c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 52,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NB7 unit and component checks after merging main (cloud)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

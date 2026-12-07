@@ -74,7 +74,8 @@ func (n *Node) webHTTP(timeout time.Duration) *http.Client {
 //
 // SECURITY: a runner that reports any network but "internal" has a route of its own to the
 // outside (it was started with P2P_WEB_ALLOW_DIRECT=1, DEV ONLY). It is not offered and not
-// used (NIST SC-7, fail closed).
+// used (NIST SC-7, fail closed). The one exception is "unconfined" (the built-in web runner without
+// its sandbox), and only with the operator's explicit web_allow_unconfined.
 func (n *Node) webInfo() map[string]any {
 	if n.Cfg.WebSocket == "" {
 		return nil
@@ -88,7 +89,15 @@ func (n *Node) webInfo() map[string]any {
 	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&info) != nil {
 		return nil
 	}
-	if str(info, "network") != "internal" {
+	switch str(info, "network") {
+	case "internal":
+	case "unconfined":
+		// SECURITY-WARNING: the built-in web runner without its sandbox (P2P_WEB_NATIVE=unsandboxed). Used
+		// only when the operator opted in with web_allow_unconfined; it still sends pages through its proxy.
+		if !n.Cfg.WebAllowUnconfined {
+			return nil
+		}
+	default:
 		return nil
 	}
 	return info

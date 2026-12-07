@@ -3,8 +3,9 @@
 Status: ADR-057 accepted 2026-12-06 (N1–N5 answered by the maintainer). Built: NB1 the Linux backend
 `linux-native`, NB2 the runner and gateway wiring, NB3 the Windows backend `windows-mxc`, NB4 the desktop app's
 Built-in engine. Follow-ups built 2026-12-06: the `linux.backends` flow key and installers that ship the programs.
-NB5 toolchain packs built 2026-12-07 ([toolchain-packs.md](toolchain-packs.md)). Open: NB6 macOS (Seatbelt), NB7
-the gateway side of public opt-in and the web tools. Decision: [ADR-057](../DECISIONS.md#adr-057--built-in-native-sandbox-own-helper-per-os-backends-no-vm).
+NB5 toolchain packs built 2026-12-07 ([toolchain-packs.md](toolchain-packs.md)). NB7 web tools on Linux built
+2026-12-07 ([native-web-tools.md](native-web-tools.md): brokered runner by default, off, or an INSECURE unsandboxed
+opt-in). Open: NB6 macOS (Seatbelt), web tools on Windows, and the desktop side of public opt-in. Decision: [ADR-057](../DECISIONS.md#adr-057--built-in-native-sandbox-own-helper-per-os-backends-no-vm).
 
 ## 1. Overview
 
@@ -177,6 +178,9 @@ Codex's `linux-sandbox` (Apache-2.0), credited in `NOTICE`.
   installer built with `--native-bin` on the PC (Windows) and a click-through of the copy on first start.
 - Toolchain packs (NB5): `HistoryTest/runs/2026-12-07_070851Z_native-sandbox_c20119e` (unit and wiring) and
   `HistoryTest/runs/2026-12-07_072851Z_native-sandbox_ab1732a` (Linux end to end with the real Node.js pack, 14/14).
+- Web tools (NB7): `HistoryTest/runs/2026-12-07_080857Z_native-web_f4ea4a3` (brokered, 13/13),
+  `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3` (unsandboxed with both opt-ins, 13/13),
+  `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc` (unit and component checks, pass).
 - Windows PC (NB3): cargo 21/21, Go MXC tests 8/8, runner `--check` ok: `HistoryTest/runs/2026-12-06_123416Z_nativebox_ab7ec5b`.
 - Windows PC end-to-end, gateway + Go node + `p2psandbox windows-mxc`, 10/10: `HistoryTest/runs/2026-12-06_130107Z_native-sandbox_edf8354`.
   Earlier PC runs that failed and led to fixes: `..._125410Z_native-sandbox_9a7d2ea` (gateway default ceiling lacked
