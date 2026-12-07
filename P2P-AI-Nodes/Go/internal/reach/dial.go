@@ -99,7 +99,17 @@ type Dialer struct {
 	Rendezvous []RendezvousEndpoint
 	// STUN lists extra STUN servers (host:port, UDP); the relays are always STUN servers too.
 	STUN []string
-	ps   punchState
+	// TURN (phase 7, turn.go) is this node operator's own TURN setup: the dialer allocates there and offers the
+	// relayed address (turn_cands) with every punch. nil = off.
+	TURN *TURNConfig
+	// TURNBorrow asks the gateway for lent, short-lived TURN credentials with every punch and, when it lends them,
+	// allocates on the gateway's TURN server (TCP or TLS works where UDP is blocked). Off by default.
+	TURNBorrow  bool
+	TURNRootCAs *x509.CertPool // for lent "turns:" servers; nil = system roots
+	td          turnDialer
+	ps          punchState
+	// noDirectUDP (tests only) skips QUIC from the punch socket, so a TURN path is what a punch finds.
+	noDirectUDP bool
 	// noQUIC (tests only) skips the QUIC side of the direct dial, standing in for a network that blocks UDP, so the
 	// phase 4b TCP path is what a punch finds.
 	noQUIC bool

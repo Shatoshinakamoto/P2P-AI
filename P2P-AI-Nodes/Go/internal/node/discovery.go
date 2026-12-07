@@ -1076,6 +1076,10 @@ func PickOrchestrator(ctx context.Context, cfg Config, now func() time.Time, cli
 // JoinPickOrchLines is JoinPickLines for a picked Dev-Orchestrator, with a last line role=dev-orchestrator so the
 // setup files it as that kind (ADR-039 M5). Same strict checks.
 func JoinPickOrchLines(cfg Config, pick DiscoveryEntry) (string, error) {
+	// Extra upstreams behind NAT are not supported by the volunteer setup yet; never print a punch-only pick here.
+	if PunchOnly(cfg, pick) {
+		return "", errors.New("picked Dev-Orchestrator is reached by hole punching only (no relay)")
+	}
 	s, err := JoinPickLines(cfg, pick)
 	if err != nil {
 		return "", err
@@ -1277,10 +1281,12 @@ func ReselectAutoWith(ctx context.Context, cfg Config, currentID string, now fun
 	// ADR-026 phase 6: a gateway behind NAT (attach URL is its relay name) is reached through the node's own reach
 	// dialer with the advert's signed relays and rendezvous; any other gateway directly. Never the previous
 	// gateway's relays (CWE-441). Relay TLS uses the system roots.
+	// Phase 7: the node's own reach.turn (borrow, own TURN) is a node setting, not the previous gateway's, so it stays.
+	turn := cfg.Reach.TURN
 	cfg.Reach = ReachConfig{}
 	if isReachHost(cfg.GatewayURL) {
 		cfg.Reach = ReachConfig{Relays: append([]string{}, pick.Relays...), Rendezvous: append([]string{}, pick.Rendezvous...),
-			STUN: append([]string{}, pick.STUN...), AllowPrivateRelay: allowPrivate}
+			STUN: append([]string{}, pick.STUN...), AllowPrivateRelay: allowPrivate, TURN: turn}
 	}
 	if !hex64.MatchString(cfg.GatewayPublicKeyHex) || !nodeIDRe.MatchString(cfg.GatewayID) {
 		return cfg, DiscoveryEntry{}, false, errors.New("advertised gateway identity is malformed")
@@ -1294,7 +1300,9 @@ func ReselectAutoWith(ctx context.Context, cfg Config, currentID string, now fun
 }
 
 // PunchOnly reports whether a pick is a gateway behind NAT with no relay (a rendezvous-only advert, 2026-12-07): it
-// is reached only by hole punching, which the native Go node does and the volunteer setup's relay sidecar does not.
+// is reached only by hole punching, with no relay fallback. The native Go node punches itself; the volunteer setup's
+// gateway relay sidecar (p2pegress) punches too, but only with STUN servers, so the setup asks for such picks
+// explicitly (p2pnode --join-pick-punch).
 func PunchOnly(cfg Config, pick DiscoveryEntry) bool {
 	return isReachHost(cfg.GatewayURL) && len(pick.Relays) == 0
 }
@@ -1304,8 +1312,9 @@ func PunchOnly(cfg Config, pick DiscoveryEntry) bool {
 var joinPickURL = regexp.MustCompile(`^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]{0,200})?$`)
 
 // JoinPickLines formats the gateway ResolveAuto picked as the key=value lines `p2pnode --join-pick` prints (ADR-037
-// P4): attach, gateway_id, public_key, tls_pin ("" without one), relays (comma list, "" without), advert_id and
-// median_ms. cfg is ResolveAuto's result, pick its entry.
+// P4): attach, gateway_id, public_key, tls_pin ("" without one), relays (comma list, "" without), rendezvous (comma
+// list, "" without; 2026-12-07), advert_id and median_ms. cfg is ResolveAuto's result, pick its entry. A
+// rendezvous-only pick (PunchOnly) is printed with empty relays; the caller decides whether it may use one.
 // Errors when any value is not in its exact format.
 // Security: every value is matched against a strict pattern before it is printed, so a hostile advert that slipped a
 // line break or shell text into a field cannot inject a line into the volunteer setup's parser (CWE-93, CWE-20).
@@ -1319,20 +1328,26 @@ func JoinPickLines(cfg Config, pick DiscoveryEntry) (string, error) {
 	if !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(pick.GatewayID) {
 		return "", errors.New("picked gateway has a malformed advert id")
 	}
-	// A rendezvous-only gateway (2026-12-07) has no relay for the volunteer setup's relay sidecar to use; only a
-	// native Go node (node.json discovery auto) can reach it. Refuse rather than print an address nothing can dial.
-	if PunchOnly(cfg, pick) {
-		return "", errors.New("picked gateway is reached by hole punching only (no relay); use the native Go node")
-	}
-	for _, r := range pick.Relays {
-		if !joinPickURL.MatchString(strings.TrimRight(r, "/")) {
-			return "", errors.New("picked gateway has a malformed relay")
+	// SECURITY: relays and rendezvous services are re-checked against the exact URL shape before printing (CWE-93).
+	urls := func(what string, list []string) (string, error) {
+		out := make([]string, 0, len(list))
+		for _, r := range list {
+			r = strings.TrimRight(r, "/")
+			if !joinPickURL.MatchString(r) {
+				return "", errors.New("picked gateway has a malformed " + what)
+			}
+			out = append(out, r)
 		}
+		return strings.Join(out, ","), nil
 	}
-	relays := make([]string, 0, len(pick.Relays))
-	for _, r := range pick.Relays {
-		relays = append(relays, strings.TrimRight(r, "/"))
+	relays, err := urls("relay", pick.Relays)
+	if err != nil {
+		return "", err
 	}
-	return fmt.Sprintf("attach=%s\ngateway_id=%s\npublic_key=%s\ntls_pin=%s\nrelays=%s\nadvert_id=%s\nmedian_ms=%.0f\n",
-		cfg.GatewayURL, cfg.GatewayID, cfg.GatewayPublicKeyHex, pick.TLSPin, strings.Join(relays, ","), pick.GatewayID, pick.MedianMS), nil
+	rendezvous, err := urls("rendezvous service", pick.Rendezvous)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("attach=%s\ngateway_id=%s\npublic_key=%s\ntls_pin=%s\nrelays=%s\nrendezvous=%s\nadvert_id=%s\nmedian_ms=%.0f\n",
+		cfg.GatewayURL, cfg.GatewayID, cfg.GatewayPublicKeyHex, pick.TLSPin, relays, rendezvous, pick.GatewayID, pick.MedianMS), nil
 }

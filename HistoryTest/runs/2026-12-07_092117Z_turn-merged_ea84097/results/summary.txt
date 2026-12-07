@@ -1,0 +1,11 @@
+id: 2026-12-07_092117Z_turn-merged_ea84097
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 220.0
+commit: ea84097b3d73b7f41634d61287e829d87972f609
+machine: cloud

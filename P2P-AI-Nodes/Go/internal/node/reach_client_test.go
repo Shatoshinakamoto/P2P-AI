@@ -23,6 +23,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -213,6 +214,11 @@ func TestReachConfigValidation(t *testing.T) {
 	id := strings.Repeat("a", 40)
 	relayURL := "https://" + id + ".reach.p2p-ai.invalid:8090"
 	off := false
+	dir := t.TempDir()
+	secret, loose := filepath.Join(dir, "turn-secret"), filepath.Join(dir, "turn-loose")
+	_ = os.WriteFile(secret, []byte("test-only-turn-shared-secret-0123456789"), 0o600)
+	_ = os.WriteFile(loose, []byte("test-only-turn-shared-secret-0123456789"), 0o600)
+	_ = os.Chmod(loose, 0o666)
 	cases := []struct {
 		name  string
 		r     ReachConfig
@@ -239,6 +245,17 @@ func TestReachConfigValidation(t *testing.T) {
 		{"bad stun", ReachConfig{Relays: []string{"https://relay.example.org"}, STUN: []string{"stun.example.org"}}, relayURL, "", false, false},
 		{"stun without relay", ReachConfig{STUN: []string{"stun.example.org:3478"}}, relayURL, "", false, false},
 		{"missing ca file", ReachConfig{Relays: []string{"https://relay.example.org"}, CAFile: filepath.Join(t.TempDir(), "none.pem")}, relayURL, "", false, false},
+		// phase 7: reach.turn
+		{"turn borrow", ReachConfig{Relays: []string{"https://relay.example.org"}, TURN: &ReachTURNConfig{Borrow: true}}, relayURL, "", false, true},
+		{"turn borrow in auto mode", ReachConfig{TURN: &ReachTURNConfig{Borrow: true}}, "", "", true, true},
+		{"turn own", ReachConfig{Relays: []string{"https://relay.example.org"}, TURN: &ReachTURNConfig{URLs: []string{"turns:turn.example.org"}, SecretFile: secret, TTLSeconds: 300}}, relayURL, "", false, true},
+		{"turn empty", ReachConfig{Relays: []string{"https://relay.example.org"}, TURN: &ReachTURNConfig{}}, relayURL, "", false, false},
+		{"turn without relay", ReachConfig{TURN: &ReachTURNConfig{Borrow: true}}, "https://gw.example.org", "", false, false},
+		{"turn with punch off", ReachConfig{Relays: []string{"https://relay.example.org"}, Punch: &off, TURN: &ReachTURNConfig{Borrow: true}}, relayURL, "", false, false},
+		{"turn no secret", ReachConfig{Relays: []string{"https://relay.example.org"}, TURN: &ReachTURNConfig{URLs: []string{"turn:turn.example.org"}}}, relayURL, "", false, false},
+		{"turn bad url", ReachConfig{Relays: []string{"https://relay.example.org"}, TURN: &ReachTURNConfig{URLs: []string{"stun:turn.example.org"}, SecretFile: secret}}, relayURL, "", false, false},
+		{"turn ttl", ReachConfig{Relays: []string{"https://relay.example.org"}, TURN: &ReachTURNConfig{URLs: []string{"turn:turn.example.org"}, SecretFile: secret, TTLSeconds: 30}}, relayURL, "", false, false},
+		{"turn world-writable secret", ReachConfig{Relays: []string{"https://relay.example.org"}, TURN: &ReachTURNConfig{URLs: []string{"turn:turn.example.org"}, SecretFile: loose}}, relayURL, "", false, runtime.GOOS == "windows"},
 	}
 	for _, tc := range cases {
 		err := validateReach(tc.r, "reach", tc.url, tc.proxy, tc.auto)

@@ -22,12 +22,14 @@ package node
 // Dependencies: this module's internal/reach (quic-go for the punched path, already pinned in go.mod); no new module.
 
 import (
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"log"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach"
 )
@@ -52,6 +54,24 @@ type ReachConfig struct {
 	CAFile string `json:"ca_file"`
 	// AllowPrivateRelay lets relays and rendezvous sit on private or loopback addresses (a LAN relay, tests).
 	AllowPrivateRelay bool `json:"allow_private_relay"`
+	// TURN (phase 7, 2026-12-07, docs/features/turn-relay.md): this node's TURN options for UDP-blocked networks.
+	// It is the node's own setting, so unlike the other keys it is allowed (and kept) in discovery auto mode.
+	TURN *ReachTURNConfig `json:"turn"`
+}
+
+// ReachTURNConfig is node.json reach.turn. Every key is optional; nothing set = off.
+type ReachTURNConfig struct {
+	// Borrow asks the gateway for lent, short-lived TURN credentials with every punch (the gateway must run TURN with
+	// lending on). The default way for a node on a UDP-blocked network: no TURN server or secret of its own.
+	Borrow bool `json:"borrow"`
+	// URLs: 0-4 turn:/turns: URLs of TURN servers this node's operator runs (own TURN).
+	URLs []string `json:"urls"`
+	// SecretFile: file with the shared secret of URLs (coturn static-auth-secret); required with URLs.
+	SecretFile string `json:"secret_file"`
+	// TTLSeconds: credential lifetime, 120-3600 (0 = 600).
+	TTLSeconds int `json:"ttl_s"`
+	// CAFile: PEM CA bundle for turns: servers, own and borrowed; empty = the system roots.
+	CAFile string `json:"ca_file"`
 }
 
 // Active reports whether the block turns the in-process dialer on.
@@ -95,6 +115,22 @@ func validateReach(r ReachConfig, prefix, gatewayURL, proxy string, auto bool) e
 	}
 	if len(r.CAFile) > 4096 || strings.ContainsRune(r.CAFile, 0) {
 		return cfgErr("%s.ca_file must be a path", prefix)
+	}
+	if r.TURN != nil {
+		t := r.TURN
+		if len(t.URLs) > maxReachList || len(t.SecretFile) > 4096 || len(t.CAFile) > 4096 ||
+			strings.ContainsRune(t.SecretFile+t.CAFile, 0) || t.TTLSeconds < 0 || t.TTLSeconds > 3600 {
+			return cfgErr("%s.turn: at most %d urls, paths, ttl_s 0-3600", prefix, maxReachList)
+		}
+		if !r.punchOn() {
+			return cfgErr("%s.turn uses the direct path, so it needs %s.punch", prefix, prefix)
+		}
+		if !r.Active() && !auto {
+			return cfgErr("%s.turn needs %s.relays or %s.rendezvous (or discovery auto)", prefix, prefix, prefix)
+		}
+		if _, err := turnSettings(t); err != nil {
+			return cfgErr("%s.turn: %v", prefix, err)
+		}
 	}
 	if !r.Active() {
 		if len(r.STUN) > 0 || r.CAFile != "" {
@@ -163,7 +199,43 @@ func reachDialer(r ReachConfig, logf func(string, ...any)) (*reach.Dialer, error
 		}
 		d.RootCAs = pool
 	}
+	if r.TURN != nil {
+		ts, err := turnSettings(r.TURN)
+		if err != nil {
+			return nil, fmt.Errorf("turn: %v", err)
+		}
+		d.TURN, d.TURNBorrow, d.TURNRootCAs = ts.own, r.TURN.Borrow, ts.roots
+	}
 	return d, nil
+}
+
+// turnDialerSettings is a checked reach.turn block.
+type turnDialerSettings struct {
+	own   *reach.TURNConfig
+	roots *x509.CertPool
+}
+
+// turnSettings checks reach.turn with the same rules as `p2preach dial --turn*`.
+//
+// Security: the secret only from a file that others cannot write (CWE-214, CWE-732), TURN URLs allow-list parsed
+// and resolved to public addresses only when used (CWE-918), errors never carry the secret (CWE-532).
+func turnSettings(t *ReachTURNConfig) (turnDialerSettings, error) {
+	var out turnDialerSettings
+	own, err := reach.TURNSetup{URLs: strings.Join(t.URLs, ","), SecretFile: t.SecretFile,
+		TTL: time.Duration(t.TTLSeconds) * time.Second, CAFile: t.CAFile}.Config()
+	if err != nil {
+		return out, err
+	}
+	out.own = own
+	if t.CAFile != "" {
+		if out.roots, err = reach.LoadCAFile(t.CAFile); err != nil {
+			return out, err
+		}
+	}
+	if own == nil && !t.Borrow {
+		return out, errors.New("set borrow, or urls with secret_file")
+	}
+	return out, nil
 }
 
 // probeReach is the reach block discovery uses to probe and join a gateway whose advert names its relay host: the

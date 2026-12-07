@@ -500,6 +500,13 @@ func (r *Relay) servePunch(c *tls.Conn, br *bufio.Reader, id string, from net.Ad
 		r.cfg.Logf("reach relay kind=punch gateway=%s outcome=refused:candidates", id)
 		return
 	}
+	// Phase 7: the dialer's TURN relayed candidates are not its source address, so they pass only the TURN rules
+	// (at most 2, canonical, public: R4, CWE-406); the gateway applies its own allow-list on top.
+	if _, ok := keepTurnCands(m.TurnCands, nil, r.cfg.AllowLoopback); !ok {
+		fail("bad_request")
+		r.cfg.Logf("reach relay kind=punch gateway=%s outcome=refused:turn_candidates", id)
+		return
+	}
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
 		fail("busy")
@@ -527,7 +534,7 @@ func (r *Relay) servePunch(c *tls.Conn, br *bufio.Reader, id string, from net.Ad
 		r.mu.Unlock()
 	}()
 	select {
-	case s.out <- controlMsg{T: "punch", ID: pid, Nonce: m.Nonce, Cands: kept}:
+	case s.out <- controlMsg{T: "punch", ID: pid, Nonce: m.Nonce, Cands: kept, TurnCands: m.TurnCands, TurnLend: m.TurnLend}:
 	default:
 		fail("busy")
 		return

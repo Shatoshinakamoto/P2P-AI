@@ -14,6 +14,75 @@
 ### Evidence
 - `HistoryTest/runs/2026-12-07_092629Z_gateway_781193c` (Go gateway vet + all 8 packages pass), `HistoryTest/runs/2026-12-07_092909Z_desktop_781193c` (desktop core, app and Tauri: fmt, clippy, 193 Rust tests and the app tests pass), `HistoryTest/runs/2026-12-07_093027Z_volunteer_781193c` (fail: only `test_volunteer_options.py`, 3 tests, from main PR 683's `--offer-relay`; red on main too; the other suites pass).
 
+## 2026-12-07 - Operator-run TURN for UDP-blocked networks (ADR-026 phase 7)
+
+### Added
+- Optional, operator-run TURN (RFC 8656) as one more direct-path candidate, Go only, off by default
+  ([features/turn-relay.md](features/turn-relay.md)). Pheonix's choice: "Both, lending first".
+  - Gateway agent: keeps an allocation on each of its operator's TURN servers (UDP, TCP or TLS to the server), serves
+    QUIC on it with the pinned certificate, and adds the relayed address to its signed punch answers.
+  - Lending: a dialer that sets `turn_lend` gets short-lived TURN credentials for the gateway's TURN server inside the
+    signed answer, allocates there (TCP or TLS works where UDP is blocked) and dials QUIC to the gateway's relayed
+    candidate.
+  - The node's own TURN: a dialer offers its relayed address in `turn_cands`; gateways with TURN, or with
+    `TURNPeers` on, probe and permit it.
+- `p2preach serve`: `--turn`, `--turn-secret-file`, `--turn-ttl`, `--turn-ca`, `--turn-lend`, `--turn-lend-allow`,
+  `--turn-peers`, `--turn-peer-allow`. `p2preach dial`: `--turn`, `--turn-secret-file`, `--turn-ttl`, `--turn-ca`,
+  `--turn-borrow`.
+- Go gateway: `GATEWAY_REACH_SERVE_TURN`, `_TURN_SECRET_FILE`, `_TURN_TTL`, `_TURN_CA_FILE`, `_TURN_LEND`,
+  `_TURN_LEND_ALLOW`, `_TURN_PEERS`, `_TURN_PEER_ALLOW` (admin settings schema rows added).
+- Go node: node.json `reach.turn` (`borrow`, `urls`, `secret_file`, `ttl_s`, `ca_file`); kept in discovery auto mode.
+- `reachagent` exports `TURNSetup`, `TURNConfig`, `ParsePrefixList`, `ParseTURNURL`.
+- Desktop Connectivity page: the path `turn` ("Through TURN (QUIC)").
+
+### Changed
+- The punch "same NAT" rule now asks whether this side's single public IPv4 address is one of the peer's, so a TURN
+  relayed candidate in the answer does not hide a shared NAT.
+- Optional protocol fields `turn_cands`, `turn_lend` (offer, punch, rendezvous connect and offer) and `turn` (answer);
+  older agents ignore them. Older rendezvous services refuse connects that carry them.
+- Node and gateway modules now require `github.com/pion/turn/v4` v4.1.4 (with `pion/stun/v3` v3.1.7 and
+  `pion/dtls/v3` v3.1.16).
+
+### Security
+- See SECURITY-LOG 2026-12-07 (operator-run TURN) and the accepted risk for TURN's HMAC-SHA-1. Evidence: `HistoryTest/runs/2026-12-07_091427Z_turn_97fd410` (pass).
+## 2026-12-07 - Dual-engine memory ledger and slot split (NR-7)
+
+### Added
+- Go node: while Ollama and the native NEXUS lane both serve models, an optimiser splits parallel slots between the
+  engines under one memory budget, `max_concurrent_jobs` and the ADR-039 class caps, weighted by the gateway's demand
+  shares; `slots` go on the `ollama` and `nexus-native` lanes and the node refuses a job over its engine's slots
+  (`resource_exhausted`). Config `slot_split` ([features/dual-engine-slot-split.md](features/dual-engine-slot-split.md)).
+- Go gateway: per-engine in-flight caps from a node's lane slots (also counted as saturated for failover waits),
+  decayed per-engine demand shares sent as `engine_demand` in the heartbeat answer to native-lane nodes, and
+  `engine_ledger` per dual-engine node in `GET /v1/status`.
+
+### Evidence
+- [`2026-12-07_090852Z_gateway_9fc70df`](../HistoryTest/runs/2026-12-07_090852Z_gateway_9fc70df/RUN.md) gateway Go suite pass;
+  [`2026-12-07_091125Z_node-go_9fc70df`](../HistoryTest/runs/2026-12-07_091125Z_node-go_9fc70df/RUN.md) node Go suite pass.
+
+## 2026-12-07 - Volunteer setup and desktop app: rendezvous-only gateways (ADR-026, option C follow-up)
+
+### Added
+- `setup.sh --rendezvous URL[,...]` without `--relay`: this computer's gateway runs the connectivity agent with no
+  relay and is reached by hole punching only (named `<id>.reach.p2p-ai.invalid`, like a relayed gateway). Nodes join
+  with `--gateway-rendezvous` alone. Both need STUN servers (refused with `--stun off`)
+  ([features/reach-rendezvous.md](features/reach-rendezvous.md) section 4.2).
+- `p2pnode --join-pick-punch`: `--join-pick` may then pick a rendezvous-only gateway; the pick lines gain
+  `rendezvous=`. `setup.sh --join auto` passes it when STUN servers are set.
+- Desktop app: join files with `reach_rendezvous` and no `reach_relays` are issued and imported; the Built-in engine
+  joins such gateways with a punch-only node.json `reach` block and the public STUN set.
+- `options.json`: the `--offer-relay` option (missing since PR 683, so `volunteer_options.py check` failed).
+
+### Changed
+- `--rendezvous` no longer needs `--relay`, and `--gateway-rendezvous` no longer needs `--gateway-relays`.
+- `compose.reach-gateway.yml`: `P2P_REACH_RELAY` may be empty (rendezvous-only); the agent refuses to start with
+  neither a relay nor a rendezvous service.
+- `--join-pick-orch` never prints a punch-only Dev-Orchestrator (extra upstreams behind NAT are not supported yet).
+
+### Security
+- See SECURITY-LOG 2026-12-07 (rendezvous-only gateways in the volunteer setup). Evidence: `HistoryTest/runs/2026-12-07_090844Z_reach-c-setup_0517f1a` (pass: setup tests
+  68/68, Go node package, desktop core and clippy, UI smoke 80/80).
+
 ## 2026-12-07 - Remote connectors and GitHub design (ADR-058, accepted)
 
 ### Added

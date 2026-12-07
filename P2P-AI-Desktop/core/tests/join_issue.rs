@@ -205,6 +205,27 @@ fn a_gateway_behind_nat_gets_its_relay_name_and_relay() {
             "https://dir.example.org".to_string()
         ]
     );
+    // Rendezvous-only (setup.sh --rendezvous without --relay, 2026-12-07): no relays, the rendezvous list only.
+    fs::write(
+        d.join(".env"),
+        format!("P2P_GATEWAY_ID=volunteer-gw\nP2P_PUBLIC_HOST=\nP2P_REACH_RELAY=\nP2P_REACH_NAME={name}\nP2P_REACH_RENDEZVOUS=https://hub.example.org\n"),
+    )
+    .unwrap();
+    let got = issue(&d, NOW, 24).unwrap();
+    assert!(!got.text().contains("reach_relays"));
+    let back = JoinFile::parse(got.text(), NOW).unwrap();
+    assert!(back.reach_relays.is_empty());
+    assert_eq!(
+        back.reach_rendezvous,
+        vec!["https://hub.example.org".to_string()]
+    );
+    // A relay name with neither a relay nor a rendezvous service is refused.
+    fs::write(
+        d.join(".env"),
+        format!("P2P_GATEWAY_ID=volunteer-gw\nP2P_PUBLIC_HOST=\nP2P_REACH_RELAY=\nP2P_REACH_NAME={name}\nP2P_REACH_RENDEZVOUS=\n"),
+    )
+    .unwrap();
+    assert!(matches!(issue(&d, NOW, 24), Err(IssueError::Missing(_))));
     // A public host name wins: the direct path, no relays in the file (older apps refuse unknown fields).
     fs::write(
         d.join(".env"),

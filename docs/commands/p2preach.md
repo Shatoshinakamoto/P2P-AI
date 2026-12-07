@@ -17,9 +17,12 @@ p2preach relay --name HOST --cert FILE --key FILE [--listen :8443] [--allow-ids 
 p2preach serve [--relay URL] [--rendezvous URL[,...]] [--stun HOST:PORT[,...]] [--portmap off|auto|ROUTER] [--punch-tcp] --key-file FILE
                --forward PORT=HOST:PORT[,...] [--ca FILE] [--max-conns 64] [--allow-private-relay]
                [--connect HOST:PORT] [--punch=true|false] [--punch-bind :0]
+               [--turn URL[,...] --turn-secret-file FILE [--turn-ttl 10m] [--turn-ca FILE] [--turn-lend]
+                [--turn-lend-allow CIDR[,...]]] [--turn-peers] [--turn-peer-allow CIDR[,...]]
 p2preach dial [--relay URL[,...]] [--rendezvous URL[,...]] [--stun HOST:PORT[,...]]
               --to ID.reach.p2p-ai.invalid:PORT [--listen 127.0.0.1:18090] [--ca FILE]
               [--allow-private-relay] [--punch=true|false]
+              [--turn URL[,...] --turn-secret-file FILE [--turn-ttl 10m]] [--turn-ca FILE] [--turn-borrow]
 p2preach rendezvous --cert FILE --key FILE [--listen :8444] [--host NAME[:PORT]] [--max-gateways 1024]
                     [--connects-per-min 30]
 p2preach stuns [--listen :3478] [--public-host NAME] [--public-port 3478] [--key-file FILE] [--create-key]
@@ -222,6 +225,27 @@ gateway agent `reach punch kind=answer outcome=ok cands=<n> targets=<n>`, `reach
 `reach quic kind=stream port=<p> outcome=ok bytes_in=<n> bytes_out=<n> ms=<n>` or `outcome=refused:port|busy`;
 dialer `reach dial kind=punch gateway=<id> outcome=ok ms=<n>` or `outcome=failed err=...`,
 `reach dial kind=path gateway=<id> path=relay reason=quic_closed`.
+
+## Operator-run TURN: `--turn*` (phase 7, 2026-12-07)
+
+For networks that block UDP. Off by default; design, coturn example and every security control in
+[features/turn-relay.md](../features/turn-relay.md). All need `--punch` (exit 2 otherwise).
+
+| Command | Flag | Type | Default | Allowed | Effect and security |
+|---|---|---|---|---|---|
+| `serve`, `dial` | `--turn` | URL list | none (off) | 0-4 `turn:HOST[:PORT][?transport=udp\|tcp]` or `turns:HOST[:PORT]` | TURN servers this operator runs. `serve` keeps an allocation on each and offers it as a signed candidate; `dial` offers its own relayed address. Hosts must resolve to public IPv4 (CWE-918) |
+| `serve`, `dial` | `--turn-secret-file` | path | none | file of 16-512 bytes, not writable by group/others | The TURN servers' shared secret (coturn `static-auth-secret`). Required with `--turn`. Only short-lived credentials made from it leave the host (CWE-798, CWE-732) |
+| `serve`, `dial` | `--turn-ttl` | duration | `10m` | `2m`-`1h` | Credential lifetime; allocations are renewed at 80 % of it |
+| `serve`, `dial` | `--turn-ca` | path | system roots | PEM bundle | CA for `turns:` servers (for `dial` also borrowed ones). Never disables verification (CWE-295) |
+| `serve` | `--turn-lend` | bool | off | | Lend short-lived credentials to dialers that ask (rate-limited, 10/min). Also restrict peers on the TURN server |
+| `serve` | `--turn-lend-allow` | CIDR list | any | 0-32 canonical prefixes, none broader than /8 or /16 | Lend only to dialers whose public address is inside |
+| `serve` | `--turn-peers` | bool | off (on with `--turn`) | | Accept dialers' own TURN candidates without running TURN here |
+| `serve` | `--turn-peer-allow` | CIDR list | any public | as above | Accept dialers' TURN candidates only inside these prefixes |
+| `dial` | `--turn-borrow` | bool | off | | Ask the gateway for lent TURN access with every punch; the connection log then may say `path=turn` |
+
+Log lines (never addresses or credentials): `reach turn kind=allocate transport=udp|tcp|tls outcome=ok|failed`,
+`reach turn kind=lend outcome=ok|refused:allow_list|refused:rate`, `reach turn kind=borrow ...`,
+`reach quic kind=conn via=quic|turn outcome=ok`, and the answer line gains `turn= turn_peer= lend=`.
 
 ## Rendezvous: punch signaling over HTTPS (phase 3b)
 

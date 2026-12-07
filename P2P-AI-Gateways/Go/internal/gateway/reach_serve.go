@@ -31,6 +31,7 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/reachagent"
 )
@@ -59,13 +60,14 @@ func validReachServeConfig(c *Config) (*reachServeSettings, error) {
 	if c.reachServeKeyFile() == "" {
 		return nil, errors.New("GATEWAY_REACH_SERVE=on needs GATEWAY_REACH_SERVE_KEY_FILE or GATEWAY_DISCOVERY_KEY_FILE")
 	}
-	var punch, punchTCP, allowPrivate, api bool
+	var punch, punchTCP, allowPrivate, api, turnLend, turnPeers bool
 	for name, v := range map[string]struct {
 		raw string
 		dst *bool
 		def bool
 	}{"PUNCH": {c.ReachServePunch, &punch, true}, "PUNCH_TCP": {c.ReachServePunchTCP, &punchTCP, false},
-		"ALLOW_PRIVATE": {c.ReachServeAllowPrivate, &allowPrivate, false}, "API": {c.ReachServeAPI, &api, false}} {
+		"ALLOW_PRIVATE": {c.ReachServeAllowPrivate, &allowPrivate, false}, "API": {c.ReachServeAPI, &api, false},
+		"TURN_LEND": {c.ReachServeTURNLend, &turnLend, false}, "TURN_PEERS": {c.ReachServeTURNPeers, &turnPeers, false}} {
 		switch v.raw {
 		case "":
 			*v.dst = v.def
@@ -118,6 +120,28 @@ func validReachServeConfig(c *Config) (*reachServeSettings, error) {
 	if c.ReachServeMaxConns < 1 || c.ReachServeMaxConns > 1024 {
 		return nil, errors.New("GATEWAY_REACH_SERVE_MAX_CONNS must be 1-1024")
 	}
+	// Phase 7, operator-run TURN (docs/features/turn-relay.md). SECURITY: off by default (NIST CM-7); the shared
+	// secret only from a file (CWE-214, CWE-732), never logged; lending and TURN peers separately opt-in with CIDR
+	// allow-lists (NIST AC-3); TURN servers must be public (CWE-918, checked when allocating).
+	var ttl time.Duration
+	if c.ReachServeTURNTTL != "" {
+		d, err := time.ParseDuration(c.ReachServeTURNTTL)
+		if err != nil {
+			return nil, errors.New("GATEWAY_REACH_SERVE_TURN_TTL must be a duration such as 10m (2m-1h)")
+		}
+		ttl = d
+	}
+	turnCfg, err := reachagent.TURNSetup{URLs: c.ReachServeTURN, SecretFile: c.ReachServeTURNSecretFile, TTL: ttl,
+		CAFile: c.ReachServeTURNCAFile, Lend: turnLend, LendAllow: c.ReachServeTURNLendAllow}.Config()
+	if err != nil {
+		// SECURITY: the message names the setting, never the secret (CWE-209, CWE-532).
+		return nil, fmt.Errorf("GATEWAY_REACH_SERVE_TURN*: %v", err)
+	}
+	peerAllow, err := reachagent.ParsePrefixList(c.ReachServeTURNPeerAllow)
+	if err != nil {
+		return nil, errors.New("GATEWAY_REACH_SERVE_TURN_PEER_ALLOW must be comma-separated CIDR prefixes (none broader than /8)")
+	}
+	s.tun.TURN, s.tun.TURNPeers, s.tun.TURNPeerAllow = turnCfg, turnPeers, peerAllow
 	if c.ReachServeCAFile != "" {
 		pool, err := reachagent.LoadCAFile(c.ReachServeCAFile)
 		if err != nil {
@@ -160,6 +184,8 @@ func validReachServeConfig(c *Config) (*reachServeSettings, error) {
 // reachTunnelRules mirrors the dependent-flag rules of `p2preach serve` with GATEWAY_REACH_SERVE_* names.
 func reachTunnelRules(t reachagent.TunnelConfig) error {
 	switch {
+	case (t.TURN != nil || t.TURNPeers) && !t.Punch:
+		return errors.New("GATEWAY_REACH_SERVE_TURN and _TURN_PEERS add direct-path candidates, so they need GATEWAY_REACH_SERVE_PUNCH=on")
 	case t.PunchTCP && !t.Punch:
 		return errors.New("GATEWAY_REACH_SERVE_PUNCH_TCP=on needs GATEWAY_REACH_SERVE_PUNCH=on")
 	case t.PortMap.IsValid() && !t.Punch:

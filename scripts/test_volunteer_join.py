@@ -30,7 +30,7 @@ PIN = "c" * 64
 KEY = "b" * 64
 ADVERT = "0f" * 20
 GOOD_PICK = (f"attach=https://picked.example.org:8090\ngateway_id=picked-gw\npublic_key={KEY}\ntls_pin={PIN}\n"
-             f"relays=\nadvert_id={ADVERT}\nmedian_ms=42\n")
+             f"relays=\nrendezvous=\nadvert_id={ADVERT}\nmedian_ms=42\n")
 
 # The engine stub of the P3 harness plus an answer to `p2pnode --join-pick`: it saves the config it got on stdin and
 # prints PICK_OUT with exit code PICK_RC (both set per test).
@@ -144,6 +144,28 @@ def test_join_auto_through_relays(self) -> None:
 
 
 @_test
+def test_join_auto_rendezvous_only(self) -> None:
+    # 2026-12-07: with STUN servers (the public set by default) the pick may be a gateway reached by hole punching only;
+    # setup asks for it with --join-pick-punch and hands the rendezvous services to the relay sidecar.
+    gw = "1a" * 20 + ".reach.p2p-ai.invalid"
+    self.pick["PICK_OUT"] = (GOOD_PICK.replace("https://picked.example.org:8090", f"https://{gw}:8090")
+                             .replace("rendezvous=", "rendezvous=https://hub.example.org"))
+    self.ok(self.auto())
+    s = self.settings()
+    self.assertEqual((s["P2P_RELAY_REACH_RELAYS"], s["P2P_RELAY_REACH_RENDEZVOUS"]), ("", "https://hub.example.org"))
+    log = [ln for ln in self.log.read_text().splitlines() if "--join-pick" in ln]
+    self.assertIn("--join-pick-punch", log[-1])
+
+
+@_test
+def test_join_auto_stun_off_never_asks_for_punch_only(self) -> None:
+    # SECURITY: with --stun off the sidecar could never punch: the pick is not allowed to return such a gateway.
+    self.ok(self.auto("--stun", "off"))
+    log = [ln for ln in self.log.read_text().splitlines() if "--join-pick" in ln]
+    self.assertNotIn("--join-pick-punch", log[-1])
+
+
+@_test
 def test_join_auto_refusals(self) -> None:
     # SECURITY: operator values next to discovery are refused, not mixed (CWE-636); never a token (CWE-522).
     for extra in (["--gateway-url", "https://gw.example.org:8090"], ["--pubkey", "a" * 64],
@@ -171,7 +193,8 @@ def test_join_auto_pick_failures(self) -> None:
     for bad in (GOOD_PICK + "evil=1\n", GOOD_PICK.replace("picked-gw", "picked gw"),
                 GOOD_PICK.replace(f"public_key={KEY}", "public_key=xyz"), GOOD_PICK.replace(f"tls_pin={PIN}", "tls_pin=ABC"),
                 GOOD_PICK.replace("https://picked.example.org:8090", "https://picked.example.org:8090/$(id)"),
-                GOOD_PICK.replace("relays=", "relays=http://r.example.org")):
+                GOOD_PICK.replace("relays=", "relays=http://r.example.org"),
+                GOOD_PICK.replace("rendezvous=", "rendezvous=https://h.example.org/;id")):
         self.pick.update(PICK_OUT=bad, PICK_RC="0")
         r = self.auto()
         self.assertEqual(r.returncode, 6, (bad, r.stdout + r.stderr))

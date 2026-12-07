@@ -5,6 +5,9 @@
 # (p2preach serve, ADR-026 phase 1): it holds an outbound TLS tunnel to the relay, and the relay hands it each node
 # that dials <gateway id>.reach.p2p-ai.invalid:8090. The agent forwards that node to the gateway's node port and
 # nowhere else. The gateway is unchanged and still runs its own TLS, pin and enrollment checks with the node.
+# Rendezvous-only (setup.sh --rendezvous without --relay, 2026-12-07): P2P_REACH_RELAY is empty and the agent serves
+# by hole punching only (signaling through the rendezvous services, its public address from the STUN servers). There
+# is no relay fallback: a symmetric NAT on either side means nodes cannot connect.
 #
 # Security:
 #   - The agent's key (the relay name's identity) is created by setup.sh with p2preach keygen in its own named
@@ -27,13 +30,17 @@ services:
       target: reach
     depends_on:
       gateway: { condition: service_started }
-    command: ["serve", "--relay", "${P2P_REACH_RELAY:?Set P2P_REACH_RELAY in .env (setup.sh --relay)}",
+    # SECURITY: an empty relay is allowed only for rendezvous-only; the agent itself refuses to start with neither a
+    # relay nor a rendezvous service, or with no relay and no STUN server (fail closed).
+    command: ["serve", "--relay", "${P2P_REACH_RELAY:-}",
               "--key-file", "/key/reach-key", "--forward", "8090=gateway:8090",
-              # Phase 3b: rendezvous services as a fallback for the punch signaling (setup.sh --rendezvous); an empty
-              # value means none. TLS to them is verified like the relay's (CWE-295).
+              # Phase 3b: rendezvous services for the punch signaling (setup.sh --rendezvous): a fallback beside the
+              # relay, or the only signaling without one; empty means none. TLS to them is verified like the relay's
+              # (CWE-295).
               "--rendezvous", "${P2P_REACH_RENDEZVOUS:-}",
               # ADR-032 phase 1: extra STUN servers (setup.sh --stun-servers, 0-4 host:port), asked beside the relay
-              # for this gateway's public address; empty means the relay only. Their operators see that address.
+              # for this gateway's public address; empty means the relay only. Rendezvous-only needs at least one
+              # (setup.sh checks). Their operators see that address.
               "--stun", "${P2P_REACH_STUN_SERVERS:-}"]
     volumes:
       - reach_key:/key:ro

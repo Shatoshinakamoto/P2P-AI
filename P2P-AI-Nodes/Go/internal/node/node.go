@@ -106,6 +106,8 @@ type Node struct {
 	fit *FitCard
 	// fitHost is the NR-15 machine id hash sent with the fit card ("" = not sent).
 	fitHost string
+	// slots is the NR-7 slot split between Ollama and the native lane, and its enforcement (slot_split.go).
+	slots slotGate
 }
 
 func NewNode(cfg Config) (*Node, error) {
@@ -136,6 +138,7 @@ func NewNode(cfg Config) (*Node, error) {
 		return nil, err
 	}
 	n.modelMu, n.act = &sync.Mutex{}, NewActivity()
+	n.slots.vNexus = -1 // NR-7: no gateway demand share yet
 	// ADR-038 E3: SECURITY: a malformed pass list stops the start instead of being half-read (fail closed, CM-6).
 	if n.parity, err = LoadParityList(cfg.NexusParityList); err != nil {
 		return nil, err
@@ -436,7 +439,11 @@ func (n *Node) Capabilities() map[string]any {
 		caps["engines"] = enginesWire(engine, info)
 		if ni := n.Ol.NativeInfo(); ni != nil {
 			// NR-8: the native lane and its runtime's handshake record (allow-listed values only).
-			caps["engines"] = append(caps["engines"].([]map[string]any), nativeLaneWire(ni))
+			lanes := append(caps["engines"].([]map[string]any), nativeLaneWire(ni))
+			// NR-7: while both engines serve models, each lane carries the node's slot split (slot_split.go).
+			sn, so := n.recomputeSlots()
+			withSlots(lanes, sn, so)
+			caps["engines"] = lanes
 			caps["nexus_native"] = ni.wire()
 		}
 		// NR-15: expected decode speeds for served models (fit_card.go); a claim the gateway checks by measuring.
@@ -849,6 +856,13 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 			n.result(cid, false, "invalid_argument", "bad job", nil)
 			return
 		}
+		// NR-7: SECURITY: the node's own slot split per engine (slot_split.go); it only lowers what is accepted.
+		if !n.slots.acquire(name) {
+			n.postEvent(jobID, map[string]any{"type": "error", "error": map[string]any{"code": "resource_exhausted", "message": "busy"}})
+			n.result(cid, false, "resource_exhausted", "busy", nil)
+			return
+		}
+		model := name
 		// NODE-SPEC 11: once shutdown has begun no job starts, even from the last heartbeat's commands.
 		code := "unavailable"
 		// The wait group covers a queued job from now until it has run or expired, so drain never misses it.
@@ -857,9 +871,10 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 			// ADR-039 M1: the scheduler shares the slots between upstreams. With one upstream (today) it never
 			// queues, so this is the pre-M1 admit-or-refuse. A queued job starts or expires later on its own.
 			code = n.Exec.Submit(n.Upstream(), key,
-				func() { defer n.wg.Done(); n.Exec.Run(key, name, body) },
+				func() { defer n.wg.Done(); defer n.slots.release(model); n.Exec.Run(key, name, body) },
 				func(c string) {
 					defer n.wg.Done()
+					defer n.slots.release(model)
 					n.postEvent(jobID, map[string]any{"type": "error", "error": map[string]any{"code": c, "message": "busy"}})
 				})
 		}
@@ -871,13 +886,14 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 		}
 		if code != "" {
 			n.wg.Done()
+			n.slots.release(model)
 			n.postEvent(jobID, map[string]any{"type": "error", "error": map[string]any{"code": code, "message": "busy"}})
 			n.result(cid, false, code, "busy", nil)
 			return
 		}
 		logJobAccepted(jobID, body) // NODE-SPEC 12: ties this job to the gateway's request id (joblog.go)
 		n.postEvent(jobID, map[string]any{"type": "queued"})
-		go func() { defer n.wg.Done(); n.Exec.Run(key, name, body) }()
+		go func() { defer n.wg.Done(); defer n.slots.release(model); n.Exec.Run(key, name, body) }()
 		n.result(cid, true, "", "", nil)
 	}
 }
@@ -1147,6 +1163,9 @@ func (n *Node) cycle(wait int) (bool, int, error) {
 		return false, 0, err
 	}
 	held, _ := resp["held"].(bool)
+	if n.slots.noteDemand(resp["engine_demand"]) {
+		n.resendEngineCaps() // NR-7: the network's demand moved; re-split and tell the gateway when it changed
+	}
 	n.refreshSandbox()
 	n.refreshWeb()
 	n.refreshCompose()

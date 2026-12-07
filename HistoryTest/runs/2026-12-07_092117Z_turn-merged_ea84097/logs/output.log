@@ -1,0 +1,33 @@
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	23.341s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	52.443s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	10.014s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/reachagent	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/lanfind	0.907s
+--- PASS: TestTURNGatewayRelayedCandidate (0.06s)
+--- PASS: TestTURNLendingOverTCP (0.06s)
+--- PASS: TestTURNNodeOwnServer (0.06s)
+--- PASS: TestTURNLendRefused (0.01s)
+--- PASS: TestTURNWrongSecret (0.00s)
+--- PASS: TestTURNLendSignature (0.00s)
+--- PASS: TestTURNAnswerTurnCands (0.00s)
+--- PASS: TestParseTURNURL (0.00s)
+--- PASS: TestResolveTURNRefusesNonPublic (0.00s)
+--- PASS: TestMintTURNCredentialsWorkWithServer (0.00s)
+--- PASS: TestReadTURNSecret (0.00s)
+--- PASS: TestTURNConfigChecks (0.00s)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	0.200s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.057s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	0.835s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.239s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.035s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	135.063s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.003s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.798s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.115s
+test connectivity::tests::relay_offer_counts_gateways_dials_and_keeps_only_a_pinned_url ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.01s
+
