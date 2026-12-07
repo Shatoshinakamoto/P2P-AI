@@ -18,7 +18,7 @@
   allowed (CWE-918); bounded lists and connections (CWE-770). Accepted risk: the in-process agent shares the gateway
   process's privileges instead of the overlay container's own UID and network; operators who want that isolation keep
   the `p2preach serve` overlay.
-- **Verification:** `HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f` (cloud: 22 Go packages ok incl. new relay end-to-end tests, 5/5 desktop builtin tests, 0
+- **Verification:** `HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f` and `HistoryTest/runs/2026-12-07_072303Z_reach-native_7a589f7` (after merging main; cloud: 22 Go packages ok incl. new relay end-to-end tests, 5/5 desktop builtin tests, 0
   failures). PC two-NAT run (`scripts/punch_nat_e2e.py`) pending the next full PC pass.
 
 ## 2026-12-07 — Dev-Orchestrator setup and tokenless slot invitations (ADR-039 M4)

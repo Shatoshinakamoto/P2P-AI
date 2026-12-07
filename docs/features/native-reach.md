@@ -169,6 +169,6 @@ was not run; run `govulncheck ./...` in both modules with Go 1.27.4 on the PC.
 ## 8. Test evidence
 
 Cloud run of 2026-12-07 (Go node and gateway suites, desktop core `builtin` tests, the new end-to-end tests with a
-real relay and tunnel on loopback): see the `HistoryTest/runs/2026-12-07_*_reach-native_*` folder linked from
+real relay and tunnel on loopback): [HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f](../../HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f/RUN.md) and [HistoryTest/runs/2026-12-07_072303Z_reach-native_7a589f7](../../HistoryTest/runs/2026-12-07_072303Z_reach-native_7a589f7/RUN.md), also linked from
 [CHANGELOG.md](../CHANGELOG.md). The two-NAT Docker test (`scripts/punch_nat_e2e.py`) covers the shared dialer and
 agent code and runs on the PC in the next full pass.

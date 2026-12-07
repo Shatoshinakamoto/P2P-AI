@@ -20,7 +20,7 @@
 - The gateway module now links quic-go v0.65.0 (and x/crypto v0.59.0, x/net v0.62.0) through the node module.
 
 ### Security
-- See SECURITY-LOG 2026-12-07 (Native reach). Evidence: `HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f`.
+- See SECURITY-LOG 2026-12-07 (Native reach). Evidence: `HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f` and, after merging main, `HistoryTest/runs/2026-12-07_072303Z_reach-native_7a589f7`.
 
 ## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
 
