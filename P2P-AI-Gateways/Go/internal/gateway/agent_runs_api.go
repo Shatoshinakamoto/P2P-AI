@@ -120,10 +120,22 @@ func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip str
 		if e := g.enforce(k); e != nil {
 			return e
 		}
-		if !g.agents.cancel(run.ID, errAgentCancelled) {
+		// ?tree=1 (ADR-060 BW2): also the run's children, the run's own key only (CWE-639).
+		stopped := 0
+		if r.URL.Query().Get("tree") == "1" {
+			if k.ID != run.KeyID {
+				return newErr(403, "only the key that started the run can stop its tree", "forbidden")
+			}
+			for _, c := range g.childrenOf(k, run.ID) {
+				if g.agents.cancel(c.ID, errAgentCancelled) {
+					stopped++
+				}
+			}
+		}
+		if !g.agents.cancel(run.ID, errAgentCancelled) && stopped == 0 {
 			return newErr(409, "the run has already finished", "run_finished")
 		}
-		log.Printf("agent runs: key %s cancelled %s", k.ID, run.ID)
+		log.Printf("agent runs: key %s cancelled %s (and %d child run(s))", k.ID, run.ID, stopped)
 		// The executor ends the run as soon as its current model or tool call returns; wait a
 		// moment so the answer usually shows the final state.
 		wait := time.After(time.Second)
@@ -187,7 +199,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 		switch key {
 		case "project_id", "model", "messages", "tools", "bundle", "max_steps", "max_tool_calls", "timeout_s", "approval_timeout_s", "keep_artifacts",
 			"temperature", "max_tokens", "context", "os", "model_engine", "licence",
-			"connectors", "connector_trust", "connector_approvals", "max_connector_calls":
+			"connectors", "connector_trust", "connector_approvals", "max_connector_calls", "parent_run":
 		default:
 			return nil, bad("unknown field " + safeField(key))
 		}
@@ -221,7 +233,17 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	// bundle: a named tool set (tool_bundles.go), expanded to the tools this key may use in this
 	// project; the tools of "tools" are added to it. SECURITY: every tool still passes the checks
 	// below and parseRunTools, so a bundle never widens access (NIST AC-3, AC-6).
-	toolList, bundle, bundleNote := body["tools"], (*agentRunBundle)(nil), ""
+	// spawn_agent (run_tree.go, ADR-060 B4 option B) is not a workspace tool: it is taken out here and added after the
+	// checks below, only when the operator turned it on.
+	runTools, spawn := takeSpawn(body["tools"])
+	if spawn && !g.Cfg.SpawnAgent {
+		return nil, newErr(403, "helper agents are off on this gateway (GATEWAY_SPAWN_AGENT)", "spawn_off")
+	}
+	parent, e := g.parentRunFromBody(k, body)
+	if e != nil {
+		return nil, e
+	}
+	toolList, bundle, bundleNote := runTools, (*agentRunBundle)(nil), ""
 	// onWindows: the project's copy is on a Windows runner (POST .../workspace/sync with
 	// {"os": "windows"}), so only the sandbox tools that run the caller's argv can work there
 	// (windowsSandboxTool). Checked again at every call (sandboxPeerLocked).
@@ -240,7 +262,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 		if len(usable) == 0 {
 			return nil, newErr(403, "none of the tools of this bundle can be used by this key in this project", "bundle_unavailable")
 		}
-		if toolList, e = runToolsWithBundle(usable, body["tools"]); e != nil {
+		if toolList, e = runToolsWithBundle(usable, runTools); e != nil {
 			return nil, e
 		}
 		bundle, bundleNote = &agentRunBundle{Name: b.Name, Version: b.Version, Skipped: skippedTools(skipped)}, b.Note
@@ -258,6 +280,12 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	conns, e := g.parseRunConnectors(r.Context(), k, body, taken)
 	if e != nil {
 		return nil, e
+	}
+	if spawn {
+		if len(tools) == 0 {
+			return nil, newErr(400, "spawn_agent needs other tools for the helper in tools", "invalid_request")
+		}
+		tools, names = append(tools, spawnTool), append(names, spawnToolName)
 	}
 	if conns != nil {
 		if len(tools) == 0 {
@@ -404,6 +432,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	run.Bundle = bundle
 	run.OS = runOS
 	run.Licence = runLicence
+	run.Parent = parent
 	if conns != nil {
 		run.Connectors, run.ConnectorTools = conns.ids, conns.view
 		run.ConnectorTrust, run.ConnectorApprovals, run.MaxConnectorCalls = conns.trust, conns.approvals, conns.maxCalls
@@ -535,6 +564,19 @@ func (g *Gateway) listAgentRuns(w http.ResponseWriter, r *http.Request, k *APIKe
 		limit = n
 	}
 	runs := g.agents.list(k, limit)
+	// ?parent=<run or mission id>: only the key's runs under that parent (run trees, ADR-060 BW2).
+	if q := r.URL.Query().Get("parent"); q != "" {
+		if !agentRunIDRe.MatchString(q) && !missionIDRe.MatchString(q) {
+			return newErr(400, "parent must be a run or mission id", "invalid_request")
+		}
+		kept := runs[:0]
+		for _, run := range g.agents.list(k, agentMaxStoredPerKey) {
+			if run.Parent != nil && run.Parent.ID == q && len(kept) < limit {
+				kept = append(kept, run)
+			}
+		}
+		runs = kept
+	}
 	data := make([]Map, 0, len(runs))
 	for _, run := range runs {
 		data = append(data, run.view(false))

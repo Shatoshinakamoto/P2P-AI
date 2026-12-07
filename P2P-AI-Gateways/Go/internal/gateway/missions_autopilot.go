@@ -1247,7 +1247,8 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, Model: model, Tools: names, State: agentQueued,
 		MaxSteps: min(autopilotRunStep*f, agentMaxSteps), MaxToolCalls: autopilotRunCalls * f,
 		TimeoutS: min(autopilotRunSecs*f, int(agentMaxTimeout.Seconds())), Trust: need.String(), CreatedAt: time.Now().Unix(),
-		ApprovalTimeoutS: int(agentDefaultApprovalTimeout.Seconds()), KeepArtifacts: true}
+		ApprovalTimeoutS: int(agentDefaultApprovalTimeout.Seconds()), KeepArtifacts: true,
+		Parent: &agentParent{Kind: "mission", ID: m.ID}} // run trees (run_tree.go, ADR-060 BW2)
 	opts := Map{}
 	if c := m.Candidate; c > 0 && c < len(candidateTemps) {
 		opts["temperature"] = candidateTemps[c] // best-of-N: later candidates sample a little wider (missions_best_of_n.go)

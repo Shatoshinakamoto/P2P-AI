@@ -1,3 +1,25 @@
+## 2026-12-07 — Approval window and helper agents (ADR-060 BW1 + BW2)
+- **Type:** hardening (new features, off by default) and accepted risk (unreviewed changes during a window;
+  any-command windows behind an operator switch)
+- **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-532, CWE-613, CWE-639, CWE-732, CWE-770, CWE-798
+- **Severity:** n/a (new code, no known vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/approval_window.go`, `run_tree.go`, `agent_runs*.go`,
+  `missions_autopilot.go`, `projects*.go`, `config.go`, `admin_ui.go`, `server.go`
+- **What changed:** agent-run approvals can be decided by a time-boxed window of the run's own key; runs can be
+  linked in trees and may start helper runs.
+- **Why it is secure now:** windows are off by default, memory-only (a restart closes them), at most 60 minutes
+  unless the operator allows 2-4 h (NIST CM-7, AC-12); they approve only by an allow-list: guarded workspace writes
+  (protected paths and credential-looking content held, CWE-732, CWE-798) and argv-exact project checks (no shell,
+  CWE-78, CWE-88), never internet, connector, compose or version-restore calls and nothing for runs holding web or
+  connector content (OWASP LLM01, LLM06); key and role are re-checked at every approval and a loss closes the window
+  (NIST AC-3, CWE-613); every window approval is audited with the digest, never the arguments (NIST AU-2, AU-3,
+  CWE-532). `parent_run` and tree cancel are limited to the key's own runs (CWE-639). Helpers are bounded (4, one
+  level, the parent's remaining steps, calls and time, CWE-770), get only a subset of the parent's workspace tools,
+  and pass web or connector taint back to the parent (OWASP LLM01).
+- **Accepted risk:** a window approves model-written changes for its length; `any_command` makes the sandbox the
+  only barrier for commands. Both need a person's explicit action, and `any_command` an operator switch.
+- **Verification:** EVIDENCE_PLACEHOLDER
+
 ## 2026-12-07 — Scheduled prompts and shared ratings (ADR-059 SF1 + SF2)
 - **Type:** hardening (new feature, off by default) and accepted risk (plain storage option, unattended Auto runs)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-311, CWE-312, CWE-354, CWE-359, CWE-532, CWE-613, CWE-636,

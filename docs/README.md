@@ -39,6 +39,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [security/audit-2026-12-05.md](security/audit-2026-12-05.md) | Security and source audit of 2026-12-05: scanners run, findings AUD-P2P-01..11, open checklist |
 | [features/chat-answer-options.md](features/chat-answer-options.md) | Chat answer options (2026-12-07): sampling options reach the model, Think with `reasoning_content`, `response_format` structured output, engine on the job record |
 | [features/chat-connectors-design.md](features/chat-connectors-design.md) | Remote connectors and GitHub for chats and agent runs (2026-12-07, ADR-058 accepted): gateway holds OAuth tokens, per-key consent, approved calls |
+| [features/approval-window-run-trees.md](features/approval-window-run-trees.md) | Approval window (15/30/60 min, writes and check commands approved by the gateway), run trees and opt-in helper agents on the Go gateway (2026-12-07, ADR-060 BW1+BW2 built) |
 | [features/chat-schedules-feedback.md](features/chat-schedules-feedback.md) | Scheduled prompts (Ask, Plan, Auto; repeat rules and cron; sealed inbox) and shared ratings on the Go gateway: setup, routes, security (2026-12-07, ADR-059 SF1+SF2 built) |
 | [features/chat-schedules-feedback-design.md](features/chat-schedules-feedback-design.md) | Scheduled prompts and opt-in shared ratings for the chat app (2026-12-07, ADR-059 accepted): sealed gateway schedules, Ask-only unattended runs |
 | [features/chat-bypass-subagents-design.md](features/chat-bypass-subagents-design.md) | Time-boxed approval window and run trees for agent runs (2026-12-07, ADR-060 accepted) |
@@ -50,6 +51,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/release-app.md](commands/release-app.md) | `scripts/release_app.py`: build, sign, verify and upload the app installers |
 | [commands/release-pc.md](commands/release-pc.md) | `scripts/release-pc.ps1`: run one release stage on the Windows PC with secrets read privately |
 | [commands/third-party-notices.md](commands/third-party-notices.md) | `scripts/third_party_notices.py`: licence gate and `THIRD-PARTY-NOTICES.txt` for a Tauri app |
+| [files/project-checks.md](files/project-checks.md) | `.p2p/checks.json`: a project's check commands, read by approval windows (2026-12-07, ADR-060) |
 | [files/licence-review.md](files/licence-review.md) | Licence review of what ships: the installer allow-list, results per app and image, open items |
 | [features/desktop-config-gateway-sandbox.md](features/desktop-config-gateway-sandbox.md) | Desktop app setup plan (ADR-037, 2026-11-30): public STUN by default, master gateway opt in (P1 built); container engine and "Windows jobs run in" pickers with the Codex runner panel (P2 built); gateway and tool-node sandboxes, auto-join, native Windows mode (planned) |
 | [features/codex-windows-sandbox.md](features/codex-windows-sandbox.md) | OpenAI Codex's Windows sandbox as an opt-in Windows backend (ADR-036): the helper `p2p-winbox-codex.exe`, `codex-elevated` and `codex-restricted`, how it works with the universal sandbox's Windows copies (added 2026-11-30) |

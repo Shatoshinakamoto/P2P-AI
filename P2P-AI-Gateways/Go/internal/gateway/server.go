@@ -158,6 +158,8 @@ type Gateway struct {
 	parity *parityList
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
 	agents *agentStore
+	// windows holds the open approval windows in memory (approval_window.go, ADR-060); nil unless GATEWAY_APPROVAL_WINDOW.
+	windows *windowStore
 	// missions holds experimental missions and proposals when GATEWAY_AUTO_IMPROVE or GATEWAY_AUTOPILOT is on (missions.go).
 	missions *missionStore
 	// experience is the ADR-023 experience store (experience.go); nil unless GATEWAY_EXPERIENCE is on.
@@ -320,6 +322,10 @@ func New(cfg Config) *Gateway {
 			g.initErr = fmt.Errorf("credits (GATEWAY_CREDITS_FILE): %w", err)
 		}
 		g.Reg.onStrike = g.credits.void // a strike or quarantine voids the node's pending credits
+	}
+	// Approval windows (ADR-060 BW1): memory only, so a restart closes every window (fail closed).
+	if g.Cfg.ApprovalWindow {
+		g.windows = newWindowStore()
 	}
 	// Shared ratings (ADR-059 SF2). SECURITY: a damaged ratings file stops start-up (CWE-636).
 	if err := g.initFeedback(); err != nil && g.initErr == nil {
