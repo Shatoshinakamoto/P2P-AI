@@ -48,6 +48,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-winbox-codex.md](commands/p2p-winbox-codex.md) | `p2p-winbox-codex.exe`: every option, the JSON request and result, exit codes, updating the Codex tag |
 | [commands/codex-windows-e2e.md](commands/codex-windows-e2e.md) | `scripts/codex_windows_e2e.py`: native Windows end-to-end check of the Codex sandbox backend (gateway, runner, node with `sandbox_addr`) |
 | [features/native-sandbox.md](features/native-sandbox.md) | Built-in native sandbox, no Docker or VM (ADR-057): `p2p-nativebox`, backends `linux-native` (Landlock, seccomp, namespaces) and `windows-mxc` (Microsoft MXC), the desktop's Built-in engine (added 2026-12-06) |
+| [features/toolchain-packs.md](features/toolchain-packs.md) | Toolchain packs for the built-in native sandbox (ADR-057 NB5): pinned Node.js/Python downloaded with SHA-256 checks and put read-only on job PATH (added 2026-12-07) |
+| [files/toolchain-packs-manifest.md](files/toolchain-packs-manifest.md) | The embedded toolchain pack pins (`internal/packs/manifest.json`): every entry, why, and how to change it (added 2026-12-07) |
 | [commands/p2p-nativebox.md](commands/p2p-nativebox.md) | `p2p-nativebox`: `exec`, `probe`, `run`, `check`, `version`; every flag, the JSON contract, exit codes |
 | [commands/native-bin.md](commands/native-bin.md) | `scripts/native_bin.py`: build and check the built-in sandbox programs the desktop installers ship |
 | [commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md) | `scripts/native_sandbox_e2e.py`: end-to-end check of the built-in native sandbox on Linux or Windows (gateway, Go node, native runner) |

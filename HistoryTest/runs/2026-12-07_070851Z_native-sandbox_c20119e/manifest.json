@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "92c61d2384454bfbae9497fbe0eb3f5eebdc44891c6492ef7479ddef620be36e",
+   "size": 1852
+  },
+  "command.txt": {
+   "sha256": "de5fe73ceaf61a135ca1da7d952999c693471149ce535854576ae3581fb28315",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "faca70e78261529c727e18aada9bcb3028db5afe83e4f869cc3a9e2e9b934ecb",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "6cbd4e46d8dc5665b3ab75a9bf2b83b1fcc6fde5cf6741605ee66dcf9f30c285",
+   "size": 6720
+  },
+  "results/summary.txt": {
+   "sha256": "20df40240294e1715e0103dbd324b49ba29bcb27f7ce3319af8fd510a63669af",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "671cd9cc16913118cef423c8c5794a9e44dd53b34e2b611a9bc009ca9046b798",
+  "run_id": "2026-12-07_065304Z_native-sandbox_bb7164b"
+ },
+ "run": {
+  "area": "native-sandbox",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c20119e8ea1e40ac6899c4ba27702ee33dd9c710",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:08:51Z",
+  "dirty": false,
+  "duration_s": 49.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070851Z_native-sandbox_c20119e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 3
+   }
+  },
+  "requested_by": "native sandbox thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NB5 toolchain packs: Go packs package + runner wiring (as non-root), desktop core/shell/UI checks, setup bundle",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

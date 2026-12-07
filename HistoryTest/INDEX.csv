@@ -1707,6 +1707,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070412Z_gateway_2b64b14,2026-12-07T07:04:12Z,gateway,2b64b14,"p11-phase (local, goes to the P11-5/P11-7 PR after 666)",cloud container,pass,339,0,,Phase routing P11-5/P11-7: gateway + Go node tests (cloud)
 2026-12-07_070536Z_gateway_d0a42dd,2026-12-07T07:05:36Z,gateway,d0a42dd,claude/project-thread-hlp7xw,cloud container,pass,2,0,0,After merging main 911513e3 (PR 665): full accounts + gateway suites
 2026-12-07_070833Z_gateway_9b798aa,2026-12-07T07:08:33Z,gateway,9b798aa,PR 666,cloud container,pass,1,0,,PR 666 after merging main 911513e3 (M4 + NR-15): full gateway package (cloud)
+2026-12-07_070851Z_native-sandbox_c20119e,2026-12-07T07:08:51Z,native-sandbox,c20119e,,cloud container,pass,9,0,0,"NB5 toolchain packs: Go packs package + runner wiring (as non-root), desktop core/shell/UI checks, setup bundle"
 2026-12-07_071225Z_native-sandbox_eb8d42f,2026-12-07T07:12:25Z,native-sandbox,eb8d42f,,cloud container,pass,21,0,0,"PR 667 re-check after merging main (PRs 665, 666): gateway flow+gateway, p2psandbox, desktop core+shell, release scripts"
 2026-12-07_071403Z_directory_ddb6f13,2026-12-07T07:14:03Z,directory,ddb6f13,claude/project-thread-b9erpn,cloud container,pass,34,0,0,"ADR-039 M5: directory npm test (operator required for Dev-Orchestrators, operator_verified list)"
 2026-12-07_071408Z_gateway_ec1c740,2026-12-07T07:14:08Z,gateway,ec1c740,claude/project-thread-vvj6e2 (phase routing PR),cloud container,pass,9,0,,Phase routing P11-5/P11-7 on main 447cd169: full gateway + Go node packages (cloud)
@@ -1722,6 +1723,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_072005Z_scripts_482f1e0,2026-12-07T07:20:05Z,scripts,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,15,0,0,"API docs coverage, licence mirror sync check, setup bundle list check"
 2026-12-07_072303Z_reach-native_7a589f7,2026-12-07T07:23:03Z,reach-native,7a589f7,claude/project-thread-1k8n99,cloud container,pass,6,0,0,"Native reach after merging main (M4, P11): Go node + gateway suites, desktop builtin tests"
 2026-12-07_072815Z_gateway_6770fab,2026-12-07T07:28:15Z,gateway,6770fab,PR 668,cloud container,pass,2,0,0,Before merge: full accounts + gateway suites on main 11455cc8 + PR 668
+2026-12-07_072827Z_native-sandbox_ab1732a,2026-12-07T07:28:27Z,native-sandbox,ab1732a,,cloud container,fail,,,,NB5 toolchain packs end to end on Linux: real Node.js 26.14.0 pack installed by p2psandbox and run inside linux-native
+2026-12-07_072851Z_native-sandbox_ab1732a,2026-12-07T07:28:51Z,native-sandbox,ab1732a,,cloud container,pass,,,,NB5 toolchain packs end to end on Linux: real Node.js 26.14.0 pack installed by p2psandbox and run inside linux-native
 2026-12-07_073139Z_gateway_285df0e,2026-12-07T07:31:39Z,gateway,285df0e,PR 671,cloud container,pass,8,0,3,Go gateway full unit suite after licence OR/unknown fix
 2026-12-07_073412Z_scripts_285df0e,2026-12-07T07:34:12Z,scripts,285df0e,PR 671,cloud container,pass,2,0,0,CLI licence mirror sync check + CLI Go tests after licence fix
 2026-12-07_073506Z_gateway_b4d3f44,2026-12-07T07:35:06Z,gateway,b4d3f44,PR 669,cloud container,pass,2,0,,PR 669 after merging main b4d9557c: full gateway package + Go node package (cloud)
@@ -1731,3 +1734,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_073651Z_volunteer_88ff6f9,2026-12-07T07:36:51Z,volunteer,88ff6f9,P2P-AI#670,cloud container,pass,117,0,0,ADR-039 M5 after 669 merged in: volunteer setup suites
 2026-12-07_074038Z_node-go_8e76f55,2026-12-07T07:40:38Z,node-go,8e76f55,PR 671,cloud container,pass,20,0,10,Go node + gateway suites after merging main (PR 670) into PR 671
 2026-12-07_074706Z_reach-native_782aedf,2026-12-07T07:47:06Z,reach-native,782aedf,PR 672,cloud container,pass,11,0,0,reach-native
+2026-12-07_074846Z_native-sandbox_98a4a25,2026-12-07T07:48:46Z,native-sandbox,98a4a25,,cloud container,pass,9,0,0,"PR 673 re-check after merging main (PRs 669-672): packs, runner wiring, desktop, setup bundle"

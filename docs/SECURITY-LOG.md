@@ -1,3 +1,15 @@
+## 2026-12-07 — Native sandbox toolchain packs: pinned downloads and safe unpacking (ADR-057 NB5)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-345, CWE-367, CWE-400, CWE-409, CWE-426, CWE-494, CWE-732
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Nodes/Go/internal/packs/{packs.go,manifest.json}`, `P2P-AI-Nodes/Go/cmd/p2psandbox/{packs.go,main.go,main_windows.go}`, `P2P-AI-Desktop/{core/src/builtin.rs,app/src-tauri/src/main.rs,app/src/components/BuiltinSandbox.tsx}`
+- **What changed:** native runners can give jobs pinned toolchains (Node.js 26.14.0, Windows Python 3.15.2) instead of the person's own installed programs. Downloads go only to `nodejs.org` / `www.python.org` over HTTPS (redirects re-checked), are compared with SHA-256 pins compiled into `p2psandbox` before anything is unpacked, and are unpacked into a temporary folder that is renamed into place. Archive entries with absolute paths, `..`, backslashes or drive letters, symlinks that leave the pack, hard links and devices are refused; sizes and entry counts are capped. The runner uses only lock entries equal to the pins, from owner-only folders, as read-only roots.
+- **Why it is secure now:** integrity of downloaded code (NIST SI-7, SSDF PW.4, CWE-494); transport protection and allow-listed hosts (NIST SC-8, CWE-319, CWE-918); path traversal and link defences (CWE-22, CWE-59); resource limits (CWE-400, CWE-409); untrusted search path prevented by pin-matched lock entries (CWE-426, CWE-345); jobs cannot change a toolchain (NIST AC-6).
+- **Dependency check:** Node.js 26.14.0 and Python 3.15.2 looked up 2026-12-07 (live): each is the latest security release of its line; no new Go module.
+- **Verification:** `HistoryTest/runs/2026-12-07_070851Z_native-sandbox_c20119e` (unit tests incl. zip slip, symlink escape, hard link, device, duplicate entry, digest mismatch, tampered lock, shared folder — pass), `HistoryTest/runs/2026-12-07_072851Z_native-sandbox_ab1732a` (Linux end to end, real pack, a job cannot write into the packs folder, 14/14 pass). Windows not run yet.
+
+
 ## 2026-12-07 — Native reach: the connectivity agent inside the Go node and gateway (ADR-026 phase 6)
 
 - **Type:** hardening (new opt-in feature with its controls)

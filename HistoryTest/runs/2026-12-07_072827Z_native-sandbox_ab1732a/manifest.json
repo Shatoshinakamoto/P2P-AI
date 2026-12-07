@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1d928b227dc84534e329ee902f354ec800e68bc8f3ab929864f0a21cfca773e4",
+   "size": 2019
+  },
+  "command.txt": {
+   "sha256": "5b01f5eedd0be7e1f64f9414b03e8c2507d234a1db76191fc16af97ddf5d82ba",
+   "size": 191
+  },
+  "environment.md": {
+   "sha256": "84dcf736acfd73143fbc54cbd57fe2b3a9bdb2b81bb66171e10fd36dd8a442dc",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "73f20a16c9dbdcb72d7f1f708fa3bc64f0616bd7c63026b2395231f373d3faa5",
+   "size": 245
+  },
+  "results/summary.txt": {
+   "sha256": "780eb342666a96951f41de4b790c1fb2859ee56cbf83a822607a1d89003fa6eb",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0a6dbe28c37ff204f5e738d5cd9ee0e9e3da39f2be783e5f3453eec62ba52117",
+  "run_id": "2026-12-07_071225Z_native-sandbox_eb8d42f"
+ },
+ "run": {
+  "area": "native-sandbox",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ab1732a381605d5ed76ed7d64b5f5afd429c82cd",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:28:27Z",
+  "dirty": true,
+  "duration_s": 12.9,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_072827Z_native-sandbox_ab1732a",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native sandbox thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NB5 toolchain packs end to end on Linux: real Node.js 26.14.0 pack installed by p2psandbox and run inside linux-native",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
