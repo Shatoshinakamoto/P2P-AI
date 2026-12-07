@@ -11,6 +11,7 @@
 
 ### Evidence
 - [`2026-12-07_100906Z_gateway-connectors_23c75ec`](../HistoryTest/runs/2026-12-07_100906Z_gateway-connectors_23c75ec/RUN.md) connector tests incl. the GitHub example, 14/14 pass.
+- After merging main (PR 697): [`2026-12-07_101209Z_gateway-connectors_5e0307d`](../HistoryTest/runs/2026-12-07_101209Z_gateway-connectors_5e0307d/RUN.md) same tests, 14/14 pass.
 
 ## 2026-12-07 - Network councils (ADR-038 E9c)
 

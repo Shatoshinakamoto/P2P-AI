@@ -1,0 +1,204 @@
+=== RUN   TestConnectorModelName
+--- PASS: TestConnectorModelName (0.00s)
+=== RUN   TestConnectorMCPClient
+--- PASS: TestConnectorMCPClient (0.01s)
+=== RUN   TestSSEFind
+--- PASS: TestSSEFind (0.00s)
+=== RUN   TestConnectorSettingsRoute
+2026/12/07 10:12:30 master gateway sharing on but dormant: no master address is published yet
+2026/12/07 10:12:30 INFO request request_id=req-1c9ecc503d9f1a36 method=GET route=other path=/v1/connectors/settings status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k1304010d7c
+2026/12/07 10:12:30 WARN request request_id=req-2f9bf5357c47ad09 method=PUT route=other path=/v1/connectors/settings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k1304010d7c error_code=invalid_request
+2026/12/07 10:12:30 WARN request request_id=req-404729fe84e25852 method=PUT route=other path=/v1/connectors/settings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k1304010d7c error_code=invalid_request
+2026/12/07 10:12:30 WARN request request_id=req-080eb841a22507fd method=PUT route=other path=/v1/connectors/settings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k1304010d7c error_code=invalid_request
+2026/12/07 10:12:30 WARN request request_id=req-0bae59420b15cb80 method=PUT route=other path=/v1/connectors/settings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k1304010d7c error_code=invalid_request
+2026/12/07 10:12:30 connectors: key k1304010d7c set connector_trust=own connector_approvals=every_call
+2026/12/07 10:12:30 INFO request request_id=req-a4e77222ef0e7b74 method=PUT route=other path=/v1/connectors/settings status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k1304010d7c
+2026/12/07 10:12:30 INFO request request_id=req-9b8627422e2c723f method=GET route=other path=/v1/connectors/settings status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k1304010d7c
+2026/12/07 10:12:30 INFO request request_id=req-8b057a42295620cf method=GET route=other path=/v1/connectors/settings status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k52b30d2edd
+--- PASS: TestConnectorSettingsRoute (0.01s)
+=== RUN   TestGitHubCatalogExample
+--- PASS: TestGitHubCatalogExample (0.00s)
+=== RUN   TestConnectorRunRequest
+2026/12/07 10:12:30 master gateway sharing on but dormant: no master address is published yet
+2026/12/07 10:12:30 node attach: peer 3041fa357b99f97553e5ca31ba6e5987a7621e9f authenticated from 127.0.0.1
+2026/12/07 10:12:30 node attach: peer 3041fa357b99f97553e5ca31ba6e5987a7621e9f routed as docker-live-node-3041fa (cluster edge)
+2026/12/07 10:12:30 workspace sync: keep-list of 0 copy(ies) sent to peer 3041fa357b99f97553e5ca31ba6e5987a7621e9f
+2026/12/07 10:12:30 INFO request request_id=req-f2544b5f845e6f91 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/12/07 10:12:30 INFO request request_id=req-7b49a5a79e580d0c method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/12/07 10:12:30 projects: key k72de60b37e created project ecf8ba284c41dabf264c40c8b396d513
+2026/12/07 10:12:30 INFO request request_id=req-cf2c62aeb17124d4 method=POST route=projects path=/v1/projects status=201 duration_ms=10 client_ip=127.0.0.1 key_id=k72de60b37e
+2026/12/07 10:12:30 projects: key k72de60b37e set member k0de51b2224 of project ecf8ba284c41dabf264c40c8b396d513 to viewer
+2026/12/07 10:12:30 INFO request request_id=req-34630a351178ce32 method=PATCH route=projects path=/v1/projects/ecf8ba284c41dabf264c40c8b396d513 status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k72de60b37e
+2026/12/07 10:12:30 INFO request request_id=req-eccd096ceed8c750 method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e
+2026/12/07 10:12:30 projects: key k72de60b37e committed 1 change(s) to project ecf8ba284c41dabf264c40c8b396d513 (version 1)
+2026/12/07 10:12:30 INFO request request_id=req-ad5c18d6164d333a method=POST route=projects path=/v1/projects/ecf8ba284c41dabf264c40c8b396d513/workspace/commit status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e
+2026/12/07 10:12:30 workspace sync: key k72de60b37e started copy of project ecf8ba284c41dabf264c40c8b396d513 version 1 draft "" (1 file(s), 6 byte(s)) on peer 3041fa357b99f97553e5ca31ba6e5987a7621e9f
+2026/12/07 10:12:30 INFO request request_id=req-1d9bd4c9229e126c method=POST route=projects path=/v1/projects/ecf8ba284c41dabf264c40c8b396d513/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e
+2026/12/07 10:12:30 INFO request request_id=req-c01862fb804b4a61 method=GET route=projects path=/v1/projects/ecf8ba284c41dabf264c40c8b396d513/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e
+2026/12/07 10:12:30 workspace sync: project ecf8ba284c41dabf264c40c8b396d513 version 1 ready on peer 3041fa357b99f97553e5ca31ba6e5987a7621e9f (1 fetched, 0 reused)
+2026/12/07 10:12:30 INFO request request_id=req-ee9431b8078845bd method=GET route=projects path=/v1/projects/ecf8ba284c41dabf264c40c8b396d513/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e
+2026/12/07 10:12:30 INFO request request_id=req-4ad1f200ffab482a method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/12/07 10:12:30 WARN request request_id=req-07735013fec82184 method=POST route=agents path=/v1/agents/runs status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e error_code=invalid_request
+2026/12/07 10:12:30 WARN request request_id=req-6305fc663f440eda method=POST route=agents path=/v1/agents/runs status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e error_code=invalid_request
+2026/12/07 10:12:30 WARN request request_id=req-bb69f968ecf7bcff method=POST route=agents path=/v1/agents/runs status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e error_code=unknown_connector
+2026/12/07 10:12:30 WARN request request_id=req-1a3edcabfba2b410 method=POST route=agents path=/v1/agents/runs status=400 duration_ms=3 client_ip=127.0.0.1 key_id=k72de60b37e error_code=invalid_request
+2026/12/07 10:12:30 WARN request request_id=req-0365274bc1e07758 method=POST route=agents path=/v1/agents/runs status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e error_code=invalid_request
+2026/12/07 10:12:30 WARN request request_id=req-3f2eccc21ebbbf84 method=POST route=agents path=/v1/agents/runs status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e error_code=invalid_request
+2026/12/07 10:12:30 WARN request request_id=req-0ac1ab98f55e08bc method=POST route=agents path=/v1/agents/runs status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e error_code=invalid_request
+2026/12/07 10:12:30 projects: key kba27d741b0 created project 27ce94be4b12b6f7607cd8592f962ab2
+2026/12/07 10:12:30 INFO request request_id=req-b6e67807185de69d method=POST route=projects path=/v1/projects status=201 duration_ms=2 client_ip=127.0.0.1 key_id=kba27d741b0
+2026/12/07 10:12:30 WARN request request_id=req-dc6de83213ed51de method=POST route=agents path=/v1/agents/runs status=409 duration_ms=0 client_ip=127.0.0.1 key_id=kba27d741b0 error_code=connector_not_connected
+2026/12/07 10:12:30 WARN request request_id=req-cda26dbdbac0d215 method=POST route=agents path=/v1/agents/runs status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k72de60b37e error_code=connectors_not_allowed
+--- PASS: TestConnectorRunRequest (0.05s)
+=== RUN   TestConnectorRunApprovalsAndTrust
+2026/12/07 10:12:30 master gateway sharing on but dormant: no master address is published yet
+2026/12/07 10:12:30 node attach: peer 52208a23973927cfcfdeddeddda482bac5320b31 authenticated from 127.0.0.1
+2026/12/07 10:12:30 node attach: peer 52208a23973927cfcfdeddeddda482bac5320b31 routed as docker-live-node-52208a (cluster edge)
+2026/12/07 10:12:30 workspace sync: keep-list of 0 copy(ies) sent to peer 52208a23973927cfcfdeddeddda482bac5320b31
+2026/12/07 10:12:30 INFO request request_id=req-c1ac559bb5707301 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/12/07 10:12:30 INFO request request_id=req-1ffe74cb1d4ea682 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/12/07 10:12:30 projects: key k3bbf16fbd8 created project 0f8174439a83136c1548b5406b9edf91
+2026/12/07 10:12:30 INFO request request_id=req-c34d457d8251cdc3 method=POST route=projects path=/v1/projects status=201 duration_ms=1 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 projects: key k3bbf16fbd8 set member kff9b406efc of project 0f8174439a83136c1548b5406b9edf91 to viewer
+2026/12/07 10:12:30 INFO request request_id=req-1f50744e865fdbe6 method=PATCH route=projects path=/v1/projects/0f8174439a83136c1548b5406b9edf91 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 INFO request request_id=req-5b69d4f5f7f6e62e method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 projects: key k3bbf16fbd8 committed 1 change(s) to project 0f8174439a83136c1548b5406b9edf91 (version 1)
+2026/12/07 10:12:30 INFO request request_id=req-499a8299fff697c0 method=POST route=projects path=/v1/projects/0f8174439a83136c1548b5406b9edf91/workspace/commit status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 workspace sync: key k3bbf16fbd8 started copy of project 0f8174439a83136c1548b5406b9edf91 version 1 draft "" (1 file(s), 6 byte(s)) on peer 52208a23973927cfcfdeddeddda482bac5320b31
+2026/12/07 10:12:30 INFO request request_id=req-c6e2165ed18f60d7 method=POST route=projects path=/v1/projects/0f8174439a83136c1548b5406b9edf91/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 INFO request request_id=req-b98379fbe6a88443 method=GET route=projects path=/v1/projects/0f8174439a83136c1548b5406b9edf91/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 workspace sync: project 0f8174439a83136c1548b5406b9edf91 version 1 ready on peer 52208a23973927cfcfdeddeddda482bac5320b31 (1 fetched, 0 reused)
+2026/12/07 10:12:30 INFO request request_id=req-df76bf701b440d67 method=GET route=projects path=/v1/projects/0f8174439a83136c1548b5406b9edf91/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 agent runs: key k3bbf16fbd8 started run_3b71d3387c06ec87dfc10be350221540 on project 0f8174439a83136c1548b5406b9edf91 with 1 tool(s), 8 step(s)
+2026/12/07 10:12:30 INFO request request_id=req-b43e8e7dd9527c96 method=POST route=agents path=/v1/agents/runs status=202 duration_ms=6 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 agent runs: run_3b71d3387c06ec87dfc10be350221540 step 1: model call started (model m, 2 messages)
+2026/12/07 10:12:30 INFO request request_id=req-84d6e672bf2ee5bf method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 INFO request request_id=req-3ee70e16b41fd0d5 method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 INFO request request_id=req-dfcbffb83dec0e97 method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 agent runs: run_3b71d3387c06ec87dfc10be350221540 step 1: model call ended after 11ms (ok)
+2026/12/07 10:12:30 INFO request request_id=req-d139d172b080178d method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 agent runs: key k3bbf16fbd8 approved call 1 (github__get_issue) of run_3b71d3387c06ec87dfc10be350221540
+2026/12/07 10:12:30 INFO request request_id=req-a23c5f97dc62fe7e method=POST route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 INFO request request_id=req-73925e8ee745d310 method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=5 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 connectors: key k3bbf16fbd8 run run_3b71d3387c06ec87dfc10be350221540 called github.get_issue (approved=true, error=false, 220 bytes)
+2026/12/07 10:12:30 agent runs: run_3b71d3387c06ec87dfc10be350221540 step 2: model call started (model m, 4 messages)
+2026/12/07 10:12:30 INFO request request_id=req-8a45014a838e0f64 method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 INFO request request_id=req-76b695562eee832f method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 agent runs: run_3b71d3387c06ec87dfc10be350221540 step 2: model call ended after 8ms (ok)
+2026/12/07 10:12:30 connectors: key k3bbf16fbd8 run run_3b71d3387c06ec87dfc10be350221540 called github.get_issue (approved=false, error=false, 220 bytes)
+2026/12/07 10:12:30 agent runs: run_3b71d3387c06ec87dfc10be350221540 step 3: model call started (model m, 6 messages)
+2026/12/07 10:12:30 INFO request request_id=req-31a09c321edc4661 method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 INFO request request_id=req-ab79946dfbe504c3 method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 agent runs: run_3b71d3387c06ec87dfc10be350221540 step 3: model call ended after 5ms (ok)
+2026/12/07 10:12:30 INFO request request_id=req-492e5281404f170d method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 agent runs: key k3bbf16fbd8 rejected call 1 (github__create_issue) of run_3b71d3387c06ec87dfc10be350221540
+2026/12/07 10:12:30 INFO request request_id=req-7c70b27ab834c9ec method=POST route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 agent runs: run_3b71d3387c06ec87dfc10be350221540 step 4: model call started (model m, 8 messages)
+2026/12/07 10:12:30 INFO request request_id=req-b9bfd3a215d03791 method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 agent runs: run_3b71d3387c06ec87dfc10be350221540 step 4: model call ended after 4ms (ok)
+2026/12/07 10:12:30 INFO request request_id=req-c7c7f87d190ab4ee method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+2026/12/07 10:12:30 INFO request request_id=req-85017570c5aaab12 method=GET route=agents path=/v1/agents/runs/run_3b71d3387c06ec87dfc10be350221540/tools status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3bbf16fbd8
+--- PASS: TestConnectorRunApprovalsAndTrust (0.11s)
+=== RUN   TestConnectorRunEveryCallAndLimit
+2026/12/07 10:12:30 master gateway sharing on but dormant: no master address is published yet
+2026/12/07 10:12:30 node attach: peer 19afcf942b55c19dc3bcd108cb57ede698c4cf9e authenticated from 127.0.0.1
+2026/12/07 10:12:30 node attach: peer 19afcf942b55c19dc3bcd108cb57ede698c4cf9e routed as docker-live-node-19afcf (cluster edge)
+2026/12/07 10:12:30 workspace sync: keep-list of 0 copy(ies) sent to peer 19afcf942b55c19dc3bcd108cb57ede698c4cf9e
+2026/12/07 10:12:30 INFO request request_id=req-3f06cc2cc280f788 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/12/07 10:12:30 INFO request request_id=req-928fe7d53ec12fda method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/12/07 10:12:30 projects: key k6e6a178a11 created project 47644a46885abf1978462b01b51bcf44
+2026/12/07 10:12:30 INFO request request_id=req-014f00b927a90701 method=POST route=projects path=/v1/projects status=201 duration_ms=1 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 projects: key k6e6a178a11 set member k99665c41bf of project 47644a46885abf1978462b01b51bcf44 to viewer
+2026/12/07 10:12:30 INFO request request_id=req-98c5e793fe587b05 method=PATCH route=projects path=/v1/projects/47644a46885abf1978462b01b51bcf44 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 INFO request request_id=req-bc5be7d755dea4a8 method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 projects: key k6e6a178a11 committed 1 change(s) to project 47644a46885abf1978462b01b51bcf44 (version 1)
+2026/12/07 10:12:30 INFO request request_id=req-e281572de626e5d4 method=POST route=projects path=/v1/projects/47644a46885abf1978462b01b51bcf44/workspace/commit status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 workspace sync: key k6e6a178a11 started copy of project 47644a46885abf1978462b01b51bcf44 version 1 draft "" (1 file(s), 6 byte(s)) on peer 19afcf942b55c19dc3bcd108cb57ede698c4cf9e
+2026/12/07 10:12:30 INFO request request_id=req-6135c6b6ef8bd4ec method=POST route=projects path=/v1/projects/47644a46885abf1978462b01b51bcf44/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 INFO request request_id=req-e3edf7e3247ad2d2 method=GET route=projects path=/v1/projects/47644a46885abf1978462b01b51bcf44/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 workspace sync: project 47644a46885abf1978462b01b51bcf44 version 1 ready on peer 19afcf942b55c19dc3bcd108cb57ede698c4cf9e (1 fetched, 0 reused)
+2026/12/07 10:12:30 INFO request request_id=req-981ba7c0857c8f37 method=GET route=projects path=/v1/projects/47644a46885abf1978462b01b51bcf44/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: key k6e6a178a11 started run_c51d493707f31fa67d9cdd9b09bd10f7 on project 47644a46885abf1978462b01b51bcf44 with 0 tool(s), 8 step(s)
+2026/12/07 10:12:30 INFO request request_id=req-016e0a3a22527a9d method=POST route=agents path=/v1/agents/runs status=202 duration_ms=5 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: run_c51d493707f31fa67d9cdd9b09bd10f7 step 1: model call started (model m, 2 messages)
+2026/12/07 10:12:30 INFO request request_id=req-e4f0705175ed5445 method=GET route=agents path=/v1/agents/runs/run_c51d493707f31fa67d9cdd9b09bd10f7/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 INFO request request_id=req-021786827266bb99 method=GET route=agents path=/v1/agents/runs/run_c51d493707f31fa67d9cdd9b09bd10f7/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: run_c51d493707f31fa67d9cdd9b09bd10f7 step 1: model call ended after 10ms (ok)
+2026/12/07 10:12:30 INFO request request_id=req-0babd10298272d88 method=GET route=agents path=/v1/agents/runs/run_c51d493707f31fa67d9cdd9b09bd10f7/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: key k6e6a178a11 approved call 1 (github__get_issue) of run_c51d493707f31fa67d9cdd9b09bd10f7
+2026/12/07 10:12:30 INFO request request_id=req-e0f70defd69d66bc method=POST route=agents path=/v1/agents/runs/run_c51d493707f31fa67d9cdd9b09bd10f7/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 INFO request request_id=req-0e7e3cad5cb75be2 method=GET route=agents path=/v1/agents/runs/run_c51d493707f31fa67d9cdd9b09bd10f7 status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 connectors: key k6e6a178a11 run run_c51d493707f31fa67d9cdd9b09bd10f7 called github.get_issue (approved=true, error=false, 220 bytes)
+2026/12/07 10:12:30 agent runs: run_c51d493707f31fa67d9cdd9b09bd10f7 step 2: model call started (model m, 4 messages)
+2026/12/07 10:12:30 agent runs: run_c51d493707f31fa67d9cdd9b09bd10f7 step 2: model call ended after 4ms (ok)
+2026/12/07 10:12:30 agent runs: run_c51d493707f31fa67d9cdd9b09bd10f7 step 3: model call started (model m, 6 messages)
+2026/12/07 10:12:30 INFO request request_id=req-ab9da50ad0006e70 method=GET route=agents path=/v1/agents/runs/run_c51d493707f31fa67d9cdd9b09bd10f7 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: run_c51d493707f31fa67d9cdd9b09bd10f7 step 3: model call ended after 11ms (ok)
+2026/12/07 10:12:30 INFO request request_id=req-4d4aad6a4fcc1e58 method=GET route=agents path=/v1/agents/runs/run_c51d493707f31fa67d9cdd9b09bd10f7 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: key k6e6a178a11 started run_5722fb5acd7b214988c2daf8792f84ee on project 47644a46885abf1978462b01b51bcf44 with 0 tool(s), 8 step(s)
+2026/12/07 10:12:30 agent runs: run_5722fb5acd7b214988c2daf8792f84ee step 1: model call started (model m, 2 messages)
+2026/12/07 10:12:30 INFO request request_id=req-4706fb1fb75a8941 method=POST route=agents path=/v1/agents/runs status=202 duration_ms=6 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 INFO request request_id=req-827f4fa4a58b6e6e method=GET route=agents path=/v1/agents/runs/run_5722fb5acd7b214988c2daf8792f84ee/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 INFO request request_id=req-c7e5bec91cd0a263 method=GET route=agents path=/v1/agents/runs/run_5722fb5acd7b214988c2daf8792f84ee/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: run_5722fb5acd7b214988c2daf8792f84ee step 1: model call ended after 11ms (ok)
+2026/12/07 10:12:30 INFO request request_id=req-ee282935df6ddcad method=GET route=agents path=/v1/agents/runs/run_5722fb5acd7b214988c2daf8792f84ee/approvals status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: key k6e6a178a11 approved call 1 (github__get_issue) of run_5722fb5acd7b214988c2daf8792f84ee
+2026/12/07 10:12:30 INFO request request_id=req-80a88a4e44cf8aa4 method=POST route=agents path=/v1/agents/runs/run_5722fb5acd7b214988c2daf8792f84ee/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 INFO request request_id=req-c743df4ec04d8a64 method=GET route=agents path=/v1/agents/runs/run_5722fb5acd7b214988c2daf8792f84ee/approvals status=200 duration_ms=4 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 connectors: key k6e6a178a11 run run_5722fb5acd7b214988c2daf8792f84ee called github.get_issue (approved=true, error=false, 220 bytes)
+2026/12/07 10:12:30 agent runs: run_5722fb5acd7b214988c2daf8792f84ee step 2: model call started (model m, 4 messages)
+2026/12/07 10:12:30 INFO request request_id=req-455cbf5031077ab6 method=GET route=agents path=/v1/agents/runs/run_5722fb5acd7b214988c2daf8792f84ee/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 INFO request request_id=req-c9e36a1453d7a069 method=GET route=agents path=/v1/agents/runs/run_5722fb5acd7b214988c2daf8792f84ee/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: run_5722fb5acd7b214988c2daf8792f84ee step 2: model call ended after 10ms (ok)
+2026/12/07 10:12:30 INFO request request_id=req-c1529d0491945b15 method=GET route=agents path=/v1/agents/runs/run_5722fb5acd7b214988c2daf8792f84ee/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: key k6e6a178a11 approved call 1 (github__get_issue) of run_5722fb5acd7b214988c2daf8792f84ee
+2026/12/07 10:12:30 INFO request request_id=req-4b0483a51f71e52c method=POST route=agents path=/v1/agents/runs/run_5722fb5acd7b214988c2daf8792f84ee/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 INFO request request_id=req-62bded76e02ec9e5 method=GET route=agents path=/v1/agents/runs/run_5722fb5acd7b214988c2daf8792f84ee status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 connectors: key k6e6a178a11 run run_5722fb5acd7b214988c2daf8792f84ee called github.get_issue (approved=true, error=false, 220 bytes)
+2026/12/07 10:12:30 agent runs: run_5722fb5acd7b214988c2daf8792f84ee step 3: model call started (model m, 6 messages)
+2026/12/07 10:12:30 agent runs: run_5722fb5acd7b214988c2daf8792f84ee step 3: model call ended after 3ms (ok)
+2026/12/07 10:12:30 INFO request request_id=req-3f31c47f07f88992 method=GET route=agents path=/v1/agents/runs/run_5722fb5acd7b214988c2daf8792f84ee status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: key k6e6a178a11 started run_619e15a37875cee36403714ec85afa9d on project 47644a46885abf1978462b01b51bcf44 with 0 tool(s), 8 step(s)
+2026/12/07 10:12:30 INFO request request_id=req-16cdc071d77cb976 method=POST route=agents path=/v1/agents/runs status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: run_619e15a37875cee36403714ec85afa9d step 1: model call started (model m, 2 messages)
+2026/12/07 10:12:30 INFO request request_id=req-1fdd71cbac5e218e method=GET route=agents path=/v1/agents/runs/run_619e15a37875cee36403714ec85afa9d/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: run_619e15a37875cee36403714ec85afa9d step 1: model call ended after 4ms (ok)
+2026/12/07 10:12:30 INFO request request_id=req-d754576d6d13afa0 method=GET route=agents path=/v1/agents/runs/run_619e15a37875cee36403714ec85afa9d/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 agent runs: key k6e6a178a11 approved call 1 (github__get_issue) of run_619e15a37875cee36403714ec85afa9d
+2026/12/07 10:12:30 INFO request request_id=req-661be8717650ac6c method=POST route=agents path=/v1/agents/runs/run_619e15a37875cee36403714ec85afa9d/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 INFO request request_id=req-34efb9d376205d1d method=GET route=agents path=/v1/agents/runs/run_619e15a37875cee36403714ec85afa9d status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k6e6a178a11
+2026/12/07 10:12:30 connectors: key k6e6a178a11 run run_619e15a37875cee36403714ec85afa9d called github.get_issue (approved=true, error=false, 220 bytes)
+2026/12/07 10:12:30 agent runs: run_619e15a37875cee36403714ec85afa9d step 2: model call started (model m, 4 messages)
+2026/12/07 10:12:30 agent runs: run_619e15a37875cee36403714ec85afa9d step 2: model call ended after 0ms (no_eligible_node)
+2026/12/07 10:12:30 INFO request request_id=req-33415997637c8d0f method=GET route=agents path=/v1/agents/runs/run_619e15a37875cee36403714ec85afa9d status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k6e6a178a11
+--- PASS: TestConnectorRunEveryCallAndLimit (0.17s)
+=== RUN   TestConnectorConfig
+--- PASS: TestConnectorConfig (0.00s)
+=== RUN   TestConnectorCatalog
+--- PASS: TestConnectorCatalog (0.00s)
+=== RUN   TestConnectorKeyAndStore
+--- PASS: TestConnectorKeyAndStore (0.00s)
+=== RUN   TestConnectorSignIn
+2026/12/07 10:12:30 connectors: refresh for connector github failed; the key holder must sign in again
+--- PASS: TestConnectorSignIn (0.00s)
+=== RUN   TestConnectorDiscoveryRefusals
+--- PASS: TestConnectorDiscoveryRefusals (0.01s)
+=== RUN   TestConnectorRoutes
+2026/12/07 10:12:30 master gateway sharing on but dormant: no master address is published yet
+2026/12/07 10:12:30 WARN request request_id=req-78800f4e4dc444a6 method=GET route=other path=/v1/connectors status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k0682a8fe5c error_code=connectors_not_allowed
+2026/12/07 10:12:30 WARN request request_id=req-94984d760fe2217c method=GET route=other path=/v1/connectors status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k0682a8fe5c error_code=connectors_not_allowed
+2026/12/07 10:12:30 WARN request request_id=req-a76006d78730b981 method=GET route=other path=/v1/connectors status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 10:12:30 INFO request request_id=req-7d8b0796a1240660 method=GET route=other path=/v1/connectors status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k0682a8fe5c
+2026/12/07 10:12:30 WARN request request_id=req-647cca13ecfd06cd method=POST route=other path=/v1/connectors/nope/connect status=404 duration_ms=0 client_ip=127.0.0.1 key_id=k0682a8fe5c error_code=not_found
+2026/12/07 10:12:30 INFO request request_id=req-3af6f3c02fa6c57d method=POST route=other path=/v1/connectors/github/connect status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k0682a8fe5c
+2026/12/07 10:12:30 WARN request request_id=req-96b95288b6583f2f method=GET route=other path=/v1/connectors/oauth/callback status=400 duration_ms=0 client_ip=127.0.0.1
+2026/12/07 10:12:30 INFO request request_id=req-b35dac96c4a31bd2 method=GET route=other path=/v1/connectors/oauth/callback status=200 duration_ms=0 client_ip=127.0.0.1
+2026/12/07 10:12:30 WARN request request_id=req-fc8be1b1cc4ef6e0 method=GET route=other path=/v1/connectors/oauth/callback status=400 duration_ms=0 client_ip=127.0.0.1
+2026/12/07 10:12:30 INFO request request_id=req-302a306d73410444 method=GET route=other path=/v1/connectors status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k0682a8fe5c
+2026/12/07 10:12:30 INFO request request_id=req-45c1a6fc27466f2a method=GET route=other path=/v1/connectors/github status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kb9545b27f0
+2026/12/07 10:12:30 INFO request request_id=req-ee45f3d3925a6a72 method=POST route=other path=/v1/connectors/github/connect status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kb9545b27f0
+2026/12/07 10:12:30 INFO request request_id=req-70bf041e8ff6c3b3 method=GET route=other path=/v1/connectors/oauth/callback status=200 duration_ms=0 client_ip=127.0.0.1
+2026/12/07 10:12:30 INFO request request_id=req-f4c846a0fbe7b3e7 method=DELETE route=other path=/v1/connectors/github status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k0682a8fe5c
+--- PASS: TestConnectorRoutes (0.01s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.437s
