@@ -143,6 +143,8 @@ type Gateway struct {
 	checks *outputChecks
 	// credits is the contribution ledger (GATEWAY_CREDITS, credits.go, rank 9c); nil = off.
 	credits *creditLedger
+	// conns are the remote MCP connectors (GATEWAY_CONNECTORS, connectors.go, ADR-058); nil = off.
+	conns *connectorService
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
 	plans *planSigner
 	// pipelines are the split models (GATEWAY_SHARDED_PIPELINES_FILE, sharded_pipelines.go); nil when off.
@@ -310,6 +312,10 @@ func New(cfg Config) *Gateway {
 			g.initErr = fmt.Errorf("credits (GATEWAY_CREDITS_FILE): %w", err)
 		}
 		g.Reg.onStrike = g.credits.void // a strike or quarantine voids the node's pending credits
+	}
+	// Remote MCP connectors (ADR-058). SECURITY: a bad catalog, key or store stops start-up (CWE-636).
+	if err := g.initConnectors(cfg); err != nil && g.initErr == nil {
+		g.initErr = fmt.Errorf("connectors: %w", err)
 	}
 	// Models the scheduler releases (idle TTL or eviction) are unloaded on attached nodes with a
 	// signed unload_model command; HTTP nodes' Ollama evicts idle models by itself.
@@ -1143,6 +1149,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	// Catalog, model metadata, completions, embeddings and pull live in their own files
 	// (api_models.go, api_completions.go, api_embeddings.go, api_pull.go).
 	if e, handled := g.routeAPI(w, r, ip); handled {
+		return e
+	}
+	// Remote MCP connectors (connectors_api.go, ADR-058): keyed routes plus the OAuth callback.
+	if handled, e := g.connectorRoute(w, r, ip); handled {
 		return e
 	}
 	switch {

@@ -474,6 +474,25 @@ type Config struct {
 	// https://context7.com/api/v1/{library}?type=txt&topic={topic}. Empty = docs_lookup is not
 	// offered. SECURITY: the library and topic leave for that host (same approval rule).
 	NetDocsURL string
+	// Connectors (GATEWAY_CONNECTORS: "off" default, "admin" or "all") turns on remote MCP connectors
+	// (connectors.go, ADR-058, docs/features/chat-connectors-design.md): a key holder signs in to an
+	// operator-listed service with OAuth 2.1 and the gateway keeps the tokens. SECURITY: off by
+	// default (NIST CM-7); tokens never leave the gateway.
+	Connectors string
+	// ConnectorsFile (GATEWAY_CONNECTORS_FILE) is the operator's allow-list of connectors (JSON,
+	// docs/files/connectors.md). Required when Connectors is on; only listed connectors exist.
+	ConnectorsFile string
+	// ConnectorKeyFile (GATEWAY_CONNECTOR_KEY_FILE) holds the 32-byte AES-256-GCM key that seals
+	// stored tokens (raw 32 bytes or 64 hex characters). Required when Connectors is on.
+	// SECURITY: a file, never an environment value; keep it owner-only (NIST SC-12, SC-28).
+	ConnectorKeyFile string
+	// ConnectorStoreFile (GATEWAY_CONNECTOR_STORE_FILE, optional) keeps the sealed tokens across
+	// restarts (owner-only, written atomically). Empty = memory only: people sign in again after a restart.
+	ConnectorStoreFile string
+	// ConnectorCallbackURL (GATEWAY_CONNECTOR_CALLBACK_URL) is this gateway's public address of
+	// /v1/connectors/oauth/callback, registered as the redirect URI with each service. Required when
+	// Connectors is on; https, or http on a loopback address for local tests (OAuth 2.1 section 8.4.2).
+	ConnectorCallbackURL string
 	// ComposeTests (GATEWAY_COMPOSE_TESTS, default false; compose_test_tools.go,
 	// docs/features/compose-broker.md) offers the tool compose_up_test: a workspace compose file,
 	// sanitized here, is signed and sent to an attached node whose compose broker starts the stack
@@ -1172,6 +1191,11 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.NetMaxTextBytes = int(num("NET_MAX_TEXT_BYTES", float64(c.NetMaxTextBytes)))
 	c.NetSearchURL = strings.TrimSpace(g("NET_SEARCH_URL", ""))
 	c.NetDocsURL = strings.TrimSpace(g("NET_DOCS_URL", ""))
+	c.Connectors = strings.ToLower(strings.TrimSpace(g("CONNECTORS", "off")))
+	c.ConnectorsFile = strings.TrimSpace(g("CONNECTORS_FILE", ""))
+	c.ConnectorKeyFile = strings.TrimSpace(g("CONNECTOR_KEY_FILE", ""))
+	c.ConnectorStoreFile = strings.TrimSpace(g("CONNECTOR_STORE_FILE", ""))
+	c.ConnectorCallbackURL = strings.TrimSpace(g("CONNECTOR_CALLBACK_URL", ""))
 	// SECURITY: only an explicit yes turns compose tests on; anything else leaves them off (fail closed).
 	switch strings.ToLower(strings.TrimSpace(g("COMPOSE_TESTS", "false"))) {
 	case "1", "true", "yes", "on":
@@ -1697,6 +1721,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validNetLookupConfig(c); err != nil {
+		return err
+	}
+	if err := validConnectorConfig(c); err != nil {
 		return err
 	}
 	if err := validComposeConfig(c); err != nil {
