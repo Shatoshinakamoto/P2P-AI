@@ -43,6 +43,8 @@ func validRole(role string) bool {
 	switch role {
 	case "user", "admin", "monitor", roleKeyIssuer:
 		return true
+	case roleAdminObserve, roleAdminPropose: // RS-2a scoped admin keys (admin_scopes.go); inert unless GATEWAY_ADMIN_SCOPES=on
+		return true
 	}
 	return false
 }

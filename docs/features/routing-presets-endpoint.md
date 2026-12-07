@@ -62,8 +62,8 @@ The preset document (written by the studio's `buildProfile`):
 | A preset changes routing | It cannot. Storing is a record, and settings change only on restart | NIST AC-6, CM-3 |
 | Who changed what | Admin writes are recorded by the admin audit trail (`admin_observe.go`) | NIST AU-2 |
 
-**Known gap:** admin scopes (RS-2a: `observe` / `propose` / `apply`) do not exist yet, so any admin key may store
-or delete. `TODO(security)` in the code marks where `check` becomes `propose` and store/delete become `apply`.
+**Since RS-2a (2026-12-07):** with `GATEWAY_ADMIN_SCOPES=on` an `admin_propose` key may run the check but not
+store or delete; full `admin` keys may store and delete ([admin scopes](admin-scopes.md)). `TODO(security)` in the code marks where `check` becomes `propose` and store/delete become `apply`.
 
 ## 4. How to use it
 

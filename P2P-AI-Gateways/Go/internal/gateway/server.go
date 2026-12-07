@@ -991,6 +991,13 @@ func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr
 		}
 		return k, nil
 	}
+	// SECURITY: RS-2a scoped admin keys pass only their method + path allow-list (admin_scopes.go; NIST AC-6).
+	if scopedAdminRole(k.Role) {
+		if e := g.adminScopeCheck(k, r); e != nil {
+			return nil, e
+		}
+		return k, nil
+	}
 	if admin && k.Role != "admin" {
 		return nil, newErr(403, "admin key required", "forbidden")
 	}

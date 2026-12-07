@@ -58,6 +58,9 @@ type FabricConfig struct {
 	// keeps them across restarts (mode 0600).
 	RoutingProfiles     string
 	RoutingProfilesFile string
+	// AdminScopes (off|on, default off; GATEWAY_ADMIN_SCOPES): NR-13 RS-2a lets keys with role admin_observe or
+	// admin_propose use their read-only / dry-run admin routes (admin_scopes.go). Off: such keys are refused.
+	AdminScopes string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -107,6 +110,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.FitRouting = strings.ToLower(strings.TrimSpace(g("FIT_ROUTING", "off")))
 	f.RoutingProfiles = strings.ToLower(strings.TrimSpace(g("ROUTING_PROFILES", "off")))
 	f.RoutingProfilesFile = strings.TrimSpace(g("ROUTING_PROFILES_FILE", ""))
+	f.AdminScopes = strings.ToLower(strings.TrimSpace(g("ADMIN_SCOPES", "off")))
 	return f, firstErr
 }
 
@@ -137,6 +141,11 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_ROUTING_PROFILES must be off or on")
+	}
+	switch f.AdminScopes {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_ADMIN_SCOPES must be off or on")
 	}
 	switch f.Boards {
 	case "", "off", "local", "shared":

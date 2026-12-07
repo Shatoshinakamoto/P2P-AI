@@ -1,3 +1,13 @@
+## 2026-12-07 - Scoped admin keys: admin_observe and admin_propose (NR-13, RS-2a)
+
+### Added
+- `admin_scopes.go`, opt-in with `GATEWAY_ADMIN_SCOPES=on`. Role `admin_observe` reads an allow-list of admin views.
+  Role `admin_propose` also runs the two dry runs (routing preset check, config validate). Neither role can write,
+  mint keys, list keys or tokens, or use the user API. While the switch is off, both roles are refused everywhere.
+- Hooks: one check in `Gateway.auth`, two roles in `validRole`, the role error text, and the config switch.
+- Docs: `docs/features/admin-scopes.md`, `docs/api/gateway.md` (key roles), the `nexus-fabric.md` row, the README
+  index and the NR-13 row. Evidence: `HistoryTest/runs/2026-12-07_044156Z_gateway_47026a9`.
+
 ## 2026-12-07 - Gateway checks and stores routing studio presets (NR-13, RS-2d)
 
 ### Added

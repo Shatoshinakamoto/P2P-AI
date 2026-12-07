@@ -360,7 +360,7 @@ func (k *KeyStore) create(issuer, name, role string, cap *int64, rps *float64, m
 	// monitor: GET on the four federation hub read routes only (federation_hub_clusters.go).
 	// key_issuer: create user keys and delete the ones it created, nothing else (key_issuer.go).
 	if !validRole(role) {
-		return nil, "", errors.New("role must be user, admin, monitor or key_issuer")
+		return nil, "", errors.New("role must be user, admin, admin_observe, admin_propose, monitor or key_issuer")
 	}
 	if !nameRe.MatchString(name) {
 		return nil, "", errors.New("invalid name")

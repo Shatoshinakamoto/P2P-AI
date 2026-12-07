@@ -1,3 +1,16 @@
+## 2026-12-07 — Scoped admin keys (NR-13, RS-2a)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-269, CWE-862, CWE-22
+- **Severity:** n/a. This reduces the blast radius of keys given to dashboards and the studio.
+- **Affected:** gateway `admin_scopes.go`, `server.go` (auth), `key_issuer.go` (`validRole`); off by default
+- **What changed:** two roles below full admin, checked in auth against an explicit method and path allow-list
+  before any handler runs. They are refused everywhere while `GATEWAY_ADMIN_SCOPES` is off. This narrows the
+  routing-presets accepted risk logged earlier today: with scopes on, a propose key can check presets but cannot
+  store or delete them.
+- **Why it is secure now:** least privilege (NIST AC-6) and deny by default (AC-3, CWE-862). Handlers that test for
+  full admin still refuse scoped keys (CWE-269).
+- **Verification:** `HistoryTest/runs/2026-12-07_044156Z_gateway_47026a9`.
+
 ## 2026-12-07 — Routing presets endpoint (NR-13, RS-2d)
 - **Type:** hardening (new opt-in admin feature with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-78, CWE-93, CWE-113, CWE-209, CWE-732, CWE-770
