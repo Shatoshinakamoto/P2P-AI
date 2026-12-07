@@ -1,0 +1,11 @@
+id: 2026-12-07_073506Z_gateway_b4d3f44
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b4d3f44a4cbaffa0cb86f66f4c9f5737b288f6c9
+machine: cloud

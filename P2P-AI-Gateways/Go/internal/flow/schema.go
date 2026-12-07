@@ -51,6 +51,9 @@ type Flow struct {
 	Instructions string `json:"instructions,omitempty" yaml:"instructions,omitempty" toml:"instructions,omitempty"`
 	// Windows narrows which Windows sandbox backends the project's Windows copies may use.
 	Windows *Windows `json:"windows,omitempty" yaml:"windows,omitempty" toml:"windows,omitempty"`
+	// Linux picks the Linux sandbox backends a project's Linux copy may use (ADR-057): the
+	// container runner, the built-in native sandbox, or both, in preference order. Narrow only.
+	Linux *Linux `json:"linux,omitempty" yaml:"linux,omitempty" toml:"linux,omitempty"`
 	// Licence records the project's licence tolerance and its ceiling on how the person's
 	// accepted set is used (ADR-046 decision 1, ADR-047 decision 4, brainstorm page 12 §3.2).
 	// The key set is fixed; an unknown key is a flow_invalid at validate time, never a runtime
@@ -91,6 +94,12 @@ const (
 	LicenceAllowThisRequest = "allow-this-request"
 )
 
+// Linux holds the Linux copy settings (ADR-057 follow-up: linux.backends).
+type Linux struct {
+	// Backends is an allow-list of Linux sandbox backends (FlowLinuxBackends), in order of preference.
+	Backends []string `json:"backends,omitempty" yaml:"backends,omitempty" toml:"backends,omitempty"`
+}
+
 // Windows holds the Windows copy settings (ADR-035 with the Codex Windows sandbox helper).
 type Windows struct {
 	// Backends is an allow-list of sandbox backends, in order of preference.
@@ -115,9 +124,18 @@ const (
 // namespaces; isolation host-os, ADR-057).
 const BackendLinuxNative = "linux-native"
 
+// BackendContainer names a Linux runner that reports no backend: the container runner (isolation
+// container) or an older host runner that GATEWAY_ACCEPT_HOST_RUNNERS already let in. Runners never
+// report it themselves; the gateway gives it to them for the linux.backends allow-list (ADR-057).
+const BackendContainer = "container"
+
 // LinuxBackends lists every backend name a Linux runner may report. A Linux runner that reports
 // none is the container runner (isolation container) or an older host runner.
 var LinuxBackends = []string{BackendLinuxNative}
+
+// FlowLinuxBackends are the Linux backends a flow, an owner or a gateway ceiling may name
+// (linux.backends, GATEWAY_FLOW_LINUX_BACKENDS, owner linux_backends).
+var FlowLinuxBackends = []string{BackendContainer, BackendLinuxNative}
 
 // WindowsBackends lists every backend name a node may report, in a fixed order.
 var WindowsBackends = []string{BackendVM, BackendAppContainer, BackendCodexElevated, BackendCodexRestricted, BackendWindowsMXC}
@@ -196,7 +214,7 @@ var (
 var topKeys = map[string]bool{
 	"p2p_flow": true, "preset": true, "targets": true, "images": true, "sync": true, "stages": true,
 	"models": true, "approvals": true, "limits": true, "persist_universal": true, "network": true,
-	"instructions": true, "windows": true, "licence": true,
+	"instructions": true, "windows": true, "linux": true, "licence": true,
 }
 
 // fromTree checks a decoded tree against the schema and builds the Flow.
@@ -319,6 +337,11 @@ func fromTree(tree any) (*Flow, error) {
 	}
 	if w, ok := root["windows"]; ok {
 		if f.Windows, err = parseWindows(w); err != nil {
+			return nil, err
+		}
+	}
+	if l, ok := root["linux"]; ok {
+		if f.Linux, err = parseLinux(l); err != nil {
 			return nil, err
 		}
 	}
@@ -446,6 +469,29 @@ func parseWindows(v any) (*Windows, error) {
 		return nil, invalid("windows.backends", 0, "name at least one backend (%s)", strings.Join(FlowWindowsBackends, ", "))
 	}
 	return &Windows{Backends: list}, nil
+}
+
+// parseLinux checks the "linux" mapping: only "backends", a non-empty list of distinct names from
+// FlowLinuxBackends.
+//
+// SECURITY: an allow-list (CWE-20); the policy check (policy.go) then keeps it inside the gateway's
+// and the owner's lists, so a flow file can only narrow where its Linux copy runs (NIST AC-6).
+func parseLinux(v any) (*Linux, error) {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return nil, invalid("linux", 0, "must be a mapping")
+	}
+	if err := onlyKeys(m, "linux", map[string]bool{"backends": true}); err != nil {
+		return nil, err
+	}
+	list, err := optList(m, "backends", "linux", oneOf(FlowLinuxBackends))
+	if err != nil {
+		return nil, err
+	}
+	if _, has := m["backends"]; has && len(list) == 0 {
+		return nil, invalid("linux.backends", 0, "name at least one backend (%s)", strings.Join(FlowLinuxBackends, ", "))
+	}
+	return &Linux{Backends: list}, nil
 }
 
 func parseTargets(v any) (*Targets, error) {
