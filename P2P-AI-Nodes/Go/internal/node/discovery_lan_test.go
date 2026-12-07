@@ -40,7 +40,10 @@ func lanRig(t *testing.T, seed byte, answerID func(gw *testGW) string, mk func(g
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	go func() { _ = lanfind.Serve(ctx, pc, lanfind.Info{GatewayID: answerID(gw), Port: port}, nil); close(done) }()
+	go func() {
+		_ = lanfind.Serve(ctx, pc, lanfind.Info{GatewayID: answerID(gw), Port: port}, nil)
+		close(done)
+	}()
 	old := lanGroup
 	lanGroup = pc.LocalAddr()
 	t.Cleanup(func() { cancel(); <-done; pc.Close(); lanGroup = old })
@@ -100,7 +103,9 @@ func TestLANDiscoveryRefusesForgedAnswers(t *testing.T) {
 		"answer names another gateway": {func(*testGW) string { return strings.Repeat("e", 40) },
 			func(g *testGW, u, pin string) string { return lanAdvertFor(g, u, pin, nil) }, "lan: advert is for another gateway"},
 		"tampered advert": {func(g *testGW) string { return g.id },
-			func(g *testGW, u, pin string) string { return strings.Replace(lanAdvertFor(g, u, pin, nil), `"eu"`, `"us"`, 1) }, "lan: bad_signature"},
+			func(g *testGW, u, pin string) string {
+				return strings.Replace(lanAdvertFor(g, u, pin, nil), `"eu"`, `"us"`, 1)
+			}, "lan: bad_signature"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

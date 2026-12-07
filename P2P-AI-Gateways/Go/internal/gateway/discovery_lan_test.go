@@ -39,18 +39,20 @@ func TestLANDiscoveryConfig(t *testing.T) {
 		t.Fatalf("LAN beside advertising refused: %v", err)
 	}
 	bad := map[string]func(c *Config){
-		"no pin":              func(c *Config) { c.DiscoveryTLSPin = "off" },
-		"bad switch":          func(c *Config) { c.DiscoveryLAN = "yes" },
-		"bad interface":       func(c *Config) { c.DiscoveryLANIface = "eth0; rm -rf /" },
-		"long interface":      func(c *Config) { c.DiscoveryLANIface = strings.Repeat("e", 16) },
-		"directories alone":   func(c *Config) { c.DiscoveryDirectories = []string{"https://dir.example.org"} },
-		"hub url alone":       func(c *Config) { c.DiscoveryHubURL = "https://hub.example.org" },
-		"http lan url":        func(c *Config) { c.DiscoveryPublicURL = "http://192.168.1.10:8080" },
-		"metadata lan url":    func(c *Config) { c.DiscoveryAttachURL = "https://169.254.169.254:8090" },
-		"query in lan url":    func(c *Config) { c.DiscoveryAttachURL = "https://192.168.1.10:8090/?x=1" },
-		"no key file":         func(c *Config) { c.DiscoveryKeyFile = "" },
-		"interface, lan off":  func(c *Config) { c.DiscoveryLAN, c.DiscoveryLANIface = "off", "eth0" },
-		"advertise, bad urls": func(c *Config) { c.DiscoveryAdvertise, c.DiscoveryDirectories = "on", []string{"https://dir.example.org"} },
+		"no pin":             func(c *Config) { c.DiscoveryTLSPin = "off" },
+		"bad switch":         func(c *Config) { c.DiscoveryLAN = "yes" },
+		"bad interface":      func(c *Config) { c.DiscoveryLANIface = "eth0; rm -rf /" },
+		"long interface":     func(c *Config) { c.DiscoveryLANIface = strings.Repeat("e", 16) },
+		"directories alone":  func(c *Config) { c.DiscoveryDirectories = []string{"https://dir.example.org"} },
+		"hub url alone":      func(c *Config) { c.DiscoveryHubURL = "https://hub.example.org" },
+		"http lan url":       func(c *Config) { c.DiscoveryPublicURL = "http://192.168.1.10:8080" },
+		"metadata lan url":   func(c *Config) { c.DiscoveryAttachURL = "https://169.254.169.254:8090" },
+		"query in lan url":   func(c *Config) { c.DiscoveryAttachURL = "https://192.168.1.10:8090/?x=1" },
+		"no key file":        func(c *Config) { c.DiscoveryKeyFile = "" },
+		"interface, lan off": func(c *Config) { c.DiscoveryLAN, c.DiscoveryLANIface = "off", "eth0" },
+		"advertise, bad urls": func(c *Config) {
+			c.DiscoveryAdvertise, c.DiscoveryDirectories = "on", []string{"https://dir.example.org"}
+		},
 	}
 	for name, mod := range bad {
 		c := lanCfg(t)

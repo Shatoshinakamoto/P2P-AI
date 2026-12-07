@@ -1747,3 +1747,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_080020Z_gateway_dff3320,2026-12-07T08:00:20Z,gateway,dff3320,PR-675,cloud container,pass,8,0,3,"Go gateway vet + tests, PR 675 after main (CWF-16) merged in"
 2026-12-07_080057Z_gateway-go_91b1e5e,2026-12-07T08:00:57Z,gateway-go,91b1e5e,,cloud container,pass,8,0,3,Gateway Go suite with settings-share disk persistence
 2026-12-07_080815Z_reach-relay_3ec5974,2026-12-07T08:08:15Z,reach-relay,3ec5974,claude/project-thread-1k8n99,cloud container,pass,5,0,0,reach-relay
+2026-12-07_081855Z_lan-discovery_c1fa68c,2026-12-07T08:18:55Z,lan-discovery,c1fa68c,claude/project-thread-1k8n99,cloud container,pass,15,0,0,lan-discovery

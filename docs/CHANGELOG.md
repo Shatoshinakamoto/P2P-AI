@@ -15,7 +15,7 @@
 - The node module now requires `golang.org/x/net` v0.62.0 directly (it was already in go.sum through quic-go).
 
 ### Security
-- See SECURITY-LOG 2026-12-07 (LAN discovery). Evidence: EVIDENCE_B.
+- See SECURITY-LOG 2026-12-07 (LAN discovery). Evidence: `HistoryTest/runs/2026-12-07_081855Z_lan-discovery_c1fa68c` (pass: lanfind 6/6, node and gateway packages green, LAN tests 5/5).
 
 ## 2026-12-07 - Volunteer relays: anyone with a public port can carry gateways behind NAT (ADR-026, option A)
 

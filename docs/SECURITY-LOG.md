@@ -16,7 +16,7 @@
 - **Why it is secure now:** trust comes from the gateway's Ed25519 discovery key and its pinned certificate, not from
   the network (NIST SC-23, SC-8, CWE-345, CWE-295); the responder cannot be used as an amplifier off the LAN (NIST
   SC-5, CWE-406); off by default on both sides (NIST CM-7).
-- **Verification:** EVIDENCE_B
+- **Verification:** `HistoryTest/runs/2026-12-07_081855Z_lan-discovery_c1fa68c` (pass: lanfind 6/6, node and gateway packages green, LAN tests 5/5)
 
 ## 2026-12-07 — Volunteer relays with pinned self-signed certificates (ADR-026, option A)
 

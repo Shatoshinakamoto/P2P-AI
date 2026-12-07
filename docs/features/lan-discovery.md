@@ -119,5 +119,4 @@ standard library. `govulncheck` must run on the PC (the cloud session cannot loa
 
 - Go `lanfind` package (round trip, rate limit, hostile answers, address rules), node `discovery_lan_test.go`
   (finds and joins over loopback; refuses a wrong pin, a missing pin, an answer for another id and a tampered advert)
-  and gateway `discovery_lan_test.go` (settings, the advert route, the answer): see the CHANGELOG entry for
-  2026-12-07 (LAN discovery) for the HistoryTest run.
+  and gateway `discovery_lan_test.go` (settings, the advert route, the answer): `HistoryTest/runs/2026-12-07_081855Z_lan-discovery_c1fa68c` (pass).
