@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "02f777301e744876e020eaf232393e88a8cdc961cc9dfe5677d520b419b4378d",
+   "size": 1398
+  },
+  "command.txt": {
+   "sha256": "3bf2455cbc90df9048ba22d9fba10e376d135de45987ed1f41af469a30a22f2c",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "47a08d256a25ca1de6a4926feac13e65b8a8784b438982edd108e2b43639c2a6",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "5cf5944d6d857c8aa6c40e9a88ec1f5dccfb87232c7ffb95ce490b326fddbcd2",
+   "size": 8217
+  },
+  "results/summary.txt": {
+   "sha256": "2fcc164b138c72ee05c9fd0bd6c814f52936184bf5b37e7efe89163d266f1dd2",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2d8acfa133f751d0c349d5cc60b2095642a55e82f6c8d0deb4c183a317e91810",
+  "run_id": "2026-12-07_065648Z_desktop_2ff602f"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "PR-665",
+  "collected_utc": "",
+  "commit": "2ff602fc8e2d21adae6e5bebc7c34be08b56b4b8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:59:36Z",
+  "dirty": false,
+  "duration_s": 23.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065936Z_volunteer_2ff602f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 116,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer setup suites on 665 merged with main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

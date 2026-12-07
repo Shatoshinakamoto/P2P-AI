@@ -80,8 +80,23 @@ export const ollamaInstall = () => call<string>("ollama_install", {});
 export const previewCommand = (dir: string, request: RequestDto) => call<string[]>("preview_command", { dir, request });
 /** Imports a join file; the token is kept in Rust and only non-secret fields come back. */
 export const importJoin = (path: string) => call<Record<string, Value>>("import_join", { path });
-/** Writes a join file for a volunteer (owner-only), valid for `hours`. */
-export const issueJoin = (dir: string, hours: number, path: string) => call<IssuedJoin>("issue_join", { dir, hours, path });
+/** Writes a join file for a volunteer (owner-only), valid for `hours`. `slot` (Dev-Orchestrator only, ADR-039 M4)
+ * writes a slot invitation without the enrollment token; the node is measured instead of trusted. */
+export const issueJoin = (dir: string, hours: number, path: string, slot = false) =>
+  call<IssuedJoin>("issue_join", { dir, hours, path, slot });
+/** One slot node on a Dev-Orchestrator's board. Names, pools and reasons are other people's claims, cleaned and cut
+ * in Rust; shown as React text only (CWE-79). */
+export interface SlotNode {
+  peer_id: string; node_name_claimed: string; state: string; pool: string; tools: string[]; claimed_pool: string;
+  claimed_params_b: number; claimed_tools: string[]; measured_params_b: number; since: string; last_work: string;
+}
+/** A Dev-Orchestrator's slot board (GET /v1/admin/orchestrator/slots, read-only). */
+export interface SlotBoard {
+  caps: Record<string, number>; used: Record<string, number>; open_slots: Record<string, number>; nodes: SlotNode[];
+  recent: { at: string; peer_id: string; reason: string }[]; blocked_keys: number;
+}
+/** Reads the slot board of this setup's Dev-Orchestrator. A plain gateway answers with an error. */
+export const slotBoard = (dir: string) => call<SlotBoard>("slot_board", { dir });
 /** The nodes attached to this setup's gateway. */
 export const listNodes = (dir: string) => call<NodeList>("nodes", { dir });
 /** Approves or revokes one node, with an optional trust level for approvals. */
@@ -291,6 +306,15 @@ export interface NodeStatus {
   peer_id: string; mode: string; registered: boolean; version: string; cpu_cores: number; ram_gb: number;
   gpus: { vendor: string; model: string; vram_gb: number; vram_free_gb: number; util_pct: number; temp_c: number }[];
   loaded: string[]; counters: { name: string; n: number }[]; active_jobs: number;
+  /** ADR-039: "main-first", "parallel", or "" on an older node. */
+  upstream_mode: string;
+  /** The gateways and Dev-Orchestrators this node serves, main first. */
+  upstreams: UpstreamRow[];
+}
+/** One upstream of this computer's node. kind is "gateway", "dev-orchestrator" or "unknown". */
+export interface UpstreamRow {
+  name: string; kind: string; gateway_id: string; online: boolean; running: number; queued: number; available: number;
+  standby: boolean;
 }
 export interface LocalModel {
   name: string; size_bytes: number; digest: string; modified_at: string; family: string; parameter_size: string; quantization: string;

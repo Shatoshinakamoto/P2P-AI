@@ -124,6 +124,22 @@ pub struct Count {
     pub n: f64,
 }
 
+/// One upstream the node serves (ADR-039): its main gateway first, then the extra gateways or Dev-Orchestrators it
+/// joined. Names and ids are the node's own config, still cleaned and bounded like every other field (CWE-117).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct UpstreamRow {
+    pub name: String,
+    /// `gateway` or `dev-orchestrator` (anything else is shown as `unknown`).
+    pub kind: String,
+    pub gateway_id: String,
+    pub online: bool,
+    pub running: f64,
+    pub queued: f64,
+    pub available: f64,
+    /// True while this upstream may only use idle capacity (main-first mode).
+    pub standby: bool,
+}
+
 /// The node's own status (loopback `/status`).
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct NodeStatus {
@@ -138,6 +154,10 @@ pub struct NodeStatus {
     pub loaded: Vec<String>,
     pub counters: Vec<Count>,
     pub active_jobs: f64,
+    /// `main-first` or `parallel` (empty on a node from before ADR-039).
+    pub upstream_mode: String,
+    /// At most 8 upstreams: main plus the 7 extras a node may join.
+    pub upstreams: Vec<UpstreamRow>,
 }
 
 /// Parses the node's `/status`. `None` when the answer is not a node status.
@@ -186,6 +206,28 @@ pub fn parse_status(body: &str) -> Option<NodeStatus> {
             .collect(),
         counters,
         active_jobs: f(&v, "active_jobs"),
+        upstream_mode: match v.get("upstream_mode").and_then(Value::as_str) {
+            // SECURITY: allow-list; the view never shows a free-form mode string (CWE-20).
+            Some(m @ ("main-first" | "parallel")) => m.to_string(),
+            _ => String::new(),
+        },
+        // SECURITY: bounded list; counts kept finite and non-negative (CWE-400, CWE-20).
+        upstreams: list(&v, "upstreams")
+            .take(8)
+            .map(|u| UpstreamRow {
+                name: s(u, "name", 64),
+                kind: match u.get("kind").and_then(Value::as_str) {
+                    Some(k @ ("gateway" | "dev-orchestrator")) => k.to_string(),
+                    _ => "unknown".into(),
+                },
+                gateway_id: s(u, "gateway_id", 64),
+                online: b(u, "online"),
+                running: f(u, "running").max(0.0),
+                queued: f(u, "queued").max(0.0),
+                available: f(u, "available").max(0.0),
+                standby: b(u, "standby"),
+            })
+            .collect(),
     })
 }
 
@@ -450,6 +492,27 @@ mod tests {
         );
         assert_eq!(st.counters[0].name, "jobs_done");
         assert!(st.registered && st.active_jobs == 1.0);
+        assert!(
+            st.upstreams.is_empty() && st.upstream_mode.is_empty(),
+            "old node"
+        );
+        let up = parse_status(r#"{"peer_id":"p","upstream_mode":"parallel","upstreams":[
+            {"name":"main","kind":"gateway","gateway_id":"gw-1","online":true,"running":1,"queued":0,"available":1},
+            {"name":"orch\u001b[2J","kind":"<script>","online":false,"running":-3,"standby":true}]}"#)
+        .unwrap();
+        assert_eq!(up.upstream_mode, "parallel");
+        assert_eq!(up.upstreams.len(), 2);
+        assert_eq!(
+            (up.upstreams[0].kind.as_str(), up.upstreams[0].running),
+            ("gateway", 1.0)
+        );
+        assert_eq!(up.upstreams[1].kind, "unknown");
+        assert_eq!(up.upstreams[1].running, 0.0);
+        assert!(!up.upstreams[1].name.contains('\u{1b}') && up.upstreams[1].standby);
+        assert!(parse_status(r#"{"peer_id":"p","upstream_mode":"x"}"#)
+            .unwrap()
+            .upstream_mode
+            .is_empty());
         assert!(parse_status(r#"{"ok":true}"#).is_none());
         assert!(parse_status("wget: can't connect").is_none());
     }

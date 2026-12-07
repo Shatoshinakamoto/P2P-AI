@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop`, as an argument list (no shell)
+bash -c cd core && cargo fmt --check && cargo clippy -q --all-targets -- -D warnings && cargo test -q && cd ../app && npm run -s check && npm test && cd src-tauri && cargo fmt --check && cargo clippy -q --all-targets -- -D warnings && cargo test -q

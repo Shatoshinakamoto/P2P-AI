@@ -1,0 +1,11 @@
+id: 2026-12-07_064132Z_local-ci_6fc0ac5
+verdict: fail
+verdict_reason: PR 665 (ADR-039 M4) needs a PC pass before merge
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 267.0
+commit: 6fc0ac51
+machine: pc

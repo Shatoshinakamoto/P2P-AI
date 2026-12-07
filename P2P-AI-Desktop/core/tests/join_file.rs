@@ -304,3 +304,56 @@ fn relay_fields_are_checked() {
         v["reach_relays"] = json!(["https://relay.example.org"]);
     })));
 }
+
+// ---- ADR-039 M4: a Dev-Orchestrator's file (role) ----------------------------------------------------------------
+
+#[test]
+fn a_dev_orchestrator_slot_invitation_has_no_token_and_is_never_a_main_gateway() {
+    // The default role is gateway, and a gateway file needs its token.
+    assert_eq!(parse(&good()).unwrap().role, "gateway");
+    let no_token = |role: Option<&str>| {
+        with(|v| {
+            v.as_object_mut().unwrap().remove("enroll_token");
+            if let Some(r) = role {
+                v["role"] = json!(r);
+            }
+        })
+    };
+    assert_eq!(
+        no_token(None).unwrap_err(),
+        JoinError::Field("enrollment token")
+    );
+    assert_eq!(
+        no_token(Some("gateway")).unwrap_err(),
+        JoinError::Field("enrollment token")
+    );
+    // A slot invitation: no token, role dev-orchestrator.
+    let inv = no_token(Some("dev-orchestrator")).unwrap();
+    assert_eq!(inv.role, "dev-orchestrator");
+    // SECURITY: never imported as the node's main gateway (fail closed, NIST AC-6).
+    let dir = std::env::temp_dir().join(format!("p2p-join-orch-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    assert_eq!(
+        inv.write_and_choices(&dir).unwrap_err(),
+        JoinError::Field("role")
+    );
+    assert!(!dir.join("enroll_token").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+    // An unknown role, a role of another type, and an empty token are refused.
+    assert_eq!(
+        with(|v| v["role"] = json!("hub")).unwrap_err(),
+        JoinError::Field("role")
+    );
+    assert_eq!(
+        with(|v| v["role"] = json!(1)).unwrap_err(),
+        JoinError::Parse
+    );
+    assert_eq!(
+        with(|v| {
+            v["role"] = json!("dev-orchestrator");
+            v["enroll_token"] = json!("");
+        })
+        .unwrap_err(),
+        JoinError::Field("enrollment token")
+    );
+}

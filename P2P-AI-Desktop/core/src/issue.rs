@@ -15,6 +15,11 @@
 //! | `ca_pem` | `gateway/ca.pem` (the local CA's public certificate) |
 //! | `enroll_token` | `secrets/enroll_token` |
 //! | `created`, `expires` | now, and now plus the chosen hours (1 to 720) |
+//! | `role` | `.env`, `P2P_GATEWAY_ROLE` (setup.sh `--role dev-orchestrator`, ADR-039 M4); left out for a plain gateway |
+//!
+//! A Dev-Orchestrator issues two kinds of file ([`issue_with`]): an **owner** file with the token (the owner's own
+//! nodes, outside the slots) and a **slot invitation** without it (a helper's node, public trust, measured before it
+//! gets work). A slot invitation holds no secret, but it is still only handed to people the owner chose.
 //!
 //! Inputs and trust boundary: the setup folder is the operator's own, but its files are read as untrusted text
 //! (size-capped, every value checked), and the finished file is parsed back with [`JoinFile::parse`], so this module
@@ -186,6 +191,16 @@ pub fn format_utc(t: i64) -> String {
 /// missing (for example, a gateway that was never started has no public key yet).
 /// Security: reads only public material plus the enrollment token; never the signing key or the CA key (NIST SC-12).
 pub fn issue(dir: &Path, now_unix: i64, hours: u32) -> Result<Issued, IssueError> {
+    issue_with(dir, now_unix, hours, false)
+}
+
+/// Like [`issue`], with `slot` choosing a Dev-Orchestrator's slot invitation (no token; ADR-039 M4).
+///
+/// * `slot` -- true for a slot invitation; only allowed when the setup is a Dev-Orchestrator (`P2P_GATEWAY_ROLE`).
+///
+/// Security: a plain gateway never writes a file without its token, and a slot invitation never reads the token file
+/// at all, so it cannot leak it (CWE-200, NIST AC-6).
+pub fn issue_with(dir: &Path, now_unix: i64, hours: u32, slot: bool) -> Result<Issued, IssueError> {
     if !(1..=MAX_HOURS).contains(&hours) {
         return Err(IssueError::Hours);
     }
@@ -194,6 +209,17 @@ pub fn issue(dir: &Path, now_unix: i64, hours: u32) -> Result<Issued, IssueError
         "this folder has no gateway setup yet; run Set up with the Gateway role first",
     )?;
     let gateway_id = env_value(&env, "P2P_GATEWAY_ID").ok_or(IssueError::Invalid("gateway id"))?;
+    // SECURITY: the role is allow-listed; anything else in the file is refused (CWE-20).
+    let orch = match env_value(&env, "P2P_GATEWAY_ROLE").as_deref() {
+        None | Some("gateway") => false,
+        Some("dev-orchestrator") => true,
+        Some(_) => return Err(IssueError::Invalid("gateway role")),
+    };
+    if slot && !orch {
+        return Err(IssueError::Missing(
+            "slot invitations come from a Dev-Orchestrator; set up again with the Dev-Orchestrator role",
+        ));
+    }
     // A public host name is the direct path; without one, a gateway behind NAT is named by its relay name and
     // reached through its relay (ADR-026).
     let (host, relays) = match env_value(&env, "P2P_PUBLIC_HOST") {
@@ -227,12 +253,16 @@ pub fn issue(dir: &Path, now_unix: i64, hours: u32) -> Result<Issued, IssueError
         "the gateway's TLS certificate (tls/server/tls.crt) is missing",
     )?;
     let pin = leaf_pin(&cert).ok_or(IssueError::Invalid("TLS certificate"))?;
-    let token = read_small(
-        &dir.join("secrets").join("enroll_token"),
-        "the enrollment token (secrets/enroll_token) is missing",
-    )?
-    .trim()
-    .to_string();
+    let token = if slot {
+        String::new()
+    } else {
+        read_small(
+            &dir.join("secrets").join("enroll_token"),
+            "the enrollment token (secrets/enroll_token) is missing",
+        )?
+        .trim()
+        .to_string()
+    };
     let gateway_url = format!("https://{host}:{NODE_PORT}");
     let expires = format_utc(now_unix + i64::from(hours) * 3600);
     let mut doc = json!({
@@ -246,6 +276,15 @@ pub fn issue(dir: &Path, now_unix: i64, hours: u32) -> Result<Issued, IssueError
         "created": format_utc(now_unix),
         "expires": expires,
     });
+    // ADR-039 M4: only a Dev-Orchestrator's files carry a role, so plain gateways' files stay readable by older apps.
+    if orch {
+        doc["role"] = json!("dev-orchestrator");
+    }
+    if slot {
+        if let Some(o) = doc.as_object_mut() {
+            o.remove("enroll_token");
+        }
+    }
     // Only a gateway behind NAT carries the field, so files for ordinary gateways stay readable by older apps,
     // which refuse unknown fields.
     if !relays.is_empty() {
