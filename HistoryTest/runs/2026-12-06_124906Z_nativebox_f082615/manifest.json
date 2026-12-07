@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1917772d144282579a511a2420e369685b55957c56caf6bab84e68b6f1f2078f",
+   "size": 1549
+  },
+  "command.txt": {
+   "sha256": "6289deb442db7943d3ca9cb869f8462695d1966f49ea4ca45b5ca67b22db63b6",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "b59a57d00432bcbf48b8a5eb69097970a61ef0ec9efcaeb797ef0753c3caced0",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "5837199ee8b8f76cd5878880755e62054df3f478509fd019688309460dace0b8",
+   "size": 1529
+  },
+  "results/summary.txt": {
+   "sha256": "98749fa21033cab732051f5ad455e5623b40b87cc7a2f5bc55f20aeac07bdc7a",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c599c69553e08bc48fad1f5e86b8ec786230912fa2a6342a1c9449479637527a",
+  "run_id": "2026-12-06_124852Z_native-sandbox_f082615"
+ },
+ "run": {
+  "area": "nativebox",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "",
+  "commit": "f0826153835d883efec9107ba2e87bdda2e102e4",
+  "count_unit": "",
+  "date_utc": "2026-12-06T12:49:06Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_124906Z_nativebox_f082615",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native sandbox build thread (NB1-NB4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "p2p-nativebox Rust unit tests on Linux",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

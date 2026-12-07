@@ -22,6 +22,10 @@ package sandbox
 //   - origin is always "model": the helper then refuses codex-restricted, whatever the caller asks.
 //   - network is always false (NIST SC-7).
 //
+// The same contract (version 1) is spoken by p2p-nativebox.exe for the windows-mxc backend
+// (ADR-057, Microsoft MXC ProcessContainer): helperBackend tells the two helpers apart by file name,
+// and the request carries that backend name, so each helper only ever gets its own backend.
+//
 // Dependencies: Go standard library only.
 
 import (
@@ -36,6 +40,34 @@ const (
 	BackendCodexElevated   = "codex-elevated"
 	BackendCodexRestricted = "codex-restricted"
 )
+
+// HelperBackend is the backend a Windows step helper serves, chosen by its file name (the runner
+// validated the path at start-up): p2p-nativebox.exe serves windows-mxc, anything else (the only
+// other accepted helper, p2p-winbox-codex.exe) codex-elevated.
+func HelperBackend(helper string) string {
+	if strings.EqualFold(baseName(helper), "p2p-nativebox.exe") {
+		return BackendWindowsMXC
+	}
+	return BackendCodexElevated
+}
+
+// helperArgs are the helper's arguments for one request on stdin: p2p-nativebox needs its "run"
+// subcommand, p2p-winbox-codex reads a request when started without arguments.
+func helperArgs(helper string) []string {
+	if HelperBackend(helper) == BackendWindowsMXC {
+		return []string{"run"}
+	}
+	return nil
+}
+
+// baseName is the last path element for both separators (the helper path is a Windows path, but
+// this file is built and tested on Linux too).
+func baseName(p string) string {
+	if i := strings.LastIndexAny(p, `\/`); i >= 0 {
+		return p[i+1:]
+	}
+	return p
+}
 
 // CodexArgv0 is argv[0] of the helper mode that runs one step through p2p-winbox-codex.exe.
 const CodexArgv0 = "p2psandbox-codex"
@@ -93,12 +125,12 @@ func codexEnvName(k string) bool {
 
 // buildCodexRequest turns one step into a helper request.
 //
-// Parameters: ws is the job's workspace (the only writable root), cwd the step's folder inside it,
+// Parameters: backend is the helper's backend (HelperBackend), ws is the job's workspace (the only writable root), cwd the step's folder inside it,
 // bin the resolved program, argv the step's argv (argv[0] is replaced by bin), environ the step's
 // full environment as KEY=value lines, wallS the step's time limit and maxOut the per-stream cap.
 //
 // Security: see the file header. The result is no wider than the job; the helper checks it again.
-func buildCodexRequest(ws, cwd, bin string, argv, environ []string, wallS, maxOut int64) ([]byte, error) {
+func buildCodexRequest(backend, ws, cwd, bin string, argv, environ []string, wallS, maxOut int64) ([]byte, error) {
 	env := map[string]string{}
 	var readRoots []string
 	for _, kv := range environ {
@@ -121,7 +153,7 @@ func buildCodexRequest(ws, cwd, bin string, argv, environ []string, wallS, maxOu
 		args = argv[1:]
 	}
 	return json.Marshal(codexRequest{
-		Version: 1, Backend: BackendCodexElevated, Origin: "model",
+		Version: 1, Backend: backend, Origin: "model",
 		Program: bin, Args: args, Cwd: cwd, Env: env,
 		WritableRoots: []string{ws}, ReadRoots: readRoots, DenyRead: []string{},
 		Network: false, WallS: wallS, MaxOutputBytes: maxOut,

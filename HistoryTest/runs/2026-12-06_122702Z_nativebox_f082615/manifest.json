@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6ff56d5712631477595fae5041b20e87444d29af553295aafead91a8bbed61a8",
+   "size": 2001
+  },
+  "command.txt": {
+   "sha256": "10f384f5acf9b854687d83f6913ab683b2bc0fffb79ba994320cd5bc8b545206",
+   "size": 37
+  },
+  "environment.md": {
+   "sha256": "c89f4f6d45bf4e3f7759ba86b1d8c28a08b54fe0d86110fc22056751e15ce2f6",
+   "size": 130
+  },
+  "logs/mxc-spike-run.log": {
+   "sha256": "a45a7abb2dd1c41bbfda4e17b883b9747c5d4d9acfbaa050f6b974afca2cf814",
+   "size": 1161
+  },
+  "results/summary.txt": {
+   "sha256": "0dfc720b57a69be0b151aa46767d932124a69df780b4e76367027c7e0df49e7a",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3103e33dde553e7d720bf65fac6c67352d6f1d30670956dbaf25a43f75d53cfe",
+  "run_id": "2026-12-06_124921Z_gateway_f082615"
+ },
+ "run": {
+  "area": "nativebox",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "2026-12-06T12:52:35Z",
+  "commit": "f0826153835d883efec9107ba2e87bdda2e102e4",
+  "count_unit": "",
+  "date_utc": "2026-12-06T12:27:02Z",
+  "dirty": false,
+  "duration_s": 30.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_122702Z_nativebox_f082615",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "native sandbox build thread (NB0 spike)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NB0 spike: Microsoft MXC ProcessContainer (mxc-sdk 1.2.0) confinement on the Windows PC",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -38,7 +38,7 @@ func TestConfineArgvCarriesHomeAndArgvOnce(t *testing.T) {
 	if args[3] != r.CodexHome || args[4] != r.CodexProfile || args[5] != `C:\ws` || args[6] != `C:\Windows\System32\cmd.exe` {
 		t.Fatalf("args = %q", args)
 	}
-	req, err := buildCodexRequest(`C:\ws`, `C:\ws`, args[6], args[7:], nil, 60, 4096)
+	req, err := buildCodexRequest(BackendCodexElevated, `C:\ws`, `C:\ws`, args[6], args[7:], nil, 60, 4096)
 	if err != nil {
 		t.Fatal(err)
 	}

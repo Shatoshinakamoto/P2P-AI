@@ -1,0 +1,11 @@
+id: 2026-12-06_123416Z_nativebox_ab7ec5b
+verdict: pass
+verdict_reason: not recorded
+passed: 31
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 20.0
+commit: ab7ec5b5
+machine: pc

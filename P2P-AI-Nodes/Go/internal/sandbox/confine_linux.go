@@ -172,6 +172,10 @@ const confinementName = "landlock"
 
 // confineArgv is the helper's argv for one step: the workspace, the resolved command and the command's argv.
 func (r *Runner) confineArgv(ws, bin string, argv []string) []string {
+	if r.NativeBox != "" {
+		// The native backend's helper (native.go): it confines and execs the step itself.
+		return r.nativeArgv(ws, bin, argv)
+	}
 	return append([]string{ConfineArgv0, ws, bin}, argv...)
 }
 

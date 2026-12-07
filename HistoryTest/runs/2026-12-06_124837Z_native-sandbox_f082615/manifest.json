@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "44e528efb8e2d69ddc801d4bf0d7fb6b058def3e1f6a2aeea9c614b94fdf63da",
+   "size": 1959
+  },
+  "command.txt": {
+   "sha256": "8e4981d37e6062fcf4d2773ecf6833a2d7d83820ce858ff485ccef3e47d0f5c0",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "43c33ebb24c8d9e1dba0074ee6cbf01b74f32a90d52207073f99542c41781d18",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "4336d2cb4114ecae640b5336b705b3778fc9827e71c80d34a1710e31f8f74a67",
+   "size": 73
+  },
+  "results/summary.txt": {
+   "sha256": "03d77ef53d7ce1419047f75694914f1c3aef70755b1ef73d7589be373ec8c5b4",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5408a92562ff8887af586e1a0ea769a47d15cd5d73ec4e54685c16a918eca528",
+  "run_id": "2026-12-06_064906Z_desktop_80466e6"
+ },
+ "run": {
+  "area": "native-sandbox",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "",
+  "commit": "f0826153835d883efec9107ba2e87bdda2e102e4",
+  "count_unit": "",
+  "date_utc": "2026-12-06T12:48:37Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_124837Z_native-sandbox_f082615",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native sandbox build thread (NB1-NB4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Built-in native sandbox e2e on Linux: gateway + Go node + p2psandbox linux-native",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

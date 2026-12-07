@@ -26,6 +26,7 @@ import { useConfirm } from "../components/ui/confirm.tsx";
 import { SetupDetails } from "../components/SetupDetails.tsx";
 import { skippedReason, VirtHelp } from "../components/VirtHelp.tsx";
 import { WinJobs } from "../components/WinJobs.tsx";
+import { BuiltinSandbox } from "../components/BuiltinSandbox.tsx";
 import { HardwareCheck, HardwareNote } from "../components/HardwareCheck.tsx";
 
 /** The container engine (Docker or Podman) and Ollama line, checked when the window opens and on every Open. */
@@ -193,6 +194,9 @@ export function SetupPage() {
   const app = useApp();
   const ask = useConfirm();
   const [joinPath, setJoinPath] = useState("");
+  // ADR-057 NB4: the built-in sandbox panel, shown by itself when no container engine answers.
+  const [showBuiltin, setShowBuiltin] = useState(false);
+  const host = app.host;
   const [ollama, setOllama] = useState<ipc.OllamaStatus | null>(null);
   const [ollamaNote, setOllamaNote] = useState("");
   const refreshOllama = async () => {
@@ -500,6 +504,13 @@ export function SetupPage() {
 
       {/* ADR-037 P2: Codex set up and the runner, when Windows jobs run on this computer (re-read after Set up). */}
       {app.list && dir && app.values["windows-jobs"] === "codex-elevated" && <WinJobs key={infoRev} dir={dir} />}
+
+      {/* ADR-057 NB4 (owner's rule N5): no Docker or Podman answering means the built-in sandbox; with one, the
+          person can still choose it. */}
+      {app.list && dir && ((host && !host.docker) || showBuiltin) && <BuiltinSandbox dir={dir} />}
+      {app.list && dir && host?.docker && !showBuiltin && (
+        <div><Button onClick={() => setShowBuiltin(true)}>Use the built-in sandbox instead of Docker</Button></div>
+      )}
 
       {app.list && <SetupDetails rev={infoRev} />}
     </>

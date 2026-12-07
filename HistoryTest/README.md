@@ -191,7 +191,21 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-06 20:12:17 | gateway | `b172e9c` | pass | [NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet](runs/2026-12-06_201217Z_gateway_b172e9c/RUN.md) |
 | 2026-12-06 20:11:22 | node-go | `b172e9c` | pass | [NR-10 part 2: Go node foreman loop, full node suite and go vet](runs/2026-12-06_201122Z_node-go_b172e9c/RUN.md) |
 | 2026-12-06 20:10:07 | gateway | `9001357` | pass | [Gateway package after merging main (M3a) into PR 662](runs/2026-12-06_201007Z_gateway_9001357/RUN.md) |
+| 2026-12-06 15:09:04 | local-ci | `35bd220` | pass | [PC local-ci on PR 663: 4/4 checks pass](runs/2026-12-06_150904Z_local-ci_35bd220/RUN.md) |
 | 2026-12-06 14:58:43 | gateway | `4272f38` | pass | [PC local-ci 4/4 on PR 662 (agent-run affinity, heaviness fix)](runs/2026-12-06_145843Z_gateway_4272f38/RUN.md) |
+| 2026-12-06 13:54:19 | desktop | `6cde799` | pass | [setup-bundle.list is current after the native sandbox files](runs/2026-12-06_135419Z_desktop_6cde799/RUN.md) |
+| 2026-12-06 13:05:00 | nativebox | `f193298` | fail | [Which programs start inside windows-mxc with Win32k disabled (MXC default UI policy)](runs/2026-12-06_130500Z_nativebox_f193298/RUN.md) |
+| 2026-12-06 13:01:55 | nativebox | `edf8354` | pass | [Programs start inside windows-mxc with Win32k allowed](runs/2026-12-06_130155Z_nativebox_edf8354/RUN.md) |
+| 2026-12-06 13:01:07 | native-sandbox | `edf8354` | pass | [Built-in native sandbox e2e on the Windows PC (windows-mxc): 10/10](runs/2026-12-06_130107Z_native-sandbox_edf8354/RUN.md) |
+| 2026-12-06 12:58:00 | native-sandbox | `f193298` | fail | [Built-in native sandbox e2e on the Windows PC (windows-mxc), second run](runs/2026-12-06_125800Z_native-sandbox_f193298/RUN.md) |
+| 2026-12-06 12:54:10 | native-sandbox | `9a7d2ea` | fail | [Built-in native sandbox e2e on the Windows PC (windows-mxc), first run](runs/2026-12-06_125410Z_native-sandbox_9a7d2ea/RUN.md) |
+| 2026-12-06 12:49:21 | gateway | `f082615` | pass | [Gateway flow + gateway packages with linux-native / windows-mxc backends](runs/2026-12-06_124921Z_gateway_f082615/RUN.md) |
+| 2026-12-06 12:49:06 | node-go | `f082615` | pass | [Go sandbox package + p2psandbox tests through p2p-nativebox (non-root)](runs/2026-12-06_124906Z_node-go_f082615/RUN.md) |
+| 2026-12-06 12:49:06 | nativebox | `f082615` | pass | [p2p-nativebox Rust unit tests on Linux](runs/2026-12-06_124906Z_nativebox_f082615/RUN.md) |
+| 2026-12-06 12:48:52 | native-sandbox | `f082615` | pass | [Built-in native sandbox e2e on Linux: gateway + Go node + p2psandbox linux-native](runs/2026-12-06_124852Z_native-sandbox_f082615/RUN.md) |
+| 2026-12-06 12:48:37 | native-sandbox | `f082615` | invalid | [INVALID (Harness error: the su wrapper passed --helper to su itself, so the check never started (exit 1 from su). Re-run in the next folder.): Built-in native sandbox e2e on Linux: gateway + Go node +](runs/2026-12-06_124837Z_native-sandbox_f082615/RUN.md) |
+| 2026-12-06 12:34:16 | nativebox | `ab7ec5b` | pass | [NB3 on the Windows PC: p2p-nativebox windows-mxc tests, Go MXC confinement tests, runner --check](runs/2026-12-06_123416Z_nativebox_ab7ec5b/RUN.md) |
+| 2026-12-06 12:27:02 | nativebox | `f082615` | pass | [NB0 spike: Microsoft MXC ProcessContainer (mxc-sdk 1.2.0) confinement on the Windows PC](runs/2026-12-06_122702Z_nativebox_f082615/RUN.md) |
 | 2026-12-06 11:43:46 | desktop | `304fc6c` | pass | [PC click-through: hardware gating and Show anyway (PR 661)](runs/2026-12-06_114346Z_desktop_304fc6c/RUN.md) |
 | 2026-12-06 11:31:56 | local-ci | `58215d0` | pass | [PC local-ci test-all re-run on PR 660 (M3a): pass](runs/2026-12-06_113156Z_local-ci_58215d0/RUN.md) |
 | 2026-12-06 11:24:15 | gateway | `1d4cc42` | pass | [Go gateway package after P11-1/P11-2 (run affinity, long-context heaviness)](runs/2026-12-06_112415Z_gateway_1d4cc42/RUN.md) |

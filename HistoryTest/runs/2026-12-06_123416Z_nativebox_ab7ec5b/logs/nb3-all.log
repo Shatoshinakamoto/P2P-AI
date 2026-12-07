@@ -1,0 +1,110 @@
+=== fetch Sun 12/06/2026  7:34:16.57 
+From https://github.com/shatoshinakamoto/p2p-ai
+ * branch              claude/project-thread-tzb64y -> FETCH_HEAD
+ + f2208f96...ab7ec5b5 claude/project-thread-tzb64y -> origin/claude/project-thread-tzb64y  (forced update)
+HEAD is now at ab7ec5b5 p2p-nativebox windows: default LOCALAPPDATA/TEMP/TMP to the workspace (MXC needs LOCALAPPDATA)
+ab7ec5b5 p2p-nativebox windows: default LOCALAPPDATA/TEMP/TMP to the workspace (MXC needs LOCALAPPDATA)
+=== cargo test Sun 12/06/2026  7:34:17.99 
+   Compiling p2p-nativebox v0.1.0 (D:\p2p-ai-ci\nb3\src\P2P-AI-Nodes\nativebox)
+    Finished `release` profile [optimized] target(s) in 5.98s
+     Running unittests src\main.rs (target\release\deps\p2p_nativebox-33cefa5a3a183dea.exe)
+
+running 21 tests
+test cmdline::tests::arguments_round_trip ... ok
+test cmdline::tests::simple_arguments_stay_unquoted ... ok
+test contract::tests::cwd_must_be_inside_a_writable_root ... ok
+test contract::tests::accepts_a_normal_request ... ok
+test contract::tests::refuses_bad_env ... ok
+test contract::tests::error_messages_do_not_echo_values ... ok
+test spec::tests::refuses_path_tricks ... ok
+test contract::tests::refuses_oversized_request_before_parsing ... ok
+test contract::tests::refuses_drive_root_and_traversal_in_roots ... ok
+test contract::tests::refuses_network ... ok
+test contract::tests::refuses_other_backends_and_accepts_both_origins ... ok
+test contract::tests::refuses_out_of_range_limits ... ok
+test contract::tests::is_within_is_case_insensitive_and_component_aware ... ok
+test contract::tests::refuses_unknown_fields_and_versions ... ok
+test spec::tests::caps_read_roots ... ok
+test spec::tests::parses_a_full_line ... ok
+test spec::tests::needs_workspace_and_absolute_program ... ok
+test spec::tests::refuses_unknown_repeated_and_out_of_range ... ok
+test contract::tests::refuses_bad_programs ... ok
+test contract::tests::finished_cuts_streams_and_marks_them ... ok
+test contract::tests::system_env_copies_checked_values_and_derives_comspec ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+=== cargo test exit 0 
+   Compiling p2p-nativebox v0.1.0 (D:\p2p-ai-ci\nb3\src\P2P-AI-Nodes\nativebox)
+    Finished `release` profile [optimized] target(s) in 4.59s
+=== cargo build exit 0 
+        1 file(s) copied.
+=== nativebox check 
+{"version":1,"setup_complete":true,"backends":["windows-mxc"],"tier":"base-container","error":null}
+=== nativebox check exit 0 
+=== go test Sun 12/06/2026  7:34:29.16 
+=== RUN   TestBuildCodexRequestNarrowsToTheJob
+--- PASS: TestBuildCodexRequestNarrowsToTheJob (0.00s)
+=== RUN   TestBuildCodexRequestCapsReadRoots
+--- PASS: TestBuildCodexRequestCapsReadRoots (0.00s)
+=== RUN   TestHelperBackendByFileName
+--- PASS: TestHelperBackendByFileName (0.00s)
+=== RUN   TestMXCStepIsConfined
+--- PASS: TestMXCStepIsConfined (1.76s)
+=== RUN   TestMXCExitCodeAndOutputPassThrough
+--- PASS: TestMXCExitCodeAndOutputPassThrough (0.64s)
+=== RUN   TestConfineCheckPasses
+--- PASS: TestConfineCheckPasses (0.06s)
+=== RUN   TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace
+--- PASS: TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace (0.32s)
+=== RUN   TestConfinedStepCannotOpenTheRunnerOrTheHelper
+    sys_windows_test.go:412: runner (unprotected): terminate true
+    sys_windows_test.go:412: helper (unprotected): terminate true
+--- PASS: TestConfinedStepCannotOpenTheRunnerOrTheHelper (0.17s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	3.558s
+=== go test exit 0 
+=== go build exit 0 
+=== runner check Sun 12/06/2026  7:34:35.81 
+2026/12/06 12:34:36 p2psandbox: backend windows-mxc: the network check runs as a probe through the backend
+{
+  "backend": "windows-mxc",
+  "backends": [
+    "windows-mxc"
+  ],
+  "confinement": "codex-elevated",
+  "features": [
+    "inputs_v1",
+    "workspace_v1",
+    "sessions_v1"
+  ],
+  "isolation": "host-os",
+  "landlock_abi": 0,
+  "limits": {
+    "max_artifact_bytes": 8388608,
+    "max_artifact_files": 1024,
+    "max_files": 256,
+    "max_files_bytes": 8388608,
+    "max_output_bytes": 131072,
+    "max_session_s": 1800,
+    "max_step_s": 600,
+    "max_steps": 16,
+    "max_wall_s": 600,
+    "max_workspace_bytes": 33554432,
+    "max_workspace_files": 4096
+  },
+  "network": "none",
+  "platform": {
+    "capabilities_version": 1,
+    "image": {
+      "name": "p2p-sandbox-windows"
+    },
+    "os": {
+      "arch": "amd64",
+      "family": "windows"
+    }
+  },
+  "version": "0.4.0"
+}
+=== runner check exit 0 
+=== done Sun 12/06/2026  7:34:36.52 
