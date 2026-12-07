@@ -246,7 +246,7 @@ func TestRelayRefusals(t *testing.T) {
 // rawLine sends one first line over TLS and returns the relay's answer line ("" when it just closes).
 func rawLine(t *testing.T, h *harness, line string) string {
 	t.Helper()
-	c, err := dialRelay(context.Background(), h.relayAddr, testRelayName, h.pool, 2*time.Second)
+	c, err := dialRelay(context.Background(), h.relayAddr, testRelayName, "", h.pool, 2*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}

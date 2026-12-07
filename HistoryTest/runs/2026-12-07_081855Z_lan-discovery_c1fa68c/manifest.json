@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fec08f079656dddfdc5c8d4ff69fd023ee6f311b3891b524d2dd0eb6a394eecd",
+   "size": 1691
+  },
+  "artifacts/run-lan.sh": {
+   "sha256": "5ad7d76c9c772b9812575571245287096a407e89d4930b5ec74494b1ace73ea0",
+   "size": 790
+  },
+  "command.txt": {
+   "sha256": "a0650a6fe562b03f26f42083b2bdf7fe6d280467fef37d85531894499cf313db",
+   "size": 87
+  },
+  "environment.md": {
+   "sha256": "d6debd537862952774fc7ce1677c2b3d719fedc6c6ccf1c13fa4656e6d9fcd10",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "9da33c3bd1dfb9db6bc33e85ff8b62bf0f8d008f578ed0a4c935c8c25b402df2",
+   "size": 1248
+  },
+  "results/summary.txt": {
+   "sha256": "702a10ba0594764311a4e6f1e06ac86acd84fcf4f4a8b403d1725583ce672e94",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "faa44fb3f85e1d37470d66c5d6ad0a61927ec1fbcb61889a5fe3aab4c334fa8b",
+  "run_id": "2026-12-07_080815Z_reach-relay_3ec5974"
+ },
+ "run": {
+  "area": "lan-discovery",
+  "branch_or_pr": "claude/project-thread-1k8n99",
+  "collected_utc": "",
+  "commit": "c1fa68ce67fa7e3913f1c67a78b83b1a61a694e8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:18:55Z",
+  "dirty": false,
+  "duration_s": 205.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_081855Z_lan-discovery_c1fa68c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "lan-discovery",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

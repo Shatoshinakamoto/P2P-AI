@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "49a5519776a3870922990b0f31166105bc844fefae7edbf5d9e0d900a8d85fbe",
+   "size": 1557
+  },
+  "command.txt": {
+   "sha256": "37c69aafb68e6ad9c2e04d8e2774e93fca75ee51f456284d5791fb61049dbf3f",
+   "size": 313
+  },
+  "environment.md": {
+   "sha256": "4f64c248ab2447953007c9a7179a231a6208b651f8f03ef1b50ceeaea58a7a97",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "8e1379c79146032062f87ffe60641b8705358507135ff624e55a4bc55b1232c0",
+   "size": 280
+  },
+  "results/summary.txt": {
+   "sha256": "10e797d3fadd4837de6c63eac30570f1389b791bc0db62d7931987fb9ec80d58",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "23da5972ffd4451ded389144b4d02f4046b67af37ef7fe6acb39bf908cb3820a",
+  "run_id": "2026-12-07_084340Z_docs_7e1e539"
+ },
+ "run": {
+  "area": "reach-abc-merged",
+  "branch_or_pr": "683",
+  "collected_utc": "",
+  "commit": "22832f69ae9e27f942c93037e509adb28d2e5d1c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T08:44:38Z",
+  "dirty": false,
+  "duration_s": 209.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_084438Z_reach-abc-merged_22832f6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W5 network reach thread, PR 683 after merging main",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "A+B+C after merging main: Go node, lanfind, gateway packages",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

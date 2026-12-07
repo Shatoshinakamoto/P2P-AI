@@ -243,16 +243,26 @@ func pickOnce(cfg node.Config) int {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	got, pick, err := node.ResolveAuto(ctx, cfg, time.Now, nil, false)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
-		return 1
+	// A gateway reached by hole punching only (a rendezvous-only advert, 2026-12-07) cannot be used by the volunteer
+	// setup's relay sidecar: skip it (denylist for this pick only) and take the next best, at most 8 times.
+	for i := 0; i < 8; i++ {
+		got, pick, err := node.ResolveAuto(ctx, cfg, time.Now, nil, false)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
+			return 1
+		}
+		if node.PunchOnly(got, pick) {
+			cfg.DiscoveryDenylist = append(cfg.DiscoveryDenylist, pick.GatewayID)
+			continue
+		}
+		lines, err := node.JoinPickLines(got, pick)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
+			return 1
+		}
+		fmt.Print(lines)
+		return 0
 	}
-	lines, err := node.JoinPickLines(got, pick)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
-		return 1
-	}
-	fmt.Print(lines)
-	return 0
+	fmt.Fprintln(os.Stderr, "discovery: only gateways reached by hole punching qualified; they need the native Go node")
+	return 1
 }

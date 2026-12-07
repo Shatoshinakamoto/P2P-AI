@@ -1,0 +1,21 @@
+== ts: decentralized/protocol
+# tests 18
+# pass 18
+# fail 0
+== ts: decentralized/directory (reads adverts through the protocol library)
+# tests 34
+# pass 34
+# fail 0
+== go: node package + command
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	52.187s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+--- PASS: TestRendezvousOnlyAdvertVectors (0.00s)
+--- PASS: TestRendezvousOnlyPickPunchesAndIsNotPrintedForTheSetup (0.00s)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	0.015s
+== go: gateway package
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	134.784s
+--- PASS: TestRendezvousOnlyAdvertMatchesSharedVectors (0.00s)
+--- PASS: TestRendezvousOnlyConfigValidation (0.00s)
+--- PASS: TestDiscoveryReachMatchesSharedVectors (0.00s)
+--- PASS: TestDiscoveryReachConfigValidation (0.00s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.040s

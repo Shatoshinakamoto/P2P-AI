@@ -23,6 +23,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -199,5 +200,120 @@ func writePEMCert(t *testing.T, path string, der []byte) {
 	t.Helper()
 	if err := os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestRelayOfferConfigValidation(t *testing.T) {
+	base := func() Config {
+		c := DefaultConfig()
+		c.ReachRelayOffer, c.ReachRelayName, c.ReachRelayStateDir = "on", "relay.example.org", t.TempDir()
+		return c
+	}
+	cases := []struct {
+		name string
+		mod  func(c *Config)
+		ok   bool
+	}{
+		{"off", func(c *Config) { c.ReachRelayOffer = "off" }, true},
+		{"on", func(c *Config) {}, true},
+		{"public ip", func(c *Config) { c.ReachRelayName = "203.0.113.9" }, true},
+		{"bad switch", func(c *Config) { c.ReachRelayOffer = "1" }, false},
+		{"no name", func(c *Config) { c.ReachRelayName = "" }, false},
+		{"private ip", func(c *Config) { c.ReachRelayName = "192.168.1.4" }, false},
+		{"private ip on a lan", func(c *Config) { c.ReachRelayName, c.ReachServeAllowPrivate = "192.168.1.4", "on" }, true},
+		{"relay name", func(c *Config) { c.ReachRelayName = strings.Repeat("a", 40) + ".reach.p2p-ai.invalid" }, false},
+		{"no state dir", func(c *Config) { c.ReachRelayStateDir = "" }, false},
+		{"same port as api", func(c *Config) { c.Listen, c.ReachRelayListen = ":8080", ":8080" }, false},
+		{"same port as nodes", func(c *Config) { c.NodeListen, c.ReachRelayListen = "0.0.0.0:8090", ":8090" }, false},
+		{"bad listen", func(c *Config) { c.ReachRelayListen = "8444" }, false},
+		{"bad public port", func(c *Config) { c.ReachRelayPublicPort = 70000 }, false},
+		{"bad stun", func(c *Config) { c.ReachRelaySTUN = "yes" }, false},
+		{"limits", func(c *Config) { c.ReachRelayMaxGateways = 0 }, false},
+		{"dial limit", func(c *Config) { c.ReachRelayDialsPerMin = 99999 }, false},
+		{"missing allow file", func(c *Config) { c.ReachRelayAllowIDsFile = filepath.Join(t.TempDir(), "none") }, false},
+	}
+	for _, tc := range cases {
+		c := base()
+		tc.mod(&c)
+		if _, err := validRelayOfferConfig(&c); (err == nil) != tc.ok {
+			t.Errorf("%s: err=%v, want ok=%v", tc.name, err, tc.ok)
+		}
+	}
+	bad := filepath.Join(t.TempDir(), "allow")
+	_ = os.WriteFile(bad, []byte("# ok\n"+strings.Repeat("a", 40)+"\nnot-an-id\n"), 0o600)
+	c := base()
+	c.ReachRelayAllowIDsFile = bad
+	if _, err := validRelayOfferConfig(&c); err == nil {
+		t.Fatal("allow-list with a bad line accepted")
+	}
+}
+
+// TestRelayOfferCarriesAnotherGateway: gateway A offers a volunteer relay (self-signed, pinned URL); gateway B behind
+// NAT holds its tunnel there with GATEWAY_REACH_SERVE_RELAY set to A's pinned URL; a dialer reaches B's node port
+// through A by B's relay name. The pin is all that makes A trusted (no CA anywhere).
+func TestRelayOfferCarriesAnotherGateway(t *testing.T) {
+	a := DefaultConfig()
+	a.ReachRelayOffer, a.ReachRelayName, a.ReachRelayListen = "on", "127.0.0.1", "127.0.0.1:0"
+	a.ReachRelayStateDir, a.ReachServeAllowPrivate, a.ReachRelaySTUN = filepath.Join(t.TempDir(), "relay"), "on", "off"
+	ga := &Gateway{Cfg: a, stop: make(chan struct{})}
+	// Port 0 is resolved by Listen; take a real free port first so the URL names it.
+	probe, _ := net.Listen("tcp", "127.0.0.1:0")
+	port := probe.Addr().(*net.TCPAddr).Port
+	probe.Close()
+	ga.Cfg.ReachRelayListen = net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	url, err := ga.startRelayOffer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer close(ga.stop)
+	if !strings.HasPrefix(url, "https://127.0.0.1:"+strconv.Itoa(port)+"/pin/") {
+		t.Fatalf("relay url: %s", url)
+	}
+	// Gateway B.
+	keyFile := filepath.Join(t.TempDir(), "discovery.key")
+	seed := make([]byte, ed25519.SeedSize)
+	_, _ = rand.Read(seed)
+	_ = os.WriteFile(keyFile, []byte(hex.EncodeToString(seed)), 0o600)
+	id := reachagent.GatewayIDOf(ed25519.NewKeyFromSeed(seed).Public().(ed25519.PublicKey))
+	name := reachagent.RelayName(id)
+	gwCert, gwPool := rsCert(t, []string{name}, nil)
+	node := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.WriteString(w, "B via volunteer relay")
+	}))
+	node.TLS = &tls.Config{Certificates: []tls.Certificate{gwCert}}
+	node.StartTLS()
+	defer node.Close()
+	b := DefaultConfig()
+	b.TLSCert, b.TLSKey, b.DiscoveryKeyFile, b.NodeListen = "cert.pem", "key.pem", keyFile, node.Listener.Addr().String()
+	b.ReachServe, b.ReachServeRelay, b.ReachServeAllowPrivate, b.ReachServePunch = "on", url, "on", "off"
+	gb := &Gateway{Cfg: b, stop: make(chan struct{})}
+	if err := gb.startReachServe(); err != nil {
+		t.Fatal(err)
+	}
+	defer close(gb.stop)
+	ep, err := reachagent.ParseRelayURL(url, true)
+	if err != nil || ep.Pin == "" {
+		t.Fatalf("pinned url: %+v %v", ep, err)
+	}
+	d := &reachagent.Dialer{Relays: []reachagent.RelayEndpoint{ep}, Timeout: 3 * time.Second}
+	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{
+		DialContext:     func(ctx context.Context, _, addr string) (net.Conn, error) { return d.DialContext(ctx, addr) },
+		TLSClientConfig: &tls.Config{RootCAs: gwPool, MinVersion: tls.VersionTLS12}}}
+	_, nodePort, _ := net.SplitHostPort(b.NodeListen)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		resp, err := client.Get("https://" + name + ":" + nodePort + "/")
+		if err == nil {
+			body, _ := io.ReadAll(resp.Body)
+			resp.Body.Close()
+			if string(body) != "B via volunteer relay" {
+				t.Fatalf("answer: %q", body)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("B not reachable through A's relay: %v", err)
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
 }

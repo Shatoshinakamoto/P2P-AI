@@ -151,9 +151,10 @@ was not run; run `govulncheck ./...` in both modules with Go 1.27.4 on the PC.
 * The in-process agent shares the gateway process's privileges; the container overlay gives stronger isolation.
 * The volunteer Docker setup still uses the `p2preach serve` overlay (the gateway container has no route out except
   through Compose networks); `--portmap` still needs the host network.
-* Rendezvous-only adverts (no relay) are still refused by node advert parsers (`adReach` needs 1-4 relays); a
-  rendezvous-only gateway can be joined with a fixed `gateway_url` and `reach.rendezvous` + `reach.stun`.
-* mDNS LAN discovery and TURN (phase 7) are not built.
+* Rendezvous-only adverts (no relay) are accepted by the Go node since 2026-12-07 when they list STUN servers
+  ([reach-rendezvous.md section 4.1](reach-rendezvous.md#41-rendezvous-only-adverts-no-relay)); the deprecated
+  non-Go nodes still refuse them.
+* LAN discovery is built ([lan-discovery.md](lan-discovery.md)); TURN (phase 7) is not built.
 
 ## 7. Troubleshooting
 

@@ -27,8 +27,11 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -42,10 +45,12 @@ import (
 
 // TunnelConfig sets up the gateway side of a relay.
 type TunnelConfig struct {
-	RelayAddr string         // relay host:port to dial
-	RelayName string         // the relay's TLS host name; also the name the registration signs
-	RootCAs   *x509.CertPool // nil = system roots
-	Key       ed25519.PrivateKey
+	RelayAddr string // relay host:port to dial
+	RelayName string // the relay's TLS host name; also the name the registration signs
+	// RelayPin (2026-12-07): SHA-256 hex of a volunteer relay's self-signed leaf; set = trust that leaf only.
+	RelayPin string
+	RootCAs  *x509.CertPool // nil = system roots
+	Key      ed25519.PrivateKey
 	// Forward maps each port that dialers may ask for to the local host:port it reaches. Any other port is refused.
 	Forward     map[int]string
 	MaxConns    int           // forwarded connections at once (default 64)
@@ -126,16 +131,37 @@ func tunnelDefaults(cfg TunnelConfig) (TunnelConfig, error) {
 	return cfg, nil
 }
 
-// relayTLS is the client TLS configuration for a relay.
+// relayTLS is the client TLS configuration for a relay. With pin set (a volunteer relay's self-signed certificate,
+// from its URL's /pin/<sha256> path) the relay is trusted by that leaf alone; otherwise by the CA chain for name.
 //
-// Security: verification is always on (CWE-295); TLS 1.2 minimum (NIST SP 800-52r2).
-func relayTLS(name string, roots *x509.CertPool) *tls.Config {
-	return &tls.Config{ServerName: name, RootCAs: roots, MinVersion: tls.VersionTLS12}
+// Security: verification is always on (CWE-295): with a pin, Go's chain check is replaced by VerifyConnection,
+// which compares the SHA-256 of the presented leaf with the pin in constant time and fails closed on any mismatch
+// or missing certificate (the same pin-only rule as the node's tls.pin_only, ADR-037 P4). TLS 1.2 minimum (NIST SP
+// 800-52r2).
+func relayTLS(name, pin string, roots *x509.CertPool) *tls.Config {
+	if pin == "" {
+		return &tls.Config{ServerName: name, RootCAs: roots, MinVersion: tls.VersionTLS12}
+	}
+	want, err := hex.DecodeString(pin)
+	return &tls.Config{ServerName: name, MinVersion: tls.VersionTLS12,
+		// SECURITY: InsecureSkipVerify only turns off the CA chain; VerifyConnection below still checks the pinned
+		// leaf on every handshake, so this is pinning, not "no verification" (CWE-295).
+		InsecureSkipVerify: true,
+		VerifyConnection: func(cs tls.ConnectionState) error {
+			if err != nil || len(want) != sha256.Size || len(cs.PeerCertificates) == 0 {
+				return errors.New("reach: relay certificate does not match its pin")
+			}
+			sum := sha256.Sum256(cs.PeerCertificates[0].Raw)
+			if subtle.ConstantTimeCompare(sum[:], want) != 1 {
+				return errors.New("reach: relay certificate does not match its pin")
+			}
+			return nil
+		}}
 }
 
-// dialRelay opens a verified TLS connection to the relay.
-func dialRelay(ctx context.Context, addr, name string, roots *x509.CertPool, timeout time.Duration) (*tls.Conn, error) {
-	d := tls.Dialer{NetDialer: &net.Dialer{Timeout: timeout, KeepAlive: 30 * time.Second}, Config: relayTLS(name, roots)}
+// dialRelay opens a verified TLS connection to the relay (pinned when pin is set).
+func dialRelay(ctx context.Context, addr, name, pin string, roots *x509.CertPool, timeout time.Duration) (*tls.Conn, error) {
+	d := tls.Dialer{NetDialer: &net.Dialer{Timeout: timeout, KeepAlive: 30 * time.Second}, Config: relayTLS(name, pin, roots)}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	c, err := d.DialContext(ctx, "tcp", addr)
@@ -215,7 +241,7 @@ func errText(err error) string {
 
 // tunnelOnce runs one control session: register, then serve connect messages until the channel fails.
 func tunnelOnce(ctx context.Context, cfg TunnelConfig, sem chan struct{}, ps *punchServer) error {
-	c, err := dialRelay(ctx, cfg.RelayAddr, cfg.RelayName, cfg.RootCAs, cfg.DialTimeout)
+	c, err := dialRelay(ctx, cfg.RelayAddr, cfg.RelayName, cfg.RelayPin, cfg.RootCAs, cfg.DialTimeout)
 	if err != nil {
 		return err
 	}
@@ -335,7 +361,7 @@ func forwardOne(ctx context.Context, cfg TunnelConfig, id string, port int, targ
 		return
 	}
 	defer local.Close()
-	data, err := dialRelay(ctx, cfg.RelayAddr, cfg.RelayName, cfg.RootCAs, cfg.DialTimeout)
+	data, err := dialRelay(ctx, cfg.RelayAddr, cfg.RelayName, cfg.RelayPin, cfg.RootCAs, cfg.DialTimeout)
 	if err != nil {
 		cfg.Logf("reach tunnel kind=connect port=%d outcome=failed:relay", port)
 		return

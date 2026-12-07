@@ -1,3 +1,67 @@
+## 2026-12-07 — Rendezvous-only adverts with STUN servers (ADR-026, option C)
+
+- **Type:** hardening (protocol extension with its input checks)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-918, CWE-1188
+- **Severity:** no CVSS (no vulnerability fixed); no dependency added, KEV not applicable.
+- **Affected:** `decentralized/protocol/src/{advert,endpoint}.ts`, `decentralized/protocol/vectors/vectors.json`,
+  `P2P-AI-Nodes/Go/internal/node/{discovery,reach_client}.go`, `P2P-AI-Nodes/Go/cmd/p2pnode/main.go`,
+  `P2P-AI-Gateways/Go/internal/gateway/{discovery_advertise,public_offer,config,admin_ui}.go`
+- **What changed:** the advert `reach` object may list no relay when it lists rendezvous services and STUN servers.
+  Every reader (TypeScript library and directory, Go node, Go gateway offer parser) applies the same rules: exactly the
+  keys `relays`, `rendezvous` and optional `stun`; at most 4 distinct entries each; https URLs and STUN hosts must be
+  public (no localhost, `.local`, private, link-local, metadata or odd numeric hosts) so a signed advert cannot point
+  nodes at LAN targets; STUN ports 1-65535; STUN alone, or rendezvous without STUN, is refused as `bad_shape`. The
+  gateway refuses the same mistakes at start-up. Adverts without `stun` keep their exact bytes, so older readers are
+  unaffected, and older readers refuse the new form instead of misreading it (fail closed).
+- **Why it is secure now:** allow-list validation at the trust boundary (OWASP ASVS V5.1, NIST SP 800-53 SI-10), no
+  server-side request to internal addresses (CWE-918, OWASP API7), secure default (a rendezvous-only gateway needs an
+  explicit STUN list, CWE-1188). The signature and pin checks of the advert are unchanged.
+- **Verification:** shared vectors in all three readers; `HistoryTest/runs/2026-12-07_083353Z_reach-rendezvous-only_838db46` (pass).
+
+## 2026-12-07 — LAN discovery over multicast DNS, trusted by the signed advert and pin (ADR-026, option B)
+
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-290, CWE-345, CWE-295, CWE-918, CWE-601, CWE-406, CWE-400, CWE-200,
+  CWE-1188, CWE-20
+- **Severity:** no CVSS (no vulnerability fixed). `golang.org/x/net` v0.62.0 becomes a direct node-module requirement
+  (dns/dnsmessage); OSV.dev on 2026-12-07: no advisory; KEV not applicable.
+- **Affected:** `P2P-AI-Nodes/Go/lanfind/`, `P2P-AI-Nodes/Go/internal/node/{discovery,discovery_lan,config}.go`,
+  `P2P-AI-Nodes/Go/go.mod`, `P2P-AI-Gateways/Go/internal/gateway/{discovery_lan,discovery_advertise,node_attach,server,config,admin_ui}.go`
+- **What changed:** an mDNS answer is treated as an untrusted hint. The node connects only to the answer's source
+  address (private, link-local or loopback; never the metadata address), records the TLS leaf while fetching the
+  advert without chain checks (SECURITY-WARNING in the code), and keeps the gateway only if the advert verifies, names
+  the answer's id, and its signed `tls_pin_sha256` equals the recorded leaf (constant time); later probes and the join
+  trust that pin alone. The gateway answers only local askers, by unicast, at most 20 answers per second, with only
+  its public id and port; the advert route is 404 while off and signs at most once a minute.
+- **Why it is secure now:** trust comes from the gateway's Ed25519 discovery key and its pinned certificate, not from
+  the network (NIST SC-23, SC-8, CWE-345, CWE-295); the responder cannot be used as an amplifier off the LAN (NIST
+  SC-5, CWE-406); off by default on both sides (NIST CM-7).
+- **Verification:** `HistoryTest/runs/2026-12-07_081855Z_lan-discovery_c1fa68c` (pass: lanfind 6/6, node and gateway packages green, LAN tests 5/5)
+
+## 2026-12-07 — Volunteer relays with pinned self-signed certificates (ADR-026, option A)
+
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-295, CWE-441, CWE-400, CWE-770, CWE-732, CWE-338, CWE-20, CWE-918,
+  CWE-117, CWE-532, CWE-79
+- **Severity:** no CVSS (no vulnerability fixed). No new dependency (Go standard library only); the existing
+  quic-go v0.65.0, x/crypto v0.59.0, x/net v0.62.0 had no OSV advisory on 2026-12-07; KEV not applicable.
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/{dial,tunnel,punch,relaycert}.go`, `P2P-AI-Nodes/Go/cmd/p2preach/relaycmds.go`,
+  `P2P-AI-Nodes/Go/reachagent/`, `P2P-AI-Gateways/Go/internal/gateway/{reach_relay_offer,reach_serve,config,admin_ui,server}.go`,
+  `deploy/volunteer/{setup.sh,compose.reach-relay.yml}`, `P2P-AI-Desktop/core/src/{join,connectivity}.rs`,
+  `P2P-AI-Desktop/app/src/{ipc.ts,pages/Connectivity.tsx}`, `P2P-AI-Desktop/app/src-tauri/src/main.rs`
+- **What changed:** a relay URL may carry `/pin/<64 lowercase hex>`; with it, TLS to the relay skips name and chain
+  checks and instead requires the SHA-256 of the leaf certificate to equal the pin (`crypto/subtle`), TLS 1.2 minimum.
+  The exact URL form is allow-listed in Go, setup.sh and the desktop (no other path, query, fragment or escape). The
+  relay's own certificate key is made with crypto/rand, written 0600 with `O_EXCL` into a folder that must not be
+  group/world-writable, and a stored certificate for another name is refused. Offering a relay is off by default and
+  needs a public host; the container runs as UID 10008 with no capabilities, a read-only root, limits and its own
+  bridge. setup.sh and the desktop only show a logged URL of the exact pinned form; the desktop renders every value as
+  text.
+- **Why it is secure now:** a pin binds the relay to one certificate as strongly as a CA would bind a name (NIST
+  SC-8, SC-23, CWE-295), the relay still only joins signed-registered gateways and sees ciphertext only (CWE-441,
+  CWE-319), and resources are capped (NIST SC-5, CWE-770). Default off (NIST CM-7).
+- **Verification:** `HistoryTest/runs/2026-12-07_080815Z_reach-relay_3ec5974` (pass: Go reach and p2preach, gateway relay offer 5/5, desktop core 19/19, setup refusals 4/4, UI smoke 78/78)
+
 ## 2026-12-07 — Chat answer options: bounded client schema, reasoning outside the integrity check (PRV-23b)
 - **Type:** hardening (and a recorded decision change)
 - **CVE / CWE / advisory:** none (CWE-20, CWE-200, CWE-354, CWE-400, CWE-770)

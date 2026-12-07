@@ -997,7 +997,7 @@ func (d *Dialer) signal(ctx context.Context, r RelayEndpoint, id, nonce string, 
 	if timeout <= 0 {
 		timeout = 15 * time.Second
 	}
-	c, err := dialRelay(ctx, r.Addr, r.Name, d.RootCAs, timeout)
+	c, err := dialRelay(ctx, r.Addr, r.Name, r.Pin, d.RootCAs, timeout)
 	if err != nil {
 		return controlMsg{}, err
 	}

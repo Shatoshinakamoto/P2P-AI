@@ -79,7 +79,7 @@ tried in the background and replace a worse one without dropping work.
 
 | Rank | Path | When it exists | Transport |
 |---|---|---|---|
-| 1 | **LAN** | both on the same network (host candidates; optional mDNS later) | TCP+TLS as today |
+| 1 | **LAN** | both on the same network (host candidates; LAN discovery over mDNS built 2026-12-07, [lan-discovery.md](lan-discovery.md)) | TCP+TLS as today |
 | 2 | **Public / port-forwarded** | the gateway has a public address or a forwarded port (`reach.public`) | TCP+TLS as today |
 | 3 | **Router-mapped** (opt-in, Q4) | the router accepts PCP or NAT-PMP (UPnP-IGD only if Pheonix wants it) | TCP+TLS as today |
 | 4 | **Hole-punched** | STUN found a mapping and at least one side's NAT is not symmetric | QUIC over the punched UDP socket |
@@ -241,6 +241,10 @@ also help everyone behind NAT.
   only to gateways that registered with a signed message, so it is not an open proxy (CWE-441).
 * Quotas per gateway and per dialler address (connections, bytes per hour, idle time), a total cap, and an operator
   allow-list or deny-list of gateway ids.
+* **Volunteer relays (built 2026-12-07):** `p2preach relay --self-signed` (and `GATEWAY_REACH_RELAY_OFFER=on` in the Go
+  gateway, `setup.sh --offer-relay PORT` in Docker) need no public certificate: the relay prints a pinned URL
+  `https://host:port/pin/<sha256 of its certificate>`, and every relay client accepts exactly that certificate.
+  See [volunteer-relay.md](volunteer-relay.md).
 * Optional standard TURN (RFC 8656, for example coturn) that an operator runs with credentials, for UDP-blocked
   networks where the relay's TCP 443 also fails. Later, only if asked (Q5).
 
@@ -252,6 +256,9 @@ also help everyone behind NAT.
 * The node's latency probe (signed nonce) runs over whichever path the ladder picked, so a relayed gateway honestly
   ranks lower, and the existing hysteresis (20 ms and 25 %) keeps a node from flapping between paths.
 * `discovery: auto` and open enrollment work unchanged; traversal only adds paths to the same gateway.
+* **Rendezvous-only adverts (built 2026-12-07):** `reach` may list no relay when it lists rendezvous services and
+  public STUN servers (`reach.stun`, new optional key); Go nodes then punch with no relay fallback. See
+  [reach-rendezvous.md section 4.1](reach-rendezvous.md#41-rendezvous-only-adverts-no-relay).
 
 ### 4.8 The gateway of gateways (hub) and hubs behind NAT
 

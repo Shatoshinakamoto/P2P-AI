@@ -166,9 +166,13 @@ type Gateway struct {
 	// disc advertises this gateway to discovery directories (discovery_advertise.go); nil when off.
 	disc *discovery
 	// hub is the federation hub (federation_hub.go), nil unless GATEWAY_FEDERATION_HUB=on.
-	hub     *fedHub
-	stop    chan struct{}
-	handler http.Handler
+	hub  *fedHub
+	stop chan struct{}
+	// relayOfferURL is the pinned URL of this gateway's volunteer relay ("" when off; reach_relay_offer.go).
+	relayOfferURL string
+	// lanCache holds the signed advert served on the node port for LAN discovery (discovery_lan.go).
+	lanCache lanAdvertCache
+	handler  http.Handler
 	// boards: NR-11 task boards (fabric_boards.go), created on first use; nil unless GATEWAY_FABRIC_BOARDS is on.
 	boards     *fabricBoardStore
 	boardsOnce sync.Once
@@ -477,7 +481,8 @@ func New(cfg Config) *Gateway {
 		g.rv = newReachRendezvous(rendezvousConfig{MaxGateways: cfg.ReachRendezvousMax, Host: cfg.ReachRendezvousHost, Logf: log.Printf})
 		log.Printf("reach rendezvous on (/v1/reach/*)")
 	}
-	if cfg.DiscoveryAdvertise == "on" {
+	if cfg.DiscoveryAdvertise == "on" || cfg.DiscoveryLAN == "on" {
+		// LAN discovery alone (ADR-026 option B) uses the same key and advert but publishes to no directory.
 		// SECURITY: an unsafe or shared key file stops start-up (fail closed, CWE-636).
 		d, err := newDiscovery(g)
 		if err != nil {
@@ -675,7 +680,7 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	if g.relay != nil {
 		g.relay.start() // replicas phase 2: adverts, forward queue and answer stream (shared_relay.go)
 	}
-	if g.disc != nil {
+	if g.disc != nil && g.Cfg.DiscoveryAdvertise == "on" {
 		g.disc.start() // outbound HTTPS POSTs to the listed directories only
 	}
 	if g.fed != nil {
@@ -683,6 +688,14 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	}
 	// ADR-026 phase 6: the connectivity agent in-process (outbound relay tunnel, punch socket); off by default.
 	if err := g.startReachServe(); err != nil {
+		return refuse(err)
+	}
+	// Volunteer relay for other gateways behind NAT, on its own port; off by default (reach_relay_offer.go).
+	if _, err := g.startRelayOffer(); err != nil {
+		return refuse(err)
+	}
+	// LAN discovery answers (multicast DNS, UDP 5353); off by default (discovery_lan.go).
+	if err := g.startLANDiscovery(); err != nil {
 		return refuse(err)
 	}
 	if g.Cfg.TLSCert != "" {

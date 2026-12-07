@@ -1,3 +1,86 @@
+## 2026-12-07 - Rendezvous-only adverts: gateways with no relay can be found through discovery (ADR-026, option C)
+
+### Added
+- Signed adverts may carry `reach.stun` (0-4 public `host:port` STUN servers; the key is present only when set, so
+  existing adverts keep their exact bytes). A `reach` object is valid with at least one relay, or with at least one
+  rendezvous service and one STUN server. New shared vectors `advert_reach_rendezvous` and
+  `advert_reach_rendezvous_refused` (13 refusal cases) in `decentralized/protocol`.
+- Go gateway and hub: `GATEWAY_DISCOVERY_REACH_STUN` (admin settings schema row added); with
+  `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` and no relays, the gateway advertises itself as rendezvous-only.
+- Go node: discovery accepts rendezvous-only adverts and connects by punching (no relay fallback); the volunteer
+  setup's `--join auto` pick skips them, because its relay sidecar cannot punch
+  ([features/reach-rendezvous.md](features/reach-rendezvous.md) section 4.1, NODE-SPEC section 10).
+
+### Changed
+- `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` no longer needs relays when `GATEWAY_DISCOVERY_REACH_STUN` is set.
+
+### Security
+- See SECURITY-LOG 2026-12-07 (rendezvous-only adverts). Evidence: `HistoryTest/runs/2026-12-07_083353Z_reach-rendezvous-only_838db46` (pass: TS protocol 18/18, TS directory
+  34/34, Go node and gateway packages green).
+
+## 2026-12-07 - LAN discovery: nodes find gateways on the same network (ADR-026, option B)
+
+### Added
+- Public Go package `P2P-AI-Nodes/Go/lanfind`: a small multicast DNS / DNS-SD subset (one question,
+  `_p2p-ai._tcp.local.`, unicast answers to local askers, rate-limited) shared by the gateway and the node.
+- Go gateway and hub: `GATEWAY_DISCOVERY_LAN=on` (needs `GATEWAY_DISCOVERY_TLS_PIN=auto`) and
+  `GATEWAY_DISCOVERY_LAN_IFACE` answer LAN discovery on UDP 5353 and serve the signed advert on the node port at
+  `GET /v1/discovery/advert` (404 while off). Works beside advertising or alone as a LAN-only gateway (no
+  directories; LAN URLs allowed). Both settings are in the admin settings schema (`discovery_lan.go`).
+- Go node: node.json `discovery_lan` (bool) adds LAN gateways to `suggest` and `auto` discovery after checking the
+  advert's signature, the answer's gateway id and the certificate against the signed pin; `discovery_directories` may
+  then be empty ([features/lan-discovery.md](features/lan-discovery.md), NODE-SPEC section 10).
+
+### Changed
+- The node module now requires `golang.org/x/net` v0.62.0 directly (it was already in go.sum through quic-go).
+
+### Security
+- See SECURITY-LOG 2026-12-07 (LAN discovery). Evidence: `HistoryTest/runs/2026-12-07_081855Z_lan-discovery_c1fa68c` (pass: lanfind 6/6, node and gateway packages green, LAN tests 5/5).
+
+## 2026-12-07 - Volunteer relays: anyone with a public port can carry gateways behind NAT (ADR-026, option A)
+
+### Added
+- `p2preach relay --self-signed DIR` and `--public-port`: the relay makes its own P-256 certificate once (0600,
+  `O_EXCL`, owner-only folder, name checked on reuse) and logs its pinned URL
+  `https://<name>[:port]/pin/<sha256 of the certificate>`; `--name` may be an IP address
+  (`P2P-AI-Nodes/Go/internal/reach/relaycert.go`, [features/volunteer-relay.md](features/volunteer-relay.md)).
+- Pinned relay URLs everywhere a relay URL is read: the gateway agent and node dialer accept exactly the pinned
+  certificate (constant-time SHA-256 check) instead of a CA. Adverts, directories and join files carry them unchanged.
+- Go gateway and hub: `GATEWAY_REACH_RELAY_OFFER=on` and eight `GATEWAY_REACH_RELAY_*` settings run the relay
+  in-process on its own port (`reach_relay_offer.go`); all nine are in the admin settings schema. The public
+  `reachagent` package also re-exports the relay, the STUN responder and the certificate helpers.
+- `setup.sh --offer-relay PORT` and `deploy/volunteer/compose.reach-relay.yml`: the `reach-relay` container, its
+  certificate volume kept across `--force` (`P2P_RELAY_OFFER_PORT`, `_NAME`, `_VOLUME`), and the pinned URL printed at
+  the end of setup.
+- Desktop Connectivity page: "Relay you offer" panel (pinned URL, gateways registered now, connections carried,
+  refused and failed, bytes, punch help, last problem) from the `reach-relay` log (`connectivity::relay_offer_status`).
+
+### Changed
+- `setup.sh --relay` / `--gateway-relays`, desktop join files (`reach_relays`) and the Connectivity page's relay lists
+  accept a volunteer relay's pinned URL; any other path is still refused.
+
+### Fixed
+- Desktop Models page: a node status without the ADR-039 `upstreams` list (an older node, or the UI smoke's mock) no
+  longer crashes the page; this crash made 50 of 78 UI smoke checks fail on main since ADR-039 M4.
+
+### Security
+- See SECURITY-LOG 2026-12-07 (Volunteer relays). Evidence: `HistoryTest/runs/2026-12-07_080815Z_reach-relay_3ec5974` (pass: Go reach and p2preach, gateway relay offer 5/5, desktop core 19/19, setup refusals 4/4, UI smoke 78/78).
+
+## 2026-12-07 - Settings-share relay: shares can survive a gateway restart
+
+### Added
+- `GATEWAY_SETTINGS_SHARES_DIR` (absolute path, empty = memory only as before): each share is kept as `<id>.nxe`
+  (ciphertext) and `<id>.json` (expiry, use limit, uses, revoke hash), written atomically, mode 0600 in a 0700 folder.
+  On start expired, used-up, damaged and stray files are removed. Admin UI shows the setting.
+- Tests `TestSettingsSharesSurviveRestart`, `TestSettingsSharesDirMustBeAbsolute`.
+
+### Changed
+- A GET now saves the new use count before answering; if that save fails the share is deleted (fail closed).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_080057Z_gateway-go_91b1e5e` (all 8 Go packages ok); NEXUS end to end 24/24 incl. a
+  real restart: nexus-engine `HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6`.
+
 ## 2026-12-07 - API docs: foreman test-run route
 
 ### Fixed

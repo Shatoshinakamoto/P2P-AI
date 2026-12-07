@@ -250,7 +250,7 @@ func TestPunchRefusals(t *testing.T) {
 	h, ctx := punchHarness(t, true)
 	// The relay keeps only candidates from the dialer's own address: a public candidate elsewhere is dropped, and
 	// with nothing left the offer is refused (R4).
-	c, err := dialRelay(ctx, h.relayAddr, testRelayName, h.pool, 3*time.Second)
+	c, err := dialRelay(ctx, h.relayAddr, testRelayName, "", h.pool, 3*time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +262,7 @@ func TestPunchRefusals(t *testing.T) {
 		t.Errorf("victim candidate: %+v %v", m, err)
 	}
 	// An unknown gateway.
-	c, _ = dialRelay(ctx, h.relayAddr, testRelayName, h.pool, 3*time.Second)
+	c, _ = dialRelay(ctx, h.relayAddr, testRelayName, "", h.pool, 3*time.Second)
 	_, _ = io.WriteString(c, "PUNCH "+strings.Repeat("ef", 20)+"\n")
 	_ = writeMsg(c, controlMsg{T: "offer", Nonce: strings.Repeat("ab", 32), Cands: []string{"127.0.0.1:9"}})
 	m, err = readMsg(newLineReader(c))

@@ -1,0 +1,4 @@
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	52.146s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/lanfind	0.907s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	21.500s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	135.047s
