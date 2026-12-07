@@ -1,6 +1,7 @@
 # Remote connectors and GitHub for chats and agent runs (design, ADR-058)
 
-Status: **proposed** (2026-12-07). Docs only; nothing here is built yet. The maintainer chose "Design + ADR first,
+Status: **accepted** (2026-12-07; C1-C5 answered by the maintainer, who may still add review comments on the PR).
+Docs only so far; nothing here is built yet. The maintainer chose "Design + ADR first,
 then build" on 2026-12-07 for the P2P-AI-Private chat frontend phase PRV-23f part 2 (T4 remote connectors, P7
 GitHub). Building starts after the maintainer approves this page and [ADR-058](../DECISIONS.md) and answers the
 open choices in section 9.
@@ -235,16 +236,16 @@ GitHub), any other operator-listed MCP server.
 * `the service did not return protected resource metadata`: the MCP server is not spec-compliant; the operator
   removes it or adds its authorization server by hand (later option).
 
-## 9. Open choices for the maintainer
+## 9. Choices (all answered 2026-12-07)
 
-* **C1 first connectors:** GitHub only first, then more from the MCP Registry by operator allow-list (recommended);
-  or a registry-driven catalog from the start.
+* **C1 first connectors:** ANSWERED 2026-12-07: GitHub only first, then more from the MCP Registry by operator
+  allow-list.
 * **C2 where connector data may go:** ANSWERED 2026-12-07: trusted or private nodes by default, with "any node"
   (after a warning) and "own nodes only" also offered as settings (section 2.6).
 * **C3 approvals:** ANSWERED 2026-12-07: writes always asked and reads once per connector per run by default, with
   "every call asked" also offered as a setting (section 2.5).
-* **C4 where connectors work:** agent runs first, Ask-mode chats later (recommended); or both at once.
-* **C5 token key:** key file now, KMS later (recommended); or KMS from the start.
+* **C4 where connectors work:** ANSWERED 2026-12-07: agent runs first, Ask-mode chats later.
+* **C5 token key:** ANSWERED 2026-12-07: key file now, KMS later.
 
 ## 10. Sources
 

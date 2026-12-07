@@ -814,7 +814,7 @@ Deny by default for the deprecated nodes (NIST CM-7 least functionality); the vo
 
 The all-in-one volunteer setup has a Linux sandbox runner (tmpfs `/work`, cleared per job), a Windows VM with its own node, and one node copy per project. The maintainer wants a universal sandbox on by default with its own toolkits that shares the project with the Linux, Windows and macOS environments, and a user-written file that controls the flow between them (for example: edit in universal first, then sync, build, debug and fix inside each OS), with advanced options and new containers where needed.
 
-### Decision (proposed)
+### Decision
 
 1. A new **`universal` container** (profile on by default) runs a persistent workspace mode of `p2psandbox` with the sandbox runner's hardening and OS-neutral toolkits (`filesystem`, `git` without remotes or hooks, `code` via language servers, `quality`, `build`, `sync`; later `security` and `cross`), tools named `universal.<toolkit>.<tool>` (ADR-033 naming).
 2. A project holds **one copy per kind** (`universal`, `linux`, `windows`, `macos`). By default copies never share a writable folder; they sync through **draft lines** on the gateway (signed, content-addressed manifests per run), with a read-only same-machine cache. Opt-in: a shared volume on one machine (read-only mounts plus a writable overlay per copy, refused for public projects) or git bundles carried through drafts. Only an approved **promote** changes the project's main version.
@@ -1662,10 +1662,10 @@ container. Codex ships bubblewrap 0.11.2, which has CVE-2026-87766 (fixed in 0.1
 * Docs: [features/native-sandbox.md](features/native-sandbox.md), [commands/p2p-nativebox.md](commands/p2p-nativebox.md).
   Evidence: `HistoryTest/runs/2026-12-06_124852Z_native-sandbox_f082615` (Linux e2e 10/10) and the runs listed there.
 
-## ADR-058 — Remote Connectors and GitHub: Gateway Holds OAuth Tokens, Per-Key Consent, Approved Calls (Proposed)
+## ADR-058 — Remote Connectors and GitHub: Gateway Holds OAuth Tokens, Per-Key Consent, Approved Calls (Accepted)
 
-* **Status:** Proposed 2026-12-07. Docs only; the maintainer chose "Design + ADR first, then build" on 2026-12-07.
-  Open choices C1–C5 in the design page.
+* **Status:** Accepted 2026-12-07. The maintainer chose "Design + ADR first, then build", then answered C1–C5 the
+  same day (C1, C4, C5 as recommended; C2 and C3 as recommended plus the other options as settings).
 * **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23f part 2).
 * **Sources:** MCP authorization specification (latest, 2026-07-28); RFC 9728, 8707, 9207, 7009, 9700; GitHub
   remote MCP server docs; NEXUS Develop tab plan DEV-30 to DEV-32; ADR-033 (model host never holds caller rights).
@@ -1692,6 +1692,8 @@ need OAuth. The Go gateway has no OAuth client, no token store and no tool kind 
    per-chat `connector_trust` setting also offers `any` (after a warning) and `own` (private nodes only).
 8. C3 (answered 2026-12-07): every write is approved; reads are approved once per connector per run by default; a
    per-key and per-chat `connector_approvals` setting also offers `every_call`.
+9. C1, C4, C5 (answered 2026-12-07): GitHub first, then operator-listed registry entries; agent runs first, Ask chats
+   later; token key file now, KMS later.
 
 ### Consequences
 
