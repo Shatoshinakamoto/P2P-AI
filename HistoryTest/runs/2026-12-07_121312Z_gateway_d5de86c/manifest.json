@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4e62055d8598efe4e15292e8a729edbe407092e2b9b778a674039151ba6f1ea5",
+   "size": 1395
+  },
+  "command.txt": {
+   "sha256": "f791b939fda1bc0db30a6b9ad7e5d382ae73342df5e3f71f9db7531d913b890b",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "a71c3d9988cebf8ddfd3bd84b7aa577020ec1399df4119b2f15075b3e8283320",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e79b2b2e8699de15e83f666e734b5d47c912aa9ca26937bdb3c2abefe83c6c77",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "c9d1007f9e81f7e54cee04b12dbd51561d6e9463ac5c01dca3481809a05adab4",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "109bae43835c6f361b561ddaade2d2caaffbb31104bdda43014f88550432f4f9",
+  "run_id": "2026-12-07_121140Z_node-go_ccde12a"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "d5de86ce450d3d357dff1749bb228facfa049e8b",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T12:13:12Z",
+  "dirty": false,
+  "duration_s": 150.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_121312Z_gateway_d5de86c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "M6 option B: head-only swarm runs (re-run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

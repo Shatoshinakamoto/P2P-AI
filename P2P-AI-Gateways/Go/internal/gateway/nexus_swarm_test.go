@@ -180,10 +180,18 @@ type swarmFake struct {
 }
 
 func newSwarmFake(t *testing.T, ae *attachEnv, layers float64) *swarmFake {
+	return newSwarmFakeOpt(t, ae, layers, false)
+}
+
+// newSwarmFakeOpt is newSwarmFake whose record says own_peering (ADR-039 M6 option B) when own is true.
+func newSwarmFakeOpt(t *testing.T, ae *attachEnv, layers float64, own bool) *swarmFake {
 	sf := &swarmFake{fakeNode: newFakeNode(t, ae)}
 	_, sf.key, _ = ed25519.GenerateKey(nil)
 	sf.extraCaps = swarmCaps(pubHex(sf.key), Map{"swarm_id": strings.Repeat("d", 64), "base_sha256": strings.Repeat("e", 64),
 		"name": "m.gguf", "layers": layers})
+	if own {
+		sf.extraCaps["nexus_native"].(Map)["swarm"].(Map)["own_peering"] = true
+	}
 	sf.onCmd = func(cmd Map) {
 		cid := cmd["command_id"].(string)
 		sf.mu.Lock()

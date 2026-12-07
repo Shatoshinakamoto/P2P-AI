@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "51b6abce7b78894456982dce8616c9fb7ceadcf880a11b66a309844595be7c60",
+   "size": 1379
+  },
+  "command.txt": {
+   "sha256": "f578cf5895708f5c4ae6ccba2a7ffb0813cafbb058c42f3564b7160c7714e3f7",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "cd15a23c9a8b7558db09c2c23eaa7a94040e8084c35fcf3dc17ce042850275ce",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "6c324161b41c7bddba44604af629250d0010dfd85a371ff3154d59a4b6970f10",
+   "size": 134
+  },
+  "results/summary.txt": {
+   "sha256": "3e55f7362c3fe43fb15aab054f539deb4ecc173a65721ed683d2bb85d876cee1",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "327857eecad1dd30e410edabeda136bbe064b4de65dafdd81c2bd3ec6d4e58bc",
+  "run_id": "2026-12-07_121550Z_volunteer_d5de86c"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "b29571b8adb042de2e58a10c01dd63cedfd727f7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T12:16:34Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_121634Z_volunteer_b29571b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Setup bundle list check after refresh",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

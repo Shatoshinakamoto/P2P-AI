@@ -96,6 +96,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/api_models.go
 644 P2P-AI-Gateways/Go/internal/gateway/api_pull.go
 644 P2P-AI-Gateways/Go/internal/gateway/api_routes_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/approval_window.go
+644 P2P-AI-Gateways/Go/internal/gateway/approval_window_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/artifacts_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/artifacts_api_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/assets/admin.css
@@ -206,6 +208,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/federation_ops_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_shards.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_trace_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/feedback.go
+644 P2P-AI-Gateways/Go/internal/gateway/feedback_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fit_host.go
 644 P2P-AI-Gateways/Go/internal/gateway/fit_host_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fit_routing.go
@@ -402,11 +406,18 @@
 644 P2P-AI-Gateways/Go/internal/gateway/run_bonus.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_bonus_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_route.go
+644 P2P-AI-Gateways/Go/internal/gateway/run_tree.go
+644 P2P-AI-Gateways/Go/internal/gateway/run_tree_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/schedule_rules.go
+644 P2P-AI-Gateways/Go/internal/gateway/schedule_rules_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/scheduler.go
 644 P2P-AI-Gateways/Go/internal/gateway/scheduler_latency_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/scheduler_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/schedules.go
+644 P2P-AI-Gateways/Go/internal/gateway/schedules_api.go
+644 P2P-AI-Gateways/Go/internal/gateway/schedules_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/scorecard_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/scratch_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/scratch_tools_test.go

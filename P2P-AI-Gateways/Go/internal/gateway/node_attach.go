@@ -379,6 +379,11 @@ func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
 	if g.Cfg.Role == roleDevOrchestrator {
 		// ADR-039 M3b: tokenless nodes come in through capped slots instead of open enrollment.
 		a.slots, a.slotSem = newOrchBoard(g.Cfg.OrchSlots), make(chan struct{}, orchMeasureMax)
+		if g.Cfg.OrchSwarmCount == orchSwarmHead {
+			// SECURITY-WARNING: head-only swarm runs send public-trust prompts' activations to stage peers this hub did
+			// not name or measure (their runtimes' owners opted in); logged once at start (NIST AU-2).
+			log.Printf("dev-orchestrator: GATEWAY_ORCH_SWARM_COUNT=head: head-only NEXUS swarm runs are allowed for public-trust requests; their stage peers are not hub nodes")
+		}
 	}
 	if len(g.Cfg.NodeAllowedPeers) > 0 {
 		a.allowed = map[string]bool{}

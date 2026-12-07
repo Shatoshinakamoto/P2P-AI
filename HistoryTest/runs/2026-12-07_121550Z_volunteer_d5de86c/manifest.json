@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac14bc689bd1a49f3fb38114d74817575af6583deb100bc6dd20e1378c3539bd",
+   "size": 1432
+  },
+  "command.txt": {
+   "sha256": "1dd0b1a34add65eddab71d747d826f814c2ead39779beda9a206cfb57c50b999",
+   "size": 442
+  },
+  "environment.md": {
+   "sha256": "884cf9f93c261e597941f60ff36b1330be195d897d8f0d18313f0a09f4062b9e",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "cdf095ac9bbbf5d46971a74b22f1a63845020a310b22a6064cdfacb8de122937",
+   "size": 1412
+  },
+  "results/summary.txt": {
+   "sha256": "e192a003d884b7ba8dddd5fd8aba961f30e544041e05ba4d1b70f386fe22c9d6",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "99b1c1d9693b390e08a91a06bfc78ac0481d999f3a17ef6b850d6a8866cb2056",
+  "run_id": "2026-12-07_121312Z_gateway_d5de86c"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "d5de86ce450d3d357dff1749bb228facfa049e8b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T12:15:50Z",
+  "dirty": false,
+  "duration_s": 26.5,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_121550Z_volunteer_d5de86c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 135,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "M6 option B: volunteer compose env",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
