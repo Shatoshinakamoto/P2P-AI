@@ -249,6 +249,25 @@ flowchart LR
   R -->|id2: its own relays / punch| H2[Dev-Orchestrator at home]
 ```
 
+### 2.11 Swarm places in the Nexus pools (M6 groundwork, 2026-12-07)
+
+Choice O9 lets up to half of each Nexus pool (big, medium, small) hold swarm-capable nodes, so a hub can later run a
+model sliced across several of its own slot nodes (ADR-038 E10, [nexus-swarm-grants.md](nexus-swarm-grants.md)).
+This first part only books the places; the grant itself comes with the E10 gateway change.
+
+- **Who counts as swarm-capable.** A slot node whose claim is a Nexus model and whose capabilities carry a confirmed
+  native lane (`nexus_native.profile_version` 1 and an engine version, as in NR-8) plus
+  `nexus_native.swarm = {key: 64 lowercase hex, inference: true}`. The node sends that record only when its owner set
+  `nexus_swarm_grants: true`. An Ollama node never counts, whatever its record says.
+- **The swarm half.** When the node takes its pool place, it also takes a swarm place while fewer than `cap / 2` swarm
+  places are used in that pool (big 10 gives 5, medium 20 gives 10, small 40 gives 20; a pool of 1 has none). Every
+  member holds its own pool place, so swarm places never add capacity beyond the pool cap. When the half is full the
+  node still holds its place as a single node, and it gets a swarm place the next time it is placed after one frees.
+- **Advert and board.** `open_slots.swarm_big|swarm_medium|swarm_small` now count down as swarm places fill.
+  `GET /v1/admin/orchestrator/slots` shows `swarm` (holds a swarm place) and `claimed_swarm` (offered one) per node.
+- **Still to come (after E10 lands).** The hub signs swarm grants only for its own slot nodes that hold swarm places,
+  with the head and stages picked from them.
+
 ## 3. How it is secure
 
 | Threat | Control | Standard |
@@ -268,6 +287,7 @@ flowchart LR
 | One hub's relays carry another hub's traffic, or a relay becomes a way out (2.10) | One dialer per gateway id, chosen by the relay name; an unlisted relay name is refused; the exact target list still applies; relay and rendezvous URLs https, public unless allowed, at most 4 each, at most 7 extra hubs; a relay may not itself be a relay name | CWE-441, CWE-918, CWE-770, CWE-20 |
 | A hostile directory or a TLS-intercepting middlebox marks a hub as verified (2.9) | With `master_root_keys` only a list signed by the master's online key, certified by a pinned root key, counts; kind, life and id shape are checked; duplicate keys and extra fields refused; one bad id voids the list | CWE-345, CWE-347, CWE-294, CWE-694, NIST SP 800-57 |
 | The verified list exposes who runs a hub (M5) | It holds advert ids only, never the operator's pairwise id | CWE-359 |
+| A node fakes being swarm-capable or swarms take a whole pool (2.11) | Only a Nexus claim with a confirmed native lane, a 64-hex key and `inference: true` (exact types) counts; Ollama claims never do; swarm places are at most half the pool cap and each member also holds a normal place | CWE-345, CWE-20, CWE-770 |
 | A malformed advert breaks nodes or other gateways | Built in the exact shape `advertRoleOK` checks, values clamped to `[0, cap]`; a test signs one and runs it through the strict parser | CWE-20 |
 
 The lock-down errors name settings, never values (CWE-209). Formal compliance needs an assessment; these controls do
@@ -406,3 +426,4 @@ None added: Go standard library only.
 - Kept blocks, unblock and release (section 2.8): `HistoryTest/runs/2026-12-07_092629Z_gateway_781193c` (Go gateway vet + all 8 packages pass), `HistoryTest/runs/2026-12-07_092909Z_desktop_781193c` (desktop core, app and Tauri: fmt, clippy, 193 Rust tests and the app tests pass), `HistoryTest/runs/2026-12-07_093027Z_volunteer_781193c` (fail: only `test_volunteer_options.py`, 3 tests, from main PR 683's `--offer-relay`; red on main too; the other suites pass); after main (0f7a1131, with the `--offer-relay` options fix) was merged in, all pass: `HistoryTest/runs/2026-12-07_093237Z_volunteer_01ab6ed`, `HistoryTest/runs/2026-12-07_093302Z_gateway_01ab6ed`, `HistoryTest/runs/2026-12-07_093557Z_desktop_01ab6ed`.
 - Master-signed verified list (section 2.9): `HistoryTest/runs/2026-12-07_094550Z_node-go_4c4af4f` (Go node vet + all packages pass, `master_list_test.go`), `HistoryTest/runs/2026-12-07_094654Z_volunteer_4c4af4f` and `HistoryTest/runs/2026-12-07_094714Z_volunteer_4096583` (fail: only the options catalogue rule, the root-keys regex was inline instead of `root_keys_re`), `HistoryTest/runs/2026-12-07_094735Z_volunteer_1ea7925` (setup upstreams 9/9, options 20/20 and the catalogue check pass), `HistoryTest/runs/2026-12-07_095024Z_api-docs_4e1c03c` (API docs 0 missing; `2026-12-07_094936Z_api-docs_1ea7925` is marked invalid, it ran before the checker change was committed); master registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_095002Z_registry_7d585a4` (85/85). After main (cf1debdc) was merged in: `HistoryTest/runs/2026-12-07_095048Z_node-go_2273c03` (Go node, gofmt + vet + tests pass) and `HistoryTest/runs/2026-12-07_095142Z_volunteer_2273c03` (setup, options and API docs pass).
 - Hubs behind NAT as extra upstreams (section 2.10): `HistoryTest/runs/2026-12-07_095909Z_node-go_347a3a9` (Go node and p2pegress: gofmt, vet, all tests pass), `HistoryTest/runs/2026-12-07_100004Z_volunteer_347a3a9` (setup upstreams 10/10 incl. `test_nat_upstreams`, options, API docs), `HistoryTest/runs/2026-12-07_100021Z_volunteer_347a3a9` (all 12 volunteer setup suites pass).
+- Swarm places (section 2.11): RUNPLACEHOLDER

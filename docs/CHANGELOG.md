@@ -1,3 +1,11 @@
+## 2026-12-07 - Dev-Orchestrator swarm places in the Nexus pools (ADR-039 M6 groundwork)
+
+### Added
+- `orchestrator_slots.go`: a slot node with a Nexus claim, a confirmed native lane and a valid
+  `nexus_native.swarm` record (64-hex key, `inference: true`) takes a swarm place in its pool while fewer than half
+  the pool's places are swarm places (choice O9). The advert's `open_slots.swarm_*` counts follow and the slot board
+  shows `swarm` and `claimed_swarm`. Tests in `orchestrator_swarm_test.go`.
+
 ## 2026-12-07 - Sweep jobs stop asking nodes once cancelled
 
 ### Fixed
