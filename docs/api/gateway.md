@@ -216,6 +216,14 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `GET` | `/v1/probe` | none | Signed latency probe `?nonce=<32 hex>`: `{gateway_id, nonce, ts, sig}` so a node can measure latency itself | `DISCOVERY_ADVERTISE`; [discovery-advertise.md](../features/discovery-advertise.md) |
 | `GET` | `/v1/admin/discovery` | admin | Advertising state: gateway id, public key, directories and last results | `DISCOVERY_ADVERTISE` |
 
+### Master grants and owner opt-in (NR-13, Go gateway only)
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `GET` | `/v1/admin/master/grants` | admin | Master grant state: pinned grant keys, revoked ids, grants seen; `POST /v1/admin/master/grants/revoke {"id"}` ends one early (in memory) | `GATEWAY_MASTER_GRANTS=on`; [master-scope-grants.md](../features/master-scope-grants.md) |
+| `POST` | `/v1/admin/master/optin` | full admin key (role `admin`, not a grant or scoped key) | RS-6: sign the owner's opt-in `{master_grant_key, scopes, days}` with the gateway's discovery key (`scopes` is `[]` (withdraw), `["observe"]` or `["observe","propose"]`; `days` 1 to 365; the key must be one of `GATEWAY_MASTER_GRANT_KEYS`). Answers `{optin, post_to}`; the owner posts the text to the master's `/v1/master/optins`. 409 without discovery keys or a public URL | `GATEWAY_MASTER_GRANTS=on`, `DISCOVERY_ADVERTISE`; [master-scope-grants.md](../features/master-scope-grants.md) section 2.1 |
+| `POST` | `/v1/admin/master/released/verify` | full admin key | RS-6: check a master-released profile document (at most 32 KiB): signature by a pinned master key, this gateway's id, version, profile hash, and approver differs from applier. Answers `{valid: true, gateway, proposal, profile_hash, ...}` or 400; never applies it | `GATEWAY_MASTER_GRANTS=on`; [master-scope-grants.md](../features/master-scope-grants.md) section 2.2 |
+
 ## Reach rendezvous (hole-punch signaling)
 
 HTTPS fallback beside the relays for gateways behind NAT (ADR-026 phase 3b). The same four routes are served on the

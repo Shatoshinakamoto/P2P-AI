@@ -1232,6 +1232,12 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return g.handleMasterGrants(w, r, k)
+	case p == masterOptinRoute || p == masterReleasedRoute:
+		k, e := g.auth(ip, r, true) // NR-13 RS-6 (master_owner.go); owner routes, full admin key only
+		if e != nil {
+			return e
+		}
+		return g.handleMasterOwner(w, r, k)
 	case p == presetsRoute || strings.HasPrefix(p, presetsRoute+"/"):
 		return g.handleRoutingPresets(w, r) // NR-13 RS-2d (routing_presets.go); adminGuard already checked the key
 	case p == "/v1/admin/engine/shadow":

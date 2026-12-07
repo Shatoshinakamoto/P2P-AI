@@ -11,6 +11,21 @@
 - **Why it is secure now:** integrity of stored state and fail-closed recovery (NIST SI-7, SC-24); no secret at rest (SC-28).
 - **Verification:** `go test -run TestCoord ./internal/gateway` (10 pass) and `go test ./...` all ok:
   HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947.
+## 2026-12-07 — Master owner opt-in signer and released-profile verifier (NR-13 RS-6)
+
+- **Type:** hardening (owner-side controls for the master admin route)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-347, CWE-400, CWE-863
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/master_owner.go`, `server.go`, docs
+- **What changed:** the gateway owner signs the master opt-in on the gateway (discovery key never leaves it) and can
+  verify a master-released profile before applying it. Both routes need the full admin key and
+  `GATEWAY_MASTER_GRANTS=on`; bodies are closed and size-capped; the master key must already be pinned.
+- **Why it is secure now:** the opt-in can only come from the owner (NIST AC-6, IA-2); released documents are
+  checked with Ed25519 under a domain-separated message and a recomputed SHA-256 profile hash (NIST SC-13, CWE-347,
+  CWE-345); approver must differ from applier (NIST AC-5); nothing is applied automatically.
+- **Verification:** `go vet` and `go test` for the gateway package, including the cross-repository vector test;
+  `check_api_docs.py --service gateway-go` shows the master routes documented. Run folder in
+  [master-scope-grants.md](features/master-scope-grants.md) section 8.
 
 ## 2026-12-07 — Native sandbox toolchain packs: pinned downloads and safe unpacking (ADR-057 NB5)
 
