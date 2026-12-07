@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac4eaf760f97e999b3ca2c2516e640a8f7bfd8ecc19b9bf31086bb8c3a819a86",
+   "size": 1594
+  },
+  "command.txt": {
+   "sha256": "a4eef5631880bc55f13f2c75648193fcfe68495bf8ed2dbbfd37508a0f813a86",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "1d227a8e4bf54204c8f40baed062659284a207085a18a34dfc8181b0a128f794",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "fd4d459bf87ed7ba1324e6bef38d53489697f53ba6b47992e0ce189437f98016",
+   "size": 1936
+  },
+  "results/summary.txt": {
+   "sha256": "2110b99a9af67efe06961977ee8026922902a8be79b6c4d19d5d54c39be3b542",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29d4195b8645d26597b68c137ef301faf43c538ff825453910379f8a67dce753",
+  "run_id": "2026-12-07_084438Z_reach-abc-merged_22832f6"
+ },
+ "run": {
+  "area": "turn",
+  "branch_or_pr": "claude/project-thread-td7ao6",
+  "collected_utc": "",
+  "commit": "97fd410daba1177ed1b3d75a0a364ff772c6bdab",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:14:27Z",
+  "dirty": false,
+  "duration_s": 233.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_091427Z_turn_97fd410",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (TURN thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Operator-run TURN (ADR-026 phase 7): node, gateway and desktop tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

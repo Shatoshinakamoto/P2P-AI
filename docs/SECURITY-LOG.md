@@ -24,7 +24,7 @@
   SSRF and reflection guards (CWE-918, CWE-406, OWASP API7), the QUIC path stays TLS 1.3 pinned to the gateway key
   (NIST SC-8, SC-13) with the node's own TLS inside.
 - **Verification:** `go test ./internal/reach ./internal/node ./cmd/p2preach` (node module, reach with `-race`), the
-  gateway module's `go test ./...`, desktop core `cargo test --lib connectivity`; record in `HistoryTest/runs/*_turn_*`.
+  gateway module's `go test ./...`, desktop core `cargo test --lib connectivity`; `HistoryTest/runs/2026-12-07_091427Z_turn_97fd410` (pass).
 
 ## 2026-12-07 — Accepted risk: HMAC-SHA-1 inside the TURN protocol
 

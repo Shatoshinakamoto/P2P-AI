@@ -28,7 +28,7 @@
   `pion/dtls/v3` v3.1.16).
 
 ### Security
-- See SECURITY-LOG 2026-12-07 (operator-run TURN) and the accepted risk for TURN's HMAC-SHA-1.
+- See SECURITY-LOG 2026-12-07 (operator-run TURN) and the accepted risk for TURN's HMAC-SHA-1. Evidence: `HistoryTest/runs/2026-12-07_091427Z_turn_97fd410` (pass).
 
 ## 2026-12-07 - Rendezvous-only adverts: gateways with no relay can be found through discovery (ADR-026, option C)
 

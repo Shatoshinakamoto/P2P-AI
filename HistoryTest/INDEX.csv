@@ -1781,3 +1781,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_084113Z_node-go-answer-options_47a3704,2026-12-07T08:41:13Z,node-go-answer-options,47a3704,PR 681,cloud container,pass,15,0,7,Go node suite after merging main (PR 681)
 2026-12-07_084340Z_docs_7e1e539,2026-12-07T08:43:40Z,docs,7e1e539,,cloud container,pass,,,,check_api_docs 409 routes 0 missing + its 15 unit tests
 2026-12-07_084438Z_reach-abc-merged_22832f6,2026-12-07T08:44:38Z,reach-abc-merged,22832f6,683,cloud container,pass,4,0,0,"A+B+C after merging main: Go node, lanfind, gateway packages"
+2026-12-07_091427Z_turn_97fd410,2026-12-07T09:14:27Z,turn,97fd410,claude/project-thread-td7ao6,cloud container,pass,12,0,0,"Operator-run TURN (ADR-026 phase 7): node, gateway and desktop tests"
