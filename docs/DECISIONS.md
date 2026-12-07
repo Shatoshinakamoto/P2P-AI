@@ -1661,3 +1661,37 @@ container. Codex ships bubblewrap 0.11.2, which has CVE-2026-87766 (fixed in 0.1
 * `mxc-sdk` is young; it is pinned, and its `chrono` dependency (RUSTSEC-2026-0543, unmaintained) is an accepted risk.
 * Docs: [features/native-sandbox.md](features/native-sandbox.md), [commands/p2p-nativebox.md](commands/p2p-nativebox.md).
   Evidence: `HistoryTest/runs/2026-12-06_124852Z_native-sandbox_f082615` (Linux e2e 10/10) and the runs listed there.
+
+## ADR-058 — Remote Connectors and GitHub: Gateway Holds OAuth Tokens, Per-Key Consent, Approved Calls (Proposed)
+
+* **Status:** Proposed 2026-12-07. Docs only; the maintainer chose "Design + ADR first, then build" on 2026-12-07.
+  Open choices C1–C5 in the design page.
+* **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23f part 2).
+* **Sources:** MCP authorization specification (latest, 2026-07-28); RFC 9728, 8707, 9207, 7009, 9700; GitHub
+  remote MCP server docs; NEXUS Develop tab plan DEV-30 to DEV-32; ADR-033 (model host never holds caller rights).
+
+### Context
+
+The chat frontend and agent runs should reach a person's own services (GitHub first) through remote MCP servers that
+need OAuth. The Go gateway has no OAuth client, no token store and no tool kind for a remote service.
+
+### Decision (proposed)
+
+1. Connectors are remote MCP servers listed by the operator (`GATEWAY_CONNECTORS_FILE`), off by default
+   (`GATEWAY_CONNECTORS`). Key holders cannot add URLs.
+2. The gateway is the OAuth 2.1 client: PKCE S256, RFC 8707 `resource`, RFC 9728 discovery, RFC 9207 `iss` check,
+   Client ID Metadata Document or a pre-registered client id; no dynamic client registration.
+3. Tokens are per key, encrypted at rest with AES-256-GCM (key file, additional data = key id + connector id), and
+   never leave the gateway: not to the browser, the chat app's storage, logs or volunteer nodes.
+4. Connector tools are a new toolkit kind `connector`, named `<connector>.<tool>`, limited to the operator's tool
+   list; access class from the operator's list (server annotations are hints only).
+5. Calls run in agent runs only when the request names the connector, each behind the digest-bound approval flow;
+   Auto never approves them; results are fenced as data and mark the run as holding outside content.
+6. GitHub is the first connector, read-only, through GitHub's remote MCP server.
+
+### Consequences
+
+* People can use their own GitHub data in runs without giving tokens to the browser or to volunteers.
+* The gateway now holds third-party tokens; a gateway compromise exposes them (mitigated by encryption at rest, a
+  separate key file, short-lived tokens, revoke on disconnect, off by default).
+* Docs: [features/chat-connectors-design.md](features/chat-connectors-design.md).

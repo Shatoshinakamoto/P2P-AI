@@ -38,6 +38,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [security-model.md](security-model.md) | Threats, controls, known vulnerabilities |
 | [security/audit-2026-12-05.md](security/audit-2026-12-05.md) | Security and source audit of 2026-12-05: scanners run, findings AUD-P2P-01..11, open checklist |
 | [features/chat-answer-options.md](features/chat-answer-options.md) | Chat answer options (2026-12-07): sampling options reach the model, Think with `reasoning_content`, `response_format` structured output, engine on the job record |
+| [features/chat-connectors-design.md](features/chat-connectors-design.md) | Remote connectors and GitHub for chats and agent runs (2026-12-07, ADR-058 proposed, docs only): gateway holds OAuth tokens, per-key consent, approved calls |
 | [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
 | [features/desktop-installers.md](features/desktop-installers.md) | Windows and Linux installers for the desktop app and the IDE, cosign-signed, uploaded as draft GitHub releases from the PC |
 | [commands/release-app.md](commands/release-app.md) | `scripts/release_app.py`: build, sign, verify and upload the app installers |
