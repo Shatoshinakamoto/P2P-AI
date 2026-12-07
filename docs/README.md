@@ -303,6 +303,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
 | [configuration/volunteer-compose.md](configuration/volunteer-compose.md) | `deploy/volunteer/compose.yml`, overlays and `.env`: profiles, networks, every setting and secret |
+| [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md) | `GATEWAY_ROUTING_SETUP_FILE`: every key of the routing setup file (combos, picker, decider, NEXUS inject relay) |
 | [configuration/nexus-fabric.md](configuration/nexus-fabric.md) | `GATEWAY_ENGINE_ROUTING`, `GATEWAY_AUTO_CLUSTERS`, `GATEWAY_CLUSTER_*` and the `X-P2P-Engine-Policy` / `X-P2P-Route` headers |
 | [configuration/gateway-settings-env.md](configuration/gateway-settings-env.md) | `deploy/volunteer/gateway-settings.env`: gateway settings the desktop app saved for one setup, and the rules for them |
 | [configuration/gateway-tracing.md](configuration/gateway-tracing.md) | `GATEWAY_TRACING_*`: every request-tracing key of the Go gateway with its security impact |
@@ -341,6 +342,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md) | Engine lanes (Ollama vs NEXUS proxy/native/slice), heavy/light engine routing, climb-up/down/custom routes, automatic clusters by engine pool (NR-1..NR-4, built 2026-12-05, opt-in) |
 | [features/engine-routing-shadow-and-replay.md](features/engine-routing-shadow-and-replay.md) | Engine routing shadow mode and offline replay with an EV-1 held-out check (NR-14, built 2026-12-07, opt-in) |
 | [features/fit-card-routing.md](features/fit-card-routing.md) | Fit-card routing: order nodes by predicted completion time from fit cards and measured rates (NR-15, built 2026-12-07, opt-in) |
+| [features/gateway-routing-setup.md](features/gateway-routing-setup.md) | Routing setup on the Go gateway (ADR-039 M9/M10, 2026-12-07): combos with fallback, tiers, budgets, RTK, `combo:auto` pool picker with a local decision model, NEXUS mid-prompt inject relay |
 | [features/routing-presets-endpoint.md](features/routing-presets-endpoint.md) | Routing presets on the gateway: check and store routing studio presets (NR-13 RS-2d, built 2026-12-07, opt-in) |
 | [features/admin-scopes.md](features/admin-scopes.md) | Scoped admin keys: admin_observe and admin_propose (NR-13 RS-2a, built 2026-12-07, opt-in) |
 | [features/master-scope-grants.md](features/master-scope-grants.md) | Master scope grants: owner opt-in to master-signed observe/propose access (NR-13 RS-2b, built 2026-12-07, opt-in) |

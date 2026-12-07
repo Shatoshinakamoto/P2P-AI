@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "39419adde14c9a88dd9f939666a043d3734a40bf848bdefc450eda761f383f30",
+   "size": 1532
+  },
+  "command.txt": {
+   "sha256": "f9f1323c4a71850f45ce4ee78f1b4beef9d5d9bd42672158b99a78579748d27a",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "c6cd635075c7814d7e0bd4e7db4c553682505f6228d5234f9275ed0e1b113f2c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e29d453d9a0166d99fb65e83cc42543dd777f55506bc8c431cf8a8273511739a",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "001800258adec4f22d16211634593d703cb05786bfb53f13a5720fe721ef1b71",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bcfb8e7b0ea303c6d4d755bfdc2cea7ae7ae779ef002afa22523b37fa186b377",
+  "run_id": "2026-12-07_070305Z_node-go_e5c0f28"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-bfm2wz",
+  "collected_utc": "",
+  "commit": "df0a5889c7dddbcf852815ed46174949d69ddab8",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:29:20Z",
+  "dirty": false,
+  "duration_s": 133.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_072920Z_gateway_df0a588",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ADR-039 M9/M10 thread",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway vet + tests with M9/M10 routing setup and inject relay",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

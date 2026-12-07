@@ -1,3 +1,20 @@
+## 2026-12-07 - Routing setup: combos, pool picker, decision model and NEXUS inject relay (ADR-039 M9/M10)
+
+### Added
+- Go gateway `GATEWAY_ROUTING_SETUP_FILE`: owner routing setup with an `ollama` and a `nexus` setup of combos
+  (ordered models, fallback before the first byte, tiers `own`/`slot`/`standby`, per-combo request and token budgets,
+  RTK tool-output compression). Clients call `combo:<name>` or `combo:auto` (pool picker: rules, `nexus-first`, or a
+  local decision model that reads option-letter logprobs from a loopback Ollama, choice O8). Admin routes
+  `GET|PUT /v1/admin/routing/setup`, `POST /v1/admin/routing/setup/check`, `POST /v1/admin/routing/dry-run`.
+  Answers carry `X-P2P-Combo`, `X-P2P-Combo-Model` and `X-P2P-RTK-Saved`.
+- NEXUS mid-prompt injection relay: `nexus.inject_relay` + `"nexus_inject": true` on a streamed nexus combo request
+  returns `X-P2P-Nexus-Session`; `POST /v1/nexus/sessions/{id}/inject` (same key) reaches the serving node by a signed
+  `inject_job` command. Go node: capability `inject_relay_v1` (nexus-proxy engine), `inject_ready` job event,
+  `inject_job` command passed to the local proxy.
+- Docs: [features/gateway-routing-setup.md](features/gateway-routing-setup.md),
+  [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md).
+  Evidence: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`.
+
 ## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
 
 ### Added
