@@ -13,6 +13,7 @@
 644 P2P-AI-Gateways/Go/internal/accounts/config.go
 644 P2P-AI-Gateways/Go/internal/accounts/hub.go
 644 P2P-AI-Gateways/Go/internal/accounts/hub_test.go
+644 P2P-AI-Gateways/Go/internal/accounts/operate_test.go
 644 P2P-AI-Gateways/Go/internal/accounts/passkeys.go
 644 P2P-AI-Gateways/Go/internal/accounts/passkeys_test.go
 644 P2P-AI-Gateways/Go/internal/accounts/password.go
@@ -131,6 +132,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_summaries.go
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_tools.go
+644 P2P-AI-Gateways/Go/internal/gateway/coord_queues.go
+644 P2P-AI-Gateways/Go/internal/gateway/coord_queues_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/core.go
 644 P2P-AI-Gateways/Go/internal/gateway/credits.go
 644 P2P-AI-Gateways/Go/internal/gateway/credits_test.go
@@ -138,6 +141,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/desktop_commander_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_advertise.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_advertise_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator.go
+644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/drafts.go
@@ -337,6 +342,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/routing_presets_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_profile.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_profile_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/run_affinity.go
+644 P2P-AI-Gateways/Go/internal/gateway/run_affinity_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_route.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs_test.go
@@ -350,6 +357,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/selftrain_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/selftrain_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/server.go
+644 P2P-AI-Gateways/Go/internal/gateway/settings_shares.go
+644 P2P-AI-Gateways/Go/internal/gateway/settings_shares_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/sharded_pipelines.go
 644 P2P-AI-Gateways/Go/internal/gateway/sharded_pipelines_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/shared.go
@@ -374,6 +383,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/test_matrix_tool_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/test_results.go
 644 P2P-AI-Gateways/Go/internal/gateway/test_results_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/testdata/master-grants/vector.json
 644 P2P-AI-Gateways/Go/internal/gateway/testdata/routing-presets/chat-shadow-clusters.json
 644 P2P-AI-Gateways/Go/internal/gateway/testdata/routing-presets/run-auto-fit.json
 644 P2P-AI-Gateways/Go/internal/gateway/testdata/sandbox-info.codex-elevated.pc.json

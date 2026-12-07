@@ -1,0 +1,11 @@
+id: 2026-12-07_062651Z_gateway_de69a6c
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: de69a6ce3223b0b9ea95b7ffdbd80b55ae757caf
+machine: cloud

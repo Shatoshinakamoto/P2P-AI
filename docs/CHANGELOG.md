@@ -1,3 +1,19 @@
+## 2026-12-06 - Agent runs keep their prompt cached; long prompts count as heavy (P11-1, P11-2)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/run_affinity.go`: an agent run's next model call prefers, inside its tier,
+  the node that served its previous call while that node is free (`GATEWAY_RUN_AFFINITY`, default `true`). Before,
+  runs stuck to a shard (NR-6) but the queue term could move steps between nodes, and each move re-read the whole
+  conversation (about 18 s at 12k tokens on an RTX 3060). `inference.completed` events gain `node_changed` and
+  `prefill_s` ([features/agent-runs.md](features/agent-runs.md), "Node affinity"). Design: arena-nexus-engine
+  `P2P-AI/09-agent-locality-exact-decoding-escalation-and-credit.md`. Evidence: `HistoryTest/runs/2026-12-06_112415Z_gateway_1d4cc42` (cloud) and `HistoryTest/runs/2026-12-06_145843Z_gateway_4272f38` (PC local-ci 4/4).
+
+### Fixed
+- Engine heaviness (`engine_routing.go`): a prompt longer than 32,768 tokens now counts as long context even with
+  the default `num_ctx`, and the heavy/light thresholds use a 1e-9 tolerance, so `0.35 + 0.10` (binary64
+  0.44999…) is heavy as the documented rule says. Before, neither a long document nor a large requested window
+  alone could make a request heavy ([features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md)).
+
 ## 2026-12-07 - Coordinator queues: shared PC/GPU turns across machines (CWF-11)
 
 ### Added

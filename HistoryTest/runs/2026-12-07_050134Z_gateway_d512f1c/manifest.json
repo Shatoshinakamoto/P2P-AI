@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "903c5fb93a473f3bfc56bf6b9736ffbc81d95be54f6926a63a5c36f62fd4ea9d",
+   "size": 1476
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c4c0229e093b4c2218bd8404490dfe10cf1db34873453c52ab572afe1a9ac3dc",
+   "size": 126
+  },
+  "logs/m2.txt": {
+   "sha256": "d92ef625a927be1b9b098805ea398547a2ba5f1929e7b17c9516212b228cfdb0",
+   "size": 87
+  },
+  "results/summary.txt": {
+   "sha256": "3c4a46d3c43ea7ef7cf38178d12168331044e58fb309fd58844f75940d828a3a",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "140b9dd08f73fecae7b840bcb799e08c9bd0f4753b7756ed7b1777653f321904",
+  "run_id": "2026-12-07_045127Z_gateway_4067a45"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 662",
+  "collected_utc": "2026-12-07T05:01:34Z",
+  "commit": "d512f1cead6e4c75f88b1f635ca53afa28f16734",
+  "count_unit": "",
+  "date_utc": "2026-12-07T05:01:34Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_050134Z_gateway_d512f1c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway package after merging main (661, 664) into PR 662",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

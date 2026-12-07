@@ -1,0 +1,11 @@
+id: 2026-12-07_050134Z_gateway_d512f1c
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d512f1cead6e4c75f88b1f635ca53afa28f16734
+machine: cloud
