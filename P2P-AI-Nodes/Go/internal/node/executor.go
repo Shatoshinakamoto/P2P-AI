@@ -507,6 +507,11 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	if inject {
 		defer injects.drop(id)
 	}
+	// ADR-048 D32 (opt-in ctx_buckets): round num_ctx up to a bucket, or keep the loaded runner's context, so
+	// near-equal values do not make the backend reload the model (runtime_hints.go).
+	if e.cfg.CtxBuckets && !IsNativeModel(model) {
+		applyCtxBucket(body, model, e.ol, e.cfg.MaxContextTokens)
+	}
 	err = e.ol.StreamCtx(ctx, model, body, limit, func(ch map[string]any) bool {
 		if c := e.stopCode(id); c != "" {
 			stopped = c
@@ -569,7 +574,9 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	// (CWE-354, NIST SI-7).
 	ev := map[string]any{"type": "completed", "tokens": tokens, "result_sha256": SHA256Hex(raw), "token_events": sent}
 	addBackendTimings(ev, final)
-	if e.cfg.CompressResults && len(raw) >= e.cfg.CompressMinBytes {
+	// ADR-048 A6: with result_copy "on_request" the copy goes only to a gateway that asked for it (non-streamed jobs);
+	// a streamed answer is already out, so its copy was wasted upload.
+	if e.cfg.CompressResults && len(raw) >= e.cfg.CompressMinBytes && wantsResultCopy(e.cfg.ResultCopy, body) {
 		ev["result_gzip_b64"] = CompressB64(raw)
 	}
 	e.send(id, ev)

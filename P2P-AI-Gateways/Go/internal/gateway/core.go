@@ -1255,8 +1255,12 @@ type Registry struct {
 	admin map[string]string
 	// rep holds the reputation records of public nodes by node name, repCfg its knobs, repQuarantines how many
 	// nodes it quarantined (reputation.go, rank 9a). Guarded by mu.
-	rep            map[string]*repEntry
-	repCfg         ReputationConfig
+	rep    map[string]*repEntry
+	repCfg ReputationConfig
+	// rt holds the opt-in runtime routing switches and prefix the prefix-affinity index (runtime_routing.go);
+	// prefix is nil unless GATEWAY_PREFIX_AFFINITY=on.
+	rt             RuntimeRouting
+	prefix         *prefixIndex
 	repQuarantines int
 	// onStrike, when set, is called with a node's name on every strike and reputation quarantine (credits.go
 	// voids its pending credits). Called with mu held: it must not take mu.
