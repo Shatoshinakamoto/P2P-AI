@@ -322,6 +322,10 @@ func (a *nodeAttach) swarmCandidates(model string, need Trust) map[string][]swar
 		if rec == nil || !rec.Inference {
 			continue
 		}
+		// SECURITY: on a Dev-Orchestrator, a tokenless slot node joins only while it holds a swarm place (ADR-039 M6).
+		if !a.slotSwarmLocked(p.peerID) {
+			continue
+		}
 		for _, m := range rec.Models {
 			if m.Name == model && m.Layers > 0 {
 				out[m.SwarmID] = append(out[m.SwarmID], swarmCandidate{peerID: p.peerID, key: rec.Key, active: p.active, model: m})
@@ -637,7 +641,9 @@ func (g *Gateway) trainingGrantRound(now time.Time) int {
 			continue
 		}
 		rec := parseSwarmCaps(p.caps)
-		if rec == nil {
+		// SECURITY: on a Dev-Orchestrator, a tokenless slot node joins a topic only while it holds a swarm place
+		// (ADR-039 M6, NIST AC-6).
+		if rec == nil || !a.slotSwarmLocked(p.peerID) {
 			continue
 		}
 		tr := p.node.Trust().String()

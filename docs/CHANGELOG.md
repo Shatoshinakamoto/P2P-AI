@@ -21,6 +21,16 @@
 - ADR-060, ADR-061 and ADR-062 accepted: B1-B4, C1-C3 and D1-D4 answered (recommended choice as the default, the
   others as options); answers written into the three design pages.
 
+## 2026-12-07 - Dev-Orchestrator swarm places in the Nexus pools (ADR-039 M6)
+
+### Added
+- `orchestrator_slots.go`: a slot node with a Nexus claim, a confirmed native lane and a valid
+  `nexus_native.swarm` record (64-hex key, `inference: true`) takes a swarm place in its pool while fewer than half
+  the pool's places are swarm places (choice O9). The advert's `open_slots.swarm_*` counts follow and the slot board
+  shows `swarm` and `claimed_swarm`. Tests in `orchestrator_swarm_test.go`.
+- E10 swarm grants (`nexus_swarm.go`, inference and training topics) on a Dev-Orchestrator take a tokenless slot node
+  only while it holds a measured swarm place (`slotSwarmLocked`); the owner's token nodes are unchanged.
+
 ## 2026-12-07 - Main verification fixes: volunteer CA check, two API doc rows
 
 ### Fixed
