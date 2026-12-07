@@ -13,6 +13,19 @@
   only a listed peer id and one of two fixed action names, checked again in Rust (CWE-20).
 - **Verification:** `HistoryTest/runs/2026-12-07_092629Z_gateway_781193c` (Go gateway vet + all 8 packages pass), `HistoryTest/runs/2026-12-07_092909Z_desktop_781193c` (desktop core, app and Tauri: fmt, clippy, 193 Rust tests and the app tests pass), `HistoryTest/runs/2026-12-07_093027Z_volunteer_781193c` (fail: only `test_volunteer_options.py`, 3 tests, from main PR 683's `--offer-relay`; red on main too; the other suites pass); after main (0f7a1131, with the `--offer-relay` options fix) was merged in, all pass: `HistoryTest/runs/2026-12-07_093237Z_volunteer_01ab6ed`, `HistoryTest/runs/2026-12-07_093302Z_gateway_01ab6ed`, `HistoryTest/runs/2026-12-07_093557Z_desktop_01ab6ed`.
 
+## 2026-12-07 — Directory rendezvous: TURN candidates checked like the Go service
+
+- **Type:** hardening (new optional input accepted under an allow-list)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-406, CWE-918
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `decentralized/directory/src/rendezvous.ts` (and the master registry's verbatim copy)
+- **What changed:** connect takes `turn_cands` and `turn_lend` only; any other extra field is still refused.
+  `turn_cands` is at most 2 canonical addresses, no duplicates, never private, loopback (outside tests), link-local,
+  multicast or unspecified, matching `keepTurnCands` in the Go service (P2P-AI PR 688).
+- **Why it is secure now:** a dialer cannot use the rendezvous to steer a gateway's TURN traffic at a private network
+  (R4, CWE-918, CWE-406); strict shapes keep CWE-20.
+- **Verification:** `decentralized/directory` `npm test` (35/35, 8 refusal cases plus pass-through), `HistoryTest/runs/2026-12-07_093203Z_directory_b66f953`.
+
 ## 2026-12-07 — Operator-run TURN with short-lived credentials and allow-lists (ADR-026 phase 7)
 
 - **Type:** hardening (new opt-in feature with its controls)

@@ -155,6 +155,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-07 09:35:57 | desktop | `01ab6ed` | pass | [ADR-039 follow-up after main 0f7a1131 merged in: desktop core, app, Tauri](runs/2026-12-07_093557Z_desktop_01ab6ed/RUN.md) |
 | 2026-12-07 09:33:02 | gateway | `01ab6ed` | pass | [ADR-039 follow-up after main 0f7a1131 merged in: Go gateway vet + all tests](runs/2026-12-07_093302Z_gateway_01ab6ed/RUN.md) |
 | 2026-12-07 09:32:37 | volunteer | `01ab6ed` | pass | [ADR-039 follow-up after main 0f7a1131 merged in: volunteer setup suites](runs/2026-12-07_093237Z_volunteer_01ab6ed/RUN.md) |
+| 2026-12-07 09:32:03 | directory | `b66f953` | pass | [Directory rendezvous with phase 7 TURN fields](runs/2026-12-07_093203Z_directory_b66f953/RUN.md) |
 | 2026-12-07 09:31:33 | api-docs | `fd166c9` | pass | [check_api_docs and volunteer options after documenting node-port discovery routes](runs/2026-12-07_093133Z_api-docs_fd166c9/RUN.md) |
 | 2026-12-07 09:30:27 | volunteer | `781193c` | fail | [ADR-039 follow-up: volunteer setup suites (compose GATEWAY_ORCH_BLOCKS_FILE)](runs/2026-12-07_093027Z_volunteer_781193c/RUN.md) |
 | 2026-12-07 09:29:09 | desktop | `781193c` | pass | [ADR-039 follow-up: slot board Release/Unblock (desktop core, app, Tauri)](runs/2026-12-07_092909Z_desktop_781193c/RUN.md) |
