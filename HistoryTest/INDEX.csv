@@ -1684,3 +1684,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_065101Z_accounts_258de49,2026-12-07T06:51:01Z,accounts,258de49,,cloud container,pass,25,0,0,operate scope needs a multi-factor sign-in (passkey or password+TOTP)
 2026-12-07_065451Z_gateway_311338f,2026-12-07T06:54:51Z,gateway,311338f,,cloud container,pass,4,0,0,NR-15 host bandwidth budget (fit_host.go) + Go node fit_host
 2026-12-07_065633Z_gateway_a6696d6,2026-12-07T06:56:33Z,gateway,a6696d6,claude/project-thread-hlp7xw,cloud container,pass,2,0,0,Go accounts + gateway suites after Windows test fixes
+2026-12-07_070146Z_gateway_52c1d7d,2026-12-07T07:01:46Z,gateway,52c1d7d,claude/project-thread-hlp7xw,cloud container,pass,2,0,0,After merging main: vet (linux+windows) and the fixed tests
