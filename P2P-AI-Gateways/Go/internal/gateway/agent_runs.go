@@ -173,6 +173,19 @@ type agentRun struct {
 	// (missions.go; OWASP LLM01, LLM06).
 	NetHosts   []string `json:"net_hosts,omitempty"`
 	WebContent bool     `json:"web_content,omitempty"`
+	// Connector fields (ADR-058 CN2, connector_tools.go). Connectors are the ids the run named; ConnectorTools the
+	// tools it got from them (names and access only); ConnectorTrust and ConnectorApprovals the run's choices
+	// (C2, C3); ConnectorCalls counts calls against MaxConnectorCalls; ConnectorReads lists the connectors whose
+	// reads the owner approved for this run (reads_once). ConnectorData is set once a connector result is in the
+	// conversation: from then on the trust floor applies and nothing is approved automatically.
+	Connectors         []string             `json:"connectors,omitempty"`
+	ConnectorTools     []agentConnectorTool `json:"connector_tools,omitempty"`
+	ConnectorTrust     string               `json:"connector_trust,omitempty"`
+	ConnectorApprovals string               `json:"connector_approvals,omitempty"`
+	MaxConnectorCalls  int                  `json:"max_connector_calls,omitempty"`
+	ConnectorCalls     int                  `json:"connector_calls,omitempty"`
+	ConnectorReads     []string             `json:"connector_reads,omitempty"`
+	ConnectorData      bool                 `json:"connector_data,omitempty"`
 }
 
 func (r *agentRun) terminal() bool {
@@ -270,6 +283,12 @@ func (r *agentRun) view(withResult bool) Map {
 	}
 	if r.WebContent {
 		m["web_content"] = true
+	}
+	if len(r.Connectors) > 0 {
+		m["connectors"] = append([]string{}, r.Connectors...)
+		m["connector_trust"], m["connector_approvals"] = r.ConnectorTrust, r.ConnectorApprovals
+		m["max_connector_calls"], m["connector_calls"] = r.MaxConnectorCalls, r.ConnectorCalls
+		m["connector_data"] = r.ConnectorData
 	}
 	return m
 }

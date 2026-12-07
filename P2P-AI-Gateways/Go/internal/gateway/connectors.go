@@ -49,6 +49,9 @@ var (
 	connectorToolRe  = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$`)
 )
 
+// connectorReservedIDs are path words of the connector routes (connectors_api.go), never connector ids.
+var connectorReservedIDs = map[string]bool{"settings": true, "oauth": true}
+
 // connector is one entry of the operator's allow-list.
 type connector struct {
 	ID   string // [a-z][a-z0-9-]{1,31}; tools are named <id>.<tool>
@@ -180,6 +183,10 @@ func loadConnectorCatalog(path string, allowPrivate bool) (map[string]*connector
 func checkConnectorEntry(e connectorFileEntry, allowPrivate bool) (*connector, error) {
 	if !connectorIDRe.MatchString(e.ID) {
 		return nil, errors.New("id must be 2-32 characters: a-z first, then a-z, 0-9 or -")
+	}
+	// The route names /v1/connectors/settings and /v1/connectors/oauth/... are not connector ids.
+	if connectorReservedIDs[e.ID] {
+		return nil, fmt.Errorf("id %q is reserved", e.ID)
 	}
 	name := strings.TrimSpace(e.Name)
 	if name == "" || len(name) > 64 || strings.ContainsFunc(name, func(r rune) bool { return r < ' ' || r == 0x7f }) {
@@ -318,5 +325,8 @@ func (g *Gateway) initConnectors(cfg Config) error {
 		return fmt.Errorf("GATEWAY_CONNECTOR_STORE_FILE: %w", err)
 	}
 	g.conns = newConnectorService(cat, store, cfg.ConnectorCallbackURL, offerClient(false, nil))
+	// Tool calls may take longer than discovery: same guards, a longer overall timeout (connector_mcp.go).
+	g.conns.mcp = offerClient(false, nil)
+	g.conns.mcp.Timeout = connectorCallTimeout
 	return nil
 }

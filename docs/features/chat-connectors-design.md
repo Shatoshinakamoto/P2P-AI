@@ -1,6 +1,8 @@
 # Remote connectors and GitHub for chats and agent runs (design, ADR-058)
 
 Status: **accepted** (2026-12-07; C1-C5 answered by the maintainer, who may still add review comments on the PR).
+Built: CN1 and CN2 (2026-12-07), see [chat-connectors.md](chat-connectors.md). One change from s2.4: model tool names
+cannot hold dots, so tools are named `<connector>__<tool>` (for example `github__get_issue`).
 Docs only so far; nothing here is built yet. The maintainer chose "Design + ADR first,
 then build" on 2026-12-07 for the P2P-AI-Private chat frontend phase PRV-23f part 2 (T4 remote connectors, P7
 GitHub). Building starts after the maintainer approves this page and [ADR-058](../DECISIONS.md) and answers the

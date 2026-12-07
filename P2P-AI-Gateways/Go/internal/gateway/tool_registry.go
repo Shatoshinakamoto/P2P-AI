@@ -64,7 +64,9 @@ func modelToolKindOK(kind string) bool { return modelToolKinds[kind] }
 // tools, which have their own policy there (runToolAllowed): GATEWAY_EXEC for the key, the
 // editor role, and a per-call approval for every tool that runs caller-chosen code. MCP sessions
 // have no approval path, so they stay on modelToolKinds.
-var runToolKinds = map[string]bool{toolKindHost: true, toolKindGateway: true, toolKindSandbox: true}
+// Connector tools (ADR-058 CN2, connector_tools.go) are run-only too: every write and, by the key's choice, the
+// first read of each connector or every read waits for the owner (agentConnectorCall).
+var runToolKinds = map[string]bool{toolKindHost: true, toolKindGateway: true, toolKindSandbox: true, toolKindConnector: true}
 
 // runToolKindOK reports whether an agent run may use tools of this kind.
 func runToolKindOK(kind string) bool { return runToolKinds[kind] }
@@ -124,6 +126,8 @@ func init() {
 // the stricter class.
 func toolAccessClass(t workspaceTool) string {
 	switch {
+	case t.Kind == toolKindConnector:
+		return "connector" // calls a remote service with the key holder's sign-in (connector_tools.go)
 	case t.Net:
 		return "net" // reaches the public internet through a node's web runner (net_tools.go)
 	case t.Exec && !t.ExecFixed:
@@ -139,6 +143,13 @@ func toolAccessClass(t workspaceTool) string {
 // internet tools (the first request of a run to a host the operator did not list waits) and
 // "new_host_or_input" for web_browse (also every call that types text or chooses an option).
 func toolApproval(t workspaceTool) string {
+	// SECURITY: a connector tool acts with the key holder's own account at a remote service (ADR-058 s2.5).
+	if t.Kind == toolKindConnector {
+		if t.ConnRead {
+			return "first_read" // reads_once; every_call asks for every read too
+		}
+		return "required"
+	}
 	// SECURITY: running code needs an approval like a write does (fail closed, ADR-019).
 	if t.Write || (t.Exec && !t.ExecFixed) {
 		return "required"
