@@ -1,0 +1,102 @@
+=== RUN   TestConfigSchemaMatchesConfig
+--- PASS: TestConfigSchemaMatchesConfig (0.01s)
+=== RUN   TestCleanComment
+--- PASS: TestCleanComment (0.00s)
+=== RUN   TestFeedbackRoutes
+--- PASS: TestFeedbackRoutes (0.02s)
+=== RUN   TestFeedbackComments
+--- PASS: TestFeedbackComments (0.01s)
+=== RUN   TestFeedbackReputationFeed
+--- PASS: TestFeedbackReputationFeed (0.01s)
+=== RUN   TestSchedulerBusyIsNotAFault
+--- PASS: TestSchedulerBusyIsNotAFault (0.00s)
+=== RUN   TestSchedulerRespectsTheNodesJobLimit
+--- PASS: TestSchedulerRespectsTheNodesJobLimit (0.00s)
+=== RUN   TestSchedulerRespectsTheNodesRateLimit
+--- PASS: TestSchedulerRespectsTheNodesRateLimit (0.00s)
+=== RUN   TestSchedulerBusyEmptiesTheRateMirror
+--- PASS: TestSchedulerBusyEmptiesTheRateMirror (0.00s)
+=== RUN   TestSchedulerWithoutReportedLimits
+--- PASS: TestSchedulerWithoutReportedLimits (0.00s)
+=== RUN   TestSchedulerOrchHoldAndOverflow
+--- PASS: TestSchedulerOrchHoldAndOverflow (0.00s)
+=== RUN   TestScheduleRepeatSimpleKinds
+--- PASS: TestScheduleRepeatSimpleKinds (0.00s)
+=== RUN   TestScheduleRepeatDaylightSaving
+--- PASS: TestScheduleRepeatDaylightSaving (0.00s)
+=== RUN   TestScheduleRepeatRefusals
+--- PASS: TestScheduleRepeatRefusals (0.00s)
+=== RUN   TestScheduleCron
+--- PASS: TestScheduleCron (0.00s)
+=== RUN   TestSchedulerPrefersTheNodeThatStartsSooner
+--- PASS: TestSchedulerPrefersTheNodeThatStartsSooner (0.00s)
+=== RUN   TestSchedulerUnmeasuredStartIsNeutral
+--- PASS: TestSchedulerUnmeasuredStartIsNeutral (0.00s)
+=== RUN   TestSchedulerStartFromAWholeAnswer
+--- PASS: TestSchedulerStartFromAWholeAnswer (0.00s)
+=== RUN   TestSchedulerSlowStartFadesWithoutNewSamples
+--- PASS: TestSchedulerSlowStartFadesWithoutNewSamples (0.00s)
+=== RUN   TestSchedulerNeverSumsDevicesOrPeers
+--- PASS: TestSchedulerNeverSumsDevicesOrPeers (0.00s)
+=== RUN   TestSchedulerReservationsPreventOverAllocation
+--- PASS: TestSchedulerReservationsPreventOverAllocation (0.00s)
+=== RUN   TestSchedulerSharingAndEviction
+--- PASS: TestSchedulerSharingAndEviction (0.00s)
+=== RUN   TestSchedulerLoadedModelCap
+--- PASS: TestSchedulerLoadedModelCap (0.00s)
+=== RUN   TestSchedulerQuarantine
+--- PASS: TestSchedulerQuarantine (0.00s)
+=== RUN   TestSchedulerAdminStates
+--- PASS: TestSchedulerAdminStates (0.00s)
+=== RUN   TestSchedulerMaxInflight
+--- PASS: TestSchedulerMaxInflight (0.00s)
+=== RUN   TestSchedulerScoringAndExplain
+--- PASS: TestSchedulerScoringAndExplain (0.00s)
+=== RUN   TestSchedulerIdleTTL
+--- PASS: TestSchedulerIdleTTL (0.00s)
+=== RUN   TestSchedulerUnloadGrace
+--- PASS: TestSchedulerUnloadGrace (0.00s)
+=== RUN   TestSchedulerSpeedAndHealthLearning
+--- PASS: TestSchedulerSpeedAndHealthLearning (0.00s)
+=== RUN   TestSchedulerConfigValidation
+--- PASS: TestSchedulerConfigValidation (0.00s)
+=== RUN   TestSchedulerAdminRoutes
+--- PASS: TestSchedulerAdminRoutes (0.01s)
+=== RUN   TestSchedulerAttachedNodeDevicesAndUnload
+--- PASS: TestSchedulerAttachedNodeDevicesAndUnload (0.07s)
+=== RUN   TestSchedulerCompatHelpers
+--- PASS: TestSchedulerCompatHelpers (0.00s)
+=== RUN   TestSchedulerMetrics
+--- PASS: TestSchedulerMetrics (0.00s)
+=== RUN   TestScheduleConfig
+--- PASS: TestScheduleConfig (0.00s)
+=== RUN   TestScheduleSealedStore
+--- PASS: TestScheduleSealedStore (0.01s)
+=== RUN   TestSchedulePlainStore
+--- PASS: TestSchedulePlainStore (0.00s)
+=== RUN   TestScheduleRoutes
+--- PASS: TestScheduleRoutes (0.02s)
+=== RUN   TestScheduleRunsAnswerIntoInbox
+--- PASS: TestScheduleRunsAnswerIntoInbox (0.03s)
+=== RUN   TestScheduleRunChecks
+--- PASS: TestScheduleRunChecks (0.06s)
+=== RUN   TestScheduleTrustFloor
+--- PASS: TestScheduleTrustFloor (0.00s)
+=== RUN   TestScheduleAutoOptIn
+--- PASS: TestScheduleAutoOptIn (0.02s)
+=== RUN   TestScheduleToolSets
+--- PASS: TestScheduleToolSets (0.00s)
+=== RUN   TestSchedulerSkipsANodeOnStandby
+--- PASS: TestSchedulerSkipsANodeOnStandby (0.00s)
+=== RUN   TestSchedulerRespectsTheNodesFreeSlots
+--- PASS: TestSchedulerRespectsTheNodesFreeSlots (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.326s
+fuzz: elapsed: 20s, execs: 137069 (6839/sec), new interesting: 17 (total: 126)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	20.135s
+govulncheck not installed
+gateway-go: 197 routes, 1 missing  (docs/api/gateway.md, docs/api/node-port.md)
+  MISSING /v1/member/coord  [literal: P2P-AI-Gateways/Go/internal/gateway/coord_federation.go]
+web: 64 routes, 0 missing  (docs/api/web.md)
+decentralized: 117 routes, 0 missing  (docs/api/decentralized.md, docs/api/node-port.md, docs/api/gateway.md)
