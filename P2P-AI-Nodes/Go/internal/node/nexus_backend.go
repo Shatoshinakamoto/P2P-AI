@@ -71,6 +71,7 @@ const (
 	nexusProfile        = "p2p-ai"
 	nexusProfileVersion = 1
 	nexusProxyService   = "nexus-proxy"
+	nexusRuntimeService = "nexus-runtime" // the native lane's runtime (native_lane.go, NR-8)
 	nexusHandshakePath  = "/nexus/p2p/profile"
 	maxNexusFeatures    = 32
 )
@@ -139,10 +140,10 @@ func validateModelEngine(c Config) error {
 			return cfgErr("model_engine nexus-proxy needs nexus_token_file")
 		}
 	case ModelEngineNexusRuntime:
-		// SECURITY: ADR-038 X1: the native runtime serves only models that passed the parity gate. The gate and its
-		// pass list exist (E3, nexus_parity.go), but the node has no native-runtime backend yet (E4), so the engine
-		// is not offered at all.
-		return cfgErr("model_engine nexus-runtime is reserved until the Nexus native backend (ADR-038 E4)")
+		// NR-8: the native runtime is not a replacement engine for Ollama names; it is an extra lane with its own
+		// `nexus/` models, configured with nexus_runtime_url (native_lane.go). Refused so nobody expects Ollama
+		// names to run there.
+		return cfgErr("model_engine nexus-runtime is not an engine: set nexus_runtime_url and nexus_runtime_token_file for the native NEXUS lane")
 	default:
 		return cfgErr("model_engine must be auto, ollama or nexus-proxy")
 	}
@@ -230,14 +231,21 @@ func (i *NexusInfo) wire() map[string]any {
 // the profile off) is never mistaken for the profile; the strings that reach capabilities and logs are drawn from
 // small allow-lists, so they cannot carry log or markup injection (CWE-20, CWE-117).
 func parseNexusHandshake(m map[string]any) (*NexusInfo, error) {
+	return parseNexusHandshakeFor(m, nexusProxyService)
+}
+
+// parseNexusHandshakeFor is parseNexusHandshake for an expected service name: "nexus-proxy" (E1) or "nexus-runtime"
+// (the native lane, NR-8). SECURITY: the service must match exactly, so a proxy is never taken for the runtime or the
+// other way round (CWE-20, CWE-436).
+func parseNexusHandshakeFor(m map[string]any, service string) (*NexusInfo, error) {
 	if str(m, "profile") != nexusProfile {
 		return nil, errors.New("not the p2p-ai profile")
 	}
 	if v, ok := m["profile_version"].(float64); !ok || v != nexusProfileVersion {
 		return nil, errors.New("unsupported profile_version")
 	}
-	if str(m, "service") != nexusProxyService {
-		return nil, errors.New("not the nexus-proxy service")
+	if str(m, "service") != service {
+		return nil, errors.New("not the " + service + " service")
 	}
 	ver := str(m, "engine_version")
 	if !nexusVersionRe.MatchString(ver) {
@@ -304,6 +312,13 @@ type nexusBackend struct {
 	// mu serializes handshakes and the logging of state changes.
 	mu       sync.Mutex
 	lastNote string // last logged state, so a steady state is logged once
+	// service is the handshake service this backend must name: nexusProxyService (E1) or nexusRuntimeService (NR-8).
+	service string
+	// label names the backend in log lines (fixed text, never from the backend).
+	label string
+	// onHandshake runs under mu after every handshake that reached the backend (the native lane lists its models
+	// there, native_lane.go). nil for the proxy.
+	onHandshake func(ctx context.Context, info *NexusInfo)
 }
 
 // newNexusBackend builds the client. token must come from ReadNexusToken.
@@ -328,7 +343,8 @@ func newNexusBackend(base string, tlsConfig TLSConfig, allowRemote bool, token s
 	if lim.MaxConcurrent <= 0 {
 		lim.MaxConcurrent = NexusDefaultMaxConcurrent
 	}
-	return &nexusBackend{c: c, auth: map[string]string{"Authorization": "Bearer " + token}, forced: forced, cfgLimits: lim}, nil
+	return &nexusBackend{c: c, auth: map[string]string{"Authorization": "Bearer " + token}, forced: forced, cfgLimits: lim,
+		service: nexusProxyService, label: "NEXUS Engine proxy"}, nil
 }
 
 // limits are the C8 limits in force: the proxy's own when its handshake reported them, else the config.
@@ -434,17 +450,20 @@ func (x *nexusBackend) handshake() bool {
 	}
 	if err != nil {
 		note = "not reachable or refused (" + backendErrClass(err) + ")"
-	} else if info, err = parseNexusHandshake(m); err != nil {
+	} else if info, err = parseNexusHandshakeFor(m, x.service); err != nil {
 		note = "answered but is not a usable P2P-AI profile (" + err.Error() + ")"
 		info = nil
 	} else {
 		note = "in use (engine " + info.EngineVersion + ")"
 	}
 	x.info.Store(info)
+	if x.onHandshake != nil {
+		x.onHandshake(ctx, info)
+	}
 	if note != x.lastNote {
 		x.lastNote = note
 		// SECURITY: fixed text plus allow-listed values; no token, no backend body (CWE-532, CWE-117).
-		log.Printf("model engine: NEXUS Engine proxy %s", note)
+		log.Printf("model engine: %s %s", x.label, note)
 	}
 	return before != (info != nil)
 }
@@ -452,7 +471,11 @@ func (x *nexusBackend) handshake() bool {
 // markDown takes Nexus out of use until the next successful handshake.
 func (x *nexusBackend) markDown(err error) {
 	if x.info.Swap(nil) != nil {
-		log.Printf("model engine: NEXUS Engine proxy failed (%s); using Ollama until it answers the handshake again", backendErrClass(err))
+		then := "using Ollama"
+		if x.service == nexusRuntimeService {
+			then = "native lane off"
+		}
+		log.Printf("model engine: %s failed (%s); %s until it answers the handshake again", x.label, backendErrClass(err), then)
 	}
 }
 
@@ -506,6 +529,10 @@ func (o *Ollama) NexusInfo() *NexusInfo {
 // auto) to Ollama. fn sees the same Ollama-format NDJSON chunks either way; on the Nexus path the final (done)
 // chunk also carries the proxy's token ledger as nexus_tokens when its headers were valid.
 func (o *Ollama) inferStream(ctx context.Context, path string, body map[string]any, fn func(map[string]any) bool) error {
+	if name, _ := body["model"].(string); IsNativeModel(name) {
+		// NR-8: SECURITY: a `nexus/` name goes only to the native runtime, never to Ollama or the proxy (CWE-436).
+		return o.nativeStream(ctx, path, body, fn)
+	}
 	x := o.nx
 	if x == nil || (!x.forced && x.info.Load() == nil) {
 		return o.c.streamH(ctx, "POST", path, body, nil, withoutNexusTokens(fn))
@@ -545,6 +572,10 @@ func (o *Ollama) inferStream(ctx context.Context, path string, body map[string]a
 
 // inferDo is inferStream for a single JSON answer (embed). The caller closes the response body.
 func (o *Ollama) inferDo(ctx context.Context, path string, body map[string]any) (*http.Response, error) {
+	if name, _ := body["model"].(string); IsNativeModel(name) {
+		// NR-8: the runtime's p2p profile serves no /api/embed; a native name never goes to Ollama (CWE-436).
+		return nil, errNativeUnavailable
+	}
 	x := o.nx
 	if x != nil && (x.forced || x.info.Load() != nil) {
 		raw, release, err := x.admit(body)
@@ -579,8 +610,15 @@ func (o *Ollama) inferDo(ctx context.Context, path string, body map[string]any) 
 // handshakeNexusNow runs the first handshake before the node first sends capabilities (register), so a node next to
 // a running Nexus reports it from the start. Bounded by NexusHandshakeTimeout.
 func (n *Node) handshakeNexusNow() {
-	if x := n.Ol.nx; x != nil && n.servesModels() {
+	if !n.servesModels() {
+		return
+	}
+	if x := n.Ol.nx; x != nil {
 		x.handshake()
+		n.nexusCheck.Store(time.Now().UnixNano())
+	}
+	if l := n.Ol.nv; l != nil {
+		l.x.handshake() // NR-8: also lists the runtime's servable models (native_lane.go)
 		n.nexusCheck.Store(time.Now().UnixNano())
 	}
 }
@@ -604,8 +642,8 @@ func nexusCapsFingerprint(engine string, info *NexusInfo) string {
 // engine in use or its handshake record (version, features, limits) has changed, so the gateway's view follows the
 // node's.
 func (n *Node) refreshNexus() {
-	x := n.Ol.nx
-	if x == nil || !n.servesModels() {
+	x, l := n.Ol.nx, n.Ol.nv
+	if (x == nil && l == nil) || !n.servesModels() {
 		return
 	}
 	now := time.Now().UnixNano()
@@ -613,8 +651,13 @@ func (n *Node) refreshNexus() {
 		return
 	}
 	n.nexusCheck.Store(now)
-	x.handshake()
-	if sent, _ := n.nexusSent.Load().(string); nexusCapsFingerprint(n.Ol.Engine(), n.Ol.NexusInfo()) != sent {
+	if x != nil {
+		x.handshake()
+	}
+	if l != nil {
+		l.x.handshake() // NR-8 native lane: handshake plus model list (native_lane.go)
+	}
+	if sent, _ := n.nexusSent.Load().(string); n.engineFingerprint() != sent {
 		_, _ = n.authed("/v1/node/capabilities", n.Capabilities()) // best effort; retried next check
 	}
 }

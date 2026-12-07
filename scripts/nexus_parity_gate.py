@@ -57,6 +57,10 @@ MAX_ENTRIES = 256
 MAX_LIST_BYTES = 256 * 1024
 MAX_VALID_DAYS = 180
 ENTRY_KEYS = {"model", "ollama_digest", "engine_version", "nexus_ref", "policy", "passed", "expires", "evidence"}
+# NR-8: optional native pin, both or neither: the converted container the runtime serves (its name and its own 64-hex
+# digest from the runtime's /api/tags). The Go node's native lane serves exactly the pinned container (ADR-038 X1).
+NATIVE_KEYS = {"runtime_model", "runtime_digest"}
+RUNTIME_MODEL_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:+-]{0,127}")
 TOP_KEYS = {"format", "comment", "entries"}
 
 MODEL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$")  # same as the gateway's modelNameRe
@@ -193,6 +197,17 @@ def ollama_digest(base: str, model: str, timeout: float) -> str:
     raise GateError(f"Ollama does not list {model!r} with a sha256 digest (the gate never pulls a model)")
 
 
+def runtime_digest(base: str, model: str, token: str | None, timeout: float) -> str | None:
+    """Return the 64-hex container digest the runtime lists for ``model`` in /api/tags, or None (NR-8 native pin).
+    A missing or odd digest is not an error: the pass then covers no native container."""
+    tags = http_json(base, "/api/tags", None, token, timeout)
+    for m in (tags.get("models") if isinstance(tags, dict) else None) or []:
+        if isinstance(m, dict) and model in (m.get("name"), m.get("model")):
+            dig = str(m.get("digest", "")).lower().removeprefix("sha256:")
+            return dig if DIGEST_RE.fullmatch(dig) else None
+    return None
+
+
 def runtime_version(base: str, token: str | None, timeout: float) -> str:
     """Return the runtime's /api/version, checked against the engine_version allow-list."""
     ans = http_json(base, "/api/version", None, token, timeout)
@@ -257,6 +272,9 @@ def run_gate(args: argparse.Namespace) -> dict[str, Any]:
     try:
         result["ollama_digest"] = ollama_digest(ollama, args.model, args.timeout)
         result["engine_version"] = runtime_version(runtime, token, args.timeout)
+        rd = runtime_digest(runtime, args.runtime_model, token, args.timeout)
+        if rd and RUNTIME_MODEL_RE.fullmatch(args.runtime_model):
+            result["runtime_digest"] = rd  # NR-8: pins the exact container that passed
     except GateError as exc:
         checks.append({"name": "setup", "status": "fail", "reason": str(exc)})
         result["verdict"] = "fail"
@@ -314,7 +332,8 @@ def validate_entry(e: Any, i: int) -> None:
     where = f"entries[{i}]"
     if not isinstance(e, dict):
         raise GateError(f"{where} must be an object")
-    extra, missing = set(e) - ENTRY_KEYS, ENTRY_KEYS - set(e)
+    keys = ENTRY_KEYS | NATIVE_KEYS if "runtime_model" in e or "runtime_digest" in e else ENTRY_KEYS
+    extra, missing = set(e) - keys, keys - set(e)
     if extra:
         raise GateError(f"{where} has unknown keys: {', '.join(sorted(extra))[:200]}")
     if missing:
@@ -323,6 +342,9 @@ def validate_entry(e: Any, i: int) -> None:
                     ("nexus_ref", REF_RE), ("policy", POLICY_RE), ("evidence", EVIDENCE_RE)):
         if not isinstance(e[key], str) or not rx.fullmatch(e[key]):
             raise GateError(f"{where}.{key} has a bad shape")
+    if keys is not ENTRY_KEYS and (not isinstance(e["runtime_model"], str) or not RUNTIME_MODEL_RE.fullmatch(e["runtime_model"])
+                                   or not isinstance(e["runtime_digest"], str) or not DIGEST_RE.fullmatch(e["runtime_digest"])):
+        raise GateError(f"{where}.runtime_model or runtime_digest has a bad shape")
     passed, expires = _date(e["passed"], f"{where}.passed"), _date(e["expires"], f"{where}.expires")
     if expires <= passed or (expires - passed).days > MAX_VALID_DAYS:
         raise GateError(f"{where}.expires must be after passed and at most {MAX_VALID_DAYS} days later")
@@ -358,9 +380,9 @@ def validate_doc(doc: Any) -> None:
     seen = set()
     for i, e in enumerate(entries):
         validate_entry(e, i)
-        key = (e["model"], e["ollama_digest"], e["engine_version"])
+        key = (e["model"], e["ollama_digest"], e["engine_version"], e.get("runtime_digest", ""))
         if key in seen:
-            raise GateError(f"entries[{i}] repeats model, digest and engine_version of an earlier entry")
+            raise GateError(f"entries[{i}] repeats model, digest, engine_version and runtime_digest of an earlier entry")
         seen.add(key)
 
 
@@ -397,6 +419,9 @@ def add_entry(args: argparse.Namespace) -> dict[str, Any]:
              "engine_version": res.get("engine_version"), "nexus_ref": args.nexus_ref, "policy": args.policy,
              "passed": today.isoformat(), "expires": (today + _dt.timedelta(days=args.days)).isoformat(),
              "evidence": args.evidence}
+    rd, rm = res.get("runtime_digest"), res.get("runtime_model")
+    if isinstance(rd, str) and isinstance(rm, str) and DIGEST_RE.fullmatch(rd) and RUNTIME_MODEL_RE.fullmatch(rm):
+        entry["runtime_model"], entry["runtime_digest"] = rm, rd  # NR-8 native pin (validated again below)
     path = Path(args.list)
     doc = load_list(path) if path.exists() else {"format": LIST_FORMAT, "entries": []}
     doc["entries"].append(entry)

@@ -1,0 +1,11 @@
+id: 2026-12-07_085704Z_nexus-native-live_42967e2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.7
+commit: 42967e2faa1df6291b4fde00dc6b61a2b0b8f7e5
+machine: cloud

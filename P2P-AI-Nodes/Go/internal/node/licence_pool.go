@@ -133,7 +133,12 @@ func (o *Ollama) addLicencePool(cmd, body map[string]any) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	if !o.LicencePoolReady() {
+	ready := o.LicencePoolReady()
+	if name, _ := body["model"].(string); IsNativeModel(name) {
+		// NR-8: a native model runs on the runtime, so the runtime itself must list the feature (fail closed, CWE-863).
+		ready = o.NativeInfo().Has(licencePoolFeature)
+	}
+	if !ready {
 		return errLicencePool
 	}
 	body["nexus_licence_pool"] = map[string]any{"exclude": append([]string(nil), ids...)}
