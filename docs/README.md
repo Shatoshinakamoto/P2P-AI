@@ -49,6 +49,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/codex-windows-e2e.md](commands/codex-windows-e2e.md) | `scripts/codex_windows_e2e.py`: native Windows end-to-end check of the Codex sandbox backend (gateway, runner, node with `sandbox_addr`) |
 | [features/native-sandbox.md](features/native-sandbox.md) | Built-in native sandbox, no Docker or VM (ADR-057): `p2p-nativebox`, backends `linux-native` (Landlock, seccomp, namespaces) and `windows-mxc` (Microsoft MXC), the desktop's Built-in engine (added 2026-12-06) |
 | [commands/p2p-nativebox.md](commands/p2p-nativebox.md) | `p2p-nativebox`: `exec`, `probe`, `run`, `check`, `version`; every flag, the JSON contract, exit codes |
+| [commands/native-bin.md](commands/native-bin.md) | `scripts/native_bin.py`: build and check the built-in sandbox programs the desktop installers ship |
 | [commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md) | `scripts/native_sandbox_e2e.py`: end-to-end check of the built-in native sandbox on Linux or Windows (gateway, Go node, native runner) |
 | [features/container-engines.md](features/container-engines.md) | Docker or Podman: one setting (`P2P_CONTAINER_ENGINE`, `setup.sh --engine`) for setup, `p2p.py` and the release scripts; Podman differences and the rootless-only network rule |
 | [features/local-ci.md](features/local-ci.md) | Automatic checks without GitHub Actions: `scripts/local_ci.py` runs the old CI checks on the owner's PC and posts commit statuses to PRs in all three repos |

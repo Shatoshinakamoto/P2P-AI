@@ -151,6 +151,9 @@ func (f Flow) Clone() *Flow {
 	if f.Windows != nil {
 		c.Windows = &Windows{Backends: append([]string(nil), f.Windows.Backends...)}
 	}
+	if f.Linux != nil {
+		c.Linux = &Linux{Backends: append([]string(nil), f.Linux.Backends...)}
+	}
 	// Licence: a fresh copy of the three lists; the two strings are values already copied by the
 	// shallow copy above. The lists are what a caller could otherwise mutate in place.
 	c.Licence = f.Licence.CloneLicenceSettings()

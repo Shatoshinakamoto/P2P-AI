@@ -55,6 +55,7 @@ flowchart LR
 | Shadow mode changes who serves a request | The planned list is returned unchanged, after every trust and licence filter; policy headers are ignored, as with `off` | NIST AC-4 |
 | The trace leaks prompts or identities | Counts and labels only: no text, model names, keys, node ids or client addresses | CWE-532, CWE-359, NIST AU-9 |
 | The trace fills the disk | Append-only file, mode 0600; it stops at 64 MiB, and a write error turns it off without failing requests | CWE-400, CWE-732 |
+| The trace file handle outlives the gateway | `Gateway.Close` closes it (on Windows an open handle also blocks deleting or rotating the file) | CWE-772 |
 | Evolved settings applied without review | The replay only prints a proposal; the gateway's thresholds are constants; the proposal must win on a held-out tail | EV-1 guardrail, ADR-022 |
 | Hostile replay input | Closed fleet shape; at most 1,024 nodes, 256 slots, 1,000,000 trace lines; every number range-checked | CWE-20, CWE-400 |
 | Counters read by non-admins | Under `/v1/admin`: `adminGuard` denies other keys before routing | NIST AC-3 |
@@ -105,3 +106,7 @@ Go standard library only. No new module.
 * the held-out check, and "too short" refused.
 
 The same run includes the full gateway and syncfabric suites and an `engine-replay` run on the fixture.
+
+Windows (2026-12-07): the PC run `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323` failed the 0600 check (Go
+reports 0666 on Windows) and could not delete the still-open trace file. The mode check now runs on POSIX only and
+the file is closed on shutdown: `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6`.

@@ -10,6 +10,21 @@
 - **Why it is secure now:** a node cannot claim its way across trust or speed tiers (OWASP API4/API8, NIST SI-10);
   the hint grants no credits or capacity, and the app never writes GPU power settings.
 - **Verification:** `go test ./internal/node/` and `go test ./internal/gateway/` (phase tests); HistoryTest run below.
+## 2026-12-07 — Shadow trace file handle closed on shutdown; LF-pinned token vectors
+
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-772 (missing release of resource), CWE-404
+- **Severity:** low, no CVSS (opt-in feature, `GATEWAY_ENGINE_ROUTING=shadow` with `GATEWAY_ENGINE_SHADOW_FILE`); KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/engine_shadow.go`, `server.go`; `.gitattributes`;
+  `internal/accounts/operate_test.go`
+- **What changed:** `Gateway.Close` closes the NR-14 trace file. The shared operator token vector is checked out LF
+  on every OS so the byte-for-byte cross-verifier check holds on Windows. The routing-presets test skips the POSIX mode
+  check on Windows only (PR 665 did the shadow and boards tests); Linux and macOS still require `0600`.
+- **Why it is secure now:** the OS handle is released deterministically (CWE-772); the vector stays pinned across the
+  Go and TypeScript verifiers (NIST SI-7). Owner-only modes are unchanged in product code (CWE-732).
+- **Verification:** `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323` (PC before, 4 fail) and
+  `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud after: vet linux+windows, Windows test build,
+  accounts + gateway suites pass). PC re-run comes with the later full PC pass.
 ## 2026-12-07 — Dev-Orchestrator setup and tokenless slot invitations (ADR-039 M4)
 
 - **Type:** hardening (new setup role and join-file form built to the controls below); accepted risk (approval off)
@@ -20,6 +35,16 @@
 - **Why it is secure now:** setup refuses everything that would open the hub to other people, as the gateway does at start (NIST AC-6, AC-3); caps can only be lowered and malformed `--slots` stop setup (CWE-1188, CWE-20, CWE-88). A slot invitation never reads the token file and is refused on a plain gateway, and a Dev-Orchestrator file can never become a node's main gateway, so a tokenless file cannot downgrade an ordinary join (CWE-522). The board and status answers are parsed into fixed types with allow-listed states and kinds, bounded lists and cleaned strings, and shown as React text only (CWE-20, CWE-79, CWE-117, CWE-400); the admin key stays in Rust.
 - **Accepted risk:** node approval is off on a Dev-Orchestrator, because a slot node waiting for approval would hold a place without working; measurement, caps, leases, per-address limits, public trust for slot nodes and the key block list are the gate. A slot invitation is not a secret: anyone holding it can try for a slot under those rules.
 - **Verification:** `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (all pass, cloud). PC local-ci run pending on the PR.
+
+## 2026-12-06 — Native sandbox: Linux backend allow-list and checked program install
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-367, CWE-426, CWE-494
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/{flow/{schema,policy,presets}.go,gateway/{config,flow_api,node_workspace,admin_ui}.go}`; `P2P-AI-Desktop/{core/src/builtin.rs,app/src-tauri/src/main.rs}`; `scripts/{native_bin.py,release_app.py}`
+- **What changed:** (1) Operators, owners and flow files can keep a project's Linux copy off native (host-os) runners: `GATEWAY_FLOW_LINUX_BACKENDS`, `linux_backends` and `linux.backends` are allow-lists that only narrow, and the copy never falls back to a backend outside the list. (2) Installers can ship the three native programs; the app copies them into `native-bin/` only after every file matches the shipped `SHA256SUMS`, writes each copy to a temporary file, hashes it again and renames it into place, owner-only (0700) on Unix; a program the person put there is never overwritten.
+- **Why it is secure now:** least privilege on where project files go (NIST AC-6, AC-4); integrity of shipped code (NIST SI-7, SSDF PS.2, CWE-494); the list names only the three fixed programs, so nothing else can be written (CWE-22, CWE-426); the hash of the copy, not only the source, is checked before use (CWE-367); fail closed on any mismatch.
+- **Verification:** `HistoryTest/runs/2026-12-06_201531Z_gateway_ab1f199` (Go gateway full suite), `HistoryTest/runs/2026-12-06_201737Z_desktop_ab1f199` (builtin tests incl. tampered program refused), `HistoryTest/runs/2026-12-06_201742Z_release_ab1f199` (native_bin verify refusals, staging), `HistoryTest/runs/2026-12-06_201746Z_desktop_ab1f199` (shell check, clippy, fmt).
 
 ## 2026-12-07 — Multi-factor sign-in required for the `operate` scope
 

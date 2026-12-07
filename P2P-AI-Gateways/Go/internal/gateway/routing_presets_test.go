@@ -132,7 +132,8 @@ func TestRoutingPresetsStoreListGetDeleteAndPersist(t *testing.T) {
 	if r := e.call("GET", presetsRoute+"/coding", adminKey, nil); r.status != 200 || r.json["valid"] != true {
 		t.Fatalf("get: %d %s", r.status, r.text)
 	}
-	if fi, err := os.Stat(file); err != nil || fi.Mode().Perm() != 0o600 {
+	// SECURITY: owner-only mode (CWE-732); POSIX modes do not apply on Windows (Go reports 0666 there).
+	if fi, err := os.Stat(file); err != nil || (!isWindows() && fi.Mode().Perm() != 0o600) {
 		t.Fatalf("file mode: %v %v", fi, err)
 	}
 	// A new gateway on the same file sees the preset.

@@ -570,3 +570,55 @@ func TestWindowsBackends(t *testing.T) {
 		}
 	}
 }
+
+// TestLinuxBackends pins the linux.backends key (ADR-057 follow-up): an allow-list of container and
+// linux-native, narrow-only against the policy, and the policy's list (container only when the
+// policy names none) when the file names none.
+func TestLinuxBackends(t *testing.T) {
+	a, err := Parse(FormatYAML, []byte("p2p_flow: 1\nlinux: {backends: [linux-native, container]}\n"))
+	if err != nil || a.Flow.Linux == nil || !reflect.DeepEqual(a.Flow.Linux.Backends, []string{"linux-native", "container"}) {
+		t.Fatalf("parsed linux: %+v %v", a, err)
+	}
+	// SECURITY: shape and allow-list (CWE-20).
+	for _, bad := range []string{
+		"linux: {backends: [vm]}",
+		"linux: {backends: [bwrap]}",
+		"linux: {backends: [container, container]}",
+		"linux: {backends: []}",
+		"linux: {backends: container}",
+		"linux: {isolation: [container]}",
+		"linux: [container]",
+	} {
+		if _, err := Parse(FormatYAML, []byte("p2p_flow: 1\n"+bad+"\n")); code(err) != "flow_invalid" {
+			t.Fatalf("%s: want flow_invalid, got %v", bad, err)
+		}
+	}
+	np := basePolicy()
+	eff, err := Resolve(np, nil, "")
+	if err != nil || !reflect.DeepEqual(eff.Flow.Linux.Backends, []string{BackendContainer}) || eff.Sources["linux"] != "policy" {
+		t.Fatalf("default: %+v %v", eff, err)
+	}
+	p := basePolicy()
+	p.LinuxBackends = FlowLinuxBackends
+	eff, err = Resolve(p, a.Flow, "")
+	if err != nil || !reflect.DeepEqual(eff.Flow.Linux.Backends, []string{"linux-native", "container"}) || eff.Sources["linux"] != "file" {
+		t.Fatalf("file within policy: %+v %v", eff, err)
+	}
+	// SECURITY: a file asking for a backend the policy does not allow is refused (narrow only).
+	p.LinuxBackends = []string{BackendContainer}
+	if _, err := Resolve(p, a.Flow, ""); code(err) != "policy_narrow_only" {
+		t.Fatalf("wider than policy: %v", err)
+	}
+	// Clone copies the list; conversion keeps the key in every form.
+	c := a.Flow.Clone()
+	c.Linux.Backends[0] = "x"
+	if a.Flow.Linux.Backends[0] != "linux-native" {
+		t.Fatal("Clone shares the linux list")
+	}
+	for _, to := range []Format{FormatMarkdownTOML, FormatJSON, FormatYAML} {
+		cv, err := Convert(a.Flow, a.Body, to)
+		if err != nil || !strings.Contains(cv.Text, "linux-native") {
+			t.Fatalf("convert to %s: %v %v", to, cv, err)
+		}
+	}
+}
