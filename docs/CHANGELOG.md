@@ -9,6 +9,7 @@
   answer, chat memory.
 - `docs/features/chat-media-jobs-design.md` (ADR-062, proposed): image and speech jobs on NEXUS nodes with a gateway
   prompt gate and provenance checks.
+
 ## 2026-12-07 - NEXUS swarm grants spec (ADR-038 E10 + E9d, accepted)
 
 ### Added
