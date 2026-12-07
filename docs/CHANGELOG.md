@@ -1,3 +1,23 @@
+## 2026-12-07 - Rendezvous-only adverts: gateways with no relay can be found through discovery (ADR-026, option C)
+
+### Added
+- Signed adverts may carry `reach.stun` (0-4 public `host:port` STUN servers; the key is present only when set, so
+  existing adverts keep their exact bytes). A `reach` object is valid with at least one relay, or with at least one
+  rendezvous service and one STUN server. New shared vectors `advert_reach_rendezvous` and
+  `advert_reach_rendezvous_refused` (13 refusal cases) in `decentralized/protocol`.
+- Go gateway and hub: `GATEWAY_DISCOVERY_REACH_STUN` (admin settings schema row added); with
+  `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` and no relays, the gateway advertises itself as rendezvous-only.
+- Go node: discovery accepts rendezvous-only adverts and connects by punching (no relay fallback); the volunteer
+  setup's `--join auto` pick skips them, because its relay sidecar cannot punch
+  ([features/reach-rendezvous.md](features/reach-rendezvous.md) section 4.1, NODE-SPEC section 10).
+
+### Changed
+- `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` no longer needs relays when `GATEWAY_DISCOVERY_REACH_STUN` is set.
+
+### Security
+- See SECURITY-LOG 2026-12-07 (rendezvous-only adverts). Evidence: `HistoryTest/runs/2026-12-07_083353Z_reach-rendezvous-only_838db46` (pass: TS protocol 18/18, TS directory
+  34/34, Go node and gateway packages green).
+
 ## 2026-12-07 - LAN discovery: nodes find gateways on the same network (ADR-026, option B)
 
 ### Added

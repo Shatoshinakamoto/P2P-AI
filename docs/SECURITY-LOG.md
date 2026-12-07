@@ -1,3 +1,23 @@
+## 2026-12-07 — Rendezvous-only adverts with STUN servers (ADR-026, option C)
+
+- **Type:** hardening (protocol extension with its input checks)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-918, CWE-1188
+- **Severity:** no CVSS (no vulnerability fixed); no dependency added, KEV not applicable.
+- **Affected:** `decentralized/protocol/src/{advert,endpoint}.ts`, `decentralized/protocol/vectors/vectors.json`,
+  `P2P-AI-Nodes/Go/internal/node/{discovery,reach_client}.go`, `P2P-AI-Nodes/Go/cmd/p2pnode/main.go`,
+  `P2P-AI-Gateways/Go/internal/gateway/{discovery_advertise,public_offer,config,admin_ui}.go`
+- **What changed:** the advert `reach` object may list no relay when it lists rendezvous services and STUN servers.
+  Every reader (TypeScript library and directory, Go node, Go gateway offer parser) applies the same rules: exactly the
+  keys `relays`, `rendezvous` and optional `stun`; at most 4 distinct entries each; https URLs and STUN hosts must be
+  public (no localhost, `.local`, private, link-local, metadata or odd numeric hosts) so a signed advert cannot point
+  nodes at LAN targets; STUN ports 1-65535; STUN alone, or rendezvous without STUN, is refused as `bad_shape`. The
+  gateway refuses the same mistakes at start-up. Adverts without `stun` keep their exact bytes, so older readers are
+  unaffected, and older readers refuse the new form instead of misreading it (fail closed).
+- **Why it is secure now:** allow-list validation at the trust boundary (OWASP ASVS V5.1, NIST SP 800-53 SI-10), no
+  server-side request to internal addresses (CWE-918, OWASP API7), secure default (a rendezvous-only gateway needs an
+  explicit STUN list, CWE-1188). The signature and pin checks of the advert are unchanged.
+- **Verification:** shared vectors in all three readers; `HistoryTest/runs/2026-12-07_083353Z_reach-rendezvous-only_838db46` (pass).
+
 ## 2026-12-07 — LAN discovery over multicast DNS, trusted by the signed advert and pin (ADR-026, option B)
 
 - **Type:** hardening (new opt-in feature with its controls)

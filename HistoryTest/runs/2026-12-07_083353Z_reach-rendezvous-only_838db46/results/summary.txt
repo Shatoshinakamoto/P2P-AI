@@ -1,0 +1,11 @@
+id: 2026-12-07_083353Z_reach-rendezvous-only_838db46
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 197.3
+commit: 838db46c8a0d66fdd5284a607812a235271354c9
+machine: cloud

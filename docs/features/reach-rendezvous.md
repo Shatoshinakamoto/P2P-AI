@@ -179,4 +179,5 @@ Standard libraries only: Go `net/http`, `crypto/ed25519`, `crypto/tls`; Node `no
 ## 8. Test evidence
 
 * Unit and integration suites: Go reach and command packages, Go gateway, TypeScript directory (see the HistoryTest runs linked from [CHANGELOG.md](../CHANGELOG.md)).
+* Rendezvous-only adverts (2026-12-07): `HistoryTest/runs/2026-12-07_083353Z_reach-rendezvous-only_838db46` (TS protocol 18/18, TS directory 34/34, Go node and gateway packages).
 * Two NATs with no relay, on the PC: `scripts/punch_nat_e2e.py --scenario all` ([punch-nat-e2e.md](../commands/punch-nat-e2e.md)).
