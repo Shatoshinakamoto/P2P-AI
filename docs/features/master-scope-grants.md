@@ -151,3 +151,9 @@ Cross-check with the master side: P2P-AI-Private `master/registry/src/master_gra
 wrote `testdata/master-grants/vector.json` (fixed test seeds, no real keys). `TestMasterGrantVectorFromTheMasterSide`
 accepts that grant and request as `admin_propose`, and refuses a replay, a changed body and an expired time.
 Run: `HistoryTest/runs/2026-12-07_050011Z_gateway_4d7b434` (go vet, the 4 master grant tests and the full gateway suite pass).
+
+RS-6 (`master_owner_test.go`): the owner opt-in and a released profile from P2P-AI-Private
+`master_owner_vector.test.ts` (`testdata/master-owner/vector.json`, fixed test seeds) verify on the gateway; one
+person as approver and applier is refused; the opt-in route signs only for a pinned key and a full admin key; both
+routes are off without master grants and discovery. Run: `HistoryTest/runs/2026-12-07_073211Z_gateway_23033c6`
+(go vet and the full Go gateway module pass).
