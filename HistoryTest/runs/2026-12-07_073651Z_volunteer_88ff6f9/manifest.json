@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f2f3b46a99098f6a61c2a1b9f46b75c484377a1fb0df6dc19b2615897ea6d5ea",
+   "size": 1264
+  },
+  "command.txt": {
+   "sha256": "3bf2455cbc90df9048ba22d9fba10e376d135de45987ed1f41af469a30a22f2c",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "ad8ab021c6cca71d5c954938fcb7d76a6444f971db629a7210b7e219595ac8f4",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "9046c3a2c83cdbd818e33bf2420fa08037e897a429edb1cd0a96a4ea70e57658",
+   "size": 8218
+  },
+  "results/summary.txt": {
+   "sha256": "36db2496acafde39f9c6c7b39d88e02c10ee52dd55919d734190d3497c67f1b1",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7b08556c866137948d0f9cc03d0855ea2cdcbba58bf76b01493c4696cdda1d18",
+  "run_id": "2026-12-07_073556Z_node-go_88ff6f9"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "P2P-AI#670",
+  "collected_utc": "",
+  "commit": "88ff6f979ff48366773b89f56d63aaf785ed168d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:36:51Z",
+  "dirty": false,
+  "duration_s": 21.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073651Z_volunteer_88ff6f9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 117,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 M5 after 669 merged in: volunteer setup suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
