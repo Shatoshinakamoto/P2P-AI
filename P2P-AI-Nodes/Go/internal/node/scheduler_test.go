@@ -324,3 +324,30 @@ func TestValidateUpstreamPolicy(t *testing.T) {
 		}
 	}
 }
+
+// TestSchedStatesListsEveryUpstreamInOrder checks the loopback status view (ADR-039 M4): main first, then the extras,
+// with online, running, queued, free slots and standby as the scheduler sees them.
+func TestSchedStatesListsEveryUpstreamInOrder(t *testing.T) {
+	s, _ := newTestSched(basePol, "main", "orch")
+	s.SetOnline("main", true)
+	s.SetOnline("orch", true)
+	r := &rec{}
+	if got := s.Submit("main", "a", r.start("a"), r.expire("a")); got != "run" {
+		t.Fatalf("main job: %s", got)
+	}
+	st := s.States()
+	if len(st) != 2 || st[0].Name != "main" || st[1].Name != "orch" {
+		t.Fatalf("order %+v", st)
+	}
+	if !st[0].Online || st[0].Running != 1 || st[0].Standby {
+		t.Fatalf("main %+v", st[0])
+	}
+	// Main just sent work, so the extra is on standby in main-first mode.
+	if !st[1].Online || st[1].Running != 0 || !st[1].Standby {
+		t.Fatalf("orch %+v", st[1])
+	}
+	s.SetOnline("orch", false)
+	if s.States()[1].Online {
+		t.Fatal("offline not shown")
+	}
+}

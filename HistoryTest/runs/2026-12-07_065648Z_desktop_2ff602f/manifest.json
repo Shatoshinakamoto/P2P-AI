@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba1172363e7717bf270f51f89366afd266cef92d994de09b3613384808b35a42",
+   "size": 1398
+  },
+  "command.txt": {
+   "sha256": "1cbc0c163e1600e2089675e14555e0c5bf55b8b602cd2ffdc8669c69c6352d62",
+   "size": 325
+  },
+  "environment.md": {
+   "sha256": "bbcde0abe62a407522d77d836a92aaea6facb7b8d429547f27f267a93080adb6",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "bf71684f01e48c121a42d503a846d6de491860413f0b91f8bad126072c0ebec1",
+   "size": 12583
+  },
+  "results/summary.txt": {
+   "sha256": "2349421492b4e42443cf2098ae121a266d0bba3bca871108ea765ca921557b18",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed8b106ec1f58af25925459aacb77739afb8e58e29fb3a9b7812afe206090fa4",
+  "run_id": "2026-12-07_065554Z_node-go_2ff602f"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR-665",
+  "collected_utc": "",
+  "commit": "2ff602fc8e2d21adae6e5bebc7c34be08b56b4b8",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T06:56:48Z",
+  "dirty": false,
+  "duration_s": 168.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065648Z_desktop_2ff602f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 46,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core + app (tsc, node tests, Tauri) on 665 merged with main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

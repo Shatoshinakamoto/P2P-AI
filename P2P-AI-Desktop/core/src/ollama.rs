@@ -439,9 +439,10 @@ pub fn install() -> Result<String, String> {
     } else if cfg!(target_os = "linux") {
         "linux"
     } else {
-        return Ok(format!(
+        return Ok(
             "This computer's operating system has no installer in the app. Install Ollama from the official download page instead."
-        ));
+                .to_string(),
+        );
     };
     let e = entry_for(os)?;
     let installer = download_entry(&e)?;

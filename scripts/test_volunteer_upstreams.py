@@ -34,10 +34,10 @@ TOKEN2 = "tok2-0123456789abcdef"  # a test value, not a real token
 CA_PEM = "-----BEGIN CERTIFICATE-----\nMIIBszCCAVmgAwIBAgIUQ0Fhc2VkZm9yam9pbnRlc3Q=\n-----END CERTIFICATE-----"
 
 
-def check_lines(url="https://gw2.example.org:8090", gid="gw-2", ca="", relays="", token=TOKEN2) -> str:
-    """The key=value lines `p2pnode --join-check` prints for a checked join file."""
+def check_lines(url="https://gw2.example.org:8090", gid="gw-2", ca="", relays="", token=TOKEN2, role="gateway") -> str:
+    """The key=value lines `p2pnode --join-check` prints for a checked join file (role since ADR-039 M4)."""
     return (f"gateway_url={url}\ngateway_id={gid}\npublic_key={KEY2}\ntls_pins={PIN2}\nca_pem_b64={ca}\n"
-            f"relays={relays}\nrendezvous=\nexpires=2026-12-30T00:00:00Z\nenroll_token={token}\n")
+            f"relays={relays}\nrendezvous=\nexpires=2026-12-30T00:00:00Z\nrole={role}\nenroll_token={token}\n")
 
 
 PICK = (f"attach=https://picked.example.org:8090\ngateway_id=picked-gw\npublic_key={KEY2}\ntls_pin={PIN2}\n"
@@ -210,6 +210,33 @@ def test_refused_gateways(self) -> None:
     # A join file the checker refuses stops setup.
     self.stub["JC_RC"] = "2"
     self.refused(self.node("--force", "--also-join", j), 2, "was refused")
+
+
+@_test
+def test_dev_orchestrator_file(self) -> None:
+    """ADR-039 M4: a Dev-Orchestrator's join file (role dev-orchestrator), owner file or slot invitation."""
+    j = str(self.join)
+    # A slot invitation: no token. SECURITY: only with the owner's opt-in (NIST AC-6).
+    self.stub["JC_OUT"] = check_lines(token="", role="dev-orchestrator")
+    self.refused(self.node("--also-join", j), 1, "--help-dev-orchestrators ask or auto")
+    self.ok(self.node("--force", "--also-join", j, "--help-dev-orchestrators", "auto"))
+    up = self.upstreams()[0]
+    self.assertEqual(up["kind"], "dev-orchestrator")
+    self.assertNotIn("enroll_token_file", up)
+    self.assertEqual((self.dir / "secrets" / "upstream_token_1").read_text(), "")
+    self.assertEqual(self.settings()["P2P_NODE_HELP_DEV_ORCHESTRATORS"], "auto")
+    # An owner file: the token goes into the owner-only secret file, never into a public one.
+    self.stub["JC_OUT"] = check_lines(role="dev-orchestrator")
+    r = self.node("--force", "--also-join", j, "--help-dev-orchestrators", "ask")
+    self.ok(r)
+    self.assertEqual(self.upstreams()[0]["enroll_token_file"], "/run/secrets/upstream_token_1")
+    self.assertEqual((self.dir / "secrets" / "upstream_token_1").read_text(), TOKEN2)
+    self.assertNotIn(TOKEN2, r.stdout + r.stderr)
+    # A gateway file still needs its token, and an unknown role is refused.
+    self.stub["JC_OUT"] = check_lines(token="", role="gateway")
+    self.refused(self.node("--force", "--also-join", j, "--help-dev-orchestrators", "auto"), 2, "token has an unexpected form")
+    self.stub["JC_OUT"] = check_lines(role="hub")
+    self.refused(self.node("--force", "--also-join", j, "--help-dev-orchestrators", "auto"), 2, "unexpected role")
 
 
 if __name__ == "__main__":

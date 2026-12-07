@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a684ad98c61144f37ad5fc7b83f242ea2a7837823a495c0aec05a08ac2c22304",
+   "size": 1326
+  },
+  "command.txt": {
+   "sha256": "f11078c241d8e990c815454f2fe1e5d2ca28fbeb183afcf2c0bbd5b388e07457",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "5e4751c112fd219baacf4460c963cad243fc2398b36d2afa76fca7061266e1b3",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "0f45d55d0541ed89f42df41a380fab485250c6e236188f58e47996504a9f81ab",
+   "size": 1422
+  },
+  "results/summary.txt": {
+   "sha256": "7ad15c493c46f4587623c4ed29c188f05c666b5e9bbcb8d94efe5781373fab36",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b36682a8fcc7c0d7bb4d53ad08f8aba53d4ab744e6d3145705db0f38335400da",
+  "run_id": "2026-12-07_070026Z_gateway_e5c0f28"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "PR-665",
+  "collected_utc": "",
+  "commit": "e5c0f28b6eff72cdae8ee192ccf363900d4b1ea3",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:03:05Z",
+  "dirty": false,
+  "duration_s": 51.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070305Z_node-go_e5c0f28",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node vet + tests on 665 after NR-15 merged in",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

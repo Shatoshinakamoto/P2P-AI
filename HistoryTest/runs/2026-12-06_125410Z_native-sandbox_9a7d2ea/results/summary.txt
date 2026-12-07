@@ -1,0 +1,11 @@
+id: 2026-12-06_125410Z_native-sandbox_9a7d2ea
+verdict: fail
+verdict_reason: not recorded
+passed: 3
+failed: 7
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 145.0
+commit: 9a7d2eaa
+machine: pc

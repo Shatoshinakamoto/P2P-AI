@@ -1628,7 +1628,21 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_112415Z_gateway_1d4cc42,2026-12-06T11:24:15Z,gateway,1d4cc42,claude/project-thread-vvj6e2,cloud container,pass,1,0,0,"Go gateway package after P11-1/P11-2 (run affinity, long-context heaviness)"
 2026-12-06_113156Z_local-ci_58215d0,2026-12-06T11:31:56Z,local-ci,58215d0,PR 660,user PC (Windows),pass,4,0,,PC local-ci test-all re-run on PR 660 (M3a): pass
 2026-12-06_114346Z_desktop_304fc6c,2026-12-06T11:43:46Z,desktop,304fc6c,PR 661,user PC (Windows),pass,6,0,,PC click-through: hardware gating and Show anyway (PR 661)
+2026-12-06_122702Z_nativebox_f082615,2026-12-06T12:27:02Z,nativebox,f082615,claude/project-thread-tzb64y,user PC (Windows),pass,6,0,,NB0 spike: Microsoft MXC ProcessContainer (mxc-sdk 1.2.0) confinement on the Windows PC
+2026-12-06_123416Z_nativebox_ab7ec5b,2026-12-06T12:34:16Z,nativebox,ab7ec5b,claude/project-thread-tzb64y,user PC (Windows),pass,31,0,,"NB3 on the Windows PC: p2p-nativebox windows-mxc tests, Go MXC confinement tests, runner --check"
+2026-12-06_124837Z_native-sandbox_f082615,2026-12-06T12:48:37Z,native-sandbox,f082615,claude/project-thread-tzb64y,cloud container,invalid,,,,"INVALID (Harness error: the su wrapper passed --helper to su itself, so the check never started (exit 1 from su). Re-run in the next folder.): Built-in native sandbox e2e on Linux: gateway + Go node +"
+2026-12-06_124852Z_native-sandbox_f082615,2026-12-06T12:48:52Z,native-sandbox,f082615,claude/project-thread-tzb64y,cloud container,pass,,,,Built-in native sandbox e2e on Linux: gateway + Go node + p2psandbox linux-native
+2026-12-06_124906Z_nativebox_f082615,2026-12-06T12:49:06Z,nativebox,f082615,claude/project-thread-tzb64y,cloud container,pass,,,,p2p-nativebox Rust unit tests on Linux
+2026-12-06_124906Z_node-go_f082615,2026-12-06T12:49:06Z,node-go,f082615,claude/project-thread-tzb64y,cloud container,pass,40,0,0,Go sandbox package + p2psandbox tests through p2p-nativebox (non-root)
+2026-12-06_124921Z_gateway_f082615,2026-12-06T12:49:21Z,gateway,f082615,claude/project-thread-tzb64y,cloud container,pass,2,0,0,Gateway flow + gateway packages with linux-native / windows-mxc backends
+2026-12-06_125410Z_native-sandbox_9a7d2ea,2026-12-06T12:54:10Z,native-sandbox,9a7d2ea,claude/project-thread-tzb64y,user PC (Windows),fail,3,7,,"Built-in native sandbox e2e on the Windows PC (windows-mxc), first run"
+2026-12-06_125800Z_native-sandbox_f193298,2026-12-06T12:58:00Z,native-sandbox,f193298,claude/project-thread-tzb64y,user PC (Windows),fail,3,7,,"Built-in native sandbox e2e on the Windows PC (windows-mxc), second run"
+2026-12-06_130107Z_native-sandbox_edf8354,2026-12-06T13:01:07Z,native-sandbox,edf8354,claude/project-thread-tzb64y,user PC (Windows),pass,10,0,,Built-in native sandbox e2e on the Windows PC (windows-mxc): 10/10
+2026-12-06_130155Z_nativebox_edf8354,2026-12-06T13:01:55Z,nativebox,edf8354,claude/project-thread-tzb64y,user PC (Windows),pass,8,0,,Programs start inside windows-mxc with Win32k allowed
+2026-12-06_130500Z_nativebox_f193298,2026-12-06T13:05:00Z,nativebox,f193298,claude/project-thread-tzb64y,user PC (Windows),fail,4,4,,Which programs start inside windows-mxc with Win32k disabled (MXC default UI policy)
+2026-12-06_135419Z_desktop_6cde799,2026-12-06T13:54:19Z,desktop,6cde799,663,cloud container,pass,,,,setup-bundle.list is current after the native sandbox files
 2026-12-06_145843Z_gateway_4272f38,2026-12-06T14:58:43Z,gateway,4272f38,PR 662,user PC (Windows),pass,,,,"PC local-ci 4/4 on PR 662 (agent-run affinity, heaviness fix)"
+2026-12-06_150904Z_local-ci_35bd220,2026-12-06T15:09:04Z,local-ci,35bd220,663,user PC (Windows),pass,4,0,,PC local-ci on PR 663: 4/4 checks pass
 2026-12-06_201007Z_gateway_9001357,2026-12-06T20:10:07Z,gateway,9001357,PR 662,cloud container,pass,,,,Gateway package after merging main (M3a) into PR 662
 2026-12-06_201122Z_node-go_b172e9c,2026-12-06T20:11:22Z,node-go,b172e9c,,cloud container,pass,12,0,7,"NR-10 part 2: Go node foreman loop, full node suite and go vet"
 2026-12-06_201217Z_gateway_b172e9c,2026-12-06T20:12:17Z,gateway,b172e9c,,cloud container,pass,8,0,2,"NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet"
@@ -1649,7 +1663,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_033202Z_gateway_11f298d,2026-12-07T03:32:02Z,gateway,11f298d,,cloud container,pass,2,0,0,NR-11 step 2: shared CRDT task boards over the federation link
 2026-12-07_033759Z_gateway_cb67e5b,2026-12-07T03:37:59Z,gateway,cb67e5b,,cloud container,pass,2,0,0,NR-11 step 3: foreman grants claim and release board tasks
 2026-12-07_034157Z_desktop_890900b,2026-12-07T03:41:57Z,desktop,890900b,PR 661,cloud container,pass,,,,PR 661 after merging main cb67e5bd: setup bundle check + core cargo test
+2026-12-07_034812Z_node-go_25ad5a0,2026-12-07T03:48:12Z,node-go,25ad5a0,claude/project-thread-b9erpn,cloud container,pass,12,0,7,"Go node vet + tests (ADR-039 M4: join-file role, upstream states)"
 2026-12-07_034819Z_gateway_5670c1a,2026-12-07T03:48:19Z,gateway,5670c1a,,cloud container,pass,2,0,0,NR-14: engine routing shadow mode and offline replay
+2026-12-07_034903Z_desktop_25ad5a0,2026-12-07T03:49:03Z,desktop,25ad5a0,claude/project-thread-b9erpn,cloud container,pass,,,,"Desktop core fmt, clippy, tests (ADR-039 M4)"
+2026-12-07_034918Z_desktop_25ad5a0,2026-12-07T03:49:18Z,desktop,25ad5a0,claude/project-thread-b9erpn,cloud container,pass,38,0,0,"Desktop app: tsc, node tests, Tauri fmt/clippy/tests (ADR-039 M4)"
+2026-12-07_034924Z_volunteer_25ad5a0,2026-12-07T03:49:24Z,volunteer,25ad5a0,claude/project-thread-b9erpn,cloud container,pass,116,0,0,Volunteer setup scripts (ADR-039 M4)
 2026-12-07_035950Z_gateway_2c54223,2026-12-07T03:59:50Z,gateway,2c54223,,cloud container,pass,2,0,0,NR-15: fit-card routing (opt-in) and the fit policy in engine-replay
 2026-12-07_041341Z_node-go_4708935,2026-12-07T04:13:41Z,node-go,4708935,,cloud container,pass,6,0,0,"NR-15 follow-up: Go node fit card from a real nexus-fit report, plus full node suite"
 2026-12-07_041736Z_gateway_fa54edc,2026-12-07T04:17:36Z,gateway,fa54edc,,cloud container,pass,4,0,0,"NR-11: shared boards past the eighth now sync (rotating window), full gateway suite"
@@ -1666,5 +1684,15 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_053655Z_gateway_9aa43b0,2026-12-07T05:36:55Z,gateway,9aa43b0,,cloud container,pass,8,0,3,Go gateway suite with the settings-share relay
 2026-12-07_062651Z_gateway_de69a6c,2026-12-07T06:26:51Z,gateway,de69a6c,PR 662,cloud container,pass,,,,Gateway package after merging main (NR-16..18) into PR 662
 2026-12-07_063440Z_coord-queues_b2cb323,2026-12-07T06:34:40Z,coord-queues,b2cb323,,cloud container,pass,7,0,0,CWF-11 coordinator queues: go vet + coord tests + full gateway package
+2026-12-07_064132Z_local-ci_6fc0ac5,2026-12-07T06:41:32Z,local-ci,6fc0ac5,PR 665,user PC (Windows),fail,0,1,,PC local-ci test-all on PR 665 head 6fc0ac51 (fail: 2 Windows-only gateway tests from main)
 2026-12-07_064654Z_gateway_3f3740e,2026-12-07T06:46:54Z,gateway,3f3740e,PR 662,cloud container,pass,,,,Gateway package after merging main (CWF-11) into PR 662
+2026-12-07_065010Z_gateway_58665f0,2026-12-07T06:50:10Z,gateway,58665f0,PR 665,cloud container,pass,8,0,3,Go gateway vet + tests after Windows test fixes
 2026-12-07_065050Z_gateway_cc0306c,2026-12-07T06:50:50Z,gateway,cc0306c,,cloud container,pass,,,,P11-4 + P11-8 rebased on main after PR 662
+2026-12-07_065101Z_accounts_258de49,2026-12-07T06:51:01Z,accounts,258de49,,cloud container,pass,25,0,0,operate scope needs a multi-factor sign-in (passkey or password+TOTP)
+2026-12-07_065311Z_gateway_2ff602f,2026-12-07T06:53:11Z,gateway,2ff602f,PR-665,cloud container,pass,8,0,3,Go gateway vet + tests on 665 merged with main
+2026-12-07_065451Z_gateway_311338f,2026-12-07T06:54:51Z,gateway,311338f,,cloud container,pass,4,0,0,NR-15 host bandwidth budget (fit_host.go) + Go node fit_host
+2026-12-07_065554Z_node-go_2ff602f,2026-12-07T06:55:54Z,node-go,2ff602f,PR-665,cloud container,pass,12,0,7,Go node vet + tests on 665 merged with main
+2026-12-07_065648Z_desktop_2ff602f,2026-12-07T06:56:48Z,desktop,2ff602f,PR-665,cloud container,pass,46,0,0,"Desktop core + app (tsc, node tests, Tauri) on 665 merged with main"
+2026-12-07_065936Z_volunteer_2ff602f,2026-12-07T06:59:36Z,volunteer,2ff602f,PR-665,cloud container,pass,116,0,0,Volunteer setup suites on 665 merged with main
+2026-12-07_070026Z_gateway_e5c0f28,2026-12-07T07:00:26Z,gateway,e5c0f28,PR-665,cloud container,pass,8,0,3,Go gateway vet + tests on 665 after NR-15 merged in
+2026-12-07_070305Z_node-go_e5c0f28,2026-12-07T07:03:05Z,node-go,e5c0f28,PR-665,cloud container,pass,12,0,7,Go node vet + tests on 665 after NR-15 merged in

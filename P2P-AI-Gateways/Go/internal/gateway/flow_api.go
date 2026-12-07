@@ -114,7 +114,7 @@ func validateFlowConfig(c *Config) error {
 	for _, b := range c.FlowWindowsBackends {
 		if !containsStr(flow.FlowWindowsBackends, b) {
 			// SECURITY: codex-restricted lands here too: it is never a backend for model work.
-			return errors.New("GATEWAY_FLOW_WINDOWS_BACKENDS: use vm, appcontainer, codex-elevated (codex-restricted is not allowed)")
+			return errors.New("GATEWAY_FLOW_WINDOWS_BACKENDS: use vm, appcontainer, codex-elevated, windows-mxc (codex-restricted is not allowed)")
 		}
 	}
 	for kind, names := range c.FlowImages {
@@ -149,7 +149,7 @@ func (c *Config) flowDefaults() {
 		c.FlowWallMinutes = 120
 	}
 	if len(c.FlowWindowsBackends) == 0 {
-		c.FlowWindowsBackends = []string{flow.BackendVM, flow.BackendAppContainer, flow.BackendCodexElevated}
+		c.FlowWindowsBackends = []string{flow.BackendVM, flow.BackendAppContainer, flow.BackendCodexElevated, flow.BackendWindowsMXC}
 	}
 }
 

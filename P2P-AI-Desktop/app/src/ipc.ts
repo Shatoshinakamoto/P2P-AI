@@ -80,8 +80,23 @@ export const ollamaInstall = () => call<string>("ollama_install", {});
 export const previewCommand = (dir: string, request: RequestDto) => call<string[]>("preview_command", { dir, request });
 /** Imports a join file; the token is kept in Rust and only non-secret fields come back. */
 export const importJoin = (path: string) => call<Record<string, Value>>("import_join", { path });
-/** Writes a join file for a volunteer (owner-only), valid for `hours`. */
-export const issueJoin = (dir: string, hours: number, path: string) => call<IssuedJoin>("issue_join", { dir, hours, path });
+/** Writes a join file for a volunteer (owner-only), valid for `hours`. `slot` (Dev-Orchestrator only, ADR-039 M4)
+ * writes a slot invitation without the enrollment token; the node is measured instead of trusted. */
+export const issueJoin = (dir: string, hours: number, path: string, slot = false) =>
+  call<IssuedJoin>("issue_join", { dir, hours, path, slot });
+/** One slot node on a Dev-Orchestrator's board. Names, pools and reasons are other people's claims, cleaned and cut
+ * in Rust; shown as React text only (CWE-79). */
+export interface SlotNode {
+  peer_id: string; node_name_claimed: string; state: string; pool: string; tools: string[]; claimed_pool: string;
+  claimed_params_b: number; claimed_tools: string[]; measured_params_b: number; since: string; last_work: string;
+}
+/** A Dev-Orchestrator's slot board (GET /v1/admin/orchestrator/slots, read-only). */
+export interface SlotBoard {
+  caps: Record<string, number>; used: Record<string, number>; open_slots: Record<string, number>; nodes: SlotNode[];
+  recent: { at: string; peer_id: string; reason: string }[]; blocked_keys: number;
+}
+/** Reads the slot board of this setup's Dev-Orchestrator. A plain gateway answers with an error. */
+export const slotBoard = (dir: string) => call<SlotBoard>("slot_board", { dir });
 /** The nodes attached to this setup's gateway. */
 export const listNodes = (dir: string) => call<NodeList>("nodes", { dir });
 /** Approves or revokes one node, with an optional trust level for approvals. */
@@ -291,6 +306,15 @@ export interface NodeStatus {
   peer_id: string; mode: string; registered: boolean; version: string; cpu_cores: number; ram_gb: number;
   gpus: { vendor: string; model: string; vram_gb: number; vram_free_gb: number; util_pct: number; temp_c: number }[];
   loaded: string[]; counters: { name: string; n: number }[]; active_jobs: number;
+  /** ADR-039: "main-first", "parallel", or "" on an older node. */
+  upstream_mode: string;
+  /** The gateways and Dev-Orchestrators this node serves, main first. */
+  upstreams: UpstreamRow[];
+}
+/** One upstream of this computer's node. kind is "gateway", "dev-orchestrator" or "unknown". */
+export interface UpstreamRow {
+  name: string; kind: string; gateway_id: string; online: boolean; running: number; queued: number; available: number;
+  standby: boolean;
 }
 export interface LocalModel {
   name: string; size_bytes: number; digest: string; modified_at: string; family: string; parameter_size: string; quantization: string;
@@ -481,3 +505,24 @@ export const winjobsAction = (dir: string, action: "setup" | "uninstall") => cal
 export const winjobsStart = (dir: string) => call<null>("winjobs_start", { dir });
 /** Stops the Windows jobs runner. */
 export const winjobsStop = () => call<null>("winjobs_stop", {});
+
+/** The built-in sandbox engine (ADR-057 NB4, builtin.rs Info): Go node + native sandbox runner as programs. */
+export interface BuiltinStatus {
+  running: boolean;
+  /** "linux-native", "windows-mxc", or null where the system has no built-in backend yet (macOS). */
+  backend: string | null;
+  programs_found: boolean;
+  prepared: boolean;
+}
+/** The node settings sent with a join file; Rust reads the file and checks every value (builtin.rs). */
+export interface BuiltinJoin {
+  path: string; name: string; models: string[]; role: "both" | "tools"; ollama_url: string; runner_port?: number;
+}
+/** Reads the built-in engine's state for this setup (read-only). */
+export const builtinStatus = (dir: string) => call<BuiltinStatus>("builtin_status", { dir });
+/** Joins a gateway with the built-in engine: Rust reads the join file and writes node.json (owner-only). */
+export const builtinJoin = (dir: string, request: BuiltinJoin) => call<null>("builtin_join", { dir, request });
+/** Starts the runner (it proves its sandbox first) and then the node, until Stop or the app closes. */
+export const builtinStart = (dir: string) => call<null>("builtin_start", { dir });
+/** Stops the built-in node and runner. */
+export const builtinStop = () => call<null>("builtin_stop", {});

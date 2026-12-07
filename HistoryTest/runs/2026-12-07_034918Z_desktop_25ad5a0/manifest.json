@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c41884705b7f9732599b8e5d9a9f24112b9ae45098e16dc5195c5f7cb832c72d",
+   "size": 1471
+  },
+  "command.txt": {
+   "sha256": "6a6827c89500c704aeaaa3560fe1608105a050bfbb0be79ccef399cb0d722cee",
+   "size": 219
+  },
+  "environment.md": {
+   "sha256": "6cdd8dd0be0598448911a213442a0111f13444d8c58f9da944d375444b3f4d53",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f9571e3d65955460eff7bc058f57e7639e8d361e6af5445c8831e32b8e8a05cf",
+   "size": 7563
+  },
+  "results/summary.txt": {
+   "sha256": "15e12c9b2bc4d38c54f3a59a2035d4210a6023922cdeb4f3d63ee8275074031c",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "43b0dafabffc54ffc55e781e5cdd7613cf83defce4959419cab07dcc374ee172",
+  "run_id": "2026-12-07_034903Z_desktop_25ad5a0"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "25ad5a089dfc5530381723beec7d0aeb7ecff145",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T03:49:18Z",
+  "dirty": false,
+  "duration_s": 6.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_034918Z_desktop_25ad5a0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 38,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app: tsc, node tests, Tauri fmt/clippy/tests (ADR-039 M4)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

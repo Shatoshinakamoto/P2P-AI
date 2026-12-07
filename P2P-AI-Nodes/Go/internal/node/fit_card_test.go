@@ -213,3 +213,27 @@ func TestFitCardFromRealNexusFitReport(t *testing.T) {
 		t.Fatalf("card %v", w)
 	}
 }
+
+// TestFitHostID: the NR-15 host id setting. "auto" is stable on one machine and never carries the host name.
+func TestFitHostID(t *testing.T) {
+	if id, err := FitHostID(""); err != nil || id != "" {
+		t.Fatalf("off: %q %v", id, err)
+	}
+	a, err := FitHostID("auto")
+	b, _ := FitHostID("auto")
+	if err != nil || a != b || len(a) != 32 {
+		t.Fatalf("auto: %q %q %v", a, b, err)
+	}
+	if name, _ := os.Hostname(); name != "" && strings.Contains(a, strings.ToLower(name)) {
+		t.Fatal("auto id carries the host name")
+	}
+	own := strings.Repeat("0f", 10)
+	if id, err := FitHostID(own); err != nil || id != own {
+		t.Fatalf("own id: %q %v", id, err)
+	}
+	for _, bad := range []string{"AUTO", "abc", strings.Repeat("A", 32), strings.Repeat("a", 65), "my-laptop"} {
+		if _, err := FitHostID(bad); err == nil {
+			t.Fatalf("bad setting accepted: %q", bad)
+		}
+	}
+}

@@ -272,6 +272,7 @@ type attachedPeer struct {
 	compose   *composeCaps  // validated compose broker record (compose_test_tools.go), nil when the node runs no tests
 	composes  int           // compose_up_test commands sent and not yet answered (one at a time per node)
 	nodeName  string
+	addr      string             // client address at sign-in (clientIP); used only to bind the NR-15 host id (fit_host.go)
 	role      string             // "models", "tools" or "both" (tool_host.go), from the last capabilities
 	open      bool               // enrolled without the token: always public trust, counted against the open cap
 	loaded    map[string]string  // model name -> digest, as the node last reported
@@ -619,7 +620,7 @@ func (a *nodeAttach) auth(w http.ResponseWriter, r *http.Request, ip string) *ap
 	token := randHex(32)
 	a.mu.Lock()
 	peer := &attachedPeer{peerID: pid, pub: p.pub, tokenHash: sha256Hex([]byte(token)), loaded: map[string]string{},
-		results: map[string]chan Map{}, jobs: map[string]*attachJob{}, lastSeen: a.now(), open: p.open,
+		results: map[string]chan Map{}, jobs: map[string]*attachJob{}, lastSeen: a.now(), open: p.open, addr: ip,
 		wake: make(chan struct{}, 1)}
 	if old := a.peers[pid]; old != nil {
 		// Re-authentication (node restart or a 401): the old session token stops working;
@@ -1188,6 +1189,9 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	n.Lanes, n.Role = engineLanesOf(caps, n.ModelEngine), nodeRole(caps)
 	n.NexusFeatures = nexusFeaturesOf(caps) // ADR-054 C3: allow-listed; narrows tool routing only
 	n.Fit = parseFitCard(caps["fit_card"])  // NR-15: bounded claim; reorders inside a tier only (fit_routing.go)
+	if fc, ok := caps["fit_card"].(map[string]any); ok && n.Fit != nil {
+		n.FitHost = fitHostKey(fitHostID(fc), p.addr) // NR-15 host budget (fit_host.go): id bound to the sign-in address
+	}
 	// SECURITY: a parity claim counts only when the gateway's own pass list confirms it (nexus_parity.go, AC-6).
 	n.NexusParity = nexusParityOf(caps, n.NexusVersion, models, a.g.parity, time.Now())
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or

@@ -42,9 +42,9 @@ compile_error!("release builds must use `npm run release` (tauri build); plain c
 mod account_cmds;
 
 use p2p_desktop_core::{
-    build_args, bundle, connectivity, control, current, engine, experimental_control, federation,
-    gwsettings, hardware, host, insight, issue, keys, master_list, network, node_local, observe,
-    ollama, security, setup_info, split, virt, winjobs, Admin, Attached, Catalog, Current,
+    build_args, builtin, bundle, connectivity, control, current, engine, experimental_control,
+    federation, gwsettings, hardware, host, insight, issue, keys, master_list, network, node_local,
+    observe, ollama, security, setup_info, split, virt, winjobs, Admin, Attached, Catalog, Current,
     JoinFile, KeyRow, Request,
 };
 use serde::{Deserialize, Serialize};
@@ -414,11 +414,13 @@ fn now_unix() -> Result<i64, String> {
 /// * `dir` -- the gateway's setup folder (checked by [`setup_dir`]).
 /// * `hours` -- validity, 1 to 720 (checked in the core).
 /// * `path` -- where to write it: absolute, and no file may exist there yet.
+/// * `slot` -- ADR-039 M4: true for a Dev-Orchestrator's slot invitation (no token); the core refuses it for a plain
+///   gateway.
 ///
 /// Security: the core builds the file only from this folder and checks it with the importer's own rules; the file
 /// is created new and owner-only, and the token never comes back to the webview (CWE-59, CWE-522, CWE-532).
 #[tauri::command]
-fn issue_join(dir: String, hours: u32, path: String) -> Result<IssuedDto, String> {
+fn issue_join(dir: String, hours: u32, path: String, slot: bool) -> Result<IssuedDto, String> {
     let d = setup_dir(&dir)?;
     let out = PathBuf::from(path.trim());
     // SECURITY: an absolute path the person typed, checked like every other path: no leading '-', no control
@@ -426,7 +428,7 @@ fn issue_join(dir: String, hours: u32, path: String) -> Result<IssuedDto, String
     if !p2p_desktop_core::options::path_ok(path.trim()) {
         return Err("type the full path for the new join file".into());
     }
-    let issued = issue::issue(&d, now_unix()?, hours).map_err(|e| e.to_string())?;
+    let issued = issue::issue_with(&d, now_unix()?, hours, slot).map_err(|e| e.to_string())?;
     issue::write_new(&out, &issued).map_err(|e| e.to_string())?;
     Ok(IssuedDto {
         gateway_id: issued.gateway_id.clone(),
@@ -450,6 +452,28 @@ async fn nodes(dir: String) -> Result<Attached, String> {
     })
     .await
     .map_err(|_| "the node list stopped unexpectedly".to_string())?
+}
+
+/// Reads a Dev-Orchestrator's slot board (ADR-039 M4; Gateway view).
+///
+/// Security: as [`nodes`]: the admin key and CA are read in Rust, the call goes to 127.0.0.1 over TLS to the stack's
+/// own CA only, and the webview gets the bounded, typed board, never the key (CWE-522, NIST SC-8, CWE-400).
+#[tauri::command]
+async fn slot_board(dir: String) -> Result<p2p_desktop_core::orch::SlotBoard, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| a.slot_board())
+            .map_err(|e| match e {
+                // A plain gateway has no slot board; say so instead of the node-approval text of a 404.
+                p2p_desktop_core::admin::AdminError::Status(404) => {
+                    "this gateway is not a Dev-Orchestrator, so it has no slot board".to_string()
+                }
+                e => e.to_string(),
+            })
+    })
+    .await
+    .map_err(|_| "the slot board stopped unexpectedly".to_string())?
 }
 
 /// Approves (`approve` true) or revokes one node by peer id; `trust` is private, trusted, public or empty.
@@ -1682,6 +1706,239 @@ async fn winjobs_stop() -> Result<(), String> {
         .map_err(|_| "stopping the Windows jobs runner stopped unexpectedly".to_string())
 }
 
+/// The built-in engine's programs this app started (ADR-057 NB4): the setup folder, the runner and the node.
+/// SECURITY: owned by the app and stopped on exit and before a new join, so nothing keeps serving jobs after the
+/// window closes (CWE-404); the runner is reachable only through an owner-only socket or 127.0.0.1 (builtin.rs).
+static BUILTIN: std::sync::Mutex<Option<(PathBuf, std::process::Child, std::process::Child)>> =
+    std::sync::Mutex::new(None);
+
+/// Stops the built-in node and runner, if this app started them (the node first, so it stops taking jobs).
+fn stop_builtin() {
+    let mut slot = BUILTIN.lock().unwrap_or_else(|p| p.into_inner());
+    if let Some((_, mut runner, mut node)) = slot.take() {
+        let _ = node.kill();
+        let _ = node.wait();
+        let _ = runner.kill();
+        let _ = runner.wait();
+    }
+}
+
+/// What the Setup page shows under "Built-in sandbox": the backend on this system, the programs, whether a gateway
+/// was joined, and whether this app runs the engine now.
+#[derive(Serialize)]
+struct BuiltinStatus {
+    running: bool,
+    #[serde(flatten)]
+    info: builtin::Info,
+}
+
+/// The built-in engine's state for this setup. Read-only.
+#[tauri::command]
+async fn builtin_status(dir: String) -> Result<BuiltinStatus, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let running = {
+            let mut slot = BUILTIN.lock().unwrap_or_else(|p| p.into_inner());
+            // An engine whose runner or node ended by itself (a start-up check refused) is cleared and stopped.
+            let ended = slot.as_mut().is_some_and(|(_, r, n)| {
+                !matches!(r.try_wait(), Ok(None)) || !matches!(n.try_wait(), Ok(None))
+            });
+            if ended {
+                if let Some((_, mut r, mut n)) = slot.take() {
+                    let _ = n.kill();
+                    let _ = n.wait();
+                    let _ = r.kill();
+                    let _ = r.wait();
+                }
+            }
+            slot.as_ref().is_some_and(|(p, _, _)| *p == d)
+        };
+        Ok(BuiltinStatus {
+            running,
+            info: builtin::info(&d),
+        })
+    })
+    .await
+    .map_err(|_| "the built-in sandbox check stopped unexpectedly".to_string())?
+}
+
+/// The person's node settings for the built-in engine, as the Setup page sends them.
+#[derive(Deserialize)]
+struct BuiltinJoinDto {
+    /// Absolute path of the join file the person picked.
+    path: String,
+    name: String,
+    models: Vec<String>,
+    role: String,
+    ollama_url: String,
+    runner_port: Option<u16>,
+}
+
+/// Joins a gateway with the built-in engine: reads and checks the join file (join.rs, same rules as Node setup),
+/// writes its token into `<setup>/builtin/` owner-only, and writes node.json and the gateway key (builtin::prepare).
+///
+/// Security: the join file is read here, never taken as values from the webview, so the token path the node uses
+/// is always the app's own file (CWE-73, CWE-522); size checked before reading (CWE-400); a running engine is stopped
+/// first so it never runs with half-written files.
+#[tauri::command]
+async fn builtin_join(dir: String, request: BuiltinJoinDto) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let p = PathBuf::from(&request.path);
+        if !p.is_absolute() || !p.is_file() {
+            return Err("choose a join file".to_string());
+        }
+        let len = std::fs::metadata(&p)
+            .map_err(|_| "the join file cannot be read".to_string())?
+            .len();
+        if len > p2p_desktop_core::join::MAX_BYTES as u64 {
+            return Err("the file is too large to be a join file".into());
+        }
+        let text =
+            std::fs::read_to_string(&p).map_err(|_| "the join file cannot be read".to_string())?;
+        let join = JoinFile::parse(&text, now_unix()?).map_err(|e| e.to_string())?;
+        stop_builtin();
+        let bdir = builtin::dir(&d);
+        std::fs::create_dir_all(&bdir)
+            .map_err(|_| "cannot create the built-in engine's folder".to_string())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            // SECURITY: owner-only folder for the token (CWE-522).
+            let _ = std::fs::set_permissions(&bdir, std::fs::Permissions::from_mode(0o700));
+        }
+        let choices = join.write_and_choices(&bdir).map_err(|e| e.to_string())?;
+        let settings = builtin::NodeSettings {
+            name: request.name,
+            models: request.models,
+            role: request.role,
+            ollama_url: request.ollama_url,
+            runner_port: request.runner_port.unwrap_or(builtin::DEFAULT_PORT),
+        };
+        builtin::prepare(&d, &choices, &settings).map(|_| ())
+    })
+    .await
+    .map_err(|_| "joining with the built-in sandbox stopped unexpectedly".to_string())?
+}
+
+/// Starts a program of the built-in engine with a fixed argument list and settings, hidden, below-normal priority.
+/// SECURITY: inherited `P2P_SANDBOX_*` and `P2P_NODE_*` variables are removed first (CWE-526, NIST CM-6).
+fn spawn_builtin(
+    prog: &Path,
+    args: &[String],
+    env: &[(String, String)],
+    cwd: &Path,
+) -> Result<std::process::Child, ()> {
+    let mut cmd = Command::new(prog);
+    for (k, _) in std::env::vars_os() {
+        let up = k.to_string_lossy().to_ascii_uppercase();
+        if up.starts_with("P2P_SANDBOX_") || up.starts_with("P2P_NODE_") {
+            cmd.env_remove(&k);
+        }
+    }
+    cmd.args(args)
+        .envs(env.iter().map(|(k, v)| (k.as_str(), v.as_str())))
+        .current_dir(cwd)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS
+        cmd.creation_flags(0x0800_0000 | 0x0000_4000);
+    }
+    cmd.spawn().map_err(|_| ())
+}
+
+/// Starts the built-in engine: the runner first (it proves its sandbox at start-up and refuses to run otherwise),
+/// then the node once the runner is up. Both run until Stop, the app closing, or one of them ending.
+///
+/// Security: programs only from `<setup>/native-bin/` with fixed names (CWE-426); settings from builtin::runner_env
+/// (fixed list); on Windows the runner's work folder is the person's own `%LOCALAPPDATA%\P2P-AI\native-work`, on
+/// Linux the owner-only `builtin/runner-work`. A runner that does not come up in 60 s is stopped and the node is not
+/// started (fail closed).
+#[tauri::command]
+async fn builtin_start(dir: String) -> Result<(), String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if builtin::backend().is_none() {
+            return Err("the built-in sandbox is not available on this system yet; use Docker".to_string());
+        }
+        let info = builtin::info(&d);
+        if !info.programs_found {
+            return Err("p2pnode, p2psandbox and p2p-nativebox must be in native-bin (docs/features/native-sandbox.md, section 4)".into());
+        }
+        if !info.prepared {
+            return Err("join a gateway first".into());
+        }
+        let work = if cfg!(windows) {
+            std::env::var_os("LOCALAPPDATA")
+                .map(PathBuf::from)
+                .filter(|p| p.is_absolute())
+                .ok_or_else(|| "LOCALAPPDATA is not set".to_string())?
+                .join("P2P-AI")
+                .join("native-work")
+        } else {
+            builtin::dir(&d).join("runner-work")
+        };
+        std::fs::create_dir_all(&work).map_err(|_| "cannot create the runner's work folder".to_string())?;
+        let env = builtin::runner_env(&d, &work)?;
+        let mut slot = BUILTIN.lock().unwrap_or_else(|p| p.into_inner());
+        if slot.is_some() {
+            return Err("the built-in sandbox is already running".into());
+        }
+        let bin = d.join(builtin::BIN_DIR);
+        let mut runner = spawn_builtin(&builtin::program(&d, "p2psandbox"), &[], &env, &bin)
+            .map_err(|_| "the sandbox runner could not start".to_string())?;
+        // Wait until the runner listens (its socket exists, or its port answers), or it ends (a refused check).
+        let ready = || -> bool {
+            if cfg!(windows) {
+                env.iter()
+                    .find(|(k, _)| k == "P2P_SANDBOX_LISTEN")
+                    .and_then(|(_, v)| v.parse::<std::net::SocketAddr>().ok())
+                    .is_some_and(|a| std::net::TcpStream::connect_timeout(&a, std::time::Duration::from_millis(300)).is_ok())
+            } else {
+                env.iter()
+                    .find(|(k, _)| k == "P2P_SANDBOX_SOCKET")
+                    .is_some_and(|(_, v)| Path::new(v).exists())
+            }
+        };
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        loop {
+            if ready() {
+                break;
+            }
+            if !matches!(runner.try_wait(), Ok(None)) || std::time::Instant::now() > deadline {
+                let _ = runner.kill();
+                let _ = runner.wait();
+                return Err("the sandbox runner refused to start (its sandbox check failed); see builtin/runner.log or run p2psandbox --check".into());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(250));
+        }
+        let node = match spawn_builtin(&builtin::program(&d, "p2pnode"), &builtin::node_args(&d)?, &[], &builtin::dir(&d)) {
+            Ok(n) => n,
+            Err(()) => {
+                let _ = runner.kill();
+                let _ = runner.wait();
+                return Err("the node could not start".into());
+            }
+        };
+        *slot = Some((d, runner, node));
+        Ok(())
+    })
+    .await
+    .map_err(|_| "starting the built-in sandbox stopped unexpectedly".to_string())?
+}
+
+/// Stops the built-in node and runner.
+#[tauri::command]
+async fn builtin_stop() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(stop_builtin)
+        .await
+        .map_err(|_| "stopping the built-in sandbox stopped unexpectedly".to_string())
+}
+
 /// The one log stream that may run at a time: its id and the `docker compose logs --follow` process.
 /// SECURITY: one at a time, replaced or stopped by the view, and stopped after [`FOLLOW_MAX`] in any case, so a page
 /// left open cannot pile up Docker processes (CWE-400, CWE-404).
@@ -2096,6 +2353,7 @@ fn main() {
             import_join,
             issue_join,
             nodes,
+            slot_board,
             set_approval,
             keys,
             create_key,
@@ -2158,7 +2416,11 @@ fn main() {
             winjobs_status,
             winjobs_action,
             winjobs_start,
-            winjobs_stop
+            winjobs_stop,
+            builtin_status,
+            builtin_join,
+            builtin_start,
+            builtin_stop
         ])
         .manage(account_cmds::AccountState::default())
         .build(tauri::generate_context!())
@@ -2169,6 +2431,7 @@ fn main() {
                 stop_stream(None);
                 stop_split();
                 stop_winjobs();
+                stop_builtin();
             }
         });
 }

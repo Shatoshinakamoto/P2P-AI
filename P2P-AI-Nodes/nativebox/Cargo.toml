@@ -1,0 +1,55 @@
+# p2p-nativebox: P2P-AI's VM-free job sandbox helper (built-in native sandbox, ADR-057,
+# docs/features/native-sandbox.md, docs/commands/p2p-nativebox.md).
+#
+# The Go sandbox runner (p2psandbox) starts every job step through this program instead of
+# inside a container: `p2p-nativebox exec ... -- <program> <argv...>` confines itself and then
+# execs the program in place, so output streams, sessions and process groups work unchanged.
+# `p2p-nativebox probe` proves the confinement end to end and prints a JSON report.
+#
+# Its own Cargo workspace (empty [workspace] table) so its Cargo.lock, and every third-party
+# version it ships, is reviewed and scanned on its own (NIST SSDF PS.3, NIST SP 800-161 SR-3).
+
+[package]
+name = "p2p-nativebox"
+version = "0.1.0"
+edition = "2024"
+# Apache-2.0 like p2p-winbox-codex: the seccomp rule layout follows OpenAI Codex's
+# codex-rs/linux-sandbox/src/seccomp.rs (Apache-2.0), credited in NOTICE and in src/linux.rs.
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "p2p-nativebox"
+path = "src/main.rs"
+
+[dependencies]
+# serde + serde_json: the probe report (JSON on stdout). De-facto standard, maintained by serde-rs.
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+# base64: the command's output bytes in the Windows result (same contract as p2p-winbox-codex).
+base64 = "=0.22.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# libc: raw syscalls (unshare, prctl, setrlimit, close_range, execve) and constants.
+libc = "=0.2.191"
+# landlock: the kernel's unprivileged filesystem/network/scope sandbox, maintained by the Landlock
+# project (landlock-lsm); handles ABI differences between kernels (best effort, reported).
+landlock = "=0.4.8"
+# seccompiler: Firecracker's seccomp-BPF compiler (AWS, Apache-2.0); also what Codex uses.
+seccompiler = "=0.5.0"
+
+[target.'cfg(windows)'.dependencies]
+# mxc-sdk: Microsoft's MXC SDK (MIT, crates.io), Windows ProcessContainer backend (windows-mxc).
+# SECURITY (privacy): build with MXC_TELEMETRY_COMPONENT_PATH empty (.cargo/config.toml), so no
+# Microsoft telemetry routing is compiled in. Default features only (no microvm/wslc/hyperlight).
+mxc-sdk = "=1.2.0"
+
+[profile.release]
+# SECURITY: overflow checks stay on in release builds (CWE-190); a panic aborts, so a half-set-up
+# sandbox can never go on to run the job (fail closed).
+overflow-checks = true
+panic = "abort"
+lto = "thin"
+strip = "symbols"

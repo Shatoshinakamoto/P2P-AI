@@ -48,6 +48,21 @@ export function ModelsPage() {
             <Stat label="On disk" value={bytesText(disk)} sub={`${x.models.length} model(s) in Ollama`} />
             <Stat label="In memory" value={String(x.running.length)} sub={x.running.map((r) => r.name).join(", ") || "none loaded now"} />
           </div>
+          {node && node.upstreams.length > 1 && (
+            <Panel title="Upstreams" note={`The gateways and Dev-Orchestrators this node serves, main first (${node.upstream_mode || "main-first"}). On standby, an upstream only gets work while main is idle.`}>
+              <ul className="space-y-1 text-[13px]" aria-label="Upstreams">
+                {node.upstreams.map((u) => (
+                  <li key={u.name} className="flex flex-wrap items-center gap-2">
+                    <Badge round tone={u.online ? "ok" : "muted"}>{u.online ? "online" : "offline"}</Badge>
+                    <span className="font-medium">{u.name}</span>
+                    <span className="text-muted">{u.kind === "dev-orchestrator" ? "Dev-Orchestrator" : u.kind}{u.gateway_id && ` ${u.gateway_id}`}</span>
+                    <span className="text-muted">{u.running} running, {u.queued} queued, {u.available} free</span>
+                    {u.standby && <Badge round tone="info">standby</Badge>}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
           <Panel title="Models in Ollama" note="What Ollama holds on this computer, asked through the node. Served means the node offers it to the gateway; loaded means the node has it ready.">
             {x.models_error ? <p className="m-0 text-[13px] text-muted">{x.models_error}</p> : x.models.length === 0 ? (
               <p className="m-0 text-[13px] text-muted">Ollama holds no model yet. Setup downloads the served models on the first Start.</p>

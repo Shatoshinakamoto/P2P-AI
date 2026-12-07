@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -101,5 +102,34 @@ func TestOperatorVector(t *testing.T) {
 	// The vector's tokens verify with the Go verifier itself.
 	if _, err := Verify(vec["token"].(string), map[string]ed25519.PublicKey{k.KeyID: pub}, "https://accounts.example", "p2p-ai-directory", now); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestOperateNeedsMultiFactor: a sign-in that asks for "operate" with a password alone is refused; with password plus
+// TOTP it is issued (NIST SP 800-63B AAL2). Passkey sign-ins pass the same check through usedPasskey.
+func TestOperateNeedsMultiFactor(t *testing.T) {
+	f := newFixture(t, nil)
+	id, otp := f.createAccount("op2@example.org")
+	q := authQuery("p2pai-cli", "http://127.0.0.1:53111/cb")
+	q.Set("scope", "chat operate")
+	resp, body := f.signIn(noRedirect(), q, "op2@example.org", otp, "")
+	if resp.StatusCode != 403 || !strings.Contains(body, "passkey or an authenticator code") {
+		t.Fatalf("password-only operate sign-in: %d", resp.StatusCode)
+	}
+	if !strings.Contains(f.logs.String(), "operate_needs_mfa") {
+		t.Fatal("refusal not audited")
+	}
+	// Without "operate" the same password sign-in still works.
+	q2 := authQuery("p2pai-cli", "http://127.0.0.1:53111/cb")
+	if resp, _ := f.signIn(noRedirect(), q2, "op2@example.org", otp, ""); resp.StatusCode != 303 {
+		t.Fatalf("plain sign-in: %d", resp.StatusCode)
+	}
+	// With TOTP on the account, password + code gets "operate".
+	sec, _ := NewTOTPSecret()
+	raw, _ := b32.DecodeString(sec)
+	f.h.S.Store.accounts[id].TOTP = sec
+	resp, _ = f.signIn(noRedirect(), q, "op2@example.org", otp, totpCode(raw, f.now.Unix()/30))
+	if resp.StatusCode != 303 {
+		t.Fatalf("password + TOTP operate sign-in: %d", resp.StatusCode)
 	}
 }

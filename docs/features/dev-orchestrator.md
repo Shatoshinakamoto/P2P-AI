@@ -2,7 +2,8 @@
 
 ADR-039 phase M3 ([plan](multi-upstream-dev-orchestrators-plan.md), Part B and C). **M3a built 2026-12-06** (the
 mode, its lock-down, the slot caps and the advert). **M3b-M3d built 2026-12-06** (slot enrollment, class measurement,
-leases and the standby list). Setup flags and the desktop slot board come in M4. Status: **EXPERIMENTAL**.
+leases and the standby list). **M4 built 2026-12-07** (`setup.sh --role dev-orchestrator`, `--slots`, slot
+invitations, the desktop switch, slot board and Upstreams list; section 2.6). Status: **EXPERIMENTAL**.
 
 ## 1. Overview
 
@@ -130,6 +131,30 @@ node (peer id, the node's own name labelled as a claim, state, pool and tools pl
 measured size, since, last work), the last 32 refusals and releases with their reasons, and the number of blocked
 keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
 
+### 2.6 Setup, join files and the desktop app (M4)
+
+- **Setup.** `setup.sh --role dev-orchestrator` (or `--role gateway --dev-orchestrator`, which is what the desktop
+  app's *Dev-Orchestrator* switch passes) writes a gateway-only setup: no node container, `GATEWAY_ROLE`, the eight
+  `GATEWAY_ORCH_SLOTS_*` caps, `P2P_GATEWAY_ROLE` for the app, the node port open, approval off. `--slots
+  POOL=N,...` (pools `big-nexus`, `big-ollama`, `medium-nexus`, `medium-ollama`, `small-nexus`, `small-ollama`,
+  `tools`, `tools-per-os`) lowers caps; setup refuses a raised cap, an unknown or repeated pool and more than 8
+  entries. `--open-enrollment`, `--master on`, `--website` and `--accounts-homes` are refused, as the gateway refuses
+  them at start. Reach is the same as role gateway: public STUN by default (ADR-037), and `--relay` /
+  `--rendezvous` for a hub behind NAT (ADR-026).
+- **Why approval is off.** A slot node waiting for approval would hold a place without working. A Dev-Orchestrator's
+  gate is measurement, the caps, the leases and the block list instead, and slot nodes are always public trust.
+  The owner's own nodes join with an owner file that carries the token and sit outside the slots.
+- **Join files.** The join file (`p2p-join/1`) has an optional `role`: `gateway` (default) or `dev-orchestrator`.
+  A Dev-Orchestrator setup writes two kinds: an **owner file** (with the token, for the owner's own machines) and a
+  **slot invitation** (no `enroll_token`, for helpers). Only a `dev-orchestrator` file may leave the token out. The
+  desktop app never imports a Dev-Orchestrator file as a node's main gateway; a node adds it with
+  `setup.sh --also-join FILE --help-dev-orchestrators ask|auto` (kind `dev-orchestrator` in `upstreams.json`).
+- **Desktop app.** Gateway view, Nodes page: a *Slot invitation (no token)* box next to *Write join file*, and the
+  read-only **Dev-Orchestrator slots** panel (pools used of cap, tools places per OS, every slot node with state,
+  place, claimed and measured size, recent refusals, blocked keys). Node view, Models page: an **Upstreams** panel
+  (each gateway or Dev-Orchestrator the node serves, online, running, queued, free, standby, and the mode), read
+  from the node's loopback `/status` (`upstream_mode`, `upstreams`).
+
 ## 3. How it is secure
 
 | Threat | Control | Standard |
@@ -169,7 +194,19 @@ Watch the slots:
 curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" http://127.0.0.1:8080/v1/admin/orchestrator/slots | jq '.used, .nodes'
 ```
 
-`setup.sh --role dev-orchestrator` (with p2preach reach on by default) and the desktop app's slot board come in M4.
+Or let setup write all of it (section 2.6):
+
+```bash
+./setup.sh --role dev-orchestrator --public-host orch.example.org --slots big-ollama=2,tools=4
+# Behind NAT, without port forwarding:
+./setup.sh --role dev-orchestrator --relay https://relay.example.org --rendezvous https://rv.example.org
+```
+
+A helper whose node already serves a gateway adds the hub with the slot invitation the owner sent:
+
+```bash
+./setup.sh --role node ... --also-join ~/orch-invite.p2pjoin --help-dev-orchestrators ask
+```
 
 ### Configuration keys
 
@@ -210,7 +247,13 @@ None added: Go standard library only.
 - With `GATEWAY_NODE_REQUIRE_APPROVAL` on, slot nodes also need approval and are measured only once approved, but
   hold their place meanwhile (until the 30-minute idle rule frees it for a waiting node).
 - Owner-only API keys are a matter of who holds the admin key and which keys the owner creates; the mode adds no
-  separate key check yet. The p2preach reach defaults of the plan are set up by `setup.sh` in M4.
+  separate key check yet.
+- **A slot invitation is not a secret, so anyone holding it can try a slot.** That is by design (the slot rules,
+  measurement and per-address limits are the gate); send owner files, which carry the token, privately.
+- **A relayed (NAT) gateway or Dev-Orchestrator cannot be an extra upstream yet** (`--also-join` refuses a relay
+  name); the hub needs a public host or port forward for helpers who already serve another gateway.
+- **The slot board is read-only** in the app: no manual release or unblock yet (restart the gateway to clear
+  over-claim blocks).
 
 ## 7. Troubleshooting
 
@@ -237,3 +280,6 @@ None added: Go standard library only.
 - M3b-M3d PC (PR 664): `HistoryTest/runs/2026-12-06_211704Z_local-ci_f2f2917` (3/4; four gateway timing tests outside this
   change failed under load) and `HistoryTest/runs/2026-12-06_230446Z_local-ci_f2f2917` (test-all re-run, pass; 4/4 together).
   After main was merged in: `HistoryTest/runs/2026-12-07_003903Z_local-ci_8eb89d2` (4/4 pass).
+- M4 cloud: `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (Go node, desktop core, desktop app with Tauri, setup scripts; all pass).
+  After 661-663 were merged in (merged on cloud evidence by the 2026-12-07 rule): HistoryTest/runs/2026-12-07_065311Z_gateway_2ff602f, HistoryTest/runs/2026-12-07_065554Z_node-go_2ff602f, HistoryTest/runs/2026-12-07_065648Z_desktop_2ff602f, HistoryTest/runs/2026-12-07_065936Z_volunteer_2ff602f (all pass).
+  PC: `HistoryTest/runs/2026-12-07_064132Z_local-ci_6fc0ac5` (fail: two Windows-only gateway test issues from main, fixed in this PR).

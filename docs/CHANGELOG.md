@@ -1,3 +1,42 @@
+## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
+
+### Added
+- `setup.sh --role dev-orchestrator` (and `--role gateway --dev-orchestrator`, the desktop app's switch): a
+  gateway-only private hub with `GATEWAY_ROLE`, the eight `GATEWAY_ORCH_SLOTS_*` caps, `P2P_GATEWAY_ROLE` and
+  `P2P_ORCH_SLOTS`; `--slots POOL=N,...` lowers caps. Approval is off (slot nodes are measured); open enrollment,
+  the master gateway, the website and account homes are refused. New options `dev-orchestrator` and `slots` in
+  `options.json`; compose passes the role and caps to the gateway.
+- Join files (`p2p-join/1`): optional `role` (`gateway` or `dev-orchestrator`); a Dev-Orchestrator may issue a slot
+  invitation without `enroll_token`. Go node `--join-check` prints `role`; desktop core `issue_with(.., slot)`;
+  the desktop app never imports a Dev-Orchestrator file as a main gateway.
+- `--also-join` accepts a Dev-Orchestrator file with `--help-dev-orchestrators ask|auto` (kind `dev-orchestrator`).
+- Go node loopback `/status`: `upstream_mode` and `upstreams` (`Scheduler.States`).
+- Desktop app: *Slot invitation* box and read-only **Dev-Orchestrator slots** panel (core `orch.rs`, command
+  `slot_board`) on the Nodes page; **Upstreams** panel on the Models page.
+- Tests: `scripts/test_volunteer_dev_orchestrator.py`, `core/tests/slot_board.rs`, more cases in the join, issue,
+  current-setup, node status and scheduler tests. Evidence: `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0`.
+
+### Changed
+- Desktop core `ollama.rs`: a plain string instead of `format!` without arguments (clippy).
+
+## 2026-12-07 - Fit routing: one bandwidth budget per host (NR-15)
+
+### Added
+- Gateway `fit_host.go`: an optional `host` id in the fit card, bound to the node's sign-in address; fit routing counts
+  the jobs in flight on every node of that machine. Go node config `fit_host` (`""`, `auto`, or hex).
+  Evidence: `HistoryTest/runs/2026-12-07_065451Z_gateway_311338f`.
+
+## 2026-12-07 - Plan: master grant issue route built (NR-13)
+
+### Changed
+- `docs/restructure/NEXUS-NODES-RESTRUCTURE.md` NR-13 row: the master's two-factor grant issue route is built in
+  P2P-AI-Private (`grant_issue.ts`); evidence is in that repository's HistoryTest.
+
+## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
+
+### Changed
+- Account service: a sign-in that asks for `operate` is refused unless it used a passkey or password plus TOTP
+  (audit event `operate_needs_mfa`). Other sign-ins are unchanged. Evidence: `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49`.
 ## 2026-12-06 - Cost-aware until-solved escalation and solved-run bonus credits (P11-4, P11-8)
 
 ### Added
@@ -291,6 +330,33 @@ Evidence: `HistoryTest/runs/2026-12-06_201839Z_gateway_c9c23a1` and `HistoryTest
 ### Fixed
 - PC evidence for M2 (PR 659): local-ci 4/4 on c0d2a9cb (2026-12-06 07:52 UTC) is recorded in
   `HistoryTest/runs/` (see the M3a PR).
+
+## 2026-12-06 - Built-in native sandbox, no Docker or VM (ADR-057 NB1-NB4)
+
+### Added
+- `P2P-AI-Nodes/nativebox/`: `p2p-nativebox`, a Rust helper that confines one job step. Linux backend
+  `linux-native` (`exec`, `probe`): Landlock, seccomp-BPF, best-effort user/net/IPC/mount namespaces, rlimits, then
+  `execve` in place. Windows backend `windows-mxc` (`run`, `check`): Microsoft MXC ProcessContainer through the
+  ADR-036 JSON contract ([commands/p2p-nativebox.md](commands/p2p-nativebox.md)).
+- `p2psandbox`: `P2P_SANDBOX_BACKEND=linux-native` (with `P2P_SANDBOX_NATIVEBOX`, `P2P_SANDBOX_READ_ROOTS`,
+  `P2P_SANDBOX_MAX_JOB_MEMORY_MB`) and, on Windows, `windows-mxc`; start-up proof through the helper; subreaper;
+  record `isolation: host-os` with the backend name ([commands/p2psandbox.md](commands/p2psandbox.md)).
+- Gateway: backends `linux-native` and `windows-mxc` in runner records and flow files (`windows.backends`); a
+  Linux copy on a native runner records its backend. `GATEWAY_FLOW_WINDOWS_BACKENDS` now defaults to
+  `vm,appcontainer,codex-elevated,windows-mxc` (host backends still need `GATEWAY_ACCEPT_HOST_RUNNERS`).
+- Desktop app: the Built-in engine (`core/src/builtin.rs`: Auto rule, `node.json`, runner environment) and the
+  Setup panel **Built-in sandbox** (Join, Start, Stop) ([features/desktop-app.md](features/desktop-app.md)).
+- `scripts/native_sandbox_e2e.py`: gateway + Go node + native runner end-to-end check on Linux or Windows
+  ([commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md)).
+- ADR-057 and [features/native-sandbox.md](features/native-sandbox.md).
+
+### Fixed
+- A `linux-native` runner sent no platform record (the container's probe script is not on a desktop), so the
+  gateway refused its sandbox record and tools answered `tool_unavailable`; `auto` now reports the OS and CPU.
+  Evidence: `HistoryTest/runs/2026-12-06_124852Z_native-sandbox_f082615` (10/10).
+- `windows-mxc` jobs keep Win32k system calls (every other MXC UI limit stays on): with MXC's default PowerShell, git,
+  node and whoami could not start, and the gateway's PowerShell OS probe never confirmed the runner. Windows PC
+  end-to-end 10/10: `HistoryTest/runs/2026-12-06_130107Z_native-sandbox_edf8354`.
 
 ## 2026-12-06 - Desktop options test fills "not" rules
 

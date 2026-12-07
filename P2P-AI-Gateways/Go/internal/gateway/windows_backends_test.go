@@ -55,6 +55,10 @@ func TestSandboxBackendParse(t *testing.T) {
 		{"list mixes vm and host", backendRecord("host-os", "appcontainer", []any{"appcontainer", "vm"}), ""},
 		{"list not a list", backendRecord("host-os", "appcontainer", "appcontainer"), ""},
 		{"list empty", backendRecord("host-os", "appcontainer", []any{}), ""},
+		// ADR-057 built-in native sandbox.
+		{"windows-mxc", backendRecord("host-os", "windows-mxc", []any{"windows-mxc", "codex-elevated"}), "windows-mxc"},
+		{"windows-mxc in a container", backendRecord("container", "windows-mxc", nil), ""},
+		{"linux-native on Windows", backendRecord("host-os", "linux-native", nil), ""},
 	} {
 		s, err := parseSandboxCaps(c.rec)
 		switch {
@@ -77,6 +81,19 @@ func TestSandboxBackendParse(t *testing.T) {
 	if _, err := parseSandboxCaps(lin); err == nil {
 		t.Fatal("a backend on a Linux runner was accepted")
 	}
+	// linux-native: only on a Linux runner, only with isolation host-os (ADR-057).
+	lin["backend"], lin["isolation"] = "linux-native", "host-os"
+	if s, err := parseSandboxCaps(lin); err != nil || s.Backend != flow.BackendLinuxNative || s.Isolation != isoHostOS {
+		t.Fatalf("linux-native record: %v %+v", err, s)
+	}
+	lin["isolation"] = "container"
+	if _, err := parseSandboxCaps(lin); err == nil {
+		t.Fatal("linux-native claiming container isolation was accepted")
+	}
+	lin["isolation"], lin["backend"] = "host-os", "windows-mxc"
+	if _, err := parseSandboxCaps(lin); err == nil {
+		t.Fatal("a Windows backend on a Linux runner was accepted")
+	}
 
 	// SECURITY: a restricted-token runner never gets code, whatever the switches (NIST AC-6).
 	cfg := DefaultConfig()
@@ -91,6 +108,12 @@ func TestSandboxBackendParse(t *testing.T) {
 	if runnerAccepted(&cfg, &sandboxCaps{Isolation: isoHostOS, Backend: flow.BackendCodexElevated}) {
 		t.Fatal("codex-elevated runner accepted without GATEWAY_ACCEPT_HOST_RUNNERS")
 	}
+	// SECURITY: native runners get code only where the operator accepts host runners (decision N3).
+	for _, b := range []string{flow.BackendLinuxNative, flow.BackendWindowsMXC} {
+		if runnerAccepted(&cfg, &sandboxCaps{Isolation: isoHostOS, Backend: b}) {
+			t.Fatalf("%s runner accepted without GATEWAY_ACCEPT_HOST_RUNNERS", b)
+		}
+	}
 }
 
 func TestFlowConfigWindowsBackends(t *testing.T) {
@@ -103,7 +126,7 @@ func TestFlowConfigWindowsBackends(t *testing.T) {
 	}
 	c := DefaultConfig()
 	c.FlowWindowsBackends = nil
-	if err := validateFlowConfig(&c); err != nil || strings.Join(c.FlowWindowsBackends, ",") != "vm,appcontainer,codex-elevated" {
+	if err := validateFlowConfig(&c); err != nil || strings.Join(c.FlowWindowsBackends, ",") != "vm,appcontainer,codex-elevated,windows-mxc" {
 		t.Fatalf("default: %v %v", err, c.FlowWindowsBackends)
 	}
 }

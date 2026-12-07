@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "715c56813de7d1c00adf74dfb376d21b1d524d2e3e13a2988a841aaa578d474f",
+   "size": 1749
+  },
+  "command.txt": {
+   "sha256": "82aeca3b401dd46230f242c6003776f6d9c94ec85a4fd81a606a978fcf860ceb",
+   "size": 66
+  },
+  "environment.md": {
+   "sha256": "c8ab86fcff2767070d580b154bcaa9a53618312869fae85cdb020d60d62a87af",
+   "size": 129
+  },
+  "logs/local-ci-663.log": {
+   "sha256": "c6eb2cee5f358427c9bc3d88089c6d35915982204f2423aa106cac2203b13e74",
+   "size": 526
+  },
+  "results/summary.txt": {
+   "sha256": "b98632ddc69fd87d963b364818611ddf8db12c2eecc0a2fc718cc30205c7807e",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c24ba9a52dfac7a07195b419e317b609de412ae35b6331d15e8b050fc4b68003",
+  "run_id": "2026-12-06_135419Z_desktop_6cde799"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "663",
+  "collected_utc": "2026-12-06T16:22:56Z",
+  "commit": "35bd22064b98ede5bd1d60bdd3e0b359b91ff41d",
+  "count_unit": "",
+  "date_utc": "2026-12-06T15:09:04Z",
+  "dirty": false,
+  "duration_s": 3468.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_150904Z_local-ci_35bd220",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "native sandbox build thread (NB1-NB4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci on PR 663: 4/4 checks pass",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
