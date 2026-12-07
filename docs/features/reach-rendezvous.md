@@ -194,6 +194,14 @@ Standard libraries only: Go `net/http`, `crypto/ed25519`, `crypto/tls`; Node `no
 | `504 timeout` | The gateway is registered but did not answer within 6 s. Check its logs for `reach punch kind=answer`. |
 | Directory exits with `DIRECTORY_REACH_RENDEZVOUS=on needs ...` | Set `DIRECTORY_TLS_CERT`/`KEY`, or `DIRECTORY_TRUST_PROXY=1` behind a TLS proxy. |
 
+### 4.3 Operator statistics (2026-12-07)
+
+`GET /v1/admin/reach/stats` (admin or `admin_observe`) returns the rendezvous's counts since start: outcomes by
+`kind:outcome` (for example `connect:ok`, `connect:failed:timeout`, `connect:refused:rate`), quota hits, live
+registrations against `GATEWAY_REACH_RENDEZVOUS_MAX`, and the busiest gateway ids. The desktop's Connectivity page
+shows it under **Services this gateway runs for others**. Counts and gateway ids only; the rendezvous never keeps
+addresses in them (CWE-200, CWE-532). Rate-limited connects are now logged as `connect outcome=refused:rate`.
+
 ## 8. Test evidence
 
 * Unit and integration suites: Go reach and command packages, Go gateway, TypeScript directory (see the HistoryTest runs linked from [CHANGELOG.md](../CHANGELOG.md)).

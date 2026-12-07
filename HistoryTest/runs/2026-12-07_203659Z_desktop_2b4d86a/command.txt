@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop`, as an argument list (no shell)
+bash -c set -euo pipefail; (cd core && cargo test 2>&1 | grep -E "^test result|FAILED|panicked" ); (cd core && cargo clippy --all-targets -- -D warnings 2>&1 | tail -1); (cd app/src-tauri && cargo clippy --all-targets -- -D warnings 2>&1 | tail -1); (cd app && npm run check 2>&1 | tail -2)

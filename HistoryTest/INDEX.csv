@@ -1890,3 +1890,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_200413Z_gateway_1c5b78e,2026-12-07T20:04:13Z,gateway,1c5b78e,claude/project-thread-s9djwn,cloud container,pass,8,0,3,Gateway Go suite after chat channels bridge and browser bundle (PRV-23m)
 2026-12-07_202607Z_gateway_d266dc6,2026-12-07T20:26:07Z,gateway,d266dc6,claude/project-thread-s9djwn,cloud container,pass,8,0,3,Gateway opt-in runtime routing (ADR-048/049/050)
 2026-12-07_202851Z_node-go_d266dc6,2026-12-07T20:28:51Z,node-go,d266dc6,claude/project-thread-s9djwn,cloud container,pass,16,0,7,Go node opt-in runtime hints (ADR-048 A6/A7/D2/D32)
+2026-12-07_203653Z_gateway_2b4d86a,2026-12-07T20:36:53Z,gateway,2b4d86a,claude/project-thread-s9djwn,cloud container,pass,8,0,3,Gateway reach operator statistics (ADR-026 5b)
+2026-12-07_203659Z_desktop_2b4d86a,2026-12-07T20:36:59Z,desktop,2b4d86a,claude/project-thread-s9djwn,cloud container,pass,,,,Desktop operator statistics panel (ADR-026 5b)
+2026-12-07_203735Z_desktop-ui_0d317bb,2026-12-07T20:37:35Z,desktop-ui,0d317bb,claude/project-thread-s9djwn,cloud container,pass,,,,Desktop UI smoke with operator statistics (ADR-026 5b)

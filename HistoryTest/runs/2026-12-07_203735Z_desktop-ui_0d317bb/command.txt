@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/app`, as an argument list (no shell)
+bash -c set -euo pipefail; npm run build >/dev/null; npm run ui-smoke 2>&1 | tail -15

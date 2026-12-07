@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a11bea6bb129cea83503ffa92f2f889d15c1cb778049cefe1be35444fe20d828",
+   "size": 1492
+  },
+  "command.txt": {
+   "sha256": "8d08fda79c587ac07025cdfd91ca33343c33c96489004f104f91a381604d0b40",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "9df218f8deb24ffde1a12f8e0795a5b3f8bd83950dde025f84bfdd25ba0248e1",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "29e9349f8510641487710c41a14d86146a21ba29d1a838a51ba619d248582cec",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "274528b6574edd61413eddc566368017d6a1215bbb90c8a20c57a01da87d91b3",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9386879fa1b2715bd423a919e39490412e644b2429b94e9fd8e8f69c41313d0",
+  "run_id": "2026-12-07_202851Z_node-go_d266dc6"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-s9djwn",
+  "collected_utc": "",
+  "commit": "2b4d86ac22f4a1e6ab665ded3e789de9079eb081",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T20:36:53Z",
+  "dirty": false,
+  "duration_s": 150.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_203653Z_gateway_2b4d86a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway reach operator statistics (ADR-026 5b)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

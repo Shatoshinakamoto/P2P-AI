@@ -1,3 +1,17 @@
+## 2026-12-07 - Connectivity operator statistics (ADR-026 5b)
+
+### Added
+- Gateway: `GET /v1/admin/reach/stats` (admin, `admin_observe`): counts of the in-process volunteer relay
+  (`GATEWAY_REACH_RELAY_OFFER`) and the HTTPS rendezvous (`GATEWAY_REACH_RENDEZVOUS`) by `kind:outcome`, quota hits,
+  bytes, live registrations and the 50 busiest gateway ids (reach_stats.go taps the services' own log lines; bounded,
+  counts only). Rate-limited rendezvous connects are now logged.
+- Desktop: Connectivity page "Relay you offer" shows quota hits and the 20 busiest gateways; new panel "Services this
+  gateway runs for others" (Gateway and Both) reads the gateway's counters on a click (core `reach_ops.rs`, command
+  `reach_op_stats`).
+- Docs: nat-traversal-design.md 4.9, volunteer-relay.md, reach-rendezvous.md 4.3, desktop-app.md, api/gateway.md.
+- Test runs: [2026-12-07_203653Z_gateway_2b4d86a](../HistoryTest/runs/2026-12-07_203653Z_gateway_2b4d86a/RUN.md), [2026-12-07_203659Z_desktop_2b4d86a](../HistoryTest/runs/2026-12-07_203659Z_desktop_2b4d86a/RUN.md),
+  [2026-12-07_203735Z_desktop-ui_0d317bb](../HistoryTest/runs/2026-12-07_203735Z_desktop-ui_0d317bb/RUN.md) (UI smoke 80/80).
+
 ## 2026-12-07 - Opt-in runtime routing: context buckets, exact KV, prefix affinity, tier spill (ADR-048/049/050, B2)
 
 ### Added
