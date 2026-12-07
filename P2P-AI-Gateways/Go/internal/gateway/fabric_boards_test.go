@@ -91,7 +91,8 @@ func TestBoardsLocalEditsAndShapes(t *testing.T) {
 	post(Map{"op": "add", "task": "kept"})
 
 	// Persistence: a new store reads the file back with the same writer id and board.
-	if st, err := os.Stat(file); err != nil || st.Mode().Perm() != 0o600 {
+	// SECURITY: owner-only mode (CWE-732); POSIX modes do not apply on Windows (Go reports 0666 there).
+	if st, err := os.Stat(file); err != nil || (!isWindows() && st.Mode().Perm() != 0o600) {
 		t.Fatalf("boards file: %v %v", st, err)
 	}
 	s2 := newFabricBoardStore(file)

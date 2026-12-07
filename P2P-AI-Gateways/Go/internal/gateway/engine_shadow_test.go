@@ -22,6 +22,8 @@ func TestEngineShadowRoutesAsOffAndTracesCountsOnly(t *testing.T) {
 	if err := g.Cfg.Fabric.validate(); err != nil {
 		t.Fatal(err)
 	}
+	// Close the trace file before t.TempDir is removed: Windows cannot delete a file that is still open.
+	t.Cleanup(g.closeShadowFile)
 	r := httptest.NewRequest("POST", "/v1/chat/completions", nil)
 	r.Header.Set("X-P2P-Engine-Policy", "garbage") // headers are ignored in shadow mode, like off
 	finals := []*Node{mk("a", "edge", "ollama"), mk("b", "edge", "nexus-native")}
@@ -41,7 +43,9 @@ func TestEngineShadowRoutesAsOffAndTracesCountsOnly(t *testing.T) {
 		t.Fatalf("counters: %+v", s)
 	}
 	st, err := os.Stat(file)
-	if err != nil || st.Mode().Perm() != 0o600 {
+	// SECURITY: owner-only mode (CWE-732). POSIX modes do not apply on Windows, where Go reports 0666 for any
+	// writable file; access there follows the parent folder's ACL.
+	if err != nil || (!isWindows() && st.Mode().Perm() != 0o600) {
 		t.Fatalf("trace file: %v %v", st, err)
 	}
 	raw, _ := os.ReadFile(file)
