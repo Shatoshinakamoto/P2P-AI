@@ -14,7 +14,11 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -193,5 +197,58 @@ func TestMasterGrantsOffAndSettings(t *testing.T) {
 	}
 	if (FabricConfig{MasterGrants: "on", AdminScopes: "on", MasterGrantKeys: k.masterPubHex()}).validate() != nil {
 		t.Fatal("good settings refused")
+	}
+}
+
+// TestMasterGrantVectorFromTheMasterSide verifies a grant and request made by the master's own code (P2P-AI-Private
+// master/registry/src/master_grants.ts, vector pinned there by tests/master_grants.test.ts), so both sides agree on
+// every byte. The vector holds test keys only.
+func TestMasterGrantVectorFromTheMasterSide(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("testdata", "master-grants", "vector.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		MasterPublicKey string `json:"master_public_key"`
+		GatewayID       string `json:"gateway_id"`
+		GrantID         string `json:"grant_id"`
+		Now             int64  `json:"now"`
+		Method, Path    string
+		Body            string `json:"body"`
+		GrantHeader     string `json:"grant_header"`
+		RequestHeader   string `json:"request_header"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	e := setup(t, func(c *Config) {
+		c.GatewayID = v.GatewayID
+		c.Fabric = defaultFabric()
+		c.Fabric.AdminScopes, c.Fabric.RoutingProfiles, c.Fabric.MasterGrants = "on", "on", "on"
+		c.Fabric.MasterGrantKeys = v.MasterPublicKey
+	})
+	try := func(body string, at int64) (*APIKey, *apiErr) {
+		r := httptest.NewRequest(v.Method, v.Path, strings.NewReader(body))
+		r.Header.Set(masterGrantHeader, v.GrantHeader)
+		r.Header.Set(masterRequestHeader, v.RequestHeader)
+		k, ae, handled := e.gw.masterGrantAuth(r, time.Unix(at, 0))
+		if !handled {
+			t.Fatal("grant header not handled")
+		}
+		return k, ae
+	}
+	k, ae := try(v.Body, v.Now)
+	if ae != nil || k.Role != roleAdminPropose || k.ID != "master-grant:"+v.GrantID {
+		t.Fatalf("vector refused: %v %+v", ae, k)
+	}
+	// The same request again is a replay, a changed body or a late clock is refused.
+	if _, ae := try(v.Body, v.Now); ae == nil {
+		t.Fatal("replayed vector accepted")
+	}
+	if _, ae := try(v.Body+" ", v.Now); ae == nil {
+		t.Fatal("changed body accepted")
+	}
+	if _, ae := try(v.Body, v.Now+7200); ae == nil {
+		t.Fatal("expired grant accepted")
 	}
 }

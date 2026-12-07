@@ -1,3 +1,10 @@
+## 2026-12-07 - Master grant cross-check with the Private master (NR-13)
+
+### Added
+- `testdata/master-grants/vector.json` and `TestMasterGrantVectorFromTheMasterSide`: a grant and signed request made
+  by the P2P-AI-Private master issuer (`fe672eb`) pass this gateway's checks; replay, changed body and expiry are refused.
+  Evidence: `HistoryTest/runs/2026-12-07_050011Z_gateway_4d7b434`.
+
 ## 2026-12-07 - Master scope grants (NR-13, RS-2b)
 
 ### Added

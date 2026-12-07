@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b7b944ba0c4172381d8d144357a257b876bd9908f49b53a86e0d343bf3536f14",
+   "size": 1706
+  },
+  "command.txt": {
+   "sha256": "19b5cc68726a2cab63c770765db92885cfb5b4d2c6f473e1d1c77189cee7255e",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "747e5405b0be3b83643778776ef9a40585d5ef8c8c8ee2be1dae879c4b050013",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "63349335387c6be617d02d36e451ce4416e213585eecceb0513b39688b6e984f",
+   "size": 6013
+  },
+  "results/summary.txt": {
+   "sha256": "f868a961f76f9bcce6240bd153f80b7ee4f00f6906acd63425b13654e240d253",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "140b9dd08f73fecae7b840bcb799e08c9bd0f4753b7756ed7b1777653f321904",
+  "run_id": "2026-12-07_045127Z_gateway_4067a45"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4d7b434981e15d86f08ad06bed4008204870d08f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T05:00:11Z",
+  "dirty": true,
+  "duration_s": 142.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_050011Z_gateway_4d7b434",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Master grant vector from the Private master verified by the Go gateway",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
