@@ -560,6 +560,15 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 			return nil, 0, flowAPIErr(err)
 		}
 	}
+	// The Linux sandbox backends the default (Linux) copy may use, in preference order: container,
+	// linux-native or both (ADR-057, linux.backends). Same fail-closed rules as Windows.
+	var linAllowed []string
+	if osWant == "" {
+		var err error
+		if linAllowed, err = a.g.linuxBackendsFor(pr); err != nil {
+			return nil, 0, flowAPIErr(err)
+		}
+	}
 	refs := make([]syncRef, 0, len(srcFiles))
 	var total int64
 	for p, e := range srcFiles {
@@ -596,7 +605,8 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 		a.peerState(prev.PeerID, prev.session, offline) == "" && a.approved(prev.PeerID) && a.peerMeets(prev.PeerID, need) &&
 		prev.OS == osWant && a.peerRunsWindows(prev.PeerID) == (osWant == syncOSWindows) &&
 		a.peerUniversal(prev.PeerID) == (osWant == syncOSUniversal) &&
-		(osWant != syncOSWindows || containsStr(winAllowed, a.peerBackend(prev.PeerID))):
+		(osWant != syncOSWindows || containsStr(winAllowed, a.peerBackend(prev.PeerID))) &&
+		(osWant != "" || containsStr(linAllowed, linuxBackendName(a.peerBackend(prev.PeerID)))):
 		c := *prev
 		a.wsync.mu.Unlock()
 		return syncView(id, &c), 200, nil // already there: nothing to send
@@ -614,8 +624,16 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 	var best *attachedPeer
 	lowerOnly := false                  // some peer could hold the copy, but only below the required level
 	probing := false                    // a Windows copy: some Windows runner is still being probed
-	backendOff := false                 // a Windows copy: some Windows runner uses a backend the project does not allow
+	backendOff := false                 // some runner of the right OS uses a backend the project does not allow
 	rank := func(p *attachedPeer) int { // position of p's backend in the preference order
+		if osWant == "" {
+			for i, b := range linAllowed {
+				if linuxBackendName(peerSandboxBackend(p)) == b {
+					return i
+				}
+			}
+			return len(linAllowed)
+		}
 		for i, b := range winAllowed {
 			if p.sandbox != nil && p.sandbox.Backend == b {
 				return i
@@ -665,6 +683,13 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 				continue
 			}
 		}
+		// SECURITY: a Linux copy goes only to a runner whose backend (container or linux-native) the
+		// gateway, the owner and the flow file all allow (ADR-057, NIST AC-6).
+		lin := osWant == ""
+		if lin && !containsStr(linAllowed, linuxBackendName(peerSandboxBackend(p))) {
+			backendOff = true
+			continue
+		}
 		if !p.node.Trust().Meets(need) {
 			lowerOnly = true
 			continue
@@ -673,8 +698,9 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 			best = p
 			break
 		}
-		if best == nil || (win && rank(p) < rank(best)) ||
-			((!win || rank(p) == rank(best)) && pair.pairBetter(p, best)) {
+		ranked := win || lin
+		if best == nil || (ranked && rank(p) < rank(best)) ||
+			((!ranked || rank(p) == rank(best)) && pair.pairBetter(p, best)) {
 			best = p
 		}
 	}
@@ -695,6 +721,8 @@ func (a *nodeAttach) startSync(pr *Project, keyID, osWant, draftID string) (Map,
 			return nil, 0, newErr(503, "no attached Windows sandbox runner uses a backend this project allows ("+strings.Join(winAllowed, ", ")+")", "no_capacity")
 		case osWant == syncOSWindows:
 			return nil, 0, newErr(503, "no attached node with a confirmed Windows sandbox runner can hold this workspace", "no_capacity")
+		case osWant == "" && backendOff:
+			return nil, 0, newErr(503, "no attached Linux sandbox runner uses a backend this project allows ("+strings.Join(linAllowed, ", ")+")", "no_capacity")
 		}
 		return nil, 0, newErr(503, "no attached node can hold this workspace", "no_capacity")
 	}
@@ -1031,6 +1059,25 @@ func (a *nodeAttach) peerBackend(peerID string) string {
 		return p.sandbox.Backend
 	}
 	return ""
+}
+
+// peerSandboxBackend is the backend a peer's runner reports ("" without a runner record). Caller
+// holds a.mu.
+func peerSandboxBackend(p *attachedPeer) string {
+	if p == nil || p.sandbox == nil {
+		return ""
+	}
+	return p.sandbox.Backend
+}
+
+// linuxBackendName maps a runner's reported backend to its linux.backends name: linux-native for
+// the built-in native sandbox, container for every other Linux runner (the container runner or an
+// older host runner that GATEWAY_ACCEPT_HOST_RUNNERS let in; ADR-057).
+func linuxBackendName(reported string) string {
+	if reported == flow.BackendLinuxNative {
+		return flow.BackendLinuxNative
+	}
+	return flow.BackendContainer
 }
 
 // peerUniversal reports whether a peer's runner is the universal sandbox container. Takes a.mu.

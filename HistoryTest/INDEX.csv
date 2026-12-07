@@ -1646,6 +1646,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_201007Z_gateway_9001357,2026-12-06T20:10:07Z,gateway,9001357,PR 662,cloud container,pass,,,,Gateway package after merging main (M3a) into PR 662
 2026-12-06_201122Z_node-go_b172e9c,2026-12-06T20:11:22Z,node-go,b172e9c,,cloud container,pass,12,0,7,"NR-10 part 2: Go node foreman loop, full node suite and go vet"
 2026-12-06_201217Z_gateway_b172e9c,2026-12-06T20:12:17Z,gateway,b172e9c,,cloud container,pass,8,0,2,"NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet"
+2026-12-06_201531Z_gateway_ab1f199,2026-12-06T20:15:31Z,gateway,ab1f199,claude/project-thread-tzb64y,cloud container,pass,8,0,2,Go gateway full suite with linux.backends
+2026-12-06_201737Z_desktop_ab1f199,2026-12-06T20:17:37Z,desktop,ab1f199,claude/project-thread-tzb64y,cloud container,pass,,,,Desktop core builtin tests incl. install_bundled
+2026-12-06_201742Z_release_ab1f199,2026-12-06T20:17:42Z,release,ab1f199,claude/project-thread-tzb64y,cloud container,pass,21,0,0,native_bin.py and release_app.py tests
+2026-12-06_201746Z_desktop_ab1f199,2026-12-06T20:17:46Z,desktop,ab1f199,claude/project-thread-tzb64y,cloud container,pass,,,,Tauri shell cargo check + clippy
+2026-12-06_201839Z_gateway_c9c23a1,2026-12-06T20:18:39Z,gateway,c9c23a1,,cloud container,pass,,,,P11-4 until-solved-index and P11-8 solved-run bonus
 2026-12-06_202011Z_licence_a640061,2026-12-06T20:20:11Z,licence,a640061,,cloud container,pass,12,0,7,"LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite"
 2026-12-06_203025Z_licence_400846d,2026-12-06T20:30:25Z,licence,400846d,,cloud container,pass,9,0,2,LIC-7b: gateway licence attestations + full gateway Go suite (race on the new tests)
 2026-12-06_204505Z_licence_749f675,2026-12-06T20:45:05Z,licence,749f675,,cloud container,pass,38,0,0,Desktop per-project licence store: node --test (38) + tsc + vite build
@@ -1687,7 +1692,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_064132Z_local-ci_6fc0ac5,2026-12-07T06:41:32Z,local-ci,6fc0ac5,PR 665,user PC (Windows),fail,0,1,,PC local-ci test-all on PR 665 head 6fc0ac51 (fail: 2 Windows-only gateway tests from main)
 2026-12-07_064654Z_gateway_3f3740e,2026-12-07T06:46:54Z,gateway,3f3740e,PR 662,cloud container,pass,,,,Gateway package after merging main (CWF-11) into PR 662
 2026-12-07_065010Z_gateway_58665f0,2026-12-07T06:50:10Z,gateway,58665f0,PR 665,cloud container,pass,8,0,3,Go gateway vet + tests after Windows test fixes
+2026-12-07_065050Z_gateway_cc0306c,2026-12-07T06:50:50Z,gateway,cc0306c,,cloud container,pass,,,,P11-4 + P11-8 rebased on main after PR 662
 2026-12-07_065101Z_accounts_258de49,2026-12-07T06:51:01Z,accounts,258de49,,cloud container,pass,25,0,0,operate scope needs a multi-factor sign-in (passkey or password+TOTP)
+2026-12-07_065304Z_native-sandbox_bb7164b,2026-12-07T06:53:04Z,native-sandbox,bb7164b,claude/project-thread-tzb64y,cloud container,pass,21,0,0,"Follow-up batch on main after PR 663: gateway flow+gateway, node p2psandbox, desktop core+shell, release scripts, setup"
 2026-12-07_065311Z_gateway_2ff602f,2026-12-07T06:53:11Z,gateway,2ff602f,PR-665,cloud container,pass,8,0,3,Go gateway vet + tests on 665 merged with main
 2026-12-07_065451Z_gateway_311338f,2026-12-07T06:54:51Z,gateway,311338f,,cloud container,pass,4,0,0,NR-15 host bandwidth budget (fit_host.go) + Go node fit_host
 2026-12-07_065554Z_node-go_2ff602f,2026-12-07T06:55:54Z,node-go,2ff602f,PR-665,cloud container,pass,12,0,7,Go node vet + tests on 665 merged with main
@@ -1698,3 +1705,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070146Z_gateway_52c1d7d,2026-12-07T07:01:46Z,gateway,52c1d7d,claude/project-thread-hlp7xw,cloud container,pass,2,0,0,After merging main: vet (linux+windows) and the fixed tests
 2026-12-07_070305Z_node-go_e5c0f28,2026-12-07T07:03:05Z,node-go,e5c0f28,PR-665,cloud container,pass,12,0,7,Go node vet + tests on 665 after NR-15 merged in
 2026-12-07_070536Z_gateway_d0a42dd,2026-12-07T07:05:36Z,gateway,d0a42dd,claude/project-thread-hlp7xw,cloud container,pass,2,0,0,After merging main 911513e3 (PR 665): full accounts + gateway suites
+2026-12-07_070833Z_gateway_9b798aa,2026-12-07T07:08:33Z,gateway,9b798aa,PR 666,cloud container,pass,1,0,,PR 666 after merging main 911513e3 (M4 + NR-15): full gateway package (cloud)
+2026-12-07_071225Z_native-sandbox_eb8d42f,2026-12-07T07:12:25Z,native-sandbox,eb8d42f,,cloud container,pass,21,0,0,"PR 667 re-check after merging main (PRs 665, 666): gateway flow+gateway, p2psandbox, desktop core+shell, release scripts"

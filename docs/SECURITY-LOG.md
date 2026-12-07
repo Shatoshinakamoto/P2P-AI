@@ -24,6 +24,16 @@
 - **Accepted risk:** node approval is off on a Dev-Orchestrator, because a slot node waiting for approval would hold a place without working; measurement, caps, leases, per-address limits, public trust for slot nodes and the key block list are the gate. A slot invitation is not a secret: anyone holding it can try for a slot under those rules.
 - **Verification:** `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (all pass, cloud). PC local-ci run pending on the PR.
 
+## 2026-12-06 — Native sandbox: Linux backend allow-list and checked program install
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-367, CWE-426, CWE-494
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/{flow/{schema,policy,presets}.go,gateway/{config,flow_api,node_workspace,admin_ui}.go}`; `P2P-AI-Desktop/{core/src/builtin.rs,app/src-tauri/src/main.rs}`; `scripts/{native_bin.py,release_app.py}`
+- **What changed:** (1) Operators, owners and flow files can keep a project's Linux copy off native (host-os) runners: `GATEWAY_FLOW_LINUX_BACKENDS`, `linux_backends` and `linux.backends` are allow-lists that only narrow, and the copy never falls back to a backend outside the list. (2) Installers can ship the three native programs; the app copies them into `native-bin/` only after every file matches the shipped `SHA256SUMS`, writes each copy to a temporary file, hashes it again and renames it into place, owner-only (0700) on Unix; a program the person put there is never overwritten.
+- **Why it is secure now:** least privilege on where project files go (NIST AC-6, AC-4); integrity of shipped code (NIST SI-7, SSDF PS.2, CWE-494); the list names only the three fixed programs, so nothing else can be written (CWE-22, CWE-426); the hash of the copy, not only the source, is checked before use (CWE-367); fail closed on any mismatch.
+- **Verification:** `HistoryTest/runs/2026-12-06_201531Z_gateway_ab1f199` (Go gateway full suite), `HistoryTest/runs/2026-12-06_201737Z_desktop_ab1f199` (builtin tests incl. tampered program refused), `HistoryTest/runs/2026-12-06_201742Z_release_ab1f199` (native_bin verify refusals, staging), `HistoryTest/runs/2026-12-06_201746Z_desktop_ab1f199` (shell check, clippy, fmt).
+
 ## 2026-12-07 — Multi-factor sign-in required for the `operate` scope
 
 - **Type:** hardening
@@ -34,6 +44,22 @@
 - **Why it is secure now:** a stolen password alone cannot list gateways under the victim's identity or use their caps (NIST SP 800-63B AAL2, IA-2(1)).
 - **Verification:** `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49` (accounts suite pass, incl. `TestOperateNeedsMultiFactor`).
 
+## 2026-12-06 — Solved-run bonus credits and cost-aware ladder (P11-8, P11-4)
+- **Type:** hardening (new opt-in features built fail closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-190, CWE-345, CWE-369, CWE-682, CWE-770; NIST SP 800-53 AC-4, SI-4
+- **Severity:** none (no known vulnerability; no new dependency).
+- **Affected:** new `run_bonus.go`, `ladder_index.go`; `credits.go` (bonus, contributorOf), `config.go`, `admin_ui.go`,
+  `agent_runs_exec.go`, `agent_runs.go`, `node_workspace_tools.go`, `server.go`, `run_route.go`.
+- **What changed:** the bonus is off by default, needs credits (and so reputation and node approval), and is at most
+  50 % of tokens the run already earned. A run counts as "solved" only when it ends completed and the gateway-validated
+  `is_error` of its last test result is false; nothing a model or node writes decides it. Grants are pending credits
+  that wait out the hold and are voided by a strike. Per-run tallies are bounded (64 parties, 4,096 runs, 48 h, dropped
+  at run end) and sums saturate. The index ladder only reorders nodes (never adds or drops one), reads only the same
+  validated booleans, and uses log-space maths with clamped probabilities, so no NaN or division by zero picks a route.
+- **Why it is secure now:** CWE-345 (no untrusted text drives credit or routing), CWE-770/CWE-190 (bounded state and
+  arithmetic), CWE-369/CWE-682 (numeric safety), NIST AC-4 (ordering only), SI-4 (credit still audited by checks).
+- **Verification:** `go vet ./...` and `go test ./internal/gateway/` with `ladder_index_test.go` and `run_bonus_test.go`
+  (hostile percentages, NaN, saturation, party cap, unsolved runs earn nothing); `HistoryTest/runs/2026-12-06_201839Z_gateway_c9c23a1`.
 ## 2026-12-07 — Coordinator queues: owner-only turns, bounded, off by default
 - **Type:** hardening (new opt-in routes)
 - **CVE / CWE / advisory:** none; CWE-639, CWE-862, CWE-20, CWE-117, CWE-400, CWE-770, CWE-200, CWE-532

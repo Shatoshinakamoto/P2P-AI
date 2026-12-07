@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8b04aeb037567880a9ff54331bd5302e49b99ea6e529408530cd02a9117ba11e",
+   "size": 1897
+  },
+  "command.txt": {
+   "sha256": "3a7c642e2f78e9e5748ab1362471ad3e0b55d86767c3426146d6f5d4a7b14c57",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "3a63c18c66619a90b168f7fbc62f0c0edd94a4954f36175660e1ddc75b446f0f",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "b3e27714b284b092b30f2971bf5c0dbbf97ffce8959c0745c0826e95bdf053dc",
+   "size": 18035
+  },
+  "results/summary.txt": {
+   "sha256": "9b4645907ce164154c8d31b894520733db125a031d3eee94e7dda7c504f1b5b0",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1774ae681fd56d4b3239777756dccabe1023067ac53e556580e73616a6ff12b4",
+  "run_id": "2026-12-07_065101Z_accounts_258de49"
+ },
+ "run": {
+  "area": "native-sandbox",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "",
+  "commit": "bb7164ba68febc2cd7ec11f489ef0c18f85930b6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:53:04Z",
+  "dirty": false,
+  "duration_s": 176.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065304Z_native-sandbox_bb7164b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 21,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 3
+   }
+  },
+  "requested_by": "native sandbox follow-ups",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Follow-up batch on main after PR 663: gateway flow+gateway, node p2psandbox, desktop core+shell, release scripts, setup ",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -156,8 +156,6 @@
 644 P2P-AI-Gateways/Go/internal/gateway/engine_routing.go
 644 P2P-AI-Gateways/Go/internal/gateway/engine_shadow.go
 644 P2P-AI-Gateways/Go/internal/gateway/engine_shadow_test.go
-644 P2P-AI-Gateways/Go/internal/gateway/engine_shadow_test.go
-644 P2P-AI-Gateways/Go/internal/gateway/engine_shadow_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/enroll_limits.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience_api.go
@@ -168,8 +166,6 @@
 644 P2P-AI-Gateways/Go/internal/gateway/experience_share_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/experience_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fabric_boards.go
-644 P2P-AI-Gateways/Go/internal/gateway/fabric_boards_test.go
-644 P2P-AI-Gateways/Go/internal/gateway/fabric_boards_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fabric_boards_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/failover_wait.go
 644 P2P-AI-Gateways/Go/internal/gateway/failover_wait_test.go
@@ -214,6 +210,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer.go
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/kv_cache_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/ladder_index.go
+644 P2P-AI-Gateways/Go/internal/gateway/ladder_index_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_attest.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_attest_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_combine_test.go
@@ -222,6 +220,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/licence_pool_route_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_request.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_request_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/linux_backends_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/logging.go
 644 P2P-AI-Gateways/Go/internal/gateway/logging_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/master.go
@@ -350,6 +349,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/routing_profile_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_affinity.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_affinity_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/run_bonus.go
+644 P2P-AI-Gateways/Go/internal/gateway/run_bonus_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_route.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs_test.go

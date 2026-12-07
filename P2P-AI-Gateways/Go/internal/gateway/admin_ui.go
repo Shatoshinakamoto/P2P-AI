@@ -376,6 +376,7 @@ var configSchema = []configSetting{
 	// Contributor credits, no money (credits.go, rank 9c); they need REPUTATION and NODE_REQUIRE_APPROVAL.
 	{"CREDITS", "trust", "bool", "false", nil, nil, nil, "Tokens an approved node serves become credits for the contributor key named in its approval, after a holding period, if the node passes its checks. Credits only let that key go past its monthly cap; there is no money. Needs REPUTATION and NODE_REQUIRE_APPROVAL; not with REDIS_URL."},
 	{"CREDITS_HOLD_DAYS", "trust", "number", "7", fp(0.01), fp(90), nil, "How long served tokens wait before they become credits. A strike against the node in that time voids them."},
+	{"CREDITS_SOLVED_BONUS_PCT", "trust", "number", "0", fp(0), fp(50), nil, "Bonus for agent runs that end with passing tests: this percent of the run's model tokens, split 21/63/16 over small-model, top-tier and tools-node contributors. 0 = off. Needs CREDITS."},
 	{"CREDITS_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps the credits ledger across restarts. Empty = in memory only."},
 	{"CONTRIBUTOR_TERMS_VERSION", "trust", "string", "", nil, nil, nil, "Version of your contributor terms. Approvals must record it; after you change it, nodes approved under the old terms get no work until approved again. Needs NODE_REQUIRE_APPROVAL."},
 	{"NODE_APPROVALS_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
@@ -464,6 +465,7 @@ var configSchema = []configSetting{
 	{"FLOW_WALL_MINUTES", "agents", "integer", "120", fp(1), fp(1440), nil, "Longest run in minutes any flow may set."},
 	{"FLOW_IMAGES", "agents", "list", "", nil, nil, nil, "Signed image names flows may pick, as kind=name,kind=name. Empty = the setup default image only."},
 	{"FLOW_WINDOWS_BACKENDS", "agents", "list", "vm,appcontainer,codex-elevated,windows-mxc", nil, nil, nil, "Windows sandbox backends Windows project copies may use, in preference order: vm, appcontainer, codex-elevated, windows-mxc (built-in native sandbox). codex-restricted is never allowed for model work."},
+	{"FLOW_LINUX_BACKENDS", "agents", "list", "container,linux-native", nil, nil, nil, "Linux sandbox backends Linux project copies may use, in preference order: container (the container runner) and linux-native (built-in native sandbox, no Docker)."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
 	// Request tracing (tracing.go): opt-in; spans never hold prompts, answers, keys or tokens.

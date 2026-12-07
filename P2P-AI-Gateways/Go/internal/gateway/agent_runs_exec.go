@@ -222,6 +222,10 @@ func (g *Gateway) startAgentRun(run *agentRun, in *agentInput) error {
 		defer g.attach.closeSessionsFor(c.ID, "run_ended")
 		defer forgetRunRoute(c.ID) // NR-5 route state ends with the run (run_route.go)
 		g.execAgentRun(ctx, &c, in)
+		// P11-8 (run_bonus.go): a solved run's contributors get the bonus as pending credit; the tally always ends.
+		if total := g.settleRunBonus(c.ID, g.agents.stateOf(c.ID) == agentCompleted); total > 0 {
+			log.Printf("credits: run %s solved, bonus of %d tokens booked as pending credit", c.ID, total)
+		}
 	}()
 	return nil
 }
@@ -1134,13 +1138,15 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		started = Map{"approval": approvalApproved}
 	}
 	g.agents.emit(run.ID, "tool.started", "", ev(started), nil)
-	if res == nil { // not already answered by the check before the approval
+	var ran *toolCall // the call that ran, for the solved-run bonus (run_bonus.go)
+	if res == nil {   // not already answered by the check before the approval
 		e = g.agentRetry(ctx, func() *apiErr {
 			var e *apiErr
 			// SECURITY: the call's arguments go only to a node at or above the run's level; runHostTool
 			// refuses a lower copy node with no_eligible_node (trust.go, NIST AC-4).
-			res, e = g.execWorkspaceTool(&toolCall{ctx: ctx, pr: pr, keyID: key.ID, key: key, need: g.agentTrust(run, key), tool: t,
-				args: args, timeout: timeout}, run.ID)
+			ran = &toolCall{ctx: ctx, pr: pr, keyID: key.ID, key: key, need: g.agentTrust(run, key), tool: t,
+				args: args, timeout: timeout}
+			res, e = g.execWorkspaceTool(ran, run.ID)
 			return e
 		}, "tool_in_progress", "busy")
 	}
@@ -1154,6 +1160,10 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	isErr, _ := res["is_error"].(bool)
 	// NR-5 until-solved / ladder-bounce: a test result moves the run's rung (run_route.go). Only the validated
 	// boolean is read; the event holds a configured tier name and a fixed direction word (CWE-117, CWE-532).
+	noteRunTestResult(run.ID, t.Name, isErr) // P11-8: "solved" = completed with the last test passing (run_bonus.go)
+	if ran != nil && !isErr {
+		g.noteRunToolCall(run.ID, ran.peerID, ran.node)
+	}
 	if tier, dir := noteRunTestOutcome(run.ID, t.Name, isErr); dir != "" {
 		g.agents.emit(run.ID, "route.climbed", "", ev(Map{"direction": dir, "tier": tier}), nil)
 	}

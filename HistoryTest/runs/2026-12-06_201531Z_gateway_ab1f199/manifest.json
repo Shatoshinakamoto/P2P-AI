@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bf9e9476d4f1a0511f2c8ad40d43ad614b690ee15aa4e779f877bd717e041878",
+   "size": 1614
+  },
+  "command.txt": {
+   "sha256": "680341a7fbb413a314257dd1b85785aef47bc4b00a5030aebfd194746ffb681f",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "18691b769978ed7c6c19d6cb18e6b4ee3cfa3ce2e61ac30455c03caa489fa1ad",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "7d829fefc00247a9e22588e7ced80fafdb54bcb5950cf8ecc734db63b6254c0a",
+   "size": 732
+  },
+  "results/summary.txt": {
+   "sha256": "99b8c38658bad71b97233bf766b32a2788e77c4bf9f787288301249ed6063903",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5606ea1c62ffa2e89cc49255c2f9492534712b21b908d0ac3ba035a848dbc228",
+  "run_id": "2026-12-06_150904Z_local-ci_35bd220"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "",
+  "commit": "ab1f1996ffb632c9c2e859731d892e4c8579f9f4",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T20:15:31Z",
+  "dirty": false,
+  "duration_s": 153.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201531Z_gateway_ab1f199",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native sandbox follow-ups",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full suite with linux.backends",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

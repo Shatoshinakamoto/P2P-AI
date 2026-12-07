@@ -63,6 +63,10 @@ deploy/volunteer/split-bin/
 # Windows jobs on this computer (setup.sh --windows-jobs codex-elevated): the runner and Codex helper programs built
 # for this machine, and the runner's log.
 deploy/volunteer/winbox-bin/
+# The built-in sandbox programs (ADR-057): the setup's own copy, and the copy release_app.py --native-bin stages next
+# to tauri.conf.json for the installer.
+deploy/volunteer/native-bin/
+P2P-AI-Desktop/app/src-tauri/native-bin/
 # The volunteer's own Ollama settings saved by setup.sh --apply-ollama-settings, put back later.
 deploy/volunteer/host-ollama-settings.saved
 # Gateway settings the desktop app saved for this setup (Gateway settings page); this machine's own choices.

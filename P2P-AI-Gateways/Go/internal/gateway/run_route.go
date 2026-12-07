@@ -15,6 +15,9 @@ package gateway
 //   until-solved[:TIER,TIER...]   start at the first rung; after agentClimbAfter failing test results in a row,
 //                                 climb one rung; stay on the top rung (the run's step, tool and time budgets end it)
 //   ladder-bounce[:TIER,TIER...]  like until-solved, and climb one rung DOWN after a passing test result
+//   until-solved-index[:TIER,...] P11-4 (ladder_index.go): after each test result move to the rung with the lowest
+//                                 expected cost per success (Bayesian easy/hard posterior); may climb several rungs or
+//                                 come back down. Opt-in and experimental: its priors are not fitted to real runs yet.
 // Without a tier list the ladder is every configured tier, smallest first (GATEWAY_CLUSTERS order).
 //
 // Security controls:
@@ -48,13 +51,16 @@ const (
 
 // runRoute is one run's routing choice and ladder position.
 type runRoute struct {
-	policy  string
-	spec    routeSpec // climb-up / climb-down / custom; mode "" when a ladder is used
-	ladder  []string  // tier names, smallest first; nil = no ladder
-	bounce  bool
-	rung    int
-	fails   int
-	created time.Time
+	policy string
+	spec   routeSpec // climb-up / climb-down / custom; mode "" when a ladder is used
+	ladder []string  // tier names, smallest first; nil = no ladder
+	bounce bool
+	rung   int
+	fails  int
+	// P11-4 until-solved-index: priors per rung and failed test results per rung since the last pass (nil otherwise).
+	index     *ladderPriors
+	rungFails []int
+	created   time.Time
 }
 
 var (
@@ -78,7 +84,7 @@ func parseRunRoute(v string, tiersInOrder []string) (routeSpec, []string, bool, 
 	for _, t := range tiersInOrder {
 		known[t] = true
 	}
-	for _, mode := range []string{routeUntilSolved, routeLadderBounce} {
+	for _, mode := range []string{routeUntilSolved, routeLadderBounce, routeUntilSolvedIndex} {
 		if v != mode && !strings.HasPrefix(v, mode+":") {
 			continue
 		}
@@ -148,7 +154,14 @@ func (g *Gateway) rememberRunRoute(id string, r *http.Request) *apiErr {
 	if len(runRoutes) >= maxRunRoutes {
 		return newErr(503, "too many routed agent runs; retry shortly", "busy")
 	}
-	runRoutes[id] = &runRoute{policy: policy, spec: spec, ladder: ladder, bounce: bounce, created: now}
+	rr := &runRoute{policy: policy, spec: spec, ladder: ladder, bounce: bounce, created: now}
+	if v := strings.TrimSpace(r.Header.Get("X-P2P-Route")); ladder != nil &&
+		(v == routeUntilSolvedIndex || strings.HasPrefix(v, routeUntilSolvedIndex+":")) {
+		pri := defaultLadderPriors(len(ladder))
+		rr.index, rr.rungFails = &pri, make([]int, len(ladder))
+		rr.rung = indexRung(pri, rr.rungFails)
+	}
+	runRoutes[id] = rr
 	return nil
 }
 
@@ -170,6 +183,7 @@ func runRouteOf(id string) *runRoute {
 	defer runRoutesMu.Unlock()
 	if rr := runRoutes[id]; rr != nil {
 		c := *rr
+		c.rungFails = append([]int(nil), rr.rungFails...) // the copy must not share the counters (data race)
 		return &c
 	}
 	return nil
@@ -291,6 +305,9 @@ func noteRunTestOutcome(id, tool string, failed bool) (tier, dir string) {
 	if rr == nil || rr.ladder == nil {
 		return "", ""
 	}
+	if rr.index != nil {
+		return rr.noteIndexOutcome(failed)
+	}
 	if failed {
 		rr.fails++
 		if rr.fails >= agentClimbAfter && rr.rung < len(rr.ladder)-1 {
@@ -306,4 +323,28 @@ func noteRunTestOutcome(id, tool string, failed bool) (tier, dir string) {
 		return rr.ladder[rr.rung], "down"
 	}
 	return "", ""
+}
+
+// noteIndexOutcome is the P11-4 rule (ladder_index.go): count the result on the current rung (a pass resets every
+// count, it ends one sub-task), then move to the rung with the lowest expected cost per success. Caller holds
+// runRoutesMu.
+func (rr *runRoute) noteIndexOutcome(failed bool) (tier, dir string) {
+	if failed {
+		if rr.rungFails[rr.rung] < maxIndexFails {
+			rr.rungFails[rr.rung]++
+		}
+	} else {
+		clear(rr.rungFails)
+	}
+	next := indexRung(*rr.index, rr.rungFails)
+	switch {
+	case next > rr.rung:
+		dir = "up"
+	case next < rr.rung:
+		dir = "down"
+	default:
+		return "", ""
+	}
+	rr.rung = next
+	return rr.ladder[next], dir
 }

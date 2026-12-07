@@ -1,0 +1,11 @@
+id: 2026-12-06_201742Z_release_ab1f199
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 21
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.4
+commit: ab1f1996ffb632c9c2e859731d892e4c8579f9f4
+machine: cloud

@@ -57,6 +57,16 @@ sequenceDiagram
 * **Which nodes.** Any approved node with a contributor earns, whatever its trust level. Only public-level nodes have
   reputation records and checks, so only their credits can be voided by a strike. A trusted node is trusted by the
   admin who set its level.
+* **Solved-run bonus (P11-8, opt-in, `GATEWAY_CREDITS_SOLVED_BONUS_PCT`, default 0 = off, 0..50).** Plain credits
+  pay only for model tokens, so a tools-only node (sandbox, tests, files) earns nothing. With the bonus on, an agent
+  run that ends `completed` with its **last** `run_tests` / `test_matrix` result passing adds a pool of that percent
+  of the model tokens the run was credited (`run_bonus.go`). The pool is split 21 : 63 : 16 between "small" model
+  contributors (every tier below the highest one that served the run), "top tier" model contributors and tools-node
+  contributors. These are the Shapley shares from brainstorm pass 11. A role that is absent drops out and the others
+  are scaled up. Inside a role the pool follows tokens (models) or successful tool calls (tools). Each grant is a
+  normal pending credit: it waits out the hold and a strike against that node voids it. `bonus` in `/v1/usage` is
+  the all-time amount granted, and it does not count as served work. Example: 7,500 small + 2,500 top-tier tokens
+  and 10 tool calls, at 10 %, give 213, 625 and 162 tokens.
 
 ## 3. How it is secure
 
@@ -70,6 +80,7 @@ sequenceDiagram
 | A damaged ledger silently resets balances | an invalid ledger file stops start-up; written atomically and owner-only | CWE-636, CWE-367, CWE-732 |
 | One key reads another's earnings | a key sees only its own credits; admins see all | CWE-359 |
 | A node keeps working after the terms changed | an approval under another terms version does not count; the node is unrouted at its next sync | NIST AC-3 |
+| A node farms the solved-run bonus | "solved" is only the gateway-validated `is_error` of a test result plus a completed run; the pool is at most 50 % of tokens the run already earned within the usual bounds; grants wait out the hold and a strike voids them; per-run tallies are bounded (64 parties, 4,096 runs, 48 h) | CWE-345, CWE-20, CWE-770, CWE-190 |
 | Approval audit | approvals log the admin key id, contributor key id and terms version (no tokens or prompts) | NIST AU-2, CWE-532 |
 
 No money moves, so there is no payment data and no payout path to attack.
@@ -123,6 +134,10 @@ None new: Go standard library only.
   (design 5).
 * A deleted contributor key keeps its ledger record; it can no longer spend it.
 * Trusted and private nodes' credits are not voided by checks (they have none).
+* Solved-run bonus: the 21 : 63 : 16 split comes from a model, not from measured runs. A project whose tests are
+  trivial makes "solved" cheap. Raise the bonus only after reviewing a month of runs (P11-8 test plan in arena
+  chapter 09). Only tools nodes reached through the attach channel (`runHostTool`) are counted. Calls run in the
+  gateway itself, and the operator's own local tools peer, have no contributor and earn nothing.
 
 ## 7. Troubleshooting
 
@@ -134,6 +149,8 @@ None new: Go standard library only.
 | Approve returns `contributor_key must be the id of an existing non-admin key` | wrong id, or an admin key | use the `id` from `POST /v1/admin/keys` of a user key |
 | Approve returns `terms_version must be the contributor terms in force` | missing or old version | send the current `GATEWAY_CONTRIBUTOR_TERMS_VERSION` |
 | A node gets no work after a restart | `terms_outdated` in the node list | approve it again with the new version |
+| `GATEWAY_CREDITS_SOLVED_BONUS_PCT needs GATEWAY_CREDITS=on` | bonus without credits | turn credits on, or set the bonus to 0 |
+| `bonus` stays 0 after runs | runs did not end completed with a passing last test, the nodes have no contributor key, or the bonus is 0 | check the run's last `run_tests` result and the approvals |
 | Credits stay pending | the holding period is not over, or a strike voided them (`voided` grows) | wait; check the node's `reputation` in `GET /v1/status` |
 
 ## 8. Test evidence
