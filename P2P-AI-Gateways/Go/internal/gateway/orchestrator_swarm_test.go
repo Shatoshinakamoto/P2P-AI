@@ -148,3 +148,82 @@ func TestOrchSlotSwarmGate(t *testing.T) {
 	}
 	a.slots = saved
 }
+
+// TestOrchSwarmCountSetting: GATEWAY_ORCH_SWARM_COUNT is members (default) or head, and head needs the
+// Dev-Orchestrator role (ADR-039 M6 option B).
+func TestOrchSwarmCountSetting(t *testing.T) {
+	for _, c := range []struct {
+		role, count string
+		ok          bool
+	}{
+		{roleGateway, "", true}, {roleGateway, "members", true}, {roleGateway, "head", false},
+		{roleDevOrchestrator, "head", true}, {roleDevOrchestrator, "members", true}, {roleDevOrchestrator, "all", false},
+		{roleDevOrchestrator, "HEAD ", false},
+	} {
+		cfg := DefaultConfig()
+		cfg.AdminKey, cfg.Role, cfg.OrchSwarmCount = adminKey, c.role, c.count
+		if err := cfg.validateOrchestrator(); (err == nil) != c.ok {
+			t.Errorf("%s %q: %v", c.role, c.count, err)
+		}
+	}
+}
+
+// TestOrchSwarmHeadOnlyRun: with GATEWAY_ORCH_SWARM_COUNT=head a single node whose runtime allows own peering runs
+// as head with no grant; without the setting, without own peering or above public trust nothing runs.
+func TestOrchSwarmHeadOnlyRun(t *testing.T) {
+	body := Map{"model": "m.gguf", "prompt": "hi", "max_tokens": 8.0}
+	// Default (members): one node is not a swarm, whatever its runtime allows.
+	members := setupAttach(t, func(c *Config) { c.Fabric.NexusSwarm, c.Role = "on", roleDevOrchestrator })
+	newSwarmFakeOpt(t, members, 24, true)
+	mk := mustStatus(t, members.call("POST", "/v1/admin/keys", adminKey, Map{"name": "pub", "min_trust": "public"}), 201, "public key").json["key"].(string)
+	if r := members.call("POST", "/v1/nexus/swarm", mk, body); r.status != 503 {
+		t.Fatalf("members mode: %d %s", r.status, r.text)
+	}
+	ae := setupAttach(t, func(c *Config) {
+		c.Fabric.NexusSwarm, c.Role, c.OrchSwarmCount = "on", roleDevOrchestrator, orchSwarmHead
+	})
+	// Head-only runs are for public-trust requests only: a key whose minimum trust is public.
+	user := mustStatus(t, ae.call("POST", "/v1/admin/keys", adminKey, Map{"name": "pub", "min_trust": "public"}), 201, "public key").json["key"].(string)
+	plain := newSwarmFakeOpt(t, ae, 24, false)
+	if r := ae.call("POST", "/v1/nexus/swarm", user, body); r.status != 503 {
+		t.Fatalf("no own peering: %d %s", r.status, r.text)
+	}
+	own := newSwarmFakeOpt(t, ae, 24, true)
+	// SECURITY: an owner key at the default (higher) trust never gets a head-only run.
+	if r := ae.call("POST", "/v1/nexus/swarm", ae.userKey(-1), Map{"model": "m.gguf", "prompt": "hi", "stages": 2.0}); r.status != 503 {
+		t.Fatalf("default-trust key: %d %s", r.status, r.text)
+	}
+	// Two nodes now make a normal granted swarm; ask for two stages so only the head-only path can serve.
+	two := Map{"model": "m.gguf", "prompt": "hi", "max_tokens": 8.0, "stages": 2.0}
+	r := ae.call("POST", "/v1/nexus/swarm", user, two)
+	if r.status != 200 || r.json["mode"] != "head_only" || r.json["members"] != float64(1) || r.json["grant_id"] != nil {
+		t.Fatalf("head-only: %d %s", r.status, r.text)
+	}
+	if plan := r.json["plan"].([]any); len(plan) != 3 {
+		t.Fatalf("plan: %v", plan)
+	}
+	// SECURITY: no grant went anywhere, and only the own-peering node ran.
+	for _, f := range []*swarmFake{plain, own} {
+		f.mu.Lock()
+		n := len(f.grants)
+		f.mu.Unlock()
+		if n != 0 {
+			t.Fatal("a grant was sent for a head-only run")
+		}
+	}
+	plain.fakeNode.mu.Lock()
+	own.fakeNode.mu.Lock()
+	if len(plain.runs) != 0 || len(own.runs) != 1 || own.runs[0][swarmRunField].(Map)["stages"] != float64(2) {
+		t.Fatalf("runs: plain %d own %v", len(plain.runs), own.runs)
+	}
+	own.fakeNode.mu.Unlock()
+	plain.fakeNode.mu.Unlock()
+	// SECURITY: above public trust a head-only run is never picked (its stages are not hub nodes).
+	groups := map[string][]swarmCandidate{"s": {{peerID: "x", ownPeering: true}}}
+	if _, ok := ae.gw.swarmHeadOnlyPick(groups, TrustTrusted); ok {
+		t.Fatal("head-only picked above public trust")
+	}
+	if c, ok := ae.gw.swarmHeadOnlyPick(groups, TrustPublic); !ok || c.peerID != "x" {
+		t.Fatal("head-only not picked at public trust")
+	}
+}

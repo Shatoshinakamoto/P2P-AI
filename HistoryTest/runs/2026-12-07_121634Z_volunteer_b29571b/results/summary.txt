@@ -1,0 +1,11 @@
+id: 2026-12-07_121634Z_volunteer_b29571b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.2
+commit: b29571b8adb042de2e58a10c01dd63cedfd727f7
+machine: cloud

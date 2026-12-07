@@ -1,3 +1,13 @@
+## 2026-12-07 - Dev-Orchestrator head-only swarm runs as an option (ADR-039 M6 option B)
+
+### Added
+- `GATEWAY_ORCH_SWARM_COUNT` (`members` default, `head`; Dev-Orchestrator only): with `head`, `POST /v1/nexus/swarm`
+  may run one hub node as head without a grant when too few nodes hold swarm places; its NEXUS runtime finds the
+  stages by its own peering. Public-trust requests only, and only on nodes whose record says `own_peering`.
+- Go node: `nexus_native.swarm.own_peering` when the runtime reports it (NEXUS `grants.own_peering`, nexus-engine
+  PR 469).
+- Volunteer compose passes `GATEWAY_ORCH_SWARM_COUNT` (default `members`).
+
 ## 2026-12-07 - Helper approval cards announced on the parent run (ADR-060 BW3 prep)
 
 ### Added

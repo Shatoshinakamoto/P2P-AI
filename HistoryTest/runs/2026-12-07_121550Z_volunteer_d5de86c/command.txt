@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c rc=0; for f in scripts/test_volunteer_*.py; do echo "== $f"; python3 -I "$f" > /tmp/claude-0/-home-user/59c95c74-50a0-5297-aa25-a33aa0fec836/scratchpad/v.log 2>&1 || rc=1; tail -3 /tmp/claude-0/-home-user/59c95c74-50a0-5297-aa25-a33aa0fec836/scratchpad/v.log; done; python3 -I scripts/check_api_docs.py || rc=1; python3 -I scripts/setup_bundle.py check || rc=1; exit $rc

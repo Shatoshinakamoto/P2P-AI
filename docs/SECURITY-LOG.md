@@ -1,3 +1,17 @@
+## 2026-12-07 — Head-only swarm runs are opt-in and limited to public trust (ADR-039 M6 option B)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-269, CWE-20
+- **Severity:** n/a (new opt-in path, defensive design)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/nexus_swarm.go`, `orchestrator.go`, `config.go`, `node_attach.go`;
+  `P2P-AI-Nodes/Go/internal/node/nexus_swarm.go`; `deploy/volunteer/compose.yml`
+- **What changed:** grantless head-only runs need `GATEWAY_ORCH_SWARM_COUNT=head` (allow-listed, Dev-Orchestrator
+  only, start-up warning), a request whose required trust is public, and a node whose runtime owner turned on
+  `grants.own_peering` (which NEXUS checks again on every run). `own_peering` is read as a real boolean only.
+- **Why it is secure now:** the stage peers of such runs are not hub nodes, so they never see prompts that need more
+  than public trust (NIST AC-4); both the hub owner and the runtime owner must opt in (deny by default, NIST AC-3,
+  CM-7).
+- **Verification:** `TestOrchSwarmCountSetting`, `TestOrchSwarmHeadOnlyRun`, node `TestParseSwarmRecordFailsClosed`; `HistoryTest/runs/2026-12-07_121312Z_gateway_d5de86c` (gateway, pass; `2026-12-07_120818Z_gateway_ccde12a` failed only on the missing admin settings schema entry, fixed), `HistoryTest/runs/2026-12-07_121140Z_node-go_ccde12a` (Go node, pass), `HistoryTest/runs/2026-12-07_121550Z_volunteer_d5de86c` (12 setup suites + API docs pass; bundle list stale from main) and `HistoryTest/runs/2026-12-07_121634Z_volunteer_b29571b` (bundle check pass); NEXUS side nexus-engine `HistoryTest/runs/2026-12-07_115929Z_runtime-swarm-grants_1162f0c`
+
 ## 2026-12-07 — Approval window and helper agents (ADR-060 BW1 + BW2)
 - **Type:** hardening (new features, off by default) and accepted risk (unreviewed changes during a window;
   any-command windows behind an operator switch)

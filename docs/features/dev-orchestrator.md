@@ -270,6 +270,13 @@ The hub books swarm places and signs grants only for nodes that hold one.
   while it holds a measured pool place **and** a swarm place. Nodes on standby, still being measured or outside the
   swarm half are left out. The owner's own token nodes follow the E10 rules alone. Swarm records are read with the
   same strict parser as the grant path (`grants_v1: true`, 64-hex key, exact types).
+- **Head-only option (owner's answer 2026-12-07: members by default, head-only supported).** With
+  `GATEWAY_ORCH_SWARM_COUNT=head`, when too few hub nodes hold swarm places for a granted swarm, the hub may run one
+  of them as head **without a grant**: its NEXUS runtime finds the stages through NEXUS's own peering (the peers' own
+  scopes decide). Only for requests whose required trust is public, only on nodes whose runtime owner turned on
+  `grants.own_peering` (NEXUS `swarm grants own-peering-on`, reported as `nexus_native.swarm.own_peering`), and only
+  among the nodes the grant path could use. The answer has `mode: "head_only"`, `members: 1` and no grant id. The
+  default `members` never does this.
 
 ## 3. How it is secure
 
@@ -290,7 +297,7 @@ The hub books swarm places and signs grants only for nodes that hold one.
 | One hub's relays carry another hub's traffic, or a relay becomes a way out (2.10) | One dialer per gateway id, chosen by the relay name; an unlisted relay name is refused; the exact target list still applies; relay and rendezvous URLs https, public unless allowed, at most 4 each, at most 7 extra hubs; a relay may not itself be a relay name | CWE-441, CWE-918, CWE-770, CWE-20 |
 | A hostile directory or a TLS-intercepting middlebox marks a hub as verified (2.9) | With `master_root_keys` only a list signed by the master's online key, certified by a pinned root key, counts; kind, life and id shape are checked; duplicate keys and extra fields refused; one bad id voids the list | CWE-345, CWE-347, CWE-294, CWE-694, NIST SP 800-57 |
 | The verified list exposes who runs a hub (M5) | It holds advert ids only, never the operator's pairwise id | CWE-359 |
-| A node fakes being swarm-capable, swarms take a whole pool, or a helper is drawn into a swarm it holds no place for (2.11) | Only a Nexus claim with a confirmed native lane, `grants_v1`, a 64-hex key and `inference: true` (exact types) counts; a slot node joins a grant only with a measured swarm place; Ollama claims never do; swarm places are at most half the pool cap and each member also holds a normal place | CWE-345, CWE-20, CWE-770 |
+| A node fakes being swarm-capable, swarms take a whole pool, or a helper is drawn into a swarm it holds no place for (2.11) | Only a Nexus claim with a confirmed native lane, `grants_v1`, a 64-hex key and `inference: true` (exact types) counts; a slot node joins a grant only with a measured swarm place; head-only runs (`GATEWAY_ORCH_SWARM_COUNT=head`, off by default) only at public trust and only where the runtime owner opted in; Ollama claims never do; swarm places are at most half the pool cap and each member also holds a normal place | CWE-345, CWE-20, CWE-770 |
 | A malformed advert breaks nodes or other gateways | Built in the exact shape `advertRoleOK` checks, values clamped to `[0, cap]`; a test signs one and runs it through the strict parser | CWE-20 |
 
 The lock-down errors name settings, never values (CWE-209). Formal compliance needs an assessment; these controls do
@@ -346,6 +353,7 @@ A helper whose node already serves a gateway adds the hub with the slot invitati
 | `GATEWAY_ORCH_SLOTS_TOOLS` | integer | `12` | 0-12 | no | Tools (sandbox) places in total. |
 | `GATEWAY_ORCH_SLOTS_TOOLS_PER_OS` | integer | `3` | 0-3, not above `TOOLS` | no | Places for each sandbox OS (Linux, Windows, macOS, universal). |
 | `GATEWAY_ORCH_BLOCKS_FILE` | path | empty | a file path the gateway can write (its folder too) | no | Keeps blocked node keys across restarts (section 2.8). Owner-only (0600), rewritten atomically; a malformed file stops the start (CWE-636). Empty = memory only, and a restart lifts over-claim blocks. |
+| `GATEWAY_ORCH_SWARM_COUNT` | string | `members` | `members`, `head` | no | How NEXUS swarms count (section 2.11): `members` = every member a hub node in a signed grant; `head` adds grantless head-only runs for public-trust requests. `head` needs `GATEWAY_ROLE=dev-orchestrator` |
 
 Each pool's standby list holds up to the pool's cap. A cap of 0 closes the pool: such nodes are refused. The lease
 times (2 minutes, 30 minutes), the check prompt's limit (120 seconds), the cool-down (10 minutes) and the 4
@@ -430,3 +438,4 @@ None added: Go standard library only.
 - Master-signed verified list (section 2.9): `HistoryTest/runs/2026-12-07_094550Z_node-go_4c4af4f` (Go node vet + all packages pass, `master_list_test.go`), `HistoryTest/runs/2026-12-07_094654Z_volunteer_4c4af4f` and `HistoryTest/runs/2026-12-07_094714Z_volunteer_4096583` (fail: only the options catalogue rule, the root-keys regex was inline instead of `root_keys_re`), `HistoryTest/runs/2026-12-07_094735Z_volunteer_1ea7925` (setup upstreams 9/9, options 20/20 and the catalogue check pass), `HistoryTest/runs/2026-12-07_095024Z_api-docs_4e1c03c` (API docs 0 missing; `2026-12-07_094936Z_api-docs_1ea7925` is marked invalid, it ran before the checker change was committed); master registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_095002Z_registry_7d585a4` (85/85). After main (cf1debdc) was merged in: `HistoryTest/runs/2026-12-07_095048Z_node-go_2273c03` (Go node, gofmt + vet + tests pass) and `HistoryTest/runs/2026-12-07_095142Z_volunteer_2273c03` (setup, options and API docs pass).
 - Hubs behind NAT as extra upstreams (section 2.10): `HistoryTest/runs/2026-12-07_095909Z_node-go_347a3a9` (Go node and p2pegress: gofmt, vet, all tests pass), `HistoryTest/runs/2026-12-07_100004Z_volunteer_347a3a9` (setup upstreams 10/10 incl. `test_nat_upstreams`, options, API docs), `HistoryTest/runs/2026-12-07_100021Z_volunteer_347a3a9` (all 12 volunteer setup suites pass).
 - Swarm places (section 2.11): `HistoryTest/runs/2026-12-07_111820Z_gateway_64f7e89` (Go gateway gofmt, vet and all packages pass); with the E10 grant gate after main (PR 701) was merged in: `HistoryTest/runs/2026-12-07_112340Z_gateway_ad33bc2` (gofmt, vet and all packages pass)
+- Head-only option (section 2.11, `GATEWAY_ORCH_SWARM_COUNT=head`): `HistoryTest/runs/2026-12-07_121312Z_gateway_d5de86c` (gateway, pass; `2026-12-07_120818Z_gateway_ccde12a` failed only on the missing admin settings schema entry, fixed), `HistoryTest/runs/2026-12-07_121140Z_node-go_ccde12a` (Go node, pass), `HistoryTest/runs/2026-12-07_121550Z_volunteer_d5de86c` (12 setup suites + API docs pass; bundle list stale from main) and `HistoryTest/runs/2026-12-07_121634Z_volunteer_b29571b` (bundle check pass); NEXUS side nexus-engine `HistoryTest/runs/2026-12-07_115929Z_runtime-swarm-grants_1162f0c`; after main (PRs 705, 706) was merged in: `HistoryTest/runs/2026-12-07_121655Z_gateway_4d84a3a` (gateway + bundle check, pass).

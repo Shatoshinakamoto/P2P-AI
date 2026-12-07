@@ -1868,3 +1868,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_112736Z_gateway-schedules_be721d2,2026-12-07T11:27:36Z,gateway-schedules,be721d2,,cloud container,pass,8,0,0,Post-merge (after PR 702): Go gateway full suite + API docs check
 2026-12-07_115400Z_gateway_8f647b7,2026-12-07T11:54:00Z,gateway,8f647b7,claude/project-thread-3srx2a,cloud container,pass,8,0,0,"Go gateway: vet, full test suite, API docs (ADR-060 BW1+BW2)"
 2026-12-07_120130Z_gateway_98ab348,2026-12-07T12:01:30Z,gateway,98ab348,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway: run.child_waiting
+2026-12-07_120818Z_gateway_ccde12a,2026-12-07T12:08:18Z,gateway,ccde12a,claude/project-thread-b9erpn,cloud container,fail,0,1,0,M6 option B: head-only swarm runs
+2026-12-07_121140Z_node-go_ccde12a,2026-12-07T12:11:40Z,node-go,ccde12a,claude/project-thread-b9erpn,cloud container,pass,16,0,7,M6 option B: node own_peering
+2026-12-07_121312Z_gateway_d5de86c,2026-12-07T12:13:12Z,gateway,d5de86c,claude/project-thread-b9erpn,cloud container,pass,8,0,3,M6 option B: head-only swarm runs (re-run)
+2026-12-07_121550Z_volunteer_d5de86c,2026-12-07T12:15:50Z,volunteer,d5de86c,claude/project-thread-b9erpn,cloud container,fail,135,0,6,M6 option B: volunteer compose env
+2026-12-07_121634Z_volunteer_b29571b,2026-12-07T12:16:34Z,volunteer,b29571b,claude/project-thread-b9erpn,cloud container,pass,6,0,0,Setup bundle list check after refresh
+2026-12-07_121655Z_gateway_4d84a3a,2026-12-07T12:16:55Z,gateway,4d84a3a,claude/project-thread-b9erpn,cloud container,pass,8,0,3,"M6 option B after main (705, 706) merged in"

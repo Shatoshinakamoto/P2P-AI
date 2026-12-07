@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "71cea0f693513f35baff2fc2a172a4d0e6f92eb5ce0ff0022e9a10fb32286f83",
+   "size": 1379
+  },
+  "command.txt": {
+   "sha256": "ffac3f2f5503ce4204d18185125407e3fc5f9a24a805393a681fcf18630987ac",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "d67ac08031ecb13144e5c8f67d5e2016001ec5e65d8726f0dbcb33cc6ab3ee2f",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "728ce7812b41b0a7f3313706dca07d70074ec534fc4305cf3a470337b616aa17",
+   "size": 1699
+  },
+  "results/summary.txt": {
+   "sha256": "3632ff4471343d833a39f9f87e585bf812902c29d75df138d6f0ee0ae3c8b4a6",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "532f869d3af9e542e3d53a1525f426ef41011b395b7fc424da5ff4d58a9d9540",
+  "run_id": "2026-12-07_120818Z_gateway_ccde12a"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "ccde12a5e460c0c7577670025ff2be742a943b94",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T12:11:40Z",
+  "dirty": false,
+  "duration_s": 56.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_121140Z_node-go_ccde12a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "M6 option B: node own_peering",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
