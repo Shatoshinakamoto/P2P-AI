@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+bash -c go vet ./internal/gateway ./internal/syncfabric ./cmd/engine-replay && go test -count=1 ./internal/gateway ./internal/syncfabric && go run ./cmd/engine-replay -trace /tmp/er2/trace.jsonl -fleet /tmp/er2/fleet.json

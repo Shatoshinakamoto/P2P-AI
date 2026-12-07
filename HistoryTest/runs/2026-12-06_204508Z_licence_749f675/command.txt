@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd /tmp/panelh/check && NODE_PATH=$(npm root -g) node check.mjs

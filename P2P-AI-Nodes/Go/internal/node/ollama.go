@@ -379,9 +379,17 @@ func (o *Ollama) StreamCtx(ctx context.Context, name string, cmd map[string]any,
 		if f, ok := chatFormat(cmd["format"]); ok {
 			body["format"] = f
 		}
+		// LIC-10b: a licence pool goes to the NEXUS proxy as nexus_licence_pool (refused when it cannot go there).
+		if err := o.addLicencePool(cmd, body); err != nil {
+			return err
+		}
 		return o.inferStream(ctx, "/api/chat", body, fn)
 	}
-	return o.inferStream(ctx, "/api/generate", map[string]any{"model": name, "prompt": cmd["prompt"], "stream": true, "keep_alive": -1, "options": options}, fn)
+	body := map[string]any{"model": name, "prompt": cmd["prompt"], "stream": true, "keep_alive": -1, "options": options}
+	if err := o.addLicencePool(cmd, body); err != nil {
+		return err
+	}
+	return o.inferStream(ctx, "/api/generate", body, fn)
 }
 
 // GenerateCtx streams one plain /api/generate answer for the idle eval worker (selftrain_eval.go): temperature 0, a

@@ -1,0 +1,11 @@
+id: 2026-12-07_042011Z_gateway_fa54edc
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.1
+commit: fa54edc4d485c046c92ba57fded95a9376fa6424
+machine: cloud

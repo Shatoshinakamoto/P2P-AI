@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11528f9a46b4ea0e7874bfcd2fdaabfe4a23c5f493d7b85c84377bf743eed7fc",
+   "size": 1581
+  },
+  "command.txt": {
+   "sha256": "8561ac0f6d316ca4cebd57baf568d5c2a8962c4f2bd81be9cd4930cf5be8ae84",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "bbb964c3678db4a2acdcb10f628d62f1c86f741a47881e7b57b3fe7493aec4f2",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "d7b9947403511900fa97ccf9e1843a592dba488fd342ef0a594b2d1650c3ddae",
+   "size": 732
+  },
+  "results/summary.txt": {
+   "sha256": "21a305d685db62a3041a0a070f4efc6efcca0bbc60a217406e7fffab2c1fdad5",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3f3a08aa3c32ec32ab4b6e377d39d19c6e8fe56fdaa4b9c25404b8c6c7bef033",
+  "run_id": "2026-12-06_091810Z_local-ci_c0d2a9c"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "37132f63974579661a1f67d78ff9b2b2a136a457",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T10:39:54Z",
+  "dirty": false,
+  "duration_s": 131.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_103954Z_gateway_37132f6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway vet + tests with Dev-Orchestrator slots (ADR-039 M3b-M3d)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

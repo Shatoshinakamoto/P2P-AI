@@ -130,6 +130,8 @@ type Gateway struct {
 	certErr  error
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
 	attach *nodeAttach
+	// licenceAttest holds LIC-7b licence attestations from GATEWAY_LICENCE_ATTESTERS nodes (licence_attest.go).
+	licenceAttest licenceAttestStore
 	// sandbox is the built-in tools node (GATEWAY_SANDBOX=local, gateway_sandbox.go); nil when off.
 	sandbox *builtinSandbox
 	// relay is the replica relay (shared_relay.go), nil unless GATEWAY_REPLICA_RELAY is on with Redis.
@@ -166,6 +168,18 @@ type Gateway struct {
 	hub     *fedHub
 	stop    chan struct{}
 	handler http.Handler
+	// boards: NR-11 task boards (fabric_boards.go), created on first use; nil unless GATEWAY_FABRIC_BOARDS is on.
+	boards     *fabricBoardStore
+	boardsOnce sync.Once
+	// shadow: NR-14 engine routing shadow counters and trace (engine_shadow.go); nil unless used.
+	shadow     *engineShadowState
+	shadowOnce sync.Once
+	// presets: NR-13 RS-2d stored routing studio presets (routing_presets.go); nil unless GATEWAY_ROUTING_PROFILES=on.
+	presets     *presetStore
+	presetsOnce sync.Once
+	// grants: NR-13 RS-2b master scope grants (master_grants.go); nil unless GATEWAY_MASTER_GRANTS=on.
+	grants     *masterGrantState
+	grantsOnce sync.Once
 }
 
 func New(cfg Config) *Gateway {
@@ -751,6 +765,7 @@ func (g *Gateway) maintainLoop() {
 			g.RefreshLocal()
 			g.Reg.Rebalance()
 			g.Reg.SweepIdle()      // idle-TTL unload policy (scheduler.go)
+			g.attach.slotSweep()   // Dev-Orchestrator slot leases and promotions (orchestrator_slots.go); no-op otherwise
 			g.Reg.SaveReputation() // reputation records, when changed (reputation.go)
 			if g.credits != nil {
 				g.credits.save() // credits ledger, when changed (credits.go)
@@ -940,6 +955,19 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 }
 
 func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr) {
+	// NR-13 RS-2b: a master-signed scope grant instead of a key (master_grants.go); scoped like admin_scopes.go.
+	if gk, ge, handled := g.masterGrantAuth(r, time.Now()); handled {
+		if ge != nil {
+			g.fails.Failure(ip)
+			g.metrics.observeAuthFailure()
+			return nil, ge
+		}
+		infoOf(r.Context()).update(func(x *reqInfo) { x.keyID = gk.ID })
+		if e := g.adminScopeCheck(gk, r); e != nil {
+			return nil, e
+		}
+		return gk, nil
+	}
 	tok := bearer(r)
 	k := g.Keys.Authenticate(tok)
 	if k == nil {
@@ -976,6 +1004,13 @@ func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr
 	if k.Role == roleKeyIssuer {
 		if !keyIssuerRoute(r.Method, r.URL.Path) {
 			return nil, newErr(403, "a key_issuer key may only create user keys and delete the keys it created", "forbidden")
+		}
+		return k, nil
+	}
+	// SECURITY: RS-2a scoped admin keys pass only their method + path allow-list (admin_scopes.go; NIST AC-6).
+	if scopedAdminRole(k.Role) {
+		if e := g.adminScopeCheck(k, r); e != nil {
+			return nil, e
 		}
 		return k, nil
 	}
@@ -1172,6 +1207,20 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleProjects(w, r, ip)
 	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/") || p == "/v1/agents/bundles":
 		return g.handleAgentRuns(w, r, ip)
+	case p == "/v1/admin/fit":
+		return g.handleFitView(w, r) // NR-15 (fit_routing.go); adminGuard already checked the key
+	case p == masterGrantsRoute || p == masterGrantsRoute+"/revoke":
+		k, e := g.auth(ip, r, true) // NR-13 RS-2b (master_grants.go); second check, revoke needs full admin
+		if e != nil {
+			return e
+		}
+		return g.handleMasterGrants(w, r, k)
+	case p == presetsRoute || strings.HasPrefix(p, presetsRoute+"/"):
+		return g.handleRoutingPresets(w, r) // NR-13 RS-2d (routing_presets.go); adminGuard already checked the key
+	case p == "/v1/admin/engine/shadow":
+		return g.handleEngineShadow(w, r) // NR-14 (engine_shadow.go); adminGuard already checked the key
+	case p == "/v1/admin/fabric/boards" || strings.HasPrefix(p, "/v1/admin/fabric/boards/"):
+		return g.handleFabricBoards(w, r) // NR-11 boards (fabric_boards.go); adminGuard already checked the key
 	case p == "/v1/foreman/grants" || strings.HasPrefix(p, "/v1/foreman/grants/"):
 		return g.handleForeman(w, r, ip) // NR-10 run grants for tools nodes (foreman.go); GATEWAY_FOREMAN=on only
 	case isAdminDataRoute(p):
@@ -1443,6 +1492,15 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			resp["data_kept"] = g.keyDataSummary(id)
 		}
 		return ok(w, resp)
+	case m == "GET" && p == "/v1/admin/orchestrator/slots":
+		// ADR-039 M3b-M3d: the Dev-Orchestrator slot board (orchestrator_slots.go). SECURITY: admin key (NIST AC-3).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if g.attach == nil || !g.attach.slotMode() {
+			return newErr(404, "this gateway is not a Dev-Orchestrator with node attachment", "not_found")
+		}
+		return ok(w, g.attach.slotBoard())
 	case m == "GET" && p == "/v1/admin/nodes/attached":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
@@ -2341,6 +2399,14 @@ func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
 		declared = m.Licence
 		manifest = m.Manifest
 	}
+	// LIC-7b: with no catalogue licence, an operator-trusted node's attestation bound to the pinned digest may fill
+	// it (licence_attest.go). None on record yet: start a bounded collection and decide this request as unknown.
+	// SECURITY: a catalogue declaration always wins; unknown stays fail closed (CWE-863, CWE-345).
+	if declared == "" {
+		if declared = g.attestedLicence(c.Model); declared == "" {
+			g.startLicenceAttestation(c.Model)
+		}
+	}
 	// D31: evaluate the base model AND every runtime manifest unit as a
 	// conjunction. The manifest is catalogue/operator metadata bound to the
 	// model entry (not node-supplied /api/show, CWE-863). Empty manifest keeps
@@ -3052,6 +3118,7 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	} else {
 		finals = routed
 	}
+	finals = g.fitRoute(c, finals) // NR-15 fit-card order inside each tier, GATEWAY_FIT_ROUTING=on only (fit_routing.go)
 	if len(finals) == 0 && trust != TrustPublic {
 		// SECURITY: fail closed, never fall back to a lower level (NIST SC-24, CWE-636). The
 		// planner is asked again without the filter only to choose the error code; that answer

@@ -1,3 +1,201 @@
+## 2026-12-06 — Desktop setup gated by minimum hardware
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-88, CWE-79, CWE-400
+- **Severity:** no CVSS (no vulnerability; new controls)
+- **Affected:** `P2P-AI-Desktop/core/src/{hardware.rs,options.rs,lib.rs}`, `P2P-AI-Desktop/app/src-tauri/src/main.rs`, `P2P-AI-Desktop/app/src/{model.ts,ipc.ts,state.tsx,pages/Setup.tsx,components/HardwareCheck.tsx}`, `deploy/volunteer/options.json`, `scripts/volunteer_options.py`
+- **What changed:** the app probes hardware with fixed programs and greys out choices the computer cannot run; the shell re-checks the request before `setup.sh` runs.
+- **Why it is secure now:** probes are fixed programs with argument lists; the only variable parts are the setup folder after `--` for `df` and one checked ASCII drive letter in the PowerShell script (CWE-78, CWE-88); probe output is bounded to 16 KB and reduced to digits or fixed vendor words (CWE-20, CWE-400); requirement texts are bounded plain text validated in Python and Rust and rendered as React text (CWE-79); `run_setup` refuses a request the computer cannot run, so a changed webview cannot bypass the gate (NIST SI-10). "Show anyway" (`hardware_override`, confirmed once, not saved) skips only the hardware check, never the allow-lists or `opens` confirmations (accepted: this is a usability gate). Unreadable facts are treated as met (fail-open by design: this is a usability gate, not access control; setup.sh keeps its own KVM and memory checks).
+- **Dependencies:** none added.
+- **Verification:** core `cargo test` (all pass, 9 new), `cargo clippy` on the core lib (new code clean) and the shell, `npm test` 39/39, `tsc`, `volunteer_options.py check`, `setup_bundle.py check`. HistoryTest runs: `HistoryTest/runs/2026-12-06_111351Z_desktop_ef0e716` (cloud, pass), `2026-12-06_111628Z_desktop_010dcc5` (PC probe, pass), `2026-12-06_114346Z_desktop_304fc6c` (PC click-through 6/6, pass).
+
+## 2026-12-07 — Master scope grants (NR-13, RS-2b)
+- **Type:** hardening (new opt-in remote admin read path with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-347, CWE-294, CWE-345, CWE-863, CWE-269, CWE-770, CWE-209
+- **Severity:** n/a. This closes the Private threat model's residual risk that the opt-in must come from the
+  gateway owner.
+- **Affected:** gateway `master_grants.go`, `server.go` (auth, route), config; off by default
+- **What changed:** Ed25519 grants from owner-pinned keys, with their own signing domain. Each grant is bound to one
+  gateway id, limited to observe or propose, and lasts at most 30 days. Each request needs a proof by the grant's
+  session key with a 60 s window and a one-time nonce. Failures count toward the auth lockout. Owners can revoke
+  grants locally, and only a full local admin key can revoke.
+- **Why it is secure now:** grants never include apply, and the route allow-list stays in `admin_scopes.go` (NIST
+  AC-6). Authenticity and integrity come from the signatures (NIST IA-3, SC-13, SI-7). Replay is refused (CWE-294).
+  **Accepted risk:** route revocation is lost on restart unless the owner also adds the id to the setting.
+- **Verification:** `HistoryTest/runs/2026-12-07_045127Z_gateway_4067a45`.
+
+## 2026-12-07 — Scoped admin keys (NR-13, RS-2a)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; controls for CWE-269, CWE-862, CWE-22
+- **Severity:** n/a. This reduces the blast radius of keys given to dashboards and the studio.
+- **Affected:** gateway `admin_scopes.go`, `server.go` (auth), `key_issuer.go` (`validRole`); off by default
+- **What changed:** two roles below full admin, checked in auth against an explicit method and path allow-list
+  before any handler runs. They are refused everywhere while `GATEWAY_ADMIN_SCOPES` is off. This narrows the
+  routing-presets accepted risk logged earlier today: with scopes on, a propose key can check presets but cannot
+  store or delete them.
+- **Why it is secure now:** least privilege (NIST AC-6) and deny by default (AC-3, CWE-862). Handlers that test for
+  full admin still refuse scoped keys (CWE-269).
+- **Verification:** `HistoryTest/runs/2026-12-07_044156Z_gateway_47026a9`.
+
+## 2026-12-07 — Routing presets endpoint (NR-13, RS-2d)
+- **Type:** hardening (new opt-in admin feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-78, CWE-93, CWE-113, CWE-209, CWE-732, CWE-770
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `routing_presets.go` and hooks; off by default
+- **What changed:** admin routes check presets with the gateway's own parsers and store them. Each preset has a
+  closed shape, allow-listed headers and setting keys, and no control characters. Errors use fixed text. The store
+  holds at most 32 presets of 16 KiB each, in a 0600 atomic file, and an unreadable file fails closed.
+- **Why it is secure now:** a stored preset grants and changes nothing (NIST AC-6, CM-3). Input is closed and
+  bounded (CWE-20, CWE-770). Admin writes are audited (NIST AU-2). **Accepted risk until RS-2a:** there are no
+  admin scopes, so any admin key may store or delete presets.
+- **Verification:** `HistoryTest/runs/2026-12-07_043532Z_gateway_b9478a1`.
+
+## 2026-12-07 — Project memory copy: redaction and integrity checks
+- **Type:** hardening (new published content)
+- **CVE / CWE / advisory:** none; controls for CWE-200, CWE-359, CWE-20, CWE-22, CWE-59, CWE-400
+- **Severity:** n/a
+- **Affected:** `docs/project-memory/`, `scripts/sync_project_memory.py`, `scripts/test_sync_project_memory.py`
+- **What changed:** project memory and settings are now copied into the repo. Public copy: machine and display names (hashed deny list), Windows paths and drive letters, internal thread/session ids, e-mail addresses, UUID-shaped references and hosting deployment ids are replaced by placeholders. Inputs are allow-listed and size-capped, symlinks refused, writes kept inside the destination.
+- **Why it is secure now:** `check` recomputes SHA-256 of every file and fails on any text still matching a redaction rule (NIST SI-7, AC-22); gitleaks runs on the folder before commit. Accepted risk: deny-list words are stored as SHA-256 and can be guessed by dictionary.
+- **Verification:** `python3 -I scripts/test_sync_project_memory.py` (7 passed), `sync_project_memory.py check` ok, `gitleaks detect --no-git --source docs/project-memory` no leaks (HistoryTest run linked in the changelog).
+
+## 2026-12-07 — Shared boards past the eighth never synced (NR-11)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (availability defect: boards silently left out of sync)
+- **Severity:** low. The feature is opt-in and no data is exposed. Stale boards could let two orchestrators claim
+  the same task.
+- **Affected:** gateway `federation_boards.go` (`GATEWAY_FABRIC_BOARDS=shared`), since NR-11 step 2 (2026-12-07)
+- **What changed:** a rotating window of 8 replaces "first 8 by name", so every shared board syncs within ceil(n/8) calls.
+- **Why it is secure now:** the per-call cap of 8 boards is unchanged (CWE-770). The answer check still accepts only
+  boards that this call sent (CWE-345).
+- **Verification:** the new test fails without the fix and passes with it. The full gateway suite passes:
+  `HistoryTest/runs/2026-12-07_041736Z_gateway_fa54edc`.
+
+## 2026-12-07 — Go node fit card (NR-15 follow-up)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-200, CWE-400
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** Go node `fit_card.go`, the config and the caps hook; off unless `fit_report` is set
+- **What changed:** the node reads an operator-made nexus-fit report once at start. Reads are bounded (1 MiB,
+  256 rows), names and tags are allow-listed, and speeds must be in (0, 100000]. Anything bad stops the start. Only
+  served, installed tags and one number per model are sent, never paths or host details. A bare roofline (no
+  `--eta`) is refused so the claim is not several times too high.
+- **Why it is secure now:** NIST CM-6 (fail closed on bad configuration), CWE-200 (no private models disclosed),
+  NIST AC-6 (the gateway still measures and discounts every claim).
+- **Verification:** `go vet` and the full node suite: `HistoryTest/runs/2026-12-07_041341Z_node-go_4708935`.
+
+## 2026-12-07 — Fit-card routing (NR-15)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-345, CWE-400, CWE-532
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `fit_routing.go` and hooks; off by default
+- **What changed:** node fit cards are bounded claims that reorder nodes only inside a tier, after every trust and
+  licence filter. The gateway's own timing replaces cards after three jobs and discounts an overstated card at once.
+  The admin view never shows a predicted rate as measured.
+- **Why it is secure now:** NIST AC-4 and AC-6 (a card grants nothing), and SI-10 / CWE-20 (strict parsing).
+- **Verification:** `go vet`, plus the full gateway and syncfabric suites, pass: `HistoryTest/runs/2026-12-07_035950Z_gateway_2c54223`.
+
+## 2026-12-07 — Engine routing shadow mode and replay (NR-14)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-532, CWE-359, CWE-400, CWE-20
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `engine_shadow.go`, `engine_replay.go`, `cmd/engine-replay`; off by default
+- **What changed:**
+  * Shadow mode never changes routing.
+  * Its trace holds counts and labels only, is 0600 and append-only, and stops at 64 MiB.
+  * Replay inputs are closed and bounded.
+  * Threshold proposals must win on a held-out tail and are never applied automatically.
+- **Why it is secure now:** NIST AC-4 (routing unchanged), AU-9 and data minimisation (no text or ids in the trace),
+  and the EV-1 guardrail (ADR-022 review).
+- **Verification:** `go vet`, plus the full gateway and syncfabric suites, pass: `HistoryTest/runs/2026-12-07_034819Z_gateway_5670c1a`.
+
+## 2026-12-07 — Foreman grants on board tasks (NR-11 step 3)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for NIST AC-3/AC-4 and OWASP LLM01
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `foreman_boards.go`, `foreman.go` hooks; off unless both GATEWAY_FOREMAN and GATEWAY_FABRIC_BOARDS are on
+- **What changed:** board tasks for grants need an admin key and an unclaimed task; only the node's fixed status word
+  reaches the board (never the model-written summary, which would spread prompt injection to every gateway sharing it).
+- **Why it is secure now:** deny by default and no takeover of other holders' work (AC-3, AC-4); untrusted model
+  text kept off shared state (LLM01).
+- **Verification:** `go vet` + full gateway and syncfabric suites pass: `HistoryTest/runs/2026-12-07_033759Z_gateway_cb67e5b`.
+
+## 2026-12-07 — Shared task boards over the federation link (NR-11 step 2)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-294, CWE-20, CWE-400, CWE-770, CWE-359
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `fabric_boards.go`, `federation_boards.go`, `internal/syncfabric/board_checked.go`; off by default
+- **What changed:** boards are admin-only and off by default; sharing is per board; only approved `trusted` members
+  take part; every board crossing the link is an Ed25519-signed, sequenced envelope checked against the member file
+  or the pinned hub keys; incoming boards pass `MergeChecked` (allow-lists, caps, no stamps over 60 s ahead); rate
+  gate 5 s, 8 boards per call, 256 KiB per board, 64 boards; a corrupt boards file fails closed.
+- **Why it is secure now:** NIST AC-3/AC-4/AC-6 (deny by default, per-board opt-in), SI-7/SC-8 (signed state),
+  SC-5 (caps and rate gate).
+- **Verification:** `go vet` + `go test -count=1 ./internal/gateway ./internal/syncfabric` pass: `HistoryTest/runs/2026-12-07_033202Z_gateway_11f298d`.
+
+## 2026-12-06 — Dev-Orchestrator slot enrollment with measured classes and leases (ADR-039 M3b-M3d)
+
+- **Type:** hardening (new admission path built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-770, CWE-400, CWE-269, CWE-200, CWE-117
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{orchestrator_slots.go,node_attach.go,scheduler.go,core.go,upstream_load.go,server.go,discovery_advertise.go}`, `P2P-AI-Nodes/Go/internal/node/{model_class.go,node.go}` (the node reports its own model sizes; bounded, strictly parsed by the gateway, CWE-20)
+- **What changed:** a Dev-Orchestrator admits tokenless nodes only into free places of capped pools (or a bounded standby list), measures each node's class before its model place is used, and runs heartbeat and idle leases.
+- **Why it is secure now:** claims only decide where a node waits; model work needs a measured class (`model_info` count, memory check for Ollama, timed check prompt), and an over-claim blocks the key (CWE-345, NIST SI-10). Tokenless sessions, standby lists, measurements in flight, the refusal log and the block list are all bounded, and the per-address enrollment limits still apply (CWE-770, NIST SC-5). Slot nodes stay at public trust and a standby node keeps no tool record (NIST AC-6, CWE-269). Leases free idle or silent places (CWE-400). The advert carries counts only and the board needs the admin key (CWE-200); refusal reasons are fixed texts (CWE-117). Accepted risk: the check proves size and speed, not model identity; blocks end at restart.
+- **Verification:** `go vet ./...` and `go test -count=1 ./...` in `P2P-AI-Gateways/Go`, including `orchestrator_slots_test.go`. HistoryTest runs: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`, `HistoryTest/runs/2026-12-06_105418Z_gateway_c7e28cd`, `HistoryTest/runs/2026-12-06_105332Z_node-go_c7e28cd`.
+
+## 2026-12-06 — Desktop per-project licence store re-validates every record (licence routing)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-770
+- **Severity:** not applicable
+- **Affected:** `P2P-AI-Desktop/app/src/licenceProfiles.ts` (new), `components/LicencePanel.tsx`
+- **What changed:** the per-project licence store moved into a tested module; the detected project licence is kept
+  with file-name evidence only; records are written only after the selected project loaded and something changed.
+- **Why it is secure now:** stored values are untrusted on read and pass the registry allow-list (CWE-20); planted
+  markup is never rendered as HTML and evidence is bounded and stripped of control characters (CWE-116); no paths or
+  secrets are stored (CWE-200); list and record sizes are bounded (CWE-770). The gateway remains the enforcer.
+- **Verification:** `HistoryTest/runs/2026-12-06_204505Z_licence_749f675` (38/38 + build) and
+  `2026-12-06_204508Z_licence_749f675` (headless Chromium 13/13, incl. a planted hostile record), pass.
+
+## 2026-12-06 — Node licence reports may route only from operator-listed nodes, bound to the pinned digest (LIC-7b)
+- **Type:** hardening (new opt-in trust path, default off)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400, CWE-494, CWE-770, CWE-863
+- **Severity:** not applicable
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/licence_attest.go` (new), `node_model_info.go`, `server.go`
+  (`licenceReasonLocked`), `config.go`, `admin_ui.go`
+- **What changed:** a node's licence report can fill a model's missing catalogue licence, but only from peers on
+  `GATEWAY_LICENCE_ATTESTERS`, only as a fresh answer from that peer, only when the model is pinned and the node's
+  digest equals the pin, only for one registry id without conflict; expires after 24 h; audited.
+- **Why it is secure now:** off by default and deny by default (NIST AC-3, CWE-863); data integrity bound to the
+  operator's digest pin (CWE-494) and to an explicit trust list rather than any contributor (CWE-345); a declared
+  catalogue licence is never replaced; bounded store and collections (CWE-400, CWE-770); start-up validation of the
+  list (CWE-20); every attestation recorded in the audit trail (NIST AU-2). Accepted risk: a listed node that is
+  compromised can attest a wrong licence for models without a catalogue licence; list only nodes you run.
+- **Verification:** `HistoryTest/runs/2026-12-06_203025Z_licence_400846d` (gateway vet + all packages + race), pass.
+
+## 2026-12-06 — Licence pools on the Go node fail closed (LIC-10b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-209, CWE-367, CWE-400, CWE-863
+- **Severity:** not applicable (opt-in gateway feature, default off)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/licence_pool.go` (new), `executor.go`, `ollama.go`, `node.go`
+- **What changed:** the node runs a job that names model parts to leave out only when its engine is a forced NEXUS
+  proxy (no Ollama fallback) that lists `licence_pool_v1`, checks the list against a fixed allow-list, forwards it,
+  and re-checks readiness just before sending so a proxy that dropped the feature cannot run the excluded parts.
+- **Why it is secure now:** a licence restriction the backend cannot honour is refused, never ignored (NIST AC-3,
+  CWE-863); the time-of-check / time-of-use gap is closed at send time (CWE-367); input is bounded and allow-listed
+  (CWE-20, CWE-400); fixed error texts (CWE-209).
+- **Verification:** `go test -count=1 ./...` in `P2P-AI-Nodes/Go`, all packages pass:
+  `HistoryTest/runs/2026-12-06_202011Z_licence_a640061`.
+
+## 2026-12-06 — Foreman loops on tools nodes (NR-10 part 2)
+
+- **Type:** hardening (new opt-in feature built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-78, CWE-209, CWE-400, CWE-532, CWE-639, CWE-770; OWASP LLM01
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/foreman.go` (+ hooks in `node.go`, `role.go`, `config.go`); `P2P-AI-Gateways/Go/internal/gateway/foreman.go` (+ hook in `node_attach.go`)
+- **What changed:** a tools node whose operator opted in runs an agent loop for a user's grant, editing the grant's project copy with file tools.
+- **Why it is secure now:** node opt-in, default off (NIST CM-7); five allow-listed file tools through the existing checked path, no shell or run tool (CWE-22, CWE-78, NIST AC-6); tool results marked untrusted (OWASP LLM01); loops, steps, history and summary bounded with the grant's expiry as deadline (CWE-400, CWE-770); fixed error codes to the model (CWE-209); the gateway binds a project grant to the node holding its copy, refuses viewers and outsiders (CWE-639, NIST AC-3), accepts one bounded report from the grant's node only (CWE-20); no goal, prompt or answer text is logged (CWE-532).
+- **Verification:** `go vet ./...` and `go test ./... -count=1` in `P2P-AI-Nodes/Go` and `P2P-AI-Gateways/Go`, pass. HistoryTest runs: `HistoryTest/runs/2026-12-06_201122Z_node-go_b172e9c`, `HistoryTest/runs/2026-12-06_201217Z_gateway_b172e9c`.
+
 ## 2026-12-06 — Dev-Orchestrator mode with start-up lock-down (ADR-039 M3a)
 
 - **Type:** hardening (new opt-in mode built to the controls below)

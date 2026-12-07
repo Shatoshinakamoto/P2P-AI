@@ -1,0 +1,11 @@
+id: 2026-12-06_211704Z_local-ci_f2f2917
+verdict: fail
+verdict_reason: not recorded
+passed: 3
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f2f29170c7378d95b59dc3e8e9e72cc0af6e0380
+machine: pc

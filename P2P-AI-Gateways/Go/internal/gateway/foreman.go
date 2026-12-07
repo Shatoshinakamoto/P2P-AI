@@ -31,6 +31,7 @@ package gateway
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -49,6 +50,9 @@ const (
 	foremanMinTTL     = 60 * time.Second
 	foremanMaxTTL     = 6 * time.Hour
 	foremanGrantField = "run_grant"
+	foremanFeature    = "foreman_v1" // node capabilities feature: the operator opted in (node foreman.go)
+	foremanMaxGoal    = 16 << 10
+	foremanMaxSummary = 8 << 10
 )
 
 var foremanGrantRe = regexp.MustCompile(`^fg_[0-9a-f]{24}$`)
@@ -61,19 +65,31 @@ type foremanGrant struct {
 	Created, Expires                      time.Time
 	Calls, Tokens, InFlight               int
 	Revoked                               bool
+	// Part 2: the goal (kept only to send it; never shown again or logged), the project copy and the node's report.
+	Goal, ProjectID, WorkspaceID string
+	Report                       Map // nil until the node reports; untrusted text (the model's summary)
+	// BoardTask is the board task the grant claimed (NR-11 step 3, foreman_boards.go); nil for most grants.
+	BoardTask *boardTaskRef
 }
 
 func (fg *foremanGrant) view(now time.Time) Map {
 	state := "active"
 	switch {
+	case fg.Report != nil:
+		state = "finished"
 	case fg.Revoked:
 		state = "revoked"
 	case !now.Before(fg.Expires):
 		state = "expired"
 	}
-	return Map{"object": "foreman.grant", "id": fg.ID, "model": fg.Model, "node": fg.NodeName, "trust": fg.Need.String(),
+	v := Map{"object": "foreman.grant", "id": fg.ID, "model": fg.Model, "node": fg.NodeName, "trust": fg.Need.String(),
 		"max_calls": fg.MaxCalls, "max_tokens": fg.MaxTokens, "width": fg.Width, "calls": fg.Calls, "tokens": fg.Tokens,
-		"in_flight": fg.InFlight, "created_at": fg.Created.Unix(), "expires_at": fg.Expires.Unix(), "state": state}
+		"in_flight": fg.InFlight, "created_at": fg.Created.Unix(), "expires_at": fg.Expires.Unix(), "state": state,
+		"project_id": fg.ProjectID, "report": fg.Report}
+	if fg.BoardTask != nil {
+		v["board_task"] = fg.BoardTask
+	}
+	return v
 }
 
 // foremanBook holds the live grants.
@@ -135,10 +151,14 @@ func (g *Gateway) handleForeman(w http.ResponseWriter, r *http.Request, ip strin
 		foremen.mu.Unlock()
 		return ok(w, v)
 	case http.MethodDelete:
+		release := !fg.Revoked && fg.Report == nil
 		fg.Revoked = true
 		v := fg.view(now)
 		peer := fg.PeerID
 		foremen.mu.Unlock()
+		if release {
+			g.foremanBoardResult(fg, "revoked") // NR-11 step 3: a revoked grant frees its board task
+		}
 		g.attach.mu.Lock()
 		if pp := g.attach.peers[peer]; pp != nil {
 			// Best effort: the node stops its loop; the gateway refuses the grant's calls either way.
@@ -159,7 +179,7 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 	}
 	for key := range b {
 		switch key {
-		case "model", "max_calls", "max_tokens", "width", "ttl_s", "trust":
+		case "model", "max_calls", "max_tokens", "width", "ttl_s", "trust", "goal", "project_id", "board_task":
 		default:
 			return newErr(400, "unknown field", "invalid_request") // SECURITY: strict allow-list (CWE-20)
 		}
@@ -193,6 +213,37 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 		}
 		need = stricterTrust(lvl, need)
 	}
+	// Part 2: the task the node's loop works on, and optionally the project whose ready copy it works in.
+	goal, _ := b["goal"].(string)
+	if strings.TrimSpace(goal) == "" || len(goal) > foremanMaxGoal {
+		return newErr(400, "goal is required (at most 16384 bytes)", "invalid_request")
+	}
+	bt, e := g.foremanBoardTask(b, k) // NR-11 step 3: optional board task (foreman_boards.go)
+	if e != nil {
+		return e
+	}
+	copyPeer, wsID, pid := "", "", ""
+	if v, has := b["project_id"]; has {
+		pid, _ = v.(string)
+		pr, role, err := g.projects.Get(k.ID, pid)
+		if err != nil {
+			return projectErr(err) // SECURITY: someone else's project looks missing (CWE-639)
+		}
+		if role == roleViewer {
+			return newErr(403, "a viewer may not start work that changes the project", "forbidden") // NIST AC-3
+		}
+		pid = pr.ID
+		a := g.attach
+		a.wsync.mu.Lock()
+		a.wsync.initLocked()
+		if st := a.wsync.projects[a.wsync.resolveLocked(pr.ID, "")]; st != nil && st.State == "ready" {
+			copyPeer, wsID = st.PeerID, st.WorkspaceID
+		}
+		a.wsync.mu.Unlock()
+		if copyPeer == "" {
+			return newErr(409, "the project has no ready copy on a node; copy it first (POST /v1/projects/{id}/workspace/sync)", "no_copy")
+		}
+	}
 	now := time.Now()
 	foremen.mu.Lock()
 	foremen.pruneLocked(now)
@@ -215,8 +266,10 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 	offline := a.offlineAfter()
 	for _, p := range a.peers {
 		// SECURITY: an approved, online tools-role node at or above the grant's level only (NIST AC-3, AC-4).
+		// SECURITY: only a node whose operator opted in (foreman_v1) and, for a project, the node holding its copy.
 		if p.role != roleTools || p.node == nil || !a.approved(p.peerID) || a.now().Sub(p.lastSeen) > offline ||
-			!p.node.Trust().Meets(need) {
+			!p.node.Trust().Meets(need) || !nodeFeature(p.caps["features"], foremanFeature) ||
+			(copyPeer != "" && p.peerID != copyPeer) {
 			continue
 		}
 		if best == nil || p.active < best.active || (p.active == best.active && p.peerID < best.peerID) {
@@ -228,9 +281,13 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 		return newErr(503, "no approved tools node at the required trust level is online", "no_capacity")
 	}
 	fg := &foremanGrant{ID: "fg_" + randHex(12), OwnerKey: k.ID, PeerID: best.peerID, NodeName: best.node.Name, Model: model,
-		Need: need, MaxCalls: calls, MaxTokens: tokens, Width: width, Created: now, Expires: now.Add(time.Duration(ttl) * time.Second)}
+		Need: need, MaxCalls: calls, MaxTokens: tokens, Width: width, Created: now, Expires: now.Add(time.Duration(ttl) * time.Second),
+		Goal: goal, ProjectID: pid, WorkspaceID: wsID, BoardTask: bt}
 	body := Map{"grant_id": fg.ID, "model": model, "max_calls": calls, "max_tokens": tokens, "width": width,
-		"expires_at": fg.Expires.Unix()}
+		"expires_at": fg.Expires.Unix(), "goal": goal}
+	if wsID != "" {
+		body["workspace_id"] = wsID
+	}
 	_, _, queued := a.enqueueLocked(best, foremanGrantField, body, false)
 	a.mu.Unlock()
 	if !queued {
@@ -242,6 +299,7 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 	foremen.grants[fg.ID] = fg
 	v := fg.view(now)
 	foremen.mu.Unlock()
+	g.foremanBoardClaim(fg) // NR-11 step 3 (foreman_boards.go); no-op without a board task
 	send(w, http.StatusCreated, v, nil)
 	return nil
 }
@@ -292,7 +350,7 @@ func (a *nodeAttach) nodeModelCall(w http.ResponseWriter, r *http.Request, ip st
 	}
 	foremen.mu.Lock()
 	switch {
-	case fg.Revoked || !now.Before(fg.Expires):
+	case fg.Revoked || fg.Report != nil || !now.Before(fg.Expires):
 		foremen.mu.Unlock()
 		return newErr(410, "the grant has ended", "grant_ended")
 	case fg.Calls >= fg.MaxCalls || fg.Tokens >= fg.MaxTokens:
@@ -337,4 +395,49 @@ func (a *nodeAttach) nodeModelCall(w http.ResponseWriter, r *http.Request, ip st
 	}
 	return ok(w, Map{"object": "foreman.model_call", "grant_id": id, "job_id": jobID, "message": res["message"],
 		"done_reason": res["done_reason"], "usage": Map{"prompt_tokens": pt, "completion_tokens": ct}})
+}
+
+// foremanReport is POST /v1/node/foreman_report: the node's end-of-loop report. It ends the grant.
+//
+// SECURITY: only the grant's own node, once (CWE-639); fixed status words, bounded numbers and summary (CWE-20,
+// CWE-770); the summary is model text and is returned marked untrusted, never logged (CWE-532, OWASP LLM01).
+func (a *nodeAttach) foremanReport(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
+	p, e := a.session(r, ip)
+	if e != nil {
+		return e
+	}
+	if !a.g.foremanOn() {
+		return newErr(404, "not found", "not_found")
+	}
+	b, e := a.g.readBody(w, r)
+	if e != nil {
+		return e
+	}
+	gid, _ := b["grant_id"].(string)
+	status, _ := b["status"].(string)
+	steps, okS := b["steps"].(float64)
+	summary, okT := b["summary"].(string)
+	if len(b) != 4 || !okS || steps < 0 || steps > 100000 || steps != float64(int(steps)) || !okT || len(summary) > foremanMaxSummary {
+		return newErr(400, "invalid report", "invalid_request")
+	}
+	switch status {
+	case "done", "failed", "stopped", "budget":
+	default:
+		return newErr(400, "invalid report", "invalid_request")
+	}
+	foremen.mu.Lock()
+	defer foremen.mu.Unlock()
+	fg := foremen.grants[gid]
+	if !foremanGrantRe.MatchString(gid) || fg == nil || fg.PeerID != p.peerID {
+		return newErr(404, "grant not found", "not_found")
+	}
+	if fg.Report != nil {
+		return newErr(409, "the grant was already reported", "conflict")
+	}
+	fg.Report = Map{"status": status, "steps": int(steps), "summary": summary, "untrusted": true, "at": time.Now().Unix()}
+	fg.Goal = "" // data minimisation: the goal is not needed once the loop ended (NIST SI-12)
+	// NR-11 step 3: status word only, never the summary (foreman_boards.go)
+	a.g.foremanBoardResult(fg, status)
+	log.Printf("foreman: grant %s reported %s after %d steps", gid, status, int(steps))
+	return ok(w, Map{"ok": true})
 }

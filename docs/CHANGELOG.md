@@ -14,6 +14,209 @@
   0.44999…) is heavy as the documented rule says. Before, neither a long document nor a large requested window
   alone could make a request heavy ([features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md)).
 
+## 2026-12-06 - Desktop setup options gated by hardware
+
+### Added
+- `P2P-AI-Desktop/core/src/hardware.rs`: reads this computer's threads, memory, free disk at the setup folder,
+  hardware virtualization and GPUs (fixed programs only), and checks them against minimum-hardware entries.
+- `deploy/volunteer/options.json`: a `hardware` key at the top level (any Docker/Podman setup), on options and on
+  choice values (Windows VM, universal sandbox, NEXUS, browser, website, split model, Codex Windows jobs, the
+  everything image, GPU profiles, GPU vendor, split backends). Checked by `scripts/volunteer_options.py` and the core.
+- Desktop Setup page: a "This computer" line with Check again; options and choice values the computer cannot run are
+  greyed out with the requirement that fails and why; below the baseline the whole form, Set up and Start are
+  greyed out with an explanation (and Turn on virtualization when that is the cause). Recommended values that do not
+  fit are left out and named. Shell command `hardware_facts`; `run_setup` refuses such requests again. A confirmed
+  **Show anyway** checkbox (not saved) lifts the greying and the shell check for that session.
+  ([features/hardware-gating.md](features/hardware-gating.md)).
+
+## 2026-12-07 - Master scope grants (NR-13, RS-2b)
+
+### Added
+- `master_grants.go`: the gateway owner opts in with `GATEWAY_MASTER_GRANTS=on`, the pinned
+  `GATEWAY_MASTER_GRANT_KEYS` and `GATEWAY_ADMIN_SCOPES=on`. The master can then read (`observe`) or dry-run
+  (`propose`) on this gateway with a signed grant of at most 30 days that names this gateway. Each request carries a
+  session-key proof over method, path, body hash and a one-time nonce. Owners revoke grants with
+  `GATEWAY_MASTER_GRANTS_REVOKED` or `POST /v1/admin/master/grants/revoke`, and see them with
+  `GET /v1/admin/master/grants`.
+- Hooks: a first step in `Gateway.auth`, two `Gateway` fields, one route case and three config settings.
+- Docs: `docs/features/master-scope-grants.md`, three `nexus-fabric.md` rows, the README index, `admin-scopes.md`
+  and the NR-13 row. Evidence: `HistoryTest/runs/2026-12-07_045127Z_gateway_4067a45`.
+
+## 2026-12-07 - Scoped admin keys: admin_observe and admin_propose (NR-13, RS-2a)
+
+### Added
+- `admin_scopes.go`, opt-in with `GATEWAY_ADMIN_SCOPES=on`. Role `admin_observe` reads an allow-list of admin views.
+  Role `admin_propose` also runs the two dry runs (routing preset check, config validate). Neither role can write,
+  mint keys, list keys or tokens, or use the user API. While the switch is off, both roles are refused everywhere.
+- Hooks: one check in `Gateway.auth`, two roles in `validRole`, the role error text, and the config switch.
+- Docs: `docs/features/admin-scopes.md`, `docs/api/gateway.md` (key roles), the `nexus-fabric.md` row, the README
+  index and the NR-13 row. Evidence: `HistoryTest/runs/2026-12-07_044156Z_gateway_47026a9`.
+
+## 2026-12-07 - Gateway checks and stores routing studio presets (NR-13, RS-2d)
+
+### Added
+- `routing_presets.go`, opt-in with `GATEWAY_ROUTING_PROFILES=on`, with optional `GATEWAY_ROUTING_PROFILES_FILE`.
+  It adds the admin routes `POST /v1/admin/routing/profiles/check` (dry run) and
+  `POST|GET|DELETE /v1/admin/routing/profiles/{name}`, and `GET /v1/admin/routing/profiles`.
+  Presets from the P2P-AI-Private studio are checked with the gateway's own header, tier and settings code. Up to
+  32 presets are stored, nothing changes live, and a bad file fails closed.
+- Hooks: two `FabricConfig` fields and their reads and checks, two `Gateway` fields, and one admin route line.
+- Docs: `docs/features/routing-presets-endpoint.md`, two `nexus-fabric.md` rows, the README index and the NR-13
+  row. Evidence: `HistoryTest/runs/2026-12-07_043532Z_gateway_b9478a1`.
+
+## 2026-12-07 - Project memory and settings copied into the repository
+
+### Added
+- `docs/project-memory/`: Markdown copy of the NexusEngine Claude project's memory (index + 44 topic files),
+  its configured instructions and the owner's standing workflow rules, with a per-repo README and a SHA-256
+  `manifest.json` (schema `nexus-project-memory/v1`). Redacted public copy (rules R01..R08).
+- `scripts/sync_project_memory.py` (refresh + `check`) and `scripts/test_sync_project_memory.py` (7 security tests);
+  the same two files are in all six project repositories. Evidence: [`HistoryTest/runs/2026-12-07_043754Z_project-memory_cbc3ad1`](../HistoryTest/runs/2026-12-07_043754Z_project-memory_cbc3ad1/RUN.md).
+- Docs: [`features/project-memory-snapshot.md`](features/project-memory-snapshot.md), [`commands/sync-project-memory.md`](commands/sync-project-memory.md).
+
+## 2026-12-07 - NR-13 status: routing studio mirror kept in step
+
+### Changed
+- NR-13 row: the P2P-AI-Private routing studio now offers `GATEWAY_ENGINE_ROUTING=shadow` and
+  `GATEWAY_FIT_ROUTING`, pinned to `b6950d90`. Its drift check found the gap. Evidence is in P2P-AI-Private
+  `HistoryTest/runs/2026-12-07_042624Z_web-studio_d876d67`.
+
+## 2026-12-07 - Shared boards past the eighth sync; master anti-entropy decision (NR-11)
+
+### Fixed
+- `federation_boards.go`: a member now sends its shared boards in a window of 8 that rotates through them, so boards
+  past the eighth reach the hub. Before this, only the first 8 boards by name ever synced. A new field in
+  `fabricBoardStore` holds the window position. Test: `TestSharedBoardsPastTheEighthSync`. Evidence:
+  `HistoryTest/runs/2026-12-07_041736Z_gateway_fa54edc`.
+
+### Decided
+- Bucket-level Merkle anti-entropy for member to hub/master inventories is not built. A size measurement showed no
+  real gain at the 256-model cap (`HistoryTest/runs/2026-12-07_042011Z_gateway_fa54edc`). `docs/features/sync-fabric.md` and the NR-11 row say so.
+
+## 2026-12-07 - Go node fit card from nexus-fit (NR-15 follow-up)
+
+### Added
+- Go node `fit_card.go`: config `fit_report` (a `nexus-fit --eta X --json` report) and `fit_models` (report name to
+  served tag). The node sends capabilities `fit_card` for mapped models that it may serve and has installed. Bad
+  input stops the start. Hooks: two config fields and their path line, one `Node` field, the load after the parity
+  list, and the caps line after `engines`.
+- Docs: NODE-SPEC keys, `docs/features/fit-card-routing.md` section 4, and the NR-15 row. Evidence:
+  `HistoryTest/runs/2026-12-07_041341Z_node-go_4708935`.
+
+## 2026-12-07 - Fit-card routing (NR-15)
+
+### Added
+- `fit_routing.go`: an optional node capability `fit_card`, parsed strictly, and a per-(node, model) decode
+  measurement in `Registry.Release`. `GATEWAY_FIT_ROUTING=on` orders each tier by predicted completion time.
+  Measurement replaces cards after three jobs and discounts overstated cards at once. `GET /v1/admin/fit` keeps
+  claimed and measured rates apart.
+- `engine-replay` reports a `fit` policy. A falsifier test shows fit beating label routing when NEXUS nodes are
+  slower.
+- Hooks: two `Node` fields, the attach caps line, the Release line, the `fitRoute` line after `engineRoute`, the
+  admin route and the config switch.
+- Docs: `docs/features/fit-card-routing.md`, NODE-SPEC `fit_card`, the `nexus-fabric.md` row, the NR-15 row, the
+  README and `engine-replay.md`. Evidence: `HistoryTest/runs/2026-12-07_035950Z_gateway_2c54223`.
+
+## 2026-12-07 - Engine routing shadow mode and offline replay (NR-14)
+
+### Added
+- `GATEWAY_ENGINE_ROUTING=shadow`: routes as `off` and records what `auto` would do. Counters are at
+  `GET /v1/admin/engine/shadow`. `GATEWAY_ENGINE_SHADOW_FILE` writes a counts-only JSONL trace (0600, 64 MiB cap).
+  File: `engine_shadow.go`; hooks in `engineRoute`, the config and the admin route.
+- `engine_replay.go` and `cmd/engine-replay`: replay a trace against a fleet file. They compare off with auto and
+  give an EV-1 threshold proposal checked on a held-out tail (proposal only).
+- Docs: `docs/features/engine-routing-shadow-and-replay.md`, `docs/commands/engine-replay.md`,
+  `nexus-fabric.md` rows, the NR-14 row and the README index. Evidence: `HistoryTest/runs/2026-12-07_034819Z_gateway_5670c1a`.
+
+## 2026-12-07 - Foreman grants claim and release board tasks (NR-11 step 3)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/foreman_boards.go`: `POST /v1/foreman/grants` takes an optional
+  `board_task {board, task}` (admin keys, boards on). The grant claims the task. The node's report writes only its
+  status word; failed, stopped, budget and revoke release the task. A held task is refused with 409 `task_claimed`.
+- Hooks in `foreman.go`: the allowed field, the parse, the claim after issue, the release on revoke and on report,
+  and `board_task` in the grant view.
+- Docs: `docs/features/foreman-run-grants.md`, `sync-fabric.md`, NR-11 row. Evidence: `HistoryTest/runs/2026-12-07_033759Z_gateway_cb67e5b`.
+
+## 2026-12-07 - Shared CRDT task boards over the federation link (NR-11 step 2)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/fabric_boards.go`: task boards for admins (`GATEWAY_FABRIC_BOARDS=local`),
+  routes `GET/POST /v1/admin/fabric/boards[/{name}]` (add, set, claim, remove, share, unshare, delete), optional
+  `GATEWAY_FABRIC_BOARDS_FILE`.
+- `federation_boards.go`: `GATEWAY_FABRIC_BOARDS=shared` exchanges boards an admin shared with the hub
+  (`POST /v1/member/boards`, hello feature `boards_v1`), signed and sequenced both ways; members converge through
+  the hub in one round each.
+- `internal/syncfabric/board_checked.go`: `DecodeBoard`, `Board.Encode`/`Digest`, `MergeChecked`, `Open`.
+- Hooks: Gateway fields `boards`/`boardsOnce`, admin route case, hub route and hello feature, member heartbeat call
+  and hello flag, `FabricConfig.Boards`/`BoardsFile`.
+- Docs: `docs/features/sync-fabric.md`, `docs/configuration/nexus-fabric.md`, NR-11 row of the restructure plan.
+  Evidence: `HistoryTest/runs/2026-12-07_033202Z_gateway_11f298d`.
+
+## 2026-12-06 - Dev-Orchestrator slots: enrollment, class measurement, leases (ADR-039 M3b-M3d)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/orchestrator_slots.go`: on a Dev-Orchestrator, nodes without the enrollment
+  token come in through the slot pools. Each gets a place by the claimed class of its biggest catalog model and its
+  engine, plus a tools place per sandbox OS; a full pool puts it on that pool's standby list (no tool records, model
+  overflow only), and a full standby list refuses it. A model place is used only after measurement: `model_info`
+  parameter count, an Ollama memory check and a 120-second check prompt; an over-claim blocks the node key. Leases end
+  after 2 minutes without a heartbeat; 30 minutes without work (or 2 minutes on standby for its main upstream) while
+  another node waits moves the holder to standby and promotes the oldest waiting node. The advert's `open_slots` now
+  counts places in use, heartbeat answers carry `orchestrator_slot`, and `GET /v1/admin/orchestrator/slots` shows the
+  board ([features/dev-orchestrator.md](features/dev-orchestrator.md)).
+- Go node `model_class.go`: the node reads each loaded model's parameter count from its own backend and reports
+  `params_b` per loaded model and `model_class {model, params_b, class}`, so the owner configures no class; the
+  gateway's slot claim uses it (still measured). Evidence: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`, `HistoryTest/runs/2026-12-06_105418Z_gateway_c7e28cd`, `HistoryTest/runs/2026-12-06_105332Z_node-go_c7e28cd`.
+
+## 2026-12-06 - Desktop UI smoke test brought up to date (78/78 pass)
+
+### Fixed
+- `P2P-AI-Desktop/app/tests/ui-smoke.mjs` failed at its first Setup check and then everywhere
+  (`HistoryTest/runs/2026-12-06_204524Z_desktop_749f675`). The app had moved on and the test had not: the mocked
+  Rust core did not answer `setup_folder_info` / `prepare_setup` (bundled setup files), the source-checkout field
+  is now behind its link, the recommended all-in-one choices ask to confirm several things that open something, the
+  STUN default is now public servers and master sharing is off by default (ADR-037 P1), and the Windows VM option was
+  renamed. One confirmation left open by the first failure then blocked every later click.
+- The test now mocks those commands, checks the carried setup files open on first launch (written only to the app's
+  own folder), answers each open-something pair, and cancels any dialog a failed check leaves open so one failure no
+  longer hides the rest. Failure lines name the locator Playwright waited for; `SMOKE_TIMEOUT_MS` shortens waits while
+  fixing a check. Evidence: `HistoryTest/runs/2026-12-06_211632Z_desktop_595b27d` (78 passed, 0 failed).
+
+## 2026-12-06 - Desktop remembers each project's licence choices and detected licence
+
+### Added
+- `P2P-AI-Desktop/app/src/licenceProfiles.ts`: validated per-project licence records (accepted set, flags, uses,
+  unknown policies, last detected project licence) and the saved-project list; tests
+  `tests/licence-profiles.test.ts` (in `npm test`).
+- Licence panel shows a project's last detected licence and lists saved projects.
+
+### Fixed
+- Switching the profile name could write the previous project's choices under the new name before the new record
+  loaded, and typing a name saved a record for every partial name. Saving now waits for the load and for a change.
+- Docs: `docs/features/licence-routing.md` §9.1, §9.2b. Evidence: `HistoryTest/runs/2026-12-06_204505Z_licence_749f675`,
+  `2026-12-06_204508Z_licence_749f675`; unrelated pre-existing ui-smoke failure `2026-12-06_204524Z_desktop_749f675`.
+
+## 2026-12-06 - Licence attestations from the operator's own nodes (LIC-7b)
+
+### Added
+- `GATEWAY_LICENCE_ATTESTERS` (default empty = off; `P2P-AI-Gateways/Go/internal/gateway/licence_attest.go`): a
+  fresh licence report from a listed node, bound to the catalogue's pinned digest, fills a model's missing
+  catalogue licence for routing. A declared catalogue licence always wins; until a report arrives the model is
+  `unknown` and one bounded background collection starts. Each attestation is audited. Admin config schema row
+  added. Docs: `docs/features/licence-routing.md` §9.3 and §9.5c, `docs/configuration/deploy-compose.md`.
+  Evidence: `HistoryTest/runs/2026-12-06_203025Z_licence_400846d`.
+
+## 2026-12-06 - Go node honours licence pools through a forced NEXUS proxy (LIC-10b)
+
+### Added
+- Go node `licence_pool.go`: lists `licence_pool_v1` only while its engine is a forced `nexus-proxy` whose handshake
+  lists it; checks `licence_pool.exclude` (1..=64 ids, fixed character set, no other key) and forwards it as
+  `nexus_licence_pool`, re-checking readiness just before sending. Pool jobs it cannot honour still fail with
+  `invalid_argument`. nexus-engine's proxy and runtime honour the field (its commit 4233c8d5).
+- Docs: `docs/features/licence-routing.md` §9.4 and §9.5b, `P2P-AI-Nodes/spec/NODE-SPEC.md` (features, model
+  metadata). Evidence: `HistoryTest/runs/2026-12-06_202011Z_licence_a640061`.
+
 ## 2026-12-06 - Dev-Orchestrator mode in the Go gateway (ADR-039 M3a)
 
 ### Added
@@ -146,6 +349,16 @@
   (AUD-P2P-13); flood test added. Run: `HistoryTest/runs/2026-12-05_150552Z_gateway-core_ee83d37` (65/65 pass).
 - `P2P-AI-Nodes/Python/requirements.txt` pinned exactly to the hashed lock's versions (AUD-P2P-09).
 - Leading byte-order mark removed from `P2P-AI-Gateways/SPEC.md`; `DOCUMENTATION.md` and the site rebuilt (AUD-P2P-10).
+
+## 2026-12-06 - Go node runs foreman loops under run grants (NR-10, part 2)
+
+### Added
+- Go node `foreman.go`: config `foreman` (default false) adds capabilities feature `foreman_v1`; `run_grant` starts a
+  bounded agent loop (model calls through the gateway, five allow-listed fs-workspace tools on the grant's copy) that
+  ends with `POST /v1/node/foreman_report`; `run_grant_revoke` stops it.
+- Gateway: grants take `goal` (required) and `project_id` (the node holding the ready copy), go only to nodes listing
+  `foreman_v1`, and store the node's report (untrusted), which ends the grant (`state: finished`).
+- Runs: `HistoryTest/runs/2026-12-06_201122Z_node-go_b172e9c` (pass), `HistoryTest/runs/2026-12-06_201217Z_gateway_b172e9c` (pass).
 
 ## 2026-12-05 - Foreman run grants for tools nodes (NR-10, part 1)
 

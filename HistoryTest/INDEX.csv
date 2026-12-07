@@ -1619,6 +1619,42 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_064906Z_desktop_80466e6,2026-12-06T06:49:06Z,desktop,80466e6,PR 659,cloud container,pass,,,,Desktop core options_list after teaching it 'not' requires rules
 2026-12-06_091524Z_gateway_05ee391,2026-12-06T09:15:24Z,gateway,05ee391,M3a,cloud container,pass,8,0,2,Go gateway tests after ADR-039 M3a Dev-Orchestrator mode
 2026-12-06_091810Z_local-ci_c0d2a9c,2026-12-06T09:18:10Z,local-ci,c0d2a9c,PR 659 (merged as 05ee391),user PC (Windows),pass,4,0,,PC local-ci on PR 659 (M2) head c0d2a9cb
+2026-12-06_103954Z_gateway_37132f6,2026-12-06T10:39:54Z,gateway,37132f6,claude/project-thread-b9erpn,cloud container,pass,8,0,2,Go gateway vet + tests with Dev-Orchestrator slots (ADR-039 M3b-M3d)
+2026-12-06_105332Z_node-go_c7e28cd,2026-12-06T10:53:32Z,node-go,c7e28cd,claude/project-thread-b9erpn,cloud container,pass,12,0,7,Go node vet + tests with self-measured model class (ADR-039 M3)
+2026-12-06_105418Z_gateway_c7e28cd,2026-12-06T10:54:18Z,gateway,c7e28cd,claude/project-thread-b9erpn,cloud container,pass,8,0,2,Go gateway vet + tests with node-reported sizes (ADR-039 M3b-M3d)
+2026-12-06_110109Z_local-ci_58215d0,2026-12-06T11:01:09Z,local-ci,58215d0,PR 660,user PC (Windows),fail,3,1,,PC local-ci on PR 660 (M3a): test-all timed out under load
+2026-12-06_111351Z_desktop_ef0e716,2026-12-06T11:13:51Z,desktop,ef0e716,claude/project-thread-hzfols,cloud container,pass,,,,Hardware gating of setup options (cloud)
+2026-12-06_111628Z_desktop_010dcc5,2026-12-06T11:16:28Z,desktop,010dcc5,PR 661,user PC (Windows),pass,,,,Hardware probe script on the Windows PC
 2026-12-06_112415Z_gateway_1d4cc42,2026-12-06T11:24:15Z,gateway,1d4cc42,claude/project-thread-vvj6e2,cloud container,pass,1,0,0,"Go gateway package after P11-1/P11-2 (run affinity, long-context heaviness)"
+2026-12-06_113156Z_local-ci_58215d0,2026-12-06T11:31:56Z,local-ci,58215d0,PR 660,user PC (Windows),pass,4,0,,PC local-ci test-all re-run on PR 660 (M3a): pass
+2026-12-06_114346Z_desktop_304fc6c,2026-12-06T11:43:46Z,desktop,304fc6c,PR 661,user PC (Windows),pass,6,0,,PC click-through: hardware gating and Show anyway (PR 661)
 2026-12-06_145843Z_gateway_4272f38,2026-12-06T14:58:43Z,gateway,4272f38,PR 662,user PC (Windows),pass,,,,"PC local-ci 4/4 on PR 662 (agent-run affinity, heaviness fix)"
 2026-12-06_201007Z_gateway_9001357,2026-12-06T20:10:07Z,gateway,9001357,PR 662,cloud container,pass,,,,Gateway package after merging main (M3a) into PR 662
+2026-12-06_201122Z_node-go_b172e9c,2026-12-06T20:11:22Z,node-go,b172e9c,,cloud container,pass,12,0,7,"NR-10 part 2: Go node foreman loop, full node suite and go vet"
+2026-12-06_201217Z_gateway_b172e9c,2026-12-06T20:12:17Z,gateway,b172e9c,,cloud container,pass,8,0,2,"NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet"
+2026-12-06_202011Z_licence_a640061,2026-12-06T20:20:11Z,licence,a640061,,cloud container,pass,12,0,7,"LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite"
+2026-12-06_203025Z_licence_400846d,2026-12-06T20:30:25Z,licence,400846d,,cloud container,pass,9,0,2,LIC-7b: gateway licence attestations + full gateway Go suite (race on the new tests)
+2026-12-06_204505Z_licence_749f675,2026-12-06T20:45:05Z,licence,749f675,,cloud container,pass,38,0,0,Desktop per-project licence store: node --test (38) + tsc + vite build
+2026-12-06_204508Z_licence_749f675,2026-12-06T20:45:08Z,licence,749f675,,cloud container,pass,13,0,,Desktop licence panel in headless Chromium: per-project store (13 checks)
+2026-12-06_204524Z_desktop_749f675,2026-12-06T20:45:24Z,desktop,749f675,,cloud container,fail,,,,"Desktop ui-smoke: fails at its first test, same with and without the licence-store change"
+2026-12-06_211632Z_desktop_595b27d,2026-12-06T21:16:32Z,desktop,595b27d,,cloud container,pass,,,,Desktop ui-smoke brought up to date with the bundled setup files and ADR-037 P1 defaults
+2026-12-06_211704Z_local-ci_f2f2917,2026-12-06T21:17:04Z,local-ci,f2f2917,PR 664,user PC (Windows),fail,3,1,,PC local-ci on PR 664 (M3b-M3d): test-all timing failures under load
+2026-12-06_211907Z_desktop_c0456b6,2026-12-06T21:19:07Z,desktop,c0456b6,,cloud container,pass,,,,"Desktop ui-smoke rerun on main after the smoke fix, with the per-project licence store"
+2026-12-06_230446Z_local-ci_f2f2917,2026-12-06T23:04:46Z,local-ci,f2f2917,PR 664,user PC (Windows),pass,1,0,,PC local-ci re-run on PR 664 (M3b-M3d): test-all pass
+2026-12-06_234917Z_gateway_eaeeed3,2026-12-06T23:49:17Z,gateway,eaeeed3,PR 664,cloud container,pass,8,0,2,Gateway Go tests after merging main into PR 664
+2026-12-06_235152Z_node-go_eaeeed3,2026-12-06T23:51:52Z,node-go,eaeeed3,PR 664,cloud container,pass,12,0,7,Go node tests after merging main into PR 664
+2026-12-07_003903Z_local-ci_8eb89d2,2026-12-07T00:39:03Z,local-ci,8eb89d2,PR 664,user PC (Windows),pass,4,0,,PC local-ci on PR 664 after merging main: 4/4 pass
+2026-12-07_025514Z_desktop_7ef24c0,2026-12-07T02:55:14Z,desktop,7ef24c0,PR 661,cloud container,pass,46,0,0,PR 661 after merging main: desktop unit tests + ui-smoke
+2026-12-07_033202Z_gateway_11f298d,2026-12-07T03:32:02Z,gateway,11f298d,,cloud container,pass,2,0,0,NR-11 step 2: shared CRDT task boards over the federation link
+2026-12-07_033759Z_gateway_cb67e5b,2026-12-07T03:37:59Z,gateway,cb67e5b,,cloud container,pass,2,0,0,NR-11 step 3: foreman grants claim and release board tasks
+2026-12-07_034157Z_desktop_890900b,2026-12-07T03:41:57Z,desktop,890900b,PR 661,cloud container,pass,,,,PR 661 after merging main cb67e5bd: setup bundle check + core cargo test
+2026-12-07_034819Z_gateway_5670c1a,2026-12-07T03:48:19Z,gateway,5670c1a,,cloud container,pass,2,0,0,NR-14: engine routing shadow mode and offline replay
+2026-12-07_035950Z_gateway_2c54223,2026-12-07T03:59:50Z,gateway,2c54223,,cloud container,pass,2,0,0,NR-15: fit-card routing (opt-in) and the fit policy in engine-replay
+2026-12-07_041341Z_node-go_4708935,2026-12-07T04:13:41Z,node-go,4708935,,cloud container,pass,6,0,0,"NR-15 follow-up: Go node fit card from a real nexus-fit report, plus full node suite"
+2026-12-07_041736Z_gateway_fa54edc,2026-12-07T04:17:36Z,gateway,fa54edc,,cloud container,pass,4,0,0,"NR-11: shared boards past the eighth now sync (rotating window), full gateway suite"
+2026-12-07_042011Z_gateway_fa54edc,2026-12-07T04:20:11Z,gateway,fa54edc,,cloud container,pass,,,,NR-11: is bucket-level Merkle anti-entropy worth it for member to hub/master inventories?
+2026-12-07_043532Z_gateway_b9478a1,2026-12-07T04:35:32Z,gateway,b9478a1,,cloud container,pass,5,0,0,"NR-13 RS-2d: gateway checks and stores routing studio presets (GATEWAY_ROUTING_PROFILES=on), full gateway suite"
+2026-12-07_043754Z_project-memory_cbc3ad1,2026-12-07T04:37:54Z,project-memory,cbc3ad1,,cloud container,pass,9,0,0,"Project memory snapshot: sync tool security tests, check, gitleaks"
+2026-12-07_044156Z_gateway_47026a9,2026-12-07T04:41:56Z,gateway,47026a9,,cloud container,pass,3,0,0,"NR-13 RS-2a: scoped admin keys admin_observe / admin_propose (GATEWAY_ADMIN_SCOPES=on), full gateway suite"
+2026-12-07_045046Z_desktop_021248a,2026-12-07T04:50:46Z,desktop,021248a,PR 661,cloud container,pass,46,0,0,"PR 661 after merging main 4067a45c: bundle check, core cargo test, app tests + ui-smoke"
+2026-12-07_045127Z_gateway_4067a45,2026-12-07T04:51:27Z,gateway,4067a45,,cloud container,pass,6,0,0,"NR-13 RS-2b: master-signed observe/propose scope grants (GATEWAY_MASTER_GRANTS=on), full gateway suite"

@@ -58,6 +58,13 @@ held request as departed: no new work until its next heartbeat, and work waiting
 does). Gateways that do not know `wait_ms` ignore it and answer at once without `held`; nodes that do not send it are
 never held. Both keep the old behaviour.
 
+**Dev-Orchestrator slot state** (optional; added 2026-12-06, ADR-039 M3d). A Dev-Orchestrator (a Go gateway with
+`GATEWAY_ROLE=dev-orchestrator`) adds `orchestrator_slot: {state, pool, tools}` to the heartbeat answer of a node that
+signed in without the enrollment token: `state` is `held`, `measuring` or `standby`, `pool` the model pool place held
+(`""` = none) and `tools` the sandbox OSes it holds tools places for. It is informational; nodes that do not know it
+ignore it. A slot that ends is signalled by the session ending (HTTP 401), after which the node signs in again
+([dev-orchestrator.md](../../docs/features/dev-orchestrator.md)).
+
 **Heartbeats while busy** (added 2026-11-17 after the first real-model load runs, where nodes' heartbeats came about
 20 s late while a model ran and the gateway failed their jobs). A node SHOULD keep heartbeating on schedule while it runs
 jobs: reads of the backend's status (Ollama `/api/tags`, `/api/ps`) on the heartbeat loop and in the policy check before
@@ -88,6 +95,12 @@ mode, recommended_models:[name], compression:["gzip"], limits?:{max_concurrent_j
 `limits` (all five nodes since 2026-11-15) are the node's own section 7 limits as whole numbers. The Go gateway sends no
 more jobs than they allow (in flight, and a mirror of the token bucket), so a node is rarely handed work it must refuse;
 the node still enforces its own limits whatever the gateway does.
+Optional model sizes (Go node, added 2026-12-06, ADR-039 M3): each `loaded` entry (capabilities and heartbeat
+`status.loaded`) may carry `params_b`, the model's size in billions of parameters as the node's own backend reports it
+(`/api/show`: `general.parameter_count`, else `details.parameter_size`), and the capabilities may carry
+`model_class: {model, params_b, class}` for the biggest one (`class` small < 30B, medium < 600B, big). The node works
+these out itself, so its owner sets no class. A gateway uses them only to choose a Dev-Orchestrator slot pool and
+measures the class before using the slot; older gateways ignore them.
 Optional `platform`: the capability record v1 read from `platform_file` (section 10), sent unchanged. The Go gateway
 validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
 Optional `sandbox` (all five nodes, when `sandbox_socket` is set and the runner answers): the runner's own
@@ -119,7 +132,10 @@ it is the universal sandbox container. The Go gateway places a project's univers
 other copy there. Any other value, or the field on a runner that is not a Linux container, makes the record invalid.
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
-2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata").
+2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata"). `licence_pool_v1`
+(Go node, since 2026-12-06, LIC-10b) means the node runs a `run_inference` body that carries `licence_pool`
+(section 3.2) without the listed model parts; it is listed only while the node's engine is a forced NEXUS proxy that
+lists the same feature, and may appear or go with the next capabilities update.
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 Optional `net` (Go node, when `web_socket` is set, the web runner answers and it reports `network: "internal"`): the
 runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
@@ -222,8 +238,11 @@ attention.head_count_kv|feed_forward_length|vocab_size` as whole numbers 0 to 2^
 `completion`, `tools`, `insert`, `vision`, `embedding` and `thinking`, each once. Go node (LIC-7, 2026-12-05): when the
 backend is a NEXUS runtime its `nexus_licence` report is passed as optional `licence_hint{id, source?, conflict?,
 components[]{component, licence}}`, ids `^[a-z0-9][a-z0-9.+-]{0,63}$`, at most 16 components; the gateway shows it as
-advisory only. A `run_inference` body that carries `licence_pool` (LIC-10, sent only to nodes listing
-`licence_pool_v1`) is refused with `invalid_argument` by nodes that do not list that feature. The modelfile, template, parameters,
+advisory only. A `run_inference` body may carry `licence_pool: {"exclude": [part ids]}` (LIC-10, sent only to nodes
+listing `licence_pool_v1`): 1..=64 ids of 1..=128 characters `A-Z a-z 0-9 . _ : / @ + -`, no other key. A node that
+lists the feature forwards the ids to its NEXUS proxy as `nexus_licence_pool` and refuses the job with
+`invalid_argument` when the list is malformed or the proxy no longer honours it; nodes that do not list the feature
+refuse every such body with `invalid_argument`. The modelfile, template, parameters,
 license and tokenizer data are never sent (they can name paths on the node's machine, and are large; CWE-200,
 CWE-400). The gateway checks the same rules again.
 
@@ -349,13 +368,20 @@ since 2026-11-12) only to nodes whose capabilities carry a valid `compose` recor
 `timeout_s` no higher than the record's `limits.max_timeout_s`, and never passes the node's message on.
 
 `run_grant` / `run_grant_revoke` (optional, NR-10, added 2026-12-05; Go gateway with `GATEWAY_FOREMAN=on`): sent only
-to approved nodes with `role: tools`, no result expected. `run_grant{grant_id, model, max_calls, max_tokens, width,
-expires_at}` (`grant_id` is `fg_` and 24 lower-case hex characters) lets the node run an agent loop and make model calls
+to approved nodes with `role: tools` whose capabilities `features` list `foreman_v1` (since 2026-12-06), no result
+expected. `run_grant{grant_id, model, max_calls, max_tokens, width, expires_at, goal, workspace_id?}` (goal at most
+16384 bytes; workspace_id is the node's copy of the grant's project, when the grant names one) (`grant_id` is `fg_` and 24 lower-case hex characters) lets the node run an agent loop and make model calls
 with `POST /v1/node/model_call {grant_id, messages, tools?, options?}` on the node listener (node session token; the
 same message, tool and option rules as `/api/chat`; no `model`, `workspace_id`, `session_id` or file ids). The answer is
 `{object:"foreman.model_call", grant_id, job_id, message, done_reason, usage{prompt_tokens, completion_tokens}}`, or 404
 (not this node's grant), 410 `grant_ended`, 429 `budget_exhausted` / `concurrency_limit`. `run_grant_revoke{grant_id}`
 asks the node to stop; the gateway refuses the grant's calls either way. Nodes that do not support it ignore both.
+When the loop ends the node sends `POST /v1/node/foreman_report {grant_id, status, steps, summary}` (status `done` |
+`failed` | `stopped` | `budget`, summary at most 8192 bytes, once per grant); it ends the grant (later calls 410).
+**Go node** (since 2026-12-06): config `foreman` (bool, default `false`) opts in and adds `foreman_v1`; the loop offers
+the model only `list_files`, `read_file`, `search_text`, `find_files` and (unless read-only) `write_file` of the
+fs-workspace toolkit, runs them through the checked `workspace_tool` path on `workspace_id`, at most 2 loops and 200
+steps, the grant's expiry as deadline; it has no shell or run tool.
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
@@ -727,6 +753,13 @@ must advertise only lanes it can serve. Gateways that predate it ignore the fiel
 `[ollama]` (or `[ollama, nexus-proxy]` from `model_engine`) when it is missing or invalid. The Go node sends it; the
 Python, Rust, TypeScript and C++ nodes send `[{"kind":"ollama"}]` (NR-9, 2026-12-05: they have no NEXUS backend).
 Guide: `docs/features/engine-routing-and-auto-clusters.md`.
+All nodes, optional (NR-15, added 2026-12-07): capabilities may carry `fit_card` = `{models: [{model, decode_tps, prefill_tps?}]}`, at most 64 models, model names up to 200 bytes, decode_tps in (0, 100000], prefill_tps in (0, 10000000]; no other keys. A malformed card is ignored as a whole. It is a claim: the gateway measures every (node, model) pair itself and discounts a claim its measurements undercut by more than 20 %. Guide: `docs/features/fit-card-routing.md`.
+Go node only (NR-15, added 2026-12-07): fit_report (path, default empty = no card): a `nexus-fit --eta X --json` report,
+at most 1 MiB and 256 rows; fit_models (object, 1-64 entries, required with fit_report): report model name (GGUF base
+name, `^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}$`) to the served model tag. The node then sends `fit_card` with
+`decode_tps` = `predicted_tok_s` for the mapped models it may serve and has installed, skipping `does-not-fit` rows. A
+bad file, a mapped name missing from the report, a mapped row without `predicted_tok_s`, a tag mapped twice or a
+speed outside (0, 100000] is a start error. Read once at start.
 Go node only (ADR-054 C1, added 2026-12-04): nexus_max_tokens (1-131072, default 4096), nexus_max_body_bytes
 (1024-67108864, default 4194304), nexus_max_concurrent (1-256, default 8): the proxy's C8 limits, same names and ranges
 as its flags. In `auto` a call over the token or body limit, or while this node already has nexus_max_concurrent calls

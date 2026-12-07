@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e56700e8628874cc29257eb47aa2f4fb64611b2a85795d6d27d7acec84964542",
+   "size": 1393
+  },
+  "command.txt": {
+   "sha256": "7cdfadca09082a29d05c266fc4b7f1b98ac589e7f7bbe50654bc7470d2615d0c",
+   "size": 114
+  },
+  "environment.md": {
+   "sha256": "d86b8d28ac8981436115d9a6f20945b3025a25068d97d9075721f529f527ecd7",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "20d1d82a2e2cb2e90098b763234dcd91ee9df56c2f3bb46a3506c132a58c39de",
+   "size": 15721
+  },
+  "results/summary.txt": {
+   "sha256": "17f5462c8e37daf69c65f2639c5da6b82d91fc80aa5a34e7be2ee6a95edcbb72",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1ff83a0afef55c21e25d4c6634d91a542eccbddb04811ab79163682cfa361bbd",
+  "run_id": "2026-12-06_203025Z_licence_400846d"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "749f6752ffaf3f4ec6c938b97e0623345c1b77a7",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T20:45:05Z",
+  "dirty": false,
+  "duration_s": 1.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_204505Z_licence_749f675",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 38,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "licence routing thread (desktop licence store)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop per-project licence store: node --test (38) + tsc + vite build",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

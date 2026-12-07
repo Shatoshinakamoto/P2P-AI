@@ -164,6 +164,10 @@ type Config struct {
 	// (command origin "master"). With false such a command is refused with origin_denied, whatever the gateway says.
 	// The node's mode, sandbox and limits still apply to master work.
 	ServeMaster bool `json:"serve_master"`
+	// Foreman (NR-10, default false: opt in) lets this tools node run agent loops under the gateway's signed run_grant
+	// commands: model calls go through the gateway, file tools run on the grant's project copy (foreman.go). With
+	// false every run_grant is refused with foreman_disabled.
+	Foreman bool `json:"foreman"`
 	// Role (ADR-037 P3) says which work this node takes: "models" (inference only; no runner, web or compose
 	// records are reported and their commands are refused), "tools" (sandbox, project copies, web and compose; no
 	// models are reported or loaded and Ollama is never asked) or "both" (default, as before P3). Reported to the
@@ -210,6 +214,11 @@ type Config struct {
 	// SeparateNodeKeys: each extra upstream gets its own node key (identity_key_file + "." + name) so upstreams
 	// cannot link the node; default true (nil = true). false shares the main key.
 	SeparateNodeKeys *bool `json:"separate_node_keys"`
+	// NR-15 (fit_card.go, default off): FitReport is a `nexus-fit --eta X --json` report; FitModels maps its model
+	// names (GGUF base names) to the tags this node serves. Together they send capabilities `fit_card`; a bad
+	// report stops the node at start (fail closed). Read once; changes take effect on restart.
+	FitReport string            `json:"fit_report"`
+	FitModels map[string]string `json:"fit_models"`
 }
 
 var ErrConfig = errors.New("config error")
@@ -558,6 +567,9 @@ func LoadConfig(file string) (Config, error) {
 	}
 	if c.NexusTokenFile != "" && !filepath.IsAbs(c.NexusTokenFile) {
 		c.NexusTokenFile = filepath.Join(baseDir, c.NexusTokenFile)
+	}
+	if c.FitReport != "" && !filepath.IsAbs(c.FitReport) {
+		c.FitReport = filepath.Join(baseDir, c.FitReport) // NR-15 fit_card.go
 	}
 	if c.NexusParityList != "" && !filepath.IsAbs(c.NexusParityList) {
 		c.NexusParityList = filepath.Join(baseDir, c.NexusParityList)

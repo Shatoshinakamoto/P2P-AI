@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f27ef13c1461c0673a8badee62a441488958e1d7091b778eb5bb835273a6e00f",
+   "size": 2050
+  },
+  "command.txt": {
+   "sha256": "6b4759468bc454dfdbaa47fe34e7208d685e47627eae5da702f2ddb211c5589b",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "e2f24bd62a7755dd8ab274352eafc79f64e11d9d02ece8a80e9c9bf094b10e02",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ed4ca72be860cebbf13eaebcb951f8f68ed8b6b15d2466bb988d7706dca4821c",
+   "size": 204
+  },
+  "projects/input/inventory_bytes.py": {
+   "sha256": "bf57e52915ef038276f5b568b2e493d84274c02c2572b0ef8c52360230b54a4f",
+   "size": 679
+  },
+  "projects/input/m.py": {
+   "sha256": "bf57e52915ef038276f5b568b2e493d84274c02c2572b0ef8c52360230b54a4f",
+   "size": 679
+  },
+  "results/summary.txt": {
+   "sha256": "7911049dbce96808fa6d4ad2e194b0d318f08d47659acf83ea3a549fa7fbd947",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f83f9f1af5085a661140bcb6bfb1d7b34b7602590d191267105c5a8cbdaa7e26",
+  "run_id": "2026-12-07_041736Z_gateway_fa54edc"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "fa54edc4d485c046c92ba57fded95a9376fa6424",
+  "count_unit": "",
+  "date_utc": "2026-12-07T04:20:11Z",
+  "dirty": true,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_042011Z_gateway_fa54edc",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-11: is bucket-level Merkle anti-entropy worth it for member to hub/master inventories?",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

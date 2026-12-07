@@ -1,0 +1,9 @@
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	137.842s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.827s
+model: one FIFO queue; first free slot in policy order; service = prompt/prefill + output/decode from the fleet file; see engine_replay.go
+  off      n=200 wait p50/p95 0/0 ms  latency p50/p95/mean 2153/49600/11643 ms  heavy on NEXUS 80%  light on Ollama 0%
+  auto     n=200 wait p50/p95 0/0 ms  latency p50/p95/mean 1680/14133/7907 ms  heavy on NEXUS 100%  light on Ollama 100%
+held-out tail:
+  off      n=60 wait p50/p95 0/0 ms  latency p50/p95/mean 2153/49600/11643 ms  heavy on NEXUS 80%  light on Ollama 0%
+  auto     n=60 wait p50/p95 0/0 ms  latency p50/p95/mean 1680/14133/7907 ms  heavy on NEXUS 100%  light on Ollama 100%
+verdict: keep today's thresholds: no pair did better on the tuning part

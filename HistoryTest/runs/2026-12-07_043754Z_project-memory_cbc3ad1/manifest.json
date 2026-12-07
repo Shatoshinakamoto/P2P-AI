@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a36a6f635a10fda4d0ef076c1d90d0e88a7aa05ec7fe5d0bd9e47e9c1990e138",
+   "size": 1769
+  },
+  "command.txt": {
+   "sha256": "9ef098c4a5e7800fdfbb064867437b9806d6c6ac6933a2c53304560f1ab0f114",
+   "size": 272
+  },
+  "environment.md": {
+   "sha256": "cb57c8fbf8404120535d6a4aeff08a7db8faaaa79d1c7e184d7e5ce5a3db52c0",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "759eed937ea36dcb6adc8addba2cc45522c3d9d4c8ed9295ca4316d634944221",
+   "size": 1094
+  },
+  "results/summary.txt": {
+   "sha256": "39c29e5825a849b119fcbffb9303c87a6c0758aa3b5d8bac63e3a20ba1d65447",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "88a10335f426f40871babff174a1fe3c71af41642587976da62cd1f2da1742e5",
+  "run_id": "2026-12-07_042011Z_gateway_fa54edc"
+ },
+ "run": {
+  "area": "project-memory",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cbc3ad1f19eae47492127bd102769b088645dc6f",
+  "count_unit": "",
+  "date_utc": "2026-12-07T04:37:54Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_043754Z_project-memory_cbc3ad1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Copy project memory into each repo",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Project memory snapshot: sync tool security tests, check, gitleaks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

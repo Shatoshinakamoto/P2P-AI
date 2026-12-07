@@ -1,0 +1,17 @@
+--- PASS: TestRoutingPresetsOffByDefaultAndAdminOnly (0.01s)
+--- PASS: TestRoutingPresetsCheckUsesTheGatewaysRules (0.01s)
+--- PASS: TestRoutingPresetsRefuseHostileShapes (0.01s)
+--- PASS: TestRoutingPresetsStoreListGetDeleteAndPersist (0.07s)
+--- PASS: TestRoutingPresetsAcceptTheStudiosOwnOutput (0.00s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.141s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.082s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	1.256s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.293s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.034s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	153.908s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.007s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	1.090s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.148s

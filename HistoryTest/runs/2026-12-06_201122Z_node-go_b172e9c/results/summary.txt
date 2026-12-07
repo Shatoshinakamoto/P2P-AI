@@ -1,0 +1,11 @@
+id: 2026-12-06_201122Z_node-go_b172e9c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 7
+count_unit: packages
+exit_code: 0
+duration_s: 50.9
+commit: b172e9cfa9d168aaac8445aacb2dd7f4fa9b86f4
+machine: cloud

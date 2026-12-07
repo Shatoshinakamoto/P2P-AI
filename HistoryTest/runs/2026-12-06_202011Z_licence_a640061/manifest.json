@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3d564b06a8ba97b734080226c3434290bb378a550b443c4dece283804ea34829",
+   "size": 1403
+  },
+  "command.txt": {
+   "sha256": "9d6ac888c24cc04e7edceec08ad2dfc1c2fad7840ba51f5d392b310ef91b4432",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "025d9704f25e363449efd39d3cc6c06eabee2c396890269b662737ac3b7f0edd",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a19dab20978d94d6ffb7ead950d5220316c1dbf94b31ca0792dd1aee1913d1cc",
+   "size": 1422
+  },
+  "results/summary.txt": {
+   "sha256": "993ac083cca64ac5bafbd001e14152a09fc2c252d7ca02825048c42ca5c15b34",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3f3a08aa3c32ec32ab4b6e377d39d19c6e8fe56fdaa4b9c25404b8c6c7bef033",
+  "run_id": "2026-12-06_091810Z_local-ci_c0d2a9c"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a64006107e41d51ffb10408d1f7ebc8e1aa932e8",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T20:20:11Z",
+  "dirty": false,
+  "duration_s": 45.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_202011Z_licence_a640061",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "licence routing thread (LIC-10b)",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "654204a91b616718d37b9baed341df4231a3bb637d95f494df6ad77b6374600a",
+   "size": 1673
+  },
+  "command.txt": {
+   "sha256": "95cfa09af029220684d1f688c89c57e8f6464bd6b9a9bbb41851d745cb152eef",
+   "size": 44
+  },
+  "environment.md": {
+   "sha256": "9bb165156b0bd2f47355342290bc34dd373c9de07b91e0583355e74d9edddca2",
+   "size": 129
+  },
+  "logs/fail-110109Z.txt": {
+   "sha256": "4ef3f176d49e20722be61991403323dda662af0ac565f14ff1d6660c5ff6f46b",
+   "size": 1416
+  },
+  "results/summary.txt": {
+   "sha256": "dc5d05440ea460fd886f97ac1b61f7a30bccfb5d82379565a46dcb22c648addf",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a9937eca983d1de985ac1451f01e462dc2284aa891a387fcce06fdb4731c5a65",
+  "run_id": "2026-12-06_105418Z_gateway_c7e28cd"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "PR 660",
+  "collected_utc": "2026-12-06T20:06:21Z",
+  "commit": "58215d0397e060ceca7fe7adb93369926dd3ee0d",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:01:09Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_110109Z_local-ci_58215d0",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci on PR 660 (M3a): test-all timed out under load",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

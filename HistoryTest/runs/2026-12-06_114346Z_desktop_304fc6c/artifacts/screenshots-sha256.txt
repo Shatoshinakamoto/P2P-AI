@@ -1,0 +1,6 @@
+# Screenshots kept on the PC (D:\p2p-ai-ci\logs\hw1-drive3), not committed: sha256  name  bytes
+becf7f24b0d49789e4ee0da5acddc36e4016b70796376e8d88c523b7c973c69c  01-real-facts.png  387878
+b782dce403aee7f949b72ffbe577ab865d69f7898cc36f8f40563cd69379f716  02-real-choices.png  389007
+99efe4b45a55dbe96a9a3264421cb7654f82535dc596dbbd174fa252ee8c1980  03-small-pc-blocked.png  649427
+ad8be7602ab9fb56cc1c34d5404e640c169fdc1fc52f5fdca6bc2c01ee4faee4  04-show-anyway.png  496343
+26b57934f8c07737516248c9b177e16cac4e09ebdfcefd6c3aa43af7909d412b  05-back-to-real.png  328948

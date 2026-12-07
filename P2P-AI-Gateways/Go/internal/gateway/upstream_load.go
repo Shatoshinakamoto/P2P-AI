@@ -108,3 +108,11 @@ func upstreamStatusLocked(n *Node) Map {
 	}
 	return Map{"standby": n.upStandby, "available_slots": max(0, n.upSlotLimit-n.Inflight), "queued": n.upQueued}
 }
+
+// SetOrchState sets a Dev-Orchestrator slot node's routing state (orchestrator_slots.go, ADR-039 M3b-M3d): hold is why
+// it gets no model work yet ("" = none) and overflow that it is ranked after every slot holder.
+func (r *Registry) SetOrchState(n *Node, hold string, overflow bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	n.orchHold, n.orchOverflow = hold, overflow
+}
