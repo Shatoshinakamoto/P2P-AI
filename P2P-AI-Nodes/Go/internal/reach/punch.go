@@ -157,7 +157,9 @@ func punchTargets(peer, mine []netip.AddrPort, allowLoopback bool) []netip.AddrP
 		return slices.DeleteFunc(a, func(x netip.Addr) bool { return !x.Is4() })
 	}
 	pp, mp := v4(publicIPs(peer)), v4(publicIPs(mine))
-	sameNAT := len(pp) == 1 && len(mp) == 1 && pp[0] == mp[0]
+	// The peer may list one more public address: a phase 7 TURN relayed candidate (turn.go). The same NAT still means
+	// this side's single public IPv4 address is one of the peer's.
+	sameNAT := len(mp) == 1 && slices.Contains(pp, mp[0])
 	var out []netip.AddrPort
 	for _, ap := range peer {
 		if !isHostCand(ap.Addr()) || sameNAT || allowLoopback {
@@ -216,7 +218,15 @@ func checkAnswer(m controlMsg, id, nonce string, offered []string, allowLoopback
 	if err != nil || len(der) == 0 {
 		return nil, nil, bad
 	}
-	if !ed25519.Verify(pub, punchPayload(nonce, id, m.Peer, m.Cands, der), sig) {
+	payload := punchPayload(nonce, id, m.Peer, m.Cands, der)
+	if m.Turn != nil {
+		// Phase 7: lent TURN access is covered by the same signature (CWE-345), so no relay can swap the server.
+		if _, err := lendExpiry(m.Turn, time.Now()); err != nil {
+			return nil, nil, bad
+		}
+		payload = append(payload, lendPayload(m.Turn)...)
+	}
+	if !ed25519.Verify(pub, payload, sig) {
 		return nil, nil, bad
 	}
 	// The gateway must have seen only candidates this dialer offered (the relay may drop some, never add).
@@ -467,12 +477,18 @@ func candText(c []netip.AddrPort) []string {
 // streamConn is a QUIC stream with its connection's addresses, usable as a net.Conn.
 type streamConn struct {
 	*quic.Stream
-	c *quic.Conn
+	c   *quic.Conn
+	via string // phase 7: "turn" when the QUIC path runs from a TURN allocation; "" = "quic"
 }
 
 // DirectPath names the path of a connection DialGateway returned: "quic" here, "tcp" for tcpPathConn; a relayed
 // connection has no such method.
-func (s *streamConn) DirectPath() string { return "quic" }
+func (s *streamConn) DirectPath() string {
+	if s.via != "" {
+		return s.via // phase 7: "turn"
+	}
+	return "quic"
+}
 
 // RTT is the QUIC connection's smoothed round trip (phase 5b per-link stats); 0 before the first sample.
 func (s *streamConn) RTT() time.Duration { return s.c.ConnectionStats().SmoothedRTT }
@@ -513,6 +529,7 @@ type punchServer struct {
 	tcpLn    net.Listener  // phase 4b TLS-over-TCP listener on the punch port number; nil = off
 	tcpConns chan struct{} // phase 4b TCP connections at once (handshake, header and forwarding)
 	tcpPM    *portMapper   // phase 4b router mapping of tcpLn's port; nil = off
+	turn     *turnGateway  // phase 7 TURN allocations with their own QUIC listeners; nil = off
 	mu       sync.Mutex
 	count    int
 	countT   time.Time
@@ -552,7 +569,16 @@ func startPunchServer(ctx context.Context, cfg TunnelConfig, sem chan struct{}) 
 			_ = s.tcpLn.Close()
 		}
 	}()
-	go s.acceptLoop(ctx)
+	go s.acceptOn(ctx, ln, "quic")
+	if cfg.TURN != nil {
+		// SECURITY: the TURN listeners use the same pinned certificate and ALPN as the punch socket (R1), and the
+		// same connection cap (s.conns) and forward map (CWE-441, CWE-770).
+		s.turn = startTURNGateway(ctx, *cfg.TURN, tc, cfg.AllowLoopback, cfg.Logf,
+			func(ctx context.Context, ln *quic.Listener) {
+				go func() { <-ctx.Done(); _ = ln.Close() }()
+				s.acceptOn(ctx, ln, "turn")
+			})
+	}
 	return s, nil
 }
 
@@ -618,9 +644,11 @@ func (s *punchServer) wait() {
 	s.tcpPM.wait()
 }
 
-func (s *punchServer) acceptLoop(ctx context.Context) {
+// acceptOn serves QUIC connections from ln (the punch socket's listener, or a phase 7 TURN allocation's) until it
+// closes. via names the path in log lines.
+func (s *punchServer) acceptOn(ctx context.Context, ln *quic.Listener, via string) {
 	for {
-		c, err := s.ln.Accept(ctx)
+		c, err := ln.Accept(ctx)
 		if err != nil {
 			return
 		}
@@ -632,7 +660,7 @@ func (s *punchServer) acceptLoop(ctx context.Context) {
 		}
 		go func() {
 			defer func() { <-s.conns }()
-			s.cfg.Logf("reach quic kind=conn outcome=ok")
+			s.cfg.Logf("reach quic kind=conn via=%s outcome=ok", via)
 			for {
 				st, err := c.AcceptStream(ctx)
 				if err != nil {
@@ -718,21 +746,58 @@ func (s *punchServer) answer(ctx context.Context, m controlMsg, stunServers []st
 	if ap, ok := s.tcpPM.external(); ok && len(mine) > 0 && len(mine) < maxCands && !slices.Contains(mine, ap) {
 		mine = append(mine, ap)
 	}
+	if s.cfg.turnOnly {
+		mine = nil // tests only: offer nothing but the TURN relayed candidates
+	}
+	// Phase 7 (turn.go): the dialer's own TURN relayed candidates, checked against the operator's allow-list.
+	// They are used only when this agent runs TURN itself or the operator accepts them (TURNPeers): deny by default.
+	var turnPeer []netip.AddrPort
+	if s.cfg.TURN != nil || s.cfg.TURNPeers {
+		var ok bool
+		if turnPeer, ok = keepTurnCands(m.TurnCands, s.cfg.TURNPeerAllow, s.cfg.AllowLoopback); !ok {
+			s.cfg.Logf("reach punch kind=answer outcome=refused:turn_candidates")
+			return controlMsg{}, false
+		}
+	}
+	// The probe targets come from the punch socket's own candidates only, before any TURN candidate joins, so a TURN
+	// server's address never counts as "the same NAT" (R4).
+	targets := punchTargets(peer, mine, s.cfg.AllowLoopback)
+	allocs := s.turn.allocs()
+	for _, a := range allocs {
+		if len(mine) < maxCands && !slices.Contains(mine, a.relayed) {
+			mine = append(mine, a.relayed) // signed below like every candidate (R1)
+		}
+	}
 	if len(mine) == 0 {
 		s.cfg.Logf("reach punch kind=answer outcome=failed:no_candidates")
 		return controlMsg{}, false
 	}
+	var lend *turnLend
+	if m.TurnLend {
+		lend = s.turn.lend(publicIPs(peer))
+	}
 	gid := GatewayIDOf(s.cfg.Key.Public().(ed25519.PublicKey))
 	peerText, mineText := candText(peer), candText(mine)
-	sig := ed25519.Sign(s.cfg.Key, punchPayload(m.Nonce, gid, peerText, mineText, s.certDER))
-	targets := punchTargets(peer, mine, s.cfg.AllowLoopback)
+	peerText = append(peerText, candText(turnPeer)...) // echoed so the dialer sees what the gateway accepted
+	payload := punchPayload(m.Nonce, gid, peerText, mineText, s.certDER)
+	if lend != nil {
+		payload = append(payload, lendPayload(lend)...)
+	}
+	sig := ed25519.Sign(s.cfg.Key, payload)
+	all := append(slices.Clone(targets), publicTargets(turnPeer, s.cfg.AllowLoopback)...)
 	pctx, pcancel := context.WithTimeout(ctx, time.Duration(probeRounds)*probeEvery+time.Second)
-	go func() { defer pcancel(); s.peer.probe(pctx, targets) }()
-	s.cfg.Logf("reach punch kind=answer outcome=ok cands=%d targets=%d", len(mine), len(targets))
+	go func() { defer pcancel(); s.peer.probe(pctx, all) }()
+	for _, a := range allocs {
+		// SECURITY: the allocation sends only to the dialer's public candidates (turnTargetOK, CWE-918); the probes
+		// also install its TURN permissions for them, so their datagrams reach the relayed candidate.
+		go a.probe(pctx, append(publicTargets(peer, s.cfg.AllowLoopback), turnPeer...), s.cfg.AllowLoopback)
+	}
+	s.cfg.Logf("reach punch kind=answer outcome=ok cands=%d targets=%d turn=%d turn_peer=%d lend=%t", len(mine),
+		len(all), len(allocs), len(turnPeer), lend != nil)
 	return controlMsg{T: "punch_answer", ID: m.ID, Peer: peerText, Cands: mineText,
 		Cert:      base64.StdEncoding.EncodeToString(s.certDER),
 		PublicKey: base64.StdEncoding.EncodeToString(s.cfg.Key.Public().(ed25519.PublicKey)),
-		Sig:       base64.StdEncoding.EncodeToString(sig)}, true
+		Sig:       base64.StdEncoding.EncodeToString(sig), Turn: lend}, true
 }
 
 // ---- the dialer side ----------------------------------------------------------------------------------------------
@@ -743,10 +808,16 @@ type quicPath struct {
 	c   *quic.Conn
 	tcp netip.AddrPort
 	tc  *tls.Config // for tcp: the pinned certificate as the only root, ALPN tcpALPN
+	// Phase 7: via "turn" = QUIC from this dialer's TURN allocation (own or borrowed); borrowed is closed with it.
+	via      string
+	borrowed *turnAlloc
 }
 
-// kind names the path for Path and the log lines: "quic" or "tcp".
+// kind names the path for Path and the log lines: "quic", "turn" or "tcp".
 func (p *quicPath) kind() string {
+	if p.via != "" {
+		return p.via
+	}
 	if p.c != nil {
 		return "quic"
 	}
@@ -766,6 +837,9 @@ func (p *quicPath) closed() <-chan struct{} {
 func (p *quicPath) close(reason string) {
 	if p.c != nil {
 		_ = p.c.CloseWithError(0, reason)
+	}
+	if p.borrowed != nil {
+		p.borrowed.close() // a borrowed TURN allocation lives only as long as its path
 	}
 }
 
@@ -819,7 +893,7 @@ func (d *Dialer) directConn(ctx context.Context, id string, port int) net.Conn {
 		d.dropPath(id, p)
 		return nil
 	}
-	return &streamConn{Stream: st, c: p.c}
+	return &streamConn{Stream: st, c: p.c, via: p.via}
 }
 
 func (d *Dialer) dropPath(id string, p *quicPath) {
@@ -902,7 +976,8 @@ func (d *Dialer) udp() (*udpPeer, error) {
 }
 
 // punch runs the signaling through the first relay that answers, then probes and dials QUIC and, phase 4b, TLS over
-// TCP to the same signed candidates; the first verified handshake is the path.
+// TCP to the same signed candidates; the first verified handshake is the path. Phase 7: QUIC from the dialer's own
+// TURN allocation and from a borrowed one (lent by the gateway) races the same handshake.
 func (d *Dialer) punch(ctx context.Context, id string) (*quicPath, error) {
 	p, err := d.udp()
 	if err != nil {
@@ -921,15 +996,21 @@ func (d *Dialer) punch(ctx context.Context, id string) (*quicPath, error) {
 		return nil, err
 	}
 	nonce := hex.EncodeToString(nb)
-	offered := candText(mine)
+	offer := controlMsg{T: "offer", Nonce: nonce, Cands: candText(mine), TurnLend: d.TURNBorrow}
+	own := d.ownTURN(ctx)
+	if own != nil {
+		offer.TurnCands = []string{own.relayed.String()}
+	}
+	// Every candidate this dialer offered: the gateway may echo any of them in its signed "peer" list.
+	offered := append(slices.Clone(offer.Cands), offer.TurnCands...)
 	var last error = errors.New("reach: no relay or rendezvous")
 	// Signaling: every relay first, then every rendezvous (phase 3b): two independent paths, either may fail.
 	signals := make([]func() (controlMsg, error), 0, len(d.Relays)+len(d.Rendezvous))
 	for _, r := range d.Relays {
-		signals = append(signals, func() (controlMsg, error) { return d.signal(ctx, r, id, nonce, offered) })
+		signals = append(signals, func() (controlMsg, error) { return d.signal(ctx, r, id, offer) })
 	}
 	for _, ep := range d.Rendezvous {
-		signals = append(signals, func() (controlMsg, error) { return d.signalRendezvous(ctx, ep, id, nonce, offered) })
+		signals = append(signals, func() (controlMsg, error) { return d.signalRendezvous(ctx, ep, id, offer) })
 	}
 	for _, sig := range signals {
 		if ctx.Err() != nil {
@@ -950,11 +1031,87 @@ func (d *Dialer) punch(ctx context.Context, id string) (*quicPath, error) {
 		}
 		pctx, pcancel := context.WithCancel(ctx)
 		go p.probe(pctx, targets)
-		path, err := dialDirect(ctx, p.tr, targets, tc, !d.noQUIC)
+		path, err := d.dialAll(pctx, p, targets, cands, tc, own, ans.Turn)
 		pcancel()
 		return path, err
 	}
 	return nil, last
+}
+
+// dialAll races the direct dial (dialDirect: QUIC and TCP from the punch socket) against QUIC through this dialer's
+// own TURN allocation and through one borrowed with the gateway's lent credentials; the first verified handshake
+// wins, every other path is closed.
+//
+// Security: TURN paths dial only the gateway's signed public candidates (publicTargets, CWE-918) and verify the same
+// pinned certificate (R1, CWE-295); a borrowed allocation is closed with its path, or at once when it loses.
+func (d *Dialer) dialAll(ctx context.Context, p *udpPeer, targets, cands []netip.AddrPort, tc *tls.Config,
+	own *turnAlloc, lend *turnLend) (*quicPath, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	type res struct {
+		p   *quicPath
+		err error
+	}
+	ch := make(chan res, 3)
+	n := 0
+	if !d.noDirectUDP {
+		n++
+		go func() { pth, err := dialDirect(ctx, p.tr, targets, tc, !d.noQUIC); ch <- res{pth, err} }()
+	}
+	pub := publicTargets(cands, d.AllowLoopback)
+	viaTURN := func(a *turnAlloc, borrowed bool) {
+		go a.probe(ctx, pub, d.AllowLoopback) // installs this allocation's permissions for the gateway's candidates
+		c, err := dialFirst(ctx, a.tr, pub, tc)
+		if err != nil {
+			if borrowed {
+				a.close()
+			}
+			ch <- res{nil, err}
+			return
+		}
+		pth := &quicPath{c: c, via: "turn"}
+		if borrowed {
+			pth.borrowed = a
+		}
+		ch <- res{pth, nil}
+	}
+	if own != nil && len(pub) > 0 {
+		n++
+		go viaTURN(own, false)
+	}
+	if lend != nil && d.TURNBorrow && len(pub) > 0 {
+		n++
+		go func() {
+			a := d.borrowTURN(ctx, lend)
+			if a == nil {
+				ch <- res{nil, errors.New("reach: no lent TURN server worked")}
+				return
+			}
+			viaTURN(a, true)
+		}()
+	}
+	if n == 0 {
+		return nil, errors.New("reach: no direct path to try")
+	}
+	var won *quicPath
+	var errs []error
+	for range n {
+		r := <-ch
+		if r.err != nil {
+			errs = append(errs, r.err)
+			continue
+		}
+		if won == nil {
+			won = r.p
+			cancel() // stop the others
+			continue
+		}
+		r.p.close("duplicate")
+	}
+	if won == nil {
+		return nil, errors.Join(errs...)
+	}
+	return won, nil
 }
 
 // punchedConn is DialGateway without any relay: use the direct path, punching one first when there is none.
@@ -992,7 +1149,7 @@ func (d *Dialer) punchedConn(ctx context.Context, id string, port int) (net.Conn
 }
 
 // signal sends the offer through relay r and reads the gateway's answer.
-func (d *Dialer) signal(ctx context.Context, r RelayEndpoint, id, nonce string, offered []string) (controlMsg, error) {
+func (d *Dialer) signal(ctx context.Context, r RelayEndpoint, id string, offer controlMsg) (controlMsg, error) {
 	timeout := d.Timeout
 	if timeout <= 0 {
 		timeout = 15 * time.Second
@@ -1006,7 +1163,7 @@ func (d *Dialer) signal(ctx context.Context, r RelayEndpoint, id, nonce string, 
 	if _, err := io.WriteString(c, "PUNCH "+id+"\n"); err != nil {
 		return controlMsg{}, err
 	}
-	if err := writeMsg(c, controlMsg{T: "offer", Nonce: nonce, Cands: offered}); err != nil {
+	if err := writeMsg(c, offer); err != nil {
 		return controlMsg{}, err
 	}
 	m, err := readMsg(newLineReader(c))

@@ -58,6 +58,8 @@ func rsBase(t *testing.T) Config {
 }
 
 func TestReachServeConfigValidation(t *testing.T) {
+	secret := filepath.Join(t.TempDir(), "turn-secret")
+	_ = os.WriteFile(secret, []byte("test-only-turn-shared-secret-0123456789"), 0o600)
 	cases := []struct {
 		name string
 		mod  func(c *Config)
@@ -95,6 +97,30 @@ func TestReachServeConfigValidation(t *testing.T) {
 		{"no node port", func(c *Config) { c.NodeListen = "" }, false},
 		{"api only", func(c *Config) { c.NodeListen, c.ReachServeAPI = "", "on" }, true},
 		{"api and node same port", func(c *Config) { c.Listen, c.ReachServeAPI = "0.0.0.0:8090", "on" }, false},
+		// phase 7: operator-run TURN
+		{"turn", func(c *Config) { c.ReachServeTURN, c.ReachServeTURNSecretFile = "turns:turn.example.org:443", secret }, true},
+		{"turn lend with allow-list", func(c *Config) {
+			c.ReachServeTURN, c.ReachServeTURNSecretFile, c.ReachServeTURNLend = "turn:turn.example.org", secret, "on"
+			c.ReachServeTURNLendAllow, c.ReachServeTURNTTL = "203.0.113.0/24", "15m"
+		}, true},
+		{"turn peers only", func(c *Config) { c.ReachServeTURNPeers, c.ReachServeTURNPeerAllow = "on", "198.51.100.0/24" }, true},
+		{"turn no secret", func(c *Config) { c.ReachServeTURN = "turn:turn.example.org" }, false},
+		{"turn bad url", func(c *Config) { c.ReachServeTURN, c.ReachServeTURNSecretFile = "turn://turn.example.org", secret }, false},
+		{"turn bad ttl", func(c *Config) {
+			c.ReachServeTURN, c.ReachServeTURNSecretFile, c.ReachServeTURNTTL = "turn:t.example.org", secret, "5h"
+		}, false},
+		{"turn ttl not a duration", func(c *Config) {
+			c.ReachServeTURN, c.ReachServeTURNSecretFile, c.ReachServeTURNTTL = "turn:t.example.org", secret, "600"
+		}, false},
+		{"turn lend without turn", func(c *Config) { c.ReachServeTURNLend = "on" }, false},
+		{"turn lend bad switch", func(c *Config) { c.ReachServeTURNLend = "yes" }, false},
+		{"turn lend allow too broad", func(c *Config) {
+			c.ReachServeTURN, c.ReachServeTURNSecretFile, c.ReachServeTURNLend, c.ReachServeTURNLendAllow = "turn:t.example.org", secret, "on", "0.0.0.0/0"
+		}, false},
+		{"turn peer allow bad", func(c *Config) { c.ReachServeTURNPeers, c.ReachServeTURNPeerAllow = "on", "10.0.0.1/8" }, false},
+		{"turn without punch", func(c *Config) {
+			c.ReachServeTURN, c.ReachServeTURNSecretFile, c.ReachServePunch = "turn:t.example.org", secret, "off"
+		}, false},
 	}
 	for _, tc := range cases {
 		c := rsBase(t)

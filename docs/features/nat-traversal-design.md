@@ -246,7 +246,9 @@ also help everyone behind NAT.
   `https://host:port/pin/<sha256 of its certificate>`, and every relay client accepts exactly that certificate.
   See [volunteer-relay.md](volunteer-relay.md).
 * Optional standard TURN (RFC 8656, for example coturn) that an operator runs with credentials, for UDP-blocked
-  networks where the relay's TCP 443 also fails. Later, only if asked (Q5).
+  networks where the relay's TCP 443 also fails. **Built 2026-12-07** (phase 7, Pheonix: "Both, lending first"):
+  allocations are signed punch candidates, gateways may lend short-lived credentials to nodes, nodes may use their
+  own TURN; see [turn-relay.md](turn-relay.md).
 
 ### 4.7 Auto-discovery and auto-connect stay the same
 
@@ -355,7 +357,7 @@ Each phase is a small PR series with tests archived in `HistoryTest/`. Nothing s
 | **5** Desktop app (**v1 built 2026-11-17**: the Connectivity page with the NAT check, this setup's relays and rendezvous, and the agents' state, [desktop-app.md](desktop-app.md); per-link stats, operator stats and the settings switch wait for the native agent) | full Connectivity panel, relay-offer switch, reach settings | - | - | - | - | - |
 | **2b** Native Python dial (**built 2026-11-17**: the relay path in the Python node, `reach.relays`, and the direct QUIC path with aioquic, `reach.punch`, interop with the Go agent through two real NATs; [python-node-reach.md](python-node-reach.md)) | wanted by the TandemForge interop thread (Pheonix, D8 "both", 2026-11-16): a Python `dial` side in the Python node, reusing TandemForge's `rooms/stun.py` punching, with TLS over QUIC through aioquic; TandemForge ships `p2preach` until then | - | - | Python: yes | - | - |
 | **6** Native (optional) (**built 2026-12-07** for the Go node, Go gateway and hub and the desktop Built-in engine: node.json `reach`, discovery probes through advert relays, `GATEWAY_REACH_SERVE`, [native-reach.md](native-reach.md)) | link the agent package into the Go gateway and Go node to save a hop; other languages only if a measured need appears (Rust: quinn; Python: aioquic; C++: msquic or ngtcp2; TS: when `node:quic` is stable) | in-process | in-process | optional | optional | in-process |
-| **7** Optional TURN, LAN mDNS | operator-supplied TURN for UDP-blocked networks; mDNS for LAN discovery | via agent | via agent | via agent | via agent | via agent |
+| **7** Optional TURN, LAN mDNS (both built 2026-12-07: [turn-relay.md](turn-relay.md), [lan-discovery.md](lan-discovery.md)) | operator-supplied TURN for UDP-blocked networks; mDNS for LAN discovery | via agent | via agent | via agent | via agent | via agent |
 | **8** TandemForge interop | TandemForge embeds the Python node and uses the agent from phase 1; a native Python `dial` side right after phase 2 if wanted (section 9) | | | | | |
 
 Phase 1 alone removes port forwarding for every gateway and hub in every language (at relay speed). Phase 2 makes most

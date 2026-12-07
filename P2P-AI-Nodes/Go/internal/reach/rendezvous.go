@@ -92,6 +92,9 @@ type rvOffer struct {
 	ID    string   `json:"offer_id"`
 	Nonce string   `json:"nonce"`
 	Cands []string `json:"cands"`
+	// Phase 7 (turn.go): the dialer's TURN relayed candidates and its request for lent TURN access.
+	TurnCands []string `json:"turn_cands,omitempty"`
+	TurnLend  bool     `json:"turn_lend,omitempty"`
 }
 
 type rvGateway struct {
@@ -385,6 +388,9 @@ type rvConnect struct {
 	GatewayID string   `json:"gateway_id"`
 	Nonce     string   `json:"nonce"`
 	Cands     []string `json:"cands"`
+	// Phase 7 (turn.go), optional and omitted when unused, so dialers without TURN still work with older services.
+	TurnCands []string `json:"turn_cands,omitempty"`
+	TurnLend  bool     `json:"turn_lend,omitempty"`
 }
 
 // allowConnect is the per-source budget for connect requests (sliding minute).
@@ -442,6 +448,12 @@ func (z *Rendezvous) connect(w http.ResponseWriter, r *http.Request) {
 		rvErr(w, http.StatusBadRequest, "bad_candidates")
 		return
 	}
+	// SECURITY: phase 7 TURN candidates pass only the TURN rules (at most 2, canonical, public: R4, CWE-406).
+	if _, ok := keepTurnCands(m.TurnCands, nil, z.cfg.AllowLoopback); !ok {
+		z.cfg.Logf("reach rendezvous kind=connect gateway=%s outcome=refused:turn_candidates", m.GatewayID)
+		rvErr(w, http.StatusBadRequest, "bad_candidates")
+		return
+	}
 	ob := make([]byte, 16)
 	if _, err := rand.Read(ob); err != nil {
 		rvErr(w, http.StatusServiceUnavailable, "busy")
@@ -469,7 +481,7 @@ func (z *Rendezvous) connect(w http.ResponseWriter, r *http.Request) {
 		z.mu.Unlock()
 	}()
 	select {
-	case g.offers <- rvOffer{ID: oid, Nonce: m.Nonce, Cands: kept}:
+	case g.offers <- rvOffer{ID: oid, Nonce: m.Nonce, Cands: kept, TurnCands: m.TurnCands, TurnLend: m.TurnLend}:
 	default:
 		rvErr(w, http.StatusServiceUnavailable, "busy")
 		return
@@ -639,7 +651,8 @@ func rvAnswerOffer(ctx context.Context, c *http.Client, ep RendezvousEndpoint, t
 	if cfg.RelayAddr != "" {
 		stun = append(stun, cfg.RelayAddr)
 	}
-	a, ok := ps.answer(ctx, controlMsg{T: "punch", ID: o.ID, Nonce: o.Nonce, Cands: o.Cands}, stun)
+	a, ok := ps.answer(ctx, controlMsg{T: "punch", ID: o.ID, Nonce: o.Nonce, Cands: o.Cands, TurnCands: o.TurnCands,
+		TurnLend: o.TurnLend}, stun)
 	if !ok {
 		return
 	}
@@ -650,13 +663,14 @@ func rvAnswerOffer(ctx context.Context, c *http.Client, ep RendezvousEndpoint, t
 }
 
 // signalRendezvous sends the dialer's offer through one rendezvous and returns the gateway's answer.
-func (d *Dialer) signalRendezvous(ctx context.Context, ep RendezvousEndpoint, id, nonce string, offered []string) (controlMsg, error) {
+func (d *Dialer) signalRendezvous(ctx context.Context, ep RendezvousEndpoint, id string, offer controlMsg) (controlMsg, error) {
 	c := rvClient(d.RootCAs, punchTimeout)
 	var out struct {
 		Answer controlMsg `json:"answer"`
 	}
 	st, err := rvCall(ctx, c, http.MethodPost, ep.Base+"/v1/reach/connect", "",
-		rvConnect{V: 1, GatewayID: id, Nonce: nonce, Cands: offered}, &out)
+		rvConnect{V: 1, GatewayID: id, Nonce: offer.Nonce, Cands: offer.Cands, TurnCands: offer.TurnCands,
+			TurnLend: offer.TurnLend}, &out)
 	if err != nil {
 		return controlMsg{}, err
 	}

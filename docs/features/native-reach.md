@@ -97,7 +97,7 @@ using the `p2preach serve` overlay.
 ```
 
 Optional keys: `stun` (0-4 `host:port`, required without relays), `ca_file` (the relays' CA bundle),
-`allow_private_relay` (LAN relays). Extra upstreams (ADR-039) take their own `reach` block; the main one is never
+`allow_private_relay` (LAN relays), `turn` (operator-run TURN for UDP-blocked networks, [turn-relay.md](turn-relay.md#43-node); the one key kept in auto mode). Extra upstreams (ADR-039) take their own `reach` block; the main one is never
 inherited. In `discovery: "auto"` mode leave `reach` out: it is filled from each picked advert.
 
 **Desktop Built-in engine:** import the join file of a gateway behind NAT as usual; node.json gets the `reach` block.
@@ -132,6 +132,7 @@ name for join files. The certificate must name that relay name (the desktop app'
 | `GATEWAY_REACH_SERVE_API` | enum | `off` | `off`, `on` | no | Also forward the API port. Keep `off` unless clients must reach the API through the relay |
 | `GATEWAY_REACH_SERVE_MAX_CONNS` | integer | `64` | 1-1024 | no | Forwarded connections at once (CWE-770) |
 | `GATEWAY_REACH_SERVE_ALLOW_PRIVATE` | enum | `off` | `off`, `on` | no | **INSECURE outside a LAN or test:** allows private / loopback relays (CWE-918) |
+| `GATEWAY_REACH_SERVE_TURN`, `_TURN_SECRET_FILE`, `_TURN_TTL`, `_TURN_CA_FILE`, `_TURN_LEND`, `_TURN_LEND_ALLOW`, `_TURN_PEERS`, `_TURN_PEER_ALLOW` | | off | | no | Operator-run TURN (phase 7, 2026-12-07): every key, default and security note in [turn-relay.md](turn-relay.md#42-gateway) |
 
 ## 5. Dependencies
 
