@@ -819,9 +819,10 @@ func (g *Gateway) maintainLoop() {
 		case <-t.C:
 			g.RefreshLocal()
 			g.Reg.Rebalance()
-			g.Reg.SweepIdle()      // idle-TTL unload policy (scheduler.go)
-			g.attach.slotSweep()   // Dev-Orchestrator slot leases and promotions (orchestrator_slots.go); no-op otherwise
-			g.Reg.SaveReputation() // reputation records, when changed (reputation.go)
+			g.Reg.SweepIdle()               // idle-TTL unload policy (scheduler.go)
+			g.attach.slotSweep()            // Dev-Orchestrator slot leases and promotions (orchestrator_slots.go); no-op otherwise
+			g.trainingGrantTick(time.Now()) // ADR-038 E9d training groups (nexus_swarm.go); no-op unless switched on
+			g.Reg.SaveReputation()          // reputation records, when changed (reputation.go)
 			if g.credits != nil {
 				g.credits.save() // credits ledger, when changed (credits.go)
 			}
@@ -1324,6 +1325,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.nexusSweep(w, r, ip) // ADR-038 E9a sweep jobs (nexus_sweep.go); 404 unless GATEWAY_NEXUS_SWEEP=on
 	case m == "POST" && p == "/v1/nexus/council":
 		return g.nexusCouncil(w, r, ip) // ADR-038 E9c councils (nexus_council.go); 404 unless GATEWAY_NEXUS_COUNCIL=on
+	case m == "POST" && p == "/v1/nexus/swarm":
+		return g.nexusSwarm(w, r, ip) // ADR-038 E10 signed swarm grants (nexus_swarm.go); 404 unless GATEWAY_NEXUS_SWARM=on
 
 	case m == "GET" && p == "/v1/status":
 		if _, e := g.auth(ip, r, true); e != nil {
