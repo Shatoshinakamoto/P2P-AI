@@ -107,6 +107,20 @@ test("reach vectors: the relayed advert verifies and every refusal case fails wi
   }
 });
 
+test("rendezvous-only reach vectors (2026-12-07): no relay, rendezvous plus STUN verifies; every refusal fails on shape", () => {
+  const v = JSON.parse(readFileSync(new URL("../../vectors/vectors.json", import.meta.url), "utf8"));
+  const r = verifyAdvert(v.advert_reach_rendezvous, v.now);
+  assert.ok(r.ok);
+  assert.deepEqual((r as any).advert.reach, { relays: [], rendezvous: ["https://hub.example.org/"], stun: ["stun.example.org:3478", "203.0.113.9:3478"] });
+  assert.equal(canonicalize(JSON.parse(v.advert_reach_rendezvous)), v.advert_reach_rendezvous);
+  assert.equal(v.advert_reach_rendezvous_refused.length, 13);
+  for (const c of v.advert_reach_rendezvous_refused) {
+    const got = verifyAdvert(c.text, v.now);
+    assert.equal(got.ok, false, c.name);
+    assert.equal((got as any).error, c.error, c.name);
+  }
+});
+
 test("client_access vectors: the listed-for-users record verifies, every refused case fails on shape", () => {
   const v = JSON.parse(readFileSync(new URL("../../vectors/vectors.json", import.meta.url), "utf8"));
   const r = verifyAdvert(v.advert_client, v.now);

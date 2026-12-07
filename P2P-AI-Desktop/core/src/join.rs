@@ -148,6 +148,21 @@ fn https_url(s: &str) -> bool {
     host_ok && port_ok
 }
 
+/// True for a relay URL: an https URL with no path (a relay with a public certificate), or a volunteer relay's
+/// pinned URL `https://host[:port]/pin/<64 lowercase hex>` (2026-12-07, `p2preach relay --self-signed`), and in both
+/// cases not itself a relay name.
+///
+/// Security: the pin is the SHA-256 of the relay's self-signed certificate; the Go dialer and gateway agent accept
+/// that certificate and no other (CWE-295). Any other path, query or character is refused, the same allow-list as
+/// the Go `ParseRelayURL` and setup.sh `relay_url_re` (CWE-20, CWE-918).
+fn relay_url(s: &str) -> bool {
+    let (base, pin_ok) = match s.split_once("/pin/") {
+        Some((base, pin)) => (base, hex64(pin.strip_suffix('/').unwrap_or(pin))),
+        None => (s, true),
+    };
+    pin_ok && https_url(base) && !is_reach_host(url_host(base))
+}
+
 /// The suffix of a relay name, `<40 hex gateway id>.reach.p2p-ai.invalid` (ADR-026; ".invalid" never resolves).
 pub const REACH_SUFFIX: &str = ".reach.p2p-ai.invalid";
 
@@ -284,14 +299,13 @@ impl JoinFile {
             return Err(JoinError::Field("CA certificate"));
         }
         // SECURITY: relays come only with a relay-name gateway URL and a relay-name URL only with relays; each is
-        // an https URL that is not itself a relay name (CWE-20, CWE-918). setup.sh checks them again.
+        // an https URL (or a volunteer relay's pinned URL) that is not itself a relay name (CWE-20, CWE-918).
+        // setup.sh checks them again.
         let reach_relays = r.reach_relays.unwrap_or_default();
         let relayed = is_reach_host(url_host(&r.gateway_url));
         if relayed != !reach_relays.is_empty()
             || reach_relays.len() > 4
-            || !reach_relays
-                .iter()
-                .all(|u| https_url(u) && !is_reach_host(url_host(u)))
+            || !reach_relays.iter().all(|u| relay_url(u))
         {
             return Err(JoinError::Field("gateway relays"));
         }

@@ -170,8 +170,16 @@ export interface ReachSetup {
   stun: string[];
   /** Where stun came from (P2P_REACH_STUN_MODE, ADR-037): public, custom, off, or "" for an older setup. */
   stun_mode: string;
+  /** Volunteer relay offer (setup.sh --offer-relay): published port, 0 = none; and its public name. */
+  relay_offer_port: number; relay_offer_name: string;
 }
-export interface ReachStatus { setup: ReachSetup; stun: string[]; gateway: AgentStatus | null; node: AgentStatus | null }
+/** The volunteer relay this setup offers (reach-relay log, counts only; url checked as a pinned URL in Rust). */
+export interface RelayOfferStatus {
+  lines: number; url: string; gateways: number; registered: number; register_refused: number;
+  dials_ok: number; dials_refused: number; dials_failed: number; bytes_up: number; bytes_down: number;
+  punches_ok: number; punches_failed: number; last_problem: ReachEvent | null;
+}
+export interface ReachStatus { setup: ReachSetup; stun: string[]; gateway: AgentStatus | null; node: AgentStatus | null; relay_offer: RelayOfferStatus | null }
 export interface NatFamily { nat: string; mapped: string; servers: { server: string; answered: boolean; rtt_ms: number; error: string }[]; meaning: string }
 export interface NatReport { ipv4: NatFamily; ipv6: NatFamily }
 /** This setup's relays and rendezvous services, and what its connectivity agents report. Read-only. */
@@ -536,6 +544,9 @@ export interface BuiltinStatus {
 /** The node settings sent with a join file; Rust reads the file and checks every value (builtin.rs). */
 export interface BuiltinJoin {
   path: string; name: string; models: string[]; role: "both" | "tools"; ollama_url: string; runner_port?: number;
+  /** Web tools on this node (ADR-057 NB7): "brokered" (Linux default: sandboxed runner, host-side proxy), "off",
+   *  or "unsandboxed" (INSECURE opt-in; the gateway must also allow it). Rust checks the value. */
+  web?: "brokered" | "off" | "unsandboxed";
 }
 /** Reads the built-in engine's state for this setup (read-only). */
 export const builtinStatus = (dir: string) => call<BuiltinStatus>("builtin_status", { dir });

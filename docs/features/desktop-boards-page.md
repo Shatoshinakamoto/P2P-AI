@@ -21,7 +21,7 @@ flowchart LR
   routes and parse them into fixed types (`BoardList`, `Board`), dropping and cleaning anything malformed.
 * `P2P-AI-Desktop/app/src-tauri/src/main.rs`: command `fabric_boards {dir, name}` returns the list and, when `name` is
   not empty, that board. A 404 (boards off) becomes the message "task boards are off on this gateway".
-* `P2P-AI-Desktop/app/src/components/Boards.tsx`: Refresh loads the list; clicking a board loads its tasks. Columns:
+* `P2P-AI-Desktop/app/src/components/Boards.tsx`: Refresh boards loads the list; clicking a board loads its tasks. Columns:
   task id, title, status, assignee, and every other field under "Other".
 * The panel sits on the Gateway page under the join files and the Dev-Orchestrator slot board.
 
@@ -43,7 +43,7 @@ Not a formal compliance assessment.
 1. Set `GATEWAY_FABRIC_BOARDS=local` (or `shared` on a federation) in the gateway settings and restart the stack.
 2. Create a board with the admin API, for example
    `curl -H "Authorization: Bearer $ADMIN" -d '{"op":"add","task":"readme","field":"title","value":"Write the README"}' https://127.0.0.1:8080/v1/admin/fabric/boards/roadmap`.
-3. In the desktop app open the Gateway page, find **Task boards** and press **Refresh**, then click a board.
+3. In the desktop app open the Gateway page, find **Task boards** and press **Refresh boards**, then click a board.
 
 ## 5. Dependencies
 
@@ -64,6 +64,8 @@ No new dependency: serde / serde_json in the core crate, React 19.3.1 and the ap
 | 503 boards_unavailable (in the gateway log) | The boards file could not be read; the gateway fails closed until it is fixed |
 
 ## 8. Test evidence
+
+UI smoke (`app/tests/ui-smoke.mjs`, 2026-12-07): "Gateway: Task boards list and one board, read-only; board text stays text" in both colour schemes.
 
 `P2P-AI-Desktop/core/tests/fabric_boards.rs` (5 tests: list parsed into fixed types with hostile names dropped and
 control characters removed; unknown mode shown as unknown; tasks without id, bad field names and long values handled;

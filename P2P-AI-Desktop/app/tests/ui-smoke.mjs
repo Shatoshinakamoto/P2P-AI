@@ -135,7 +135,11 @@ function mock(optionsText) {
         case "local_node": return {
           node: { peer_id: "p-9f21c0", mode: "inference", registered: true, version: "0.9.0", cpu_cores: 16, ram_gb: 8,
             gpus: [{ vendor: "nvidia", model: "RTX <b>4090</b>", vram_gb: 24, vram_free_gb: 18.5, util_pct: 37, temp_c: 61 }],
-            loaded: ["qwen2.5:7b"], counters: [{ name: "jobs_done", n: 12 }, { name: "jobs_rejected", n: 1 }], active_jobs: 1 },
+            loaded: ["qwen2.5:7b"], counters: [{ name: "jobs_done", n: 12 }, { name: "jobs_rejected", n: 1 }], active_jobs: 1,
+            // ADR-039 M4: the node's upstreams, main first; a hostile name must stay text.
+            upstream_mode: "main-first", upstreams: [
+              { name: "main", kind: "gateway", gateway_id: "gw-main", online: true, running: 1, queued: 0, available: 3, standby: false },
+              { name: "dev-<b>orch</b>", kind: "dev-orchestrator", gateway_id: "gw-dev", online: false, running: 0, queued: 0, available: 0, standby: true }] },
           node_error: "", served: ["qwen2.5:7b", "llama3.2:3b"],
           models: [
             { name: "qwen2.5:7b", size_bytes: 4683087332, digest: "a".repeat(64), modified_at: "2026-11-15T10:00:00Z", family: "qwen2", parameter_size: "7.6B", quantization: "Q4_K_M" },
@@ -147,8 +151,13 @@ function mock(optionsText) {
           { time: 1794800200, command: "load_model", tool: "", path: "", workspace: "", model: "qwen2.5:7b", outcome: "refused", code: "<b>quota</b>", ms: 3 },
           { time: 1794800100, command: "run_inference", tool: "", path: "", workspace: "", model: "", outcome: "failed", code: "internal", ms: 920 },
           { time: 1794800000, command: "run_job", tool: "", path: "", workspace: "", model: "", outcome: "forwarded", code: "", ms: 0 }] };
-        case "reach_status": return { setup: { gateway_relay: "https://relay.example.org:8443/", gateway_rendezvous: ["https://rv.example.org/"], reach_name: "ab12.reach.p2p-ai.invalid", node_relays: [], node_rendezvous: [], image: "p2p-ai/reach:dev", stun: ["stun.cloudflare.com:3478"], stun_mode: "custom" },
+        case "reach_status": return { setup: { gateway_relay: "https://relay.example.org:8443/", gateway_rendezvous: ["https://rv.example.org/"], reach_name: "ab12.reach.p2p-ai.invalid", node_relays: [], node_rendezvous: [], image: "p2p-ai/reach:dev", stun: ["stun.cloudflare.com:3478"], stun_mode: "custom",
+            relay_offer_port: 9443, relay_offer_name: "relay.example.org" },
           stun: ["relay.example.org:8443"],
+          // 2026-12-07: the volunteer relay this setup offers; a problem detail carries markup, which must stay text.
+          relay_offer: { lines: 9, url: "https://relay.example.org:9443/pin/" + "ab".repeat(32), gateways: 2, registered: 3, register_refused: 1,
+            dials_ok: 7, dials_refused: 1, dials_failed: 2, bytes_up: 2048, bytes_down: 1048576, punches_ok: 4, punches_failed: 0,
+            last_problem: { at: "2026-12-07T08:00:06Z", ok: false, detail: "dial: <b>failed:timeout</b>" } },
           // Phase 5b: the node side with two gateway links; one upgrade detail carries markup, which must stay text.
           node: { lines: 5, relay: null, rendezvous: [], punch_ok: 1, punch_failed: 0, last_punch: { at: "2026-11-23T09:00:01Z", ok: true, detail: "direct path up" },
             direct: 1, relayed: 2, portmap: null, path: "quic", links: [
@@ -292,6 +301,13 @@ function mock(optionsText) {
         }
         case "issue_join": return { gateway_id: "volunteer-gw", gateway_url: "https://gw.example.org:8090", expires: "2026-11-17T16:00:00Z", path: args.path };
         case "nodes": return { approval_required: true, nodes: state.nodes };
+        // NR-11 task boards (read-only panel): one shared board whose task text is hostile and must stay text.
+        case "fabric_boards": return {
+          list: { boards: [{ name: "roadmap", shared: true, tasks: 1, updated: 1794800000, last_sync: 1794800100, remote: false }],
+            status: { mode: "shared", writer: "gw-1", syncs: 3, refusals: 0 } },
+          board: args.name === "roadmap" ? { name: "roadmap", shared: true, updated: 1794800000, last_sync: 1794800100, remote: false,
+            digest: "d".repeat(64), tasks: [{ id: "readme", title: "<b>ship</b> the README", status: "doing",
+              assignee: "fg_0123@gw-1", notes: "<img src=x onerror=alert(3)>" }] } : null };
         case "set_approval": state.nodes = state.nodes.map((n) => n.peer_id === args.peerId ? { ...n, approved: args.approve } : n); return null;
         case "keys": return state.keys;
         case "create_key": { const k = { id: "k-team-02", name: args.name, role: "user", monthly_cap: args.cap, min_trust: args.trust || "public", total_tokens: 0, requests: 0 }; state.keys = [...state.keys, k]; return k; }
@@ -536,6 +552,10 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("Served but not in Ollama yet:").waitFor();
     await page.getByText("RTX <b>4090</b>").waitFor();
     await page.getByText("Joined", { exact: true }).waitFor();
+    // ADR-039 M4 Upstreams panel: main first, the extra on standby, its name as text.
+    const up = page.getByRole("list", { name: "Upstreams" });
+    await up.getByText("dev-<b>orch</b>").waitFor();
+    await up.getByText("standby", { exact: true }).waitFor();
     // SECURITY: names from model publishers are text, never markup (CWE-79).
     assert.equal(await page.locator("main script, main b").count(), 0);
     assert.equal((await calls()).filter((c) => c.cmd === "local_node").at(-1).args.dir, "D:\\P2P-AI\\deploy\\volunteer");
@@ -631,7 +651,7 @@ for (const scheme of ["light", "dark"]) {
     await page.getByPlaceholder("full path of the new join file").fill("C:\\Users\\op\\alice.p2pjoin");
     await page.getByRole("button", { name: "Write join file" }).click();
     assert.match(await notice(), /valid until 2026-11-17T16:00:00Z/);
-    await page.getByRole("button", { name: "Refresh" }).click();
+    await page.getByRole("button", { name: "Refresh", exact: true }).click();
     await page.getByText("<img src=x onerror=alert(1)>").waitFor(); // rendered as text (CWE-79)
     // SECURITY: no injected <img> element (CWE-79); the header logo is the only image the app draws.
     assert.equal(await page.locator(`img:not([src="/logo.png"])`).count(), 0);
@@ -641,6 +661,18 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Approve" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
     await page.getByText("approved.").waitFor();
+  });
+  await check(`${scheme}: Gateway: Task boards list and one board, read-only; board text stays text (NR-11)`, async () => {
+    await page.getByRole("button", { name: "Refresh boards" }).click();
+    await page.getByText("mode shared · 3 sync(s) · 0 refused").waitFor();
+    await page.getByRole("list", { name: "Boards" }).getByRole("button", { name: /roadmap/ }).click();
+    const t = page.getByRole("table", { name: "Tasks on roadmap" });
+    await t.getByText("<b>ship</b> the README").waitFor();
+    await t.getByText("<img src=x onerror=alert(3)>", { exact: false }).waitFor();
+    // SECURITY: board text from other gateways and models is text, never markup (CWE-79, OWASP LLM01).
+    assert.equal(await page.locator("main b").count(), 0);
+    assert.equal(await page.locator(`img:not([src="/logo.png"])`).count(), 0);
+    assert.equal((await calls()).filter((c) => c.cmd === "fabric_boards").at(-1).args.name, "roadmap");
   });
   await check(`${scheme}: Load a model on nodes asks first, then shows each target (admin port step 2)`, async () => {
     await page.getByRole("button", { name: "Load model" }).click();
@@ -1004,6 +1036,14 @@ for (const scheme of ["light", "dark"]) {
     await page.getByText("Signed by the master (registry.example.org)", { exact: false }).waitFor();
     await page.getByText("<img src=x>:1", { exact: true }).waitFor();
     assert.equal(await page.locator("main img").count(), 0, "a listed host is text, not markup");
+    // 2026-12-07: the relay this setup offers: the pinned URL for gateways and the operator counts.
+    await page.getByRole("heading", { name: "Relay you offer" }).waitFor();
+    await page.getByText("https://relay.example.org:9443/pin/" + "ab".repeat(32), { exact: true }).waitFor();
+    await page.getByText("2 registered (3 registrations, 1 refused)").waitFor();
+    await page.getByText("7 carried, 1 refused, 2 failed").waitFor();
+    await page.getByText("2.0 KiB to gateways / 1.0 MiB back").waitFor();
+    // SECURITY: a problem detail is text, not markup (CWE-79).
+    await page.getByText("dial: <b>failed:timeout</b>", { exact: false }).waitFor();
   });
   if (scheme === "light") await page.screenshot({ path: join(shots, "connectivity-light.png"), fullPage: true });
   await check(`${scheme}: Account: sign in, profile as text, own password, sessions, gateway value and check, sign out (ADR-030 A3)`, async () => {

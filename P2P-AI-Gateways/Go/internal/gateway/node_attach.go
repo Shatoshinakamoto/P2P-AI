@@ -87,6 +87,8 @@ const (
 	attachEventMinBytes = 64 << 10
 	// maxResultBytes bounds a decompressed result_gzip_b64 (CWE-409).
 	maxResultBytes = 8 << 20
+	// maxReasoningBytes caps one job's reasoning text (PRV-23b Think); more is dropped (CWE-770).
+	maxReasoningBytes = 2 << 20
 )
 
 var (
@@ -460,6 +462,16 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if out, e = a.g.disc.probe(r.URL.Query().Get("nonce")); e == nil {
 			send(w, 200, out, nil)
 		}
+	case m == "GET" && p == "/v1/discovery/advert":
+		// ADR-026 option B: the signed advert for LAN discovery (discovery_lan.go). Public data (what a directory
+		// would hold), behind the same pre-auth IP limits; 404 unless GATEWAY_DISCOVERY_LAN=on (CWE-200).
+		var text string
+		if text, e = a.g.lanAdvert(); e == nil {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Cache-Control", "no-store")
+			w.WriteHeader(200)
+			_, _ = w.Write([]byte(text))
+		}
 	case m == "POST" && p == "/v1/node/hello":
 		e = a.hello(w, r, ip)
 	case m == "POST" && p == "/v1/node/auth":
@@ -812,7 +824,7 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	}
 	// The web runner's record: invalid, or a runner that is not confined to the egress proxy, means
 	// "no web access" (net_tools.go, NIST SC-7).
-	nt, nerr := parseNetCaps(b["net"])
+	nt, nerr := parseNetCapsOpt(b["net"], a.g.Cfg.NetAcceptUnconfined)
 	if nerr != nil {
 		log.Printf("node attach: peer %s sent an invalid net record (%s); no web fetches or browser jobs go to it", p.peerID, nerr)
 	}
@@ -1419,7 +1431,10 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 	job := &attachJob{events: make(chan Map, maxJobEvents)}
 	opts, _ := body["options"].(Map)
 	runOpts := Map{}
-	for k, src := range map[string]string{"max_tokens": "num_predict", "temperature": "temperature", "context_tokens": "num_ctx"} {
+	// PRV-23b: top_p, top_k, seed and stop now go to the node too (checked by checkOptions; the node checks again);
+	// before, the request accepted them and they were dropped here.
+	for k, src := range map[string]string{"max_tokens": "num_predict", "temperature": "temperature", "context_tokens": "num_ctx",
+		"top_p": "top_p", "top_k": "top_k", "seed": "seed", "stop": "stop"} {
 		if v, ok := opts[src]; ok && v != nil {
 			runOpts[k] = v
 		}
@@ -1437,7 +1452,8 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 	}
 	// "format" (NODE-SPEC section 4) is set only by the gateway itself; nodes that do not know it ignore it.
 	// "licence_pool" (LIC-10) is set only by the gateway (Canon.nodeBody), and only for licence_pool_v1 nodes.
-	for _, k := range []string{"tools", "files", "format", "licence_pool"} {
+	// "think" (PRV-23b) is a checked boolean (parseThink); a node that does not know it ignores it.
+	for _, k := range []string{"tools", "files", "format", "licence_pool", "think"} {
 		if v, ok := body[k]; ok && v != nil {
 			run[k] = v
 		}
@@ -1535,14 +1551,14 @@ ack:
 	promptTokens := max(1, int(math.Ceil(float64(prompt)/4)))
 	alive := func() bool { return a.alive(peerID, offline) }
 	if !stream {
-		text, calls, final, code := a.collect(ctx, job, deadline, alive, nil)
+		text, calls, thinking, final, code := a.collect(ctx, job, deadline, alive, nil)
 		a.finish(peerID, jobID, "", code == "")
 		if code != "" {
 			a.g.traceAttachedRun(ctx, sent, acked, time.Time{}, nil)
 			return errResponse(503, "node error: "+code), nil
 		}
 		a.g.traceAttachedRun(ctx, sent, acked, time.Now(), final)
-		out, _ := json.Marshal(chatChunk(model, text, calls, true, final, promptTokens))
+		out, _ := json.Marshal(chatChunk(model, text, calls, thinking, true, final, promptTokens))
 		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}},
 			Body: io.NopCloser(bytes.NewReader(out))}, nil
 	}
@@ -1565,9 +1581,9 @@ ack:
 			_, err := pw.Write(append(line, '\n'))
 			return err
 		}
-		_, _, final, code := a.collect(cctx, job, deadline, alive, func(text string, calls []any) error {
+		_, _, _, final, code := a.collect(cctx, job, deadline, alive, func(text string, calls []any, thinking string) error {
 			begin()
-			return writeLine(chatChunk(model, text, calls, false, nil, 0))
+			return writeLine(chatChunk(model, text, calls, thinking, false, nil, 0))
 		})
 		a.finish(peerID, jobID, "", code == "")
 		if code == "" {
@@ -1584,7 +1600,7 @@ ack:
 		if code != "" {
 			_ = writeLine(Map{"error": "node error"})
 		} else {
-			_ = writeLine(chatChunk(model, "", nil, true, final, promptTokens))
+			_ = writeLine(chatChunk(model, "", nil, "", true, final, promptTokens))
 		}
 		_ = pw.Close()
 	}()
@@ -1646,10 +1662,15 @@ func nexusTokensOf(v any) Map {
 // counts and, when the node sent them in its completed event, the backend prompt_eval_count and
 // timings, so tool-loop metering (ADR-038 E2), latency histograms and the speed estimate treat
 // attached nodes like HTTP-registered ones.
-func chatChunk(model, text string, calls []any, done bool, final Map, promptTokens int) Map {
+func chatChunk(model, text string, calls []any, thinking string, done bool, final Map, promptTokens int) Map {
 	msg := Map{"role": "assistant", "content": text}
 	if len(calls) > 0 {
 		msg["tool_calls"] = calls
+	}
+	// PRV-23b Think: the node's reasoning text, in Ollama's own field ("thinking"); streamOut turns it into
+	// reasoning_content for OpenAI clients.
+	if thinking != "" {
+		msg["thinking"] = thinking
 	}
 	o := Map{"model": model, "created_at": time.Now().UTC().Format(time.RFC3339), "message": msg, "done": done}
 	if done {
@@ -1675,7 +1696,12 @@ func chatChunk(model, text string, calls []any, done bool, final Map, promptToke
 
 // collect reads job events until completed, error, timeout or cancellation. onToken (stream
 // mode) receives each token as it arrives; otherwise text is accumulated. It returns the
-// full text, tool calls, the completed event and an error code ("" on success).
+// full text, tool calls, the reasoning text (PRV-23b Think; non-stream mode only), the
+// completed event and an error code ("" on success).
+//
+// Reasoning ("reasoning" in a token event, NODE-SPEC 3.3) is never part of the answer: it is
+// not hashed against result_sha256, and its total is capped at maxReasoningBytes; beyond the
+// cap it is dropped, not the answer (CWE-770). Its token events still count toward token_events.
 //
 // SECURITY: the answer is checked against the completed event before it is called a success
 // (CWE-354, NIST SI-7). Each token arrives in its own POST, so one that is lost on the way (a
@@ -1686,8 +1712,10 @@ func chatChunk(model, text string, calls []any, done bool, final Map, promptToke
 // node sent it (decodeResult checks the hash); otherwise the job ends with "data_loss", which
 // the caller answers as a node error (failover), never as a truncated success.
 func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.Time, alive func() bool,
-	onToken func(string, []any) error) (string, []any, Map, string) {
+	onToken func(string, []any, string) error) (string, []any, string, Map, string) {
 	var text strings.Builder
+	var thinking strings.Builder
+	reasoningSeen := 0 // reasoning bytes received (both modes), for maxReasoningBytes
 	var calls []any
 	sum := sha256.New() // over every token received, in both modes
 	received := 0       // token events received
@@ -1695,42 +1723,49 @@ func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.
 	defer tick.Stop()
 	for {
 		if job.overflow.Load() {
-			return "", nil, nil, "resource_exhausted"
+			return "", nil, "", nil, "resource_exhausted"
 		}
 		wait := time.Until(deadline)
 		if wait <= 0 {
-			return "", nil, nil, "deadline_exceeded"
+			return "", nil, "", nil, "deadline_exceeded"
 		}
 		var ev Map
 		select {
 		case ev = <-job.events:
 		case <-ctx.Done():
-			return "", nil, nil, "cancelled"
+			return "", nil, "", nil, "cancelled"
 		case <-tick.C:
 			if !alive() {
-				return "", nil, nil, "unavailable" // node stopped heartbeating mid-job
+				return "", nil, "", nil, "unavailable" // node stopped heartbeating mid-job
 			}
 			continue
 		case <-time.After(wait):
-			return "", nil, nil, "deadline_exceeded"
+			return "", nil, "", nil, "deadline_exceeded"
 		}
 		switch ev["type"] {
 		case "token":
 			tok, _ := ev["token"].(string)
 			tc, _ := ev["tool_calls"].([]any)
 			if text.Len()+len(tok) > maxResultBytes {
-				return "", nil, nil, "resource_exhausted"
+				return "", nil, "", nil, "resource_exhausted"
 			}
 			received++
 			sum.Write([]byte(tok))
+			// SECURITY: reasoning is bounded separately and never hashed into the answer (CWE-770).
+			th, _ := ev["reasoning"].(string)
+			if reasoningSeen+len(th) > maxReasoningBytes {
+				th = ""
+			}
+			reasoningSeen += len(th)
 			if onToken != nil {
-				if tok != "" || len(tc) > 0 {
-					if err := onToken(tok, tc); err != nil {
-						return "", nil, nil, "cancelled"
+				if tok != "" || len(tc) > 0 || th != "" {
+					if err := onToken(tok, tc, th); err != nil {
+						return "", nil, "", nil, "cancelled"
 					}
 				}
 			} else {
 				text.WriteString(tok)
+				thinking.WriteString(th)
 				calls = append(calls, tc...)
 			}
 		case "completed":
@@ -1750,12 +1785,12 @@ func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.
 					if s, ok := decodeResult(ev); ok {
 						text.Reset()
 						text.WriteString(s)
-						return text.String(), calls, ev, ""
+						return text.String(), calls, thinking.String(), ev, ""
 					}
 				}
-				return "", nil, nil, "data_loss"
+				return "", nil, "", nil, "data_loss"
 			}
-			return text.String(), calls, ev, ""
+			return text.String(), calls, thinking.String(), ev, ""
 		case "inject_ready":
 			// ADR-039 M9: the node's proxy opened the stream for injections; only the mode word is kept (CWE-20).
 			if job.injectSID != "" {
@@ -1769,7 +1804,7 @@ func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.
 					code = c
 				}
 			}
-			return "", nil, nil, code
+			return "", nil, "", nil, code
 		}
 	}
 }

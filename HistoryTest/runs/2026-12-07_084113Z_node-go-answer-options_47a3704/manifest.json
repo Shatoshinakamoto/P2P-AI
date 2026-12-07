@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bacd2a3918ddff71cbc069bad8b411bfec1270ffdbe8be082b5807eefff20efd",
+   "size": 1430
+  },
+  "command.txt": {
+   "sha256": "9d6ac888c24cc04e7edceec08ad2dfc1c2fad7840ba51f5d392b310ef91b4432",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "c65f3beec9af8843925f74573079b938fa19e87f07c1b9d3e87308af8a6f751b",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "eff68e54e88fe603a16315b8e1372125a953b5d9e6c1cab7cc01ff069042bb9b",
+   "size": 1634
+  },
+  "results/summary.txt": {
+   "sha256": "734b49cb9c5783241ec3741c74e8acb6fc29f7b84aa08c8da47df03d3455755f",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bd3b3d8cf09c29275bda4de3451891cfdd56f95789562ad570222b21b1898c06",
+  "run_id": "2026-12-07_083830Z_gateway-answer-options_47a3704"
+ },
+ "run": {
+  "area": "node-go-answer-options",
+  "branch_or_pr": "PR 681",
+  "collected_utc": "",
+  "commit": "47a3704506ebe7f2589353eeb6d9d6a1c2cd6854",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T08:41:13Z",
+  "dirty": false,
+  "duration_s": 52.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_084113Z_node-go-answer-options_47a3704",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (cloud)",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node suite after merging main (PR 681)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

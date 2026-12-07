@@ -48,10 +48,12 @@ export function ModelsPage() {
             <Stat label="On disk" value={bytesText(disk)} sub={`${x.models.length} model(s) in Ollama`} />
             <Stat label="In memory" value={String(x.running.length)} sub={x.running.map((r) => r.name).join(", ") || "none loaded now"} />
           </div>
-          {node && node.upstreams.length > 1 && (
+          {/* A node status without the ADR-039 fields (an older node, or the UI smoke's mock) has no upstreams list:
+              treat it as one upstream instead of crashing the page. */}
+          {node && (node.upstreams ?? []).length > 1 && (
             <Panel title="Upstreams" note={`The gateways and Dev-Orchestrators this node serves, main first (${node.upstream_mode || "main-first"}). On standby, an upstream only gets work while main is idle.`}>
               <ul className="space-y-1 text-[13px]" aria-label="Upstreams">
-                {node.upstreams.map((u) => (
+                {(node.upstreams ?? []).map((u) => (
                   <li key={u.name} className="flex flex-wrap items-center gap-2">
                     <Badge round tone={u.online ? "ok" : "muted"}>{u.online ? "online" : "offline"}</Badge>
                     <span className="font-medium">{u.name}</span>

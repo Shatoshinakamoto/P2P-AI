@@ -61,6 +61,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/admin_scopes_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/admin_ui.go
 644 P2P-AI-Gateways/Go/internal/gateway/admin_ui_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/advert_rendezvous_only_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/advert_role.go
 644 P2P-AI-Gateways/Go/internal/gateway/advert_role_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/agent_args.go
@@ -143,6 +144,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/desktop_commander_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_advertise.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_advertise_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/discovery_lan.go
+644 P2P-AI-Gateways/Go/internal/gateway/discovery_lan_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools.go
@@ -350,6 +353,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/py_quick_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/quality_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/quality_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/reach_relay_offer.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_serve.go
@@ -358,6 +362,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/reputation_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool.go
 644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/response_format.go
+644 P2P-AI-Gateways/Go/internal/gateway/response_format_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/route_ladder.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_combos.go
 644 P2P-AI-Gateways/Go/internal/gateway/routing_combos_test.go
@@ -503,6 +509,8 @@
 644 P2P-AI-Nodes/Go/cmd/p2psplit/main.go
 644 P2P-AI-Nodes/Go/cmd/p2pweb-probe/main.go
 644 P2P-AI-Nodes/Go/cmd/p2pweb/main.go
+644 P2P-AI-Nodes/Go/cmd/p2pweb/native.go
+644 P2P-AI-Nodes/Go/cmd/p2pweb/native_test.go
 644 P2P-AI-Nodes/Go/go.mod
 644 P2P-AI-Nodes/Go/go.sum
 644 P2P-AI-Nodes/Go/internal/composebroker/compat.go
@@ -527,6 +535,7 @@
 644 P2P-AI-Nodes/Go/internal/node/activity.go
 644 P2P-AI-Nodes/Go/internal/node/activity_test.go
 644 P2P-AI-Nodes/Go/internal/node/activity_vectors_test.go
+644 P2P-AI-Nodes/Go/internal/node/advert_rendezvous_test.go
 644 P2P-AI-Nodes/Go/internal/node/advert_role.go
 644 P2P-AI-Nodes/Go/internal/node/advert_role_test.go
 644 P2P-AI-Nodes/Go/internal/node/autoload_test.go
@@ -544,6 +553,8 @@
 644 P2P-AI-Nodes/Go/internal/node/cpu_sampler_windows_test.go
 644 P2P-AI-Nodes/Go/internal/node/crypto.go
 644 P2P-AI-Nodes/Go/internal/node/discovery.go
+644 P2P-AI-Nodes/Go/internal/node/discovery_lan.go
+644 P2P-AI-Nodes/Go/internal/node/discovery_lan_test.go
 644 P2P-AI-Nodes/Go/internal/node/discovery_orch_test.go
 644 P2P-AI-Nodes/Go/internal/node/discovery_test.go
 644 P2P-AI-Nodes/Go/internal/node/embed.go
@@ -610,6 +621,7 @@
 644 P2P-AI-Nodes/Go/internal/node/node.go
 644 P2P-AI-Nodes/Go/internal/node/ollama.go
 644 P2P-AI-Nodes/Go/internal/node/ollama_format_test.go
+644 P2P-AI-Nodes/Go/internal/node/ollama_sampling_test.go
 644 P2P-AI-Nodes/Go/internal/node/ollama_status_test.go
 644 P2P-AI-Nodes/Go/internal/node/output_limit.go
 644 P2P-AI-Nodes/Go/internal/node/phase_hints.go
@@ -697,6 +709,8 @@
 644 P2P-AI-Nodes/Go/internal/reach/pyinterop_test.go
 644 P2P-AI-Nodes/Go/internal/reach/reach_test.go
 644 P2P-AI-Nodes/Go/internal/reach/relay_test.go
+644 P2P-AI-Nodes/Go/internal/reach/relaycert.go
+644 P2P-AI-Nodes/Go/internal/reach/relaycert_test.go
 644 P2P-AI-Nodes/Go/internal/reach/relayproto.go
 644 P2P-AI-Nodes/Go/internal/reach/relayserver.go
 644 P2P-AI-Nodes/Go/internal/reach/rendezvous.go
@@ -753,6 +767,9 @@
 644 P2P-AI-Nodes/Go/internal/splitlocal/run.go
 644 P2P-AI-Nodes/Go/internal/splitlocal/splitlocal_test.go
 644 P2P-AI-Nodes/Go/internal/splitlocal/state.go
+644 P2P-AI-Nodes/Go/internal/webbroker/broker.go
+644 P2P-AI-Nodes/Go/internal/webbroker/broker_test.go
+644 P2P-AI-Nodes/Go/internal/webbroker/child.go
 644 P2P-AI-Nodes/Go/internal/webrunner/browse.go
 644 P2P-AI-Nodes/Go/internal/webrunner/browse_proc_linux.go
 644 P2P-AI-Nodes/Go/internal/webrunner/browse_proc_other.go
@@ -763,6 +780,8 @@
 644 P2P-AI-Nodes/Go/internal/webrunner/htmltext_test.go
 644 P2P-AI-Nodes/Go/internal/webrunner/route.go
 644 P2P-AI-Nodes/Go/internal/webrunner/server.go
+644 P2P-AI-Nodes/Go/lanfind/lanfind.go
+644 P2P-AI-Nodes/Go/lanfind/lanfind_test.go
 644 P2P-AI-Nodes/Go/reachagent/reachagent.go
 644 P2P-AI-Web/TypeScript/.dockerignore
 644 P2P-AI-Web/TypeScript/.env.example
@@ -1006,6 +1025,7 @@
 644 deploy/volunteer/compose.nvidia.yml
 644 deploy/volunteer/compose.podman.yml
 644 deploy/volunteer/compose.reach-gateway.yml
+644 deploy/volunteer/compose.reach-relay.yml
 644 deploy/volunteer/compose.remote-gateway.yml
 644 deploy/volunteer/compose.split.yml
 644 deploy/volunteer/compose.tracing.yml

@@ -83,7 +83,7 @@ func validReachServeConfig(c *Config) (*reachServeSettings, error) {
 		if err != nil {
 			return nil, errors.New("GATEWAY_REACH_SERVE_RELAY must be one public https relay URL")
 		}
-		s.tun.RelayAddr, s.tun.RelayName = ep.Addr, ep.Name
+		s.tun.RelayAddr, s.tun.RelayName, s.tun.RelayPin = ep.Addr, ep.Name, ep.Pin
 	}
 	if len(c.ReachServeRendezvous) > 4 {
 		return nil, errors.New("GATEWAY_REACH_SERVE_RENDEZVOUS holds at most 4 URLs")

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b1d2e923248507560f66f29fa81f27a88b490f2c423d701e5a9b0dfc870cecec",
+   "size": 1925
+  },
+  "command.txt": {
+   "sha256": "bd88f203533b5269ce7bf41aefd5e6ad28656a7a125b606e86081de6ac250962",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "092b99d7e5aaf106bc704ba68fad1bc6185df694af42ea6fa0d50bc14ef7a5da",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "53f23c653d85749c14c097e5f0660c065fd23adb4454fc33888648411b884ec3",
+   "size": 931
+  },
+  "results/summary.txt": {
+   "sha256": "0143a3cc52fe4ded9d674077238ee5c46e8a321349d0c9f030498155989d0c98",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e47592595b216ec3a4898c7b0bfb7d0e4cc05fc7a41b64c58d8356bf189e3c98",
+  "run_id": "2026-12-07_081855Z_lan-discovery_c1fa68c"
+ },
+ "run": {
+  "area": "reach-rendezvous-only",
+  "branch_or_pr": "claude/project-thread-1k8n99",
+  "collected_utc": "",
+  "commit": "838db46c8a0d66fdd5284a607812a235271354c9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:33:53Z",
+  "dirty": false,
+  "duration_s": 197.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_083353Z_reach-rendezvous-only_838db46",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W5 network reach thread, option C",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rendezvous-only adverts: TS protocol + directory, Go node and gateway packages",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

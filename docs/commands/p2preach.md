@@ -108,12 +108,20 @@ An opt-in role of a public gateway or hub (decision Q5).
 | Flag | Type | Default | Allowed | Effect and security |
 |---|---|---|---|---|
 | `--name` | host name | none, **required** | lower-case DNS name, not a relay name | The relay's public name. It must match the certificate, and it is part of every signed registration, so a registration cannot be replayed at another relay (CWE-294) |
-| `--cert`, `--key` | PEM files | none, **required** | a certificate chain and its key | The relay's TLS identity (TLS 1.2 minimum, NIST SC-8). Keep the key owner-only |
+| `--cert`, `--key` | PEM files | none, **required** unless `--self-signed` | a certificate chain and its key | The relay's TLS identity (TLS 1.2 minimum, NIST SC-8). Keep the key owner-only |
+| `--self-signed` | folder | empty (off) | an owner-only folder (not group- or world-writable) | (2026-12-07, volunteer relays) Instead of `--cert`/`--key`: makes a P-256 self-signed certificate for `--name` once (`relay-key.pem`, `relay-cert.pem`, 0600, created with `O_EXCL`), reuses it on every start, refuses a stored certificate for another name, and logs `p2preach relay url=https://<name>[:port]/pin/<sha256 of the certificate>`. Gateways and dialers given that URL accept exactly that certificate (constant-time pin check, CWE-295). `--name` may then be an IP address. Never give both `--self-signed` and `--cert`/`--key` |
+| `--public-port` | int | the `--listen` port | 1 to 65535 | (2026-12-07) The port gateways reach this relay on (a published or forwarded port), used only in the printed pinned URL |
 | `--listen` | TCP address | `:8443` | `host:port` | Where gateways and dialers connect. No privilege needed |
 | `--allow-ids` | file | empty (any gateway may register) | one 40-hex gateway id per line, `#` comments | An operator allow-list. Any other line stops the start (fail closed) |
 | `--max-gateways` | int | `256` | 1 to 10000 | Registered gateways at once (CWE-770) |
 | `--dials-per-min` | int | `120` | 1 to 6000 | Dials per minute from each source /24 (IPv4) or /56 (IPv6) (NIST SC-5). Punch requests count against the same budget |
 | `--stun` | bool | `true` | `--stun=false` to turn off | (0.3.0) Also answers STUN Binding requests over UDP on the `--listen` port, so agents learn their public address for hole punching. Only well-formed 20-byte requests, at most 2.2x their size, within per-source (10 per second per /24 or /56) and global (2000 per second) budgets (CWE-406, CWE-400). Open UDP on that port in the firewall |
+
+**Relay URLs** (`--relay` of `serve` and `dial`, `reach.relays` in node.json, `GATEWAY_REACH_SERVE_RELAY`,
+`setup.sh --relay`/`--gateway-relays`, adverts' `reach.relays`) are `https://host[:port]` (certificate checked with
+the system roots or `--ca`) or, from 2026-12-07, a volunteer relay's pinned URL `https://host[:port]/pin/<64
+lowercase hex>` (certificate checked by that pin only). Any other path, a query or a fragment is refused (CWE-20).
+See [features/volunteer-relay.md](../features/volunteer-relay.md).
 
 Fixed limits: 32 streams per gateway, 2048 connections in all, 10 s for the handshake and first line, 10 s for the
 gateway to answer a dial, 5 min idle per stream, 60 s of control-channel silence. Logs carry gateway ids, outcomes

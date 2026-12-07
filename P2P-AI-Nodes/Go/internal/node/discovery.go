@@ -46,6 +46,8 @@ import (
 	"syscall"
 	"time"
 	"unicode/utf8"
+
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/lanfind"
 )
 
 // OriginPublicNetwork is the command origin of a request that came from the public network.
@@ -99,6 +101,9 @@ type DiscoveryEntry struct {
 	// Rendezvous are the advert's rendezvous URLs (ADR-026 phase 3b) when the attach address is a relay name, else
 	// empty. Auto mode hands Relays and Rendezvous to the node's own reach dialer (ADR-026 phase 6, reach_client.go).
 	Rendezvous []string `json:"rendezvous"`
+	// STUN are the advert's STUN servers (2026-12-07) when the attach address is a relay name, else empty; a
+	// rendezvous-only gateway (no relays) needs them, because the node then punches with no relay to fall back on.
+	STUN []string `json:"stun"`
 	// DevOrchestrator and OpenSlots (ADR-039 M5) are set only by DiscoverOrchestrators: the record's signed role and
 	// free places per pool, and whether a directory said a signed-in person published it (OperatorVerified).
 	DevOrchestrator  bool             `json:"dev_orchestrator,omitempty"`
@@ -115,13 +120,21 @@ func validateDiscoveryConfig(c Config) error {
 		if c.DiscoveryWantSandbox {
 			return cfgErr("discovery_want_sandbox needs discovery suggest or auto")
 		}
+		if c.DiscoveryLAN {
+			return cfgErr("%s", errLANNeedsDiscovery.Error())
+		}
 		return nil
 	case "suggest", "auto":
 	default:
 		return cfgErr("discovery must be off, suggest or auto")
 	}
-	if len(c.DiscoveryDirectories) < 1 || len(c.DiscoveryDirectories) > discMaxDirs {
-		return cfgErr("discovery_directories must list 1-%d https URLs", discMaxDirs)
+	// ADR-026 option B: with LAN discovery the directories may be empty (the LAN is then the only source).
+	minDirs := 1
+	if c.DiscoveryLAN {
+		minDirs = 0
+	}
+	if len(c.DiscoveryDirectories) < minDirs || len(c.DiscoveryDirectories) > discMaxDirs {
+		return cfgErr("discovery_directories must list %d-%d https URLs", minDirs, discMaxDirs)
 	}
 	for _, d := range c.DiscoveryDirectories {
 		if _, ok := validAdURL(d, false); !ok {
@@ -342,6 +355,9 @@ type advert struct {
 	HubURL, HubPublicKey                               string // "" when the gateway takes no public consumers
 	// ADR-026 (2026-11-16): relays and rendezvous services of a gateway behind NAT; nil when the advert has no reach.
 	Relays, Rendezvous []string
+	// STUN is the advert's reach.stun (2026-12-07): host:port STUN servers a dialer asks for its own public address;
+	// needed by a rendezvous-only advert (no relays). Empty when absent.
+	STUN []string
 	// ADR-028 client side (2026-11-17): the operator's signed statement that people may use this gateway as a
 	// client; nil when the advert does not list the gateway for users.
 	ClientAccess *clientAccess
@@ -355,7 +371,10 @@ type advert struct {
 	// Auto-join never picks it; helping one is an owner opt-in (a later phase).
 	DevOrchestrator bool
 	// OpenSlots is the signed open_slots object of a dev-orchestrator record (checked by advertRoleOK), else nil.
-	OpenSlots                map[string]int64
+	OpenSlots map[string]int64
+	// lan is set for an advert fetched from a LAN gateway (discovery_lan.go): the address it answered from. Never
+	// parsed from the advert itself.
+	lan                      lanfind.Found
 	API, Attach, Probe       string
 	Seq, IssuedAt, ExpiresAt int64
 	Models                   []string
@@ -457,26 +476,30 @@ func adEndpoint(raw string, allowPrivate bool, gatewayID string, hasReach bool) 
 	return u.String(), true
 }
 
-// adReach parses the optional reach object: exactly relays (1-4) and rendezvous (0-4), public https URLs, no
-// duplicates, never a relay name.
-func adReach(v any, allowPrivate bool) (relays, rendezvous []string, ok bool) {
+// adReach checks the optional reach object, as decentralized/protocol/src/advert.ts checkReach: the keys relays and
+// rendezvous (0-4 public https URLs each, distinct, never a relay name) and optionally stun (0-4 public host:port,
+// distinct; 2026-12-07); at least one relay, or (a rendezvous-only advert) at least one rendezvous service and one
+// STUN server, since a dialer without a relay must punch. SECURITY: allow-listed keys and formats (CWE-20, CWE-918).
+func adReach(v any, allowPrivate bool) (relays, rendezvous, stun []string, ok bool) {
 	m, isMap := v.(map[string]any)
-	if !isMap || len(m) != 2 {
-		return nil, nil, false
+	_, hasStun := m["stun"]
+	want := 2
+	if hasStun {
+		want = 3
 	}
-	list := func(k string, min int) ([]string, bool) {
+	if !isMap || len(m) != want {
+		return nil, nil, nil, false
+	}
+	list := func(k string, good func(string) bool) ([]string, bool) {
 		arr, isArr := m[k].([]any)
-		if !isArr || len(arr) < min || len(arr) > 4 {
+		if !isArr || len(arr) > 4 {
 			return nil, false
 		}
 		seen := map[string]bool{}
 		out := []string{}
 		for _, e := range arr {
 			s, isStr := e.(string)
-			if !isStr || seen[s] || isReachHost(s) {
-				return nil, false
-			}
-			if _, good := validAdURL(s, allowPrivate); !good {
+			if !isStr || seen[s] || !good(s) {
 				return nil, false
 			}
 			seen[s] = true
@@ -484,9 +507,41 @@ func adReach(v any, allowPrivate bool) (relays, rendezvous []string, ok bool) {
 		}
 		return out, true
 	}
-	relays, ok1 := list("relays", 1)
-	rendezvous, ok2 := list("rendezvous", 0)
-	return relays, rendezvous, ok1 && ok2
+	url := func(s string) bool {
+		_, good := validAdURL(s, allowPrivate)
+		return good && !isReachHost(s)
+	}
+	relays, ok1 := list("relays", url)
+	rendezvous, ok2 := list("rendezvous", url)
+	stun, ok3 := []string{}, true
+	if hasStun {
+		stun, ok3 = list("stun", func(s string) bool { return adStunServer(s, allowPrivate) })
+	}
+	if !ok1 || !ok2 || !ok3 || (len(relays) == 0 && (len(rendezvous) == 0 || len(stun) == 0)) {
+		return nil, nil, nil, false
+	}
+	return relays, rendezvous, stun, true
+}
+
+// adStunRe is a STUN server as an advert lists it: host:port, the host a DNS name or an IPv4 address.
+var adStunRe = regexp.MustCompile(`^([A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?):([0-9]{1,5})$`)
+
+// adStunServer checks one advert STUN entry like decentralized/protocol/src/endpoint.ts validStunServer: the format
+// above, a port 1-65535, and a host that is not private, local or an odd numeric form unless allowPrivate (tests).
+func adStunServer(s string, allowPrivate bool) bool {
+	mm := adStunRe.FindStringSubmatch(s)
+	if len(s) > 260 || mm == nil {
+		return false
+	}
+	if p, err := strconv.Atoi(mm[2]); err != nil || p < 1 || p > 65535 {
+		return false
+	}
+	if allowPrivate {
+		return true
+	}
+	// The endpoint rules decide the host (same private and odd-number checks as validAdURL).
+	_, good := validAdURL("https://"+mm[1]+"/", false)
+	return good
 }
 
 func adInt(m map[string]any, k string) (int64, bool) { v, ok := m[k].(int64); return v, ok && v >= 0 }
@@ -537,7 +592,7 @@ func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
 	}
 	_, hasReach := m["reach"]
 	if hasReach {
-		if a.Relays, a.Rendezvous, ok = adReach(m["reach"], allowPrivate); !ok {
+		if a.Relays, a.Rendezvous, a.STUN, ok = adReach(m["reach"], allowPrivate); !ok {
 			return nil, "bad_shape"
 		}
 	}
@@ -736,6 +791,14 @@ func rendezvousFor(a *advert) []string {
 	return []string{}
 }
 
+// stunFor returns the advert's STUN servers when its attach address is a relay name, else an empty list.
+func stunFor(a *advert) []string {
+	if isReachHost(a.Attach) {
+		return append([]string{}, a.STUN...)
+	}
+	return []string{}
+}
+
 // discoveryRelayRoots is the CA pool for relays during discovery probes; nil = the system roots. Tests only.
 var discoveryRelayRoots *x509.CertPool
 
@@ -751,10 +814,11 @@ func relayProbeClient(c *http.Client, a *advert, allowPrivate bool) (*http.Clien
 		return c, true
 	}
 	tr, ok := c.Transport.(*http.Transport)
-	if !ok || len(a.Relays) == 0 {
+	// A rendezvous-only advert (2026-12-07) has no relay: the probe then punches, with the advert's STUN servers.
+	if !ok || (len(a.Relays) == 0 && (len(a.Rendezvous) == 0 || len(a.STUN) == 0)) {
 		return c, false
 	}
-	d, err := probeReach(a.Relays, a.Rendezvous, allowPrivate)
+	d, err := probeReach(a.Relays, a.Rendezvous, a.STUN, allowPrivate)
 	if err != nil {
 		return c, false
 	}
@@ -819,6 +883,13 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 		client = discoveryClient(allowPrivate, nil)
 	}
 	best, _ := fetchAdverts(ctx, cfg, now, client, allowPrivate, rejected)
+	// ADR-026 option B: gateways on this LAN, checked by their signed advert and pin (discovery_lan.go). A LAN copy
+	// replaces the directory copy of the same gateway, so the node joins it directly on the LAN.
+	if cfg.DiscoveryLAN {
+		for id, a := range lanAdverts(ctx, now, rejected) {
+			best[id] = a
+		}
+	}
 	var out []DiscoveryEntry
 	for id, a := range best {
 		switch {
@@ -839,6 +910,9 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 			rejected[id] = "no sandbox offered"
 		default:
 			pc, ok := relayProbeClient(client, a, allowPrivate)
+			if a.lan.IP != nil {
+				pc, ok = lanProbeClient(a), true
+			}
 			ms := 0.0
 			if ok {
 				ms, ok = probeMedian(ctx, pc, a, cfg.DiscoveryProbes, now)
@@ -849,7 +923,7 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 			}
 			out = append(out, DiscoveryEntry{GatewayID: id, API: a.API, Attach: a.Attach, Enrollment: a.Enrollment, Region: a.Region,
 				TermsURL: a.TermsURL, Models: a.Models, MedianMS: ms, PublicKey: a.PublicKey,
-				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, OffersSandbox: a.OffersSandbox, TLSPin: a.TLSPin, Relays: relaysFor(a), Rendezvous: rendezvousFor(a)})
+				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, OffersSandbox: a.OffersSandbox, TLSPin: a.TLSPin, Relays: relaysFor(a), Rendezvous: rendezvousFor(a), STUN: stunFor(a)})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -1205,7 +1279,8 @@ func ReselectAutoWith(ctx context.Context, cfg Config, currentID string, now fun
 	// gateway's relays (CWE-441). Relay TLS uses the system roots.
 	cfg.Reach = ReachConfig{}
 	if isReachHost(cfg.GatewayURL) {
-		cfg.Reach = ReachConfig{Relays: append([]string{}, pick.Relays...), Rendezvous: append([]string{}, pick.Rendezvous...), AllowPrivateRelay: allowPrivate}
+		cfg.Reach = ReachConfig{Relays: append([]string{}, pick.Relays...), Rendezvous: append([]string{}, pick.Rendezvous...),
+			STUN: append([]string{}, pick.STUN...), AllowPrivateRelay: allowPrivate}
 	}
 	if !hex64.MatchString(cfg.GatewayPublicKeyHex) || !nodeIDRe.MatchString(cfg.GatewayID) {
 		return cfg, DiscoveryEntry{}, false, errors.New("advertised gateway identity is malformed")
@@ -1216,6 +1291,12 @@ func ReselectAutoWith(ctx context.Context, cfg Config, currentID string, now fun
 		}
 	}
 	return cfg, pick, true, nil
+}
+
+// PunchOnly reports whether a pick is a gateway behind NAT with no relay (a rendezvous-only advert, 2026-12-07): it
+// is reached only by hole punching, which the native Go node does and the volunteer setup's relay sidecar does not.
+func PunchOnly(cfg Config, pick DiscoveryEntry) bool {
+	return isReachHost(cfg.GatewayURL) && len(pick.Relays) == 0
 }
 
 // joinPickURL is the exact shape a printed attach or relay URL must have: https, a host name or address, an optional
@@ -1237,6 +1318,11 @@ func JoinPickLines(cfg Config, pick DiscoveryEntry) (string, error) {
 	}
 	if !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(pick.GatewayID) {
 		return "", errors.New("picked gateway has a malformed advert id")
+	}
+	// A rendezvous-only gateway (2026-12-07) has no relay for the volunteer setup's relay sidecar to use; only a
+	// native Go node (node.json discovery auto) can reach it. Refuse rather than print an address nothing can dial.
+	if PunchOnly(cfg, pick) {
+		return "", errors.New("picked gateway is reached by hole punching only (no relay); use the native Go node")
 	}
 	for _, r := range pick.Relays {
 		if !joinPickURL.MatchString(strings.TrimRight(r, "/")) {

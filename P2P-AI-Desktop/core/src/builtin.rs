@@ -101,6 +101,20 @@ pub fn backend() -> Option<&'static str> {
 /// The three programs of the built-in engine.
 pub const PROGRAMS: [&str; 3] = ["p2pnode", "p2psandbox", "p2p-nativebox"];
 
+/// The built-in web runner (ADR-057 NB7, Linux): optional; needed only when web tools are on. An installer may
+/// ship it in its SHA256SUMS list; it is never required there.
+pub const WEB_PROGRAM: &str = "p2pweb";
+
+/// Environment variables for a child program, as (name, value) pairs. Children get only these (built from scratch,
+/// never the app's own environment), so no secret or proxy setting reaches them by accident (CWE-526).
+pub type EnvList = Vec<(String, String)>;
+
+/// The web tools choices (maintainer decision 2026-12-07: all three, brokered recommended):
+/// `brokered` = the web runner runs inside p2p-nativebox and reaches only its egress proxy; `off` = no web tools
+/// from this node; `unsandboxed` = the runner runs as a plain process (INSECURE opt-in, reported "unconfined",
+/// and a gateway must accept it explicitly).
+pub const WEB_CHOICES: [&str; 3] = ["brokered", "off", "unsandboxed"];
+
 /// `<setup>/native-bin/<name>[.exe]` for a name from [`PROGRAMS`]. SECURITY: fixed names only (CWE-426, CWE-73).
 pub fn program(setup: &Path, name: &'static str) -> PathBuf {
     let file = if cfg!(windows) {
@@ -131,7 +145,7 @@ pub fn packs_installed(setup: &Path) -> bool {
 ///
 /// SECURITY: fixed arguments (CWE-88); the folder is the app's own, never one from the webview (CWE-73). The download
 /// and its SHA-256 check happen in p2psandbox against digests compiled into it (NIST SI-7).
-pub fn install_packs_command(setup: &Path) -> Result<(Vec<String>, Vec<(String, String)>), String> {
+pub fn install_packs_command(setup: &Path) -> Result<(Vec<String>, EnvList), String> {
     let d = packs_dir(setup);
     std::fs::create_dir_all(&d).map_err(|_| "cannot create the packs folder".to_string())?;
     #[cfg(unix)]
@@ -183,6 +197,8 @@ pub struct NodeSettings {
     pub ollama_url: String,
     /// Windows only: the runner's loopback port, 1024-65535.
     pub runner_port: u16,
+    /// Web tools: one of [`WEB_CHOICES`]. Only `off` on Windows (the native web runner is Linux only for now).
+    pub web: String,
 }
 
 fn name_ok(s: &str) -> bool {
@@ -328,6 +344,12 @@ pub fn node_config(
     if cfg!(windows) && s.runner_port < 1024 {
         return Err("the runner port must be 1024-65535".into());
     }
+    if !WEB_CHOICES.contains(&s.web.as_str()) {
+        return Err("web tools must be brokered, off or unsandboxed".into());
+    }
+    if cfg!(not(target_os = "linux")) && s.web != "off" {
+        return Err("web tools on the built-in sandbox are Linux only for now; choose off".into());
+    }
     let mut tls = json!({ "pin_sha256": pins });
     if let Some(ca) = join.get("ca-file").and_then(Value::as_str) {
         if !Path::new(ca).is_absolute() {
@@ -358,6 +380,18 @@ pub fn node_config(
         "status_listen": "127.0.0.1:8081",
     });
     cfg[skey] = json!(sval);
+    if s.web != "off" {
+        let sock = path_of(&dir(setup).join("run").join("web.sock"))?;
+        if sock.len() > 100 {
+            return Err("the setup folder's path is too long for the web runner socket".into());
+        }
+        cfg["web_socket"] = json!(sock);
+        if s.web == "unsandboxed" {
+            // SECURITY-WARNING: the person chose a web runner without its sandbox; the node and the gateway must
+            // both opt in before it gets any fetch (ADR-057 NB7).
+            cfg["web_allow_unconfined"] = json!(true);
+        }
+    }
     if !relays.is_empty() {
         // The node's own reach dialer (P2P-AI-Nodes/Go/internal/node/reach_client.go): relayed first, then a direct
         // path through both NATs when one opens; TLS to the gateway (pin above) runs end to end inside.
@@ -439,7 +473,7 @@ pub fn node_args(setup: &Path) -> Result<Vec<String>, String> {
 ///
 /// * `work` -- the runner's work root. On Windows it must be a folder only the person can write (the runner's own
 ///   sibling-write probe refuses anything else); the shell passes `%LOCALAPPDATA%\P2P-AI\native-work`.
-pub fn runner_env(setup: &Path, work: &Path) -> Result<Vec<(String, String)>, String> {
+pub fn runner_env(setup: &Path, work: &Path) -> Result<EnvList, String> {
     let backend = backend()
         .ok_or_else(|| "the built-in sandbox is not available on this system yet".to_string())?;
     let d = dir(setup);
@@ -505,6 +539,57 @@ pub fn runner_env(setup: &Path, work: &Path) -> Result<Vec<(String, String)>, St
     Ok(env)
 }
 
+/// The web runner's settings (`p2pweb --native-host`), read back from node.json, or None when web tools are off.
+///
+/// SECURITY: fixed list (CWE-88); the choice comes from node.json, which only `prepare` writes; the helper is the
+/// setup's own p2p-nativebox (CWE-426). The egress proxy stays in its `docs` mode (documentation sites only).
+pub fn web_env(setup: &Path) -> Result<Option<EnvList>, String> {
+    let d = dir(setup);
+    let raw = std::fs::read(d.join("node.json"))
+        .map_err(|_| "join a gateway first (node.json is missing)".to_string())?;
+    if raw.len() > 64 << 10 {
+        return Err("node.json is too large".into());
+    }
+    let cfg: Value =
+        serde_json::from_slice(&raw).map_err(|_| "node.json is not valid".to_string())?;
+    let Some(sock) = cfg.get("web_socket").and_then(Value::as_str) else {
+        return Ok(None);
+    };
+    if !sock.starts_with('/') {
+        return Err("node.json's web socket is not valid".into());
+    }
+    let gid = cfg.get("gateway_id").and_then(Value::as_str).unwrap_or("");
+    if !name_ok(gid) {
+        return Err("node.json's gateway id is not valid".into());
+    }
+    let unconfined = cfg.get("web_allow_unconfined").and_then(Value::as_bool) == Some(true);
+    Ok(Some(vec![
+        ("P2P_WEB_SOCKET".to_string(), sock.to_string()),
+        ("P2P_WEB_GATEWAY_ID".to_string(), gid.to_string()),
+        (
+            "P2P_WEB_GATEWAY_PUBKEY_FILE".to_string(),
+            path_of(&d.join("gateway_public_key_hex"))?,
+        ),
+        (
+            "P2P_WEB_NATIVE".to_string(),
+            if unconfined {
+                "unsandboxed"
+            } else {
+                "brokered"
+            }
+            .to_string(),
+        ),
+        (
+            "P2P_WEB_NATIVEBOX".to_string(),
+            path_of(&program(setup, "p2p-nativebox"))?,
+        ),
+        (
+            "P2P_WEB_WORK_DIR".to_string(),
+            path_of(&d.join("web-work"))?,
+        ),
+    ]))
+}
+
 /// Name of the checksum list next to the programs an installer ships (`<resources>/native-bin/SHA256SUMS`), and of
 /// the copy kept in the setup's `native-bin/` that records which files came from the installer.
 pub const SUMS: &str = "SHA256SUMS";
@@ -519,6 +604,7 @@ const MAX_PROGRAM_BYTES: u64 = 256 << 20;
 pub fn parse_sums(text: &str) -> Result<BTreeMap<String, String>, String> {
     let want: Vec<String> = PROGRAMS
         .iter()
+        .chain(std::iter::once(&WEB_PROGRAM))
         .map(|n| program(Path::new(""), n))
         .map(|p| {
             p.file_name()
@@ -543,7 +629,8 @@ pub fn parse_sums(text: &str) -> Result<BTreeMap<String, String>, String> {
             return Err("the installer's program list is not valid".into());
         }
     }
-    if out.len() != want.len() {
+    // The three engine programs are required; the web runner is optional (the last entry of `want`).
+    if !want[..PROGRAMS.len()].iter().all(|w| out.contains_key(w)) {
         return Err("the installer's program list is not complete".into());
     }
     Ok(out)
@@ -680,7 +767,47 @@ mod tests {
             role: "both".into(),
             ollama_url: "http://127.0.0.1:11434".into(),
             runner_port: DEFAULT_PORT,
+            web: "off".into(),
         }
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn web_choices_set_the_node_and_the_web_runner() {
+        let tmp = std::env::temp_dir().join(format!("nb7-web-{}", std::process::id()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        let token = tmp.join("enroll_token");
+        std::fs::write(&token, "t").unwrap();
+        let join = join_choices(&token);
+        // off: no web socket, no web runner.
+        prepare(&tmp, &join, &settings()).unwrap();
+        assert!(web_env(&tmp).unwrap().is_none());
+        // brokered: the node gets the socket, the runner runs confined.
+        let mut s = settings();
+        s.web = "brokered".into();
+        let cfg = node_config(&tmp, &join, &s).unwrap();
+        assert!(cfg["web_socket"].as_str().unwrap().ends_with("web.sock"));
+        assert!(cfg.get("web_allow_unconfined").is_none());
+        prepare(&tmp, &join, &s).unwrap();
+        let env = web_env(&tmp).unwrap().unwrap();
+        let get = |k: &str| env.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
+        assert_eq!(get("P2P_WEB_NATIVE").as_deref(), Some("brokered"));
+        assert!(get("P2P_WEB_NATIVEBOX").unwrap().ends_with("p2p-nativebox"));
+        // unsandboxed: both sides must opt in; the node's opt-in is written here.
+        s.web = "unsandboxed".into();
+        assert_eq!(
+            node_config(&tmp, &join, &s).unwrap()["web_allow_unconfined"],
+            json!(true)
+        );
+        prepare(&tmp, &join, &s).unwrap();
+        let env = web_env(&tmp).unwrap().unwrap();
+        assert!(env
+            .iter()
+            .any(|(k, v)| k == "P2P_WEB_NATIVE" && v == "unsandboxed"));
+        // anything else is refused.
+        s.web = "direct".into();
+        assert!(node_config(&tmp, &join, &s).is_err());
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]

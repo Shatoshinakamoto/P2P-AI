@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "295d2198f9a71f15baa5a500ae4473228b811273456965f5d892631af6f28a79",
+   "size": 1330
+  },
+  "command.txt": {
+   "sha256": "b73610042e9ccc03225a21d9703f64075660102af73fc13294e469cd3d41ce2b",
+   "size": 77
+  },
+  "environment.md": {
+   "sha256": "7daf5d51de02a63a04bc0bda5c0b341924cd6a40810b1d94025820598f05ef1b",
+   "size": 126
+  },
+  "logs/uismoke.log": {
+   "sha256": "a9d8ccaf635537e7d5fe1fad1090bf72e6a4447ec46067c4afc37d9022e2d7f0",
+   "size": 14727
+  },
+  "results/summary.txt": {
+   "sha256": "b1223d602c8e61bd318dd0e449a2ccdf177a480a6548be8245cf8120869f0d00",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f90b85406f8d5446e23311a7b5b988b4d4f5d551a71a567a8266ece3a837e7d3",
+  "run_id": "2026-12-07_083033Z_desktop_00dcfa1"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T08:36:52Z",
+  "commit": "fecc8ae7fddbb01d4ae147e612340f898af52dfe",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:36:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_083652Z_desktop_fecc8ae",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop UI smoke after merging main (PR 679) into PR 680",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

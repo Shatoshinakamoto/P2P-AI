@@ -1746,21 +1746,41 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_075618Z_gateway-coord-file_aa6f947,2026-12-07T07:56:18Z,gateway-coord-file,aa6f947,,cloud container,pass,10,0,0,"CWF-16 coordinator queue file: restart, deleted keys, fail closed + full gateway suite"
 2026-12-07_075811Z_node-go_320219c,2026-12-07T07:58:11Z,node-go,320219c,PR-675,cloud container,pass,13,0,8,"Go node vet + tests, PR 675 after main merged in"
 2026-12-07_080020Z_gateway_dff3320,2026-12-07T08:00:20Z,gateway,dff3320,PR-675,cloud container,pass,8,0,3,"Go gateway vet + tests, PR 675 after main (CWF-16) merged in"
+2026-12-07_080815Z_reach-relay_3ec5974,2026-12-07T08:08:15Z,reach-relay,3ec5974,claude/project-thread-1k8n99,cloud container,pass,5,0,0,reach-relay
 2026-12-07_080852Z_codexbox-linux_47549fc,2026-12-07T08:08:52Z,codexbox-linux,47549fc,claude/project-thread-bfm2wz,cloud container,pass,,,,p2p-codexbox-linux unit tests + clippy
 2026-12-07_080857Z_codexbox-linux_47549fc,2026-12-07T08:08:57Z,codexbox-linux,47549fc,claude/project-thread-bfm2wz,cloud container,pass,4,0,0,"codex-linux backend end to end as a non-root user (release helper, Ubuntu bubblewrap 0.9.0 with the opt-in)"
+2026-12-07_080857Z_native-web_f4ea4a3,2026-12-07T08:08:57Z,native-web,f4ea4a3,,cloud container,pass,,,,"Native web tools e2e, --web brokered (Linux, cloud)"
+2026-12-07_080912Z_native-web_f4ea4a3,2026-12-07T08:09:12Z,native-web,f4ea4a3,,cloud container,pass,,,,"Native web tools e2e, --web unsandboxed (Linux, cloud)"
+2026-12-07_080932Z_native-web_f4ea4a3,2026-12-07T08:09:32Z,native-web,f4ea4a3,,cloud container,fail,52,0,0,NB7 unit and component checks (cloud)
 2026-12-07_081319Z_desktop_f2dc16b,2026-12-07T08:13:19Z,desktop,f2dc16b,w2-local,cloud container,partial,14,20,,"Desktop app view: tsc, vite build, ui-smoke vs main (cloud)"
 2026-12-07_081319Z_gateway_f2dc16b,2026-12-07T08:13:19Z,gateway,f2dc16b,w2-local (next PR after 670-673),cloud container,pass,185,0,,W2 batch: full gateway suite + desktop core suite (cloud)
+2026-12-07_081321Z_native-web_f21b8fc,2026-12-07T08:13:21Z,native-web,f21b8fc,,cloud container,pass,52,0,0,"NB7 unit and component checks (cloud, re-run)"
 2026-12-07_081410Z_codexbox-linux_a98ce5c,2026-12-07T08:14:10Z,codexbox-linux,a98ce5c,claude/project-thread-bfm2wz,cloud container,pass,4,0,0,codex-linux end to end as non-root after lock updates (release helper)
 2026-12-07_081415Z_codexbox-linux_a98ce5c,2026-12-07T08:14:15Z,codexbox-linux,a98ce5c,claude/project-thread-bfm2wz,cloud container,partial,,,,OSV.dev scan of p2p-codexbox-linux Cargo.lock
 2026-12-07_081422Z_gateway_a98ce5c,2026-12-07T08:14:22Z,gateway,a98ce5c,claude/project-thread-bfm2wz,cloud container,pass,8,0,3,Go gateway vet + tests with the codex-linux backend name
 2026-12-07_081658Z_node-go_a98ce5c,2026-12-07T08:16:58Z,node-go,a98ce5c,claude/project-thread-bfm2wz,cloud container,pass,13,0,8,Go node vet + tests with the codex-linux runner backend
+2026-12-07_081855Z_lan-discovery_c1fa68c,2026-12-07T08:18:55Z,lan-discovery,c1fa68c,claude/project-thread-1k8n99,cloud container,pass,15,0,0,lan-discovery
 2026-12-07_081944Z_gateway_d4042de,2026-12-07T08:19:44Z,gateway,d4042de,claude/project-thread-vvj6e2 (W2 PR),cloud container,pass,199,0,,"W2 PR head on main 905cf08a: gateway, Go node, desktop core suites + tsc (cloud)"
 2026-12-07_082119Z_gateway_6cf0685,2026-12-07T08:21:19Z,gateway,6cf0685,,cloud container,pass,8,0,3,ADR-038 E5: Go gateway full package tests
+2026-12-07_082127Z_native-web_0d55b5c,2026-12-07T08:21:27Z,native-web,0d55b5c,,cloud container,fail,52,0,0,NB7 unit and component checks after merging main (cloud)
 2026-12-07_082315Z_gateway_c596d21,2026-12-07T08:23:15Z,gateway,c596d21,PR 677,cloud container,pass,1,0,,PR 677 after merging main 725ec9cc: full gateway package (cloud)
 2026-12-07_082358Z_node-go_6cf0685,2026-12-07T08:23:58Z,node-go,6cf0685,,cloud container,pass,12,0,8,"ADR-038 E5: Go node shard, splitlocal and cmd tests"
+2026-12-07_082421Z_gateway-answer-options_9c14b6f,2026-12-07T08:24:21Z,gateway-answer-options,9c14b6f,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway full suite with PRV-23b answer options
 2026-12-07_082454Z_desktop_6cf0685,2026-12-07T08:24:54Z,desktop,6cf0685,,cloud container,pass,,,,ADR-038 E5: desktop core split_info tests + app typecheck
 2026-12-07_082510Z_split-nexus-interop_6cf0685,2026-12-07T08:25:10Z,split-nexus-interop,6cf0685,,cloud container,pass,8,0,,"ADR-038 E5: p2psplit helper PKI (no URI constraint) with NEXUS and C++ stages, qwen2.5 0.5B"
 2026-12-07_082511Z_desktop-ui-smoke_6cf0685,2026-12-07T08:25:11Z,desktop-ui-smoke,6cf0685,,cloud container,fail,,,,ADR-038 E5: desktop UI smoke (fails on main too before the Split check)
+2026-12-07_082543Z_native-web_96a668c,2026-12-07T08:25:43Z,native-web,96a668c,,cloud container,pass,52,0,0,"NB7 unit and component checks after merging main, re-run (cloud)"
+2026-12-07_082640Z_node-go-answer-options_9c14b6f,2026-12-07T08:26:40Z,node-go-answer-options,9c14b6f,claude/project-thread-3srx2a,cloud container,pass,13,0,8,Go node full suite with PRV-23b sampling pass-through and reasoning events
+2026-12-07_082918Z_native-web_96a668c,2026-12-07T08:29:18Z,native-web,96a668c,,cloud container,pass,,,,"Native web tools e2e, --web brokered, after merging main (Linux, cloud)"
+2026-12-07_083018Z_native-web_6bbdb9c,2026-12-07T08:30:18Z,native-web,6bbdb9c,,cloud container,pass,52,0,0,NB7 unit and component checks after merging main with PRs 677-678 (cloud)
+2026-12-07_083033Z_desktop_00dcfa1,2026-12-07T08:30:33Z,desktop,00dcfa1,claude/project-thread-vvj6e2 (ui-smoke fix PR),cloud container,pass,80,0,,"Desktop ui-smoke after the mock and locator fixes (cloud, headless Chromium)"
+2026-12-07_083121Z_gateway-answer-options_14137dd,2026-12-07T08:31:21Z,gateway-answer-options,14137dd,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway full suite after merging main (ADR-039 M9 inject + PRV-23b answer options)
+2026-12-07_083353Z_reach-rendezvous-only_838db46,2026-12-07T08:33:53Z,reach-rendezvous-only,838db46,claude/project-thread-1k8n99,cloud container,pass,6,0,0,"Rendezvous-only adverts: TS protocol + directory, Go node and gateway packages"
+2026-12-07_083652Z_desktop_fecc8ae,2026-12-07T08:36:52Z,desktop,fecc8ae,,cloud container,pass,,,,Desktop UI smoke after merging main (PR 679) into PR 680
+2026-12-07_083830Z_gateway-answer-options_47a3704,2026-12-07T08:38:30Z,gateway-answer-options,47a3704,PR 681,cloud container,pass,8,0,3,Go gateway suite after merging main (PR 681)
+2026-12-07_084113Z_node-go-answer-options_47a3704,2026-12-07T08:41:13Z,node-go-answer-options,47a3704,PR 681,cloud container,pass,15,0,7,Go node suite after merging main (PR 681)
+2026-12-07_084340Z_docs_7e1e539,2026-12-07T08:43:40Z,docs,7e1e539,,cloud container,pass,,,,check_api_docs 409 routes 0 missing + its 15 unit tests
+2026-12-07_084438Z_reach-abc-merged_22832f6,2026-12-07T08:44:38Z,reach-abc-merged,22832f6,683,cloud container,pass,4,0,0,"A+B+C after merging main: Go node, lanfind, gateway packages"
 2026-12-07_085349Z_gateway_42967e2,2026-12-07T08:53:49Z,gateway,42967e2,claude/project-thread-hkmdqq,cloud container,pass,8,0,3,NR-8 gateway: full Go gateway suite with native-lane routing and /v1/models engine
 2026-12-07_085610Z_node-go_42967e2,2026-12-07T08:56:10Z,node-go,42967e2,claude/project-thread-hkmdqq,cloud container,pass,13,0,8,NR-8 node: full Go node suite with the native NEXUS lane
 2026-12-07_085704Z_nexus-native-live_42967e2,2026-12-07T08:57:04Z,nexus-native-live,42967e2,claude/project-thread-hkmdqq,cloud container,pass,1,0,0,NR-8 live: Go node native lane against a real nexus-runtime (qwen2.5 0.5B q8_0 .nexus)

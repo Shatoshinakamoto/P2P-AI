@@ -79,16 +79,30 @@ func relayCmd(args []string, stderr io.Writer) int {
 	maxGW := fs.Int("max-gateways", 256, "registered gateways at once, 1-10000")
 	dpm := fs.Int("dials-per-min", 120, "dials per minute per source /24 or /56, 1-6000")
 	stun := fs.Bool("stun", true, "also answer STUN Binding on the same port over UDP (for hole punching, phase 2)")
+	selfSigned := fs.String("self-signed", "", "volunteer relay (2026-12-07): state folder for a self-signed certificate "+
+		"made on first start; the relay prints its pinned URL https://NAME:PORT/pin/<sha256>. Not with --cert/--key")
+	publicPort := fs.Int("public-port", 0, "the port gateways reach this relay on, for the printed URL (a forwarded port); default the --listen port")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return 2
 	}
 	n := strings.ToLower(strings.TrimSpace(*name))
-	if !validHostName(n) || *certFile == "" || *keyFile == "" || *maxGW < 1 || *maxGW > 10000 || *dpm < 1 || *dpm > 6000 {
-		fmt.Fprintln(stderr, "p2preach: relay needs --name (a host name), --cert and --key; limits in range")
+	// SECURITY: a volunteer relay may be named by its public IP address (no domain needed); a pinned certificate
+	// then names that address (relaycert.go). Exactly one certificate source (CWE-636).
+	nameOK := validHostName(n) || (*selfSigned != "" && net.ParseIP(n) != nil)
+	certOK := (*selfSigned != "" && *certFile == "" && *keyFile == "") || (*selfSigned == "" && *certFile != "" && *keyFile != "")
+	if !nameOK || !certOK || *maxGW < 1 || *maxGW > 10000 || *dpm < 1 || *dpm > 6000 || *publicPort < 0 || *publicPort > 65535 {
+		fmt.Fprintln(stderr, "p2preach: relay needs --name (a host name, or an IP address with --self-signed) and either --cert and --key or --self-signed DIR; limits in range")
 		return 2
 	}
-	cert, err := tls.LoadX509KeyPair(*certFile, *keyFile)
-	if err != nil {
+	var cert tls.Certificate
+	var err error
+	pin := ""
+	if *selfSigned != "" {
+		if cert, pin, err = reach.LoadOrCreateRelayCert(*selfSigned, n); err != nil {
+			fmt.Fprintln(stderr, "p2preach:", err)
+			return 2
+		}
+	} else if cert, err = tls.LoadX509KeyPair(*certFile, *keyFile); err != nil {
 		fmt.Fprintln(stderr, "p2preach: cannot load the certificate or key")
 		return 2
 	}
@@ -125,6 +139,14 @@ func relayCmd(args []string, stderr io.Writer) int {
 		go func() { _ = reach.NewResponder(reach.ResponderConfig{}).Serve(ctx, pc) }()
 	}
 	log.Printf("p2preach %s: relay %s on %s (STUN %v)", version, n, ln.Addr(), *stun)
+	if pin != "" {
+		port := *publicPort
+		if port == 0 {
+			port = ln.Addr().(*net.TCPAddr).Port
+		}
+		// The URL gateways put in GATEWAY_REACH_SERVE_RELAY / --relay and their adverts; public values only (CWE-532).
+		log.Printf("p2preach relay url=%s", reach.PinnedRelayURL(n, port, pin))
+	}
 	if err := r.Serve(ctx, ln); err != nil && !errors.Is(err, net.ErrClosed) {
 		fmt.Fprintln(stderr, "p2preach:", err)
 		return 1
@@ -337,7 +359,7 @@ func serveCmd(args []string, stderr io.Writer) int {
 		log.Printf("p2preach %s: serving gateway %s by hole punching only, %d rendezvous, no relay fallback (nodes dial %s)",
 			version, id, len(rvs), reach.RelayName(id))
 	}
-	if err := reach.RunTunnel(ctx, reach.TunnelConfig{RelayAddr: ep.Addr, RelayName: ep.Name, RootCAs: roots, Key: key,
+	if err := reach.RunTunnel(ctx, reach.TunnelConfig{RelayAddr: ep.Addr, RelayName: ep.Name, RelayPin: ep.Pin, RootCAs: roots, Key: key,
 		Forward: fw, MaxConns: *maxConns, Punch: *punch, PunchBind: *punchBind, Rendezvous: rvs, STUN: stun,
 		PortMap: pm, PunchTCP: *punchTCP, Logf: log.Printf}); err != nil {
 		fmt.Fprintln(stderr, "p2preach:", err)

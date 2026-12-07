@@ -1,0 +1,11 @@
+id: 2026-12-07_082127Z_native-web_0d55b5c
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 52
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 243.3
+commit: 0d55b5cac0882d1134ec7d289dfd1e9ca8e6b280
+machine: cloud
