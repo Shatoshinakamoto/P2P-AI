@@ -1,6 +1,6 @@
 # `engine-replay`
 
-**Purpose:** replays a request trace against a described fleet. It compares engine routing `off` with `auto`, and
+**Purpose:** replays a request trace against a described fleet. It compares engine routing `off`, `auto` and `fit` (NR-15 predicted completion time from the fleet's speeds), and
 reports an EV-1 threshold proposal only if the proposal wins on a held-out tail (NR-14,
 [feature page](../features/engine-routing-shadow-and-replay.md)).
 

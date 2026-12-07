@@ -1,0 +1,96 @@
+# Fit-card routing (NR-15)
+
+Status: built 2026-12-07, opt-in (`GATEWAY_FIT_ROUTING=on`). Part of the NEXUS nodes restructure
+([plan](../restructure/NEXUS-NODES-RESTRUCTURE.md) NR-15). Design: arena-nexus-engine
+`P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`. Fit predictor: nexus-engine `nexus-fit --json` (RTM-1..3,
+RTM-19).
+
+## 1. Overview
+
+Engine labels ("Ollama" vs "NEXUS") say little about speed. Native NEXUS CPU decode measured about 21 % of the
+memory-bandwidth ceiling on 2026-12-05, so a NEXUS node can be slower than llama.cpp today and faster later.
+
+Fit-card routing orders nodes by the **predicted completion time of this request**. The prediction comes from rates
+the node claims in a fit card and from rates the gateway measures itself. Predictions screen; measurements decide.
+
+## 2. How it works
+
+* **Card.** A node may add `"fit_card": {"models": [{"model", "decode_tps", "prefill_tps"?}]}` (at most 64 models)
+  to its capabilities ([NODE-SPEC](../../P2P-AI-Nodes/spec/NODE-SPEC.md)).
+* **Measurement.** Every finished job updates an EWMA of the decode rate for that (node, model) pair
+  (`Registry.Release`).
+* **Rate used:**
+  * after 3 measured jobs, the gateway's own rate;
+  * at once, the measured rate, when the first jobs undercut the card by more than 20 % (the card is "discounted");
+  * otherwise the card;
+  * otherwise the node's overall measured rate;
+  * otherwise unknown.
+* **Order.** With `GATEWAY_FIT_ROUTING=on`, each tier of the planned list is sorted stably by
+  `T = prompt/prefill + out/decode + inflight × out/decode`.
+  * `out` is the request's `num_predict`, or 256.
+  * A node with no rate gets the tier's median `T`.
+  * Tier order is never changed.
+* **Placement in the pipeline.** It runs after engine routing, so an explicit engine policy still narrows first.
+* **Admin view.** `GET /v1/admin/fit` lists per node and model: claimed rates, measured rate and samples, the rate
+  used, its source (`measured`, `card` or `node`) and `discounted`.
+* **Replay.** `engine-replay` ([command](../commands/engine-replay.md)) reports a `fit` policy next to `off` and
+  `auto`. It runs the same rule on a fleet's measured speeds, which is the P2P-AI/08 falsifier.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| A node inflates its card to attract work | The card only reorders inside a tier after trust and licence filters; the first timed jobs discount an overstated claim at once, and three measurements replace it | NIST AC-4, AC-6, CWE-345 |
+| A predicted rate is shown as measured | The admin view keeps `claimed_*` and `measured_*` apart and labels the source | P2P-AI/08 §1 rule 2 |
+| Malformed or huge cards | Closed shape, at most 64 models, names of at most 200 bytes, decode in (0, 100000], prefill in (0, 10^7]; one bad entry drops the card | CWE-20, CWE-400 |
+| Measurement state growth | At most 1,024 measured models per node | CWE-400 |
+| Leaks | Card fields are never logged; the view is admin-only | CWE-532, NIST AC-3 |
+
+The card is not signed separately. It travels on the node's authenticated attach session, which is the node-key
+challenge over TLS, and it is treated as a claim. A signed card is a follow-up (see section 6).
+
+## 4. How to use it
+
+1. Set `GATEWAY_FIT_ROUTING=on` and restart the gateway.
+2. Nodes that know their rates send a `fit_card`, for example from `nexus-fit --json --eta X` (`predicted_tok_s` as
+   `decode_tps`). Nodes without a card are still measured from their jobs.
+3. Watch `GET /v1/admin/fit`. Before switching it on, check the effect with `engine-replay` (the `fit` line).
+
+## 5. Dependencies
+
+Go standard library only. No new module.
+
+## 6. Limitations and next steps
+
+* Not built yet:
+  * the Go node writing a card from `nexus-fit --json`;
+  * signed machine/model/measured cards (RTM-4);
+  * the host bandwidth budget `sum B_e r_e <= eta BW` for mixed hosts;
+  * power-of-two-choices inside large clusters.
+* Prefill is never measured by the gateway (no per-job prompt timing); the card's prefill claim is scaled down with
+  a discounted decode rate.
+* Per-model measurement keys on the resident's name, so models without a resident entry (distributed nodes) use the
+  node-level rate.
+
+## 7. Troubleshooting
+
+| Symptom | Meaning |
+|---|---|
+| `source: card` and no `measured_decode_tps` | No finished job yet for that model on that node |
+| `discounted: true` | The node's claim was more than 25 % above what the gateway measured |
+| Order unchanged with `GATEWAY_FIT_ROUTING=on` | Fewer than two candidates, or no rates known in the tier |
+
+## 8. Test evidence
+
+`HistoryTest/runs/2026-12-07_035950Z_gateway_2c54223`. `fit_routing_test.go` covers:
+
+* ten bad cards refused;
+* card order with the median for unknown nodes, and tiers kept;
+* immediate discount;
+* three samples deciding;
+* the in-flight wait term;
+* off by default;
+* the admin view keeping claimed and measured rates apart, and admin-only access.
+
+`engine_shadow_test.go` covers the falsifier: with two Ollama and two slower NEXUS nodes, `fit` beats label routing
+(`auto`) on p95. The same run includes the full gateway and syncfabric suites.

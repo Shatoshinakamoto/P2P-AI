@@ -1,3 +1,17 @@
+## 2026-12-07 - Fit-card routing (NR-15)
+
+### Added
+- `fit_routing.go`: an optional node capability `fit_card`, parsed strictly, and a per-(node, model) decode
+  measurement in `Registry.Release`. `GATEWAY_FIT_ROUTING=on` orders each tier by predicted completion time.
+  Measurement replaces cards after three jobs and discounts overstated cards at once. `GET /v1/admin/fit` keeps
+  claimed and measured rates apart.
+- `engine-replay` reports a `fit` policy. A falsifier test shows fit beating label routing when NEXUS nodes are
+  slower.
+- Hooks: two `Node` fields, the attach caps line, the Release line, the `fitRoute` line after `engineRoute`, the
+  admin route and the config switch.
+- Docs: `docs/features/fit-card-routing.md`, NODE-SPEC `fit_card`, the `nexus-fabric.md` row, the NR-15 row, the
+  README and `engine-replay.md`. Evidence: `HistoryTest/runs/2026-12-07_035950Z_gateway_2c54223`.
+
 ## 2026-12-07 - Engine routing shadow mode and offline replay (NR-14)
 
 ### Added

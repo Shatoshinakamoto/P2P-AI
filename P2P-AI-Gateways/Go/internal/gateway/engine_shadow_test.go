@@ -154,3 +154,32 @@ func TestReplayAutoSendsHeavyToNexusAndKeepsTheGuardrail(t *testing.T) {
 		t.Fatalf("short trace: %+v", r)
 	}
 }
+
+// TestReplayFitBeatsLabelsWhenLabelsMislead is the P2P-AI/08 falsifier in small: two Ollama and two NEXUS nodes,
+// where today's NEXUS nodes are slower than Ollama at everything (kernel-bound, as measured 2026-12-05). Routing on
+// labels (auto) sends heavy work to the slow nodes; routing on measured speeds (fit) must give a lower p95.
+func TestReplayFitBeatsLabelsWhenLabelsMislead(t *testing.T) {
+	fleet, err := ParseReplayFleet(strings.NewReader(`{"nodes":[
+		{"name":"o1","tier":"mid","pool":"ollama","slots":1,"ollama":{"prefill_tps":2000,"decode_tps":40}},
+		{"name":"o2","tier":"mid","pool":"ollama","slots":1,"ollama":{"prefill_tps":2000,"decode_tps":40}},
+		{"name":"n1","tier":"mid","pool":"nexus","slots":1,"nexus":{"prefill_tps":400,"decode_tps":10}},
+		{"name":"n2","tier":"mid","pool":"nexus","slots":1,"nexus":{"prefill_tps":400,"decode_tps":10}}],
+		"out_tokens":128}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	for i := 0; i < 120; i++ {
+		if i%3 == 0 {
+			fmt.Fprintf(&b, `{"at_ms":%d,"prompt_tokens":16000,"tools":8,"agent_run":true}`+"\n", i*4000)
+		} else {
+			fmt.Fprintf(&b, `{"at_ms":%d,"prompt_tokens":200}`+"\n", i*4000)
+		}
+	}
+	trace, _ := ParseReplayTrace(strings.NewReader(b.String()))
+	rep := RunEngineReplay(trace, fleet)
+	if !(rep.Fit.LatencyP95Ms < rep.Auto.LatencyP95Ms) || rep.Fit.HeavyOnNexus >= rep.Auto.HeavyOnNexus {
+		t.Fatalf("fit %.0f ms (heavy on NEXUS %.2f) vs auto %.0f ms (%.2f)", rep.Fit.LatencyP95Ms, rep.Fit.HeavyOnNexus,
+			rep.Auto.LatencyP95Ms, rep.Auto.HeavyOnNexus)
+	}
+}

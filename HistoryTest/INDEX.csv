@@ -1641,3 +1641,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_033202Z_gateway_11f298d,2026-12-07T03:32:02Z,gateway,11f298d,,cloud container,pass,2,0,0,NR-11 step 2: shared CRDT task boards over the federation link
 2026-12-07_033759Z_gateway_cb67e5b,2026-12-07T03:37:59Z,gateway,cb67e5b,,cloud container,pass,2,0,0,NR-11 step 3: foreman grants claim and release board tasks
 2026-12-07_034819Z_gateway_5670c1a,2026-12-07T03:48:19Z,gateway,5670c1a,,cloud container,pass,2,0,0,NR-14: engine routing shadow mode and offline replay
+2026-12-07_035950Z_gateway_2c54223,2026-12-07T03:59:50Z,gateway,2c54223,,cloud container,pass,2,0,0,NR-15: fit-card routing (opt-in) and the fit policy in engine-replay

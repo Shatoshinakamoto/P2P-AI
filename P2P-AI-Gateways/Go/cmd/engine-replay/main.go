@@ -57,7 +57,7 @@ func main() {
 		return
 	}
 	fmt.Printf("model: %s\n", rep.Model)
-	for _, r := range []gateway.ReplayResult{rep.Off, rep.Auto} {
+	for _, r := range []gateway.ReplayResult{rep.Off, rep.Auto, rep.Fit} {
 		line(r)
 	}
 	if len(rep.Holdout) > 0 {

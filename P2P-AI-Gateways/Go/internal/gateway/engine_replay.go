@@ -164,6 +164,7 @@ func ParseReplayTrace(r io.Reader) ([]ReplayRequest, error) {
 type replayPolicy struct {
 	name             string
 	auto             bool
+	fit              bool // NR-15: order each tier by predicted completion time from the fleet's measured speeds
 	heavyAt, lightAt float64
 }
 
@@ -233,8 +234,43 @@ func replayOnce(trace []ReplayRequest, f *ReplayFleet, p replayPolicy) ReplayRes
 		})
 		return out
 	}
+	// svcOn is the service time of q on node i (ms) and whether it would use the NEXUS lane.
+	svcOn := func(q ReplayRequest, cls string, i int) (float64, bool) {
+		rn := f.Nodes[i]
+		useNexus := rn.Pool == poolNexus || (rn.Pool == poolMixed && cls == classHeavy)
+		sp, prompt := rn.Ollama, float64(q.PromptTokens)
+		if useNexus {
+			sp = rn.Nexus
+			if q.Tools > 0 {
+				prompt *= 1 - f.ToolPromptSaving
+			}
+		}
+		out := q.OutTokens
+		if out == 0 {
+			out = f.OutTokens
+		}
+		return 1000 * (prompt/sp.PrefillTPS + float64(out)/sp.DecodeTPS), useNexus
+	}
 	start := func(q ReplayRequest, cls string, at, arrived float64) bool {
 		order := base()
+		if p.fit {
+			// fit_routing.go's rule with the fleet's measured speeds: predicted time, slots in use as the wait term.
+			ts := map[*Node]float64{}
+			for _, n := range order {
+				i := index[n]
+				s, _ := svcOn(q, cls, i)
+				ts[n] = s * (1 + float64(f.Nodes[i].Slots-free[i])/float64(f.Nodes[i].Slots))
+			}
+			for a := 0; a < len(order); {
+				b := a + 1
+				for b < len(order) && order[b].Cluster == order[a].Cluster {
+					b++
+				}
+				tier := order[a:b]
+				sort.SliceStable(tier, func(x, y int) bool { return ts[tier[x]] < ts[tier[y]] })
+				a = b
+			}
+		}
 		if p.auto {
 			switch cls {
 			case classHeavy:
@@ -248,20 +284,7 @@ func replayOnce(trace []ReplayRequest, f *ReplayFleet, p replayPolicy) ReplayRes
 			if free[i] == 0 {
 				continue
 			}
-			rn := f.Nodes[i]
-			useNexus := rn.Pool == poolNexus || (rn.Pool == poolMixed && cls == classHeavy)
-			sp, prompt := rn.Ollama, float64(q.PromptTokens)
-			if useNexus {
-				sp = rn.Nexus
-				if q.Tools > 0 {
-					prompt *= 1 - f.ToolPromptSaving
-				}
-			}
-			out := q.OutTokens
-			if out == 0 {
-				out = f.OutTokens
-			}
-			svc := 1000 * (prompt/sp.PrefillTPS + float64(out)/sp.DecodeTPS)
+			svc, useNexus := svcOn(q, cls, i)
 			free[i]--
 			heap.Push(&fin, finishEvent{t: at + svc, node: i})
 			waits = append(waits, at-arrived)
@@ -344,6 +367,7 @@ type ReplayReport struct {
 	Model    string         `json:"model"`
 	Off      ReplayResult   `json:"off"`
 	Auto     ReplayResult   `json:"auto"`
+	Fit      ReplayResult   `json:"fit"`                // NR-15: predicted completion time from measured speeds
 	Proposal *ReplayResult  `json:"proposal,omitempty"` // held-out result of the best thresholds on the tuning part
 	Verdict  string         `json:"verdict"`
 	Holdout  []ReplayResult `json:"holdout"` // off and auto on the held-out tail, for the comparison
@@ -356,7 +380,8 @@ func RunEngineReplay(trace []ReplayRequest, f *ReplayFleet) ReplayReport {
 	off := replayPolicy{name: "off"}
 	auto := replayPolicy{name: "auto", auto: true, heavyAt: heavyAt, lightAt: lightAt}
 	rep := ReplayReport{Model: "one FIFO queue; first free slot in policy order; service = prompt/prefill + output/decode " +
-		"from the fleet file; see engine_replay.go", Off: replayOnce(trace, f, off), Auto: replayOnce(trace, f, auto)}
+		"from the fleet file; see engine_replay.go", Off: replayOnce(trace, f, off), Auto: replayOnce(trace, f, auto),
+		Fit: replayOnce(trace, f, replayPolicy{name: "fit", fit: true, heavyAt: heavyAt, lightAt: lightAt})}
 	cut := len(trace) * 7 / 10
 	tune, hold := trace[:cut], trace[cut:]
 	if len(tune) < 20 || len(hold) < 10 {

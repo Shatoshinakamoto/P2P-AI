@@ -1,3 +1,14 @@
+## 2026-12-07 — Fit-card routing (NR-15)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-345, CWE-400, CWE-532
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `fit_routing.go` and hooks; off by default
+- **What changed:** node fit cards are bounded claims that reorder nodes only inside a tier, after every trust and
+  licence filter. The gateway's own timing replaces cards after three jobs and discounts an overstated card at once.
+  The admin view never shows a predicted rate as measured.
+- **Why it is secure now:** NIST AC-4 and AC-6 (a card grants nothing), and SI-10 / CWE-20 (strict parsing).
+- **Verification:** `go vet`, plus the full gateway and syncfabric suites, pass: `HistoryTest/runs/2026-12-07_035950Z_gateway_2c54223`.
+
 ## 2026-12-07 — Engine routing shadow mode and replay (NR-14)
 - **Type:** hardening (new opt-in feature with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-532, CWE-359, CWE-400, CWE-20

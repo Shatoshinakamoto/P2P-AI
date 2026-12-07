@@ -50,6 +50,9 @@ type FabricConfig struct {
 	// ShadowFile (GATEWAY_ENGINE_SHADOW_FILE, optional): with GATEWAY_ENGINE_ROUTING=shadow, a JSONL trace of
 	// request features and the engine pool auto would pick (engine_shadow.go; counts only, mode 0600, 64 MiB cap).
 	ShadowFile string
+	// FitRouting (off|on, default off; GATEWAY_FIT_ROUTING): NR-15 order each tier by predicted completion time
+	// from fit cards and the gateway's own per-model measurements (fit_routing.go).
+	FitRouting string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -96,6 +99,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.Boards = strings.ToLower(strings.TrimSpace(g("FABRIC_BOARDS", "off")))
 	f.BoardsFile = strings.TrimSpace(g("FABRIC_BOARDS_FILE", ""))
 	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
+	f.FitRouting = strings.ToLower(strings.TrimSpace(g("FIT_ROUTING", "off")))
 	return f, firstErr
 }
 
@@ -116,6 +120,11 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_FOREMAN must be off or on")
+	}
+	switch f.FitRouting {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_FIT_ROUTING must be off or on")
 	}
 	switch f.Boards {
 	case "", "off", "local", "shared":

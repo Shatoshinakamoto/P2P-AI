@@ -1156,6 +1156,10 @@ type Node struct {
 	// only by the gateway: registration, approvals, the Redis sync and the admin endpoint.
 	// The zero value is public. SECURITY: never set from anything the node sends (CWE-807).
 	trust atomic.Uint32
+	// Fit is the node's NR-15 fit card (fit_routing.go): a bounded claim, set once when the entry is built.
+	Fit *fitCard
+	// fitSeen is the gateway's own per-model decode measurement (fit_routing.go); guarded by Registry.mu.
+	fitSeen map[string]*fitObs
 }
 
 // Registry holds the nodes this replica can route to. Single replica: it is the whole
