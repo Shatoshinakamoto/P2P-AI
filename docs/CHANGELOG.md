@@ -1,3 +1,15 @@
+## 2026-12-07 - Gateway checks and stores routing studio presets (NR-13, RS-2d)
+
+### Added
+- `routing_presets.go`, opt-in with `GATEWAY_ROUTING_PROFILES=on`, with optional `GATEWAY_ROUTING_PROFILES_FILE`.
+  It adds the admin routes `POST /v1/admin/routing/profiles/check` (dry run) and
+  `POST|GET|DELETE /v1/admin/routing/profiles/{name}`, and `GET /v1/admin/routing/profiles`.
+  Presets from the P2P-AI-Private studio are checked with the gateway's own header, tier and settings code. Up to
+  32 presets are stored, nothing changes live, and a bad file fails closed.
+- Hooks: two `FabricConfig` fields and their reads and checks, two `Gateway` fields, and one admin route line.
+- Docs: `docs/features/routing-presets-endpoint.md`, two `nexus-fabric.md` rows, the README index and the NR-13
+  row. Evidence: `HistoryTest/runs/2026-12-07_043532Z_gateway_b9478a1`.
+
 ## 2026-12-07 - NR-13 status: routing studio mirror kept in step
 
 ### Changed

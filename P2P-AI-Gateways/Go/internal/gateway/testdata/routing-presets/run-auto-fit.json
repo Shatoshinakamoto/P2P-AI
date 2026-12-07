@@ -1,0 +1,15 @@
+{
+  "kind": "p2p-ai-routing-preset",
+  "version": 1,
+  "target": "run",
+  "headers": {
+    "X-P2P-Engine-Policy": "nexus",
+    "X-P2P-Route": "until-solved:edge,apex"
+  },
+  "gateway_env": [
+    "GATEWAY_ENGINE_ROUTING=auto",
+    "GATEWAY_AUTO_CLUSTERS=off",
+    "GATEWAY_FIT_ROUTING=on"
+  ],
+  "warnings": []
+}

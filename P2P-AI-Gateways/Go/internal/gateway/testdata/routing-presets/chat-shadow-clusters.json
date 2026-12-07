@@ -1,0 +1,25 @@
+{
+  "kind": "p2p-ai-routing-preset",
+  "version": 1,
+  "target": "chat",
+  "headers": {
+    "X-P2P-Route": "custom:edge/ollama,*/nexus"
+  },
+  "gateway_env": [
+    "GATEWAY_ENGINE_ROUTING=shadow",
+    "GATEWAY_AUTO_CLUSTERS=engine",
+    "GATEWAY_CLUSTER_SIZE_OLLAMA=8",
+    "GATEWAY_CLUSTER_SIZE_NEXUS=8",
+    "GATEWAY_CLUSTER_SIZE_MIXED=8",
+    "GATEWAY_CLUSTER_SIZE_TOOLS=8",
+    "GATEWAY_CLUSTER_SIZE_TOTAL=8",
+    "GATEWAY_CLUSTER_MERGE_BELOW=0.5",
+    "GATEWAY_CLUSTER_MERGE_AFTER=900",
+    "GATEWAY_CLUSTER_MAX_SHARDS=64",
+    "GATEWAY_CLUSTER_REBALANCE_SEC=900"
+  ],
+  "warnings": [
+    "headers_need_GATEWAY_ENGINE_ROUTING=auto",
+    "shadow_mode_records_only"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4423f8a51aefd52c26c50f8079dff46e24f52fb5b2e3254df0280968460a822f",
+   "size": 2035
+  },
+  "command.txt": {
+   "sha256": "758c54060bf4daf7ede264bdf23e12e10c2f893ef06a2b6bcecd242d08abef3f",
+   "size": 229
+  },
+  "environment.md": {
+   "sha256": "d076b09ba921b7e09924d4256ab0598eaec225bd30286c4494717d904955699a",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "3534e80e246a89576bcb0daf3b62f848c70e9405ec9b0137636d90fbaa6aa5a3",
+   "size": 1190
+  },
+  "results/summary.txt": {
+   "sha256": "756bc51808a96a80f393f0f23c6888c3f466afcd6b4067cdbb956ec48dbeaaa8",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "88a10335f426f40871babff174a1fe3c71af41642587976da62cd1f2da1742e5",
+  "run_id": "2026-12-07_042011Z_gateway_fa54edc"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b9478a1d7dead77659e30d912d42a1c442abb854",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T04:35:32Z",
+  "dirty": true,
+  "duration_s": 162.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_043532Z_gateway_b9478a1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-13 RS-2d: gateway checks and stores routing studio presets (GATEWAY_ROUTING_PROFILES=on), full gateway suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

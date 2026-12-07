@@ -1645,3 +1645,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_041341Z_node-go_4708935,2026-12-07T04:13:41Z,node-go,4708935,,cloud container,pass,6,0,0,"NR-15 follow-up: Go node fit card from a real nexus-fit report, plus full node suite"
 2026-12-07_041736Z_gateway_fa54edc,2026-12-07T04:17:36Z,gateway,fa54edc,,cloud container,pass,4,0,0,"NR-11: shared boards past the eighth now sync (rotating window), full gateway suite"
 2026-12-07_042011Z_gateway_fa54edc,2026-12-07T04:20:11Z,gateway,fa54edc,,cloud container,pass,,,,NR-11: is bucket-level Merkle anti-entropy worth it for member to hub/master inventories?
+2026-12-07_043532Z_gateway_b9478a1,2026-12-07T04:35:32Z,gateway,b9478a1,,cloud container,pass,5,0,0,"NR-13 RS-2d: gateway checks and stores routing studio presets (GATEWAY_ROUTING_PROFILES=on), full gateway suite"
