@@ -1687,3 +1687,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_064654Z_gateway_3f3740e,2026-12-07T06:46:54Z,gateway,3f3740e,PR 662,cloud container,pass,,,,Gateway package after merging main (CWF-11) into PR 662
 2026-12-07_065010Z_gateway_58665f0,2026-12-07T06:50:10Z,gateway,58665f0,PR 665,cloud container,pass,8,0,3,Go gateway vet + tests after Windows test fixes
 2026-12-07_065101Z_accounts_258de49,2026-12-07T06:51:01Z,accounts,258de49,,cloud container,pass,25,0,0,operate scope needs a multi-factor sign-in (passkey or password+TOTP)
+2026-12-07_065311Z_gateway_2ff602f,2026-12-07T06:53:11Z,gateway,2ff602f,PR-665,cloud container,pass,8,0,3,Go gateway vet + tests on 665 merged with main
+2026-12-07_065554Z_node-go_2ff602f,2026-12-07T06:55:54Z,node-go,2ff602f,PR-665,cloud container,pass,12,0,7,Go node vet + tests on 665 merged with main
+2026-12-07_065648Z_desktop_2ff602f,2026-12-07T06:56:48Z,desktop,2ff602f,PR-665,cloud container,pass,46,0,0,"Desktop core + app (tsc, node tests, Tauri) on 665 merged with main"
+2026-12-07_065936Z_volunteer_2ff602f,2026-12-07T06:59:36Z,volunteer,2ff602f,PR-665,cloud container,pass,116,0,0,Volunteer setup suites on 665 merged with main

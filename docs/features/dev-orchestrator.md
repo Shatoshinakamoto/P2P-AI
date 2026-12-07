@@ -281,3 +281,5 @@ None added: Go standard library only.
   change failed under load) and `HistoryTest/runs/2026-12-06_230446Z_local-ci_f2f2917` (test-all re-run, pass; 4/4 together).
   After main was merged in: `HistoryTest/runs/2026-12-07_003903Z_local-ci_8eb89d2` (4/4 pass).
 - M4 cloud: `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (Go node, desktop core, desktop app with Tauri, setup scripts; all pass).
+  After 661-663 were merged in (merged on cloud evidence by the 2026-12-07 rule): HistoryTest/runs/2026-12-07_065311Z_gateway_2ff602f, HistoryTest/runs/2026-12-07_065554Z_node-go_2ff602f, HistoryTest/runs/2026-12-07_065648Z_desktop_2ff602f, HistoryTest/runs/2026-12-07_065936Z_volunteer_2ff602f (all pass).
+  PC: `HistoryTest/runs/2026-12-07_064132Z_local-ci_6fc0ac5` (fail: two Windows-only gateway test issues from main, fixed in this PR).
