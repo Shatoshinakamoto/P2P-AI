@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go`, as an argument list (no shell)
+/tmp/nbrun.sh go test -count=1 -v ./internal/sandbox/ ./cmd/p2psandbox/

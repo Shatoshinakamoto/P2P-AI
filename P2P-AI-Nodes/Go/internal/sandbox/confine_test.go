@@ -42,7 +42,8 @@ func confineRunner(t *testing.T, r *Runner) {
 	if err := ConfineCheck(exe, r.WorkRoot); err != nil {
 		t.Fatalf("self check: %v", err)
 	}
-	r.ConfineExe, r.ConfineABI = exe, abi
+	// The Landlock helper replaces the native backend if P2P_SANDBOX_TEST_NATIVEBOX set it (newRunner).
+	r.ConfineExe, r.ConfineABI, r.NativeBox, r.NativeReads, r.Subreaper = exe, abi, "", nil, false
 }
 
 // escapeSteps try to change outside, a directory the runner's UID can write, in five ways, and
@@ -181,7 +182,7 @@ func TestConfineHelperFailsClosed(t *testing.T) {
 		}
 	}
 	r := newRunner(t)
-	if got := r.Confinement(); got != "none" && os.Getenv("P2P_SANDBOX_TEST_CONFINE") != "1" {
+	if got := r.Confinement(); got != "none" && os.Getenv("P2P_SANDBOX_TEST_CONFINE") != "1" && os.Getenv("P2P_SANDBOX_TEST_NATIVEBOX") == "" {
 		t.Fatalf("default confinement %q", got)
 	}
 	confineRunner(t, r)

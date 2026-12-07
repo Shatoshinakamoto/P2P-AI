@@ -275,6 +275,10 @@ Docker is running (and its version) and whether an Ollama answers on this comput
 a local Ollama first and otherwise gets the bundled one. The check runs `docker version` (stopped after 15 s) and asks
 `http://127.0.0.1:11434/api/version` (2 s); it changes nothing.
 
+**Minimum hardware (2026-12-06).** Below that line, "This computer" lists threads, memory, free disk, virtualization and
+GPUs. Options and choice values this computer cannot run are greyed out with the shortfall and the reason; below the
+setup's minimum the whole form, Set up and Start are greyed out. See [hardware-gating.md](hardware-gating.md).
+
 **Open an existing setup.** When the folder already has a setup (its `.env`), Open fills the form with that setup's
 role, node name, gateway id, public host, models, hardware profile and (for a node) gateway address and pin, read
 back from `.env`. Since 2026-11-17 it also reads back the **Website** box and its admin e-mail, the browser and
@@ -316,6 +320,14 @@ own operator allows pulls and that model, and keeps the result only when the con
 answer lists every target as loaded or failed with a short code (`not_approved`, `pull_failed`, `unreachable`, ...).
 Large models take many minutes; the app waits up to about an hour and the gateway runs one pull at a time. Without a
 digest the gateway uses its catalog's pin or the digest a node already reports; if neither exists, give the digest.
+
+**Built-in sandbox, no Docker** (added 2026-12-06, ADR-057 NB4). On a computer without Docker, Setup shows the
+**Built-in sandbox** panel (elsewhere press **Use the built-in sandbox instead of Docker**). Choose the gateway's join
+file, a node name, role (`both` or `tools`), models and the local Ollama address (loopback only), press **Join**, then
+**Start**. The app runs `p2psandbox` (backend `linux-native` or `windows-mxc`) and then `p2pnode` as hidden,
+below-normal-priority programs from its `native-bin` folder; their files live in `builtin/` of the setup folder,
+created owner-only. **Stop** ends both, and closing the app stops them too. The gateway must accept host runners
+(`GATEWAY_ACCEPT_HOST_RUNNERS=true`). Details: [native-sandbox.md](native-sandbox.md).
 
 ## 5. Dependencies
 

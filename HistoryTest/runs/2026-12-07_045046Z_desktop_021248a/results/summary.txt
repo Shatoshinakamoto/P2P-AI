@@ -1,0 +1,11 @@
+id: 2026-12-07_045046Z_desktop_021248a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 46
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 99.6
+commit: 021248a1cae1e66b81fddcbdab84774966db984b
+machine: cloud

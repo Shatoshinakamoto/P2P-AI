@@ -1,0 +1,20 @@
+=== run Sun 12/06/2026  7:27:02.43 
+probe(None) = {"tier":"base-container","needsDaclAugmentation":false,"warnings":[],"probes":{"baseContainerApiPresent":true,"nativeCaptureAvailable":true,"guardedCaptureAvailable":false,"bfscfgPresent":false,"bfsCompiledIn":false,"baseContainerSupportsDenyPaths":true,"baseContainerSupportsEnumeratePaths":true,"baseContainerSupportsIngressHostLoopbackAllow":true,"baseContainerSupportsIdentitylessLoopbackProxy":true,"isolationSessionAvailable":false,"hyperlightAvailable":false}}
+[echo] outcome=Exited(0) stdout="hello-mxc"
+CHECK echo_output: PASS
+[write_ws] outcome=Exited(0)
+CHECK write_workspace: PASS
+[write_out] outcome=Exited(1) stderr="Access is denied."
+CHECK write_outside_denied: PASS
+[read_secret] outcome=Exited(1) stderr="Access is denied."
+CHECK read_denied_path_blocked: PASS
+[list_home] outcome=Exited(1) stderr="Access is denied."
+  (info) home listing visible: false
+[loopback] outcome=Exited(7) stdout="CODE000"
+CHECK loopback_denied: PASS
+[outbound] outcome=Exited(6) stdout="CODE000"
+CHECK outbound_denied: PASS
+[python] outcome=TimedOut
+  (info) python on PATH runs: false
+SUMMARY 6/6
+=== done exit 0

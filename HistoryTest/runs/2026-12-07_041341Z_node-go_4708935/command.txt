@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go`, as an argument list (no shell)
+bash -c go vet ./... && go test -count=1 -v -run "Fit" ./internal/node/ 2>&1 | grep -E "^(---|ok|FAIL)" && go test -count=1 ./... 2>&1

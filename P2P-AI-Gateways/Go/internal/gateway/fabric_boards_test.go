@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -300,5 +301,31 @@ func TestSharedBoardsOffOnEitherSide(t *testing.T) {
 	beatMember(t, local)
 	if he2.gw.fabricBoards().boards["roadmap"] != nil {
 		t.Fatal("a member in local mode sent a board")
+	}
+}
+
+// TestSharedBoardsPastTheEighthSync: a member with more shared boards than one call carries (8) rotates the window,
+// so every board reaches the hub within ceil(n/8) calls (fixes the old "first 8 by name only" limit).
+func TestSharedBoardsPastTheEighthSync(t *testing.T) {
+	he := newHubEnv(t, boardsShared)
+	a := boardsMember(t, he, "orch-a", "trusted")
+	const n = 19
+	for i := 0; i < n; i++ {
+		name := fmt.Sprintf("b%02d", i)
+		for _, body := range []Map{{"op": "add", "task": "t1"}, {"op": "share"}} {
+			if r := a.call("POST", boardsPath+"/"+name, adminKey, body); r.status != 200 {
+				t.Fatalf("%s %v: %d %s", name, body, r.status, r.text)
+			}
+		}
+	}
+	for i := 0; i < (n+maxBoardsPerCall-1)/maxBoardsPerCall; i++ {
+		syncNow(t, he, a)
+	}
+	hs := he.gw.fabricBoards()
+	for i := 0; i < n; i++ {
+		name := fmt.Sprintf("b%02d", i)
+		if hs.boards[name] == nil {
+			t.Fatalf("board %s never reached the hub after %d calls", name, (n+maxBoardsPerCall-1)/maxBoardsPerCall)
+		}
 	}
 }

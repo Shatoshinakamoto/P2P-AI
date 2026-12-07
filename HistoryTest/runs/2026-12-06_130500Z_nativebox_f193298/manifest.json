@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "69004a504a6dc9e3cc7b3b740a390d8ca165f68418da412fc4b78f4bbe8dbbf9",
+   "size": 1793
+  },
+  "command.txt": {
+   "sha256": "e08217a064c9c474217f299273586e29831ef52697e429c89f5bf76177bde925",
+   "size": 85
+  },
+  "environment.md": {
+   "sha256": "1262ccde03e29f255a82c58936d905f86ebddf269298f9cd938bd9057829ff7d",
+   "size": 130
+  },
+  "logs/tools-probe-win32k-off.log": {
+   "sha256": "8cc399bde0d50cacc7c148b53a3a38e1f49262e65d83364c732caf752259b359",
+   "size": 764
+  },
+  "results/summary.txt": {
+   "sha256": "6ce0d8ce8d84e32a954f7b6ef854790e5e6c71bd170f66b84a91d00f02349285",
+   "size": 221
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cf085601dd571729e45c86fa024711c2a11e379823da699570d1cb235f4881ee",
+  "run_id": "2026-12-06_125800Z_native-sandbox_f193298"
+ },
+ "run": {
+  "area": "nativebox",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "2026-12-06T13:00:30Z",
+  "commit": "f193298a",
+  "count_unit": "",
+  "date_utc": "2026-12-06T13:05:00Z",
+  "dirty": false,
+  "duration_s": 20.0,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_130500Z_nativebox_f193298",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "native sandbox build thread (NB1-NB4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Which programs start inside windows-mxc with Win32k disabled (MXC default UI policy)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

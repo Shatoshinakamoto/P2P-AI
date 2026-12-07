@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c77181840fd85d0c40c2af91b6808fb9092c8094f693158edb6c5bc66adbf161",
+   "size": 2336
+  },
+  "artifacts/nexus-fit-qwen2.5-0.5b.json": {
+   "sha256": "9e98267f9ec6256b157754599df60e9f62bf5900f3cd95aa10dd4d278b921585",
+   "size": 1072
+  },
+  "command.txt": {
+   "sha256": "4bc9daacf219e09a63143aeee71fa8ce508579632b05db6a66be999dac41b40f",
+   "size": 212
+  },
+  "environment.md": {
+   "sha256": "a24ddf9e22a04bf27395b7d701fe98b3696cb5e485c316128f925d637216ff51",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "89bd65478e2b31e0f50843f7483d3befef4b389030948649c41a53eca70848ba",
+   "size": 1798
+  },
+  "results/summary.txt": {
+   "sha256": "fae8c2491bd7d1ac7486bf0f543f2b4be91d22bed563b971138e6abe114cdbde",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2ee319671a89597fd0a80bafe0ed9e99cf019cb1b4818d73cd33420733ac5806",
+  "run_id": "2026-12-07_035950Z_gateway_2c54223"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "470893524a4535db36dae794fd8bb2ee7f5e4cf1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T04:13:41Z",
+  "dirty": true,
+  "duration_s": 51.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_041341Z_node-go_4708935",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-15 follow-up: Go node fit card from a real nexus-fit report, plus full node suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,573 @@
+//! builtin -- the desktop app's "Built-in sandbox" engine: run a volunteer node with no Docker, Podman or VM
+//! (ADR-057, docs/features/native-sandbox.md, phase NB4).
+//!
+//! Purpose: on a computer without a container engine (or one below the Docker minimum), the app runs the Go node
+//! (`p2pnode`) and the sandbox runner (`p2psandbox`) as ordinary programs of the signed-in user. The runner sends every
+//! job step through `p2p-nativebox`, which confines it with what the operating system offers without a VM: Linux
+//! Landlock + seccomp + namespaces (`linux-native`), Windows 11 MXC ProcessContainer (`windows-mxc`). This module holds
+//! the pure parts: which engine "Auto" picks ([`choose`]), where the programs are ([`program`]), the files a setup
+//! writes ([`prepare`]: node.json, the gateway key, owner-only), and the fixed settings the runner and the node are
+//! started with ([`runner_env`], [`node_args`]). The Tauri shell owns the processes (start, stop, stop on exit).
+//!
+//! Scope (NB4, 2026-12-06): Node mode only, joining a gateway with a join file; the node's role is `both` or `tools`.
+//! Gateway mode, a gateway behind NAT (reach relays) and macOS still need Docker (docs/features/native-sandbox.md,
+//! section 6).
+//!
+//! Inputs and trust boundaries: the join file's checked choices (join.rs; the file comes from another person), the
+//! node name and models the person typed in the webview, and files in the app's own setup folder. Every value is
+//! checked again here before it reaches a file or a process (CWE-20).
+//!
+//! Security controls:
+//!   * Programs only from `<setup>/native-bin/` with fixed names, never a PATH lookup or a webview value (CWE-426,
+//!     CWE-73); arguments and settings are fixed lists (CWE-78, CWE-88); inherited `P2P_SANDBOX_*` variables are
+//!     removed by the shell before start (CWE-526).
+//!   * The runner is reachable only by the node: a Unix socket in an owner-only folder (Linux) or 127.0.0.1 (Windows),
+//!     and it checks the gateway's signature on every job (NIST SC-7, CWE-345).
+//!   * node.json is built with serde_json from checked values (no string-built JSON, CWE-74) and written owner-only;
+//!     it holds no secret: the enrollment token stays in join.rs's owner-only file and is referenced by path (CWE-522).
+//!   * The node never downloads models (`allow_pull: false`) and serves only the models the person listed; its status
+//!     server stays on loopback (CWE-668).
+//!   * Fail closed: a missing program, an unsupported system or a bad value is an error, never a silent fallback to an
+//!     unconfined run (NIST SI-6). The runner itself refuses to start when its sandbox probe fails.
+//!
+//! Dependencies: serde and serde_json (already in the crate).
+
+use serde::Serialize;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+/// Folder of the setup that holds the native programs (filled by the person or a release, like `winbox-bin`).
+pub const BIN_DIR: &str = "native-bin";
+/// Folder of the setup that holds the built-in engine's own files (node.json, key, runner socket, logs).
+pub const DIR: &str = "builtin";
+/// The Windows runner's loopback port when the person picks none.
+pub const DEFAULT_PORT: u16 = 7410;
+/// Most models one node serves.
+const MAX_MODELS: usize = 32;
+
+/// Which engine runs this setup.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Choice {
+    /// Docker or Podman runs the all-in-one compose stack (the existing setup).
+    Container,
+    /// The app runs the node and the native sandbox runner as programs (this module).
+    Builtin,
+}
+
+/// The engine setting the person picked: `auto`, `docker`, `podman` or `builtin`.
+///
+/// Returns None for anything else. SECURITY: allow-list (CWE-20).
+pub fn parse_setting(v: &str) -> Option<&'static str> {
+    match v.trim().to_ascii_lowercase().as_str() {
+        "auto" | "" => Some("auto"),
+        "docker" => Some("docker"),
+        "podman" => Some("podman"),
+        "builtin" | "built-in" => Some("builtin"),
+        _ => None,
+    }
+}
+
+/// The engine for a setting (owner's decision N5, 2026-12-06): `auto` takes the container stack when a container
+/// engine answers AND the computer meets the Docker setup's hardware minimum, otherwise the built-in sandbox.
+/// `docker`/`podman` always mean the container stack, `builtin` always the built-in one.
+///
+/// * `setting` -- a value from [`parse_setting`].
+/// * `container_ready` -- Docker or Podman answered its version call.
+/// * `meets_minimum` -- the hardware probe says the container stack fits (hardware gating, options.json).
+pub fn choose(setting: &str, container_ready: bool, meets_minimum: bool) -> Choice {
+    match setting {
+        "builtin" => Choice::Builtin,
+        "docker" | "podman" => Choice::Container,
+        _ if container_ready && meets_minimum => Choice::Container,
+        _ => Choice::Builtin,
+    }
+}
+
+/// The sandbox backend the built-in engine uses on this system, or None where there is none yet (macOS, others).
+pub fn backend() -> Option<&'static str> {
+    if cfg!(target_os = "linux") {
+        Some("linux-native")
+    } else if cfg!(windows) {
+        Some("windows-mxc")
+    } else {
+        None
+    }
+}
+
+/// The three programs of the built-in engine.
+pub const PROGRAMS: [&str; 3] = ["p2pnode", "p2psandbox", "p2p-nativebox"];
+
+/// `<setup>/native-bin/<name>[.exe]` for a name from [`PROGRAMS`]. SECURITY: fixed names only (CWE-426, CWE-73).
+pub fn program(setup: &Path, name: &'static str) -> PathBuf {
+    let file = if cfg!(windows) {
+        format!("{name}.exe")
+    } else {
+        name.to_string()
+    };
+    setup.join(BIN_DIR).join(file)
+}
+
+/// `<setup>/builtin`, the engine's own folder.
+pub fn dir(setup: &Path) -> PathBuf {
+    setup.join(DIR)
+}
+
+/// What the Setup page shows about the built-in engine.
+#[derive(Serialize, Debug, PartialEq, Eq)]
+pub struct Info {
+    /// The backend on this system, or None (not available here).
+    pub backend: Option<&'static str>,
+    /// All three programs are in `native-bin`.
+    pub programs_found: bool,
+    /// `builtin/node.json` exists (a gateway was joined).
+    pub prepared: bool,
+}
+
+/// The engine's state for the Setup page. Reads only file existence.
+pub fn info(setup: &Path) -> Info {
+    Info {
+        backend: backend(),
+        programs_found: PROGRAMS.iter().all(|p| program(setup, p).is_file()),
+        prepared: dir(setup).join("node.json").is_file(),
+    }
+}
+
+/// The node's settings the person chose in the app.
+#[derive(Debug, Clone)]
+pub struct NodeSettings {
+    /// Node name, setup's rule: 1-64 of `A-Z a-z 0-9 . _ -`.
+    pub name: String,
+    /// Model tags the node serves (empty only with role `tools`).
+    pub models: Vec<String>,
+    /// `both` (models and tools) or `tools` (sandbox work only, no Ollama).
+    pub role: String,
+    /// The host's Ollama, `http://127.0.0.1:<port>` or `http://localhost:<port>`.
+    pub ollama_url: String,
+    /// Windows only: the runner's loopback port, 1024-65535.
+    pub runner_port: u16,
+}
+
+fn name_ok(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 64
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// A model tag as Ollama writes it: `name[:tag]`, letters, digits and `._-/:`, 1-128 bytes.
+fn model_ok(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 128
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b'/' | b':'))
+        && !s.starts_with(['-', '/', ':'])
+}
+
+/// The host's Ollama on loopback only: `http://127.0.0.1:<port>` or `http://localhost:<port>`.
+/// SECURITY: the node may not be pointed at another host from the app (CWE-918).
+fn ollama_ok(s: &str) -> bool {
+    let Some(rest) = s
+        .strip_prefix("http://127.0.0.1:")
+        .or_else(|| s.strip_prefix("http://localhost:"))
+    else {
+        return false;
+    };
+    let rest = rest.strip_suffix('/').unwrap_or(rest);
+    !rest.is_empty()
+        && rest.len() <= 5
+        && rest.bytes().all(|b| b.is_ascii_digit())
+        && rest.parse::<u16>().is_ok_and(|p| p > 0)
+}
+
+fn hex64(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+fn path_of(p: &Path) -> Result<String, String> {
+    p.to_str()
+        .map(str::to_string)
+        .ok_or_else(|| "the setup folder's path is not UTF-8".to_string())
+}
+
+/// The node's sandbox endpoint: `sandbox_socket` on Linux (a socket in `builtin/run/`), `sandbox_addr` on Windows.
+fn sandbox_key(setup: &Path, port: u16) -> Result<(&'static str, String), String> {
+    if cfg!(windows) {
+        Ok(("sandbox_addr", format!("127.0.0.1:{port}")))
+    } else {
+        let sock = path_of(&dir(setup).join("run").join("sandbox.sock"))?;
+        // The node and the kernel limit a socket path (NODE config: at most 100 bytes).
+        if sock.len() > 100 {
+            return Err("the setup folder's path is too long for the sandbox socket (at most about 80 characters)".into());
+        }
+        Ok(("sandbox_socket", sock))
+    }
+}
+
+/// Builds node.json for the built-in engine from the join file's choices (join.rs `write_and_choices`) and the
+/// person's settings.
+///
+/// Errors: a value that fails its check (the message names the field, never its value, CWE-209), a join file for a
+/// gateway behind NAT (needs the container stack's relay helper), or a role other than `both`/`tools`.
+pub fn node_config(
+    setup: &Path,
+    join: &BTreeMap<String, Value>,
+    s: &NodeSettings,
+) -> Result<Value, String> {
+    let get = |k: &str| join.get(k).and_then(Value::as_str).unwrap_or("");
+    if join.contains_key("gateway-relays") {
+        return Err("this gateway is reached through relays; the built-in sandbox cannot join it yet, use Docker".into());
+    }
+    let url = get("gateway-url");
+    if !url.starts_with("https://")
+        || url.len() > 300
+        || url.bytes().any(|b| b.is_ascii_control() || b == b'"')
+    {
+        return Err("the join file's gateway URL is not valid".into());
+    }
+    let gid = get("gateway-id");
+    if !name_ok(gid) {
+        return Err("the join file's gateway id is not valid".into());
+    }
+    let pubkey = get("pubkey");
+    if !hex64(pubkey) {
+        return Err("the join file's gateway key is not valid".into());
+    }
+    let pins = get("pin");
+    if pins.is_empty() || pins.len() > 4 * 65 || !pins.split(',').all(hex64) {
+        return Err("the join file's TLS pins are not valid".into());
+    }
+    let token = get("token");
+    if token.is_empty() || !Path::new(token).is_absolute() {
+        return Err("the enrollment token file is missing".into());
+    }
+    if !name_ok(&s.name) {
+        return Err("the node name may use 1-64 letters, digits, '.', '_' and '-'".into());
+    }
+    if s.role != "both" && s.role != "tools" {
+        return Err("the node role must be both or tools".into());
+    }
+    if s.models.len() > MAX_MODELS || !s.models.iter().all(|m| model_ok(m)) {
+        return Err("a model name is not valid".into());
+    }
+    if s.role == "both" && s.models.is_empty() {
+        return Err("list at least one model, or choose the role tools".into());
+    }
+    if !ollama_ok(&s.ollama_url) {
+        return Err("Ollama must be on this computer: http://127.0.0.1:<port>".into());
+    }
+    if cfg!(windows) && s.runner_port < 1024 {
+        return Err("the runner port must be 1024-65535".into());
+    }
+    let mut tls = json!({ "pin_sha256": pins });
+    if let Some(ca) = join.get("ca-file").and_then(Value::as_str) {
+        if !Path::new(ca).is_absolute() {
+            return Err("the gateway CA file is not valid".into());
+        }
+        tls["ca_file"] = json!(ca);
+    }
+    let (skey, sval) = sandbox_key(setup, s.runner_port)?;
+    let mut cfg = json!({
+        "node_name": s.name,
+        "gateway_url": url,
+        "gateway_id": gid,
+        "gateway_public_key_hex": pubkey,
+        "identity_key_file": path_of(&dir(setup).join("node-go.key"))?,
+        "enroll_token_file": token,
+        "ollama_url": s.ollama_url,
+        "allowed_models": s.models,
+        // SECURITY: never download models; only re-load an allowed model that is installed.
+        "allow_pull": false,
+        "auto_load": true,
+        "heartbeat_interval_s": 5,
+        "tls": tls,
+        "role": s.role,
+        "serve_master": false,
+        "serve_public_network": false,
+        "workspace_root": path_of(&dir(setup).join("work"))?,
+        // SECURITY: the status server stays on this computer's loopback (CWE-668).
+        "status_listen": "127.0.0.1:8081",
+    });
+    cfg[skey] = json!(sval);
+    Ok(cfg)
+}
+
+/// Writes `path` owner-only (0600 on Unix; on Windows the app's folder is in the person's profile).
+/// SECURITY: a new temporary file (`create_new`, no following a planted link, CWE-59), then a rename (CWE-367).
+fn write_private(path: &Path, data: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    let tmp = path.with_extension("tmp-builtin");
+    let _ = std::fs::remove_file(&tmp);
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    let mut f = o
+        .open(&tmp)
+        .map_err(|_| "cannot write the built-in engine's files".to_string())?;
+    f.write_all(data)
+        .and_then(|_| f.sync_all())
+        .map_err(|_| "cannot write the built-in engine's files".to_string())?;
+    drop(f);
+    std::fs::rename(&tmp, path).map_err(|_| "cannot write the built-in engine's files".to_string())
+}
+
+/// Creates `builtin/` (and `run/`, `work/`) owner-only and writes node.json and the gateway's public key there.
+///
+/// Returns the node.json path. Security: folders 0700 on Unix so the runner's socket and the node's key are the
+/// person's alone (NIST AC-6, CWE-732).
+pub fn prepare(
+    setup: &Path,
+    join: &BTreeMap<String, Value>,
+    s: &NodeSettings,
+) -> Result<PathBuf, String> {
+    let cfg = node_config(setup, join, s)?;
+    let d = dir(setup);
+    for sub in [
+        d.clone(),
+        d.join("run"),
+        d.join("work"),
+        d.join("runner-work"),
+    ] {
+        std::fs::create_dir_all(&sub)
+            .map_err(|_| "cannot create the built-in engine's folder".to_string())?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&sub, std::fs::Permissions::from_mode(0o700))
+                .map_err(|_| "cannot protect the built-in engine's folder".to_string())?;
+        }
+    }
+    let key = cfg["gateway_public_key_hex"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    write_private(&d.join("gateway_public_key_hex"), key.as_bytes())?;
+    let path = d.join("node.json");
+    let text = serde_json::to_vec_pretty(&cfg).map_err(|_| "cannot build node.json".to_string())?;
+    write_private(&path, &text)?;
+    Ok(path)
+}
+
+/// The node's arguments: `--config <setup>/builtin/node.json`. SECURITY: a fixed list (CWE-88).
+pub fn node_args(setup: &Path) -> Result<Vec<String>, String> {
+    Ok(vec![
+        "--config".into(),
+        path_of(&dir(setup).join("node.json"))?,
+    ])
+}
+
+/// The settings the runner is started with, in a fixed order, read back from node.json (the one source of the
+/// gateway id) and the key file `prepare` wrote.
+///
+/// * `work` -- the runner's work root. On Windows it must be a folder only the person can write (the runner's own
+///   sibling-write probe refuses anything else); the shell passes `%LOCALAPPDATA%\P2P-AI\native-work`.
+pub fn runner_env(setup: &Path, work: &Path) -> Result<Vec<(String, String)>, String> {
+    let backend = backend()
+        .ok_or_else(|| "the built-in sandbox is not available on this system yet".to_string())?;
+    let d = dir(setup);
+    let raw = std::fs::read(d.join("node.json"))
+        .map_err(|_| "join a gateway first (node.json is missing)".to_string())?;
+    if raw.len() > 64 << 10 {
+        return Err("node.json is too large".into());
+    }
+    let cfg: Value =
+        serde_json::from_slice(&raw).map_err(|_| "node.json is not valid".to_string())?;
+    let gid = cfg.get("gateway_id").and_then(Value::as_str).unwrap_or("");
+    if !name_ok(gid) {
+        return Err("node.json's gateway id is not valid".into());
+    }
+    if !work.is_absolute() {
+        return Err("the runner's work folder must be absolute".into());
+    }
+    let mut env = vec![
+        ("P2P_SANDBOX_GATEWAY_ID".to_string(), gid.to_string()),
+        (
+            "P2P_SANDBOX_GATEWAY_PUBKEY_FILE".to_string(),
+            path_of(&d.join("gateway_public_key_hex"))?,
+        ),
+        ("P2P_SANDBOX_BACKEND".to_string(), backend.to_string()),
+        (
+            "P2P_SANDBOX_NATIVEBOX".to_string(),
+            path_of(&program(setup, "p2p-nativebox"))?,
+        ),
+        ("P2P_SANDBOX_WORK_DIR".to_string(), path_of(work)?),
+    ];
+    if cfg!(windows) {
+        let addr = cfg
+            .get("sandbox_addr")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if !addr.starts_with("127.0.0.1:") {
+            return Err("node.json's sandbox address is not valid".into());
+        }
+        env.push(("P2P_SANDBOX_LISTEN".to_string(), addr.to_string()));
+        env.push((
+            "P2P_SANDBOX_LOG_FILE".to_string(),
+            path_of(&d.join("runner.log"))?,
+        ));
+    } else {
+        let sock = cfg
+            .get("sandbox_socket")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if !sock.starts_with('/') {
+            return Err("node.json's sandbox socket is not valid".into());
+        }
+        env.push(("P2P_SANDBOX_SOCKET".to_string(), sock.to_string()));
+        // SECURITY: Landlock is required; there is no unconfined fallback (fail closed).
+        env.push(("P2P_SANDBOX_CONFINE".to_string(), "require".to_string()));
+    }
+    Ok(env)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn join_choices(token: &Path) -> BTreeMap<String, Value> {
+        let mut m = BTreeMap::new();
+        m.insert("gateway-url".into(), json!("https://gw.example.org:8443"));
+        m.insert("gateway-id".into(), json!("gw-1"));
+        m.insert("pubkey".into(), json!("ab".repeat(32)));
+        m.insert("pin".into(), json!("cd".repeat(32)));
+        m.insert("token".into(), json!(token.to_str().unwrap()));
+        m
+    }
+
+    fn settings() -> NodeSettings {
+        NodeSettings {
+            name: "laptop-1".into(),
+            models: vec!["qwen2.5:0.5b".into()],
+            role: "both".into(),
+            ollama_url: "http://127.0.0.1:11434".into(),
+            runner_port: DEFAULT_PORT,
+        }
+    }
+
+    #[test]
+    fn auto_picks_builtin_without_a_fitting_container_engine() {
+        assert_eq!(choose("auto", true, true), Choice::Container);
+        assert_eq!(choose("auto", true, false), Choice::Builtin);
+        assert_eq!(choose("auto", false, true), Choice::Builtin);
+        assert_eq!(choose("docker", false, false), Choice::Container);
+        assert_eq!(choose("builtin", true, true), Choice::Builtin);
+        assert_eq!(parse_setting(" Built-In "), Some("builtin"));
+        assert_eq!(parse_setting("docker; rm -rf /"), None);
+    }
+
+    #[test]
+    fn node_config_is_built_from_checked_values() {
+        let tmp = std::env::temp_dir().join(format!("nb4-{}", std::process::id()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        let token = tmp.join("enroll_token");
+        let cfg = node_config(&tmp, &join_choices(&token), &settings()).unwrap();
+        assert_eq!(cfg["allow_pull"], json!(false));
+        assert_eq!(cfg["serve_master"], json!(false));
+        assert_eq!(cfg["status_listen"], json!("127.0.0.1:8081"));
+        assert_eq!(cfg["tls"]["pin_sha256"], json!("cd".repeat(32)));
+        assert_eq!(cfg["enroll_token_file"], json!(token.to_str().unwrap()));
+        // The token itself is never in node.json.
+        assert!(!cfg.to_string().contains("secret-token"));
+        if cfg!(windows) {
+            assert_eq!(
+                cfg["sandbox_addr"],
+                json!(format!("127.0.0.1:{DEFAULT_PORT}"))
+            );
+        } else {
+            assert!(cfg["sandbox_socket"]
+                .as_str()
+                .unwrap()
+                .ends_with("/builtin/run/sandbox.sock"));
+        }
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn node_config_refuses_bad_values() {
+        let tmp = std::env::temp_dir();
+        let token = tmp.join("enroll_token");
+        let j = join_choices(&token);
+        let bad = |f: &dyn Fn(&mut NodeSettings)| {
+            let mut s = settings();
+            f(&mut s);
+            node_config(&tmp, &j, &s).is_err()
+        };
+        assert!(bad(&|s| s.name = "a b".into()));
+        assert!(bad(&|s| s.name = String::new()));
+        assert!(bad(&|s| s.role = "models".into()));
+        assert!(bad(&|s| s.models = vec!["--evil".into()]));
+        assert!(bad(&|s| s.models = vec!["m\"x".into()]));
+        assert!(bad(&|s| s.models.clear()));
+        // SECURITY: Ollama only on this computer (CWE-918).
+        assert!(bad(&|s| s.ollama_url = "http://10.0.0.5:11434".into()));
+        assert!(bad(&|s| s.ollama_url = "http://127.0.0.1:11434@evil".into()));
+        let mut tools = settings();
+        tools.role = "tools".into();
+        tools.models.clear();
+        assert!(node_config(&tmp, &j, &tools).is_ok());
+        for (k, v) in [
+            ("gateway-url", json!("http://gw.example.org")),
+            ("gateway-id", json!("x y")),
+            ("pubkey", json!("zz")),
+            ("pin", json!("")),
+            ("token", json!("relative/token")),
+        ] {
+            let mut jj = j.clone();
+            jj.insert(k.into(), v);
+            assert!(node_config(&tmp, &jj, &settings()).is_err(), "{k}");
+        }
+        let mut relay = j.clone();
+        relay.insert("gateway-relays".into(), json!("https://r.example.org"));
+        assert!(node_config(&tmp, &relay, &settings()).is_err());
+    }
+
+    #[test]
+    fn prepare_then_runner_env_round_trip() {
+        let tmp = std::env::temp_dir().join(format!("nb4-prep-{}", std::process::id()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        let token = tmp.join("enroll_token");
+        std::fs::write(&token, "secret-token").unwrap();
+        let p = prepare(&tmp, &join_choices(&token), &settings()).unwrap();
+        assert!(p.is_file());
+        let text = std::fs::read_to_string(&p).unwrap();
+        assert!(
+            !text.contains("secret-token"),
+            "the token must never be copied into node.json"
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(&p).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+            assert_eq!(
+                std::fs::metadata(dir(&tmp)).unwrap().permissions().mode() & 0o777,
+                0o700
+            );
+        }
+        let env = runner_env(&tmp, &tmp.join("builtin").join("runner-work")).unwrap();
+        let get = |k: &str| env.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
+        assert_eq!(get("P2P_SANDBOX_GATEWAY_ID").as_deref(), Some("gw-1"));
+        assert_eq!(get("P2P_SANDBOX_BACKEND").as_deref(), backend());
+        assert!(get("P2P_SANDBOX_NATIVEBOX").unwrap().contains(BIN_DIR));
+        assert_eq!(node_args(&tmp).unwrap()[0], "--config");
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn info_reports_missing_programs() {
+        let tmp = std::env::temp_dir().join(format!("nb4-info-{}", std::process::id()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        let i = info(&tmp);
+        assert!(!i.programs_found && !i.prepared);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+}

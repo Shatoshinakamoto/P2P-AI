@@ -1,0 +1,11 @@
+id: 2026-12-07_043754Z_project-memory_cbc3ad1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.8
+commit: cbc3ad1f19eae47492127bd102769b088645dc6f
+machine: cloud

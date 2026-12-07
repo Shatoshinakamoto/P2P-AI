@@ -49,6 +49,7 @@ import (
 	"errors"
 	"log"
 	"maps"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -382,6 +383,13 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 		evData := Map{"step": step, "prompt_tokens": pt, "completion_tokens": ct, "tool_calls": len(raw)}
 		if servedEngine != "" {
 			evData["model_engine"] = servedEngine
+		}
+		// P11-3 measurement (run_affinity.go): did the step move to another node, and how long did the node spend
+		// reading the prompt? A move or a changed tool list shows up as a prefill spike. Never names the node (CWE-200).
+		if moved, prefill := runStepInfo(id); prefill >= 0 {
+			evData["node_changed"], evData["prefill_s"] = moved, math.Round(prefill*1000)/1000
+		} else {
+			evData["node_changed"] = moved
 		}
 		g.agents.emit(id, "inference.completed", jobID, evData, func(r *agentRun) {
 			r.Steps, r.PromptTokens, r.CompletionTokens = step, r.PromptTokens+pt, r.CompletionTokens+ct

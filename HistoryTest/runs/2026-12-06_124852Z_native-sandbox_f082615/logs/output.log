@@ -1,0 +1,14 @@
+PASS: runner: passed its start-up proof, record host-os/linux-native
+PASS: gateway: the node (wired to the native runner) is attached and sent capabilities
+PASS: project: files committed (200)
+PASS: sync: linux copy placed on the native runner (202 {"backend": "linux-native", "bytes": 26, "file_count": 1, "object": "workspace.sync", "peer_id": "45d40bc45d684e9e25d31fd2b78ecba7e126329a", "project_id": "fa985fe7db587e0f2aaa15bb744eb4e0", "started_)
+PASS: sync: the linux copy is ready
+PASS: tool: run_command read a.txt inside the copy (200)
+  run_command answer: {"base_version": 1, "is_error": false, "object": "workspace.tool_result", "peer": "native-node-45d40b", "peer_id": "45d40bc45d684e9e25d31fd2b78ecba7e126329a", "project_id": "fa985fe7db587e0f2aaa15bb744eb4e0", "structured": {"duration_ms": 0, "exit_code": 0, "job_id": "tool-076ab7e9e3ccb4b1", "runner
+PASS: tool: a file outside the copy cannot be read (200)
+PASS: tool: a file outside the copy cannot be written (200)
+PASS: tool: no loopback connection to the gateway (200)
+  network answer: ytes": 819, "stdout": "", "stdout_bytes": 0, "timed_out": false, "truncated": false, "workspace": {"bytes": 26, "files": 1, "manifest_sha256": "af59bd3107dd0748f1b3696f7aa8d4ef0835b18267a755db1a7ab241eb0f4516", "matches_copy_version": true, "workspace_id": "prj-fa985fe7db587e0f2aaa15bb744eb4e0"}}, "tool": "run_command", "toolkit": "exec-sandbox", "untrusted": true, "verification": "self_reported"}
+PASS: copies: the linux copy names backend linux-native
+  copies answer: {"data": [{"backend": "linux-native", "behind_main": false, "bytes": 26, "file_count": 1, "files_fetched": 1, "files_reused": 0, "finished_at": 1796561335, "kind": "default", "object": "project.copy", "peer_id": "45d40bc45d684e9e25d31fd2b78ecba7e126329a", "project_id": "fa985fe7db587e0f2aaa15bb744eb4e0", "runner_os": "linux", "started_at": 1796561335, "state": "ready", "version": 1, "workspace_id"
+summary: 10 passed, 0 failed

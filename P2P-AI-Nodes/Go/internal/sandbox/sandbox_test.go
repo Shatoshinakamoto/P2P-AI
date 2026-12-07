@@ -73,6 +73,11 @@ func newRunner(t *testing.T) *Runner {
 	if os.Getenv("P2P_SANDBOX_TEST_CONFINE") == "1" {
 		confineRunner(t, r)
 	}
+	// P2P_SANDBOX_TEST_NATIVEBOX=/abs/p2p-nativebox runs every runner test through the native
+	// backend (native_linux_test.go), so the suite also checks it breaks no normal job.
+	if os.Getenv("P2P_SANDBOX_TEST_NATIVEBOX") != "" {
+		nativeRunner(t, r)
+	}
 	return r
 }
 

@@ -1,0 +1,8 @@
+C:\Windows\System32\cmd.exe => exit=0 timed_out=False err= out=Microsoft Windows [Version 10.0.26300.9974]
+C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe => exit=-1073741502 timed_out=False err=
+C:\Program Files\Git\cmd\git.exe => exit=-1073741502 timed_out=False err=
+C:\Program Files\nodejs\node.exe => exit=-1073741502 timed_out=False err=
+C:\Program Files\Go\bin\go.exe => exit=0 timed_out=False err= out=go version go1.27.3 windows/amd64
+%LOCALAPPDATA%\Programs\Python\Python314\python.exe => exit=0 timed_out=False err= out=Python 3.14.10
+C:\Windows\System32\curl.exe => exit=0 timed_out=False err= out=curl 8.22.0 (Windows) libcurl/8.22.0 Schannel zlib/1.3.2 WinIDN WinLDAP
+C:\Windows\System32\whoami.exe => exit=-1073741502 timed_out=False err=

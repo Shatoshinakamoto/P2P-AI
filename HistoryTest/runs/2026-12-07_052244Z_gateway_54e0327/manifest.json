@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2f7d4a0b1bef1084332a9c1b3d0f74ac2af0a900e73c5bc684acbee2f33b98e9",
+   "size": 1736
+  },
+  "command.txt": {
+   "sha256": "707879ad959f6233f01c973ad2cdc8d29c54f6784e2fdf303ae3a8357557b857",
+   "size": 205
+  },
+  "environment.md": {
+   "sha256": "c7a3bd9ef8ed9c660f03aeb7fe1e87ff9b8ffa34975f47d77470cb7bb33a732f",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "bc24fcfc94df49654a64fb71e2e82cf8024c987ca78b0622ee51c025eee90d8a",
+   "size": 1394
+  },
+  "results/summary.txt": {
+   "sha256": "1d32b86fe8db229d961892769598c4449feada917d597d5dad108121777fcb6e",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c58346eaaa2d231f0371ea18d8ab54a007c7b2d096e3c67fe3089a37aed98d8a",
+  "run_id": "2026-12-07_052239Z_directory_54e0327"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "54e0327f81f8625fce95026d6fb54d0c375706c6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T05:22:44Z",
+  "dirty": true,
+  "duration_s": 157.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_052244Z_gateway_54e0327",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Account scope operate + gateway operator token on adverts (NR-16, NR-18)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

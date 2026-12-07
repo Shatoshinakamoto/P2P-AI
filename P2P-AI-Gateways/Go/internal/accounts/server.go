@@ -445,6 +445,14 @@ func (h *Server) authorizeSubmit(w http.ResponseWriter, r *http.Request) {
 		h.renderPage(w, r, 400, pageData{Err: derr.Msg, Email: email}, a)
 		return
 	}
+	// SECURITY (NR-16 follow-up, P2P-AI brainstorm/21): the "operate" scope lists public gateways under this person's
+	// name, so it is granted only to a multi-factor sign-in: a passkey with user verification, or password plus TOTP
+	// (NIST SP 800-63B AAL2, IA-2(1)). A password-only sign-in is refused before any code is issued.
+	if contains(a.scopes, OperateScope) && !usedPasskey && acct.TOTP == "" {
+		h.S.audit("operate_needs_mfa", "account", acct.ID, "ip", ip)
+		h.renderPage(w, r, 403, pageData{Err: "Running a public gateway needs a passkey or an authenticator code. Add one to your account, then sign in again.", Email: email, Device: device}, a)
+		return
+	}
 	// Offer a passkey after a password sign-in when the person ticked the box (and has room for one).
 	if !usedPasskey && r.PostForm.Get("add_passkey") == "1" && h.startAdd(w, r, a, acct, device) {
 		return

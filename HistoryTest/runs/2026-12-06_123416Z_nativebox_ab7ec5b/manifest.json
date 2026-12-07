@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "758f9c55cd9c4af95a6cbd95c06b3388dcf1add6c9ae231cda0ebabe18df846d",
+   "size": 2240
+  },
+  "command.txt": {
+   "sha256": "5e013403622ba106ea62fc01787fd7542e15158744b871438c85d38fab777c9c",
+   "size": 29
+  },
+  "environment.md": {
+   "sha256": "c02f5cabeaf01218ab810c56d1e81786e54c5aad5cdeae740859fccd05806d04",
+   "size": 130
+  },
+  "logs/nb3-all.log": {
+   "sha256": "a8df4c4f04ca6d862f9de8cbdc801f1f1a5cec14521b77b5d3ddea04cef40792",
+   "size": 4582
+  },
+  "results/summary.txt": {
+   "sha256": "84ba19b6ac2d661fc3fe79a58adf9997d1cf0aeede1436b689954bbb0f1e9cc1",
+   "size": 222
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3103e33dde553e7d720bf65fac6c67352d6f1d30670956dbaf25a43f75d53cfe",
+  "run_id": "2026-12-06_124921Z_gateway_f082615"
+ },
+ "run": {
+  "area": "nativebox",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "2026-12-06T12:52:18Z",
+  "commit": "ab7ec5b5",
+  "count_unit": "",
+  "date_utc": "2026-12-06T12:34:16Z",
+  "dirty": false,
+  "duration_s": 20.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_123416Z_nativebox_ab7ec5b",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 31,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "native sandbox build thread (NB3)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NB3 on the Windows PC: p2p-nativebox windows-mxc tests, Go MXC confinement tests, runner --check",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

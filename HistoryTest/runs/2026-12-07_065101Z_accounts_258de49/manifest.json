@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d4386bd8083b03157a487cf3317e9364c1c95dd375c3bedde08f93cd77e1a3c7",
+   "size": 1581
+  },
+  "command.txt": {
+   "sha256": "3912eff9fd19acbd5cd22db49467296ab91e254b1f853a2e4f47109e72e2aa3e",
+   "size": 160
+  },
+  "environment.md": {
+   "sha256": "b145f03dfd1c54029f873e682e88c786fbbe02dd67438d2782d8e6715abb241d",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "87c0736f2d1438d733a7a4a31e96484a89ff0865740a5b773e3369abf2118b5d",
+   "size": 1777
+  },
+  "results/summary.txt": {
+   "sha256": "4d80c1c67c447386cb49b1ae079783ecafd26d1f32a3acb55c4b754e862dfa70",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "15de139c13050b6ed8d32d66152e70793a911f21d03a309b73e0a124e0559f24",
+  "run_id": "2026-12-07_064654Z_gateway_3f3740e"
+ },
+ "run": {
+  "area": "accounts",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "258de4935fb69257b23a37d144d317c72df316b2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T06:51:01Z",
+  "dirty": true,
+  "duration_s": 1.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065101Z_accounts_258de49",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 25,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "operate scope needs a multi-factor sign-in (passkey or password+TOTP)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

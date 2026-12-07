@@ -1,0 +1,251 @@
+package gateway
+
+// fit_routing.go — NR-15: route on measured fit cards instead of engine labels (arena-nexus-engine P2P-AI/08,
+// nexus-engine RTM-19 / `nexus-fit --json`). A node may send a `fit_card` with its capabilities: per model, the
+// decode and prefill rates it predicts or measured itself. The gateway also measures every (node, model) pair from
+// real jobs. With GATEWAY_FIT_ROUTING=on, each tier of the planned list is reordered by the predicted completion
+// time of this request
+//
+//	T(node) = wait + prompt_tokens / prefill_rate + out_tokens / decode_rate,   wait = inflight * out_tokens / decode
+//
+// where the gateway's own measurement replaces the card after fitMinSamples jobs, and a card whose claim the first
+// measured jobs undercut by more than 20 % is discounted to the measured rate ("predictions screen, measurements
+// decide"). Nodes with no rate at all get the tier's median T, so a new node is neither starved nor favoured.
+//
+// Route: GET /v1/admin/fit (admin) -> per node and model: claimed rates, measured rates, samples, discounted.
+//
+// Security: a card is a bounded, allow-listed claim (CWE-20, CWE-400: 64 models, rates in range); it only reorders
+// nodes inside a tier after every trust and licence filter, so it grants nothing (NIST AC-4, AC-6); an overstated
+// claim is caught by the gateway's own timing and discounted, and predicted rates are never shown as measured (the
+// admin view keeps the two apart); no card field is logged. Dependencies: Go standard library only.
+
+import (
+	"math"
+	"net/http"
+	"sort"
+)
+
+const (
+	fitMaxModels   = 64
+	fitMinSamples  = 3    // measured jobs before the gateway's own rate replaces the card
+	fitDiscountAt  = 0.8  // a card claiming more than measured / 0.8 is discounted
+	fitDefaultOut  = 256  // assumed output tokens when the request sets no limit
+	fitMaxDecode   = 1e5  // tokens per second
+	fitMaxPrefill  = 1e7  // tokens per second
+	fitMaxObserved = 1024 // (node, model) pairs measured per node
+)
+
+// fitClaim is one model's rates from the node's card.
+type fitClaim struct {
+	DecodeTPS  float64
+	PrefillTPS float64
+}
+
+// fitCard is the parsed card: model name -> claim.
+type fitCard struct {
+	Models map[string]fitClaim
+}
+
+// fitObs is the gateway's own measurement of one (node, model) pair.
+type fitObs struct {
+	DecodeTPS float64
+	Samples   int
+}
+
+// parseFitCard reads caps["fit_card"] = {"models": [{"model", "decode_tps", "prefill_tps"}]}. Anything malformed
+// gives nil (no card), never an error to the node: the card is optional.
+func parseFitCard(v any) *fitCard {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return nil
+	}
+	list, ok := m["models"].([]any)
+	if !ok || len(list) == 0 || len(list) > fitMaxModels {
+		return nil
+	}
+	c := &fitCard{Models: map[string]fitClaim{}}
+	for _, x := range list {
+		e, ok := x.(map[string]any)
+		if !ok {
+			return nil
+		}
+		name, _ := e["model"].(string)
+		dec, okD := e["decode_tps"].(float64)
+		pre, hasP := e["prefill_tps"].(float64)
+		// SECURITY: allow-listed shape and ranges; a single bad entry drops the whole card (CWE-20).
+		if name == "" || len(name) > 200 || !okD || !(dec > 0 && dec <= fitMaxDecode) ||
+			(hasP && !(pre > 0 && pre <= fitMaxPrefill)) {
+			return nil
+		}
+		for k := range e {
+			if k != "model" && k != "decode_tps" && k != "prefill_tps" {
+				return nil
+			}
+		}
+		c.Models[name] = fitClaim{DecodeTPS: dec, PrefillTPS: pre}
+	}
+	return c
+}
+
+// fitRoutingOn reports whether GATEWAY_FIT_ROUTING=on.
+func (f FabricConfig) fitRoutingOn() bool { return f.FitRouting == "on" }
+
+// fitObserveLocked records a finished job's decode rate for (n, model). Caller holds r.mu.
+func fitObserveLocked(n *Node, model string, tps float64) {
+	if model == "" || !(tps > 0 && tps <= fitMaxDecode) {
+		return
+	}
+	if n.fitSeen == nil {
+		n.fitSeen = map[string]*fitObs{}
+	}
+	o := n.fitSeen[model]
+	if o == nil {
+		if len(n.fitSeen) >= fitMaxObserved {
+			return // SECURITY: bounded per node (CWE-400)
+		}
+		o = &fitObs{}
+		n.fitSeen[model] = o
+	}
+	if o.Samples == 0 {
+		o.DecodeTPS = tps
+	} else {
+		o.DecodeTPS = (1-ewmaAlpha)*o.DecodeTPS + ewmaAlpha*tps
+	}
+	o.Samples++
+}
+
+// fitRates returns the decode and prefill rates the router uses for (n, model), where they came from, and whether
+// the card was discounted. Caller holds r.mu.
+func fitRates(n *Node, model string) (decode, prefill float64, source string, discounted bool) {
+	var claim fitClaim
+	hasClaim := false
+	if n.Fit != nil {
+		claim, hasClaim = n.Fit.Models[model]
+	}
+	obs := n.fitSeen[model]
+	switch {
+	case obs != nil && obs.Samples >= fitMinSamples:
+		decode, source = obs.DecodeTPS, "measured"
+	case hasClaim && obs != nil && obs.DecodeTPS < fitDiscountAt*claim.DecodeTPS:
+		decode, source, discounted = obs.DecodeTPS, "measured", true // overstated card (P2P-AI/08 section 2)
+	case hasClaim:
+		decode, source = claim.DecodeTPS, "card"
+	case n.sched.tps > 0:
+		decode, source = n.sched.tps, "node"
+	}
+	if hasClaim {
+		prefill = claim.PrefillTPS
+		if decode > 0 && claim.DecodeTPS > 0 && decode < claim.DecodeTPS {
+			prefill *= decode / claim.DecodeTPS // scale the prefill claim down with a discounted decode
+		}
+	}
+	return decode, prefill, source, discounted
+}
+
+// fitTime is the predicted completion time in seconds, or NaN when no rate is known. Caller holds r.mu.
+func fitTime(n *Node, model string, prompt, out int) float64 {
+	decode, prefill, _, _ := fitRates(n, model)
+	if decode <= 0 {
+		return math.NaN()
+	}
+	t := float64(out)/decode + float64(n.Inflight)*float64(out)/decode
+	if prefill > 0 {
+		t += float64(prompt) / prefill
+	}
+	return t
+}
+
+// fitOrder reorders each contiguous same-tier run of finals by fitTime, stably. Caller holds r.mu.
+func fitOrder(finals []*Node, model string, prompt, out int) []*Node {
+	out2 := append([]*Node(nil), finals...)
+	for i := 0; i < len(out2); {
+		j := i + 1
+		for j < len(out2) && out2[j].Cluster == out2[i].Cluster {
+			j++
+		}
+		if j-i > 1 {
+			tier := out2[i:j]
+			ts := make(map[*Node]float64, len(tier))
+			known := []float64{}
+			for _, n := range tier {
+				ts[n] = fitTime(n, model, prompt, out)
+				if !math.IsNaN(ts[n]) {
+					known = append(known, ts[n])
+				}
+			}
+			if len(known) > 0 {
+				sort.Float64s(known)
+				med := known[len(known)/2]
+				if len(known)%2 == 0 {
+					med = (known[len(known)/2-1] + med) / 2
+				}
+				for n, t := range ts {
+					if math.IsNaN(t) {
+						ts[n] = med // a node without any rate gets the tier's median: not starved, not favoured
+					}
+				}
+				sort.SliceStable(tier, func(a, b int) bool { return ts[tier[a]] < ts[tier[b]] })
+			}
+		}
+		i = j
+	}
+	return out2
+}
+
+// fitRoute applies fit routing to finals for request c when GATEWAY_FIT_ROUTING=on (else finals unchanged).
+func (g *Gateway) fitRoute(c *Canon, finals []*Node) []*Node {
+	if !g.Cfg.Fabric.fitRoutingOn() || len(finals) < 2 {
+		return finals
+	}
+	out := fitDefaultOut
+	if v, ok := c.Options["num_predict"].(float64); ok && v >= 1 && v <= 1e6 {
+		out = int(v)
+	}
+	prompt := EstimateTokens(msgText(c.Messages))
+	g.Reg.mu.Lock()
+	defer g.Reg.mu.Unlock()
+	return fitOrder(finals, c.Model, prompt, out)
+}
+
+// handleFitView is GET /v1/admin/fit: claimed and measured rates per node and model, kept apart.
+func (g *Gateway) handleFitView(w http.ResponseWriter, r *http.Request) *apiErr {
+	if r.Method != http.MethodGet {
+		return newErr(405, "method not allowed", "method_not_allowed")
+	}
+	g.Reg.mu.Lock()
+	defer g.Reg.mu.Unlock()
+	nodes := []Map{}
+	for _, n := range g.Reg.Nodes {
+		models := map[string]bool{}
+		if n.Fit != nil {
+			for m := range n.Fit.Models {
+				models[m] = true
+			}
+		}
+		for m := range n.fitSeen {
+			models[m] = true
+		}
+		if len(models) == 0 {
+			continue
+		}
+		rows := []Map{}
+		for m := range models {
+			row := Map{"model": m}
+			if n.Fit != nil {
+				if c, ok := n.Fit.Models[m]; ok {
+					row["claimed_decode_tps"], row["claimed_prefill_tps"] = round2(c.DecodeTPS), round2(c.PrefillTPS)
+				}
+			}
+			if o := n.fitSeen[m]; o != nil {
+				row["measured_decode_tps"], row["samples"] = round2(o.DecodeTPS), o.Samples
+			}
+			dec, _, src, disc := fitRates(n, m)
+			row["used_decode_tps"], row["source"], row["discounted"] = round2(dec), src, disc
+			rows = append(rows, row)
+		}
+		sort.Slice(rows, func(a, b int) bool { return rows[a]["model"].(string) < rows[b]["model"].(string) })
+		nodes = append(nodes, Map{"node": n.Name, "tier": n.Cluster, "models": rows})
+	}
+	send(w, 200, Map{"enabled": g.Cfg.Fabric.fitRoutingOn(), "nodes": nodes}, nil)
+	return nil
+}

@@ -56,6 +56,10 @@ func termGroup(cmd *exec.Cmd) {
 // reap removes every process the job left behind. With KillAll (runner is PID 1 of its own PID
 // namespace) kill(-1) reaches every process except the runner itself; then zombies are reaped.
 func (r *Runner) reap() {
+	if r.Subreaper {
+		r.reapDescendants()
+		return
+	}
 	if !r.KillAll {
 		return
 	}
@@ -67,6 +71,71 @@ func (r *Runner) reap() {
 			return
 		}
 	}
+}
+
+// maxReapRounds bounds the kill loop of reapDescendants: a job that forks while being killed is
+// caught in a later round; 50 rounds of SIGKILL is far more than any fork race needs (CWE-400).
+const maxReapRounds = 50
+
+// reapDescendants kills every process below the runner and reaps them (native backend). The runner
+// is the child subreaper (SetSubreaper), so a job's orphans and double-forked daemons are re-parented
+// to it instead of to init and cannot outlive the job (CWE-404, NIST SC-4). Only safe because the
+// native runner starts nothing but job processes.
+func (r *Runner) reapDescendants() {
+	self := os.Getpid()
+	for round := 0; round < maxReapRounds; round++ {
+		kids := descendants(self)
+		for _, pid := range kids {
+			_ = syscall.Kill(pid, syscall.SIGKILL)
+		}
+		for {
+			var ws syscall.WaitStatus
+			pid, err := syscall.Wait4(-1, &ws, syscall.WNOHANG, nil)
+			if pid <= 0 || err != nil {
+				break
+			}
+		}
+		if len(kids) == 0 {
+			return
+		}
+	}
+}
+
+// descendants lists every process below pid, from /proc/<pid>/task/*/children (Linux 3.5+).
+func descendants(pid int) []int {
+	var out []int
+	queue := []int{pid}
+	seen := map[int]bool{pid: true}
+	for len(queue) > 0 && len(out) < 65536 {
+		p := queue[0]
+		queue = queue[1:]
+		tasks, _ := os.ReadDir(fmt.Sprintf("/proc/%d/task", p))
+		for _, t := range tasks {
+			b, err := os.ReadFile(fmt.Sprintf("/proc/%d/task/%s/children", p, t.Name()))
+			if err != nil {
+				continue
+			}
+			for _, f := range strings.Fields(string(b)) {
+				var c int
+				if _, err := fmt.Sscanf(f, "%d", &c); err == nil && c > 0 && !seen[c] {
+					seen[c] = true
+					out = append(out, c)
+					queue = append(queue, c)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// SetSubreaper makes the runner the child subreaper of everything it starts (PR_SET_CHILD_SUBREAPER),
+// so reapDescendants can find a job's orphans. Native backend only.
+func SetSubreaper() error {
+	const prSetChildSubreaper = 36
+	if _, _, e := syscall.RawSyscall(syscall.SYS_PRCTL, prSetChildSubreaper, 1, 0); e != 0 {
+		return fmt.Errorf("PR_SET_CHILD_SUBREAPER: %w", e)
+	}
+	return nil
 }
 
 // HardenOptions are the limits Harden applies to the runner process (inherited by jobs).
@@ -91,8 +160,12 @@ func Harden(o HardenOptions) error {
 	if err := set(syscall.RLIMIT_FSIZE, o.MaxFileBytes); err != nil {
 		return fmt.Errorf("RLIMIT_FSIZE: %w", err)
 	}
-	if err := set(rlimitNproc, o.MaxProcs); err != nil {
-		return fmt.Errorf("RLIMIT_NPROC: %w", err)
+	// MaxProcs 0 = leave RLIMIT_NPROC alone: the native backend runs as the desktop user, whose own
+	// programs count against the same limit, so p2p-nativebox sets it per step instead (--nproc).
+	if o.MaxProcs > 0 {
+		if err := set(rlimitNproc, o.MaxProcs); err != nil {
+			return fmt.Errorf("RLIMIT_NPROC: %w", err)
+		}
 	}
 	// SECURITY: no_new_privs is a per-thread flag, and os/exec forks from whichever thread runs
 	// the goroutine, so it is set on every thread of the runner (CWE-250). AllThreadsSyscall is

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f80077982361741bda46d6efd3391d4b5a13ecd26b5bbe05edc1dac9cb61d890",
+   "size": 2282
+  },
+  "artifacts/attempts.txt": {
+   "sha256": "5bbe01346d49d4146d40f0015542b5842f99adc92b64ffea1f149122659fb100",
+   "size": 1016
+  },
+  "artifacts/screenshots-sha256.txt": {
+   "sha256": "007bdbc454749700fe0280fc30c3dd021ff67469a79604d50f7fcc6cdce5db54",
+   "size": 567
+  },
+  "command.txt": {
+   "sha256": "c608c42aef93e7b40a21ec6a0801be9cf40b5ca9190a3f94d0f737e2fddb3ba7",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "e3c6b2b0aa3a236bd4be8c94635b94796d05d86c899efa951b8ee72112a92330",
+   "size": 199
+  },
+  "logs/log.txt": {
+   "sha256": "16c9a3474787a13df58947ad06f148f6305a704219d31b907b2907e66ffc0c96",
+   "size": 1050
+  },
+  "logs/output.log": {
+   "sha256": "4ec0796a72665cc4532e62b7d6c3df6c32075ddd4ee5fd74c7d12a49d51d4ffd",
+   "size": 386
+  },
+  "results/summary.txt": {
+   "sha256": "619dc9a12e2471f0b1be77c48ac59c1c81222e43453a600ff302611423df5352",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "44dafceb390f0feadaf6d68734e80f1070905c4fb1c3468280d75a6b10ef31b1",
+  "run_id": "2026-12-06_111628Z_desktop_010dcc5"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR 661",
+  "collected_utc": "",
+  "commit": "304fc6cf",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:43:46Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_114346Z_desktop_304fc6c",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC click-through: hardware gating and Show anyway (PR 661)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

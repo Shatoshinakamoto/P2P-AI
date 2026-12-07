@@ -1617,3 +1617,47 @@ An audit of both repositories (nexus-engine `a8fd0d7`) found that the integratio
   semantics).
 * Open: P1–P5 (brainstorm/14 §10); a maintainer review of every catalog license entry; finding L-F1 (annotate or
   replace the two non-commercial 3B models in `deploy/ollama-models.json` and the web seed).
+
+## ADR-057 — Built-In Native Sandbox: Own Helper, Per-OS Backends, No VM
+
+* **Status:** Accepted 2026-12-06. The maintainer answered N1–N5 on 2026-12-06 (all as recommended) and said "go"
+  the same day. NB1 (Linux backend), NB2 (runner and gateway wiring), NB3 (Windows MXC backend) and NB4 (desktop
+  Built-in engine) built 2026-12-06; NB5 toolchain packs, NB6 macOS, NB7 public opt-in and web tools open.
+* **Deciders:** the maintainer; thread "Plan built-in native sandbox for desktop app" (plan doc in the thread).
+* **Sources:** OpenAI Codex `codex-rs/linux-sandbox` and `sandboxing` at tag `rust-v0.174.0` (Apache-2.0); Microsoft
+  MXC (`mxc-sdk` 1.2.0, MIT); Landlock and seccomp kernel documentation; ADR-028 (isolation levels), ADR-035
+  (per-OS copies), ADR-036 (Codex Windows helper and its JSON contract), ADR-037 (desktop sandbox pickers).
+
+### Context
+
+The all-in-one volunteer setup needs Docker or Podman for its sandbox container. Low-end computers often have
+neither, and a VM costs memory they do not have. The Go gateway, Go node and `p2psandbox` are already native; what
+was missing on a desktop was a way to confine each step (network cut-off, read limits, no escape) without a
+container. Codex ships bubblewrap 0.11.2, which has CVE-2026-87766 (fixed in 0.12.0), and bubblewrap is LGPL.
+
+### Decision
+
+1. **N1 — own helper, per-OS backends.** One Rust helper, `p2p-nativebox` (`P2P-AI-Nodes/nativebox/`, own lockfile),
+   called by `p2psandbox` for every step. Backends: `linux-native` (Landlock + seccomp-BPF + best-effort
+   namespaces + rlimits, `execve` in place; no bubblewrap shipped) and `windows-mxc` (Microsoft MXC
+   ProcessContainer, the ADR-036 JSON contract). macOS (Seatbelt) later. MXC is used on evidence: a PC spike passed
+   6/6 before it was adopted.
+2. **N2 — toolchain packs by default, host tools opt-in.** Steps read only system folders and their workspace; the
+   host's own toolchains are not exposed or advertised until packs exist (NB5).
+3. **N3 — private by default, public as a gateway opt-in.** The runner reports `isolation: host-os`, so gateways
+   send code only with `GATEWAY_ACCEPT_HOST_RUNNERS`, and public-network code only with `GATEWAY_PUBLIC_HOST_CODE`.
+4. **N4 — Linux and Windows first**; macOS when a Mac can test it.
+5. **N5 — Auto = Docker if installed and the computer meets its minimum, else Built-in** (desktop `builtin.rs`).
+6. The runner proves the sandbox at start-up and refuses to serve if any check fails (fail closed). A native
+   runner reports its OS and CPU from the Go runtime; the gateway accepts `linux-native` only from Linux runners
+   and Windows backends only from Windows runners.
+7. Windows builds set `MXC_TELEMETRY_COMPONENT_PATH=""` so Microsoft's telemetry component is not embedded.
+
+### Consequences
+
+* Computers without a container engine can volunteer sandboxed work with the same gateway flow.
+* Isolation is weaker than a container or VM: jobs share the desktop user's UID and kernel, `/proc` is visible on
+  Linux and there are no cgroups. Operators decide with `GATEWAY_ACCEPT_HOST_RUNNERS`.
+* `mxc-sdk` is young; it is pinned, and its `chrono` dependency (RUSTSEC-2026-0543, unmaintained) is an accepted risk.
+* Docs: [features/native-sandbox.md](features/native-sandbox.md), [commands/p2p-nativebox.md](commands/p2p-nativebox.md).
+  Evidence: `HistoryTest/runs/2026-12-06_124852Z_native-sandbox_f082615` (Linux e2e 10/10) and the runs listed there.

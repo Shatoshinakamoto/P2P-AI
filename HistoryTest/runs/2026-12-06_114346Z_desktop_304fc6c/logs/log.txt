@@ -1,0 +1,10 @@
+2026-12-06T11:42:51.064Z started app pid 23524
+2026-12-06T11:43:04.508Z moved to desktop 2: false
+2026-12-06T11:43:04.633Z facts line: Windows · 24 processor threads · 96 GB memory · 673 GB free disk · virtualization on · GPUs: AMD 8 GB, AMD 20 GB
+2026-12-06T11:43:06.721Z pass  Setup opens with the This computer line and real facts
+2026-12-06T11:43:06.754Z greyed values: 5: Unified memory, 128 GB or more (experimental) (not on this computer) | NVIDIA (not on this computer) | AMD (Linux only, bundled Ollama) (not on this computer) | CUDA (NVIDIA) (not on this computer) | Metal (Apple) (not on this computer)
+2026-12-06T11:43:08.351Z pass  on this PC Set up stays enabled and only NVIDIA-only values are greyed
+2026-12-06T11:43:09.806Z pass  small-PC facts grey out the whole setup and disable Set up
+2026-12-06T11:43:11.553Z pass  Show anyway asks once, then the choices and Set up come back with warnings
+2026-12-06T11:43:11.606Z pass  turning Show anyway off greys again
+2026-12-06T11:43:14.774Z pass  real facts again after Check again

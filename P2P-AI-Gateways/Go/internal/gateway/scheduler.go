@@ -894,6 +894,9 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 		} else {
 			n.sched.tps = (1-ewmaAlpha)*n.sched.tps + ewmaAlpha*tps
 		}
+		if l.res != nil {
+			fitObserveLocked(n, l.res.Name, tps) // NR-15: per-model measurement (fit_routing.go)
+		}
 	}
 	start := o.StartSeconds
 	if start <= 0 && o.GenSeconds > 0 {

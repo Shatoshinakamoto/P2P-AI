@@ -1,0 +1,25 @@
+=== fetch Sun 12/06/2026  8:01:07.84 
+From https://github.com/shatoshinakamoto/p2p-ai
+ * branch              claude/project-thread-tzb64y -> FETCH_HEAD
+ + f193298a...edf83549 claude/project-thread-tzb64y -> origin/claude/project-thread-tzb64y  (forced update)
+HEAD is now at edf83549 p2p-nativebox windows: keep Win32k system calls, every other MXC UI limit on
+edf83549 p2p-nativebox windows: keep Win32k system calls, every other MXC UI limit on
+   Compiling p2p-nativebox v0.1.0 (D:\p2p-ai-ci\nb3\src\P2P-AI-Nodes\nativebox)
+    Finished `release` profile [optimized] target(s) in 25.63s
+=== cargo build exit 0 
+        1 file(s) copied.
+=== e2e Sun 12/06/2026  8:01:40.12 
+PASS: runner: passed its start-up proof, record host-os/windows-mxc
+PASS: gateway: the node (wired to the native runner) is attached and sent capabilities
+PASS: project: files committed (200)
+PASS: sync: windows copy placed on the native runner (202 {"backend": "windows-mxc", "bytes": 81, "file_count": 2, "object": "workspace.sync", "os": "windows", "peer_id": "3425dc6ea59b7c12551aca1cd8626e6176407c69", "project_id": "130cc4439e8004168c0a50a60d04)
+PASS: sync: the windows copy is ready
+PASS: tool: run_command read a.txt inside the copy (200)
+PASS: tool: a file outside the copy cannot be read (200)
+PASS: tool: a file outside the copy cannot be written (200)
+PASS: tool: no loopback connection to the gateway (200)
+PASS: copies: the windows copy names backend windows-mxc
+summary: 10 passed, 0 failed
+=== e2e exit 0 
+=== done Sun 12/06/2026  8:01:53.76 
+[answer excerpts printed by the script (run_command, network, copies JSON) left out: they repeat ids shown above]

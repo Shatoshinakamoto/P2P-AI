@@ -1,0 +1,11 @@
+id: 2026-12-06_150904Z_local-ci_35bd220
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 3468.0
+commit: 35bd22064b98ede5bd1d60bdd3e0b359b91ff41d
+machine: pc

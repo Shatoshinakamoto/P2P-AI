@@ -36,6 +36,9 @@ DIRECTORY_LISTEN=127.0.0.1:8787 npm start
 | `DIRECTORY_LISTEN` | `127.0.0.1:8787` | `host:port` to listen on. Use a reverse proxy with TLS in front of a public directory |
 | `DIRECTORY_MAX_RECORDS` | 5000 | maximum distinct gateways kept |
 | `DIRECTORY_RATE_PER_MIN` | 60 | requests per minute per source address (burst equals the rate) |
+| `DIRECTORY_OPERATOR`, `DIRECTORY_OPERATOR_ISSUER`, `DIRECTORY_OPERATOR_AUDIENCE`, `DIRECTORY_OPERATOR_KEYS` | off | NR-16: require a signed-in operator token (`X-P2P-Operator`) on every publish; see [operator-identity-and-limits.md](operator-identity-and-limits.md) |
+| `DIRECTORY_MAX_PER_OPERATOR`, `DIRECTORY_MAX_ORCH_PER_OPERATOR` | 3, 1 | NR-17: gateway ids and Dev-Orchestrators one signed-in person holds (0 = off) |
+| `DIRECTORY_RATE_LIMITS` | on | NR-17 switch: `off` lifts the per-source token bucket and the per-source and per-person caps (INSECURE, DEV ONLY / private networks) |
 | `DIRECTORY_MAX_PER_SOURCE` | 20 | distinct gateway ids one source address may hold at once (0 = no limit); over it a publish gets 429 `source_limit`. Behind a proxy set `DIRECTORY_TRUST_PROXY=1` and `DIRECTORY_TRUSTED_PROXIES` so the real address is counted |
 | `DIRECTORY_TLS_CERT`, `DIRECTORY_TLS_KEY` | none | PEM certificate and key files, set together. When set, the directory serves HTTPS itself (TLS 1.2 or newer); when empty, it serves plain HTTP for a TLS-terminating reverse proxy. A missing or unreadable file stops start-up. Container image: [../files/directory-image.md](../files/directory-image.md) |
 | `DIRECTORY_TRUST_PROXY` | 0 | `1` reads the source from the proxy's header. It needs `DIRECTORY_TRUSTED_PROXIES`, or start-up stops (2026-12-03, finding P7-S1: before, the leftmost `X-Forwarded-For` entry from any peer was believed, and that entry is client-controlled) |

@@ -1,0 +1,15 @@
+=== fetch Sun 12/06/2026  7:58:00.40 
+From https://github.com/shatoshinakamoto/p2p-ai
+ * branch              claude/project-thread-tzb64y -> FETCH_HEAD
+ + 9a7d2eaa...f193298a claude/project-thread-tzb64y -> origin/claude/project-thread-tzb64y  (forced update)
+HEAD is now at f193298a Gateway: windows-mxc in the default GATEWAY_FLOW_WINDOWS_BACKENDS ceiling
+f193298a Gateway: windows-mxc in the default GATEWAY_FLOW_WINDOWS_BACKENDS ceiling
+    Finished `release` profile [optimized] target(s) in 1.71s
+=== cargo build exit 0 
+        1 file(s) copied.
+=== e2e Sun 12/06/2026  7:58:05.30 
+PASS: runner: passed its start-up proof, record host-os/windows-mxc
+PASS: gateway: the node (wired to the native runner) is attached and sent capabilities
+PASS: project: files committed (200)
+FAIL: sync: windows copy placed on the native runner (503 {"error": {"code": "no_capacity", "message": "no attached node with a confirmed Windows sandbox runner can hold this workspace", "type": "no_capacity"}})
+[log read while the run was still going; the rest was overwritten by the next run before it was copied]

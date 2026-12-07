@@ -223,7 +223,7 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `run.created` | `project_id`, `tools`, `max_steps`, `timeout_s`, `messages` (the number of messages, not their text) |
 | `context.injected` | `hits` (number of pool hits added before step 1; `context: {"pool":"auto"}` only) |
 | `inference.started` | `step` |
-| `inference.completed` | `step`, `prompt_tokens`, `completion_tokens`, `tool_calls` (count) |
+| `inference.completed` | `step`, `prompt_tokens`, `completion_tokens`, `tool_calls` (count), `node_changed` (bool: the step ran on another node than the step before, so the node had to read the whole conversation again), `prefill_s` (node-reported prompt evaluation seconds, when the node sends it). The node is never named. See "Node affinity" |
 | `tools.shortlisted` | `step`, `offered`, `of` (how many of the run's tools the model is offered from this step on; only for small models, see "Tool shortlist for small models") |
 | `run.small_model` | `examples` (true), `temperature` (what the run uses); once, at the start of a run with tools whose model is below 8 billion parameters |
 | `run.environment` | `environment` (where the run's commands and tests execute, as the node reports it), `others` (how many other environments exist), `single` (true when there is no other); once, at the start of a run that can run code, see "Where the code runs" |
@@ -537,6 +537,24 @@ tools, as before.
 same: a tool of the run that is not offered can still be called, a tool outside the run is still refused with
 `policy_denied`, and approvals, roles and budgets apply unchanged (NIST AC-3, AC-6, OWASP LLM06). Untrusted text (the
 task, the model's `suggest_tools` request) can only reorder that subset; at most 128 words are kept (CWE-770).
+
+## Node affinity: keep a run's prompt cached
+
+An agent step re-sends the whole conversation. The node that served the previous step still holds it in its KV
+cache and reads only the new tail; any other node reads everything again, about 18 s for a 12k-token run on an
+RTX 3060 (arena-nexus-engine `P2P-AI/09-agent-locality-exact-decoding-escalation-and-credit.md`, finding F3).
+
+With `GATEWAY_RUN_AFFINITY=true` (default) the gateway remembers which node served each run's last model call
+(`run_affinity.go`). On the next call that node goes first **inside its own tier**, but only while it can start now:
+in service, under `GATEWAY_NODE_MAX_INFLIGHT` and inside the free slots it reported (ADR-039). A busy node gives no
+preference, so a run never waits for its old node. The step's `inference.completed` event reports `node_changed` and
+`prefill_s`, so a move, or a changed tool shortlist (which also changes the top of the prompt), shows up as a
+prefill spike.
+
+**Security:** ordering only, applied after every trust, licence and engine filter; it never adds a node or crosses
+a tier (NIST AC-4, AC-6). The state is at most 4,096 runs, pruned after the run TTL and dropped when the run ends
+(CWE-770). The event never names the node (CWE-200). The node-reported duration is ignored unless it is a finite
+number from 0 to 3,600 s (CWE-20).
 
 ## Where the code runs
 

@@ -4,25 +4,43 @@
 //   equal or lower seq is refused (replay, CWE-294); record count is capped and expired records are dropped
 //   (CWE-770); nothing here fetches a URL a publisher names (no SSRF, CWE-918). State is rebuilt as gateways
 //   re-publish, so the directory needs no disk.
-import { Advert, shouldReplace, verifyAdvert, AdvertError } from "../../protocol/src/index.js";
+//   NR-17 (docs/brainstorm/21): per-person caps. A publish may name an operator (the signed-in person, checked in
+//   operator.ts); one operator holds at most `maxPerOperator` gateway ids and `maxOrchPerOperator` Dev-Orchestrators
+//   at once (ADR-039 choice O5: one each by default). `limits: false` (DIRECTORY_RATE_LIMITS=off) turns the
+//   per-source and per-operator caps off; the record cap stays, because it protects the process (CWE-400).
+import { Advert, shouldReplace, verifyAdvert, AdvertError, isDevOrchestrator } from "../../protocol/src/index.js";
 
-export type PublishResult = { ok: true; id: string } | { ok: false; error: AdvertError | "stale_seq" | "full" | "source_limit" };
+export type PublishResult = { ok: true; id: string } | { ok: false; error: AdvertError | "stale_seq" | "full" | "source_limit" | "operator_limit" | "orchestrator_limit" };
+
+/** Per-person caps (NR-17). 0 turns one cap off. */
+export interface OperatorCaps { maxPerOperator: number; maxOrchPerOperator: number }
 
 export class Store {
-  private records = new Map<string, { advert: Advert; text: string; source: string }>();
+  private records = new Map<string, { advert: Advert; text: string; source: string; operator: string }>();
   /** Distinct gateway ids each publishing source currently holds (bounded by the record cap). */
   private held = new Map<string, number>();
+  /** Gateway ids and Dev-Orchestrators each operator currently holds (bounded by the record cap). */
+  private opHeld = new Map<string, { all: number; orch: number }>();
   /**
    * @param max maximum number of distinct gateways kept (default 5000).
    * @param allowPrivate INSECURE — DEV ONLY.
    * @param maxPerSource most distinct gateway ids one source address may hold at once (default 20; 0 = no limit).
    *   SECURITY: advertisements cost nothing to sign, so without this one source could fill every slot with throw-away
    *   keys and lock honest gateways out (Sybil slot hogging, CWE-770). A source can still refresh the ids it holds.
+   * @param caps per-operator caps (NR-17; defaults 3 gateways and 1 Dev-Orchestrator per person).
+   * @param limits false = DIRECTORY_RATE_LIMITS=off: no per-source and no per-operator caps.
+   *   SECURITY-WARNING: only for a private network or a test; the public master keeps it on.
    */
-  constructor(private max = 5000, private allowPrivate = false, private maxPerSource = 20) {}
+  constructor(private max = 5000, private allowPrivate = false, private maxPerSource = 20,
+    private caps: OperatorCaps = { maxPerOperator: 3, maxOrchPerOperator: 1 }, private limits = true) {}
 
-  /** Verifies and stores advertisement text. @param now unix seconds. @param source publisher address ("" = unknown, not limited). */
-  publish(text: string, now: number, source = ""): PublishResult {
+  /**
+   * Verifies and stores advertisement text.
+   * @param now unix seconds
+   * @param source publisher address ("" = unknown, not limited)
+   * @param operator the signed-in person who runs the gateway ("" = none; operator.ts checked it before)
+   */
+  publish(text: string, now: number, source = "", operator = ""): PublishResult {
     const r = verifyAdvert(text, now, this.allowPrivate);
     if (!r.ok) return r;
     const a = r.advert;
@@ -32,10 +50,47 @@ export class Store {
     // SECURITY: refuse a new id when full; existing gateways can still refresh (no eviction by an attacker, CWE-770).
     if (!cur && this.records.size >= this.max) return { ok: false, error: "full" };
     // SECURITY: a new id counts against the source that publishes it; refreshing an id keeps its original source.
-    if (!cur && source && this.maxPerSource > 0 && (this.held.get(source) ?? 0) >= this.maxPerSource) return { ok: false, error: "source_limit" };
+    if (this.limits && !cur && source && this.maxPerSource > 0 && (this.held.get(source) ?? 0) >= this.maxPerSource) return { ok: false, error: "source_limit" };
+    // SECURITY (NR-17): per-person caps. Charged when the id is new, moves to another person, or becomes a
+    // Dev-Orchestrator; a gateway refreshing an advert it already holds is never refused by a cap it fits (CWE-770).
+    const orch = isDevOrchestrator(a);
+    const prevOrch = cur ? isDevOrchestrator(cur.advert) : false;
+    const changed = !cur || cur.operator !== operator || prevOrch !== orch;
+    if (changed && operator && this.limits) {
+      const h = this.opHeld.get(operator) ?? { all: 0, orch: 0 };
+      const same = !!cur && cur.operator === operator;
+      const all = h.all - (same ? 1 : 0), orchs = h.orch - (same && prevOrch ? 1 : 0);
+      if (this.caps.maxPerOperator > 0 && all >= this.caps.maxPerOperator) return { ok: false, error: "operator_limit" };
+      if (orch && this.caps.maxOrchPerOperator > 0 && orchs >= this.caps.maxOrchPerOperator) return { ok: false, error: "orchestrator_limit" };
+    }
     if (!cur && source) this.held.set(source, (this.held.get(source) ?? 0) + 1);
-    this.records.set(a.gateway_id, { advert: a, text, source: cur ? cur.source : source });
+    if (changed) {
+      if (cur) this.releaseOp(cur.operator, prevOrch);
+      this.chargeOp(operator, orch);
+    }
+    this.records.set(a.gateway_id, { advert: a, text, source: cur ? cur.source : source, operator });
     return { ok: true, id: a.gateway_id };
+  }
+
+  /** Gateway ids and Dev-Orchestrators one operator holds now (for tests and the admin view). */
+  heldBy(operator: string, now: number): { all: number; orch: number } {
+    this.sweep(now);
+    return { ...(this.opHeld.get(operator) ?? { all: 0, orch: 0 }) };
+  }
+
+  private chargeOp(operator: string, orch: boolean): void {
+    if (!operator) return;
+    const h = this.opHeld.get(operator) ?? { all: 0, orch: 0 };
+    h.all += 1; if (orch) h.orch += 1;
+    this.opHeld.set(operator, h);
+  }
+
+  private releaseOp(operator: string, orch: boolean): void {
+    if (!operator) return;
+    const h = this.opHeld.get(operator);
+    if (!h) return;
+    h.all -= 1; if (orch) h.orch -= 1;
+    if (h.all <= 0) this.opHeld.delete(operator);
   }
 
   /** Returns the stored advertisement texts that are still valid at `now`, ordered by gateway id (stable ETag). */
@@ -45,7 +100,7 @@ export class Store {
   }
 
   private sweep(now: number): void {
-    for (const [k, v] of this.records) if (now >= v.advert.expires_at) { this.records.delete(k); this.release(v.source); }
+    for (const [k, v] of this.records) if (now >= v.advert.expires_at) { this.records.delete(k); this.release(v.source); this.releaseOp(v.operator, isDevOrchestrator(v.advert)); }
   }
 
   private release(source: string): void {

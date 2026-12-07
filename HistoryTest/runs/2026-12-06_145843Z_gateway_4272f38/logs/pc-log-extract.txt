@@ -1,0 +1,23 @@
+PC local-ci (Windows) on P2P-AI PR #662 head 4272f384ca4385c7a4980f7370e1393752e793c6. Filtered log extract
+(full logs stay on the PC under the local-ci runs folder: 2026-12-06_130904Z_..._4272f384ca43 and 2026-12-06_144236Z_..._4272f384ca43).
+
+### desktop (pass 13:09Z) - success, 10 steps
+step 1 npm ci exit 0 | 2 npm run check exit 0 | 3 npm test exit 0 | 4 npm run build exit 0 | 5 npm audit --omit=dev exit 0
+step 6 cargo fmt exit 0 | 7 cargo clippy --all-targets exit 0 | 8 cargo test: 4 passed exit 0
+step 9 python -I scripts/setup_bundle.py exit 0 (failed on previous head dbd77c85: list not current; fixed in 4272f384)
+step 10 cargo test: 87+13+4+3+2+7+5+4+7+13+5+7 passed, 0 failed, 13 ignored (need live gateway) exit 0
+### scripts - OK (skipped=5) exit 0
+### volunteer-setup-ps1 - OK exit 0
+### test-all (pass 13:09Z) - error: 60 min budget hit in "Node Rust" (deprecated node, cargo build) after
+Gateway Go ok internal/gateway 264.823s; Gateway conformance go 129 passed, 0 failed; Node Go ok; Clients Go ok.
+### test-all forced re-run 14:42Z - success (15m26s)
+Gateway Go: ok internal/gateway 177.685s; federation-hub, accounts, contextpool, flow, licence, syncfabric, uploads ok (cached)
+Gateway conformance: go 129 passed, 0 failed, 0 skipped
+Node Go: all packages ok | Clients Go: ok
+Node Rust: 186 passed, 0 failed | Node Python: 1029 passed, 56 skipped | Node C++: 1/1 passed
+Runtime C++: 13/13 passed | Web: 16 files, 170 tests passed | exit 0
+
+### Earlier head dbd77c85 (12:49Z pass), kept for honesty
+test-all failure: TestSharedVRAMAcrossReplicas register n1 503 shared_state_unavailable (same family of PC load
+flake as PRs 660/661 TestSharedRegistryAcrossReplicas; not touched by this PR; passed on 4272f384)
+desktop failure: setup_bundle.py check, run_affinity.go + test missing from setup-bundle.list (real, fixed)

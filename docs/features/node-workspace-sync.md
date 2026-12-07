@@ -122,10 +122,16 @@ A Windows runner says how it isolates code in its sandbox record, next to `isola
 | `appcontainer` | The desktop, in the AppContainer toolkit | `host-os` |
 | `codex-elevated` | The desktop, as the Codex sandbox user with its firewall rules (helper `p2p-winbox-codex.exe`) | `host-os` |
 | `codex-restricted` | The desktop, with a restricted token; reads and network are not limited | `host-os` |
+| `windows-mxc` | The desktop, in a Microsoft MXC ProcessContainer (built-in native sandbox, helper `p2p-nativebox.exe`, ADR-057) | `host-os` |
 
 `backends` lists every backend the node can serve and must hold `backend`. Both are allow-lists. A record whose
 backend does not match its isolation (for example `vm` on the host, or a Codex mode in a container) is invalid, and
 the node gets no code. Records from before the field are read as `vm` (container) or `appcontainer` (host-os).
+
+A Linux runner may report `backend: "linux-native"` (built-in native sandbox, [native-sandbox.md](native-sandbox.md)):
+steps run on the desktop through `p2p-nativebox` (Landlock, seccomp, namespaces), `isolation: "host-os"`. The gateway
+accepts it only from a runner whose platform record says `os.family: linux`, and a Windows backend only from Windows
+runners. A Linux copy placed on such a runner records `backend: "linux-native"` in the copies list.
 
 Known limit of `codex-elevated` (found by the Codex sandbox thread, 2026-11-30): Codex's tokens let sandboxed code
 write wherever the Windows group Everyone may write, so p2psandbox refuses to start in that mode when its work root

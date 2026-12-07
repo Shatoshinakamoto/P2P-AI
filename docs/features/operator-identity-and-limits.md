@@ -1,0 +1,131 @@
+# Operator identity on gateway adverts, per-person caps and the rate-limit switch (NR-16, NR-17, NR-18)
+
+Status: **built 2026-12-07, off by default.** Plan: [brainstorm/21](../brainstorm/21-public-gateway-identity-limits-and-master-hosting.md).
+Requested by Pheonix on 2026-12-07.
+
+## 1. Overview
+
+Publicly listed gateways and Dev-Orchestrators can be required to name the **signed-in person who runs them** (a
+universal account, ADR-030). A directory or the public master can then cap how many gateways and Dev-Orchestrators
+**one person** lists at once, on top of the existing cap per **source address**. All of these limits sit behind one
+on/off switch.
+
+## 2. How it works
+
+1. The operator signs in once with the desktop app or the p2pai CLI and asks for the scope **`operate`**. That
+   sign-in must use a passkey or password plus TOTP; a password alone is refused. That scope
+   is never part of a default sign-in, and a gateway token never carries it by default.
+2. The refresh token goes into a 0600 file on the gateway machine (`GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE`).
+3. Before each publish round, the gateway (`discovery_operator.go`) trades the refresh token at `<issuer>/token` for a
+   5-minute access token. That token has scope `operate`, and its audience is the directories' audience. The gateway
+   saves the rotated refresh token first, then sends the access token as `X-P2P-Operator` with the signed advert.
+4. The directory (`decentralized/directory/src/operator.ts`, copied into P2P-AI-Private `master/registry`) checks
+   that token against the pinned account-service keys, then applies the per-person caps in `store.ts`. The token's
+   subject is a **pairwise id** for the directory's audience, so the directory can count one person's gateways but
+   cannot link them to that person's use of any gateway.
+
+| Answer | Meaning |
+|---|---|
+| 401 `operator_required` | `DIRECTORY_OPERATOR=on` and no `X-P2P-Operator` header |
+| 401 `operator_invalid` | the token is forged, expired, for another audience or issuer, lacks `operate`, or was already used here |
+| 429 `operator_limit` | this person already holds `DIRECTORY_MAX_PER_OPERATOR` gateway ids |
+| 429 `orchestrator_limit` | this person already holds `DIRECTORY_MAX_ORCH_PER_OPERATOR` Dev-Orchestrators |
+| 429 `source_limit` | this address already holds `DIRECTORY_MAX_PER_SOURCE` gateway ids (existing) |
+
+A gateway that refreshes an advert it already holds is never refused by a cap it already fits. A gateway moved to
+another account is charged to that account and released from the old one. Records release their counts when they
+expire.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| One person lists many gateways or Dev-Orchestrators | per-person caps, plus the per-address cap | NIST SC-5, AC-7; CWE-770 |
+| Forged token, algorithm confusion | EdDSA only, pinned keys chosen by kid, exact header, signature checked before the claims | CWE-347, CWE-327 |
+| Replay of a captured token | issuer, audience, `operate` scope, lifetime at most 10 minutes, and one use per token id after a successful publish (bounded memory) | CWE-294, CWE-613 |
+| Linking a person across services | pairwise subject per audience | CWE-359, NIST SP 800-63C |
+| Token leak | never stored, listed or logged; the refresh token sits in a 0600 file | CWE-200, CWE-532, CWE-732 |
+| Lost session after a refresh | the rotated refresh token is written (fsync, rename) before use; a failed write stops publishing | CWE-636 |
+| Token sent to the wrong place | https issuer only, no user info or query; no redirects | CWE-319, CWE-601, CWE-918 |
+| Limits switched off by accident | default `on`; a warning at start; the record cap, body cap and timeouts always stay on | NIST CM-6, CWE-400 |
+| Oracle on token checks | one refusal code for every bad token | CWE-203 |
+
+Formal compliance needs an assessment. This page records controls, not a certification.
+
+## 4. How to use it
+
+Account service (no new setting). Apps ask for `scope=... operate` when they sign a gateway in. With
+`ACCOUNTS_AUDIENCES=hub`, the hub must list the directory audience.
+
+Directory or master registry:
+
+| Setting | Default | Allowed | Description |
+|---|---|---|---|
+| `DIRECTORY_OPERATOR` | `off` | `off`, `on` | require `X-P2P-Operator` on every publish |
+| `DIRECTORY_OPERATOR_ISSUER` | none | up to 256 characters, no spaces | exact `iss` of the account service (needed when on) |
+| `DIRECTORY_OPERATOR_AUDIENCE` | none | 3-128 of `a-z 0-9 . _ : -` | this directory's audience (needed when on) |
+| `DIRECTORY_OPERATOR_KEYS` | none | 1-8 base64url 32-byte Ed25519 keys, comma-separated | the `x` values the account service's `GET /v1/keys` lists; pin two while rotating |
+| `DIRECTORY_MAX_PER_OPERATOR` | 3 | 0-1000 (0 = off) | gateway ids one person holds |
+| `DIRECTORY_MAX_ORCH_PER_OPERATOR` | 1 | 0-1000 (0 = off) | Dev-Orchestrators one person holds (ADR-039 O5) |
+| `DIRECTORY_RATE_LIMITS` | `on` | `on`, `off` | **switch** for the per-source token bucket and the per-source and per-person caps. `off` is **INSECURE, DEV ONLY / private networks** |
+
+Gateway (and Dev-Orchestrator):
+
+| Setting | Default | Description |
+|---|---|---|
+| `GATEWAY_DISCOVERY_OPERATOR` | `off` | `on` sends the operator token with each advert (needs `GATEWAY_DISCOVERY_ADVERTISE=on`) |
+| `GATEWAY_DISCOVERY_OPERATOR_ISSUER` | none | account service issuer, https only |
+| `GATEWAY_DISCOVERY_OPERATOR_CLIENT` | none | client id the operator signed in with (`p2p-desktop`, `p2pai-cli`, ...) |
+| `GATEWAY_DISCOVERY_OPERATOR_AUDIENCE` | none | the directories' audience, for example `p2p-ai-directory` |
+| `GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE` | none | 0600 file with the refresh token; rewritten on every rotation (the gateway needs write access to its folder) |
+
+Example (placeholders):
+
+```sh
+# directory / master registry
+DIRECTORY_OPERATOR=on
+DIRECTORY_OPERATOR_ISSUER=https://accounts.example.org
+DIRECTORY_OPERATOR_AUDIENCE=p2p-ai-directory
+DIRECTORY_OPERATOR_KEYS=<x from https://accounts.example.org/v1/keys>
+DIRECTORY_MAX_PER_SOURCE=5 DIRECTORY_MAX_PER_OPERATOR=3 DIRECTORY_MAX_ORCH_PER_OPERATOR=1 DIRECTORY_RATE_LIMITS=on
+# gateway
+GATEWAY_DISCOVERY_OPERATOR=on
+GATEWAY_DISCOVERY_OPERATOR_ISSUER=https://accounts.example.org
+GATEWAY_DISCOVERY_OPERATOR_CLIENT=p2pai-cli
+GATEWAY_DISCOVERY_OPERATOR_AUDIENCE=p2p-ai-directory
+GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE=/var/lib/p2p-gateway/operator.rt
+```
+
+The admin discovery status (`GET /v1/admin/discovery`) shows `operator: {on, audience, last_error}`. It never shows a
+token.
+
+## 5. Dependencies
+
+None added. The account service uses the Go standard library. The directory uses `node:crypto` (Ed25519 verify) and
+`node:net`.
+
+## 6. Limitations and known risks
+
+* One person with many accounts still gets many sets of caps. Account sign-up has its own per-address limit, and
+  `operate` needs a multi-factor sign-in (passkey, or password plus TOTP; added 2026-12-07, `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49`).
+* The desktop button "Sign this gateway in" is not built yet. For now the refresh token comes from the CLI sign-in.
+* A token can be used at each directory once. If a gateway retries a publish to the same directory within the same
+  round, the retry is refused, and the next round fetches a fresh token.
+* Hub member joins (federation) are not checked the same way yet.
+
+## 7. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Log `discovery: not published, operator sign-in: the account service refused the operator sign-in: invalid_grant` | the sign-in ended or was revoked; sign in again with scope `operate` and replace the refresh file |
+| `... must not be readable by group or others` | `chmod 600` the refresh file |
+| Directory answers 401 `operator_invalid` | check the issuer, audience and pinned keys match the account service (key rotation: pin both keys) |
+| 429 `operator_limit` / `orchestrator_limit` | stop one of your other gateways or Dev-Orchestrators; its advert frees the place when it expires |
+
+## 8. Test evidence
+
+* `P2P-AI-Gateways/Go/internal/accounts/operate_test.go`: the scope is never a default, is refused at the service
+  itself and without the grant, and writes the shared vector `decentralized/directory/tests/fixtures/operator-vector.json`.
+* `decentralized/directory/tests/operator.test.ts`: 7 tests covering the vector, forged and replayed tokens, caps, the switch and HTTP.
+* `P2P-AI-Gateways/Go/internal/gateway/discovery_operator_test.go`: settings, rotation, fail-closed rounds, no tokens in logs.
+* Runs: see the HistoryTest folders named in `docs/CHANGELOG.md` (2026-12-07, NR-16..NR-18).

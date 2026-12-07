@@ -19,6 +19,175 @@
 ### Changed
 - Desktop core `ollama.rs`: a plain string instead of `format!` without arguments (clippy).
 
+## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
+
+### Changed
+- Account service: a sign-in that asks for `operate` is refused unless it used a passkey or password plus TOTP
+  (audit event `operate_needs_mfa`). Other sign-ins are unchanged. Evidence: `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49`.
+
+## 2026-12-06 - Agent runs keep their prompt cached; long prompts count as heavy (P11-1, P11-2)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/run_affinity.go`: an agent run's next model call prefers, inside its tier,
+  the node that served its previous call while that node is free (`GATEWAY_RUN_AFFINITY`, default `true`). Before,
+  runs stuck to a shard (NR-6) but the queue term could move steps between nodes, and each move re-read the whole
+  conversation (about 18 s at 12k tokens on an RTX 3060). `inference.completed` events gain `node_changed` and
+  `prefill_s` ([features/agent-runs.md](features/agent-runs.md), "Node affinity"). Design: arena-nexus-engine
+  `P2P-AI/09-agent-locality-exact-decoding-escalation-and-credit.md`. Evidence: `HistoryTest/runs/2026-12-06_112415Z_gateway_1d4cc42` (cloud) and `HistoryTest/runs/2026-12-06_145843Z_gateway_4272f38` (PC local-ci 4/4).
+
+### Fixed
+- Engine heaviness (`engine_routing.go`): a prompt longer than 32,768 tokens now counts as long context even with
+  the default `num_ctx`, and the heavy/light thresholds use a 1e-9 tolerance, so `0.35 + 0.10` (binary64
+  0.44999…) is heavy as the documented rule says. Before, neither a long document nor a large requested window
+  alone could make a request heavy ([features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md)).
+
+## 2026-12-07 - Coordinator queues: shared PC/GPU turns across machines (CWF-11)
+
+### Added
+- Go gateway `coord_queues.go`, off by default (`GATEWAY_COORD_QUEUES=on`): admin-made shared resources (capacity,
+  lease, fifo or fair order), user tickets with `.../wait` long poll that answers the moment a turn is granted (no
+  polling), renew and release, bounded backfill. `POST /v1/foreman/grants` accepts `coord_ticket`: the grant needs a
+  held turn, is capped at its lease and is revoked with it
+  ([features/coordinator-queues.md](features/coordinator-queues.md); [api/gateway.md](api/gateway.md);
+  [configuration/nexus-fabric.md](configuration/nexus-fabric.md)). Network form of nexus-engine's coordinator
+  resource queues (`COORDINATOR-WORKFLOWS-PLAN.md` CWF-11).
+- Evidence: `HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323` (go vet, 7 coord tests, full gateway package pass; waiter woke 1 ms after the release).
+
+## 2026-12-07 - Settings-share relay for NEXUS share codes
+
+### Added
+- Go gateway `/v1/settings-shares/{id}` (PUT/GET/DELETE), off by default: `GATEWAY_SETTINGS_SHARES=open|keys`,
+  `GATEWAY_SETTINGS_SHARES_MAX`. Holds only end-to-end encrypted NEXUS settings envelopes in memory, with expiry,
+  use limits and revoke ([features/settings-shares-relay.md](features/settings-shares-relay.md); route table
+  [api/gateway.md](api/gateway.md); SPEC.md section 1). Admin UI setting rows.
+- Evidence: `HistoryTest/runs/2026-12-07_053655Z_gateway_9aa43b0` (Go module passes); end to end with NEXUS `nexus-settings` 20/20 in nexus-engine
+  `HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4`.
+
+## 2026-12-07 - Operator identity on adverts, per-person caps, rate-limit switch (NR-16, NR-17, NR-18)
+
+### Added
+- Account scope `operate` (never a default; refused at the service itself). A gateway operator's token for a
+  directory audience. Vector for the TypeScript side: `decentralized/directory/tests/fixtures/operator-vector.json`.
+- Directory `src/operator.ts`, `DIRECTORY_OPERATOR=on` with `DIRECTORY_OPERATOR_ISSUER`, `_AUDIENCE`, `_KEYS`: each
+  publish needs `X-P2P-Operator` (pinned EdDSA keys, one use per token).
+- Per-person caps `DIRECTORY_MAX_PER_OPERATOR` (3) and `DIRECTORY_MAX_ORCH_PER_OPERATOR` (1 Dev-Orchestrator), and the
+  switch `DIRECTORY_RATE_LIMITS=on|off` for the token bucket and the per-source and per-person caps.
+- Gateway `discovery_operator.go`, `GATEWAY_DISCOVERY_OPERATOR=on`: trades a stored refresh token for an `operate`
+  token every round, saves the rotated refresh token first, sends the header to every directory; fails closed.
+- Plan page `docs/brainstorm/21-public-gateway-identity-limits-and-master-hosting.md` (also NR-19, the master behind a
+  Cloudflare Tunnel with a Worker failsafe) and feature page `docs/features/operator-identity-and-limits.md`.
+  Evidence: `HistoryTest/runs/2026-12-07_052239Z_directory_54e0327` (33/33), `HistoryTest/runs/2026-12-07_052244Z_gateway_54e0327` (go vet + full Go suite pass).
+
+## 2026-12-07 - Master grant cross-check with the Private master (NR-13)
+
+### Added
+- `testdata/master-grants/vector.json` and `TestMasterGrantVectorFromTheMasterSide`: a grant and signed request made
+  by the P2P-AI-Private master issuer (`fe672eb`) pass this gateway's checks; replay, changed body and expiry are refused.
+  Evidence: `HistoryTest/runs/2026-12-07_050011Z_gateway_4d7b434`.
+
+## 2026-12-06 - Desktop setup options gated by hardware
+
+### Added
+- `P2P-AI-Desktop/core/src/hardware.rs`: reads this computer's threads, memory, free disk at the setup folder,
+  hardware virtualization and GPUs (fixed programs only), and checks them against minimum-hardware entries.
+- `deploy/volunteer/options.json`: a `hardware` key at the top level (any Docker/Podman setup), on options and on
+  choice values (Windows VM, universal sandbox, NEXUS, browser, website, split model, Codex Windows jobs, the
+  everything image, GPU profiles, GPU vendor, split backends). Checked by `scripts/volunteer_options.py` and the core.
+- Desktop Setup page: a "This computer" line with Check again; options and choice values the computer cannot run are
+  greyed out with the requirement that fails and why; below the baseline the whole form, Set up and Start are
+  greyed out with an explanation (and Turn on virtualization when that is the cause). Recommended values that do not
+  fit are left out and named. Shell command `hardware_facts`; `run_setup` refuses such requests again. A confirmed
+  **Show anyway** checkbox (not saved) lifts the greying and the shell check for that session.
+  ([features/hardware-gating.md](features/hardware-gating.md)).
+
+## 2026-12-07 - Master scope grants (NR-13, RS-2b)
+
+### Added
+- `master_grants.go`: the gateway owner opts in with `GATEWAY_MASTER_GRANTS=on`, the pinned
+  `GATEWAY_MASTER_GRANT_KEYS` and `GATEWAY_ADMIN_SCOPES=on`. The master can then read (`observe`) or dry-run
+  (`propose`) on this gateway with a signed grant of at most 30 days that names this gateway. Each request carries a
+  session-key proof over method, path, body hash and a one-time nonce. Owners revoke grants with
+  `GATEWAY_MASTER_GRANTS_REVOKED` or `POST /v1/admin/master/grants/revoke`, and see them with
+  `GET /v1/admin/master/grants`.
+- Hooks: a first step in `Gateway.auth`, two `Gateway` fields, one route case and three config settings.
+- Docs: `docs/features/master-scope-grants.md`, three `nexus-fabric.md` rows, the README index, `admin-scopes.md`
+  and the NR-13 row. Evidence: `HistoryTest/runs/2026-12-07_045127Z_gateway_4067a45`.
+
+## 2026-12-07 - Scoped admin keys: admin_observe and admin_propose (NR-13, RS-2a)
+
+### Added
+- `admin_scopes.go`, opt-in with `GATEWAY_ADMIN_SCOPES=on`. Role `admin_observe` reads an allow-list of admin views.
+  Role `admin_propose` also runs the two dry runs (routing preset check, config validate). Neither role can write,
+  mint keys, list keys or tokens, or use the user API. While the switch is off, both roles are refused everywhere.
+- Hooks: one check in `Gateway.auth`, two roles in `validRole`, the role error text, and the config switch.
+- Docs: `docs/features/admin-scopes.md`, `docs/api/gateway.md` (key roles), the `nexus-fabric.md` row, the README
+  index and the NR-13 row. Evidence: `HistoryTest/runs/2026-12-07_044156Z_gateway_47026a9`.
+
+## 2026-12-07 - Gateway checks and stores routing studio presets (NR-13, RS-2d)
+
+### Added
+- `routing_presets.go`, opt-in with `GATEWAY_ROUTING_PROFILES=on`, with optional `GATEWAY_ROUTING_PROFILES_FILE`.
+  It adds the admin routes `POST /v1/admin/routing/profiles/check` (dry run) and
+  `POST|GET|DELETE /v1/admin/routing/profiles/{name}`, and `GET /v1/admin/routing/profiles`.
+  Presets from the P2P-AI-Private studio are checked with the gateway's own header, tier and settings code. Up to
+  32 presets are stored, nothing changes live, and a bad file fails closed.
+- Hooks: two `FabricConfig` fields and their reads and checks, two `Gateway` fields, and one admin route line.
+- Docs: `docs/features/routing-presets-endpoint.md`, two `nexus-fabric.md` rows, the README index and the NR-13
+  row. Evidence: `HistoryTest/runs/2026-12-07_043532Z_gateway_b9478a1`.
+
+## 2026-12-07 - Project memory and settings copied into the repository
+
+### Added
+- `docs/project-memory/`: Markdown copy of the NexusEngine Claude project's memory (index + 44 topic files),
+  its configured instructions and the owner's standing workflow rules, with a per-repo README and a SHA-256
+  `manifest.json` (schema `nexus-project-memory/v1`). Redacted public copy (rules R01..R08).
+- `scripts/sync_project_memory.py` (refresh + `check`) and `scripts/test_sync_project_memory.py` (7 security tests);
+  the same two files are in all six project repositories. Evidence: [`HistoryTest/runs/2026-12-07_043754Z_project-memory_cbc3ad1`](../HistoryTest/runs/2026-12-07_043754Z_project-memory_cbc3ad1/RUN.md).
+- Docs: [`features/project-memory-snapshot.md`](features/project-memory-snapshot.md), [`commands/sync-project-memory.md`](commands/sync-project-memory.md).
+
+## 2026-12-07 - NR-13 status: routing studio mirror kept in step
+
+### Changed
+- NR-13 row: the P2P-AI-Private routing studio now offers `GATEWAY_ENGINE_ROUTING=shadow` and
+  `GATEWAY_FIT_ROUTING`, pinned to `b6950d90`. Its drift check found the gap. Evidence is in P2P-AI-Private
+  `HistoryTest/runs/2026-12-07_042624Z_web-studio_d876d67`.
+
+## 2026-12-07 - Shared boards past the eighth sync; master anti-entropy decision (NR-11)
+
+### Fixed
+- `federation_boards.go`: a member now sends its shared boards in a window of 8 that rotates through them, so boards
+  past the eighth reach the hub. Before this, only the first 8 boards by name ever synced. A new field in
+  `fabricBoardStore` holds the window position. Test: `TestSharedBoardsPastTheEighthSync`. Evidence:
+  `HistoryTest/runs/2026-12-07_041736Z_gateway_fa54edc`.
+
+### Decided
+- Bucket-level Merkle anti-entropy for member to hub/master inventories is not built. A size measurement showed no
+  real gain at the 256-model cap (`HistoryTest/runs/2026-12-07_042011Z_gateway_fa54edc`). `docs/features/sync-fabric.md` and the NR-11 row say so.
+
+## 2026-12-07 - Go node fit card from nexus-fit (NR-15 follow-up)
+
+### Added
+- Go node `fit_card.go`: config `fit_report` (a `nexus-fit --eta X --json` report) and `fit_models` (report name to
+  served tag). The node sends capabilities `fit_card` for mapped models that it may serve and has installed. Bad
+  input stops the start. Hooks: two config fields and their path line, one `Node` field, the load after the parity
+  list, and the caps line after `engines`.
+- Docs: NODE-SPEC keys, `docs/features/fit-card-routing.md` section 4, and the NR-15 row. Evidence:
+  `HistoryTest/runs/2026-12-07_041341Z_node-go_4708935`.
+
+## 2026-12-07 - Fit-card routing (NR-15)
+
+### Added
+- `fit_routing.go`: an optional node capability `fit_card`, parsed strictly, and a per-(node, model) decode
+  measurement in `Registry.Release`. `GATEWAY_FIT_ROUTING=on` orders each tier by predicted completion time.
+  Measurement replaces cards after three jobs and discounts overstated cards at once. `GET /v1/admin/fit` keeps
+  claimed and measured rates apart.
+- `engine-replay` reports a `fit` policy. A falsifier test shows fit beating label routing when NEXUS nodes are
+  slower.
+- Hooks: two `Node` fields, the attach caps line, the Release line, the `fitRoute` line after `engineRoute`, the
+  admin route and the config switch.
+- Docs: `docs/features/fit-card-routing.md`, NODE-SPEC `fit_card`, the `nexus-fabric.md` row, the NR-15 row, the
+  README and `engine-replay.md`. Evidence: `HistoryTest/runs/2026-12-07_035950Z_gateway_2c54223`.
+
 ## 2026-12-07 - Engine routing shadow mode and offline replay (NR-14)
 
 ### Added
@@ -132,6 +301,33 @@
 ### Fixed
 - PC evidence for M2 (PR 659): local-ci 4/4 on c0d2a9cb (2026-12-06 07:52 UTC) is recorded in
   `HistoryTest/runs/` (see the M3a PR).
+
+## 2026-12-06 - Built-in native sandbox, no Docker or VM (ADR-057 NB1-NB4)
+
+### Added
+- `P2P-AI-Nodes/nativebox/`: `p2p-nativebox`, a Rust helper that confines one job step. Linux backend
+  `linux-native` (`exec`, `probe`): Landlock, seccomp-BPF, best-effort user/net/IPC/mount namespaces, rlimits, then
+  `execve` in place. Windows backend `windows-mxc` (`run`, `check`): Microsoft MXC ProcessContainer through the
+  ADR-036 JSON contract ([commands/p2p-nativebox.md](commands/p2p-nativebox.md)).
+- `p2psandbox`: `P2P_SANDBOX_BACKEND=linux-native` (with `P2P_SANDBOX_NATIVEBOX`, `P2P_SANDBOX_READ_ROOTS`,
+  `P2P_SANDBOX_MAX_JOB_MEMORY_MB`) and, on Windows, `windows-mxc`; start-up proof through the helper; subreaper;
+  record `isolation: host-os` with the backend name ([commands/p2psandbox.md](commands/p2psandbox.md)).
+- Gateway: backends `linux-native` and `windows-mxc` in runner records and flow files (`windows.backends`); a
+  Linux copy on a native runner records its backend. `GATEWAY_FLOW_WINDOWS_BACKENDS` now defaults to
+  `vm,appcontainer,codex-elevated,windows-mxc` (host backends still need `GATEWAY_ACCEPT_HOST_RUNNERS`).
+- Desktop app: the Built-in engine (`core/src/builtin.rs`: Auto rule, `node.json`, runner environment) and the
+  Setup panel **Built-in sandbox** (Join, Start, Stop) ([features/desktop-app.md](features/desktop-app.md)).
+- `scripts/native_sandbox_e2e.py`: gateway + Go node + native runner end-to-end check on Linux or Windows
+  ([commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md)).
+- ADR-057 and [features/native-sandbox.md](features/native-sandbox.md).
+
+### Fixed
+- A `linux-native` runner sent no platform record (the container's probe script is not on a desktop), so the
+  gateway refused its sandbox record and tools answered `tool_unavailable`; `auto` now reports the OS and CPU.
+  Evidence: `HistoryTest/runs/2026-12-06_124852Z_native-sandbox_f082615` (10/10).
+- `windows-mxc` jobs keep Win32k system calls (every other MXC UI limit stays on): with MXC's default PowerShell, git,
+  node and whoami could not start, and the gateway's PowerShell OS probe never confirmed the runner. Windows PC
+  end-to-end 10/10: `HistoryTest/runs/2026-12-06_130107Z_native-sandbox_edf8354`.
 
 ## 2026-12-06 - Desktop options test fills "not" rules
 

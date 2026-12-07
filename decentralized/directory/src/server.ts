@@ -8,6 +8,7 @@ import { createServer, IncomingMessage, Server, ServerResponse } from "node:http
 import { createServer as createTlsServer } from "node:https";
 import { createHash } from "node:crypto";
 import { Store } from "./store.js";
+import { OperatorGate } from "./operator.js";
 import { Rendezvous } from "./rendezvous.js";
 import { clientIp, ClientIpHeader, rateKey, TrustedProxies } from "./client_ip.js";
 
@@ -67,9 +68,12 @@ function send(res: ServerResponse, code: number, body: unknown, extra: Record<st
  * is believed (client_ip.ts; null or absent = always the TCP peer); @param opts.clientIpHeader where they put it; @param opts.tls PEM certificate and key to serve HTTPS directly (TLS 1.2 minimum, NIST SC-8), else plain HTTP for a
  * TLS-terminating reverse proxy; @param opts.rendezvous serve the reach rendezvous on /v1/reach/* (off when absent).
  */
-export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () => number; trusted?: TrustedProxies | null; clientIpHeader?: ClientIpHeader; tls?: { cert: Buffer; key: Buffer }; rendezvous?: Rendezvous } = {}): Server {
+export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () => number; trusted?: TrustedProxies | null; clientIpHeader?: ClientIpHeader; tls?: { cert: Buffer; key: Buffer }; rendezvous?: Rendezvous; operator?: OperatorGate; rateLimits?: boolean } = {}): Server {
   const now = opts.now ?? (() => Math.floor(Date.now() / 1000));
   const lim = new Limiter(opts.ratePerMin ?? 60);
+  // NR-17: DIRECTORY_RATE_LIMITS=off sets rateLimits false and skips the per-source token bucket.
+  // SECURITY-WARNING: only for a private network or a test (NIST SC-5); default on.
+  const rateLimits = opts.rateLimits !== false;
   const handler = (req: IncomingMessage, res: ServerResponse) => {
     // SECURITY: the forwarded address is believed only from a trusted proxy peer, read right to left (client_ip.ts,
     // CWE-348); it feeds the limiter, the per-source caps and the rendezvous' own-address check.
@@ -77,7 +81,7 @@ export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () =
     // SECURITY: limits and per-source caps count an IPv6 /64 as one source (rateKey, P7-S3, CWE-770); the
     // rendezvous still gets the full address for its own-address check.
     const key = rateKey(src);
-    if (!lim.allow(key, Date.now())) return send(res, 429, { error: "rate_limited" }, { "retry-after": "60" });
+    if (rateLimits && !lim.allow(key, Date.now())) return send(res, 429, { error: "rate_limited" }, { "retry-after": "60" });
     // SECURITY: after the per-source limiter (NIST SC-5); the rendezvous adds its own limits (rendezvous.ts).
     if (opts.rendezvous && opts.rendezvous.handle(req, res, src)) return;
     const path = (req.url ?? "").split("?")[0];
@@ -91,6 +95,18 @@ export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () =
     }
     if (req.method === "POST" && path === "/v1/adverts") {
       if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) return send(res, 415, { error: "bad_content_type" });
+      // NR-16: with DIRECTORY_OPERATOR=on every publish names the signed-in person who runs the gateway.
+      // SECURITY: checked before the body is read; one refusal code for every bad token (CWE-203); a repeated header
+      // is refused rather than guessed at (CWE-20). The token is never logged or stored (CWE-532).
+      let operator = "", jti = "", exp = 0;
+      if (opts.operator) {
+        const raw = req.headers["x-p2p-operator"];
+        if (raw === undefined) return send(res, 401, { error: "operator_required" });
+        const r = opts.operator.check(typeof raw === "string" ? raw : undefined, now());
+        if (!r.ok) return send(res, 401, { error: r.error });
+        if (!opts.operator.hasRoom(now())) return send(res, 503, { error: "busy" }, { "retry-after": "60" });
+        operator = r.operator; jti = r.jti; exp = r.exp;
+      }
       let size = 0; const chunks: Buffer[] = []; let done = false;
       req.setTimeout(5000, () => { if (!done) { done = true; send(res, 408, { error: "timeout" }); req.destroy(); } });
       req.on("data", (c: Buffer) => {
@@ -100,10 +116,17 @@ export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () =
       });
       req.on("end", () => {
         if (done) return; done = true;
-        const r = store.publish(Buffer.concat(chunks).toString("utf8"), now(), key);
-        if (r.ok) return send(res, 200, { ok: true, gateway_id: r.id });
-        // 409 for a replayed seq so a publisher knows to increase it; 507 when full; 400 otherwise.
-        return send(res, r.error === "stale_seq" ? 409 : r.error === "full" ? 507 : r.error === "source_limit" ? 429 : 400, { error: r.error });
+        // SECURITY (NR-16): a token whose id was used by another request while this body was read is refused here.
+        if (opts.operator && jti && opts.operator.wasUsed(jti)) return send(res, 401, { error: "operator_invalid" });
+        const r = store.publish(Buffer.concat(chunks).toString("utf8"), now(), key, operator);
+        if (r.ok) {
+          // SECURITY: one use per token for a publish that changed something here (CWE-294).
+          if (opts.operator && jti) opts.operator.consume(jti, exp, now());
+          return send(res, 200, { ok: true, gateway_id: r.id });
+        }
+        // 409 for a replayed seq so a publisher knows to increase it; 507 when full; 429 for a cap; 400 otherwise.
+        const capped = r.error === "source_limit" || r.error === "operator_limit" || r.error === "orchestrator_limit";
+        return send(res, r.error === "stale_seq" ? 409 : r.error === "full" ? 507 : capped ? 429 : 400, { error: r.error });
       });
       return;
     }

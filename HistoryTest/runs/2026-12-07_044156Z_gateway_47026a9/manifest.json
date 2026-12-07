@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "125912f344eacc34e7da657cb35d56b96d2b379d473e5d696fab438cc602fd2e",
+   "size": 1783
+  },
+  "command.txt": {
+   "sha256": "1d320dbd88de614649bb2d67cc11fca6f28eb78a95190a56e815b28e5c3296aa",
+   "size": 225
+  },
+  "environment.md": {
+   "sha256": "4a498d30f77fb6f074503091bd62d6b4e460ed8b4caff982f3d78136123d9fd0",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "631b17a5f18d05bfc3d441bc8cc171aa87735b163e1d1f41f85f85f81570d1ef",
+   "size": 1024
+  },
+  "results/summary.txt": {
+   "sha256": "74fb033e432b39442cd0b754e805faa3b842a1e293898452bc7b3be70de0f4d6",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "70b01c157e162608f5e4156c918ddb27f6fa4ff07fd540438e756fe7006fc824",
+  "run_id": "2026-12-07_043532Z_gateway_b9478a1"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "47026a9c4600442de3fb5312d7e93ffaefb44165",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T04:41:56Z",
+  "dirty": true,
+  "duration_s": 138.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_044156Z_gateway_47026a9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-13 RS-2a: scoped admin keys admin_observe / admin_propose (GATEWAY_ADMIN_SCOPES=on), full gateway suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

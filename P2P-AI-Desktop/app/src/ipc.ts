@@ -10,7 +10,7 @@
  * Dependencies: @tauri-apps/api (pinned in package.json) for invoke and Channel.
  */
 import { Channel, invoke } from "@tauri-apps/api/core";
-import type { RequestDto, Value } from "./model.ts";
+import type { Facts, RequestDto, Value } from "./model.ts";
 import type { RunResult } from "./view.ts";
 
 /** The outcome of one command: its value, or the error text from Rust. */
@@ -40,6 +40,11 @@ export interface KeyRow { id: string; name: string; role: string; monthly_cap: n
 export interface SetupFolderInfo { default_root: string; root: string; chosen: boolean; files: number; bundle_id: string }
 /** Docker's or Podman's version, the engine that answered, and Ollama's version or null (main.rs `check_host`). */
 export const checkHost = () => call<HostReport>("check_host", {});
+/**
+ * This computer's memory, cores, free disk, virtualization and GPUs (main.rs `hardware_facts`, core hardware.rs), for
+ * greying out setup choices it cannot run. Read once per setup folder; refresh reads again (Check again).
+ */
+export const hardwareFacts = (dir: string, refresh = false) => call<Facts>("hardware_facts", { dir, refresh });
 /** What writing the setup files did (bundle.rs): the setup folder to use, counts, and edited files kept aside. */
 export interface InstallReport {
   root: string; setup_dir: string; bundle_id: string; first_run: boolean;
@@ -500,3 +505,24 @@ export const winjobsAction = (dir: string, action: "setup" | "uninstall") => cal
 export const winjobsStart = (dir: string) => call<null>("winjobs_start", { dir });
 /** Stops the Windows jobs runner. */
 export const winjobsStop = () => call<null>("winjobs_stop", {});
+
+/** The built-in sandbox engine (ADR-057 NB4, builtin.rs Info): Go node + native sandbox runner as programs. */
+export interface BuiltinStatus {
+  running: boolean;
+  /** "linux-native", "windows-mxc", or null where the system has no built-in backend yet (macOS). */
+  backend: string | null;
+  programs_found: boolean;
+  prepared: boolean;
+}
+/** The node settings sent with a join file; Rust reads the file and checks every value (builtin.rs). */
+export interface BuiltinJoin {
+  path: string; name: string; models: string[]; role: "both" | "tools"; ollama_url: string; runner_port?: number;
+}
+/** Reads the built-in engine's state for this setup (read-only). */
+export const builtinStatus = (dir: string) => call<BuiltinStatus>("builtin_status", { dir });
+/** Joins a gateway with the built-in engine: Rust reads the join file and writes node.json (owner-only). */
+export const builtinJoin = (dir: string, request: BuiltinJoin) => call<null>("builtin_join", { dir, request });
+/** Starts the runner (it proves its sandbox first) and then the node, until Stop or the app closes. */
+export const builtinStart = (dir: string) => call<null>("builtin_start", { dir });
+/** Stops the built-in node and runner. */
+export const builtinStop = () => call<null>("builtin_stop", {});

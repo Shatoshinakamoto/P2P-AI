@@ -360,7 +360,7 @@ func (k *KeyStore) create(issuer, name, role string, cap *int64, rps *float64, m
 	// monitor: GET on the four federation hub read routes only (federation_hub_clusters.go).
 	// key_issuer: create user keys and delete the ones it created, nothing else (key_issuer.go).
 	if !validRole(role) {
-		return nil, "", errors.New("role must be user, admin, monitor or key_issuer")
+		return nil, "", errors.New("role must be user, admin, admin_observe, admin_propose, monitor or key_issuer")
 	}
 	if !nameRe.MatchString(name) {
 		return nil, "", errors.New("invalid name")
@@ -1156,6 +1156,10 @@ type Node struct {
 	// only by the gateway: registration, approvals, the Redis sync and the admin endpoint.
 	// The zero value is public. SECURITY: never set from anything the node sends (CWE-807).
 	trust atomic.Uint32
+	// Fit is the node's NR-15 fit card (fit_routing.go): a bounded claim, set once when the entry is built.
+	Fit *fitCard
+	// fitSeen is the gateway's own per-model decode measurement (fit_routing.go); guarded by Registry.mu.
+	fitSeen map[string]*fitObs
 }
 
 // Registry holds the nodes this replica can route to. Single replica: it is the whole

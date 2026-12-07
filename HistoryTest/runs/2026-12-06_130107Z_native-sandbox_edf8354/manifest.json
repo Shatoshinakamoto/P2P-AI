@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc548be5cf41701c138071f671959f8f96b8f0a1889ab18da6cd6f36aa879af0",
+   "size": 1808
+  },
+  "command.txt": {
+   "sha256": "7ed15cdd656e815b31ba72231fa366ef1e6f42e96f7010a82d1600593972e88f",
+   "size": 28
+  },
+  "environment.md": {
+   "sha256": "08996dd3a4f104696eef9391d315557c0ad07eb0faab2a5fd4f561c53952e0f1",
+   "size": 135
+  },
+  "logs/nb-e2e-run3.log": {
+   "sha256": "80c1af590f84edc50fbd382cd545b6e6a0a23aded7b4af4a23487adf281ca5db",
+   "size": 1649
+  },
+  "results/summary.txt": {
+   "sha256": "23545fd8b7b83c16823186ffe63dbd5430d0026ff1a75935e26d33e17aa5f11a",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f5224437b97c57c9a6c91f794e6d342e10152722eed8eb51e0dcd437256cb377",
+  "run_id": "2026-12-06_130500Z_nativebox_f193298"
+ },
+ "run": {
+  "area": "native-sandbox",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "2026-12-06T13:05:50Z",
+  "commit": "edf83549",
+  "count_unit": "",
+  "date_utc": "2026-12-06T13:01:07Z",
+  "dirty": false,
+  "duration_s": 46.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_130107Z_native-sandbox_edf8354",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 10,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "native sandbox build thread (NB1-NB4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Built-in native sandbox e2e on the Windows PC (windows-mxc): 10/10",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
