@@ -157,6 +157,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/edit_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/edit_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/engine_lanes.go
+644 P2P-AI-Gateways/Go/internal/gateway/engine_ledger.go
+644 P2P-AI-Gateways/Go/internal/gateway/engine_ledger_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/engine_replay.go
 644 P2P-AI-Gateways/Go/internal/gateway/engine_routing.go
 644 P2P-AI-Gateways/Go/internal/gateway/engine_shadow.go
@@ -648,6 +650,8 @@
 644 P2P-AI-Nodes/Go/internal/node/selftrain_test.go
 644 P2P-AI-Nodes/Go/internal/node/selftrain_vectors_test.go
 644 P2P-AI-Nodes/Go/internal/node/shared_backend_test.go
+644 P2P-AI-Nodes/Go/internal/node/slot_split.go
+644 P2P-AI-Nodes/Go/internal/node/slot_split_test.go
 644 P2P-AI-Nodes/Go/internal/node/sys_other.go
 644 P2P-AI-Nodes/Go/internal/node/sys_windows.go
 644 P2P-AI-Nodes/Go/internal/node/testdata/fit/nexus-fit-qwen2.5-0.5b.json
