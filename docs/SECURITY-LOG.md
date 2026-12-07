@@ -12,7 +12,7 @@
   no token to a picked hub and joins as a public-trust slot node (CWE-522, NIST AC-6); setup accepts the pick's role
   line only for `auto-orch` and only the one value. Accepted risk: `operator_verified` is the directory's own
   statement and is not signed (`TODO(security):` master-signed list); `allow` is labelled INSECURE, DEV ONLY.
-- **Verification:** `HistoryTest/runs/2026-12-07_071403Z_directory_ddb6f13` (34/34), `HistoryTest/runs/2026-12-07_071415Z_node-go_ddb6f13` (pass), `HistoryTest/runs/2026-12-07_071503Z_volunteer_ddb6f13` (117/117); registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_071535Z_registry_192f9d3` (65/65) and, after its main was merged in, `HistoryTest/runs/2026-12-07_071627Z_registry_2f57b0e` (79/79).
+- **Verification:** `HistoryTest/runs/2026-12-07_071403Z_directory_ddb6f13` (34/34), `HistoryTest/runs/2026-12-07_071415Z_node-go_ddb6f13` (pass), `HistoryTest/runs/2026-12-07_071503Z_volunteer_ddb6f13` (117/117); after 669 merged in `HistoryTest/runs/2026-12-07_073551Z_directory_88ff6f9`, `HistoryTest/runs/2026-12-07_073556Z_node-go_88ff6f9`, `HistoryTest/runs/2026-12-07_073651Z_volunteer_88ff6f9` (all pass); registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_071535Z_registry_192f9d3` (65/65) and, after its main was merged in, `HistoryTest/runs/2026-12-07_071627Z_registry_2f57b0e` (79/79).
 
 ## 2026-12-07 — Phase routing hints are allow-listed and rank-only (P11-5, P11-7)
 - **Type:** hardening

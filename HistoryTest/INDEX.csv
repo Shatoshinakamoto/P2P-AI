@@ -1714,3 +1714,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_071503Z_volunteer_ddb6f13,2026-12-07T07:15:03Z,volunteer,ddb6f13,claude/project-thread-b9erpn,cloud container,pass,117,0,0,ADR-039 M5: volunteer setup suites (incl. --also-join auto-orch)
 2026-12-07_072815Z_gateway_6770fab,2026-12-07T07:28:15Z,gateway,6770fab,PR 668,cloud container,pass,2,0,0,Before merge: full accounts + gateway suites on main 11455cc8 + PR 668
 2026-12-07_073506Z_gateway_b4d3f44,2026-12-07T07:35:06Z,gateway,b4d3f44,PR 669,cloud container,pass,2,0,,PR 669 after merging main b4d9557c: full gateway package + Go node package (cloud)
+2026-12-07_073551Z_directory_88ff6f9,2026-12-07T07:35:51Z,directory,88ff6f9,P2P-AI#670,cloud container,pass,34,0,0,ADR-039 M5 after 669 merged in: directory npm test
+2026-12-07_073556Z_node-go_88ff6f9,2026-12-07T07:35:56Z,node-go,88ff6f9,P2P-AI#670,cloud container,pass,12,0,7,ADR-039 M5 after 669 merged in: Go node vet + tests
+2026-12-07_073651Z_volunteer_88ff6f9,2026-12-07T07:36:51Z,volunteer,88ff6f9,P2P-AI#670,cloud container,pass,117,0,0,ADR-039 M5 after 669 merged in: volunteer setup suites
