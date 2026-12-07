@@ -1,3 +1,10 @@
+## 2026-12-07 - NEXUS swarm grants spec (ADR-038 E10 + E9d, proposed)
+
+### Added
+- Spec only, no code: [features/nexus-swarm-grants.md](features/nexus-swarm-grants.md). The gateway signs short-lived
+  swarm grants (inference swarms and shared `.nxu` training groups) with its node key; the NEXUS swarm carries the
+  traffic and trusts members only inside a grant. Status "proposed" until the owner picks the direction.
+
 ## 2026-12-07 - Remote connectors CN3: GitHub example entry (ADR-058)
 
 ### Added

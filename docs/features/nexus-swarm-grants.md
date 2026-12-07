@@ -1,0 +1,132 @@
+# NEXUS swarm grants (ADR-038 E10, with E9d) — specification
+
+Status: **proposed spec, 2026-12-07.** Spec first, code after review (plan section 3.4). Written for the option
+"gateway grants, NEXUS swarm carries" that is in front of the owner as a decision; if another option is chosen this
+page changes before any code. Covers both E10 (sliced inference across nodes) and E9d (shared `.nxu` training).
+
+## 1. Overview
+
+Since the plan was written, NEXUS Engine built its own peer swarm (`crates/nexus-swarm`, PEER-SWARM-PLAN): node
+identities (Ed25519), QUIC + TLS 1.3 sessions pinned to those keys, sliced inference stages (`SWM-11`, `stage.rs`) and
+training-update topics (`SWM-14`, network training NT-08). NEXUS keeps that network **separate from P2P-AI** on purpose
+(`SWM-D1`, `SWM-D2`): no P2P-AI code, keys, relays or directories.
+
+This spec joins the two networks only at **authorisation**:
+
+* The P2P-AI gateway decides **who** may work together (it already knows every node, its trust level, its model and its
+  owner's opt-ins) and signs a short-lived **swarm grant** that names the members by their **NEXUS swarm keys**.
+* The NEXUS runtimes do the work over **their own swarm** (same QUIC sessions, same stage and topic messages). The
+  gateway never carries activations or `.nxu` bytes.
+
+A runtime that accepts grants treats the granted keys as trusted **for that one swarm or topic, until the grant
+expires**, and refuses everyone else there.
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+  participant GW as P2P-AI gateway
+  participant N1 as Go node A
+  participant R1 as NEXUS runtime A (head)
+  participant N2 as Go node B
+  participant R2 as NEXUS runtime B (stage)
+  N1->>GW: capabilities: nexus_native.swarm {key, inference, training}
+  N2->>GW: capabilities: nexus_native.swarm {key, …}
+  Note over GW: request for nexus/<model> with engine nexus-swarm<br/>(or a training topic the owners opted into)
+  GW->>N1: signed command nexus_swarm_grant {grant}
+  GW->>N2: signed command nexus_swarm_grant {grant}
+  N1->>R1: POST /nexus/p2p/swarm/grant (p2p token)
+  N2->>R2: POST /nexus/p2p/swarm/grant (p2p token)
+  R1-->>R2: NEXUS swarm: QUIC + TLS 1.3, keys pinned, only grant members
+  GW->>N1: run_inference (head) as today
+```
+
+### 2.1 What a node reports
+
+A Go node whose native lane is up reads the runtime's swarm identity from the handshake
+(`GET /nexus/p2p/profile` gains `swarm: {key, inference, training, grants_v1}` when the runtime's swarm is on and the
+owner allowed grants). The node adds it to capabilities as `nexus_native.swarm` = `{key: 64 hex, inference: bool,
+training: [base sha256 …] (≤ 16)}` only when its own config says `nexus_swarm_grants: true` (off by default). The gateway
+lists a node as a swarm candidate only with that record, the native lane confirmed (NR-8) and the node approved.
+
+### 2.2 The grant
+
+Canonical JSON (keys sorted, no spaces, UTF-8, ≤ 8 KiB), signed with the gateway's node-command key (the Ed25519 key
+nodes already pin, `GATEWAY_NODE_KEY_FILE`), over the bytes `P2P-AI-NEXUS-GRANT-V1\n` + canonical JSON (domain
+separated from both P2P-AI node commands and NEXUS's `NEXUS-SWARM-V1`):
+
+| Field | Type | Rule |
+|---|---|---|
+| `v` | int | 1 |
+| `kind` | string | `inference` or `training` |
+| `grant_id` | string | 32 hex, CSPRNG |
+| `gateway_id` | string | the gateway's id (as in node commands) |
+| `issuer_key` | string | 64 hex, the signing key (must equal the key the node pinned) |
+| `model_sha256` | string | 64 hex: the NEXUS container digest (inference) or base model sha256 (training topic) |
+| `swarm_id` | string | inference: 64 hex NEXUS swarm key (`SWM-D4`: sha256 of domain + base sha + slice-plan digest); training: omitted (the topic is `model_sha256`) |
+| `members` | list | 2-16 of `{key: 64 hex, role: head \| stage \| peer, layers?: [start, end)}`; keys unique; inference: exactly one `head`, stage ranges contiguous, non-overlapping, covering the plan; training: all `peer` |
+| `trust` | string | the request's trust level; every member meets it |
+| `not_before`, `expires` | int | unix seconds; inference ≤ 1 h, training ≤ 24 h; `expires > not_before` |
+| `nonce` | string | 32 hex |
+| `single_use` | bool | true for inference (one session), false for training |
+
+### 2.3 What the runtime does with it
+
+* `POST /nexus/p2p/swarm/grant` (p2p profile, bearer token, body ≤ 16 KiB) is accepted only when the owner turned on
+  `swarm.grants.accept` and pinned the issuer key (`swarm.grants.issuers`, ≤ 4 keys; the node sends its pinned gateway
+  key when it sets this up). The runtime checks: signature, domain, `v`, sizes, its own key is a member, expiry window
+  (60 s clock skew), `grant_id` not seen (replay list until expiry), the model it holds matches `model_sha256`.
+* While valid, the members are trusted **only** for that `swarm_id` (`run.cube.stage`) or that training topic
+  (accept and publish `.nxu`), never globally; peers not in the grant are refused there even with scope `all`.
+* `POST /nexus/p2p/swarm/revoke {grant_id}` ends it early. A single-use inference grant ends when its session closes.
+* Everything else is unchanged NEXUS behaviour: stage messages (`SWM-11`), `.nxu` quarantine, strikes and Sybil caps
+  (NT-08, NT-10), consent and kill switch (`SWM-SR-7`).
+
+### 2.4 Gateway side
+
+* **Inference (E10):** pipelines get `engine: nexus-swarm`. The gateway picks a head and stage nodes like a split
+  session (E5), checks every member meets the request's trust level, issues the grant, sends it to every member, then
+  sends `run_inference` to the head as today. `auto` picks `nexus-swarm` only when every member offers it and the
+  model has a swarm conformance pass (same pass-list idea as NR-8), else `nexus`, else `cpp`.
+* **Training (E9d):** `GATEWAY_NEXUS_TRAINING_GRANTS=on`. Every 12 h the gateway groups nodes that listed the same base
+  in `training` and grants each group (≤ 16, same trust class) a 24 h topic grant. The gateway never sees `.nxu` bytes.
+* Logs and status show grant ids, kinds and member counts, never keys of other owners to users (CWE-200).
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| A gateway forces work on a node | The owner turns grants on in the node config **and** in NEXUS (`swarm.grants.accept`); off by default; kill switch still wins | NIST AC-3, CM-7 |
+| Forged or replayed grants | Ed25519 over a domain-separated canonical form, pinned issuer, expiry, nonce, replay list, single use | CWE-347, CWE-294 |
+| Cross-network signature reuse | Distinct domain `P2P-AI-NEXUS-GRANT-V1`; NEXUS swarm keys never sign P2P-AI messages and vice versa | `SWM-D2`, CWE-347 |
+| Prompts reaching untrusted peers | Members must meet the request's trust level; `private` requests only use the gateway's own nodes; activations travel only between grant members over TLS 1.3 | `SWM-D7`, NIST AC-4, SC-8 |
+| Widening trust | A grant trusts members for one swarm id or topic and one time window only | CWE-269, CWE-613 |
+| Poisoned training updates | Unchanged NEXUS checks: signatures, norm caps, robust aggregation, DP rule, strikes | NT-04, NT-06, NT-10 |
+| Oversized or hostile grants | ≤ 8 KiB grant, ≤ 16 members, strict field allow-list, parser fuzzed | CWE-20, CWE-400 |
+| Gateway as data hub | It carries no activations and no `.nxu` bytes | data minimisation, CWE-359 |
+
+## 4. How to use it (planned)
+
+Node `config.json`: `"nexus_swarm_grants": true`. NEXUS: turn the swarm on with consent, then
+`nexus-runtime swarm grants accept --issuer <gateway key>` (the Go node can do this through the p2p profile when the
+owner allowed it). Gateway: pipelines `engine: nexus-swarm`; `GATEWAY_NEXUS_TRAINING_GRANTS=on` for training groups.
+
+## 5. Build order after approval
+
+1. nexus-engine: grant format + verifier (vectors, fuzz target), `swarm.grants` settings, the two p2p routes, grant-scoped
+   trust in the stage and topic authorisation, swarm key in the p2p handshake.
+2. P2P-AI Go node: `nexus_swarm_grants`, `nexus_native.swarm` in capabilities, `nexus_swarm_grant` / `revoke` commands
+   relayed to the runtime.
+3. P2P-AI gateway: grant signing (shared vectors with step 1), `engine: nexus-swarm` placement, training groups.
+4. Cloud run with two runtimes on one machine; PC run on two machines.
+
+## 6. Limitations and open points
+
+* Address discovery stays NEXUS's (LAN, its rendezvous); P2P-AI does not tell runtimes where peers are. Two runtimes
+  that cannot reach each other over NEXUS's swarm cannot use a grant (the E5 stage path still works).
+* A swarm conformance gate per model is needed before `auto` picks `nexus-swarm` (like the NR-8 parity list).
+* E11 (NEXUS users joining public swarms by themselves) stays separate and does not use grants.
+
+## 7. Test evidence
+
+None yet (spec).
