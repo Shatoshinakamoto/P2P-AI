@@ -168,6 +168,9 @@ type Gateway struct {
 	hub     *fedHub
 	stop    chan struct{}
 	handler http.Handler
+	// boards: NR-11 task boards (fabric_boards.go), created on first use; nil unless GATEWAY_FABRIC_BOARDS is on.
+	boards     *fabricBoardStore
+	boardsOnce sync.Once
 }
 
 func New(cfg Config) *Gateway {
@@ -1175,6 +1178,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleProjects(w, r, ip)
 	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/") || p == "/v1/agents/bundles":
 		return g.handleAgentRuns(w, r, ip)
+	case p == "/v1/admin/fabric/boards" || strings.HasPrefix(p, "/v1/admin/fabric/boards/"):
+		return g.handleFabricBoards(w, r) // NR-11 boards (fabric_boards.go); adminGuard already checked the key
 	case p == "/v1/foreman/grants" || strings.HasPrefix(p, "/v1/foreman/grants/"):
 		return g.handleForeman(w, r, ip) // NR-10 run grants for tools nodes (foreman.go); GATEWAY_FOREMAN=on only
 	case isAdminDataRoute(p):

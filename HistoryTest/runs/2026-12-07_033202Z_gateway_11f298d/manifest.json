@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "63b456714867847220b6ba5c4fc08f8ce2ea6e952433080d6d044a8ad37a10fc",
+   "size": 1854
+  },
+  "command.txt": {
+   "sha256": "5d7d869769820457915638c6a60498a9eca4ad2a693a38c3dbfde6788854ee62",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "23ddd2f8d48bb394163541810dc91761170979d80720b221cd20d351f97ba3e9",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e694cb23a685ad52a2f092865ccea83523b9d20f385501a62fcb1120d692434c",
+   "size": 147
+  },
+  "results/summary.txt": {
+   "sha256": "a829a2b6883715a81d03cdb0de89cec7a8bf368963ef17b1d9a7139c865797f0",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "99a76d4b772c33f6968cde81bf8e03b0bfc8ca478faf15a1a7eb982de5624ab0",
+  "run_id": "2026-12-07_003903Z_local-ci_8eb89d2"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "11f298d7609d660df0028dfdfda02bbfc73d1a06",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T03:32:02Z",
+  "dirty": true,
+  "duration_s": 142.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033202Z_gateway_11f298d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-11 step 2: shared CRDT task boards over the federation link",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

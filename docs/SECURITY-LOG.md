@@ -1,3 +1,16 @@
+## 2026-12-07 — Shared task boards over the federation link (NR-11 step 2)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-294, CWE-20, CWE-400, CWE-770, CWE-359
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** gateway `fabric_boards.go`, `federation_boards.go`, `internal/syncfabric/board_checked.go`; off by default
+- **What changed:** boards are admin-only and off by default; sharing is per board; only approved `trusted` members
+  take part; every board crossing the link is an Ed25519-signed, sequenced envelope checked against the member file
+  or the pinned hub keys; incoming boards pass `MergeChecked` (allow-lists, caps, no stamps over 60 s ahead); rate
+  gate 5 s, 8 boards per call, 256 KiB per board, 64 boards; a corrupt boards file fails closed.
+- **Why it is secure now:** NIST AC-3/AC-4/AC-6 (deny by default, per-board opt-in), SI-7/SC-8 (signed state),
+  SC-5 (caps and rate gate).
+- **Verification:** `go vet` + `go test -count=1 ./internal/gateway ./internal/syncfabric` pass: `HistoryTest/runs/2026-12-07_033202Z_gateway_11f298d`.
+
 ## 2026-12-06 — Dev-Orchestrator slot enrollment with measured classes and leases (ADR-039 M3b-M3d)
 
 - **Type:** hardening (new admission path built to the controls below)
