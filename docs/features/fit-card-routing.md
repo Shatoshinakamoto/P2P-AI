@@ -43,6 +43,10 @@ the node claims in a fit card and from rates the gateway measures itself. Predic
   that model: decode = median over the card's runs of (tokens-1)/(total-ttft), the same integer maths as nexus-fit;
   prefill = prompt tokens / median TTFT. The admin view shows `source: signed` and `signed_by` (key id). The gateway's
   own measurements still discount or replace it. Go node: config `fit_signed_cards` (`{"<tag>": "card.json"}`).
+  `GATEWAY_FIT_CARD_MODEL_MATCH` compares the card's `model_sha256` with the digest the node reports for that model:
+  `report` (default) applies the card and shows `model_match` (`match`, `mismatch`, `unknown`) in the admin view;
+  `require` applies only matching cards; `off` skips the check. Ollama reports its manifest digest, not the GGUF
+  file's SHA-256, so its models show `mismatch`; the NEXUS native lane reports the file hash.
 * **Placement in the pipeline.** It runs after engine routing, so an explicit engine policy still narrows first.
 * **Admin view.** `GET /v1/admin/fit` lists per node and model: claimed rates, measured rate and samples, the rate
   used, its source (`measured`, `signed`, `card` or `node`), `signed_by` and `discounted`.
@@ -93,8 +97,8 @@ Go standard library only. No new module.
 ## 6. Limitations and next steps
 
 * Not built yet:
-  * signed `machine` and `model` cards (only `measured` cards are used; their `model_sha256` is not yet matched
-    against the node's model digest);
+  * signed `machine` and `model` cards (only `measured` cards are used);
+  * a model-hash match for Ollama models (Ollama's digest is its manifest's, so `require` refuses their cards);
   * power-of-two-choices inside large clusters.
 * Prefill is never measured by the gateway (no per-job prompt timing); the card's prefill claim is scaled down with
   a discounted decode rate.
@@ -110,6 +114,8 @@ Go standard library only. No new module.
 | Order unchanged with `GATEWAY_FIT_ROUTING=on` | Fewer than two candidates, or no rates known in the tier |
 
 ## 8. Test evidence
+
+Model-hash match: `HistoryTest/runs/2026-12-07_230311Z_gateway_a68925e`.
 
 Signed cards: `HistoryTest/runs/2026-12-07_225556Z_gateway_0016d9b` (`fit_signed_test.go` with the nexus-engine sample card, the Go node `TestLoadFitSignedCards`, full gateway and node suites).
 

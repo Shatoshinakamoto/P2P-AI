@@ -18,6 +18,8 @@ package gateway
 //   - Bounded input before parsing: 8 cards per node, 64 KiB per card (CWE-400). Closed key sets at every level,
 //     identifier charset, integers only, runs 1..64 with 0 < ttft <= total <= 1 h (CWE-20, CWE-1286).
 //   - Strings are limited to [A-Za-z0-9._+:-], so the canonical bytes never depend on JSON escaping rules.
+//   - GATEWAY_FIT_CARD_MODEL_MATCH (off|report|require, default report) compares the card's model_sha256 with the
+//     digest the node reports for that model; require drops cards for any other file (CWE-345).
 //   - Only for models the node actually offers; the card still only reorders nodes inside a tier after every trust
 //     and licence filter, and the gateway's own measurements still replace or discount it (fit_routing.go, AC-6).
 //   - Nothing from a card is logged; the admin view shows rates and the signer key id only (CWE-532).
@@ -81,8 +83,21 @@ func parseFitCardKeys(raw string) (map[string]ed25519.PublicKey, error) {
 
 // validateFitCardKeys is the start-up check (fails closed on a bad setting, NIST CM-6).
 func (f FabricConfig) validateFitCardKeys() error {
+	switch f.FitCardModelMatch {
+	case "", fitMatchOff, fitMatchReport, fitMatchRequire:
+	default:
+		return errors.New("GATEWAY_FIT_CARD_MODEL_MATCH must be off, report or require")
+	}
 	_, err := parseFitCardKeys(f.FitCardKeys)
 	return err
+}
+
+// fitCardMatchMode is the effective GATEWAY_FIT_CARD_MODEL_MATCH (default report).
+func (f FabricConfig) fitCardMatchMode() string {
+	if f.FitCardModelMatch == "" {
+		return fitMatchReport
+	}
+	return f.FitCardModelMatch
 }
 
 // fitSignedRates is what a verified measured card proves.
@@ -90,6 +105,7 @@ type fitSignedRates struct {
 	DecodeTPS  float64
 	PrefillTPS float64
 	KeyID      string
+	ModelSHA   string // card body model_sha256 (64 hex)
 }
 
 // fitCanonical writes v (decoded with UseNumber) in the nexus-engine canonical form. Refuses non-integer numbers,
@@ -280,7 +296,8 @@ func verifyFitCard(raw []byte, keys map[string]ed25519.PublicKey) (fitSignedRate
 	}
 	sort.Slice(decodes, func(a, b int) bool { return decodes[a] < decodes[b] })
 	sort.Slice(ttfts, func(a, b int) bool { return ttfts[a] < ttfts[b] })
-	out := fitSignedRates{DecodeTPS: float64(decodes[len(decodes)/2]) / 1000, KeyID: sig["key_id"].(string)}
+	out := fitSignedRates{DecodeTPS: float64(decodes[len(decodes)/2]) / 1000, KeyID: sig["key_id"].(string),
+		ModelSHA: body["model_sha256"].(string)}
 	if t := ttfts[len(ttfts)/2]; t > 0 && promptTokens > 0 {
 		out.PrefillTPS = float64(promptTokens) * 1e6 / float64(t)
 	}
@@ -291,19 +308,38 @@ func verifyFitCard(raw []byte, keys map[string]ed25519.PublicKey) (fitSignedRate
 }
 
 // applyFitSigned merges verified cards from caps["fit_signed"] into the node's card (creating one when needed).
-// Bad entries are skipped one by one, never an error to the node (cards are optional). offered = models the node
-// lists; cards for anything else are ignored.
-func applyFitSigned(card *fitCard, v any, keys map[string]ed25519.PublicKey, offered []string) *fitCard {
+// Bad entries are skipped one by one, never an error to the node (cards are optional). digests = model name ->
+// digest for the models the node lists; cards for anything else are ignored. mode = a GATEWAY_FIT_CARD_MODEL_MATCH value.
+// Model match modes (GATEWAY_FIT_CARD_MODEL_MATCH): the card's model_sha256 against the digest the node reports for
+// that model. "report" (default) applies the card and shows match/mismatch/unknown in the admin view; "require"
+// applies it only on a match; "off" skips the comparison. Ollama reports its manifest digest, not the GGUF file's
+// SHA-256, so Ollama models show "mismatch" and need "report"; the NEXUS native lane reports the file hash.
+const (
+	fitMatchOff     = "off"
+	fitMatchReport  = "report"
+	fitMatchRequire = "require"
+)
+
+// fitModelMatch compares a card's model hash with a node-reported digest ("" = unknown).
+func fitModelMatch(cardSHA, digest string) string {
+	d := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(digest)), "sha256:")
+	switch {
+	case !fitHex64Re.MatchString(d):
+		return "unknown"
+	case d == cardSHA:
+		return "match"
+	default:
+		return "mismatch"
+	}
+}
+
+func applyFitSigned(card *fitCard, v any, keys map[string]ed25519.PublicKey, digests map[string]string, mode string) *fitCard {
 	list, ok := v.([]any)
 	if len(keys) == 0 || !ok || len(list) == 0 {
 		return card
 	}
 	if len(list) > fitSignedMaxCards {
 		return card // SECURITY: whole list refused when over the cap (CWE-400)
-	}
-	have := map[string]bool{}
-	for _, m := range offered {
-		have[m] = true
 	}
 	for _, x := range list {
 		e, ok := x.(map[string]any)
@@ -312,12 +348,21 @@ func applyFitSigned(card *fitCard, v any, keys map[string]ed25519.PublicKey, off
 		}
 		model, _ := e["model"].(string)
 		text, _ := e["card"].(string)
-		if !have[model] || len(text) > fitSignedMaxBytes {
+		digest, offered := digests[model]
+		if !offered || len(text) > fitSignedMaxBytes {
 			continue
 		}
 		r, err := verifyFitCard([]byte(text), keys)
 		if err != nil {
 			continue
+		}
+		match := ""
+		if mode != fitMatchOff {
+			match = fitModelMatch(r.ModelSHA, digest)
+			// SECURITY: with "require" a card counts only for the exact model file it measured (CWE-345).
+			if mode == fitMatchRequire && match != "match" {
+				continue
+			}
 		}
 		if card == nil {
 			card = &fitCard{Models: map[string]fitClaim{}}
@@ -331,7 +376,7 @@ func applyFitSigned(card *fitCard, v any, keys map[string]ed25519.PublicKey, off
 		if prefill == 0 {
 			prefill = card.Models[model].PrefillTPS
 		}
-		card.Models[model] = fitClaim{DecodeTPS: r.DecodeTPS, PrefillTPS: prefill, SignedBy: r.KeyID}
+		card.Models[model] = fitClaim{DecodeTPS: r.DecodeTPS, PrefillTPS: prefill, SignedBy: r.KeyID, ModelMatch: match}
 	}
 	return card
 }

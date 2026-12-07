@@ -1894,3 +1894,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_203659Z_desktop_2b4d86a,2026-12-07T20:36:59Z,desktop,2b4d86a,claude/project-thread-s9djwn,cloud container,pass,,,,Desktop operator statistics panel (ADR-026 5b)
 2026-12-07_203735Z_desktop-ui_0d317bb,2026-12-07T20:37:35Z,desktop-ui,0d317bb,claude/project-thread-s9djwn,cloud container,pass,,,,Desktop UI smoke with operator statistics (ADR-026 5b)
 2026-12-07_225556Z_gateway_0016d9b,2026-12-07T22:55:56Z,gateway,0016d9b,,cloud container,pass,2,0,0,NR-15 signed fit cards (gateway + Go node)
+2026-12-07_230311Z_gateway_a68925e,2026-12-07T23:03:11Z,gateway,a68925e,,cloud container,pass,1,0,0,NR-15 signed card model-hash match

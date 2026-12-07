@@ -41,6 +41,8 @@ type fitClaim struct {
 	PrefillTPS float64
 	// SignedBy is the pinned key id of a verified signed measured card (fit_signed.go); "" = the node's own claim.
 	SignedBy string
+	// ModelMatch is the signed card's model hash vs the node's digest: match, mismatch, unknown ("" = not compared).
+	ModelMatch string
 }
 
 // fitCard is the parsed card: model name -> claim.
@@ -241,6 +243,9 @@ func (g *Gateway) handleFitView(w http.ResponseWriter, r *http.Request) *apiErr 
 					row["claimed_decode_tps"], row["claimed_prefill_tps"] = round2(c.DecodeTPS), round2(c.PrefillTPS)
 					if c.SignedBy != "" {
 						row["signed_by"] = c.SignedBy // key id only, never the card (CWE-532)
+						if c.ModelMatch != "" {
+							row["model_match"] = c.ModelMatch
+						}
 					}
 				}
 			}

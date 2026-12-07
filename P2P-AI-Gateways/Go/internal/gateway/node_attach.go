@@ -1256,7 +1256,11 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	n.Fit = parseFitCard(caps["fit_card"])                // NR-15: bounded claim; reorders inside a tier only (fit_routing.go)
 	// NR-15 / RTM-19: signed measured cards from pinned keys replace the node's own claim (fit_signed.go).
 	if keys, _ := parseFitCardKeys(a.g.Cfg.Fabric.FitCardKeys); keys != nil { // validated at start
-		n.Fit = applyFitSigned(n.Fit, caps["fit_signed"], keys, models)
+		digests := make(map[string]string, len(loaded))
+		for _, l := range loaded {
+			digests[l.Name] = l.Digest
+		}
+		n.Fit = applyFitSigned(n.Fit, caps["fit_signed"], keys, digests, a.g.Cfg.Fabric.fitCardMatchMode())
 	}
 	if fc, ok := caps["fit_card"].(map[string]any); ok && n.Fit != nil {
 		n.FitHost = fitHostKey(fitHostID(fc), p.addr) // NR-15 host budget (fit_host.go): id bound to the sign-in address

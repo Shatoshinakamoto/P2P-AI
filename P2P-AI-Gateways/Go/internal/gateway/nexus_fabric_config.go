@@ -66,6 +66,9 @@ type FabricConfig struct {
 	// FitCardKeys (GATEWAY_FIT_CARD_KEYS, optional): 1-32 pinned 64-hex Ed25519 public keys whose signed measured fit
 	// cards (nexus-fit-card-v1) replace a node's own claim (fit_signed.go). Empty = signed cards ignored.
 	FitCardKeys string
+	// FitCardModelMatch (GATEWAY_FIT_CARD_MODEL_MATCH, off|report|require, default report): compare a signed card's
+	// model_sha256 with the node's reported digest; require applies only matching cards (fit_signed.go).
+	FitCardModelMatch string
 	// PhaseRouting (off|on, default off; GATEWAY_PHASE_ROUTING): P11-5 / P11-7 order each tier by the nodes'
 	// owner-declared decode hints, power_mode eco and draftless_spec (phase_routing.go).
 	PhaseRouting string
@@ -150,6 +153,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
 	f.FitRouting = strings.ToLower(strings.TrimSpace(g("FIT_ROUTING", "off")))
 	f.FitCardKeys = strings.TrimSpace(g("FIT_CARD_KEYS", ""))
+	f.FitCardModelMatch = strings.ToLower(strings.TrimSpace(g("FIT_CARD_MODEL_MATCH", "report")))
 	f.PhaseRouting = strings.ToLower(strings.TrimSpace(g("PHASE_ROUTING", "off")))
 	f.RoutingProfiles = strings.ToLower(strings.TrimSpace(g("ROUTING_PROFILES", "off")))
 	f.RoutingProfilesFile = strings.TrimSpace(g("ROUTING_PROFILES_FILE", ""))

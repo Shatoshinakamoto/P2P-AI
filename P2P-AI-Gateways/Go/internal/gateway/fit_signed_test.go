@@ -164,10 +164,10 @@ func TestApplyFitSignedAndRouting(t *testing.T) {
 		return map[string]any{"model": model, "card": string(sampleFitCard(t))}
 	}
 	// Off without keys; cards for models the node does not offer are ignored.
-	if c := applyFitSigned(nil, []any{entry("m")}, nil, []string{"m"}); c != nil {
+	if c := applyFitSigned(nil, []any{entry("m")}, nil, map[string]string{"m": ""}, fitMatchReport); c != nil {
 		t.Fatal("applied without keys")
 	}
-	if c := applyFitSigned(nil, []any{entry("other")}, keys, []string{"m"}); c != nil {
+	if c := applyFitSigned(nil, []any{entry("other")}, keys, map[string]string{"m": ""}, fitMatchReport); c != nil {
 		t.Fatal("applied for a model the node does not offer")
 	}
 	// More than the cap: the whole list is refused.
@@ -175,17 +175,20 @@ func TestApplyFitSignedAndRouting(t *testing.T) {
 	for i := range over {
 		over[i] = entry("m")
 	}
-	if c := applyFitSigned(nil, over, keys, []string{"m"}); c != nil {
+	if c := applyFitSigned(nil, over, keys, map[string]string{"m": ""}, fitMatchReport); c != nil {
 		t.Fatal("over-cap list applied")
 	}
 	// A verified card replaces the node's own (overstated) claim and the router says "signed".
 	own := &fitCard{Models: map[string]fitClaim{"m": {DecodeTPS: 900, PrefillTPS: 5000}}}
-	c := applyFitSigned(own, []any{entry("m"), map[string]any{"model": "m", "card": "{}"}, "junk"}, keys, []string{"m"})
+	c := applyFitSigned(own, []any{entry("m"), map[string]any{"model": "m", "card": "{}"}, "junk"}, keys, map[string]string{"m": ""}, fitMatchReport)
 	n := mk("n1", "mid")
 	n.Fit = c
 	dec, pre, src, _ := fitRates(n, "m")
 	if src != "signed" || math.Abs(dec-34.083) > 1e-9 || pre <= 0 || c.Models["m"].SignedBy != "f1b3c6df4693e1f1" {
 		t.Fatalf("got %v %v %s %+v", dec, pre, src, c.Models["m"])
+	}
+	if c.Models["m"].ModelMatch != "unknown" {
+		t.Fatalf("model match %q", c.Models["m"].ModelMatch)
 	}
 	// The gateway's own measurements still win after enough jobs.
 	for i := 0; i < fitMinSamples; i++ {
@@ -215,7 +218,8 @@ func TestFitSignedFromAttachedCapabilities(t *testing.T) {
 			}
 			ae.gw.Reg.mu.Unlock()
 			if fit != nil {
-				if claim.SignedBy != "f1b3c6df4693e1f1" || math.Abs(claim.DecodeTPS-34.083) > 1e-9 || other {
+				// The fake node reports digest "aaa...", not the card's model hash: applied, marked mismatch (report).
+				if claim.SignedBy != "f1b3c6df4693e1f1" || math.Abs(claim.DecodeTPS-34.083) > 1e-9 || other || claim.ModelMatch != "mismatch" {
 					t.Fatalf("claim %+v other=%v", claim, other)
 				}
 				return
@@ -224,4 +228,36 @@ func TestFitSignedFromAttachedCapabilities(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatal("signed card never applied")
+}
+
+func TestFitSignedModelMatch(t *testing.T) {
+	keys := mustKeys(t, sampleFitKey)
+	const cardSHA = "ca59ca7f13d0e15a8cfa77bd17e65d24f6844b554a7b6c12e07a5f89ff76844e"
+	entry := []any{map[string]any{"model": "m", "card": string(sampleFitCard(t))}}
+	cases := []struct {
+		digest, mode, want string
+		applied            bool
+	}{
+		{"sha256:" + strings.ToUpper(cardSHA), fitMatchRequire, "match", true},
+		{cardSHA, fitMatchReport, "match", true},
+		{strings.Repeat("a", 64), fitMatchReport, "mismatch", true},
+		{strings.Repeat("a", 64), fitMatchRequire, "", false},
+		{"", fitMatchRequire, "", false},
+		{strings.Repeat("a", 64), fitMatchOff, "", true},
+	}
+	for _, c := range cases {
+		got := applyFitSigned(nil, entry, keys, map[string]string{"m": c.digest}, c.mode)
+		if (got != nil) != c.applied {
+			t.Fatalf("%+v: applied=%v", c, got != nil)
+		}
+		if got != nil && got.Models["m"].ModelMatch != c.want {
+			t.Fatalf("%+v: match %q", c, got.Models["m"].ModelMatch)
+		}
+	}
+	if (FabricConfig{FitCardModelMatch: "strict"}).validateFitCardKeys() == nil {
+		t.Fatal("bad mode accepted")
+	}
+	if (FabricConfig{}).fitCardMatchMode() != fitMatchReport {
+		t.Fatal("default must be report")
+	}
 }

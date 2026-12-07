@@ -15,6 +15,19 @@
 - **Verification:** [2026-12-07_203653Z_gateway_2b4d86a](../HistoryTest/runs/2026-12-07_203653Z_gateway_2b4d86a/RUN.md), [2026-12-07_203659Z_desktop_2b4d86a](../HistoryTest/runs/2026-12-07_203659Z_desktop_2b4d86a/RUN.md),
   [2026-12-07_203735Z_desktop-ui_0d317bb](../HistoryTest/runs/2026-12-07_203735Z_desktop-ui_0d317bb/RUN.md).
 
+## 2026-12-07 — Signed fit cards bound to the model file (NR-15)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345
+- **Severity:** n/a
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{fit_signed.go,fit_routing.go,nexus_fabric_config.go,node_attach.go}`
+- **What changed:** a signed measured card names the model file it measured (`model_sha256`); the gateway now compares
+  it with the node's reported digest and, with `GATEWAY_FIT_CARD_MODEL_MATCH=require`, applies only matching cards,
+  so a card for a small fast model cannot speed up a node's big slow one.
+- **Why it is secure now:** the claim is bound to the exact file (NIST SI-7); the default `report` keeps Ollama nodes
+  working (their digest is a manifest hash) and shows the mismatch to the admin. Accepted risk: `report` trusts a
+  mismatched card from a pinned signer until the gateway's own timing replaces it.
+- **Verification:** `HistoryTest/runs/2026-12-07_230311Z_gateway_a68925e`.
+
 ## 2026-12-07 — Signed fit cards accepted only from pinned keys (NR-15)
 - **Type:** hardening (new opt-in input)
 - **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-20, CWE-400, CWE-1286, CWE-532

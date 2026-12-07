@@ -12,6 +12,13 @@
 - Test runs: [2026-12-07_203653Z_gateway_2b4d86a](../HistoryTest/runs/2026-12-07_203653Z_gateway_2b4d86a/RUN.md), [2026-12-07_203659Z_desktop_2b4d86a](../HistoryTest/runs/2026-12-07_203659Z_desktop_2b4d86a/RUN.md),
   [2026-12-07_203735Z_desktop-ui_0d317bb](../HistoryTest/runs/2026-12-07_203735Z_desktop-ui_0d317bb/RUN.md) (UI smoke 80/80).
 
+## 2026-12-07 - Signed fit cards: model-hash match (NR-15)
+
+### Added
+- `GATEWAY_FIT_CARD_MODEL_MATCH` (off|report|require, default report): the gateway compares a signed card's
+  `model_sha256` with the digest the node reports; `model_match` in `GET /v1/admin/fit`; `require` drops other cards.
+  Evidence: `HistoryTest/runs/2026-12-07_230311Z_gateway_a68925e`.
+
 ## 2026-12-07 - Signed fit cards for fit routing (NR-15, nexus-engine RTM-19 gateway half)
 
 ### Added
