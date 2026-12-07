@@ -5,6 +5,17 @@
   sweep was cancelled (grounded answer found, stop error or deadline). The feeder's `select` could still hand out a
   slice after `cancel()`, so nodes got extra metered calls and `TestNexusSweepRoute` failed now and then under load
   (`node saw hits=5` / `hits=8` with `asked=4`). Found by the main-branch verification pass on 2026-12-07.
+## 2026-12-07 - Designs: scheduled prompts and ratings (ADR-059, accepted), approval window and run trees (ADR-060), NEXUS receipts and memory (ADR-061), media jobs (ADR-062)
+
+### Added
+- `docs/features/chat-schedules-feedback-design.md`: scheduled prompts (sealed per-key schedules, Ask by default with
+  Plan and Auto as opt-ins, repeat rules plus cron, inbox) and opt-in shared ratings (comment and reputation feed as
+  operator opt-ins). ADR-059 accepted: S1-S5 answered by the maintainer.
+- `docs/features/chat-bypass-subagents-design.md` (ADR-060, proposed): time-boxed approval window, run trees.
+- `docs/features/chat-nexus-inspector-design.md` (ADR-061, proposed): NEXUS receipts, token savings, add to the
+  answer, chat memory.
+- `docs/features/chat-media-jobs-design.md` (ADR-062, proposed): image and speech jobs on NEXUS nodes with a gateway
+  prompt gate and provenance checks.
 
 ## 2026-12-07 - Restored work lost in squash merge #676
 
