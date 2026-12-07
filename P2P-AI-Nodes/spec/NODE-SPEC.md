@@ -892,7 +892,10 @@ similar variables, with or without this key. Empty => a direct connection.
 `docs/features/native-reach.md`): the node's own relay and hole-punch dialer for a gateway behind NAT. Keys:
 `relays` (0-4 public `https` URLs), `rendezvous` (0-4 `https` URLs), `stun` (0-4 `host:port`, required without relays),
 `punch` (bool, default `true`), `ca_file` (PEM bundle for the relays' TLS; empty = system roots), `allow_private_relay`
-(bool, default `false`; LAN and tests only). With relays or rendezvous set, `gateway_url` must be
+(bool, default `false`; LAN and tests only). Go only (2026-12-07, ADR-026 phase 7, `docs/features/turn-relay.md`): `turn`
+(object: `borrow` bool, `urls` 0-4 `turn:`/`turns:` URLs, `secret_file` path, `ttl_s` 120-3600 or 0 = 600, `ca_file`);
+it needs relays or rendezvous (or `discovery` `"auto"`, where it is the one `reach` key allowed) and `punch`; `urls`
+need `secret_file`; an empty block, a bad URL or an unsafe secret file is a config error (exit 2). With relays or rendezvous set, `gateway_url` must be
 `https://<gateway id>.reach.p2p-ai.invalid:PORT`; it is a config error together with `gateway_proxy`, in `discovery`
 `"auto"` (Go: filled from each picked advert there), with duplicates, more than 4 entries, a private relay without
 `allow_private_relay`, rendezvous with `punch` false, or no relay and no STUN server (exit 2). The node's TLS runs end

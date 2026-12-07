@@ -1277,10 +1277,12 @@ func ReselectAutoWith(ctx context.Context, cfg Config, currentID string, now fun
 	// ADR-026 phase 6: a gateway behind NAT (attach URL is its relay name) is reached through the node's own reach
 	// dialer with the advert's signed relays and rendezvous; any other gateway directly. Never the previous
 	// gateway's relays (CWE-441). Relay TLS uses the system roots.
+	// Phase 7: the node's own reach.turn (borrow, own TURN) is a node setting, not the previous gateway's, so it stays.
+	turn := cfg.Reach.TURN
 	cfg.Reach = ReachConfig{}
 	if isReachHost(cfg.GatewayURL) {
 		cfg.Reach = ReachConfig{Relays: append([]string{}, pick.Relays...), Rendezvous: append([]string{}, pick.Rendezvous...),
-			STUN: append([]string{}, pick.STUN...), AllowPrivateRelay: allowPrivate}
+			STUN: append([]string{}, pick.STUN...), AllowPrivateRelay: allowPrivate, TURN: turn}
 	}
 	if !hex64.MatchString(cfg.GatewayPublicKeyHex) || !nodeIDRe.MatchString(cfg.GatewayID) {
 		return cfg, DiscoveryEntry{}, false, errors.New("advertised gateway identity is malformed")

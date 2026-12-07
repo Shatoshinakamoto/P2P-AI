@@ -146,6 +146,9 @@ func TestRelayCommandArguments(t *testing.T) {
 	loose := filepath.Join(dir, "loose-key")
 	_ = os.WriteFile(loose, []byte(strings.Repeat("ab", 32)), 0o644)
 	id := strings.Repeat("ab", 20)
+	secret, short := filepath.Join(dir, "turn-secret"), filepath.Join(dir, "turn-short")
+	_ = os.WriteFile(secret, []byte("test-only-turn-shared-secret-0123456789"), 0o600)
+	_ = os.WriteFile(short, []byte("short"), 0o600)
 	cases := [][]string{
 		{"relay", "--cert", cert, "--key", key},                                   // no name
 		{"relay", "--name", "Bad_Name", "--cert", cert, "--key", key},             // not a host name
@@ -178,7 +181,20 @@ func TestRelayCommandArguments(t *testing.T) {
 		{"serve", "--relay", "https://r.example.org/", "--portmap", "192.168.1.1", "--punch=false", "--key-file", loose, "--forward", "1=a:1"},
 		// phase 4b: --punch-tcp needs --punch
 		{"serve", "--relay", "https://r.example.org/", "--punch-tcp", "--punch=false", "--key-file", loose, "--forward", "1=a:1"},
-		{"dial", "--rendezvous", "https://h.example.org/", "--to", reach.RelayName(id) + ":8090"}, // no STUN
+		// phase 7: TURN flags (URL syntax, secret file, lifetime, allow-lists, need --punch)
+		{"serve", "--relay", "https://r.example.org/", "--turn", "stun:t.example.org", "--turn-secret-file", secret, "--key-file", loose, "--forward", "1=a:1"},
+		{"serve", "--relay", "https://r.example.org/", "--turn", "turn:t.example.org", "--key-file", loose, "--forward", "1=a:1"},                              // no secret
+		{"serve", "--relay", "https://r.example.org/", "--turn", "turn:t.example.org", "--turn-secret-file", short, "--key-file", loose, "--forward", "1=a:1"}, // short secret
+		{"serve", "--relay", "https://r.example.org/", "--turn", "turn:t.example.org", "--turn-secret-file", secret, "--turn-ttl", "30s", "--key-file", loose, "--forward", "1=a:1"},
+		{"serve", "--relay", "https://r.example.org/", "--turn", "turn:t.example.org", "--turn-secret-file", secret, "--punch=false", "--key-file", loose, "--forward", "1=a:1"},
+		{"serve", "--relay", "https://r.example.org/", "--turn", "turn:t.example.org", "--turn-secret-file", secret, "--turn-lend-allow", "0.0.0.0/0", "--key-file", loose, "--forward", "1=a:1"},
+		{"serve", "--relay", "https://r.example.org/", "--turn-lend", "--key-file", loose, "--forward", "1=a:1"},                                     // lend without TURN
+		{"serve", "--relay", "https://r.example.org/", "--turn-peers", "--turn-peer-allow", "10.0.0.1/8", "--key-file", loose, "--forward", "1=a:1"}, // not canonical
+		{"serve", "--relay", "https://r.example.org/", "--turn-peers", "--punch=false", "--key-file", loose, "--forward", "1=a:1"},
+		{"dial", "--relay", "https://r.example.org/", "--turn-borrow", "--punch=false", "--to", reach.RelayName(id) + ":8090"},
+		{"dial", "--relay", "https://r.example.org/", "--turn", "turn:t.example.org", "--to", reach.RelayName(id) + ":8090"}, // no secret
+		{"dial", "--relay", "https://r.example.org/", "--turn-secret-file", secret, "--to", reach.RelayName(id) + ":8090"},   // secret without URL
+		{"dial", "--rendezvous", "https://h.example.org/", "--to", reach.RelayName(id) + ":8090"},                            // no STUN
 		{"dial", "--rendezvous", "https://h.example.org/", "--stun", "s.example.org:3478", "--punch=false", "--to", reach.RelayName(id) + ":8090"},
 		{"dial", "--rendezvous", "https://h.example.org/x?y=1", "--stun", "s.example.org:3478", "--to", reach.RelayName(id) + ":8090"},
 		{"rendezvous", "--key", key},

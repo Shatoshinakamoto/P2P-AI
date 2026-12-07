@@ -269,7 +269,35 @@ func serveCmd(args []string, stderr io.Writer) int {
 		"or the router's private IPv4 address; needs --punch and the host's own network (not a Docker bridge)")
 	punchTCP := fs.Bool("punch-tcp", false, "also offer the direct path as TLS over TCP on the punch port number "+
 		"(phase 4b), for dialers whose network blocks UDP; with --portmap the TCP port is mapped too; needs --punch")
+	// Phase 7 (turn.go, docs/features/turn-relay.md): operator-run TURN, off by default.
+	turnURLs := fs.String("turn", "", "TURN servers this operator runs, 0-4, comma separated: turn:HOST[:PORT][?transport=udp|tcp] "+
+		"or turns:HOST[:PORT]; the agent keeps an allocation on each and offers it as a direct-path candidate; needs --punch")
+	turnSecret := fs.String("turn-secret-file", "", "file with the TURN servers' shared secret (coturn static-auth-secret); "+
+		"short-lived credentials are made from it, the secret itself never leaves this host")
+	turnTTL := fs.Duration("turn-ttl", 0, "lifetime of each TURN credential, 2m-1h (default 10m)")
+	turnCA := fs.String("turn-ca", "", "PEM CA bundle for turns: servers; default the system roots")
+	turnLend := fs.Bool("turn-lend", false, "lend short-lived TURN credentials to dialers that ask (nodes on UDP-blocked networks)")
+	turnLendAllow := fs.String("turn-lend-allow", "", "lend only to dialers whose public address is in these CIDR prefixes; empty = any")
+	turnPeers := fs.Bool("turn-peers", false, "accept dialers' own TURN relayed candidates (always on with --turn)")
+	turnPeerAllow := fs.String("turn-peer-allow", "", "accept dialers' TURN relayed candidates only in these CIDR prefixes; empty = any public")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
+		return 2
+	}
+	// SECURITY: TURN is opt-in (NIST CM-7); the secret comes from a file only (CWE-214); lending and peers are
+	// separately opt-in with allow-lists (NIST AC-3).
+	turnCfg, err := reach.TURNSetup{URLs: *turnURLs, SecretFile: *turnSecret, TTL: *turnTTL, CAFile: *turnCA,
+		Lend: *turnLend, LendAllow: *turnLendAllow}.Config()
+	if err != nil {
+		fmt.Fprintln(stderr, "p2preach: --turn:", err)
+		return 2
+	}
+	peerAllow, err := reach.ParsePrefixList(*turnPeerAllow)
+	if err != nil {
+		fmt.Fprintln(stderr, "p2preach: --turn-peer-allow:", err)
+		return 2
+	}
+	if (turnCfg != nil || *turnPeers) && !*punch {
+		fmt.Fprintln(stderr, "p2preach: --turn and --turn-peers add direct-path candidates, so they need --punch")
 		return 2
 	}
 	// SECURITY: opt-in (default off): one more listener, the same pinned TLS and forward map as QUIC (NIST CM-7).
@@ -361,7 +389,8 @@ func serveCmd(args []string, stderr io.Writer) int {
 	}
 	if err := reach.RunTunnel(ctx, reach.TunnelConfig{RelayAddr: ep.Addr, RelayName: ep.Name, RelayPin: ep.Pin, RootCAs: roots, Key: key,
 		Forward: fw, MaxConns: *maxConns, Punch: *punch, PunchBind: *punchBind, Rendezvous: rvs, STUN: stun,
-		PortMap: pm, PunchTCP: *punchTCP, Logf: log.Printf}); err != nil {
+		PortMap: pm, PunchTCP: *punchTCP, TURN: turnCfg, TURNPeers: *turnPeers, TURNPeerAllow: peerAllow,
+		Logf: log.Printf}); err != nil {
 		fmt.Fprintln(stderr, "p2preach:", err)
 		return 2
 	}
@@ -379,11 +408,31 @@ func dialCmd(args []string, stderr io.Writer) int {
 	punch := fs.Bool("punch", true, "try a direct QUIC path through both NATs after the first relayed connection (phase 2)")
 	rvList := fs.String("rendezvous", "", "https URLs of the gateway's rendezvous services, 0-4 (phase 3b)")
 	stunList := fs.String("stun", "", "extra STUN servers HOST:PORT, 0-4; required without --relay")
+	// Phase 7 (turn.go): this node operator's own TURN servers, and borrowing the gateway's; both off by default.
+	turnURLs := fs.String("turn", "", "this operator's own TURN servers, 0-4, comma separated (turn:/turns: URLs); needs --punch")
+	turnSecret := fs.String("turn-secret-file", "", "file with the shared secret of the --turn servers")
+	turnTTL := fs.Duration("turn-ttl", 0, "lifetime of each TURN credential, 2m-1h (default 10m)")
+	turnCA := fs.String("turn-ca", "", "PEM CA bundle for turns: servers (own and borrowed); default the system roots")
+	turnBorrow := fs.Bool("turn-borrow", false, "ask the gateway for short-lived TURN credentials (UDP-blocked networks); needs --punch")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return 2
 	}
-	d := &reach.Dialer{Punch: *punch, Logf: log.Printf}
+	d := &reach.Dialer{Punch: *punch, Logf: log.Printf, TURNBorrow: *turnBorrow}
 	var err error
+	if d.TURN, err = (reach.TURNSetup{URLs: *turnURLs, SecretFile: *turnSecret, TTL: *turnTTL, CAFile: *turnCA}).Config(); err != nil {
+		fmt.Fprintln(stderr, "p2preach: --turn:", err)
+		return 2
+	}
+	if *turnCA != "" {
+		if d.TURNRootCAs, err = reach.LoadCAFile(*turnCA); err != nil {
+			fmt.Fprintln(stderr, "p2preach: --turn-ca:", err)
+			return 2
+		}
+	}
+	if (d.TURN != nil || d.TURNBorrow) && !*punch {
+		fmt.Fprintln(stderr, "p2preach: --turn and --turn-borrow use the direct path, so they need --punch")
+		return 2
+	}
 	if d.Rendezvous, err = parseRendezvousList(*rvList, *allowPrivate); err != nil {
 		fmt.Fprintln(stderr, "p2preach: --rendezvous:", err)
 		return 2

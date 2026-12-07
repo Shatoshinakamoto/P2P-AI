@@ -72,6 +72,11 @@ type controlMsg struct {
 	Cands []string `json:"cands,omitempty"`
 	Peer  []string `json:"peer,omitempty"`
 	Cert  string   `json:"cert,omitempty"`
+	// Phase 7 (turn.go, optional): the dialer's own TURN relayed candidates (offer, punch; echoed in Peer), its
+	// request for lent TURN access (offer, punch), and the lent access in the gateway's signed answer.
+	TurnCands []string  `json:"turn_cands,omitempty"`
+	TurnLend  bool      `json:"turn_lend,omitempty"`
+	Turn      *turnLend `json:"turn,omitempty"`
 }
 
 // GatewayIDOf is the 40-hex id of an Ed25519 public key: the first 20 bytes of its SHA-256, the same rule as the
