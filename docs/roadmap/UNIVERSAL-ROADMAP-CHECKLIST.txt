@@ -527,7 +527,7 @@ Format: [state] source:line (kind) text
 [x] docs/MASTER-TODO.md:362 (checkbox) P7-S1: directory client address only from trusted proxies (`client_ip.ts`), fail-closed start-up, limiter evicts oldest.
 [x] docs/MASTER-TODO.md:363 (checkbox) P7-S3: rendezvous connect budget never clears; IPv6 /64 is one source (`rateKey`).
 [ ] docs/MASTER-TODO.md:364 (checkbox) Maintainer review of ADR-052 (climb from per-class best start) and ADR-053 (evict or refuse, never clear).
-[ ] docs/MASTER-TODO.md:365 (checkbox) ADR-053 step 4: audit the Go gateway's limiters and caches for `clear()` resets and per-address IPv6 keys (needs Go).
+[x] docs/MASTER-TODO.md:365 (checkbox) ADR-053 step 4: audit the Go gateway's limiters and caches for `clear()` resets and per-address IPv6 keys (needs Go). *(Built 2026-12-07, [features/bounded-sec…
 [ ] docs/MASTER-TODO.md:366 (checkbox) Queue row 21: measure per-attempt overhead V and "previous task's class" accuracy from `route` records; replay through section 17.
 [ ] docs/MASTER-TODO.md:367 (checkbox) Port the Pass 7 private changes from branch `arena/ba6119b1-p2p-ai` (folder `P2P-AI-Private/`) into the real
 [ ] docs/MASTER-TODO.md:369 (checkbox) RS-5 hard gate: remove `P2P-AI-Private/` and `P2P-AI-Private-main.zip` and rewrite history before P2P-AI goes public.
@@ -546,7 +546,7 @@ Format: [state] source:line (kind) text
 [ ] docs/MASTER-TODO.md:392 (checkbox) P3: web project form block, desktop and IDE detection (only the SPDX id leaves the client), "usable now" share; detection agreement experiment (queue row 25).
 [ ] docs/MASTER-TODO.md:393 (checkbox) P4: gateway classification of its own Ollama license layers with a model-license template set; node adverts may only narrow.
 [ ] docs/MASTER-TODO.md:394 (checkbox) P5 (research): training-data provenance and an output snippet check.
-[ ] docs/MASTER-TODO.md:395 (checkbox) D63 (audit A10): forward `top_p`, `top_k`, `seed`, `stop` to attached nodes; update NODE-SPEC's option list.
+[x] docs/MASTER-TODO.md:395 (checkbox) D63 (audit A10): forward `top_p`, `top_k`, `seed`, `stop` to attached nodes; update NODE-SPEC's option list. *(Already done in PRV-23b, P2P-AI PR 681: `node_at…
 [~] docs/REQUIREMENTS_TRACEABILITY.md:20 (table) R-001 | Software so anyone can supply GPU/CPU power | A
 [~] docs/REQUIREMENTS_TRACEABILITY.md:21 (table) R-002 | Single gated gateway peer, verified HTTPS | B
 [x] docs/REQUIREMENTS_TRACEABILITY.md:22 (table) R-003 | Dynamic clustering, configurable cluster count | B
@@ -820,21 +820,26 @@ Format: [state] source:line (kind) text
 [~] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:39 (table) 11 | Private web frontend with advanced routing control
 [~] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:40 (table) 12 | Later: private fork of P2P-AI-IDE for autopilot / auto-improve
 [~] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:41 (table) 13 | Multi-OS Docker dev environment with one project store
-[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:50 (table) NR-1 | Engine lanes in node capabilities and gateway (`engines`, pools, admin status)
-[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:51 (table) NR-2 | Engine routing for chat: heaviness classifier, `X-P2P-Engine-Policy`
-[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:52 (table) NR-3 | Routing modes for chat: `X-P2P-Route` climb-up, climb-down, custom
-[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:53 (table) NR-4 | Automatic clusters (labels, merges, rebalance, status)
-[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:54 (table) NR-5 | Agent runs: engine policy + route on runs; **until-solved** escalation; **ladder-bounce** down after a pass
-[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:55 (table) NR-6 | Shard-aware routing: **run stickiness done 2026-12-05** (a run's first model call fixes a home shard; later calls prefer it inside each tier); **tools-n…
-[ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:56 (table) NR-7 | Dual-engine memory ledger per device and slot split (NX-3)
-[ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:57 (table) NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field
-[ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:58 (table) NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes (they fall back to `ollama` today)
-[ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:59 (table) NR-10 | Tools node as run orchestrator with a scoped run grant (TN-1)
-[?] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:60 (table) NR-11 | `syncfabric` package: HLC, LWW register, OR-Set, task board, Merkle digests, signed envelopes ([feature page](../features/sync-fabric.md)); then L1 inv…
-[ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:61 (table) NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers
-[ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:62 (table) NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private
-[ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:63 (table) NR-14 | Shadow-test engine routing on a replayed trace (EV-1) before it becomes a default
-[ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:64 (table) NR-15 | Route on measured **fit cards** instead of engine labels (nexus-engine RTM-19, `nexus-fit --json`; arena-nexus-engine `P2P-AI/08-runtime-fit-routing-an…
+[?] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:42 (table) 14 | Limits on how many Dev-Orchestrators one user runs; public gateways carry a signed-in universal identity; gateways per IP; rate limiting as an on/off swit…
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:51 (table) NR-1 | Engine lanes in node capabilities and gateway (`engines`, pools, admin status)
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:52 (table) NR-2 | Engine routing for chat: heaviness classifier, `X-P2P-Engine-Policy`
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:53 (table) NR-3 | Routing modes for chat: `X-P2P-Route` climb-up, climb-down, custom
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:54 (table) NR-4 | Automatic clusters (labels, merges, rebalance, status)
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:55 (table) NR-5 | Agent runs: engine policy + route on runs; **until-solved** escalation; **ladder-bounce** down after a pass
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:56 (table) NR-6 | Shard-aware routing: **run stickiness done 2026-12-05** (a run's first model call fixes a home shard; later calls prefer it inside each tier); **tools-n…
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:57 (table) NR-7 | Dual-engine memory ledger per device and slot split (NX-3)
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:58 (table) NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:59 (table) NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes: **done 2026-12-05**, each sends `[{"kind":"ollama"}]` (the only lane they serve; they are depre…
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:60 (table) NR-10 | Tools node as run orchestrator with a scoped run grant (TN-1): **done** (part 1 2026-12-05: gateway `foreman.go`, `GATEWAY_FOREMAN=on`; part 2 2026-12-…
+[?] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:61 (table) NR-11 | `syncfabric` package: HLC, LWW register, OR-Set, task board, Merkle digests, signed envelopes ([feature page](../features/sync-fabric.md)); then L1 inv…
+[ ] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:62 (table) NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers
+[?] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:63 (table) NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:64 (table) NR-14 | Shadow-test engine routing on a replayed trace (EV-1) before it becomes a default
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:65 (table) NR-15 | Route on measured **fit cards** instead of engine labels (nexus-engine RTM-19, `nexus-fit --json`; arena-nexus-engine `P2P-AI/08-runtime-fit-routing-an…
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:66 (table) NR-16 | Signed-in operator identity on public adverts: account scope `operate`, directory `DIRECTORY_OPERATOR=on` checks `X-P2P-Operator` (pinned EdDSA keys, o…
+[?] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:67 (table) NR-17 | Per-person caps (`DIRECTORY_MAX_PER_OPERATOR` 3, `DIRECTORY_MAX_ORCH_PER_OPERATOR` 1) next to the per-address cap, and the `DIRECTORY_RATE_LIMITS=on
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:68 (table) NR-18 | Gateway / Dev-Orchestrator fetches and sends its operator token (`GATEWAY_DISCOVERY_OPERATOR=on`, `discovery_operator.go`). Built 2026-12-07 (`HistoryT…
+[x] docs/restructure/NEXUS-NODES-RESTRUCTURE.md:69 (table) NR-19 | Public master on the owner's Linux server through the Cloudflare Tunnel (exists in Private `deploy/compose.yml`) plus a read-only Cloudflare Worker fai…
 [~] docs/roadmap/OWNER-GOALS-2026-12-05.md:21 (table) G-01 | Runtime methods with no hardware change: parallel prompting without loading a model twice, smaller resident models so several fit, faster tokens; maths,…
 [~] docs/roadmap/OWNER-GOALS-2026-12-05.md:22 (table) G-02 | Built-in benchmarking, automatic configuration, an "Auto" setting, and model recommendation from measured runs with a universal, maths-backed score | P2…
 [~] docs/roadmap/OWNER-GOALS-2026-12-05.md:23 (table) G-03 | A universal model format to streamline the open-source community | nexus-engine `docs/roadmap/universal-nxm/`
@@ -885,7 +890,7 @@ Format: [state] source:line (kind) text
 [ ] docs/security/audit-2026-12-05.md:43 (table) AUD-P2P-08 | Low | CWE-1104
 [x] docs/security/audit-2026-12-05.md:44 (table) AUD-P2P-09 | Low | CWE-1104
 [x] docs/security/audit-2026-12-05.md:45 (table) AUD-P2P-10 | Info | —
-[ ] docs/security/audit-2026-12-05.md:46 (table) AUD-P2P-11 | Info | —
+[x] docs/security/audit-2026-12-05.md:46 (table) AUD-P2P-11 | Info | —
 [x] docs/security/audit-2026-12-05.md:47 (table) AUD-P2P-12 | Low | CWE-770
 [x] docs/security/audit-2026-12-05.md:48 (table) AUD-P2P-13 | Low | CWE-770
 [x] docs/security/audit-2026-12-05.md:60 (checkbox) AUD-P2P-06 Decide what to do with `P2P-AI-Private-main.zip` in this public repository (maintainer)
@@ -894,7 +899,7 @@ Format: [state] source:line (kind) text
 [ ] docs/security/audit-2026-12-05.md:63 (checkbox) AUD-P2P-08 Update Tauri when its Linux stack drops the unsound glib 0.18
 [x] docs/security/audit-2026-12-05.md:64 (checkbox) AUD-P2P-09 Pin `P2P-AI-Nodes/Python/requirements.txt` exactly (or reuse the hashed file)
 [x] docs/security/audit-2026-12-05.md:65 (checkbox) AUD-P2P-10 Remove the stray mid-file BOMs from `DOCUMENTATION.md` and the generated site page
-[ ] docs/security/audit-2026-12-05.md:66 (checkbox) AUD-P2P-11 `gofmt -w` the three gateway files
+[x] docs/security/audit-2026-12-05.md:66 (checkbox) AUD-P2P-11 `gofmt -w` the three gateway files (2026-12-07)
 [x] docs/security/audit-2026-12-05.md:67 (checkbox) AUD-P2P-01 Go client toolchain pinned to 1.27.4
 [x] docs/security/audit-2026-12-05.md:68 (checkbox) AUD-P2P-02 Desktop Commander tree: cross-spawn, ws, glob, minimatch overrides
 [x] docs/security/audit-2026-12-05.md:69 (checkbox) AUD-P2P-04 Strip all bidi and zero-width characters in runner logs and Markdown export

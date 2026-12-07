@@ -1880,3 +1880,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_130720Z_gateway_e71e673,2026-12-07T13:07:20Z,gateway,e71e673,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway suite with ADR-062 media jobs
 2026-12-07_131014Z_node_e71e673,2026-12-07T13:10:14Z,node,e71e673,claude/project-thread-3srx2a,cloud container,pass,16,0,7,Go node suite with ADR-062 media jobs
 2026-12-07_131154Z_docs_e71e673,2026-12-07T13:11:54Z,docs,e71e673,claude/project-thread-3srx2a,cloud container,pass,,,,API docs check after media jobs
+2026-12-07_191536Z_gateway_739524a,2026-12-07T19:15:36Z,gateway,739524a,,cloud container,pass,8,0,3,ADR-053 step 4: Go gateway + accounts bounded security state (full suites)
+2026-12-07_191927Z_node-go_739524a,2026-12-07T19:19:27Z,node-go,739524a,,cloud container,pass,1,0,0,ADR-053 step 4: reach rendezvous connect budget (node reach package)

@@ -1,3 +1,21 @@
+## 2026-12-07 — Go limiters and lockouts evict instead of clearing; IPv6 per /64 (ADR-053 step 4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-770, CWE-307, CWE-400; Go side of Pass 7 findings P7-S1..S3)
+- **Severity:** no CVSS (internal finding). Impact before the fix: a client able to send from many addresses (any
+  IPv6 /64) could reset every client's rate limits and brute-force lockouts by filling the 50,000-entry maps.
+  EPSS n/a, KEV no.
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/core.go, reach_rendezvous.go, licence_attest.go, server.go,
+  federation_hub.go, node_attach.go, new bounded_state.go; internal/accounts/server.go;
+  P2P-AI-Nodes/Go/internal/reach/rendezvous.go
+- **What changed:** full maps drop ended or idle entries first and then the least recently used eighth (`evictOldest`);
+  they are never cleared. Per-source counting keys an IPv6 address by its /64 (`rateKey`). A refused rendezvous source
+  stays "recently used", so it cannot be the first to lose its budget.
+- **Why it is secure now:** lockouts and limits survive floods (NIST AC-7, SC-5); memory stays bounded (CWE-770);
+  eviction work is amortised (CWE-400). Rule recorded as ADR-053.
+- **Verification:** `go test ./...` in P2P-AI-Gateways/Go, 8/8 packages pass
+  (../HistoryTest/runs/2026-12-07_191536Z_gateway_739524a/RUN.md); `go test ./internal/reach` pass
+  (../HistoryTest/runs/2026-12-07_191927Z_node-go_739524a/RUN.md). New flood tests for each map.
+
 ## 2026-12-07 — Media jobs with prompt gate and signed provenance checks (ADR-062 MJ1 + MJ2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-176, CWE-345, CWE-347, CWE-359, CWE-400, CWE-434, CWE-532, CWE-770)

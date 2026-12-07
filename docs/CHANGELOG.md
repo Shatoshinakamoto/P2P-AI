@@ -1,3 +1,18 @@
+## 2026-12-07 - Bounded security state evicts, never clears (ADR-053 step 4)
+
+### Security
+- Go gateway `bounded_state.go` (`evictOldest`, `rateKey`): the IP/key rate limiter, the auth-failure tracker and its
+  lockouts, the reach rendezvous connect budget (gateway and p2preach), the licence-attestation retry pacing and the
+  account service's sign-in/sign-up limiter no longer clear their whole map when full; they drop entries that no
+  longer matter, then the least recently used eighth. IPv6 addresses are counted per /64 for these limits.
+  [features/bounded-security-state.md](features/bounded-security-state.md). Evidence: gateway 8/8 packages
+  (../HistoryTest/runs/2026-12-07_191536Z_gateway_739524a/RUN.md), p2preach reach
+  (../HistoryTest/runs/2026-12-07_191927Z_node-go_739524a/RUN.md).
+
+### Changed
+- ADR-053 status: built for Go too. MASTER-TODO: ADR-053 step 4 and the stale D63 box (sampling options already reach
+  nodes since PRV-23b) ticked.
+
 ## 2026-12-07 - Media jobs on NEXUS nodes (ADR-062 MJ1 + MJ2)
 
 ### Added

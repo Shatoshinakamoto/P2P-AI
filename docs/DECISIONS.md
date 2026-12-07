@@ -1392,9 +1392,9 @@ Expected cost falls by 15–48 % against the yo-yo default at V ≤ 8 on the mod
 illustrative p values. Experiment queue row 21 (Brainstormed.md) replays measured `route` records before this
 becomes Accepted.
 
-## ADR-053 — Bounded Security State Evicts or Refuses, Never Clears (Proposed for Go; Built in TypeScript)
+## ADR-053 — Bounded Security State Evicts or Refuses, Never Clears (Built in TypeScript and Go)
 
-* **Status:** Proposed 2026-12-03 (Pass 7) as a codebase rule. Built in `decentralized/directory` and the private master registry (findings P7-S1, P7-S2, P7-S3). The Go gateway is not audited yet. Design: [brainstorm/12](brainstorm/18-private-master-audit-and-routing-studio.md) §2.
+* **Status:** Proposed 2026-12-03 (Pass 7) as a codebase rule. Built in `decentralized/directory` and the private master registry (findings P7-S1, P7-S2, P7-S3). Go gateway audited and built 2026-12-07 (step 4, [features/bounded-security-state.md](features/bounded-security-state.md)): rate limiter, auth-failure lockouts, rendezvous budget (gateway and p2preach), licence-attestation pacing, account limiter. Design: [brainstorm/12](brainstorm/18-private-master-audit-and-routing-studio.md) §2.
 
 ### Context
 
