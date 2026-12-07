@@ -1,0 +1,25 @@
+Excerpt of the PC local-ci manual re-run D:\p2p-ai-ci\local-ci\runs\2026-12-06_230446Z_Shatoshinakamoto__P2P-AI_f2f29170c737
+(started by hand after the scheduled pass finished: python scripts\local_ci.py once --repo Shatoshinakamoto/P2P-AI --check test-all --sha f2f29170... --force;
+summary.json plus result lines; the full test-all.log stays on the PC)
+
+summary: success, finished 2026-12-06T23:24:59Z, os windows, sha f2f29170c7378d95b59dc3e8e9e72cc0af6e0380 (PR #664)
+- test-all: success - passed 2 steps (19m33s)
+
+Go result lines:
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	171.009s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	(cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/builtin	1.071s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.629s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	1.017s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	65.997s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	26.858s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	6.060s
+(all other Go node and client packages ok, cached)
+Rust: 14 test result lines, all "ok", 0 failed (186 tests)
+exit 0, 0 FAIL lines

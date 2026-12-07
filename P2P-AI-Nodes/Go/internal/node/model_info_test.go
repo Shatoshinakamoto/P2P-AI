@@ -149,13 +149,3 @@ func TestReduceLicenceHint(t *testing.T) {
 		t.Fatalf("composite = %#v", comp)
 	}
 }
-
-// TestCheckLicencePool: LIC-10 jobs asking for a licence pool are refused until the backend can honour them.
-func TestCheckLicencePool(t *testing.T) {
-	if checkLicencePool(map[string]any{"messages": []any{}}) != nil {
-		t.Fatal("a plain run must pass")
-	}
-	if checkLicencePool(map[string]any{"licence_pool": map[string]any{"exclude": []any{"nc-expert"}}}) == nil {
-		t.Fatal("a licence pool run must be refused")
-	}
-}

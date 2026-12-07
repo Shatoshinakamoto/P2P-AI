@@ -1,0 +1,11 @@
+id: 2026-12-07_003903Z_local-ci_8eb89d2
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 8eb89d2adf0955d302887c723cde3bfe7896ff65
+machine: pc

@@ -1,3 +1,76 @@
+## 2026-12-06 — Dev-Orchestrator slot enrollment with measured classes and leases (ADR-039 M3b-M3d)
+
+- **Type:** hardening (new admission path built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-770, CWE-400, CWE-269, CWE-200, CWE-117
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{orchestrator_slots.go,node_attach.go,scheduler.go,core.go,upstream_load.go,server.go,discovery_advertise.go}`, `P2P-AI-Nodes/Go/internal/node/{model_class.go,node.go}` (the node reports its own model sizes; bounded, strictly parsed by the gateway, CWE-20)
+- **What changed:** a Dev-Orchestrator admits tokenless nodes only into free places of capped pools (or a bounded standby list), measures each node's class before its model place is used, and runs heartbeat and idle leases.
+- **Why it is secure now:** claims only decide where a node waits; model work needs a measured class (`model_info` count, memory check for Ollama, timed check prompt), and an over-claim blocks the key (CWE-345, NIST SI-10). Tokenless sessions, standby lists, measurements in flight, the refusal log and the block list are all bounded, and the per-address enrollment limits still apply (CWE-770, NIST SC-5). Slot nodes stay at public trust and a standby node keeps no tool record (NIST AC-6, CWE-269). Leases free idle or silent places (CWE-400). The advert carries counts only and the board needs the admin key (CWE-200); refusal reasons are fixed texts (CWE-117). Accepted risk: the check proves size and speed, not model identity; blocks end at restart.
+- **Verification:** `go vet ./...` and `go test -count=1 ./...` in `P2P-AI-Gateways/Go`, including `orchestrator_slots_test.go`. HistoryTest runs: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`, `HistoryTest/runs/2026-12-06_105418Z_gateway_c7e28cd`, `HistoryTest/runs/2026-12-06_105332Z_node-go_c7e28cd`.
+
+## 2026-12-06 — Desktop per-project licence store re-validates every record (licence routing)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-770
+- **Severity:** not applicable
+- **Affected:** `P2P-AI-Desktop/app/src/licenceProfiles.ts` (new), `components/LicencePanel.tsx`
+- **What changed:** the per-project licence store moved into a tested module; the detected project licence is kept
+  with file-name evidence only; records are written only after the selected project loaded and something changed.
+- **Why it is secure now:** stored values are untrusted on read and pass the registry allow-list (CWE-20); planted
+  markup is never rendered as HTML and evidence is bounded and stripped of control characters (CWE-116); no paths or
+  secrets are stored (CWE-200); list and record sizes are bounded (CWE-770). The gateway remains the enforcer.
+- **Verification:** `HistoryTest/runs/2026-12-06_204505Z_licence_749f675` (38/38 + build) and
+  `2026-12-06_204508Z_licence_749f675` (headless Chromium 13/13, incl. a planted hostile record), pass.
+
+## 2026-12-06 — Node licence reports may route only from operator-listed nodes, bound to the pinned digest (LIC-7b)
+- **Type:** hardening (new opt-in trust path, default off)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400, CWE-494, CWE-770, CWE-863
+- **Severity:** not applicable
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/licence_attest.go` (new), `node_model_info.go`, `server.go`
+  (`licenceReasonLocked`), `config.go`, `admin_ui.go`
+- **What changed:** a node's licence report can fill a model's missing catalogue licence, but only from peers on
+  `GATEWAY_LICENCE_ATTESTERS`, only as a fresh answer from that peer, only when the model is pinned and the node's
+  digest equals the pin, only for one registry id without conflict; expires after 24 h; audited.
+- **Why it is secure now:** off by default and deny by default (NIST AC-3, CWE-863); data integrity bound to the
+  operator's digest pin (CWE-494) and to an explicit trust list rather than any contributor (CWE-345); a declared
+  catalogue licence is never replaced; bounded store and collections (CWE-400, CWE-770); start-up validation of the
+  list (CWE-20); every attestation recorded in the audit trail (NIST AU-2). Accepted risk: a listed node that is
+  compromised can attest a wrong licence for models without a catalogue licence; list only nodes you run.
+- **Verification:** `HistoryTest/runs/2026-12-06_203025Z_licence_400846d` (gateway vet + all packages + race), pass.
+
+## 2026-12-06 — Licence pools on the Go node fail closed (LIC-10b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-209, CWE-367, CWE-400, CWE-863
+- **Severity:** not applicable (opt-in gateway feature, default off)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/licence_pool.go` (new), `executor.go`, `ollama.go`, `node.go`
+- **What changed:** the node runs a job that names model parts to leave out only when its engine is a forced NEXUS
+  proxy (no Ollama fallback) that lists `licence_pool_v1`, checks the list against a fixed allow-list, forwards it,
+  and re-checks readiness just before sending so a proxy that dropped the feature cannot run the excluded parts.
+- **Why it is secure now:** a licence restriction the backend cannot honour is refused, never ignored (NIST AC-3,
+  CWE-863); the time-of-check / time-of-use gap is closed at send time (CWE-367); input is bounded and allow-listed
+  (CWE-20, CWE-400); fixed error texts (CWE-209).
+- **Verification:** `go test -count=1 ./...` in `P2P-AI-Nodes/Go`, all packages pass:
+  `HistoryTest/runs/2026-12-06_202011Z_licence_a640061`.
+
+## 2026-12-06 — Foreman loops on tools nodes (NR-10 part 2)
+
+- **Type:** hardening (new opt-in feature built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-78, CWE-209, CWE-400, CWE-532, CWE-639, CWE-770; OWASP LLM01
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/foreman.go` (+ hooks in `node.go`, `role.go`, `config.go`); `P2P-AI-Gateways/Go/internal/gateway/foreman.go` (+ hook in `node_attach.go`)
+- **What changed:** a tools node whose operator opted in runs an agent loop for a user's grant, editing the grant's project copy with file tools.
+- **Why it is secure now:** node opt-in, default off (NIST CM-7); five allow-listed file tools through the existing checked path, no shell or run tool (CWE-22, CWE-78, NIST AC-6); tool results marked untrusted (OWASP LLM01); loops, steps, history and summary bounded with the grant's expiry as deadline (CWE-400, CWE-770); fixed error codes to the model (CWE-209); the gateway binds a project grant to the node holding its copy, refuses viewers and outsiders (CWE-639, NIST AC-3), accepts one bounded report from the grant's node only (CWE-20); no goal, prompt or answer text is logged (CWE-532).
+- **Verification:** `go vet ./...` and `go test ./... -count=1` in `P2P-AI-Nodes/Go` and `P2P-AI-Gateways/Go`, pass. HistoryTest runs: `HistoryTest/runs/2026-12-06_201122Z_node-go_b172e9c`, `HistoryTest/runs/2026-12-06_201217Z_gateway_b172e9c`.
+
+## 2026-12-06 — Dev-Orchestrator mode with start-up lock-down (ADR-039 M3a)
+
+- **Type:** hardening (new opt-in mode built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-209, CWE-284
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{orchestrator.go,config.go,admin_ui.go,discovery_advertise.go}`
+- **What changed:** `GATEWAY_ROLE=dev-orchestrator` with lower-only slot caps and an advert carrying `role` and `open_slots`.
+- **Why it is secure now:** the mode refuses at start every setting that would let others use it (federation member or hub, master gateway, offered hub, client access, open node or discovery enrollment) (NIST AC-3, AC-6, CWE-284); caps are whole numbers in [0, default] and anything else stops the start rather than being clamped (CWE-20, NIST CM-6); the advert holds counts only (CWE-200) in the exact shape the strict parsers check; errors name settings, never values (CWE-209).
+- **Verification:** `go vet ./...` and `go test -count=1 ./...` in `P2P-AI-Gateways/Go` pass, including `orchestrator_test.go`. HistoryTest run: `HistoryTest/runs/2026-12-06_091524Z_gateway_05ee391`.
+
 ## 2026-12-06 — Built-in native sandbox: per-step confinement without a container (ADR-057)
 
 - **Type:** hardening (new opt-in feature built to the controls below)

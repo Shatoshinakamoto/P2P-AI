@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3e69e75e8bf664ea9cb732d6ceebb48758bd1e2e46ccdaaf8f9d1cbc2ee78650",
+   "size": 1477
+  },
+  "command.txt": {
+   "sha256": "1402b509cb1965cb2a7e91a3ed1c5407477fdff81da2fa206d0d448fe1e398d2",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "017ac166a1b490e102f9959225f0e3f179f5cf0ba3737a241068898d6be20bb7",
+   "size": 129
+  },
+  "logs/pass-230446Z.txt": {
+   "sha256": "f1fcce325c4175601b19e0a97a786b09698ff18e8b65875b1583c098f5577ce8",
+   "size": 1692
+  },
+  "results/summary.txt": {
+   "sha256": "d4e1fa9f5d4adfbf9d8d465b25b7a3641936eeb274af0b4f0559e864d1a235e4",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "df6910f5e98ccce4085e13af542bb2d3a84032fc8e2884e88d8f376d426feeee",
+  "run_id": "2026-12-06_211704Z_local-ci_f2f2917"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "PR 664",
+  "collected_utc": "2026-12-06T23:47:20Z",
+  "commit": "f2f29170c7378d95b59dc3e8e9e72cc0af6e0380",
+  "count_unit": "",
+  "date_utc": "2026-12-06T23:04:46Z",
+  "dirty": false,
+  "duration_s": 1174.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_230446Z_local-ci_f2f2917",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Pheonix",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci re-run on PR 664 (M3b-M3d): test-all pass",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

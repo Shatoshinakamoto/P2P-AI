@@ -571,6 +571,12 @@ func (d *discovery) buildAdvert(seq, now int64, nodeID, nodePub string, models [
 	if ca := clientAccessBody(&c); ca != nil {
 		body["client_access"] = ca
 	}
+	// ADR-039 M3a: a Dev-Orchestrator says so and lists its free slot places (counts only; orchestrator.go). Emitted
+	// only in that mode, so a plain gateway's advert is byte-for-byte unchanged.
+	if c.Role == roleDevOrchestrator {
+		body["role"] = roleDevOrchestrator
+		body["open_slots"] = openSlots(c.OrchSlots, d.g.attach.slotFilled()) // places held now (orchestrator_slots.go)
+	}
 	// ADR-037 P3c: say so when this gateway runs its own sandbox (GATEWAY_SANDBOX=local or its own tools nodes), so a
 	// node with only models can pick it for toolkits. Emitted only when true: parsers before 2026-12-01 refuse the
 	// field, and its absence already means "no sandbox offered".

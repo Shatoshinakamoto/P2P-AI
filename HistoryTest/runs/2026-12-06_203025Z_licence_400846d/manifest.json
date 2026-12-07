@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "376ad0a81046719573114a56cd268a7d1a7148080981209d91398f85d98ad0aa",
+   "size": 1625
+  },
+  "command.txt": {
+   "sha256": "75d452e5f12c14774e84823fbf05861746a6a3dc8ed8517f17988edeafafe099",
+   "size": 219
+  },
+  "environment.md": {
+   "sha256": "28567c0c76169494a8728e32363e3868528789d2bf888db6294dcf8bf6dfd34f",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e81f7f7be29f6e076e82f7d9bfe433ea634631a0e5c081ad7514b6f600e3d40f",
+   "size": 803
+  },
+  "results/summary.txt": {
+   "sha256": "68c2aa0b2c046da7b02b666c7bfa77c303b5c393b651eef5935abe0735262491",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fa89aa1847b9a72715af01f39a378e4ef1986543814eff85e2cd59b663f6b8e3",
+  "run_id": "2026-12-06_202011Z_licence_a640061"
+ },
+ "run": {
+  "area": "licence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "400846d3e7a51b346637b2cf3928fc5c00fdf1ac",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T20:30:25Z",
+  "dirty": false,
+  "duration_s": 141.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_203025Z_licence_400846d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "licence routing thread (LIC-7b)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LIC-7b: gateway licence attestations + full gateway Go suite (race on the new tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

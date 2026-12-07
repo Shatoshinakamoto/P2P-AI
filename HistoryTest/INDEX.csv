@@ -1617,6 +1617,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-05_202536Z_licence_bc5e0b1,2026-12-05T20:25:36Z,licence,bc5e0b1,,cloud container,pass,32,0,0,Desktop node tests + tsc after LIC-11
 2026-12-06_052955Z_gateway_0919e88,2026-12-06T05:29:55Z,gateway,0919e88,M2,cloud container,pass,8,0,2,Go gateway tests after ADR-039 M2 upstream load
 2026-12-06_064906Z_desktop_80466e6,2026-12-06T06:49:06Z,desktop,80466e6,PR 659,cloud container,pass,,,,Desktop core options_list after teaching it 'not' requires rules
+2026-12-06_091524Z_gateway_05ee391,2026-12-06T09:15:24Z,gateway,05ee391,M3a,cloud container,pass,8,0,2,Go gateway tests after ADR-039 M3a Dev-Orchestrator mode
+2026-12-06_091810Z_local-ci_c0d2a9c,2026-12-06T09:18:10Z,local-ci,c0d2a9c,PR 659 (merged as 05ee391),user PC (Windows),pass,4,0,,PC local-ci on PR 659 (M2) head c0d2a9cb
+2026-12-06_103954Z_gateway_37132f6,2026-12-06T10:39:54Z,gateway,37132f6,claude/project-thread-b9erpn,cloud container,pass,8,0,2,Go gateway vet + tests with Dev-Orchestrator slots (ADR-039 M3b-M3d)
+2026-12-06_105332Z_node-go_c7e28cd,2026-12-06T10:53:32Z,node-go,c7e28cd,claude/project-thread-b9erpn,cloud container,pass,12,0,7,Go node vet + tests with self-measured model class (ADR-039 M3)
+2026-12-06_105418Z_gateway_c7e28cd,2026-12-06T10:54:18Z,gateway,c7e28cd,claude/project-thread-b9erpn,cloud container,pass,8,0,2,Go gateway vet + tests with node-reported sizes (ADR-039 M3b-M3d)
+2026-12-06_110109Z_local-ci_58215d0,2026-12-06T11:01:09Z,local-ci,58215d0,PR 660,user PC (Windows),fail,3,1,,PC local-ci on PR 660 (M3a): test-all timed out under load
+2026-12-06_113156Z_local-ci_58215d0,2026-12-06T11:31:56Z,local-ci,58215d0,PR 660,user PC (Windows),pass,4,0,,PC local-ci test-all re-run on PR 660 (M3a): pass
 2026-12-06_122702Z_nativebox_f082615,2026-12-06T12:27:02Z,nativebox,f082615,claude/project-thread-tzb64y,user PC (Windows),pass,6,0,,NB0 spike: Microsoft MXC ProcessContainer (mxc-sdk 1.2.0) confinement on the Windows PC
 2026-12-06_123416Z_nativebox_ab7ec5b,2026-12-06T12:34:16Z,nativebox,ab7ec5b,claude/project-thread-tzb64y,user PC (Windows),pass,31,0,,"NB3 on the Windows PC: p2p-nativebox windows-mxc tests, Go MXC confinement tests, runner --check"
 2026-12-06_124837Z_native-sandbox_f082615,2026-12-06T12:48:37Z,native-sandbox,f082615,claude/project-thread-tzb64y,cloud container,invalid,,,,"INVALID (Harness error: the su wrapper passed --helper to su itself, so the check never started (exit 1 from su). Re-run in the next folder.): Built-in native sandbox e2e on Linux: gateway + Go node +"
@@ -1631,3 +1638,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_130500Z_nativebox_f193298,2026-12-06T13:05:00Z,nativebox,f193298,claude/project-thread-tzb64y,user PC (Windows),fail,4,4,,Which programs start inside windows-mxc with Win32k disabled (MXC default UI policy)
 2026-12-06_135419Z_desktop_6cde799,2026-12-06T13:54:19Z,desktop,6cde799,663,cloud container,pass,,,,setup-bundle.list is current after the native sandbox files
 2026-12-06_150904Z_local-ci_35bd220,2026-12-06T15:09:04Z,local-ci,35bd220,663,user PC (Windows),pass,4,0,,PC local-ci on PR 663: 4/4 checks pass
+2026-12-06_201122Z_node-go_b172e9c,2026-12-06T20:11:22Z,node-go,b172e9c,,cloud container,pass,12,0,7,"NR-10 part 2: Go node foreman loop, full node suite and go vet"
+2026-12-06_201217Z_gateway_b172e9c,2026-12-06T20:12:17Z,gateway,b172e9c,,cloud container,pass,8,0,2,"NR-10 part 2: foreman goal, project copy and report, full gateway suite and go vet"
+2026-12-06_202011Z_licence_a640061,2026-12-06T20:20:11Z,licence,a640061,,cloud container,pass,12,0,7,"LIC-10b node: licence pool check, readiness, pass-through to NEXUS proxy, full node Go suite"
+2026-12-06_203025Z_licence_400846d,2026-12-06T20:30:25Z,licence,400846d,,cloud container,pass,9,0,2,LIC-7b: gateway licence attestations + full gateway Go suite (race on the new tests)
+2026-12-06_204505Z_licence_749f675,2026-12-06T20:45:05Z,licence,749f675,,cloud container,pass,38,0,0,Desktop per-project licence store: node --test (38) + tsc + vite build
+2026-12-06_204508Z_licence_749f675,2026-12-06T20:45:08Z,licence,749f675,,cloud container,pass,13,0,,Desktop licence panel in headless Chromium: per-project store (13 checks)
+2026-12-06_204524Z_desktop_749f675,2026-12-06T20:45:24Z,desktop,749f675,,cloud container,fail,,,,"Desktop ui-smoke: fails at its first test, same with and without the licence-store change"
+2026-12-06_211632Z_desktop_595b27d,2026-12-06T21:16:32Z,desktop,595b27d,,cloud container,pass,,,,Desktop ui-smoke brought up to date with the bundled setup files and ADR-037 P1 defaults
+2026-12-06_211704Z_local-ci_f2f2917,2026-12-06T21:17:04Z,local-ci,f2f2917,PR 664,user PC (Windows),fail,3,1,,PC local-ci on PR 664 (M3b-M3d): test-all timing failures under load
+2026-12-06_211907Z_desktop_c0456b6,2026-12-06T21:19:07Z,desktop,c0456b6,,cloud container,pass,,,,"Desktop ui-smoke rerun on main after the smoke fix, with the per-project licence store"
+2026-12-06_230446Z_local-ci_f2f2917,2026-12-06T23:04:46Z,local-ci,f2f2917,PR 664,user PC (Windows),pass,1,0,,PC local-ci re-run on PR 664 (M3b-M3d): test-all pass
+2026-12-06_234917Z_gateway_eaeeed3,2026-12-06T23:49:17Z,gateway,eaeeed3,PR 664,cloud container,pass,8,0,2,Gateway Go tests after merging main into PR 664
+2026-12-06_235152Z_node-go_eaeeed3,2026-12-06T23:51:52Z,node-go,eaeeed3,PR 664,cloud container,pass,12,0,7,Go node tests after merging main into PR 664
+2026-12-07_003903Z_local-ci_8eb89d2,2026-12-07T00:39:03Z,local-ci,8eb89d2,PR 664,user PC (Windows),pass,4,0,,PC local-ci on PR 664 after merging main: 4/4 pass

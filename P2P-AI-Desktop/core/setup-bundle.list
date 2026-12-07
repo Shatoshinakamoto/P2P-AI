@@ -190,6 +190,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer.go
 644 P2P-AI-Gateways/Go/internal/gateway/key_issuer_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/kv_cache_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/licence_attest.go
+644 P2P-AI-Gateways/Go/internal/gateway/licence_attest_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_combine_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_flow_bridge.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_flow_bridge_test.go
@@ -280,6 +282,10 @@
 644 P2P-AI-Gateways/Go/internal/gateway/orchestration_plan_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/orchestration_plan_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/orchestration_tools.go
+644 P2P-AI-Gateways/Go/internal/gateway/orchestrator.go
+644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_slots.go
+644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_slots_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/os_linux_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/os_linux_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/os_windows_tools.go
@@ -487,6 +493,8 @@
 644 P2P-AI-Nodes/Go/internal/node/file_history.go
 644 P2P-AI-Nodes/Go/internal/node/file_history_test.go
 644 P2P-AI-Nodes/Go/internal/node/file_history_vectors_test.go
+644 P2P-AI-Nodes/Go/internal/node/foreman.go
+644 P2P-AI-Nodes/Go/internal/node/foreman_test.go
 644 P2P-AI-Nodes/Go/internal/node/gateway_proxy_test.go
 644 P2P-AI-Nodes/Go/internal/node/gpu.go
 644 P2P-AI-Nodes/Go/internal/node/httpc.go
@@ -505,6 +513,8 @@
 644 P2P-AI-Nodes/Go/internal/node/keyfile_unix_test.go
 644 P2P-AI-Nodes/Go/internal/node/keyfile_windows.go
 644 P2P-AI-Nodes/Go/internal/node/keyfile_windows_test.go
+644 P2P-AI-Nodes/Go/internal/node/licence_pool.go
+644 P2P-AI-Nodes/Go/internal/node/licence_pool_test.go
 644 P2P-AI-Nodes/Go/internal/node/lifecycle.go
 644 P2P-AI-Nodes/Go/internal/node/lifecycle_test.go
 644 P2P-AI-Nodes/Go/internal/node/limits_caps_test.go
@@ -512,6 +522,8 @@
 644 P2P-AI-Nodes/Go/internal/node/mem.go
 644 P2P-AI-Nodes/Go/internal/node/mem_test.go
 644 P2P-AI-Nodes/Go/internal/node/mocks_test.go
+644 P2P-AI-Nodes/Go/internal/node/model_class.go
+644 P2P-AI-Nodes/Go/internal/node/model_class_test.go
 644 P2P-AI-Nodes/Go/internal/node/model_info.go
 644 P2P-AI-Nodes/Go/internal/node/model_info_test.go
 644 P2P-AI-Nodes/Go/internal/node/models.go

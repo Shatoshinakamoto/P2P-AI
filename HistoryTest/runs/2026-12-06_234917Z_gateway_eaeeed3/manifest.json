@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "355486e5d8d3cdfc78b5c545f72273b162f3abd33c8291de7f176593e459142b",
+   "size": 1401
+  },
+  "command.txt": {
+   "sha256": "de74ee8e9d98480fd74a96e9ab26fa9119d331a5ef0e65e355119173d7399dfa",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "7a75ad5fd2490a7e29a9681130e092d374cdcc25896d768dd03467dc8371fea7",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "817eca666027a207b8c9819097fcb78b551a45baeeeb23bc87bb3d03606e7976",
+   "size": 732
+  },
+  "results/summary.txt": {
+   "sha256": "651ded22b16cdba9d3d2ce1b626f1849a7dd3c82bd5ec222b4d16f3b8f0b8f1f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e1e4b92cf033d403e83911814d4e37d09f578cbb35180d588e28d20ac857285f",
+  "run_id": "2026-12-06_230446Z_local-ci_f2f2917"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 664",
+  "collected_utc": "",
+  "commit": "eaeeed3f9b57c7d273f434d4c2c6f94586c46dc1",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T23:49:17Z",
+  "dirty": false,
+  "duration_s": 155.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_234917Z_gateway_eaeeed3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Pheonix",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway Go tests after merging main into PR 664",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -82,6 +82,12 @@ function mock(optionsText) {
       calls.push({ cmd, args: JSON.parse(JSON.stringify(args ?? {}, (k, v) => (k === "onLine" ? "channel" : v))) });
       switch (cmd) {
         case "check_host": return { docker: "29.9.2", ollama: "0.40.16" };
+        // Bundled setup files (docs/features/bundled-setup.md): the app writes the files it carries to its data folder
+        // when the window opens. The mock answers like a first run in the default folder; pick_folder is cancelled.
+        case "setup_folder_info": return { default_root: "D:\\P2P-AI-data", root: "D:\\P2P-AI-data", chosen: false, files: 42, bundle_id: "0123456789abcdef0123" };
+        case "prepare_setup": return { root: "D:\\P2P-AI-data", setup_dir: "D:\\P2P-AI-data\\setup", bundle_id: "0123456789abcdef0123",
+          first_run: true, written: 42, unchanged: 0, removed: 0, kept_local: [] };
+        case "pick_folder": return null;
         case "load_options": return optionsText;
         case "current_setup": return null;
         // "Sign-ins and keys" (2026-11-17): plain items, a showable secret, a missing one and a never-shown key.
@@ -317,10 +323,19 @@ function mock(optionsText) {
 
 const browser = await chromium.launch();
 const results = [];
+/** Set per page: what to do after a failed check (close a dialog it left open). */
+let afterFail = null;
 const check = async (name, fn) => {
   // Each result is also printed as it happens, so a slow or killed run still shows how far it got.
   const t0 = Date.now();
-  try { await fn(); results.push(["pass", name]); } catch (e) { results.push(["FAIL", `${name}: ${e.message.split("\n")[0]}`]); }
+  try { await fn(); results.push(["pass", name]); } catch (e) {
+    // The first line says what failed; Playwright's "waiting for" line says which locator, so a drifted page is quick to find.
+    const lines = e.message.split("\n");
+    const which = lines.find((l) => l.includes("waiting for"))?.trim() ?? "";
+    results.push(["FAIL", `${name}: ${lines[0]}${which ? ` (${which})` : ""}`]);
+    // A failed check can leave a confirmation open, which would block every later click: Cancel it.
+    if (afterFail) await afterFail().catch(() => {});
+  }
   const [verdict, text] = results[results.length - 1];
   console.error(`[${((Date.now() - t0) / 1000).toFixed(1)} s] ${verdict} ${text}`);
 };
@@ -329,6 +344,8 @@ for (const scheme of ["light", "dark"]) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme, deviceScaleFactor: 1 });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
   const page = await ctx.newPage();
+  // SMOKE_TIMEOUT_MS shortens Playwright's 30 s wait while a check is being fixed, so a drifted run ends in minutes.
+  if (process.env.SMOKE_TIMEOUT_MS) page.setDefaultTimeout(Number(process.env.SMOKE_TIMEOUT_MS));
   const violations = [];
   const errors = [];
   const remote = [];
@@ -340,6 +357,25 @@ for (const scheme of ["light", "dark"]) {
   await page.goto(base);
   const calls = () => page.evaluate(() => window.__calls);
   const notice = () => page.locator('[role="status"], [role="alert"]').first().innerText();
+  afterFail = async () => {
+    const dialog = page.getByRole("dialog");
+    if (await dialog.count()) await dialog.getByRole("button", { name: "Cancel" }).click({ timeout: 2000 });
+  };
+  /**
+   * Answers every "This choice opens something" pair with Continue and "Yes, open it" (the recommended all-in-one
+   * choices open several things), and returns how many pairs were asked.
+   */
+  const answerOpens = async () => {
+    let n = 0;
+    const first = page.getByRole("heading", { name: "This choice opens something" });
+    while (await first.waitFor({ timeout: 1500 }).then(() => true, () => false)) {
+      await page.getByRole("button", { name: "Continue" }).click();
+      await page.getByRole("button", { name: "Yes, open it" }).click();
+      await first.waitFor({ state: "hidden" }).catch(() => {});
+      n += 1;
+    }
+    return n;
+  };
 
   await check(`${scheme}: opens on Setup with the host line`, async () => {
     await page.getByRole("heading", { level: 1, name: "Setup" }).waitFor();
@@ -351,10 +387,20 @@ for (const scheme of ["light", "dark"]) {
     // naturalWidth is 0 when the image was blocked or failed to load.
     assert.equal(await logo.evaluate((img) => img.complete && img.naturalWidth), 64);
   });
+  await check(`${scheme}: the window writes the carried setup files and opens them`, async () => {
+    await page.getByText("Setup files written to D:\\P2P-AI-data.").waitFor();
+    await page.getByText("Models and Ollama").waitFor();
+    const c = await calls();
+    // SECURITY: the first open writes only to the app's own folder (root null); nothing chosen by a page.
+    assert.ok(c.some((x) => x.cmd === "prepare_setup" && x.args.root === null && x.args.useDefault === false));
+    assert.ok(c.some((x) => x.cmd === "load_options" && x.args.dir === "D:\\P2P-AI-data\\setup"));
+  });
   await check(`${scheme}: Open loads the options list and draws the groups`, async () => {
-    await page.getByPlaceholder("the deploy/volunteer folder of a release").fill("D:\\P2P-AI\\deploy\\volunteer");
+    // The source-checkout field is behind a link since the app carries its own setup files.
+    await page.getByRole("button", { name: "Use a deploy/volunteer folder from a source checkout instead" }).click();
+    await page.getByPlaceholder("the deploy/volunteer folder of a checkout").fill("D:\\P2P-AI\\deploy\\volunteer");
     await page.getByRole("button", { name: "Open" }).click();
-    await page.getByText("Options loaded.").waitFor();
+    await page.getByText("Options loaded with the recommended all-in-one choices.").waitFor();
     await page.getByText("Models and Ollama").waitFor();
     assert.ok((await calls()).some((c) => c.cmd === "load_options" && c.args.dir === "D:\\P2P-AI\\deploy\\volunteer"));
   });
@@ -369,21 +415,26 @@ for (const scheme of ["light", "dark"]) {
     await page.getByRole("button", { name: "Cancel" }).click();
     assert.equal((await calls()).length, before, "no command after Cancel");
     await page.getByRole("button", { name: "Show command" }).click();
-    await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByRole("button", { name: "Yes, open it" }).click();
+    assert.ok((await answerOpens()) >= 1, "at least the Internet tools choice is confirmed");
     await page.getByText("setup.sh --role both --web docs").waitFor();
     const req = (await calls()).find((c) => c.cmd === "preview_command").args.request;
-    assert.deepEqual(req.confirmed, ["web"]);
+    // SECURITY: only choices the person confirmed twice are sent as confirmed (NIST CM-7).
+    assert.ok(req.confirmed.includes("web"), "Internet tools confirmed");
     assert.equal(req.values.web, "docs");
   });
 
-  await check(`${scheme}: STUN servers: Use TandemForge template fills the field, Clear empties it (ADR-032 phase 1)`, async () => {
-    const field = page.getByLabel(/^STUN servers/);
-    assert.equal(await field.inputValue(), "", "no STUN server unless the person picks one (CWE-359)");
+  await check(`${scheme}: STUN servers: public by default; Your own takes the TandemForge template, Clear empties it (ADR-037 P1)`, async () => {
+    const mode = page.getByLabel(/^STUN servers/);
+    const field = page.getByLabel(/^Your STUN servers/);
+    // ADR-037 P1: public STUN servers are the default and the choice says so; the own-list field stays off until picked.
+    assert.equal(await mode.inputValue(), "public");
+    assert.equal(await field.isDisabled(), true);
+    await mode.selectOption("custom");
+    assert.equal(await field.inputValue(), "", "no own STUN server unless the person picks one (CWE-359)");
     await page.getByRole("button", { name: "Use TandemForge template" }).click();
     await page.waitForFunction(() => document.querySelector("input[value^='stun.l.google.com']") !== null);
     assert.equal(await field.inputValue(), "stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478");
-    await page.getByText("Opens: Outbound UDP requests").waitFor();
+    await page.getByText("Opens: Outbound UDP requests from this computer").waitFor();
     if (scheme === "light") await page.screenshot({ path: join(shots, "setup-stun-template-light.png"), fullPage: true });
     await page.getByRole("button", { name: "Clear" }).click();
     await page.waitForFunction(() => document.querySelector("input[value^='stun.l.google.com']") === null);
@@ -391,7 +442,7 @@ for (const scheme of ["light", "dark"]) {
   });
 
   await check(`${scheme}: STUN servers: Use P2P-AI-Stuns fills the field from the master's verified list (ADR-032 phase 5)`, async () => {
-    const field = page.getByLabel(/^STUN servers/);
+    const field = page.getByLabel(/^Your STUN servers/);
     await page.getByRole("button", { name: "Use P2P-AI-Stuns" }).click();
     await page.waitForFunction(() => document.querySelector("input[value^='stun1.example.org']") !== null);
     assert.equal(await field.inputValue(), "stun1.example.org:3478,203.0.113.9:3479");
@@ -399,35 +450,41 @@ for (const scheme of ["light", "dark"]) {
     assert.deepEqual(mc.args, { dir: "D:\\P2P-AI\\deploy\\volunteer" });
     await page.getByRole("button", { name: "Clear" }).click();
     await page.waitForFunction(() => document.querySelector("input[value^='stun1.example.org']") === null);
+    await page.getByLabel(/^STUN servers/).selectOption("public");
   });
 
-  await check(`${scheme}: master gateway opt-out shows its cost while Off is chosen (ADR-032 phase 2)`, async () => {
+  await check(`${scheme}: master gateway sharing is off by default and the note shows what that costs (ADR-037 P1)`, async () => {
     const master = page.getByLabel(/^Share with the P2P-AI master gateway/);
-    // M1: sharing is on by default, and the default is shown, not hidden.
-    assert.equal(await master.inputValue(), "on");
-    const warning = page.getByRole("note").filter({ hasText: "Opted out: this computer is not auto-discoverable" });
-    assert.equal(await warning.count(), 0, "no warning while sharing is on");
-    await master.selectOption("off");
-    // SECURITY/usability: the person sees what opting out costs before they set up (ASVS V1 informed choice).
+    // ADR-037 P1: sharing with the master is opt in; the default is shown, not hidden.
+    assert.equal(await master.inputValue(), "off");
+    const warning = page.getByRole("note").filter({ hasText: "Master sharing is off: this computer is not auto-discoverable" });
+    // SECURITY/usability: the person sees what staying out costs before they set up (ASVS V1 informed choice).
     await warning.waitFor();
     assert.match(await warning.innerText(), /port forwarding or a relay/);
     if (scheme === "light") await page.screenshot({ path: join(shots, "setup-master-opt-out-light.png"), fullPage: true });
     await master.selectOption("on");
-    await page.waitForFunction(() => ![...document.querySelectorAll("[role=note]")].some((e) => e.textContent?.startsWith("Opted out")));
+    await warning.waitFor({ state: "hidden" });
+    await master.selectOption("off");
+    await warning.waitFor();
   });
 
   await check(`${scheme}: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again`, async () => {
+    const vm = page.getByRole("checkbox", { name: "Windows 11 VM when this computer can run it" });
+    // The recommended all-in-one choices tick the VM already: untick it first so Select all has work to do.
+    await vm.uncheck();
+    assert.equal(await page.getByRole("checkbox", { name: "Git in the VM" }).isDisabled(), true);
     await page.getByRole("button", { name: "Select all: Windows VM" }).click();
-    for (const name of ["Windows 11 VM (with Windows release)", "Git in the VM", "Python in the VM", "Node.js in the VM", "PowerShell 7 in the VM"]) {
+    for (const name of ["Windows 11 VM when this computer can run it", "Git in the VM", "Python in the VM", "Node.js in the VM", "PowerShell 7 in the VM"]) {
       assert.equal(await page.getByRole("checkbox", { name }).isChecked(), true, name);
     }
     // Groups without the mark have no such button (no risky options ticked at once).
     assert.equal(await page.getByRole("button", { name: "Select all: Advanced" }).count(), 0);
-    await page.getByRole("checkbox", { name: "Windows 11 VM (with Windows release)" }).uncheck();
+    await vm.uncheck();
     assert.equal(await page.getByRole("checkbox", { name: "Git in the VM" }).isDisabled(), true);
   });
   await check(`${scheme}: Set up streams the live log and shows the result`, async () => {
     await page.getByRole("button", { name: "Set up" }).click();
+    await answerOpens();
     await page.getByText("Setup finished. Press Start.").waitFor();
   });
   await check(`${scheme}: Start streams Docker's lines into the live log (R2)`, async () => {

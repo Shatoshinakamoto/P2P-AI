@@ -353,6 +353,10 @@ type nodeAttach struct {
 	infoCache modelInfoCache
 	// enroll bounds new open-enrolled keys per address and range a day (enroll_limits.go, rank 9c). Guarded by mu.
 	enroll *enrollLimiter
+	// slots is the Dev-Orchestrator slot board (orchestrator_slots.go, ADR-039 M3b-M3d), nil on a plain gateway.
+	// Guarded by mu. slotSem bounds the class measurements in flight (CWE-770).
+	slots   *orchBoard
+	slotSem chan struct{}
 }
 
 // peerRateFactor sets an attached peer's own request rate and burst: this many times the per-IP
@@ -366,6 +370,10 @@ func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
 		syncPoll: syncPollInterval, enroll: newEnrollLimiter(g.Cfg.NodeOpenPerAddressDay, g.Cfg.NodeOpenPerRangeDay),
 		peerLimit: NewRateLimiter(g.Cfg.IPRateRPS*peerRateFactor, g.Cfg.IPRateBurst*peerRateFactor, MonoClock,
 			2*maxAttachedPeers)}
+	if g.Cfg.Role == roleDevOrchestrator {
+		// ADR-039 M3b: tokenless nodes come in through capped slots instead of open enrollment.
+		a.slots, a.slotSem = newOrchBoard(g.Cfg.OrchSlots), make(chan struct{}, orchMeasureMax)
+	}
 	if len(g.Cfg.NodeAllowedPeers) > 0 {
 		a.allowed = map[string]bool{}
 		for _, p := range g.Cfg.NodeAllowedPeers {
@@ -462,6 +470,8 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e = a.commandResult(w, r, ip)
 	case m == "POST" && p == "/v1/node/model_call":
 		e = a.nodeModelCall(w, r, ip) // NR-10 foreman calls under a run grant (foreman.go); 404 unless GATEWAY_FOREMAN=on
+	case m == "POST" && p == "/v1/node/foreman_report":
+		e = a.foremanReport(w, r, ip) // NR-10 part 2: the node's end-of-loop report (foreman.go)
 	case m == "GET" && strings.HasPrefix(p, "/v1/node/files/"):
 		e = a.fetchFile(w, r, ip) // workspace copies (node_workspace.go)
 	case m == "POST" && p == "/v1/node/files":
@@ -486,7 +496,8 @@ func (a *nodeAttach) hello(w http.ResponseWriter, r *http.Request, ip string) *a
 	// when the operator turned on open enrollment; such a peer is capped and public-trust only.
 	open := false
 	if a.g.Cfg.EnrollToken == "" || !SafeEqual(bearer(r), a.g.Cfg.EnrollToken) {
-		if !a.g.Cfg.NodeOpenEnrollment {
+		// ADR-039 M3b: a Dev-Orchestrator lets tokenless nodes in through its slots (orchestrator_slots.go).
+		if !a.g.Cfg.NodeOpenEnrollment && !a.slotMode() {
 			a.g.fails.Failure(ip)
 			log.Printf("node attach: hello refused (bad enrollment token) from %s", ip)
 			return newErr(401, "invalid enrollment token", "unauthenticated")
@@ -534,6 +545,17 @@ func (a *nodeAttach) hello(w http.ResponseWriter, r *http.Request, ip string) *a
 		if known && !oldPeer.open {
 			return newErr(401, "invalid enrollment token", "unauthenticated")
 		}
+		limit := a.g.Cfg.NodeOpenMax
+		if a.slotMode() {
+			// SECURITY: a key this Dev-Orchestrator blocked (a proven class over-claim, or a failed measurement
+			// during its cool-down) cannot sign in again (CWE-345, NIST AC-3). The reason is a fixed text.
+			if why := a.slots.blockedLocked(pid, now); why != "" {
+				log.Printf("node attach: hello from blocked peer %s refused", pid)
+				return newErr(403, "node key blocked by this Dev-Orchestrator", "permission_denied")
+			}
+			// SECURITY: every place plus a full standby list bounds the tokenless sessions (CWE-770).
+			limit = a.slots.maxSlotPeers()
+		}
 		n := 0
 		for id, p := range a.peers {
 			if p.open && id != pid {
@@ -545,7 +567,7 @@ func (a *nodeAttach) hello(w http.ResponseWriter, r *http.Request, ip string) *a
 				n++
 			}
 		}
-		if n >= a.g.Cfg.NodeOpenMax {
+		if n >= limit {
 			e := newErr(503, "open enrollment is full", "registry_full")
 			e.retry = 60
 			return e
@@ -797,6 +819,14 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	if !toolHostAllowed(&a.g.Cfg, p.peerID, role) {
 		sb, nt, ct, b = nil, nil, nil, withoutWorkspace(b)
 	}
+	// ADR-039 M3b: a tokenless node on a Dev-Orchestrator takes a slot place, waits on the standby list (and keeps no
+	// tool record there) or is refused (orchestrator_slots.go).
+	if a.slotMode() && a.isOpen(p.peerID) {
+		var refused *apiErr
+		if b, sb, nt, ct, refused = a.slotAdmit(p, b, sb, nt, ct, plat, role); refused != nil {
+			return refused
+		}
+	}
 	a.mu.Lock()
 	p.caps, p.lastSeen, p.platform, p.sandbox, p.net, p.compose = b, a.now(), plat, sb, nt, ct
 	p.role = role
@@ -838,6 +868,7 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 	// ADR-039 M2: what the node can take from this gateway now. SECURITY: strictly parsed, only narrows routing
 	// (upstream_load.go, CWE-20, NIST AC-6).
 	p.upLoad = parseUpstreamLoad(st)
+	a.slotUpstreamLocked(p.peerID, p.upLoad) // ADR-039 M3d: how long it has been on standby for its main upstream
 	// SECURITY: only the JSON value true counts as idle; a node that leaves the field out is never sent idle work.
 	ready, isBool := st["idle_ready"].(bool)
 	p.idleReady = isBool && ready
@@ -913,8 +944,12 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 			p.delivered[id] = now
 		}
 	}
-	a.mu.Unlock()
 	out := Map{"commands": cmds}
+	// ADR-039 M3d: a slot node is told whether it holds a place, waits on the standby list or is being measured.
+	if st := a.slotStatusLocked(p.peerID); st != nil {
+		out["orchestrator_slot"] = st
+	}
+	a.mu.Unlock()
 	if hold > 0 {
 		// Tells the node the gateway took part in the wait, so it heartbeats again without sleeping.
 		out["held"] = true
@@ -1165,6 +1200,11 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	} else {
 		n.SetTrust(a.trustFor(appr))
 	}
+	// ADR-039 M3b/M3c: a slot node's model routing waits for its class measurement, and a standby node's is overflow
+	// only (orchestrator_slots.go). Set before Register so the entry is never routable without it.
+	a.mu.Lock()
+	n.orchHold, n.orchOverflow = a.slotRoutingLocked(peerID)
+	a.mu.Unlock()
 	if _, err := a.g.Reg.Register(n); err != nil {
 		return err
 	}
@@ -1186,9 +1226,13 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		// approval is required), so an unapproved node gets no work, not even a probe (NIST AC-3).
 		probe = a.probeStartLocked(q)
 	}
+	measure := a.slotMeasureLocked(peerID) // ADR-039 M3c: a routed slot node is measured once per claim
 	a.mu.Unlock()
 	if probe != nil {
 		go a.probeRunner(peerID, probe)
+	}
+	if measure {
+		go a.measureSlot(peerID)
 	}
 	if cur == nil {
 		log.Printf("node attach: peer %s routed as %s (cluster %s)", peerID, n.Name, n.Cluster)
@@ -1221,6 +1265,7 @@ func (a *nodeAttach) enqueueLocked(p *attachedPeer, typ string, body Map, wantRe
 	if wantResult {
 		ch = make(chan Map, 1)
 		p.results[cid] = ch
+		a.slotWorkLocked(p.peerID, typ) // ADR-039 M3d: work keeps a slot lease from going idle
 	}
 	p.queue = append(p.queue, a.sign(Map{"command_id": cid, "type": typ, typ: body}))
 	wakePeer(p)

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b93ee7d6a268de0ab78bbe8f49a5634204409795b9eb29f9bb6e28f33127442e",
+   "size": 1539
+  },
+  "command.txt": {
+   "sha256": "c492c07b29ccf88783c3d0d48e3f505641af7a898ac908283e6a2241ee5fc0d0",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "b531993a6af4a913d0e2ab444dca50726aaa93c3794651e47d53e7d557b21ad6",
+   "size": 129
+  },
+  "logs/pass-113156Z.txt": {
+   "sha256": "2f57c5023b083d325e08228694d351d8e1ce3aaaf0be6d0cdf54fc39cb61f61c",
+   "size": 1502
+  },
+  "results/summary.txt": {
+   "sha256": "0d1cf113d9e267b84c75e4adb3ad0c05c1008cb7961d093b0de43d9812034380",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e7c0451564a4b9f933202f6672de5f7676bac1bc1fd5914bcde3f1f2243e3672",
+  "run_id": "2026-12-06_110109Z_local-ci_58215d0"
+ },
+ "run": {
+  "area": "local-ci",
+  "branch_or_pr": "PR 660",
+  "collected_utc": "2026-12-06T20:06:24Z",
+  "commit": "58215d0397e060ceca7fe7adb93369926dd3ee0d",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:31:56Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_113156Z_local-ci_58215d0",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC local-ci test-all re-run on PR 660 (M3a): pass",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

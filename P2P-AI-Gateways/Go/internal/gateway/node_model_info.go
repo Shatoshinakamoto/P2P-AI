@@ -151,6 +151,13 @@ func (g *Gateway) attachedModelInfo(ctx context.Context, k *APIKey, model string
 // modelInfoOnAttached runs one model_info command on the attached node n. It returns the sanitized
 // record (from the cache when the digest was asked recently) and whether a command was sent.
 func (a *nodeAttach) modelInfoOnAttached(ctx context.Context, n *Node, model string) (Map, bool) {
+	return a.modelInfoFrom(ctx, n, model, true)
+}
+
+// modelInfoFrom is modelInfoOnAttached with a choice of cache. useCache=false always asks the node itself,
+// so the answer can be credited to that node (LIC-7b attestations, licence_attest.go); the fresh answer still
+// refreshes the cache. A fresh answer from a node the operator trusts for licence attestations is recorded.
+func (a *nodeAttach) modelInfoFrom(ctx context.Context, n *Node, model string, useCache bool) (Map, bool) {
 	// SECURITY: defense in depth (CWE-284): never an unapproved node, even with a stale registry entry.
 	if !a.approved(n.attachPeer) {
 		return nil, false
@@ -169,7 +176,9 @@ func (a *nodeAttach) modelInfoOnAttached(ctx context.Context, n *Node, model str
 		return nil, false
 	}
 	key := normDigest(digest)
-	if meta := a.infoCache.get(key, a.now()); meta != nil {
+	if !useCache {
+		// keep going: the caller needs this node's own answer
+	} else if meta := a.infoCache.get(key, a.now()); meta != nil {
 		a.mu.Unlock()
 		return meta, false
 	}
@@ -195,7 +204,18 @@ func (a *nodeAttach) modelInfoOnAttached(ctx context.Context, n *Node, model str
 		return nil, true
 	}
 	a.infoCache.put(key, meta, a.now())
+	// LIC-7b: only a fresh answer, from this very peer, bound to the catalogue's pinned digest, can attest.
+	a.g.recordLicenceAttestation(model, pinOf(a.g, model), key, peerID, meta)
 	return meta, true
+}
+
+// pinOf is the catalogue's pinned digest for model ("" when unpinned or unlisted).
+func pinOf(g *Gateway, model string) string {
+	pin, listed := g.Reg.catalog.PinnedDigest(model)
+	if !listed {
+		return ""
+	}
+	return pin
 }
 
 // sanitizeModelInfo keeps only the allow-listed parts of a node's model_info record:
