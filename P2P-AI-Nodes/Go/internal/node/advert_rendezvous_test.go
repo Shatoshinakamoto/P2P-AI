@@ -52,7 +52,7 @@ func TestRendezvousOnlyAdvertVectors(t *testing.T) {
 	}
 }
 
-func TestRendezvousOnlyPickPunchesAndIsNotPrintedForTheSetup(t *testing.T) {
+func TestRendezvousOnlyPickPunchesAndIsPrintedWithRendezvous(t *testing.T) {
 	now, good, _ := rvVectors(t)
 	a, _ := verifyAdvert(good, now, false)
 	pick := DiscoveryEntry{GatewayID: a.GatewayID, Attach: a.Attach, Enrollment: "open", NodeGatewayID: "gw-1",
@@ -67,8 +67,14 @@ func TestRendezvousOnlyPickPunchesAndIsNotPrintedForTheSetup(t *testing.T) {
 	if !PunchOnly(cfg, pick) {
 		t.Fatal("not recognised as punch-only")
 	}
-	if _, err := JoinPickLines(cfg, pick); err == nil {
-		t.Fatal("the volunteer setup was handed a gateway its relay sidecar cannot reach")
+	// 2026-12-07 follow-up: the setup may take it (p2pnode --join-pick-punch): empty relays, the rendezvous printed.
+	lines, err := JoinPickLines(cfg, pick)
+	if err != nil || !strings.Contains(lines, "\nrelays=\nrendezvous=https://hub.example.org\n") {
+		t.Fatalf("punch-only pick lines: %q %v", lines, err)
+	}
+	// Extra upstreams behind NAT are not supported: the Dev-Orchestrator pick still refuses it.
+	if _, err := JoinPickOrchLines(cfg, pick); err == nil {
+		t.Fatal("punch-only Dev-Orchestrator pick printed")
 	}
 	// The discovery probe punches for such a gateway (no relay to carry it).
 	d, err := probeReach(a.Relays, a.Rendezvous, a.STUN, false)

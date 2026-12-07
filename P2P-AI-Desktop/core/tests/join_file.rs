@@ -247,7 +247,7 @@ fn rendezvous_comes_with_relays_and_becomes_an_argument() {
     let _ = std::fs::remove_dir_all(&dir);
     let field =
         |r: Result<JoinFile, JoinError>| matches!(r, Err(JoinError::Field("gateway rendezvous")));
-    // SECURITY: without relays, empty, http, a relay name, too many (CWE-20, CWE-918).
+    // SECURITY: for an ordinary gateway URL, empty, http, a relay name, too many (CWE-20, CWE-918).
     assert!(field(with(
         |v| v["reach_rendezvous"] = json!(["https://hub.example.org"])
     )));
@@ -370,4 +370,31 @@ fn a_dev_orchestrator_slot_invitation_has_no_token_and_is_never_a_main_gateway()
         .unwrap_err(),
         JoinError::Field("enrollment token")
     );
+}
+
+/// Rendezvous-only (2026-12-07): a relay-name gateway with rendezvous services and no relays is accepted and becomes a
+/// --gateway-rendezvous argument with no --gateway-relays; a relay name with neither is still refused.
+#[test]
+fn rendezvous_only_gateway_is_accepted() {
+    let relay_url = format!("https://{RELAY_NAME}:8090");
+    let j = with(|v| {
+        v["gateway_url"] = json!(relay_url);
+        v["reach_rendezvous"] = json!(["https://hub.example.org"]);
+    })
+    .unwrap();
+    assert!(j.reach_relays.is_empty());
+    let dir = std::env::temp_dir().join(format!("p2p-join-rvo-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let choices = j.write_and_choices(&dir).unwrap();
+    assert_eq!(
+        choices["gateway-rendezvous"],
+        json!("https://hub.example.org")
+    );
+    assert!(!choices.contains_key("gateway-relays"));
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(matches!(
+        with(|v| v["gateway_url"] = json!(relay_url)),
+        Err(JoinError::Field("gateway relays"))
+    ));
 }

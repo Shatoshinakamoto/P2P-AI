@@ -7,11 +7,15 @@
 //	p2pnode --config F --join-pick
 //	                        ADR-037 P4: run discovery once (the config must say discovery "auto"), pick the best open
 //	                        gateway by the auto-mode rule and print it as key=value lines (attach, gateway_id,
-//	                        public_key, tls_pin, relays, advert_id, median_ms), then exit. Never connects for work
+//	                        public_key, tls_pin, relays, rendezvous, advert_id, median_ms), then exit. Never connects for work
 //	                        and never prints a token (there is none). The volunteer setup (--join auto) uses it once
 //	                        and locks the node's relay to the gateway it picked. Exit 0 picked, 1 none qualifies,
 //	                        2 bad config. Every printed value comes from a verified, signed advert and was checked
 //	                        again here against its exact format, so a line cannot carry extra text (CWE-93, CWE-345).
+//	p2pnode --config F --join-pick --join-pick-punch
+//	                        2026-12-07: also allow a gateway reached by hole punching only (a rendezvous-only advert:
+//	                        relays empty, rendezvous set). Without the flag such picks are skipped (at most 8 times)
+//	                        and the next best is taken. The volunteer setup passes it only when it has STUN servers.
 //	p2pnode --config F --join-pick-orch
 //	                        ADR-039 M5: the same for a Dev-Orchestrator (needs discovery "auto" and
 //	                        help_dev_orchestrators "auto"): only signed dev-orchestrator records with an open place this
@@ -49,6 +53,7 @@ func run() int {
 	ver := fs.Bool("version", false, "print version")
 	keygen := fs.String("keygen", "", "create (or read) the identity key in this file, print the peer id and exit")
 	joinPick := fs.Bool("join-pick", false, "pick the best open gateway once (needs discovery=auto), print it as key=value lines and exit")
+	joinPickPunch := fs.Bool("join-pick-punch", false, "with --join-pick: also pick gateways reached by hole punching only (rendezvous-only adverts)")
 	joinPickOrch := fs.Bool("join-pick-orch", false, "pick the best Dev-Orchestrator with an open place once (needs discovery=auto and help_dev_orchestrators=auto), print it and exit")
 	joinCheck := fs.Bool("join-check", false, "check a gateway join file (p2p-join/1) on stdin and print it as key=value lines")
 	disc := fs.Bool("discover", false, "list gateways found through the configured discovery directories, ranked by latency, and exit (needs discovery=suggest)")
@@ -97,7 +102,7 @@ func run() int {
 		return 0
 	}
 	if *joinPick {
-		return pickOnce(cfg)
+		return pickOnce(cfg, *joinPickPunch)
 	}
 	if *joinPickOrch {
 		return pickOrchOnce(cfg)
@@ -233,25 +238,27 @@ func pickOrchOnce(cfg node.Config) int {
 }
 
 // pickOnce is --join-pick: one discovery round with the auto-mode rule, printed as key=value lines for the volunteer
-// setup. Returns the exit code (0 picked, 1 nothing qualifies, 2 config not auto).
+// setup. allowPunch also allows a gateway reached by hole punching only (--join-pick-punch). Returns the exit code
+// (0 picked, 1 nothing qualifies, 2 config not auto).
 // Security: ResolveAuto keeps only verified, probed, open gateways (CWE-345); each value is re-checked here against a
 // strict pattern before printing so no line break or shell text can reach the caller's parser (CWE-93, CWE-20).
-func pickOnce(cfg node.Config) int {
+func pickOnce(cfg node.Config, allowPunch bool) int {
 	if cfg.Discovery != "auto" {
 		fmt.Fprintln(os.Stderr, `--join-pick needs "discovery": "auto" and "discovery_directories" in the config`)
 		return 2
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	// A gateway reached by hole punching only (a rendezvous-only advert, 2026-12-07) cannot be used by the volunteer
-	// setup's relay sidecar: skip it (denylist for this pick only) and take the next best, at most 8 times.
+	// A gateway reached by hole punching only (a rendezvous-only advert, 2026-12-07) needs STUN servers on the volunteer
+	// setup's relay sidecar: unless the setup says it has them (allowPunch), skip it (denylist for this pick only) and
+	// take the next best, at most 8 times.
 	for i := 0; i < 8; i++ {
 		got, pick, err := node.ResolveAuto(ctx, cfg, time.Now, nil, false)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
 			return 1
 		}
-		if node.PunchOnly(got, pick) {
+		if !allowPunch && node.PunchOnly(got, pick) {
 			cfg.DiscoveryDenylist = append(cfg.DiscoveryDenylist, pick.GatewayID)
 			continue
 		}
@@ -263,6 +270,6 @@ func pickOnce(cfg node.Config) int {
 		fmt.Print(lines)
 		return 0
 	}
-	fmt.Fprintln(os.Stderr, "discovery: only gateways reached by hole punching qualified; they need the native Go node")
+	fmt.Fprintln(os.Stderr, "discovery: only gateways reached by hole punching qualified; they need STUN servers (setup --stun public or --stun-servers)")
 	return 1
 }

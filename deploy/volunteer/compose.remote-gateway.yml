@@ -58,10 +58,12 @@ services:
       # <gateway id>.reach.p2p-ai.invalid:<port> and these are its relays (https URLs from its signed advert).
       # Empty (default) = off. The relay hop is verified TLS; the node's own TLS and pin run inside it.
       P2P_EGRESS_REACH_RELAYS: ${P2P_RELAY_REACH_RELAYS:-}
-      # Phase 3b (setup.sh --gateway-rendezvous): the gateway's rendezvous services, a fallback for the punch signaling.
+      # Phase 3b (setup.sh --gateway-rendezvous): the gateway's rendezvous services, a fallback for the punch signaling;
+      # without relays (a rendezvous-only gateway, 2026-12-07) the only signaling, and the punched QUIC path the only path.
       P2P_EGRESS_REACH_RENDEZVOUS: ${P2P_RELAY_REACH_RENDEZVOUS:-}
-      # ADR-032 phase 1 (setup.sh --stun-servers): 0-4 extra STUN servers host:port beside the relays; only used with
-      # P2P_EGRESS_REACH_RELAYS. Their operators see this computer's public address. Empty (default) = relays only.
+      # ADR-032 phase 1 (setup.sh --stun-servers): 0-4 extra STUN servers host:port beside the relays; only used for a
+      # gateway behind NAT. Required without relays (rendezvous-only; setup.sh checks, and p2pegress refuses to start
+      # without them). Their operators see this computer's public address. Empty = relays only.
       P2P_EGRESS_REACH_STUN: ${P2P_REACH_STUN_SERVERS:-}
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
