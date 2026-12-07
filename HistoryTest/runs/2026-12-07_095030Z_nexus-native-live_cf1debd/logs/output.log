@@ -1,0 +1,5 @@
+=== RUN   TestNativeLiveRuntime
+    native_lane_test.go:495: set P2P_NEXUS_RUNTIME_LIVE_URL and P2P_NEXUS_RUNTIME_LIVE_TOKEN_FILE to run against a real nexus-runtime
+--- SKIP: TestNativeLiveRuntime (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	0.010s

@@ -117,3 +117,40 @@ func TestModelsListNamesTheEngine(t *testing.T) {
 		t.Fatalf("ollama model p2p = %v", plain)
 	}
 }
+
+// TestNativeModelEmbeds (ADR-038 E9b): a confirmed `nexus/` model on a node with embed_v1 gets embeddings through the
+// signed embed command with the native container's digest, so the context pool can build vectors on NEXUS nodes; an
+// unconfirmed `nexus/` name is never sent.
+func TestNativeModelEmbeds(t *testing.T) {
+	ae := setupAttach(t, func(c *Config) { c.NexusParityListFile = filepath.Join(parityVectors, "valid-native-pin.json") })
+	f := newFakeNode(t, ae)
+	en := &embedNode{f: f}
+	f.onCmd = en.handle
+	f.extraCaps = nativeCaps(func(c Map) {
+		c["features"] = []any{"embed_v1"}
+		c["loaded"] = append(c["loaded"].([]any), Map{"name": "nexus/fake", "digest": strings.Repeat("33", 32)})
+	})
+	f.attach(enroll)
+	f.run()
+	t.Cleanup(f.shutdown)
+	waitFor(t, func() bool { return len(attachedNodes(ae.gw)) == 1 }, "node routed")
+	user := ae.userKey(-1)
+	r := ae.call("POST", "/v1/embeddings", user, Map{"model": "nexus/qwen2.5-0.5b-q8", "input": []string{"abc", "de"}})
+	eq(t, r.status, 200, "native embeddings: "+r.text)
+	eq(t, len(r.json["data"].([]any)), 2, "two vectors")
+	if last := en.last(); last == nil || last["model_digest"] != nativeDigest {
+		t.Fatalf("embed command %v", last)
+	}
+	en.mu.Lock()
+	before := len(en.reqs)
+	en.mu.Unlock()
+	if r := ae.call("POST", "/v1/embeddings", user, Map{"model": "nexus/fake", "input": "x"}); r.status == 200 {
+		t.Fatalf("unconfirmed native name embedded: %s", r.text)
+	}
+	en.mu.Lock()
+	after := len(en.reqs)
+	en.mu.Unlock()
+	if after != before {
+		t.Fatal("an embed for an unconfirmed native name reached the node")
+	}
+}

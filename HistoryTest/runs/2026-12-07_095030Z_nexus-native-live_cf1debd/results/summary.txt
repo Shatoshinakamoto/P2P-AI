@@ -1,0 +1,11 @@
+id: 2026-12-07_095030Z_nexus-native-live_cf1debd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 0
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 0.6
+commit: cf1debdcd2e0e66bfc09adba6e85100911e86dfb
+machine: cloud

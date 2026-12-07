@@ -1819,13 +1819,22 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_094735Z_volunteer_1ea7925,2026-12-07T09:47:35Z,volunteer,1ea7925,,cloud container,pass,29,0,0,Setup: --master-root-keys and the options catalogue (re-run)
 2026-12-07_094936Z_api-docs_1ea7925,2026-12-07T09:49:36Z,api-docs,1ea7925,,cloud container,invalid,,,,"INVALID (Ran with the check_api_docs.py client_only change not yet committed, so 1ea7925 is not the tested code; re-run on 4e1c03cf follows.): API docs check after the master-signed verified list"
 2026-12-07_095024Z_api-docs_4e1c03c,2026-12-07T09:50:24Z,api-docs,4e1c03c,,cloud container,pass,,,,API docs check after the master-signed verified list (re-run on the commit)
+2026-12-07_095030Z_nexus-native-live_cf1debd,2026-12-07T09:50:30Z,nexus-native-live,cf1debd,claude/project-thread-hkmdqq (E9b),cloud container,invalid,0,0,1,"INVALID (The live test skipped: --env only records variables, it did not pass them to the test, so nothing ran against the runtime. Rerun with the variables exported.): E9b: Go node native lane agains"
+2026-12-07_095037Z_nexus-native-live_cf1debd,2026-12-07T09:50:37Z,nexus-native-live,cf1debd,claude/project-thread-hkmdqq (E9b),cloud container,pass,1,0,0,"E9b: Go node native lane against a real nexus-runtime, incl. embeddings (rerun)"
 2026-12-07_095048Z_node-go_2273c03,2026-12-07T09:50:48Z,node-go,2273c03,,cloud container,pass,16,0,7,Go node after main (cf1debdc) was merged in
+2026-12-07_095115Z_node-go_cf1debd,2026-12-07T09:51:15Z,node-go,cf1debd,claude/project-thread-hkmdqq (E9b),cloud container,pass,1,0,0,E9b native embeddings: Go node package tests
 2026-12-07_095142Z_volunteer_2273c03,2026-12-07T09:51:42Z,volunteer,2273c03,,cloud container,pass,29,0,0,Setup after main was merged in
+2026-12-07_095208Z_gateway_cf1debd,2026-12-07T09:52:08Z,gateway,cf1debd,claude/project-thread-hkmdqq (E9b),cloud container,pass,1,0,0,E9b native embeddings: Go gateway package tests
 2026-12-07_095725Z_gateway-connectors_7e7595e,2026-12-07T09:57:25Z,gateway-connectors,7e7595e,,cloud container,pass,33,0,0,"CN2 connector tests (MCP client, settings, runs) + approvals/missions/schema"
 2026-12-07_095746Z_gateway-connectors_7e7595e,2026-12-07T09:57:46Z,gateway-connectors,7e7595e,,cloud container,pass,8,0,3,"Go gateway module, full suite with CN2"
 2026-12-07_095909Z_node-go_347a3a9,2026-12-07T09:59:09Z,node-go,347a3a9,,cloud container,pass,16,0,7,Go node + p2pegress: NAT-ed hubs as extra upstreams (ADR-039 follow-up)
 2026-12-07_100004Z_volunteer_347a3a9,2026-12-07T10:00:04Z,volunteer,347a3a9,,cloud container,pass,30,0,0,Setup: NAT-ed extra upstreams (ADR-039 follow-up)
+2026-12-07_100007Z_nexus-council-live_ca201f6,2026-12-07T10:00:07Z,nexus-council-live,ca201f6,claude/project-thread-hkmdqq (E9c),cloud container,pass,,,,E9c live councils: real gateway + real nexus-runtime (qwen2.5 0.5B q8_0)
 2026-12-07_100021Z_volunteer_347a3a9,2026-12-07T10:00:21Z,volunteer,347a3a9,,cloud container,pass,135,0,6,All volunteer setup suites after the NAT-ed upstreams change
 2026-12-07_100029Z_gateway-connectors_7e7595e,2026-12-07T10:00:29Z,gateway-connectors,7e7595e,,cloud container,pass,,,,check_api_docs after CN2 routes
+2026-12-07_100142Z_gateway_ca201f6,2026-12-07T10:01:42Z,gateway,ca201f6,claude/project-thread-hkmdqq (E9b+E9c),cloud container,pass,1,0,0,E9c councils: Go gateway package tests
 2026-12-07_100307Z_gateway-connectors_1e80df7,2026-12-07T10:03:07Z,gateway-connectors,1e80df7,,cloud container,pass,8,0,3,Go gateway module after merging main (PR 695) into CN2
+2026-12-07_100425Z_gateway_2284ce0,2026-12-07T10:04:25Z,gateway,2284ce0,claude/project-thread-hkmdqq (E9b+E9c),cloud container,pass,1,0,0,"E9b+E9c gateway tests after merging main (694, 695)"
 2026-12-07_100556Z_gateway-connectors_1e80df7,2026-12-07T10:05:56Z,gateway-connectors,1e80df7,,cloud container,pass,,,,check_api_docs after merging main
+2026-12-07_100656Z_node-go_2284ce0,2026-12-07T10:06:56Z,node-go,2284ce0,claude/project-thread-hkmdqq (E9b+E9c),cloud container,pass,1,0,0,"E9b+E9c node tests after merging main (694, 695)"
+2026-12-07_100839Z_gateway_09125e2,2026-12-07T10:08:39Z,gateway,09125e2,PR 697,cloud container,pass,1,0,0,E9b+E9c gateway tests after merging main (696)

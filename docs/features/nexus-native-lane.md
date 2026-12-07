@@ -50,8 +50,10 @@ Node (`P2P-AI-Nodes/Go/internal/node/native_lane.go`):
    `loaded`. The `engines` list gains `{"kind":"nexus-native","features":[...]}` and a `nexus_native` record
    (`profile_version`, `engine_version`, `features`) is added. A change re-sends capabilities.
 4. `run_inference` for a container digest runs on the runtime with the `nexus/` prefix removed. There is no fallback:
-   Ollama does not have the model. `embed`, `model_info`, `load_model` and `unload_model` stay Ollama-only and refuse
-   native models.
+   Ollama does not have the model. `embed` for a native digest (ADR-038 E9b, 2026-12-07) also runs only on the
+   runtime, through its OpenAI-form `/v1/embeddings` (the p2p profile has no `/api/embed`): the node strips the prefix,
+   sends `{model, input, dimensions?}`, checks that every input index comes back exactly once, and returns the usual
+   `embed` result. `model_info`, `load_model` and `unload_model` stay Ollama-only and refuse native models.
 5. Ollama models whose name starts with `nexus/` are ignored everywhere (models, loaded, policy).
 
 Gateway (`P2P-AI-Gateways/Go/internal/gateway/native_lane.go`):
@@ -141,7 +143,9 @@ version 1). Checked 2026-12-07: no new module, nothing new to CVE-check.
   proof exists (follow-up).
 * The runtime reports no per-model memory yet: native models report `vram_bytes` 0 and the gateway estimates by name.
   NR-7 ([dual-engine-slot-split.md](dual-engine-slot-split.md)) splits slots between the engines under one budget.
-* Embeddings and model metadata do not go to the runtime (its p2p profile serves no `/api/embed`).
+* Model metadata (`model_info`) does not go to the runtime. Native embeddings ignore `truncate` and `num_ctx` (the
+  OpenAI route has no such fields; the runtime truncates to its own context). Vectors from `nexus/x` and from Ollama's
+  `x` are different spaces: the context pool keeps them apart because the model names differ.
 * With `X-P2P-Engine-Policy: nexus-native` and an Ollama model name, routing still picks nodes with a native lane, which
   serve that model through Ollama; ask for a `nexus/` model to be sure it runs natively.
 * The NEXUS swarm lane (`nexus-swarm`) is ADR-038 E10, not this item.
@@ -164,3 +168,5 @@ version 1). Checked 2026-12-07: no new module, nothing new to CVE-check.
   `nexus-runtime` (qwen2.5 0.5B q8_0 `.nexus`): handshake, pinned container served, generate and chat, unpinned
   container refused; pass.
 * `HistoryTest/runs/2026-12-07_085713Z_nexus-parity_42967e2`: parity gate script with the native pin, pass.
+* E9b native embeddings: `HistoryTest/runs/2026-12-07_095037Z_nexus-native-live_cf1debd` (real runtime: generate,
+  chat and 2 × 896-dim vectors through `/v1/embeddings`; pass). The run `095030Z` is **invalid** (the test skipped).
