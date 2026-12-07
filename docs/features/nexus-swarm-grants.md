@@ -1,8 +1,7 @@
 # NEXUS swarm grants (ADR-038 E10, with E9d) — specification
 
-Status: **proposed spec, 2026-12-07.** Spec first, code after review (plan section 3.4). Written for the option
-"gateway grants, NEXUS swarm carries" that is in front of the owner as a decision; if another option is chosen this
-page changes before any code. Covers both E10 (sliced inference across nodes) and E9d (shared `.nxu` training).
+Status: **accepted spec, 2026-12-07.** The owner chose "gateway grants, NEXUS swarm carries" (10:36Z); code
+follows the build order in section 5. Covers both E10 (sliced inference across nodes) and E9d (shared `.nxu` training).
 
 ## 1. Overview
 
