@@ -1688,6 +1688,8 @@ need OAuth. The Go gateway has no OAuth client, no token store and no tool kind 
 5. Calls run in agent runs only when the request names the connector, each behind the digest-bound approval flow;
    Auto never approves them; results are fenced as data and mark the run as holding outside content.
 6. GitHub is the first connector, read-only, through GitHub's remote MCP server.
+7. C2 (answered 2026-12-07): runs holding connector data use trusted or private nodes by default; a per-key and
+   per-chat `connector_trust` setting also offers `any` (after a warning) and `own` (private nodes only).
 
 ### Consequences
 

@@ -127,9 +127,18 @@ sequenceDiagram
 ### 2.6 Where results may go (model hosts)
 
 A connector result is the person's private data. It is sent to whichever node runs the model for the next step.
-The open choice C2 (section 9) sets the minimum node trust for a run that holds connector data. The recommended
-default: such a run is routed only to `trusted` or `private` nodes, and a person who allows `public` nodes gets a
-warning in the app.
+Decided by the maintainer on 2026-12-07 (C2: "A but include B and C"): a per-key setting, also selectable per chat,
+`connector_trust` with three values:
+
+| Value | Nodes a run holding connector data may use | Default |
+|---|---|---|
+| `trusted` | trusted or private nodes only | **yes** |
+| `any` | any node the key may use, public volunteers included; the app shows a warning before it is chosen | no |
+| `own` | private nodes only (the person's own computers) | no |
+
+The floor applies from the first connector result on (like the web-content mark) and is raised, never lowered, for
+the rest of the run; it combines with the key's `min_trust` and `X-P2P-Trust` by taking the stricter value. When no
+node meets it, the run waits or fails with `no_eligible_node` rather than sending the data further.
 
 ### 2.7 GitHub
 
@@ -161,7 +170,7 @@ may hold personal data, no tokens.
 | Authorization code interception, CSRF on callback | PKCE S256, single-use `state` bound to key + connector, 10 min, `iss` check (RFC 9207) | RFC 9700; CWE-352 |
 | SSRF through a connector URL | Only operator-listed https URLs; refuse private, loopback and link-local addresses after DNS; no cross-host redirects; TLS 1.2+ with verification | OWASP API7; CWE-918 |
 | Prompt injection through results or tool descriptions | Results fenced as data, run marked as holding outside content, no auto-approve afterwards, every call approved | OWASP LLM01, LLM06 |
-| Data sent to untrusted model hosts | Minimum node trust for runs that hold connector data (C2) | NIST AC-4 |
+| Data sent to untrusted model hosts | `connector_trust` floor for runs that hold connector data: trusted by default, own-only or any (after a warning) by choice (C2) | NIST AC-4 |
 | Over-broad scopes | Scopes limited to the operator's list and the server's challenge; read-only first | NIST AC-6; OWASP API5 |
 | Resource exhaustion | Per-run call cap, response cap, timeouts, rate limit on connect and callback | CWE-400, CWE-770 |
 | Record swap between keys | AES-GCM additional data = key id + connector id | NIST SC-13 |
@@ -228,8 +237,8 @@ GitHub), any other operator-listed MCP server.
 
 * **C1 first connectors:** GitHub only first, then more from the MCP Registry by operator allow-list (recommended);
   or a registry-driven catalog from the start.
-* **C2 where connector data may go:** runs holding connector data use only trusted or private nodes, with a warning
-  to allow public (recommended); or any node the key may use; or own nodes only.
+* **C2 where connector data may go:** ANSWERED 2026-12-07: trusted or private nodes by default, with "any node"
+  (after a warning) and "own nodes only" also offered as settings (section 2.6).
 * **C3 approvals:** every write asked; reads asked once per connector per run (recommended); or every call asked.
 * **C4 where connectors work:** agent runs first, Ask-mode chats later (recommended); or both at once.
 * **C5 token key:** key file now, KMS later (recommended); or KMS from the start.
