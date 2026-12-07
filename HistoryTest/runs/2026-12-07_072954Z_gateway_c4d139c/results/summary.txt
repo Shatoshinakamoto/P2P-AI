@@ -1,0 +1,11 @@
+id: 2026-12-07_072954Z_gateway_c4d139c
+verdict: pass
+verdict_reason: not recorded
+passed: 13
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c4d139c19248e15d2d6df82ecec637f345c1f3ec
+machine: cloud

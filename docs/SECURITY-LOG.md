@@ -1,3 +1,22 @@
+## 2026-12-07 — Foreman test runs stay gateway-signed and owner-gated (NR-10 follow-ups)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-78, CWE-88, CWE-20, CWE-22, CWE-367, CWE-639, CWE-770, CWE-636
+- **Severity:** none (new opt-in capability, default off)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/foreman_tests.go`, `foreman_pairing.go`, `foreman.go`,
+  `federation_hub_shard_route.go` (member summaries only reorder members inside a tier: NIST AC-4, SC-5),
+  `P2P-AI-Desktop/core/src/boards.rs` + `components/Boards.tsx` (read-only boards panel: board text from other
+  gateways and models is cleaned in Rust and shown as text only, board names allow-listed before any path: CWE-79,
+  CWE-22, OWASP LLM01),
+  `node_attach.go`; `P2P-AI-Nodes/Go/internal/node/foreman.go`
+- **What changed:** a foreman grant may include test runs. The tools node never builds or signs a job: it names one of
+  six frameworks and a folder; the gateway re-checks exec, workspace tools, project role, owner key, the grant's peer,
+  budget and copy identity on every run, then signs a normal `run_job` the runner verifies. Grant shard pairing only
+  reorders inside a tier and never crosses trust classes. Routing state keyed by a grant is dropped when it ends.
+- **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6, CM-7), the gateway stays the only
+  signer (ADR-001), bounded per-grant budgets (CWE-770), no command text from the node or model (CWE-78).
+- **Verification:** `go test ./internal/gateway/ -run Foreman` and `go test ./internal/node/ -run Foreman`; full
+  packages pass in `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c`.
+
 ## 2026-12-07 — Federated coordinator queues stay in each member's namespace (CWF-17)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-522, CWE-639, CWE-770)

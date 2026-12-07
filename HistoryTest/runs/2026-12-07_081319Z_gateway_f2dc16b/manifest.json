@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "396b01183a219474454a60da2254a2b7c6d33567d6a3d84330af7fead9ea18c2",
+   "size": 1547
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1189073ddfcf6db812214b214c182c193860d37e6e6560da6be7fd53e89cd28f",
+   "size": 126
+  },
+  "logs/w2b-core.log": {
+   "sha256": "749c9096587b8e264ef6972b1b8f70052cc34796928d17e588870cccfda361ef",
+   "size": 16641
+  },
+  "logs/w2b-gw.log": {
+   "sha256": "802e829ae9714bb97c30600d00ea544dfc76574e7cee12f32476a2abe6d995e5",
+   "size": 73
+  },
+  "results/summary.txt": {
+   "sha256": "ff1cc27502649a5ce2901a7c815194d8614b7a5961393bd33d41e274afe2fc29",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87205191d9a14773d2db565cd437958b5e65f9820fd2b54243fa384dae434730",
+  "run_id": "2026-12-07_073506Z_gateway_b4d3f44"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "w2-local (next PR after 670-673)",
+  "collected_utc": "2026-12-07T08:13:19Z",
+  "commit": "f2dc16bb27d5b2288efc6ea30cd0538fb178857f",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:13:19Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_081319Z_gateway_f2dc16b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 185,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W2 batch: full gateway suite + desktop core suite (cloud)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

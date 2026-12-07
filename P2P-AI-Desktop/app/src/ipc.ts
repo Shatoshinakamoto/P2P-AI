@@ -97,6 +97,21 @@ export interface SlotBoard {
 }
 /** Reads the slot board of this setup's Dev-Orchestrator. A plain gateway answers with an error. */
 export const slotBoard = (dir: string) => call<SlotBoard>("slot_board", { dir });
+/** One board in the list (GET /v1/admin/fabric/boards). Text is cleaned and cut in Rust; shown as React text only. */
+export interface BoardSummary { name: string; shared: boolean; tasks: number; updated: number; last_sync: number; remote: boolean }
+/** One board's live tasks: field name to value, `id` always present. Board text may come from other gateways and from
+ * models' foreman grants: untrusted, shown as text only (CWE-79, OWASP LLM01). */
+export interface FabricBoard {
+  name: string; shared: boolean; updated: number; last_sync: number; remote: boolean; digest: string;
+  tasks: Record<string, string>[];
+}
+/** The board list with the switch and sync counters, plus one board when a name was given. */
+export interface BoardsView {
+  list: { boards: BoardSummary[]; status: { mode: string; writer: string; syncs: number; refusals: number } };
+  board: FabricBoard | null;
+}
+/** Reads this setup's gateway task boards (NR-11), read-only; `name` "" reads the list only. */
+export const fabricBoards = (dir: string, name = "") => call<BoardsView>("fabric_boards", { dir, name });
 /** The nodes attached to this setup's gateway. */
 export const listNodes = (dir: string) => call<NodeList>("nodes", { dir });
 /** Approves or revokes one node, with an optional trust level for approvals. */
