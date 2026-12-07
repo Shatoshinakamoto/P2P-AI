@@ -6,6 +6,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 | Document | Description |
 |---|---|
+| [features/project-memory-snapshot.md](./features/project-memory-snapshot.md) | Project memory snapshot: the Claude project's memory, instructions and standing workflow rules copied into [`project-memory/`](./project-memory/README.md); refreshed with [`commands/sync-project-memory.md`](./commands/sync-project-memory.md). |
 | [user-guide.md](user-guide.md) | **The user guide, a screenshot tour**: every page of the desktop app (Node and Gateway views) and the website, with what it shows and how to use it |
 | [commands/docs-screenshots.md](commands/docs-screenshots.md) | The two scripts that retake the screenshots in `docs/images/` |
 | [../tutorial.md](../tutorial.md) | **The setup and usage tutorial**: what P2P-AI is, a one-machine run, lending a computer, a gateway without Docker, the chat website, the API, the decentralized gateway, signed releases, developer setup and developer tutorials |
