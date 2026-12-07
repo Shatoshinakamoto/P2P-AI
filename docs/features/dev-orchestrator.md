@@ -222,6 +222,33 @@ sequenceDiagram
   N->>N: pick only hubs in the signed list, with a place, answering the probe
 ```
 
+### 2.10 Hubs behind NAT as extra upstreams (follow-up, 2026-12-07)
+
+A developer's hub at home usually has no open port: it reaches the network through relays (`--relay`) or by hole
+punching (`--rendezvous`, ADR-026). Helpers that already serve another gateway can now serve such a hub too.
+
+- **Gateway relay.** `p2pegress` (mode gateway) reads `P2P_EGRESS_REACH_EXTRA`: up to 7 entries
+  `GATEWAY_ID|RELAYS|RENDEZVOUS`, `;` between them. A CONNECT target `<id>.reach.p2p-ai.invalid:PORT` uses that id's
+  own dialer (its relays first, then a punched QUIC path through its rendezvous, the same in-process reach code as the
+  main gateway, PRs 672, 683 and 688); other relay names use `P2P_EGRESS_REACH_RELAYS` as before. The target must still
+  be in `P2P_EGRESS_GATEWAY_TARGETS`. STUN servers, the punch switch and the relay CA are shared.
+- **Setup.** `--also-join FILE|auto|auto-orch` accepts a relay-name hub with its relays and rendezvous (from the join
+  file or the signed advert), re-checks every URL, adds the relay name to `P2P_RELAY_TARGETS` and writes
+  `P2P_RELAY_REACH_EXTRA`. A main gateway behind NAT can now be combined with extra upstreams. A hub reached by
+  rendezvous only needs STUN servers (the default public set; refused with `--stun off`). The picks
+  (`p2pnode --join-pick`, `--join-pick-orch`) get `--join-pick-punch` when STUN servers are set, otherwise they skip
+  punch-only hubs.
+- **Node.** Unchanged: each upstream still goes through `gateway_proxy` (the gateway relay), with its own TLS, pin and
+  node key end to end, so a relay or rendezvous sees ciphertext only.
+
+```mermaid
+flowchart LR
+  N[node] -->|CONNECT id1.reach...| R[gateway relay p2pegress]
+  N -->|CONNECT id2.reach...| R
+  R -->|id1: its relays / punch| H1[main gateway behind NAT]
+  R -->|id2: its own relays / punch| H2[Dev-Orchestrator at home]
+```
+
 ## 3. How it is secure
 
 | Threat | Control | Standard |
@@ -238,6 +265,7 @@ sequenceDiagram
 | Someone else lifts blocks or evicts helpers (2.8) | Unblock and release need the full admin key; scoped keys refused; every use logged | NIST AC-3, AC-6, AU-2 |
 | Anonymous or mass-listed Dev-Orchestrators (M5) | Listing needs a signed-in operator; one Dev-Orchestrator per person; nodes pick only ids the directory verified | NIST IA-2, SC-5, CWE-770 |
 | A node helps a hub its owner never chose (M5) | The discovery pick runs only with `help_dev_orchestrators: auto`; no token is sent to a picked hub; the hub sees a public-trust slot node | NIST AC-6, CWE-522 |
+| One hub's relays carry another hub's traffic, or a relay becomes a way out (2.10) | One dialer per gateway id, chosen by the relay name; an unlisted relay name is refused; the exact target list still applies; relay and rendezvous URLs https, public unless allowed, at most 4 each, at most 7 extra hubs; a relay may not itself be a relay name | CWE-441, CWE-918, CWE-770, CWE-20 |
 | A hostile directory or a TLS-intercepting middlebox marks a hub as verified (2.9) | With `master_root_keys` only a list signed by the master's online key, certified by a pinned root key, counts; kind, life and id shape are checked; duplicate keys and extra fields refused; one bad id voids the list | CWE-345, CWE-347, CWE-294, CWE-694, NIST SP 800-57 |
 | The verified list exposes who runs a hub (M5) | It holds advert ids only, never the operator's pairwise id | CWE-359 |
 | A malformed advert breaks nodes or other gateways | Built in the exact shape `advertRoleOK` checks, values clamped to `[0, cap]`; a test signs one and runs it through the strict parser | CWE-20 |
@@ -325,8 +353,9 @@ None added: Go standard library only.
   separate key check yet.
 - **A slot invitation is not a secret, so anyone holding it can try a slot.** That is by design (the slot rules,
   measurement and per-address limits are the gate); send owner files, which carry the token, privately.
-- **A relayed (NAT) gateway or Dev-Orchestrator cannot be an extra upstream yet** (`--also-join` refuses a relay
-  name); the hub needs a public host or port forward for helpers who already serve another gateway.
+- **A Dev-Orchestrator behind NAT** (`--relay` or `--rendezvous`) can be an extra upstream since 2026-12-07 (section
+  2.10). One reached by hole punching only (no relay) needs STUN servers on the helper's side and has no relay
+  fallback: a symmetric NAT on either side means no connection.
 - **The verified list is signed only by the master registry** (section 2.9). A node without `master_root_keys` still
   takes the unsigned `operator_verified` from the directories it configured, so a hostile directory could name an
   unverified hub (it still has to sign its advert and answer the probe, and the node joins as a public-trust slot

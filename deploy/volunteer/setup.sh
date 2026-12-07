@@ -1307,21 +1307,20 @@ fi
 # to the exact list of gateways, and setup writes gateway/upstreams.json (no secret) plus one token file per upstream.
 # SECURITY: join files are untrusted (CWE-20) and only parsed by the checker; every printed value is re-checked here
 # before it reaches a file (CWE-93); a token is captured from the checker's stdout and written only to an owner-only
-# secret file, never printed (CWE-532); no gateway twice, so none gets two shares (CWE-770); gateways behind NAT are
-# refused as extra upstreams for now, because the relay serves one relayed gateway only (fail closed).
-up_n=0 up_json="" up_ids=" $gateway_id " up_urls=" ${gateway_url%/} " up_adverts=" ${pk_advert:-} "
+# secret file, never printed (CWE-532); no gateway twice, so none gets two shares (CWE-770). A gateway or
+# Dev-Orchestrator behind NAT (ADR-039 follow-up, 2026-12-07) is reached through its own relays or rendezvous: the
+# gateway relay gets one P2P_RELAY_REACH_EXTRA entry per such upstream (id|relays|rendezvous), so one hub's relays are
+# never used for another (CWE-441), and the URLs are re-checked here like --gateway-relays (CWE-20, CWE-918).
+up_n=0 up_json="" up_ids=" $gateway_id " up_urls=" ${gateway_url%/} " up_adverts=" ${pk_advert:-} " reach_extra=""
 declare -a up_tokens=()
 if [ "${#also_joins[@]}" -gt 0 ]; then
-    # The relay serves one gateway behind NAT at most (P2P_RELAY_REACH_RELAYS), so a relayed main gateway cannot be
-    # combined with more gateways yet (fail closed).
-    [ -z "$gateway_relays" ] || die 1 "--also-join does not work yet when the main gateway is behind NAT (--gateway-relays)"
     if need_build p2p-ai/node:go; then
         ${ctr_cmd} build -q -t p2p-ai/node:go -f "$(hostpath "$here/../Dockerfile.node.go")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the node image (p2p-ai/node:go) failed"
     fi
     for aj in "${also_joins[@]}"; do
         up_n=$((up_n + 1))
-        u_url="" u_id="" u_key="" u_pins="" u_ca="" u_token="" u_pin_only=false u_kind="gateway"
+        u_url="" u_id="" u_key="" u_pins="" u_ca="" u_token="" u_pin_only=false u_kind="gateway" u_relays="" u_rv=""
         if [ "$aj" = auto ] || [ "$aj" = auto-orch ]; then
             deny_json=""
             for a in $up_adverts; do deny_json="${deny_json:+$deny_json, }\"$a\""; done
@@ -1337,15 +1336,16 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
                 fi
                 pick_flag="--join-pick-orch" pick_what="Dev-Orchestrator with a free place"
             fi
+            # A pick reached by hole punching only needs STUN servers on the gateway relay; without them it is skipped.
+            pick_punch=""; [ -n "$stun_servers" ] && pick_punch="--join-pick-punch"
             echo "setup: looking for a $pick_what (upstream $((up_n + 1))) in $directories (this takes up to a minute)"
             pick_out="$(printf '%s\n' "$pick_cfg" | ${ctr_cmd} run --rm -i --read-only --cap-drop ALL --security-opt no-new-privileges \
-                p2p-ai/node:go --config /dev/stdin "$pick_flag")" || die 6 "--also-join $aj: no other $pick_what qualified in $directories"
+                p2p-ai/node:go --config /dev/stdin "$pick_flag" ${pick_punch:+"$pick_punch"})" || die 6 "--also-join $aj: no other $pick_what qualified in $directories"
             pk_a="" pk_m=""
             while IFS='=' read -r k v; do
                 case "$k" in
                     attach) u_url="$v" ;; gateway_id) u_id="$v" ;; public_key) u_key="$v" ;; tls_pin) u_pins="$v" ;;
-                    relays) [ -z "$v" ] || die 6 "--also-join auto picked a gateway behind NAT; extra upstreams need a reachable gateway for now" ;;
-                    rendezvous) [ -z "$v" ] || die 6 "--also-join auto picked a gateway behind NAT; extra upstreams need a reachable gateway for now" ;;
+                    relays) u_relays="$v" ;; rendezvous) u_rv="$v" ;;
                     advert_id) pk_a="$v" ;; median_ms) pk_m="$v" ;;
                     # Only the Dev-Orchestrator pick prints a role, and only this one value (CWE-20).
                     role) [ "$aj" = auto-orch ] && [ "$v" = dev-orchestrator ] || die 6 "the gateway pick printed an unexpected role"
@@ -1368,7 +1368,7 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
                     gateway_url) u_url="$v" ;; gateway_id) u_id="$v" ;; public_key) u_key="$v" ;; tls_pins) u_pins="$v" ;;
                     ca_pem_b64) u_ca="$v" ;; enroll_token) u_token="$v" ;; expires) ;;
                     role) case "$v" in gateway|dev-orchestrator) u_kind="$v" ;; *) die 2 "--also-join: the join file check printed an unexpected role" ;; esac ;;
-                    relays|rendezvous) [ -z "$v" ] || die 2 "--also-join: a gateway behind NAT cannot be an extra upstream yet" ;;
+                    relays) u_relays="$v" ;; rendezvous) u_rv="$v" ;;
                     *) die 2 "the join file check printed an unexpected line" ;;
                 esac
             done <<< "$jc_out"
@@ -1393,7 +1393,22 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
         u_host="${u_url#https://}"
         case "$u_host" in *:*) u_target="$u_host" ;; *) u_target="$u_host:443" ;; esac
         u_name="${u_target%:*}"
-        match "$u_name" "$reach_name_re" && die 2 "--also-join: a gateway behind NAT cannot be an extra upstream yet"
+        if match "$u_name" "$reach_name_re"; then
+            # Behind NAT: reached through its own relays, or by hole punching through its rendezvous services.
+            [ -n "$u_relays$u_rv" ] || die 2 "--also-join: gateway $((up_n + 1)) is behind NAT but names no relay or rendezvous service"
+            [ -z "$u_relays" ] || match "$u_relays" "$relay_list_re" || die 2 "--also-join: gateway $((up_n + 1)) has relays in an unexpected form"
+            [ -z "$u_rv" ] || match "$u_rv" "$https_list_re" || die 2 "--also-join: gateway $((up_n + 1)) has rendezvous services in an unexpected form"
+            for r in ${u_relays//,/ }; do
+                match "$r" "$relay_url_re" || die 2 "--also-join: gateway $((up_n + 1)) has a relay in an unexpected form"
+                r_host="${r#https://}"; r_host="${r_host%%/*}"
+                match "${r_host%:*}" "$reach_name_re" && die 2 "--also-join: a relay cannot be a relay name"
+            done
+            # SECURITY: without a relay the relay container learns its public address only from STUN (fail closed).
+            [ -n "$u_relays" ] || [ -n "$stun_servers" ] \
+                || die 1 "--also-join: gateway $((up_n + 1)) is reachable only by rendezvous; it needs STUN servers (--stun public or --stun-servers)"
+            [ "$gateway_on_lan" = 0 ] || die 1 "--gateway-on-lan does not apply to a gateway reached through relays"
+            reach_extra="${reach_extra:+$reach_extra;}${u_name%%.*}|$u_relays|$u_rv"
+        fi
         if match "$u_name" '^(127\.|169\.254\.|0\.)' || [ "$u_name" = localhost ]; then
             die 2 "--also-join: a loopback or link-local gateway cannot be reached from the stack"
         fi
@@ -1682,7 +1697,9 @@ P2P_RELAY_ALLOW_PRIVATE=$gateway_on_lan
 # A gateway behind NAT (setup.sh --gateway-relays, ADR-026): its relays; empty = off.
 P2P_RELAY_REACH_RELAYS=$gateway_relays
 # Its rendezvous services (setup.sh --gateway-rendezvous, phase 3b): a fallback for the punch signaling; empty = off.
-P2P_RELAY_REACH_RENDEZVOUS=$gateway_rendezvous"
+P2P_RELAY_REACH_RENDEZVOUS=$gateway_rendezvous
+# Extra upstreams behind NAT (setup.sh --also-join, ADR-039 follow-up): ID|RELAYS|RENDEZVOUS per gateway, ';' between.
+P2P_RELAY_REACH_EXTRA=$reach_extra"
 fi
 
 # A gateway behind NAT (setup.sh --relay, or --rendezvous alone, ADR-026): the connectivity agent's own key, in its own named volume. The
