@@ -1,3 +1,15 @@
+## 2026-12-07 — Sweep jobs make no node calls after cancellation
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits); no CVE
+- **Severity:** low (no CVSS; wasted metered node calls inside the existing per-key limits); KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/nexus_sweep.go` (`runSweep`), `GATEWAY_NEXUS_SWEEP=on` only
+- **What changed:** each sweep worker checks the sweep context before taking a slice to a node, so no call starts
+  after an answer was found, a stop error happened or the wall-time limit passed.
+- **Why it is secure now:** node work stops at the first grounded answer as documented, so a sweep cannot spend node
+  time and quota past its own stop point (NIST SC-5, OWASP API4).
+- **Verification:** `go test ./internal/gateway/ -run TestNexusSweep -count=15` pass; full gateway suite run archived
+  in HistoryTest (see the CHANGELOG entry of the same date).
+
 ## 2026-12-07 — GitHub connector example: read-only server address, `repo` scope accepted risk (ADR-058 CN3)
 - **Type:** accepted risk (new example configuration)
 - **CVE / CWE / advisory:** none; CWE-250 (broader token rights than used), CWE-798 (secret kept in a file)
@@ -11,6 +23,7 @@
   stolen token is not limited by the layers above. GitHub publishes no revocation endpoint, so Disconnect deletes the
   token in the gateway only; the person revokes it at GitHub. Later option: a GitHub App with read-only permissions.
 - **Verification:** [`2026-12-07_100906Z_gateway-connectors_23c75ec`](../HistoryTest/runs/2026-12-07_100906Z_gateway-connectors_23c75ec/RUN.md) 14/14 pass.
+
 
 ## 2026-12-07 — Councils fail closed and report how independent they were (ADR-038 E9c)
 - **Type:** hardening

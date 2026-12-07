@@ -1,3 +1,11 @@
+## 2026-12-07 - Sweep jobs stop asking nodes once cancelled
+
+### Fixed
+- `runSweep` (`P2P-AI-Gateways/Go/internal/gateway/nexus_sweep.go`): a worker no longer starts a node call after the
+  sweep was cancelled (grounded answer found, stop error or deadline). The feeder's `select` could still hand out a
+  slice after `cancel()`, so nodes got extra metered calls and `TestNexusSweepRoute` failed now and then under load
+  (`node saw hits=5` / `hits=8` with `asked=4`). Found by the main-branch verification pass on 2026-12-07.
+
 ## 2026-12-07 - Restored work lost in squash merge #676
 
 ### Fixed
