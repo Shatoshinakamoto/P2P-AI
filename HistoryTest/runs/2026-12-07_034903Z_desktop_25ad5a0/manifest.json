@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "38e12ba7709285ada870f554097446fe1ccdba2b4860b00521f8e967bb635e0c",
+   "size": 1467
+  },
+  "command.txt": {
+   "sha256": "2810b4acd8931cacc7d3900337083a721ec7875376603637358f6e69c1062c30",
+   "size": 172
+  },
+  "environment.md": {
+   "sha256": "f0f6ecacc3295a50e099457c9fbce84dc5aa58056a66c31ab1803ee21e1aa1bb",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e60622ccac133ab293f85fc4be27c7fd64e2e9f21994a3a9f38987e5500a99c4",
+   "size": 3443
+  },
+  "results/summary.txt": {
+   "sha256": "def742db7295ae8f04e27ce8c0a9b9d25d75668faddbda89a324b8f2b2cdff2c",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4bc0201ecd3275e3793f6216e70cf182b282cd8a8dbf0a48467ecc1c149803fb",
+  "run_id": "2026-12-07_034812Z_node-go_25ad5a0"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "25ad5a089dfc5530381723beec7d0aeb7ecff145",
+  "count_unit": "",
+  "date_utc": "2026-12-07T03:49:03Z",
+  "dirty": false,
+  "duration_s": 10.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_034903Z_desktop_25ad5a0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core fmt, clippy, tests (ADR-039 M4)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -280,4 +280,4 @@ None added: Go standard library only.
 - M3b-M3d PC (PR 664): `HistoryTest/runs/2026-12-06_211704Z_local-ci_f2f2917` (3/4; four gateway timing tests outside this
   change failed under load) and `HistoryTest/runs/2026-12-06_230446Z_local-ci_f2f2917` (test-all re-run, pass; 4/4 together).
   After main was merged in: `HistoryTest/runs/2026-12-07_003903Z_local-ci_8eb89d2` (4/4 pass).
-- M4 cloud: see the runs listed in the M4 CHANGELOG entry (setup scripts, Go node, desktop core, desktop app).
+- M4 cloud: `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (Go node, desktop core, desktop app with Tauri, setup scripts; all pass).
