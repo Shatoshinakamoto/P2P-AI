@@ -1,0 +1,11 @@
+id: 2026-12-07_091156Z_reach-c-setup-merged_84e3834
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 33
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 65.1
+commit: 84e383409d8749c80ca47e1b1bd3d485ca498528
+machine: cloud
