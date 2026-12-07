@@ -1,3 +1,10 @@
+## 2026-12-07 - Design: scheduled prompts and shared ratings (ADR-059, proposed)
+
+### Added
+- `docs/features/chat-schedules-feedback-design.md`: gateway design for the chat app's scheduled prompts (sealed
+  per-key schedules, Ask-only unattended runs, inbox) and opt-in shared ratings; choices S1-S5 open.
+- ADR-059 (proposed) in `docs/DECISIONS.md`.
+
 ## 2026-12-07 - NEXUS swarm grants spec (ADR-038 E10 + E9d, accepted)
 
 ### Added
