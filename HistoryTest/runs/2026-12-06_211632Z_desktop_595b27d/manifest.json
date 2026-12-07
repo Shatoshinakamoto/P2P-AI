@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "43606b367ea245e6193f5cf9d620f25d00aee710be548676460e0f0fc5e5d9e0",
+   "size": 1967
+  },
+  "command.txt": {
+   "sha256": "acaae960d56653bc7de78e7e73d446c6d3524e00af5dc4717fe8957a69b3a0b4",
+   "size": 160
+  },
+  "environment.md": {
+   "sha256": "29f3b0d590cf88d96f3c596a0f6306b06b13ae9465c7c5ac976e4f21c5976594",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "4ae7288e98e90b20336a38b0fa36c47459883375f45aea85389136f67ab01bf9",
+   "size": 14335
+  },
+  "results/summary.txt": {
+   "sha256": "24f8c18635ed1726dfba4556fae709eb6a47837463552c636ac2e7b9b30ae92c",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ee8d09fcaf565968bfe7972e547ffe3c76dbb4e2305b63b85c144f632ec8d549",
+  "run_id": "2026-12-06_204524Z_desktop_749f675"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "595b27d8ca08c89c791a0f7d0aba07090fd18015",
+  "count_unit": "",
+  "date_utc": "2026-12-06T21:16:32Z",
+  "dirty": true,
+  "duration_s": 87.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_211632Z_desktop_595b27d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop ui-smoke brought up to date with the bundled setup files and ADR-037 P1 defaults",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

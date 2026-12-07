@@ -34,7 +34,8 @@ func modelCommand(typ string) bool {
 
 func toolCommand(typ string) bool {
 	switch typ {
-	case "run_job", "cancel_run", "session_open", "session_op", "web_fetch", "web_browse", "compose_up_test":
+	case "run_job", "cancel_run", "session_open", "session_op", "web_fetch", "web_browse", "compose_up_test",
+		"run_grant", "run_grant_revoke": // NR-10 foreman loops (foreman.go)
 		return true
 	}
 	return strings.HasPrefix(typ, "workspace_") || strings.HasPrefix(typ, "archive_")

@@ -1431,7 +1431,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/nexus-profile-contract.md](docs/files/nexus-profile-contract.md) | `deploy/nexus/profile-contract.json`: the pinned p2p-ai profile facts (features, routes, limits, copies, headers, advert OS names), how to change it |
 | [features/universal-sandbox-and-flows-design.md](docs/features/universal-sandbox-and-flows-design.md) | Design (accepted 2026-11-23, ADR-035): universal sandbox container on by default, one project copy per kind (universal, Linux, Windows, macOS) synced through gateway draft lines, the `P2P-AI.md` flow file and presets, new containers, threat model, phases U0-U9, choices S1-S6 |
 | [features/engine-routing-and-auto-clusters.md](docs/features/engine-routing-and-auto-clusters.md) | Engine lanes (Ollama vs NEXUS proxy/native/slice), heavy/light engine routing, climb-up/down/custom routes, automatic clusters by engine pool (NR-1..NR-4, built 2026-12-05, opt-in) |
-| [features/foreman-run-grants.md](docs/features/foreman-run-grants.md) | Foreman run grants: tools nodes run agent loops and make scoped model calls through the gateway (NR-10 part 1, built 2026-12-05, opt-in) |
+| [features/foreman-run-grants.md](docs/features/foreman-run-grants.md) | Foreman run grants: tools nodes run agent loops and make scoped model calls through the gateway (NR-10, built 2026-12-05/06, opt-in; Go node loop with file tools) |
 | [features/sync-fabric.md](docs/features/sync-fabric.md) | Sync fabric building blocks (NR-11, built 2026-12-05; inventory digests on the federation link wired): hybrid logical clocks, CRDT task boards with claims, Merkle anti-entropy digests, signed replay-checked envelopes |
 | [features/licence-routing.md](docs/features/licence-routing.md) | Licence selection, detection and routing (ADR-046/047, page 12): registry, 25-licence/11-flag vocabulary (LIC-11), flow file `licence` block (built 2026-12-04), routing outcomes, CLI flags, checkbox UI, project licence auto-detect (LIC-8) and per-project licence blocks (LIC-9), node licence advisory (LIC-7) and opt-in licence pools (LIC-10), 2026-12-05 |
 | [features/network-capabilities-brainstorm.md](docs/features/network-capabilities-brainstorm.md) | Brainstorm (2026-11-23): further network capabilities with and without Nexus Engine (community CI, attestations, remote dev environments, agent teams, batch API, ToolCards per stage, task contracts) |
@@ -9218,6 +9218,7 @@ also limit them to listed networks. Every change is written to the audit log.
 | `POST` | `/v1/admin/rebalance` | admin | Move nodes between clusters now | [cluster-architecture.md](docs/features/cluster-architecture.md) |
 | `POST` | `/v1/admin/nodes/state` | admin | Set a node to `draining`, `quarantined` or `ready` | [node-lifecycle.md](docs/features/node-lifecycle.md) |
 | `POST` | `/v1/admin/nodes/{peer}/trust` | admin | Set one node's trust level | [gateway-trust-levels.md](docs/features/gateway-trust-levels.md) |
+| `GET` | `/v1/admin/orchestrator/slots` | admin | Dev-Orchestrator slot board: caps, places used, open slots, slot nodes, recent refusals, blocked keys (404 on a plain gateway) | `ROLE=dev-orchestrator`; [dev-orchestrator.md](docs/features/dev-orchestrator.md) |
 | `GET` | `/v1/admin/nodes/attached` | admin | Nodes on the node port: peer id, name, claimed hardware, approval | `NODE_LISTEN`; [node-approval.md](docs/features/node-approval.md) |
 | `POST` | `/v1/admin/nodes/approve` | admin | Approve a node with hardware limits `{peer_id, max_vram_gb?, max_ram_gb?, max_cpu_cores?}` | `NODE_REQUIRE_APPROVAL` |
 | `DELETE` | `/v1/admin/nodes/approved/{peer_id}` | admin | Revoke an approval; the node leaves routing at once | |
@@ -17822,18 +17823,20 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
 
 ## Dev-Orchestrator mode of the Go gateway
 
-ADR-039 phase M3 ([plan](docs/features/multi-upstream-dev-orchestrators-plan.md), Part B and C). **M3a built 2026-12-06**: the mode,
-its lock-down, the slot caps and the advert. Slot enrollment with measured classes, leases and the standby list follow
-in M3b-M3d. Status: **EXPERIMENTAL**.
+ADR-039 phase M3 ([plan](docs/features/multi-upstream-dev-orchestrators-plan.md), Part B and C). **M3a built 2026-12-06** (the
+mode, its lock-down, the slot caps and the advert). **M3b-M3d built 2026-12-06** (slot enrollment, class measurement,
+leases and the standby list). Setup flags and the desktop slot board come in M4. Status: **EXPERIMENTAL**.
 
 ### 1. Overview
 
 A **Dev-Orchestrator** is one developer's own hub. It gathers nodes that opted in to help Dev-Orchestrators into
 capped slot pools and serves only its owner (their IDE, TandemForge, scripts and agents). It is the Go gateway with
 `GATEWAY_ROLE=dev-orchestrator`, so node sign-in, signed commands, routing, tool loops and p2preach all work as on a
-gateway. What changes is who may use it and how many nodes it may hold.
+gateway. What changes is who may use it, how nodes get in, and how many it may hold.
 
 ### 2. How it works
+
+#### 2.1 The mode and its lock-down (M3a)
 
 - **Role switch.** `GATEWAY_ROLE` is `gateway` (default) or `dev-orchestrator`. Any other value stops the start.
 - **Lock-down at start.** In this mode the gateway refuses to start when any of these is set, because each would let
@@ -17852,30 +17855,117 @@ gateway. What changes is who may use it and how many nodes it may hold.
 - **Slot caps.** Eight `GATEWAY_ORCH_SLOTS_*` settings cap the pools at Pheonix's numbers (section 4.2 of the plan).
   They can only be **lowered**.
 - **Advert.** With `GATEWAY_DISCOVERY_ADVERTISE=on`, the signed advert adds `role: "dev-orchestrator"` and
-  `open_slots` (free places per pool, swarm entry places, tools places per OS). Every strict advert parser already
-  accepts these fields (ADR-039 M0). A plain gateway's advert is unchanged. Go nodes only consider a Dev-Orchestrator
-  when their owner set `help_dev_orchestrators` (M1b).
-- **Until M3b**, `open_slots` equals the caps, and nodes still join with the enrollment token or operator approval
-  like on any gateway. Slot enrollment, class measurement and leases replace that in M3b-M3d.
+  `open_slots`: the places still free per pool, swarm entry places and tools places per OS. Every strict advert parser
+  already accepts these fields (ADR-039 M0). A plain gateway's advert is unchanged. Go nodes only consider a
+  Dev-Orchestrator when their owner set `help_dev_orchestrators` (M1b).
+
+#### 2.2 Slot enrollment (M3b)
+
+Two kinds of node attach to a Dev-Orchestrator:
+
+- **Owner nodes** present the enrollment token, as on any gateway. They are outside the slots and are not counted,
+  like the owner's own sandboxes (choice O6).
+- **Slot nodes** sign in **without** the token. Their `hello` is admitted while the tokenless sessions stay under
+  twice the sum of all places (every place plus a full standby list), and the per-address and per-range daily limits
+  of open enrollment still apply. A slot node is always at **public** trust.
+
+**Nobody configures a class.** A Go node reads each loaded model's parameter count from its own backend (`/api/show`,
+cached by digest; `P2P-AI-Nodes/Go/internal/node/model_class.go`) and reports it as `params_b` on every `loaded` entry,
+plus `model_class: {model, params_b, class}` in its capabilities. It logs its class once whenever it changes
+(`node: model class medium (qwen2.5:32b, 32.8B parameters), measured from the backend`). The heartbeat uses the cache
+only, so a slow backend never delays it.
+
+When a slot node sends its capabilities, the gateway reads its **claim**:
+
+| Claim | Read from |
+|---|---|
+| Model | The biggest model the node lists that the operator catalog allows, by the size the node reports (`params_b`), else the size in its name (`qwen3:235b` = 235B) |
+| Class | big = 600B or more, medium = 30B to under 600B, small = under 30B (choice O2); a model with neither size counts as small until measured |
+| Engine | `model_engine` `nexus-proxy` or `nexus-runtime` = Nexus, anything else = Ollama |
+| Tools OS | The sandbox runner's OS: `linux`, `windows`, `darwin` = `mac`, or `universal` for the universal sandbox |
+
+The node then gets a place in its model pool (`<class>_<engine>`) and one tools place for each OS it offers (choice
+O4), while they are free. The tools places are capped per OS (`TOOLS_PER_OS`) and in total (`TOOLS`). A node in role
+`both` can hold a model place and tools places. With no free place it goes to the **standby list** of its pool (up to
+the pool's cap); with no room there, its capabilities get `503 no free slot for this node's class` (retry after 300 s)
+and its session ends. A node with no catalog model and no sandbox gets `403`.
+
+A standby node keeps **no tool record** (no sandbox, web or compose runner, no workspace record), so no code is sent
+to it. Its model work is **overflow only**: the scheduler ranks it after every slot holder.
+
+#### 2.3 Class measurement (M3c)
+
+A model place is not used until the class is measured. Once the node is routed, the gateway (at most 4 at a time):
+
+1. sends a signed `model_info` command for the digest the node lists and reads the parameter count
+   (`general.parameter_count`, else `details.parameter_size`);
+2. for an Ollama node, checks that the memory it reports (all GPU memory plus RAM) can hold the model at 4 bits
+   (0.5 GB per billion parameters); Nexus nodes may slice a model over a swarm and are not held to this;
+3. sends a short check prompt ("Reply with the single word: ready") that must answer within 120 seconds.
+
+| Outcome | What happens |
+|---|---|
+| Passed, same class | The model place is used; the node gets model work |
+| Passed, bigger class than claimed | The node moves to the bigger pool (or its standby list, or is refused when both are full) |
+| Smaller class than claimed | Session ended, key **blocked** until the gateway restarts |
+| Memory too small for the model | Session ended, key **blocked** until the gateway restarts |
+| No `model_info_v1`, no answer, digest not served, check prompt failed or too slow | Session ended, key waits a 10-minute cool-down |
+
+A blocked key's `hello` gets `403 node key blocked by this Dev-Orchestrator`. A node that changes its model or sandbox
+is placed and measured again.
+
+#### 2.4 Leases and the standby list (M3d)
+
+The maintenance loop (every `GATEWAY_REBALANCE_INTERVAL_SEC`) runs the leases:
+
+| Rule | Effect |
+|---|---|
+| No heartbeat (or other signed request) for 2 minutes, no job running | Places freed, session ended; the node signs in again |
+| No work for 30 minutes while a node waits for the same pool | The holder goes to the back of the standby list; the node that waited longest takes the place |
+| Reporting standby for its main upstream (M2) for 2 minutes while a node waits | Same as above |
+| A place is free | Standby nodes are promoted, oldest first, skipping ones whose main upstream keeps them busy |
+
+Every heartbeat answer to a slot node carries `orchestrator_slot: {state, pool, tools}` with state `held`,
+`measuring` or `standby`, so the node knows where it stands. Nodes that do not know the field ignore it.
 
 ```mermaid
-flowchart LR
-  E[GATEWAY_ROLE=dev-orchestrator] --> V{validateOrchestrator}
-  V -- federation / master / open enrollment / client access --> X[start refused]
-  V -- private --> S[ORCH_SLOTS caps, lower only]
-  S --> A[signed advert: role + open_slots]
-  A --> D[directories]
-  D --> N[Go nodes with help_dev_orchestrators]
+flowchart TD
+  H[tokenless hello] -->|blocked key| R1[403]
+  H -->|sessions at cap| R2[503 retry 60]
+  H --> C[capabilities: claim class, engine, OS]
+  C -->|free place| P[held: measuring]
+  C -->|pool full, standby room| S[standby: overflow work only, no tools]
+  C -->|both full| R3[503 retry 300, session ends]
+  P --> M{model_info + memory + check prompt}
+  S --> M
+  M -->|over-claim or memory too small| B[key blocked]
+  M -->|other failure| CD[10 min cool-down]
+  M -->|pass| W[model work]
+  W -->|30 min idle / main upstream busy while others wait| S
+  S -->|place frees| P
+  W -->|2 min silent| E[session ends]
 ```
+
+#### 2.5 The slot board
+
+`GET /v1/admin/orchestrator/slots` (admin key) returns the caps, the places used, the advert's `open_slots`, each slot
+node (peer id, the node's own name labelled as a claim, state, pool and tools places held, claimed pool and size,
+measured size, since, last work), the last 32 refusals and releases with their reasons, and the number of blocked
+keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
 
 ### 3. How it is secure
 
 | Threat | Control | Standard |
 |---|---|---|
 | The mode used to run a public gateway past its caps | Federation, hub, master, client access and open enrollment are refused at start; the mode cannot be combined with them | NIST AC-3, AC-6, CWE-284 |
-| A typo opens more slots than meant | Caps are whole numbers from 0 to the default; anything else (larger, negative, fractional, text) stops the start instead of being clamped; the per-OS tools cap may not exceed the tools total | CWE-20, NIST CM-6 |
-| The advert reveals who is connected | `open_slots` holds counts only, never node names or addresses | CWE-200 |
-| A malformed advert breaks nodes or other gateways | The record is built in the exact shape `advertRoleOK` checks, values clamped to `[0, cap]`, swarm places never above their Nexus pool; a test signs one and runs it through the strict parser | CWE-20 |
+| A typo opens more slots than meant | Caps are whole numbers from 0 to the default; anything else stops the start instead of being clamped; the per-OS tools cap may not exceed the tools total | CWE-20, NIST CM-6 |
+| A 7B node takes a 600B place | Places are used only after measurement; a smaller measured class or too little memory blocks the key; claims only decide where a node waits | CWE-345, NIST SI-10 |
+| Tokenless nodes flood the hub | Tokenless sessions bounded by the places plus the standby list; per-address and per-range daily limits; full pools refuse; measurements, refusal log and block list bounded | CWE-770, NIST SC-5 |
+| A slot node gets more than a public node | Slot nodes are always public trust; a standby node keeps no tool record, so no code reaches it | NIST AC-6, CWE-269 |
+| Idle nodes hog places | 2-minute heartbeat lease, 30-minute idle release while others wait | CWE-400 |
+| The advert or board reveals who is connected | `open_slots` holds counts only; the board needs the admin key | CWE-200 |
+| Node text in logs | Refusal reasons are fixed texts built by the gateway | CWE-117 |
+| A malformed advert breaks nodes or other gateways | Built in the exact shape `advertRoleOK` checks, values clamped to `[0, cap]`; a test signs one and runs it through the strict parser | CWE-20 |
 
 The lock-down errors name settings, never values (CWE-209). Formal compliance needs an assessment; these controls do
 not by themselves make a deployment compliant.
@@ -17892,16 +17982,24 @@ GATEWAY_ORCH_SLOTS_TOOLS_PER_OS=2
 GATEWAY_FEDERATION=off
 GATEWAY_MASTER=off
 GATEWAY_NODE_OPEN_ENROLLMENT=false
+# Nodes find you through your signed advert (discovery-advertise.md):
+GATEWAY_DISCOVERY_ADVERTISE=on
 ```
 
-`setup.sh --role dev-orchestrator` and the desktop app's slot board come in M4.
+Watch the slots:
+
+```bash
+curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" http://127.0.0.1:8080/v1/admin/orchestrator/slots | jq '.used, .nodes'
+```
+
+`setup.sh --role dev-orchestrator` (with p2preach reach on by default) and the desktop app's slot board come in M4.
 
 #### Configuration keys
 
 | Key | Type | Default | Allowed | Required | Description and security impact |
 |---|---|---|---|---|---|
-| `GATEWAY_ROLE` | enum | `gateway` | `gateway`, `dev-orchestrator` | no | Switches the mode on. In `dev-orchestrator` the lock-down above applies (NIST AC-6). |
-| `GATEWAY_ORCH_SLOTS_BIG_NEXUS` | integer | `10` | 0-10 | no | Nexus nodes with 600B+ models or swarm entry nodes (up to half of them swarm entries). |
+| `GATEWAY_ROLE` | enum | `gateway` | `gateway`, `dev-orchestrator` | no | Switches the mode on: the lock-down above and slot enrollment for tokenless nodes (NIST AC-6). |
+| `GATEWAY_ORCH_SLOTS_BIG_NEXUS` | integer | `10` | 0-10 | no | Nexus nodes with 600B+ models (up to half of them swarm entries, once ADR-038 E10 exists). |
 | `GATEWAY_ORCH_SLOTS_BIG_OLLAMA` | integer | `5` | 0-5 | no | Ollama nodes with 600B+ models. |
 | `GATEWAY_ORCH_SLOTS_MEDIUM_NEXUS` | integer | `20` | 0-20 | no | Nexus nodes with 30B to under 600B models. |
 | `GATEWAY_ORCH_SLOTS_MEDIUM_OLLAMA` | integer | `10` | 0-10 | no | Ollama nodes with 30B to under 600B models. |
@@ -17910,36 +18008,55 @@ GATEWAY_NODE_OPEN_ENROLLMENT=false
 | `GATEWAY_ORCH_SLOTS_TOOLS` | integer | `12` | 0-12 | no | Tools (sandbox) places in total. |
 | `GATEWAY_ORCH_SLOTS_TOOLS_PER_OS` | integer | `3` | 0-3, not above `TOOLS` | no | Places for each sandbox OS (Linux, Windows, macOS, universal). |
 
-The caps are read on a plain gateway too (a malformed one stops the start) but have no effect there. Setting names
-differ from the plan's `ORCH_SLOTS_*` only by the gateway's usual `GATEWAY_` prefix. All of them appear in the admin
-page's settings schema (`GET /v1/admin/config/schema`).
+Each pool's standby list holds up to the pool's cap. A cap of 0 closes the pool: such nodes are refused. The lease
+times (2 minutes, 30 minutes), the check prompt's limit (120 seconds), the cool-down (10 minutes) and the 4
+measurements at a time are fixed in this phase. The caps are read on a plain gateway too (a malformed one stops the
+start) but have no effect there. All settings appear in the admin page's settings schema
+(`GET /v1/admin/config/schema`).
 
 ### 5. Dependencies
 
-None added: Go standard library only (`strconv`, `strings`, `errors`, `fmt`).
+None added: Go standard library only.
 
 ### 6. Limitations and known risks
 
-- M3a only: no slot enrollment, class measurement, leases or standby list yet, so `open_slots` always shows the caps
-  and nodes join only with a token or approval. Do not expect nodes to fill slots by themselves before M3b.
-- The per-OS tools places each show up to `TOOLS_PER_OS` even when `TOOLS` is lower than four times that; the total
-  is enforced when slots are given out (M3b).
+- **Measurement proves size and speed, not identity.** The check prompt shows the model answers in time; a node can
+  still serve a smaller model under a bigger model's name and digest, held back only by the memory check (Ollama) and
+  the answer time. The class is a routing aid, not a guarantee. Mitigation: pin digests in the operator catalog.
+- **Blocks live in memory** and end when the gateway restarts. `TODO(security):` keep them in the state folder.
+- **Swarm entry places and sliced big Nexus nodes** (`nexus.swarm`, `stage_engines`) are not detected yet: `swarm_*`
+  places always show free and Nexus nodes are classed by their own model until ADR-038 E4/E10.
+- **A model without a reported size or a size in its name** (an older node) counts as small until measured; a bigger
+  measured model then moves pools.
+- **Standby nodes get no tool work**, only model overflow; tools overflow is not built.
+- **Each node offers one sandbox OS today** (one runner per node); the per-OS places already handle several.
+- With `GATEWAY_NODE_REQUIRE_APPROVAL` on, slot nodes also need approval and are measured only once approved, but
+  hold their place meanwhile (until the 30-minute idle rule frees it for a waiting node).
 - Owner-only API keys are a matter of who holds the admin key and which keys the owner creates; the mode adds no
-  separate key check yet.
+  separate key check yet. The p2preach reach defaults of the plan are set up by `setup.sh` in M4.
 
 ### 7. Troubleshooting
 
-| Message at start | Fix |
+| Message | Fix |
 |---|---|
 | `GATEWAY_ROLE must be gateway or dev-orchestrator` | Fix the spelling. |
 | `GATEWAY_ROLE=dev-orchestrator: GATEWAY_<X> must stay off` (or empty, or not open) | Turn that setting off; a Dev-Orchestrator serves only its owner. Run a normal gateway if you want to share. |
 | `GATEWAY_ORCH_SLOTS_<POOL> must be a whole number from 0 to N (caps can only be lowered)` | Use a whole number no larger than the default. |
 | `GATEWAY_ORCH_SLOTS_TOOLS_PER_OS must not exceed GATEWAY_ORCH_SLOTS_TOOLS` | Lower the per-OS value or raise the total (up to 12). |
+| Node log: `503 no free slot for this node's class` | That pool and its standby list are full, or the pool is closed (cap 0). The node retries after 300 s. |
+| Node log: `403 node key blocked by this Dev-Orchestrator` | The node over-claimed its class or memory (until restart) or failed a measurement (10 minutes). The reason is on the slot board under `recent`. |
+| Node stays `measuring` | It does not list `model_info_v1`, or is not approved yet; see the board and the gateway log. |
+| Explain shows `slot class is being measured (ADR-039 M3c)` | Wait for the measurement (up to a few minutes for big models). |
 
 ### 8. Test evidence
 
+- M3a PC (PR 660): `HistoryTest/runs/2026-12-06_110109Z_local-ci_58215d0` (test-all load timeout) and `HistoryTest/runs/2026-12-06_113156Z_local-ci_58215d0` (re-run, pass; 4/4 together).
 - M3a cloud: `HistoryTest/runs/2026-12-06_091524Z_gateway_05ee391` (Go gateway `go vet` and `go test ./...`, including
   `orchestrator_test.go`: role and caps, lock-down, advert through the strict parser, clamping).
+- M3b-M3d cloud: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`, then with node-reported sizes `HistoryTest/runs/2026-12-06_105418Z_gateway_c7e28cd` (gateway) and
+  `HistoryTest/runs/2026-12-06_105332Z_node-go_c7e28cd` (Go node, `model_class_test.go`) (`orchestrator_slots_test.go`: claims, places,
+  standby and refusal, block list, hold and overflow ranking, end-to-end enrollment and measurement, over-claim and
+  memory blocks, leases and promotion, refusal when full).
 
 
 <!-- source: docs/features/discovery-advertise.md -->
@@ -20692,8 +20809,8 @@ Following these controls does not by itself make the system compliant with any s
 
 ## Foreman run grants for tools nodes (NR-10)
 
-Status: **part 1 built 2026-12-05** (gateway side, opt-in `GATEWAY_FOREMAN=on`). Part 2, the Go node's own agent
-loop under a grant, is next. Plan: [restructure NR-10](docs/restructure/NEXUS-NODES-RESTRUCTURE.md); design:
+Status: **built** (opt-in on both sides). Part 1, 2026-12-05: gateway grants and model calls (`GATEWAY_FOREMAN=on`).
+Part 2, 2026-12-06: grants carry a goal and an optional project; the Go node runs the loop (`"foreman": true`). Plan: [restructure NR-10](docs/restructure/NEXUS-NODES-RESTRUCTURE.md); design:
 [brainstorm/07 TN-1](docs/brainstorm/07-tool-only-nodes-and-sync.md).
 
 ### 1. Overview
@@ -20712,20 +20829,29 @@ sequenceDiagram
   participant G as gateway
   participant T as tools node (role tools)
   participant M as model node
-  U->>G: POST /v1/foreman/grants {model, max_calls, max_tokens, width, ttl_s, trust?}
-  G->>T: signed command run_grant {grant_id, model, budgets, expires_at}
+  U->>G: POST /v1/foreman/grants {model, goal, project_id?, max_calls, max_tokens, width, ttl_s, trust?}
+  G->>T: signed command run_grant {grant_id, model, budgets, expires_at, goal, workspace_id?}
   loop each step of the node's loop
     T->>G: POST /v1/node/model_call {grant_id, messages, tools?, options?}
     G->>M: signed run_inference (normal routing)
     M-->>G: answer
     G-->>T: {message, done_reason, usage, job_id}
+    T->>T: allow-listed file tools on the project copy
   end
+  T->>G: POST /v1/node/foreman_report {grant_id, status, steps, summary}
   U->>G: GET or DELETE /v1/foreman/grants/{id}
   G->>T: run_grant_revoke (on DELETE)
 ```
 
-* **Choice of node:** an approved, online node with `role: tools` whose trust level meets the grant's floor; the
-  least busy wins.
+* **Choice of node:** an approved, online node with `role: tools` that lists `foreman_v1` (its operator opted in) and
+  whose trust level meets the grant's floor; the least busy wins. With `project_id` it must be the node holding the
+  project's ready copy (copy first with `POST /v1/projects/{id}/workspace/sync`); viewers may not start one.
+* **The node's loop (Go node, `foreman.go`):** system prompt plus the goal; each step is one model call; tool calls run
+  only `list_files`, `read_file`, `search_text`, `find_files` and `write_file` (not in read-only mode) of the
+  fs-workspace toolkit, through the same checks as the signed `workspace_tool` command, on the grant's copy. Results go
+  back marked untrusted and size-capped; history is trimmed to 512 KiB. It ends on an answer without tool calls
+  (`done`), a spent budget (`budget`), revoke, expiry or node stop (`stopped`), or an error (`failed`), and reports.
+  Changes stay in the node's copy; collect them with the existing delta flow (`workspace/delta`).
 * **Budgets:** `max_calls` (1..2000, default 100), `max_tokens` (1000..20,000,000, default 1,000,000; prompt plus
   completion), `width` (concurrent calls, 1..8, default 1), `ttl_s` (60..21600, default 1800). A malformed call is
   refused before anything is counted; a call that never reached a model node gives its call back.
@@ -20743,6 +20869,9 @@ sequenceDiagram
 | Trust bypass | Grant floor is the stricter of the request and the owner key's level; node choice and every model call use it | NIST AC-4 |
 | Deleted or over-quota owner | Owner key looked up per call; missing key ends the grant (410); `enforce` applies rate and quota | CWE-636 |
 | State exhaustion | At most 256 live grants, 8 per key; ended grants pruned | CWE-770 |
+| A model's tool call escapes the project or runs commands | Five allow-listed file tools only, run through `runWorkspaceTool` (path, size and read-only checks) and the toolkit's own checks, in the grant's workspace only; no shell or run tool | CWE-22, CWE-78, NIST AC-6 |
+| Prompt injection through file contents | Tool results are wrapped as untrusted data; the fixed system prompt says so; the summary returns marked untrusted | OWASP LLM01 |
+| A node runs loops its operator did not want | Node config `foreman` defaults to false; the gateway only picks nodes listing `foreman_v1` | NIST CM-7 |
 | Leaks in logs | Grant ids and counts only; prompts and answers are never logged | CWE-532 |
 
 Standards: NIST SP 800-218 PW.1/PW.5; SP 800-53 AC-3, AC-4, AC-6; OWASP API1/API4. Not a formal compliance assessment.
@@ -20753,8 +20882,8 @@ Standards: NIST SP 800-218 PW.1/PW.5; SP 800-53 AC-3, AC-4, AC-6; OWASP API1/API
 2. Attach a tools node (`role: tools`, ADR-037) and approve it.
 3. Create a grant:
    `curl -s -H "Authorization: Bearer $KEY" -d '{"model":"qwen2.5-coder:7b","max_calls":50,"width":2}' $GW/v1/foreman/grants`
-4. The node receives `run_grant` and calls `POST /v1/node/model_call` on the node listener with its session token.
-   Until part 2 ships, no shipped node acts on `run_grant` (older nodes ignore unknown commands).
+4. On the tools node set `"foreman": true` (and `"role": "tools"`) in its config and restart it. It then runs the loop
+   for each grant and reports at the end.
 5. Watch usage with `GET /v1/foreman/grants/{id}`; stop with `DELETE`.
 
 ### 5. Dependencies
@@ -20764,8 +20893,11 @@ Go standard library only. No new module.
 ### 6. Limitations and known risks
 
 * Grants live in memory: a gateway restart ends them (fail closed). Shared (Redis) mode keeps them per replica.
-* No project binding yet: a grant does not pin a project version (TN-1 lists it). Planned with part 2.
-* The node's own loop (part 2) and model-node pairing by the tools node's shard are next.
+* The grant binds the project's copy on one node, not a version number; a newer copy started meanwhile replaces the
+  folder under the loop (the workspace lock keeps each tool call consistent).
+* The loop edits files only; running tests still needs a gateway-signed `run_job` (a later step could add a grant-scoped
+  run tool). Only the Go node implements the loop.
+* Model-node pairing by the tools node's shard is not wired into foreman calls yet.
 
 ### 7. Troubleshooting
 
@@ -20780,7 +20912,11 @@ Go standard library only. No new module.
 
 `foreman_test.go`: grant command to the tools node, routed model call, another node refused, six hostile bodies,
 budget exhaustion, usage view, other user's key refused, seven bad create requests, trust floor with no eligible node,
-revoke (410 and `run_grant_revoke`), off by default. Archived run: `HistoryTest/runs/2026-12-05_200400Z_gateway_717cc2f` (full gateway suite and `go vet`, pass).
+revoke (410 and `run_grant_revoke`), off by default; part 2: goal delivered, four bad reports, another node's report,
+one report only, finished state, no opted-in node, no copy (409), outsider (404), grant bound to the copy's node.
+Node `foreman_test.go` (real fs-workspace toolkit): write, refused `delete_path`, path escape refused, report `done`
+after 4 steps; opt-in and five bad grants; revoke during a call ends `stopped`. Runs: `HistoryTest/runs/2026-12-06_201122Z_node-go_b172e9c` (Go node suite,
+pass), `HistoryTest/runs/2026-12-06_201217Z_gateway_b172e9c` (gateway suite, pass). Archived run: `HistoryTest/runs/2026-12-05_200400Z_gateway_717cc2f` (full gateway suite and `go vet`, pass).
 
 
 <!-- source: docs/features/fuzz-testing.md -->
@@ -23869,7 +24005,7 @@ models so routing can target **licence pools**. The shared plan (`LIC-1`..`LIC-1
 | Surface | How | Files |
 |---|---|---|
 | CLI | `p2pai chat --licence-from-project DIR`: reads the project's licence and, when no `--licence`/`--licence-any` was given, sends the suggested accepted set; an unknown or conflicting project licence stops with exit 2 ("choose with --licence") | `P2P-AI-Clients/Go/cmd/p2pai/project_licence.go` |
-| Desktop | Licence panel → "Detect from your project": pick LICENSE / package.json / Cargo.toml / pyproject.toml; result, evidence and a **Use suggestion** button | `P2P-AI-Desktop/app/src/licenceDetect.ts`, `components/LicencePanel.tsx` |
+| Desktop | Licence panel → "Detect from your project": pick LICENSE / package.json / Cargo.toml / pyproject.toml; result, evidence and a **Use suggestion** button. Since 2026-12-06 each project (profile name) keeps its accepted set **and** its last detected licence; saved projects are listed in the name field | `P2P-AI-Desktop/app/src/licenceDetect.ts`, `licenceProfiles.ts`, `components/LicencePanel.tsx` |
 | Web | Same control in the web licence panel | `P2P-AI-Web/TypeScript/src/lib/licence-detect.ts`, `components/licence-panel.tsx` |
 
 **Evidence:** `package.json` `license` (string or `{type}`), `Cargo.toml` / `pyproject.toml` `license`
@@ -23913,6 +24049,24 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   values in a partial schema, so `PATCH {name}` reset description, instructions, temperature and output length to
   defaults. `projectPatchSchema` (no defaults) replaces it; regression test in `tests/unit/project-licence.test.ts`.
 
+#### 9.2b Desktop per-project licence store (built 2026-12-06)
+
+- **Store:** `P2P-AI-Desktop/app/src/licenceProfiles.ts`, one record per project name in the webview's
+  localStorage (`p2p-ai.licence-profile.<name>`, name normalised to 1..64 of `[a-z0-9._-]`): accepted ids, required
+  flags, denied uses, the two unknown policies, and `project_licence {id, conflict, evidence[], at}` from the last
+  detection (file names only, at most 8 evidence lines of 200 characters).
+- **Panel:** reopening a project shows "Last detected for this project: <id>"; the name field lists saved projects.
+  A project is saved only after its own record has loaded (switching never copies one project's choices onto
+  another) and only once something differs from what was loaded (typing a name saves nothing for partial names).
+- **Security:** every read is re-validated against the compiled-in registry mirror; a corrupt or planted record
+  reads as defaults; only safe names are listed (at most 64); nothing secret is stored (CWE-20, CWE-116, CWE-200,
+  CWE-770). The gateway still enforces the block; the desktop has no chat runs of its own, so the block is copied
+  into flows or a gateway request as before.
+- **Evidence:** `HistoryTest/runs/2026-12-06_204505Z_licence_749f675` (node --test 38/38, tsc, vite build);
+  `2026-12-06_204508Z_licence_749f675` (panel in headless Chromium, 13/13). The full desktop `ui-smoke.mjs` fails
+  at its first test with or without this change (`2026-12-06_204524Z_desktop_749f675`); that is a separate,
+  pre-existing problem.
+
 #### 9.3 LIC-7 licence reports from NEXUS nodes (built: advisory)
 
 - **NEXUS runtime** `POST /api/show` returns `nexus_licence {id, source, conflict, components[]}` (registry ids and
@@ -23924,8 +24078,16 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   nodes shows it as `licence_advisory {id, source, conflict, components, routes: false, reported_by}`. Every id must
   be a registry id, or the whole record is dropped. **It never routes:** the catalogue licence stays the authority,
   because a contributor node can report anything (page 12 §3.5, CWE-345).
-- **LIC-7b (planned):** use a node's report for routing only when the operator trusts that node for licence
-  attestations and the report is bound to the catalogue's pinned digest.
+- **LIC-7b (done 2026-12-06, `licence_attest.go`, opt-in):** `GATEWAY_LICENCE_ATTESTERS` lists up to 16 peer ids
+  of the operator's own nodes. When a catalogue entry declares **no** licence, a report from one of them fills it for
+  routing, if all of these hold: the catalogue pins a digest for the model; the node's loaded digest equals the pin
+  (checked before the command is sent); the answer is fresh from that node (never the shared `model_info` cache);
+  the advisory names one registry id (not `unknown`, not `composite`) with no conflict. Without one on record the
+  request is decided as `unknown` (fail closed) and one bounded background collection starts (one per model at a
+  time, at most one a minute, 2-minute limit); later requests use the result. Attestations last 24 h, are keyed by
+  the pinned digest (a new pin needs a new one), are capped at 1024, and each new or changed one is written to the
+  audit trail (`kind: licence`, `path: licence-attested:<id>`, `subject: <peer id>`). A declared catalogue licence
+  always wins, and `/api/show` keeps showing reports as advisory (`routes: false`).
 
 #### 9.4 LIC-10 routing to a licence pool (built in the gateway, off by default)
 
@@ -23937,10 +24099,33 @@ the producer: the gateway still validates and enforces the block (CWE-863, NIST 
   feature. The exclusion goes to the node in the signed `run_inference` body as `licence_pool.exclude` (built by
   the gateway from the catalogue and the request, never copied from the client). Nodes without the feature stay
   refused for that request.
-- **Nodes refuse pool jobs today** (`checkLicencePool`, fail closed) and do not list `licence_pool_v1`, because the
-  node → nexus-proxy → runtime chain cannot yet promise to run without the excluded units (the proxy may also
-  fall back to Ollama). **LIC-10b (planned):** pass and honour `licence_pool.exclude` through the node, nexus-proxy
-  and runtime, then list the feature on a node whose engine is forced to NEXUS.
+- **LIC-10b (done 2026-12-06): nodes honour pools through a forced NEXUS proxy.** The Go node
+  (`P2P-AI-Nodes/Go/internal/node/licence_pool.go`) lists `licence_pool_v1` only while its engine is a **forced**
+  `nexus-proxy` (`model_engine nexus-proxy`, no Ollama fallback) whose handshake lists `licence_pool_v1`; the
+  capabilities follow a handshake change within one recheck. A pool job is checked (object with only `exclude`,
+  1..=64 ids of 1..=128 characters `A-Z a-z 0-9 . _ : / @ + -`, the same allow-list as nexus-engine), sent to the
+  proxy as `nexus_licence_pool: {"exclude": [...]}` on `/api/chat` or `/api/generate`, and readiness is checked
+  again just before sending. Otherwise the job fails with `invalid_argument` and nothing runs. nexus-proxy refuses
+  the field for Ollama-served models; nexus-runtime runs it only when every id is an optional component of the
+  `.nxm` v2.1 composite (nexus-engine `docs/features/licence-detection-and-pools.md` §2.8).
+- The other nodes (Python, TypeScript, Rust, C++) do not list the feature and keep refusing pool jobs.
+- Contract: the gateway's manifest unit `id` must equal the composite's component id, because that is what the
+  runtime checks the list against.
+
+#### 9.5b LIC-10b test evidence (2026-12-06)
+
+| Run | What | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-06_202011Z_licence_a640061` | Node Go all packages, incl. `TestCheckLicencePool`, `TestLicencePoolReadyNeedsForcedProxyWithFeature`, `TestLicencePoolReachesProxyOnly`, `TestCapabilitiesListLicencePoolOnlyWhenReady` | pass |
+
+nexus-engine runs: `2026-12-06_201955Z_licence_4233c8d` (live runtime, real GGUF, 8/8), `201958Z` (unit), `202004Z`
+(full proxy and profile suites).
+
+#### 9.5c LIC-7b test evidence (2026-12-06)
+
+| Run | What | Verdict |
+|---|---|---|
+| `HistoryTest/runs/2026-12-06_203025Z_licence_400846d` | Gateway `go vet` + all packages, incl. `TestLicenceAttestationFillsMissingLicence`, `TestLicenceAttestationOnlyFromListedNodes`, `TestLicenceAttestationCatalogueWins`, `TestRecordLicenceAttestationRules`, `TestLicenceAttestersConfig`; `-race` on those | pass |
 
 #### 9.6 LIC-11 registry licences added 2026-12-05
 
@@ -25121,7 +25306,7 @@ Writing to these standards does not by itself make a deployment compliant; forma
 | M0 | Spec: advert `role`, `open_slots`, `offers.sandbox_os` (strict shapes, shared vectors); parser catch-up in the reference, Go gateway (hub choice skips dev-orchestrators), Go node (auto-join skips them), deprecated nodes (minimal), IDE, TandemForge, Nexus. Capability and heartbeat fields (`available_slots`, `queued`, `standby`, `sandbox_backends`) are specified with the phase that uses them (M1, M11). **Built 2026-12-01** (P2P-AI, then IDE/TF/Nexus PRs) | P2P-AI, IDE, TF, nexus-engine | O1-O5 |
 | M1 | Go node: several sessions, upstream scheduler (main-first and parallel), bounded queues, model-load guard, per-upstream copies, keys and trust. Split: **M1a** scheduler, config keys, executor wiring, heartbeat `available_slots` / `queued` / `standby` (**built 2026-12-01**, [multi-upstream-nodes.md](docs/features/multi-upstream-nodes.md)); **M1b** one session per upstream (own key, pin, trust and work copies; `upstreams`, `help_dev_orchestrators`; **built 2026-12-02**); **M1c** setup flags `--also-join` (join files checked by `p2pnode --join-check`, or `auto`), `--upstream-mode`, `--help-dev-orchestrators`, `upstreams_file`, overlay `compose.upstreams.yml` (**built 2026-12-02**, EXPERIMENTAL) | P2P-AI | M0 |
 | M2 | Go gateway: reads `available_slots` / `standby`, does not count standby nodes as capacity; relay with an exact pinned list. **Built 2026-12-06** (`upstream_load.go`, [multi-upstream-nodes.md](docs/features/multi-upstream-nodes.md)); the exact pinned relay list shipped with M1c (`P2P_RELAY_TARGETS`) | P2P-AI | M1 |
-| M3 | Dev-Orchestrator mode in the Go gateway: owner-only, slot pools, class measurement, leases, standby list, advert, p2preach reach. Split: **M3a** role, lock-down, lower-only caps (`GATEWAY_ORCH_SLOTS_*`), advert `role` / `open_slots` (**built 2026-12-06**, [dev-orchestrator.md](docs/features/dev-orchestrator.md)); **M3b** slot enrollment by claimed class and engine, tools places per OS, refusals; **M3c** class measurement (`model_info`, digest, timed check prompt, key block on mismatch); **M3d** leases (2 min heartbeat, 30 min idle while others wait), standby list and promotion, p2preach reach defaults | P2P-AI | M2 |
+| M3 | Dev-Orchestrator mode in the Go gateway: owner-only, slot pools, class measurement, leases, standby list, advert, p2preach reach. Split: **M3a** role, lock-down, lower-only caps (`GATEWAY_ORCH_SLOTS_*`), advert `role` / `open_slots` (**built 2026-12-06**, [dev-orchestrator.md](docs/features/dev-orchestrator.md)); **M3b** slot enrollment by claimed class and engine, tools places per OS, refusals; **M3c** class measurement (`model_info`, digest, timed check prompt, key block on mismatch); **M3d** leases (2 min heartbeat, 30 min idle while others wait), standby list and promotion (**M3b-M3d built 2026-12-06**; the p2preach reach defaults move to the M4 setup) | P2P-AI | M2 |
 | M4 | Setup and desktop: `--also-join`, `--upstream-mode`, `--help-dev-orchestrators`, `--role dev-orchestrator`, Upstreams page, slot board | P2P-AI | M3 |
 | M5 | Directory and master listing of Dev-Orchestrators with account and rate limits | P2P-AI, P2P-AI-Private | M3 |
 | M6 | Big Nexus slots hold swarms (with ADR-038 E4 / E10) | P2P-AI, nexus-engine | ADR-038 E4, E10 |
@@ -54714,7 +54899,8 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run -
 | `GATEWAY_SIGNING_KEY` | secret string | none | yes | gateway | HMAC key for HTTP-registered nodes (not used by attached nodes) |
 | `GATEWAY_NODE_REQUIRE_APPROVAL` | `true`, `false` | `false` | no | gateway, smoke | `true`: the node gets no work until approved; the smoke then tests approval ([features/node-approval.md](docs/features/node-approval.md)) |
 | `GATEWAY_EXEC` | `off`, `admin`, `all` | `off` | no | gateway | Who may call `POST /v1/runs` ([features/sandbox-runner.md](docs/features/sandbox-runner.md)). `off` answers 404. Secure value: `off`, or `admin` outside a test |
-| `GATEWAY_LICENCE_POOLS` | `true`, `false` | `false` | no | gateway | LIC-10: route a model whose OPTIONAL catalogue manifest units do not fit the request's licences, with those units left out, only to nodes listing `licence_pool_v1` ([features/licence-routing.md](docs/features/licence-routing.md) §9.4). No node lists it yet, so `true` changes nothing today. Secure value: `false` until your nodes honour pools (NIST AC-3) |
+| `GATEWAY_LICENCE_POOLS` | `true`, `false` | `false` | no | gateway | LIC-10: route a model whose OPTIONAL catalogue manifest units do not fit the request's licences, with those units left out, only to nodes listing `licence_pool_v1` ([features/licence-routing.md](docs/features/licence-routing.md) §9.4). Since 2026-12-06 (LIC-10b) a Go node lists it only while its engine is a forced NEXUS proxy that honours pools. Secure value: `false` unless your nodes run that setup (NIST AC-3) |
+| `GATEWAY_LICENCE_ATTESTERS` | comma-separated 40-hex peer ids, at most 16 | empty (off) | no | gateway | LIC-7b: nodes whose licence report (fresh `model_info`, bound to the catalogue's pinned digest, one registry id, no conflict) may fill a model's MISSING catalogue licence for routing. A declared catalogue licence always wins; until a report arrives the model stays `unknown`. Every recorded attestation goes to the audit trail. Security: list only nodes you run yourself, because their report is trusted for routing (NIST AC-3, CWE-345). Secure value: empty |
 | `GATEWAY_WORKSPACE_SYNC` | `true`, `false` | `false` | no | gateway | Copy projects to the attached Go node ([features/node-workspace-sync.md](docs/features/node-workspace-sync.md)). Secure value: `false` unless projects are copied to nodes (NIST CM-7) |
 | `GATEWAY_WORKSPACE_TOOLS` | `true`, `false` | `false` | no | gateway | Workspace tools on a project's node copy; needs `GATEWAY_WORKSPACE_SYNC`. The sandbox tools (`run_command`, `run_tests`, git) also need `GATEWAY_EXEC` and the `sandbox` profile ([features/sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md)). Secure value: `false` unless used |
 | `GATEWAY_RUN_PROBE` | `on`, `off` | `on` | no | gateway | With runs on, probe each runner's claimed toolchains and match run `requirements` only on what the probe confirmed ([features/probe-jobs.md](docs/features/probe-jobs.md)). `off` matches the self-reported record. Secure value: `on` (CWE-345) |
@@ -55389,7 +55575,7 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_ADMIN_KEY` | **secret** | none | 16+ characters | yes | Admin API key. From a secrets manager; never commit. |
 | `GATEWAY_ENROLL_TOKEN` | **secret** | none | 16-512 printable | yes | What a node must present to attach. Give it to suppliers by a separate channel; rotate it when someone should no longer be able to add nodes (existing nodes need the new one when they reconnect). |
 | `GATEWAY_SIGNING_KEY` | **secret** | none | 16+ characters | yes | HMAC key for HTTP-registered nodes (not used by attached nodes). |
-| `GATEWAY_ROLE` | enum | `gateway` | `gateway`, `dev-orchestrator` | no | ADR-039 M3a: `dev-orchestrator` makes this gateway one developer's private hub with lower-only slot caps (`GATEWAY_ORCH_SLOTS_*`) and refuses federation, the master gateway, open enrollment and client access at start ([features/dev-orchestrator.md](docs/features/dev-orchestrator.md)) (NIST AC-6). |
+| `GATEWAY_ROLE` | enum | `gateway` | `gateway`, `dev-orchestrator` | no | ADR-039 M3: `dev-orchestrator` makes this gateway one developer's private hub with lower-only slot caps (`GATEWAY_ORCH_SLOTS_*`), lets tokenless nodes in only through measured slots with leases, and refuses federation, the master gateway, open enrollment and client access at start ([features/dev-orchestrator.md](docs/features/dev-orchestrator.md)) (NIST AC-6). |
 | `GATEWAY_ACCOUNTS_ACCEPT` | enum | `off` | `off`, `on` | no | Go gateway, ADR-030 phase A2a ([features/gateway-universal-accounts.md](docs/features/gateway-universal-accounts.md)): accept universal account sign-ins. `on` needs the two keys below and a unique, non-default `GATEWAY_ID` (tokens name the gateway by id). Off by default (NIST CM-7). |
 | `GATEWAY_ACCOUNTS_HOMES` | list | empty | 1-8 `https://host[/path]\|<key>` entries, commas; `http://` only for a loopback home (INSECURE — DEV ONLY) | with `ACCEPT=on`, unless this gateway is a federation member (the hub announces its home, A2b) or a hub with `FEDERATION_HUB_ACCOUNTS_HOME` | Account services to trust, each pinned to its Ed25519 public key (the `x` value of its `/v1/keys`). Pin only services you trust: a home can sign anyone in here (CWE-345). |
 | `GATEWAY_ACCOUNTS_KEY` | **secret** | none | 32+ characters, not the admin key or enrollment token | with `ACCEPT=on` | Turns each account into its own user key on this gateway (HMAC-SHA-256). Keep it the same across restarts and replicas; changing it gives every account a new, empty key (usage and projects stay with the old one). Use `GATEWAY_ACCOUNTS_KEY_FILE`. |
@@ -61066,6 +61252,13 @@ held request as departed: no new work until its next heartbeat, and work waiting
 does). Gateways that do not know `wait_ms` ignore it and answer at once without `held`; nodes that do not send it are
 never held. Both keep the old behaviour.
 
+**Dev-Orchestrator slot state** (optional; added 2026-12-06, ADR-039 M3d). A Dev-Orchestrator (a Go gateway with
+`GATEWAY_ROLE=dev-orchestrator`) adds `orchestrator_slot: {state, pool, tools}` to the heartbeat answer of a node that
+signed in without the enrollment token: `state` is `held`, `measuring` or `standby`, `pool` the model pool place held
+(`""` = none) and `tools` the sandbox OSes it holds tools places for. It is informational; nodes that do not know it
+ignore it. A slot that ends is signalled by the session ending (HTTP 401), after which the node signs in again
+([dev-orchestrator.md](docs/features/dev-orchestrator.md)).
+
 **Heartbeats while busy** (added 2026-11-17 after the first real-model load runs, where nodes' heartbeats came about
 20 s late while a model ran and the gateway failed their jobs). A node SHOULD keep heartbeating on schedule while it runs
 jobs: reads of the backend's status (Ollama `/api/tags`, `/api/ps`) on the heartbeat loop and in the policy check before
@@ -61096,6 +61289,12 @@ mode, recommended_models:[name], compression:["gzip"], limits?:{max_concurrent_j
 `limits` (all five nodes since 2026-11-15) are the node's own section 7 limits as whole numbers. The Go gateway sends no
 more jobs than they allow (in flight, and a mirror of the token bucket), so a node is rarely handed work it must refuse;
 the node still enforces its own limits whatever the gateway does.
+Optional model sizes (Go node, added 2026-12-06, ADR-039 M3): each `loaded` entry (capabilities and heartbeat
+`status.loaded`) may carry `params_b`, the model's size in billions of parameters as the node's own backend reports it
+(`/api/show`: `general.parameter_count`, else `details.parameter_size`), and the capabilities may carry
+`model_class: {model, params_b, class}` for the biggest one (`class` small < 30B, medium < 600B, big). The node works
+these out itself, so its owner sets no class. A gateway uses them only to choose a Dev-Orchestrator slot pool and
+measures the class before using the slot; older gateways ignore them.
 Optional `platform`: the capability record v1 read from `platform_file` (section 10), sent unchanged. The Go gateway
 validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
 Optional `sandbox` (all five nodes, when `sandbox_socket` is set and the runner answers): the runner's own
@@ -61127,7 +61326,10 @@ it is the universal sandbox container. The Go gateway places a project's univers
 other copy there. Any other value, or the field on a runner that is not a Linux container, makes the record invalid.
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
-2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata").
+2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata"). `licence_pool_v1`
+(Go node, since 2026-12-06, LIC-10b) means the node runs a `run_inference` body that carries `licence_pool`
+(section 3.2) without the listed model parts; it is listed only while the node's engine is a forced NEXUS proxy that
+lists the same feature, and may appear or go with the next capabilities update.
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 Optional `net` (Go node, when `web_socket` is set, the web runner answers and it reports `network: "internal"`): the
 runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
@@ -61230,8 +61432,11 @@ attention.head_count_kv|feed_forward_length|vocab_size` as whole numbers 0 to 2^
 `completion`, `tools`, `insert`, `vision`, `embedding` and `thinking`, each once. Go node (LIC-7, 2026-12-05): when the
 backend is a NEXUS runtime its `nexus_licence` report is passed as optional `licence_hint{id, source?, conflict?,
 components[]{component, licence}}`, ids `^[a-z0-9][a-z0-9.+-]{0,63}$`, at most 16 components; the gateway shows it as
-advisory only. A `run_inference` body that carries `licence_pool` (LIC-10, sent only to nodes listing
-`licence_pool_v1`) is refused with `invalid_argument` by nodes that do not list that feature. The modelfile, template, parameters,
+advisory only. A `run_inference` body may carry `licence_pool: {"exclude": [part ids]}` (LIC-10, sent only to nodes
+listing `licence_pool_v1`): 1..=64 ids of 1..=128 characters `A-Z a-z 0-9 . _ : / @ + -`, no other key. A node that
+lists the feature forwards the ids to its NEXUS proxy as `nexus_licence_pool` and refuses the job with
+`invalid_argument` when the list is malformed or the proxy no longer honours it; nodes that do not list the feature
+refuse every such body with `invalid_argument`. The modelfile, template, parameters,
 license and tokenizer data are never sent (they can name paths on the node's machine, and are large; CWE-200,
 CWE-400). The gateway checks the same rules again.
 
@@ -61357,13 +61562,20 @@ since 2026-11-12) only to nodes whose capabilities carry a valid `compose` recor
 `timeout_s` no higher than the record's `limits.max_timeout_s`, and never passes the node's message on.
 
 `run_grant` / `run_grant_revoke` (optional, NR-10, added 2026-12-05; Go gateway with `GATEWAY_FOREMAN=on`): sent only
-to approved nodes with `role: tools`, no result expected. `run_grant{grant_id, model, max_calls, max_tokens, width,
-expires_at}` (`grant_id` is `fg_` and 24 lower-case hex characters) lets the node run an agent loop and make model calls
+to approved nodes with `role: tools` whose capabilities `features` list `foreman_v1` (since 2026-12-06), no result
+expected. `run_grant{grant_id, model, max_calls, max_tokens, width, expires_at, goal, workspace_id?}` (goal at most
+16384 bytes; workspace_id is the node's copy of the grant's project, when the grant names one) (`grant_id` is `fg_` and 24 lower-case hex characters) lets the node run an agent loop and make model calls
 with `POST /v1/node/model_call {grant_id, messages, tools?, options?}` on the node listener (node session token; the
 same message, tool and option rules as `/api/chat`; no `model`, `workspace_id`, `session_id` or file ids). The answer is
 `{object:"foreman.model_call", grant_id, job_id, message, done_reason, usage{prompt_tokens, completion_tokens}}`, or 404
 (not this node's grant), 410 `grant_ended`, 429 `budget_exhausted` / `concurrency_limit`. `run_grant_revoke{grant_id}`
 asks the node to stop; the gateway refuses the grant's calls either way. Nodes that do not support it ignore both.
+When the loop ends the node sends `POST /v1/node/foreman_report {grant_id, status, steps, summary}` (status `done` |
+`failed` | `stopped` | `budget`, summary at most 8192 bytes, once per grant); it ends the grant (later calls 410).
+**Go node** (since 2026-12-06): config `foreman` (bool, default `false`) opts in and adds `foreman_v1`; the loop offers
+the model only `list_files`, `read_file`, `search_text`, `find_files` and (unless read-only) `write_file` of the
+fs-workspace toolkit, runs them through the checked `workspace_tool` path on `workspace_id`, at most 2 loops and 200
+steps, the grant's expiry as deadline; it has no shell or run tool.
 
 #### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
@@ -74798,7 +75010,7 @@ as equal to the Ollama original without the gateway's own parity list (ADR-038 E
 | 4 | Routing modes: NEXUS (with/without slices), proxy, Ollama, mixes | **Built 2026-12-05 (NR-2)**: header `X-P2P-Engine-Policy: auto | ollama | nexus | nexus-proxy | nexus-native | nexus-slice | mixed`. Native and slice lanes route only once nodes advertise them (Go node: after ADR-038 E4, **NR-8**). | `engine_routing.go` |
 | 5 | Tier ladder up and down, custom routes | **Built 2026-12-05 (NR-3)**: header `X-P2P-Route: climb-up | climb-down | custom:STEP,...` (STEP = tier, tier/engine or */engine). | `route_ladder.go` |
 | 6 | Until-solved, repetitive ladder up/down | **Built 2026-12-05 (NR-5)** for agent runs (they have tests that say "solved"): `X-P2P-Route: until-solved[:tiers]` climbs a rung after 2 failing test results in a row; `ladder-bounce[:tiers]` also climbs down after a pass. Engine policy applies to every model call of the run. Not offered on plain chat (no check says "solved"). | `run_route.go`, section 3 |
-| 7 | Tool/sandbox-only nodes synchronised with model-only nodes | Roles `models`/`tools`/`both`, tool host selection and signed workspace sync are **built** (ADR-037). Tool-only nodes now get their own auto-cluster pool (`tools`). Tools node as run orchestrator with a scoped grant (TN-1): gateway side **built 2026-12-05** (NR-10 part 1); the node's loop is next. | [brainstorm/07](docs/brainstorm/07-tool-only-nodes-and-sync.md) |
+| 7 | Tool/sandbox-only nodes synchronised with model-only nodes | Roles `models`/`tools`/`both`, tool host selection and signed workspace sync are **built** (ADR-037). Tool-only nodes now get their own auto-cluster pool (`tools`). Tools node as run orchestrator with a scoped grant (TN-1) is **built** (NR-10, 2026-12-05/06, opt-in). | [brainstorm/07](docs/brainstorm/07-tool-only-nodes-and-sync.md) |
 | 8 | Sync in clusters, dev orchestration, gateways, federations | Workspace sync (L2) **built**. The pure, tested `internal/syncfabric` package (HLC, CRDT boards, Merkle digests, signed envelopes) is **built 2026-12-05**; wiring: **L1 inventory digests gateway <-> federation hub built 2026-12-05** (`GATEWAY_FABRIC_INVENTORY_SYNC=on`); shared boards between Dev-Orchestrators next. | [brainstorm/07](docs/brainstorm/07-tool-only-nodes-and-sync.md) TN-2/TN-3 |
 | 9 | Light desktop node: Codex sandbox (Windows + Linux), sandboxed Playwright, one-click Ollama, bundled installers | One-click Ollama install **built** (2026-12-04, pinned installers). Codex Windows sandbox C1/C3/C5 **built**, C2/C4 open. Barebone runner contract for every OS is **designed** (page 13). Playwright runs in the `dev-web` image today. **Next (NR-12)**. | [brainstorm/13](docs/brainstorm/13-barebone-sandboxed-node.md), [desktop-ollama-install](docs/features/desktop-ollama-install.md), [codex-windows-sandbox](docs/features/codex-windows-sandbox.md) |
 | 10 | Move the master gateway and its frontend to P2P-AI-Private; P2P-AI becomes the public release | P2P-AI-Private **exists** with the master registry, root-hub deploy and a routing-studio page. The split rule ("consume, do not fork"; member-side code stays public) and the phases are **designed**. **Next (NR-13)**, plus the history/secret review before going public (page 06 section 5). | [brainstorm/06](docs/brainstorm/06-repo-split-private-master.md) |
@@ -74822,7 +75034,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-7 | Dual-engine memory ledger per device and slot split (NX-3) | next (PC) |
 | NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field | next (PC) |
 | NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes: **done 2026-12-05**, each sends `[{"kind":"ollama"}]` (the only lane they serve; they are deprecated by ADR-034 and have no NEXUS backend, so a NEXUS lane there would need a port of the Go node's `nexus_backend.go` first) | done |
-| NR-10 | Tools node as run orchestrator with a scoped run grant (TN-1): **part 1 done 2026-12-05** (gateway: `foreman.go`, `GATEWAY_FOREMAN=on`, `/v1/foreman/grants`, signed `run_grant`, `/v1/node/model_call`; [feature page](docs/features/foreman-run-grants.md)); part 2 (Go node loop, project binding) next | partly done |
+| NR-10 | Tools node as run orchestrator with a scoped run grant (TN-1): **done** (part 1 2026-12-05: gateway `foreman.go`, `GATEWAY_FOREMAN=on`; part 2 2026-12-06: goal + project copy binding, node opt-in `foreman_v1`, Go node loop with allow-listed file tools, end report; [feature page](docs/features/foreman-run-grants.md)). Follow-ups: grant-scoped test runs, shard pairing for foreman calls | done |
 | NR-11 | `syncfabric` package: HLC, LWW register, OR-Set, task board, Merkle digests, signed envelopes ([feature page](docs/features/sync-fabric.md)); then L1 inventory sync gateway <-> hub and shared boards | **package done 2026-12-05**; **L1 inventory digests on the federation link done 2026-12-05** (`federation_inventory.go`, opt-in); shared boards next | partly done |
 | NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers | next (PC) |
 | NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private | next |

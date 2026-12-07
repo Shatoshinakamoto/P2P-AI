@@ -1,0 +1,31 @@
+[0.1 s] pass light: opens on Setup with the host line
+[0.0 s] pass light: the header shows the P2P-AI logo, loaded same-origin under the CSP
+[30.0 s] FAIL light: Open loads the options list and draws the groups: locator.fill: Timeout 30000ms exceeded.
+[14.4 s] FAIL light: an option that opens something asks twice; Cancel stops Show command: locator.selectOption: Target page, context or browser has been closed
+[0.0 s] FAIL light: STUN servers: Use TandemForge template fills the field, Clear empties it (ADR-032 phase 1): locator.inputValue: Target page, context or browser has been closed
+[0.0 s] FAIL light: STUN servers: Use P2P-AI-Stuns fills the field from the master's verified list (ADR-032 phase 5): locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: master gateway opt-out shows its cost while Off is chosen (ADR-032 phase 2): locator.inputValue: Target page, context or browser has been closed
+[0.0 s] FAIL light: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again: locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: Set up streams the live log and shows the result: locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: Start streams Docker's lines into the live log (R2): locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: Sign-ins and keys: values listed, secrets masked until Show, Copy, never-shown keys (2026-11-17): locator.waitFor: Target page, context or browser has been closed
+[0.0 s] FAIL light: Status with nothing running says so: locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: role Node shows Join and hides the gateway pages: locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: Node: Models shows served, loaded and in-memory models; hostile names stay text (R3): locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: Node: Models shows the split model; Start asks first, then Stop (split sessions): locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: Node: Activity lists commands with outcomes, filters, keeps hostile text as text (R3): locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: Node: Security runs the isolation check, lists outgoing requests and refused commands (R3): locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: Node: Network shows the gateway link, joined state and certificate check; no gateway map (R6): locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: Node: Files and history lists copies and a day-grouped timeline; filter; hostile paths stay text (R4): locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: Gateway: join file, nodes with confirm, hostile name as text: locator.click: Target page, context or browser has been closed
+[0.0 s] FAIL light: Load a model on nodes asks first, then shows each target (admin port step 2): locator.click: Target page, context or browser has been closed
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.screenshot: Target page, context or browser has been closed
+    at <repo>/P2P-AI-Desktop/app/tests/ui-smoke.mjs:609:38 {
+  log: []
+}
+
+Node.js v22.23.5

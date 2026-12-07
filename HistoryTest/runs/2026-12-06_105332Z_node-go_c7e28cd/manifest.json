@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "83f7e64126115c21be30745adc2ad7da18546825ded05d7c9d18529540244784",
+   "size": 1452
+  },
+  "command.txt": {
+   "sha256": "92f62939148fa119666c78f89d613aa46d05b57e3d0c9d68f9cf768ec8b22fc1",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "70fa189258701599e1b2503171cb58579307029fe404232f551d4c6d58c2299b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "afb133a58a88701a46bd87aaf542d66f14b52e7fe021e0be5dff78761a34427d",
+   "size": 1422
+  },
+  "results/summary.txt": {
+   "sha256": "c0187243e59fcb7b8b6a003413a769cf35d1d9ffbb991c114a63a0d4b9427448",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac33a0faa37e28c4a1a6915a2d33ee58408a09ed2ecb1688a2de3e4b678f98c2",
+  "run_id": "2026-12-06_103954Z_gateway_37132f6"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "c7e28cdfc7ae3ccb96e8425a35093eef15ec4306",
+  "count_unit": "packages",
+  "date_utc": "2026-12-06T10:53:32Z",
+  "dirty": false,
+  "duration_s": 45.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_105332Z_node-go_c7e28cd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node vet + tests with self-measured model class (ADR-039 M3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

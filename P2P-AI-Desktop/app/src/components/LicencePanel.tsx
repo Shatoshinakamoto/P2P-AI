@@ -13,16 +13,18 @@
  *     as a server-side filter (licence_denied/conflict/unknown/no_licence_compatible).
  *   - NIST CM-7: only known registry ids/flags/uses are selectable; unknown is a deliberate opt-in.
  *   - CWE-209: the panel shows only the static registry descriptions and the operator's own selection.
- *   - CWE-922 / NIST SC-28 (local): the optional per-project store keeps ONLY the operator's
- *     licence-selection choices (no secrets, no tokens, no paths beyond the caller-supplied key)
- *     in localStorage, so the selection survives a reload. The gateway remains the enforcement point.
+ *   - CWE-922 / NIST SC-28 (local): the per-project store (licenceProfiles.ts) keeps ONLY the operator's
+ *     licence-selection choices and the project's detected licence id with file-name evidence (no secrets,
+ *     no tokens, no paths) in localStorage, re-validated on every read. Saving waits until the selected
+ *     profile has loaded, so switching projects never copies one project's choices onto another.
+ *     The gateway remains the enforcement point.
  *   - Project detection (LIC-8, licenceDetect.ts): the operator may pick their project's LICENSE /
  *     package.json / Cargo.toml / pyproject.toml; the files are read in the webview only (never
  *     uploaded, 256 KiB cap), and the suggested ids are shown for review before they replace the
  *     accepted set. An unknown or conflicting project licence suggests nothing (CWE-20).
  *   - No dependency added.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Panel } from "./ui/index.tsx";
 import {
   buildLicenceBlock,
@@ -34,6 +36,14 @@ import {
   type UnknownPolicy,
 } from "../licence.ts";
 import { detectProjectLicence, readPickedFiles, type ProjectLicence } from "../licenceDetect.ts";
+import {
+  listProfiles,
+  readProfile,
+  safeKey,
+  writeProfile,
+  type StorageLike,
+  type StoredProjectLicence,
+} from "../licenceProfiles.ts";
 
 function toggle(list: string[], v: string): string[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
@@ -76,57 +86,15 @@ const UNKNOWN_OPTIONS: { value: UnknownPolicy; label: string; hint: string }[] =
   },
 ];
 
-/** Shape persisted per profile (operator choices only; no secrets). */
-type StoredProfile = {
-  accepted: string[];
-  required: string[];
-  deny_use: string[];
-  unknown: UnknownPolicy;
-  on_unresolved: UnknownPolicy;
-};
-
-const STORE_PREFIX = "p2p-ai.licence-profile.";
 const DEFAULT_ACCEPTED = ["apache-2.0", "mit", "bsd-3-clause", "cc0-1.0", "cc-by-4.0"];
 const DEFAULT_REQUIRED = ["commercial-allowed"];
 
-function safeKey(name: string): string {
-  // SECURITY (CWE-20/CWE-116): bound and normalise the profile name so it becomes a
-  // harmless localStorage key segment (no control chars, no path-like content, no secrets).
-  const k = name.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, "-").slice(0, 64);
-  return k || "default";
-}
-
-function readProfile(key: string): StoredProfile | null {
+/** The webview's localStorage, or null where it is unavailable (the panel then works without saving). */
+function storage(): StorageLike | null {
   try {
-    const raw = localStorage.getItem(STORE_PREFIX + key);
-    if (!raw) return null;
-    const v = JSON.parse(raw) as Partial<StoredProfile>;
-    // SECURITY (CWE-20): accept only known-shaped values; unknown/missing fields fall back.
-    const knownIds = new Set(LICENCES.filter((l) => !l.sentinel).map((l) => l.id));
-    const knownFlags = new Set(LICENCE_FLAGS as readonly string[]);
-    const knownUses = new Set(LICENCE_USES as readonly string[]);
-    const pick = (arr: unknown, known: Set<string>) =>
-      Array.isArray(arr) ? Array.from(new Set(arr.filter((x): x is string => typeof x === "string" && known.has(x)))).slice(0, 32) : [];
-    const pol = (x: unknown): UnknownPolicy =>
-      x === "ask" || x === "stop" || x === "allow-this-request" ? x : "ask";
-    return {
-      accepted: pick(v.accepted, knownIds),
-      required: pick(v.required, knownFlags),
-      deny_use: pick(v.deny_use, knownUses),
-      unknown: pol(v.unknown),
-      on_unresolved: pol(v.on_unresolved),
-    };
+    return typeof localStorage === "undefined" ? null : localStorage;
   } catch {
-    // SECURITY (CWE-20): corrupted/unreadable storage is ignored (fail closed to defaults).
     return null;
-  }
-}
-
-function writeProfile(key: string, p: StoredProfile): void {
-  try {
-    localStorage.setItem(STORE_PREFIX + key, JSON.stringify(p));
-  } catch {
-    // Storage may be unavailable/full; the panel still works, it just does not persist.
   }
 }
 
@@ -149,22 +117,49 @@ export function LicencePanel({ profile = "default", onBlockChange }: LicencePane
   const [copied, setCopied] = useState(false);
   const [stored, setStored] = useState(false);
   const [detected, setDetected] = useState<ProjectLicence | null>(null);
+  // The project's detected licence as saved with this profile (shown again when the profile is reopened).
+  const [projectLicence, setProjectLicence] = useState<StoredProjectLicence | undefined>(undefined);
+  // Which profile key the state above was loaded for; saving waits for it, so switching profiles can never write
+  // the previous profile's choices under the new name before the new one is loaded.
+  const [loadedKey, setLoadedKey] = useState<string>("");
+  const [saved, setSaved] = useState<string[]>([]);
+  // The record as loaded (JSON), so a profile is written only once something differs from it: typing a name
+  // letter by letter then never saves a record for every partial name.
+  const loadedRecord = useRef<string>("");
+  const key = safeKey(profileName);
 
   async function detectFrom(files: FileList | null) {
     if (!files || files.length === 0) return;
     // SECURITY (CWE-400/CWE-20): bounded client-side read; only registry ids come out.
-    setDetected(detectProjectLicence(await readPickedFiles(files)));
+    const d = detectProjectLicence(await readPickedFiles(files));
+    setDetected(d);
+    // Remember the result with this project's profile (id + file-name evidence only; CWE-200).
+    setProjectLicence({ id: d.id, conflict: d.conflict, evidence: d.evidence, at: Date.now() });
   }
 
   // Load the named per-project profile when the key changes (fail-closed to defaults on missing/corrupt).
   useEffect(() => {
-    const p = readProfile(safeKey(profileName));
+    const st = storage();
+    const p = st ? readProfile(st, key) : null;
     setAccepted(p?.accepted ?? DEFAULT_ACCEPTED);
     setRequired(p?.required ?? DEFAULT_REQUIRED);
     setDenyUse(p?.deny_use ?? []);
     setUnknown(p?.unknown ?? "ask");
     setOnUnresolved(p?.on_unresolved ?? "ask");
-  }, [profileName]);
+    setProjectLicence(p?.project_licence);
+    loadedRecord.current = JSON.stringify({
+      accepted: p?.accepted ?? DEFAULT_ACCEPTED,
+      required: p?.required ?? DEFAULT_REQUIRED,
+      deny_use: p?.deny_use ?? [],
+      unknown: p?.unknown ?? "ask",
+      on_unresolved: p?.on_unresolved ?? "ask",
+      ...(p?.project_licence ? { project_licence: p.project_licence } : {}),
+    });
+    setDetected(null);
+    setStored(p !== null);
+    setLoadedKey(key);
+    setSaved(st ? listProfiles(st) : []);
+  }, [key]);
 
   const block = useMemo(
     () => buildLicenceBlock({ required, accepted, unknown, denyUse, onUnresolved }),
@@ -175,9 +170,22 @@ export function LicencePanel({ profile = "default", onBlockChange }: LicencePane
   // Persist the operator's choices per profile so a reload keeps the same policy. Only the
   // selection is stored (no secret, no credential); the gateway still re-validates every block.
   useEffect(() => {
-    writeProfile(safeKey(profileName), { accepted, required, deny_use: denyUse, unknown, on_unresolved: onUnresolved });
+    const st = storage();
+    if (!st || loadedKey !== key) return;
+    const rec = {
+      accepted,
+      required,
+      deny_use: denyUse,
+      unknown,
+      on_unresolved: onUnresolved,
+      ...(projectLicence ? { project_licence: projectLicence } : {}),
+    };
+    if (JSON.stringify(rec) === loadedRecord.current) return;
+    loadedRecord.current = JSON.stringify(rec);
+    writeProfile(st, key, rec);
     setStored(true);
-  }, [accepted, required, denyUse, unknown, onUnresolved, profileName]);
+    setSaved(listProfiles(st));
+  }, [accepted, required, denyUse, unknown, onUnresolved, projectLicence, key, loadedKey]);
 
   // Publish the block to a host page (e.g. a flow/route editor) when it changes.
   useEffect(() => {
@@ -213,10 +221,17 @@ export function LicencePanel({ profile = "default", onBlockChange }: LicencePane
             maxLength={64}
             aria-label="Licence profile name"
             placeholder="default"
+            list="licence-profiles"
           />
+          <datalist id="licence-profiles">
+            {saved.map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
         </label>
         <p className="m-0 text-xs text-muted">
-          {stored ? "Saved locally for this profile (choices only; no secrets). " : ""}
+          {stored ? `Saved locally for project "${key}" (choices and its detected licence only; no secrets). ` : ""}
+          {saved.length > 1 ? `${saved.length} projects saved; pick one from the list. ` : ""}
           The gateway validates and enforces the block; this panel never grants access.
         </p>
       </div>
@@ -230,6 +245,14 @@ export function LicencePanel({ profile = "default", onBlockChange }: LicencePane
             onChange={(e) => void detectFrom(e.target.files)}
           />
         </label>
+        {!detected && projectLicence && (
+          <p className="m-0 mt-2">
+            Last detected for this project: <strong className="text-fg">{projectLicence.id}</strong>
+            {projectLicence.conflict ? " (files disagreed)" : ""}
+            {projectLicence.at > 0 ? ` on ${new Date(projectLicence.at).toLocaleDateString()}` : ""}
+            {projectLicence.evidence.length > 0 ? ` from ${projectLicence.evidence.map((e) => e.split(":")[0]).join(", ")}` : ""}
+          </p>
+        )}
         {detected && (
           <div className="mt-2">
             <p className="m-0">

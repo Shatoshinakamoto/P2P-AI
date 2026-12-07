@@ -130,6 +130,8 @@ type Gateway struct {
 	certErr  error
 	// attach is the node attachment listener (GATEWAY_NODE_LISTEN); nil when it is off.
 	attach *nodeAttach
+	// licenceAttest holds LIC-7b licence attestations from GATEWAY_LICENCE_ATTESTERS nodes (licence_attest.go).
+	licenceAttest licenceAttestStore
 	// sandbox is the built-in tools node (GATEWAY_SANDBOX=local, gateway_sandbox.go); nil when off.
 	sandbox *builtinSandbox
 	// relay is the replica relay (shared_relay.go), nil unless GATEWAY_REPLICA_RELAY is on with Redis.
@@ -751,6 +753,7 @@ func (g *Gateway) maintainLoop() {
 			g.RefreshLocal()
 			g.Reg.Rebalance()
 			g.Reg.SweepIdle()      // idle-TTL unload policy (scheduler.go)
+			g.attach.slotSweep()   // Dev-Orchestrator slot leases and promotions (orchestrator_slots.go); no-op otherwise
 			g.Reg.SaveReputation() // reputation records, when changed (reputation.go)
 			if g.credits != nil {
 				g.credits.save() // credits ledger, when changed (credits.go)
@@ -1443,6 +1446,15 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			resp["data_kept"] = g.keyDataSummary(id)
 		}
 		return ok(w, resp)
+	case m == "GET" && p == "/v1/admin/orchestrator/slots":
+		// ADR-039 M3b-M3d: the Dev-Orchestrator slot board (orchestrator_slots.go). SECURITY: admin key (NIST AC-3).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if g.attach == nil || !g.attach.slotMode() {
+			return newErr(404, "this gateway is not a Dev-Orchestrator with node attachment", "not_found")
+		}
+		return ok(w, g.attach.slotBoard())
 	case m == "GET" && p == "/v1/admin/nodes/attached":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e
@@ -2340,6 +2352,14 @@ func (g *Gateway) licenceReasonLocked(c *Canon, n *Node) string {
 	if m, ok := g.Reg.catalog.Lookup(c.Model); ok {
 		declared = m.Licence
 		manifest = m.Manifest
+	}
+	// LIC-7b: with no catalogue licence, an operator-trusted node's attestation bound to the pinned digest may fill
+	// it (licence_attest.go). None on record yet: start a bounded collection and decide this request as unknown.
+	// SECURITY: a catalogue declaration always wins; unknown stays fail closed (CWE-863, CWE-345).
+	if declared == "" {
+		if declared = g.attestedLicence(c.Model); declared == "" {
+			g.startLicenceAttestation(c.Model)
+		}
 	}
 	// D31: evaluate the base model AND every runtime manifest unit as a
 	// conjunction. The manifest is catalogue/operator metadata bound to the

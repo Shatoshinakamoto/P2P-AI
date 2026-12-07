@@ -1,0 +1,23 @@
+Excerpt of the PC local-ci manual re-run D:\p2p-ai-ci\local-ci\runs\2026-12-06_113156Z_Shatoshinakamoto__P2P-AI_58215d0397e0
+(started by hand: python scripts\local_ci.py once --repo Shatoshinakamoto/P2P-AI --check test-all --sha 58215d03... --force;
+summary.json plus result lines; the full test-all.log stays on the PC)
+
+summary: success, finished 2026-12-06T11:53:08Z, os windows, sha 58215d0397e060ceca7fe7adb93369926dd3ee0d (PR #660)
+- test-all: success - passed 2 steps (20m37s)
+
+Go result lines:
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	208.887s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	(cached)
+Go API conformance (static, registered, failover, lockout, tiered, tiered-broken): every line PASS, no FAIL
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	60.521s
+(all other Go node packages ok, cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-clients/go/cmd/p2pai	(cached)
+ok  	github.com/shatoshinakamoto/p2p-ai-clients/go/p2pai	(cached)
+Rust: 14 test result lines, all "ok", 0 failed
+exit 0

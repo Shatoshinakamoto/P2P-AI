@@ -1,0 +1,11 @@
+id: 2026-12-06_204505Z_licence_749f675
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 38
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 1.7
+commit: 749f6752ffaf3f4ec6c938b97e0623345c1b77a7
+machine: cloud

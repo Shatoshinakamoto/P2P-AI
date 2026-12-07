@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop/app`, as an argument list (no shell)
+bash -c npm run build >/dev/null 2>&1 && node tests/ui-smoke.mjs "$(mktemp -d)"
