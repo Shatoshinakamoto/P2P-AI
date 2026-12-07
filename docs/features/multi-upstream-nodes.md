@@ -184,6 +184,7 @@ To serve a second gateway (M1b), add it to `upstreams`:
 | `main_weight` | int | 1 | 1-100 | Main upstream's parallel-mode share | - |
 | `help_dev_orchestrators` | string | `off` | `off`, `ask`, `auto` | Owner opt-in for Dev-Orchestrator entries; `auto` also allows the discovery pick `--join-pick-orch` (M5) | `off` refuses them (NIST AC-6) |
 | `help_dev_allow_unverified` | bool | `false` | `true`, `false`; only with `help_dev_orchestrators: auto` | `--join-pick-orch` also takes hubs no directory names in `operator_verified` (ADR-039 M5) | keep `false`: a hub nobody signed in for has no per-person cap (CWE-770) |
+| `master_root_keys` | list of strings | none | 0-2 canonical base64 Ed25519 public keys (32 bytes), no repeats | With keys, `--join-pick-orch` counts a hub as verified only from a master-signed `GET /v1/adverts/verified` list; `operator_verified` is ignored (ADR-039 follow-up, [dev-orchestrator.md](dev-orchestrator.md) 2.9) | public keys, not secrets; take them only from the project. A malformed key stops the start (CWE-636) |
 | `separate_node_keys` | bool | `true` | `true`, `false` | Own node key per extra upstream | `true` keeps upstreams from linking the node |
 
 ### With the volunteer setup (M1c)

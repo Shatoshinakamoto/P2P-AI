@@ -1,0 +1,11 @@
+id: 2026-12-07_094654Z_volunteer_4c4af4f
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 28
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 7.4
+commit: 4c4af4f4ca9f129bf705a73503b579923abd0407
+machine: cloud

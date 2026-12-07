@@ -106,6 +106,8 @@ readonly split_at_re='^(auto|[1-9][0-9]{0,3})$'
 readonly gpu_pair_re='^[0-9]{1,2},[0-9]{1,2}$'
 # ADR-039 M4: --slots, 1-8 comma separated POOL=N entries (each pool and N re-checked in section 1b).
 readonly slots_re='^[a-z-]{4,16}=[0-9]{1,3}(,[a-z-]{4,16}=[0-9]{1,3}){0,7}$'
+# The master's root public keys (--master-root-keys): one or two canonical base64 Ed25519 keys (ADR-039 follow-up).
+readonly root_keys_re='^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=(,[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=)?$'
 # The public STUN servers used when the person names none (--stun public, the default since ADR-037 / 2026-11-30):
 # the same four TandemForge asks (tandemforge/rooms/stun.py). Their operators see this computer's public address.
 readonly public_stun="stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478"
@@ -127,7 +129,7 @@ node_role="both" gateway_sandbox="off" tool_host="any" serve_public=0
 join="file" directories="" advertise_to="" dir_flag="--directories" want_sandbox=0 open_enrollment=0 pin_only=0 open_join=0
 # ADR-039 M1c: extra upstreams for this node (--also-join, repeatable: a join file or auto), how the node shares its
 # slots between them (--upstream-mode) and the owner's opt-in for Dev-Orchestrators (--help-dev-orchestrators).
-also_joins=() upstream_mode="main-first" help_dev="off"
+also_joins=() upstream_mode="main-first" help_dev="off" master_root_keys=""
 # ADR-039 M4: --role dev-orchestrator (orch=1, then handled as role gateway plus the Dev-Orchestrator settings) and its
 # lower-only slot caps (--slots).
 orch=0 orch_flag=0 slots=""
@@ -282,6 +284,9 @@ More gateways for the same node (role node, ADR-039, EXPERIMENTAL):
                        it is quiet; parallel: all share the slots evenly
   --help-dev-orchestrators off|ask|auto  help Dev-Orchestrators as extra upstreams (default off): ask = only those
                        whose join file you give, auto = also ones found with --also-join auto-orch
+  --master-root-keys K[,K]  the P2P-AI master's root public keys (base64, one or two): --also-join auto-orch then
+                       trusts only the master-signed verified-hub list, and the desktop checks the
+                       P2P-AI-Stuns list with them (written as P2P_MASTER_ROOT_KEYS)
 Remote gateway (role node, instead of the own gateway):
   --gateway-url URL    the gateway's https node address, e.g. https://gw.example.org:8090
   --gateway-id ID      the gateway's id, from its operator
@@ -355,6 +360,7 @@ while [ $# -gt 0 ]; do
         --also-join) need "$@"; also_joins+=("$2"); shift 2 ;;
         --upstream-mode) need "$@"; upstream_mode="$2"; shift 2 ;;
         --help-dev-orchestrators) need "$@"; help_dev="$2"; shift 2 ;;
+        --master-root-keys) need "$@"; master_root_keys="$2"; shift 2 ;;
         --slots) need "$@"; slots="$2"; shift 2 ;;
         --dev-orchestrator) orch_flag=1; shift ;;
         --advertise-to) need "$@"; advertise_to="$2"; shift 2 ;;
@@ -760,6 +766,9 @@ fi
 # locked to an exact list of gateways, so roles both and gateway cannot use it yet (NIST SC-7).
 case "$upstream_mode" in main-first|parallel) ;; *) die 2 "--upstream-mode: main-first or parallel" ;; esac
 case "$help_dev" in off|ask|auto) ;; *) die 2 "--help-dev-orchestrators: off, ask or auto" ;; esac
+# SECURITY: one or two canonical base64 Ed25519 public keys, nothing else (CWE-20); the value goes into JSON and .env.
+[ -z "$master_root_keys" ] || match "$master_root_keys" "$root_keys_re" \
+    || die 2 "--master-root-keys: one or two base64 public keys (44 characters each), separated by a comma"
 if [ "${#also_joins[@]}" -gt 0 ]; then
     [ "${#also_joins[@]}" -le 7 ] || die 2 "--also-join: at most 7 more gateways"
     [ "$role" = node ] || die 1 "--also-join is for --role node (a node for a remote gateway) for now"
@@ -1322,6 +1331,10 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
             if [ "$aj" = auto-orch ]; then
                 # ADR-039 M5: a Dev-Orchestrator with a free place for this node's role, published by a signed-in person.
                 pick_cfg="${pick_cfg%\}}, \"role\": \"$node_role\", \"help_dev_orchestrators\": \"auto\"}"
+                # ADR-039 follow-up: with the master's root keys only the master-signed verified list counts.
+                if [ -n "$master_root_keys" ]; then
+                    pick_cfg="${pick_cfg%\}}, \"master_root_keys\": [\"${master_root_keys//,/\",\"}\"]}"
+                fi
                 pick_flag="--join-pick-orch" pick_what="Dev-Orchestrator with a free place"
             fi
             echo "setup: looking for a $pick_what (upstream $((up_n + 1))) in $directories (this takes up to a minute)"
@@ -1835,6 +1848,9 @@ P2P_NODE_MODELS=$models
 # serve_master. Off = nothing sent to the master, not auto-discoverable, may need port forwarding or a relay.
 P2P_MASTER=$master
 P2P_MASTER_NODE=$( [ "$master" = on ] && echo 1 || echo 0 )
+# The master's root public keys (setup.sh --master-root-keys; empty = the release's built-in keys): the desktop checks
+# the signed P2P-AI-Stuns list with them. Public keys, not secrets.
+P2P_MASTER_ROOT_KEYS=$master_root_keys
 # Universal account sign-in (setup.sh --accounts-homes, ADR-030 A3): the account services this gateway trusts, each
 # pinned to its key. Empty = off; compose.accounts.yml reads it only when listed in COMPOSE_FILE.
 P2P_ACCOUNTS_HOMES=$accounts_homes

@@ -1,3 +1,22 @@
+## 2026-12-07 — Verified Dev-Orchestrator list signed by the master (closes the M5 accepted risk)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-294, CWE-694, CWE-636
+- **Severity:** no CVSS (closes the ADR-039 M5 `TODO(security)`: the `operator_verified` list was the directory's
+  unsigned word, so a hostile directory or an intercepting middlebox could name an unverified hub)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/{master_list.go,discovery.go,config.go,upstreams.go}`,
+  `deploy/volunteer/{setup.sh,options.json}`; registry side in P2P-AI-Private `master/registry/src/{signed.ts,server.ts}`
+- **What changed:** the master registry signs the verified ids (`GET /v1/adverts/verified`, kind
+  `verified_adverts_list`); a Go node with `master_root_keys` trusts only that signed list.
+- **Why it is secure now:** two Ed25519 signatures with domain prefixes over canonical JSON (root key → online key
+  certificate of at most 120 days → list of at most one hour), the kind inside the signed bytes, strict parsing
+  (duplicate keys, floats, extra fields, non-canonical base64 refused) and 40-hex ids only; any failure verifies nobody
+  (fail closed, CWE-636; NIST SP 800-57 two-level keys, NIST SC-8/SC-13 integrity). A malformed `master_root_keys`
+  stops the node at start. A shared test vector made by the registry's TypeScript signer is checked by the Go verifier.
+- **Remaining risk:** nodes without `master_root_keys` (no release ships a root key until the master is live) keep
+  the M5 behaviour; a verified mark can outlive its operator record by up to the list's one hour.
+- **Verification:** `HistoryTest/runs/2026-12-07_094550Z_node-go_4c4af4f` (Go node vet + all packages pass, `master_list_test.go`), `HistoryTest/runs/2026-12-07_094654Z_volunteer_4c4af4f` and `HistoryTest/runs/2026-12-07_094714Z_volunteer_4096583` (fail: only the options catalogue rule, the root-keys regex was inline instead of `root_keys_re`), `HistoryTest/runs/2026-12-07_094735Z_volunteer_1ea7925` (setup upstreams 9/9, options 20/20 and the catalogue check pass), `HistoryTest/runs/2026-12-07_095024Z_api-docs_4e1c03c` (API docs 0 missing; `2026-12-07_094936Z_api-docs_1ea7925` is marked invalid, it ran before the checker change was committed); master registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_095002Z_registry_7d585a4` (85/85).
+
 ## 2026-12-07 — Sweep jobs only accept grounded answers (ADR-038 E9a)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-400, CWE-770, CWE-639, CWE-613, CWE-117, CWE-532, CWE-209 addressed by design

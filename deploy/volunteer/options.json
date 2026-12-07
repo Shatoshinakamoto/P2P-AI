@@ -81,7 +81,8 @@
     "split_at": "^(auto|[1-9][0-9]{0,3})$",
     "gpu_pair": "^[0-9]{1,2},[0-9]{1,2}$",
     "directories": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,7}$",
-    "slots": "^[a-z-]{4,16}=[0-9]{1,3}(,[a-z-]{4,16}=[0-9]{1,3}){0,7}$"
+    "slots": "^[a-z-]{4,16}=[0-9]{1,3}(,[a-z-]{4,16}=[0-9]{1,3}){0,7}$",
+    "root_keys": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=(,[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=)?$"
   },
   "options": [
     {
@@ -1380,6 +1381,25 @@
           "not": ""
         }
       ]
+    },
+    {
+      "id": "master-root-keys",
+      "flag": "--master-root-keys",
+      "type": "text",
+      "group": "join",
+      "default": "",
+      "label": "Master root keys",
+      "hint": "The P2P-AI master's root public keys (one, or two during a key change). With them, automatic Dev-Orchestrator picks trust only the master-signed list of account-verified hubs. Take them only from the project.",
+      "pattern": "root_keys",
+      "roles": [
+        "both",
+        "gateway",
+        "node"
+      ],
+      "experimental": true,
+      "opens": null,
+      "profiles": [],
+      "needs": []
     },
     {
       "id": "master",

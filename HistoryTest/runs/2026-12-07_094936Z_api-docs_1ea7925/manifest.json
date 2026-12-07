@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f7c7a244ea50e564fd47d0f83f408ead7a3c171c1b61fbbd51f8b345243f5fbf",
+   "size": 1467
+  },
+  "command.txt": {
+   "sha256": "a77eec7ace63cdb70a615ba1f94a5a8f2dd6838b46f522be1902f4a2b5871198",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "e3adbb2afd55916eeb323069dff71adbb28a86b118263bc3a953ee66ba7785e4",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "8f0575af554dfc869e8c47915d4bf1d11e70b79fee1024c89dce0987ceefaf9d",
+   "size": 409
+  },
+  "results/summary.txt": {
+   "sha256": "697033060a3c197168792fe83ad94642995cc1646b5730cb045ffd5b534f0451",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fcb2c5ab7e1aa422793fa463132892878c664e92bbbbdf97a82ec135794dfec",
+  "run_id": "2026-12-07_094735Z_volunteer_1ea7925"
+ },
+ "run": {
+  "area": "api-docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1ea7925acbd369fdd13a6da4e4fea656df954304",
+  "count_unit": "",
+  "date_utc": "2026-12-07T09:49:36Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_094936Z_api-docs_1ea7925",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "API docs check after the master-signed verified list",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
