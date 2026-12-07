@@ -14,6 +14,38 @@
   0.44999…) is heavy as the documented rule says. Before, neither a long document nor a large requested window
   alone could make a request heavy ([features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md)).
 
+## 2026-12-07 - Settings-share relay for NEXUS share codes
+
+### Added
+- Go gateway `/v1/settings-shares/{id}` (PUT/GET/DELETE), off by default: `GATEWAY_SETTINGS_SHARES=open|keys`,
+  `GATEWAY_SETTINGS_SHARES_MAX`. Holds only end-to-end encrypted NEXUS settings envelopes in memory, with expiry,
+  use limits and revoke ([features/settings-shares-relay.md](features/settings-shares-relay.md); route table
+  [api/gateway.md](api/gateway.md); SPEC.md section 1). Admin UI setting rows.
+- Evidence: `HistoryTest/runs/2026-12-07_053655Z_gateway_9aa43b0` (Go module passes); end to end with NEXUS `nexus-settings` 20/20 in nexus-engine
+  `HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4`.
+
+## 2026-12-07 - Operator identity on adverts, per-person caps, rate-limit switch (NR-16, NR-17, NR-18)
+
+### Added
+- Account scope `operate` (never a default; refused at the service itself). A gateway operator's token for a
+  directory audience. Vector for the TypeScript side: `decentralized/directory/tests/fixtures/operator-vector.json`.
+- Directory `src/operator.ts`, `DIRECTORY_OPERATOR=on` with `DIRECTORY_OPERATOR_ISSUER`, `_AUDIENCE`, `_KEYS`: each
+  publish needs `X-P2P-Operator` (pinned EdDSA keys, one use per token).
+- Per-person caps `DIRECTORY_MAX_PER_OPERATOR` (3) and `DIRECTORY_MAX_ORCH_PER_OPERATOR` (1 Dev-Orchestrator), and the
+  switch `DIRECTORY_RATE_LIMITS=on|off` for the token bucket and the per-source and per-person caps.
+- Gateway `discovery_operator.go`, `GATEWAY_DISCOVERY_OPERATOR=on`: trades a stored refresh token for an `operate`
+  token every round, saves the rotated refresh token first, sends the header to every directory; fails closed.
+- Plan page `docs/brainstorm/21-public-gateway-identity-limits-and-master-hosting.md` (also NR-19, the master behind a
+  Cloudflare Tunnel with a Worker failsafe) and feature page `docs/features/operator-identity-and-limits.md`.
+  Evidence: `HistoryTest/runs/2026-12-07_052239Z_directory_54e0327` (33/33), `HistoryTest/runs/2026-12-07_052244Z_gateway_54e0327` (go vet + full Go suite pass).
+
+## 2026-12-07 - Master grant cross-check with the Private master (NR-13)
+
+### Added
+- `testdata/master-grants/vector.json` and `TestMasterGrantVectorFromTheMasterSide`: a grant and signed request made
+  by the P2P-AI-Private master issuer (`fe672eb`) pass this gateway's checks; replay, changed body and expiry are refused.
+  Evidence: `HistoryTest/runs/2026-12-07_050011Z_gateway_4d7b434`.
+
 ## 2026-12-06 - Desktop setup options gated by hardware
 
 ### Added

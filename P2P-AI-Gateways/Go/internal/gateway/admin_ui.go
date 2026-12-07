@@ -535,6 +535,8 @@ var configSchema = []configSetting{
 	{"DISCOVERY_REACH_RENDEZVOUS", "discovery", "string", "", nil, nil, nil, "ADR-026: 0-4 public https rendezvous services for hole punching (comma separated); needs DISCOVERY_REACH_RELAYS."},
 	{"REACH_RENDEZVOUS", "discovery", "enum", "off", nil, nil, []string{"off", "on"}, "ADR-026: serve the HTTPS rendezvous (/v1/reach/*) so gateways behind NAT can use this public gateway or hub for hole-punch signaling. Needs TLS."},
 	{"REACH_RENDEZVOUS_HOST", "discovery", "string", "", nil, nil, nil, "Host name (optional :port) that rendezvous registrations must sign. Empty = the request's Host header."},
+	{"SETTINGS_SHARES", "discovery", "enum", "off", nil, nil, []string{"off", "open", "keys"}, "Relay for NEXUS settings share codes (/v1/settings-shares/*): end-to-end encrypted blobs kept in memory up to 30 days. open = no key needed (home/LAN), keys = an API key is needed."},
+	{"SETTINGS_SHARES_MAX", "discovery", "integer", "2048", fp(1), fp(100000), nil, "Settings shares kept at once (also capped at 64 MiB in all)."},
 	{"REACH_RENDEZVOUS_MAX", "discovery", "integer", "1024", fp(1), fp(100000), nil, "Rendezvous registrations at once."},
 	{"ACCOUNTS_ACCEPT", "accounts", "enum", "off", nil, nil, []string{"off", "on"}, "ADR-030: accept universal account sign-ins (5-minute tokens from the account services in ACCOUNTS_HOMES). Needs a unique GATEWAY_ID and ACCOUNTS_KEY."},
 	{"ACCOUNTS_HOMES", "accounts", "list", "", nil, nil, nil, "Account services to trust, comma separated: https://host|<Ed25519 public key, base64url> (at most 8; the key is the x value of the service's /v1/keys)."},

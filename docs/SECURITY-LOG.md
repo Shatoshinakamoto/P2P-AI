@@ -1,3 +1,23 @@
+## 2026-12-07 — Settings-share relay: ciphertext only, off by default
+- **Type:** hardening (new opt-in route) and accepted risk
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-770, CWE-640, CWE-208, CWE-532
+- **Severity:** n/a; KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/settings_shares.go`, `config.go`, `server.go`, `admin_ui.go`
+- **What changed:** new `/v1/settings-shares/{id}` relay, `off` unless `GATEWAY_SETTINGS_SHARES` is `open` or `keys`. It stores only NEXUS `NXE` envelopes (AES-256-GCM, keyed from a code the gateway never sees) under a 128-bit id; strict id/hash/token formats; 256 KiB per share, 64 MiB and `SETTINGS_SHARES_MAX` in total; 30 PUTs per address per hour in `open` mode; expiry at most 30 days; revoke token checked against its stored SHA-256 in constant time; nothing logged. **Accepted risk:** in `open` mode anyone who can reach the gateway can store up to the caps, and 64-bit codes rely on rate limits, use limits and short expiry; recommend `open` only on home/LAN gateways and 128-bit codes for sensitive shares. Shares are lost on restart (in memory).
+- **Why it is secure now:** least functionality (NIST CM-7), confidentiality at rest and in transit by end-to-end encryption (SC-8, SC-28), resource limits (SC-5), input validation (SI-10).
+- **Verification:** `go test ./...` in `HistoryTest/runs/2026-12-07_053655Z_gateway_9aa43b0`; NEXUS e2e 20/20 (nexus-engine `HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4`).
+
+## 2026-12-07 — Operator identity on adverts and per-person listing caps (NR-16, NR-17, NR-18)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-770, CWE-347, CWE-294, CWE-359, CWE-532, CWE-732, CWE-636
+- **Severity:** no CVSS (no vulnerability; new controls against Sybil listing)
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts/{tokens.go,service.go}`, `P2P-AI-Gateways/Go/internal/gateway/{discovery_operator.go,discovery_advertise.go,config.go}`, `decentralized/directory/src/{operator.ts,store.ts,server.ts,main.ts}`
+- **What changed:** directories can require a universal-account identity (`operate` scope, pairwise subject) on every advert and cap gateways and Dev-Orchestrators per person; the per-source and per-person limits got an on/off switch (default on, warning when off); gateways fetch and send the identity token.
+- **Why it is secure now:** EdDSA-only tokens with pinned keys, exact issuer/audience/scope, 10-minute lifetime and one use per token id (CWE-347, CWE-294); per-person and per-address caps bound one actor's share of the list (NIST SC-5, CWE-770); pairwise subjects keep the directory from linking people across services (CWE-359); tokens never stored, listed or logged, refresh token in a 0600 file rotated with fsync+rename before use (CWE-532, CWE-732, CWE-636). Accepted risk: many accounts per person still get many caps (open: passkey/TOTP before `operate`). `DIRECTORY_RATE_LIMITS=off` is INSECURE, DEV ONLY.
+- **Dependencies:** none added.
+- **Verification:** `HistoryTest/runs/2026-12-07_052239Z_directory_54e0327` (directory 33/33), `HistoryTest/runs/2026-12-07_052244Z_gateway_54e0327` (go vet, operate + discovery operator tests, full Go suite pass).
+
 ## 2026-12-06 — Desktop setup gated by minimum hardware
 
 - **Type:** hardening

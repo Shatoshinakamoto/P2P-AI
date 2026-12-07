@@ -602,6 +602,8 @@ type Config struct {
 	// leaf certificate in GATEWAY_TLS_CERT into the signed advert (tls_pin_sha256), read again for every advert, so a
 	// node that auto-joins can check a gateway that uses its own private CA. Needs GATEWAY_TLS_CERT.
 	DiscoveryTLSPin string
+	// NR-18 operator identity on adverts (discovery_operator.go): GATEWAY_DISCOVERY_OPERATOR off|on and its settings.
+	DiscoveryOperator, DiscoveryOperatorIssuer, DiscoveryOperatorClient, DiscoveryOperatorAudience, DiscoveryOperatorRefreshFile string
 	// ADR-026 (2026-11-16, docs/features/nat-traversal-design.md): a gateway behind NAT lists the relays that hold
 	// its outbound tunnel (GATEWAY_DISCOVERY_REACH_RELAYS, 1-4 public https URLs) and optional rendezvous services
 	// (GATEWAY_DISCOVERY_REACH_RENDEZVOUS, 0-4). With relays set, GATEWAY_DISCOVERY_PUBLIC_URL and _ATTACH_URL may be
@@ -617,6 +619,9 @@ type Config struct {
 	ReachRendezvous     string
 	ReachRendezvousHost string
 	ReachRendezvousMax  int
+	// NEXUS settings share codes relay (settings_shares.go): off | open | keys, and the share cap.
+	SettingsShares    string
+	SettingsSharesMax int
 	// ADR-030 phase A2 (2026-11-17, docs/features/gateway-universal-accounts.md): accept universal account
 	// tokens from the account services (homes) listed in GATEWAY_ACCOUNTS_HOMES. GATEWAY_ACCOUNTS_ACCEPT off
 	// (default) | on. GATEWAY_ACCOUNTS_KEY (secret, 32+ characters, or GATEWAY_ACCOUNTS_KEY_FILE) derives each
@@ -679,7 +684,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 		Role: roleGateway, OrchSlots: defaultOrchSlots(),
 	}
 }
@@ -1275,11 +1280,14 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryTermsURL = strings.TrimSpace(g("DISCOVERY_TERMS_URL", ""))
 	c.DiscoveryContact = strings.TrimSpace(g("DISCOVERY_CONTACT", ""))
 	c.DiscoveryTLSPin = strings.ToLower(strings.TrimSpace(g("DISCOVERY_TLS_PIN", "off")))
+	operatorConfigFromEnv(&c, g) // NR-18
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
 	c.ReachRendezvous = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS", "off")))
 	c.ReachRendezvousHost = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS_HOST", "")))
 	c.ReachRendezvousMax = int(num("REACH_RENDEZVOUS_MAX", float64(c.ReachRendezvousMax)))
+	c.SettingsShares = strings.ToLower(strings.TrimSpace(g("SETTINGS_SHARES", "off")))
+	c.SettingsSharesMax = int(num("SETTINGS_SHARES_MAX", float64(c.SettingsSharesMax)))
 	c.AccountsAccept = strings.ToLower(strings.TrimSpace(g("ACCOUNTS_ACCEPT", "off")))
 	c.AccountsHomes = splitList(g("ACCOUNTS_HOMES", ""))
 	c.AccountsKey = g("ACCOUNTS_KEY", "")
@@ -1622,8 +1630,20 @@ func (c *Config) validateRules() error {
 	if err := validFederationHubConfig(c); err != nil {
 		return err
 	}
+	if err := validDiscoveryOperator(c); err != nil { // NR-18
+		return err
+	}
 	if err := validDiscoveryConfig(c); err != nil {
 		return err
+	}
+	// SECURITY: unknown modes and out-of-range caps stop start-up (fail closed, CWE-636).
+	switch c.SettingsShares {
+	case "off", "open", "keys":
+	default:
+		return errors.New("GATEWAY_SETTINGS_SHARES must be off, open or keys")
+	}
+	if c.SettingsSharesMax < 1 || c.SettingsSharesMax > 100000 {
+		return errors.New("GATEWAY_SETTINGS_SHARES_MAX must be 1-100000")
 	}
 	if err := validReachRendezvousConfig(c); err != nil {
 		return err

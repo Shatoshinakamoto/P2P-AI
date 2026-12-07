@@ -1,0 +1,48 @@
+=== RUN   TestMasterGrantObserveAndPropose
+2026/12/07 05:00:13 master gateway sharing on but dormant: no master address is published yet
+2026/12/07 05:00:13 INFO request request_id=req-7510d2e500daecb0 method=GET route=admin path=/v1/admin/usage status=200 duration_ms=1 client_ip=127.0.0.1 key_id=master-grant:g-0123456789abcdef
+2026/12/07 05:00:13 WARN request request_id=req-2429471afa3024f5 method=POST route=admin path=/v1/admin/routing/profiles/check status=403 duration_ms=0 client_ip=127.0.0.1 key_id=master-grant:g-0123456789abcdef error_code=forbidden
+2026/12/07 05:00:13 INFO request request_id=req-d6e579ab02824957 method=POST route=admin path=/v1/admin/routing/profiles/check status=200 duration_ms=0 client_ip=127.0.0.1 key_id=master-grant:g-1111111111111111
+2026/12/07 05:00:13 WARN request request_id=req-c9f93556beda0dd6 method=POST route=admin path=/v1/admin/routing/profiles/x status=403 duration_ms=0 client_ip=127.0.0.1 key_id=master-grant:g-1111111111111111 error_code=forbidden
+2026/12/07 05:00:13 INFO request request_id=req-86e22bd1ec098726 method=GET route=admin path=/v1/admin/master/grants status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+--- PASS: TestMasterGrantObserveAndPropose (0.01s)
+=== RUN   TestMasterGrantRefusals
+2026/12/07 05:00:13 master gateway sharing on but dormant: no master address is published yet
+2026/12/07 05:00:13 WARN request request_id=req-1d29c50e95eaaabd method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-c3396afb18f4aceb method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-356047aec116295f method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-3f323452e0ba38fb method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-3a6fc47122783e17 method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-5670e170fbb64ed7 method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-aa794abecdaee09d method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-b8ed19a865b02115 method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-61cff641727c86ff method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-44138ef6bc995818 method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-f8c3f3a7169b5071 method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 INFO request request_id=req-520bb9ff01ea4ad4 method=GET route=admin path=/v1/admin/usage status=200 duration_ms=0 client_ip=127.0.0.1 key_id=master-grant:g-0123456789abcdef
+2026/12/07 05:00:13 WARN request request_id=req-088c552121613784 method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-fadfdf259596e3e0 method=POST route=admin path=/v1/admin/routing/profiles/check status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 INFO request request_id=req-ded5e2804b97ee59 method=POST route=admin path=/v1/admin/master/grants/revoke status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/12/07 05:00:13 WARN request request_id=req-ad62b01c2ea7a2b6 method=GET route=admin path=/v1/admin/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 05:00:13 WARN request request_id=req-6751e630ebd7cf34 method=POST route=admin path=/v1/admin/master/grants/revoke status=403 duration_ms=0 client_ip=127.0.0.1 key_id=master-grant:g-2222222222222222 error_code=forbidden
+--- PASS: TestMasterGrantRefusals (0.01s)
+=== RUN   TestMasterGrantsOffAndSettings
+2026/12/07 05:00:13 master gateway sharing on but dormant: no master address is published yet
+2026/12/07 05:00:13 WARN request request_id=req-aee2092117187110 method=GET route=admin path=/v1/admin/usage status=403 duration_ms=0 client_ip=127.0.0.1 error_code=forbidden
+--- PASS: TestMasterGrantsOffAndSettings (0.00s)
+=== RUN   TestMasterGrantVectorFromTheMasterSide
+2026/12/07 05:00:13 master gateway sharing on but dormant: no master address is published yet
+--- PASS: TestMasterGrantVectorFromTheMasterSide (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.067s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.065s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	1.118s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.208s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.030s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	138.410s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.003s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.899s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.132s

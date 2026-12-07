@@ -1,0 +1,13 @@
+{
+  "note": "RS-2b shared test vector (test keys only). Made by P2P-AI-Private master/registry/src/master_grants.ts; verified by P2P-AI master_grants_test.go.",
+  "master_public_key": "d04ab232742bb4ab3a1368bd4615e4e6d0224ab71a016baf8520a332c9778737",
+  "gateway_id": "gw-vector",
+  "grant_id": "g-00112233445566aa",
+  "scope": "propose",
+  "now": 1765000060,
+  "method": "POST",
+  "path": "/v1/admin/routing/profiles/check",
+  "body": "{\"kind\":\"p2p-ai-routing-preset\",\"version\":1,\"target\":\"chat\",\"headers\":{\"X-P2P-Route\":\"climb-up\"},\"gateway_env\":[],\"warnings\":[]}",
+  "grant_header": "eyJ2IjoxLCJpZCI6ImctMDAxMTIyMzM0NDU1NjZhYSIsImdhdGV3YXkiOiJndy12ZWN0b3IiLCJzY29wZSI6InByb3Bvc2UiLCJzZXNzaW9uX2tleSI6ImEwOWFhNWY0N2E2NzU5ODAyZmY5NTVmOGRjMmQyYTE0YTVjOTlkMjNiZTk3Zjg2NDEyN2ZmOTM4MzQ1NWE0ZjAiLCJub3RfYmVmb3JlIjoxNzY1MDAwMDAwLCJleHBpcmVzIjoxNzY1MDAzNjAwfQ.15c330a17795288e7d9adb529b921404df8f2ededdbdc4e85714627c669cb0b6df96c05b39d1210f906dc5a3cc709dca055a8845ec273ae85fc754bedf01a002",
+  "request_header": "1765000060.abababababababababababababababab.0e7bc7e21d974746b82605314ef02ddba27270b0846f247b1bd127ced16a9073c4be81cf9037fcb2957aa879b4635a5b005258c3ac954698acba796a774cc409"
+}
