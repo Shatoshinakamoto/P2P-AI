@@ -34,6 +34,8 @@
 //! Cargo.toml (Apache-2.0, see vendor/codex/LICENSE and NOTICE).
 
 mod contract;
+// memguard: bounds the library's in-memory output capture (used on Windows; tested everywhere).
+mod memguard;
 #[cfg(windows)]
 mod netblock;
 #[cfg(windows)]

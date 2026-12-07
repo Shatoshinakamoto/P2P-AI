@@ -191,8 +191,11 @@ CDLA-Permissive-2.0 (webpki-roots) and one MPL-2.0 (option-ext, used unmodified)
   same machine, so `--uninstall` also removes Codex's own setup.
 - `codex-elevated` reads are "what any local account can read": the user's profile is protected, but world-readable
   folders elsewhere on the disk are visible. Use `deny_read` for anything sensitive outside the profile.
-- The library holds the whole output in memory before the helper cuts it; a job printing gigabytes uses that much
-  memory until its wall time ends (TODO(security) in `run_windows.rs`).
+- The library holds the output in memory before the helper cuts it. Since 2026-12-07 a memory guard (`memguard.rs`)
+  ends the command once the helper's private bytes grew past 4 x `max_output_bytes` + 128 MiB (at most 384 MiB with
+  the largest cap), checked every 50 ms, and reports `output_limited: true`, exit code 125; a very fast writer can add
+  up to 50 ms of output beyond the bound. A command that prints far more than its cap is therefore stopped, not run
+  to the end with its output cut. Not yet run on the Windows PC (Linux unit tests and a Windows compile check only).
 - Read-root ACL grants made by the library stay after the run (Codex reuses them); `--uninstall` removes the
   accounts they name.
 - The container bridge (`compose.windows-host.yml`) needs Docker Desktop: it relies on Docker Desktop forwarding

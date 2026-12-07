@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, setCsrf } from "@/lib/client";
+import { getPasskey, passkeysSupported } from "@/lib/passkey-client";
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
 
 // Fixed texts for the account sign-in errors (/api/auth/account/callback sends only these codes).
@@ -31,6 +32,8 @@ export default function LoginPage() {
   // MFA step: set when the password was right and the account has two-factor authentication on.
   const [challenge, setChallenge] = useState("");
   const [code, setCode] = useState("");
+  // Second steps this account can use (from /api/auth/login): "totp", "passkey", "recovery".
+  const [methods, setMethods] = useState<string[]>([]);
   // "Sign in with a P2P-AI account" (ADR-030 A3): shown only when the server has it set up.
   const [account, setAccount] = useState<{ enabled: boolean; host: string | null }>({ enabled: false, host: null });
   useEffect(() => {
@@ -49,10 +52,10 @@ export default function LoginPage() {
         router.replace("/app");
         return;
       }
-      const r = await api<{ csrf?: string; mfaRequired?: boolean; challenge?: string }>(mode === "login" ? "/api/auth/login" : "/api/auth/register", { method: "POST", body: mode === "login" ? { email, password } : { email, name, password } });
+      const r = await api<{ csrf?: string; mfaRequired?: boolean; challenge?: string; methods?: string[] }>(mode === "login" ? "/api/auth/login" : "/api/auth/register", { method: "POST", body: mode === "login" ? { email, password } : { email, name, password } });
       if (r.mfaRequired && r.challenge) {
         // SECURITY: the challenge only lives in component state (not storage) and expires on the server in 5 minutes.
-        setChallenge(r.challenge); setPassword(""); return;
+        setChallenge(r.challenge); setMethods(r.methods ?? []); setPassword(""); return;
       }
       setCsrf(r.csrf ?? "");
       // A new account starts on the Getting started page (R-031); a returning user goes straight to the chat.
@@ -60,17 +63,35 @@ export default function LoginPage() {
     } catch (err) { setError(err instanceof Error ? err.message : "Failed"); } finally { setBusy(false); }
   }
 
+  // Sign-in step 2 with a passkey: options for this sign-in, the browser asks for the passkey, the server checks it.
+  async function signInWithPasskey() {
+    setBusy(true); setError("");
+    try {
+      const o = await api<Parameters<typeof getPasskey>[0]>("/api/auth/mfa/passkey-options", { method: "POST", body: { challenge } });
+      const passkey = await getPasskey(o);
+      const r = await api<{ csrf: string }>("/api/auth/mfa/verify", { method: "POST", body: { challenge, passkey } });
+      setCsrf(r.csrf);
+      router.replace("/app");
+    } catch (err) {
+      // A cancelled browser prompt is a DOMException; show one plain sentence, never browser internals.
+      setError(err instanceof DOMException ? "The passkey was not used. Try again or enter a code." : err instanceof Error ? err.message : "Failed");
+    } finally { setBusy(false); }
+  }
+
   return (
     <div className="grid min-h-screen place-items-center p-4">
       <Card className="w-full max-w-sm" title={challenge ? "Two-factor authentication" : mode === "login" ? "Sign in" : "Create an account"}>
         {challenge ? (
           <form onSubmit={submit} className="space-y-3">
-            <Field label="Code" hint="The 6-digit code from your authenticator app, or one of your recovery codes.">
+            {methods.includes("passkey") && passkeysSupported() ? (
+              <Button type="button" disabled={busy} className="w-full" onClick={() => void signInWithPasskey()} data-testid="use-passkey">Use a passkey</Button>
+            ) : null}
+            <Field label="Code" hint={methods.includes("totp") ? "The 6-digit code from your authenticator app, or one of your recovery codes." : "One of your recovery codes."}>
               <Input value={code} onChange={(e) => setCode(e.target.value)} required maxLength={32} autoComplete="one-time-code" inputMode="text" autoFocus />
             </Field>
             <ErrorText>{error}</ErrorText>
             <Button type="submit" disabled={busy} className="w-full">Verify</Button>
-            <button type="button" className="text-xs text-indigo-300 hover:underline" onClick={() => { setChallenge(""); setCode(""); setError(""); }}>Start over</button>
+            <button type="button" className="text-xs text-indigo-300 hover:underline" onClick={() => { setChallenge(""); setCode(""); setMethods([]); setError(""); }}>Start over</button>
           </form>
         ) : (<>
         <form onSubmit={submit} className="space-y-3">

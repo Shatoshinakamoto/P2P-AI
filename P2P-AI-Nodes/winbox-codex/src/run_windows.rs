@@ -25,19 +25,23 @@
 //!
 //! Security notes: library errors can contain local paths and account names, so they are
 //! written to stderr (the runner's own log) and the JSON result carries only a fixed message
-//! (CWE-209, CWE-532). TODO(security): the library captures the whole output in memory before
-//! we cut it to `max_output_bytes`; a job printing gigabytes can use that much memory until the
-//! wall-time limit ends it. The callers' job objects bound this today (docs, section 6).
+//! (CWE-209, CWE-532). The library captures the whole output in memory before we cut it to
+//! `max_output_bytes`; memguard.rs bounds that: a cancellation predicate the library polls
+//! every 50 ms ends the command once this helper's private bytes grew past 4 x the output cap
+//! plus 128 MiB, and the result says `output_limited: true` (CWE-400, CWE-770). The callers'
+//! job objects stay as the outer bound (docs, section 6).
 //!
 //! Dependencies: codex-windows-sandbox, codex-protocol, codex-utils-absolute-path (Apache-2.0,
 //! pinned in Cargo.toml).
 
 use crate::contract::{Backend, Checked, Response};
+use crate::memguard;
 use codex_protocol::models::PermissionProfile;
 use codex_protocol::permissions::NetworkSandboxPolicy;
 use codex_utils_absolute_path::AbsolutePathBuf;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// A failure with a stable code and a message that names no local path.
 pub struct Failure {
@@ -123,6 +127,17 @@ pub fn run(c: &Checked) -> Result<Response, Failure> {
     }
     let cwd = PathBuf::from(&c.cwd);
     let timeout_ms = Some(c.wall_s.saturating_mul(1000));
+    // SECURITY: memory bound for the library's in-memory output capture (memguard.rs, CWE-400,
+    // CWE-770). The library polls the predicate every 50 ms while the command runs and ends the
+    // command's whole job when it answers true.
+    let guard = Arc::new(memguard::Guard::new(
+        c.max_output_bytes,
+        memguard::private_bytes,
+    ));
+    let cancel = {
+        let g = Arc::clone(&guard);
+        codex_windows_sandbox::WindowsSandboxCancellationToken::new(move || g.should_cancel())
+    };
 
     let capture = match c.backend {
         Backend::CodexElevated => {
@@ -152,7 +167,7 @@ pub fn run(c: &Checked) -> Result<Response, Failure> {
                     cwd: &cwd,
                     env_map: env,
                     timeout_ms,
-                    cancellation: None,
+                    cancellation: Some(cancel),
                     // No proxy: the account is fully offline.
                     proxy_enforced: false,
                     network_proxy_restricting_sid: None,
@@ -173,7 +188,7 @@ pub fn run(c: &Checked) -> Result<Response, Failure> {
                 &cwd,
                 env,
                 timeout_ms,
-                None,
+                Some(cancel),
                 &deny_read,
                 &[],
             )
@@ -187,6 +202,16 @@ pub fn run(c: &Checked) -> Result<Response, Failure> {
         )
     })?;
 
+    if guard.tripped() {
+        // The guard ended the command: report it as its own outcome, never as a normal exit.
+        eprintln!("p2p-winbox-codex: output_limit: the command's output passed the memory bound");
+        return Ok(Response::output_limited(
+            c.backend,
+            &capture.stdout,
+            &capture.stderr,
+            c.max_output_bytes,
+        ));
+    }
     Ok(Response::finished(
         c.backend,
         capture.exit_code,

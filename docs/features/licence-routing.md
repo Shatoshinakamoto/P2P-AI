@@ -191,7 +191,7 @@ A refusal records model id, descriptor id, aggregated flags, the accepted set us
 
 When project material would be sent to a model whose licence resolved to `unknown` and `unknown: stop` is in effect, the gateway returns a `licence_unknown` refusal (503 `licence_unsatisfied`); the client prints the gateway's message to stderr and exits 1.
 
-**Client-side registry mirror** (`P2P-AI-Clients/Go/cmd/p2pai/main.go`): the `licenceInfoMirror` map holds all 17 ids with their SPDX string, flags, and a plain-language `Plain` line. It is used only by `--explain-licences` so that command works offline. `TODO(security)`: add a CI check that the mirror and the gateway's `internal/licence/licence.go` registry stay in sync.
+**Client-side registry mirror** (`P2P-AI-Clients/Go/cmd/p2pai/main.go`): the `licenceInfoMirror` map holds all 17 ids with their SPDX string, flags, and a plain-language `Plain` line. It is used only by `--explain-licences` so that command works offline. `scripts/licence_mirror_sync_check.py` (added 2026-12-05) fails when the mirror and the gateway's `internal/licence/licence.go` registry differ; ids the mirror does not know are printed as unknown and left to the gateway.
 
 ## 6. Desktop / web checkbox UI (built 2026-12-04)
 

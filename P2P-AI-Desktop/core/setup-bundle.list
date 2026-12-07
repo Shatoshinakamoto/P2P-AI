@@ -753,6 +753,10 @@
 644 P2P-AI-Web/TypeScript/src/app/api/auth/me/route.ts
 644 P2P-AI-Web/TypeScript/src/app/api/auth/mfa/disable/route.ts
 644 P2P-AI-Web/TypeScript/src/app/api/auth/mfa/enable/route.ts
+644 P2P-AI-Web/TypeScript/src/app/api/auth/mfa/passkey-options/route.ts
+644 P2P-AI-Web/TypeScript/src/app/api/auth/mfa/passkeys/[id]/route.ts
+644 P2P-AI-Web/TypeScript/src/app/api/auth/mfa/passkeys/options/route.ts
+644 P2P-AI-Web/TypeScript/src/app/api/auth/mfa/passkeys/route.ts
 644 P2P-AI-Web/TypeScript/src/app/api/auth/mfa/recovery-codes/route.ts
 644 P2P-AI-Web/TypeScript/src/app/api/auth/mfa/route.ts
 644 P2P-AI-Web/TypeScript/src/app/api/auth/mfa/session.ts
@@ -840,6 +844,8 @@
 644 P2P-AI-Web/TypeScript/src/lib/network.ts
 644 P2P-AI-Web/TypeScript/src/lib/ollama-compat.ts
 644 P2P-AI-Web/TypeScript/src/lib/onboarding.ts
+644 P2P-AI-Web/TypeScript/src/lib/passkey-client.ts
+644 P2P-AI-Web/TypeScript/src/lib/passkeys.ts
 644 P2P-AI-Web/TypeScript/src/lib/projects.ts
 644 P2P-AI-Web/TypeScript/src/lib/proposals-md.ts
 644 P2P-AI-Web/TypeScript/src/lib/ratelimit.ts
@@ -853,8 +859,10 @@
 644 P2P-AI-Web/TypeScript/src/lib/types.ts
 644 P2P-AI-Web/TypeScript/src/lib/universal-accounts.ts
 644 P2P-AI-Web/TypeScript/src/lib/usage.ts
+644 P2P-AI-Web/TypeScript/src/lib/webauthn.ts
 644 P2P-AI-Web/TypeScript/src/proxy.ts
 644 P2P-AI-Web/TypeScript/tests/compose/p2p-route.spec.ts
+644 P2P-AI-Web/TypeScript/tests/e2e/passkeys.spec.ts
 644 P2P-AI-Web/TypeScript/tests/e2e/smoke.spec.ts
 644 P2P-AI-Web/TypeScript/tests/live/live.spec.ts
 644 P2P-AI-Web/TypeScript/tests/unit/artifacts.test.ts
@@ -867,6 +875,7 @@
 644 P2P-AI-Web/TypeScript/tests/unit/licence-detect.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/mfa.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/network-view.test.ts
+644 P2P-AI-Web/TypeScript/tests/unit/passkeys.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/project-licence.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/projects-onboarding.test.ts
 644 P2P-AI-Web/TypeScript/tests/unit/proposals-md.test.ts
