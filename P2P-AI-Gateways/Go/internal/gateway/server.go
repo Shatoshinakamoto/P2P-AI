@@ -1298,6 +1298,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 
 	case m == "POST" && p == "/v1/runs":
 		return g.runs(w, r, ip)
+	case m == "POST" && p == "/v1/nexus/sweep":
+		return g.nexusSweep(w, r, ip) // ADR-038 E9a sweep jobs (nexus_sweep.go); 404 unless GATEWAY_NEXUS_SWEEP=on
 
 	case m == "GET" && p == "/v1/status":
 		if _, e := g.auth(ip, r, true); e != nil {

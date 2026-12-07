@@ -1,0 +1,2 @@
+# run in a folder outside the repository, as an argument list (no shell)
+python3 -I /tmp/e9in/sweep_live.py http://127.0.0.1:18080 user.key x ef2680787441a0c2 node.tok results.json

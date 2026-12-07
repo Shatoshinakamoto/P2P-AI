@@ -1,3 +1,19 @@
+## 2026-12-07 — Sweep jobs only accept grounded answers (ADR-038 E9a)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-400, CWE-770, CWE-639, CWE-613, CWE-117, CWE-532, CWE-209 addressed by design
+- **Severity:** n/a (new opt-in feature; no CVSS, no dependency added, KEV not applicable)
+- **Affected:** Go gateway `nexus_sweep.go`, `nexus_fabric_config.go` (`GATEWAY_NEXUS_SWEEP`), `server.go` (route)
+- **What changed:** new opt-in route `POST /v1/nexus/sweep`. Off by default (404). Body capped at 24 MiB, text at
+  8 MiB, 4096 slices, 16 parallel calls, 512 answer tokens, 15 minutes. Every model call re-reads the key and checks
+  its rate limit and quota; calls carry no tools; the key's allow-list and trust level decide which nodes see the text.
+  An answer ends the sweep only when its evidence appears verbatim in the slice and contains the answer's words. The
+  live run showed a 0.5B model inventing "Blue" with an unrelated real quote, which the verbatim rule alone accepted;
+  the answer-in-evidence check closes that. Answers are returned marked untrusted.
+- **Why it is secure now:** least functionality (NIST CM-7), resource limits (SC-5, CWE-770), access checks on every
+  call (AC-3, AC-4, CWE-639, CWE-613), grounding of model output (CWE-345, OWASP LLM01/LLM05/LLM06), counts-only logs
+  (AU-3, CWE-532).
+- **Verification:** `HistoryTest/runs/2026-12-07_093601Z_nexus-sweep-live_4e8d90c` (pass), unit/route tests in
+  `nexus_sweep_test.go`, gateway suite `HistoryTest/runs/2026-12-07_093906Z_gateway_4e8d90c` (pass).
 ## 2026-12-07 — Dual-engine nodes never promise two memory budgets (NR-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-20, CWE-191 addressed by design

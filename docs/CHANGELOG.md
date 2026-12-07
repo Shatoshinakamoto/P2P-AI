@@ -1,3 +1,20 @@
+## 2026-12-07 - Network sweep jobs (ADR-038 E9a)
+
+### Added
+- Go gateway: `POST /v1/nexus/sweep` behind `GATEWAY_NEXUS_SWEEP=on` (default off). Answers a question over a large
+  `text` or `documents` list by cutting it into slices, ranking them with BM25 and asking nodes about them in
+  parallel through the normal chat path, until an answer is grounded: its evidence appears verbatim in the slice and
+  contains the answer's words. Modes `until_answered` and `full`; per-slice records, token usage, question and corpus
+  digests; answers marked untrusted ([features/nexus-sweep-jobs.md](features/nexus-sweep-jobs.md)). Same prompt,
+  reply format and stop rule as NEXUS `sweep_exec`, plus the answer-in-evidence check found by the live run.
+
+### Evidence
+- Live, real gateway + real nexus-runtime (qwen2.5 0.5B q8_0):
+  [`2026-12-07_093601Z_nexus-sweep-live_4e8d90c`](../HistoryTest/runs/2026-12-07_093601Z_nexus-sweep-live_4e8d90c/RUN.md) pass
+  (no false answer; injected answer refused), [`093342Z`](../HistoryTest/runs/2026-12-07_093342Z_nexus-sweep-live_4e8d90c/RUN.md)
+  (previous build), [`093256Z`](../HistoryTest/runs/2026-12-07_093256Z_nexus-sweep-live_4e8d90c/RUN.md) **invalid** (old binary).
+  Gateway Go suite: [`2026-12-07_093906Z_gateway_4e8d90c`](../HistoryTest/runs/2026-12-07_093906Z_gateway_4e8d90c/RUN.md) pass.
+
 ## 2026-12-07 - Dual-engine memory ledger and slot split (NR-7)
 
 ### Added

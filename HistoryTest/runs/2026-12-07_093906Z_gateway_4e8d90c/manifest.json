@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f10cb337e4213428c29f18388b4b54ea06e3de135471dda4eb73bc9f512eafdb",
+   "size": 1464
+  },
+  "command.txt": {
+   "sha256": "166301bc673994fe0c507f1c57339902db8814c68745dba30245b58b75cb1049",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "eff76001b4e62cea96de2d315a3a2c874cbb54eb47f461a627090783499ffbe0",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "3de0587464cf98c3e266b94a1ef49b67cefd762fb2440b0b688812d4691ea28f",
+   "size": 73
+  },
+  "results/summary.txt": {
+   "sha256": "a5674f14fe1bf7067798417cd1c1c70a84e7dcfe5b679963f0fe098b3b812ac2",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a3c2f7ed53963ea50b184e53ffc955f1d865a397cf81668bb15b1c5974f3a908",
+  "run_id": "2026-12-07_093601Z_nexus-sweep-live_4e8d90c"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-hkmdqq (E9a)",
+  "collected_utc": "",
+  "commit": "4e8d90cc90e7a43910ef74267b062e852a774b32",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:39:06Z",
+  "dirty": true,
+  "duration_s": 148.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093906Z_gateway_4e8d90c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E9a sweep jobs: Go gateway package tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
