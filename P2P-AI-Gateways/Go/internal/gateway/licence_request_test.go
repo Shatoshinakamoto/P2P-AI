@@ -91,6 +91,11 @@ func TestParseLicenceConstraintRejectsBadValues(t *testing.T) {
 		`{"licence":{"extra":1}}`,
 		`{"licence":{"redistribute":"yes"}}`,
 		`{"licence":{"required_licences":["NOT-A-REAL-LICENCE-XYZ"]}}`,
+		// 2026-12-07: "unknown"/NOASSERTION is refused as an accepted or required licence (CWE-863).
+		`{"licence":{"accepted":["unknown"]}}`,
+		`{"licence":{"accepted":["NOASSERTION"]}}`,
+		`{"licence":{"accepted":["MIT OR NOASSERTION"]}}`,
+		`{"licence":{"required_licences":["unknown"]}}`,
 	}
 	for _, body := range cases {
 		var m Map

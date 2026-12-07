@@ -378,15 +378,14 @@ func parseLicence(v any) (*LicenceSettings, error) {
 	// model (CWE-863). A bare expression such as "Apache-2.0 OR MIT" names several ids; each
 	// id it names must resolve, which keeps an unrecognised id from hiding behind a recognised
 	// one in the same entry.
-	acc, err := optList(m, "accepted", "licence", func(s string) bool {
-		e := licence.ParseExpression(s)
-		return !e.Unknown && len(e.Licences) > 0
-	})
+	acc, err := optList(m, "accepted", "licence", licence.ValidAcceptedEntry)
 	if err != nil {
 		return nil, err
 	}
 	for _, s := range acc {
-		if e := licence.ParseExpression(s); e.Unknown || len(e.Licences) == 0 {
+		// SECURITY: before 2026-12-07 this check let "unknown"/NOASSERTION through although the
+		// comment above says it is refused; ValidAcceptedEntry now refuses it (CWE-863).
+		if !licence.ValidAcceptedEntry(s) {
 			return nil, invalid("licence.accepted", 0, "%q is not a licence id or SPDX expression in the registry", s)
 		}
 	}
