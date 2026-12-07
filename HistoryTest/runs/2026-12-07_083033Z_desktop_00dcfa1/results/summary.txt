@@ -1,0 +1,11 @@
+id: 2026-12-07_083033Z_desktop_00dcfa1
+verdict: pass
+verdict_reason: not recorded
+passed: 80
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 00dcfa1ea080cad344cb0ee616e8e6d6062fe701
+machine: cloud
