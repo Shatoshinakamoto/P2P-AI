@@ -1,0 +1,11 @@
+id: 2026-12-07_065050Z_gateway_cc0306c
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: cc0306cacbed396ffe5e736ebaa9b9f7a2ced6e0
+machine: cloud

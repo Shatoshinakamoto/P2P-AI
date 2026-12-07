@@ -13,7 +13,7 @@
   pending credit with the usual hold and strike voiding; `/v1/usage` credits gain `bonus`
   ([features/contributor-credits.md](features/contributor-credits.md)).
 
-Evidence: `HistoryTest/runs/2026-12-06_201839Z_gateway_c9c23a1` (cloud); PC run pending.
+Evidence: `HistoryTest/runs/2026-12-06_201839Z_gateway_c9c23a1` and `HistoryTest/runs/2026-12-07_065050Z_gateway_cc0306c` (cloud, after rebasing on main); PC run pending.
 
 ## 2026-12-06 - Agent runs keep their prompt cached; long prompts count as heavy (P11-1, P11-2)
 

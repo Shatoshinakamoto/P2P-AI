@@ -346,6 +346,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/routing_profile_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_affinity.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_affinity_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/run_bonus.go
+644 P2P-AI-Gateways/Go/internal/gateway/run_bonus_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/run_route.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs.go
 644 P2P-AI-Gateways/Go/internal/gateway/runs_test.go
