@@ -501,6 +501,8 @@
 644 P2P-AI-Nodes/Go/cmd/p2psplit/main.go
 644 P2P-AI-Nodes/Go/cmd/p2pweb-probe/main.go
 644 P2P-AI-Nodes/Go/cmd/p2pweb/main.go
+644 P2P-AI-Nodes/Go/cmd/p2pweb/native.go
+644 P2P-AI-Nodes/Go/cmd/p2pweb/native_test.go
 644 P2P-AI-Nodes/Go/go.mod
 644 P2P-AI-Nodes/Go/go.sum
 644 P2P-AI-Nodes/Go/internal/composebroker/compat.go
@@ -749,6 +751,9 @@
 644 P2P-AI-Nodes/Go/internal/splitlocal/run.go
 644 P2P-AI-Nodes/Go/internal/splitlocal/splitlocal_test.go
 644 P2P-AI-Nodes/Go/internal/splitlocal/state.go
+644 P2P-AI-Nodes/Go/internal/webbroker/broker.go
+644 P2P-AI-Nodes/Go/internal/webbroker/broker_test.go
+644 P2P-AI-Nodes/Go/internal/webbroker/child.go
 644 P2P-AI-Nodes/Go/internal/webrunner/browse.go
 644 P2P-AI-Nodes/Go/internal/webrunner/browse_proc_linux.go
 644 P2P-AI-Nodes/Go/internal/webrunner/browse_proc_other.go

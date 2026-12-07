@@ -9,7 +9,7 @@ tools run confined there. Run it as an **ordinary user** (on Linux the runner re
 ## Synopsis
 
 ```text
-python3 -I scripts/native_sandbox_e2e.py --helper <absolute path of p2p-nativebox[.exe]> [--keep] [--packs-dir <absolute folder>]
+python3 -I scripts/native_sandbox_e2e.py --helper <absolute path of p2p-nativebox[.exe]> [--keep] [--packs-dir <absolute folder>] [--web brokered|unsandboxed]
 ```
 
 ## Options
@@ -19,6 +19,7 @@ python3 -I scripts/native_sandbox_e2e.py --helper <absolute path of p2p-nativebo
 | `--helper` | absolute path | required | The helper build; it is copied into the private work folder | The copy is owner-writable only |
 | `--keep` | none | off | Keeps the work folder and logs (`$TMPDIR/native-e2e-*`) | Holds per-run random keys; delete afterwards |
 | `--packs-dir` | absolute folder | off | Installs the `node` toolchain pack there with `p2psandbox --install-packs --packs node` (downloads it once; kept for later runs) and starts the runner with `P2P_SANDBOX_PACKS_DIR`. Adds 4 checks: the install, the record lists the node toolchain, `node` from the pack runs inside the sandbox, and a step cannot write into the packs folder | The only step that uses the network (HTTPS to nodejs.org, SHA-256 checked against the pin); keep the folder owner-only |
+| `--web` | `brokered` or `unsandboxed` | off | Linux only (ADR-057 NB7, [features/native-web-tools.md](../features/native-web-tools.md)). Builds `p2pweb` (CGO off), starts the gateway with `GATEWAY_NET_TOOLS=all` (and `GATEWAY_NET_ACCEPT_UNCONFINED=true` for `unsandboxed`), starts `p2pweb --native-host` in that mode and gives the node `web_socket` (and `web_allow_unconfined` for `unsandboxed`). Adds 3 checks: the runner reports network `internal` (`unconfined`), `web_fetch` of `https://docs.python.org/3/` through the in-process proxy, and a private address is refused | Uses the network (one public documentation page). `unsandboxed` turns on the INSECURE opt-ins for this test only |
 
 ## What it does
 
@@ -29,7 +30,7 @@ python3 -I scripts/native_sandbox_e2e.py --helper <absolute path of p2p-nativebo
 4. Checks (10): runner record `host-os`/native backend; node attached; files committed; copy placed (Linux: the
    default copy; Windows: `os: windows` with a flow `windows.backends: [windows-mxc]`) and ready; `run_command`
    reads `a.txt`; a secret beside the work folder cannot be read; a file outside cannot be written; no loopback
-   connection to the gateway; the copies list names the backend. With `--packs-dir` 14 checks (see the option).
+   connection to the gateway; the copies list names the backend. With `--packs-dir` 14 checks (see the option); with `--web` 13.
 
 ## Environment variables read
 

@@ -129,6 +129,11 @@ type Config struct {
 	// WebSocket is the Unix socket of a p2pweb runner (docs/features/web-fetch.md). Empty
 	// (default) = web_fetch is refused: the node never fetches a page itself.
 	WebSocket string `json:"web_socket"`
+	// WebAllowUnconfined lets the node use a web runner that reports network "unconfined": the built-in
+	// (native) web runner started with P2P_WEB_NATIVE=unsandboxed (ADR-057 NB7). Default false.
+	// SECURITY-WARNING: such a runner could open connections of its own (LAN, host); only for an operator
+	// who accepted that explicitly (maintainer decision 2026-12-07, opt-in with a warning).
+	WebAllowUnconfined bool `json:"web_allow_unconfined"`
 	// ComposeSocket is the Unix socket of a p2pcompose broker (docs/features/compose-broker.md). Empty (default)
 	// = compose_up_test is refused: the node never talks to a Docker engine itself.
 	ComposeSocket string    `json:"compose_socket"`
@@ -464,6 +469,9 @@ func ParseConfig(data []byte) (Config, error) {
 			return c, cfgErr("web_socket must be an absolute path of at most 100 bytes")
 		}
 		c.WebSocket = filepath.Clean(c.WebSocket)
+	}
+	if c.WebAllowUnconfined && c.WebSocket == "" {
+		return c, cfgErr("web_allow_unconfined needs web_socket")
 	}
 	if c.ComposeSocket != "" {
 		// SECURITY: the same rule as sandbox_socket: an absolute path the operator chose.

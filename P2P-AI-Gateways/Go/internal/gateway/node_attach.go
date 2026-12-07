@@ -808,7 +808,7 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	}
 	// The web runner's record: invalid, or a runner that is not confined to the egress proxy, means
 	// "no web access" (net_tools.go, NIST SC-7).
-	nt, nerr := parseNetCaps(b["net"])
+	nt, nerr := parseNetCapsOpt(b["net"], a.g.Cfg.NetAcceptUnconfined)
 	if nerr != nil {
 		log.Printf("node attach: peer %s sent an invalid net record (%s); no web fetches or browser jobs go to it", p.peerID, nerr)
 	}

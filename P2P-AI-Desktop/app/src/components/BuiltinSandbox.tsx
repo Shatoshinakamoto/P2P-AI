@@ -31,6 +31,8 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
   const [models, setModels] = useState("");
   const [role, setRole] = useState<"both" | "tools">("both");
   const [ollama, setOllama] = useState("http://127.0.0.1:11434");
+  // Web tools (ADR-057 NB7). Only Linux has the brokered runner so far; elsewhere the choice is fixed to "off".
+  const [web, setWeb] = useState<"brokered" | "off" | "unsandboxed">("brokered");
   const load = async () => {
     const r = await ipc.builtinStatus(dir);
     if (r.ok) setSt(r.value);
@@ -40,7 +42,7 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
   const join = async () => {
     setNote("Checking the join file...");
     const list = models.split(",").map((m) => m.trim()).filter((m) => m !== "");
-    const r = await ipc.builtinJoin(dir, { path: path.trim(), name: name.trim(), models: list, role, ollama_url: ollama.trim() });
+    const r = await ipc.builtinJoin(dir, { path: path.trim(), name: name.trim(), models: list, role, ollama_url: ollama.trim(), web: st?.backend === "linux-native" ? web : "off" });
     setNote(r.ok ? "Joined. Start the built-in sandbox to take work; you can delete the join file you received." : r.error);
     void load();
   };
@@ -93,6 +95,26 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
           <input id="nb-models" className={field} value={models} disabled={role === "tools"} placeholder="qwen2.5:0.5b, llama3.2:1b" onChange={(e) => setModels(e.target.value)} />
           <label htmlFor="nb-ollama">Ollama</label>
           <input id="nb-ollama" className={field} value={ollama} disabled={role === "tools"} onChange={(e) => setOllama(e.target.value)} />
+          <label htmlFor="nb-web">Web tools</label>
+          <select
+            id="nb-web"
+            className={field}
+            value={st.backend === "linux-native" ? web : "off"}
+            disabled={st.backend !== "linux-native"}
+            title={st.backend === "linux-native" ? "Lets jobs fetch web pages through a filtered proxy" : "Web tools on this system are not available yet"}
+            onChange={(e) => setWeb(e.target.value === "off" ? "off" : e.target.value === "unsandboxed" ? "unsandboxed" : "brokered")}
+          >
+            <option value="brokered">Sandboxed (recommended)</option>
+            <option value="off">Off</option>
+            <option value="unsandboxed">Without sandbox (not safe)</option>
+          </select>
+          {st.backend === "linux-native" && web === "unsandboxed" && (
+            // SECURITY: the INSECURE choice is spelled out next to the control (CISA Secure by Design, no silent opt-in).
+            <p className="col-span-2 text-sm text-red-600" role="alert">
+              Not safe: the web runner then runs as you, with your files and your network. Use it only on a machine
+              with nothing private on it. The gateway must also allow it (GATEWAY_NET_ACCEPT_UNCONFINED).
+            </p>
+          )}
         </div>
       )}
       {st.backend && (
