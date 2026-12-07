@@ -91,6 +91,9 @@ type nativeLane struct {
 	// swarmOn is nexus_swarm_grants (ADR-038 E10 / E9d); swarm is the runtime's last swarm record (nexus_swarm.go).
 	swarmOn bool
 	swarm   swarmState
+	// mediaKinds is media_kinds (ADR-062 MJ1, media_job.go); mediaKey the runtime's signing key while known.
+	mediaKinds []string
+	mediaKey   atomic.Pointer[mediaKey]
 }
 
 // validateNativeLane checks the nexus_runtime_* keys of c (called from ParseConfig).
@@ -153,6 +156,7 @@ func (l *nativeLane) refreshModels(_ context.Context, info *NexusInfo) {
 	if info == nil {
 		l.models.Store(nil)
 		l.swarm.rec.Store(nil)
+		l.mediaKey.Store(nil)
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), NativeListTimeout)
@@ -166,6 +170,9 @@ func (l *nativeLane) refreshModels(_ context.Context, info *NexusInfo) {
 	l.models.Store(&out)
 	if l.swarmOn {
 		l.refreshSwarm(ctx) // ADR-038 E10 / E9d: the runtime's swarm key and models (nexus_swarm.go)
+	}
+	if len(l.mediaKinds) > 0 {
+		l.refreshMediaKey(ctx) // ADR-062 MJ1: the key that signs the runtime's media marks (media_job.go)
 	}
 }
 

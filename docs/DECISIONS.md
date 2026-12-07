@@ -1814,3 +1814,8 @@ media path.
 
 * People can create images and speech from the chat with marked, checked outputs.
 * Docs: [features/chat-media-jobs-design.md](features/chat-media-jobs-design.md).
+* **Built 2026-12-07 (MJ1 + MJ2):** gateway routes, gate, mark checks and artifacts; Go node `media_job` and the
+  `media` capability ([features/media-jobs.md](features/media-jobs.md)). Deviations from the design: the node owner
+  lists the kinds (`media_kinds`, NEXUS has no route reporting installed backends); the signing key is pinned through
+  the authenticated capabilities report rather than the signed advert; video is refused in config; D4 passes a
+  consent id only (no reference uploads). MJ3 (chat Create mode) is in P2P-AI-Private.

@@ -363,6 +363,20 @@ func (e *Executor) Shutdown() {
 	e.Sched.Close()
 }
 
+// SetStop attaches stop to admitted job id, so cancel_job and shutdown end its backend request (ADR-062 MJ1: media
+// jobs do not go through Run). It reports false, after calling stop, when the job was already stopped or is unknown.
+func (e *Executor) SetStop(id string, stop context.CancelFunc) bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	j := e.active[id]
+	if j == nil || j.cancelled {
+		stop()
+		return false
+	}
+	j.stop = stop
+	return true
+}
+
 // WaitIdle waits until no job is active, at most d. It reports whether the executor is idle.
 func (e *Executor) WaitIdle(d time.Duration) bool {
 	end := time.Now().Add(d)

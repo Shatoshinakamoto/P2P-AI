@@ -275,6 +275,7 @@ type attachedPeer struct {
 	embeds    int           // embed commands sent and not yet answered (node_embed.go)
 	compose   *composeCaps  // validated compose broker record (compose_test_tools.go), nil when the node runs no tests
 	composes  int           // compose_up_test commands sent and not yet answered (one at a time per node)
+	medias    int           // media_job commands sent and not yet answered (media_jobs.go, ADR-062)
 	nodeName  string
 	addr      string             // client address at sign-in (clientIP); used only to bind the NR-15 host id (fit_host.go)
 	role      string             // "models", "tools" or "both" (tool_host.go), from the last capabilities
@@ -1056,6 +1057,11 @@ func (a *nodeAttach) commandResult(w http.ResponseWriter, r *http.Request, ip st
 	if p.composes > 0 && composeMaxResultBytes > limit {
 		limit = composeMaxResultBytes
 	}
+	// SECURITY: a media file (base64, at most 16 MiB decoded) gets its bound only while this peer has a media job
+	// outstanding (ADR-062, CWE-770).
+	if p.medias > 0 && mediaMaxResult > limit {
+		limit = mediaMaxResult
+	}
 	a.mu.Unlock()
 	b, e := a.g.readBodyLimit(w, r, limit)
 	if e != nil {
@@ -1223,8 +1229,9 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	// NX-1 engine lanes and the ADR-037 role: bounded node claims used only to order/narrow eligible nodes and to
 	// pick the automatic-cluster pool (engine_lanes.go; NIST AC-6: they grant nothing).
 	n.Lanes, n.Role = engineLanesOf(caps, n.ModelEngine), nodeRole(caps)
-	n.NexusFeatures = nexusFeaturesOf(caps) // ADR-054 C3: allow-listed; narrows tool routing only
-	n.Fit = parseFitCard(caps["fit_card"])  // NR-15: bounded claim; reorders inside a tier only (fit_routing.go)
+	n.NexusFeatures = nexusFeaturesOf(caps)               // ADR-054 C3: allow-listed; narrows tool routing only
+	n.MediaKinds, n.MediaKey = mediaCapsOf(caps["media"]) // ADR-062 MJ1: allow-listed kinds + checked signing key
+	n.Fit = parseFitCard(caps["fit_card"])                // NR-15: bounded claim; reorders inside a tier only (fit_routing.go)
 	if fc, ok := caps["fit_card"].(map[string]any); ok && n.Fit != nil {
 		n.FitHost = fitHostKey(fitHostID(fc), p.addr) // NR-15 host budget (fit_host.go): id bound to the sign-in address
 	}

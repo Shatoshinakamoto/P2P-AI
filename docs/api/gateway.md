@@ -64,6 +64,11 @@ both.
 | `GET` | `/v1/memory` | key | This key's chat memories `{entries: [{id, text, created_at, updated_at}], max_entries, max_text_bytes}` | `CHAT_MEMORY`; [nexus-receipts-chat-memory.md](../features/nexus-receipts-chat-memory.md) |
 | `PUT` | `/v1/memory` | key | Replace this key's memories `{entries: [{id, text, created_at?, updated_at?}]}` (at most 200, text 1-1024 bytes), sealed at rest | `CHAT_MEMORY` |
 | `DELETE` | `/v1/memory` | key | Delete all of this key's memories | `CHAT_MEMORY` |
+| `GET` | `/v1/media/kinds` | key | Media kinds offered now, their limits, which trust levels have a node, daily use and the safeguards (ADR-062) | `MEDIA`; [media-jobs.md](../features/media-jobs.md) |
+| `GET` | `/v1/media/jobs` | key | This key's media jobs, newest first (at most 100) | `MEDIA` |
+| `POST` | `/v1/media/jobs` | key | Start a media job `{kind: image|speech|music, prompt, width?, height?, steps?, seed?, speed?, duration_s?, trust?, consent_id?}`; `202` job view, `422 content_blocked` with the rule name | `MEDIA` |
+| `GET` | `/v1/media/jobs/{id}` | the job's key | Job state; when done `artifact_id`, `download_url`, `format`, `bytes` and the checked provenance `mark` | `MEDIA` |
+| `POST` | `/v1/media/jobs/{id}/cancel` | the job's key | Cancel the job (the node's run stops too) | `MEDIA` |
 
 ## Node registration over HTTP (older gateway contract)
 

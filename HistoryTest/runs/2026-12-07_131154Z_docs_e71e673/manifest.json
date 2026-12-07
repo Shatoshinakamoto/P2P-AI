@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fddd5cddae76b9c9e983692add00bd16174eebc62f3e1b3f554865b85618d760",
+   "size": 1506
+  },
+  "command.txt": {
+   "sha256": "a77eec7ace63cdb70a615ba1f94a5a8f2dd6838b46f522be1902f4a2b5871198",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "f657f0e593c0d79aea888f0be400a6e2c453a32045d602096093ce0cf2d59851",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "4b9460257b47d593dae49df8c75b86d30d85312ba00b6b4e651b3656e46ff58e",
+   "size": 409
+  },
+  "results/summary.txt": {
+   "sha256": "a1fa6d1ca3e3374055a25cef5da98e5c92a606bb1ca6e5d4aa9a79f3f7bbccfc",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8a0d62bdc24aa9aa048b7502c6764a3ad11cffa6197e5a19bf2b6c6cbf33d4cf",
+  "run_id": "2026-12-07_131014Z_node_e71e673"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-3srx2a",
+  "collected_utc": "",
+  "commit": "e71e6730767a8c681f14778c0328f304bf708215",
+  "count_unit": "",
+  "date_utc": "2026-12-07T13:11:54Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_131154Z_docs_e71e673",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "API docs check after media jobs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

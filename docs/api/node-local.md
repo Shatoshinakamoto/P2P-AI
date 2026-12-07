@@ -151,6 +151,12 @@ signed `embed` command whose model is a `nexus/` model (ADR-038 E9b, `P2P-AI-Nod
 the `nexus/` prefix is removed, the profile's input limits apply and every returned index is checked. It never goes to
 plain Ollama ([features/nexus-native-lane.md](../features/nexus-native-lane.md)).
 
+A Go node with `media_kinds` set (ADR-062 MJ1, `P2P-AI-Nodes/Go/internal/node/media_job.go`) calls its local
+`nexus-runtime` for a signed `media_job`: `GET /v1/nexus/production/signing-key` after each good handshake (the key
+it reports in capabilities `media`), and `POST /v1/nexus/image/generate`, `POST /v1/audio/speech` or
+`POST /v1/nexus/audio/generate` per job. Answers are read through 24 MiB and the file must carry a NEXUS mark signed
+by that key ([features/media-jobs.md](../features/media-jobs.md)).
+
 All five nodes call `/api/embed` (for `embed`, since 2026-11-12). The
 Ollama guard also allows `/api/embeddings` and `/api/show` for other clients of the host Ollama.
 

@@ -1,3 +1,23 @@
+## 2026-12-07 - Media jobs on NEXUS nodes (ADR-062 MJ1 + MJ2)
+
+### Added
+- Go gateway `media_jobs.go`, `media_mark.go`, `media_gate.go`, `media_caps.go`: opt-in (`GATEWAY_MEDIA`) routes
+  `GET /v1/media/kinds`, `GET|POST /v1/media/jobs`, `GET /v1/media/jobs/{id}`, `POST /v1/media/jobs/{id}/cancel`;
+  locked child-safety prompt gate plus the switchable intimate rule; jobs go to attached nodes reporting `media` with a
+  signing key, at the requested trust level; outputs need a NEXUS `nexus-synthetic-mark/1` mark signed by that key and
+  are stored as the key's artifacts for 30 days. Settings `GATEWAY_MEDIA_KINDS`, `_PUBLIC`, `_GATE`, `_LIKENESS`,
+  `_PER_DAY`, `_INTIMATE_RULE`.
+- Go node `media_job.go` (+ copies of the mark checker and gate): `media_kinds` / `media_voice` config, capabilities
+  `media{v:1, kinds, signing_key}` from the native runtime, `media_job` command calling NEXUS's image, speech and music
+  routes with the node's own gate and mark check; `cancel_job` and shutdown stop it (`Executor.SetStop`).
+- Docs: `docs/features/media-jobs.md`, NODE-SPEC 3.2 and 10, API rows (gateway, node-local), seven config rows,
+  ADR-062 built note. Evidence: gateway 8/8 packages (../HistoryTest/runs/2026-12-07_130720Z_gateway_e71e673/RUN.md), node 16/16 (../HistoryTest/runs/2026-12-07_131014Z_node_e71e673/RUN.md), API docs 0 missing
+  (../HistoryTest/runs/2026-12-07_131154Z_docs_e71e673/RUN.md).
+
+### Changed
+- Artifacts: a gateway-made artifact may carry a media type (`image/png`, `audio/wav`) that bypasses the extension
+  allow-list after its header is checked again.
+
 ## 2026-12-07 - NEXUS answer receipts, token savings and the sealed chat memory store (ADR-061 NI1, C1 B, C3 B)
 
 ### Added

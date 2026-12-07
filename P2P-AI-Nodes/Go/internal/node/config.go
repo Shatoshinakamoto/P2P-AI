@@ -175,9 +175,15 @@ type Config struct {
 	// NexusSwarmGrants (default false) lets the gateway place grant-covered NEXUS swarm work on this node (ADR-038
 	// E10 / E9d, nexus_swarm.go): the node reports the runtime's swarm record and relays signed grants to it. Needs
 	// nexus_runtime_url; the runtime's owner must also pin the gateway key in NEXUS (swarm grants add / on).
-	NexusSwarmGrants bool           `json:"nexus_swarm_grants"`
-	StatusListen     string         `json:"status_listen"`
-	Hardware         HardwareConfig `json:"hardware"`
+	NexusSwarmGrants bool `json:"nexus_swarm_grants"`
+	// MediaKinds (ADR-062 MJ1, media_job.go; default empty = off) lists the media kinds this node's local NEXUS
+	// runtime makes for the network: "image", "speech", "music". NEXUS has no route that says which media backends
+	// are installed, so the owner lists them. Needs nexus_runtime_url. Every output must carry NEXUS's signed mark.
+	MediaKinds []string `json:"media_kinds"`
+	// MediaVoice is the NEXUS voice used for speech jobs (default "default"; 1-64 of A-Z a-z 0-9 . _ -).
+	MediaVoice   string         `json:"media_voice"`
+	StatusListen string         `json:"status_listen"`
+	Hardware     HardwareConfig `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
 	// ServePublicNetwork (default false) lets this node run requests that came from the public network
@@ -410,6 +416,9 @@ func ParseConfig(data []byte) (Config, error) {
 		return c, err
 	}
 	if err := validateNativeLane(c); err != nil {
+		return c, err
+	}
+	if err := validateMediaConfig(&c); err != nil { // ADR-062 MJ1 (media_job.go)
 		return c, err
 	}
 	if err := validateSlotSplit(c.SlotSplit); err != nil {
