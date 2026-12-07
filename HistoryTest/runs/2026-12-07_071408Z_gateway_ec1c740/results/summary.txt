@@ -1,0 +1,11 @@
+id: 2026-12-07_071408Z_gateway_ec1c740
+verdict: pass
+verdict_reason: not recorded
+passed: 9
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ec1c7407e310ef5d5f244d8441b08c6108bdb978
+machine: cloud

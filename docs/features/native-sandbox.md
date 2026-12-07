@@ -3,8 +3,8 @@
 Status: ADR-057 accepted 2026-12-06 (N1–N5 answered by the maintainer). Built: NB1 the Linux backend
 `linux-native`, NB2 the runner and gateway wiring, NB3 the Windows backend `windows-mxc`, NB4 the desktop app's
 Built-in engine. Follow-ups built 2026-12-06: the `linux.backends` flow key and installers that ship the programs.
-Open: NB5 toolchain packs, NB6 macOS (Seatbelt), NB7 the gateway side of public opt-in and the
-web tools. Decision: [ADR-057](../DECISIONS.md#adr-057--built-in-native-sandbox-own-helper-per-os-backends-no-vm).
+NB5 toolchain packs built 2026-12-07 ([toolchain-packs.md](toolchain-packs.md)). Open: NB6 macOS (Seatbelt), NB7
+the gateway side of public opt-in and the web tools. Decision: [ADR-057](../DECISIONS.md#adr-057--built-in-native-sandbox-own-helper-per-os-backends-no-vm).
 
 ## 1. Overview
 
@@ -53,7 +53,7 @@ flowchart LR
   connect fails).
 - **Platform record.** The runner reports `os.family` and `arch` from the Go runtime (`image.name`
   `p2p-sandbox-native` on Linux, `p2p-sandbox-windows` on Windows). Host toolchains are not advertised (N2: host
-  tools are opt-in; packs come with NB5).
+  tools are opt-in); installed toolchain packs are listed as `toolchains` ([toolchain-packs.md](toolchain-packs.md)).
 - **Desktop app (NB4).** Setup shows a **Built-in sandbox** panel when Docker is missing (or on request). It reads
   a gateway join file, writes `builtin/node.json` (loopback Ollama only, `allow_pull`, `serve_master` and
   `serve_public_network` off, the gateway's certificate pin), and starts `p2psandbox` then `p2pnode` as hidden,
@@ -143,11 +143,12 @@ Codex's `linux-sandbox` (Apache-2.0), credited in `NOTICE`.
   whoami do not start. A job can therefore show a window on the desktop and reaches the Win32k kernel surface;
   clipboard, input injection, outside handles, atoms, desktop switching, logoff and settings stay blocked.
 - **Windows:** needs Windows 11 with the MXC base-container API; MXC is new (preview-grade). Programs on `PATH`
-  outside the read roots (for example a per-user Python) do not start until toolchain packs (NB5) exist.
+  outside the read roots (for example a per-user Python) do not start; install the toolchain packs instead
+  ([toolchain-packs.md](toolchain-packs.md)).
 - **Packaging:** only installers built with `--native-bin` carry the programs; the folder is built on the target OS
   (a Linux installer's programs on Linux or WSL). The installer's own signature covers them only through the
   release's signed SHA256SUMS; the app checks the shipped list, not a separate signature.
-- **Scope:** node mode only (no gateway mode in the desktop's Built-in engine), no reach relays, no macOS, no
+- **Scope:** node mode only (no gateway mode in the desktop's Built-in engine), no macOS, no
   universal copy (`P2P_SANDBOX_COPY_KIND=universal` needs the container backend). `linux.backends` (and
   `GATEWAY_FLOW_LINUX_BACKENDS`) decides whether a Linux copy may go to a native runner; the default allows both and
   prefers the container runner.
@@ -174,6 +175,8 @@ Codex's `linux-sandbox` (Apache-2.0), credited in `NOTICE`.
 - Follow-ups (linux.backends, installer-shipped programs): `HistoryTest/runs/2026-12-06_201531Z_gateway_ab1f199`,
   `..._201737Z_desktop_ab1f199`, `..._201742Z_release_ab1f199`, `..._201746Z_desktop_ab1f199`; re-checked on main after PR 663: `HistoryTest/runs/2026-12-07_065304Z_native-sandbox_bb7164b` (pass). Not yet run: an
   installer built with `--native-bin` on the PC (Windows) and a click-through of the copy on first start.
+- Toolchain packs (NB5): `HistoryTest/runs/2026-12-07_070851Z_native-sandbox_c20119e` (unit and wiring) and
+  `HistoryTest/runs/2026-12-07_072851Z_native-sandbox_ab1732a` (Linux end to end with the real Node.js pack, 14/14).
 - Windows PC (NB3): cargo 21/21, Go MXC tests 8/8, runner `--check` ok: `HistoryTest/runs/2026-12-06_123416Z_nativebox_ab7ec5b`.
 - Windows PC end-to-end, gateway + Go node + `p2psandbox windows-mxc`, 10/10: `HistoryTest/runs/2026-12-06_130107Z_native-sandbox_edf8354`.
   Earlier PC runs that failed and led to fixes: `..._125410Z_native-sandbox_9a7d2ea` (gateway default ceiling lacked

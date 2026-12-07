@@ -1,0 +1,11 @@
+id: 2026-12-07_071715Z_reach-native_dc8f86f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 196.9
+commit: dc8f86f8dc7f4ff383d45adb3ba49086db5c067e
+machine: cloud

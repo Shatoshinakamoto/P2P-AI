@@ -1,0 +1,1 @@
+FAIL: packs: p2psandbox --install-packs node (1) p2psandbox: install packs: node-26.14.0-linux-amd64: Get "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.gz": proxyconnect tcp: dial tcp 127.0.0.1:37911: connect: connection refused

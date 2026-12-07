@@ -8,9 +8,14 @@
 //   operator.ts); one operator holds at most `maxPerOperator` gateway ids and `maxOrchPerOperator` Dev-Orchestrators
 //   at once (ADR-039 choice O5: one each by default). `limits: false` (DIRECTORY_RATE_LIMITS=off) turns the
 //   per-source and per-operator caps off; the record cap stays, because it protects the process (CWE-400).
+//   ADR-039 M5: a Dev-Orchestrator is listed only with a signed-in operator (choice O5), so one person cannot list
+//   hubs under throw-away keys; `orchNeedsOperator: false` (DIRECTORY_ORCH_WITHOUT_OPERATOR=allow) lifts that for a
+//   private network or a test. `verified()` names the ids whose current record came with an operator, so nodes can
+//   help only account-verified Dev-Orchestrators. That list is this directory's own statement, not part of the
+//   signed records (a node trusts it as far as it trusts the directory it chose).
 import { Advert, shouldReplace, verifyAdvert, AdvertError, isDevOrchestrator } from "../../protocol/src/index.js";
 
-export type PublishResult = { ok: true; id: string } | { ok: false; error: AdvertError | "stale_seq" | "full" | "source_limit" | "operator_limit" | "orchestrator_limit" };
+export type PublishResult = { ok: true; id: string } | { ok: false; error: AdvertError | "stale_seq" | "full" | "source_limit" | "operator_limit" | "orchestrator_limit" | "operator_required" };
 
 /** Per-person caps (NR-17). 0 turns one cap off. */
 export interface OperatorCaps { maxPerOperator: number; maxOrchPerOperator: number }
@@ -30,9 +35,12 @@ export class Store {
    * @param caps per-operator caps (NR-17; defaults 3 gateways and 1 Dev-Orchestrator per person).
    * @param limits false = DIRECTORY_RATE_LIMITS=off: no per-source and no per-operator caps.
    *   SECURITY-WARNING: only for a private network or a test; the public master keeps it on.
+   * @param orchNeedsOperator true (default): a Dev-Orchestrator record without a signed-in operator is refused
+   *   (ADR-039 O5, NIST IA-2). SECURITY-WARNING: false is for a private network or a test only.
    */
   constructor(private max = 5000, private allowPrivate = false, private maxPerSource = 20,
-    private caps: OperatorCaps = { maxPerOperator: 3, maxOrchPerOperator: 1 }, private limits = true) {}
+    private caps: OperatorCaps = { maxPerOperator: 3, maxOrchPerOperator: 1 }, private limits = true,
+    private orchNeedsOperator = true) {}
 
   /**
    * Verifies and stores advertisement text.
@@ -54,6 +62,9 @@ export class Store {
     // SECURITY (NR-17): per-person caps. Charged when the id is new, moves to another person, or becomes a
     // Dev-Orchestrator; a gateway refreshing an advert it already holds is never refused by a cap it fits (CWE-770).
     const orch = isDevOrchestrator(a);
+    // SECURITY (ADR-039 M5, choice O5): a Dev-Orchestrator is listed only for a signed-in person, so the per-person
+    // cap of one applies and nodes can tell who stands behind it (NIST IA-2, CWE-770).
+    if (orch && !operator && this.orchNeedsOperator) return { ok: false, error: "operator_required" };
     const prevOrch = cur ? isDevOrchestrator(cur.advert) : false;
     const changed = !cur || cur.operator !== operator || prevOrch !== orch;
     if (changed && operator && this.limits) {
@@ -97,6 +108,15 @@ export class Store {
   list(now: number): string[] {
     this.sweep(now);
     return [...this.records.keys()].sort().map((k) => this.records.get(k)!.text);
+  }
+
+  /**
+   * Gateway ids whose current, unexpired record was published with a checked operator (ADR-039 M5), sorted.
+   * @param now unix seconds. Never names the operator itself (pairwise ids stay here, CWE-359).
+   */
+  verified(now: number): string[] {
+    this.sweep(now);
+    return [...this.records.entries()].filter(([, v]) => v.operator !== "").map(([k]) => k).sort();
   }
 
   private sweep(now: number): void {

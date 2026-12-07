@@ -65,6 +65,8 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Console",
     "Win32_System_JobObjects",
     "Win32_System_Pipes",
+    # memguard.rs: this process's private bytes (K32GetProcessMemoryInfo) for the output bound.
+    "Win32_System_ProcessStatus",
     "Win32_System_Threading",
     "Win32_Storage_FileSystem",
     "Win32_System_IO",

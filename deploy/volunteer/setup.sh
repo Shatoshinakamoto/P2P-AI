@@ -261,12 +261,15 @@ Remote gateway found for you (role node, ADR-037 P4, EXPERIMENTAL):
   --directories LIST   with --join auto: 1-8 public https discovery directory URLs, comma separated
   --want-sandbox       with --join auto: only gateways that run tools themselves (their advert says so)
 More gateways for the same node (role node, ADR-039, EXPERIMENTAL):
-  --also-join FILE|auto  serve one more gateway too: FILE is its join file (p2p-join/1, from its operator), auto
-                       finds one more open gateway in the --directories. Repeat for up to 7. Each one gets its own
+  --also-join FILE|auto|auto-orch  serve one more gateway too: FILE is its join file (p2p-join/1, from its
+                       operator), auto finds one more open gateway in the --directories, auto-orch finds a
+                       Dev-Orchestrator with a free place for this node that a signed-in person runs (needs
+                       --help-dev-orchestrators auto). Repeat for up to 7. Each one gets its own
                        connection, certificate pin, node key and work folder; all share this node's job limit
   --upstream-mode MODE main-first (default): the first gateway always comes first, the others get work only while
                        it is quiet; parallel: all share the slots evenly
-  --help-dev-orchestrators off|ask|auto  allow your own Dev-Orchestrators as extra upstreams (default off)
+  --help-dev-orchestrators off|ask|auto  help Dev-Orchestrators as extra upstreams (default off): ask = only those
+                       whose join file you give, auto = also ones found with --also-join auto-orch
 Remote gateway (role node, instead of the own gateway):
   --gateway-url URL    the gateway's https node address, e.g. https://gw.example.org:8090
   --gateway-id ID      the gateway's id, from its operator
@@ -677,9 +680,9 @@ check_remote() {
 # One flag per side, so the app never passes the same flag twice: --directories for a node's --join auto, and
 # --advertise-to for an own gateway's --open-enrollment. Both land in $directories (P2P_DISCOVERY_DIRECTORIES).
 also_auto=0
-for aj in "${also_joins[@]}"; do [ "$aj" = auto ] && also_auto=1; done
+for aj in "${also_joins[@]}"; do case "$aj" in auto|auto-orch) also_auto=1 ;; esac; done
 [ -z "$directories" ] || [ "$join" = auto ] || [ "$also_auto" = 1 ] \
-    || die 1 "--directories goes with --join auto or --also-join auto (an own gateway uses --advertise-to)"
+    || die 1 "--directories goes with --join auto or --also-join auto / auto-orch (an own gateway uses --advertise-to)"
 if [ -n "$advertise_to" ]; then
     [ "$open_enrollment" = 1 ] || die 1 "--advertise-to goes with --open-enrollment"
     directories="$advertise_to" dir_flag="--advertise-to"
@@ -714,8 +717,10 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
     [ "${#also_joins[@]}" -le 7 ] || die 2 "--also-join: at most 7 more gateways"
     [ "$role" = node ] || die 1 "--also-join is for --role node (a node for a remote gateway) for now"
     for aj in "${also_joins[@]}"; do
-        if [ "$aj" = auto ]; then
-            [ -n "$directories" ] || die 1 "--also-join auto needs --directories (where gateways publish their signed adverts)"
+        if [ "$aj" = auto ] || [ "$aj" = auto-orch ]; then
+            [ -n "$directories" ] || die 1 "--also-join $aj needs --directories (where gateways publish their signed adverts)"
+            # SECURITY: a hub found by discovery is helped only with the owner's explicit "auto" (NIST AC-6).
+            [ "$aj" = auto ] || [ "$help_dev" = auto ] || die 1 "--also-join auto-orch needs --help-dev-orchestrators auto"
         else
             [ -f "$aj" ] || die 2 "--also-join: a join file given is not a file"
         fi
@@ -1256,28 +1261,38 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
     for aj in "${also_joins[@]}"; do
         up_n=$((up_n + 1))
         u_url="" u_id="" u_key="" u_pins="" u_ca="" u_token="" u_pin_only=false u_kind="gateway"
-        if [ "$aj" = auto ]; then
+        if [ "$aj" = auto ] || [ "$aj" = auto-orch ]; then
             deny_json=""
             for a in $up_adverts; do deny_json="${deny_json:+$deny_json, }\"$a\""; done
             dirs_json="\"${directories//,/\",\"}\""
             pick_cfg="{\"node_name\": \"$node_name\", \"discovery\": \"auto\", \"discovery_directories\": [$dirs_json], \"discovery_denylist\": [$deny_json], \"discovery_probes\": 3, \"ollama_url\": \"http://127.0.0.1:11434\"}"
-            echo "setup: looking for gateway $((up_n + 1)) in $directories (this takes up to a minute)"
+            pick_flag="--join-pick" pick_what="open gateway"
+            if [ "$aj" = auto-orch ]; then
+                # ADR-039 M5: a Dev-Orchestrator with a free place for this node's role, published by a signed-in person.
+                pick_cfg="${pick_cfg%\}}, \"role\": \"$node_role\", \"help_dev_orchestrators\": \"auto\"}"
+                pick_flag="--join-pick-orch" pick_what="Dev-Orchestrator with a free place"
+            fi
+            echo "setup: looking for a $pick_what (upstream $((up_n + 1))) in $directories (this takes up to a minute)"
             pick_out="$(printf '%s\n' "$pick_cfg" | ${ctr_cmd} run --rm -i --read-only --cap-drop ALL --security-opt no-new-privileges \
-                p2p-ai/node:go --config /dev/stdin --join-pick)" || die 6 "--also-join auto: no other open gateway qualified in $directories"
+                p2p-ai/node:go --config /dev/stdin "$pick_flag")" || die 6 "--also-join $aj: no other $pick_what qualified in $directories"
             pk_a="" pk_m=""
             while IFS='=' read -r k v; do
                 case "$k" in
                     attach) u_url="$v" ;; gateway_id) u_id="$v" ;; public_key) u_key="$v" ;; tls_pin) u_pins="$v" ;;
                     relays) [ -z "$v" ] || die 6 "--also-join auto picked a gateway behind NAT; extra upstreams need a reachable gateway for now" ;;
                     advert_id) pk_a="$v" ;; median_ms) pk_m="$v" ;;
+                    # Only the Dev-Orchestrator pick prints a role, and only this one value (CWE-20).
+                    role) [ "$aj" = auto-orch ] && [ "$v" = dev-orchestrator ] || die 6 "the gateway pick printed an unexpected role"
+                        u_kind="dev-orchestrator" ;;
                     *) die 6 "the gateway pick printed an unexpected line" ;;
                 esac
             done <<< "$pick_out"
             match "$pk_a" '^[0-9a-f]{40}$' && match "$pk_m" '^[0-9]{1,6}$' || die 6 "the gateway pick gave values in an unexpected form"
+            [ "$aj" = auto ] || [ "$u_kind" = dev-orchestrator ] || die 6 "the Dev-Orchestrator pick did not name its role"
             up_adverts="$up_adverts$pk_a "
             # The pin came from the signed advert: trust that certificate by its pin alone, as for the main pick.
             [ -n "$u_pins" ] && u_pin_only=true
-            echo "setup: picked gateway $pk_a ($pk_m ms) as upstream up$((up_n + 1))"
+            echo "setup: picked $( [ "$u_kind" = dev-orchestrator ] && echo Dev-Orchestrator || echo gateway ) $pk_a ($pk_m ms) as upstream up$((up_n + 1))"
         else
             # SECURITY: no network, no capabilities, read-only root, the file only on stdin (CWE-20, NIST SC-7).
             jc_out="$(${ctr_cmd} run --rm -i --network none --read-only --cap-drop ALL --security-opt no-new-privileges \

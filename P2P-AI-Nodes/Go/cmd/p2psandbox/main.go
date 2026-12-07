@@ -31,6 +31,7 @@
 //	                                 every step runs through p2p-nativebox (ADR-057, docs/features/native-sandbox.md)
 //	P2P_SANDBOX_NATIVEBOX            absolute path of p2p-nativebox (required with linux-native)
 //	P2P_SANDBOX_READ_ROOTS           linux-native: ':'-separated read-only roots (default: system folders)
+//	P2P_SANDBOX_PACKS_DIR            linux-native: folder of toolchain packs (NB5); `--install-packs [--packs a,b]` fills it
 //	P2P_SANDBOX_MAX_JOB_MEMORY_MB    linux-native: address space per job process in MB, 0-1048576 (default 4096)
 //
 // Exit codes: 0 clean stop or --check ok, 1 runtime failure, 2 invalid configuration or an
@@ -63,6 +64,7 @@ import (
 	"time"
 
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node"
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/packs"
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox"
 )
 
@@ -136,12 +138,22 @@ func run() int {
 	fs := flag.NewFlagSet("p2psandbox", flag.ContinueOnError)
 	check := fs.Bool("check", false, "validate the configuration and environment, print info, exit")
 	ver := fs.Bool("version", false, "print the version")
+	install := fs.Bool("install-packs", false, "download and verify the pinned toolchain packs into P2P_SANDBOX_PACKS_DIR, then exit")
+	packList := fs.String("packs", "", "with --install-packs: pack names separated by ',' (default: all for this computer)")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return 2
 	}
 	if *ver {
 		fmt.Println("p2psandbox " + sandbox.Version)
 		return 0
+	}
+	if *install {
+		// SECURITY: the same refusal as serving: never as root (CWE-250).
+		if os.Geteuid() == 0 {
+			fmt.Fprintln(os.Stderr, "p2psandbox: refusing to run as root")
+			return 2
+		}
+		return installPacks(*packList)
 	}
 	log.SetFlags(log.LstdFlags | log.LUTC)
 	srv, ln, code := setup(*check)
@@ -238,8 +250,9 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		// SECURITY: empty /dev/shm after every job (only safe once reap has killed every job process).
 		runner.ShmDir = "/dev/shm"
 	}
+	var installed []packs.Installed
 	if native {
-		if err := setupNative(runner, nativeBox, work); err != nil {
+		if installed, err = setupNative(runner, nativeBox, work); err != nil {
 			return die(2, err)
 		}
 	} else if err := setupConfinement(runner, work); err != nil {
@@ -252,7 +265,7 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		// as the Windows runner does. The gateway needs os.family linux to accept the linux-native
 		// record (runs.go parseSandboxBackend); host toolchains are not advertised (ADR-057 N2: the
 		// host's tools are opt-in, toolchain packs come with NB5).
-		plat = nativePlatform()
+		plat = withToolchains(nativePlatform(), installed)
 	} else {
 		plat, err = probePlatform(platMode)
 	}
@@ -373,25 +386,38 @@ func readBackend() (backend, helper string, err error) {
 //
 // SECURITY: the runner refuses to serve unless p2p-nativebox proves, end to end, that a step cannot
 // write or read outside its workspace, open any socket, ptrace or create namespaces (NIST SI-6).
-func setupNative(r *sandbox.Runner, helper, work string) error {
+func setupNative(r *sandbox.Runner, helper, work string) ([]packs.Installed, error) {
 	reads, err := sandbox.ParseReadRoots(os.Getenv("P2P_SANDBOX_READ_ROOTS"))
 	if err != nil {
-		return cfgError{err.Error()}
+		return nil, cfgError{err.Error()}
+	}
+	// Toolchain packs (NB5): their folder becomes one more read-only root and their bin folders go in
+	// front of PATH. SECURITY: read-only for jobs (NIST AC-6); only pinned packs are used (CWE-426).
+	pdir, in, err := loadPacks()
+	if err != nil {
+		return nil, err
+	}
+	if pdir != "" {
+		reads = append(reads, pdir)
+		if len(reads) > 31 {
+			return nil, cfgError{"P2P_SANDBOX_READ_ROOTS and P2P_SANDBOX_PACKS_DIR together may name at most 31 paths"}
+		}
+		r.Path = packPath(in, r.Path)
 	}
 	memMB, err := envInt("P2P_SANDBOX_MAX_JOB_MEMORY_MB", 4096, 0, 1<<20)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	rep, err := sandbox.NativeCheck(helper, work, reads)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := sandbox.SetSubreaper(); err != nil {
-		return err
+		return nil, err
 	}
 	r.NativeBox, r.ConfineExe, r.NativeReads, r.JobMemoryMB, r.Subreaper = helper, helper, reads, int(memMB), true
-	log.Printf("p2psandbox: jobs confined by p2p-nativebox %s (%v)", rep.Version, rep.Confinement)
-	return nil
+	log.Printf("p2psandbox: jobs confined by p2p-nativebox %s (%v); %d toolchain pack(s)", rep.Version, rep.Confinement, len(in))
+	return in, nil
 }
 
 // setupConfinement turns on Landlock job confinement (internal/sandbox/confine_linux.go) as

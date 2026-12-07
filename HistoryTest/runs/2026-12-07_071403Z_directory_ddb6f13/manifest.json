@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bfbc9a5ab25a6cd09cfa73f7381be01999e30aa5c6b0ad5cffd8f3f8a5a9299c",
+   "size": 1423
+  },
+  "command.txt": {
+   "sha256": "c6f0243300f29b2a7408f158687114f6478cfb170017772634a20517f10147e9",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "28dabcea028beb1f0f3b04efd531716e69db072220571ce3d561e4851a1dce4e",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "8bc0ec901323b77eee1b57983394a93af34cbc9962ff99d53b8eb3b5e31df766",
+   "size": 7937
+  },
+  "results/summary.txt": {
+   "sha256": "abaa2fc413fe58c9694d908bc8edb0402cc8959ac2487a7225335d5d12c59815",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87b1434a6cbeb2b27b6312745ecc21a9df419e75b3e5f7fb7bc79e8ceb05e2fa",
+  "run_id": "2026-12-07_070833Z_gateway_9b798aa"
+ },
+ "run": {
+  "area": "directory",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "ddb6f1355d29f5cae5f491166d29cbaeb456e6f9",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:14:03Z",
+  "dirty": false,
+  "duration_s": 5.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071403Z_directory_ddb6f13",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 M5: directory npm test (operator required for Dev-Orchestrators, operator_verified list)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

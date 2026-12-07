@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "69458a4489294559774a3c4258674e9567ef6775299d62795103d2e3fe377a7c",
+   "size": 1265
+  },
+  "command.txt": {
+   "sha256": "c6f0243300f29b2a7408f158687114f6478cfb170017772634a20517f10147e9",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "dc47be9d19f31cd17feebce54c4ce8df4c7d514f85ca89589926db513b9313b2",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "44c2068b916ab2d2fc3fffb2ca9c9ab7ddcf64c7155cdafecf11f572b83eaf21",
+   "size": 7939
+  },
+  "results/summary.txt": {
+   "sha256": "fe70f07ed1f6625db2afa31fb009d6a6fcf9c89a30392bc0b80d4ee153208b39",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87205191d9a14773d2db565cd437958b5e65f9820fd2b54243fa384dae434730",
+  "run_id": "2026-12-07_073506Z_gateway_b4d3f44"
+ },
+ "run": {
+  "area": "directory",
+  "branch_or_pr": "P2P-AI#670",
+  "collected_utc": "",
+  "commit": "88ff6f979ff48366773b89f56d63aaf785ed168d",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:35:51Z",
+  "dirty": false,
+  "duration_s": 5.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073551Z_directory_88ff6f9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 M5 after 669 merged in: directory npm test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

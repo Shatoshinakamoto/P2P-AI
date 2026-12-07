@@ -10,6 +10,7 @@ runs inside the "with Windows" release's VM and serves a TCP port instead; see [
 
 ```
 p2psandbox [--check] [--version]
+p2psandbox --install-packs [--packs NAME[,NAME...]]
 ```
 
 **Privileges:** a dedicated non-root UID (the image uses 10002, group 10001). It refuses to run as root. It needs no
@@ -22,6 +23,8 @@ root filesystem, Docker's default seccomp profile and cgroup limits, as `deploy/
 |---|---|---|---|
 | `--check` | none | off | Runs every start-up check (OS, UID, PID 1, network, configuration, job confinement, platform probe), prints the info record (`version`, `network`, `confinement`, `landlock_abi`, `limits`, `features`, `platform`) as JSON and exits 0, without opening the socket. Use it to see what the gateway will be told |
 | `--version` | none | off | Prints `p2psandbox <version>` and exits 0 |
+| `--install-packs` | none | off | Downloads the toolchain packs pinned in this build for this computer into `P2P_SANDBOX_PACKS_DIR`, checks each archive's SHA-256 against the pin before unpacking, records them in `packs.lock.json`, prints `<name> <version> <folder>` per pack and exits (0 ok, 1 install failed, 2 bad settings or root). Needs the network (HTTPS to `nodejs.org` / `www.python.org` only); the runner itself never does. Refuses root ([../features/toolchain-packs.md](../features/toolchain-packs.md)) |
+| `--packs` | `NAME[,NAME...]` (`[a-z][a-z0-9-]{0,31}`, at most 16) | all packs for this OS and CPU | With `--install-packs`: which packs to install. An unknown name exits 1 |
 
 There are no other flags. Unknown flags exit 2.
 
@@ -53,6 +56,7 @@ There are no other flags. Unknown flags exit 2.
 | `P2P_SANDBOX_BACKEND` | no | `container`, `linux-native` | `container` | How steps are isolated. `linux-native` (built-in native sandbox, ADR-057, [../features/native-sandbox.md](../features/native-sandbox.md)): no container; every step runs through `p2p-nativebox exec` (Landlock, seccomp, namespaces, rlimits). The network-interface check is replaced by the helper's start-up probe (fail closed), the runner becomes a child subreaper, `P2P_SANDBOX_PLATFORM=auto` reports `os.family: linux` and the CPU only (image name `p2p-sandbox-native`), and the record says `isolation: "host-os"`, `backend: "linux-native"`, so gateways send code only with `GATEWAY_ACCEPT_HOST_RUNNERS`. Not with `P2P_SANDBOX_COPY_KIND=universal`. Anything else exits 2 |
 | `P2P_SANDBOX_NATIVEBOX` | with `linux-native` | absolute path named `p2p-nativebox` | none | The helper. Must be a regular file not writable by group or others (CWE-426, CWE-732), else exit 2 |
 | `P2P_SANDBOX_READ_ROOTS` | no | up to 31 absolute paths (not `/`) separated by `:` | `/usr:/bin:/sbin:/lib:/lib64:/lib32:/opt`, the dynamic-linker, TLS, user/group, time and host files under `/etc`, `/proc`, `/sys/devices/system/cpu` | `linux-native`: what a step may read and execute besides its workspace. Every root widens what job code can read; never add `$HOME` |
+| `P2P_SANDBOX_PACKS_DIR` | no | absolute, clean path without `:` | empty (no packs) | `linux-native`: folder of toolchain packs (`--install-packs` fills it). The folder becomes one more read-only root (counted in the 31) and each installed pack's bin folder goes in front of the jobs' `PATH`; the record's `toolchains` lists them. Only packs whose lock entry matches this build's pins are used; the folder must be a real folder not writable by group or others, else exit 2 (CWE-426, CWE-732). Jobs can read it, never write it |
 | `P2P_SANDBOX_MAX_JOB_MEMORY_MB` | no | 0-1048576 | 4096 | `linux-native`: `RLIMIT_AS` per job process in MiB (`0` = inherit). Per process, not per tree (no cgroups) |
 
 ## Socket API
@@ -129,9 +133,11 @@ envelope checks and evidence; how jobs are bounded is described in
 
 ```
 p2psandbox.exe [--check] [--version] [--env-file PATH]
+p2psandbox.exe [--env-file PATH] --install-packs [--packs NAME[,NAME...]]
 ```
 
-`--check` and `--version` work as on Linux. `--env-file PATH` (Windows only) reads the settings below from a file
+`--check`, `--version`, `--install-packs` and `--packs` work as on Linux (`--install-packs` refuses an elevated
+token). `--env-file PATH` (Windows only) reads the settings below from a file
 before anything else: one `P2P_SANDBOX_NAME=value` per line, blank lines and `#` comments allowed, at most 64
 settings, 16 KiB, 4096 bytes per value, printable text only; any other name, a repeated name or a malformed line
 exits 2 and names the line number, never its content. The file's values replace the environment's. The VM's
@@ -171,6 +177,7 @@ cannot end it (SYSTEM and Administrators still can).
 | `P2P_SANDBOX_BACKEND` | no | `vm`, `codex-elevated`, `windows-mxc` | `vm` | How steps are isolated (ADR-036). `vm`: the low-integrity job helper behind the VM's firewall; the record reports `isolation: "container"`, `backend: "vm"`. `codex-elevated` (a Windows desktop): every step runs through `p2p-winbox-codex.exe` as Codex's offline sandbox account, whose network Codex's firewall and WFP rules block; the firewall check of the runner's own account is replaced by a start-up probe (setup complete, `whoami` runs as another account, a write into a sibling folder of the work root fails, a loopback connection fails), the record reports `isolation: "host-os"`, `backend: "codex-elevated"`, so gateways send code only with `GATEWAY_ACCEPT_HOST_RUNNERS`. Only `.exe` programs run. The runner needs its own `LOCALAPPDATA` and `USERPROFILE` (absolute paths, else exit 2): every step's helper call gets them, because a step's environment points both into the job's workspace while the helper keeps its setup under `LOCALAPPDATA` and the Codex library treats `USERPROFILE` as the protected profile. `codex-restricted` is not offered (it limits neither reads nor network). Anything else exits 2 ([features/codex-windows-sandbox.md](../features/codex-windows-sandbox.md)) |
 | `P2P_SANDBOX_NATIVEBOX` | with `windows-mxc` | absolute drive path named `p2p-nativebox.exe` | none | `windows-mxc` (built-in native sandbox, ADR-057, Windows 11): every step runs through `p2p-nativebox.exe run` in a Microsoft MXC ProcessContainer (deny-all network, file allow-lists). The start-up proof checks `p2p-nativebox check`, that a sibling secret cannot be read or written and that a loopback connection fails; the record reports `isolation: "host-os"`, `backend: "windows-mxc"`, `confinement: "windows-mxc"` ([../features/native-sandbox.md](../features/native-sandbox.md)) |
 | `P2P_SANDBOX_CODEX_HELPER` | with `codex-elevated` | absolute drive-letter path of a file named `p2p-winbox-codex.exe` | none | The helper program; `codex-command-runner.exe` and `codex-windows-sandbox-setup.exe` must sit beside it. Run `p2p-winbox-codex.exe --setup` once first ([commands/p2p-winbox-codex.md](p2p-winbox-codex.md)). Cannot be combined with `P2P_SANDBOX_KILL_ALL=1` (exit 2: on a desktop it would end the user's programs) |
+| `P2P_SANDBOX_PACKS_DIR` | no | absolute, clean path without `;` | empty (no packs) | Desktop backends (`codex-elevated`, `windows-mxc`) only, else exit 2: each installed pack's folder goes in front of the jobs' `PATH`, and the backends make every `PATH` folder a read-only root. `P2P_SANDBOX_PATH` plus the packs may hold at most 15 folders (the helper's read-root limit), else exit 2. With `P2P_SANDBOX_PLATFORM=auto` the record lists the packs as `toolchains`. Same pin and folder checks as on Linux |
 | `P2P_SANDBOX_LOG_FILE` | no | absolute drive-letter path ending in `.log` | empty (stderr) | Where the log and the start-up refusals go, appended; a file over 8 MiB is moved to `<name>.1` at start. A scheduled task has no console, so the VM sets `C:\p2p\log\runner.log`. Lines carry ids and codes, never job content |
 
 `P2P_SANDBOX_SOCKET`, `_IMAGE_TAG`, `_IMAGE_DIGEST`, `_MAX_OPEN_FILES`, `_MAX_FILE_BYTES` and `_REQUIRE_PID1` are Linux
