@@ -1707,3 +1707,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070536Z_gateway_d0a42dd,2026-12-07T07:05:36Z,gateway,d0a42dd,claude/project-thread-hlp7xw,cloud container,pass,2,0,0,After merging main 911513e3 (PR 665): full accounts + gateway suites
 2026-12-07_070833Z_gateway_9b798aa,2026-12-07T07:08:33Z,gateway,9b798aa,PR 666,cloud container,pass,1,0,,PR 666 after merging main 911513e3 (M4 + NR-15): full gateway package (cloud)
 2026-12-07_071225Z_native-sandbox_eb8d42f,2026-12-07T07:12:25Z,native-sandbox,eb8d42f,,cloud container,pass,21,0,0,"PR 667 re-check after merging main (PRs 665, 666): gateway flow+gateway, p2psandbox, desktop core+shell, release scripts"
+2026-12-07_072815Z_gateway_6770fab,2026-12-07T07:28:15Z,gateway,6770fab,PR 668,cloud container,pass,2,0,0,Before merge: full accounts + gateway suites on main 11455cc8 + PR 668
