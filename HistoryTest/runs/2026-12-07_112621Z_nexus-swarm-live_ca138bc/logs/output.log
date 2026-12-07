@@ -1,0 +1,13 @@
+PASS runtime 11461 in the model swarm with layers -- layers=24
+PASS runtime 11462 in the model swarm with layers -- layers=24
+PASS both runtimes share one swarm id
+gateway /v1/nexus/swarm -> 502 {"error": {"code": "swarm_run_failed", "message": "the swarm run failed", "type": "swarm_run_failed"}}
+PASS gateway grant accepted by both runtimes (not swarm_grant_refused / no_capacity) -- 502 swarm_run_failed
+PASS runtime 11461 refuses a flipped signature
+PASS runtime 11462 refuses a flipped signature
+PASS runtime 11461 refuses an unpinned issuer
+PASS runtime 11462 refuses an unpinned issuer
+PASS runtime 11461 accepts the gateway-key grant -- {"expires": 1796643381, "grant_id": "9b85d7eedda0164ffde7ed5fd768e332", "kind": "inference", "members": 2, "ok": true}
+PASS runtime 11462 accepts the gateway-key grant -- {"expires": 1796643381, "grant_id": "9b85d7eedda0164ffde7ed5fd768e332", "kind": "inference", "members": 2, "ok": true}
+head generate -> 502 {"error": "no stage peer for layers 12..24: swarm-no-peers", "ok": false}
+STAGED GENERATION: did not run (see answer)

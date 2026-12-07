@@ -1,0 +1,10 @@
+[nexus-runtime] P2P-AI profile on (token required, node routes only)
+[nexus-runtime] listening on http://127.0.0.1:11462 (models_dir=/tmp/e10live/m2)
+[nexus-runtime] loaded 'qwen.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM

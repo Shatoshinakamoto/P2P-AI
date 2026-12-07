@@ -1,0 +1,11 @@
+warning: nexus_runtime_url is set but nexus_parity_list has no entries: the native NEXUS lane serves no models until a parity pass lists them
+2026/12/07 11:24:53 model engine: NEXUS native runtime in use (engine 0.1.0)
+2026/12/07 11:24:53 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+2026/12/07 11:24:59 job 2f37bf3558e1a15d accepted (gateway request -)
+2026/12/07 11:24:59 job 2f37bf3558e1a15d ended: error internal
+2026/12/07 11:25:57 job 83226d4475e0326d accepted (gateway request -)
+2026/12/07 11:25:57 job 83226d4475e0326d ended: error internal
+2026/12/07 11:26:13 job 04fa9b1cc8fc3081 accepted (gateway request -)
+2026/12/07 11:26:13 job 04fa9b1cc8fc3081 ended: error internal
+2026/12/07 11:26:21 job 72c0a7c84c165094 accepted (gateway request -)
+2026/12/07 11:26:21 job 72c0a7c84c165094 ended: error internal

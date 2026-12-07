@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d0943ea10b292f14eff1ac8919e8d2db8faf8bdc6c59f385065136f8b3916f34",
+   "size": 2336
+  },
+  "command.txt": {
+   "sha256": "1bfac2edb3b25c16c3001ac24759ed52ac8cb2718676d2fa9109da2be5794693",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "7e21c73f5234af31cbd442b33d7c6cf8ffcb6997a9ade5ad8c6a52e00acefe20",
+   "size": 206
+  },
+  "logs/gw.log": {
+   "sha256": "91f8e766fdf8c21e148413cff602be297621bb3ee4b494147a71d399eb503d84",
+   "size": 4678
+  },
+  "logs/node1.log": {
+   "sha256": "5c43c2a1562b5d4abb2cb043de3fe7288a73f92e494ada70f410bc09ef6e0593",
+   "size": 305
+  },
+  "logs/node2.log": {
+   "sha256": "722ea128bfeb5c36320200982aff01630f4e9bdd010c6e658a72d85c27925559",
+   "size": 837
+  },
+  "logs/output.log": {
+   "sha256": "b8038b109b19be22cbefcfa2e0859043548d869e7eac7e527494e58e7b181875",
+   "size": 1074
+  },
+  "logs/rt1.log": {
+   "sha256": "25f46bc5fa1969dc117086115dc0fe5c844c5f70d86cd2948a1ed3d08a0c057b",
+   "size": 150
+  },
+  "logs/rt2.log": {
+   "sha256": "df997358dcfc3bd6770509c939a65f10bcee8df4ede8c02798e1ba30c03bdc3c",
+   "size": 1102
+  },
+  "projects/input/probe.py": {
+   "sha256": "e6b6ff0f2f9b9618ea098348605da3f424bb2fb7948151d64e574aa3200be672",
+   "size": 2130
+  },
+  "projects/input/swarm_live.py": {
+   "sha256": "58061119a9d7be48b6e590c781c6cce10e4e69ae32694ff9e41492b79fe13263",
+   "size": 4319
+  },
+  "results/summary.txt": {
+   "sha256": "cf7d30aa5945b8022dcc555e9b5cbdb3d7d17f04a7c28771eeb9fd45454633c8",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c8a6d31f6a49ef135f12f45969e0591cc4f6c9a8e08786703cde7278859e95d9",
+  "run_id": "2026-12-07_112609Z_node-go_ca138bc"
+ },
+ "run": {
+  "area": "nexus-swarm-live",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "ca138bc25fe020240cc863ee7092a9ff5abdd05b",
+  "count_unit": "",
+  "date_utc": "2026-12-07T11:26:21Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_112621Z_nexus-swarm-live_ca138bc",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E10 live: Go gateway + 2 Go nodes + 2 nexus-runtimes, swarm grants",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

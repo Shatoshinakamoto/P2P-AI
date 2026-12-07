@@ -136,7 +136,7 @@ Errors: `no_capacity` (fewer than stages + 1 nodes in one swarm of that model at
 2. P2P-AI Go node: `nexus_swarm_grants`, `nexus_native.swarm` in capabilities, `nexus_swarm_grant` / `revoke` commands
    relayed to the runtime.
 3. P2P-AI gateway: grant signing (shared vectors with step 1), `engine: nexus-swarm` placement, training groups.
-4. Cloud run with two runtimes on one machine; PC run on two machines.
+4. Cloud run with two runtimes on one machine (done, partial: grant path only); PC run on two machines.
 
 ## 6. Limitations and open points
 
@@ -155,4 +155,9 @@ Errors: `no_capacity` (fewer than stages + 1 nodes in one swarm of that model at
 
 - [`2026-12-07_111213Z_gateway_a3f6ff4`](../../HistoryTest/runs/2026-12-07_111213Z_gateway_a3f6ff4/RUN.md) (Go gateway, all packages pass, incl. 7 swarm tests and the shared NEXUS vector) and [`2026-12-07_111440Z_node-go_a3f6ff4`](../../HistoryTest/runs/2026-12-07_111440Z_node-go_a3f6ff4/RUN.md) (Go node, all packages pass).
 - NEXUS side: nexus-engine HistoryTest runs `105137Z swarm-grants` (109), `105216Z runtime-swarm-grants` (8), `105241Z lab` (12), `110441Z` (12) on 2026-12-07.
-- Live two-runtime run: pending (section 5 step 4).
+- Live run [`2026-12-07_112621Z_nexus-swarm-live_ca138bc`](../../HistoryTest/runs/2026-12-07_112621Z_nexus-swarm-live_ca138bc/RUN.md) (**partial**): real Go gateway, two Go nodes and two
+  `nexus-runtime` processes in one NEXUS swarm. The Go-signed grant is accepted by both real runtimes; a flipped
+  signature and an unpinned issuer are refused (10/10 checks). Staged generation did not run because the cloud
+  container has no private LAN address, so NEXUS LAN discovery finds no stage peer (`swarm-no-peers`). Still needed:
+  a run on two machines on one LAN. The run found that the node dropped `layers` from its swarm record (the gateway
+  then saw no candidates); fixed, node tests [`2026-12-07_112609Z_node-go_ca138bc`](../../HistoryTest/runs/2026-12-07_112609Z_node-go_ca138bc/RUN.md).

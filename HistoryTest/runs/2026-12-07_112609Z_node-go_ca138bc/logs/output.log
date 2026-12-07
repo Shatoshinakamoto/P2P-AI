@@ -1,0 +1,47 @@
+=== RUN   TestNativeLaneServesOnlyParityConfirmedContainers
+2026/12/07 11:26:12 model engine: NEXUS native runtime in use (engine 0.2.0)
+2026/12/07 11:26:12 model engine: NEXUS native runtime in use (engine 0.2.1)
+2026/12/07 11:26:12 model engine: NEXUS native runtime in use (engine 0.2.0)
+2026/12/07 11:26:12 model engine: NEXUS native runtime in use (engine 0.2.0)
+--- PASS: TestNativeLaneServesOnlyParityConfirmedContainers (0.00s)
+=== RUN   TestNativeLaneRefusesAProxyAndTheProxyRefusesTheRuntime
+2026/12/07 11:26:12 model engine: NEXUS native runtime answered but is not a usable P2P-AI profile (not the nexus-runtime service)
+2026/12/07 11:26:12 model engine: NEXUS Engine proxy answered but is not a usable P2P-AI profile (not the nexus-proxy service)
+--- PASS: TestNativeLaneRefusesAProxyAndTheProxyRefusesTheRuntime (0.00s)
+=== RUN   TestNativeNamesGoOnlyToTheRuntime
+2026/12/07 11:26:12 model engine: NEXUS Engine proxy in use (engine 0.1.0)
+2026/12/07 11:26:12 model engine: NEXUS native runtime in use (engine 0.2.0)
+--- PASS: TestNativeNamesGoOnlyToTheRuntime (0.00s)
+=== RUN   TestNativeFailureTakesTheLaneDownWithoutFallback
+2026/12/07 11:26:12 model engine: NEXUS native runtime in use (engine 0.2.0)
+2026/12/07 11:26:12 model engine: NEXUS native runtime failed (http 500); native lane off until it answers the handshake again
+--- PASS: TestNativeFailureTakesTheLaneDownWithoutFallback (0.00s)
+=== RUN   TestNativeLicencePoolNeedsTheRuntimeFeature
+2026/12/07 11:26:12 model engine: NEXUS native runtime in use (engine 0.2.0)
+--- PASS: TestNativeLicencePoolNeedsTheRuntimeFeature (0.00s)
+=== RUN   TestNodeAdvertisesAndRunsTheNativeLane
+2026/12/07 11:26:12 model engine: NEXUS native runtime in use (engine 0.2.0)
+2026/12/07 11:26:12 job jn1 accepted (gateway request -)
+2026/12/07 11:26:12 job jn1 ended: completed
+--- PASS: TestNodeAdvertisesAndRunsTheNativeLane (0.05s)
+=== RUN   TestDecodeNativeEmbeddings
+--- PASS: TestDecodeNativeEmbeddings (0.00s)
+=== RUN   TestValidateNativeLane
+--- PASS: TestValidateNativeLane (0.00s)
+=== RUN   TestParityNativePinParsing
+--- PASS: TestParityNativePinParsing (0.00s)
+=== RUN   TestNativeLiveRuntime
+    native_lane_test.go:522: set P2P_NEXUS_RUNTIME_LIVE_URL and P2P_NEXUS_RUNTIME_LIVE_TOKEN_FILE to run against a real nexus-runtime
+--- SKIP: TestNativeLiveRuntime (0.00s)
+=== RUN   TestParseSwarmRecordFailsClosed
+--- PASS: TestParseSwarmRecordFailsClosed (0.00s)
+=== RUN   TestValidateSwarmGrantsNeedsRuntime
+--- PASS: TestValidateSwarmGrantsNeedsRuntime (0.00s)
+=== RUN   TestNodeRelaysSwarmGrantsAndRunsSwarmJobs
+2026/12/07 11:26:12 model engine: NEXUS native runtime in use (engine 0.2.0)
+2026/12/07 11:26:12 job js1 accepted (gateway request -)
+2026/12/07 11:26:12 job js1 ended: completed
+2026/12/07 11:26:12 job js2 ended: error permission_denied
+--- PASS: TestNodeRelaysSwarmGrantsAndRunsSwarmJobs (0.11s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	0.189s
