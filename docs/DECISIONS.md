@@ -1702,9 +1702,10 @@ need OAuth. The Go gateway has no OAuth client, no token store and no tool kind 
   separate key file, short-lived tokens, revoke on disconnect, off by default).
 * Docs: [features/chat-connectors-design.md](features/chat-connectors-design.md).
 
-## ADR-059 — Scheduled Prompts and Shared Ratings: Sealed Gateway Schedules, Ask-Only Unattended Runs, Opt-In Ratings (Proposed)
+## ADR-059 — Scheduled Prompts and Shared Ratings: Sealed Gateway Schedules, Ask-Only Unattended Runs, Opt-In Ratings (Accepted)
 
-* **Status:** Proposed 2026-12-07; waits on the maintainer's answers to S1–S5.
+* **Status:** Accepted 2026-12-07; the maintainer answered S1–S5 the same day (each as recommended, plus the other
+  options as opt-in settings).
 * **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23l part 2).
 * **Sources:** P2P-AI-Private chat plan items H1 and C8; missions engine (ADR-022 X3); connector token store
   (ADR-058 CN1); NIST SP 800-38D, SP 800-57.
@@ -1715,20 +1716,22 @@ The chat app keeps chats in the browser. Recurring prompts must run while the br
 model-quality signals from people who agree to share ratings. The gateway has neither a per-key prompt scheduler
 nor a feedback route.
 
-### Decision (proposed)
+### Decision
 
 1. Schedules are off by default (`GATEWAY_SCHEDULES`) and need their own 32-byte key file
    (`GATEWAY_SCHEDULE_KEY_FILE`); prompts, instructions and answers are sealed with AES-256-GCM per field, with key
-   id + schedule id + field as additional data (S2 A).
-2. A schedule runs one Ask prompt (no tools, no files); Auto never runs unattended (S1 A).
-3. Repeat rules are hourly, daily, weekdays, weekly or once, in an IANA time zone, at least 1 hour apart (S3 A).
-4. Unattended prompts use trusted or private nodes by default, with `own` and `any` (after a warning) as options
-   (S4 A).
+   id + schedule id + field as additional data; `GATEWAY_SCHEDULE_PLAIN` is an operator option with a warning (S2 A+B).
+2. A schedule runs one Ask prompt by default (no tools, no files); read-only Plan runs and Auto runs are opt-in kinds,
+   Auto behind `GATEWAY_SCHEDULE_AUTO`, the owner's per-project opt-in and the Autopilot guard (S1 A+B+C).
+3. Repeat rules are hourly, daily, weekdays, weekly or once, in an IANA time zone, plus strict 5-field cron;
+   at least 1 hour apart (S3 A+B+C).
+4. Unattended prompts use trusted or private nodes by default, with `own`, `key` and `any` (after a warning) as
+   options (S4 A+B).
 5. Every run re-checks the key, model list, switch and caps; missed runs collapse into one late run; answers wait in
    a per-schedule inbox (50 answers, 2 MiB, 30 days) until the app saves them.
 6. Ratings are off by default (`GATEWAY_FEEDBACK`) and opt-in in the app; a rating is up or down plus a reason from
-   a closed list, only for the key's own recent jobs, with no text, key id or node id stored; they never change
-   reputation or routing (S5 A).
+   a closed list, only for the key's own recent jobs, with no key id or node id stored; an optional redacted comment and a guarded
+   reputation feed are operator opt-ins (S5 A+B+C).
 
 ### Consequences
 
