@@ -82,7 +82,9 @@
     "gpu_pair": "^[0-9]{1,2},[0-9]{1,2}$",
     "directories": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?(,https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?){0,7}$",
     "slots": "^[a-z-]{4,16}=[0-9]{1,3}(,[a-z-]{4,16}=[0-9]{1,3}){0,7}$",
-    "root_keys": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=(,[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=)?$"
+    "root_keys": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=(,[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=)?$",
+    "issuer": "^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z0-9._-]{1,64}){0,4}/?$",
+    "audience": "^[a-z0-9][a-z0-9._:-]{2,127}$"
   },
   "options": [
     {
@@ -677,6 +679,42 @@
       ],
       "experimental": true,
       "opens": "Strangers' nodes can attach to your gateway (trust public, capped, approval still needed); a signed advert with its address goes to the directories.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "operator-issuer",
+      "flag": "--operator-issuer",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Operator sign-in: account service",
+      "hint": "Name yourself on this gateway's public adverts, so directories can count your gateways. Your account service's https address. Then use Sign this gateway in on the Account page (needs a passkey or authenticator code).",
+      "pattern": "issuer",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "Directories learn that one account (a pairwise id, not your name) runs this gateway.",
+      "profiles": [],
+      "needs": []
+    },
+    {
+      "id": "operator-audience",
+      "flag": "--operator-audience",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Operator sign-in: directory audience",
+      "hint": "The token audience of the directories you advertise to, for example p2p-ai-directory. Needed with the account service above.",
+      "pattern": "audience",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": null,
       "profiles": [],
       "needs": []
     },

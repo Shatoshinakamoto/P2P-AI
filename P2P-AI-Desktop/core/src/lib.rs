@@ -69,6 +69,7 @@ pub mod master_list;
 pub mod network;
 pub mod node_local;
 pub mod observe;
+pub mod operator;
 pub mod ollama;
 pub mod options;
 pub mod orch;

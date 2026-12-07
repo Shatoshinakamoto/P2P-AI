@@ -504,6 +504,21 @@ export const accountChangePassword = (current: string, next: string) => call<nul
 export const accountGatewayValue = () => call<string>("account_gateway_value", {});
 export const accountCheckGateway = (dir: string) => call<GatewayCheck>("account_check_gateway", { dir });
 
+// NR-18 "Sign this gateway in": the operator sign-in goes from Rust straight to this computer's gateway; no token here.
+export interface OperatorSetup { issuer: string; audience: string }
+export interface OperatorStatus {
+  /** GATEWAY_DISCOVERY_OPERATOR=on in this setup's .env. */
+  configured: boolean; setup: OperatorSetup | null;
+  /** The gateway's last publish problem (fixed text, never a token); "" after a success. */
+  last_error: string;
+  /** False when the gateway did not answer (not started). */
+  reachable: boolean;
+}
+export const accountOperatorStatus = (dir: string) => call<OperatorStatus>("account_operator_status", { dir });
+export const accountOperatorBegin = (dir: string) => call<{ url: string; opened: boolean }>("account_operator_begin", { dir });
+export const accountOperatorWait = (dir: string) => call<OperatorStatus>("account_operator_wait", { dir });
+export const accountOperatorSignOut = (dir: string) => call<OperatorStatus>("account_operator_sign_out", { dir });
+
 /** The split model of this setup (setup.sh --split-model) and whether this app runs its helper now. */
 export interface SplitStatus {
   running: boolean; configured: boolean; helper_found: boolean;

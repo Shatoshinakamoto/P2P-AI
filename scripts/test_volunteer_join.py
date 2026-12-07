@@ -245,5 +245,32 @@ def test_open_enrollment_refusals(self) -> None:
                  "--open-enrollment is for roles both and gateway")
 
 
+@_test
+def test_operator_sign_in_settings(self) -> None:
+    """NR-18 "Sign this gateway in": issuer + audience turn the operator identity on; the token never passes setup."""
+    d = ["--open-enrollment", "--advertise-to", "https://dir.example.org"]
+    self.ok(self.gateway(*d, "--operator-issuer", "https://accounts.example.org", "--operator-audience", "p2p-ai-directory"))
+    s = self.settings()
+    self.assertEqual(s["GATEWAY_DISCOVERY_OPERATOR"], "on")
+    self.assertEqual(s["GATEWAY_DISCOVERY_OPERATOR_ISSUER"], "https://accounts.example.org")
+    self.assertEqual(s["GATEWAY_DISCOVERY_OPERATOR_AUDIENCE"], "p2p-ai-directory")
+    self.ok(self.gateway("--force", *d))
+    self.assertEqual(self.settings()["GATEWAY_DISCOVERY_OPERATOR"], "off")
+
+
+@_test
+def test_operator_sign_in_refusals(self) -> None:
+    d = ["--open-enrollment", "--advertise-to", "https://dir.example.org"]
+    iss, aud = ["--operator-issuer", "https://accounts.example.org"], ["--operator-audience", "p2p-ai-directory"]
+    self.refused(self.gateway(*d, *iss), 1, "--operator-issuer and --operator-audience go together")
+    self.refused(self.gateway(*d, *aud), 1, "--operator-issuer and --operator-audience go together")
+    self.refused(self.gateway(*iss, *aud), 1, "--operator-issuer goes with --open-enrollment")
+    # SECURITY: https only, no user info or query (the refresh token goes nowhere else; CWE-319, CWE-918).
+    for bad in ["http://accounts.example.org", "https://u:p@accounts.example.org", "https://a.example.org/?x=1", "https://a b"]:
+        self.refused(self.gateway(*d, "--operator-issuer", bad, *aud), 2, "--operator-issuer: the account service")
+    for bad in ["A", "ab", "Upper", "a b c", "x" * 129]:
+        self.refused(self.gateway(*d, *iss, "--operator-audience", bad), 2, "--operator-audience: 3-128")
+
+
 if __name__ == "__main__":
     unittest.main()

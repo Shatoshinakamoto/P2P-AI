@@ -282,6 +282,13 @@ impl Admin {
                 .delete(&url)
                 .header("Authorization", &auth)
                 .call(),
+            // PUT: the operator sign-in hand-off (operator::store, NR-18).
+            ("PUT", Some(b)) => self
+                .agent
+                .put(&url)
+                .header("Authorization", &auth)
+                .header("Content-Type", "application/json")
+                .send(b),
             // PATCH: a user key's limits (keys::update, redesign R2).
             ("PATCH", Some(b)) => self
                 .agent

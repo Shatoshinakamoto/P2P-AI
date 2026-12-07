@@ -1264,6 +1264,12 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, out)
+	case (m == "PUT" || m == "DELETE") && p == "/v1/admin/discovery/operator":
+		// NR-18 follow-up: the desktop's "Sign this gateway in" stores the operator refresh token here (admin only).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		return g.discoveryOperatorAdmin(w, r)
 	case m == "GET" && p == "/v1/admin/discovery":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e

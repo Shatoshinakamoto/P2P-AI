@@ -221,6 +221,14 @@ services:
       GATEWAY_DISCOVERY_ATTACH_URL: ${GATEWAY_DISCOVERY_ATTACH_URL:-}
       GATEWAY_DISCOVERY_ENROLLMENT: ${GATEWAY_DISCOVERY_ENROLLMENT:-closed}
       GATEWAY_DISCOVERY_TLS_PIN: ${GATEWAY_DISCOVERY_TLS_PIN:-off}
+      # NR-18 (setup.sh --operator-issuer/--operator-audience): each advert names the signed-in operator with a 5-minute
+      # "operate" token. The refresh token lives only in the gateway's own data volume (0600), stored there by the
+      # desktop app's "Sign this gateway in" through the admin API; off by default.
+      GATEWAY_DISCOVERY_OPERATOR: ${GATEWAY_DISCOVERY_OPERATOR:-off}
+      GATEWAY_DISCOVERY_OPERATOR_ISSUER: ${GATEWAY_DISCOVERY_OPERATOR_ISSUER:-}
+      GATEWAY_DISCOVERY_OPERATOR_CLIENT: ${GATEWAY_DISCOVERY_OPERATOR_CLIENT:-p2p-desktop}
+      GATEWAY_DISCOVERY_OPERATOR_AUDIENCE: ${GATEWAY_DISCOVERY_OPERATOR_AUDIENCE:-}
+      GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE: /data/operator-refresh.token
       # ADR-039 M4 (setup.sh --role dev-orchestrator): the owner's private hub. The gateway refuses to start when anything
       # opens it to other people (orchestrator.go); the slot caps can only be lowered (--slots). Empty = the gateway's
       # own defaults. Default role: gateway.
