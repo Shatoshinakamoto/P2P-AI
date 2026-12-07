@@ -404,7 +404,7 @@ The Go node offers the model `run_tests` only for such grants, forwards only `fr
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, reasoning?, result_gzip_b64?, result_sha256?,
 tokens?, token_events?, load_duration?, prompt_eval_duration?, eval_duration?, prompt_eval_count?,
-nexus_tokens?{original, packed, saved},
+nexus_tokens?{original, packed, saved}, nexus_receipt?{execution_mode?, runtime_mode?, quality_tier?, prefix_hash?, elapsed_ms?, images_deduped?},
 error?{code,message}}`. Error codes = proto
 `ErrorCode` names (lower-case). Messages never leak internals.
 
@@ -451,7 +451,18 @@ was served by a NEXUS Engine proxy, `nexus_tokens{original, packed, saved}` hold
 the proxy's context packing, read from its `x-nexus-original-tokens`, `x-nexus-packed-tokens` and
 `x-nexus-tokens-saved` headers. A node sends it only when all three are whole numbers in [0, 10^9] with saved ≤ original,
 and removes any field of that name from backend chunks first, so a backend body cannot forge it. The gateway checks the
-values again and uses them only for its metrics; they are not passed on to clients (CWE-20).
+values again and uses them for its metrics and, since ADR-061 NI1, on the job record of a `nexus-proxy` node's
+answer for the job's own key (`GET /v1/jobs/{id}` field `nexus`, and `/v1/usage` monthly savings); they are never part
+of an answer body (CWE-20).
+
+**NEXUS answer receipt** (optional, `completed` only; Go node only, added 2026-12-07, ADR-061 NI1). `nexus_receipt`
+holds what the NEXUS proxy or native runtime said about the answer in an allow-list of response headers:
+`execution_mode` (`x-nexus-execution-mode`), `runtime_mode` (`x-nexus-runtime-mode`), `quality_tier`
+(`x-nexus-quality-tier`), each a lower-case word of 1-24 characters matching `^[a-z][a-z0-9_-]{0,23}$`;
+`prefix_hash` (`x-nexus-prefix-hash`, 64 lower-case hex); `elapsed_ms` (`x-nexus-elapsed-ms`, whole number up to one
+day) and `images_deduped` (`x-nexus-vision-images-deduped`, whole number up to 100000). Invalid fields are dropped;
+no valid field means no receipt. Like `nexus_tokens`, the node removes the field from every backend chunk first, and
+the gateway checks it again. It never holds node identity.
 
 ### 3.4 Node workspace extension (optional; Go node, and the Python node in part)
 Not part of the closed set above and not in `spec/vectors.json`: a node that does not implement it never advertises

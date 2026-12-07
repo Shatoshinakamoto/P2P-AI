@@ -250,13 +250,19 @@ func (o *Ollama) nativeStream(ctx context.Context, path string, body map[string]
 	}
 	defer release()
 	started := false
-	var tel map[string]any
-	err = x.c.streamHdr(ctx, "POST", path, raw, x.auth, func(h http.Header) { tel = nexusTelemetry(h) },
+	var tel, rec map[string]any
+	err = x.c.streamHdr(ctx, "POST", path, raw, x.auth, func(h http.Header) { tel, rec = nexusTelemetry(h), nexusReceipt(h) },
 		func(m map[string]any) bool {
 			started = true
 			delete(m, nexusTokensKey)
-			if done, _ := m["done"].(bool); done && tel != nil {
-				m[nexusTokensKey] = tel
+			delete(m, nexusReceiptKey) // ADR-061 NI1: only the validated headers fill the receipt (CWE-345)
+			if done, _ := m["done"].(bool); done {
+				if tel != nil {
+					m[nexusTokensKey] = tel
+				}
+				if rec != nil {
+					m[nexusReceiptKey] = rec
+				}
 			}
 			return fn(m)
 		})

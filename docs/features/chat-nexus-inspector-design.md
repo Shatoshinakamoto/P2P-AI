@@ -1,6 +1,6 @@
 # Turn inspector, token savings, memory and add-to-answer for the chat app (design, ADR-061)
 
-Status: **accepted** (2026-12-07; C1-C3 answered by the maintainer, section 9). Docs only; nothing here is built yet. It is the gateway part of the P2P-AI-Private chat
+Status: **accepted** (2026-12-07; C1-C3 answered by the maintainer, section 9). NI1 with the C1 B admin list and NI3 (C3 B memory store) **built** 2026-12-07: [nexus-receipts-chat-memory.md](nexus-receipts-chat-memory.md); NI2 (chat app) is in P2P-AI-Private. It is the gateway part of the P2P-AI-Private chat
 frontend phase PRV-23i (plan items X1 memory, X3 add to the answer, X4 turn inspector, X5 token savings, X6
 embeddings, X7 session memory). The maintainer asked on 2026-12-07 to support it after scheduled prompts (ADR-059).
 Building starts after the maintainer answers the choices in section 9.

@@ -20,6 +20,21 @@
   only barrier for commands. Both need a person's explicit action, and `any_command` an operator switch.
 - **Verification:** `HistoryTest/runs/2026-12-07_115400Z_gateway_8f647b7` (go vet; 8/8 Go packages incl. hostile cases: viewer/outsider windows, disallowed lengths and modes, .env write held, internet/connector/version calls held, non-check commands held, role loss closes the window, other-key parent_run 404, spawn off 403, no helper without steps; API docs 0 missing)
 
+## 2026-12-07 — NEXUS receipts and sealed chat memories (ADR-061 NI1, C1 B, C3 B)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-345, CWE-639, CWE-311, CWE-22, CWE-636)
+- **Severity:** n/a (new, mostly opt-in features)
+- **Affected:** P2P-AI-Nodes/Go/internal/node/nexus_receipt.go, nexus_backend.go, native_lane.go, executor.go;
+  P2P-AI-Gateways/Go/internal/gateway/nexus_receipts.go, chat_memory.go, node_attach.go, server.go, config.go, admin_ui.go
+- **What changed:** NEXUS receipts pass an allow-list on the node and again on the gateway and are recorded only for
+  NEXUS nodes, on owner-only job records, without node identity; the admin list is off by default and holds no text
+  or owner key. Chat memories, when the operator turns the store on, are sealed with AES-256-GCM under their own key
+  file with the key id as associated data, in one owner-only file per key named by a hash.
+- **Why it is secure now:** input validation and provenance (CWE-20, CWE-345), owner-only access (NIST AC-3,
+  CWE-639), encryption at rest (NIST SC-28, SC-13), fail closed on a key that does not open (CWE-636), no text in logs
+  (NIST AU-2, CWE-532).
+- **Verification:** EVIDENCE_PLACEHOLDER
+
 ## 2026-12-07 — Scheduled prompts and shared ratings (ADR-059 SF1 + SF2)
 - **Type:** hardening (new feature, off by default) and accepted risk (plain storage option, unattended Auto runs)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-311, CWE-312, CWE-354, CWE-359, CWE-532, CWE-613, CWE-636,

@@ -1,3 +1,19 @@
+## 2026-12-07 - NEXUS answer receipts, token savings and the sealed chat memory store (ADR-061 NI1, C1 B, C3 B)
+
+### Added
+- Go node `nexus_receipt.go`: an allow-list of NEXUS response headers (execution and runtime mode, quality tier,
+  prefix hash, elapsed time, images de-duplicated) reaches the completed event as `nexus_receipt` (NODE-SPEC 3.3).
+- Go gateway `nexus_receipts.go`: the job's own key sees `nexus {original, packed, saved, receipt}` on
+  `GET /v1/jobs/{id}` and in the stream's `: p2p` comment for answers of `nexus-proxy` nodes or native models;
+  `/v1/usage` adds `nexus_tokens_saved` / `nexus_tokens_original` for the month; opt-in admin list
+  `GET /v1/admin/nexus/receipts` (`GATEWAY_NEXUS_RECEIPTS_ADMIN`).
+- Go gateway `chat_memory.go`: opt-in sealed per-key chat memories `GET|PUT|DELETE /v1/memory`
+  (`GATEWAY_CHAT_MEMORY`, `GATEWAY_CHAT_MEMORY_KEY_FILE`; AES-256-GCM, key id as associated data).
+- Docs: `docs/features/nexus-receipts-chat-memory.md`, NODE-SPEC 3.3, three config rows, API rows, ADR-061 built note.
+
+### Evidence
+- EVIDENCE_PLACEHOLDER
+
 ## 2026-12-07 - Helper approval cards announced on the parent run (ADR-060 BW3 prep)
 
 ### Added
