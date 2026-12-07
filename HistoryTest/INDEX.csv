@@ -1858,3 +1858,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_111458Z_scripts-py_04375d3,2026-12-07T11:14:58Z,scripts-py,04375d3,,cloud container,fail,16,2,0,main verification: every scripts/test_*.py run as python3 -I <file>
 2026-12-07_111807Z_scripts-py_0d6a9f0,2026-12-07T11:18:07Z,scripts-py,0d6a9f0,,cloud container,fail,0,1,0,main verification: every scripts/test_*.py after the fixes
 2026-12-07_111820Z_gateway_64f7e89,2026-12-07T11:18:20Z,gateway,64f7e89,claude/project-thread-b9erpn,cloud container,pass,8,0,3,ADR-039 M6 groundwork: swarm places
+2026-12-07_112340Z_gateway_ad33bc2,2026-12-07T11:23:40Z,gateway,ad33bc2,claude/project-thread-b9erpn,cloud container,pass,8,0,3,ADR-039 M6: swarm places and grant gate

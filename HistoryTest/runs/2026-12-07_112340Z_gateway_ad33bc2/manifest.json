@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "01c3cc67e19fd8687966afd980ff4df6186631056f514a4fd40cc7989f9c87be",
+   "size": 1493
+  },
+  "command.txt": {
+   "sha256": "f791b939fda1bc0db30a6b9ad7e5d382ae73342df5e3f71f9db7531d913b890b",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "d9605435cdd7ddec7277a5aa917a2b1dce85ae276dd696f928429672d0ebdf4c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "99350f1200bb22f57a6b83c5357560af9d94ba9fcb3479b553bde74736fb7a3b",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "d3d1b96e44967fb8ee4becc224753fa9c1f3ca7969e74a1af4ed1ba2c0371cf5",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b646a1e97ca24c95dd76329e707294cb2c3d2387aea33aaa7ad6e070758eec2a",
+  "run_id": "2026-12-07_111820Z_gateway_64f7e89"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "ad33bc2c6823a739ac0af9982581673e5839e5b0",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T11:23:40Z",
+  "dirty": false,
+  "duration_s": 145.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_112340Z_gateway_ad33bc2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 M6: swarm places and grant gate",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
