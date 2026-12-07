@@ -1663,3 +1663,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_052239Z_directory_54e0327,2026-12-07T05:22:39Z,directory,54e0327,,cloud container,pass,33,0,0,"Directory operator identity, per-person caps and rate-limit switch (NR-16, NR-17)"
 2026-12-07_052244Z_gateway_54e0327,2026-12-07T05:22:44Z,gateway,54e0327,,cloud container,pass,4,0,0,"Account scope operate + gateway operator token on adverts (NR-16, NR-18)"
 2026-12-07_053655Z_gateway_9aa43b0,2026-12-07T05:36:55Z,gateway,9aa43b0,,cloud container,pass,8,0,3,Go gateway suite with the settings-share relay
+2026-12-07_062651Z_gateway_de69a6c,2026-12-07T06:26:51Z,gateway,de69a6c,PR 662,cloud container,pass,,,,Gateway package after merging main (NR-16..18) into PR 662
