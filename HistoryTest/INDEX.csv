@@ -1658,3 +1658,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_050011Z_gateway_4d7b434,2026-12-07T05:00:11Z,gateway,4d7b434,,cloud container,pass,4,0,0,Master grant vector from the Private master verified by the Go gateway
 2026-12-07_052239Z_directory_54e0327,2026-12-07T05:22:39Z,directory,54e0327,,cloud container,pass,33,0,0,"Directory operator identity, per-person caps and rate-limit switch (NR-16, NR-17)"
 2026-12-07_052244Z_gateway_54e0327,2026-12-07T05:22:44Z,gateway,54e0327,,cloud container,pass,4,0,0,"Account scope operate + gateway operator token on adverts (NR-16, NR-18)"
+2026-12-07_053655Z_gateway_9aa43b0,2026-12-07T05:36:55Z,gateway,9aa43b0,,cloud container,pass,8,0,3,Go gateway suite with the settings-share relay

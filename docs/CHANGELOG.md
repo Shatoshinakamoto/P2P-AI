@@ -1,3 +1,13 @@
+## 2026-12-07 - Settings-share relay for NEXUS share codes
+
+### Added
+- Go gateway `/v1/settings-shares/{id}` (PUT/GET/DELETE), off by default: `GATEWAY_SETTINGS_SHARES=open|keys`,
+  `GATEWAY_SETTINGS_SHARES_MAX`. Holds only end-to-end encrypted NEXUS settings envelopes in memory, with expiry,
+  use limits and revoke ([features/settings-shares-relay.md](features/settings-shares-relay.md); route table
+  [api/gateway.md](api/gateway.md); SPEC.md section 1). Admin UI setting rows.
+- Evidence: `HistoryTest/runs/2026-12-07_053655Z_gateway_9aa43b0` (Go module passes); end to end with NEXUS `nexus-settings` 20/20 in nexus-engine
+  `HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4`.
+
 ## 2026-12-07 - Operator identity on adverts, per-person caps, rate-limit switch (NR-16, NR-17, NR-18)
 
 ### Added

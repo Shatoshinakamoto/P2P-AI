@@ -1,3 +1,12 @@
+## 2026-12-07 — Settings-share relay: ciphertext only, off by default
+- **Type:** hardening (new opt-in route) and accepted risk
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-770, CWE-640, CWE-208, CWE-532
+- **Severity:** n/a; KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/settings_shares.go`, `config.go`, `server.go`, `admin_ui.go`
+- **What changed:** new `/v1/settings-shares/{id}` relay, `off` unless `GATEWAY_SETTINGS_SHARES` is `open` or `keys`. It stores only NEXUS `NXE` envelopes (AES-256-GCM, keyed from a code the gateway never sees) under a 128-bit id; strict id/hash/token formats; 256 KiB per share, 64 MiB and `SETTINGS_SHARES_MAX` in total; 30 PUTs per address per hour in `open` mode; expiry at most 30 days; revoke token checked against its stored SHA-256 in constant time; nothing logged. **Accepted risk:** in `open` mode anyone who can reach the gateway can store up to the caps, and 64-bit codes rely on rate limits, use limits and short expiry; recommend `open` only on home/LAN gateways and 128-bit codes for sensitive shares. Shares are lost on restart (in memory).
+- **Why it is secure now:** least functionality (NIST CM-7), confidentiality at rest and in transit by end-to-end encryption (SC-8, SC-28), resource limits (SC-5), input validation (SI-10).
+- **Verification:** `go test ./...` in `HistoryTest/runs/2026-12-07_053655Z_gateway_9aa43b0`; NEXUS e2e 20/20 (nexus-engine `HistoryTest/runs/2026-12-07_053048Z_settings-share-e2e_e9565f4`).
+
 ## 2026-12-07 — Operator identity on adverts and per-person listing caps (NR-16, NR-17, NR-18)
 
 - **Type:** hardening
