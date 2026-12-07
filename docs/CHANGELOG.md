@@ -1,3 +1,13 @@
+## 2026-12-07 - NEXUS swarm grants: live run fix (ADR-038 E10)
+
+### Fixed
+- Go node: `nexus_native.swarm.models[]` now carries `layers` from the runtime. Without it the gateway could plan no
+  stages and `POST /v1/nexus/swarm` answered `no_capacity` against real runtimes.
+
+### Evidence
+- [`2026-12-07_112621Z_nexus-swarm-live_ca138bc`](../HistoryTest/runs/2026-12-07_112621Z_nexus-swarm-live_ca138bc/RUN.md): live gateway + 2 nodes + 2 runtimes, grant path verified, staged
+  generation blocked by the container network (partial).
+- [`2026-12-07_112609Z_node-go_ca138bc`](../HistoryTest/runs/2026-12-07_112609Z_node-go_ca138bc/RUN.md): node swarm tests pass.
 ## 2026-12-07 - Scheduled prompts and shared ratings on the Go gateway (ADR-059 SF1 + SF2); ADR-060, 061, 062 accepted
 
 ### Added

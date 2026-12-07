@@ -153,6 +153,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 11:27:36 | gateway-schedules | `be721d2` | pass | [Post-merge (after PR 702): Go gateway full suite + API docs check](runs/2026-12-07_112736Z_gateway-schedules_be721d2/RUN.md) |
+| 2026-12-07 11:26:21 | nexus-swarm-live | `ca138bc` | partial | [E10 live: Go gateway + 2 Go nodes + 2 nexus-runtimes, swarm grants](runs/2026-12-07_112621Z_nexus-swarm-live_ca138bc/RUN.md) |
+| 2026-12-07 11:26:09 | node-go | `ca138bc` | pass | [Go node swarm tests after the layers fix](runs/2026-12-07_112609Z_node-go_ca138bc/RUN.md) |
 | 2026-12-07 11:23:40 | gateway | `ad33bc2` | pass | [ADR-039 M6: swarm places and grant gate](runs/2026-12-07_112340Z_gateway_ad33bc2/RUN.md) |
 | 2026-12-07 11:23:38 | gateway-schedules | `9ee13aa` | pass | [Post-merge: Go gateway full suite + API docs check (schedules + ratings on top of main 124d7419)](runs/2026-12-07_112338Z_gateway-schedules_9ee13aa/RUN.md) |
 | 2026-12-07 11:21:35 | gateway-schedules | `63bde32` | invalid | [INVALID (govulncheck binary was built with Go 1.26 (the toolchain of 'go install' here) and cannot load the module, which needs Go 1.27; no packages were analysed. Re-run with govulncheck built by Go](runs/2026-12-07_112135Z_gateway-schedules_63bde32/RUN.md) |

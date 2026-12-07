@@ -1863,4 +1863,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_112135Z_gateway-schedules_63bde32,2026-12-07T11:21:35Z,gateway-schedules,63bde32,,cloud container,invalid,,,,"INVALID (govulncheck binary was built with Go 1.26 (the toolchain of 'go install' here) and cannot load the module, which needs Go 1.27; no packages were analysed. Re-run with govulncheck built by Go"
 2026-12-07_112338Z_gateway-schedules_9ee13aa,2026-12-07T11:23:38Z,gateway-schedules,9ee13aa,,cloud container,pass,8,0,0,Post-merge: Go gateway full suite + API docs check (schedules + ratings on top of main 124d7419)
 2026-12-07_112340Z_gateway_ad33bc2,2026-12-07T11:23:40Z,gateway,ad33bc2,claude/project-thread-b9erpn,cloud container,pass,8,0,3,ADR-039 M6: swarm places and grant gate
+2026-12-07_112609Z_node-go_ca138bc,2026-12-07T11:26:09Z,node-go,ca138bc,claude/project-thread-hkmdqq,cloud container,pass,12,0,1,Go node swarm tests after the layers fix
+2026-12-07_112621Z_nexus-swarm-live_ca138bc,2026-12-07T11:26:21Z,nexus-swarm-live,ca138bc,claude/project-thread-hkmdqq,cloud container,partial,,,,"E10 live: Go gateway + 2 Go nodes + 2 nexus-runtimes, swarm grants"
 2026-12-07_112736Z_gateway-schedules_be721d2,2026-12-07T11:27:36Z,gateway-schedules,be721d2,,cloud container,pass,8,0,0,Post-merge (after PR 702): Go gateway full suite + API docs check
