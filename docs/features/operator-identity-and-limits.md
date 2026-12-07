@@ -27,10 +27,15 @@ on/off switch.
 | Answer | Meaning |
 |---|---|
 | 401 `operator_required` | `DIRECTORY_OPERATOR=on` and no `X-P2P-Operator` header |
+| 401 `operator_required` (Dev-Orchestrator) | a Dev-Orchestrator advert came without a valid operator, even with `DIRECTORY_OPERATOR=off` (ADR-039 M5; `DIRECTORY_ORCH_WITHOUT_OPERATOR=allow` lifts it, dev only) |
 | 401 `operator_invalid` | the token is forged, expired, for another audience or issuer, lacks `operate`, or was already used here |
 | 429 `operator_limit` | this person already holds `DIRECTORY_MAX_PER_OPERATOR` gateway ids |
 | 429 `orchestrator_limit` | this person already holds `DIRECTORY_MAX_ORCH_PER_OPERATOR` Dev-Orchestrators |
 | 429 `source_limit` | this address already holds `DIRECTORY_MAX_PER_SOURCE` gateway ids (existing) |
+
+`GET /v1/adverts` also answers `operator_verified`: the advert ids published here with a valid operator token (never
+the person's id). Nodes looking for a Dev-Orchestrator pick only those (ADR-039 M5,
+[dev-orchestrator.md](dev-orchestrator.md) section 2.7).
 
 A gateway that refreshes an advert it already holds is never refused by a cap it already fits. A gateway moved to
 another account is charged to that account and released from the old one. Records release their counts when they
@@ -67,6 +72,7 @@ Directory or master registry:
 | `DIRECTORY_OPERATOR_KEYS` | none | 1-8 base64url 32-byte Ed25519 keys, comma-separated | the `x` values the account service's `GET /v1/keys` lists; pin two while rotating |
 | `DIRECTORY_MAX_PER_OPERATOR` | 3 | 0-1000 (0 = off) | gateway ids one person holds |
 | `DIRECTORY_MAX_ORCH_PER_OPERATOR` | 1 | 0-1000 (0 = off) | Dev-Orchestrators one person holds (ADR-039 O5) |
+| `DIRECTORY_ORCH_WITHOUT_OPERATOR` | `refuse` | `refuse`, `allow` | ADR-039 M5: a Dev-Orchestrator advert needs a valid operator token. `allow` is **INSECURE, DEV ONLY** (no per-person cap applies to such hubs) |
 | `DIRECTORY_RATE_LIMITS` | `on` | `on`, `off` | **switch** for the per-source token bucket and the per-source and per-person caps. `off` is **INSECURE, DEV ONLY / private networks** |
 
 Gateway (and Dev-Orchestrator):
@@ -126,6 +132,6 @@ None added. The account service uses the Go standard library. The directory uses
 
 * `P2P-AI-Gateways/Go/internal/accounts/operate_test.go`: the scope is never a default, is refused at the service
   itself and without the grant, and writes the shared vector `decentralized/directory/tests/fixtures/operator-vector.json`.
-* `decentralized/directory/tests/operator.test.ts`: 7 tests covering the vector, forged and replayed tokens, caps, the switch and HTTP.
+* `decentralized/directory/tests/operator.test.ts`: 8 tests (ADR-039 M5 added the Dev-Orchestrator refusal and the verified list) covering the vector, forged and replayed tokens, caps, the switch and HTTP.
 * `P2P-AI-Gateways/Go/internal/gateway/discovery_operator_test.go`: settings, rotation, fail-closed rounds, no tokens in logs.
 * Runs: see the HistoryTest folders named in `docs/CHANGELOG.md` (2026-12-07, NR-16..NR-18).

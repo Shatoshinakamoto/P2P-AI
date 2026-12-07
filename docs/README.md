@@ -48,6 +48,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-winbox-codex.md](commands/p2p-winbox-codex.md) | `p2p-winbox-codex.exe`: every option, the JSON request and result, exit codes, updating the Codex tag |
 | [commands/codex-windows-e2e.md](commands/codex-windows-e2e.md) | `scripts/codex_windows_e2e.py`: native Windows end-to-end check of the Codex sandbox backend (gateway, runner, node with `sandbox_addr`) |
 | [features/native-sandbox.md](features/native-sandbox.md) | Built-in native sandbox, no Docker or VM (ADR-057): `p2p-nativebox`, backends `linux-native` (Landlock, seccomp, namespaces) and `windows-mxc` (Microsoft MXC), the desktop's Built-in engine (added 2026-12-06) |
+| [features/toolchain-packs.md](features/toolchain-packs.md) | Toolchain packs for the built-in native sandbox (ADR-057 NB5): pinned Node.js/Python downloaded with SHA-256 checks and put read-only on job PATH (added 2026-12-07) |
+| [files/toolchain-packs-manifest.md](files/toolchain-packs-manifest.md) | The embedded toolchain pack pins (`internal/packs/manifest.json`): every entry, why, and how to change it (added 2026-12-07) |
 | [commands/p2p-nativebox.md](commands/p2p-nativebox.md) | `p2p-nativebox`: `exec`, `probe`, `run`, `check`, `version`; every flag, the JSON contract, exit codes |
 | [commands/native-bin.md](commands/native-bin.md) | `scripts/native_bin.py`: build and check the built-in sandbox programs the desktop installers ship |
 | [commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md) | `scripts/native_sandbox_e2e.py`: end-to-end check of the built-in native sandbox on Linux or Windows (gateway, Go node, native runner) |
@@ -304,6 +306,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
 | [configuration/volunteer-compose.md](configuration/volunteer-compose.md) | `deploy/volunteer/compose.yml`, overlays and `.env`: profiles, networks, every setting and secret |
+| [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md) | `GATEWAY_ROUTING_SETUP_FILE`: every key of the routing setup file (combos, picker, decider, NEXUS inject relay) |
 | [configuration/nexus-fabric.md](configuration/nexus-fabric.md) | `GATEWAY_ENGINE_ROUTING`, `GATEWAY_AUTO_CLUSTERS`, `GATEWAY_CLUSTER_*` and the `X-P2P-Engine-Policy` / `X-P2P-Route` headers |
 | [configuration/gateway-settings-env.md](configuration/gateway-settings-env.md) | `deploy/volunteer/gateway-settings.env`: gateway settings the desktop app saved for one setup, and the rules for them |
 | [configuration/gateway-tracing.md](configuration/gateway-tracing.md) | `GATEWAY_TRACING_*`: every request-tracing key of the Go gateway with its security impact |
@@ -343,6 +346,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/engine-routing-shadow-and-replay.md](features/engine-routing-shadow-and-replay.md) | Engine routing shadow mode and offline replay with an EV-1 held-out check (NR-14, built 2026-12-07, opt-in) |
 | [features/phase-routing.md](features/phase-routing.md) | Phase routing: owner-declared eco power mode and draftless decoding hints reorder nodes inside a tier (P11-5, P11-7, built 2026-12-07, opt-in) |
 | [features/fit-card-routing.md](features/fit-card-routing.md) | Fit-card routing: order nodes by predicted completion time from fit cards and measured rates (NR-15, built 2026-12-07, opt-in) |
+| [features/gateway-routing-setup.md](features/gateway-routing-setup.md) | Routing setup on the Go gateway (ADR-039 M9/M10, 2026-12-07): combos with fallback, tiers, budgets, RTK, `combo:auto` pool picker with a local decision model, NEXUS mid-prompt inject relay |
 | [features/routing-presets-endpoint.md](features/routing-presets-endpoint.md) | Routing presets on the gateway: check and store routing studio presets (NR-13 RS-2d, built 2026-12-07, opt-in) |
 | [features/admin-scopes.md](features/admin-scopes.md) | Scoped admin keys: admin_observe and admin_propose (NR-13 RS-2a, built 2026-12-07, opt-in) |
 | [features/master-scope-grants.md](features/master-scope-grants.md) | Master scope grants: owner opt-in to master-signed observe/propose access (NR-13 RS-2b, built 2026-12-07, opt-in) |
@@ -386,6 +390,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/gateway-universal-accounts.md](features/gateway-universal-accounts.md) | Universal accounts phase A2a (2026-11-17): the Go gateway accepts account tokens (`GATEWAY_ACCOUNTS_*`), scopes per route, a per-account user key |
 | [features/reach-portmap.md](features/reach-portmap.md) | Router port mapping with PCP and NAT-PMP (ADR-026 phase 4): opt-in `p2preach serve --portmap`, only the agent's own ports, short leases deleted on stop, threat model R9; phase 4b TLS-over-TCP direct path (`--punch-tcp`) for networks that block UDP |
 | [features/reach-rendezvous.md](features/reach-rendezvous.md) | The HTTPS reach rendezvous (ADR-026 phase 3b): hole-punch signaling as a fallback beside the relays, or alone; protocol `/v1/reach/*`, shared vectors, threat model, `p2preach rendezvous`, the Go gateway and hub, the directory |
+| [features/native-reach.md](features/native-reach.md) | Native reach (ADR-026 phase 6): the connectivity agent inside the Go node (node.json `reach`, discovery probes and auto-join through advert relays) and the Go gateway (`GATEWAY_REACH_SERVE`), so gateways behind NAT work without `p2preach` or Docker; the desktop Built-in engine joins them |
 | [features/decentralized-protocol.md](features/decentralized-protocol.md) | Phase 1a library: signed gateway advertisement, signed latency probe, canonical JSON, endpoint rules, test vectors (`decentralized/protocol`) |
 | [features/decentralized-directory.md](features/decentralized-directory.md) | Phase 1b: the discovery directory service (publish and list signed advertisements, replay rule, caps, rate limit, settings) |
 | [features/discovery-advertise.md](features/discovery-advertise.md) | Phase 1c: the Go gateway publishes a signed advertisement to discovery directories and answers a signed latency probe (off by default); settings, routes, security |

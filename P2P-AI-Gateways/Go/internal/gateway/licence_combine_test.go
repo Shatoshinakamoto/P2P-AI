@@ -52,40 +52,40 @@ func TestCombineLicence(t *testing.T) {
 		wantUnknown bool
 	}{
 		{
-			name:      "empty stored keeps project unchanged",
-			projReq:   projReq,
-			projAcc:   projAcc,
-			stored:    Map{},
-			wantHas:   true,
+			name:       "empty stored keeps project unchanged",
+			projReq:    projReq,
+			projAcc:    projAcc,
+			stored:     Map{},
+			wantHas:    true,
 			wantReqLic: []string{"mit"},
 			wantAcc:    []string{"mit", "apache-2.0"},
 		},
 		{
-			name: "run adds a required flag (union)",
-			projReq: &licence.Requirement{Required: []string{"commercial-allowed"}, MaxEntries: maxLicenceList},
-			projAcc: licence.Accepted{MaxEntries: maxLicenceList},
-			stored:  Map{"required": []any{"attribution"}},
-			wantHas: true,
+			name:        "run adds a required flag (union)",
+			projReq:     &licence.Requirement{Required: []string{"commercial-allowed"}, MaxEntries: maxLicenceList},
+			projAcc:     licence.Accepted{MaxEntries: maxLicenceList},
+			stored:      Map{"required": []any{"attribution"}},
+			wantHas:     true,
 			wantReqFlag: []string{"commercial-allowed", "attribution"},
 		},
 		{
-			name:      "run adds a required licence (union, never removes)",
-			projReq:   reqWith(nil, []string{"mit"}, false),
-			projAcc:   licence.Accepted{MaxEntries: maxLicenceList},
-			stored:    Map{"required_licences": []any{"apache-2.0"}},
-			wantHas:   true,
+			name:       "run adds a required licence (union, never removes)",
+			projReq:    reqWith(nil, []string{"mit"}, false),
+			projAcc:    licence.Accepted{MaxEntries: maxLicenceList},
+			stored:     Map{"required_licences": []any{"apache-2.0"}},
+			wantHas:    true,
 			wantReqLic: []string{"mit", "apache-2.0"},
 		},
 		{
-			name:      "run narrows the accepted set (intersection)",
-			projReq:   reqWith([]string{"attribution"}, nil, false), // non-nil so stored map is read
-			projAcc:   licence.Accepted{Licences: []string{"mit", "apache-2.0"}, MaxEntries: maxLicenceList},
-			stored:    Map{"accepted": []any{"apache-2.0"}},
-			wantHas:   true,
-			wantAcc:   []string{"apache-2.0"},
+			name:    "run narrows the accepted set (intersection)",
+			projReq: reqWith([]string{"attribution"}, nil, false), // non-nil so stored map is read
+			projAcc: licence.Accepted{Licences: []string{"mit", "apache-2.0"}, MaxEntries: maxLicenceList},
+			stored:  Map{"accepted": []any{"apache-2.0"}},
+			wantHas: true,
+			wantAcc: []string{"apache-2.0"},
 		},
 		{
-			name: "empty project accepted means no accepted-set filter (request list is the set)",
+			name:    "empty project accepted means no accepted-set filter (request list is the set)",
 			projReq: reqWith(nil, nil, false),
 			projAcc: licence.Accepted{MaxEntries: maxLicenceList},
 			stored:  Map{"accepted": []any{"gpl-3.0", "mit"}},
@@ -93,12 +93,12 @@ func TestCombineLicence(t *testing.T) {
 			wantAcc: []string{"gpl-3.0", "mit"},
 		},
 		{
-			name:      "run adds a denied use (union)",
-			projReq:   reqWith(nil, nil, false),
-			projAcc:   licence.Accepted{Uses: []string{"train"}, MaxEntries: maxLicenceList},
-			stored:    Map{"deny_use": []any{"redistribute"}},
-			wantHas:   true,
-			wantUses:  []string{"train", "redistribute"},
+			name:     "run adds a denied use (union)",
+			projReq:  reqWith(nil, nil, false),
+			projAcc:  licence.Accepted{Uses: []string{"train"}, MaxEntries: maxLicenceList},
+			stored:   Map{"deny_use": []any{"redistribute"}},
+			wantHas:  true,
+			wantUses: []string{"train", "redistribute"},
 		},
 		{
 			// Project explicitly allowed unknown; run tightens it to stop. The merged constraint
@@ -124,11 +124,11 @@ func TestCombineLicence(t *testing.T) {
 			wantUnknown: false,
 		},
 		{
-			name:      "unknown flag dropped when value is not a known registry flag",
-			projReq:   reqWith(nil, []string{"mit"}, false),
-			projAcc:   licence.Accepted{MaxEntries: maxLicenceList},
-			stored:    Map{"required": []any{"definitely-not-a-flag"}},
-			wantHas:   true,
+			name:       "unknown flag dropped when value is not a known registry flag",
+			projReq:    reqWith(nil, []string{"mit"}, false),
+			projAcc:    licence.Accepted{MaxEntries: maxLicenceList},
+			stored:     Map{"required": []any{"definitely-not-a-flag"}},
+			wantHas:    true,
 			wantReqLic: []string{"mit"}, // the fake flag is dropped, project flag kept
 		},
 	}
@@ -206,9 +206,9 @@ func TestCombineLicenceUnknownValueFailsClosed(t *testing.T) {
 // effective rank reaches "allow".
 func TestStricterUnknownTable(t *testing.T) {
 	cases := []struct {
-		name        string
-		m           Map
-		projAllow   bool
+		name             string
+		m                Map
+		projAllow        bool
 		wantReq, wantAcc bool
 	}{
 		{"no key keeps project", Map{}, false, false, false},

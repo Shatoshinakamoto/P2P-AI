@@ -29,7 +29,7 @@ const gb = float64(1 << 30)
 // are about a loaded model a chat could use, so neither is a way around a rule that blocks one.
 var opNames = map[string]string{"load_model": "LOAD_MODEL", "unload_model": "UNLOAD_MODEL", "run_inference": "RUN_INFERENCE", "embed": "RUN_INFERENCE",
 	"model_info": "RUN_INFERENCE",
-	"cancel_job": "CANCEL_JOB", "health_check": "HEALTH_CHECK"}
+	"cancel_job": "CANCEL_JOB", "health_check": "HEALTH_CHECK", "inject_job": "INJECT_JOB"}
 
 type Node struct {
 	Cfg        Config
@@ -195,7 +195,7 @@ func newSession(cfg Config, ol *Ollama, platform map[string]any) (*Node, error) 
 	if err != nil {
 		return nil, err
 	}
-	gw, err := NewGatewayClient(cfg.GatewayURL, cfg.TLS, 30*time.Second, cfg.GatewayProxy)
+	gw, err := NewGatewayClientReach(cfg.GatewayURL, cfg.TLS, 30*time.Second, cfg.GatewayProxy, cfg.Reach)
 	if err != nil {
 		return nil, err
 	}
@@ -397,6 +397,10 @@ func (n *Node) Capabilities() map[string]any {
 		// Informational for the gateway; it never widens what the node may do.
 		engine := n.Ol.Engine()
 		caps["model_engine"] = engine
+		if engine == "nexus-proxy" {
+			// ADR-039 M9: this node relays mid-prompt injections to its NEXUS proxy (nexus_inject.go).
+			caps["inject_relay_v1"] = true
+		}
 		if mc := modelClassWire(running, sizes); mc != nil {
 			caps["model_class"] = mc // ADR-039 M3: the node's own class, for Dev-Orchestrator slots
 		}
@@ -727,6 +731,10 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 	switch typ {
 	case "health_check":
 		n.result(cid, true, "", "", map[string]any{"capabilities": n.Capabilities()})
+	case "inject_job":
+		// ADR-039 M9: add content to a running injectable stream (nexus_inject.go); off the command loop because it
+		// waits on the local proxy.
+		go n.handleInjectJob(cid, body)
 	case "cancel_job":
 		// SECURITY: the key carries this session's upstream, so one upstream can never cancel another's job (AC-4).
 		if key, ok := execKey(n.Upstream(), str(body, "job_id")); ok {

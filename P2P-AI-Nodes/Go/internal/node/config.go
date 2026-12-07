@@ -72,10 +72,15 @@ type Config struct {
 	GatewayURL string `json:"gateway_url"`
 	// GatewayProxy, when set, is the http://host:port of a CONNECT relay the gateway connection goes through
 	// (the all-in-one stack's gateway relay, p2pegress mode gateway). TLS stays end to end. Added 2026-11-12.
-	GatewayProxy        string `json:"gateway_proxy"`
-	GatewayID           string `json:"gateway_id"`
-	GatewayPublicKeyHex string `json:"gateway_public_key_hex"`
-	IdentityKeyFile     string `json:"identity_key_file"`
+	GatewayProxy string `json:"gateway_proxy"`
+	// Reach (ADR-026 phase 6, reach_client.go, 2026-12-07): the node's own relay and hole-punch dialer for a
+	// gateway_url that is a relay name (https://<gateway id>.reach.p2p-ai.invalid:PORT), so no `p2preach dial`
+	// process or gateway_proxy is needed. Empty = off. Not together with gateway_proxy; empty in discovery auto mode
+	// (filled from the picked advert there).
+	Reach               ReachConfig `json:"reach"`
+	GatewayID           string      `json:"gateway_id"`
+	GatewayPublicKeyHex string      `json:"gateway_public_key_hex"`
+	IdentityKeyFile     string      `json:"identity_key_file"`
 	// EnrollTokenFile names a file holding the gateway enrollment token, sent on hello.
 	EnrollTokenFile string `json:"enroll_token_file"`
 	// EnrollTokenValue is the enrollment token handed over in memory by a program that embeds the node (the
@@ -211,6 +216,9 @@ type Config struct {
 	MainWeight int `json:"main_weight"`
 	// HelpDevOrchestrators: "off" (default; dev-orchestrator upstreams refused), "ask" or "auto" (owner opt-in).
 	HelpDevOrchestrators string `json:"help_dev_orchestrators"`
+	// HelpDevAllowUnverified (ADR-039 M5, default false): with help_dev_orchestrators "auto", also pick hubs no
+	// directory names as published by a signed-in person. SECURITY-WARNING: for a private network or a test.
+	HelpDevAllowUnverified bool `json:"help_dev_allow_unverified"`
 	// SeparateNodeKeys: each extra upstream gets its own node key (identity_key_file + "." + name) so upstreams
 	// cannot link the node; default true (nil = true). false shares the main key.
 	SeparateNodeKeys *bool `json:"separate_node_keys"`
@@ -360,6 +368,11 @@ func ParseConfig(data []byte) (Config, error) {
 		if _, err := ParseGatewayProxy(c.GatewayProxy); err != nil {
 			return c, cfgErr("%v", err)
 		}
+	}
+	// SECURITY: ADR-026 phase 6 reach block: relays only for a relay-name gateway_url, never with gateway_proxy or
+	// in auto mode (reach_client.go validateReach; CWE-441, CWE-636).
+	if err := validateReach(c.Reach, "reach", c.GatewayURL, c.GatewayProxy, auto); err != nil {
+		return c, err
 	}
 	if err := validateTLSConfig(c.OllamaURL, c.OllamaTLS); err != nil {
 		return c, cfgErr("ollama_tls: %v", err)

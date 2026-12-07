@@ -54,6 +54,9 @@ services:
       # Each person gets their own gateway key (needs the admin key and the data key, both above).
       GATEWAY_PER_USER_KEYS: "auto"
       MFA_REQUIRE_ADMIN: ${WEBSITE_MFA_REQUIRE_ADMIN:-false}
+      # Optional passkeys as a second factor: the exact https origin users open (e.g. https://ai.example.org); empty =
+      # authenticator codes only. SECURITY: phishing-resistant second factor (NIST SP 800-63B). Docs: docs/features/mfa.md.
+      WEB_WEBAUTHN_ORIGIN: ${WEBSITE_WEBAUTHN_ORIGIN:-}
     secrets: [admin_key, website_data_key, website_admin_password]
     ports:
       # SECURITY: this computer only (CIS Docker 5.13).

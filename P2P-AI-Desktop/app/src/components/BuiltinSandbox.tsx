@@ -9,6 +9,7 @@
  * Trust boundary: the panel sends the join file's path and the typed settings; Rust reads the file itself and checks
  * every value (builtin.rs, join.rs), so nothing here becomes a path the node trusts (CWE-20, CWE-73). Everything shown
  * is React text, never HTML (CWE-79).
+ * Toolchains (NB5): "Install toolchains" downloads the pinned packs through p2psandbox, which checks their SHA-256.
  * Security: the token never passes through the webview; the runner refuses to start when its sandbox check fails,
  * and the panel then says so instead of running anything unconfined (fail closed).
  * Dependencies: react, the app's ui components, ipc.ts.
@@ -49,6 +50,12 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
     setNote(r.ok ? (start ? "Running. The node joins the gateway and takes jobs." : "Stopped.") : r.error);
     void load();
   };
+  const installPacks = async () => {
+    setNote("Downloading the toolchains (Node.js; Python on Windows) and checking their SHA-256...");
+    const r = await ipc.builtinInstallPacks(dir);
+    setNote(r.ok ? `Installed: ${r.value.join("; ")}. Jobs can run them after the next Start.` : r.error);
+    void load();
+  };
   if (!st) return null;
   const field = "rounded-md border border-line bg-well px-2 py-1 text-[13px]";
   return (
@@ -61,6 +68,11 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
             Programs in native-bin
             {st.programs_found ? <Badge tone="ok">Found</Badge> : <Badge tone="warn">Missing</Badge>}
             {!st.programs_found && <span className="text-muted">Put p2pnode, p2psandbox and p2p-nativebox in the setup folder's native-bin.</span>}
+          </li>
+          <li className="flex items-center gap-2">
+            Toolchains for jobs
+            {st.packs ? <Badge tone="ok">Installed</Badge> : <Badge tone="warn">Not installed</Badge>}
+            {!st.packs && <span className="text-muted">Optional: Node.js (and Python on Windows), pinned and checked, without using your own installed programs.</span>}
           </li>
           <li className="flex items-center gap-2">Gateway {st.prepared ? <Badge tone="ok">Joined</Badge> : <Badge tone="warn">Not joined</Badge>}</li>
           <li className="flex items-center gap-2">Node and runner {st.running ? <Badge tone="ok">Running</Badge> : <Badge tone="warn">Stopped</Badge>}</li>
@@ -89,6 +101,7 @@ export function BuiltinSandbox({ dir }: { dir: string }) {
           {st.running
             ? <Button onClick={() => void run(false)}>Stop</Button>
             : <Button variant="primary" onClick={() => void run(true)} disabled={!st.programs_found || !st.prepared}>Start</Button>}
+          <Button onClick={() => void installPacks()} disabled={st.running || !st.programs_found}>{st.packs ? "Update toolchains" : "Install toolchains"}</Button>
           <Button onClick={() => void load()}>Check again</Button>
         </div>
       )}

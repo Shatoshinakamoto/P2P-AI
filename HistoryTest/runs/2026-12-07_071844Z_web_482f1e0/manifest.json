@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9ce7504aebffb1c19d0839aa87e570d810415ebf08ae267e2fdae98748d2ef49",
+   "size": 1998
+  },
+  "command.txt": {
+   "sha256": "406e3ae455ded45781850c69e4c9dd24b4bc83e9f9c5d4ffc7a2a3f7d2dd6331",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "8b6526993621dc6a20de94ad8a42ac8113142003789e63c647edb88c2ee59f23",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "3f782a00ad42d5b28df87d1ee18388a071696dc53488f61a896b710dca05d6e9",
+   "size": 1715
+  },
+  "results/summary.txt": {
+   "sha256": "ed608a21a9db2504378816bec8f75dd27986618c9dca756009964760741be6d1",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "828f68a74a6cecdbcb9d7ab110a129495a02503634acaa7733a2ac37be0be406",
+  "run_id": "2026-12-07_071538Z_node-go_482f1e0"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "claude/project-thread-2g6zsr",
+  "collected_utc": "",
+  "commit": "482f1e079ab5d5211205a989054c8a8e142ca33c",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:18:44Z",
+  "dirty": false,
+  "duration_s": 26.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071844Z_web_482f1e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 182,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6 security leftovers thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web app typecheck, lint, unit suite incl. passkeys (webauthn.ts, passkeys.ts)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

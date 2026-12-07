@@ -519,8 +519,9 @@ func tokenise(text string) []string {
 }
 
 // isOperator reports whether a token is one of the SPDX operator words the parser honours.
-// SPDX requires them to be upper-case in an expression; a lower-case "or" is read as part of an
-// id, and the id then fails to resolve, which is the safe answer: unrecognised becomes unknown.
+// tokenise upper-cases every token, so "or", "Or" and "OR" are all operators here (SPDX itself
+// asks for upper case; descriptors in the wild use both, and no registry id is spelled like an
+// operator, so accepting any case cannot turn an id into an operator or the reverse).
 func isOperator(tok string) bool {
 	switch tok {
 	case "AND", "OR", "WITH":
@@ -697,6 +698,14 @@ func Evaluate(model, declared string, req Requirement, acc Accepted) Decision {
 	}
 	// 1. Parse the model's declaration. Unrecognised text is unknown, never permissive.
 	expr := ParseExpression(declared)
+	// SECURITY: "unknown" / NOASSERTION is a registry id only so records can name it. Declared by
+	// a model, alone or inside an expression, it means "not identified" and takes this unknown
+	// path (ask, never guess). Before 2026-12-07 it was matched like a real licence, so a project
+	// whose accepted list named "unknown" routed every unidentified model without the explicit
+	// per-request allow (CWE-863, NIST AC-3).
+	if containsID(expr.Licences, LicenceUnknown) {
+		expr.Unknown = true
+	}
 	if expr.Unknown || len(expr.Licences) == 0 {
 		d.Ids = []string{LicenceUnknown}
 		d.Flags = []string{FlagUnknown}
@@ -817,11 +826,23 @@ func Evaluate(model, declared string, req Requirement, acc Accepted) Decision {
 // matchAccepted reports whether an OR expression is satisfied by the accepted ids, and which
 // branch matched (for the record). A plain single-id expression matches when that id is
 // accepted. An AND expression needs every id accepted.
+//
+// An accepted entry may itself be an expression (the CLI's --licence-any "MIT OR GPL-3.0" and
+// flow/profile entries such as "Apache-2.0 OR MIT"): the person accepts each id it names, so
+// the entry adds all of them. Before 2026-12-07 such an entry was passed to resolve(), which
+// only knows single ids, so it matched nothing (failed closed, never widened). An entry that
+// does not parse, or names "unknown", adds nothing (CWE-20, CWE-863).
 func matchAccepted(expr Expression, accepted []string) (branch string, ok bool) {
 	acc := map[string]bool{}
 	for _, a := range accepted {
-		if id := resolve(a); id != "" {
+		if id := resolve(a); id != "" && id != LicenceUnknown {
 			acc[id] = true
+			continue
+		}
+		if e := ParseExpression(a); !e.Unknown {
+			for _, id := range e.Licences {
+				acc[id] = true
+			}
 		}
 	}
 	if len(accepted) == 0 {
@@ -1211,3 +1232,26 @@ const maxLicenceEntries = 128
 // maxFlagsPerLicence bounds a flags list read from a descriptor (a descriptor is a file the
 // volunteer controls; a 10 000-element flag list is an attack, not a licence).
 const maxFlagsPerLicence = 32
+
+// containsID reports whether ids holds want. Used for the "unknown" checks, where the lists are
+// at most maxLicenceEntries long, so a linear scan is fine.
+func containsID(ids []string, want string) bool {
+	for _, id := range ids {
+		if id == want {
+			return true
+		}
+	}
+	return false
+}
+
+// ValidAcceptedEntry reports whether s may appear in an accepted or required-licence list: a
+// registry id, its SPDX string, or an SPDX expression whose every id resolves, and none of
+// them "unknown" / NOASSERTION.
+//
+// Security: request and flow validators call this so an entry that would accept every
+// unidentified model is refused at the trust boundary with a clear error, instead of being
+// stored and then ignored by the evaluator (CWE-20, CWE-863, ASVS V5.1.3).
+func ValidAcceptedEntry(s string) bool {
+	e := ParseExpression(s)
+	return !e.Unknown && len(e.Licences) > 0 && !containsID(e.Licences, LicenceUnknown)
+}

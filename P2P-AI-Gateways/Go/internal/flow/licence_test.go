@@ -77,6 +77,17 @@ p2p_flow: 1
 licence:
   accepted: ["Apache-2.0 OR no-such-licence"]
 `, "flow_invalid"},
+		// 2026-12-07: "unknown"/NOASSERTION is never an accepted licence (CWE-863).
+		{"accepted names unknown", `
+p2p_flow: 1
+licence:
+  accepted: [unknown]
+`, "flow_invalid"},
+		{"accepted expression names NOASSERTION", `
+p2p_flow: 1
+licence:
+  accepted: ["MIT OR NOASSERTION"]
+`, "flow_invalid"},
 		{"unknown value not enumerated", `
 p2p_flow: 1
 licence:

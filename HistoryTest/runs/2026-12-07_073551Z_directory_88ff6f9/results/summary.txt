@@ -1,0 +1,11 @@
+id: 2026-12-07_073551Z_directory_88ff6f9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 34
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 5.3
+commit: 88ff6f979ff48366773b89f56d63aaf785ed168d
+machine: cloud

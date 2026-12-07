@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "679a80a8ab3197c57714f0a31b8a06d6741dd7207bb06b2c82c47beb01f45eb1",
+   "size": 1641
+  },
+  "command.txt": {
+   "sha256": "de5fe73ceaf61a135ca1da7d952999c693471149ce535854576ae3581fb28315",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "10eb7611a5dd57ceb1c4fbd3593c7fa40db041ae8ff3ac4bf0e5101d75e808b1",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "f8f65b62dc528e86a5ccdc1084d1f2f5e580cdd687b26270ce166dfc48c8e59a",
+   "size": 6779
+  },
+  "results/summary.txt": {
+   "sha256": "e3560c26abdbb25ded839b5c59c5c6c2d95e84220e7db1eb72f9413a581eed66",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7ae46ebf1ac3a14b56d74cc6c043338763286a318aaf7e438d2a1cffcc23b08a",
+  "run_id": "2026-12-07_074706Z_reach-native_782aedf"
+ },
+ "run": {
+  "area": "native-sandbox",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "98a4a25c26ebf7aee9d6d413f54c844dabc5be7d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:48:46Z",
+  "dirty": false,
+  "duration_s": 51.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_074846Z_native-sandbox_98a4a25",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 3
+   }
+  },
+  "requested_by": "native sandbox thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 673 re-check after merging main (PRs 669-672): packs, runner wiring, desktop, setup bundle",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -37,6 +37,7 @@ setting off, the route answers 404 or 503.
 | `GET` | `/api/ps` | key | Ollama "running models": what online nodes have loaded | |
 | `POST` | `/api/show` | key | Ollama model metadata | |
 | `POST` | `/v1/chat/completions` | key | OpenAI chat: streaming (SSE), tools and tool calls, optional `requirements` (languages, OS, toolkits) and inline tool use through the `p2p` field | [gateway-scheduler.md](../features/gateway-scheduler.md), [peer-capabilities.md](../features/peer-capabilities.md) |
+| `POST` | `/v1/nexus/sessions/{id}/inject` | key (the key that opened the stream) | Add a message to a running NEXUS answer `{content, as?, when?, extend_tokens?}`; `202 {mode, queued, when}`; unknown or other keys' ids answer the same 404 | `ROUTING_SETUP_FILE` with `nexus.inject_relay`; [gateway-routing-setup.md](../features/gateway-routing-setup.md) |
 | `POST` | `/api/chat` | key | Ollama chat, NDJSON streaming | |
 | `POST` | `/api/generate` | key | Ollama generate (prompt in, text out) | |
 | `POST` | `/v1/completions` | key | Legacy OpenAI text completion, SSE streaming | [gateway-api-routes.md](../features/gateway-api-routes.md) |
@@ -150,6 +151,9 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `GET` | `/v1/projects/{id}/snapshots` | viewer | List snapshots | |
 | `DELETE` | `/v1/projects/{id}/snapshots/{snapshot_id}` | editor | Delete a snapshot | |
 | `POST` | `/v1/projects/{id}/restore` | editor | Restore `{snapshot_id, base_version}` as the next version | |
+| `GET` | `/v1/projects/{id}/checkpoints` | viewer | `git_commit` checkpoints, newest first; `?local=pending` lists only those waiting for the person's own app to commit | [git-commit-tool.md](../features/git-commit-tool.md) |
+| `GET` | `/v1/projects/{id}/checkpoints/{checkpoint_id}/patch` | viewer | The checkpoint's change as a `text/plain` patch, for review before it is applied | |
+| `POST` | `/v1/projects/{id}/checkpoints/{checkpoint_id}/local` | editor | The app's outcome `{state: committed\|rejected\|failed, commit?, note?}`; accepted once, only for a pending checkpoint | |
 | `POST` | `/v1/projects/{id}/exports` | viewer | ZIP of the workspace or a snapshot `{snapshot_id?, filename?}` | [artifacts-and-exports.md](../features/artifacts-and-exports.md) |
 | `POST` | `/v1/projects/{id}/sessions` | editor | Start a chat session `{title?}` | |
 | `GET` | `/v1/projects/{id}/sessions` | viewer | List sessions | |
@@ -182,6 +186,9 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `GET` | `/v1/toolkits` | key | Toolkits whose tools a model may call here: names, versions, access classes, argument schemas | [mcp-toolkits.md](../files/mcp-toolkits.md) |
 | `GET` | `/v1/toolkits/stats` | admin | Tool-call counters and timings since start | |
 | `POST` | `/v1/runs` | key (`EXEC=all`) or admin (`EXEC=admin`) | Run steps in one attached peer's sandbox runner and wait: `{steps, files?, inputs?, collect?, wall_s?, requirements?}`; returns evidence and an artifact. A Windows runner takes only runs whose `requirements` name `"os": "windows"` | `EXEC`; [sandbox-runner.md](../features/sandbox-runner.md), [probe-jobs.md](../features/probe-jobs.md) |
+| `POST` | `/v1/foreman/grants` | user or admin key | Give a tools node a scoped run grant `{model, max_calls, max_tokens, width, ttl_s, ...}` so it can run an agent loop and make its model calls through this gateway (201); the gateway picks an approved tools node at the key's trust level | `FOREMAN=on`; [foreman-run-grants.md](../features/foreman-run-grants.md) |
+| `GET` | `/v1/foreman/grants/{id}` | the grant's key or admin | The grant's use so far (calls, tokens, state, report); another key's grant answers 404 | `FOREMAN=on` |
+| `DELETE` | `/v1/foreman/grants/{id}` | the grant's key or admin | Revoke the grant at once | `FOREMAN=on` |
 
 ## Experimental features (Auto Improve, Autopilot, experience, self-training)
 
@@ -209,6 +216,14 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 |---|---|---|---|---|
 | `GET` | `/v1/probe` | none | Signed latency probe `?nonce=<32 hex>`: `{gateway_id, nonce, ts, sig}` so a node can measure latency itself | `DISCOVERY_ADVERTISE`; [discovery-advertise.md](../features/discovery-advertise.md) |
 | `GET` | `/v1/admin/discovery` | admin | Advertising state: gateway id, public key, directories and last results | `DISCOVERY_ADVERTISE` |
+
+### Master grants and owner opt-in (NR-13, Go gateway only)
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `GET` | `/v1/admin/master/grants` | admin | Master grant state: pinned grant keys, revoked ids, grants seen; `POST /v1/admin/master/grants/revoke {"id"}` ends one early (in memory) | `GATEWAY_MASTER_GRANTS=on`; [master-scope-grants.md](../features/master-scope-grants.md) |
+| `POST` | `/v1/admin/master/optin` | full admin key (role `admin`, not a grant or scoped key) | RS-6: sign the owner's opt-in `{master_grant_key, scopes, days}` with the gateway's discovery key (`scopes` is `[]` (withdraw), `["observe"]` or `["observe","propose"]`; `days` 1 to 365; the key must be one of `GATEWAY_MASTER_GRANT_KEYS`). Answers `{optin, post_to}`; the owner posts the text to the master's `/v1/master/optins`. 409 without discovery keys or a public URL | `GATEWAY_MASTER_GRANTS=on`, `DISCOVERY_ADVERTISE`; [master-scope-grants.md](../features/master-scope-grants.md) section 2.1 |
+| `POST` | `/v1/admin/master/released/verify` | full admin key | RS-6: check a master-released profile document (at most 32 KiB): signature by a pinned master key, this gateway's id, version, profile hash, and approver differs from applier. Answers `{valid: true, gateway, proposal, profile_hash, ...}` or 400; never applies it | `GATEWAY_MASTER_GRANTS=on`; [master-scope-grants.md](../features/master-scope-grants.md) section 2.2 |
 
 ## Reach rendezvous (hole-punch signaling)
 
@@ -246,6 +261,22 @@ also limit them to listed networks. Every change is written to the audit log.
 | `GET` | `/v1/admin/config/schema` | admin | Every `GATEWAY_*` setting with type, default, range and help, plus presets | [gateway-presets.md](../features/gateway-presets.md) |
 | `POST` | `/v1/admin/config/validate` | admin | Check a proposed `{env:{...}}` with the start-up rules; never echoes values. **Go gateway, 2026-11-17:** with `"overlay": true` the proposal is laid over the gateway's own running environment (secret files resolved as at start-up), so one change is judged against the real configuration; a proposed key wins even when empty (a removal); a base that cannot be read answers `valid: false` | |
 | `POST` | `/v1/admin/scheduler/explain` | admin | Dry-run a placement `{model, context_tokens?, trust?}`: every candidate's score and every excluded node with the reason | [gateway-scheduler.md](../features/gateway-scheduler.md) |
+| `GET` | `/v1/admin/fit` | admin, `admin_observe` | Fit cards per node and model: claimed rates, measured rates, samples, and whether a claim was discounted (predictions and measurements kept apart) | `FIT_ROUTING`; [fit-card-routing.md](../features/fit-card-routing.md) |
+| `GET` | `/v1/admin/engine/shadow` | admin, `admin_observe` | Engine-routing shadow counters: how often `auto` would have changed the first node, per class and engine pool (counts only) | `ENGINE_ROUTING=shadow`; [engine-routing-shadow-and-replay.md](../features/engine-routing-shadow-and-replay.md) |
+| `GET` | `/v1/admin/routing/setup` | admin | The live routing setup (combos, picker, decision model, NEXUS relay options) and its SHA-256 | `ROUTING_SETUP_FILE`; [gateway-routing-setup.md](../features/gateway-routing-setup.md) |
+| `PUT` | `/v1/admin/routing/setup` | admin | Check, save (0600, atomic) and swap in a new routing setup | `ROUTING_SETUP_FILE` |
+| `POST` | `/v1/admin/routing/setup/check` | admin | Check a routing setup without saving it | `ROUTING_SETUP_FILE` |
+| `POST` | `/v1/admin/routing/dry-run` | admin | What `combo:auto` or a combo would do for `{model, messages, tools?, trust?}`: chosen combos, why, decision-model answer, eligible nodes per model (runs nothing) | `ROUTING_SETUP_FILE` |
+| `POST` | `/v1/admin/routing/profiles/check` | admin, `admin_propose` | Dry run of a routing-studio preset: is it valid here, and which `GATEWAY_*` lines differ (changes nothing) | `ROUTING_PROFILES=on`; [routing-presets-endpoint.md](../features/routing-presets-endpoint.md) |
+| `GET` | `/v1/admin/routing/profiles` | admin, `admin_observe` | Stored presets: name, target, sha256, saved time | `ROUTING_PROFILES=on` |
+| `GET` | `/v1/admin/routing/profiles/{name}` | admin, `admin_observe` | One stored preset with a fresh check against this gateway | `ROUTING_PROFILES=on` |
+| `POST` | `/v1/admin/routing/profiles/{name}` | admin | Validate, then store the preset under `name` (a record only; settings change only on restart) | `ROUTING_PROFILES=on` |
+| `DELETE` | `/v1/admin/routing/profiles/{name}` | admin | Remove a stored preset | `ROUTING_PROFILES=on` |
+| `GET` | `/v1/admin/fabric/boards` | admin, `admin_observe` | CRDT task boards: name, shared, task count, last change, last federation sync | `FABRIC_BOARDS=local\|shared`; [sync-fabric.md](../features/sync-fabric.md) |
+| `GET` | `/v1/admin/fabric/boards/{name}` | admin, `admin_observe` | One board's live tasks and fields (task text is untrusted data) | `FABRIC_BOARDS` |
+| `POST` | `/v1/admin/fabric/boards/{name}` | admin | `{op: add\|set\|claim\|remove\|share\|unshare\|delete, task, field, value, who}` | `FABRIC_BOARDS` |
+| `GET` | `/v1/admin/master/grants` | admin | Master scope grants this gateway has seen (id, scope, expiry, uses, last use) and the revoked ids | `MASTER_GRANTS=on`; [master-scope-grants.md](../features/master-scope-grants.md) |
+| `POST` | `/v1/admin/master/grants/revoke` | full admin only | Revoke one grant `{"id": "g-..."}` in memory (add it to `GATEWAY_MASTER_GRANTS_REVOKED` to keep it after a restart) | `MASTER_GRANTS=on` |
 | `POST` | `/v1/admin/rebalance` | admin | Move nodes between clusters now | [cluster-architecture.md](../features/cluster-architecture.md) |
 | `POST` | `/v1/admin/nodes/state` | admin | Set a node to `draining`, `quarantined` or `ready` | [node-lifecycle.md](../features/node-lifecycle.md) |
 | `POST` | `/v1/admin/nodes/{peer}/trust` | admin | Set one node's trust level | [gateway-trust-levels.md](../features/gateway-trust-levels.md) |

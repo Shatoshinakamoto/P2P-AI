@@ -1,0 +1,30 @@
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/builtin	0.038s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pcompose	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	0.013s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2preach	10.061s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.024s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pshard	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psplit	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.033s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	0.728s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	45.384s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach	21.518s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.501s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/shard	10.043s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/splitlocal	0.065s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	3.326s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.049s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	0.966s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.184s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.023s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	133.699s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.005s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.899s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.101s

@@ -153,10 +153,44 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 08:00:57 | gateway-go | `91b1e5e` | pass | [Gateway Go suite with settings-share disk persistence](runs/2026-12-07_080057Z_gateway-go_91b1e5e/RUN.md) |
+| 2026-12-07 08:00:20 | gateway | `dff3320` | pass | [Go gateway vet + tests, PR 675 after main (CWF-16) merged in](runs/2026-12-07_080020Z_gateway_dff3320/RUN.md) |
+| 2026-12-07 07:58:11 | node-go | `320219c` | pass | [Go node vet + tests, PR 675 after main merged in](runs/2026-12-07_075811Z_node-go_320219c/RUN.md) |
+| 2026-12-07 07:56:18 | gateway-coord-file | `aa6f947` | pass | [CWF-16 coordinator queue file: restart, deleted keys, fail closed + full gateway suite](runs/2026-12-07_075618Z_gateway-coord-file_aa6f947/RUN.md) |
+| 2026-12-07 07:55:32 | gateway | `320219c` | pass | [Go gateway vet + tests, PR 675 after main (671-674) merged in](runs/2026-12-07_075532Z_gateway_320219c/RUN.md) |
+| 2026-12-07 07:51:00 | gateway | `774ccd0` | pass | [RS-6 PR 674 after merging main (673): go vet + full gateway module](runs/2026-12-07_075100Z_gateway_774ccd0/RUN.md) |
+| 2026-12-07 07:48:46 | native-sandbox | `98a4a25` | pass | [PR 673 re-check after merging main (PRs 669-672): packs, runner wiring, desktop, setup bundle](runs/2026-12-07_074846Z_native-sandbox_98a4a25/RUN.md) |
+| 2026-12-07 07:47:06 | reach-native | `782aedf` | pass | [reach-native](runs/2026-12-07_074706Z_reach-native_782aedf/RUN.md) |
+| 2026-12-07 07:40:38 | node-go | `8e76f55` | pass | [Go node + gateway suites after merging main (PR 670) into PR 671](runs/2026-12-07_074038Z_node-go_8e76f55/RUN.md) |
+| 2026-12-07 07:38:11 | node-go | `58e4b06` | pass | [Go node vet + tests, M9/M10 branch after main merged in](runs/2026-12-07_073811Z_node-go_58e4b06/RUN.md) |
+| 2026-12-07 07:36:51 | volunteer | `88ff6f9` | pass | [ADR-039 M5 after 669 merged in: volunteer setup suites](runs/2026-12-07_073651Z_volunteer_88ff6f9/RUN.md) |
+| 2026-12-07 07:36:44 | gateway | `85e3ea0` | pass | [Go gateway + Go node unit suites after merging main into PR 671](runs/2026-12-07_073644Z_gateway_85e3ea0/RUN.md) |
+| 2026-12-07 07:35:56 | node-go | `88ff6f9` | pass | [ADR-039 M5 after 669 merged in: Go node vet + tests](runs/2026-12-07_073556Z_node-go_88ff6f9/RUN.md) |
+| 2026-12-07 07:35:51 | directory | `88ff6f9` | pass | [ADR-039 M5 after 669 merged in: directory npm test](runs/2026-12-07_073551Z_directory_88ff6f9/RUN.md) |
+| 2026-12-07 07:35:37 | gateway | `58e4b06` | pass | [Go gateway vet + tests, M9/M10 branch after main (667, 668) merged in](runs/2026-12-07_073537Z_gateway_58e4b06/RUN.md) |
 | 2026-12-07 07:35:06 | gateway | `b4d3f44` | pass | [PR 669 after merging main b4d9557c: full gateway package + Go node package (cloud)](runs/2026-12-07_073506Z_gateway_b4d3f44/RUN.md) |
+| 2026-12-07 07:34:12 | scripts | `285df0e` | pass | [CLI licence mirror sync check + CLI Go tests after licence fix](runs/2026-12-07_073412Z_scripts_285df0e/RUN.md) |
+| 2026-12-07 07:32:11 | gateway | `23033c6` | pass | [RS-6 master owner opt-in + released verify; go vet + full gateway suite](runs/2026-12-07_073211Z_gateway_23033c6/RUN.md) |
+| 2026-12-07 07:31:39 | gateway | `285df0e` | pass | [Go gateway full unit suite after licence OR/unknown fix](runs/2026-12-07_073139Z_gateway_285df0e/RUN.md) |
+| 2026-12-07 07:31:35 | node-go | `df0a588` | pass | [Go node vet + tests with the NEXUS inject relay](runs/2026-12-07_073135Z_node-go_df0a588/RUN.md) |
+| 2026-12-07 07:29:20 | gateway | `df0a588` | pass | [Go gateway vet + tests with M9/M10 routing setup and inject relay](runs/2026-12-07_072920Z_gateway_df0a588/RUN.md) |
+| 2026-12-07 07:28:51 | native-sandbox | `ab1732a` | pass | [NB5 toolchain packs end to end on Linux: real Node.js 26.14.0 pack installed by p2psandbox and run inside linux-native](runs/2026-12-07_072851Z_native-sandbox_ab1732a/RUN.md) |
+| 2026-12-07 07:28:27 | native-sandbox | `ab1732a` | fail | [NB5 toolchain packs end to end on Linux: real Node.js 26.14.0 pack installed by p2psandbox and run inside linux-native](runs/2026-12-07_072827Z_native-sandbox_ab1732a/RUN.md) |
 | 2026-12-07 07:28:15 | gateway | `6770fab` | pass | [Before merge: full accounts + gateway suites on main 11455cc8 + PR 668](runs/2026-12-07_072815Z_gateway_6770fab/RUN.md) |
+| 2026-12-07 07:23:03 | reach-native | `7a589f7` | pass | [Native reach after merging main (M4, P11): Go node + gateway suites, desktop builtin tests](runs/2026-12-07_072303Z_reach-native_7a589f7/RUN.md) |
+| 2026-12-07 07:20:05 | scripts | `482f1e0` | pass | [API docs coverage, licence mirror sync check, setup bundle list check](runs/2026-12-07_072005Z_scripts_482f1e0/RUN.md) |
+| 2026-12-07 07:19:31 | web | `482f1e0` | pass | [Web app Playwright browser suite incl. passkey sign-in with a Chromium virtual authenticator (re-run)](runs/2026-12-07_071931Z_web_482f1e0/RUN.md) |
+| 2026-12-07 07:19:11 | web | `482f1e0` | invalid | [INVALID (Harness fault: PW_CHROMIUM_PATH was not set in the test's environment (the recorder's --env did not export it), so Playwright looked for a browser that is not installed and 9 browser tests ne](runs/2026-12-07_071911Z_web_482f1e0/RUN.md) |
+| 2026-12-07 07:18:44 | web | `482f1e0` | pass | [Web app typecheck, lint, unit suite incl. passkeys (webauthn.ts, passkeys.ts)](runs/2026-12-07_071844Z_web_482f1e0/RUN.md) |
+| 2026-12-07 07:17:15 | reach-native | `dc8f86f` | pass | [Native reach (ADR-026 phase 6): Go node + gateway suites, desktop builtin tests](runs/2026-12-07_071715Z_reach-native_dc8f86f/RUN.md) |
+| 2026-12-07 07:15:38 | node-go | `482f1e0` | pass | [Go node sandbox package + Windows vet, Go client tests](runs/2026-12-07_071538Z_node-go_482f1e0/RUN.md) |
+| 2026-12-07 07:15:38 | gateway | `482f1e0` | pass | [Go gateway full unit suite after gofmt (AUD-P2P-11) and routing_presets comment change](runs/2026-12-07_071538Z_gateway_482f1e0/RUN.md) |
+| 2026-12-07 07:15:23 | winbox-codex | `482f1e0` | pass | [winbox-codex memguard + contract: cargo test and clippy (Linux)](runs/2026-12-07_071523Z_winbox-codex_482f1e0/RUN.md) |
+| 2026-12-07 07:15:03 | volunteer | `ddb6f13` | pass | [ADR-039 M5: volunteer setup suites (incl. --also-join auto-orch)](runs/2026-12-07_071503Z_volunteer_ddb6f13/RUN.md) |
+| 2026-12-07 07:14:15 | node-go | `ddb6f13` | pass | [ADR-039 M5: Go node vet + tests (DiscoverOrchestrators, --join-pick-orch, help_dev_allow_unverified)](runs/2026-12-07_071415Z_node-go_ddb6f13/RUN.md) |
 | 2026-12-07 07:14:08 | gateway | `ec1c740` | pass | [Phase routing P11-5/P11-7 on main 447cd169: full gateway + Go node packages (cloud)](runs/2026-12-07_071408Z_gateway_ec1c740/RUN.md) |
+| 2026-12-07 07:14:03 | directory | `ddb6f13` | pass | [ADR-039 M5: directory npm test (operator required for Dev-Orchestrators, operator_verified list)](runs/2026-12-07_071403Z_directory_ddb6f13/RUN.md) |
 | 2026-12-07 07:12:25 | native-sandbox | `eb8d42f` | pass | [PR 667 re-check after merging main (PRs 665, 666): gateway flow+gateway, p2psandbox, desktop core+shell, release scripts](runs/2026-12-07_071225Z_native-sandbox_eb8d42f/RUN.md) |
+| 2026-12-07 07:08:51 | native-sandbox | `c20119e` | pass | [NB5 toolchain packs: Go packs package + runner wiring (as non-root), desktop core/shell/UI checks, setup bundle](runs/2026-12-07_070851Z_native-sandbox_c20119e/RUN.md) |
 | 2026-12-07 07:08:33 | gateway | `9b798aa` | pass | [PR 666 after merging main 911513e3 (M4 + NR-15): full gateway package (cloud)](runs/2026-12-07_070833Z_gateway_9b798aa/RUN.md) |
 | 2026-12-07 07:05:36 | gateway | `d0a42dd` | pass | [After merging main 911513e3 (PR 665): full accounts + gateway suites](runs/2026-12-07_070536Z_gateway_d0a42dd/RUN.md) |
 | 2026-12-07 07:04:12 | gateway | `2b64b14` | pass | [Phase routing P11-5/P11-7: gateway + Go node tests (cloud)](runs/2026-12-07_070412Z_gateway_2b64b14/RUN.md) |

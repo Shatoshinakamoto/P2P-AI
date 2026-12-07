@@ -28,6 +28,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -95,6 +96,14 @@ type DiscoveryEntry struct {
 	// Relays are the advert's relay URLs (ADR-026) when the attach address is a relay name, else empty; a caller
 	// such as the volunteer setup (--join auto) passes them on as the relays to dial through.
 	Relays []string `json:"relays"`
+	// Rendezvous are the advert's rendezvous URLs (ADR-026 phase 3b) when the attach address is a relay name, else
+	// empty. Auto mode hands Relays and Rendezvous to the node's own reach dialer (ADR-026 phase 6, reach_client.go).
+	Rendezvous []string `json:"rendezvous"`
+	// DevOrchestrator and OpenSlots (ADR-039 M5) are set only by DiscoverOrchestrators: the record's signed role and
+	// free places per pool, and whether a directory said a signed-in person published it (OperatorVerified).
+	DevOrchestrator  bool             `json:"dev_orchestrator,omitempty"`
+	OpenSlots        map[string]int64 `json:"open_slots,omitempty"`
+	OperatorVerified bool             `json:"operator_verified,omitempty"`
 }
 
 // validateDiscoveryConfig checks the discovery keys. SECURITY: "auto" is refused until it exists, so a
@@ -344,7 +353,9 @@ type advert struct {
 	TLSPin string
 	// DevOrchestrator is true for a signed record with role "dev-orchestrator" (ADR-039): one developer's private hub.
 	// Auto-join never picks it; helping one is an owner opt-in (a later phase).
-	DevOrchestrator          bool
+	DevOrchestrator bool
+	// OpenSlots is the signed open_slots object of a dev-orchestrator record (checked by advertRoleOK), else nil.
+	OpenSlots                map[string]int64
 	API, Attach, Probe       string
 	Seq, IssuedAt, ExpiresAt int64
 	Models                   []string
@@ -549,6 +560,13 @@ func verifyAdvert(text string, now int64, allowPrivate bool) (*advert, string) {
 		return nil, "bad_shape"
 	} else {
 		a.DevOrchestrator = orch
+		if orch {
+			// advertRoleOK checked every key and value (closed key set, int64 within its cap), so a copy is enough.
+			a.OpenSlots = map[string]int64{}
+			for k, v := range m["open_slots"].(map[string]any) {
+				a.OpenSlots[k] = v.(int64)
+			}
+		}
 	}
 	if pv, has := m["tls_pin_sha256"]; has {
 		// SECURITY: exactly 64 lowercase hex (advert.ts, CWE-20); the pin is only as good as its exact form (CWE-295).
@@ -710,6 +728,44 @@ func relaysFor(a *advert) []string {
 	return []string{}
 }
 
+// rendezvousFor is relaysFor for the advert's rendezvous services.
+func rendezvousFor(a *advert) []string {
+	if isReachHost(a.Attach) {
+		return append([]string{}, a.Rendezvous...)
+	}
+	return []string{}
+}
+
+// discoveryRelayRoots is the CA pool for relays during discovery probes; nil = the system roots. Tests only.
+var discoveryRelayRoots *x509.CertPool
+
+// relayProbeClient returns c unchanged for an advert whose probe URL is a normal host, else a copy whose connections
+// go through the advert's own relays (ADR-026 phase 6): a gateway behind NAT names its probe URL with its relay host,
+// which no resolver answers, so before this such gateways always failed the probe and auto mode never picked them.
+// ok is false when the advert has no usable relay (the probe then fails as before).
+// SECURITY: only the advert's signed relays (adReach, CWE-345), only to this advert's own relay name
+// (reach.Dialer refuses any other host, CWE-441); TLS to the relay verified (CWE-295) and the gateway's own TLS,
+// with the advert's pin, inside it; punching off for probes (no UDP sockets for a few small requests).
+func relayProbeClient(c *http.Client, a *advert, allowPrivate bool) (*http.Client, bool) {
+	if !isReachHost(a.Probe) {
+		return c, true
+	}
+	tr, ok := c.Transport.(*http.Transport)
+	if !ok || len(a.Relays) == 0 {
+		return c, false
+	}
+	d, err := probeReach(a.Relays, a.Rendezvous, allowPrivate)
+	if err != nil {
+		return c, false
+	}
+	d.RootCAs = discoveryRelayRoots
+	t2 := tr.Clone()
+	t2.DialContext = func(ctx context.Context, _, addr string) (net.Conn, error) { return d.DialContext(ctx, addr) }
+	c2 := *c
+	c2.Transport = t2
+	return &c2, true
+}
+
 // pinnedProbeClient returns c unchanged for an advert without a pin, else a copy whose TLS trusts only the leaf with
 // that SHA-256 (ADR-037 P4): the same check the node uses when it joins, so a gateway with its own private CA can be
 // probed, and a probe answered by any other certificate fails. The dialer (address policy), timeouts and redirect
@@ -762,31 +818,7 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 	if client == nil {
 		client = discoveryClient(allowPrivate, nil)
 	}
-	best := map[string]*advert{}
-	for _, d := range cfg.DiscoveryDirectories {
-		body, err := getLimited(ctx, client, strings.TrimRight(d, "/")+"/v1/adverts", discMaxListBytes)
-		if err != nil {
-			rejected[d] = err.Error()
-			continue
-		}
-		var list struct {
-			Adverts []string `json:"adverts"`
-		}
-		if json.Unmarshal(body, &list) != nil || len(list.Adverts) > discMaxAdverts {
-			rejected[d] = "bad directory answer"
-			continue
-		}
-		for _, text := range list.Adverts {
-			a, code := verifyAdvert(text, now().Unix(), allowPrivate)
-			if a == nil {
-				rejected["advert from "+d] = code // no record text, no unverified id
-				continue
-			}
-			if cur := best[a.GatewayID]; cur == nil || a.Seq > cur.Seq {
-				best[a.GatewayID] = a
-			}
-		}
-	}
+	best, _ := fetchAdverts(ctx, cfg, now, client, allowPrivate, rejected)
 	var out []DiscoveryEntry
 	for id, a := range best {
 		switch {
@@ -806,14 +838,18 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 			// the advert (verifyAdvert), so a directory cannot add it (CWE-345).
 			rejected[id] = "no sandbox offered"
 		default:
-			ms, ok := probeMedian(ctx, client, a, cfg.DiscoveryProbes, now)
+			pc, ok := relayProbeClient(client, a, allowPrivate)
+			ms := 0.0
+			if ok {
+				ms, ok = probeMedian(ctx, pc, a, cfg.DiscoveryProbes, now)
+			}
 			if !ok {
 				rejected[id] = "probe failed"
 				continue
 			}
 			out = append(out, DiscoveryEntry{GatewayID: id, API: a.API, Attach: a.Attach, Enrollment: a.Enrollment, Region: a.Region,
 				TermsURL: a.TermsURL, Models: a.Models, MedianMS: ms, PublicKey: a.PublicKey,
-				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, OffersSandbox: a.OffersSandbox, TLSPin: a.TLSPin, Relays: relaysFor(a)})
+				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, OffersSandbox: a.OffersSandbox, TLSPin: a.TLSPin, Relays: relaysFor(a), Rendezvous: rendezvousFor(a)})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -823,6 +859,154 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 		return out[i].GatewayID < out[j].GatewayID
 	})
 	return out, rejected
+}
+
+// fetchAdverts reads every directory's list, verifies each record (signature before anything else) and keeps the
+// newest record per gateway id. verified holds the ids at least one directory named in operator_verified (ADR-039
+// M5): a directory's own statement that a signed-in person published that record, not part of the signed record.
+// Reasons for refused directories and records go into rejected (never record text).
+// Security: bounded answer size and count (CWE-400); only records that pass verifyAdvert are kept (CWE-345); a
+// verified id that matches no verified record is ignored, and the list is capped like the adverts.
+func fetchAdverts(ctx context.Context, cfg Config, now func() time.Time, client *http.Client, allowPrivate bool,
+	rejected map[string]string) (map[string]*advert, map[string]bool) {
+	best := map[string]*advert{}
+	verified := map[string]bool{}
+	for _, d := range cfg.DiscoveryDirectories {
+		body, err := getLimited(ctx, client, strings.TrimRight(d, "/")+"/v1/adverts", discMaxListBytes)
+		if err != nil {
+			rejected[d] = err.Error()
+			continue
+		}
+		var list struct {
+			Adverts          []string `json:"adverts"`
+			OperatorVerified []string `json:"operator_verified"`
+		}
+		if json.Unmarshal(body, &list) != nil || len(list.Adverts) > discMaxAdverts || len(list.OperatorVerified) > discMaxAdverts {
+			rejected[d] = "bad directory answer"
+			continue
+		}
+		for _, text := range list.Adverts {
+			a, code := verifyAdvert(text, now().Unix(), allowPrivate)
+			if a == nil {
+				rejected["advert from "+d] = code // no record text, no unverified id
+				continue
+			}
+			if cur := best[a.GatewayID]; cur == nil || a.Seq > cur.Seq {
+				best[a.GatewayID] = a
+			}
+		}
+		for _, id := range list.OperatorVerified {
+			if advertIDRe.MatchString(id) {
+				verified[id] = true
+			}
+		}
+	}
+	return best, verified
+}
+
+// advertIDRe is the exact form of an advert's gateway id (40 lowercase hex).
+var advertIDRe = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
+// orchFits reports whether a Dev-Orchestrator's open places fit what this node offers (ADR-039 M5): a free model
+// place in any pool for a node that serves models, a free tools place for one that runs tools. The hub measures the
+// node again before any model place is used (M3c), so this only avoids asking hubs that are full.
+func orchFits(role string, slots map[string]int64) bool {
+	models, tools := int64(0), int64(0)
+	for k, v := range slots {
+		switch {
+		case strings.HasPrefix(k, "tools_"):
+			tools += v
+		case strings.HasPrefix(k, "swarm_"):
+			// part of its Nexus pool, already counted there
+		default:
+			models += v
+		}
+	}
+	switch role {
+	case RoleTools:
+		return tools > 0
+	case RoleModels:
+		return models > 0
+	default:
+		return models > 0 || tools > 0
+	}
+}
+
+// DiscoverOrchestrators is Discover for Dev-Orchestrators (ADR-039 M5): it keeps only signed dev-orchestrator
+// records with an open place this node fits, that a directory names as published by a signed-in person (unless
+// help_dev_allow_unverified), and that answer the signed probe; best latency first. It needs help_dev_orchestrators
+// "auto": a node helps a hub it did not pick by file only when its owner opted in to that.
+// Security: the same verification and probe as Discover (CWE-345); the denylist holds the hubs and gateways the
+// node already serves, so no upstream is joined twice (CWE-770); nothing is joined here.
+func DiscoverOrchestrators(ctx context.Context, cfg Config, now func() time.Time, client *http.Client, allowPrivate bool) ([]DiscoveryEntry, map[string]string) {
+	rejected := map[string]string{}
+	if cfg.HelpDevOrchestrators != HelpDevAuto {
+		rejected["help_dev_orchestrators"] = "not auto"
+		return nil, rejected
+	}
+	if client == nil {
+		client = discoveryClient(allowPrivate, nil)
+	}
+	best, verified := fetchAdverts(ctx, cfg, now, client, allowPrivate, rejected)
+	var out []DiscoveryEntry
+	for id, a := range best {
+		switch {
+		case !a.DevOrchestrator:
+			continue // a plain gateway: Discover's business
+		case contains(cfg.DiscoveryDenylist, id):
+			rejected[id] = "denylisted"
+		case !verified[id] && !cfg.HelpDevAllowUnverified:
+			// SECURITY (choice O5): only hubs a signed-in person stands behind, unless the owner lifted it (NIST IA-2).
+			rejected[id] = "not account-verified"
+		case !orchFits(cfg.Role, a.OpenSlots):
+			rejected[id] = "no open place for this node"
+		default:
+			ms, ok := probeMedian(ctx, client, a, cfg.DiscoveryProbes, now)
+			if !ok {
+				rejected[id] = "probe failed"
+				continue
+			}
+			out = append(out, DiscoveryEntry{GatewayID: id, API: a.API, Attach: a.Attach, Enrollment: a.Enrollment, Region: a.Region,
+				TermsURL: a.TermsURL, Models: a.Models, MedianMS: ms, PublicKey: a.PublicKey,
+				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, TLSPin: a.TLSPin, Relays: relaysFor(a),
+				DevOrchestrator: true, OpenSlots: a.OpenSlots, OperatorVerified: verified[id]})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].MedianMS != out[j].MedianMS {
+			return out[i].MedianMS < out[j].MedianMS
+		}
+		return out[i].GatewayID < out[j].GatewayID
+	})
+	return out, rejected
+}
+
+// PickOrchestrator runs DiscoverOrchestrators and returns the best hub as a config for it (attach URL, node id, key
+// and the signed certificate pin), the same way ReselectAuto fills a picked gateway. Errors when none qualifies.
+func PickOrchestrator(ctx context.Context, cfg Config, now func() time.Time, client *http.Client, allowPrivate bool) (Config, DiscoveryEntry, error) {
+	list, _ := DiscoverOrchestrators(ctx, cfg, now, client, allowPrivate)
+	if len(list) == 0 {
+		return cfg, DiscoveryEntry{}, errors.New("no Dev-Orchestrator with an open place qualified")
+	}
+	pick := list[0]
+	cfg.GatewayURL = strings.TrimRight(pick.Attach, "/")
+	cfg.GatewayID = pick.NodeGatewayID
+	cfg.GatewayPublicKeyHex = pick.NodePublicKey
+	cfg.TLS.PinSHA256, cfg.TLS.PinOnly = pick.TLSPin, pick.TLSPin != ""
+	if !hex64.MatchString(cfg.GatewayPublicKeyHex) || !nodeIDRe.MatchString(cfg.GatewayID) {
+		return cfg, DiscoveryEntry{}, errors.New("advertised identity is malformed")
+	}
+	return cfg, pick, nil
+}
+
+// JoinPickOrchLines is JoinPickLines for a picked Dev-Orchestrator, with a last line role=dev-orchestrator so the
+// setup files it as that kind (ADR-039 M5). Same strict checks.
+func JoinPickOrchLines(cfg Config, pick DiscoveryEntry) (string, error) {
+	s, err := JoinPickLines(cfg, pick)
+	if err != nil {
+		return "", err
+	}
+	return s + "role=dev-orchestrator\n", nil
 }
 
 // probeMedian sends n probes with fresh nonces, times each round trip itself and returns the median in
@@ -1016,6 +1200,13 @@ func ReselectAutoWith(ctx context.Context, cfg Config, currentID string, now fun
 	// private CA is unknown here); one without a pin is checked against the usual roots. The pin of an earlier
 	// gateway never carries over (auto mode refuses an operator pin, ParseConfig). SECURITY: CWE-295, CWE-345.
 	cfg.TLS.PinSHA256, cfg.TLS.PinOnly = pick.TLSPin, pick.TLSPin != ""
+	// ADR-026 phase 6: a gateway behind NAT (attach URL is its relay name) is reached through the node's own reach
+	// dialer with the advert's signed relays and rendezvous; any other gateway directly. Never the previous
+	// gateway's relays (CWE-441). Relay TLS uses the system roots.
+	cfg.Reach = ReachConfig{}
+	if isReachHost(cfg.GatewayURL) {
+		cfg.Reach = ReachConfig{Relays: append([]string{}, pick.Relays...), Rendezvous: append([]string{}, pick.Rendezvous...), AllowPrivateRelay: allowPrivate}
+	}
 	if !hex64.MatchString(cfg.GatewayPublicKeyHex) || !nodeIDRe.MatchString(cfg.GatewayID) {
 		return cfg, DiscoveryEntry{}, false, errors.New("advertised gateway identity is malformed")
 	}

@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Web/TypeScript`, as an argument list (no shell)
+bash -c npx playwright test --trace off 2>&1

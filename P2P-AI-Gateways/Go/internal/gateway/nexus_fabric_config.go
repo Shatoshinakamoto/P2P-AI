@@ -15,6 +15,7 @@ package gateway
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -44,6 +45,9 @@ type FabricConfig struct {
 	// CoordQueues (off|on, default off; GATEWAY_COORD_QUEUES): CWF-11 shared-resource queues with long-poll waits
 	// and leases (coord_queues.go); a foreman grant may be tied to a held ticket.
 	CoordQueues string
+	// CoordQueuesFile (GATEWAY_COORD_QUEUES_FILE, optional): CWF-16, where resources and live tickets are kept across
+	// restarts (coord_queues_file.go; owner-only, atomic). Empty = in memory only.
+	CoordQueuesFile string
 	// Boards (off|local|shared, default off; GATEWAY_FABRIC_BOARDS): NR-11 task boards (fabric_boards.go). local
 	// gives this gateway's admins CRDT boards; shared also syncs boards marked shared over the federation link
 	// (federation_boards.go), and on a hub relays them between trusted members. Both sides must say shared.
@@ -64,6 +68,10 @@ type FabricConfig struct {
 	// keeps them across restarts (mode 0600).
 	RoutingProfiles     string
 	RoutingProfilesFile string
+	// RoutingSetupFile (GATEWAY_ROUTING_SETUP_FILE, optional): ADR-039 M9/M10 owner routing setup (two routing
+	// setups, combos, pool picker, local decision model; routing_setup.go). Unset = no combos. A file that exists but
+	// does not parse stops the gateway at start (fail closed).
+	RoutingSetupFile string
 	// AdminScopes (off|on, default off; GATEWAY_ADMIN_SCOPES): NR-13 RS-2a lets keys with role admin_observe or
 	// admin_propose use their read-only / dry-run admin routes (admin_scopes.go). Off: such keys are refused.
 	AdminScopes string
@@ -117,6 +125,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.InventorySync = strings.ToLower(strings.TrimSpace(g("FABRIC_INVENTORY_SYNC", "off")))
 	f.Foreman = strings.ToLower(strings.TrimSpace(g("FOREMAN", "off")))
 	f.CoordQueues = strings.ToLower(strings.TrimSpace(g("COORD_QUEUES", "off")))
+	f.CoordQueuesFile = strings.TrimSpace(g("COORD_QUEUES_FILE", ""))
 	f.Boards = strings.ToLower(strings.TrimSpace(g("FABRIC_BOARDS", "off")))
 	f.BoardsFile = strings.TrimSpace(g("FABRIC_BOARDS_FILE", ""))
 	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
@@ -124,6 +133,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.PhaseRouting = strings.ToLower(strings.TrimSpace(g("PHASE_ROUTING", "off")))
 	f.RoutingProfiles = strings.ToLower(strings.TrimSpace(g("ROUTING_PROFILES", "off")))
 	f.RoutingProfilesFile = strings.TrimSpace(g("ROUTING_PROFILES_FILE", ""))
+	f.RoutingSetupFile = strings.TrimSpace(g("ROUTING_SETUP_FILE", ""))
 	f.AdminScopes = strings.ToLower(strings.TrimSpace(g("ADMIN_SCOPES", "off")))
 	f.MasterGrants = strings.ToLower(strings.TrimSpace(g("MASTER_GRANTS", "off")))
 	f.MasterGrantKeys = strings.TrimSpace(g("MASTER_GRANT_KEYS", ""))
@@ -154,6 +164,9 @@ func (f FabricConfig) validate() error {
 	default:
 		return errors.New("GATEWAY_COORD_QUEUES must be off or on")
 	}
+	if f.CoordQueuesFile != "" && !filepath.IsAbs(f.CoordQueuesFile) {
+		return errors.New("GATEWAY_COORD_QUEUES_FILE must be an absolute path")
+	}
 	switch f.FitRouting {
 	case "", "off", "on":
 	default:
@@ -168,6 +181,12 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_ROUTING_PROFILES must be off or on")
+	}
+	if f.RoutingSetupFile != "" {
+		// SECURITY: fail closed at start on a routing setup that exists but does not parse (routing_setup.go).
+		if _, err := loadRoutingStore(f.RoutingSetupFile); err != nil {
+			return err
+		}
 	}
 	switch f.AdminScopes {
 	case "", "off", "on":

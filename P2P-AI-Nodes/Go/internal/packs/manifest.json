@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "packs": [
+  {
+   "name": "node",
+   "version": "26.14.0",
+   "os": "linux",
+   "arch": "amd64",
+   "language": "javascript",
+   "runtime": "node",
+   "tools": [
+    "node",
+    "npm",
+    "npx"
+   ],
+   "url": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.gz",
+   "sha256": "a7fa9204c3f21869de0e3e6658ad8fbd119ade99de373d5791c3b72a7f34341c",
+   "format": "tar.gz",
+   "strip": 1,
+   "bin": [
+    "bin"
+   ]
+  },
+  {
+   "name": "node",
+   "version": "26.14.0",
+   "os": "linux",
+   "arch": "arm64",
+   "language": "javascript",
+   "runtime": "node",
+   "tools": [
+    "node",
+    "npm",
+    "npx"
+   ],
+   "url": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-arm64.tar.gz",
+   "sha256": "206121672327663b8b41d73a3a72bd412f4e5d336aad55cbdb3abe4af06787c7",
+   "format": "tar.gz",
+   "strip": 1,
+   "bin": [
+    "bin"
+   ]
+  },
+  {
+   "name": "node",
+   "version": "26.14.0",
+   "os": "windows",
+   "arch": "amd64",
+   "language": "javascript",
+   "runtime": "node",
+   "tools": [
+    "node",
+    "npm",
+    "npx"
+   ],
+   "url": "https://nodejs.org/dist/v26.14.0/node-v26.14.0-win-x64.zip",
+   "sha256": "3a86e25cddbf8d669289f91130c59ba6b0d4a0f4726a5a1d85f26ea50806920c",
+   "format": "zip",
+   "strip": 1,
+   "bin": [
+    "."
+   ]
+  },
+  {
+   "name": "python",
+   "version": "3.15.2",
+   "os": "windows",
+   "arch": "amd64",
+   "language": "python",
+   "runtime": "cpython",
+   "tools": [
+    "python"
+   ],
+   "url": "https://www.python.org/ftp/python/3.15.2/python-3.15.2-embed-amd64.zip",
+   "sha256": "d012f3aa29cf07436dae8aea1fec0fd195c2612a0b059b1f915ae0afb9ad1f62",
+   "format": "zip",
+   "strip": 0,
+   "bin": [
+    "."
+   ]
+  }
+ ]
+}

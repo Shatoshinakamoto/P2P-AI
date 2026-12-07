@@ -201,6 +201,9 @@ services:
       GATEWAY_PER_USER_KEYS: ${WEB_GATEWAY_PER_USER_KEYS:-auto}
       WEB_DATA_KEY: ${WEB_DATA_KEY:-}
       MFA_REQUIRE_ADMIN: ${WEB_MFA_REQUIRE_ADMIN:-false}
+      # Optional passkeys as a second factor: the exact https origin users open (e.g. https://ai.example.org); empty =
+      # authenticator codes only. SECURITY: phishing-resistant second factor (NIST SP 800-63B). Docs: docs/features/mfa.md.
+      WEB_WEBAUTHN_ORIGIN: ${WEB_WEBAUTHN_ORIGIN:-}
       SUPPORT_CONTACT: ${WEB_SUPPORT_CONTACT:-}
       # Optional "Sign in with a P2P-AI account" (ADR-030 A3): all four together or none; needs WEB_DATA_KEY.
       # SECURITY: https only (loopback http for local tests); the home must list this exact callback in its

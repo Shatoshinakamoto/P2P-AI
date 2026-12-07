@@ -67,6 +67,11 @@ One JSON object and a newline on stdout:
  "stdout_b64":"...","stderr_b64":"...","stdout_truncated":false,"stderr_truncated":false}
 ```
 
+When the command's output made the helper pass its memory bound (4 x `max_output_bytes` + 128 MiB of growth, checked
+every 50 ms, `src/memguard.rs`, since 2026-12-07), the command's job is ended and the result is
+`"ok":true,"exit_code":125,"timed_out":false,"output_limited":true` with both streams marked truncated (the field is
+absent on every other result). `p2psandbox` then prints one line and returns 125.
+
 or `{"version":1,"ok":false,"error":"<code>","message":"<fixed text>"}`. Codes: `request_too_large`, `bad_request`,
 `bad_version`, `bad_path`, `bad_program`, `bad_env`, `network_refused`, `backend_refused`, `setup_required`,
 `sandbox_failed`, `unsupported_os`. The library's own error text (which can name local paths) goes to **stderr**

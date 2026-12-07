@@ -533,6 +533,9 @@ services:
       # SECURITY: true = admin APIs refuse any admin without two-factor authentication (NIST IA-2(1)). Turn on
       # after the admins have enrolled on the Security page (needs WEB_DATA_KEY). Docs: docs/features/mfa.md.
       MFA_REQUIRE_ADMIN: ${WEB_MFA_REQUIRE_ADMIN:-false}
+      # Optional passkeys as a second factor: the exact https origin users open (e.g. https://ai.example.org); empty =
+      # authenticator codes only. SECURITY: phishing-resistant second factor (NIST SP 800-63B). Docs: docs/features/mfa.md.
+      WEB_WEBAUTHN_ORIGIN: ${WEB_WEBAUTHN_ORIGIN:-}
       # Optional public contact for compute suppliers, linked from /support. Only https: or mailto: values are
       # shown (others are ignored, CWE-79). Not a secret. Docs: docs/features/support-page.md.
       SUPPORT_CONTACT: ${WEB_SUPPORT_CONTACT:-}

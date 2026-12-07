@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2525f0a829618402499ed9f3852a17e41095f9b81b2ed5c6d5acfcacfaa3b9c5",
+   "size": 1506
+  },
+  "command.txt": {
+   "sha256": "dde449672fd40e30389170c9ba8fb98af2d8e04167c72dc856fe0d35c941b13e",
+   "size": 146
+  },
+  "environment.md": {
+   "sha256": "23d0b5ea878baa4ba29f7ebf1affa0a78eecf1bd388d76cc5c4a5bedebfa1a6a",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "93722abfb5d997f1e8ee656b6bb99435dfa803621f9133b6f97a160b27e31def",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "21ea9b514132f33cd4b8e3da60696f3aa8baf6524f99549c512431e4eb12daad",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f239ba46553cd3129d4d6dcf0818a4c6f6ce9ae844713c8441732ebc34467d5d",
+  "run_id": "2026-12-07_072815Z_gateway_6770fab"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "23033c64d4eb84f4284dfb5a608000af579ecf07",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:32:11Z",
+  "dirty": false,
+  "duration_s": 163.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073211Z_gateway_23033c6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RS-6 master owner opt-in + released verify; go vet + full gateway suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

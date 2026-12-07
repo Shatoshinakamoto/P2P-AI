@@ -256,7 +256,7 @@ type planJournalLine struct {
 // one live session or lose track of plans it issued before crashing.
 type PlanJournal struct {
 	mu    sync.Mutex
-	path  string           // "" = journaling off
+	path  string            // "" = journaling off
 	lines []planJournalLine // in-memory index for dedupe/leases
 	f     *os.File          // append handle, nil when off
 }
