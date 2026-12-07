@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2c66deb1a06be0fd18bc68a1c26d4a89c717c42f1a1e84e1f2b32e1bf73db13f",
+   "size": 1340
+  },
+  "command.txt": {
+   "sha256": "1cbc0c163e1600e2089675e14555e0c5bf55b8b602cd2ffdc8669c69c6352d62",
+   "size": 325
+  },
+  "environment.md": {
+   "sha256": "c47fb4d9f9f7828c34a466b36e4d9fb94c6249029562beaf08a79eba635f0776",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "95cd2f3410bb5483e0d93d5b7c5b8049632c302994a1565dae821a5f8009bd28",
+   "size": 12710
+  },
+  "results/summary.txt": {
+   "sha256": "e73bed760a408368a26dc994e4e737e50d5f18c0080c8cc3ac456200952ef200",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "89f5ea69fb7429aa63371546cc972860a5fac7af2a0f5d5f6e3129c54afaceab",
+  "run_id": "2026-12-07_092629Z_gateway_781193c"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "781193c1c02b5f4e0fe5e5055ba6194690ce219f",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:29:09Z",
+  "dirty": false,
+  "duration_s": 78.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_092909Z_desktop_781193c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 46,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 follow-up: slot board Release/Unblock (desktop core, app, Tauri)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
