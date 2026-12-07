@@ -14,6 +14,18 @@
   0.44999…) is heavy as the documented rule says. Before, neither a long document nor a large requested window
   alone could make a request heavy ([features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md)).
 
+## 2026-12-07 - Coordinator queues: shared PC/GPU turns across machines (CWF-11)
+
+### Added
+- Go gateway `coord_queues.go`, off by default (`GATEWAY_COORD_QUEUES=on`): admin-made shared resources (capacity,
+  lease, fifo or fair order), user tickets with `.../wait` long poll that answers the moment a turn is granted (no
+  polling), renew and release, bounded backfill. `POST /v1/foreman/grants` accepts `coord_ticket`: the grant needs a
+  held turn, is capped at its lease and is revoked with it
+  ([features/coordinator-queues.md](features/coordinator-queues.md); [api/gateway.md](api/gateway.md);
+  [configuration/nexus-fabric.md](configuration/nexus-fabric.md)). Network form of nexus-engine's coordinator
+  resource queues (`COORDINATOR-WORKFLOWS-PLAN.md` CWF-11).
+- Evidence: `HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323` (go vet, 7 coord tests, full gateway package pass; waiter woke 1 ms after the release).
+
 ## 2026-12-07 - Settings-share relay for NEXUS share codes
 
 ### Added

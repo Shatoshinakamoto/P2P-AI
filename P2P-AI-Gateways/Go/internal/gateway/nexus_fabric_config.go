@@ -41,6 +41,9 @@ type FabricConfig struct {
 	// Foreman (off|on, default off; GATEWAY_FOREMAN): NR-10 run grants for tools nodes that run agent loops
 	// themselves and make model calls through the gateway (foreman.go).
 	Foreman string
+	// CoordQueues (off|on, default off; GATEWAY_COORD_QUEUES): CWF-11 shared-resource queues with long-poll waits
+	// and leases (coord_queues.go); a foreman grant may be tied to a held ticket.
+	CoordQueues string
 	// Boards (off|local|shared, default off; GATEWAY_FABRIC_BOARDS): NR-11 task boards (fabric_boards.go). local
 	// gives this gateway's admins CRDT boards; shared also syncs boards marked shared over the federation link
 	// (federation_boards.go), and on a hub relays them between trusted members. Both sides must say shared.
@@ -110,6 +113,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.RebalanceSec = numv("CLUSTER_REBALANCE_SEC", f.RebalanceSec)
 	f.InventorySync = strings.ToLower(strings.TrimSpace(g("FABRIC_INVENTORY_SYNC", "off")))
 	f.Foreman = strings.ToLower(strings.TrimSpace(g("FOREMAN", "off")))
+	f.CoordQueues = strings.ToLower(strings.TrimSpace(g("COORD_QUEUES", "off")))
 	f.Boards = strings.ToLower(strings.TrimSpace(g("FABRIC_BOARDS", "off")))
 	f.BoardsFile = strings.TrimSpace(g("FABRIC_BOARDS_FILE", ""))
 	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
@@ -140,6 +144,11 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_FOREMAN must be off or on")
+	}
+	switch f.CoordQueues {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_COORD_QUEUES must be off or on")
 	}
 	switch f.FitRouting {
 	case "", "off", "on":

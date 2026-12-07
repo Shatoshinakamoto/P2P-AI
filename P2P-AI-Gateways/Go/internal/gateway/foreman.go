@@ -179,7 +179,7 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 	}
 	for key := range b {
 		switch key {
-		case "model", "max_calls", "max_tokens", "width", "ttl_s", "trust", "goal", "project_id", "board_task":
+		case "model", "max_calls", "max_tokens", "width", "ttl_s", "trust", "goal", "project_id", "board_task", "coord_ticket":
 		default:
 			return newErr(400, "unknown field", "invalid_request") // SECURITY: strict allow-list (CWE-20)
 		}
@@ -219,6 +219,11 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 		return newErr(400, "goal is required (at most 16384 bytes)", "invalid_request")
 	}
 	bt, e := g.foremanBoardTask(b, k) // NR-11 step 3: optional board task (foreman_boards.go)
+	if e != nil {
+		return e
+	}
+	// CWF-11: optional coord_ticket; the grant needs that HELD turn and never outlives its lease (coord_queues.go).
+	ticket, leaseEnd, e := g.coordTicketForGrant(b, k)
 	if e != nil {
 		return e
 	}
@@ -283,6 +288,9 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 	fg := &foremanGrant{ID: "fg_" + randHex(12), OwnerKey: k.ID, PeerID: best.peerID, NodeName: best.node.Name, Model: model,
 		Need: need, MaxCalls: calls, MaxTokens: tokens, Width: width, Created: now, Expires: now.Add(time.Duration(ttl) * time.Second),
 		Goal: goal, ProjectID: pid, WorkspaceID: wsID, BoardTask: bt}
+	if ticket != "" && leaseEnd.Before(fg.Expires) {
+		fg.Expires = leaseEnd // SECURITY: no run past the turn it was given (NIST AC-3)
+	}
 	body := Map{"grant_id": fg.ID, "model": model, "max_calls": calls, "max_tokens": tokens, "width": width,
 		"expires_at": fg.Expires.Unix(), "goal": goal}
 	if wsID != "" {
@@ -299,7 +307,8 @@ func (g *Gateway) createForemanGrant(w http.ResponseWriter, r *http.Request, k *
 	foremen.grants[fg.ID] = fg
 	v := fg.view(now)
 	foremen.mu.Unlock()
-	g.foremanBoardClaim(fg) // NR-11 step 3 (foreman_boards.go); no-op without a board task
+	g.foremanBoardClaim(fg)         // NR-11 step 3 (foreman_boards.go); no-op without a board task
+	g.coordLinkGrant(ticket, fg.ID) // CWF-11: releasing or losing the ticket revokes this grant
 	send(w, http.StatusCreated, v, nil)
 	return nil
 }

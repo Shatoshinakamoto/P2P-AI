@@ -1233,6 +1233,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleEngineShadow(w, r) // NR-14 (engine_shadow.go); adminGuard already checked the key
 	case p == "/v1/admin/fabric/boards" || strings.HasPrefix(p, "/v1/admin/fabric/boards/"):
 		return g.handleFabricBoards(w, r) // NR-11 boards (fabric_boards.go); adminGuard already checked the key
+	case isCoordRoute(p):
+		return g.handleCoord(w, r, ip) // CWF-11 shared-resource queues (coord_queues.go); GATEWAY_COORD_QUEUES=on only
 	case p == "/v1/foreman/grants" || strings.HasPrefix(p, "/v1/foreman/grants/"):
 		return g.handleForeman(w, r, ip) // NR-10 run grants for tools nodes (foreman.go); GATEWAY_FOREMAN=on only
 	case isAdminDataRoute(p):

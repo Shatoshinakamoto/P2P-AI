@@ -1,0 +1,11 @@
+id: 2026-12-07_063440Z_coord-queues_b2cb323
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 151.8
+commit: b2cb32300484dac6765282d9690b24248df80289
+machine: cloud

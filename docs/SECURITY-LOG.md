@@ -1,3 +1,18 @@
+## 2026-12-07 — Coordinator queues: owner-only turns, bounded, off by default
+- **Type:** hardening (new opt-in routes)
+- **CVE / CWE / advisory:** none; CWE-639, CWE-862, CWE-20, CWE-117, CWE-400, CWE-770, CWE-200, CWE-532
+- **Severity:** n/a; KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/coord_queues.go`, `foreman.go`, `nexus_fabric_config.go`, `server.go`
+- **What changed:** new `/v1/admin/coord/resources` and `/v1/coord/...` routes, `off` unless `GATEWAY_COORD_QUEUES=on`;
+  foreman grants may require a held ticket.
+- **Why it is secure now:** least functionality (NIST CM-7); resources need a full admin key after `adminGuard`
+  (NIST AC-3, AC-6); tickets are owner-only with crypto/rand ids, foreign ids look missing (CWE-639); strict
+  allow-listed bodies and printable text (CWE-20, CWE-117); caps on resources, tickets per key and gateway, grants
+  per ticket, 50 s waits ended with the client (CWE-400, CWE-770); foreman grants capped at the lease and revoked with
+  the ticket (fail closed); public views show counts only, logs ids and counts only (CWE-200, CWE-532). In memory
+  only: a restart drops every turn (accepted, documented).
+- **Verification:** `HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323` (go vet + 7 coord tests + full gateway package pass).
+
 ## 2026-12-07 — Settings-share relay: ciphertext only, off by default
 - **Type:** hardening (new opt-in route) and accepted risk
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-770, CWE-640, CWE-208, CWE-532
