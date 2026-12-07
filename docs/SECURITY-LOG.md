@@ -1,3 +1,21 @@
+## 2026-12-07 — Operator sign-in handed to the gateway without a file copy (NR-18 follow-up)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-522, CWE-532, CWE-732, CWE-319, CWE-918)
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/discovery_operator_admin.go, server.go; deploy/volunteer/setup.sh,
+  compose.yml, options.json; P2P-AI-Desktop/core/src/operator.rs, account.rs, admin.rs; app/src-tauri/src/account_cmds.rs,
+  main.rs; app/src/pages/Account.tsx, ipc.ts
+- **What changed:** before, the operator had to copy a refresh token into a 0600 file by hand. Now the desktop app signs
+  in with scope `operate` only and hands the refresh token to the own gateway's admin API over TLS to the stack's CA;
+  the gateway writes it atomically with mode 0600 into its own data volume. The app never keeps the token (not in the
+  keychain), never shows or logs it. The route is admin-only, strict (one field, 4 KiB, token shape) and absent when
+  the feature is off. Setup allow-lists the issuer (https, no user info/query) and audience.
+- **Why it is secure now:** least privilege (NIST AC-6), protected secrets at rest and in transit (NIST SC-8, SC-28,
+  CWE-522, CWE-732), input validation (CWE-20), no secrets in logs (CWE-532), admin changes audited (NIST AU-2).
+- **Verification:** `discovery_operator_admin_test.go` (admin-only, refusals, 0600, sign-out, no token in answers or
+  logs); desktop core unit tests and clippy (../HistoryTest/runs/2026-12-07_193223Z_desktop_6c644e1/RUN.md);
+  setup tests (../HistoryTest/runs/2026-12-07_193303Z_volunteer_75e9657/RUN.md); gateway suite 8/8 packages (../HistoryTest/runs/2026-12-07_193222Z_gateway_6c644e1/RUN.md).
+
 ## 2026-12-07 — Go limiters and lockouts evict instead of clearing; IPv6 per /64 (ADR-053 step 4)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-770, CWE-307, CWE-400; Go side of Pass 7 findings P7-S1..S3)

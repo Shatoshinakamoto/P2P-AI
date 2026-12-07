@@ -433,6 +433,11 @@ flowchart LR
 | `GATEWAY_DISCOVERY_PUBLIC_URL`, `GATEWAY_DISCOVERY_ATTACH_URL` | URL | empty | public https | with advertise on | `https://<public-host>:8090` (the node port answers the probe too; the API stays on 127.0.0.1) | the gateway refuses private addresses here (CWE-918) |
 | `GATEWAY_DISCOVERY_ENROLLMENT` | text | `closed` | `closed`, `approval`, `open` | no | what the advert says about joining; `open` must match `GATEWAY_NODE_OPEN_ENROLLMENT` | never a weaker or stronger door than the real one (CWE-451) |
 | `GATEWAY_DISCOVERY_TLS_PIN` | text | `off` | `off`, `auto` | no | `auto`: the advert carries the SHA-256 of `/tls/tls.crt` (`tls_pin_sha256`) | lets strangers' nodes check this own-CA certificate (CWE-295); an unreadable certificate stops the advert (fail closed) |
+| `GATEWAY_DISCOVERY_OPERATOR` | text | `off` | `off`, `on` | no | NR-18: each advert carries the signed-in operator's 5-minute `operate` token (setup.sh `--operator-issuer`/`--operator-audience`) | lets strict directories count gateways per person; publishing stops (fail closed) until the desktop's "Sign this gateway in" stored a sign-in |
+| `GATEWAY_DISCOVERY_OPERATOR_ISSUER` | text | empty | the account service's https issuer | with `on` | where the gateway trades its refresh token | https only, no user info or query (CWE-319, CWE-918) |
+| `GATEWAY_DISCOVERY_OPERATOR_CLIENT` | text | `p2p-desktop` | client id | with `on` | the client the operator signed in with | set by compose; change only for a CLI sign-in (`p2pai-cli`) |
+| `GATEWAY_DISCOVERY_OPERATOR_AUDIENCE` | text | empty | 3-128 of `a-z 0-9 . _ : -` | with `on` | the directories' token audience | the token is good only there (NIST AC-6) |
+| `GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE` | path | `/data/operator-refresh.token` | fixed by compose | with `on` | the refresh token, in the gateway's own data volume, 0600, written by `PUT /v1/admin/discovery/operator` and on every rotation | a secret: never in `.env`, never logged (CWE-522, CWE-532, CWE-732) |
 
 - **`gateway-sandbox`:** the sandbox image (`P2P_SANDBOX_IMAGE`, `SANDBOX_TOOLKIT`), `network_mode: none`, user
   `10002:10001`, every capability dropped, `no-new-privileges`, read-only root, `/work` and `/tmp` tmpfs (`/tmp`

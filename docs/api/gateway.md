@@ -254,6 +254,8 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 |---|---|---|---|---|
 | `GET` | `/v1/probe` | none | Signed latency probe `?nonce=<32 hex>`: `{gateway_id, nonce, ts, sig}` so a node can measure latency itself | `DISCOVERY_ADVERTISE`; [discovery-advertise.md](../features/discovery-advertise.md) |
 | `GET` | `/v1/admin/discovery` | admin | Advertising state: gateway id, public key, directories and last results | `DISCOVERY_ADVERTISE` |
+| `PUT` | `/v1/admin/discovery/operator` | admin | NR-18: store the operator's refresh token (`{"refresh_token": "p2prt_..."}`, 4 KiB, strict) in the 0600 refresh file; answer `{stored, audience}`, never the token. 404 when off | `DISCOVERY_OPERATOR` |
+| `DELETE` | `/v1/admin/discovery/operator` | admin | NR-18: remove the operator sign-in (adverts stop until the next sign-in); answer `{stored: false}` | `DISCOVERY_OPERATOR` |
 
 ### Master grants and owner opt-in (NR-13, Go gateway only)
 

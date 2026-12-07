@@ -1,0 +1,11 @@
+id: 2026-12-07_193250Z_volunteer_6c644e1
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 15
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 2.9
+commit: 6c644e1b1f64d1a676264261cb4cd13058a1a20a
+machine: cloud

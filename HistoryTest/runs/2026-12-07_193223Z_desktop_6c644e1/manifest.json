@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "53c9c707a97aa8a0d5c8c637633fcbdf14569e2e1bcfad0e9293c739b48f59b1",
+   "size": 1765
+  },
+  "command.txt": {
+   "sha256": "cef0eab590c61d0459ffe246fe98947e080822b993be025dc5d7301bf1241f72",
+   "size": 367
+  },
+  "environment.md": {
+   "sha256": "6e227dfdbc6b7ffe1cc84c72d3e36d0a3364cb25bf06f8635211838ebd9b9125",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "9ff58d09636e147180a866dae18a1ea146f83b0a1db6a195456bcae74591d2db",
+   "size": 2514
+  },
+  "results/summary.txt": {
+   "sha256": "5cf5693543fd5811f6b2b596b723cd44af072d5c9b8bd63968645495c2b6c74b",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "27215531cdaba96d2553606902d93f2e032831adf7be853dca603440ffcfa7ae",
+  "run_id": "2026-12-07_191927Z_node-go_739524a"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6c644e1b1f64d1a676264261cb4cd13058a1a20a",
+  "count_unit": "",
+  "date_utc": "2026-12-07T19:32:23Z",
+  "dirty": true,
+  "duration_s": 21.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_193223Z_desktop_6c644e1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-18 Sign this gateway in: desktop core tests + clippy (core and Tauri app) + app type check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

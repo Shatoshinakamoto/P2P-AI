@@ -105,6 +105,26 @@ GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE=/var/lib/p2p-gateway/operator.rt
 The admin discovery status (`GET /v1/admin/discovery`) shows `operator: {on, audience, last_error}`. It never shows a
 token.
 
+### 4.1 Desktop app: "Sign this gateway in" (added 2026-12-07)
+
+1. Setup (gateway or both role, with **Let nodes from the public network join**): fill in **Operator sign-in: account
+   service** (`--operator-issuer`, https) and **Operator sign-in: directory audience** (`--operator-audience`). Setup
+   writes `GATEWAY_DISCOVERY_OPERATOR=on`, `_ISSUER` and `_AUDIENCE` to `.env`; the volunteer compose file sets
+   `_CLIENT=p2p-desktop` and `_REFRESH_FILE=/data/operator-refresh.token` (the gateway's own data volume).
+2. Set up and Start. Until the gateway is signed in, its publish rounds are skipped (fail closed) and the Account page
+   says so.
+3. Account page, **Sign this gateway in**: the browser opens the account service with scope `operate` only. Sign in
+   with a passkey, or password plus authenticator code (a password alone is refused).
+4. The desktop app (`core/src/operator.rs`) hands the refresh token to the gateway's admin API,
+   `PUT /v1/admin/discovery/operator`, over TLS to the stack's own CA, and forgets it. The gateway keeps it in the
+   0600 file and rotates it on every round. The app never stores it (not even in the keychain) and never shows it.
+5. **Sign the gateway out** calls `DELETE /v1/admin/discovery/operator`; the gateway's adverts stop naming you.
+
+```sh
+./setup.sh --role gateway --public-host gw.example.org --open-enrollment --advertise-to https://dir.example.org \
+  --operator-issuer https://accounts.example.org --operator-audience p2p-ai-directory
+```
+
 ## 5. Dependencies
 
 None added. The account service uses the Go standard library. The directory uses `node:crypto` (Ed25519 verify) and
@@ -114,7 +134,8 @@ None added. The account service uses the Go standard library. The directory uses
 
 * One person with many accounts still gets many sets of caps. Account sign-up has its own per-address limit, and
   `operate` needs a multi-factor sign-in (passkey, or password plus TOTP; added 2026-12-07, `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49`).
-* The desktop button "Sign this gateway in" is not built yet. For now the refresh token comes from the CLI sign-in.
+* The desktop button "Sign this gateway in" exists since 2026-12-07 (section 4.1). Without the desktop app, the refresh
+  token still comes from the CLI sign-in into the refresh file.
 * A token can be used at each directory once. If a gateway retries a publish to the same directory within the same
   round, the retry is refused, and the next round fetches a fresh token.
 * Hub member joins (federation) are not checked the same way yet.
@@ -134,4 +155,7 @@ None added. The account service uses the Go standard library. The directory uses
   itself and without the grant, and writes the shared vector `decentralized/directory/tests/fixtures/operator-vector.json`.
 * `decentralized/directory/tests/operator.test.ts`: 8 tests (ADR-039 M5 added the Dev-Orchestrator refusal and the verified list) covering the vector, forged and replayed tokens, caps, the switch and HTTP.
 * `P2P-AI-Gateways/Go/internal/gateway/discovery_operator_test.go`: settings, rotation, fail-closed rounds, no tokens in logs.
+* `discovery_operator_admin_test.go` (2026-12-07): admin-only store route, strict body, 0600 file, sign-out, no token in
+  answers or logs; `P2P-AI-Desktop/core/src/operator.rs` unit tests (settings allow-list, JSON escaping, status parse,
+  scope allow-list); `scripts/test_volunteer_join.py` operator flags. Runs: [2026-12-07_193222Z_gateway_6c644e1](../../HistoryTest/runs/2026-12-07_193222Z_gateway_6c644e1/RUN.md), [2026-12-07_193223Z_desktop_6c644e1](../../HistoryTest/runs/2026-12-07_193223Z_desktop_6c644e1/RUN.md), [2026-12-07_193303Z_volunteer_75e9657](../../HistoryTest/runs/2026-12-07_193303Z_volunteer_75e9657/RUN.md).
 * Runs: see the HistoryTest folders named in `docs/CHANGELOG.md` (2026-12-07, NR-16..NR-18).

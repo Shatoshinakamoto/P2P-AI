@@ -129,3 +129,10 @@ Linux needs a Secret Service (GNOME Keyring or KWallet) running; without one the
 - View tests, typecheck, build and UI smoke (72 of 72, Account in light and dark):
   [HistoryTest/runs/2026-11-23_031734Z_desktop_32f7a22](../../HistoryTest/runs/2026-11-23_031734Z_desktop_32f7a22/RUN.md)
 - Dependency check: [HistoryTest/runs/2026-11-23_031200Z_desktop_32f7a22](../../HistoryTest/runs/2026-11-23_031200Z_desktop_32f7a22/RUN.md)
+
+## Sign this gateway in (NR-18, added 2026-12-07)
+
+The Account page also has **Sign this gateway in** for a gateway that publishes adverts with the operator sign-in
+options set. It is a second, separate sign-in with scope `operate` only; its refresh token is handed to the gateway's
+admin API and never kept by this app (not in the keychain). Details, security and usage:
+[operator-identity-and-limits.md](operator-identity-and-limits.md) section 4.1.

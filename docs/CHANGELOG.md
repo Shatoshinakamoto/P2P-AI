@@ -1,3 +1,23 @@
+## 2026-12-07 - Desktop "Sign this gateway in" (NR-18 follow-up)
+
+### Added
+- Go gateway `discovery_operator_admin.go`: admin-only `PUT|DELETE /v1/admin/discovery/operator` stores or removes the
+  operator refresh token in `GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE` (0600, atomic); 404 when the feature is off.
+- Volunteer setup `--operator-issuer URL --operator-audience AUD` (with `--open-enrollment`; options.json rows
+  "Operator sign-in: ..."), compose passes `GATEWAY_DISCOVERY_OPERATOR*` with the client `p2p-desktop` and the refresh
+  file `/data/operator-refresh.token` in the gateway's own data volume.
+- Desktop core `operator.rs` + `account::start_with_scopes` / `Signed::into_refresh`; Tauri commands
+  `account_operator_status|begin|wait|sign_out`; Account page panel "Sign this gateway in" (scope `operate` only; the
+  token goes to the gateway and is never kept by the app).
+- Docs: [features/operator-identity-and-limits.md](features/operator-identity-and-limits.md) section 4.1, API rows,
+  volunteer-setup and volunteer-compose rows, desktop-account-sign-in note. Evidence: desktop 196 tests + clippy
+  (../HistoryTest/runs/2026-12-07_193223Z_desktop_6c644e1/RUN.md), setup
+  (../HistoryTest/runs/2026-12-07_193303Z_volunteer_75e9657/RUN.md; the run before it failed only on a stale
+  setup-bundle.list), gateway 8/8 packages (../HistoryTest/runs/2026-12-07_193222Z_gateway_6c644e1/RUN.md).
+
+### Fixed
+- `P2P-AI-Desktop/core/setup-bundle.list` was stale on main (17 files missing); refreshed.
+
 ## 2026-12-07 - Bounded security state evicts, never clears (ADR-053 step 4)
 
 ### Security
