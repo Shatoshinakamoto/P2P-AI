@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b910e6f44d1c14bac4ae291fc3f371606dd505ba54102b2afb6588a93fe69048",
+   "size": 1485
+  },
+  "command.txt": {
+   "sha256": "166301bc673994fe0c507f1c57339902db8814c68745dba30245b58b75cb1049",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "de087d75cfeea1af156d3e937f045fc4da8c92b671c2613e7000e758072c14ac",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "06e1a10d61036e82124407463d336e05fc9914f310e92683e8b25cad340a7afe",
+   "size": 73
+  },
+  "results/summary.txt": {
+   "sha256": "0a40b735851a500647c8034b5f7c2360d49c8a2a317242a42ed2fd3481203bf6",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "efbbcfca90660fbc43de6f7be9d7f067e4a95346d05206f96eb401759c612485",
+  "run_id": "2026-12-07_100007Z_nexus-council-live_ca201f6"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-hkmdqq (E9b+E9c)",
+  "collected_utc": "",
+  "commit": "ca201f6068a03e48424b92a7032e9b2b2a3daa71",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T10:01:42Z",
+  "dirty": true,
+  "duration_s": 137.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_100142Z_gateway_ca201f6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E9c councils: Go gateway package tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

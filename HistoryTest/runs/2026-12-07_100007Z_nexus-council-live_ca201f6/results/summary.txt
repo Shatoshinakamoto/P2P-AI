@@ -1,0 +1,11 @@
+id: 2026-12-07_100007Z_nexus-council-live_ca201f6
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 15.5
+commit: ca201f6068a03e48424b92a7032e9b2b2a3daa71
+machine: cloud

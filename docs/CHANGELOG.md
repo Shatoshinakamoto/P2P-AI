@@ -1,3 +1,18 @@
+## 2026-12-07 - Network councils (ADR-038 E9c)
+
+### Added
+- Go gateway: `POST /v1/nexus/council` behind `GATEWAY_NEXUS_COUNCIL=on` (default off). 2-9 seats (model, role,
+  weight, veto) answer one question through the chat path; equal answers are grouped; an optional ballot round lets
+  the seats vote when they disagree; NEXUS quorum rules (`majority`, `supermajority`, `unanimous`,
+  `weighted_consensus`, `arbiter_veto`) decide approval. Per-seat records, `distinct_nodes` / `distinct_models`,
+  usage, `receipt_sha256`; answers marked untrusted ([features/nexus-councils.md](features/nexus-councils.md)).
+- Shared `nexusJobCall` for NEXUS network jobs (sweep, council): key re-read, rate limit and quota per call.
+
+### Evidence
+- Live: [`2026-12-07_100007Z_nexus-council-live_ca201f6`](../HistoryTest/runs/2026-12-07_100007Z_nexus-council-live_ca201f6/RUN.md)
+  (real gateway + real nexus-runtime; four councils; shows the correlated-failure limit of one-model councils).
+  Gateway suite: [`2026-12-07_100142Z_gateway_ca201f6`](../HistoryTest/runs/2026-12-07_100142Z_gateway_ca201f6/RUN.md) pass.
+
 ## 2026-12-07 - Native NEXUS embeddings (ADR-038 E9b)
 
 ### Added

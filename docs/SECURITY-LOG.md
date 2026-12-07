@@ -1,3 +1,19 @@
+## 2026-12-07 — Councils fail closed and report how independent they were (ADR-038 E9c)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-200, CWE-400, CWE-639, CWE-770 addressed by design
+- **Severity:** n/a (new opt-in feature; no CVSS, no dependency added, KEV not applicable)
+- **Affected:** Go gateway `nexus_council.go`, `nexus_sweep.go` (shared `nexusJobCall`), `nexus_fabric_config.go`
+  (`GATEWAY_NEXUS_COUNCIL`), `server.go`
+- **What changed:** new opt-in route `POST /v1/nexus/council` (404 by default). Every seat model must be allowed for
+  the key; every call re-reads the key and checks rate limit and quota; no tools; at most 18 calls and 10 minutes.
+  Failed and unparsed seats abstain but count (fail closed); a veto seat that failed vetoes. Node names never leave
+  the gateway (only a count). A receipt digest binds inputs and outcome. The live run showed that seats sharing one
+  model share a prompt injection, so the response reports `distinct_models` and the docs warn about correlated failures.
+- **Why it is secure now:** least functionality (CM-7), access checks on every call (AC-3, AC-4, CWE-639), resource
+  limits (SC-5, CWE-770), no information exposure (CWE-200), integrity of the record (AU-10), untrusted output marked
+  (OWASP LLM05).
+- **Verification:** `HistoryTest/runs/2026-12-07_100007Z_nexus-council-live_ca201f6`, `nexus_council_test.go`, gateway
+  suite `HistoryTest/runs/2026-12-07_100142Z_gateway_ca201f6` (pass).
 ## 2026-12-07 — Native NEXUS embeddings keep the native lane's guarantees (ADR-038 E9b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-436, CWE-770 addressed by design

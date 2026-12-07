@@ -1817,3 +1817,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_095037Z_nexus-native-live_cf1debd,2026-12-07T09:50:37Z,nexus-native-live,cf1debd,claude/project-thread-hkmdqq (E9b),cloud container,pass,1,0,0,"E9b: Go node native lane against a real nexus-runtime, incl. embeddings (rerun)"
 2026-12-07_095115Z_node-go_cf1debd,2026-12-07T09:51:15Z,node-go,cf1debd,claude/project-thread-hkmdqq (E9b),cloud container,pass,1,0,0,E9b native embeddings: Go node package tests
 2026-12-07_095208Z_gateway_cf1debd,2026-12-07T09:52:08Z,gateway,cf1debd,claude/project-thread-hkmdqq (E9b),cloud container,pass,1,0,0,E9b native embeddings: Go gateway package tests
+2026-12-07_100007Z_nexus-council-live_ca201f6,2026-12-07T10:00:07Z,nexus-council-live,ca201f6,claude/project-thread-hkmdqq (E9c),cloud container,pass,,,,E9c live councils: real gateway + real nexus-runtime (qwen2.5 0.5B q8_0)
+2026-12-07_100142Z_gateway_ca201f6,2026-12-07T10:01:42Z,gateway,ca201f6,claude/project-thread-hkmdqq (E9b+E9c),cloud container,pass,1,0,0,E9c councils: Go gateway package tests
