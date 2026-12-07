@@ -15,6 +15,15 @@
 - **Verification:** [2026-12-07_203653Z_gateway_2b4d86a](../HistoryTest/runs/2026-12-07_203653Z_gateway_2b4d86a/RUN.md), [2026-12-07_203659Z_desktop_2b4d86a](../HistoryTest/runs/2026-12-07_203659Z_desktop_2b4d86a/RUN.md),
   [2026-12-07_203735Z_desktop-ui_0d317bb](../HistoryTest/runs/2026-12-07_203735Z_desktop-ui_0d317bb/RUN.md).
 
+## 2026-12-07 — RS-5 refresh: full-history secret scan of P2P-AI, nexus-engine and P2P-AI-IDE
+- **Type:** accepted risk (no new real secret)
+- **CVE / CWE / advisory:** CWE-312, CWE-540, CWE-798 (none assigned)
+- **Severity:** none found; KEV no
+- **Affected:** git history of the three public repositories
+- **What changed:** nothing in code; findings HS-07..HS-09 added to `docs/security/history-scan-2026-12-05.md`. nexus-engine was scanned for the first time.
+- **Why it is secure now:** every finding is test data or a public value; the only private keys ever committed in nexus-engine were the throwaway P2PG test PKI, now generated at test time (NIST IA-5(7)).
+- **Verification:** gitleaks 8.30.1 on full clones; `HistoryTest/runs/2026-12-07_231552Z_security-scan_b361c21`.
+
 ## 2026-12-07 — Signed fit cards bound to the model file (NR-15)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345
