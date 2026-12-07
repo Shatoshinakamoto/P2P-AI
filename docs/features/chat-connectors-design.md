@@ -113,9 +113,11 @@ sequenceDiagram
 
 * A run uses a connector only when the request names it (`connectors: ["github"]`, per chat in the app). The run's
   key must be connected.
-* Every call needs the owner's approval through the existing digest-bound approval flow (`awaitApproval`, `decide`
-  with `arguments_sha256`). The approval card shows the connector, tool, access class and arguments. The open
-  choice C3 (section 9) decides whether reads may be approved once per connector per run.
+* Calls need the owner's approval through the existing digest-bound approval flow (`awaitApproval`, `decide`
+  with `arguments_sha256`). The approval card shows the connector, tool, access class and arguments. Decided by the
+  maintainer on 2026-12-07 (C3: "A but include B also"): a per-key and per-chat setting `connector_approvals`:
+  `reads_once` (default: every write is asked; the first read of each connector in a run is asked and later reads of
+  that connector in the same run are not) or `every_call` (every read and write is asked).
 * Auto mode (missions and the chat's Auto) never approves a connector call: the same not-switchable rule as a new
   website (`missions.go`).
 * The gateway makes the call with the key's token, a 30 s timeout, a response cap (`max_result_bytes`, default
@@ -239,7 +241,8 @@ GitHub), any other operator-listed MCP server.
   or a registry-driven catalog from the start.
 * **C2 where connector data may go:** ANSWERED 2026-12-07: trusted or private nodes by default, with "any node"
   (after a warning) and "own nodes only" also offered as settings (section 2.6).
-* **C3 approvals:** every write asked; reads asked once per connector per run (recommended); or every call asked.
+* **C3 approvals:** ANSWERED 2026-12-07: writes always asked and reads once per connector per run by default, with
+  "every call asked" also offered as a setting (section 2.5).
 * **C4 where connectors work:** agent runs first, Ask-mode chats later (recommended); or both at once.
 * **C5 token key:** key file now, KMS later (recommended); or KMS from the start.
 

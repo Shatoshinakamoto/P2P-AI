@@ -1690,6 +1690,8 @@ need OAuth. The Go gateway has no OAuth client, no token store and no tool kind 
 6. GitHub is the first connector, read-only, through GitHub's remote MCP server.
 7. C2 (answered 2026-12-07): runs holding connector data use trusted or private nodes by default; a per-key and
    per-chat `connector_trust` setting also offers `any` (after a warning) and `own` (private nodes only).
+8. C3 (answered 2026-12-07): every write is approved; reads are approved once per connector per run by default; a
+   per-key and per-chat `connector_approvals` setting also offers `every_call`.
 
 ### Consequences
 
