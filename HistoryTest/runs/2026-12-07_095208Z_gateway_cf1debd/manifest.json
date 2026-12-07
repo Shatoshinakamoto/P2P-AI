@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f04270bf1b4dd24035592bed680891d78d62015fda570b1cb48197a12fe5f67e",
+   "size": 1457
+  },
+  "command.txt": {
+   "sha256": "166301bc673994fe0c507f1c57339902db8814c68745dba30245b58b75cb1049",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "5ac31b8c91764ae034ff0c73c71dd01c15a70fa515e71f4117ce2f4586b64510",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "df7b99c4ffa59a2a0b9eb2b2372da238f7720eaf348310b90b9dfbb9e9f34b13",
+   "size": 73
+  },
+  "results/summary.txt": {
+   "sha256": "b7a689e0648c929dd26ee240ebf50094b5e20b28becdf67c69fbc130e2e73c01",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dbc756e5d408d481380554fd853d92d77b18989c9031fe1feb60d17b49ea06f3",
+  "run_id": "2026-12-07_095115Z_node-go_cf1debd"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-hkmdqq (E9b)",
+  "collected_utc": "",
+  "commit": "cf1debdcd2e0e66bfc09adba6e85100911e86dfb",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:52:08Z",
+  "dirty": true,
+  "duration_s": 150.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_095208Z_gateway_cf1debd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E9b native embeddings: Go gateway package tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

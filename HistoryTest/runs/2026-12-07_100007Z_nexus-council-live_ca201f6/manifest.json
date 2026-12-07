@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0040d421ba4d8b4324651a4e13e8e2f164ea9697f9d75eb432ddf237f0fb3d11",
+   "size": 2082
+  },
+  "command.txt": {
+   "sha256": "62aa06731ef6965b3c8ae32924ef01bda9dbf16a7bbda89a665168124e1b92a2",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "01f1c5e6756b34514bb952262fc56336405b19747f19b28606d101a7c10d177e",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "bf51ed052e8e59025d358ef643fa97304b6fd592aeda0af929acf8f7fee19fa5",
+   "size": 1055
+  },
+  "projects/input/council_live.py": {
+   "sha256": "eadb4ff857ed3644b6fd1b968bbf3095fcdca34e46d5443877a50e71d41e1bb4",
+   "size": 2538
+  },
+  "results/summary.txt": {
+   "sha256": "905e123d7e46eb5ea643a74f49f8e35567c8956f3c62d05bb64fc9104c7e307f",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "78293e54488fbaef53c4eceada0503b4a4dafde187771baf0098a42eb0dba0e7",
+  "run_id": "2026-12-07_095208Z_gateway_cf1debd"
+ },
+ "run": {
+  "area": "nexus-council-live",
+  "branch_or_pr": "claude/project-thread-hkmdqq (E9c)",
+  "collected_utc": "",
+  "commit": "ca201f6068a03e48424b92a7032e9b2b2a3daa71",
+  "count_unit": "",
+  "date_utc": "2026-12-07T10:00:07Z",
+  "dirty": true,
+  "duration_s": 15.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_100007Z_nexus-council-live_ca201f6",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E9c live councils: real gateway + real nexus-runtime (qwen2.5 0.5B q8_0)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

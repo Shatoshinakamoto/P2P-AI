@@ -84,6 +84,9 @@ type FabricConfig struct {
 	// NexusSweep (off|on, default off; GATEWAY_NEXUS_SWEEP): ADR-038 E9a network sweep jobs, POST /v1/nexus/sweep
 	// (nexus_sweep.go). Off: the route answers 404.
 	NexusSweep string
+	// NexusCouncil (off|on, default off; GATEWAY_NEXUS_COUNCIL): ADR-038 E9c network councils, POST /v1/nexus/council
+	// (nexus_council.go). Off: the route answers 404.
+	NexusCouncil string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -142,6 +145,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.MasterGrantKeys = strings.TrimSpace(g("MASTER_GRANT_KEYS", ""))
 	f.MasterGrantsRevoked = strings.TrimSpace(g("MASTER_GRANTS_REVOKED", ""))
 	f.NexusSweep = strings.ToLower(strings.TrimSpace(g("NEXUS_SWEEP", "off")))
+	f.NexusCouncil = strings.ToLower(strings.TrimSpace(g("NEXUS_COUNCIL", "off")))
 	return f, firstErr
 }
 
@@ -191,6 +195,12 @@ func (f FabricConfig) validate() error {
 		if _, err := loadRoutingStore(f.RoutingSetupFile); err != nil {
 			return err
 		}
+	}
+	switch f.NexusCouncil {
+	case "", "off", "on":
+	default:
+		// SECURITY: fail closed at start on an unknown word (CWE-20).
+		return errors.New("GATEWAY_NEXUS_COUNCIL must be off or on")
 	}
 	switch f.NexusSweep {
 	case "", "off", "on":

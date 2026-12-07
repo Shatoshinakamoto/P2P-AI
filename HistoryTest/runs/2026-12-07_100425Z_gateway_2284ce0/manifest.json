@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "26d3fdf4140a21df78d9e94f6f086a3cfc8a3cc1f5d5245198642b76e71315e7",
+   "size": 1427
+  },
+  "command.txt": {
+   "sha256": "166301bc673994fe0c507f1c57339902db8814c68745dba30245b58b75cb1049",
+   "size": 117
+  },
+  "environment.md": {
+   "sha256": "aaf6a1e195dbb8d698b34448b3a19102c5fddc11e701e04fd69453784f368dca",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "d5d5a8df9754f2a3c4728b2a8ce691ab7083bb03e9a60e952d8ffaa701e35370",
+   "size": 73
+  },
+  "results/summary.txt": {
+   "sha256": "1bf6f7aaa481698562c71a22b61389a90671f96f82b682124b51cce76dc63643",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3256c2699f66adddb2efdedec14129e3bc45d55a45753576d34996dd6b9834f",
+  "run_id": "2026-12-07_100142Z_gateway_ca201f6"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-hkmdqq (E9b+E9c)",
+  "collected_utc": "",
+  "commit": "2284ce0d6baed947049f9092a1fa868179309d7f",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T10:04:25Z",
+  "dirty": false,
+  "duration_s": 151.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_100425Z_gateway_2284ce0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E9b+E9c gateway tests after merging main (694, 695)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

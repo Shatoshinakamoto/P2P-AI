@@ -155,7 +155,17 @@ func (n *Node) embed(a *embedArgs, name string) (map[string]any, string, string)
 	if a.numCtx > 0 {
 		req["options"] = map[string]any{"num_ctx": a.numCtx}
 	}
-	vecs, pt, err := n.Ol.Embed(req, embedTimeout)
+	var vecs [][]float64
+	var pt int
+	var err error
+	if IsNativeModel(name) {
+		// ADR-038 E9b: a `nexus/` model is embedded by the native runtime only, never by Ollama (CWE-436).
+		ctx, cancel := context.WithTimeout(context.Background(), embedTimeout)
+		vecs, pt, err = n.Ol.nativeEmbed(ctx, name, a.inputs, a.dimensions)
+		cancel()
+	} else {
+		vecs, pt, err = n.Ol.Embed(req, embedTimeout)
+	}
 	if err != nil {
 		return nil, "unavailable", "backend unavailable"
 	}

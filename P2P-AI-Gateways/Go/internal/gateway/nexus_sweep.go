@@ -702,6 +702,28 @@ func errorsIsDeadline(ctx context.Context) bool {
 	return context.Cause(ctx) == context.DeadlineExceeded || ctx.Err() == context.DeadlineExceeded
 }
 
+// nexusJobCall is one model call of a NEXUS network job (sweep, council) for the key keyID at trust level need. It
+// returns the answer text, the job id and the token counts.
+//
+// Security: every call re-reads the key (a deleted key stops the job, NIST AC-3, CWE-613) and checks its rate limit and
+// monthly quota (OWASP API4), as an agent run does for each step; no tools are sent, so text inside the prompt cannot
+// make the model act (OWASP LLM06); routing, trust level and the key's model allow-list are completeOnce's.
+func (g *Gateway) nexusJobCall(ctx context.Context, keyID string, need Trust, model string, msgs []Map, opts Map) (string, string, int, int, *apiErr) {
+	k := g.Keys.lookup(keyID)
+	if k == nil {
+		return "", "", 0, 0, newErr(403, "the key was deleted", "key_revoked")
+	}
+	if e := g.agentRetry(ctx, func() *apiErr { return g.enforce(k) }, "rate_limit_exceeded"); e != nil {
+		return "", "", 0, 0, e
+	}
+	res, jid, pt, ct, e := g.completeOnce(ctx, k, need, model, msgs, nil, opts, true)
+	if e != nil {
+		return "", jid, pt, ct, e
+	}
+	msg, _ := res["message"].(Map)
+	return contentOf(msg), jid, pt, ct, nil
+}
+
 // nexusSweep handles POST /v1/nexus/sweep.
 //
 // Preconditions: none; the key is authenticated here. Answers 404 unless GATEWAY_NEXUS_SWEEP=on.
@@ -739,23 +761,8 @@ func (g *Gateway) nexusSweep(w http.ResponseWriter, r *http.Request, ip string) 
 	defer cancel()
 	opts := Map{"temperature": float64(0), "num_predict": float64(q.MaxTokens)}
 	ask := func(ctx context.Context, s sweepSlice) (string, string, int, int, *apiErr) {
-		// SECURITY: every call re-checks the key (deleted keys stop the sweep, NIST AC-3, CWE-613) and its rate
-		// limit and monthly quota (OWASP API4), as an agent run does for each step.
-		k := g.Keys.lookup(key.ID)
-		if k == nil {
-			return "", "", 0, 0, newErr(403, "the key was deleted", "key_revoked")
-		}
-		if e := g.agentRetry(ctx, func() *apiErr { return g.enforce(k) }, "rate_limit_exceeded"); e != nil {
-			return "", "", 0, 0, e
-		}
 		msgs := []Map{{"role": "system", "content": sweepSystemPrompt}, {"role": "user", "content": sweepUser(q.Question, s)}}
-		// SECURITY: no tools (nil), so text inside a slice cannot make the model act (OWASP LLM06).
-		res, jid, pt, ct, e := g.completeOnce(ctx, k, need, q.Model, msgs, nil, opts, true)
-		if e != nil {
-			return "", jid, pt, ct, e
-		}
-		msg, _ := res["message"].(Map)
-		return contentOf(msg), jid, pt, ct, nil
+		return g.nexusJobCall(ctx, key.ID, need, q.Model, msgs, opts)
 	}
 	start := time.Now()
 	res := runSweep(ctx, q, ask)

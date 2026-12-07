@@ -746,9 +746,9 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 		ld = append(ld, m.Digest)
 	}
 	nativeName := ""
-	if typ == "run_inference" && n.servesModels() {
+	if (typ == "run_inference" || typ == "embed") && n.servesModels() {
 		// NR-8: a native model is allowed and "loaded" exactly while the lane serves it (parity-confirmed). Only
-		// run_inference may use it: embed, model_info, load and unload stay Ollama-only.
+		// run_inference and (ADR-038 E9b) embed may use it: model_info, load and unload stay Ollama-only.
 		if nativeName = n.Ol.nativeByDigest(digest); nativeName != "" {
 			pol.AllowedDigests = append(pol.AllowedDigests, digest)
 			ld = append(ld, digest)
@@ -818,6 +818,10 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 			if m.Digest == digest {
 				name = m.Name
 			}
+		}
+		if name == "" {
+			// ADR-038 E9b: a served native model (pass-list proven, nativeByDigest above) embeds through the runtime.
+			name = nativeName
 		}
 		if name == "" {
 			n.result(cid, false, "invalid_argument", "model not loaded", nil)

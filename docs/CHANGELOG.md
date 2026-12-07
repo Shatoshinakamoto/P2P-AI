@@ -12,6 +12,35 @@
 ### Evidence
 - [`2026-12-07_100906Z_gateway-connectors_23c75ec`](../HistoryTest/runs/2026-12-07_100906Z_gateway-connectors_23c75ec/RUN.md) connector tests incl. the GitHub example, 14/14 pass.
 
+## 2026-12-07 - Network councils (ADR-038 E9c)
+
+### Added
+- Go gateway: `POST /v1/nexus/council` behind `GATEWAY_NEXUS_COUNCIL=on` (default off). 2-9 seats (model, role,
+  weight, veto) answer one question through the chat path; equal answers are grouped; an optional ballot round lets
+  the seats vote when they disagree; NEXUS quorum rules (`majority`, `supermajority`, `unanimous`,
+  `weighted_consensus`, `arbiter_veto`) decide approval. Per-seat records, `distinct_nodes` / `distinct_models`,
+  usage, `receipt_sha256`; answers marked untrusted ([features/nexus-councils.md](features/nexus-councils.md)).
+- Shared `nexusJobCall` for NEXUS network jobs (sweep, council): key re-read, rate limit and quota per call.
+
+### Evidence
+- Live: [`2026-12-07_100007Z_nexus-council-live_ca201f6`](../HistoryTest/runs/2026-12-07_100007Z_nexus-council-live_ca201f6/RUN.md)
+  (real gateway + real nexus-runtime; four councils; shows the correlated-failure limit of one-model councils).
+  Gateway suite: [`2026-12-07_100142Z_gateway_ca201f6`](../HistoryTest/runs/2026-12-07_100142Z_gateway_ca201f6/RUN.md) pass.
+
+## 2026-12-07 - Native NEXUS embeddings (ADR-038 E9b)
+
+### Added
+- Go node: the `embed` command for a `nexus/` model runs on the native NEXUS runtime through its OpenAI-form
+  `/v1/embeddings` (prefix removed, profile limits applied, every input index checked), never on Ollama. So
+  `POST /v1/embeddings` and context-pool vector builds (`"embed_model": "nexus/<name>"`) run on NEXUS nodes
+  ([features/nexus-native-lane.md](features/nexus-native-lane.md), [features/context-pool.md](features/context-pool.md)).
+- Go gateway: test that a confirmed `nexus/` model on an `embed_v1` node gets signed embed commands with the native
+  container digest and that an unconfirmed `nexus/` name never reaches the node (no gateway code change needed).
+
+### Evidence
+- [`2026-12-07_095037Z_nexus-native-live_cf1debd`](../HistoryTest/runs/2026-12-07_095037Z_nexus-native-live_cf1debd/RUN.md)
+  real nexus-runtime: generate, chat, 2 × 896-dim vectors; pass (`095030Z` **invalid**: the test skipped).
+  Node suite: [`2026-12-07_095115Z_node-go_cf1debd`](../HistoryTest/runs/2026-12-07_095115Z_node-go_cf1debd/RUN.md) pass; gateway suite: [`2026-12-07_095208Z_gateway_cf1debd`](../HistoryTest/runs/2026-12-07_095208Z_gateway_cf1debd/RUN.md) pass.
 ## 2026-12-07 - Remote connectors CN2: connector tools in agent runs (ADR-058)
 
 ### Added

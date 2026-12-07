@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5e4aadec409f69c0b6d0bdd2a52c26416152aaa9838aeeda0a75c7233b609c85",
+   "size": 1449
+  },
+  "command.txt": {
+   "sha256": "e12049f51f1356c8b02d71a0c278a9320a45401e25b69f3c08264f5d221400e0",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "391abfda8e6a2d93c8957eebc489bce475dd18c604347a69be6eea55300a2d8d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "df74c45b8aa9f01a945541b455a10f2440a86ae1b1b875ce0cb4d5514da633a7",
+   "size": 71
+  },
+  "results/summary.txt": {
+   "sha256": "ea6a72a849edffa24fb5af2c79509b95d83ec721406095cc1ef3dbb71d799041",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ae34d7a2ad20c9bc497d19fe70b412f17155365d7583ec132da0aca88675aa54",
+  "run_id": "2026-12-07_095037Z_nexus-native-live_cf1debd"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-hkmdqq (E9b)",
+  "collected_utc": "",
+  "commit": "cf1debdcd2e0e66bfc09adba6e85100911e86dfb",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:51:15Z",
+  "dirty": true,
+  "duration_s": 52.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_095115Z_node-go_cf1debd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E9b native embeddings: Go node package tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
