@@ -30,6 +30,12 @@ the node claims in a fit card and from rates the gateway measures itself. Predic
   * `out` is the request's `num_predict`, or 256.
   * A node with no rate gets the tier's median `T`.
   * Tier order is never changed.
+* **Host bandwidth budget** (`fit_host.go`, added 2026-12-07). Decode is memory-bound, so nodes on one machine (for
+  example an Ollama node and a NEXUS node) share one bus. A card may carry `host`: 16-64 lower-case hex, an opaque
+  machine id (Go node config `fit_host: auto` sends SHA-256 of a fixed prefix, the host name and the machine id; or
+  an owner-chosen hex id). The gateway binds it to the address the node signed in from, and `inflight` in `T` becomes
+  the jobs in flight on every node of that host. A claim can only slow the claimer; another address cannot join a
+  host. No new switch: it acts only with `GATEWAY_FIT_ROUTING=on` and a card that names a host.
 * **Placement in the pipeline.** It runs after engine routing, so an explicit engine policy still narrows first.
 * **Admin view.** `GET /v1/admin/fit` lists per node and model: claimed rates, measured rate and samples, the rate
   used, its source (`measured`, `card` or `node`) and `discounted`.
@@ -57,7 +63,8 @@ challenge over TLS, and it is treated as a claim. A signed card is a follow-up (
    **Go node** (since 2026-12-07): run `nexus-fit --eta 0.2 --json MODEL.gguf... > fit.json` on the node's machine.
    Then set the config keys `fit_report` (that file) and `fit_models` (report name, which is the GGUF file's base
    name, mapped to the tag the node serves). For example:
-   `"fit_report": "fit.json", "fit_models": {"qwen2.5-0.5b-instruct-q4_k_m.gguf": "qwen2.5:0.5b"}`.
+   `"fit_report": "fit.json", "fit_models": {"qwen2.5-0.5b-instruct-q4_k_m.gguf": "qwen2.5:0.5b"}`. Optional `"fit_host": "auto"` (or 16-64 lower-case hex) on every node of one machine turns on the host
+   bandwidth budget; `""` (default) sends no host id; any other value stops the node at start.
    The node sends `fit_card` only for mapped models it may serve and has installed. Rows marked `does-not-fit` are
    left out. A mapped row without `predicted_tok_s` stops the start: the bare roofline is several times above real
    speed. A bad file, a bad mapping or a mapping with no row also stops the start (fail closed). Use about
@@ -89,6 +96,8 @@ Go standard library only. No new module.
 | Order unchanged with `GATEWAY_FIT_ROUTING=on` | Fewer than two candidates, or no rates known in the tier |
 
 ## 8. Test evidence
+
+Host budget: `HistoryTest/runs/2026-12-07_065451Z_gateway_311338f` (`fit_host_test.go`, the Go node `TestFitHostID`, full gateway and node suites).
 
 `HistoryTest/runs/2026-12-07_035950Z_gateway_2c54223`. `fit_routing_test.go` covers:
 
