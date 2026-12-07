@@ -1734,3 +1734,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_073651Z_volunteer_88ff6f9,2026-12-07T07:36:51Z,volunteer,88ff6f9,P2P-AI#670,cloud container,pass,117,0,0,ADR-039 M5 after 669 merged in: volunteer setup suites
 2026-12-07_074038Z_node-go_8e76f55,2026-12-07T07:40:38Z,node-go,8e76f55,PR 671,cloud container,pass,20,0,10,Go node + gateway suites after merging main (PR 670) into PR 671
 2026-12-07_074706Z_reach-native_782aedf,2026-12-07T07:47:06Z,reach-native,782aedf,PR 672,cloud container,pass,11,0,0,reach-native
+2026-12-07_074846Z_native-sandbox_98a4a25,2026-12-07T07:48:46Z,native-sandbox,98a4a25,,cloud container,pass,9,0,0,"PR 673 re-check after merging main (PRs 669-672): packs, runner wiring, desktop, setup bundle"
