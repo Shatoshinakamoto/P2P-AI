@@ -179,6 +179,8 @@ new third-party module; `govulncheck` was run with the build (see test evidence)
 * [2026-12-07_112338Z_gateway-schedules_9ee13aa](../../HistoryTest/runs/2026-12-07_112338Z_gateway-schedules_9ee13aa/RUN.md):
   after merging main: `go vet`, full Go gateway module 8 of 8 packages pass, API docs check 430 routes, 0 missing.
   Verdict pass.
+* [2026-12-07_112736Z_gateway-schedules_be721d2](../../HistoryTest/runs/2026-12-07_112736Z_gateway-schedules_be721d2/RUN.md):
+  after merging main with PR 702: full Go gateway module 8 of 8 pass; API docs 0 missing. Verdict pass.
 * [2026-12-07_112135Z_gateway-schedules_63bde32](../../HistoryTest/runs/2026-12-07_112135Z_gateway-schedules_63bde32/RUN.md):
   govulncheck, **invalid**: the installed govulncheck was built with Go 1.26 and cannot load this Go 1.27 module.
   No new third-party module was added; re-run with a Go 1.27 build of govulncheck on the PC.
