@@ -168,6 +168,9 @@ type hubMember struct {
 	// Audience is the member's GATEWAY_ID for account tokens (phase A2b, federation_hub_accounts.go):
 	// bound on the first record that names one, unique among members, cleared by a new approval.
 	Audience string `json:"accounts_audience,omitempty"`
+	// Operator is the pairwise subject of the signed-in person who runs this open member
+	// (GATEWAY_FEDERATION_HUB_OPERATOR, federation_hub_operator.go); a pseudonym, never an account id.
+	Operator string `json:"operator,omitempty"`
 }
 
 // hubFile is the members file (GATEWAY_FEDERATION_HUB_MEMBERS_FILE).
@@ -270,12 +273,14 @@ type hubPending struct {
 	cn, sn, pub []byte
 	tokenID     string
 	software    string
+	operator    string // pairwise subject from X-P2P-Operator ("" unless the hub requires it)
 	at          time.Time
 }
 
 // fedHub serves the member protocol and routes hub requests to members.
 type fedHub struct {
 	g     *Gateway
+	op    *hubOperatorGate // nil unless GATEWAY_FEDERATION_HUB_OPERATOR=on (federation_hub_operator.go)
 	priv  ed25519.PrivateKey
 	pub   ed25519.PublicKey
 	hubID string
@@ -380,6 +385,9 @@ func newFedHub(g *Gateway) (*fedHub, error) {
 		clusters: map[string]hubCluster{}, pending: map[string]*hubPending{}, sessions: map[string]*hubLink{}, links: map[string]*hubLink{},
 		stats: map[string]*hubStats{}}
 	if err := h.load(); err != nil {
+		return nil, err
+	}
+	if h.op, err = newHubOperatorGate(&g.Cfg); err != nil {
 		return nil, err
 	}
 	if g.Cfg.FederationHubAccountsHome != "" {
@@ -592,6 +600,20 @@ func (h *fedHub) hello(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 		log.Printf("federation hub: hello refused (unknown or revoked enrollment token) from %s", ip)
 		return newErr(401, "invalid enrollment token", "unauthenticated")
 	}
+	// SECURITY: NR-18 follow-up: an open hello must name a signed-in operator when the hub asks for one; the token
+	// is checked (signature, issuer, audience, scope, one use) before the body is read (CWE-287, CWE-294).
+	operator := ""
+	if open && h.op != nil {
+		sub, oe, counted := h.op.check(r, h.now())
+		if oe != nil {
+			if counted {
+				h.g.fails.Failure(ip)
+			}
+			log.Printf("federation hub: open hello refused from %s (%s)", ip, oe.code)
+			return oe
+		}
+		operator = sub
+	}
 	b, e := h.g.readBodyLimit(w, r, hubMaxSmallBody)
 	if e != nil {
 		return e
@@ -632,6 +654,12 @@ func (h *fedHub) hello(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	h.pruneLinksLocked(now)
 	_, known := h.members[mid]
 	_, waiting := h.pending[mid]
+	if operator != "" {
+		if oe := h.operatorAllowedLocked(mid, operator); oe != nil {
+			log.Printf("federation hub: open hello for member %s refused (%s)", mid, oe.code)
+			return oe
+		}
+	}
 	if open && !known && h.openCountLocked() >= h.g.Cfg.FederationHubOpenMax {
 		e := newErr(503, "open joining is full", "registry_full")
 		e.retry = 60
@@ -642,7 +670,7 @@ func (h *fedHub) hello(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 		e.retry = 60
 		return e
 	}
-	h.pending[mid] = &hubPending{cn: cn, sn: sn, pub: pub, tokenID: t.ID, software: sw, at: now}
+	h.pending[mid] = &hubPending{cn: cn, sn: sn, pub: pub, tokenID: t.ID, software: sw, operator: operator, at: now}
 	// features: this hub takes the nested record fields (slice 7g); older members ignore it.
 	// trace_v1: this hub sends its trace context with fed_infer to members that take it.
 	features := []string{fedNestedFeature, fedTraceFeature}
@@ -700,8 +728,21 @@ func (h *fedHub) auth(w http.ResponseWriter, r *http.Request, ip string) *apiErr
 		e.retry = 60
 		return e
 	}
-	if !known || (!open && t.MemberID == "") {
+	if p.operator != "" {
+		// SECURITY: re-checked under the lock: another join for the same person may have finished since hello (CWE-367).
+		if oe := h.operatorAllowedLocked(mid, p.operator); oe != nil {
+			h.mu.Unlock()
+			return oe
+		}
+	}
+	// A known open member that joined before the hub asked for operators is bound to the first person who signs it in.
+	bindOp := p.operator != "" && known && rec.Operator == ""
+	if !known || (!open && t.MemberID == "") || bindOp {
 		err := h.commitLocked(func() {
+			if bindOp {
+				rec.Operator = p.operator
+				h.members[mid] = rec
+			}
 			if !open {
 				t.MemberID = mid
 				h.tokens[t.ID] = t
@@ -714,6 +755,7 @@ func (h *fedHub) auth(w http.ResponseWriter, r *http.Request, ip string) *apiErr
 					rec.Status, rec.ApprovedAt, rec.ApprovedBy = "approved", now.Unix(), "open-joining"
 					// Volunteers appear in one place on the site (federation-design.md 9.5).
 					rec.Cluster = h.openClusterLocked(now)
+					rec.Operator = p.operator
 				}
 				h.members[mid] = rec
 			}

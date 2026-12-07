@@ -684,6 +684,12 @@ type Config struct {
 	// open-joined members go into, created on first use; "none" leaves them outside any cluster
 	// (federation_hub_clusters.go).
 	FederationHubOpenCluster string
+	// NR-18 follow-up (federation_hub_operator.go): open hellos carry a signed-in operator; per-person member cap.
+	// FederationHubOperator* are the hub side, FederationOperator* the member side.
+	FederationHubOperator, FederationHubOperatorIssuer, FederationHubOperatorAudience string
+	FederationHubOperatorKeys                                                         []string
+	FederationHubOperatorMax                                                          int
+	FederationOperator, FederationOperatorAudience                                    string
 	// Discovery advertising (discovery_advertise.go, docs/features/discovery-advertise.md). Off by
 	// default. DiscoveryAdvertise (GATEWAY_DISCOVERY_ADVERTISE) publishes a signed advertisement to
 	// DiscoveryDirectories (GATEWAY_DISCOVERY_DIRECTORIES, https only) every DiscoveryIntervalSec
@@ -1476,7 +1482,8 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryTLSPin = strings.ToLower(strings.TrimSpace(g("DISCOVERY_TLS_PIN", "off")))
 	c.DiscoveryLAN = strings.ToLower(strings.TrimSpace(g("DISCOVERY_LAN", "off")))
 	c.DiscoveryLANIface = strings.TrimSpace(g("DISCOVERY_LAN_IFACE", ""))
-	operatorConfigFromEnv(&c, g) // NR-18
+	operatorConfigFromEnv(&c, g)         // NR-18
+	hubOperatorConfigFromEnv(&c, g, num) // NR-18 follow-up: operator identity on open hub joins
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
 	c.DiscoveryReachSTUN = splitList(g("DISCOVERY_REACH_STUN", ""))
@@ -1880,6 +1887,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validDiscoveryOperator(c); err != nil { // NR-18
+		return err
+	}
+	if err := validHubOperatorConfig(c); err != nil { // NR-18 follow-up
 		return err
 	}
 	if err := validDiscoveryConfig(c); err != nil {

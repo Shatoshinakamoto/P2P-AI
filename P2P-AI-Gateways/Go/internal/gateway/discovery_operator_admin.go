@@ -3,7 +3,7 @@ package gateway
 // discovery_operator_admin.go -- NR-18 follow-up: the desktop app's "Sign this gateway in" hands the operator refresh
 // token to this gateway over its admin API instead of the operator copying it into a file by hand.
 //
-// Routes (admin key only, and only when GATEWAY_DISCOVERY_OPERATOR=on):
+// Routes (admin key only, and only when GATEWAY_DISCOVERY_OPERATOR=on or GATEWAY_FEDERATION_OPERATOR=on):
 //
 //	PUT    /v1/admin/discovery/operator  {"refresh_token": "p2prt_..."}  stores it in GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE
 //	DELETE /v1/admin/discovery/operator                                 removes the file (publishing stops until the next sign-in)
@@ -37,8 +37,9 @@ const operatorAdminMaxBody = 4 << 10
 
 // discoveryOperatorAdmin serves PUT/DELETE /v1/admin/discovery/operator. Caller has checked the admin key.
 func (g *Gateway) discoveryOperatorAdmin(w http.ResponseWriter, r *http.Request) *apiErr {
-	if g.disc == nil || g.disc.op == nil {
-		return newErr(404, "operator sign-in is off (GATEWAY_DISCOVERY_OPERATOR)", "not_found")
+	op := g.sharedOperatorSigner()
+	if op == nil {
+		return newErr(404, "operator sign-in is off (GATEWAY_DISCOVERY_OPERATOR, GATEWAY_FEDERATION_OPERATOR)", "not_found")
 	}
 	path := g.Cfg.DiscoveryOperatorRefreshFile
 	switch r.Method {
@@ -46,7 +47,7 @@ func (g *Gateway) discoveryOperatorAdmin(w http.ResponseWriter, r *http.Request)
 		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return newErr(500, "could not remove the operator sign-in", "internal")
 		}
-		g.disc.op.setLastErr("signed out on this gateway")
+		op.setLastErr("signed out on this gateway")
 		return ok(w, Map{"stored": false})
 	case http.MethodPut:
 	default:
@@ -66,14 +67,18 @@ func (g *Gateway) discoveryOperatorAdmin(w http.ResponseWriter, r *http.Request)
 		return newErr(400, "refresh_token is not an account-service refresh token", "bad_request")
 	}
 	// SECURITY: one writer with the rotation path (same mutex), atomic 0600 write (CWE-362, CWE-732).
-	g.disc.op.mu.Lock()
+	op.mu.Lock()
 	err := writeFileAtomic(path, []byte(tok+"\n"))
-	g.disc.op.mu.Unlock()
+	op.mu.Unlock()
 	if err != nil {
 		return newErr(500, "could not store the operator sign-in", "internal")
 	}
-	g.disc.op.setLastErr("")
-	return ok(w, Map{"stored": true, "audience": g.Cfg.DiscoveryOperatorAudience})
+	op.setLastErr("")
+	aud := g.Cfg.DiscoveryOperatorAudience
+	if aud == "" {
+		aud = g.Cfg.FederationOperatorAudience
+	}
+	return ok(w, Map{"stored": true, "audience": aud})
 }
 
 // setLastErr sets the admin status reason (fixed text only, never a token).

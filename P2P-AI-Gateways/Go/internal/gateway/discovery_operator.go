@@ -80,19 +80,27 @@ func validDiscoveryOperator(c *Config) error {
 	if c.DiscoveryAdvertise != "on" {
 		return errors.New("GATEWAY_DISCOVERY_OPERATOR=on needs GATEWAY_DISCOVERY_ADVERTISE=on")
 	}
-	u, err := url.Parse(c.DiscoveryOperatorIssuer)
-	// SECURITY: https only, no user info, query or fragment: the refresh token goes nowhere else (CWE-319, CWE-918).
-	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || len(c.DiscoveryOperatorIssuer) > 256 {
-		return errors.New("GATEWAY_DISCOVERY_OPERATOR_ISSUER must be the account service's https issuer URL")
-	}
-	if !operatorClientRe.MatchString(c.DiscoveryOperatorClient) {
-		return errors.New("GATEWAY_DISCOVERY_OPERATOR_CLIENT must be the client id the operator signed in with")
+	if err := validOperatorAccount(c, "GATEWAY_DISCOVERY_OPERATOR=on"); err != nil {
+		return err
 	}
 	if !operatorAudienceRe.MatchString(c.DiscoveryOperatorAudience) {
 		return errors.New("GATEWAY_DISCOVERY_OPERATOR_AUDIENCE must be 3-128 characters of a-z 0-9 . _ : -")
 	}
+	return nil
+}
+
+// validOperatorAccount checks the sign-in settings shared by discovery publishing and federation hellos: an https
+// issuer, the client id and the refresh file. who names the setting that needs them, for the error text.
+func validOperatorAccount(c *Config, who string) error {
+	// SECURITY: https only, no user info, query or fragment: the refresh token goes nowhere else (CWE-319, CWE-918).
+	if !httpsIssuer(c.DiscoveryOperatorIssuer) {
+		return errors.New(who + " needs GATEWAY_DISCOVERY_OPERATOR_ISSUER, the account service's https issuer URL")
+	}
+	if !operatorClientRe.MatchString(c.DiscoveryOperatorClient) {
+		return errors.New(who + " needs GATEWAY_DISCOVERY_OPERATOR_CLIENT, the client id the operator signed in with")
+	}
 	if c.DiscoveryOperatorRefreshFile == "" {
-		return errors.New("GATEWAY_DISCOVERY_OPERATOR=on needs GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE")
+		return errors.New(who + " needs GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE")
 	}
 	return nil
 }
@@ -107,22 +115,20 @@ type operatorSigner struct {
 	lastErr string
 }
 
-// newOperatorSigner returns nil when NR-18 is off. client is the discovery client (no redirects, 10 s).
-func newOperatorSigner(c *Config, client *http.Client) *operatorSigner {
-	if c.DiscoveryOperator != "on" {
-		return nil
-	}
-	return &operatorSigner{cfg: c, client: client}
+// token trades the stored refresh token for an access token with scope "operate" for the directories' audience.
+func (o *operatorSigner) token(ctx context.Context) (string, error) {
+	return o.tokenFor(ctx, o.cfg.DiscoveryOperatorAudience)
 }
 
-// token trades the stored refresh token for an access token with scope "operate".
+// tokenFor trades the stored refresh token for an access token with scope "operate" for audience (the directories'
+// or a federation hub's; sharedOperatorSigner keeps one signer per gateway so rotation has one writer).
 //
 // Returns the access token, or an error with a fixed message (never token text). On success the rotated refresh token
 // is already on disk.
-func (o *operatorSigner) token(ctx context.Context) (string, error) {
+func (o *operatorSigner) tokenFor(ctx context.Context, audience string) (string, error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	tok, err := o.fetch(ctx)
+	tok, err := o.fetch(ctx, audience)
 	o.smu.Lock()
 	defer o.smu.Unlock()
 	if err != nil {
@@ -133,7 +139,7 @@ func (o *operatorSigner) token(ctx context.Context) (string, error) {
 	return tok, nil
 }
 
-func (o *operatorSigner) fetch(ctx context.Context) (string, error) {
+func (o *operatorSigner) fetch(ctx context.Context, audience string) (string, error) {
 	rt, err := readSecretFile(o.cfg.DiscoveryOperatorRefreshFile, "GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE")
 	if err != nil {
 		return "", err
@@ -142,7 +148,7 @@ func (o *operatorSigner) fetch(ctx context.Context) (string, error) {
 		return "", errors.New("the operator refresh file does not hold a refresh token; sign in again")
 	}
 	form := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {rt}, "client_id": {o.cfg.DiscoveryOperatorClient},
-		"resource": {o.cfg.DiscoveryOperatorAudience}, "scope": {"operate"}}
+		"resource": {audience}, "scope": {"operate"}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(o.cfg.DiscoveryOperatorIssuer, "/")+"/token", strings.NewReader(form.Encode()))
 	if err != nil {
 		return "", errors.New("bad operator issuer URL")

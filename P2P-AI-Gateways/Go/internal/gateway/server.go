@@ -184,6 +184,9 @@ type Gateway struct {
 	fed *fedMember
 	// disc advertises this gateway to discovery directories (discovery_advertise.go); nil when off.
 	disc *discovery
+	// opSigner is the one operator signer (NR-18), made by sharedOperatorSigner; nil when no feature uses it.
+	opSigner *operatorSigner
+	opOnce   sync.Once
 	// hub is the federation hub (federation_hub.go), nil unless GATEWAY_FEDERATION_HUB=on.
 	hub  *fedHub
 	stop chan struct{}

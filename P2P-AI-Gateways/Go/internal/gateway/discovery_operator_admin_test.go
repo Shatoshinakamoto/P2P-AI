@@ -24,7 +24,8 @@ func TestDiscoveryOperatorAdminStoresTheSignIn(t *testing.T) {
 	d := testDiscovery(t, e.gw)
 	e.gw.Cfg.DiscoveryOperator, e.gw.Cfg.DiscoveryOperatorAudience = cfg.DiscoveryOperator, cfg.DiscoveryOperatorAudience
 	e.gw.Cfg.DiscoveryOperatorRefreshFile = filepath.Join(t.TempDir(), "sub", "..", "operator.rt")
-	d.op = newOperatorSigner(&e.gw.Cfg, d.client)
+	d.op = &operatorSigner{cfg: &e.gw.Cfg, client: d.client}
+	e.gw.opSigner = d.op // the route reads the shared signer (its once already ran while off)
 	e.gw.disc = d
 	var logs bytes.Buffer
 	log.SetOutput(&logs)
