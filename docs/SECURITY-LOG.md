@@ -1,3 +1,12 @@
+## 2026-12-07 — Licence routing: "unknown" never accepted, OR-expression accepted entries match
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-863, CWE-20
+- **Severity:** no CVSS (internal finding by the P2P-AI-Private studio licence-parity run); KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/licence/licence.go` (`Evaluate`, `matchAccepted`, new `ValidAcceptedEntry`), `internal/gateway/licence_request.go`, `internal/flow/schema.go`
+- **What changed:** (1) a model declaring `unknown`/`NOASSERTION` (alone or inside an expression) now always takes the unknown path (`licence_unknown`, routed only with the per-request `allow-this-request`), even when an accepted list names `unknown`; before, such a list routed every unidentified model. (2) The request and flow validators refuse `unknown`/`NOASSERTION` as an accepted or required entry, as their comments already said. (3) An accepted entry that is an expression (the CLI's `--licence-any "A OR B"`) now accepts each id it names; before it matched nothing (failed closed, a usability bug, not a widening).
+- **Why it is secure now:** "not identified" can only be routed by the explicit per-request allow (NIST AC-3, CWE-863); untrusted list entries are validated against the registry at the trust boundary (CWE-20, ASVS V5.1.3). Expression entries add only ids they name, and a malformed entry adds nothing.
+- **Verification:** `HistoryTest/runs/2026-12-07_073139Z_gateway_285df0e` (go vet + go test ./..., pass, incl. `or_accepted_test.go` and new flow/request validator cases) and `HistoryTest/runs/2026-12-07_073412Z_scripts_285df0e` (licence mirror sync check + CLI Go tests, pass).
+
 ## 2026-12-07 — Web app passkeys as a phishing-resistant second factor
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-308, CWE-346, CWE-294, CWE-327, CWE-400, CWE-1021; closes the `TODO(security)` "TOTP is phishable" in features/mfa.md

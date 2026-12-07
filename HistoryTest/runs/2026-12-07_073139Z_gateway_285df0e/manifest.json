@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0ba29357f5040cc7899a9d2f51db178d86043d66a460348689294e2fcc929f92",
+   "size": 1432
+  },
+  "command.txt": {
+   "sha256": "083cbcde9314e4de9b36f934dcef3526c23d727828cc5b8fbaa08326eb4f2375",
+   "size": 183
+  },
+  "environment.md": {
+   "sha256": "6ac570aa5b4ed83f1b384eaeb3fef39c57d71a0de29624d24931e2d0c0bdcfb2",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "1962caad93b8a0ea0e4a1683b6abf5aecb18b87ef4d7f98f20111fd5c5415f30",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "2f5636615e886a905c4db91719120e8c894bf384ec90a560be54736063ad8dbf",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "758631af2c59fb0334f7c0478b6f965622a90f10b3f6f95df97873273c4f0796",
+  "run_id": "2026-12-07_072005Z_scripts_482f1e0"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 671",
+  "collected_utc": "",
+  "commit": "285df0ef3e1fed320096ebb1f486200a38b9bf33",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:31:39Z",
+  "dirty": false,
+  "duration_s": 148.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073139Z_gateway_285df0e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (W6 thread)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full unit suite after licence OR/unknown fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

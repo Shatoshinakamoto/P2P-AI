@@ -223,12 +223,17 @@ raw `/api/show` licence string, never a stack trace (CWE-20/116/170/200/345/770)
 - **CWE-15 / NIST AC-6 / CM-7**: the flow file is narrow-only against the owner's ceiling; `policy_narrow_only` is the error code on any widening attempt.
 - **CWE-345**: the UMD descriptor is signed by the gateway master key; a node references it by id, so a volunteer cannot advertise a licence the gateway did not sign.
 - **CWE-532 / NIST AU-12**: every refusal and every route records the decision; prompts and tool arguments are never logged.
+- **CWE-863 (2026-12-07)**: `unknown`/`NOASSERTION` is never an accepted licence. A declaration naming it, alone or in an expression, always takes the unknown path, and request/flow validators refuse it as an `accepted` or `required_licences` entry (`licence.ValidAcceptedEntry`). An accepted entry that is an expression (`"MIT OR GPL-3.0-or-later"`) accepts each id it names; a malformed entry adds nothing. Operator words are case-insensitive (`or` = `OR`).
 
 ## 8. Test evidence
 
 `internal/licence/licence_test.go` — 14 tests including `TestTwentyModelSyntheticSet` and
 `TestAllIdsResolveEveryCase` (all 17 registry ids resolve; all unmapped inputs produce
 `unknown`).
+
+2026-12-07 licence fix: `internal/licence/or_accepted_test.go` plus validator cases in `internal/flow/licence_test.go` and
+`internal/gateway/licence_request_test.go` — `HistoryTest/runs/2026-12-07_073139Z_gateway_285df0e` (pass) and
+`HistoryTest/runs/2026-12-07_073412Z_scripts_285df0e` (pass).
 
 `internal/licence/detect_test.go` — 9 tests covering the ADR-046 resolver
 (`Detect`/`DetectOne`): known IDs/SPDX, whole-registry resolution, expression evidence,

@@ -1704,3 +1704,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_071911Z_web_482f1e0,2026-12-07T07:19:11Z,web,482f1e0,claude/project-thread-2g6zsr,cloud container,invalid,,,,"INVALID (Harness fault: PW_CHROMIUM_PATH was not set in the test's environment (the recorder's --env did not export it), so Playwright looked for a browser that is not installed and 9 browser tests ne"
 2026-12-07_071931Z_web_482f1e0,2026-12-07T07:19:31Z,web,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,,,,Web app Playwright browser suite incl. passkey sign-in with a Chromium virtual authenticator (re-run)
 2026-12-07_072005Z_scripts_482f1e0,2026-12-07T07:20:05Z,scripts,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,15,0,0,"API docs coverage, licence mirror sync check, setup bundle list check"
+2026-12-07_073139Z_gateway_285df0e,2026-12-07T07:31:39Z,gateway,285df0e,PR 671,cloud container,pass,8,0,3,Go gateway full unit suite after licence OR/unknown fix
+2026-12-07_073412Z_scripts_285df0e,2026-12-07T07:34:12Z,scripts,285df0e,PR 671,cloud container,pass,2,0,0,CLI licence mirror sync check + CLI Go tests after licence fix

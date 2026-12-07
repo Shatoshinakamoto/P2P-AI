@@ -432,6 +432,7 @@
 644 P2P-AI-Gateways/Go/internal/licence/detect_test.go
 644 P2P-AI-Gateways/Go/internal/licence/licence.go
 644 P2P-AI-Gateways/Go/internal/licence/licence_test.go
+644 P2P-AI-Gateways/Go/internal/licence/or_accepted_test.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/board.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/board_checked.go
 644 P2P-AI-Gateways/Go/internal/syncfabric/board_checked_test.go

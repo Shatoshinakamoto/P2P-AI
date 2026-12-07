@@ -25,6 +25,11 @@
 - New recovery codes and turning the authenticator app off accept a recovery code as the second proof too.
 
 ### Fixed
+- **Licence routing** (reported by the Private studio parity run): an accepted entry that is an SPDX expression
+  (`--licence-any "MIT OR GPL-3.0-or-later"`, flow `accepted: ["Apache-2.0 OR MIT"]`) now accepts each id it names
+  instead of matching nothing; `unknown`/`NOASSERTION` is never an accepted licence (the evaluator takes the unknown path
+  and the request/flow validators refuse it); the `isOperator` comment now says lower-case `or`/`and` are operators
+  ([features/licence-routing.md](features/licence-routing.md)).
 - AUD-P2P-11: `gofmt` on `licence_combine_test.go`, `plan_sign.go`, `plan_sign_test.go` (whitespace only).
 - Stale `TODO(security)` markers: `routing_presets.go` (the propose/apply split is enforced by admin scopes,
   `admin_scopes.go`, proven by `admin_scopes_test.go`) and the CLI licence mirror in `P2P-AI-Clients/Go/cmd/p2pai/main.go`
