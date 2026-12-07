@@ -91,6 +91,20 @@ test("store: per-person caps on gateways and Dev-Orchestrators, refresh never re
   assert.ok(new Store(100, false, 0, { maxPerOperator: 1, maxOrchPerOperator: 1 }).publish(signAdvert(key(8), body(5)), NOW).ok);
 });
 
+test("store: a Dev-Orchestrator needs a signed-in operator; the verified list names those ids only (ADR-039 M5)", () => {
+  const s = new Store(100, false, 0);
+  assert.equal((s.publish(signAdvert(key(1), body(5, true)), NOW) as any).error, "operator_required");
+  assert.ok(s.publish(signAdvert(key(2), body(5)), NOW).ok); // a plain gateway still needs none
+  assert.ok(s.publish(signAdvert(key(3), body(5, true)), NOW, "", "u_a").ok);
+  assert.ok(s.publish(signAdvert(key(4), body(5)), NOW, "", "u_b").ok);
+  assert.equal(s.list(NOW).length, 3);
+  assert.equal(s.verified(NOW).length, 2);
+  assert.ok(!s.verified(NOW).some((v) => v.startsWith("u_")), "operator ids never listed");
+  assert.deepEqual(s.verified(NOW + 3600), []);
+  // DIRECTORY_ORCH_WITHOUT_OPERATOR=allow (private network or test only).
+  assert.ok(new Store(100, false, 0, { maxPerOperator: 3, maxOrchPerOperator: 1 }, true, false).publish(signAdvert(key(5), body(5, true)), NOW).ok);
+});
+
 test("store: DIRECTORY_RATE_LIMITS=off lifts the per-source and per-person caps, never the record cap", () => {
   const s = new Store(3, false, 1, { maxPerOperator: 1, maxOrchPerOperator: 1 }, false);
   for (const n of [1, 2, 3]) assert.ok(s.publish(signAdvert(key(n), body(5, true)), NOW, "198.51.100.1", "u_a").ok);
@@ -122,6 +136,8 @@ test("server: DIRECTORY_OPERATOR=on needs a valid, unused operator token; per-pe
     const list = await (await fetch(`http://127.0.0.1:${port}/v1/adverts`)).text();
     // SECURITY: the token is never part of the listing (CWE-200).
     assert.ok(!list.includes(vec.token.split(".")[2]) && !list.includes(vec.sub));
+    // ADR-039 M5: both gateways came with an operator, so both are named as verified.
+    assert.equal(JSON.parse(list).operator_verified.length, 2);
   } finally { srv.close(); }
 });
 

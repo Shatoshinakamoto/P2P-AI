@@ -88,10 +88,12 @@ export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () =
     if (req.method === "GET" && path === "/healthz") return send(res, 200, { ok: true });
     if (req.method === "GET" && path === "/v1/adverts") {
       const list = store.list(now());
-      const etag = '"' + createHash("sha256").update(list.join("\n")).digest("hex").slice(0, 32) + '"';
+      // ADR-039 M5: the ids this directory saw published by a signed-in operator (no operator ids, CWE-359).
+      const verified = store.verified(now());
+      const etag = '"' + createHash("sha256").update(list.join("\n") + "\n#" + verified.join(",")).digest("hex").slice(0, 32) + '"';
       if (req.headers["if-none-match"] === etag) { res.writeHead(304, { etag }); return res.end(); }
       // Records are signed strings; the client verifies each one itself and never trusts this list (T5).
-      return send(res, 200, { adverts: list }, { etag });
+      return send(res, 200, { adverts: list, operator_verified: verified }, { etag });
     }
     if (req.method === "POST" && path === "/v1/adverts") {
       if (!String(req.headers["content-type"] ?? "").startsWith("application/json")) return send(res, 415, { error: "bad_content_type" });
@@ -126,7 +128,8 @@ export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () =
         }
         // 409 for a replayed seq so a publisher knows to increase it; 507 when full; 429 for a cap; 400 otherwise.
         const capped = r.error === "source_limit" || r.error === "operator_limit" || r.error === "orchestrator_limit";
-        return send(res, r.error === "stale_seq" ? 409 : r.error === "full" ? 507 : capped ? 429 : 400, { error: r.error });
+        // 401 operator_required: a Dev-Orchestrator needs a signed-in operator (ADR-039 M5).
+        return send(res, r.error === "stale_seq" ? 409 : r.error === "full" ? 507 : capped ? 429 : r.error === "operator_required" ? 401 : 400, { error: r.error });
       });
       return;
     }
