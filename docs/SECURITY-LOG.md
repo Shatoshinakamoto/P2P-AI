@@ -1,3 +1,21 @@
+## 2026-12-07 — Open federation hub joins checked by operator identity, capped per person (NR-18 follow-up)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-287, CWE-294, CWE-347, CWE-367, CWE-639, CWE-770, CWE-532)
+- **Severity:** n/a (new opt-in control, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/federation_hub_operator.go (new), federation_hub.go,
+  federation_member.go, discovery_operator.go, discovery_operator_admin.go, discovery_advertise.go, config.go, server.go
+- **What changed:** an open hub could be filled by one person (only a total cap). With the switch on, each open hello
+  must carry an `operate` token for the hub's audience, verified against pinned Ed25519 keys before any claim is read;
+  each token id is spent once in a bounded seen-list that refuses when full (ADR-053); members are counted per pairwise
+  subject, re-checked under the lock at auth; a member key bound to one person cannot be signed in by another; bad or
+  reused tokens count towards the address lockout. Tokens are never logged or stored.
+- **Why it is secure now:** authentication and replay protection (NIST IA-2, IA-8; CWE-287, CWE-294, CWE-347), resource
+  limits per person (NIST SC-5; CWE-770), race-free check (CWE-367), no cross-person takeover (CWE-639), pseudonymous
+  records (NIST SP 800-63C pairwise ids).
+- **Verification:** `federation_hub_operator_test.go` (settings, forged/foreign/wrong-scope/replayed tokens, cap,
+  takeover, invited members unaffected, full seen-list, real member end to end over TLS); gateway suite
+  (../HistoryTest/runs/2026-12-07_195052Z_gateway_ed37e02/RUN.md).
+
 ## 2026-12-07 — Operator sign-in handed to the gateway without a file copy (NR-18 follow-up)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-522, CWE-532, CWE-732, CWE-319, CWE-918)

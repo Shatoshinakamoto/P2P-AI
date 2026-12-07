@@ -1886,3 +1886,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_193223Z_desktop_6c644e1,2026-12-07T19:32:23Z,desktop,6c644e1,,cloud container,pass,,,,NR-18 Sign this gateway in: desktop core tests + clippy (core and Tauri app) + app type check
 2026-12-07_193250Z_volunteer_6c644e1,2026-12-07T19:32:50Z,volunteer,6c644e1,,cloud container,fail,15,0,0,NR-18 setup options --operator-issuer/--operator-audience + options catalogue
 2026-12-07_193303Z_volunteer_75e9657,2026-12-07T19:33:03Z,volunteer,75e9657,,cloud container,pass,15,0,0,NR-18 setup options + options catalogue (re-run after setup-bundle.list refresh)
+2026-12-07_195052Z_gateway_ed37e02,2026-12-07T19:50:52Z,gateway,ed37e02,PR 710 (claude/project-thread-s9djwn),cloud container,pass,8,0,3,Gateway Go suite after open hub joins with operator identity (NR-18 follow-up)

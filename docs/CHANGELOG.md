@@ -1,3 +1,20 @@
+## 2026-12-07 - Open federation hub joins name a signed-in operator (NR-18 follow-up, B3b)
+
+### Added
+- Gateway (hub): `GATEWAY_FEDERATION_HUB_OPERATOR=on` makes every open (tokenless) member hello carry
+  `X-P2P-Operator`, an `operate` token checked offline against `GATEWAY_FEDERATION_HUB_OPERATOR_KEYS` (exact
+  `_ISSUER` and `_AUDIENCE`). Member records keep the pairwise subject (`operator`); at most
+  `GATEWAY_FEDERATION_HUB_OPERATOR_MAX` (default 3) members per person. New refusal codes `operator_required` and
+  `operator_limit` (federation_hub_operator.go).
+- Gateway (member): `GATEWAY_FEDERATION_OPERATOR=on` with `GATEWAY_FEDERATION_OPERATOR_AUDIENCE` sends a fresh
+  operator token on every open hello, from the same sign-in as discovery publishing.
+
+### Changed
+- One operator signer per gateway (`sharedOperatorSigner`) serves discovery and federation, so the rotating refresh
+  token has one writer; `PUT|DELETE /v1/admin/discovery/operator` now also works when only the federation side is on.
+- Docs: operator-identity-and-limits.md section 4.2, public-consume.md, federation-hub.md.
+- Test run: [2026-12-07_195052Z_gateway_ed37e02](../HistoryTest/runs/2026-12-07_195052Z_gateway_ed37e02/RUN.md).
+
 ## 2026-12-07 - Desktop "Sign this gateway in" (NR-18 follow-up)
 
 ### Added
