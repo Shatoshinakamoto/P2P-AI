@@ -20,7 +20,7 @@
 - **Why it is secure now:** a pin binds the relay to one certificate as strongly as a CA would bind a name (NIST
   SC-8, SC-23, CWE-295), the relay still only joins signed-registered gateways and sees ciphertext only (CWE-441,
   CWE-319), and resources are capped (NIST SC-5, CWE-770). Default off (NIST CM-7).
-- **Verification:** EVIDENCE_PLACEHOLDER
+- **Verification:** `HistoryTest/runs/2026-12-07_080815Z_reach-relay_3ec5974` (pass: Go reach and p2preach, gateway relay offer 5/5, desktop core 19/19, setup refusals 4/4, UI smoke 78/78)
 ## 2026-12-07 — Settings-share relay disk copy (GATEWAY_SETTINGS_SHARES_DIR)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-276, CWE-312, CWE-367, CWE-400

@@ -1,0 +1,11 @@
+id: 2026-12-07_080815Z_reach-relay_3ec5974
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 93.4
+commit: 3ec597447f339a7addf7da51d759782554db150d
+machine: cloud

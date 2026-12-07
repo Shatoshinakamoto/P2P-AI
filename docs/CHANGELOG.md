@@ -25,7 +25,7 @@
   longer crashes the page; this crash made 50 of 78 UI smoke checks fail on main since ADR-039 M4.
 
 ### Security
-- See SECURITY-LOG 2026-12-07 (Volunteer relays). Evidence: EVIDENCE_PLACEHOLDER.
+- See SECURITY-LOG 2026-12-07 (Volunteer relays). Evidence: `HistoryTest/runs/2026-12-07_080815Z_reach-relay_3ec5974` (pass: Go reach and p2preach, gateway relay offer 5/5, desktop core 19/19, setup refusals 4/4, UI smoke 78/78).
 ## 2026-12-07 - Settings-share relay: shares can survive a gateway restart
 
 ### Added

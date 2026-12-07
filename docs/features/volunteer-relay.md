@@ -149,7 +149,7 @@ No new dependency. The relay, the pin check and the certificate code use the Go 
 ## 8. Test evidence
 
 - `go test ./internal/reach/` (TestParsePinnedRelayURL, TestRelayCertPersistsAndChecksName, TestPinnedRelayEndToEnd)
-  and the gateway's TestRelayOfferConfigValidation, TestRelayOfferCarriesAnotherGateway: see the HistoryTest run listed
-  in the CHANGELOG entry for 2026-12-07 (Volunteer relays).
+  and the gateway's TestRelayOfferConfigValidation, TestRelayOfferCarriesAnotherGateway: `HistoryTest/runs/2026-12-07_080815Z_reach-relay_3ec5974`
+  (pass).
 - Desktop: `cargo test --test join_file`, `cargo test --lib connectivity`, and the Connectivity step of
-  `tests/ui-smoke.mjs` (same run).
+  `tests/ui-smoke.mjs` (78/78), same run.
