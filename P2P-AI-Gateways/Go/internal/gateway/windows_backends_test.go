@@ -59,6 +59,7 @@ func TestSandboxBackendParse(t *testing.T) {
 		{"windows-mxc", backendRecord("host-os", "windows-mxc", []any{"windows-mxc", "codex-elevated"}), "windows-mxc"},
 		{"windows-mxc in a container", backendRecord("container", "windows-mxc", nil), ""},
 		{"linux-native on Windows", backendRecord("host-os", "linux-native", nil), ""},
+		{"codex-linux on Windows", backendRecord("host-os", "codex-linux", nil), ""},
 	} {
 		s, err := parseSandboxCaps(c.rec)
 		switch {
@@ -93,6 +94,18 @@ func TestSandboxBackendParse(t *testing.T) {
 	lin["isolation"], lin["backend"] = "host-os", "windows-mxc"
 	if _, err := parseSandboxCaps(lin); err == nil {
 		t.Fatal("a Windows backend on a Linux runner was accepted")
+	}
+	// codex-linux (ADR-039 M11): the same rules as linux-native.
+	lin["isolation"], lin["backend"] = "host-os", "codex-linux"
+	if s, err := parseSandboxCaps(lin); err != nil || s.Backend != flow.BackendCodexLinux || linuxBackendName(s.Backend) != "codex-linux" {
+		t.Fatalf("codex-linux record: %v %+v", err, s)
+	}
+	lin["isolation"] = "container"
+	if _, err := parseSandboxCaps(lin); err == nil {
+		t.Fatal("codex-linux claiming container isolation was accepted")
+	}
+	if linuxBackendName("") != "container" || linuxBackendName("vm") != "container" {
+		t.Fatal("linuxBackendName maps other runners to container")
 	}
 
 	// SECURITY: a restricted-token runner never gets code, whatever the switches (NIST AC-6).

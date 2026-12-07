@@ -8,8 +8,13 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
+
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox"
 )
 
 // TestNativePlatformNamesLinux checks the record a linux-native runner sends with "auto".
@@ -22,5 +27,43 @@ func TestNativePlatformNamesLinux(t *testing.T) {
 	}
 	if img, _ := rec["image"].(map[string]any); img["name"] != "p2p-sandbox-native" {
 		t.Fatalf("image = %v", rec["image"])
+	}
+}
+
+// TestReadBackendCodexLinux checks the codex-linux backend's helper path rules (ADR-039 M11).
+func TestReadBackendCodexLinux(t *testing.T) {
+	d := t.TempDir()
+	helper := filepath.Join(d, sandbox.CodexLinuxHelperName)
+	if err := os.WriteFile(helper, []byte("x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("P2P_SANDBOX_BACKEND", "codex-linux")
+	t.Setenv("P2P_SANDBOX_CODEXBOX", helper)
+	if b, h, err := readBackend(); err != nil || b != sandbox.BackendCodexLinux || h != helper {
+		t.Fatalf("readBackend = %q %q %v", b, h, err)
+	}
+	// The native helper's variable does not count for codex-linux, and other names are refused.
+	t.Setenv("P2P_SANDBOX_CODEXBOX", filepath.Join(d, "p2p-nativebox"))
+	if _, _, err := readBackend(); err == nil {
+		t.Fatal("wrong helper name accepted")
+	}
+	t.Setenv("P2P_SANDBOX_BACKEND", "codex-macos")
+	if _, _, err := readBackend(); err == nil || !strings.Contains(err.Error(), "codex-linux") {
+		t.Fatalf("unknown backend: %v", err)
+	}
+}
+
+// TestCodexBwrapOption: the old-bubblewrap opt-in is off unless the operator says accept.
+func TestCodexBwrapOption(t *testing.T) {
+	for v, want := range map[string]string{"": "", "refuse": "", "accept": "--accept-unfixed-bwrap"} {
+		got, err := codexBwrapOption(v)
+		if err != nil || strings.Join(got, " ") != want {
+			t.Errorf("%q: %v %v", v, got, err)
+		}
+	}
+	for _, bad := range []string{"yes", "1", "ACCEPT"} {
+		if _, err := codexBwrapOption(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
 	}
 }

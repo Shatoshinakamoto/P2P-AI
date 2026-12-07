@@ -348,10 +348,10 @@ type Config struct {
 	// SECURITY: codex-restricted is refused here (it limits neither reads nor network), so no
 	// configuration can send model work to it (validateFlowConfig, NIST AC-6).
 	FlowWindowsBackends []string
-	// FlowLinuxBackends (GATEWAY_FLOW_LINUX_BACKENDS, default "container,linux-native"): the Linux
-	// sandbox backends a project's Linux copies may use, in preference order (ADR-057). container
-	// is the container runner (or an older host runner GATEWAY_ACCEPT_HOST_RUNNERS let in);
-	// linux-native is the built-in native sandbox. SECURITY: an allow-list (validateFlowConfig);
+	// FlowLinuxBackends (GATEWAY_FLOW_LINUX_BACKENDS, default "container,linux-native,codex-linux"):
+	// the Linux sandbox backends a project's Linux copies may use, in preference order (ADR-057).
+	// container is the container runner (or an older host runner GATEWAY_ACCEPT_HOST_RUNNERS let in);
+	// linux-native is the built-in native sandbox; codex-linux is the Codex sandbox (ADR-039 M11). SECURITY: an allow-list (validateFlowConfig);
 	// the owner and the flow file can only narrow it (NIST AC-6).
 	FlowLinuxBackends []string
 	// ContextPool (GATEWAY_CONTEXT_POOL, default false; context_pool.go,
@@ -1130,7 +1130,7 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.FlowImages[kind] = append(c.FlowImages[kind], name)
 	}
 	c.FlowWindowsBackends = splitList(g("FLOW_WINDOWS_BACKENDS", "vm,appcontainer,codex-elevated,windows-mxc"))
-	c.FlowLinuxBackends = splitList(g("FLOW_LINUX_BACKENDS", "container,linux-native"))
+	c.FlowLinuxBackends = splitList(g("FLOW_LINUX_BACKENDS", "container,linux-native,codex-linux"))
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.PlanJournalFile = strings.TrimSpace(g("PLAN_JOURNAL_FILE", ""))
 	c.ShardedPipelinesFile = strings.TrimSpace(g("SHARDED_PIPELINES_FILE", ""))
