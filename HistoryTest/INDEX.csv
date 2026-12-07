@@ -1770,3 +1770,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_082918Z_native-web_96a668c,2026-12-07T08:29:18Z,native-web,96a668c,,cloud container,pass,,,,"Native web tools e2e, --web brokered, after merging main (Linux, cloud)"
 2026-12-07_083018Z_native-web_6bbdb9c,2026-12-07T08:30:18Z,native-web,6bbdb9c,,cloud container,pass,52,0,0,NB7 unit and component checks after merging main with PRs 677-678 (cloud)
 2026-12-07_083033Z_desktop_00dcfa1,2026-12-07T08:30:33Z,desktop,00dcfa1,claude/project-thread-vvj6e2 (ui-smoke fix PR),cloud container,pass,80,0,,"Desktop ui-smoke after the mock and locator fixes (cloud, headless Chromium)"
+2026-12-07_083652Z_desktop_fecc8ae,2026-12-07T08:36:52Z,desktop,fecc8ae,,cloud container,pass,,,,Desktop UI smoke after merging main (PR 679) into PR 680
