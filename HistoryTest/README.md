@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 07:08:33 | gateway | `9b798aa` | pass | [PR 666 after merging main 911513e3 (M4 + NR-15): full gateway package (cloud)](runs/2026-12-07_070833Z_gateway_9b798aa/RUN.md) |
+| 2026-12-07 07:04:12 | gateway | `2b64b14` | pass | [Phase routing P11-5/P11-7: gateway + Go node tests (cloud)](runs/2026-12-07_070412Z_gateway_2b64b14/RUN.md) |
 | 2026-12-07 07:03:05 | node-go | `e5c0f28` | pass | [Go node vet + tests on 665 after NR-15 merged in](runs/2026-12-07_070305Z_node-go_e5c0f28/RUN.md) |
 | 2026-12-07 07:00:26 | gateway | `e5c0f28` | pass | [Go gateway vet + tests on 665 after NR-15 merged in](runs/2026-12-07_070026Z_gateway_e5c0f28/RUN.md) |
 | 2026-12-07 06:59:36 | volunteer | `2ff602f` | pass | [Volunteer setup suites on 665 merged with main](runs/2026-12-07_065936Z_volunteer_2ff602f/RUN.md) |

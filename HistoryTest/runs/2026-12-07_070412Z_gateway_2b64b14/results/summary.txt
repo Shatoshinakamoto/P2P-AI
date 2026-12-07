@@ -1,0 +1,11 @@
+id: 2026-12-07_070412Z_gateway_2b64b14
+verdict: pass
+verdict_reason: not recorded
+passed: 339
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2b64b14040aa81160fd27397d77ab96d6ff2e8c2
+machine: cloud
