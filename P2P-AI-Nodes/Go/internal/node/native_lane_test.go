@@ -35,6 +35,10 @@ type fakeRuntime struct {
 	paths     []string
 	models    []string // model field of each inference body
 	badAuth   int
+	// ADR-038 E10 (nexus_swarm_test.go): the runtime's swarm record and the bodies its grant routes saw.
+	swarm      map[string]any
+	swarmCalls []map[string]any
+	grantCode  int
 }
 
 func newFakeRuntime(t *testing.T) *fakeRuntime {
@@ -99,6 +103,29 @@ func newFakeRuntime(t *testing.T) *fakeRuntime {
 				data = append(data, map[string]any{"index": i, "embedding": []float64{float64(i + 1), 0.5, -0.25}})
 			}
 			writeJSON(w, map[string]any{"object": "list", "data": data, "usage": map[string]any{"prompt_tokens": 7}})
+		case "/nexus/p2p/swarm":
+			if f.swarm == nil {
+				writeJSON(w, map[string]any{"ok": true, "running": false})
+				return
+			}
+			writeJSON(w, f.swarm)
+		case "/nexus/p2p/swarm/grant", "/nexus/p2p/swarm/revoke", "/nexus/p2p/swarm/generate":
+			var b map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&b)
+			b["_path"] = r.URL.Path
+			f.swarmCalls = append(f.swarmCalls, b)
+			if f.grantCode != 0 {
+				w.WriteHeader(f.grantCode)
+				return
+			}
+			switch r.URL.Path {
+			case "/nexus/p2p/swarm/grant":
+				writeJSON(w, map[string]any{"ok": true, "grant_id": strings.Repeat("ab", 16), "kind": "inference"})
+			case "/nexus/p2p/swarm/revoke":
+				writeJSON(w, map[string]any{"ok": true, "revoked": true})
+			default:
+				writeJSON(w, map[string]any{"ok": true, "text": "from-swarm", "finish_reason": "stop", "token_ids": []any{1, 2, 3}})
+			}
 		default:
 			w.WriteHeader(404)
 		}

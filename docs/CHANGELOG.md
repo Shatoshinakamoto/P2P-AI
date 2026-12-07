@@ -21,6 +21,40 @@
 - ADR-060, ADR-061 and ADR-062 accepted: B1-B4, C1-C3 and D1-D4 answered (recommended choice as the default, the
   others as options); answers written into the three design pages.
 
+## 2026-12-07 - Main verification fixes: volunteer CA check, two API doc rows
+
+### Fixed
+- `deploy/volunteer/setup.sh` (`--also-join`): the join file's CA check used the regex bound `{1,22000}`, over
+  RE_DUP_MAX 255, which breaks Git Bash and musl; it now checks the length with `${#u_ca}` and the characters with an
+  unbounded base64 class. `scripts/test_shell_regex_bounds.py` passes again.
+- API docs: `POST /v1/member/coord` (CWF-17 hub route) in `docs/api/node-port.md` and the native lane's
+  `POST /v1/embeddings` call (ADR-038 E9b) in `docs/api/node-local.md`; `scripts/check_api_docs.py` reports 0 missing.
+
+## 2026-12-07 - NEXUS swarm grants built (ADR-038 E10 + E9d)
+
+### Added
+- Gateway `POST /v1/nexus/swarm` (`GATEWAY_NEXUS_SWARM=on`): picks a head and 1-4 stage nodes in one NEXUS swarm for
+  the model at the key's trust level, signs a single-use 10-minute grant naming exactly them with the node-command key
+  (domain `P2P-AI-NEXUS-GRANT-V1`), sends it, runs on the head through the NEXUS swarm, then revokes it.
+- Gateway training groups (`GATEWAY_NEXUS_TRAINING_GRANTS=on`): every 12 h, 24 h topic grants for 2-16 nodes that train
+  the same base at the same trust level.
+- Go node `nexus_swarm_grants` (default off): `nexus_native.swarm` capability, `nexus_swarm_grant` /
+  `nexus_swarm_revoke` commands relayed to the runtime, `run_inference` with a `nexus_swarm` object runs the head
+  through the runtime's swarm generate route.
+- [features/nexus-swarm-grants.md](features/nexus-swarm-grants.md) status, usage and limits; config rows in
+  [configuration/nexus-fabric.md](configuration/nexus-fabric.md) and [features/nexus-native-lane.md](features/nexus-native-lane.md);
+  API row in [api/gateway.md](api/gateway.md).
+
+### Evidence
+- [`2026-12-07_111213Z_gateway_a3f6ff4`](../HistoryTest/runs/2026-12-07_111213Z_gateway_a3f6ff4/RUN.md) (Go gateway, all packages pass, incl. 7 swarm tests and the shared NEXUS vector) and [`2026-12-07_111440Z_node-go_a3f6ff4`](../HistoryTest/runs/2026-12-07_111440Z_node-go_a3f6ff4/RUN.md) (Go node, all packages pass).
+## 2026-12-07 - Sweep jobs stop asking nodes once cancelled
+
+### Fixed
+- `runSweep` (`P2P-AI-Gateways/Go/internal/gateway/nexus_sweep.go`): a worker no longer starts a node call after the
+  sweep was cancelled (grounded answer found, stop error or deadline). The feeder's `select` could still hand out a
+  slice after `cancel()`, so nodes got extra metered calls and `TestNexusSweepRoute` failed now and then under load
+  (`node saw hits=5` / `hits=8` with `asked=4`). Found by the main-branch verification pass on 2026-12-07.
+
 ## 2026-12-07 - Designs: scheduled prompts and ratings (ADR-059, accepted), approval window and run trees (ADR-060), NEXUS receipts and memory (ADR-061), media jobs (ADR-062)
 
 ### Added

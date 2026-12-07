@@ -19,6 +19,46 @@
 - **Verification:** gateway unit, route and fuzz tests; see the `gateway-schedules` runs of 2026-12-07 in
   `HistoryTest/runs/`.
 
+## 2026-12-07 — Volunteer join-file CA check works on Git Bash and musl again
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-20 (input validation), CWE-400; no CVE
+- **Severity:** low (no CVSS); on Git Bash/musl the over-limit regex bound is an invalid pattern, so the CA check could
+  not run as written; KEV no
+- **Affected:** `deploy/volunteer/setup.sh` (`--also-join` join files), since 2026-12-02 (ADR-039 M1c)
+- **What changed:** length checked with `${#u_ca} -le 22000`, characters with `^[A-Za-z0-9+/=]+$`.
+- **Why it is secure now:** the same allow-list (base64 only, at most 22000 characters) is enforced on every shell the
+  script supports (OWASP ASVS V5.1).
+- **Verification:** `python3 -I scripts/test_shell_regex_bounds.py` OK, all `scripts/test_volunteer_*.py` pass;
+  HistoryTest run of the main verification pass.
+
+## 2026-12-07 — Gateway-signed NEXUS swarm grants (ADR-038 E10 + E9d)
+- **Type:** hardening (new opt-in feature, off by default on gateway, node and runtime)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-294, CWE-347, CWE-400, CWE-639, CWE-863 addressed by design
+- **Severity:** n/a (no dependency added, no CVSS, KEV not applicable)
+- **Affected:** Go gateway `nexus_swarm.go`, `nexus_fabric_config.go`, `server.go`; Go node `nexus_swarm.go`,
+  `native_lane.go`, `node.go`, `config.go`, `ollama.go`, `role.go`
+- **What changed:** the gateway can sign swarm grants and the node relays them to its NEXUS runtime, which only lets
+  grant members into a stage or training topic.
+- **Why it is secure now:** three switches must all be on (gateway, node config, runtime pinned issuer; NIST AC-3,
+  CM-7). Grants are Ed25519-signed over a domain-separated canonical form that both sides write byte for byte (shared
+  test vector; CWE-347), name only the chosen members (CWE-863), are single use and expire in 10 min for inference
+  (CWE-294, CWE-613) and are revoked after the run. Members must meet the request's trust level and training groups
+  never mix trust levels (NIST AC-4). Requests use a strict field allow-list and size caps (CWE-20, CWE-400); models a
+  key may not use read as missing (CWE-639). Node capabilities are untrusted and allow-listed. The gateway carries no
+  activations and no `.nxu` bytes.
+- **Verification:** [`2026-12-07_111213Z_gateway_a3f6ff4`](../HistoryTest/runs/2026-12-07_111213Z_gateway_a3f6ff4/RUN.md) (Go gateway, all packages pass, incl. 7 swarm tests and the shared NEXUS vector) and [`2026-12-07_111440Z_node-go_a3f6ff4`](../HistoryTest/runs/2026-12-07_111440Z_node-go_a3f6ff4/RUN.md) (Go node, all packages pass).
+## 2026-12-07 — Sweep jobs make no node calls after cancellation
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation of resources without limits); no CVE
+- **Severity:** low (no CVSS; wasted metered node calls inside the existing per-key limits); KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/nexus_sweep.go` (`runSweep`), `GATEWAY_NEXUS_SWEEP=on` only
+- **What changed:** each sweep worker checks the sweep context before taking a slice to a node, so no call starts
+  after an answer was found, a stop error happened or the wall-time limit passed.
+- **Why it is secure now:** node work stops at the first grounded answer as documented, so a sweep cannot spend node
+  time and quota past its own stop point (NIST SC-5, OWASP API4).
+- **Verification:** `go test ./internal/gateway/ -run TestNexusSweep -count=15` pass; full gateway suite run archived
+  in HistoryTest (see the CHANGELOG entry of the same date).
+
 ## 2026-12-07 — GitHub connector example: read-only server address, `repo` scope accepted risk (ADR-058 CN3)
 - **Type:** accepted risk (new example configuration)
 - **CVE / CWE / advisory:** none; CWE-250 (broader token rights than used), CWE-798 (secret kept in a file)
@@ -32,6 +72,7 @@
   stolen token is not limited by the layers above. GitHub publishes no revocation endpoint, so Disconnect deletes the
   token in the gateway only; the person revokes it at GitHub. Later option: a GitHub App with read-only permissions.
 - **Verification:** [`2026-12-07_100906Z_gateway-connectors_23c75ec`](../HistoryTest/runs/2026-12-07_100906Z_gateway-connectors_23c75ec/RUN.md) 14/14 pass.
+
 
 ## 2026-12-07 — Councils fail closed and report how independent they were (ADR-038 E9c)
 - **Type:** hardening

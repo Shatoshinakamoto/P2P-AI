@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c fail=0; for f in scripts/test_*.py; do if python3 -I "$f" >/tmp/pyt.out 2>&1; then echo "PASS $f"; else echo "FAIL $f"; tail -15 /tmp/pyt.out; fail=$((fail+1)); fi; done; echo "failed files: $fail"; [ "$fail" -eq 0 ]

@@ -154,7 +154,20 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-12-07 11:21:35 | gateway-schedules | `63bde32` | invalid | [INVALID (govulncheck binary was built with Go 1.26 (the toolchain of 'go install' here) and cannot load the module, which needs Go 1.27; no packages were analysed. Re-run with govulncheck built by Go](runs/2026-12-07_112135Z_gateway-schedules_63bde32/RUN.md) |
 | 2026-12-07 11:19:53 | gateway-schedules | `63bde32` | fail | [Schedules + ratings targeted tests, cron fuzz 20 s, govulncheck, API docs check](runs/2026-12-07_111953Z_gateway-schedules_63bde32/RUN.md) |
+| 2026-12-07 11:18:07 | scripts-py | `0d6a9f0` | fail | [main verification: every scripts/test_*.py after the fixes](runs/2026-12-07_111807Z_scripts-py_0d6a9f0/RUN.md) |
+| 2026-12-07 11:14:58 | scripts-py | `04375d3` | fail | [main verification: every scripts/test_*.py run as python3 -I <file>](runs/2026-12-07_111458Z_scripts-py_04375d3/RUN.md) |
+| 2026-12-07 11:14:40 | node-go | `a3f6ff4` | pass | [Go node full suite with E10 swarm grant commands](runs/2026-12-07_111440Z_node-go_a3f6ff4/RUN.md) |
+| 2026-12-07 11:14:21 | desktop-core | `04375d3` | pass | [main verification: P2P-AI-Desktop/core cargo test](runs/2026-12-07_111421Z_desktop-core_04375d3/RUN.md) |
+| 2026-12-07 11:14:15 | decentralized-protocol | `04375d3` | pass | [main verification: decentralized/protocol npm test](runs/2026-12-07_111415Z_decentralized-protocol_04375d3/RUN.md) |
+| 2026-12-07 11:14:10 | decentralized-directory | `04375d3` | pass | [main verification: decentralized/directory npm test](runs/2026-12-07_111410Z_decentralized-directory_04375d3/RUN.md) |
+| 2026-12-07 11:13:50 | web | `04375d3` | pass | [main verification: P2P-AI-Web/TypeScript npm test](runs/2026-12-07_111350Z_web_04375d3/RUN.md) |
+| 2026-12-07 11:13:50 | desktop-app | `04375d3` | pass | [main verification: P2P-AI-Desktop/app npm test](runs/2026-12-07_111350Z_desktop-app_04375d3/RUN.md) |
 | 2026-12-07 11:13:22 | gateway-schedules | `63bde32` | pass | [Go gateway full test suite with scheduled prompts + ratings (ADR-059 SF1/SF2)](runs/2026-12-07_111322Z_gateway-schedules_63bde32/RUN.md) |
+| 2026-12-07 11:12:13 | gateway | `a3f6ff4` | pass | [Go gateway full suite with E10 swarm grants](runs/2026-12-07_111213Z_gateway_a3f6ff4/RUN.md) |
+| 2026-12-07 11:05:51 | client-go | `59e3346` | pass | [main verification: P2P-AI-Clients/Go go test ./...](runs/2026-12-07_110551Z_client-go_59e3346/RUN.md) |
+| 2026-12-07 11:04:50 | node-go | `59e3346` | pass | [main verification: P2P-AI-Nodes/Go go test ./...](runs/2026-12-07_110450Z_node-go_59e3346/RUN.md) |
+| 2026-12-07 11:02:10 | gateway | `59e3346` | pass | [main verification: P2P-AI-Gateways/Go go test ./...](runs/2026-12-07_110210Z_gateway_59e3346/RUN.md) |
+| 2026-12-07 10:55:16 | gateway | `2242a2e` | pass | [Post-merge check of main (gateway + accounts)](runs/2026-12-07_105516Z_gateway_2242a2e/RUN.md) |
 | 2026-12-07 10:49:48 | gateway-go | `d78009c` | pass | [Gateway suite after restoring #676 losses + council test fix](runs/2026-12-07_104948Z_gateway-go_d78009c/RUN.md) |
 | 2026-12-07 10:46:43 | gateway-go | `dd9db9e` | fail | [Restore CWF-17 and settings-share disk copy lost in squash merge #676](runs/2026-12-07_104643Z_gateway-go_dd9db9e/RUN.md) |
 | 2026-12-07 10:12:09 | gateway-connectors | `5e0307d` | pass | [CN3 connector tests after merging main (PR 697)](runs/2026-12-07_101209Z_gateway-connectors_5e0307d/RUN.md) |

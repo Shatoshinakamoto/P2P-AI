@@ -611,6 +611,12 @@ func runSweep(ctx context.Context, q *sweepReq, ask sweepAsker) *sweepResult {
 		go func() {
 			defer wg.Done()
 			for i := range next {
+				// SECURITY: no new node call once the sweep is cancelled (answer found, stop error or deadline): the
+				// feeder's select may still hand out a slice after cancel, and that call would be metered work for
+				// nothing (CWE-770). Also keeps the call count deterministic for the route test.
+				if ctx.Err() != nil {
+					return
+				}
 				s := q.Slices[i]
 				reply, jid, pt, ct, e := ask(ctx, s)
 				rec := sweepRecord{Slice: s.Index, ID: s.ID, Rank: s.Rank, Score: math.Round(s.Score*1000) / 1000,

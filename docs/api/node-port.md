@@ -119,6 +119,7 @@ The member calls the hub, the same way a node calls a gateway.
 | `POST` | `/v1/member/command_result` | member session | Results and streamed output of a federated request |
 | `POST` | `/v1/member/experience` | member session | Share experience records with the hub (`GATEWAY_FEDERATION_HUB_EXPERIENCE`) |
 | `POST` | `/v1/member/boards` | member session, approved member at trust `trusted` | Exchange shared task boards `{boards: [{name, digest, envelope?}]}` (at most 8 per call, one call per 5 s); each envelope is Ed25519-signed; the hub answers with its merged boards (`GATEWAY_FABRIC_BOARDS=shared` on both sides, [sync-fabric.md](../features/sync-fabric.md)) |
+| `POST` | `/v1/member/coord` | member session, approved member at trust `trusted` | One coordinator-queue operation for one of the member's keys `{op: list\|join\|view\|wait\|renew\|release, key_id, resource?, ticket?, units?, note?, timeout_s?}`; only resources created with `"shared": true`, acting only in the member's `fm:<member>:` namespace; 403 `coord_off` unless `GATEWAY_COORD_QUEUES_FEDERATION=on` ([coordinator-queues.md](../features/coordinator-queues.md), CWF-17) |
 | `POST` | `/v1/member/leave` | member session | Leave the federation |
 
 The hub's admin routes (`/v1/admin/federation/*`) are on the main API: [gateway.md](gateway.md#administration).
