@@ -88,6 +88,9 @@ type nativeLane struct {
 	parity  *ParityList
 	allowed []string
 	now     func() time.Time
+	// swarmOn is nexus_swarm_grants (ADR-038 E10 / E9d); swarm is the runtime's last swarm record (nexus_swarm.go).
+	swarmOn bool
+	swarm   swarmState
 }
 
 // validateNativeLane checks the nexus_runtime_* keys of c (called from ParseConfig).
@@ -96,6 +99,9 @@ type nativeLane struct {
 // a URL without a token file is refused at startup rather than failing every request later; the profile limits use
 // the runtime's own ranges, so a typo cannot disable the local checks (CWE-1287).
 func validateNativeLane(c Config) error {
+	if c.NexusSwarmGrants && c.NexusRuntimeURL == "" {
+		return cfgErr("nexus_swarm_grants needs nexus_runtime_url") // ADR-038 E10: grants go to the native runtime
+	}
 	if c.NexusRuntimeURL == "" {
 		if c.NexusRuntimeTokenFile != "" {
 			return cfgErr("nexus_runtime_token_file needs nexus_runtime_url")
@@ -146,6 +152,7 @@ func newNativeLane(base string, tlsConfig TLSConfig, allowRemote bool, token str
 func (l *nativeLane) refreshModels(_ context.Context, info *NexusInfo) {
 	if info == nil {
 		l.models.Store(nil)
+		l.swarm.rec.Store(nil)
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), NativeListTimeout)
@@ -157,6 +164,9 @@ func (l *nativeLane) refreshModels(_ context.Context, info *NexusInfo) {
 	}
 	out := l.servable(m, info.EngineVersion)
 	l.models.Store(&out)
+	if l.swarmOn {
+		l.refreshSwarm(ctx) // ADR-038 E10 / E9d: the runtime's swarm key and models (nexus_swarm.go)
+	}
 }
 
 // servable filters a runtime /api/tags answer to the models this node may serve with engine version ver.

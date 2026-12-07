@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "17244b9d1920d2c8a16eccb0abef43e9e8cefb6ae43625b632ec539eb5f0880c",
+   "size": 1475
+  },
+  "command.txt": {
+   "sha256": "9d6ac888c24cc04e7edceec08ad2dfc1c2fad7840ba51f5d392b310ef91b4432",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "78850015054f4e0b1f96582d574127f4772367980dc664843721d9dd7d909a28",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "240f1cbe98d267f9a7655bada114b7a993a390f911c20fb27bce1356bc34c351",
+   "size": 1698
+  },
+  "results/summary.txt": {
+   "sha256": "6f8a168f815297878e3a739c77f9743e84b6f89268788e63049a67b4a4403871",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f8ce30bd527f2fc4aa6c4c65222ed0b5a18feeb817cb3caa70f4c487076b11f",
+  "run_id": "2026-12-07_111213Z_gateway_a3f6ff4"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "a3f6ff4670bb56b296320e2f505c8b1c9c9cef60",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T11:14:40Z",
+  "dirty": true,
+  "duration_s": 55.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_111440Z_node-go_a3f6ff4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node full suite with E10 swarm grant commands",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -361,6 +361,10 @@ func (o *Ollama) Stream(name string, cmd map[string]any, numPredict int, fn func
 // StreamCtx is Stream with a context: ending ctx closes the backend request at once, also while the backend is
 // still evaluating the prompt and has sent nothing yet (ADR-048 A9, cancel_job reaching prefill).
 func (o *Ollama) StreamCtx(ctx context.Context, name string, cmd map[string]any, numPredict int, fn func(map[string]any) bool) error {
+	if wantsSwarm(cmd) {
+		// ADR-038 E10: a grant-covered NEXUS swarm run (nexus_swarm.go); SECURITY: never falls back (CWE-436).
+		return o.swarmStream(ctx, cmd, numPredict, fn)
+	}
 	opt := sub(cmd, "options")
 	options := map[string]any{"num_predict": numPredict}
 	if v, ok := opt["temperature"].(float64); ok {
