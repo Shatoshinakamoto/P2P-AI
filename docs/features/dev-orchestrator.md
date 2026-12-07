@@ -155,6 +155,26 @@ keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
   (each gateway or Dev-Orchestrator the node serves, online, running, queued, free, standby, and the mode), read
   from the node's loopback `/status` (`upstream_mode`, `upstreams`).
 
+### 2.7 Listing and finding Dev-Orchestrators (M5)
+
+- **Listing needs a signed-in person.** A directory or the master registry lists a Dev-Orchestrator advert only when it
+  comes with a valid operator token (`X-P2P-Operator`, scope `operate`,
+  [operator-identity-and-limits.md](operator-identity-and-limits.md)); without one the answer is 401
+  `operator_required`. One person holds at most `DIRECTORY_MAX_ORCH_PER_OPERATOR` (1) Dev-Orchestrators (ADR-039 O5).
+  `DIRECTORY_ORCH_WITHOUT_OPERATOR=allow` lifts this for a private network or a test only (**INSECURE, DEV ONLY**).
+  Plain gateways are unchanged.
+- **The verified list.** `GET /v1/adverts` answers `{"adverts": [...], "operator_verified": [ids]}`: the advert ids
+  (40 hex) that this directory saw published with a valid operator token. It never names the person (CWE-359). It is
+  the directory's own statement, not signed; a node trusts it only as far as it trusts the directory it configured.
+- **The node pick.** With `help_dev_orchestrators: "auto"` a Go node can look for a hub: `p2pnode --join-pick-orch`
+  keeps only signed `dev-orchestrator` adverts that a directory names as verified (unless
+  `help_dev_allow_unverified`, which needs `auto` too), that have an open place this node fits (`open_slots`: tools
+  places for role tools, model places for role models, either for role both; swarm places are ignored), and that
+  answer the signed probe; the fastest wins. It prints the `--join-pick` lines plus `role=dev-orchestrator`.
+- **Setup.** `setup.sh --role node --also-join auto-orch --directories URL --help-dev-orchestrators auto` adds that
+  hub as an extra upstream of kind `dev-orchestrator`, with no token (a slot node). Setup refuses `auto-orch` without
+  `--help-dev-orchestrators auto`, a pick that does not name the role, and a plain `auto` pick that does.
+
 ## 3. How it is secure
 
 | Threat | Control | Standard |
@@ -167,6 +187,9 @@ keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
 | Idle nodes hog places | 2-minute heartbeat lease, 30-minute idle release while others wait | CWE-400 |
 | The advert or board reveals who is connected | `open_slots` holds counts only; the board needs the admin key | CWE-200 |
 | Node text in logs | Refusal reasons are fixed texts built by the gateway | CWE-117 |
+| Anonymous or mass-listed Dev-Orchestrators (M5) | Listing needs a signed-in operator; one Dev-Orchestrator per person; nodes pick only ids the directory verified | NIST IA-2, SC-5, CWE-770 |
+| A node helps a hub its owner never chose (M5) | The discovery pick runs only with `help_dev_orchestrators: auto`; no token is sent to a picked hub; the hub sees a public-trust slot node | NIST AC-6, CWE-522 |
+| The verified list exposes who runs a hub (M5) | It holds advert ids only, never the operator's pairwise id | CWE-359 |
 | A malformed advert breaks nodes or other gateways | Built in the exact shape `advertRoleOK` checks, values clamped to `[0, cap]`; a test signs one and runs it through the strict parser | CWE-20 |
 
 The lock-down errors name settings, never values (CWE-209). Formal compliance needs an assessment; these controls do
@@ -252,6 +275,10 @@ None added: Go standard library only.
   measurement and per-address limits are the gate); send owner files, which carry the token, privately.
 - **A relayed (NAT) gateway or Dev-Orchestrator cannot be an extra upstream yet** (`--also-join` refuses a relay
   name); the hub needs a public host or port forward for helpers who already serve another gateway.
+- **The verified list is not signed** (M5): a node takes it from the directories it configured. A hostile directory
+  could name an unverified hub; the hub still has to sign its advert and answer the probe, and the node joins as a
+  public-trust slot node. `TODO(security):` let the master sign `operator_verified` with its online key.
+- **The master lists no Dev-Orchestrator until `MASTER_OPERATOR=on`** (the account service's issuer and keys set).
 - **The slot board is read-only** in the app: no manual release or unblock yet (restart the gateway to clear
   over-claim blocks).
 
@@ -266,6 +293,9 @@ None added: Go standard library only.
 | Node log: `503 no free slot for this node's class` | That pool and its standby list are full, or the pool is closed (cap 0). The node retries after 300 s. |
 | Node log: `403 node key blocked by this Dev-Orchestrator` | The node over-claimed its class or memory (until restart) or failed a measurement (10 minutes). The reason is on the slot board under `recent`. |
 | Node stays `measuring` | It does not list `model_info_v1`, or is not approved yet; see the board and the gateway log. |
+| Directory answers 401 `operator_required` to a Dev-Orchestrator | Turn on the operator sign-in (`GATEWAY_DISCOVERY_OPERATOR=on`, [operator-identity-and-limits.md](operator-identity-and-limits.md)). |
+| `p2pnode --join-pick-orch` says `not account-verified` | The hub's directory did not see an operator token for it; ask its owner to sign it in. |
+| `p2pnode --join-pick-orch` says `no open place for this node` | All places for your node's role are taken; try later or another hub. |
 | Explain shows `slot class is being measured (ADR-039 M3c)` | Wait for the measurement (up to a few minutes for big models). |
 
 ## 8. Test evidence
@@ -283,3 +313,4 @@ None added: Go standard library only.
 - M4 cloud: `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (Go node, desktop core, desktop app with Tauri, setup scripts; all pass).
   After 661-663 were merged in (merged on cloud evidence by the 2026-12-07 rule): HistoryTest/runs/2026-12-07_065311Z_gateway_2ff602f, HistoryTest/runs/2026-12-07_065554Z_node-go_2ff602f, HistoryTest/runs/2026-12-07_065648Z_desktop_2ff602f, HistoryTest/runs/2026-12-07_065936Z_volunteer_2ff602f (all pass).
   PC: `HistoryTest/runs/2026-12-07_064132Z_local-ci_6fc0ac5` (fail: two Windows-only gateway test issues from main, fixed in this PR).
+- M5 cloud: `HistoryTest/runs/2026-12-07_071403Z_directory_ddb6f13` (directory 34/34), `HistoryTest/runs/2026-12-07_071415Z_node-go_ddb6f13` (Go node, `discovery_orch_test.go`), `HistoryTest/runs/2026-12-07_071503Z_volunteer_ddb6f13` (setup 117/117, `test_auto_orch`); master registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_071535Z_registry_192f9d3` (65/65), `HistoryTest/runs/2026-12-07_071627Z_registry_2f57b0e` (79/79).

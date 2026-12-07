@@ -15293,8 +15293,8 @@ A small HTTP service that stores signed gateway advertisements and lists them. I
 ### 2. How it works
 | Route | Behaviour |
 |---|---|
-| `POST /v1/adverts` | body is one advertisement (`application/json`, at most 4096 bytes). Verified with `verifyAdvert`. 200 stored, 400 invalid (error code in body), 409 `stale_seq` (same or lower `seq`), 413 too large, 415 wrong content type, 507 directory full, 429 rate limited |
-| `GET /v1/adverts` | `{"adverts": [text, ...]}` of unexpired records, ordered by gateway id, with an `ETag` and `If-None-Match` (304) support |
+| `POST /v1/adverts` | body is one advertisement (`application/json`, at most 4096 bytes). Verified with `verifyAdvert`. 200 stored, 400 invalid (error code in body), 409 `stale_seq` (same or lower `seq`), 413 too large, 415 wrong content type, 507 directory full, 429 rate limited, 401 `operator_required` for a Dev-Orchestrator advert without a valid operator token (ADR-039 M5) |
+| `GET /v1/adverts` | `{"adverts": [text, ...], "operator_verified": [id, ...]}` of unexpired records, ordered by gateway id, with an `ETag` and `If-None-Match` (304) support. `operator_verified` (ADR-039 M5) lists the advert ids published with a valid operator token, never the person; older readers ignore it |
 | `GET /healthz` | `{"ok":true}` |
 
 State is in memory and rebuilt as gateways re-publish (records live at most 24 hours), so the directory needs no disk. Per gateway id only the highest `seq` is kept.
@@ -15323,6 +15323,7 @@ DIRECTORY_LISTEN=127.0.0.1:8787 npm start
 | `DIRECTORY_RATE_PER_MIN` | 60 | requests per minute per source address (burst equals the rate) |
 | `DIRECTORY_OPERATOR`, `DIRECTORY_OPERATOR_ISSUER`, `DIRECTORY_OPERATOR_AUDIENCE`, `DIRECTORY_OPERATOR_KEYS` | off | NR-16: require a signed-in operator token (`X-P2P-Operator`) on every publish; see [operator-identity-and-limits.md](docs/features/operator-identity-and-limits.md) |
 | `DIRECTORY_MAX_PER_OPERATOR`, `DIRECTORY_MAX_ORCH_PER_OPERATOR` | 3, 1 | NR-17: gateway ids and Dev-Orchestrators one signed-in person holds (0 = off) |
+| `DIRECTORY_ORCH_WITHOUT_OPERATOR` | refuse | ADR-039 M5: `refuse` lists a Dev-Orchestrator only with a valid operator token (401 `operator_required` otherwise); `allow` is INSECURE, DEV ONLY / private networks; any other value stops start-up (exit 2) |
 | `DIRECTORY_RATE_LIMITS` | on | NR-17 switch: `off` lifts the per-source token bucket and the per-source and per-person caps (INSECURE, DEV ONLY / private networks) |
 | `DIRECTORY_MAX_PER_SOURCE` | 20 | distinct gateway ids one source address may hold at once (0 = no limit); over it a publish gets 429 `source_limit`. Behind a proxy set `DIRECTORY_TRUST_PROXY=1` and `DIRECTORY_TRUSTED_PROXIES` so the real address is counted |
 | `DIRECTORY_TLS_CERT`, `DIRECTORY_TLS_KEY` | none | PEM certificate and key files, set together. When set, the directory serves HTTPS itself (TLS 1.2 or newer); when empty, it serves plain HTTP for a TLS-terminating reverse proxy. A missing or unreadable file stops start-up. Container image: [../files/directory-image.md](docs/files/directory-image.md) |
@@ -18323,6 +18324,26 @@ keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
   (each gateway or Dev-Orchestrator the node serves, online, running, queued, free, standby, and the mode), read
   from the node's loopback `/status` (`upstream_mode`, `upstreams`).
 
+#### 2.7 Listing and finding Dev-Orchestrators (M5)
+
+- **Listing needs a signed-in person.** A directory or the master registry lists a Dev-Orchestrator advert only when it
+  comes with a valid operator token (`X-P2P-Operator`, scope `operate`,
+  [operator-identity-and-limits.md](docs/features/operator-identity-and-limits.md)); without one the answer is 401
+  `operator_required`. One person holds at most `DIRECTORY_MAX_ORCH_PER_OPERATOR` (1) Dev-Orchestrators (ADR-039 O5).
+  `DIRECTORY_ORCH_WITHOUT_OPERATOR=allow` lifts this for a private network or a test only (**INSECURE, DEV ONLY**).
+  Plain gateways are unchanged.
+- **The verified list.** `GET /v1/adverts` answers `{"adverts": [...], "operator_verified": [ids]}`: the advert ids
+  (40 hex) that this directory saw published with a valid operator token. It never names the person (CWE-359). It is
+  the directory's own statement, not signed; a node trusts it only as far as it trusts the directory it configured.
+- **The node pick.** With `help_dev_orchestrators: "auto"` a Go node can look for a hub: `p2pnode --join-pick-orch`
+  keeps only signed `dev-orchestrator` adverts that a directory names as verified (unless
+  `help_dev_allow_unverified`, which needs `auto` too), that have an open place this node fits (`open_slots`: tools
+  places for role tools, model places for role models, either for role both; swarm places are ignored), and that
+  answer the signed probe; the fastest wins. It prints the `--join-pick` lines plus `role=dev-orchestrator`.
+- **Setup.** `setup.sh --role node --also-join auto-orch --directories URL --help-dev-orchestrators auto` adds that
+  hub as an extra upstream of kind `dev-orchestrator`, with no token (a slot node). Setup refuses `auto-orch` without
+  `--help-dev-orchestrators auto`, a pick that does not name the role, and a plain `auto` pick that does.
+
 ### 3. How it is secure
 
 | Threat | Control | Standard |
@@ -18335,6 +18356,9 @@ keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
 | Idle nodes hog places | 2-minute heartbeat lease, 30-minute idle release while others wait | CWE-400 |
 | The advert or board reveals who is connected | `open_slots` holds counts only; the board needs the admin key | CWE-200 |
 | Node text in logs | Refusal reasons are fixed texts built by the gateway | CWE-117 |
+| Anonymous or mass-listed Dev-Orchestrators (M5) | Listing needs a signed-in operator; one Dev-Orchestrator per person; nodes pick only ids the directory verified | NIST IA-2, SC-5, CWE-770 |
+| A node helps a hub its owner never chose (M5) | The discovery pick runs only with `help_dev_orchestrators: auto`; no token is sent to a picked hub; the hub sees a public-trust slot node | NIST AC-6, CWE-522 |
+| The verified list exposes who runs a hub (M5) | It holds advert ids only, never the operator's pairwise id | CWE-359 |
 | A malformed advert breaks nodes or other gateways | Built in the exact shape `advertRoleOK` checks, values clamped to `[0, cap]`; a test signs one and runs it through the strict parser | CWE-20 |
 
 The lock-down errors name settings, never values (CWE-209). Formal compliance needs an assessment; these controls do
@@ -18420,6 +18444,10 @@ None added: Go standard library only.
   measurement and per-address limits are the gate); send owner files, which carry the token, privately.
 - **A relayed (NAT) gateway or Dev-Orchestrator cannot be an extra upstream yet** (`--also-join` refuses a relay
   name); the hub needs a public host or port forward for helpers who already serve another gateway.
+- **The verified list is not signed** (M5): a node takes it from the directories it configured. A hostile directory
+  could name an unverified hub; the hub still has to sign its advert and answer the probe, and the node joins as a
+  public-trust slot node. `TODO(security):` let the master sign `operator_verified` with its online key.
+- **The master lists no Dev-Orchestrator until `MASTER_OPERATOR=on`** (the account service's issuer and keys set).
 - **The slot board is read-only** in the app: no manual release or unblock yet (restart the gateway to clear
   over-claim blocks).
 
@@ -18434,6 +18462,9 @@ None added: Go standard library only.
 | Node log: `503 no free slot for this node's class` | That pool and its standby list are full, or the pool is closed (cap 0). The node retries after 300 s. |
 | Node log: `403 node key blocked by this Dev-Orchestrator` | The node over-claimed its class or memory (until restart) or failed a measurement (10 minutes). The reason is on the slot board under `recent`. |
 | Node stays `measuring` | It does not list `model_info_v1`, or is not approved yet; see the board and the gateway log. |
+| Directory answers 401 `operator_required` to a Dev-Orchestrator | Turn on the operator sign-in (`GATEWAY_DISCOVERY_OPERATOR=on`, [operator-identity-and-limits.md](docs/features/operator-identity-and-limits.md)). |
+| `p2pnode --join-pick-orch` says `not account-verified` | The hub's directory did not see an operator token for it; ask its owner to sign it in. |
+| `p2pnode --join-pick-orch` says `no open place for this node` | All places for your node's role are taken; try later or another hub. |
 | Explain shows `slot class is being measured (ADR-039 M3c)` | Wait for the measurement (up to a few minutes for big models). |
 
 ### 8. Test evidence
@@ -18451,6 +18482,7 @@ None added: Go standard library only.
 - M4 cloud: `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (Go node, desktop core, desktop app with Tauri, setup scripts; all pass).
   After 661-663 were merged in (merged on cloud evidence by the 2026-12-07 rule): HistoryTest/runs/2026-12-07_065311Z_gateway_2ff602f, HistoryTest/runs/2026-12-07_065554Z_node-go_2ff602f, HistoryTest/runs/2026-12-07_065648Z_desktop_2ff602f, HistoryTest/runs/2026-12-07_065936Z_volunteer_2ff602f (all pass).
   PC: `HistoryTest/runs/2026-12-07_064132Z_local-ci_6fc0ac5` (fail: two Windows-only gateway test issues from main, fixed in this PR).
+- M5 cloud: `HistoryTest/runs/2026-12-07_071403Z_directory_ddb6f13` (directory 34/34), `HistoryTest/runs/2026-12-07_071415Z_node-go_ddb6f13` (Go node, `discovery_orch_test.go`), `HistoryTest/runs/2026-12-07_071503Z_volunteer_ddb6f13` (setup 117/117, `test_auto_orch`); master registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_071535Z_registry_192f9d3` (65/65), `HistoryTest/runs/2026-12-07_071627Z_registry_2f57b0e` (79/79).
 
 
 <!-- source: docs/features/discovery-advertise.md -->
@@ -26259,7 +26291,7 @@ Writing to these standards does not by itself make a deployment compliant; forma
 | M2 | Go gateway: reads `available_slots` / `standby`, does not count standby nodes as capacity; relay with an exact pinned list. **Built 2026-12-06** (`upstream_load.go`, [multi-upstream-nodes.md](docs/features/multi-upstream-nodes.md)); the exact pinned relay list shipped with M1c (`P2P_RELAY_TARGETS`) | P2P-AI | M1 |
 | M3 | Dev-Orchestrator mode in the Go gateway: owner-only, slot pools, class measurement, leases, standby list, advert, p2preach reach. Split: **M3a** role, lock-down, lower-only caps (`GATEWAY_ORCH_SLOTS_*`), advert `role` / `open_slots` (**built 2026-12-06**, [dev-orchestrator.md](docs/features/dev-orchestrator.md)); **M3b** slot enrollment by claimed class and engine, tools places per OS, refusals; **M3c** class measurement (`model_info`, digest, timed check prompt, key block on mismatch); **M3d** leases (2 min heartbeat, 30 min idle while others wait), standby list and promotion (**M3b-M3d built 2026-12-06**; the p2preach reach defaults move to the M4 setup) | P2P-AI | M2 |
 | M4 | Setup and desktop: `--also-join`, `--upstream-mode`, `--help-dev-orchestrators`, `--role dev-orchestrator`, Upstreams page, slot board (**built 2026-12-07**: `--role dev-orchestrator` / `--dev-orchestrator`, `--slots`, join-file `role` and slot invitations, `--also-join` for Dev-Orchestrators, desktop switch, slot board and Upstreams panel, node status `upstreams`; reach is role gateway's: public STUN by default, `--relay` / `--rendezvous` behind NAT; [dev-orchestrator.md](docs/features/dev-orchestrator.md) section 2.6) | P2P-AI | M3 |
-| M5 | Directory and master listing of Dev-Orchestrators with account and rate limits | P2P-AI, P2P-AI-Private | M3 |
+| M5 | Directory and master listing of Dev-Orchestrators with account and rate limits (**built 2026-12-07**: the per-person caps came with NR-16/NR-17; M5 adds that a Dev-Orchestrator advert needs a signed-in operator (`DIRECTORY_ORCH_WITHOUT_OPERATOR`, default refuse), the `operator_verified` list on `GET /v1/adverts`, the node pick `p2pnode --join-pick-orch` and `setup.sh --also-join auto-orch`; same change in the master registry; [dev-orchestrator.md](docs/features/dev-orchestrator.md) section 2.7) | P2P-AI, P2P-AI-Private | M3 |
 | M6 | Big Nexus slots hold swarms (with ADR-038 E4 / E10) | P2P-AI, nexus-engine | ADR-038 E4, E10 |
 | M7 | IDE: Dev-Orchestrator switch, Go gateway sidecar, shared core crate and sandbox setup pages, "My sandboxes", slot board, Run and test "My Dev-Orchestrator" | P2P-AI-IDE, P2P-AI | M3, M4, O6, O7 (shares the core crate work of ADR-038 E6) |
 | M8 | macOS own sandbox in the IDE (through the Codex macOS backend of M11) | P2P-AI-IDE | M11 |
@@ -26491,7 +26523,8 @@ To serve a second gateway (M1b), add it to `upstreams`:
 | `upstreams[].weight` | int | 1 | 1-100 | Parallel-mode share | - |
 | `upstreams[].mode` | string | node `mode` | `PUBLIC`, `PRIVATE`, `TRUSTED`, `ADMIN_ONLY`, `DISABLED` | Trust mode for this upstream | Use `PRIVATE` for your own hub |
 | `main_weight` | int | 1 | 1-100 | Main upstream's parallel-mode share | - |
-| `help_dev_orchestrators` | string | `off` | `off`, `ask`, `auto` | Owner opt-in for Dev-Orchestrator entries | `off` refuses them (NIST AC-6) |
+| `help_dev_orchestrators` | string | `off` | `off`, `ask`, `auto` | Owner opt-in for Dev-Orchestrator entries; `auto` also allows the discovery pick `--join-pick-orch` (M5) | `off` refuses them (NIST AC-6) |
+| `help_dev_allow_unverified` | bool | `false` | `true`, `false`; only with `help_dev_orchestrators: auto` | `--join-pick-orch` also takes hubs no directory names in `operator_verified` (ADR-039 M5) | keep `false`: a hub nobody signed in for has no per-person cap (CWE-770) |
 | `separate_node_keys` | bool | `true` | `true`, `false` | Own node key per extra upstream | `true` keeps upstreams from linking the node |
 
 #### With the volunteer setup (M1c)
@@ -26518,6 +26551,12 @@ tokens into `secrets/upstream_token_N`, adds `compose.upstreams.yml` and extends
 
 `p2pnode --join-check < FILE` prints the checked values as `key=value` lines (exit 0) or the refused field's name
 (exit 2). It reads no config and opens no connection.
+
+`p2pnode --config FILE --join-pick-orch` (ADR-039 M5) needs `discovery` and `help_dev_orchestrators` set to `auto` (else
+exit 2). It picks the fastest Dev-Orchestrator that a directory names as published by a signed-in person and that has
+an open place for the node's `role`, and prints the `--join-pick` lines plus `role=dev-orchestrator` (exit 1 when none
+qualifies; `--discover` shows no reasons for hubs, the setup log names the count). See
+[dev-orchestrator.md](docs/features/dev-orchestrator.md) section 2.7.
 
 ### 5. Dependencies
 
@@ -29995,6 +30034,10 @@ advert (an operator pin is refused in auto mode); when the advertised pin of the
 rejoins with the new one. Go entries carry `tls_pin_sha256` and `relays`. `p2pnode --join-pick` runs one auto-mode pick
 and prints it as `key=value` lines; the volunteer setup's `--join auto` uses it once and locks the node's relay to
 that gateway ([desktop-config-gateway-sandbox.md](docs/features/desktop-config-gateway-sandbox.md) section 2.5).
+`p2pnode --join-pick-orch` (Go node, ADR-039 M5) does the same for Dev-Orchestrators: it needs
+`help_dev_orchestrators: "auto"`, keeps only hubs the directory lists in `operator_verified` (the answer's advert ids
+published by a signed-in person) with an open place for the node's role, and adds `role=dev-orchestrator`
+([dev-orchestrator.md](docs/features/dev-orchestrator.md) section 2.7). Plain `Discover` and `--join-pick` still skip Dev-Orchestrators.
 
 **Selection rule for auto mode.** `selectGateway` keeps the gateway in use unless it left the verified list or the best one is at least 20 ms and 25 % faster, so a node does not flap between close gateways. `discovery: "auto"` (Go node) uses this rule at start and, every 15 minutes while running (all five nodes): see section 6.
 
@@ -33777,10 +33820,15 @@ on/off switch.
 | Answer | Meaning |
 |---|---|
 | 401 `operator_required` | `DIRECTORY_OPERATOR=on` and no `X-P2P-Operator` header |
+| 401 `operator_required` (Dev-Orchestrator) | a Dev-Orchestrator advert came without a valid operator, even with `DIRECTORY_OPERATOR=off` (ADR-039 M5; `DIRECTORY_ORCH_WITHOUT_OPERATOR=allow` lifts it, dev only) |
 | 401 `operator_invalid` | the token is forged, expired, for another audience or issuer, lacks `operate`, or was already used here |
 | 429 `operator_limit` | this person already holds `DIRECTORY_MAX_PER_OPERATOR` gateway ids |
 | 429 `orchestrator_limit` | this person already holds `DIRECTORY_MAX_ORCH_PER_OPERATOR` Dev-Orchestrators |
 | 429 `source_limit` | this address already holds `DIRECTORY_MAX_PER_SOURCE` gateway ids (existing) |
+
+`GET /v1/adverts` also answers `operator_verified`: the advert ids published here with a valid operator token (never
+the person's id). Nodes looking for a Dev-Orchestrator pick only those (ADR-039 M5,
+[dev-orchestrator.md](docs/features/dev-orchestrator.md) section 2.7).
 
 A gateway that refreshes an advert it already holds is never refused by a cap it already fits. A gateway moved to
 another account is charged to that account and released from the old one. Records release their counts when they
@@ -33817,6 +33865,7 @@ Directory or master registry:
 | `DIRECTORY_OPERATOR_KEYS` | none | 1-8 base64url 32-byte Ed25519 keys, comma-separated | the `x` values the account service's `GET /v1/keys` lists; pin two while rotating |
 | `DIRECTORY_MAX_PER_OPERATOR` | 3 | 0-1000 (0 = off) | gateway ids one person holds |
 | `DIRECTORY_MAX_ORCH_PER_OPERATOR` | 1 | 0-1000 (0 = off) | Dev-Orchestrators one person holds (ADR-039 O5) |
+| `DIRECTORY_ORCH_WITHOUT_OPERATOR` | `refuse` | `refuse`, `allow` | ADR-039 M5: a Dev-Orchestrator advert needs a valid operator token. `allow` is **INSECURE, DEV ONLY** (no per-person cap applies to such hubs) |
 | `DIRECTORY_RATE_LIMITS` | `on` | `on`, `off` | **switch** for the per-source token bucket and the per-source and per-person caps. `off` is **INSECURE, DEV ONLY / private networks** |
 
 Gateway (and Dev-Orchestrator):
@@ -33876,7 +33925,7 @@ None added. The account service uses the Go standard library. The directory uses
 
 * `P2P-AI-Gateways/Go/internal/accounts/operate_test.go`: the scope is never a default, is refused at the service
   itself and without the grant, and writes the shared vector `decentralized/directory/tests/fixtures/operator-vector.json`.
-* `decentralized/directory/tests/operator.test.ts`: 7 tests covering the vector, forged and replayed tokens, caps, the switch and HTTP.
+* `decentralized/directory/tests/operator.test.ts`: 8 tests (ADR-039 M5 added the Dev-Orchestrator refusal and the verified list) covering the vector, forged and replayed tokens, caps, the switch and HTTP.
 * `P2P-AI-Gateways/Go/internal/gateway/discovery_operator_test.go`: settings, rotation, fail-closed rounds, no tokens in logs.
 * Runs: see the HistoryTest folders named in `docs/CHANGELOG.md` (2026-12-07, NR-16..NR-18).
 
@@ -55716,11 +55765,11 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--join` | how | `file` | `file`, `auto` | ADR-037 P4 (added 2026-12-01, EXPERIMENTAL; role `node`). `file`: the gateway's details come from `--gateway-url`, `--pubkey`, the token and so on. `auto`: setup finds the best open gateway once, in the `--directories`, with `p2pnode --join-pick` in the node image, checks the result like a `--gateway-url`, and locks the relay to it. No token is used (the token secret is an empty file, `P2P_NODE_OPEN_JOIN=1`); with a pin in the advert the node trusts that certificate by the pin alone (`P2P_NODE_TLS_PIN_ONLY=1`). Writes `P2P_JOIN`, `P2P_DISCOVERY_DIRECTORIES`, `P2P_WANT_SANDBOX`. Run setup again (`--force`, the app's Find again) to pick anew | the pick runs with no capabilities, a read-only root and no mounts; every printed value is re-checked (CWE-93, CWE-20); every token option, `--gateway-url`, `--pubkey*`, `--ca-file`, `--pin`, `--gateway-relays`, `--gateway-rendezvous` and `--gateway-on-lan` are refused next to it (exit 1, CWE-522, CWE-636); the node joins at trust `public` |
 | `--directories` | list | none | 1-8 public `https://host[:port]` URLs, comma separated (`directories_re`) | with `--join auto` (required there): the discovery directories to read signed adverts from | private, loopback and relay-name hosts are refused (exit 2, CWE-918); exit 1 without `--join auto` |
 | `--want-sandbox` | none | off | with `--join auto` | only gateways whose signed advert says `offers.sandbox` (they run tools themselves) qualify | the field is signed, so a directory cannot add it (CWE-345) |
-| `--also-join` | file or `auto` (repeatable) | none | up to 7; a join file (`p2p-join/1`, from that gateway's operator) or `auto`; role `node` with a gateway given by `--gateway-url` or `--join auto` (not `both` or `gateway` yet); `auto` needs `--directories` | ADR-039 M1c (added 2026-12-02, EXPERIMENTAL): the node also serves these gateways, one connection each, through the same gateway relay. A file is checked by `p2pnode --join-check` in the node image; `auto` runs one more `--join-pick` with the gateways already chosen on its denylist and joins without a token, trusting the advert's pin alone. Writes `gateway/upstreams.json` (no secret), `gateway/upstream-upN-ca.pem` when the file has a CA, `secrets/upstream_token_1`..`7` (empty when unused), adds `compose.upstreams.yml` and extends `P2P_RELAY_TARGETS` with each gateway's `host:port` | the checker runs with no network, no capabilities and a read-only root, the file only on stdin; every printed value is re-checked (CWE-20, CWE-93); a token goes only to its owner-only secret file and is never printed (CWE-522, CWE-532); the same gateway twice or the main gateway again, a loopback, link-local or (without `--gateway-on-lan`) private address, and gateways behind NAT are refused (exit 2); a main gateway behind NAT (`--gateway-relays`) is refused (exit 1) |
+| `--also-join` | file, `auto` or `auto-orch` (repeatable) | none | up to 7; a join file (`p2p-join/1`, from that gateway's operator) or `auto`; role `node` with a gateway given by `--gateway-url` or `--join auto` (not `both` or `gateway` yet); `auto` needs `--directories` | ADR-039 M1c (added 2026-12-02, EXPERIMENTAL): the node also serves these gateways, one connection each, through the same gateway relay. A file is checked by `p2pnode --join-check` in the node image; `auto` runs one more `--join-pick` with the gateways already chosen on its denylist and joins without a token, trusting the advert's pin alone. Writes `gateway/upstreams.json` (no secret), `gateway/upstream-upN-ca.pem` when the file has a CA, `secrets/upstream_token_1`..`7` (empty when unused), adds `compose.upstreams.yml` and extends `P2P_RELAY_TARGETS` with each gateway's `host:port` | the checker runs with no network, no capabilities and a read-only root, the file only on stdin; every printed value is re-checked (CWE-20, CWE-93); a token goes only to its owner-only secret file and is never printed (CWE-522, CWE-532); the same gateway twice or the main gateway again, a loopback, link-local or (without `--gateway-on-lan`) private address, and gateways behind NAT are refused (exit 2); a main gateway behind NAT (`--gateway-relays`) is refused (exit 1). `auto-orch` (ADR-039 M5, added 2026-12-07) runs `p2pnode --join-pick-orch` instead: a Dev-Orchestrator that a directory lists as published by a signed-in person, with an open place for `--node-role`; it is written as kind `dev-orchestrator` with no token. It needs `--directories` and `--help-dev-orchestrators auto` (exit 1); a pick without `role=dev-orchestrator`, or a plain `auto` pick that prints a role, stops setup (exit 6) |
 | `--role dev-orchestrator` / `--dev-orchestrator` | role / switch | off | `--dev-orchestrator` only with `--role gateway` (it is the desktop app's switch; both forms write the same) | ADR-039 M4 (added 2026-12-07, EXPERIMENTAL): a gateway-only setup that is one developer's private hub. Writes `GATEWAY_ROLE=dev-orchestrator`, the eight `GATEWAY_ORCH_SLOTS_*` caps, `P2P_GATEWAY_ROLE` and `P2P_ORCH_SLOTS` (for the app); turns node approval off (slot nodes are measured instead) and keeps the node port open. Reach as role gateway: public STUN by default, `--relay` / `--rendezvous` behind NAT ([features/dev-orchestrator.md](docs/features/dev-orchestrator.md)) | owner-only: `--open-enrollment`, `--master on`, `--website`, `--accounts-homes` and node options are refused (exit 1, NIST AC-6) |
 | `--slots` | `POOL=N,...` | the defaults | up to 8 entries; pools `big-nexus` (10), `big-ollama` (5), `medium-nexus` (20), `medium-ollama` (10), `small-nexus` (40), `small-ollama` (20), `tools` (12), `tools-per-os` (3); `N` 0 to 999 and not above the default; needs `--role dev-orchestrator` | lowers slot caps; 0 closes a pool | lower-only, so a typo cannot open more places (CWE-1188); an unknown pool, a repeat or a raised cap is refused (exit 2) |
 | `--upstream-mode` | mode | `main-first` | `main-first`, `parallel`; needs `--also-join` | how the gateways share the node's job slots: `main-first` gives the others work only while the main gateway leaves the node idle; `parallel` shares the slots by weight. Writes `P2P_NODE_UPSTREAM_MODE` | one job limit for all gateways, so the owner's computer is never asked for more than `max_concurrent_jobs` (CWE-770) |
-| `--help-dev-orchestrators` | choice | `off` | `off`, `ask`, `auto`; needs `--also-join` | whether the node may also serve Dev-Orchestrators (ADR-039, used from phase M3). Writes `P2P_NODE_HELP_DEV_ORCHESTRATORS`. Since M4 (2026-12-07) an `--also-join` file with `role` `dev-orchestrator` is accepted only with `ask` or `auto`; its token is optional (a slot invitation has none) and `upstreams.json` records kind `dev-orchestrator` | off by default (NIST CM-7); a value outside the list is refused (exit 2) |
+| `--help-dev-orchestrators` | choice | `off` | `off`, `ask`, `auto`; needs `--also-join` | whether the node may also serve Dev-Orchestrators (ADR-039, used from phase M3). Writes `P2P_NODE_HELP_DEV_ORCHESTRATORS`. Since M4 (2026-12-07) an `--also-join` file with `role` `dev-orchestrator` is accepted only with `ask` or `auto`; its token is optional (a slot invitation has none) and `upstreams.json` records kind `dev-orchestrator`. `ask` = only hubs whose join file you give; `auto` = also hubs found with `--also-join auto-orch` (M5) | off by default (NIST CM-7); a value outside the list is refused (exit 2) |
 | `--open-enrollment` | none | off | roles `both` and `gateway`; needs `--serve-nodes` (implied by `--role gateway`), a public `--public-host` and `--advertise-to`; not with `--relay` yet | ADR-037 P4, "Let nodes from the public network join" (EXPERIMENTAL): `GATEWAY_NODE_OPEN_ENROLLMENT=true`, `GATEWAY_DISCOVERY_ADVERTISE=on`, `GATEWAY_DISCOVERY_ENROLLMENT=open`, `GATEWAY_DISCOVERY_TLS_PIN=auto`, `GATEWAY_DISCOVERY_PUBLIC_URL` and `_ATTACH_URL` = `https://<public-host>:8090`, `P2P_OPEN_ENROLLMENT=1` | opt in; nodes that join without the token are trust `public`, capped at 20 and still need your approval ([features/open-enrollment.md](docs/features/open-enrollment.md)); the advert carries the certificate's fingerprint so nodes can check your own-CA certificate (CWE-295) |
 | `--advertise-to` | list | none | as `--directories` | with `--open-enrollment` (required there): where the gateway publishes its signed advert (`P2P_DISCOVERY_DIRECTORIES`) | a separate flag from `--directories` so one setup never gets the same flag twice; public https only (CWE-918) |
 | `--gateway-sandbox` | what | `off` | `off`, `local`, `tools-node` | the gateway runs its own sandbox (ADR-037 P3, added 2026-12-01; roles `both` and `gateway`). Both add `compose.gateway-sandbox.yml` (the Linux runner) and profile `gateway-sandbox` and write `P2P_GATEWAY_SANDBOX`. `local` (P3b): adds `compose.gateway-sandbox-local.yml`; the gateway runs a tools node inside its own process and lists its peer id itself, so setup makes no key. `tools-node` (P3a): adds `compose.gateway-sandbox-node.yml` (a second node container), makes the node's key with `p2pnode --keygen` in the named volume `p2p-gateway-tools-<8 hex>` (kept across `--force`), writes its peer id to `GATEWAY_LOCAL_TOOL_PEERS` and `P2P_GATEWAY_TOOLS_VOLUME`, and builds `p2p-ai/node:go` first when needed | the key is made with no network, no capabilities and a read-only root; only the public id is printed (NIST SC-12). Exit 1 with `--gateway-url`; exit 4 if the `tools-node` key step fails or gives no 40-hex id |
@@ -55828,7 +55877,7 @@ gateway compare names exactly. Tested on a Windows PC with its own Ollama: [rs5]
 | 3 | a tool is missing (Docker or Podman, Compose 2.24+, or with `--no-build` the probe image or the Windows VM image for `--windows`) |
 | 4 | a Docker step failed (build, certificate, model download, start, stopping the old stack, or the Windows VM's prepare step did not finish; exit code 124 in its message means the time limit) |
 | 5 | isolation failed: an internal network has a host address (on Podman: the engine is rootful) or a probe found a way out (also `probe-windows-prep` before the Windows download, which then does not start); the stack was stopped |
-| 6 | `--join auto` or `--also-join auto` found no gateway that qualifies (none open, none answered its probe, or `--want-sandbox` left none), the pick printed values in an unexpected form (added 2026-12-01), or `--also-join auto` picked a gateway behind NAT (added 2026-12-02). Nothing was written |
+| 6 | `--join auto` or `--also-join auto` found no gateway that qualifies (none open, none answered its probe, or `--want-sandbox` left none), the pick printed values in an unexpected form (added 2026-12-01), or `--also-join auto` picked a gateway behind NAT (added 2026-12-02); `--also-join auto-orch` found no Dev-Orchestrator with a free place or its pick lacked the role line (added 2026-12-07). Nothing was written |
 
 ### Examples
 

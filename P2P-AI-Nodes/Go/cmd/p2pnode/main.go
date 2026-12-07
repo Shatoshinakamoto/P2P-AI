@@ -12,6 +12,12 @@
 //	                        and locks the node's relay to the gateway it picked. Exit 0 picked, 1 none qualifies,
 //	                        2 bad config. Every printed value comes from a verified, signed advert and was checked
 //	                        again here against its exact format, so a line cannot carry extra text (CWE-93, CWE-345).
+//	p2pnode --config F --join-pick-orch
+//	                        ADR-039 M5: the same for a Dev-Orchestrator (needs discovery "auto" and
+//	                        help_dev_orchestrators "auto"): only signed dev-orchestrator records with an open place this
+//	                        node fits, named by a directory as published by a signed-in person (unless
+//	                        help_dev_allow_unverified), best probe latency first. Prints the --join-pick lines plus
+//	                        role=dev-orchestrator. Exit codes as --join-pick.
 //	p2pnode --join-check    ADR-039 M1c: read a gateway's join file (p2p-join/1) on stdin, check every field (the
 //	                        rules of the desktop app's join.rs) and print key=value lines (gateway_url, gateway_id,
 //	                        public_key, tls_pins, ca_pem_b64, relays, rendezvous, expires, enroll_token), then exit.
@@ -43,6 +49,7 @@ func run() int {
 	ver := fs.Bool("version", false, "print version")
 	keygen := fs.String("keygen", "", "create (or read) the identity key in this file, print the peer id and exit")
 	joinPick := fs.Bool("join-pick", false, "pick the best open gateway once (needs discovery=auto), print it as key=value lines and exit")
+	joinPickOrch := fs.Bool("join-pick-orch", false, "pick the best Dev-Orchestrator with an open place once (needs discovery=auto and help_dev_orchestrators=auto), print it and exit")
 	joinCheck := fs.Bool("join-check", false, "check a gateway join file (p2p-join/1) on stdin and print it as key=value lines")
 	disc := fs.Bool("discover", false, "list gateways found through the configured discovery directories, ranked by latency, and exit (needs discovery=suggest)")
 	if err := fs.Parse(os.Args[1:]); err != nil {
@@ -91,6 +98,9 @@ func run() int {
 	}
 	if *joinPick {
 		return pickOnce(cfg)
+	}
+	if *joinPickOrch {
+		return pickOrchOnce(cfg)
 	}
 	auto := cfg.Discovery == "auto"
 	base := cfg // the config as written (no gateway yet): every re-selection starts from it
@@ -195,6 +205,31 @@ func pickGateway(base node.Config, stop <-chan struct{}) (node.Config, string, b
 			wait *= 2
 		}
 	}
+}
+
+// pickOrchOnce is --join-pick-orch (ADR-039 M5): one Dev-Orchestrator pick, printed like pickOnce plus a role line.
+// Returns the exit code (0 picked, 1 nothing qualifies, 2 config not auto / no opt-in).
+// Security: only verified, probed, account-verified hubs with an open place (DiscoverOrchestrators, CWE-345, NIST
+// IA-2); every printed value re-checked against its exact pattern (CWE-93).
+func pickOrchOnce(cfg node.Config) int {
+	if cfg.Discovery != "auto" || cfg.HelpDevOrchestrators != node.HelpDevAuto {
+		fmt.Fprintln(os.Stderr, `--join-pick-orch needs "discovery": "auto", "discovery_directories" and "help_dev_orchestrators": "auto" in the config`)
+		return 2
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	got, pick, err := node.PickOrchestrator(ctx, cfg, time.Now, nil, false)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
+		return 1
+	}
+	lines, err := node.JoinPickOrchLines(got, pick)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
+		return 1
+	}
+	fmt.Print(lines)
+	return 0
 }
 
 // pickOnce is --join-pick: one discovery round with the auto-mode rule, printed as key=value lines for the volunteer

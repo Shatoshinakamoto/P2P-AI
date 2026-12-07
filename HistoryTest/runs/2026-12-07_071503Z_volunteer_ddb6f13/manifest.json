@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "279ac927d0f4ac08b7674fa0b6117bee41e647f5d8db5a255ff2f749f2fdb472",
+   "size": 1333
+  },
+  "command.txt": {
+   "sha256": "3bf2455cbc90df9048ba22d9fba10e376d135de45987ed1f41af469a30a22f2c",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "602f11c98a3721feb584a9dcb2d69e83d50f30a93a635df3f8eaa1195f4356c4",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "538e9fdc396020f8796d010cc7778641c17afabceff59ecfea9fbab4aadf20cb",
+   "size": 8218
+  },
+  "results/summary.txt": {
+   "sha256": "64ea7a1df524ab342aa902941ad0a9a77002df6cce857e1ac6f4f91df75df017",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "923714b03654be0868bb09cc811a98a44f5b7de007d4ba535142ab8e9454da0f",
+  "run_id": "2026-12-07_071415Z_node-go_ddb6f13"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "ddb6f1355d29f5cae5f491166d29cbaeb456e6f9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:15:03Z",
+  "dirty": false,
+  "duration_s": 20.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071503Z_volunteer_ddb6f13",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 117,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 M5: volunteer setup suites (incl. --also-join auto-orch)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

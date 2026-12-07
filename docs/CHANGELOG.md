@@ -1,3 +1,21 @@
+## 2026-12-07 - Dev-Orchestrators listed only with a signed-in operator; nodes find verified hubs (ADR-039 M5)
+
+### Added
+- Directory: a Dev-Orchestrator advert needs a valid operator token (`X-P2P-Operator`); without one it gets 401
+  `operator_required`, even with `DIRECTORY_OPERATOR=off`. New setting `DIRECTORY_ORCH_WITHOUT_OPERATOR`
+  (`refuse` default, `allow` INSECURE, DEV ONLY). `GET /v1/adverts` adds `operator_verified` (advert ids published
+  with a valid operator token; never the person). The per-person caps (1 Dev-Orchestrator per person) came with NR-17.
+- Go node: `p2pnode --join-pick-orch` and `DiscoverOrchestrators`: with `help_dev_orchestrators: auto`, picks the
+  fastest verified Dev-Orchestrator with an open place for the node's role; new key `help_dev_allow_unverified`
+  (only with `auto`).
+- `setup.sh --also-join auto-orch` (needs `--directories` and `--help-dev-orchestrators auto`): adds that hub as a
+  tokenless `dev-orchestrator` upstream.
+- Master registry (P2P-AI-Private): the same change.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_071403Z_directory_ddb6f13` (34/34), `HistoryTest/runs/2026-12-07_071415Z_node-go_ddb6f13`
+  (vet + all packages pass), `HistoryTest/runs/2026-12-07_071503Z_volunteer_ddb6f13` (117/117).
+
 ## 2026-12-07 - Phase routing: eco nodes for short prompts, draftless decoding for copy-heavy tool turns (P11-5, P11-7)
 
 ### Added

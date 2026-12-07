@@ -135,6 +135,10 @@ func validateUpstreams(c *Config) error {
 	default:
 		return cfgErr("help_dev_orchestrators must be off, ask or auto")
 	}
+	// SECURITY: a switch that cannot apply is refused rather than ignored (CWE-1188).
+	if c.HelpDevAllowUnverified && c.HelpDevOrchestrators != HelpDevAuto {
+		return cfgErr("help_dev_allow_unverified needs help_dev_orchestrators auto")
+	}
 	if c.MainWeight < 1 || c.MainWeight > MaxUpstreamWeight {
 		return cfgErr("main_weight must be 1 to %d", MaxUpstreamWeight)
 	}

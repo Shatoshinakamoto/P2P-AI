@@ -211,6 +211,9 @@ type Config struct {
 	MainWeight int `json:"main_weight"`
 	// HelpDevOrchestrators: "off" (default; dev-orchestrator upstreams refused), "ask" or "auto" (owner opt-in).
 	HelpDevOrchestrators string `json:"help_dev_orchestrators"`
+	// HelpDevAllowUnverified (ADR-039 M5, default false): with help_dev_orchestrators "auto", also pick hubs no
+	// directory names as published by a signed-in person. SECURITY-WARNING: for a private network or a test.
+	HelpDevAllowUnverified bool `json:"help_dev_allow_unverified"`
 	// SeparateNodeKeys: each extra upstream gets its own node key (identity_key_file + "." + name) so upstreams
 	// cannot link the node; default true (nil = true). false shares the main key.
 	SeparateNodeKeys *bool `json:"separate_node_keys"`
