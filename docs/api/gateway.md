@@ -36,7 +36,7 @@ setting off, the route answers 404 or 503.
 | `GET` | `/api/tags` | key | Ollama model list, same catalog | |
 | `GET` | `/api/ps` | key | Ollama "running models": what online nodes have loaded | |
 | `POST` | `/api/show` | key | Ollama model metadata | |
-| `POST` | `/v1/chat/completions` | key | OpenAI chat: streaming (SSE), tools and tool calls, optional `requirements` (languages, OS, toolkits) and inline tool use through the `p2p` field | [gateway-scheduler.md](../features/gateway-scheduler.md), [peer-capabilities.md](../features/peer-capabilities.md) |
+| `POST` | `/v1/chat/completions` | key | OpenAI chat: streaming (SSE), tools and tool calls, optional `requirements` (languages, OS, toolkits) and inline tool use through the `p2p` field; `top_p`/`top_k`/`seed`/`stop`, `think`/`reasoning_effort` (reasoning as `reasoning_content`) and `response_format` ([chat-answer-options.md](../features/chat-answer-options.md)) | [gateway-scheduler.md](../features/gateway-scheduler.md), [peer-capabilities.md](../features/peer-capabilities.md) |
 | `POST` | `/v1/nexus/sessions/{id}/inject` | key (the key that opened the stream) | Add a message to a running NEXUS answer `{content, as?, when?, extend_tokens?}`; `202 {mode, queued, when}`; unknown or other keys' ids answer the same 404 | `ROUTING_SETUP_FILE` with `nexus.inject_relay`; [gateway-routing-setup.md](../features/gateway-routing-setup.md) |
 | `POST` | `/api/chat` | key | Ollama chat, NDJSON streaming | |
 | `POST` | `/api/generate` | key | Ollama generate (prompt in, text out) | |

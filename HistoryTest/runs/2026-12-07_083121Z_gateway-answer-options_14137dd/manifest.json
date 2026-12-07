@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "06d9b567b3d3a0b7729deb42a459d4f5dfb89bf2e337b6f5d91fc6123b6dd7a7",
+   "size": 1466
+  },
+  "command.txt": {
+   "sha256": "dc14ca9cead5a7bd0865cd933705e0e245e45ed48b158720e98d00c616400cca",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "f589dc24254e9de9bb0fe1f64aecafecc5902769f2a1038c34423b62d3c08be6",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "09f0c4b6593e0670a3637dbf5f93555b6e71ca620dadc6a8d32f5c1f96201520",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "e61228763723099e2127e94627f424d562a6ce811a2bad943d7e8e231735e500",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3ed02607e004d6107e2de3b0771a2c34b138150bed9a514098259cd943d2cba",
+  "run_id": "2026-12-07_082640Z_node-go-answer-options_9c14b6f"
+ },
+ "run": {
+  "area": "gateway-answer-options",
+  "branch_or_pr": "claude/project-thread-3srx2a",
+  "collected_utc": "",
+  "commit": "14137dd5",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T08:31:21Z",
+  "dirty": false,
+  "duration_s": 147.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_083121Z_gateway-answer-options_14137dd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full suite after merging main (ADR-039 M9 inject + PRV-23b answer options)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

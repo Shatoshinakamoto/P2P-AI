@@ -55,13 +55,13 @@ func callToolsWithPromptTokens(promptTokens int, calls ...Map) func(Map) []Map {
 
 func TestChatChunkPromptEvalCountBounds(t *testing.T) {
 	// Valid whole integer in [1, 1e9] overrides the gateway's byte estimate.
-	got := chatChunk("m", "ok", nil, true, Map{"tokens": float64(5), "prompt_eval_count": float64(77)}, 999)
+	got := chatChunk("m", "ok", nil, "", true, Map{"tokens": float64(5), "prompt_eval_count": float64(77)}, 999)
 	if got["prompt_eval_count"] != 77 {
 		t.Fatalf("prompt_eval_count = %v, want 77", got["prompt_eval_count"])
 	}
 	// Hostile, zero, fractional, oversized or non-numeric values fall back to promptTokens (CWE-20).
 	for _, bad := range []any{float64(0), float64(-3), 12.5, float64(1e9 + 1), "77", true, nil} {
-		got = chatChunk("m", "ok", nil, true, Map{"tokens": float64(5), "prompt_eval_count": bad}, 321)
+		got = chatChunk("m", "ok", nil, "", true, Map{"tokens": float64(5), "prompt_eval_count": bad}, 321)
 		if got["prompt_eval_count"] != 321 {
 			t.Fatalf("bad prompt_eval_count=%v gave %v, want fallback 321", bad, got["prompt_eval_count"])
 		}
