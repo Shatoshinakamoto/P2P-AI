@@ -42,7 +42,9 @@ package node
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"regexp"
 	"sort"
@@ -325,4 +327,80 @@ func (n *Node) resendEngineCaps() {
 	if sent, _ := n.nexusSent.Load().(string); n.engineFingerprint() != sent {
 		_, _ = n.authed("/v1/node/capabilities", n.Capabilities())
 	}
+}
+
+// nativeEmbed is ADR-038 E9b: embeddings for a `nexus/` model from the native runtime. The runtime's p2p profile
+// serves `/v1/embeddings` (OpenAI form), not Ollama's `/api/embed`, so the node translates: {model without the
+// prefix, input, dimensions?}; truncate and num_ctx have no OpenAI form and are not sent (the runtime truncates to its
+// own context). It returns the vectors in input order and the prompt token count.
+//
+// Security: never falls back to Ollama (CWE-436); the profile's body cap and concurrency limit apply (admit,
+// CWE-770); the answer is untrusted: read through maxResponse (CWE-400), every input index must appear exactly once
+// and in range, and the caller still runs checkVectors (CWE-20). A broken runtime takes the lane down, as for chat.
+func (o *Ollama) nativeEmbed(ctx context.Context, name string, inputs []string, dimensions int) ([][]float64, int, error) {
+	l := o.nv
+	if l == nil || l.x.info.Load() == nil {
+		return nil, 0, errNativeUnavailable
+	}
+	body := map[string]any{"model": strings.TrimPrefix(name, NativePrefix), "input": inputs}
+	if dimensions > 0 {
+		body["dimensions"] = dimensions
+	}
+	x := l.x
+	raw, release, err := x.admit(body)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer release()
+	res, err := x.c.doCtx(ctx, "POST", "/v1/embeddings", raw, x.auth)
+	if err != nil {
+		if ctx.Err() == nil && nexusTakesDown(err) {
+			x.markDown(err)
+			l.models.Store(nil)
+		}
+		return nil, 0, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode >= 300 {
+		herr := &HTTPError{res.StatusCode}
+		if nexusTakesDown(herr) {
+			x.markDown(herr)
+			l.models.Store(nil)
+		}
+		return nil, 0, herr
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, maxResponse+1))
+	if err != nil || len(data) > maxResponse {
+		return nil, 0, errBadResponse
+	}
+	return decodeNativeEmbeddings(data, len(inputs))
+}
+
+// decodeNativeEmbeddings reads an OpenAI embeddings answer: data[{index, embedding}] with every index 0..want-1
+// exactly once, and usage.prompt_tokens (0 when missing or absurd). SECURITY: untrusted runtime output (CWE-20).
+func decodeNativeEmbeddings(data []byte, want int) ([][]float64, int, error) {
+	var out struct {
+		Data []struct {
+			Index     *int      `json:"index"`
+			Embedding []float64 `json:"embedding"`
+		} `json:"data"`
+		Usage struct {
+			PromptTokens float64 `json:"prompt_tokens"`
+		} `json:"usage"`
+	}
+	if err := json.Unmarshal(data, &out); err != nil || len(out.Data) != want || want == 0 {
+		return nil, 0, errBadResponse
+	}
+	vecs := make([][]float64, want)
+	for _, d := range out.Data {
+		if d.Index == nil || *d.Index < 0 || *d.Index >= want || vecs[*d.Index] != nil || len(d.Embedding) == 0 {
+			return nil, 0, errBadResponse
+		}
+		vecs[*d.Index] = d.Embedding
+	}
+	pt := 0
+	if out.Usage.PromptTokens > 0 && out.Usage.PromptTokens < 1e9 {
+		pt = int(out.Usage.PromptTokens)
+	}
+	return vecs, pt, nil
 }

@@ -1,0 +1,9 @@
+=== RUN   TestNativeLiveRuntime
+2026/12/07 09:50:38 model engine: NEXUS native runtime in use (engine 0.1.0)
+    native_lane_test.go:538: runtime engine 0.1.0, features [stateless tool-calls-out ollama-routes bearer-token limits licence_pool_v1], qwen-t digest f31ca02738f5e5650017f97c0575108ee477f241d47264da5e8586764fa1e15a
+    native_lane_test.go:569: generate: 2 chunks, answer " I'm a 17 year old male. I'm a bit of a"
+    native_lane_test.go:569: chat: 2 chunks, answer "Hello! How can I assist you today?"
+    native_lane_test.go:580: embed: 2 vectors of 896 dims, 6 prompt tokens
+--- PASS: TestNativeLiveRuntime (2.02s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	2.032s

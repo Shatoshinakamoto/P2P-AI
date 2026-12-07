@@ -318,7 +318,7 @@ shared vectors `advert_offers`, `advert_offers_refused`, `advert_tls_pin`, `adve
 | E6 | P2P-AI core crate and setup pages shared as packages; NEXUS Desktop "P2P-AI Network" pages placed per X5: node role first | P2P-AI, nexus-engine | X3 and X5 choices |
 | E7 | NEXUS Desktop gateway and both roles, all 15 pages, sidecar binaries in the installers | nexus-engine | E6 |
 | E8 | Dynamic re-slicing between sessions, more than two stages, two machines (S4) | both | E5 |
-| E9 | Part C capabilities after C1, in order: E9a sweep jobs, E9b embeddings and retrieval, E9c councils, E9d shared `.nxu` training (X4). **E9a built 2026-12-07**: gateway `POST /v1/nexus/sweep` ([nexus-sweep-jobs.md](nexus-sweep-jobs.md)) | both | E2 |
+| E9 | Part C capabilities after C1, in order: E9a sweep jobs, E9b embeddings and retrieval, E9c councils, E9d shared `.nxu` training (X4). **E9a built 2026-12-07**: gateway `POST /v1/nexus/sweep` ([nexus-sweep-jobs.md](nexus-sweep-jobs.md)). **E9b built 2026-12-07**: `embed` on the native lane (`nexus/` models via the runtime's `/v1/embeddings`), so `/v1/embeddings` and context-pool vector builds run on NEXUS nodes ([nexus-native-lane.md](nexus-native-lane.md)) | both | E2 |
 | E10 | Nexus swarm protocol (section 3.4): spec PR, gateway swarm grants, `nexus-swarm` engine, MoE expert slices across nodes, re-slicing during long jobs | nexus-engine, P2P-AI | E5 |
 | E11 | NEXUS automatic peering and model sharing on its own network (own STUN, separate from P2P-AI), opt-in (section 3.5) | nexus-engine | E10 |
 

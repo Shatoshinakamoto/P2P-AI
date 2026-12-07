@@ -78,6 +78,9 @@ A search then embeds the query with the same model and fuses the cosine ranking 
 answer is `hybrid`. It stays `lexical` when there are no vectors, when the stored level is not met by the caller's required level, when
 the caller's key may not use the model, or when the query cannot be embedded (the search never fails for that). A different model or
 trust level on the next build starts the vectors again. `GET …/context` shows `embeddings: {model, dims, chunks, trust, at}`.
+On NEXUS nodes (ADR-038 E9b, 2026-12-07): name a native model, for example `"embed_model": "nexus/<name>"`, and the
+vectors are built by Go nodes whose native lane serves that container (confirmed by the gateway's parity pass list);
+see [nexus-native-lane.md](nexus-native-lane.md).
 
 ### Size presets
 

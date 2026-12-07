@@ -7,7 +7,10 @@ package node
 // hidden; the proxy and the runtime are never confused; a broken runtime takes the lane down; the token never leaks.
 
 import (
+	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -80,6 +83,22 @@ func newFakeRuntime(t *testing.T) *fakeRuntime {
 			} else {
 				writeND(w, map[string]any{"response": "from-runtime", "done": false}, done)
 			}
+		case "/v1/embeddings":
+			// ADR-038 E9b: the runtime's OpenAI embeddings route; answers in reverse order to check index handling.
+			var b map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&b)
+			f.paths = append(f.paths, r.URL.Path)
+			f.models = append(f.models, str(b, "model"))
+			if f.status != 0 {
+				w.WriteHeader(f.status)
+				return
+			}
+			in, _ := b["input"].([]any)
+			data := []any{}
+			for i := len(in) - 1; i >= 0; i-- {
+				data = append(data, map[string]any{"index": i, "embedding": []float64{float64(i + 1), 0.5, -0.25}})
+			}
+			writeJSON(w, map[string]any{"object": "list", "data": data, "usage": map[string]any{"prompt_tokens": 7}})
 		default:
 			w.WriteHeader(404)
 		}
@@ -346,13 +365,56 @@ func TestNodeAdvertisesAndRunsTheNativeLane(t *testing.T) {
 	if last := ev[len(ev)-1]; last["type"] != "completed" || !strings.Contains(toJSON(ev), "from-runtime") {
 		t.Fatalf("native job events %v", ev)
 	}
-	// Native models are not loaded, unloaded, embedded or described through Ollama.
+	// Native models are not loaded through Ollama.
 	gw.Send(cmd("nl1", "load_model", map[string]any{"model": map[string]any{"name": "nexus/qwen-t", "digest": rtDigestA}}), EnvOpts{})
-	gw.Send(cmd("ne1", "embed", map[string]any{"model_digest": rtDigestA, "input": []any{"x"}}), EnvOpts{})
+	// ADR-038 E9b: a native model embeds through the runtime's /v1/embeddings, prefix stripped, vectors in input order.
+	gw.Send(cmd("ne1", "embed", map[string]any{"request_id": "em_e1", "model_digest": rtDigestA, "input": []any{"x", "y"}}), EnvOpts{})
 	cycle(t, n)
 	waitFor(t, func() bool { return gw.Result("nl1") != nil && gw.Result("ne1") != nil })
-	if gw.Result("nl1")["ok"] != false || gw.Result("ne1")["ok"] != false {
+	if gw.Result("nl1")["ok"] != false || gw.Result("ne1")["ok"] != true {
 		t.Fatalf("load %v embed %v", gw.Result("nl1"), gw.Result("ne1"))
+	}
+	em := sub(gw.Result("ne1"), "embed")
+	vecs, _ := em["vectors_b64"].([]any)
+	if num(em, "dims") != 3 || len(vecs) != 2 || num(em, "prompt_eval_count") != 7 {
+		t.Fatalf("embed result %v", em)
+	}
+	first, _ := base64.StdEncoding.DecodeString(vecs[0].(string))
+	if math.Float32frombits(binary.LittleEndian.Uint32(first)) != 1 {
+		t.Fatal("vectors not in input order")
+	}
+	if c := f.calls(); c[len(c)-1] != "qwen-t" {
+		t.Fatalf("runtime saw model %v", c)
+	}
+	// An unknown digest is still refused.
+	gw.Send(cmd("ne2", "embed", map[string]any{"request_id": "em_e2", "model_digest": rtDigestB, "input": []any{"x"}}), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("ne2") != nil })
+	if gw.Result("ne2")["ok"] != false {
+		t.Fatalf("embed of an unconfirmed container: %v", gw.Result("ne2"))
+	}
+}
+
+func TestDecodeNativeEmbeddings(t *testing.T) {
+	ok := `{"data":[{"index":1,"embedding":[2]},{"index":0,"embedding":[1]}],"usage":{"prompt_tokens":3}}`
+	v, pt, err := decodeNativeEmbeddings([]byte(ok), 2)
+	if err != nil || pt != 3 || v[0][0] != 1 || v[1][0] != 2 {
+		t.Fatalf("%v %d %v", v, pt, err)
+	}
+	for name, bad := range map[string]string{
+		"count":     `{"data":[{"index":0,"embedding":[1]}]}`,
+		"duplicate": `{"data":[{"index":0,"embedding":[1]},{"index":0,"embedding":[2]}]}`,
+		"range":     `{"data":[{"index":0,"embedding":[1]},{"index":5,"embedding":[2]}]}`,
+		"no index":  `{"data":[{"embedding":[1]},{"index":1,"embedding":[2]}]}`,
+		"empty":     `{"data":[{"index":0,"embedding":[]},{"index":1,"embedding":[2]}]}`,
+		"not json":  `<html>`,
+	} {
+		if _, _, err := decodeNativeEmbeddings([]byte(bad), 2); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	if _, pt, _ := decodeNativeEmbeddings([]byte(`{"data":[{"index":0,"embedding":[1]}],"usage":{"prompt_tokens":1e12}}`), 1); pt != 0 {
+		t.Fatalf("absurd token count kept: %d", pt)
 	}
 }
 
@@ -506,6 +568,16 @@ func TestNativeLiveRuntime(t *testing.T) {
 		}
 		t.Logf("%s: %d chunks, answer %q", name, chunks, b.String())
 	}
+	// ADR-038 E9b: embeddings from the real runtime (/v1/embeddings), two inputs, equal finite dimensions.
+	vecs, pt, err := o.nativeEmbed(t.Context(), NativePrefix+model, []string{"hello world", "the door is violet"}, 0)
+	if err != nil {
+		t.Fatalf("native embed: %v", err)
+	}
+	dims, valid := checkVectors(vecs, 2)
+	if !valid {
+		t.Fatalf("native embed returned invalid vectors (%d)", len(vecs))
+	}
+	t.Logf("embed: 2 vectors of %d dims, %d prompt tokens", dims, pt)
 	if ollamaGenerates(m) != 0 {
 		t.Fatal("a native call reached Ollama")
 	}

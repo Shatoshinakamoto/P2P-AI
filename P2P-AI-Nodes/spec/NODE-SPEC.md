@@ -787,7 +787,9 @@ as model `nexus/<name>` only when nexus_parity_list pins its name (`runtime_mode
 and the runtime's engine_version. Such models appear in capabilities `models` and `loaded` and heartbeat `loaded`
 (digest = container digest, vram_bytes 0); `engines` gains `{kind: "nexus-native", features[]}` and capabilities carry
 `nexus_native{profile_version, engine_version, features[]}`. run_inference for a native digest runs only on the runtime
-(prefix removed, no fallback); embed, model_info, load_model and unload_model refuse native models. Any node: an
+(prefix removed, no fallback); embed for a native digest (ADR-038 E9b, added 2026-12-07) also runs only on the runtime,
+through its `/v1/embeddings` (prefix removed; `truncate` and `context_tokens` are not passed on; same `embed` result);
+model_info, load_model and unload_model refuse native models. Any node: an
 Ollama model named `nexus/...` must not be advertised or served. A gateway routes a `nexus/` model only when its own
 pass list confirms it. Guide: `docs/features/nexus-native-lane.md`.
 All nodes, optional (NR-15, added 2026-12-07): capabilities may carry `fit_card` = `{models: [{model, decode_tps, prefill_tps?}]}`, at most 64 models, model names up to 200 bytes, decode_tps in (0, 100000], prefill_tps in (0, 10000000]; no other keys. A malformed card is ignored as a whole. It is a claim: the gateway measures every (node, model) pair itself and discounts a claim its measurements undercut by more than 20 %. Guide: `docs/features/fit-card-routing.md`.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "96509ec2a092bc334abfa1658d047cca4007b57ad3ce874fe74facae9fba0783",
+   "size": 1751
+  },
+  "command.txt": {
+   "sha256": "a0b9f52097bebb7d645987faf86015a3cc162c15dba868b88af2df9409e59f49",
+   "size": 141
+  },
+  "environment.md": {
+   "sha256": "60b6d1168f350ff5b1c895d21e18a23f985930b304e52d883a06154fc564d818",
+   "size": 320
+  },
+  "logs/output.log": {
+   "sha256": "53107208c7c0d08dcec76ca9fa2d2ca251fdba634ca59310264e1a0d7a686e8f",
+   "size": 281
+  },
+  "results/summary.txt": {
+   "sha256": "ec808ecc60532830f9e66f1474ff9169e071a91446783c7be96f4eb40cda4222",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8b166ca92f282aaaf20d35fc59d6bc6ec89a5d6480cc771c74f921d72feba631",
+  "run_id": "2026-12-07_094422Z_gateway_47c3d0c"
+ },
+ "run": {
+  "area": "nexus-native-live",
+  "branch_or_pr": "claude/project-thread-hkmdqq (E9b)",
+  "collected_utc": "",
+  "commit": "cf1debdcd2e0e66bfc09adba6e85100911e86dfb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:50:30Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_095030Z_nexus-native-live_cf1debd",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E9b: Go node native lane against a real nexus-runtime, incl. embeddings",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

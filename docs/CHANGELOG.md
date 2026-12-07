@@ -1,3 +1,18 @@
+## 2026-12-07 - Native NEXUS embeddings (ADR-038 E9b)
+
+### Added
+- Go node: the `embed` command for a `nexus/` model runs on the native NEXUS runtime through its OpenAI-form
+  `/v1/embeddings` (prefix removed, profile limits applied, every input index checked), never on Ollama. So
+  `POST /v1/embeddings` and context-pool vector builds (`"embed_model": "nexus/<name>"`) run on NEXUS nodes
+  ([features/nexus-native-lane.md](features/nexus-native-lane.md), [features/context-pool.md](features/context-pool.md)).
+- Go gateway: test that a confirmed `nexus/` model on an `embed_v1` node gets signed embed commands with the native
+  container digest and that an unconfirmed `nexus/` name never reaches the node (no gateway code change needed).
+
+### Evidence
+- [`2026-12-07_095037Z_nexus-native-live_cf1debd`](../HistoryTest/runs/2026-12-07_095037Z_nexus-native-live_cf1debd/RUN.md)
+  real nexus-runtime: generate, chat, 2 × 896-dim vectors; pass (`095030Z` **invalid**: the test skipped).
+  Node suite: [`2026-12-07_095115Z_node-go_cf1debd`](../HistoryTest/runs/2026-12-07_095115Z_node-go_cf1debd/RUN.md) pass; gateway suite: [`2026-12-07_095208Z_gateway_cf1debd`](../HistoryTest/runs/2026-12-07_095208Z_gateway_cf1debd/RUN.md) pass.
+
 ## 2026-12-07 - Network sweep jobs (ADR-038 E9a)
 
 ### Added

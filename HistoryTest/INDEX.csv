@@ -1813,3 +1813,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_094008Z_gateway-connectors_3e22c2b,2026-12-07T09:40:08Z,gateway-connectors,3e22c2b,,cloud container,pass,7,0,0,CN1 after merging main: connector + schema tests
 2026-12-07_094030Z_gateway-connectors_3e22c2b,2026-12-07T09:40:30Z,gateway-connectors,3e22c2b,,cloud container,pass,8,0,3,CN1 after merging main: Go gateway full suite
 2026-12-07_094422Z_gateway_47c3d0c,2026-12-07T09:44:22Z,gateway,47c3d0c,PR 693,cloud container,pass,1,0,0,E9a gateway tests after merging main (688-692)
+2026-12-07_095030Z_nexus-native-live_cf1debd,2026-12-07T09:50:30Z,nexus-native-live,cf1debd,claude/project-thread-hkmdqq (E9b),cloud container,invalid,0,0,1,"INVALID (The live test skipped: --env only records variables, it did not pass them to the test, so nothing ran against the runtime. Rerun with the variables exported.): E9b: Go node native lane agains"
+2026-12-07_095037Z_nexus-native-live_cf1debd,2026-12-07T09:50:37Z,nexus-native-live,cf1debd,claude/project-thread-hkmdqq (E9b),cloud container,pass,1,0,0,"E9b: Go node native lane against a real nexus-runtime, incl. embeddings (rerun)"
+2026-12-07_095115Z_node-go_cf1debd,2026-12-07T09:51:15Z,node-go,cf1debd,claude/project-thread-hkmdqq (E9b),cloud container,pass,1,0,0,E9b native embeddings: Go node package tests
+2026-12-07_095208Z_gateway_cf1debd,2026-12-07T09:52:08Z,gateway,cf1debd,claude/project-thread-hkmdqq (E9b),cloud container,pass,1,0,0,E9b native embeddings: Go gateway package tests

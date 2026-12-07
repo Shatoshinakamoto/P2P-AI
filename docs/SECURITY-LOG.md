@@ -1,3 +1,16 @@
+## 2026-12-07 — Native NEXUS embeddings keep the native lane's guarantees (ADR-038 E9b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-436, CWE-770 addressed by design
+- **Severity:** n/a (new path; no CVSS, no dependency added, KEV not applicable)
+- **Affected:** Go node `native_lane.go` (nativeEmbed, decodeNativeEmbeddings), `embed.go`, `node.go`
+- **What changed:** `embed` for a native container digest is now allowed, but only for a model the lane serves (pass
+  list proven, X1) and only on the runtime: no Ollama fallback (CWE-436). The profile's body and concurrency limits
+  apply (CWE-770); the runtime's answer is read through the 64 MiB cap (CWE-400) and every input index must come back
+  exactly once before the usual vector checks (CWE-20). A failing runtime takes the lane down as for chat.
+- **Why it is secure now:** the same allow-list, policy check (Authorize with the native digest) and bounded parsing as
+  native run_inference (NIST CM-7, SI-10, SC-5).
+- **Verification:** `HistoryTest/runs/2026-12-07_095037Z_nexus-native-live_cf1debd` (pass), node suite
+  `HistoryTest/runs/2026-12-07_095115Z_node-go_cf1debd` (pass), gateway suite `HistoryTest/runs/2026-12-07_095208Z_gateway_cf1debd` (pass).
 ## 2026-12-07 — Sweep jobs only accept grounded answers (ADR-038 E9a)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-400, CWE-770, CWE-639, CWE-613, CWE-117, CWE-532, CWE-209 addressed by design
