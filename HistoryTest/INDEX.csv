@@ -1842,3 +1842,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_100839Z_gateway_09125e2,2026-12-07T10:08:39Z,gateway,09125e2,PR 697,cloud container,pass,1,0,0,E9b+E9c gateway tests after merging main (696)
 2026-12-07_100906Z_gateway-connectors_23c75ec,2026-12-07T10:09:06Z,gateway-connectors,23c75ec,,cloud container,pass,14,0,0,CN3 GitHub example + all connector tests
 2026-12-07_101209Z_gateway-connectors_5e0307d,2026-12-07T10:12:09Z,gateway-connectors,5e0307d,,cloud container,pass,14,0,0,CN3 connector tests after merging main (PR 697)
+2026-12-07_104643Z_gateway-go_dd9db9e,2026-12-07T10:46:43Z,gateway-go,dd9db9e,,cloud container,fail,0,1,0,Restore CWF-17 and settings-share disk copy lost in squash merge #676

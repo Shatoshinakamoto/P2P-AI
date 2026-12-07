@@ -455,7 +455,6 @@ Evidence: `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c` (cloud; full gat
 Later in the batch: `HistoryTest/runs/2026-12-07_081319Z_gateway_f2dc16b` (gateway suite, desktop core 184/184) and
 `HistoryTest/runs/2026-12-07_081319Z_desktop_f2dc16b` (desktop view; ui-smoke failures match main's).
 
-## 2026-12-07 - Coordinator queues across federation members (CWF-17)
 ## 2026-12-07 - Codex Linux sandbox backend `codex-linux` (ADR-039 M11)
 
 ### Added
