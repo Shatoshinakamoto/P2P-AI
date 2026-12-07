@@ -5,6 +5,12 @@
   `turn_cands` (at most 2 public, canonical `ip:port`) and `turn_lend` (boolean), with the Go service's rules, and puts
   them in the gateway's inbox offer (left out when unused). Before, the directory refused TURN-borrowing dialers as
   unknown fields. Docs: [reach-rendezvous.md](features/reach-rendezvous.md), [turn-relay.md](features/turn-relay.md).
+## 2026-12-07 - API docs: node-port discovery routes
+
+### Fixed
+- `docs/api/node-port.md` now lists `GET /v1/probe` and `GET /v1/discovery/advert` on the gateway's node port (LAN
+  discovery, PR 683); `scripts/check_api_docs.py` reported 3 missing routes on main. Evidence: `scripts/check_api_docs.py`
+  0 missing (`HistoryTest/runs/2026-12-07_093133Z_api-docs_fd166c9`, pass).
 
 ## 2026-12-07 - Operator-run TURN for UDP-blocked networks (ADR-026 phase 7)
 
