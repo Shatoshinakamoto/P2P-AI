@@ -1,11 +1,10 @@
-<<<<<<< HEAD
 ## 2026-12-07 - Master grant cross-check with the Private master (NR-13)
 
 ### Added
 - `testdata/master-grants/vector.json` and `TestMasterGrantVectorFromTheMasterSide`: a grant and signed request made
   by the P2P-AI-Private master issuer (`fe672eb`) pass this gateway's checks; replay, changed body and expiry are refused.
   Evidence: `HistoryTest/runs/2026-12-07_050011Z_gateway_4d7b434`.
-=======
+
 ## 2026-12-06 - Desktop setup options gated by hardware
 
 ### Added
@@ -20,7 +19,6 @@
   fit are left out and named. Shell command `hardware_facts`; `run_setup` refuses such requests again. A confirmed
   **Show anyway** checkbox (not saved) lifts the greying and the shell check for that session.
   ([features/hardware-gating.md](features/hardware-gating.md)).
->>>>>>> 69c072fe19f3758a9b3e05fce85135ca2e59402c
 
 ## 2026-12-07 - Master scope grants (NR-13, RS-2b)
 
