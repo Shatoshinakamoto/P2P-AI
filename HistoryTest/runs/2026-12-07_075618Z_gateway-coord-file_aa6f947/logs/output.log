@@ -1,0 +1,32 @@
+=== RUN   TestCoordQueuesSurviveRestart
+--- PASS: TestCoordQueuesSurviveRestart (0.17s)
+=== RUN   TestCoordFileDropsDeletedKeysAndExpiredLeases
+--- PASS: TestCoordFileDropsDeletedKeysAndExpiredLeases (0.01s)
+=== RUN   TestCoordFileFailsClosed
+--- PASS: TestCoordFileFailsClosed (0.02s)
+=== RUN   TestCoordQueuesOffByDefaultAndAdminOnly
+--- PASS: TestCoordQueuesOffByDefaultAndAdminOnly (0.01s)
+=== RUN   TestCoordWaiterWakesOnReleaseWithoutPolling
+--- PASS: TestCoordWaiterWakesOnReleaseWithoutPolling (0.31s)
+=== RUN   TestCoordCapacityBackfillAndBoundedSkips
+--- PASS: TestCoordCapacityBackfillAndBoundedSkips (0.01s)
+=== RUN   TestCoordFairOrderAndLeaseExpiry
+--- PASS: TestCoordFairOrderAndLeaseExpiry (0.01s)
+=== RUN   TestCoordRemoveResourceWakesWaiters
+--- PASS: TestCoordRemoveResourceWakesWaiters (0.21s)
+=== RUN   TestCoordTicketLimitsPerKey
+--- PASS: TestCoordTicketLimitsPerKey (0.01s)
+=== RUN   TestCoordForemanGrantTiedToTicket
+--- PASS: TestCoordForemanGrantTiedToTicket (0.03s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.808s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.061s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	1.022s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.255s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.031s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	134.869s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.004s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.749s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.140s

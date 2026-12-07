@@ -38,6 +38,7 @@ these is a secret). Read once at start-up; change them by restarting the gateway
 | `GATEWAY_MASTER_GRANTS_REVOKED` | comma list | empty | `g-<16 hex>` ids | no | Grants this gateway refuses | Owner-side revocation that survives restarts |
 | `GATEWAY_FOREMAN` | off\|on | off | off, on | no | NR-10: run grants for tools nodes that run agent loops themselves ([foreman run grants](../features/foreman-run-grants.md)) | Grants are bound to one node, budgeted and revocable; calls use the owner's trust and quota (NIST AC-4, AC-6) |
 | `GATEWAY_COORD_QUEUES` | off\|on | off | off, on | no | CWF-11: shared-resource queues (PC, GPU) with leases and long-poll waits; foreman grants may be tied to a held ticket ([coordinator queues](../features/coordinator-queues.md)) | Admin-only resources, owner-only tickets, bounded state, in memory (NIST AC-3, CWE-639, CWE-770); secure default off |
+| `GATEWAY_COORD_QUEUES_FILE` | path | empty | absolute path | no | CWF-16: keep coordinator resources and live tickets across restarts ([coordinator queues](../features/coordinator-queues.md)) | Owner-only atomic writes; key ids only, never secrets; fail closed (503, file untouched) on any bad value, a link or >4 MiB (CWE-636, CWE-59, CWE-312). Put it on a private directory |
 
 Size settings are validated only when `GATEWAY_AUTO_CLUSTERS` is not `off`.
 

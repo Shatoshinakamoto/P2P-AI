@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "982609c03f03d04da2b68f0b732a022be649c233787abfcad786728ccc182d31",
+   "size": 1577
+  },
+  "command.txt": {
+   "sha256": "2df96c116edef9b51be16cee7c02e5dea9d75a4beaf77c677c91d88e0ad24758",
+   "size": 246
+  },
+  "environment.md": {
+   "sha256": "ccb5dc9ecf46f5c4bc92604a1388d5b20f64337f26c2a84282314613d760902a",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "90eae60028c4f1f3f63afb892379ff7b887570452e7f964447751ea9bd149885",
+   "size": 1878
+  },
+  "results/summary.txt": {
+   "sha256": "1388fbf0572e4040f3c6b30b7ede7edefad81cb49881b4024afe8ce7c6ee1a45",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e17fbebd20b049c69bc221bf3f059688617e0bfac8bdedad719ff995c5f15d8b",
+  "run_id": "2026-12-07_074846Z_native-sandbox_98a4a25"
+ },
+ "run": {
+  "area": "gateway-coord-file",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "aa6f947219c4584bad1a3445ed13dec976c31494",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:56:18Z",
+  "dirty": false,
+  "duration_s": 139.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_075618Z_gateway-coord-file_aa6f947",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CWF-16 coordinator queue file: restart, deleted keys, fail closed + full gateway suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -8,6 +8,19 @@
 - **Why it is secure now:** combo pool and tier filters run after every trust, licence and model filter and only remove nodes (NIST AC-4, CWE-863); every combo model is checked against the key's model scope (CWE-639); budgets bound use (CWE-770); the setup is a closed, size-capped JSON shape written 0600 atomically, and a broken file stops start-up (CWE-20, CWE-732). The decision model is reachable only on loopback with no proxy or redirects (CWE-918). Inject sessions are 128-bit CSPRNG ids bound to the opening key, every miss gets the same 404 (CWE-330, CWE-639, CWE-204), injects travel only as signed commands to the bound node and job (NIST AC-4, SC-8), with capped content, extension and counts (CWE-400); content is never logged (CWE-532). Restart-mode injects need the owner's opt-in.
 - **Verification:** `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06` (both pass, cloud). New tests: `routing_combos_test.go` (14), `routing_inject_test.go` (3), `nexus_inject_test.go` (4).
 
+## 2026-12-07 — Coordinator queue file is owner-only, re-checked and fail closed (CWF-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-59, CWE-312, CWE-377, CWE-400, CWE-502, CWE-636, CWE-732)
+- **Severity:** n/a (new opt-in setting)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/coord_queues_file.go`, `coord_queues.go`, `nexus_fabric_config.go`
+- **What changed:** `GATEWAY_COORD_QUEUES_FILE` persists queues with `writeFileAtomic` (0600 temp, fsync, rename). It
+  stores key ids, never secrets. Loading refuses links and non-regular files, reads at most 4 MiB, rejects unknown
+  fields and re-checks every value against the route limits; any problem makes coordinator routes answer 503 and
+  the file is never overwritten. Tickets whose key was deleted are dropped so they cannot hold or block a turn.
+  The path must be absolute.
+- **Why it is secure now:** integrity of stored state and fail-closed recovery (NIST SI-7, SC-24); no secret at rest (SC-28).
+- **Verification:** `go test -run TestCoord ./internal/gateway` (10 pass) and `go test ./...` all ok:
+  HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947.
 ## 2026-12-07 — Master owner opt-in signer and released-profile verifier (NR-13 RS-6)
 
 - **Type:** hardening (owner-side controls for the master admin route)

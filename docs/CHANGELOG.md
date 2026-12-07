@@ -14,6 +14,15 @@
 - Docs: [features/gateway-routing-setup.md](features/gateway-routing-setup.md),
   [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md).
   Evidence: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06`.
+## 2026-12-07 - Coordinator queues survive gateway restarts (CWF-16)
+
+### Added
+- `GATEWAY_COORD_QUEUES_FILE` (`P2P-AI-Gateways/Go/internal/gateway/coord_queues_file.go`): resources and live tickets
+  of the coordinator queues are kept in an owner-only file and loaded at start; deleted keys' tickets are dropped,
+  expired leases end on load, a bad file makes the routes answer 503 ([features/coordinator-queues.md](features/coordinator-queues.md)).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947`](../HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947/RUN.md)
 ## 2026-12-07 - Master owner opt-in signer and released-profile verifier (NR-13 RS-6)
 
 ### Added
