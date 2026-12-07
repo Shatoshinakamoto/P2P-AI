@@ -690,6 +690,10 @@ type Config struct {
 	FederationHubOperatorKeys                                                         []string
 	FederationHubOperatorMax                                                          int
 	FederationOperator, FederationOperatorAudience                                    string
+	// Chat channels (channels.go, PRV-23m H3): GATEWAY_CHANNELS* settings.
+	Channels, ChannelsFile, ChannelsTelegramTokenFile, ChannelsSlackTokenFile, ChannelsSlackSecretFile string
+	ChannelsDiscordAppID, ChannelsDiscordPublicKey                                                     string
+	ChannelsPerHour                                                                                    int
 	// Discovery advertising (discovery_advertise.go, docs/features/discovery-advertise.md). Off by
 	// default. DiscoveryAdvertise (GATEWAY_DISCOVERY_ADVERTISE) publishes a signed advertisement to
 	// DiscoveryDirectories (GATEWAY_DISCOVERY_DIRECTORIES, https only) every DiscoveryIntervalSec
@@ -1484,6 +1488,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryLANIface = strings.TrimSpace(g("DISCOVERY_LAN_IFACE", ""))
 	operatorConfigFromEnv(&c, g)         // NR-18
 	hubOperatorConfigFromEnv(&c, g, num) // NR-18 follow-up: operator identity on open hub joins
+	channelsConfigFromEnv(&c, g, num)    // PRV-23m H3: chat channels
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
 	c.DiscoveryReachSTUN = splitList(g("DISCOVERY_REACH_STUN", ""))
@@ -1890,6 +1895,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validHubOperatorConfig(c); err != nil { // NR-18 follow-up
+		return err
+	}
+	if err := validChannelsConfig(c); err != nil { // PRV-23m H3
 		return err
 	}
 	if err := validDiscoveryConfig(c); err != nil {
