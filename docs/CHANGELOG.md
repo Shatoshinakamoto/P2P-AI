@@ -1,3 +1,16 @@
+## 2026-12-07 - Go gateway tests pass on Windows again (main b2cb323 follow-up)
+
+### Fixed
+- `engine_shadow.go` (NR-14): the gateway now closes the shadow trace file when it stops (`Gateway.Close`). Before,
+  the handle stayed open for the life of the process, and on Windows the file could not be deleted or rotated.
+  (PR 665 closes it in the test; this closes it in the product.)
+- `TestOperatorVector` failed on Windows because Git checked `operator-vector.json` out with CRLF
+  (`core.autocrlf=true`). The vector itself did not change. `.gitattributes` now keeps
+  `decentralized/directory/tests/fixtures/**` LF, and the test ignores CRLF only.
+- `TestRoutingPresetsStoreListGetDeleteAndPersist` skips the POSIX `0600` mode check on Windows (Go reports `0666`
+  there); PR 665 did the same for the shadow and boards tests. Evidence: `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323`
+  (PC, before: 4 failures) and `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud, after: pass).
+
 ## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
 
 ### Added

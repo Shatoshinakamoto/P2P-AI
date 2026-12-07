@@ -715,6 +715,7 @@ func (g *Gateway) Close() {
 	if g.disc != nil {
 		g.disc.close()
 	}
+	g.closeShadowFile() // NR-14 trace file: release the handle (engine_shadow.go)
 	g.Keys.Save()
 	g.saveAdminHistory()
 	g.flushUsageHistory()

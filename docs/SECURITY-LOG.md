@@ -1,3 +1,18 @@
+## 2026-12-07 — Shadow trace file handle closed on shutdown; LF-pinned token vectors
+
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-772 (missing release of resource), CWE-404
+- **Severity:** low, no CVSS (opt-in feature, `GATEWAY_ENGINE_ROUTING=shadow` with `GATEWAY_ENGINE_SHADOW_FILE`); KEV no
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/engine_shadow.go`, `server.go`; `.gitattributes`;
+  `internal/accounts/operate_test.go`
+- **What changed:** `Gateway.Close` closes the NR-14 trace file. The shared operator token vector is checked out LF
+  on every OS so the byte-for-byte cross-verifier check holds on Windows. The routing-presets test skips the POSIX mode
+  check on Windows only (PR 665 did the shadow and boards tests); Linux and macOS still require `0600`.
+- **Why it is secure now:** the OS handle is released deterministically (CWE-772); the vector stays pinned across the
+  Go and TypeScript verifiers (NIST SI-7). Owner-only modes are unchanged in product code (CWE-732).
+- **Verification:** `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323` (PC before, 4 fail) and
+  `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud after: vet linux+windows, Windows test build,
+  accounts + gateway suites pass). PC re-run comes with the later full PC pass.
 ## 2026-12-07 — Dev-Orchestrator setup and tokenless slot invitations (ADR-039 M4)
 
 - **Type:** hardening (new setup role and join-file form built to the controls below); accepted risk (approval off)
