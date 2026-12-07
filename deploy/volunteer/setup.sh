@@ -106,6 +106,8 @@ readonly split_at_re='^(auto|[1-9][0-9]{0,3})$'
 readonly gpu_pair_re='^[0-9]{1,2},[0-9]{1,2}$'
 # ADR-039 M4: --slots, 1-8 comma separated POOL=N entries (each pool and N re-checked in section 1b).
 readonly slots_re='^[a-z-]{4,16}=[0-9]{1,3}(,[a-z-]{4,16}=[0-9]{1,3}){0,7}$'
+# The master's root public keys (--master-root-keys): one or two canonical base64 Ed25519 keys (ADR-039 follow-up).
+readonly root_keys_re='^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=(,[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=)?$'
 # The public STUN servers used when the person names none (--stun public, the default since ADR-037 / 2026-11-30):
 # the same four TandemForge asks (tandemforge/rooms/stun.py). Their operators see this computer's public address.
 readonly public_stun="stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478"
@@ -765,7 +767,7 @@ fi
 case "$upstream_mode" in main-first|parallel) ;; *) die 2 "--upstream-mode: main-first or parallel" ;; esac
 case "$help_dev" in off|ask|auto) ;; *) die 2 "--help-dev-orchestrators: off, ask or auto" ;; esac
 # SECURITY: one or two canonical base64 Ed25519 public keys, nothing else (CWE-20); the value goes into JSON and .env.
-[ -z "$master_root_keys" ] || match "$master_root_keys" '^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=(,[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=)?$' \
+[ -z "$master_root_keys" ] || match "$master_root_keys" "$root_keys_re" \
     || die 2 "--master-root-keys: one or two base64 public keys (44 characters each), separated by a comma"
 if [ "${#also_joins[@]}" -gt 0 ]; then
     [ "${#also_joins[@]}" -le 7 ] || die 2 "--also-join: at most 7 more gateways"
