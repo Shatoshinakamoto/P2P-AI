@@ -13,7 +13,7 @@
   (CWE-918, CWE-400).
 - **Accepted risk:** `connector_trust: any` (chosen by the person after a warning in the app) lets service data reach
   public volunteer nodes.
-- **Verification:** [`2026-12-07_095725Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095725Z_gateway-connectors_7e7595e/RUN.md) connector, approval, missions and schema tests, 33/33 pass; [`2026-12-07_095746Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095746Z_gateway-connectors_7e7595e/RUN.md) Go gateway module, 8/8 packages ok; [`2026-12-07_100029Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_100029Z_gateway-connectors_7e7595e/RUN.md) check_api_docs, 0 missing.
+- **Verification:** [`2026-12-07_095725Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095725Z_gateway-connectors_7e7595e/RUN.md) connector, approval, missions and schema tests, 33/33 pass; [`2026-12-07_095746Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095746Z_gateway-connectors_7e7595e/RUN.md) Go gateway module, 8/8 packages ok; [`2026-12-07_100029Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_100029Z_gateway-connectors_7e7595e/RUN.md) check_api_docs, 0 missing. After merging main: [`2026-12-07_100307Z_gateway-connectors_1e80df7`](../HistoryTest/runs/2026-12-07_100307Z_gateway-connectors_1e80df7/RUN.md) 8/8 packages ok.
 
 ## 2026-12-07 — Extra upstreams behind NAT: one reach dialer per gateway
 
