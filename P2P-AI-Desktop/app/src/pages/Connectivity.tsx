@@ -13,6 +13,9 @@
  * "Use TandemForge template") are listed and asked by the NAT check. ADR-032 phase 5: the P2P-AI-Stuns row shows the
  * master's signed list, fetched and verified under the pinned root key in Rust (ipc.masterStuns); nothing is fetched
  * when the setup opted out or this release has no master address yet, and the row says which.
+ * ADR-026 5b operator statistics (2026-12-07): the relay panel adds quota hits and a per-gateway table from the relay's
+ * log; "Services this gateway runs for others" reads the gateway's own counters (GET /v1/admin/reach/stats through
+ * Rust, ipc.reachOpStats) on a click only. Counts and gateway ids (hashes of public keys) only, never addresses.
  * Dependencies: react 19.3.1, the app's ui components, ipc.ts.
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -137,7 +140,82 @@ function RelayOfferPanel({ port, name, st }: { port: number; name: string; st: i
           <Row label="Connections">{st.dials_ok} carried, {st.dials_refused} refused, {st.dials_failed} failed</Row>
           <Row label="Traffic">{bytes(st.bytes_up)} to gateways / {bytes(st.bytes_down)} back</Row>
           <Row label="Direct-path help">{st.punches_ok} worked, {st.punches_failed} did not</Row>
+          <Row label="Limits reached">{st.quota_hits ?? 0} {st.quota_hits === 1 ? "request" : "requests"} refused at a rate or size limit</Row>
+          {(st.top ?? []).length > 0 && <GatewayTable rows={(st.top ?? []).map((g) => ({ gateway: g.gateway, ok: g.dials_ok, refused: 0, failed: 0, bytes_up: g.bytes_up, bytes_down: g.bytes_down, last: "" }))} bytesShown />}
           <EventLine label="Last problem" ev={st.last_problem} none="None." />
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+/**
+ * One row per gateway a service carried or introduced (ADR-026 5b "connections and bytes per gateway"). Gateway ids
+ * are shortened for reading; the full id is in the title. SECURITY: React text only (CWE-79).
+ */
+function GatewayTable({ rows, bytesShown }: { rows: ipc.ServiceGateway[]; bytesShown: boolean }) {
+  return (
+    <table className="w-full text-[12px]" aria-label="Gateways carried">
+      <thead><tr className="text-left text-muted"><th>Gateway</th><th>Worked</th><th>Refused</th><th>Failed</th>{bytesShown && <th>To gateway / back</th>}</tr></thead>
+      <tbody>
+        {rows.map((g) => (
+          <tr key={g.gateway}>
+            <td className="font-mono" title={g.gateway}>{g.gateway.slice(0, 12)}...</td>
+            <td>{g.ok}</td><td>{g.refused}</td><td>{g.failed}</td>
+            {bytesShown && <td>{bytes(g.bytes_up)} / {bytes(g.bytes_down)}</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** One service's counters from the gateway (relay offered in-process, or the rendezvous). */
+function ServiceView({ name, s, relay }: { name: string; s: ipc.ServiceStats; relay: boolean }) {
+  const ok = Object.entries(s.events).filter(([k]) => k.endsWith(":ok")).reduce((n, [, v]) => n + v, 0);
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="m-0 text-[13px] font-semibold">{name}</h3>
+      {relay && s.url && <Row label="URL for gateways"><span className="font-mono text-xs break-all">{s.url}</span></Row>}
+      {!relay && <Row label="Gateways registered">{s.registered} of at most {s.max_gateways}</Row>}
+      <Row label="Worked">{ok} {relay ? "registrations, connections and punch introductions" : "registrations and introductions"}</Row>
+      <Row label="Limits reached">{s.quota_hits}</Row>
+      {relay && <Row label="Traffic">{bytes(s.bytes_up)} to gateways / {bytes(s.bytes_down)} back</Row>}
+      <Row label="Gateways seen">{s.gateways_seen}</Row>
+      {s.gateways.length > 0 && <GatewayTable rows={s.gateways} bytesShown={relay} />}
+    </div>
+  );
+}
+
+/**
+ * "Services this gateway runs for others": the in-process relay (GATEWAY_REACH_RELAY_OFFER) and the HTTPS rendezvous
+ * (GATEWAY_REACH_RENDEZVOUS), read from the gateway's admin API on a click only (no polling, CWE-400).
+ */
+function OperatorStatsPanel({ dir }: { dir: string }) {
+  const [st, setSt] = useState<ipc.ReachOpStats | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const read = async () => {
+    setBusy(true);
+    const r = await ipc.reachOpStats(dir);
+    setBusy(false);
+    if (!r.ok) { setErr(r.error); setSt(null); return; }
+    setErr(""); setSt(r.value);
+  };
+  return (
+    <Panel
+      title="Services this gateway runs for others"
+      note="Counts from the gateway itself for the relay it offers inside the gateway and the rendezvous it serves: what worked, limits reached, and the busiest gateways. Counts only; no addresses are kept."
+      actions={<Button disabled={busy} onClick={() => void read()}>{busy ? "Reading..." : st ? "Read again" : "Read statistics"}</Button>}
+    >
+      {err && <p className="m-0 text-[13px] text-muted">{err}</p>}
+      {!err && !st && <p className="m-0 text-[13px] text-muted">Needs this setup's gateway running. Nothing is read until you click.</p>}
+      {st && !st.relay_offer && !st.rendezvous && <p className="m-0 text-[13px] text-muted">This gateway runs neither service. Turn on GATEWAY_REACH_RELAY_OFFER or GATEWAY_REACH_RENDEZVOUS on the Gateway settings page to help gateways behind NAT.</p>}
+      {st && (st.relay_offer || st.rendezvous) && (
+        <div className="flex flex-col gap-4">
+          {st.since && <Row label="Counting since">{st.since}</Row>}
+          {st.relay_offer && <ServiceView name="Relay (inside the gateway)" s={st.relay_offer} relay />}
+          {st.rendezvous && <ServiceView name="Rendezvous" s={st.rendezvous} relay={false} />}
         </div>
       )}
     </Panel>
@@ -295,6 +373,7 @@ export function ConnectivityPage() {
 
       {st.gateway && <AgentPanel title="Gateway's connectivity agent" note="The reach-agent container: it keeps this gateway reachable through the relay and answers punch requests." st={st.gateway} gateway />}
       {s.relay_offer_port > 0 && <RelayOfferPanel port={s.relay_offer_port} name={s.relay_offer_name} st={st.relay_offer} />}
+      {app.role !== "node" && <OperatorStatsPanel dir={dir} />}
       {st.node && <AgentPanel title="Node's way to its gateway" note="The gateway-relay container: it connects this node to a gateway behind NAT, directly when a punch works." st={st.node} gateway={false} />}
     </>
   );

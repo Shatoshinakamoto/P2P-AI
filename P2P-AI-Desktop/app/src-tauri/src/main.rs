@@ -476,6 +476,28 @@ async fn slot_board(dir: String) -> Result<p2p_desktop_core::orch::SlotBoard, St
     .map_err(|_| "the slot board stopped unexpectedly".to_string())?
 }
 
+/// Reads the operator statistics of the relay and rendezvous this setup's gateway runs for others (ADR-026 5b;
+/// Connectivity page).
+///
+/// Security: as [`slot_board`]: the admin key and CA are read in Rust, the call goes to 127.0.0.1 over TLS to the
+/// stack's own CA only, and the webview gets bounded, typed counts, never the key (CWE-522, NIST SC-8, CWE-400).
+#[tauri::command]
+async fn reach_op_stats(dir: String) -> Result<p2p_desktop_core::reach_ops::ReachOpStats, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| a.reach_stats())
+            .map_err(|e| match e {
+                p2p_desktop_core::admin::AdminError::Status(404) => {
+                    "this gateway is older and has no operator statistics; update it".to_string()
+                }
+                e => e.to_string(),
+            })
+    })
+    .await
+    .map_err(|_| "the statistics read stopped unexpectedly".to_string())?
+}
+
 /// Lifts a key's block or frees a slot node's place on a Dev-Orchestrator (ADR-039 follow-up; Gateway view).
 ///
 /// * `peer_id` -- 40 lowercase hex, checked in the core before any request (CWE-20).
@@ -2593,6 +2615,7 @@ fn main() {
             issue_join,
             nodes,
             slot_board,
+            reach_op_stats,
             slot_action,
             fabric_boards,
             set_approval,

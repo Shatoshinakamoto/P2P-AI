@@ -1,3 +1,20 @@
+## 2026-12-07 — Connectivity operator statistics: counts only, bounded, admin-only (ADR-026 5b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-79, CWE-117, CWE-190, CWE-200, CWE-532, CWE-770)
+- **Severity:** n/a (new read-only admin view)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/reach_stats.go (new), reach_rendezvous.go, reach_relay_offer.go,
+  server.go, admin_scopes.go; P2P-AI-Desktop/core/src/reach_ops.rs (new), connectivity.rs; app main.rs, ipc.ts,
+  pages/Connectivity.tsx
+- **What changed:** the gateway counts its relay's and rendezvous's own log lines. Only allow-listed words, 40-hex
+  gateway ids and byte counts are kept; anything else becomes `other` or is dropped. Per-gateway rows are bounded
+  (4096, least recently seen evicted, never cleared, ADR-053), event keys bounded (64), counters saturate. The route is
+  behind the admin guard and is read-only (`admin_observe` allowed). The desktop reads it through Rust only (admin key
+  never in the webview), re-checks ids, keys and the pinned URL, and renders text only.
+- **Why it is secure now:** no addresses or payload in the statistics (CWE-200, CWE-532), bounded state (CWE-770,
+  NIST SC-5), input validation and output encoding (CWE-20, CWE-79, CWE-117), least privilege (NIST AC-6).
+- **Verification:** [2026-12-07_203653Z_gateway_2b4d86a](../HistoryTest/runs/2026-12-07_203653Z_gateway_2b4d86a/RUN.md), [2026-12-07_203659Z_desktop_2b4d86a](../HistoryTest/runs/2026-12-07_203659Z_desktop_2b4d86a/RUN.md),
+  [2026-12-07_203735Z_desktop-ui_0d317bb](../HistoryTest/runs/2026-12-07_203735Z_desktop-ui_0d317bb/RUN.md).
+
 ## 2026-12-07 — Opt-in runtime routing: hashed prefix index, bounded node hints (ADR-048/049/050)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-190, CWE-200, CWE-330, CWE-770)

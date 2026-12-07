@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "252a10adf764db3b13044085b514fc7fd412badbfbaf9b857948778b5d52e3f8",
+   "size": 1565
+  },
+  "command.txt": {
+   "sha256": "cef0eab590c61d0459ffe246fe98947e080822b993be025dc5d7301bf1241f72",
+   "size": 367
+  },
+  "environment.md": {
+   "sha256": "4af345419f051ff754e6235b352094f7651a1f1e705c3fddde22736e958bcb2d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "572e754c494317ff2bf7d54d42fa8dc6398f4eed3f46c032e4ef418ced52ac55",
+   "size": 2514
+  },
+  "results/summary.txt": {
+   "sha256": "9caeb8baafd2862823c9eb20cf5f05dbf566b1b5f0624013b24588371fdc3af1",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9386879fa1b2715bd423a919e39490412e644b2429b94e9fd8e8f69c41313d0",
+  "run_id": "2026-12-07_202851Z_node-go_d266dc6"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-s9djwn",
+  "collected_utc": "",
+  "commit": "2b4d86ac22f4a1e6ab665ded3e789de9079eb081",
+  "count_unit": "",
+  "date_utc": "2026-12-07T20:36:59Z",
+  "dirty": false,
+  "duration_s": 20.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_203659Z_desktop_2b4d86a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop operator statistics panel (ADR-026 5b)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
