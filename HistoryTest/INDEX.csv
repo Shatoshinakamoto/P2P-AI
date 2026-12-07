@@ -1787,4 +1787,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_085713Z_nexus-parity_42967e2,2026-12-07T08:57:13Z,nexus-parity,42967e2,claude/project-thread-hkmdqq,cloud container,pass,26,0,0,NR-8 parity gate script: native pin (runtime_model + runtime_digest)
 2026-12-07_090059Z_desktop-ui-smoke_0cea859,2026-12-07T09:00:59Z,desktop-ui-smoke,0cea859,claude/project-thread-hkmdqq,cloud container,pass,,,,Desktop UI smoke on main + NR-8 (re-check of the E5 Split page Engine tile)
 2026-12-07_090844Z_reach-c-setup_0517f1a,2026-12-07T09:08:44Z,reach-c-setup,0517f1a,claude/project-thread-1k8n99,cloud container,pass,68,0,0,"Rendezvous-only gateways: setup.sh, p2pnode pick, desktop core and UI smoke"
+2026-12-07_090852Z_gateway_9fc70df,2026-12-07T09:08:52Z,gateway,9fc70df,claude/project-thread-hkmdqq,cloud container,pass,8,0,3,NR-7 gateway: full Go gateway suite with per-engine slot caps and demand shares
+2026-12-07_091125Z_node-go_9fc70df,2026-12-07T09:11:25Z,node-go,9fc70df,claude/project-thread-hkmdqq,cloud container,pass,16,0,7,NR-7 node: full Go node suite with the dual-engine slot split
 2026-12-07_091156Z_reach-c-setup-merged_84e3834,2026-12-07T09:11:56Z,reach-c-setup-merged,84e3834,claude/project-thread-1k8n99,cloud container,pass,33,0,0,Type C setup follow-up after merging main: Go node package and setup reach/join tests
+2026-12-07_092209Z_gateway_c82132f,2026-12-07T09:22:09Z,gateway,c82132f,PR 687,cloud container,pass,1,0,0,"NR-7 gateway tests after merging main (685, 686)"
+2026-12-07_092423Z_node-go_c82132f,2026-12-07T09:24:23Z,node-go,c82132f,PR 687,cloud container,pass,1,0,0,"NR-7 node tests after merging main (685, 686)"

@@ -167,10 +167,13 @@ type Config struct {
 	NexusRuntimeURL string `json:"nexus_runtime_url"`
 	// NexusRuntimeTokenFile holds the runtime profile's bearer token (32-4096 visible ASCII); required with
 	// nexus_runtime_url. Never in the JSON itself (CWE-798).
-	NexusRuntimeTokenFile string         `json:"nexus_runtime_token_file"`
-	NexusRuntimeTLS       TLSConfig      `json:"nexus_runtime_tls"`
-	StatusListen          string         `json:"status_listen"`
-	Hardware              HardwareConfig `json:"hardware"`
+	// SlotSplit tunes the NR-7 slot split between Ollama and the native lane (slot_split.go). Used only while both
+	// engines serve models.
+	SlotSplit             SlotSplitConfig `json:"slot_split"`
+	NexusRuntimeTokenFile string          `json:"nexus_runtime_token_file"`
+	NexusRuntimeTLS       TLSConfig       `json:"nexus_runtime_tls"`
+	StatusListen          string          `json:"status_listen"`
+	Hardware              HardwareConfig  `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
 	// ServePublicNetwork (default false) lets this node run requests that came from the public network
@@ -398,6 +401,9 @@ func ParseConfig(data []byte) (Config, error) {
 		return c, err
 	}
 	if err := validateNativeLane(c); err != nil {
+		return c, err
+	}
+	if err := validateSlotSplit(c.SlotSplit); err != nil {
 		return c, err
 	}
 	if err := validateUpstreamPolicy(c); err != nil {

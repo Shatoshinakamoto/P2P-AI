@@ -1,3 +1,18 @@
+## 2026-12-07 - Dual-engine memory ledger and slot split (NR-7)
+
+### Added
+- Go node: while Ollama and the native NEXUS lane both serve models, an optimiser splits parallel slots between the
+  engines under one memory budget, `max_concurrent_jobs` and the ADR-039 class caps, weighted by the gateway's demand
+  shares; `slots` go on the `ollama` and `nexus-native` lanes and the node refuses a job over its engine's slots
+  (`resource_exhausted`). Config `slot_split` ([features/dual-engine-slot-split.md](features/dual-engine-slot-split.md)).
+- Go gateway: per-engine in-flight caps from a node's lane slots (also counted as saturated for failover waits),
+  decayed per-engine demand shares sent as `engine_demand` in the heartbeat answer to native-lane nodes, and
+  `engine_ledger` per dual-engine node in `GET /v1/status`.
+
+### Evidence
+- [`2026-12-07_090852Z_gateway_9fc70df`](../HistoryTest/runs/2026-12-07_090852Z_gateway_9fc70df/RUN.md) gateway Go suite pass;
+  [`2026-12-07_091125Z_node-go_9fc70df`](../HistoryTest/runs/2026-12-07_091125Z_node-go_9fc70df/RUN.md) node Go suite pass.
+
 ## 2026-12-07 - Volunteer setup and desktop app: rendezvous-only gateways (ADR-026, option C follow-up)
 
 ### Added

@@ -58,6 +58,12 @@ held request as departed: no new work until its next heartbeat, and work waiting
 does). Gateways that do not know `wait_ms` ignore it and answer at once without `held`; nodes that do not send it are
 never held. Both keep the old behaviour.
 
+**Engine demand** (optional; added 2026-12-07, NR-7). A Go gateway adds `engine_demand: {ollama, nexus}` (shares in
+[0, 1], rounded to 0.01) to the heartbeat answer of a node whose native NEXUS models it routes. A dual-engine node
+uses it to weigh its slot split and then sends `slots` on its `ollama` and `nexus-native` lanes; it refuses a
+run_inference over an engine's slots as `resource_exhausted`. Nodes that do not know the field ignore it
+([dual-engine-slot-split.md](../../docs/features/dual-engine-slot-split.md)).
+
 **Dev-Orchestrator slot state** (optional; added 2026-12-06, ADR-039 M3d). A Dev-Orchestrator (a Go gateway with
 `GATEWAY_ROLE=dev-orchestrator`) adds `orchestrator_slot: {state, pool, tools}` to the heartbeat answer of a node that
 signed in without the enrollment token: `state` is `held`, `measuring` or `standby`, `pool` the model pool place held

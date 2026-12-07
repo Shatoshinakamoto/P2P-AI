@@ -97,7 +97,7 @@ placement (`X-P2P-Project`), so a project's placed members still come first. Tes
 | A client widens its routing | Policies and routes only narrow or reorder the planned set; tier names and engine words allow-listed; 256-byte, 8-step cap | NIST AC-4, CWE-20 |
 | A pairing places a copy on a node that should not get it | Pairing ranks only peers that already passed approval, trust, OS, backend, size and origin checks inside `startSync`; trust class is part of both shard keys | NIST AC-4 |
 | Shard adverts leak member topology or attack the hub | Members send per-family counts only (no node names, ids or addresses); the hub allow-lists keys, pools, trust classes and the tier pattern, bounds counts and entries (64), refuses the whole record on any fault, and never derives trust, entries or quota from it; sent only after both sides opt in | NIST AC-21, SC-7, CWE-200, CWE-20, CWE-770 |
-| Double counting a dual-engine host | `mixed` pool counts the host once; the per-device ledger (NX-3) is the next step | CWE-400 |
+| Double counting a dual-engine host | `mixed` pool counts the host once; one ledger per device with per-engine slots (NR-7, [dual-engine-slot-split.md](dual-engine-slot-split.md)) | CWE-400 |
 
 Standards applied: NIST SP 800-218 PW.1/PW.5/PW.8, SP 800-53 AC-4, AC-6, SC-5, SI-10; OWASP ASVS V5.1; CWE Top 25
 items CWE-20, CWE-400. Writing code to these controls is not a formal compliance assessment.

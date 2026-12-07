@@ -968,11 +968,19 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 		}
 	}
 	out := Map{"commands": cmds}
+	nativeNode := len(p.native) > 0
 	// ADR-039 M3d: a slot node is told whether it holds a place, waits on the standby list or is being measured.
 	if st := a.slotStatusLocked(p.peerID); st != nil {
 		out["orchestrator_slot"] = st
 	}
 	a.mu.Unlock()
+	if nativeNode {
+		// NR-7: the network's demand share per engine, for the node's slot split (engine_ledger.go). Two rounded
+		// numbers, no request data (CWE-200).
+		if d := a.g.Reg.EngineDemand(); d != nil {
+			out["engine_demand"] = d
+		}
+	}
 	if hold > 0 {
 		// Tells the node the gateway took part in the wait, so it heartbeats again without sleeping.
 		out["held"] = true
