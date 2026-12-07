@@ -197,6 +197,8 @@ inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_
 `embed{request_id, model_digest, input[], truncate?, dimensions?, options?{context_tokens}, origin?}` (all five
 nodes; below).
 `model_info{request_id, model_digest, origin?}` (all five nodes, since 2026-11-12; below).
+`media_job{job_id, kind, prompt, width?, height?, steps?, seed?, speed?, duration_s?, consent_id?, origin?}` (Go node
+only, since 2026-12-07, ADR-062; below).
 `session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
 `session_op{session_id, op, proc_id?, argv?, cwd?, timeout_s?, data?, close_stdin?, offset?, max_bytes?, wait_ms?, origin?}`
 (process sessions; Go and Python nodes; below).
@@ -232,6 +234,26 @@ one vector per input, equal lengths 1-65536 and finite values that fit a float32
 `command_result{ok:true, embed:{dims, vectors_b64[], prompt_eval_count}}`: one standard base64 string of `dims`
 little-endian float32 values per input, in input order. Error messages are fixed and never echo the text or the
 backend's error (CWE-209, CWE-532).
+
+Media jobs (`media_job`; Go node only, added 2026-12-07, ADR-062 MJ1): a picture, speech or music file made by the
+node's local NEXUS runtime (native lane). Off unless node.json lists `media_kinds`; the node then sends capabilities
+`media{v:1, kinds[], signing_key{alg:"ed25519", key_id, public_key}}` while the native lane is up and the runtime's
+`GET /v1/nexus/production/signing-key` answer is valid (`key_id` = first 16 hex of SHA-256 of the 32-byte key). Bounds,
+the same as the gateway's: `job_id` `^mj_[0-9a-f]{16}$`; `kind` one of the listed kinds (else `failed_precondition` /
+`media_kind_off`); `prompt` 1-4096 characters after trimming, no control characters except newline and tab; image
+`width`/`height` multiples of 64 from 64 to 768 (default 512), `steps` 1-8 (default 1); speech `speed` 0.5-2; music
+`duration_s` 1-30 (default 10); `seed` 0..2^53; `consent_id` `^consent-[0-9a-f]{32}$`. The node runs the locked
+child-safety prompt rule itself (`invalid_argument` / `ms-child-safety-block`, no runtime call), counts the job against
+`max_concurrent_jobs` and the rate limit, stops it on `cancel_job{job_id}` or shutdown (`cancelled` / `unavailable`)
+and after 5 minutes. It calls `POST /v1/nexus/image/generate` (task `text-to-image`), `POST /v1/audio/speech` (WAV,
+voice `media_voice`) or `POST /v1/nexus/audio/generate` (task `text-to-audio`), reads at most 24 MiB, and accepts only
+a PNG (at most 8 MiB, the asked size) or WAV (at most 16 MiB) carrying a `nexus-synthetic-mark/1` mark whose payload
+digest matches and whose Ed25519 signature verifies with the reported key (`internal` / `output_refused` otherwise).
+Runtime answers map to fixed words: 400/413/422 or `ok:false` -> `invalid_argument` / `nexus_refused`, 401/403/451 ->
+`permission_denied` / `nexus_refused`, 404/501/503 -> `failed_precondition` / `media_backend_missing`, 429 ->
+`resource_exhausted` / `nexus_busy`, others -> `unavailable`. The answer is
+`command_result{ok:true, media:{format: "png"|"wav", data_b64, sha256}}`. Role: a model command (a tools node refuses
+it). Guide: `docs/features/media-jobs.md`.
 
 Model metadata (`model_info`; all five nodes, listed as `model_info_v1` in capabilities `features`): a small record of
 a loaded model's metadata for the gateway's `POST /api/show`, so clients can read the family, size, quantization,
@@ -804,6 +826,9 @@ model_info, load_model and unload_model refuse native models. Any node: an
 Ollama model named `nexus/...` must not be advertised or served. A gateway routes a `nexus/` model only when its own
 pass list confirms it. Guide: `docs/features/nexus-native-lane.md`.
 All nodes, optional (NR-15, added 2026-12-07): capabilities may carry `fit_card` = `{models: [{model, decode_tps, prefill_tps?}]}`, at most 64 models, model names up to 200 bytes, decode_tps in (0, 100000], prefill_tps in (0, 10000000]; no other keys. A malformed card is ignored as a whole. It is a claim: the gateway measures every (node, model) pair itself and discounts a claim its measurements undercut by more than 20 %. Guide: `docs/features/fit-card-routing.md`.
+Go node only (ADR-062 MJ1, added 2026-12-07): media_kinds (list of `image`, `speech`, `music`, no repeats; default
+empty = media off; needs nexus_runtime_url) and media_voice (NEXUS voice for speech, `^[A-Za-z0-9._-]{1,64}$`, default
+`default`). Anything else is a start error. See `media_job` in section 3.2.
 Go node only (NR-15, added 2026-12-07): fit_report (path, default empty = no card): a `nexus-fit --eta X --json` report,
 at most 1 MiB and 256 rows; fit_models (object, 1-64 entries, required with fit_report): report model name (GGUF base
 name, `^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}$`) to the served model tag. The node then sends `fit_card` with

@@ -1,3 +1,22 @@
+## 2026-12-07 — Media jobs with prompt gate and signed provenance checks (ADR-062 MJ1 + MJ2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-176, CWE-345, CWE-347, CWE-359, CWE-400, CWE-434, CWE-532, CWE-770)
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/media_jobs.go, media_mark.go, media_gate.go, media_caps.go,
+  artifacts_api.go, node_attach.go, config.go, admin_ui.go, server.go, core.go;
+  P2P-AI-Nodes/Go/internal/node/media_job.go, media_mark.go, media_gate.go, native_lane.go, executor.go, node.go,
+  config.go, role.go
+- **What changed:** media jobs are off by default; prompts pass the locked child-safety rule on the gateway (unless
+  the operator chose the node-only gate for trusted/private nodes) and always on the node, then NEXUS's own gate.
+  Outputs are size-checked before decoding, must be PNG/WAV of the asked kind and size, and must carry a
+  NEXUS mark whose payload digest matches and whose Ed25519 signature verifies with the key the node reported; this is
+  checked on the node and again on the gateway. Trusted or private nodes by default; public nodes and likeness work
+  need operator switches. Fixed error words; prompts never logged.
+- **Why it is secure now:** input validation (NIST SI-10, CWE-20, CWE-176), provenance and integrity (NIST AU-10,
+  SI-7, CWE-345, CWE-347), least privilege and data flow control (NIST AC-4, AC-6), resource limits (CWE-400,
+  CWE-770), safe file serving (CWE-434), no prompts in logs (NIST AU-9, CWE-532).
+- **Verification:** go vet + Go gateway 8/8 packages (../HistoryTest/runs/2026-12-07_130720Z_gateway_e71e673/RUN.md), go vet + Go node 16/16 (../HistoryTest/runs/2026-12-07_131014Z_node_e71e673/RUN.md).
+
 ## 2026-12-07 — NEXUS receipts and sealed chat memories (ADR-061 NI1, C1 B, C3 B)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-345, CWE-639, CWE-311, CWE-22, CWE-636)

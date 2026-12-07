@@ -1877,3 +1877,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_122257Z_gateway_59cb2b7,2026-12-07T12:22:57Z,gateway,59cb2b7,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway: NEXUS receipts + chat memory (ADR-061)
 2026-12-07_122535Z_node_59cb2b7,2026-12-07T12:25:35Z,node,59cb2b7,claude/project-thread-3srx2a,cloud container,pass,16,0,7,Go node: NEXUS receipt (ADR-061 NI1)
 2026-12-07_122819Z_gateway_c96b101,2026-12-07T12:28:19Z,gateway,c96b101,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway after merging main (PR 707): ADR-061
+2026-12-07_130720Z_gateway_e71e673,2026-12-07T13:07:20Z,gateway,e71e673,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway suite with ADR-062 media jobs
+2026-12-07_131014Z_node_e71e673,2026-12-07T13:10:14Z,node,e71e673,claude/project-thread-3srx2a,cloud container,pass,16,0,7,Go node suite with ADR-062 media jobs
+2026-12-07_131154Z_docs_e71e673,2026-12-07T13:11:54Z,docs,e71e673,claude/project-thread-3srx2a,cloud container,pass,,,,API docs check after media jobs

@@ -1,0 +1,169 @@
+# Media jobs: pictures, speech and music made on NEXUS nodes (ADR-062 MJ1 + MJ2)
+
+Status: **built** 2026-12-07 (gateway and Go node). Off by default. The chat app part (MJ3, Create mode) lives in
+P2P-AI-Private. Design and the maintainer's answers D1-D4: [chat-media-jobs-design.md](chat-media-jobs-design.md).
+
+## 1. Overview
+
+A person with an API key asks the gateway for a picture, a short speech clip or a short piece of music. The gateway
+checks the prompt, sends a signed `media_job` command to an attached node whose local NEXUS Engine runtime can make
+that kind, checks the file that comes back (format, size, digest and the signed NEXUS provenance mark), and stores it
+as the person's artifact for 30 days. Every file is marked as AI-made by NEXUS and the mark is checked twice (node
+and gateway) before anyone can download it.
+
+| Kind | File | Limits | NEXUS route on the node |
+|---|---|---|---|
+| `image` | PNG, at most 8 MiB | 64-768 px in steps of 64 (default 512), 1-8 steps | `POST /v1/nexus/image/generate` (task `text-to-image`) |
+| `speech` | WAV, at most 16 MiB | speed 0.5-2 | `POST /v1/audio/speech` (`response_format: wav`) |
+| `music` | WAV, at most 16 MiB | 1-30 s (default 10) | `POST /v1/nexus/audio/generate` (task `text-to-audio`) |
+
+Video is not offered: NEXUS has no video backend or mark yet, so no video file could pass the mark check
+(`GATEWAY_MEDIA_KINDS=video` is a start error).
+
+## 2. How it works
+
+```mermaid
+sequenceDiagram
+  participant App as Chat app / client
+  participant GW as Go gateway
+  participant N as Go node
+  participant RT as NEXUS runtime (same computer as the node)
+  App->>GW: POST /v1/media/jobs {kind, prompt, options, trust}
+  GW->>GW: field checks, child-safety gate, trust floor, daily and running limits
+  GW-->>App: 202 {id: mj_..., state: running}
+  GW->>N: signed media_job command (attach channel)
+  N->>N: field checks, child-safety gate, executor slot
+  N->>RT: generate (bearer token from nexus_runtime_token_file)
+  RT-->>N: marked PNG / WAV (NEXUS gate + signed mark)
+  N->>N: format, size, mark signature with the runtime's key
+  N-->>GW: command_result {media: {format, data_b64, sha256}}
+  GW->>GW: size before decode, sha256, format, picture size, mark signed by the node's reported key
+  GW->>GW: store as the key's artifact (30 days)
+  App->>GW: GET /v1/media/jobs/{id} -> done, artifact_id, download_url, mark
+```
+
+* **Node side** (`P2P-AI-Nodes/Go/internal/node/media_job.go`): the owner lists the kinds their NEXUS install can make
+  in `media_kinds`. After each good handshake with the native runtime (`nexus_runtime_url`), the node reads the
+  runtime's signing key from `GET /v1/nexus/production/signing-key` and reports `media{v:1, kinds, signing_key}` in its
+  capabilities. Without a valid key, or while the runtime is down, it reports nothing and refuses every `media_job`.
+* **Gateway side** (`P2P-AI-Gateways/Go/internal/gateway/media_jobs.go`): picks up to 3 attached nodes that offer the
+  kind with a valid key and meet the trust level, least busy first. A node that refuses for its own reasons (403-type
+  codes) or sends a bad file is skipped and the next one is tried; a prompt refused by a node's NEXUS gate
+  (`invalid_argument`) ends the job, since another node would refuse it too.
+* **The mark** (`media_mark.go`, the same code in gateway and node): NEXUS's `nexus-synthetic-mark/1` JSON in a PNG
+  `tEXt` chunk `NexusProvenance` (plus `AIGenerated=true`) or a WAV `nxPV` chunk. The checker takes the mark out,
+  checks that the SHA-256 of the remaining file equals `payload_sha256`, and verifies the Ed25519 signature over the
+  mark's canonical JSON with the key the node reported (`key_id` = first 16 hex of SHA-256 of the key).
+* **Trust** (D2): `trusted` (default: trusted or private nodes), `own` (private nodes only), `any` (public volunteer
+  nodes too; only with `GATEWAY_MEDIA_PUBLIC=true`, and the app shows a warning). The key's own `min_trust` is always the
+  floor; a request can only raise it.
+* **Gate** (D3): the gateway runs NEXUS's lexical baseline before routing: the locked child-safety rule (a minor term
+  or an age under 18 together with a sexual term; text folded for case, invisible characters and leet-speak) and the
+  intimate-content rule for pictures (`GATEWAY_MEDIA_INTIMATE_RULE`, default on). `GATEWAY_MEDIA_GATE=node` skips the
+  gateway check, but only when the job can use trusted or private nodes; the node always runs the child-safety rule
+  itself, and NEXUS runs its own gate a third time.
+* **Likeness** (D4): `consent_id` (a NEXUS consent record id) is accepted only with `GATEWAY_MEDIA_LIKENESS=own` and
+  `trust: "own"`, so voice or face likeness work stays on the person's own private nodes, where the consent record
+  lives. No reference pictures or voice samples are uploaded through the gateway.
+
+### 2.1 Routes (gateway)
+
+| Route | Who | Answer |
+|---|---|---|
+| `GET /v1/media/kinds` | key holder | `{data: [{kind, format, limits, max_prompt_chars, available{trusted, own, any?}}], trust[], per_day, used_today, likeness, gate, retention_days, safeguards{...}}` |
+| `POST /v1/media/jobs` | key holder | `202` job view; `422 content_blocked` (rule name), `503 no_media_node`, `429 media_daily_limit` / `media_busy`, `403 media_public_off` / `media_likeness_off`, `400` field errors |
+| `GET /v1/media/jobs` | key holder | the key's own jobs, newest first (at most 100) |
+| `GET /v1/media/jobs/{id}` | owner | `{id, kind, trust, state: running|done|failed|cancelled, artifact_id?, format?, bytes?, download_url?, width?, height?, mark?, error?{code, reason?}}` |
+| `POST /v1/media/jobs/{id}/cancel` | owner | the job view, state `cancelled`; the node's run is stopped too (`cancel_job`) |
+
+Another key's job id answers 404 (no existence leak). The finished file is downloaded with the existing
+`GET /v1/artifacts/{id}/download` (attachment, `nosniff`, sandbox CSP).
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Child sexual abuse material | Locked child-safety rule on the gateway (before routing) and on the node (before NEXUS); NEXUS's own gate third; refuses, never rewrites; no setting turns it off on the node | NIST SI-10, CWE-20 |
+| Unicode tricks around the gate | Lower case, zero-width / soft hyphen / bidi controls removed, leet-speak mapped before matching; linear-time regexp only | CWE-176, CWE-1333 |
+| A node faking or swapping output | Mark required; payload digest and Ed25519 signature verified on the node and again on the gateway against the key the node reported over its authenticated session; unsigned, foreign-key, edited and re-encoded files refused; a bad file counts as a node failure | CWE-345, CWE-347, NIST AU-10 |
+| Output passed off as human-made | Every stored file carries the signed AI-generated mark; the job view shows it | EU AI Act Art. 50(2) |
+| Hostile files reaching browsers | PNG/WAV magic, sizes checked before base64 decoding, PNG dimensions must match the request, artifact served as attachment with `nosniff` and sandbox CSP; only `image/png` and `audio/wav` bypass the artifact extension allow-list, and the header is re-checked | CWE-434, CWE-79 |
+| Voice or face likeness misuse | `consent_id` only with `GATEWAY_MEDIA_LIKENESS=own` and own private nodes; no reference uploads | CWE-359, UNX-SEC-18 |
+| Public volunteers seeing prompts | Default trust `trusted`; `any` needs the operator switch and the app warns | NIST AC-4 |
+| Load and cost | Off by default; per-key daily count (`GATEWAY_MEDIA_PER_DAY`), one running job per key, 5-minute wall time, 3 node tries, executor slot and rate limit on the node, 24 MiB answer caps, at most 5000 job records | CWE-400, CWE-770 |
+| Leaks through errors and logs | Fixed error codes and reason words (runtime text never passed on); logs carry rule names and job ids, never prompts | CWE-209, CWE-532, CWE-117 |
+| Runtime token exposure | Read from `nexus_runtime_token_file` only, sent only to `nexus_runtime_url`, never in capabilities or results | CWE-798, CWE-200 |
+
+Formal compliance (including the EU AI Act) needs an assessment; these controls alone do not make a deployment
+compliant.
+
+## 4. How to use it
+
+Node owner (Go node with a NEXUS install that has the media models):
+
+```json
+{
+  "nexus_runtime_url": "http://127.0.0.1:8090",
+  "nexus_runtime_token_file": "nexus-runtime.token",
+  "media_kinds": ["image", "speech"],
+  "media_voice": "default"
+}
+```
+
+Gateway operator:
+
+```sh
+export GATEWAY_MEDIA=true                 # off by default
+export GATEWAY_MEDIA_KINDS=image,speech   # add music when nodes have MusicGen
+export GATEWAY_MEDIA_PER_DAY=50
+```
+
+Client:
+
+```sh
+curl -sS -H "Authorization: Bearer $P2P_API_KEY" https://gateway.example/v1/media/kinds
+curl -sS -H "Authorization: Bearer $P2P_API_KEY" -H 'content-type: application/json' \
+  -d '{"kind":"image","prompt":"a lighthouse at dawn, watercolor","width":512,"height":512}' \
+  https://gateway.example/v1/media/jobs
+# -> 202 {"object":"media.job","id":"mj_...","state":"running",...}
+curl -sS -H "Authorization: Bearer $P2P_API_KEY" https://gateway.example/v1/media/jobs/mj_...
+# -> {"state":"done","artifact_id":"...","download_url":"/v1/artifacts/.../download","mark":{...}}
+```
+
+Settings: gateway `GATEWAY_MEDIA*` rows in [gateway-compose.md](../configuration/gateway-compose.md); node keys in
+NODE-SPEC section 10 (`media_kinds`, `media_voice`) and the `media_job` command in section 3.2.
+
+## 5. Dependencies
+
+Go standard library only (`crypto/ed25519`, `crypto/sha256`, `encoding/base64`, `hash/crc32` in tests). No new
+module, so no new CVE surface (checked 2026-12-07: `go.mod` unchanged). The media models and NEXUS's own dependencies
+are installed by the node owner (nexus-engine `docs/features/real-media-production.md`).
+
+## 6. Limitations and known risks
+
+* NEXUS has no route that says which media backends are installed, so the node owner lists them in `media_kinds`; a
+  wrong list makes jobs fail with `media_backend_missing` and the gateway tries another node.
+* The signing key is pinned through the node's authenticated capabilities report (not a separately signed advert).
+  A node operator controls their own NEXUS key, so the mark proves "made by that NEXUS install", not that the
+  operator is honest; trusted nodes stay the default for that reason.
+* The lexical gate has false positives by design and misses paraphrases; NEXUS's model checks are the next layer.
+* Job records are kept in gateway memory (24 h); the artifacts themselves follow the artifact store's settings.
+* Exported files can be shared further; deleting an artifact does not recall copies (the mark travels with them).
+* Speech uses one voice per node (`media_voice`); no voice choice per request yet.
+
+## 7. Troubleshooting
+
+| Answer | Meaning and fix |
+|---|---|
+| `404 media_off` / route not found | `GATEWAY_MEDIA` is not on. |
+| `503 no_media_node` | No attached node offers the kind at that trust level now: check the node's `media_kinds`, that its native lane is up (handshake), and that `GET /v1/nexus/production/signing-key` answers. |
+| `422 content_blocked (ms-child-safety-block)` | The prompt was refused by the locked rule; change the prompt. |
+| `failed` with `node_refused` / `nexus_refused` | NEXUS refused the request (its gate or a field); change the prompt or options. |
+| `failed` with `media_backend_missing` | The node listed a kind its NEXUS install cannot make; fix `media_kinds`. |
+| `failed` with `output_refused` / `mark_*` | A node sent a file that failed the mark or size check; the gateway counts it as a node failure. |
+| `429 media_busy` | One media job at a time per key; wait or cancel the running one. |
+
+## 8. Test evidence
+
+* Go gateway: go vet + 8/8 packages, [2026-12-07_130720Z_gateway_e71e673](../../HistoryTest/runs/2026-12-07_130720Z_gateway_e71e673/RUN.md) (TestMedia* in `media_jobs_test.go`).
+* Go node: go vet + 16/16 packages, [2026-12-07_131014Z_node_e71e673](../../HistoryTest/runs/2026-12-07_131014Z_node_e71e673/RUN.md) (`media_job_test.go`).
