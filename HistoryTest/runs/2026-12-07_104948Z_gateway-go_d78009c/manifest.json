@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "672317df01efb12a988ab3714439a26283d4ae107a5d6115d1cbc57a4e982763",
+   "size": 1541
+  },
+  "command.txt": {
+   "sha256": "81466047b8db2a91dc062db59d80796503186f170ae0e474ecc0c966965754b5",
+   "size": 231
+  },
+  "environment.md": {
+   "sha256": "5843b41ed5a12b5fb77ebefd32cf2dc004655ae0a4df12aea2ae9cae5cd0656b",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "c3089907c9bcbe495f10dd25e6afd82c8567e6106b3d1b9d204d432af7b30d69",
+   "size": 144
+  },
+  "results/summary.txt": {
+   "sha256": "c868d03ef0ab2aeb75b1bd093e668b9b026e2bb5fc65e9d5f53ae8d45821f09e",
+   "size": 223
+  }
+ },
+ "previous": {
+  "manifest_sha256": "341ff4bef6e624df534ccfa6c6288a17f086e2a38d9bbb0568fd222cc05acb46",
+  "run_id": "2026-12-07_104643Z_gateway-go_dd9db9e"
+ },
+ "run": {
+  "area": "gateway-go",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d78009c7",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T10:49:48Z",
+  "dirty": false,
+  "duration_s": 145.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_104948Z_gateway-go_d78009c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway suite after restoring #676 losses + council test fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

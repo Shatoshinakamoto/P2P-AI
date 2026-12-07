@@ -1,3 +1,16 @@
+## 2026-12-07 - Restored work lost in squash merge #676
+
+### Fixed
+- PR #676 (ADR-039 M11, squash commit 725ec9cc) was merged from a branch whose merge with main dropped two earlier
+  pushes: CWF-17 coordinator queues across federation members (f8bce260, 4c3697d5) and the settings-share relay disk
+  copy `GATEWAY_SETTINGS_SHARES_DIR` (91b1e5ec, 64418a5e), including their HistoryTest runs. Both are cherry-picked
+  back unchanged.
+- `TestNexusCouncilRoute` failed about one run in five: it looked for the node name `c1` anywhere in the response, and
+  the random receipt digest often contains those letters. It now looks for the quoted JSON value.
+
+Evidence: `HistoryTest/runs/2026-12-07_104643Z_gateway-go_dd9db9e` (fail: the flaky test, see note),
+`HistoryTest/runs/2026-12-07_104948Z_gateway-go_d78009c` (pass, council test 40/40).
+
 ## 2026-12-07 - NEXUS swarm grants spec (ADR-038 E10 + E9d, accepted)
 
 ### Added
