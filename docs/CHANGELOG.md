@@ -11,6 +11,13 @@
   there), like the other mode checks in the package. Evidence: `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323`
   (PC, before: 4 failures) and `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud, after: pass).
 
+## 2026-12-07 - Fit routing: one bandwidth budget per host (NR-15)
+
+### Added
+- Gateway `fit_host.go`: an optional `host` id in the fit card, bound to the node's sign-in address; fit routing counts
+  the jobs in flight on every node of that machine. Go node config `fit_host` (`""`, `auto`, or hex).
+  Evidence: `HistoryTest/runs/2026-12-07_065451Z_gateway_311338f`.
+
 ## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
 
 ### Changed

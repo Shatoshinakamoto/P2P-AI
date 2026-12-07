@@ -104,6 +104,8 @@ type Node struct {
 	act *Activity
 	// fit is the NR-15 fit card from fit_report + fit_models (fit_card.go), or nil.
 	fit *FitCard
+	// fitHost is the NR-15 machine id hash sent with the fit card ("" = not sent).
+	fitHost string
 }
 
 func NewNode(cfg Config) (*Node, error) {
@@ -139,6 +141,9 @@ func NewNode(cfg Config) (*Node, error) {
 		return nil, err
 	}
 	// NR-15: SECURITY: a bad fit report stops the start too (fail closed, CM-6; fit_card.go).
+	if n.fitHost, err = FitHostID(cfg.FitHost); err != nil { // NR-15 host budget; bad value stops the start (CM-6)
+		return nil, err
+	}
 	if n.fit, err = LoadFitCard(cfg.FitReport, cfg.FitModels); err != nil {
 		return nil, err
 	}
@@ -400,6 +405,9 @@ func (n *Node) Capabilities() map[string]any {
 		caps["engines"] = enginesWire(engine, info)
 		// NR-15: expected decode speeds for served models (fit_card.go); a claim the gateway checks by measuring.
 		if fc := n.fit.wire(modelNames); fc != nil {
+			if n.fitHost != "" {
+				fc["host"] = n.fitHost // NR-15 host budget: an opaque machine hash, never a name (fit_card.go)
+			}
 			caps["fit_card"] = fc
 		}
 		if info != nil {

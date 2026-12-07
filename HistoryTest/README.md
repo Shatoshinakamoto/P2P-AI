@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 06:56:33 | gateway | `a6696d6` | pass | [Go accounts + gateway suites after Windows test fixes](runs/2026-12-07_065633Z_gateway_a6696d6/RUN.md) |
+| 2026-12-07 06:54:51 | gateway | `311338f` | pass | [NR-15 host bandwidth budget (fit_host.go) + Go node fit_host](runs/2026-12-07_065451Z_gateway_311338f/RUN.md) |
 | 2026-12-07 06:51:01 | accounts | `258de49` | pass | [operate scope needs a multi-factor sign-in (passkey or password+TOTP)](runs/2026-12-07_065101Z_accounts_258de49/RUN.md) |
 | 2026-12-07 06:46:54 | gateway | `3f3740e` | pass | [Gateway package after merging main (CWF-11) into PR 662](runs/2026-12-07_064654Z_gateway_3f3740e/RUN.md) |
 | 2026-12-07 06:34:40 | coord-queues | `b2cb323` | pass | [CWF-11 coordinator queues: go vet + coord tests + full gateway package](runs/2026-12-07_063440Z_coord-queues_b2cb323/RUN.md) |

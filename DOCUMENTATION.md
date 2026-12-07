@@ -21253,6 +21253,12 @@ the node claims in a fit card and from rates the gateway measures itself. Predic
   * `out` is the request's `num_predict`, or 256.
   * A node with no rate gets the tier's median `T`.
   * Tier order is never changed.
+* **Host bandwidth budget** (`fit_host.go`, added 2026-12-07). Decode is memory-bound, so nodes on one machine (for
+  example an Ollama node and a NEXUS node) share one bus. A card may carry `host`: 16-64 lower-case hex, an opaque
+  machine id (Go node config `fit_host: auto` sends SHA-256 of a fixed prefix, the host name and the machine id; or
+  an owner-chosen hex id). The gateway binds it to the address the node signed in from, and `inflight` in `T` becomes
+  the jobs in flight on every node of that host. A claim can only slow the claimer; another address cannot join a
+  host. No new switch: it acts only with `GATEWAY_FIT_ROUTING=on` and a card that names a host.
 * **Placement in the pipeline.** It runs after engine routing, so an explicit engine policy still narrows first.
 * **Admin view.** `GET /v1/admin/fit` lists per node and model: claimed rates, measured rate and samples, the rate
   used, its source (`measured`, `card` or `node`) and `discounted`.
@@ -21280,7 +21286,8 @@ challenge over TLS, and it is treated as a claim. A signed card is a follow-up (
    **Go node** (since 2026-12-07): run `nexus-fit --eta 0.2 --json MODEL.gguf... > fit.json` on the node's machine.
    Then set the config keys `fit_report` (that file) and `fit_models` (report name, which is the GGUF file's base
    name, mapped to the tag the node serves). For example:
-   `"fit_report": "fit.json", "fit_models": {"qwen2.5-0.5b-instruct-q4_k_m.gguf": "qwen2.5:0.5b"}`.
+   `"fit_report": "fit.json", "fit_models": {"qwen2.5-0.5b-instruct-q4_k_m.gguf": "qwen2.5:0.5b"}`. Optional `"fit_host": "auto"` (or 16-64 lower-case hex) on every node of one machine turns on the host
+   bandwidth budget; `""` (default) sends no host id; any other value stops the node at start.
    The node sends `fit_card` only for mapped models it may serve and has installed. Rows marked `does-not-fit` are
    left out. A mapped row without `predicted_tok_s` stops the start: the bare roofline is several times above real
    speed. A bad file, a bad mapping or a mapping with no row also stops the start (fail closed). Use about
@@ -21312,6 +21319,8 @@ Go standard library only. No new module.
 | Order unchanged with `GATEWAY_FIT_ROUTING=on` | Fewer than two candidates, or no rates known in the tier |
 
 ### 8. Test evidence
+
+Host budget: `HistoryTest/runs/2026-12-07_065451Z_gateway_311338f` (`fit_host_test.go`, the Go node `TestFitHostID`, full gateway and node suites).
 
 `HistoryTest/runs/2026-12-07_035950Z_gateway_2c54223`. `fit_routing_test.go` covers:
 
@@ -79013,7 +79022,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers | next (PC) |
 | NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private | **studio controls built** in P2P-AI-Private (PRV-19/20/22, 2026-12-05); its gateway mirror updated 2026-12-07 for `GATEWAY_ENGINE_ROUTING=shadow` and `GATEWAY_FIT_ROUTING`, pin at this repo's `b6950d90` (Private `3575044`, drift check + 72 unit tests + offline Chromium check pass). RS-2d built 2026-12-07: `routing_presets.go`, `GATEWAY_ROUTING_PROFILES=on`, `/v1/admin/routing/profiles[/check|/{name}]` checks studio presets with the gateway's own rules and stores them (`HistoryTest/runs/2026-12-07_043532Z_gateway_b9478a1`). RS-2a built 2026-12-07: `admin_scopes.go`, `GATEWAY_ADMIN_SCOPES=on`, roles `admin_observe` / `admin_propose` (`HistoryTest/runs/2026-12-07_044156Z_gateway_47026a9`). RS-2b built 2026-12-07: `master_grants.go`, `GATEWAY_MASTER_GRANTS=on` + pinned `GATEWAY_MASTER_GRANT_KEYS`, observe/propose only, per-request proof (`HistoryTest/runs/2026-12-07_045127Z_gateway_4067a45`). Master-side issuer built 2026-12-07 in P2P-AI-Private (`master/registry/src/master_grants.ts`, Private `fe672eb`), cross-checked here by `TestMasterGrantVectorFromTheMasterSide` (`HistoryTest/runs/2026-12-07_050011Z_gateway_4d7b434`). Next: a master route that issues grants behind MFA, and the remaining split phases (RS-5 gate) | partly done |
 | NR-14 | Shadow-test engine routing on a replayed trace (EV-1) before it becomes a default | **built 2026-12-07**: `GATEWAY_ENGINE_ROUTING=shadow` + trace file (`engine_shadow.go`), `engine-replay` with held-out threshold check (`engine_replay.go`); next: a real shadow trace from a live gateway with measured fleet speeds (PC) | mostly done |
-| NR-15 | Route on measured **fit cards** instead of engine labels (nexus-engine RTM-19, `nexus-fit --json`; arena-nexus-engine `P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`): signed machine/model/measured card in the node advert, one bandwidth budget per host when Ollama and NEXUS co-run (sum B_e*r_e <= eta*BW), heavy/light by predicted completion time, power-of-two-choices inside clusters. Measured 2026-12-05: native NEXUS CPU decode reaches about 21 % of the memory-bandwidth ceiling, so lane labels alone say little about speed | **built 2026-12-07** (`fit_routing.go`, `GATEWAY_FIT_ROUTING=on`, `GET /v1/admin/fit`; `fit` policy in `engine-replay` beats labels when labels mislead); Go node card from `nexus-fit --json` built 2026-12-07 (`fit_card.go`, config `fit_report` + `fit_models`); next: signed cards (RTM-4), host bandwidth budget, power-of-two choices | mostly done |
+| NR-15 | Route on measured **fit cards** instead of engine labels (nexus-engine RTM-19, `nexus-fit --json`; arena-nexus-engine `P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`): signed machine/model/measured card in the node advert, one bandwidth budget per host when Ollama and NEXUS co-run (sum B_e*r_e <= eta*BW), heavy/light by predicted completion time, power-of-two-choices inside clusters. Measured 2026-12-05: native NEXUS CPU decode reaches about 21 % of the memory-bandwidth ceiling, so lane labels alone say little about speed | **built 2026-12-07** (`fit_routing.go`, `GATEWAY_FIT_ROUTING=on`, `GET /v1/admin/fit`; `fit` policy in `engine-replay` beats labels when labels mislead); Go node card from `nexus-fit --json` built 2026-12-07 (`fit_card.go`, config `fit_report` + `fit_models`); host bandwidth budget built 2026-12-07 (`fit_host.go`, node `fit_host`, `HistoryTest/runs/2026-12-07_065451Z_gateway_311338f`); signed cards wait on nexus-engine RTM-4 (runtime-methods thread); power-of-two choices not needed while in-flight counts already spread load (revisit with the NR-14 PC trace) | mostly done |
 | NR-16 | Signed-in operator identity on public adverts: account scope `operate`, directory `DIRECTORY_OPERATOR=on` checks `X-P2P-Operator` (pinned EdDSA keys, one use per token). Built 2026-12-07 (`HistoryTest/runs/2026-12-07_052239Z_directory_54e0327`, `HistoryTest/runs/2026-12-07_052244Z_gateway_54e0327`); copied into the Private master registry (Private `01bd02b`, which also fixed the registry's client address behind the tunnel) | done |
 | NR-17 | Per-person caps (`DIRECTORY_MAX_PER_OPERATOR` 3, `DIRECTORY_MAX_ORCH_PER_OPERATOR` 1) next to the per-address cap, and the `DIRECTORY_RATE_LIMITS=on|off` switch. Built 2026-12-07 (`HistoryTest/runs/2026-12-07_052239Z_directory_54e0327`); Private compose defaults 5 per address, 3 per person, 1 Dev-Orchestrator | done |
 | NR-18 | Gateway / Dev-Orchestrator fetches and sends its operator token (`GATEWAY_DISCOVERY_OPERATOR=on`, `discovery_operator.go`). Built 2026-12-07 (`HistoryTest/runs/2026-12-07_052244Z_gateway_54e0327`). Passkey/TOTP before `operate` done 2026-12-07 (`HistoryTest/runs/2026-12-07_065101Z_accounts_258de49`). Later: desktop "Sign this gateway in", hub member joins | done |
