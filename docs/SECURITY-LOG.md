@@ -1,3 +1,17 @@
+## 2026-12-07 — Coordinator queue file is owner-only, re-checked and fail closed (CWF-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-59, CWE-312, CWE-377, CWE-400, CWE-502, CWE-636, CWE-732)
+- **Severity:** n/a (new opt-in setting)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/coord_queues_file.go`, `coord_queues.go`, `nexus_fabric_config.go`
+- **What changed:** `GATEWAY_COORD_QUEUES_FILE` persists queues with `writeFileAtomic` (0600 temp, fsync, rename). It
+  stores key ids, never secrets. Loading refuses links and non-regular files, reads at most 4 MiB, rejects unknown
+  fields and re-checks every value against the route limits; any problem makes coordinator routes answer 503 and
+  the file is never overwritten. Tickets whose key was deleted are dropped so they cannot hold or block a turn.
+  The path must be absolute.
+- **Why it is secure now:** integrity of stored state and fail-closed recovery (NIST SI-7, SC-24); no secret at rest (SC-28).
+- **Verification:** `go test -run TestCoord ./internal/gateway` (10 pass) and `go test ./...` all ok:
+  HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947.
+
 ## 2026-12-07 — Native sandbox toolchain packs: pinned downloads and safe unpacking (ADR-057 NB5)
 
 - **Type:** hardening

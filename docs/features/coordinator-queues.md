@@ -70,6 +70,7 @@ Routes (file `P2P-AI-Gateways/Go/internal/gateway/coord_queues.go`):
 
 ```bash
 export GATEWAY_COORD_QUEUES=on            # gateway environment, then restart
+export GATEWAY_COORD_QUEUES_FILE=/var/lib/p2p-gateway/coord.json   # optional (CWF-16): keep queues across restarts
 # admin: one resource for the owner's PC, fair order, 1 h leases
 curl -s -H "Authorization: Bearer $ADMIN_KEY" -d '{"name":"Owner PC","capacity":1,"order":"fair"}' \
   https://gateway.example/v1/admin/coord/resources
@@ -89,10 +90,13 @@ Go standard library only (`sync`, `context`, `net/http`, `sort`, `regexp`). No n
 
 ## 6. Limitations and known risks
 
-- In memory only; a restart drops every queue and turn. Clients see 404 and join again.
+- In memory by default; a restart drops every queue and turn (clients see 404 and join again). Set
+  `GATEWAY_COORD_QUEUES_FILE` (CWF-16) to keep resources and live tickets: holders keep their turn until their
+  lease time, waiters keep their place. Foreman grants are not kept (nodes ask again). A crash in the instant
+  between an answer and its save can lose that one change.
 - One gateway's queue. Members of a federation do not share queues yet (would ride NR-11 boards).
 - Renewing a lease does not extend a foreman grant already capped at the old lease; issue a new grant.
-- Fair order counts held time since the resource was created on this gateway, not across restarts.
+- Fair order counts held time since the resource was created on this gateway; across restarts only with the file.
 
 ## 7. Troubleshooting
 
@@ -102,9 +106,16 @@ Go standard library only (`sync`, `context`, `net/http`, `sort`, `regexp`). No n
 | 403 creating a resource | needs the full admin key (scoped admin roles are refused) |
 | 409 on a foreman grant with `coord_ticket` | the ticket is still `waiting`; call `.../wait` first |
 | 429 on join | the key has 16 open tickets or the gateway 1024; release some |
+| 503 on every `/v1/coord/...` route | `GATEWAY_COORD_QUEUES_FILE` could not be read (not JSON, wrong format, a value out of range, a link, over 4 MiB); the log line says which. Fix or move the file and restart; it is never overwritten while broken |
+| ticket gone after a restart | no `GATEWAY_COORD_QUEUES_FILE`, the ticket had ended, or its key was deleted |
 | ticket became `expired` | the lease ran out; renew within `lease_s` while you hold it |
 
 ## 8. Test evidence
 
 `P2P-AI-Gateways/Go/internal/gateway/coord_queues_test.go` (7 tests) and the full gateway suite: `HistoryTest/runs/2026-12-07_063440Z_coord-queues_b2cb323`
 (go vet, 7 coord tests and the full package pass; the waiter woke 1 ms after the release).
+
+CWF-16 queue file: `coord_queues_file_test.go` (restart keeps holder and waiter, the waiter still wakes on release,
+file 0600 without key secrets, deleted key's ticket dropped, expired lease ends on load, six bad files and a link
+answer 503 and stay untouched, relative path refused) plus the full Go suite:
+`HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947` (10 coord tests pass, all packages ok).

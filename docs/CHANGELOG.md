@@ -1,3 +1,13 @@
+## 2026-12-07 - Coordinator queues survive gateway restarts (CWF-16)
+
+### Added
+- `GATEWAY_COORD_QUEUES_FILE` (`P2P-AI-Gateways/Go/internal/gateway/coord_queues_file.go`): resources and live tickets
+  of the coordinator queues are kept in an owner-only file and loaded at start; deleted keys' tickets are dropped,
+  expired leases end on load, a bad file makes the routes answer 503 ([features/coordinator-queues.md](features/coordinator-queues.md)).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947`](../HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947/RUN.md)
+
 ## 2026-12-07 - Toolchain packs for the built-in native sandbox (ADR-057 NB5)
 
 ### Added
