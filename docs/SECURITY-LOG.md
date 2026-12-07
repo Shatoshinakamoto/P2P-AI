@@ -1,3 +1,13 @@
+## 2026-12-07 — Routing setup and NEXUS inject relay (ADR-039 M9/M10)
+
+- **Type:** hardening (new routing and relay paths built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-204, CWE-330, CWE-400, CWE-532, CWE-639, CWE-732, CWE-770, CWE-863, CWE-918
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{routing_setup.go,routing_combos.go,routing_rtk.go,routing_decider.go,routing_inject.go,server.go,node_attach.go,failover_wait.go,core.go,nexus_fabric_config.go}`, `P2P-AI-Nodes/Go/internal/node/{nexus_inject.go,node.go,role.go,policy.go,ollama.go,executor.go}`
+- **What changed:** combos, the pool picker, the local decision model and the injection relay were added (off unless `GATEWAY_ROUTING_SETUP_FILE` is set).
+- **Why it is secure now:** combo pool and tier filters run after every trust, licence and model filter and only remove nodes (NIST AC-4, CWE-863); every combo model is checked against the key's model scope (CWE-639); budgets bound use (CWE-770); the setup is a closed, size-capped JSON shape written 0600 atomically, and a broken file stops start-up (CWE-20, CWE-732). The decision model is reachable only on loopback with no proxy or redirects (CWE-918). Inject sessions are 128-bit CSPRNG ids bound to the opening key, every miss gets the same 404 (CWE-330, CWE-639, CWE-204), injects travel only as signed commands to the bound node and job (NIST AC-4, SC-8), with capped content, extension and counts (CWE-400); content is never logged (CWE-532). Restart-mode injects need the owner's opt-in.
+- **Verification:** `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06` (both pass, cloud). New tests: `routing_combos_test.go` (14), `routing_inject_test.go` (3), `nexus_inject_test.go` (4).
+
 ## 2026-12-07 — Coordinator queue file is owner-only, re-checked and fail closed (CWF-16)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-59, CWE-312, CWE-377, CWE-400, CWE-502, CWE-636, CWE-732)

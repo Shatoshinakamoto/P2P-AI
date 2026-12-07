@@ -26,7 +26,7 @@ func (n *Node) servesTools() bool { return n.Cfg.Role != RoleModels }
 // modelCommand and toolCommand classify the gateway's command types; health checks and cancels are neither.
 func modelCommand(typ string) bool {
 	switch typ {
-	case "run_inference", "embed", "model_info", "load_model", "unload_model", "eval_job", "train_job":
+	case "run_inference", "embed", "model_info", "load_model", "unload_model", "eval_job", "train_job", "inject_job":
 		return true
 	}
 	return false

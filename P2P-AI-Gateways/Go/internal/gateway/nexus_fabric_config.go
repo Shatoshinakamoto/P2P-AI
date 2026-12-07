@@ -68,6 +68,10 @@ type FabricConfig struct {
 	// keeps them across restarts (mode 0600).
 	RoutingProfiles     string
 	RoutingProfilesFile string
+	// RoutingSetupFile (GATEWAY_ROUTING_SETUP_FILE, optional): ADR-039 M9/M10 owner routing setup (two routing
+	// setups, combos, pool picker, local decision model; routing_setup.go). Unset = no combos. A file that exists but
+	// does not parse stops the gateway at start (fail closed).
+	RoutingSetupFile string
 	// AdminScopes (off|on, default off; GATEWAY_ADMIN_SCOPES): NR-13 RS-2a lets keys with role admin_observe or
 	// admin_propose use their read-only / dry-run admin routes (admin_scopes.go). Off: such keys are refused.
 	AdminScopes string
@@ -129,6 +133,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.PhaseRouting = strings.ToLower(strings.TrimSpace(g("PHASE_ROUTING", "off")))
 	f.RoutingProfiles = strings.ToLower(strings.TrimSpace(g("ROUTING_PROFILES", "off")))
 	f.RoutingProfilesFile = strings.TrimSpace(g("ROUTING_PROFILES_FILE", ""))
+	f.RoutingSetupFile = strings.TrimSpace(g("ROUTING_SETUP_FILE", ""))
 	f.AdminScopes = strings.ToLower(strings.TrimSpace(g("ADMIN_SCOPES", "off")))
 	f.MasterGrants = strings.ToLower(strings.TrimSpace(g("MASTER_GRANTS", "off")))
 	f.MasterGrantKeys = strings.TrimSpace(g("MASTER_GRANT_KEYS", ""))
@@ -176,6 +181,12 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_ROUTING_PROFILES must be off or on")
+	}
+	if f.RoutingSetupFile != "" {
+		// SECURITY: fail closed at start on a routing setup that exists but does not parse (routing_setup.go).
+		if _, err := loadRoutingStore(f.RoutingSetupFile); err != nil {
+			return err
+		}
 	}
 	switch f.AdminScopes {
 	case "", "off", "on":
