@@ -481,6 +481,8 @@ export interface SplitStatus {
   running: boolean; configured: boolean; helper_found: boolean;
   model_name: string; arch: string; layers: number; split: number; backend: string;
   head_gpu: number; tail_gpu: number; model_bytes: number;
+  /** ADR-038 E5: engine chosen at init ("auto" | "cpp" | "nexus") and the one used at the last start ("" before). */
+  engine: string; last_engine: string; last_engine_reason: string;
   helper_log: string[]; tail_log: string[]; head_log: string[];
 }
 /** Reads the split model's state and logs (read-only). */

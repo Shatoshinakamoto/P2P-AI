@@ -49,7 +49,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	setup := fs.String("setup", "", "the setup folder (deploy/volunteer after setup.sh)")
 	self, _ := os.Executable()
-	bin := fs.String("bin", filepath.Dir(self), "folder with p2pshard, p2p_stage_head and p2p_stage_worker")
+	bin := fs.String("bin", filepath.Dir(self), "folder with p2pshard, p2p_stage_head and p2p_stage_worker (and nexus-runtime for the NEXUS engine)")
+	// ADR-038 E5: stage engine. init stores it; run and check may override it for one run.
+	engine := fs.String("engine", "", "stage engine: auto (NEXUS when usable, else C++), cpp or nexus")
 	switch cmd {
 	case "version", "--version":
 		fmt.Fprintln(stdout, "p2psplit", version)
@@ -71,28 +73,29 @@ func run(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, "p2psplit init: --setup DIR and --model FILE are required")
 			return 2
 		}
-		o.SetupDir, o.TailGPU, o.TailSet = *setup, *tail, true
+		o.SetupDir, o.TailGPU, o.TailSet, o.Engine = *setup, *tail, true, *engine
 		s, err := splitlocal.Init(o)
 		if err != nil {
 			fmt.Fprintln(stderr, "p2psplit init:", err)
 			return 2
 		}
-		fmt.Fprintf(stdout, "p2psplit: ready to serve %s: %s, %d layers, head [0,%d) on %s GPU %d, tail [%d,%d) on GPU %d\n",
-			s.ModelName, s.Arch, s.Layers, s.Split, s.Backend, s.HeadGPU, s.Split, s.Layers, s.TailGPU)
+		fmt.Fprintf(stdout, "p2psplit: ready to serve %s: %s, %d layers, head [0,%d) on %s GPU %d, tail [%d,%d) on GPU %d, engine %s\n",
+			s.ModelName, s.Arch, s.Layers, s.Split, s.Backend, s.HeadGPU, s.Split, s.Layers, s.TailGPU, s.Engine)
 		return 0
 	case "run", "check":
 		if err := fs.Parse(args[1:]); err != nil || fs.NArg() != 0 || *setup == "" {
 			fmt.Fprintf(stderr, "p2psplit %s: --setup DIR is required\n", cmd)
 			return 2
 		}
-		o := splitlocal.RunOptions{SetupDir: *setup, BinDir: *bin, Log: stdout}
+		o := splitlocal.RunOptions{SetupDir: *setup, BinDir: *bin, Log: stdout, Engine: *engine}
 		if cmd == "check" {
 			s, err := splitlocal.Check(o)
 			if err != nil {
 				fmt.Fprintln(stderr, "p2psplit check:", err)
 				return 2
 			}
-			fmt.Fprintf(stdout, "p2psplit: ok for %s (head [0,%d), tail [%d,%d))\n", s.ModelName, s.Split, s.Split, s.Layers)
+			eng, why, _ := splitlocal.ResolveEngine(s, o)
+			fmt.Fprintf(stdout, "p2psplit: ok for %s (head [0,%d), tail [%d,%d)), engine %s (%s)\n", s.ModelName, s.Split, s.Split, s.Layers, eng, why)
 			return 0
 		}
 		if _, err := splitlocal.Check(o); err != nil {
