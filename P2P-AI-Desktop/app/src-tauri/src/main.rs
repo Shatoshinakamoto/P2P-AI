@@ -476,6 +476,45 @@ async fn slot_board(dir: String) -> Result<p2p_desktop_core::orch::SlotBoard, St
     .map_err(|_| "the slot board stopped unexpectedly".to_string())?
 }
 
+/// Reads the gateway's task boards (NR-11 sync fabric; Gateway view, read-only): the list, and one board when `name`
+/// is given.
+///
+/// * `name` -- "" for the list only, else a board name; the core checks it against the gateway's allow-list before
+///   it goes into a request path (CWE-22).
+///
+/// Security: as [`nodes`]: the admin key and CA are read in Rust, the call goes to 127.0.0.1 over TLS to the stack's
+/// own CA only, and the webview gets bounded, typed, cleaned data, never the key (CWE-522, NIST SC-8, CWE-400).
+#[tauri::command]
+async fn fabric_boards(dir: String, name: String) -> Result<BoardsDto, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let admin = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        let off = |e: p2p_desktop_core::admin::AdminError| match e {
+            // Boards are off unless GATEWAY_FABRIC_BOARDS is local or shared; say so instead of a bare 404.
+            p2p_desktop_core::admin::AdminError::Status(404) => {
+                "task boards are off on this gateway (GATEWAY_FABRIC_BOARDS)".to_string()
+            }
+            e => e.to_string(),
+        };
+        let list = admin.fabric_boards().map_err(off)?;
+        let board = if name.is_empty() {
+            None
+        } else {
+            Some(admin.fabric_board(&name).map_err(off)?)
+        };
+        Ok(BoardsDto { list, board })
+    })
+    .await
+    .map_err(|_| "the boards view stopped unexpectedly".to_string())?
+}
+
+/// The board list plus, when asked for, one board (see [`fabric_boards`]).
+#[derive(serde::Serialize)]
+struct BoardsDto {
+    list: p2p_desktop_core::boards::BoardList,
+    board: Option<p2p_desktop_core::boards::Board>,
+}
+
 /// Approves (`approve` true) or revokes one node by peer id; `trust` is private, trusted, public or empty.
 ///
 /// Security: the peer id and trust level are allow-listed in the core before any request (CWE-20); the view asks
@@ -1968,6 +2007,84 @@ async fn builtin_start(app: tauri::AppHandle, dir: String) -> Result<(), String>
     .map_err(|_| "starting the built-in sandbox stopped unexpectedly".to_string())?
 }
 
+/// Downloads the pinned toolchain packs (Node.js, and Python on Windows) into `<setup>/builtin/packs` by running
+/// `p2psandbox --install-packs` (ADR-057 NB5, docs/features/toolchain-packs.md). Returns the runner's one-line
+/// summary per pack. The engine must be stopped (its PATH is set at start).
+///
+/// Security: the program is the setup's own p2psandbox (fixed name, CWE-426) with fixed arguments (CWE-88); the
+/// download goes to allow-listed HTTPS hosts and is checked against SHA-256 digests compiled into p2psandbox before
+/// anything is unpacked (NIST SI-7, CWE-494). Inherited `P2P_*` settings are removed; proxy settings are kept so the
+/// download works behind a proxy. Output is capped and errors are plain text (CWE-209); a 30-minute limit stops a
+/// stuck download (CWE-400).
+#[tauri::command]
+async fn builtin_install_packs(dir: String) -> Result<Vec<String>, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        if BUILTIN.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
+            return Err("stop the built-in sandbox before installing toolchains".to_string());
+        }
+        let prog = builtin::program(&d, "p2psandbox");
+        if !prog.is_file() {
+            return Err("p2psandbox must be in native-bin first".into());
+        }
+        let (args, env) = builtin::install_packs_command(&d)?;
+        let mut cmd = Command::new(&prog);
+        for (k, _) in std::env::vars_os() {
+            let up = k.to_string_lossy().to_ascii_uppercase();
+            if up.starts_with("P2P_SANDBOX_") || up.starts_with("P2P_NODE_") {
+                cmd.env_remove(&k);
+            }
+        }
+        cmd.args(&args)
+            .envs(env.iter().map(|(k, v)| (k.as_str(), v.as_str())))
+            .current_dir(builtin::dir(&d))
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS
+            cmd.creation_flags(0x0800_0000 | 0x0000_4000);
+        }
+        let mut child = cmd
+            .spawn()
+            .map_err(|_| "p2psandbox could not start".to_string())?;
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30 * 60);
+        loop {
+            match child.try_wait() {
+                Ok(Some(_)) => break,
+                Ok(None) if std::time::Instant::now() < deadline => {
+                    std::thread::sleep(std::time::Duration::from_millis(500))
+                }
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err("installing the toolchains took too long and was stopped".into());
+                }
+            }
+        }
+        let out = child
+            .wait_with_output()
+            .map_err(|_| "p2psandbox stopped unexpectedly".to_string())?;
+        // SECURITY: show at most a few short lines, as text (the webview renders React text, CWE-79).
+        let lines = |b: &[u8]| -> Vec<String> {
+            String::from_utf8_lossy(&b[..b.len().min(4096)])
+                .lines()
+                .take(8)
+                .map(|l| l.chars().take(200).collect())
+                .collect()
+        };
+        if out.status.success() {
+            Ok(lines(&out.stdout))
+        } else {
+            Err(lines(&out.stderr).join(" ").replace("p2psandbox: ", ""))
+        }
+    })
+    .await
+    .map_err(|_| "installing the toolchains stopped unexpectedly".to_string())?
+}
+
 /// Stops the built-in node and runner.
 #[tauri::command]
 async fn builtin_stop() -> Result<(), String> {
@@ -2391,6 +2508,7 @@ fn main() {
             issue_join,
             nodes,
             slot_board,
+            fabric_boards,
             set_approval,
             keys,
             create_key,
@@ -2457,7 +2575,8 @@ fn main() {
             builtin_status,
             builtin_join,
             builtin_start,
-            builtin_stop
+            builtin_stop,
+            builtin_install_packs
         ])
         .manage(account_cmds::AccountState::default())
         .build(tauri::generate_context!())

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7c1b98ac8e26405438ae0acf392143ed77c8d665d7e957f8cd6a0ac781bd5e43",
+   "size": 2074
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "8078bf3cf0ffd6ce09168322b75d7b4fbc8668e1cd8602fe73c40dcbf5ed083f",
+   "size": 126
+  },
+  "logs/build.log": {
+   "sha256": "8b414d46a8c3eb06e205082977f7ce871dce8ad6350ad6289aa6e1b925c2aa95",
+   "size": 8272
+  },
+  "logs/ui-smoke-main.log": {
+   "sha256": "48913b42e02b8aa50b39d26a9045396edd88079969228fc1b495342a548b8620",
+   "size": 17838
+  },
+  "logs/ui-smoke.log": {
+   "sha256": "d7b02ff5389152e15f1228a5efe77256e59e94e849ed31399910345228f188f8",
+   "size": 6081
+  },
+  "results/summary.txt": {
+   "sha256": "f03a200cc373bfa483666bb799941d1cce716f16edb99acb898b13839f5c0733",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5f4a128595f0d9adb4847543e2d4703724405c37c8bc0abc08227a4d1e1705db",
+  "run_id": "2026-12-07_081319Z_gateway_f2dc16b"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "w2-local",
+  "collected_utc": "2026-12-07T08:13:19Z",
+  "commit": "f2dc16bb27d5b2288efc6ea30cd0538fb178857f",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:13:19Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 20,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_081319Z_desktop_f2dc16b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop app view: tsc, vite build, ui-smoke vs main (cloud)",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

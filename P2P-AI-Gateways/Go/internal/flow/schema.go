@@ -124,6 +124,10 @@ const (
 // namespaces; isolation host-os, ADR-057).
 const BackendLinuxNative = "linux-native"
 
+// BackendCodexLinux is OpenAI Codex's Linux sandbox through p2p-codexbox-linux (system bubblewrap,
+// seccomp, no_new_privs; isolation host-os, ADR-039 M11).
+const BackendCodexLinux = "codex-linux"
+
 // BackendContainer names a Linux runner that reports no backend: the container runner (isolation
 // container) or an older host runner that GATEWAY_ACCEPT_HOST_RUNNERS already let in. Runners never
 // report it themselves; the gateway gives it to them for the linux.backends allow-list (ADR-057).
@@ -131,11 +135,11 @@ const BackendContainer = "container"
 
 // LinuxBackends lists every backend name a Linux runner may report. A Linux runner that reports
 // none is the container runner (isolation container) or an older host runner.
-var LinuxBackends = []string{BackendLinuxNative}
+var LinuxBackends = []string{BackendLinuxNative, BackendCodexLinux}
 
 // FlowLinuxBackends are the Linux backends a flow, an owner or a gateway ceiling may name
 // (linux.backends, GATEWAY_FLOW_LINUX_BACKENDS, owner linux_backends).
-var FlowLinuxBackends = []string{BackendContainer, BackendLinuxNative}
+var FlowLinuxBackends = []string{BackendContainer, BackendLinuxNative, BackendCodexLinux}
 
 // WindowsBackends lists every backend name a node may report, in a fixed order.
 var WindowsBackends = []string{BackendVM, BackendAppContainer, BackendCodexElevated, BackendCodexRestricted, BackendWindowsMXC}

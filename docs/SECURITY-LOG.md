@@ -18,6 +18,113 @@
   ids in their trust files. Net effect: no new certificate can ever claim another URI under this CA.
 - **Why it is secure now:** NIST AC-3 (only configured heads get the model and its plans), AC-6, SC-23; CWE controls above.
 - **Verification:** `HistoryTest/runs/2026-12-07_082119Z_gateway_6cf0685`, `2026-12-07_082358Z_node-go_6cf0685`, `2026-12-07_082454Z_desktop_6cf0685`, `2026-12-07_082510Z_split-nexus-interop_6cf0685` (pass); `2026-12-07_082511Z_desktop-ui-smoke_6cf0685` (UI smoke fails on main too).
+## 2026-12-07 — Foreman test runs stay gateway-signed and owner-gated (NR-10 follow-ups)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-78, CWE-88, CWE-20, CWE-22, CWE-367, CWE-639, CWE-770, CWE-636
+- **Severity:** none (new opt-in capability, default off)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/foreman_tests.go`, `foreman_pairing.go`, `foreman.go`,
+  `federation_hub_shard_route.go` (member summaries only reorder members inside a tier: NIST AC-4, SC-5),
+  `P2P-AI-Desktop/core/src/boards.rs` + `components/Boards.tsx` (read-only boards panel: board text from other
+  gateways and models is cleaned in Rust and shown as text only, board names allow-listed before any path: CWE-79,
+  CWE-22, OWASP LLM01),
+  `node_attach.go`; `P2P-AI-Nodes/Go/internal/node/foreman.go`
+- **What changed:** a foreman grant may include test runs. The tools node never builds or signs a job: it names one of
+  six frameworks and a folder; the gateway re-checks exec, workspace tools, project role, owner key, the grant's peer,
+  budget and copy identity on every run, then signs a normal `run_job` the runner verifies. Grant shard pairing only
+  reorders inside a tier and never crosses trust classes. Routing state keyed by a grant is dropped when it ends.
+- **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6, CM-7), the gateway stays the only
+  signer (ADR-001), bounded per-grant budgets (CWE-770), no command text from the node or model (CWE-78).
+- **Verification:** `go test ./internal/gateway/ -run Foreman` and `go test ./internal/node/ -run Foreman`; full
+  packages pass in `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c`.
+
+## 2026-12-07 — Federated coordinator queues stay in each member's namespace (CWF-17)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-522, CWE-639, CWE-770)
+- **Severity:** n/a (new opt-in setting, off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/coord_federation.go`, `coord_queues.go`, `federation_hub.go`, `federation_member.go`
+- **What changed:** the hub's `POST /v1/member/coord` takes a live session of an approved member at trust
+  "trusted" only, builds the ticket owner `fm:<member_id>:<key_id>` from the session (key ids may not contain `:`),
+  lists and joins only resources an admin marked `shared`, applies the local join checks plus per-member caps (64
+  tickets, 32 concurrent waits), and ends a member's waiting ticket after 5 idle minutes. Member gateways forward
+  only the caller's key id and accept only capped JSON answers. Accepted risk: a trusted member can act for any of
+  its own keys inside its namespace.
+- **Why it is secure now:** deny-by-default sharing and owner isolation across sites (NIST AC-3, AC-4, AC-6).
+- **Verification:** `go test -run TestCoord ./internal/gateway` (13 pass) and `go test ./...` all ok:
+  HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26.
+## 2026-12-07 — Settings-share relay disk copy (GATEWAY_SETTINGS_SHARES_DIR)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-276, CWE-312, CWE-367, CWE-400
+- **Severity:** none (new opt-in setting, off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/settings_shares.go`, `config.go`, `server.go`, `admin_ui.go`
+- **What changed:** shares can be kept on disk. The folder must be an absolute path; file names are only the
+  32-hex lookup id; files are owner-only (0600 in 0700) and written by temp file + rename; reads are size-capped;
+  damaged or stray files are dropped on start; the use count is saved before a share is handed out and the share is
+  deleted if that fails, so a crash cannot reset a use limit.
+- **Why it is secure now:** only ciphertext and a revoke-token hash are stored (NIST SC-28); path and permission
+  controls (CWE-22, CWE-276); fail closed on write errors (SI-10, SC-24).
+- **Verification:** `go test ./...` in `P2P-AI-Gateways/Go` [`2026-12-07_080057Z_gateway-go_91b1e5e`](../HistoryTest/runs/2026-12-07_080057Z_gateway-go_91b1e5e/RUN.md);
+  end to end restart check in nexus-engine (24/24), which also checks no plaintext is on disk.
+## 2026-12-07 — Codex Linux sandbox backend: system bubblewrap only (ADR-039 M11)
+
+- **Type:** hardening (new backend built to the controls below); accepted risk (see below)
+- **CVE / CWE / advisory:** CVE-2026-87766 (bubblewrap ≤ 0.11.2, fixed in 0.12.0; CVSS 3.1 8.8 AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H per OSV, KEV listing not checked); CWE-59, CWE-88, CWE-250, CWE-400, CWE-426, CWE-732; RUSTSEC-2026-0596, RUSTSEC-2026-0514 and other hickory advisories, GHSA-w9wp-h8wv-79jx, RUSTSEC-2026-0574..0582 (transitive, see below)
+- **Severity:** no vulnerability in P2P-AI code; the CVE is in a third-party program this backend avoids
+- **Affected:** `P2P-AI-Nodes/codexbox-linux/**`, `P2P-AI-Nodes/Go/cmd/p2psandbox/main.go`, `P2P-AI-Nodes/Go/internal/sandbox/{codex_linux.go,native.go,runner.go,confine.go}`, `P2P-AI-Gateways/Go/internal/{flow/schema.go,gateway/flow_api.go,gateway/config.go,gateway/node_workspace.go,gateway/runs.go,gateway/admin_ui.go}`
+- **What changed:** job steps can run in Codex's Linux sandbox. The helper refuses Codex's bundled bubblewrap (a file where Codex would look for it stops the run), requires the first `bwrap` on PATH to be root-owned in a root-owned folder and version 0.12.0 or later unless the operator opts in, hands over to Codex only with a restricted file-system and network profile, and the runner proves the sandbox with a 9-check probe at start-up.
+- **Why it is secure now:** fail-closed start-up probe (NIST SI-6, CA-7); deny-by-default file system with one writable workspace and no network (NIST AC-6, SC-7); no_new_privs, seccomp, all capabilities dropped (CWE-250); untrusted search path closed (CWE-426); job argv only after `--` (CWE-88); rlimits soft = hard (CWE-400).
+- **Accepted risk:** (1) all of `/etc` readable inside the sandbox (Codex platform defaults; world-readable files only). (2) With `P2P_SANDBOX_CODEX_BWRAP_UNFIXED=accept`, an older distribution bubblewrap is trusted on the operator's word. (3) Transitive crates with advisories that stay in the lock because Codex pins or pulls them on code paths the helper never runs: `etherparse =0.21.0` (transparent TCP, refused), `hickory-proto`/`hickory-resolver 0.25.2` (managed network proxy, refused), `heapless 0.7.17` (exec-policy parsing), `opentelemetry_sdk 0.31.0` (telemetry, never set up); unmaintained notices for `atomic-polyfill`, `chrono`, `derivative`, `fxhash`, `paste`, `pin-utils`. Semver-compatible fixes were applied for the rest. Re-check on every Codex tag bump.
+- **Verification:** `HistoryTest/runs/2026-12-07_080852Z_codexbox-linux_47549fc`, `HistoryTest/runs/2026-12-07_081410Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081415Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081422Z_gateway_a98ce5c`, `HistoryTest/runs/2026-12-07_081658Z_node-go_a98ce5c` (unit, e2e as non-root and gateway/node suites pass; the OSV scan is partial as listed). Not yet run on a host with bubblewrap 0.12.0+ or on the PC.
+
+## 2026-12-07 — Routing setup and NEXUS inject relay (ADR-039 M9/M10)
+
+- **Type:** hardening (new routing and relay paths built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-204, CWE-330, CWE-400, CWE-532, CWE-639, CWE-732, CWE-770, CWE-863, CWE-918
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{routing_setup.go,routing_combos.go,routing_rtk.go,routing_decider.go,routing_inject.go,server.go,node_attach.go,failover_wait.go,core.go,nexus_fabric_config.go}`, `P2P-AI-Nodes/Go/internal/node/{nexus_inject.go,node.go,role.go,policy.go,ollama.go,executor.go}`
+- **What changed:** combos, the pool picker, the local decision model and the injection relay were added (off unless `GATEWAY_ROUTING_SETUP_FILE` is set).
+- **Why it is secure now:** combo pool and tier filters run after every trust, licence and model filter and only remove nodes (NIST AC-4, CWE-863); every combo model is checked against the key's model scope (CWE-639); budgets bound use (CWE-770); the setup is a closed, size-capped JSON shape written 0600 atomically, and a broken file stops start-up (CWE-20, CWE-732). The decision model is reachable only on loopback with no proxy or redirects (CWE-918). Inject sessions are 128-bit CSPRNG ids bound to the opening key, every miss gets the same 404 (CWE-330, CWE-639, CWE-204), injects travel only as signed commands to the bound node and job (NIST AC-4, SC-8), with capped content, extension and counts (CWE-400); content is never logged (CWE-532). Restart-mode injects need the owner's opt-in.
+- **Verification:** `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06` (both pass, cloud). New tests: `routing_combos_test.go` (14), `routing_inject_test.go` (3), `nexus_inject_test.go` (4).
+
+## 2026-12-07 — Coordinator queue file is owner-only, re-checked and fail closed (CWF-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-59, CWE-312, CWE-377, CWE-400, CWE-502, CWE-636, CWE-732)
+- **Severity:** n/a (new opt-in setting)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/coord_queues_file.go`, `coord_queues.go`, `nexus_fabric_config.go`
+- **What changed:** `GATEWAY_COORD_QUEUES_FILE` persists queues with `writeFileAtomic` (0600 temp, fsync, rename). It
+  stores key ids, never secrets. Loading refuses links and non-regular files, reads at most 4 MiB, rejects unknown
+  fields and re-checks every value against the route limits; any problem makes coordinator routes answer 503 and
+  the file is never overwritten. Tickets whose key was deleted are dropped so they cannot hold or block a turn.
+  The path must be absolute.
+- **Why it is secure now:** integrity of stored state and fail-closed recovery (NIST SI-7, SC-24); no secret at rest (SC-28).
+- **Verification:** `go test -run TestCoord ./internal/gateway` (10 pass) and `go test ./...` all ok:
+  HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947.
+## 2026-12-07 — Master owner opt-in signer and released-profile verifier (NR-13 RS-6)
+
+- **Type:** hardening (owner-side controls for the master admin route)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-347, CWE-400, CWE-863
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/master_owner.go`, `server.go`, docs
+- **What changed:** the gateway owner signs the master opt-in on the gateway (discovery key never leaves it) and can
+  verify a master-released profile before applying it. Both routes need the full admin key and
+  `GATEWAY_MASTER_GRANTS=on`; bodies are closed and size-capped; the master key must already be pinned.
+- **Why it is secure now:** the opt-in can only come from the owner (NIST AC-6, IA-2); released documents are
+  checked with Ed25519 under a domain-separated message and a recomputed SHA-256 profile hash (NIST SC-13, CWE-347,
+  CWE-345); approver must differ from applier (NIST AC-5); nothing is applied automatically.
+- **Verification:** `go vet` and `go test` for the gateway package, including the cross-repository vector test;
+  `check_api_docs.py --service gateway-go` shows the master routes documented. Run folder in
+  [master-scope-grants.md](features/master-scope-grants.md) section 8.
+
+## 2026-12-07 — Native sandbox toolchain packs: pinned downloads and safe unpacking (ADR-057 NB5)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-345, CWE-367, CWE-400, CWE-409, CWE-426, CWE-494, CWE-732
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Nodes/Go/internal/packs/{packs.go,manifest.json}`, `P2P-AI-Nodes/Go/cmd/p2psandbox/{packs.go,main.go,main_windows.go}`, `P2P-AI-Desktop/{core/src/builtin.rs,app/src-tauri/src/main.rs,app/src/components/BuiltinSandbox.tsx}`
+- **What changed:** native runners can give jobs pinned toolchains (Node.js 26.14.0, Windows Python 3.15.2) instead of the person's own installed programs. Downloads go only to `nodejs.org` / `www.python.org` over HTTPS (redirects re-checked), are compared with SHA-256 pins compiled into `p2psandbox` before anything is unpacked, and are unpacked into a temporary folder that is renamed into place. Archive entries with absolute paths, `..`, backslashes or drive letters, symlinks that leave the pack, hard links and devices are refused; sizes and entry counts are capped. The runner uses only lock entries equal to the pins, from owner-only folders, as read-only roots.
+- **Why it is secure now:** integrity of downloaded code (NIST SI-7, SSDF PW.4, CWE-494); transport protection and allow-listed hosts (NIST SC-8, CWE-319, CWE-918); path traversal and link defences (CWE-22, CWE-59); resource limits (CWE-400, CWE-409); untrusted search path prevented by pin-matched lock entries (CWE-426, CWE-345); jobs cannot change a toolchain (NIST AC-6).
+- **Dependency check:** Node.js 26.14.0 and Python 3.15.2 looked up 2026-12-07 (live): each is the latest security release of its line; no new Go module.
+- **Verification:** `HistoryTest/runs/2026-12-07_070851Z_native-sandbox_c20119e` (unit tests incl. zip slip, symlink escape, hard link, device, duplicate entry, digest mismatch, tampered lock, shared folder — pass), `HistoryTest/runs/2026-12-07_072851Z_native-sandbox_ab1732a` (Linux end to end, real pack, a job cannot write into the packs folder, 14/14 pass). Windows not run yet.
+
 
 ## 2026-12-07 — Native reach: the connectivity agent inside the Go node and gateway (ADR-026 phase 6)
 

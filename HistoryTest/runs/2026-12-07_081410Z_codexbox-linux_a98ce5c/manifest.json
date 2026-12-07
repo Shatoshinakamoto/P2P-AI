@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "22daecae67eda2ffd041e367e42d55a574663b23d0b0c01e9481e861c6118dc1",
+   "size": 1624
+  },
+  "command.txt": {
+   "sha256": "b97b3ab4b90dff2fdd736869a01c1f0cfd204700d24e83c56c28c88c25c252d2",
+   "size": 648
+  },
+  "environment.md": {
+   "sha256": "929354a0475f01a383b639d52abaab3b275c6542f643dea42c4f789a449c5b56",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "674661a12c942132c0292e993d48401ff26b6222638af5c9183fb12a03406041",
+   "size": 1426
+  },
+  "results/summary.txt": {
+   "sha256": "65ca961cbbb2de1ea3b83b6a6fc58b638722c8bb890436051b36fad9e650652e",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ab230c99fccfb638b87568a2354be911285e2074f330b6c8a11de994bfbf1af0",
+  "run_id": "2026-12-07_080857Z_codexbox-linux_47549fc"
+ },
+ "run": {
+  "area": "codexbox-linux",
+  "branch_or_pr": "claude/project-thread-bfm2wz",
+  "collected_utc": "",
+  "commit": "a98ce5c168eefbfdeea98f2642f03b3cf340580b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:14:10Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_081410Z_codexbox-linux_a98ce5c",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ADR-039 M11 thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "codex-linux end to end as non-root after lock updates (release helper)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

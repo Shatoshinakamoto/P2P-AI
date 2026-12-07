@@ -30,7 +30,9 @@ package gateway
 //     per key; ended tickets are pruned after coordKeepEnded; a wait lasts at most 50 s and ends with the request.
 //   - The public resource list shows counts only, never other keys' ids or notes (CWE-200). Logs carry ids and
 //     counts only (CWE-532).
-//   - In memory only: a restart empties every queue (fail closed: nobody keeps a turn they cannot prove).
+//   - In memory by default: a restart empties every queue (fail closed: nobody keeps a turn they cannot prove).
+//     CWF-16: with GATEWAY_COORD_QUEUES_FILE set, resources and live tickets survive a restart
+//     (coord_queues_file.go: owner-only atomic file, every field re-checked on load, tickets of deleted keys dropped).
 // Dependencies: standard library only.
 
 import (
@@ -104,6 +106,11 @@ type coordBook struct {
 	mu        sync.Mutex
 	resources map[string]*coordResource
 	tickets   map[string]*coordTicket
+	// CWF-16 persistence (coord_queues_file.go); all zero without GATEWAY_COORD_QUEUES_FILE.
+	file        string
+	loadErr     error // the file could not be read: every route answers 503 and nothing is written (fail closed)
+	dirty       bool  // changed since the last save
+	saveFailing bool
 }
 
 // coordBooks keys a book by gateway, so tests with several gateways stay apart.
@@ -113,7 +120,7 @@ func (g *Gateway) coordBook() *coordBook {
 	if b, has := coordBooks.Load(g); has {
 		return b.(*coordBook)
 	}
-	b, _ := coordBooks.LoadOrStore(g, &coordBook{resources: map[string]*coordResource{}, tickets: map[string]*coordTicket{}})
+	b, _ := coordBooks.LoadOrStore(g, g.newCoordBook())
 	return b.(*coordBook)
 }
 
@@ -234,6 +241,7 @@ func (b *coordBook) endLocked(t *coordTicket, state string, now time.Time) []str
 		cr.holders, cr.queue = drop(cr.holders), drop(cr.queue)
 	}
 	t.State, t.Ended = state, now
+	b.dirty = true
 	t.touch()
 	grants := t.Grants
 	t.Grants = nil
@@ -274,6 +282,7 @@ func (b *coordBook) grantLocked(cr *coordResource, now time.Time) {
 			}
 		}
 		pick.State, pick.Granted, pick.Expires = "held", now, now.Add(time.Duration(cr.Lease)*time.Second)
+		b.dirty = true
 		cr.holders = append(cr.holders, pick)
 		pick.touch()
 		log.Printf("coord: ticket %s granted %d unit(s) of %s", pick.ID, pick.Units, cr.ID)
@@ -299,6 +308,7 @@ func (b *coordBook) sweepLocked(now time.Time) []string {
 	for id, t := range b.tickets {
 		if !t.Ended.IsZero() && now.Sub(t.Ended) > coordKeepEnded {
 			delete(b.tickets, id)
+			b.dirty = true
 		}
 	}
 	return revoke
@@ -359,6 +369,11 @@ func (g *Gateway) handleCoord(w http.ResponseWriter, r *http.Request, ip string)
 		return newErr(403, "a full admin key is required", "forbidden") // SECURITY: scoped admins only observe elsewhere
 	}
 	b := g.coordBook()
+	if b.loadErr != nil {
+		// SECURITY: fail closed; serving an empty book would hand out turns others still hold (CWE-636).
+		return newErr(503, "coordinator queue file could not be read; fix GATEWAY_COORD_QUEUES_FILE and restart", "unavailable")
+	}
+	defer g.coordSave(b) // CWF-16: persist whatever this request changed (no-op without a file)
 	now := time.Now()
 	g.coordSweep(b, now)
 	switch {
@@ -437,6 +452,7 @@ func (g *Gateway) coordAdmin(w http.ResponseWriter, r *http.Request, b *coordBoo
 			cr := &coordResource{ID: "cr_" + randHex(6), Name: name, Order: order, Capacity: capacity, Lease: lease,
 				Created: now, held: map[string]time.Duration{}}
 			b.resources[cr.ID] = cr
+			b.dirty = true
 			v := cr.view(true)
 			b.mu.Unlock()
 			log.Printf("coord: resource %s created (capacity %d)", cr.ID, capacity)
@@ -463,6 +479,7 @@ func (g *Gateway) coordAdmin(w http.ResponseWriter, r *http.Request, b *coordBoo
 		revoke = append(revoke, b.endLocked(t, "removed", now)...) // wakes every waiter with state "removed"
 	}
 	delete(b.resources, id)
+	b.dirty = true
 	b.mu.Unlock()
 	g.coordRevokeGrants(revoke)
 	log.Printf("coord: resource %s removed", id)
@@ -517,6 +534,7 @@ func (g *Gateway) coordJoin(w http.ResponseWriter, r *http.Request, b *coordBook
 		State: "waiting", Joined: now, changed: make(chan struct{})}
 	b.tickets[t.ID] = t
 	cr.queue = append(cr.queue, t)
+	b.dirty = true
 	b.grantLocked(cr, now)
 	log.Printf("coord: ticket %s joined %s (%d unit(s))", t.ID, cr.ID, units)
 	send(w, http.StatusCreated, t.view(now, cr), nil)
@@ -561,6 +579,7 @@ func (g *Gateway) coordTicketRoute(w http.ResponseWriter, r *http.Request, b *co
 			return newErr(409, "only a held ticket can be renewed", "conflict")
 		}
 		t.Expires = now.Add(time.Duration(cr.Lease) * time.Second)
+		b.dirty = true
 		v := t.view(now, cr)
 		b.mu.Unlock()
 		return ok(w, v)

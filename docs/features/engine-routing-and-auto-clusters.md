@@ -75,7 +75,15 @@ always beats a busy one. Under `total` mode tools and model nodes share shards, 
 **Shards in federation adverts (NR-6).** A hub that runs automatic clusters adds `shards_v1` to its hello features; a
 member that also runs them adds `shards` to its capacity record: one entry per family, e.g.
 `{"tier":"mid","pool":"nexus","trust_class":"public","shards":2,"members":7,"free":1}`. The hub shows it under each
-member's `capacity` in `GET /v1/admin/federation/members`. It is a hint only; the hub does not route on it yet (NR-13).
+member's `capacity` in `GET /v1/admin/federation/members`.
+
+**Hub-side routing on member shards (2026-12-07, `federation_hub_shard_route.go`).** On a hub with automatic
+clusters on, member gateways inside each tier are ordered by these summaries: first members with a shard family of the
+request's trust class (`public` for public requests, `private` for trusted/private ones) that has a free place, then
+members whose families of that class are full, then members with no summary or only the other class. The hub's own
+nodes keep their positions, no member is added or removed and nothing moves across tiers. It runs before project
+placement (`X-P2P-Project`), so a project's placed members still come first. Tests:
+`federation_hub_shard_route_test.go`.
 
 ## 3. How it is secure
 

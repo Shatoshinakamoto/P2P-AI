@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "01d6ae625ff9c41930c96316e1d84ddcd0acfacc1f748d9bc2063aa008dd2535",
+   "size": 1663
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "85e4471570f438814ae14e684393c0515918ba28506ae2cf87cb49a07a96ced7",
+   "size": 126
+  },
+  "logs/w2-gw.log": {
+   "sha256": "edfb47ab9489ff483a5c32b1dd0b95a4104f4db7834f744f63f26be737fdba26",
+   "size": 73
+  },
+  "logs/w2-node.log": {
+   "sha256": "1d5d75ca86263ed275ef4b4674540fb231b97d67b83cecb3c51e81a40ee808bb",
+   "size": 1421
+  },
+  "results/summary.txt": {
+   "sha256": "eb4ae26802c340f11430fe4c0a928adc4d22b481dcbb65235d872069e4ed859d",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "31fea42e97ed9e9b3c0cdaaa320d6e7693354b9bff4e4acc1df504116e967f4b",
+  "run_id": "2026-12-07_071408Z_gateway_ec1c740"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "w2-local (next PR after 669)",
+  "collected_utc": "2026-12-07T07:29:54Z",
+  "commit": "c4d139c19248e15d2d6df82ecec637f345c1f3ec",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:29:54Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_072954Z_gateway_c4d139c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "W2 NR-10 follow-ups: foreman test runs + shard pairing; full gateway and Go node suites (cloud)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

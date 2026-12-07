@@ -10,7 +10,7 @@ package gateway
 //     entry per shard family (tier x pool x trust class) with the count of shards, nodes and free places:
 //     {"tier":"mid","pool":"nexus","trust_class":"public","shards":2,"members":7,"free":1}
 //   - The hub validates it strictly and shows it per member in GET /v1/admin/federation/members. It is a placement
-//     hint for later phases (hub-side engine routing, NR-13 routing studio); this change does not route on it.
+//     hint: since 2026-12-07 the hub orders member entries by it (federation_hub_shard_route.go, ordering only).
 //   - An older hub (no shards_v1) never receives the field, so it never refuses the record for an unknown field.
 //
 // Security controls:

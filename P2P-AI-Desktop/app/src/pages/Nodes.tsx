@@ -13,7 +13,8 @@
  * (NIST AC-3); the name, digest and peer ids are checked again in Rust (CWE-20); results are React text (CWE-79).
  * Dev-Orchestrator (ADR-039 M4): such a setup can also write slot invitations, join files without the enrollment
  * token. A node joining with one is measured and capped by the hub instead of trusted, so the file is not a secret;
- * owner files still carry the token. The slot board panel is read-only (components/SlotBoard.tsx).
+ * owner files still carry the token. The slot board panel is read-only (components/SlotBoard.tsx), and so is the
+ * task boards panel (components/Boards.tsx, NR-11).
  * Dependencies: react 19.3.1, the app's ui components, ipc.ts.
  */
 import { useState } from "react";
@@ -23,6 +24,7 @@ import { nodeState } from "../view.ts";
 import { Badge, Button, Checkbox, Field, Panel, Select, TextInput } from "../components/ui/index.tsx";
 import { useConfirm } from "../components/ui/confirm.tsx";
 import { SlotBoardPanel } from "../components/SlotBoard.tsx";
+import { BoardsPanel } from "../components/Boards.tsx";
 
 const TRUST_HINT = "private: your own machines; trusted: people you know; public: anyone. Empty uses the gateway's default.";
 
@@ -147,6 +149,8 @@ export function NodesPage() {
       </Panel>
 
       {orch && <SlotBoardPanel dir={dir} fail={app.fail} />}
+
+      <BoardsPanel dir={dir} fail={app.fail} />
 
       <Panel title="Nodes" note="A new node gets no work until you approve it. Approving lets it receive your users' prompts, with the hardware it claims now as its limits. Revoke stops it at once.">
         <div className="flex flex-wrap items-end gap-2">

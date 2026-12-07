@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "afaea52ddd70707aa4d41e5fbd585a56326ae5c17ba8ed6e8129bbaedf67848a",
+   "size": 1469
+  },
+  "command.txt": {
+   "sha256": "f11078c241d8e990c815454f2fe1e5d2ca28fbeb183afcf2c0bbd5b388e07457",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "e75f8d849c01a17af2f169bce19253229d815fb7c5bbcf1f38fad2ae4643137e",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "65e5504981d4f787c9b5291f69bd324a49893249280883d83944328b2496c489",
+   "size": 1422
+  },
+  "results/summary.txt": {
+   "sha256": "8e634de652db5c9e1ad4f5fcaba3e3b75a9fdcff72398e22c0feecf29e0f17d0",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "de7ddc6e49503edaed0e1554c5118fdce9e7c4819758b2efcb5de49df4946419",
+  "run_id": "2026-12-07_072920Z_gateway_df0a588"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-bfm2wz",
+  "collected_utc": "",
+  "commit": "df0a5889c7dddbcf852815ed46174949d69ddab8",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:31:35Z",
+  "dirty": false,
+  "duration_s": 46.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073135Z_node-go_df0a588",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ADR-039 M9/M10 thread",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node vet + tests with the NEXUS inject relay",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

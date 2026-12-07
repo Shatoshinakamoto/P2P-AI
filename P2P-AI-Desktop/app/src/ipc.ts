@@ -97,6 +97,21 @@ export interface SlotBoard {
 }
 /** Reads the slot board of this setup's Dev-Orchestrator. A plain gateway answers with an error. */
 export const slotBoard = (dir: string) => call<SlotBoard>("slot_board", { dir });
+/** One board in the list (GET /v1/admin/fabric/boards). Text is cleaned and cut in Rust; shown as React text only. */
+export interface BoardSummary { name: string; shared: boolean; tasks: number; updated: number; last_sync: number; remote: boolean }
+/** One board's live tasks: field name to value, `id` always present. Board text may come from other gateways and from
+ * models' foreman grants: untrusted, shown as text only (CWE-79, OWASP LLM01). */
+export interface FabricBoard {
+  name: string; shared: boolean; updated: number; last_sync: number; remote: boolean; digest: string;
+  tasks: Record<string, string>[];
+}
+/** The board list with the switch and sync counters, plus one board when a name was given. */
+export interface BoardsView {
+  list: { boards: BoardSummary[]; status: { mode: string; writer: string; syncs: number; refusals: number } };
+  board: FabricBoard | null;
+}
+/** Reads this setup's gateway task boards (NR-11), read-only; `name` "" reads the list only. */
+export const fabricBoards = (dir: string, name = "") => call<BoardsView>("fabric_boards", { dir, name });
 /** The nodes attached to this setup's gateway. */
 export const listNodes = (dir: string) => call<NodeList>("nodes", { dir });
 /** Approves or revokes one node, with an optional trust level for approvals. */
@@ -515,6 +530,8 @@ export interface BuiltinStatus {
   backend: string | null;
   programs_found: boolean;
   prepared: boolean;
+  /** Toolchain packs (Node.js; Python on Windows) are installed for jobs (ADR-057 NB5). */
+  packs: boolean;
 }
 /** The node settings sent with a join file; Rust reads the file and checks every value (builtin.rs). */
 export interface BuiltinJoin {
@@ -526,5 +543,7 @@ export const builtinStatus = (dir: string) => call<BuiltinStatus>("builtin_statu
 export const builtinJoin = (dir: string, request: BuiltinJoin) => call<null>("builtin_join", { dir, request });
 /** Starts the runner (it proves its sandbox first) and then the node, until Stop or the app closes. */
 export const builtinStart = (dir: string) => call<null>("builtin_start", { dir });
+/** Downloads the pinned toolchain packs (SHA-256 checked by p2psandbox); returns one line per pack. */
+export const builtinInstallPacks = (dir: string) => call<string[]>("builtin_install_packs", { dir });
 /** Stops the built-in node and runner. */
 export const builtinStop = () => call<null>("builtin_stop", {});

@@ -1,0 +1,11 @@
+id: 2026-12-07_072827Z_native-sandbox_ab1732a
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 12.9
+commit: ab1732a381605d5ed76ed7d64b5f5afd429c82cd
+machine: cloud
