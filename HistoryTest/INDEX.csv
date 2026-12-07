@@ -1747,3 +1747,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_080020Z_gateway_dff3320,2026-12-07T08:00:20Z,gateway,dff3320,PR-675,cloud container,pass,8,0,3,"Go gateway vet + tests, PR 675 after main (CWF-16) merged in"
 2026-12-07_080852Z_codexbox-linux_47549fc,2026-12-07T08:08:52Z,codexbox-linux,47549fc,claude/project-thread-bfm2wz,cloud container,pass,,,,p2p-codexbox-linux unit tests + clippy
 2026-12-07_080857Z_codexbox-linux_47549fc,2026-12-07T08:08:57Z,codexbox-linux,47549fc,claude/project-thread-bfm2wz,cloud container,pass,4,0,0,"codex-linux backend end to end as a non-root user (release helper, Ubuntu bubblewrap 0.9.0 with the opt-in)"
+2026-12-07_081410Z_codexbox-linux_a98ce5c,2026-12-07T08:14:10Z,codexbox-linux,a98ce5c,claude/project-thread-bfm2wz,cloud container,pass,4,0,0,codex-linux end to end as non-root after lock updates (release helper)
+2026-12-07_081415Z_codexbox-linux_a98ce5c,2026-12-07T08:14:15Z,codexbox-linux,a98ce5c,claude/project-thread-bfm2wz,cloud container,partial,,,,OSV.dev scan of p2p-codexbox-linux Cargo.lock
+2026-12-07_081422Z_gateway_a98ce5c,2026-12-07T08:14:22Z,gateway,a98ce5c,claude/project-thread-bfm2wz,cloud container,pass,8,0,3,Go gateway vet + tests with the codex-linux backend name
+2026-12-07_081658Z_node-go_a98ce5c,2026-12-07T08:16:58Z,node-go,a98ce5c,claude/project-thread-bfm2wz,cloud container,pass,13,0,8,Go node vet + tests with the codex-linux runner backend

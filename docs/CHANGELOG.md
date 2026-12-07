@@ -1,3 +1,21 @@
+## 2026-12-07 - Codex Linux sandbox backend `codex-linux` (ADR-039 M11)
+
+### Added
+- `P2P-AI-Nodes/codexbox-linux`: helper `p2p-codexbox-linux` (`exec`, `probe`, `version`) around OpenAI Codex's
+  `codex-linux-sandbox` at tag `rust-v0.172.0`, with the same command line as `p2p-nativebox`. System bubblewrap only
+  (root-owned, ≥ 0.12.0 or the operator's `--accept-unfixed-bwrap`), never Codex's bundled copy.
+- `p2psandbox`: `P2P_SANDBOX_BACKEND=codex-linux`, `P2P_SANDBOX_CODEXBOX`, `P2P_SANDBOX_CODEX_BWRAP_UNFIXED`; the runner
+  reports `backend: "codex-linux"`, `isolation: "host-os"`.
+- Gateway: `codex-linux` in `flow.LinuxBackends` / `FlowLinuxBackends`, default `GATEWAY_FLOW_LINUX_BACKENDS` is now
+  `container,linux-native,codex-linux`; `linux.backends` and owner `linux_backends` may name it.
+- Docs: [features/codex-linux-sandbox.md](features/codex-linux-sandbox.md),
+  [commands/p2p-codexbox-linux.md](commands/p2p-codexbox-linux.md), `commands/p2psandbox.md`, NOTICE.
+  Evidence: `HistoryTest/runs/2026-12-07_080852Z_codexbox-linux_47549fc`, `HistoryTest/runs/2026-12-07_081410Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081415Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081422Z_gateway_a98ce5c`, `HistoryTest/runs/2026-12-07_081658Z_node-go_a98ce5c`.
+
+### Changed
+- `sandbox.NativeCheck` takes runner options and passes `PATH` to the probe; `sandbox.CheckHelperPath` shared by both
+  host helpers.
+
 ## 2026-12-07 - Routing setup: combos, pool picker, decision model and NEXUS inject relay (ADR-039 M9/M10)
 
 ### Added
