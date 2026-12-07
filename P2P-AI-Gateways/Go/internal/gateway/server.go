@@ -75,7 +75,7 @@ type job struct {
 func (j *job) pub() Map {
 	return Map{"id": j.ID, "state": j.State, "stage": j.Stage, "progress": math.Round(j.Progress*1000) / 1000,
 		"eta_s": math.Round(j.EtaS*100) / 100, "tier": j.Tier, "model": j.Model, "bytes_raw": j.BytesRaw, "bytes_sent": j.BytesSent,
-		"trust": j.Trust}
+		"trust": j.Trust, "engine": j.ModelEngine} // engine: the kind only ("nexus-proxy", "ollama" or ""), never a node (CWE-200)
 }
 
 // Gateway is the server.
@@ -1958,9 +1958,13 @@ type Canon struct {
 	WorkspaceID  string
 	SessionID    string
 	Files        []Map
-	// Format is an optional JSON Schema for the answer (Ollama structured outputs). SECURITY: only the gateway sets
-	// it (the repair step of agent runs, agent_repair.go); it is never read from a client's request body.
+	// Format is an optional JSON Schema for the answer (Ollama structured outputs). Set by the gateway (the repair
+	// step of agent runs, agent_repair.go) or, since PRV-23b (2026-12-07), from an OpenAI request's response_format
+	// after parseResponseFormat bounded it (object root, at most 16 KiB and 8 levels, the node's own limits; CWE-20,
+	// CWE-400). It only constrains the answer's shape; it grants nothing.
 	Format Map
+	// Think (PRV-23b) asks a thinking model to show or skip its reasoning; nil = the backend's default.
+	Think *bool
 	// Requirements limits routing to peers whose capability record v1 meets it
 	// (platform_caps.go); nil when the request has none.
 	Requirements *Requirements
@@ -2167,6 +2171,14 @@ func parseOpenAI(b Map) (*Canon, *apiErr) {
 		return nil, newErr(400, s, "invalid_request")
 	}
 	c := &Canon{Model: model, Messages: toMaps(msgs), Tools: toMaps(b["tools"]), Attachments: dedupStrings(attachments), WorkspaceID: str(b, "workspace_id"), SessionID: str(b, "session_id"), Options: opts, API: "openai"}
+	// PRV-23b: structured output and Think, both strictly checked (response_format.go).
+	var fe *apiErr
+	if c.Format, fe = parseResponseFormat(b["response_format"]); fe != nil {
+		return nil, fe
+	}
+	if c.Think, fe = parseThink(b["think"], b["reasoning_effort"]); fe != nil {
+		return nil, fe
+	}
 	c.Stream, _ = b["stream"].(bool)
 	if so, ok := b["stream_options"].(Map); ok {
 		c.IncludeUsage, _ = so["include_usage"].(bool)
@@ -2226,6 +2238,11 @@ func parseOllama(b Map, generate bool) (*Canon, *apiErr) {
 		return nil, newErr(400, s, "invalid_request")
 	}
 	c := &Canon{Model: model, Messages: msgs, Tools: toMaps(b["tools"]), Attachments: dedupStrings(attachments), WorkspaceID: str(b, "workspace_id"), SessionID: str(b, "session_id"), Options: opts, API: "ollama", Stream: true}
+	// PRV-23b: Ollama's own "think" switch (a boolean only).
+	var te *apiErr
+	if c.Think, te = parseThink(b["think"], nil); te != nil {
+		return nil, te
+	}
 	if generate {
 		c.API = "generate"
 	}
@@ -2248,6 +2265,9 @@ func (c *Canon) nodeBody(msgs []Map, stream bool, tools []Map, opts Map) Map {
 	}
 	if len(c.Format) > 0 {
 		b["format"] = c.Format
+	}
+	if c.Think != nil {
+		b["think"] = *c.Think
 	}
 	if len(c.LicencePoolExclude) > 0 {
 		// SECURITY (LIC-10): gateway-built, never copied from the client; only licence_pool_v1 nodes pass
@@ -3310,6 +3330,16 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	return nil
 }
 
+// thinkingOf returns a node answer's reasoning text (message.thinking), bounded, or "".
+func thinkingOf(r Map) string {
+	m, _ := r["message"].(Map)
+	th, _ := m["thinking"].(string)
+	if len(th) > maxReasoningBytes {
+		return ""
+	}
+	return th
+}
+
 func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls []Map, r Map, tp, tc int) {
 	if c.API == "completions" { // legacy OpenAI text completion (api_completions.go)
 		send(w, 200, completionBody(c, "cmpl-"+randHex(8), time.Now().Unix(), text, finishReason(r), tp, tc), nil)
@@ -3319,6 +3349,10 @@ func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls
 		msg := Map{"role": "assistant", "content": text}
 		if text == "" {
 			msg["content"] = nil
+		}
+		// PRV-23b Think: the model's reasoning as reasoning_content (the common OpenAI-compatible field).
+		if th := thinkingOf(r); th != "" {
+			msg["reasoning_content"] = th
 		}
 		fr := "stop"
 		if r["done_reason"] == "length" {
@@ -3344,6 +3378,9 @@ func (g *Gateway) formatFull(w http.ResponseWriter, c *Canon, text string, calls
 		m := Map{"role": "assistant", "content": text}
 		if len(calls) > 0 {
 			m["tool_calls"] = calls
+		}
+		if th := thinkingOf(r); th != "" {
+			m["thinking"] = th // Ollama's own field name
 		}
 		base["message"] = m
 	}
@@ -3440,6 +3477,23 @@ func (s *streamOut) chunk(ch Map) error {
 		piece, _ = ch["response"].(string)
 	}
 	tc := FilterToolCalls(msg["tool_calls"], s.c.Tools)
+	// PRV-23b Think: reasoning goes out on its own (reasoning_content / thinking), never into the answer text, its
+	// token budget or the usage count of the answer.
+	if th, _ := msg["thinking"].(string); th != "" && len(th) <= maxReasoningBytes {
+		s.firstToken()
+		switch s.c.API {
+		case "openai":
+			if err := s.write(s.oai(Map{"reasoning_content": th}, nil)); err != nil {
+				return err
+			}
+		case "ollama":
+			b, _ := json.Marshal(Map{"model": s.c.Model, "created_at": time.Now().UTC().Format(time.RFC3339Nano),
+				"message": Map{"role": "assistant", "content": "", "thinking": th}, "done": false})
+			if err := s.write(string(b) + "\n"); err != nil {
+				return err
+			}
+		}
+	}
 	if piece != "" || len(tc) > 0 {
 		s.firstToken() // the first text or tool call is about to be written
 	}

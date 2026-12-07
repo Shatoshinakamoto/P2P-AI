@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"sync"
 	"time"
@@ -365,6 +366,12 @@ func (o *Ollama) StreamCtx(ctx context.Context, name string, cmd map[string]any,
 	if v := num(opt, "context_tokens"); v != 0 {
 		options["num_ctx"] = int(v)
 	}
+	// PRV-23b (2026-12-07): top_p, top_k, seed and stop used to be dropped here although the gateway accepts and checks
+	// them (options.go checkOptions), so a chat's run settings silently did nothing. samplingOptions re-checks each
+	// value against the same ranges (the command is signed, but still input; CWE-20) and leaves out anything else.
+	for k, v := range samplingOptions(opt) {
+		options[k] = v
+	}
 	msgs, _ := cmd["messages"].([]any)
 	tools, _ := cmd["tools"].([]any)
 	if len(msgs) > 0 || len(tools) > 0 {
@@ -372,6 +379,10 @@ func (o *Ollama) StreamCtx(ctx context.Context, name string, cmd map[string]any,
 			msgs = []any{map[string]any{"role": "user", "content": cmd["prompt"]}}
 		}
 		body := map[string]any{"model": name, "messages": msgs, "stream": true, "keep_alive": -1, "options": options}
+		// PRV-23b Think: an explicit true/false goes to Ollama's "think"; any other value is ignored (CWE-20).
+		if th, ok := cmd["think"].(bool); ok {
+			body["think"] = th
+		}
 		if len(tools) > 0 {
 			body["tools"] = tools
 		}
@@ -390,6 +401,52 @@ func (o *Ollama) StreamCtx(ctx context.Context, name string, cmd map[string]any,
 		return err
 	}
 	return o.inferStream(ctx, "/api/generate", body, fn)
+}
+
+// Bounds of the sampling options a node passes on, the same as the gateway's options.go (checkOptions).
+const (
+	maxSeedAbs   = 1 << 53
+	maxStopWords = 16
+	maxStopBytes = 200
+)
+
+// samplingOptions returns the allow-listed sampling options of a run_inference command, each checked against the
+// gateway's ranges: top_p 0..1, top_k integer 0..1000, seed integer |seed| <= 2^53, stop up to 16 strings of at most
+// 200 bytes. A value out of range or of the wrong type is left out (the backend then uses its default), never
+// passed on (CWE-20, CWE-770).
+func samplingOptions(opt map[string]any) map[string]any {
+	out := map[string]any{}
+	if v, ok := opt["top_p"].(float64); ok && v >= 0 && v <= 1 {
+		out["top_p"] = v
+	}
+	if v, ok := opt["top_k"].(float64); ok && v == math.Trunc(v) && v >= 0 && v <= 1000 {
+		out["top_k"] = int(v)
+	}
+	if v, ok := opt["seed"].(float64); ok && v == math.Trunc(v) && math.Abs(v) <= maxSeedAbs {
+		out["seed"] = int64(v)
+	}
+	var stops []string
+	switch st := opt["stop"].(type) {
+	case string:
+		stops = []string{st}
+	case []any:
+		for _, x := range st {
+			s, isStr := x.(string)
+			if !isStr {
+				return out
+			}
+			stops = append(stops, s)
+		}
+	}
+	if len(stops) > 0 && len(stops) <= maxStopWords {
+		for _, s := range stops {
+			if s == "" || len(s) > maxStopBytes {
+				return out
+			}
+		}
+		out["stop"] = stops
+	}
+	return out
 }
 
 // GenerateCtx streams one plain /api/generate answer for the idle eval worker (selftrain_eval.go): temperature 0, a

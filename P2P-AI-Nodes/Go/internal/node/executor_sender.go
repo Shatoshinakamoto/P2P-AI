@@ -40,10 +40,13 @@ const (
 	batchLinger = 25 * time.Millisecond
 )
 
-// streamItem is one queued piece of a job's stream: a token, or a tool-call event.
+// streamItem is one queued piece of a job's stream: a token, a reasoning ("thinking") piece, or a tool-call event.
 type streamItem struct {
 	text      string
 	toolCalls []any
+	// reasoning marks text as the model's thinking (PRV-23b Think, NODE-SPEC 3.3 "reasoning"): it travels in a token
+	// event's "reasoning" field with an empty "token", so it never enters the answer text or result_sha256.
+	reasoning bool
 }
 
 // jobSender sends one job's token events from its own goroutine.
@@ -73,6 +76,9 @@ func newJobSender(send func(ev map[string]any)) *jobSender {
 func (s *jobSender) token(tok string) { s.push(streamItem{text: tok}) }
 
 func (s *jobSender) toolCalls(tc []any) { s.push(streamItem{toolCalls: tc}) }
+
+// reasoningText queues a piece of the model's thinking (batched like tokens, sent as "reasoning").
+func (s *jobSender) reasoningText(tok string) { s.push(streamItem{text: tok, reasoning: true}) }
 
 func (s *jobSender) push(it streamItem) {
 	s.mu.Lock()
@@ -174,9 +180,14 @@ func (s *jobSender) takeLocked(now time.Time) ([]map[string]any, time.Duration) 
 	var out []map[string]any
 	var sb strings.Builder
 	n, enc := 0, 0
+	inReasoning := false // what the builder holds: answer text or reasoning text (never both in one event)
 	emit := func() {
 		if n > 0 {
-			out = append(out, map[string]any{"type": "token", "token": sb.String()})
+			if inReasoning {
+				out = append(out, map[string]any{"type": "token", "token": "", "reasoning": sb.String()})
+			} else {
+				out = append(out, map[string]any{"type": "token", "token": sb.String()})
+			}
 			sb.Reset()
 			n, enc = 0, 0
 		}
@@ -186,6 +197,10 @@ func (s *jobSender) takeLocked(now time.Time) ([]map[string]any, time.Duration) 
 			emit()
 			out = append(out, map[string]any{"type": "token", "token": "", "tool_calls": it.toolCalls})
 			continue
+		}
+		if it.reasoning != inReasoning {
+			emit()
+			inReasoning = it.reasoning
 		}
 		l := encodedLen(it.text)
 		if n > 0 && (n >= maxBatchTokens || enc+l > maxBatchBytes) {
