@@ -59,8 +59,7 @@ Go standard library only.
 
 ## 6. Limitations and next steps
 
-* RS-2b is not built yet. In RS-2b the master gets a signed, expiring scope grant from an opted-in gateway instead
-  of a key.
+* RS-2b (master-signed grants that use these two roles) is built: [master scope grants](master-scope-grants.md).
 * The allow-list is fixed in code. A new read-only admin route must be added to it on purpose.
 
 ## 7. Troubleshooting

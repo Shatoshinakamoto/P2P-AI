@@ -13,6 +13,19 @@
   **Show anyway** checkbox (not saved) lifts the greying and the shell check for that session.
   ([features/hardware-gating.md](features/hardware-gating.md)).
 
+## 2026-12-07 - Master scope grants (NR-13, RS-2b)
+
+### Added
+- `master_grants.go`: the gateway owner opts in with `GATEWAY_MASTER_GRANTS=on`, the pinned
+  `GATEWAY_MASTER_GRANT_KEYS` and `GATEWAY_ADMIN_SCOPES=on`. The master can then read (`observe`) or dry-run
+  (`propose`) on this gateway with a signed grant of at most 30 days that names this gateway. Each request carries a
+  session-key proof over method, path, body hash and a one-time nonce. Owners revoke grants with
+  `GATEWAY_MASTER_GRANTS_REVOKED` or `POST /v1/admin/master/grants/revoke`, and see them with
+  `GET /v1/admin/master/grants`.
+- Hooks: a first step in `Gateway.auth`, two `Gateway` fields, one route case and three config settings.
+- Docs: `docs/features/master-scope-grants.md`, three `nexus-fabric.md` rows, the README index, `admin-scopes.md`
+  and the NR-13 row. Evidence: `HistoryTest/runs/2026-12-07_045127Z_gateway_4067a45`.
+
 ## 2026-12-07 - Scoped admin keys: admin_observe and admin_propose (NR-13, RS-2a)
 
 ### Added

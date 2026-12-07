@@ -214,6 +214,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/logging.go
 644 P2P-AI-Gateways/Go/internal/gateway/logging_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/master.go
+644 P2P-AI-Gateways/Go/internal/gateway/master_grants.go
+644 P2P-AI-Gateways/Go/internal/gateway/master_grants_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/master_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/mcp_endpoint.go
 644 P2P-AI-Gateways/Go/internal/gateway/mcp_endpoint_test.go

@@ -1654,3 +1654,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_043754Z_project-memory_cbc3ad1,2026-12-07T04:37:54Z,project-memory,cbc3ad1,,cloud container,pass,9,0,0,"Project memory snapshot: sync tool security tests, check, gitleaks"
 2026-12-07_044156Z_gateway_47026a9,2026-12-07T04:41:56Z,gateway,47026a9,,cloud container,pass,3,0,0,"NR-13 RS-2a: scoped admin keys admin_observe / admin_propose (GATEWAY_ADMIN_SCOPES=on), full gateway suite"
 2026-12-07_045046Z_desktop_021248a,2026-12-07T04:50:46Z,desktop,021248a,PR 661,cloud container,pass,46,0,0,"PR 661 after merging main 4067a45c: bundle check, core cargo test, app tests + ui-smoke"
+2026-12-07_045127Z_gateway_4067a45,2026-12-07T04:51:27Z,gateway,4067a45,,cloud container,pass,6,0,0,"NR-13 RS-2b: master-signed observe/propose scope grants (GATEWAY_MASTER_GRANTS=on), full gateway suite"
