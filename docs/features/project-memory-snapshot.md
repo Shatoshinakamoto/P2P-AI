@@ -101,4 +101,4 @@ gitleaks detect --no-git --source docs/project-memory --redact
 
 ## 8. Test evidence
 
-Run archived in `HistoryTest/runs/` (see the changelog entry of 2026-12-07 for the folder).
+[`HistoryTest/runs/2026-12-07_043754Z_project-memory_cbc3ad1`](../../HistoryTest/runs/2026-12-07_043754Z_project-memory_cbc3ad1/RUN.md) (cloud, 2026-12-07): 7 security unit tests passed, `check` ok, gitleaks found no leaks (9 checks, verdict pass).
