@@ -526,6 +526,20 @@ type Config struct {
 	// reason wrong or unsafe from 3 different keys within 7 days add a small bad mark to a public node's
 	// reputation. Needs Reputation. SECURITY: public nodes only, never raises a level (CWE-799).
 	FeedbackReputation bool
+	// ApprovalWindow (GATEWAY_APPROVAL_WINDOW, default false; approval_window.go, ADR-060 BW1) lets a project's owner
+	// or editors open a 15/30/60-minute window in which the gateway approves their own runs' workspace writes and
+	// check commands. SECURITY-WARNING (OWASP LLM06): unreviewed changes for the window's length; the Autopilot guard
+	// still holds sensitive paths and web, connector and person-only calls always ask. Needs AgentRuns.
+	ApprovalWindow bool
+	// ApprovalWindowAnyCommand (GATEWAY_APPROVAL_WINDOW_ANY_COMMAND, default false; B1 option C) offers windows that
+	// approve any sandbox command, not only the project's checks. SECURITY-WARNING: model-chosen commands run unreviewed
+	// in the sandbox (CWE-78 contained by the sandbox only); the app warns before opening one.
+	ApprovalWindowAnyCommand bool
+	// ApprovalWindowLong (GATEWAY_APPROVAL_WINDOW_LONG, default false; B2 option B) offers 2- and 4-hour windows.
+	ApprovalWindowLong bool
+	// SpawnAgent (GATEWAY_SPAWN_AGENT, default false; run_tree.go, ADR-060 B4 option B) offers the spawn_agent tool:
+	// a run may start up to 4 helper runs, one level deep, sharing its limits.
+	SpawnAgent bool
 	// ComposeTests (GATEWAY_COMPOSE_TESTS, default false; compose_test_tools.go,
 	// docs/features/compose-broker.md) offers the tool compose_up_test: a workspace compose file,
 	// sanitized here, is signed and sent to an attached node whose compose broker starts the stack
@@ -1258,6 +1272,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.Feedback = yes(g("FEEDBACK", "false"))
 	c.FeedbackComments = yes(g("FEEDBACK_COMMENTS", "false"))
 	c.FeedbackReputation = yes(g("FEEDBACK_REPUTATION", "false"))
+	c.ApprovalWindow = yes(g("APPROVAL_WINDOW", "false"))
+	c.ApprovalWindowAnyCommand = yes(g("APPROVAL_WINDOW_ANY_COMMAND", "false"))
+	c.ApprovalWindowLong = yes(g("APPROVAL_WINDOW_LONG", "false"))
+	c.SpawnAgent = yes(g("SPAWN_AGENT", "false"))
 	// SECURITY: only an explicit yes turns compose tests on; anything else leaves them off (fail closed).
 	switch strings.ToLower(strings.TrimSpace(g("COMPOSE_TESTS", "false"))) {
 	case "1", "true", "yes", "on":
@@ -1799,6 +1817,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validScheduleConfig(c); err != nil {
+		return err
+	}
+	if err := validWindowConfig(c); err != nil {
 		return err
 	}
 	if err := validComposeConfig(c); err != nil {

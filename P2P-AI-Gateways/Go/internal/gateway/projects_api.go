@@ -149,6 +149,8 @@ func (g *Gateway) handleProjects(w http.ResponseWriter, r *http.Request, ip stri
 		return g.listWorkspaceTools(w, r, k, id)
 	case strings.HasPrefix(sub, "/workspace/tools/") && m == http.MethodPost:
 		return g.runWorkspaceTool(w, r, k, id, strings.TrimPrefix(sub, "/workspace/tools/"))
+	case sub == "/approval-window" || sub == "/approval-window/settings":
+		return g.handleApprovalWindow(w, r, k, ip, id, strings.TrimPrefix(sub, "/approval-window"))
 	case sub == "/flow" || strings.HasPrefix(sub, "/flow/"):
 		return g.handleFlow(w, r, k, id, sub) // flow file and owner flow settings (flow_api.go, ADR-035)
 	case sub == "/drafts" || strings.HasPrefix(sub, "/drafts/"):

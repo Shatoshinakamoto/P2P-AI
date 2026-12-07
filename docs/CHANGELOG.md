@@ -1,3 +1,24 @@
+## 2026-12-07 - Approval window, run trees and helper agents on the Go gateway (ADR-060 BW1 + BW2)
+
+### Added
+- `approval_window.go`: `GET|POST|DELETE /v1/projects/{id}/approval-window` and `PUT …/approval-window/settings`.
+  A project's owner or editors open a 15/30/60-minute window (2/4 h with `GATEWAY_APPROVAL_WINDOW_LONG`) in which
+  the gateway approves their own runs' workspace writes and, in mode `writes_checks`, `run_command` calls equal to a
+  project check command (flow file stage `run` lists and `.p2p/checks.json`); modes `writes_only` and `any_command`
+  (`GATEWAY_APPROVAL_WINDOW_ANY_COMMAND`); per-project `owner_only`. Events `tool.window_approved`, `tool.window_held`.
+- `run_tree.go`: run `parent` links (Autopilot missions, `parent_run` of the same key), `GET /v1/agents/runs?parent=`,
+  `POST /v1/agents/runs/{id}/cancel?tree=1`, and the opt-in `spawn_agent` tool (`GATEWAY_SPAWN_AGENT`; 4 helpers per
+  run, one level, sharing the parent's steps, calls and time). Events `run.child_started`, `run.child_finished`.
+- Docs: `docs/features/approval-window-run-trees.md`, `docs/files/project-checks.md`, four config rows, API rows,
+  four `configSchema` rows in the admin UI.
+
+### Changed
+- Agent runs: helper steps count against the parent's `max_steps`; the run view shows `parent`, `children`,
+  `child_steps`, `child_tokens`. Autopilot work runs carry `parent: {kind: "mission"}`.
+
+### Evidence
+- [`2026-12-07_115400Z_gateway_8f647b7`](../HistoryTest/runs/2026-12-07_115400Z_gateway_8f647b7/RUN.md): go vet, 8/8 Go gateway packages pass (new window and run-tree tests included), API docs 0 missing.
+
 ## 2026-12-07 - NEXUS swarm grants: live run fix (ADR-038 E10)
 
 ### Fixed

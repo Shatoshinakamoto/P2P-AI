@@ -267,6 +267,9 @@ func (g *Gateway) awaitApproval(ctx context.Context, run *agentRun, step, n int,
 	if !g.agents.requestApproval(run.ID, a, payload) {
 		return ""
 	}
+	// ADR-060 BW1: an open approval window of this key in this project may decide the call at once, by its own
+	// allow-list (approval_window.go); otherwise, and for everything the window holds, the person decides.
+	g.windowTry(run, a, t)
 	timer := time.NewTimer(wait)
 	defer timer.Stop()
 	select {
