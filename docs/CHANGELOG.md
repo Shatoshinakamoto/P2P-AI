@@ -1,3 +1,18 @@
+## 2026-12-07 - Settings-share relay: shares can survive a gateway restart
+
+### Added
+- `GATEWAY_SETTINGS_SHARES_DIR` (absolute path, empty = memory only as before): each share is kept as `<id>.nxe`
+  (ciphertext) and `<id>.json` (expiry, use limit, uses, revoke hash), written atomically, mode 0600 in a 0700 folder.
+  On start expired, used-up, damaged and stray files are removed. Admin UI shows the setting.
+- Tests `TestSettingsSharesSurviveRestart`, `TestSettingsSharesDirMustBeAbsolute`.
+
+### Changed
+- A GET now saves the new use count before answering; if that save fails the share is deleted (fail closed).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_080057Z_gateway-go_91b1e5e` (all 8 Go packages ok); NEXUS end to end 24/24 incl. a
+  real restart: nexus-engine `HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6`.
+
 ## 2026-12-07 - Phase routing: eco nodes for short prompts, draftless decoding for copy-heavy tool turns (P11-5, P11-7)
 
 ### Added

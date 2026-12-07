@@ -1711,3 +1711,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_071408Z_gateway_ec1c740,2026-12-07T07:14:08Z,gateway,ec1c740,claude/project-thread-vvj6e2 (phase routing PR),cloud container,pass,9,0,,Phase routing P11-5/P11-7 on main 447cd169: full gateway + Go node packages (cloud)
 2026-12-07_072815Z_gateway_6770fab,2026-12-07T07:28:15Z,gateway,6770fab,PR 668,cloud container,pass,2,0,0,Before merge: full accounts + gateway suites on main 11455cc8 + PR 668
 2026-12-07_073506Z_gateway_b4d3f44,2026-12-07T07:35:06Z,gateway,b4d3f44,PR 669,cloud container,pass,2,0,,PR 669 after merging main b4d9557c: full gateway package + Go node package (cloud)
+2026-12-07_080057Z_gateway-go_91b1e5e,2026-12-07T08:00:57Z,gateway-go,91b1e5e,,cloud container,pass,8,0,3,Gateway Go suite with settings-share disk persistence

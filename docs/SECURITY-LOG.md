@@ -1,3 +1,17 @@
+## 2026-12-07 — Settings-share relay disk copy (GATEWAY_SETTINGS_SHARES_DIR)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-276, CWE-312, CWE-367, CWE-400
+- **Severity:** none (new opt-in setting, off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/settings_shares.go`, `config.go`, `server.go`, `admin_ui.go`
+- **What changed:** shares can be kept on disk. The folder must be an absolute path; file names are only the
+  32-hex lookup id; files are owner-only (0600 in 0700) and written by temp file + rename; reads are size-capped;
+  damaged or stray files are dropped on start; the use count is saved before a share is handed out and the share is
+  deleted if that fails, so a crash cannot reset a use limit.
+- **Why it is secure now:** only ciphertext and a revoke-token hash are stored (NIST SC-28); path and permission
+  controls (CWE-22, CWE-276); fail closed on write errors (SI-10, SC-24).
+- **Verification:** `go test ./...` in `P2P-AI-Gateways/Go` [`2026-12-07_080057Z_gateway-go_91b1e5e`](../HistoryTest/runs/2026-12-07_080057Z_gateway-go_91b1e5e/RUN.md);
+  end to end restart check in nexus-engine (24/24), which also checks no plaintext is on disk.
+
 ## 2026-12-07 — Phase routing hints are allow-listed and rank-only (P11-5, P11-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20 (input validation), CWE-400 (resource exhaustion)
