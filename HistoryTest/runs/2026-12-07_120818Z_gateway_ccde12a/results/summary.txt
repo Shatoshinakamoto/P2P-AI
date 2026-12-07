@@ -1,0 +1,11 @@
+id: 2026-12-07_120818Z_gateway_ccde12a
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 201.1
+commit: ccde12a5e460c0c7577670025ff2be742a943b94
+machine: cloud
