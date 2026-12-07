@@ -200,6 +200,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_accounts_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_clusters.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_clusters_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_operator.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_operator_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_place.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_place_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_shard_route.go
