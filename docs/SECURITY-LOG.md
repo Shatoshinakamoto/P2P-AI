@@ -1,3 +1,23 @@
+## 2026-12-07 — Split-session engine choice and split CA without URI constraint (ADR-038 E5)
+
+- **Type:** hardening (new routing option) and a reviewed relaxation (CA name constraint)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-295, CWE-807, CWE-426
+- **Severity:** no CVSS (no vulnerability fixed); no new dependency
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{sharded_pipelines,server,core,shared_registry,nexus_parity}.go`,
+  `P2P-AI-Nodes/Go/internal/shard/*`, `P2P-AI-Nodes/Go/internal/splitlocal/{pki,run,state}.go`,
+  `P2P-AI-Desktop/core/src/split.rs`, `P2P-AI-Desktop/app/src/pages/Split.tsx`
+- **What changed:** pipelines may fix or auto-pick the head's stage engine. `stage_engines` is a node claim: closed
+  allow-list, distributed nodes only, at most two values; it only narrows or orders the operator's configured heads,
+  and auto prefers NEXUS only on the gateway's own parity list (NIST AC-6, CWE-807). A fixed engine never falls back
+  to the other (fail closed). The engine is the head node's own setting, not a request field, so a client cannot pick
+  it. p2pshard and p2psplit validate `--engine` against the same allow-list and build argv from fixed words plus
+  config paths (CWE-78, CWE-88). The desktop shows only allow-listed engine words from `split/run.json` (CWE-79).
+- **Accepted risk:** the p2psplit CA lost its URI name constraint, because rustls refuses CAs with URI constraints.
+  The CA keeps critical DNS (`host.docker.internal`, `host.containers.internal`) and IP (127.0.0.0/8) constraints; its
+  private key is discarded at the end of `init`, so it can issue nothing more; the stages accept only the two peer
+  ids in their trust files. Net effect: no new certificate can ever claim another URI under this CA.
+- **Why it is secure now:** NIST AC-3 (only configured heads get the model and its plans), AC-6, SC-23; CWE controls above.
+- **Verification:** `HistoryTest/runs/2026-12-07_082119Z_gateway_6cf0685`, `2026-12-07_082358Z_node-go_6cf0685`, `2026-12-07_082454Z_desktop_6cf0685`, `2026-12-07_082510Z_split-nexus-interop_6cf0685` (pass); `2026-12-07_082511Z_desktop-ui-smoke_6cf0685` (UI smoke fails on main too).
 ## 2026-12-07 — Foreman test runs stay gateway-signed and owner-gated (NR-10 follow-ups)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-78, CWE-88, CWE-20, CWE-22, CWE-367, CWE-639, CWE-770, CWE-636

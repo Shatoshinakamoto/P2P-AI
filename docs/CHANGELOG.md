@@ -1,3 +1,28 @@
+## 2026-12-07 - Split sessions choose NEXUS Engine or the C++ stages (ADR-038 E5)
+
+### Added
+- Gateway pipelines file: `engine` (`auto` | `cpp` | `nexus`, default `auto`) and `fallback_head_node`. `auto` puts
+  NEXUS heads first only when the gateway's parity pass list has the model name and digest, else C++ heads; a head
+  that fails before answering is retried once on the fallback head (`sharded_pipelines.go`,
+  [configuration/gateway-sharded-pipelines.md](configuration/gateway-sharded-pipelines.md)).
+- `POST /v1/nodes/register`: optional `stage_engines` for `distributed` nodes (`cpp`, `nexus`), kept in the shared
+  registry and shown in `/v1/status`.
+- p2pshard: `head.engine` and `--engine cpp|nexus`; `nexus` runs `nexus-runtime stage head` with the same flags and
+  registers `stage_engines`.
+- p2psplit: `--engine auto|cpp|nexus` on `init`, `run` and `check`; `split/run.json` records the engine used and why;
+  the tail stage accepts the NEXUS worker's ready line.
+- Desktop Split page: an Engine tile (setting and last start).
+
+### Changed
+- The p2psplit helper CA no longer has a URI name constraint (rustls, used by the NEXUS stage, refuses one); DNS and
+  IP constraints stay. Setups made before this keep working with the C++ stages; `init` again to use NEXUS.
+
+### Evidence
+- [`2026-12-07_082119Z_gateway_6cf0685`](../HistoryTest/runs/2026-12-07_082119Z_gateway_6cf0685/RUN.md) gateway Go suite pass; [`2026-12-07_082358Z_node-go_6cf0685`](../HistoryTest/runs/2026-12-07_082358Z_node-go_6cf0685/RUN.md) Go node
+  suite pass; [`2026-12-07_082454Z_desktop_6cf0685`](../HistoryTest/runs/2026-12-07_082454Z_desktop_6cf0685/RUN.md) desktop core split_info 7/7 + typecheck.
+- [`2026-12-07_082510Z_split-nexus-interop_6cf0685`](../HistoryTest/runs/2026-12-07_082510Z_split-nexus-interop_6cf0685/RUN.md): the new split CA with every NEXUS/C++ pairing on qwen2.5 0.5B, 8/8.
+- [`2026-12-07_082511Z_desktop-ui-smoke_6cf0685`](../HistoryTest/runs/2026-12-07_082511Z_desktop-ui-smoke_6cf0685/RUN.md): desktop UI smoke **fail**, the same on main (Models R3 check), so the
+  Split page check is not reached.
 ## 2026-12-07 - Foreman grants: grant-scoped test runs and shard pairing (NR-10 follow-ups)
 
 ### Added

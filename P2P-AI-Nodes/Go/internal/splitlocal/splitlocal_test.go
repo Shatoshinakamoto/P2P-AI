@@ -8,10 +8,14 @@ package splitlocal
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/x509"
 	"encoding/binary"
 	"encoding/json"
 	"encoding/pem"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -19,6 +23,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	shardcfg "github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/shard"
 )
@@ -222,7 +227,9 @@ func TestCAIsNameConstrained(t *testing.T) {
 		return c
 	}
 	ca := parse(is.CA)
-	if !ca.PermittedDNSDomainsCritical || len(ca.PermittedDNSDomains) != 2 || ca.PermittedURIDomains[0] != TrustDomain || !ca.MaxPathLenZero {
+	// ADR-038 E5: DNS and IP constraints stay; no URI constraint (rustls, used by the NEXUS stage, refuses one).
+	if !ca.PermittedDNSDomainsCritical || len(ca.PermittedDNSDomains) != 2 || len(ca.PermittedIPRanges) != 1 ||
+		len(ca.PermittedURIDomains) != 0 || !ca.MaxPathLenZero {
 		t.Fatalf("constraints %+v", ca.PermittedDNSDomains)
 	}
 	pool := x509.NewCertPool()
@@ -328,5 +335,152 @@ func TestPrepareWritesTrustAndConfig(t *testing.T) {
 	srv.Config.Handler = http.NotFoundHandler()
 	if _, _, _, err := Prepare(context.Background(), o); err == nil || !strings.Contains(err.Error(), "--split-model") {
 		t.Errorf("404: %v", err)
+	}
+}
+
+// ---- ADR-038 E5: stage engine choice.
+
+// engineSetup runs init with opts and fakes this setup's gateway (plan key route) and secrets, like
+// TestPrepareWritesTrustAndConfig. It returns the setup folder and the fake gateway's URL.
+func engineSetup(t *testing.T, opts InitOptions) (string, string) {
+	t.Helper()
+	setup := newSetup(t)
+	opts.SetupDir = setup
+	opts.Model = gguf(t, map[string]any{"general.architecture": "qwen2", "qwen2.block_count": uint32(24)})
+	opts.Listen, opts.Split = "127.0.0.1:11999", 12
+	if _, err := Init(opts); err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"gateway_id": "gw-test", "public_key_hex": strings.Repeat("ab", 32)})
+	}))
+	t.Cleanup(srv.Close)
+	_ = os.MkdirAll(filepath.Join(setup, "tls", "ca"), 0o700)
+	_ = os.WriteFile(filepath.Join(setup, "tls", "ca", "ca.pem"),
+		pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}), 0o644)
+	_ = os.MkdirAll(filepath.Join(setup, "secrets"), 0o700)
+	for f, v := range map[string]string{"admin_key": "adm-0123456789", "enroll_token": "enr-0123456789abcdef", "signing_key": strings.Repeat("k", 40)} {
+		_ = os.WriteFile(filepath.Join(setup, "secrets", f), []byte(v), 0o600)
+	}
+	return setup, srv.URL
+}
+
+// binDir makes a bin folder holding the named (empty, regular) programs.
+func binDir(t *testing.T, names ...string) string {
+	d := t.TempDir()
+	for _, n := range names {
+		_ = os.WriteFile(exe(d, n), []byte("x"), 0o700)
+	}
+	return d
+}
+
+func TestInitEngineChoices(t *testing.T) {
+	model := gguf(t, map[string]any{"general.architecture": "qwen2", "qwen2.block_count": uint32(24)})
+	s, err := Init(InitOptions{SetupDir: newSetup(t), Model: model, Listen: "127.0.0.1:11999"})
+	if err != nil || s.Engine != EngineAuto || s.Backend != "vulkan" {
+		t.Fatalf("default: %v %+v", err, s)
+	}
+	s, err = Init(InitOptions{SetupDir: newSetup(t), Model: model, Listen: "127.0.0.1:11999", Engine: EngineNexus})
+	if err != nil || s.Backend != "cpu" {
+		t.Fatalf("nexus picks cpu: %v %+v", err, s)
+	}
+	for name, o := range map[string]InitOptions{
+		"unknown engine": {Engine: "ollama"},
+		"nexus on gpu":   {Engine: EngineNexus, Backend: "cuda"},
+	} {
+		o.SetupDir, o.Model, o.Listen = newSetup(t), model, "127.0.0.1:11999"
+		if _, err := Init(o); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestResolveEngine(t *testing.T) {
+	setup, _ := engineSetup(t, InitOptions{Backend: "cpu"})
+	s, _ := LoadState(setup)
+	withNexus, without := binDir(t, "nexus-runtime"), binDir(t)
+	cases := []struct {
+		state, override, bin, want string
+		fails                      bool
+	}{
+		{"auto", "", withNexus, EngineNexus, false},
+		{"auto", "", without, EngineCPP, false},
+		{"", "", withNexus, EngineNexus, false}, // a state written before E5 is auto
+		{"cpp", "", withNexus, EngineCPP, false},
+		{"auto", "cpp", withNexus, EngineCPP, false},
+		{"nexus", "", without, "", true}, // a fixed nexus choice that cannot run is refused, never switched
+		{"auto", "ollama", withNexus, "", true},
+	}
+	for i, c := range cases {
+		s.Engine = c.state
+		got, _, err := ResolveEngine(s, RunOptions{SetupDir: setup, BinDir: c.bin, Engine: c.override})
+		if (err != nil) != c.fails || got != c.want {
+			t.Errorf("case %d: got %q err %v", i, got, err)
+		}
+	}
+	// A GPU backend keeps auto on C++.
+	s.Engine, s.Backend = EngineAuto, "vulkan"
+	if got, _, _ := ResolveEngine(s, RunOptions{SetupDir: setup, BinDir: withNexus}); got != EngineCPP {
+		t.Errorf("vulkan auto: %q", got)
+	}
+	// A CA made before E5 (URI name constraint) keeps auto on C++ and refuses a fixed nexus.
+	s.Backend = "cpu"
+	writeURIConstrainedCA(t, filepath.Join(setup, StateDir, "ca.pem"))
+	if got, why, _ := ResolveEngine(s, RunOptions{SetupDir: setup, BinDir: withNexus}); got != EngineCPP || !strings.Contains(why, "init again") {
+		t.Errorf("old CA auto: %q %q", got, why)
+	}
+	s.Engine = EngineNexus
+	if _, _, err := ResolveEngine(s, RunOptions{SetupDir: setup, BinDir: withNexus}); err == nil {
+		t.Error("old CA with fixed nexus accepted")
+	}
+}
+
+// writeURIConstrainedCA writes a CA like the ones p2psplit made before ADR-038 E5.
+func writeURIConstrainedCA(t *testing.T, path string) {
+	t.Helper()
+	k, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	tpl := &x509.Certificate{SerialNumber: big.NewInt(1), NotBefore: time.Now(), NotAfter: time.Now().Add(time.Hour),
+		IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign,
+		PermittedURIDomains: []string{TrustDomain}}
+	der, err := x509.CreateCertificate(rand.Reader, tpl, tpl, &k.PublicKey, k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o600)
+}
+
+func TestPrepareNexusEngine(t *testing.T) {
+	setup, url := engineSetup(t, InitOptions{Engine: EngineNexus})
+	bin := binDir(t, "nexus-runtime", "p2pshard")
+	tail, _, _, err := Prepare(context.Background(), RunOptions{SetupDir: setup, BinDir: bin, GatewayURL: url})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The tail is `nexus-runtime stage worker <the C++ worker's flags>`.
+	if tail.Path != exe(bin, "nexus-runtime") || tail.Args[1] != "stage" || tail.Args[2] != "worker" || tail.Args[3] != "--listen" {
+		t.Fatalf("tail command %v", tail.Args)
+	}
+	dir := filepath.Join(setup, StateDir)
+	cfgRaw, _ := os.ReadFile(filepath.Join(dir, "p2pshard.json"))
+	c, err := shardcfg.ParseConfig(cfgRaw)
+	if err != nil || c.Head.Engine != "nexus" || c.Head.Binary != exe(bin, "nexus-runtime") {
+		t.Fatalf("p2pshard config: %v %s", err, cfgRaw)
+	}
+	var ri RunInfo
+	raw, _ := os.ReadFile(filepath.Join(dir, "run.json"))
+	if json.Unmarshal(raw, &ri) != nil || ri.Engine != EngineNexus {
+		t.Fatalf("run.json %s", raw)
+	}
+	if runtime.GOOS != "windows" {
+		if st, err := os.Stat(filepath.Join(dir, "run.json")); err != nil || st.Mode().Perm() != 0o600 {
+			t.Error("run.json not 0600")
+		}
+	}
+	// Check needs only p2pshard and nexus-runtime for the NEXUS engine.
+	if _, err := Check(RunOptions{SetupDir: setup, BinDir: bin}); err != nil {
+		t.Errorf("check: %v", err)
+	}
+	if !stageReady("[1] nexus stage: worker ready layers=12:24 sessions=1 listen=127.0.0.1:7400") || !stageReady("event=listening port=7400 slots=1") || stageReady("loading") {
+		t.Error("stageReady")
 	}
 }

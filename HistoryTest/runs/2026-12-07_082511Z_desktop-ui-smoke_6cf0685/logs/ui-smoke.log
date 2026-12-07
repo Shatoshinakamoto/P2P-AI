@@ -1,0 +1,45 @@
+[0.2 s] pass light: opens on Setup with the host line
+[0.0 s] pass light: the header shows the P2P-AI logo, loaded same-origin under the CSP
+[0.0 s] pass light: the window writes the carried setup files and opens them
+[0.2 s] pass light: Open loads the options list and draws the groups
+[31.9 s] pass light: an option that opens something asks twice; Cancel stops Show command
+[0.3 s] pass light: STUN servers: public by default; Your own takes the TandemForge template, Clear empties it (ADR-037 P1)
+[0.1 s] pass light: STUN servers: Use P2P-AI-Stuns fills the field from the master's verified list (ADR-032 phase 5)
+[0.2 s] pass light: master gateway sharing is off by default and the note shows what that costs (ADR-037 P1)
+[0.2 s] pass light: Select all ticks the Windows VM and its toolkits; unticking the VM switches them off again
+[1.6 s] pass light: Set up streams the live log and shows the result
+[0.1 s] pass light: Start streams Docker's lines into the live log (R2)
+[0.4 s] pass light: Sign-ins and keys: values listed, secrets masked until Show, Copy, never-shown keys (2026-11-17)
+[0.1 s] pass light: Status with nothing running says so
+[0.1 s] pass light: role Node shows Join and hides the gateway pages
+[30.1 s] FAIL light: Node: Models shows served, loaded and in-memory models; hostile names stay text (R3): locator.waitFor: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('table', { name: 'Models in Ollama' }).getByRole('row', { name: /qwen2\.5:7b/ }).getByText('in memory, 5.2 GB VRAM') to be visible[22m)
+[30.0 s] FAIL light: Node: Models shows the split model; Start asks first, then Stop (split sessions): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Models' })[22m)
+[30.0 s] FAIL light: Node: Activity lists commands with outcomes, filters, keeps hostile text as text (R3): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Activity' })[22m)
+[30.0 s] FAIL light: Node: Security runs the isolation check, lists outgoing requests and refused commands (R3): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Security' })[22m)
+[30.0 s] FAIL light: Node: Network shows the gateway link, joined state and certificate check; no gateway map (R6): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Network', exact: true })[22m)
+[30.0 s] FAIL light: Node: Files and history lists copies and a day-grouped timeline; filter; hostile paths stay text (R4): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Files and history' })[22m)
+[30.0 s] FAIL light: Gateway: join file, nodes with confirm, hostile name as text: locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('radio', { name: 'Gateway' })[22m)
+[30.0 s] FAIL light: Load a model on nodes asks first, then shows each target (admin port step 2): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Load model' })[22m)
+[30.0 s] FAIL light: API keys: bad cap refused, make, delete with confirm: locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'API keys for people' })[22m)
+[30.0 s] FAIL light: API keys: Edit limits asks before public, then saves cap and trust (R2): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('row', { name: /alice/ }).getByRole('button', { name: 'Edit limits' })[22m)
+[30.0 s] FAIL light: Gateway overview, live jobs and audit log render; hostile text stays text (R2): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Gateway overview' })[22m)
+[30.0 s] FAIL light: Rebalance and node Drain ask first, then call the gateway (R2b): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Gateway overview' })[22m)
+[30.0 s] FAIL light: Toolkit calls and Model catalog render; hostile tool name stays text (R2): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Toolkit calls' })[22m)
+[30.0 s] FAIL light: Why this node?, Agent runs, Missions, Federation, Experimental and Gateway settings render; hostile text stays text (R2): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Why this node?' })[22m)
+[30.0 s] FAIL light: Federation changes ask first: approve, move, cluster, token file, leave (admin port step 3): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Federation' })[22m)
+[30.0 s] FAIL light: Missions and Experimental controls ask first: pause, resume, stop, dossier, both switches (admin port step 4): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Missions' })[22m)
+[30.0 s] FAIL light: Gateway: Activity points to Live jobs and the Audit log and asks no node: locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Activity' })[22m)
+[30.0 s] FAIL light: Gateway: Security points to the Audit log and asks no node: locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Security' })[22m)
+[30.0 s] FAIL light: Gateway: Network map shows hub, this gateway, member gateways and nodes; hostile names stay text (R6): locator.click: Timeout 30000ms exceeded. ([2m  - waiting for getByRole('button', { name: 'Network', exact: true })[22m)
+[7.0 s] FAIL light: Gateway: Files and history asks no node and points to Toolkit calls: locator.click: Target page, context or browser has been closed ([2m  - waiting for getByRole('button', { name: 'Files and history' })[22m)
+[0.0 s] FAIL light: Containers and logs: table, log filter, script text stays text (R2): locator.click: Target page, context or browser has been closed
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.screenshot: Target page, context or browser has been closed
+    at /home/user/P2P-AI/P2P-AI-Desktop/app/tests/ui-smoke.mjs:972:38 {
+  log: []
+}
+
+Node.js v22.23.5

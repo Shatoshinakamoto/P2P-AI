@@ -1755,4 +1755,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_081422Z_gateway_a98ce5c,2026-12-07T08:14:22Z,gateway,a98ce5c,claude/project-thread-bfm2wz,cloud container,pass,8,0,3,Go gateway vet + tests with the codex-linux backend name
 2026-12-07_081658Z_node-go_a98ce5c,2026-12-07T08:16:58Z,node-go,a98ce5c,claude/project-thread-bfm2wz,cloud container,pass,13,0,8,Go node vet + tests with the codex-linux runner backend
 2026-12-07_081944Z_gateway_d4042de,2026-12-07T08:19:44Z,gateway,d4042de,claude/project-thread-vvj6e2 (W2 PR),cloud container,pass,199,0,,"W2 PR head on main 905cf08a: gateway, Go node, desktop core suites + tsc (cloud)"
+2026-12-07_082119Z_gateway_6cf0685,2026-12-07T08:21:19Z,gateway,6cf0685,,cloud container,pass,8,0,3,ADR-038 E5: Go gateway full package tests
 2026-12-07_082315Z_gateway_c596d21,2026-12-07T08:23:15Z,gateway,c596d21,PR 677,cloud container,pass,1,0,,PR 677 after merging main 725ec9cc: full gateway package (cloud)
+2026-12-07_082358Z_node-go_6cf0685,2026-12-07T08:23:58Z,node-go,6cf0685,,cloud container,pass,12,0,8,"ADR-038 E5: Go node shard, splitlocal and cmd tests"
+2026-12-07_082454Z_desktop_6cf0685,2026-12-07T08:24:54Z,desktop,6cf0685,,cloud container,pass,,,,ADR-038 E5: desktop core split_info tests + app typecheck
+2026-12-07_082510Z_split-nexus-interop_6cf0685,2026-12-07T08:25:10Z,split-nexus-interop,6cf0685,,cloud container,pass,8,0,,"ADR-038 E5: p2psplit helper PKI (no URI constraint) with NEXUS and C++ stages, qwen2.5 0.5B"
+2026-12-07_082511Z_desktop-ui-smoke_6cf0685,2026-12-07T08:25:11Z,desktop-ui-smoke,6cf0685,,cloud container,fail,,,,ADR-038 E5: desktop UI smoke (fails on main too before the Split check)
