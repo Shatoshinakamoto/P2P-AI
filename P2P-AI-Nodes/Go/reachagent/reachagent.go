@@ -38,7 +38,19 @@ type (
 	Relay       = reach.Relay
 )
 
+// ResponderConfig and Responder answer STUN Binding requests (a relay's own STUN port).
+type (
+	ResponderConfig = reach.ResponderConfig
+	Responder       = reach.Responder
+)
+
 var (
+	// NewResponder returns a STUN responder; run it with (*Responder).Serve on a UDP socket.
+	NewResponder = reach.NewResponder
+	// LoadOrCreateRelayCert returns a volunteer relay's self-signed certificate and its pin, made once in a folder.
+	LoadOrCreateRelayCert = reach.LoadOrCreateRelayCert
+	// PinnedRelayURL is https://host:port/pin/<pin>, the URL gateways use for such a relay.
+	PinnedRelayURL = reach.PinnedRelayURL
 	// NewRelay checks a relay configuration and returns the relay; run it with (*Relay).Serve.
 	NewRelay = reach.NewRelay
 	// RunTunnel holds the tunnel until ctx ends, reconnecting with backoff; it returns early only on a bad config.

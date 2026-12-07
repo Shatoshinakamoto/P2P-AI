@@ -166,9 +166,11 @@ type Gateway struct {
 	// disc advertises this gateway to discovery directories (discovery_advertise.go); nil when off.
 	disc *discovery
 	// hub is the federation hub (federation_hub.go), nil unless GATEWAY_FEDERATION_HUB=on.
-	hub     *fedHub
-	stop    chan struct{}
-	handler http.Handler
+	hub  *fedHub
+	stop chan struct{}
+	// relayOfferURL is the pinned URL of this gateway's volunteer relay ("" when off; reach_relay_offer.go).
+	relayOfferURL string
+	handler       http.Handler
 	// boards: NR-11 task boards (fabric_boards.go), created on first use; nil unless GATEWAY_FABRIC_BOARDS is on.
 	boards     *fabricBoardStore
 	boardsOnce sync.Once
@@ -696,6 +698,10 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	}
 	// ADR-026 phase 6: the connectivity agent in-process (outbound relay tunnel, punch socket); off by default.
 	if err := g.startReachServe(); err != nil {
+		return refuse(err)
+	}
+	// Volunteer relay for other gateways behind NAT, on its own port; off by default (reach_relay_offer.go).
+	if _, err := g.startRelayOffer(); err != nil {
 		return refuse(err)
 	}
 	if g.Cfg.TLSCert != "" {

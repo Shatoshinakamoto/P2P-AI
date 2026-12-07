@@ -640,6 +640,12 @@ type Config struct {
 	ReachServePortMap, ReachServeCAFile, ReachServeAPI, ReachServeAllowPrivate                               string
 	ReachServeRendezvous, ReachServeSTUN                                                                     []string
 	ReachServeMaxConns                                                                                       int
+	// Volunteer relay (2026-12-07, reach_relay_offer.go, docs/features/volunteer-relay.md): GATEWAY_REACH_RELAY_OFFER
+	// off (default) | on; _LISTEN (default :8444, TCP relay + UDP STUN); _NAME public host or IP (the certificate
+	// names it); _PUBLIC_PORT (the forwarded port, 0 = listen port); _STATE_DIR (self-signed certificate, owner-only);
+	// _STUN on | off; _MAX_GATEWAYS 1-10000 (64); _DIALS_PER_MIN 1-6000 (120); _ALLOW_IDS_FILE (gateway id allow-list).
+	ReachRelayOffer, ReachRelayListen, ReachRelayName, ReachRelayStateDir, ReachRelaySTUN, ReachRelayAllowIDsFile string
+	ReachRelayPublicPort, ReachRelayMaxGateways, ReachRelayDialsPerMin                                            int
 	// NEXUS settings share codes relay (settings_shares.go): off | open | keys, and the share cap.
 	SettingsShares    string
 	SettingsSharesMax int
@@ -707,7 +713,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, NodeAckTimeoutSec: 5, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, ReachServe: "off", ReachServeMaxConns: 64, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", ReachRendezvous: "off", ReachRendezvousMax: 1024, ReachServe: "off", ReachServeMaxConns: 64, ReachRelayOffer: "off", ReachRelayMaxGateways: 64, ReachRelayDialsPerMin: 120, SettingsShares: "off", SettingsSharesMax: 2048, AccountsAccept: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, NodeOpenPerAddressDay: 3, NodeOpenPerRangeDay: 10, ReputationHalfLifeDays: 7, ReputationQuarantine: 0.25, CanaryEvery: 50, DuplicateMinSimilarity: 0.5, CreditsHoldDays: 7, AdminHistoryDays: 30, FederationHubOpenMax: 20, FederationHubOpenCluster: "volunteers", PublicOfferProbes: 3, PublicOfferTop: 3,
 		Role: roleGateway, OrchSlots: defaultOrchSlots(),
 	}
 }
@@ -1324,6 +1330,15 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ReachServeAPI = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_API", "")))
 	c.ReachServeAllowPrivate = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_ALLOW_PRIVATE", "")))
 	c.ReachServeMaxConns = int(num("REACH_SERVE_MAX_CONNS", float64(c.ReachServeMaxConns)))
+	c.ReachRelayOffer = strings.ToLower(strings.TrimSpace(g("REACH_RELAY_OFFER", "off")))
+	c.ReachRelayListen = strings.TrimSpace(g("REACH_RELAY_LISTEN", ""))
+	c.ReachRelayName = strings.TrimSpace(g("REACH_RELAY_NAME", ""))
+	c.ReachRelayPublicPort = int(num("REACH_RELAY_PUBLIC_PORT", 0))
+	c.ReachRelayStateDir = strings.TrimSpace(g("REACH_RELAY_STATE_DIR", ""))
+	c.ReachRelaySTUN = strings.ToLower(strings.TrimSpace(g("REACH_RELAY_STUN", "")))
+	c.ReachRelayMaxGateways = int(num("REACH_RELAY_MAX_GATEWAYS", float64(c.ReachRelayMaxGateways)))
+	c.ReachRelayDialsPerMin = int(num("REACH_RELAY_DIALS_PER_MIN", float64(c.ReachRelayDialsPerMin)))
+	c.ReachRelayAllowIDsFile = strings.TrimSpace(g("REACH_RELAY_ALLOW_IDS_FILE", ""))
 	c.SettingsShares = strings.ToLower(strings.TrimSpace(g("SETTINGS_SHARES", "off")))
 	c.SettingsSharesMax = int(num("SETTINGS_SHARES_MAX", float64(c.SettingsSharesMax)))
 	c.SettingsSharesDir = strings.TrimSpace(g("SETTINGS_SHARES_DIR", ""))
@@ -1697,6 +1712,10 @@ func (c *Config) validateRules() error {
 	}
 	// SECURITY: ADR-026 phase 6 in-process agent settings, fail closed (reach_serve.go).
 	if _, err := validReachServeConfig(c); err != nil {
+		return err
+	}
+	// SECURITY: volunteer relay settings, fail closed (reach_relay_offer.go).
+	if _, err := validRelayOfferConfig(c); err != nil {
 		return err
 	}
 	if err := validHubAccountsConfig(c); err != nil {
