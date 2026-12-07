@@ -1789,3 +1789,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_090844Z_reach-c-setup_0517f1a,2026-12-07T09:08:44Z,reach-c-setup,0517f1a,claude/project-thread-1k8n99,cloud container,pass,68,0,0,"Rendezvous-only gateways: setup.sh, p2pnode pick, desktop core and UI smoke"
 2026-12-07_091156Z_reach-c-setup-merged_84e3834,2026-12-07T09:11:56Z,reach-c-setup-merged,84e3834,claude/project-thread-1k8n99,cloud container,pass,33,0,0,Type C setup follow-up after merging main: Go node package and setup reach/join tests
 2026-12-07_091427Z_turn_97fd410,2026-12-07T09:14:27Z,turn,97fd410,claude/project-thread-td7ao6,cloud container,pass,12,0,0,"Operator-run TURN (ADR-026 phase 7): node, gateway and desktop tests"
+2026-12-07_092117Z_turn-merged_ea84097,2026-12-07T09:21:17Z,turn-merged,ea84097,claude/project-thread-td7ao6,cloud container,pass,12,0,0,"Operator-run TURN after merging main (PR 686 and NR-8): node, gateway and desktop tests"

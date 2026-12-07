@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8832fde8f3cb58ebecd7f0fd2c3546fd9b4794ae7d0a50cb2052e94992b2ca47",
+   "size": 1454
+  },
+  "command.txt": {
+   "sha256": "a4eef5631880bc55f13f2c75648193fcfe68495bf8ed2dbbfd37508a0f813a86",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "4cf0ca931466a68c94a9040060e362f7b1d5d85498939465795647f92d7ef675",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "2fd2c7d512ec05a77395755034fd6c8072e48317b644d0f0359c9ca440e68151",
+   "size": 1936
+  },
+  "results/summary.txt": {
+   "sha256": "14c716d502e94311791da42c849427d68bd857abb51e8de546a4ed0ea70b5f31",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "34a53c2d2f133f564377608daa8c2121b8c5b3ef29dd5411c758b9c4698fe869",
+  "run_id": "2026-12-07_091427Z_turn_97fd410"
+ },
+ "run": {
+  "area": "turn-merged",
+  "branch_or_pr": "claude/project-thread-td7ao6",
+  "collected_utc": "",
+  "commit": "ea84097b3d73b7f41634d61287e829d87972f609",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:21:17Z",
+  "dirty": false,
+  "duration_s": 220.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_092117Z_turn-merged_ea84097",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (TURN thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Operator-run TURN after merging main (PR 686 and NR-8): node, gateway and desktop tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
