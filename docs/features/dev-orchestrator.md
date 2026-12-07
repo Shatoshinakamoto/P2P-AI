@@ -236,3 +236,4 @@ None added: Go standard library only.
   memory blocks, leases and promotion, refusal when full).
 - M3b-M3d PC (PR 664): `HistoryTest/runs/2026-12-06_211704Z_local-ci_f2f2917` (3/4; four gateway timing tests outside this
   change failed under load) and `HistoryTest/runs/2026-12-06_230446Z_local-ci_f2f2917` (test-all re-run, pass; 4/4 together).
+  After main was merged in: `HistoryTest/runs/2026-12-07_003903Z_local-ci_8eb89d2` (4/4 pass).

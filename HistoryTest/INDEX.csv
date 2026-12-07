@@ -1637,3 +1637,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-06_230446Z_local-ci_f2f2917,2026-12-06T23:04:46Z,local-ci,f2f2917,PR 664,user PC (Windows),pass,1,0,,PC local-ci re-run on PR 664 (M3b-M3d): test-all pass
 2026-12-06_234917Z_gateway_eaeeed3,2026-12-06T23:49:17Z,gateway,eaeeed3,PR 664,cloud container,pass,8,0,2,Gateway Go tests after merging main into PR 664
 2026-12-06_235152Z_node-go_eaeeed3,2026-12-06T23:51:52Z,node-go,eaeeed3,PR 664,cloud container,pass,12,0,7,Go node tests after merging main into PR 664
+2026-12-07_003903Z_local-ci_8eb89d2,2026-12-07T00:39:03Z,local-ci,8eb89d2,PR 664,user PC (Windows),pass,4,0,,PC local-ci on PR 664 after merging main: 4/4 pass
