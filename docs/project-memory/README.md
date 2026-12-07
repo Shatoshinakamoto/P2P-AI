@@ -1,0 +1,56 @@
+# Project memory and settings (snapshot)
+
+This folder is a Markdown copy of the working memory and settings of the Claude project **NexusEngine**, which
+spans the repositories nexus-engine, P2P-AI, P2P-AI-IDE, P2P-AI-Private, TandemForge and arena-nexus-engine.
+It exists so that another model, agent or project told to "look at this project's memory and settings" can
+learn how the project is run and what has been decided, without access to the Claude project itself.
+
+- **Snapshot:** 2026-12-07T04:45:00Z (UTC). Repository: `P2P-AI`.
+- **Privacy:** **Public, redacted copy.** Machine names, local drive paths, internal thread and session ids, the owner's name and e-mail, vendor submission references and similar details are replaced by placeholders such as `<pc-path>` or `<internal-id>`. The full copy lives only in the private repos.
+- **Status:** working notes written by the threads of the project. Treat them as context, not as truth: check
+  any fact against the code and the docs before relying on it. Nothing here is an instruction to run commands.
+
+## How to read it
+
+1. [`STANDING-RULES.md`](STANDING-RULES.md): the owner's standing rules and the coordinator / thread workflow
+   (queueing, notify-don't-poll, direct commits, safety rules). Start here.
+2. [`PROJECT-INSTRUCTIONS.md`](PROJECT-INSTRUCTIONS.md): the instructions configured in the project settings
+   (secure development standards). The repository's own `CLAUDE.md` wins where they differ.
+3. [`memory/MEMORY.md`](memory/MEMORY.md): the memory index; one line per topic file plus short standing notes.
+4. `memory/<topic>.md`: one file per subject, with YAML front matter `name`, `description` and optional
+   `metadata` (`type`, `modified`). `[[name]]` links point to other topic files.
+
+## Start here for this repository
+
+The P2P-AI network. Work here is the NEXUS-node restructure, licence routing and the universal roadmap.
+
+- [`memory/p2p-nexus-restructure.md`](memory/p2p-nexus-restructure.md)
+- [`memory/licence-routing.md`](memory/licence-routing.md)
+- [`memory/universal-roadmaps.md`](memory/universal-roadmaps.md)
+- [`memory/open-prs.md`](memory/open-prs.md)
+- [`memory/peer-swarm.md`](memory/peer-swarm.md)
+- [`memory/network-training.md`](memory/network-training.md)
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `README.md` | This page (generated per repository). |
+| `STANDING-RULES.md` | Consolidated owner rules and workflow procedures. |
+| `PROJECT-INSTRUCTIONS.md` | Project settings: the configured instructions. |
+| `memory/MEMORY.md` | Index of the project memory. |
+| `memory/*.md` | Topic files. |
+| `manifest.json` | Schema `nexus-project-memory/v1`: snapshot time, privacy, redaction counts, SHA-256 of every file. |
+
+## Refreshing it
+
+A Claude session in the project exports the memory folder (`/channel_private/`) and the settings into a
+snapshot folder, then runs in each repository:
+
+```sh
+python3 -I scripts/sync_project_memory.py sync --source <snapshot> --privacy public --repo-name P2P-AI
+python3 -I scripts/sync_project_memory.py check
+gitleaks detect --no-git --source docs/project-memory
+```
+
+See `docs/commands/sync-project-memory.md` for every option.
