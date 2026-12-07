@@ -513,6 +513,8 @@ export interface BuiltinStatus {
   backend: string | null;
   programs_found: boolean;
   prepared: boolean;
+  /** Toolchain packs (Node.js; Python on Windows) are installed for jobs (ADR-057 NB5). */
+  packs: boolean;
 }
 /** The node settings sent with a join file; Rust reads the file and checks every value (builtin.rs). */
 export interface BuiltinJoin {
@@ -524,5 +526,7 @@ export const builtinStatus = (dir: string) => call<BuiltinStatus>("builtin_statu
 export const builtinJoin = (dir: string, request: BuiltinJoin) => call<null>("builtin_join", { dir, request });
 /** Starts the runner (it proves its sandbox first) and then the node, until Stop or the app closes. */
 export const builtinStart = (dir: string) => call<null>("builtin_start", { dir });
+/** Downloads the pinned toolchain packs (SHA-256 checked by p2psandbox); returns one line per pack. */
+export const builtinInstallPacks = (dir: string) => call<string[]>("builtin_install_packs", { dir });
 /** Stops the built-in node and runner. */
 export const builtinStop = () => call<null>("builtin_stop", {});

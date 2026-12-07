@@ -10,8 +10,9 @@
 //! started with ([`runner_env`], [`node_args`]). The Tauri shell owns the processes (start, stop, stop on exit).
 //!
 //! Scope (NB4, 2026-12-06): Node mode only, joining a gateway with a join file; the node's role is `both` or `tools`.
-//! Gateway mode, a gateway behind NAT (reach relays) and macOS still need Docker (docs/features/native-sandbox.md,
-//! section 6).
+//! Gateway mode and macOS still need Docker (docs/features/native-sandbox.md, section 6). Since 2026-12-07 (ADR-026
+//! phase 6) a gateway behind NAT is joined too: the Go node dials its relays itself (node.json `reach`), so no relay
+//! helper container is needed.
 //!
 //! Inputs and trust boundaries: the join file's checked choices (join.rs; the file comes from another person), the
 //! node name and models the person typed in the webview, and files in the app's own setup folder. Every value is
@@ -115,6 +116,37 @@ pub fn dir(setup: &Path) -> PathBuf {
     setup.join(DIR)
 }
 
+/// `<setup>/builtin/packs`, where `p2psandbox --install-packs` puts the pinned toolchain packs (ADR-057 NB5,
+/// docs/features/toolchain-packs.md). The runner checks every pack against the pins compiled into it.
+pub fn packs_dir(setup: &Path) -> PathBuf {
+    dir(setup).join("packs")
+}
+
+/// True when toolchain packs were installed (the packs folder has its lock file).
+pub fn packs_installed(setup: &Path) -> bool {
+    packs_dir(setup).join("packs.lock.json").is_file()
+}
+
+/// The argument list and settings for `p2psandbox --install-packs` (all packs pinned for this computer).
+///
+/// SECURITY: fixed arguments (CWE-88); the folder is the app's own, never one from the webview (CWE-73). The download
+/// and its SHA-256 check happen in p2psandbox against digests compiled into it (NIST SI-7).
+pub fn install_packs_command(setup: &Path) -> Result<(Vec<String>, Vec<(String, String)>), String> {
+    let d = packs_dir(setup);
+    std::fs::create_dir_all(&d).map_err(|_| "cannot create the packs folder".to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // SECURITY: owner-only; the runner refuses a packs folder others can write (CWE-732).
+        std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700))
+            .map_err(|_| "cannot protect the packs folder".to_string())?;
+    }
+    Ok((
+        vec!["--install-packs".to_string()],
+        vec![("P2P_SANDBOX_PACKS_DIR".to_string(), path_of(&d)?)],
+    ))
+}
+
 /// What the Setup page shows about the built-in engine.
 #[derive(Serialize, Debug, PartialEq, Eq)]
 pub struct Info {
@@ -124,6 +156,8 @@ pub struct Info {
     pub programs_found: bool,
     /// `builtin/node.json` exists (a gateway was joined).
     pub prepared: bool,
+    /// Toolchain packs (Node.js, Python) are installed in `builtin/packs`.
+    pub packs: bool,
 }
 
 /// The engine's state for the Setup page. Reads only file existence.
@@ -132,6 +166,7 @@ pub fn info(setup: &Path) -> Info {
         backend: backend(),
         programs_found: PROGRAMS.iter().all(|p| program(setup, p).is_file()),
         prepared: dir(setup).join("node.json").is_file(),
+        packs: packs_installed(setup),
     }
 }
 
@@ -211,18 +246,48 @@ fn sandbox_key(setup: &Path, port: u16) -> Result<(&'static str, String), String
 /// Builds node.json for the built-in engine from the join file's choices (join.rs `write_and_choices`) and the
 /// person's settings.
 ///
-/// Errors: a value that fails its check (the message names the field, never its value, CWE-209), a join file for a
-/// gateway behind NAT (needs the container stack's relay helper), or a role other than `both`/`tools`.
+/// Errors: a value that fails its check (the message names the field, never its value, CWE-209), or a role other than
+/// `both`/`tools`. A join file for a gateway behind NAT (`gateway-relays`, optional `gateway-rendezvous`) becomes
+/// node.json's `reach` block (ADR-026 phase 6): the Go node's own relay and hole-punch dialer.
 pub fn node_config(
     setup: &Path,
     join: &BTreeMap<String, Value>,
     s: &NodeSettings,
 ) -> Result<Value, String> {
     let get = |k: &str| join.get(k).and_then(Value::as_str).unwrap_or("");
-    if join.contains_key("gateway-relays") {
-        return Err("this gateway is reached through relays; the built-in sandbox cannot join it yet, use Docker".into());
-    }
     let url = get("gateway-url");
+    // ADR-026 phase 6: relays (1-4) and rendezvous (0-4) of a gateway behind NAT, comma lists from join.rs.
+    // SECURITY: checked again here (https, no relay names, no quote or control characters, at most 4, CWE-20); the
+    // node checks them a third time and dials them only for this relay-name gateway URL (CWE-441).
+    let list = |k: &str| -> Result<Vec<String>, String> {
+        let raw = get(k);
+        if raw.is_empty() {
+            return Ok(Vec::new());
+        }
+        let v: Vec<String> = raw.split(',').map(str::to_string).collect();
+        if v.len() > 4
+            || !v.iter().all(|u| {
+                u.starts_with("https://")
+                    && u.len() <= 300
+                    && !u.to_ascii_lowercase().contains(".reach.p2p-ai.invalid")
+                    && !u
+                        .bytes()
+                        .any(|b| b.is_ascii_control() || b == b'"' || b == b' ')
+            })
+        {
+            return Err(format!(
+                "the join file's {} are not valid",
+                k.trim_start_matches("gateway-")
+            ));
+        }
+        Ok(v)
+    };
+    let relays = list("gateway-relays")?;
+    let rendezvous = list("gateway-rendezvous")?;
+    let relayed = url.to_ascii_lowercase().contains(".reach.p2p-ai.invalid");
+    if relayed != !relays.is_empty() || (!rendezvous.is_empty() && relays.is_empty()) {
+        return Err("the join file's gateway relays do not fit its gateway URL".into());
+    }
     if !url.starts_with("https://")
         || url.len() > 300
         || url.bytes().any(|b| b.is_ascii_control() || b == b'"')
@@ -293,6 +358,11 @@ pub fn node_config(
         "status_listen": "127.0.0.1:8081",
     });
     cfg[skey] = json!(sval);
+    if !relays.is_empty() {
+        // The node's own reach dialer (P2P-AI-Nodes/Go/internal/node/reach_client.go): relayed first, then a direct
+        // path through both NATs when one opens; TLS to the gateway (pin above) runs end to end inside.
+        cfg["reach"] = json!({ "relays": relays, "rendezvous": rendezvous });
+    }
     Ok(cfg)
 }
 
@@ -400,6 +470,13 @@ pub fn runner_env(setup: &Path, work: &Path) -> Result<Vec<(String, String)>, St
         ),
         ("P2P_SANDBOX_WORK_DIR".to_string(), path_of(work)?),
     ];
+    // Toolchain packs, when installed, go on the jobs' PATH (read-only for jobs; checked by the runner).
+    if packs_installed(setup) {
+        env.push((
+            "P2P_SANDBOX_PACKS_DIR".to_string(),
+            path_of(&packs_dir(setup))?,
+        ));
+    }
     if cfg!(windows) {
         let addr = cfg
             .get("sandbox_addr")
@@ -678,9 +755,27 @@ mod tests {
             jj.insert(k.into(), v);
             assert!(node_config(&tmp, &jj, &settings()).is_err(), "{k}");
         }
+        // A relay list for a normal gateway URL is refused (relays only for a relay name).
         let mut relay = j.clone();
         relay.insert("gateway-relays".into(), json!("https://r.example.org"));
         assert!(node_config(&tmp, &relay, &settings()).is_err());
+        // ADR-026 phase 6: a gateway behind NAT becomes node.json's reach block.
+        let name = format!("https://{}.reach.p2p-ai.invalid:8090", "a".repeat(40));
+        relay.insert("gateway-url".into(), json!(name));
+        relay.insert(
+            "gateway-rendezvous".into(),
+            json!("https://rv.example.org,https://rv2.example.org"),
+        );
+        let cfg = node_config(&tmp, &relay, &settings()).unwrap();
+        assert_eq!(cfg["reach"]["relays"], json!(["https://r.example.org"]));
+        assert_eq!(cfg["reach"]["rendezvous"].as_array().unwrap().len(), 2);
+        // A relay URL that is itself a relay name, or a rendezvous without relays, is refused.
+        let mut bad = relay.clone();
+        bad.insert("gateway-relays".into(), json!(name));
+        assert!(node_config(&tmp, &bad, &settings()).is_err());
+        let mut bad = relay.clone();
+        bad.remove("gateway-relays");
+        assert!(node_config(&tmp, &bad, &settings()).is_err());
     }
 
     #[test]
@@ -714,6 +809,29 @@ mod tests {
         assert_eq!(get("P2P_SANDBOX_BACKEND").as_deref(), backend());
         assert!(get("P2P_SANDBOX_NATIVEBOX").unwrap().contains(BIN_DIR));
         assert_eq!(node_args(&tmp).unwrap()[0], "--config");
+        // No packs yet: no packs setting. After an install (its lock file), the runner gets the folder.
+        assert!(get("P2P_SANDBOX_PACKS_DIR").is_none() && !info(&tmp).packs);
+        let (args, penv) = install_packs_command(&tmp).unwrap();
+        assert_eq!(args, vec!["--install-packs".to_string()]);
+        assert_eq!(penv[0].1, path_of(&packs_dir(&tmp)).unwrap());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(packs_dir(&tmp))
+                    .unwrap()
+                    .permissions()
+                    .mode()
+                    & 0o777,
+                0o700
+            );
+        }
+        std::fs::write(packs_dir(&tmp).join("packs.lock.json"), "{}").unwrap();
+        let env = runner_env(&tmp, &tmp.join("builtin").join("runner-work")).unwrap();
+        assert!(env
+            .iter()
+            .any(|(k, v)| k == "P2P_SANDBOX_PACKS_DIR" && *v == penv[0].1));
+        assert!(info(&tmp).packs);
         let _ = std::fs::remove_dir_all(&tmp);
     }
 

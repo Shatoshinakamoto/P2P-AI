@@ -681,6 +681,10 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	if g.fed != nil {
 		g.fed.start() // outbound link to the hub (federation_member.go); no listener is opened
 	}
+	// ADR-026 phase 6: the connectivity agent in-process (outbound relay tunnel, punch socket); off by default.
+	if err := g.startReachServe(); err != nil {
+		return refuse(err)
+	}
 	if g.Cfg.TLSCert != "" {
 		// SECURITY: TLS 1.2+ with the certificate reloaded on renewal (certreload.go).
 		tc, err := g.serverTLSConfig()
@@ -1247,6 +1251,12 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleRoutingSetup(w, r) // ADR-039 M9 (routing_setup.go); adminGuard already checked the key
 	case p == routingDryRunRoute:
 		return g.handleRoutingDryRun(w, r) // ADR-039 M9 (routing_combos.go); adminGuard already checked the key
+	case p == masterOptinRoute || p == masterReleasedRoute:
+		k, e := g.auth(ip, r, true) // NR-13 RS-6 (master_owner.go); owner routes, full admin key only
+		if e != nil {
+			return e
+		}
+		return g.handleMasterOwner(w, r, k)
 	case p == presetsRoute || strings.HasPrefix(p, presetsRoute+"/"):
 		return g.handleRoutingPresets(w, r) // NR-13 RS-2d (routing_presets.go); adminGuard already checked the key
 	case p == "/v1/admin/engine/shadow":
@@ -3174,7 +3184,8 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	} else {
 		finals = routed
 	}
-	finals = g.fitRoute(c, finals) // NR-15 fit-card order inside each tier, GATEWAY_FIT_ROUTING=on only (fit_routing.go)
+	finals = g.fitRoute(c, finals)   // NR-15 fit-card order inside each tier, GATEWAY_FIT_ROUTING=on only (fit_routing.go)
+	finals = g.phaseRoute(c, finals) // P11-5 / P11-7 decode hints inside each tier, GATEWAY_PHASE_ROUTING=on only
 	if c.routeFilter != nil {
 		// ADR-039 M9: a combo try keeps only its pool and tiers (routing_combos.go); narrowing only (NIST AC-4).
 		finals, pre = c.routeFilter(finals), c.routeFilter(pre)

@@ -98,7 +98,9 @@ func parseLicenceConstraint(v any) (*licence.Requirement, licence.Accepted, *api
 	}
 	for _, s := range reqIDs {
 		e := licence.ParseExpression(s)
-		if e.Unknown || len(e.Licences) == 0 {
+		// SECURITY: ValidAcceptedEntry also refuses "unknown"/NOASSERTION, which would
+		// otherwise name every unidentified model (CWE-863).
+		if !licence.ValidAcceptedEntry(s) {
 			return bad("required_licences entry " + quoteStr(s) + " is not a known licence id or SPDX expression")
 		}
 		req.RequiredLicences = append(req.RequiredLicences, e.Licences...)
@@ -112,7 +114,9 @@ func parseLicenceConstraint(v any) (*licence.Requirement, licence.Accepted, *api
 	}
 	for _, s := range accList {
 		e := licence.ParseExpression(s)
-		if e.Unknown || len(e.Licences) == 0 {
+		// SECURITY: ValidAcceptedEntry also refuses "unknown"/NOASSERTION, which would
+		// otherwise name every unidentified model (CWE-863).
+		if !licence.ValidAcceptedEntry(s) {
 			return bad("accepted entry " + quoteStr(s) + " is not a known licence id or SPDX expression")
 		}
 		// Single-id entries are stored canonical so exact matching is cheap and unambiguous;

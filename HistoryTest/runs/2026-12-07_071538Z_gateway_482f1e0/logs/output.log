@@ -1,0 +1,18 @@
+go: downloading github.com/pelletier/go-toml/v2 v2.4.3
+go: downloading go.yaml.in/yaml/v3 v3.0.6
+go: downloading github.com/redis/go-redis/v9 v9.23.0
+go: downloading github.com/alicebob/miniredis/v2 v2.40.0
+go: downloading github.com/yuin/gopher-lua v1.1.1
+go: downloading github.com/cespare/xxhash/v2 v2.3.0
+go: downloading go.uber.org/atomic v1.12.0
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.054s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	1.078s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.230s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.023s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	133.230s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.007s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.768s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.173s

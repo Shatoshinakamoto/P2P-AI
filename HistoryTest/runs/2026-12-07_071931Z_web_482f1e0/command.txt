@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Web/TypeScript`, as an argument list (no shell)
+bash -c PW_CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome npx playwright test --trace off 2>&1

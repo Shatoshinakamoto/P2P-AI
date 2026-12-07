@@ -1195,6 +1195,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	if fc, ok := caps["fit_card"].(map[string]any); ok && n.Fit != nil {
 		n.FitHost = fitHostKey(fitHostID(fc), p.addr) // NR-15 host budget (fit_host.go): id bound to the sign-in address
 	}
+	n.PowerEco, n.Draftless = phaseHintsOf(caps) // P11-5 / P11-7: allow-listed hints; reorder inside a tier only
 	// SECURITY: a parity claim counts only when the gateway's own pass list confirms it (nexus_parity.go, AC-6).
 	n.NexusParity = nexusParityOf(caps, n.NexusVersion, models, a.g.parity, time.Now())
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or

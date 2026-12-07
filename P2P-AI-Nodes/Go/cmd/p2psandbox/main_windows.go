@@ -29,6 +29,7 @@
 //	                                  in a Microsoft MXC ProcessContainer, no setup; ADR-057, docs/features/native-sandbox.md)
 //	P2P_SANDBOX_CODEX_HELPER          absolute path of p2p-winbox-codex.exe (required with codex-elevated)
 //	P2P_SANDBOX_NATIVEBOX             absolute path of p2p-nativebox.exe (required with windows-mxc)
+//	P2P_SANDBOX_PACKS_DIR             desktop backends: folder of toolchain packs (NB5); `--install-packs [--packs a,b]`
 //	P2P_SANDBOX_LOG_FILE              absolute path of a .log file for the log and start-up messages (default stderr)
 //
 // --env-file reads these settings from a file instead (envfile.go): the VM's scheduled task starts the runner with
@@ -94,6 +95,8 @@ func run() int {
 	fs := flag.NewFlagSet("p2psandbox", flag.ContinueOnError)
 	check := fs.Bool("check", false, "validate the configuration and environment, print info, exit")
 	ver := fs.Bool("version", false, "print the version")
+	install := fs.Bool("install-packs", false, "download and verify the pinned toolchain packs into P2P_SANDBOX_PACKS_DIR, then exit")
+	packList := fs.String("packs", "", "with --install-packs: pack names separated by ',' (default: all for this computer)")
 	envFile := fs.String("env-file", "", "absolute path of a file of P2P_SANDBOX_*=value settings (a scheduled task has no environment)")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return 2
@@ -108,6 +111,14 @@ func run() int {
 			fmt.Fprintln(os.Stderr, "p2psandbox:", err)
 			return 2
 		}
+	}
+	if *install {
+		// SECURITY: the same refusal as serving: never elevated (CWE-250).
+		if err := sandbox.CheckNotElevated(); err != nil {
+			fmt.Fprintln(os.Stderr, "p2psandbox:", err)
+			return 2
+		}
+		return installPacks(*packList)
 	}
 	if err := openLogFile(os.Getenv("P2P_SANDBOX_LOG_FILE")); err != nil {
 		fmt.Fprintln(os.Stderr, "p2psandbox:", err)
@@ -318,6 +329,21 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	if err != nil {
 		return die(2, err)
 	}
+	// Toolchain packs (NB5) go in front of the job PATH; the desktop backends make every PATH folder a read-only
+	// root (internal/sandbox/codex.go). SECURITY: only pinned packs are used (CWE-426); read-only for jobs (AC-6).
+	_, installed, err := loadPacks()
+	if err != nil {
+		return die(2, err)
+	}
+	if len(installed) > 0 {
+		if !desktop {
+			return die(2, cfgError{"P2P_SANDBOX_PACKS_DIR is for the desktop backends (codex-elevated, windows-mxc)"})
+		}
+		path = packPath(installed, path)
+		if strings.Count(path, ";") >= 15 {
+			return die(2, cfgError{"P2P_SANDBOX_PATH and the toolchain packs together may hold at most 15 folders"})
+		}
+	}
 	addr, err := listenAddr()
 	if err != nil {
 		return die(2, err)
@@ -367,6 +393,9 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	plat, err := platformRecord(os.Getenv("P2P_SANDBOX_PLATFORM"))
 	if err != nil {
 		return die(2, err)
+	}
+	if m := os.Getenv("P2P_SANDBOX_PLATFORM"); m == "" || m == "auto" {
+		plat = withToolchains(plat, installed)
 	}
 	srv := &sandbox.Server{Runner: runner, Verifier: node.NewEnvelopeVerifier(gid, pub), Platform: plat, Network: network}
 	// How this runner isolates jobs, for the gateway's backend routing (NODE-SPEC section 3, ADR-036).

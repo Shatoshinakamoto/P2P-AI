@@ -182,7 +182,8 @@ To serve a second gateway (M1b), add it to `upstreams`:
 | `upstreams[].weight` | int | 1 | 1-100 | Parallel-mode share | - |
 | `upstreams[].mode` | string | node `mode` | `PUBLIC`, `PRIVATE`, `TRUSTED`, `ADMIN_ONLY`, `DISABLED` | Trust mode for this upstream | Use `PRIVATE` for your own hub |
 | `main_weight` | int | 1 | 1-100 | Main upstream's parallel-mode share | - |
-| `help_dev_orchestrators` | string | `off` | `off`, `ask`, `auto` | Owner opt-in for Dev-Orchestrator entries | `off` refuses them (NIST AC-6) |
+| `help_dev_orchestrators` | string | `off` | `off`, `ask`, `auto` | Owner opt-in for Dev-Orchestrator entries; `auto` also allows the discovery pick `--join-pick-orch` (M5) | `off` refuses them (NIST AC-6) |
+| `help_dev_allow_unverified` | bool | `false` | `true`, `false`; only with `help_dev_orchestrators: auto` | `--join-pick-orch` also takes hubs no directory names in `operator_verified` (ADR-039 M5) | keep `false`: a hub nobody signed in for has no per-person cap (CWE-770) |
 | `separate_node_keys` | bool | `true` | `true`, `false` | Own node key per extra upstream | `true` keeps upstreams from linking the node |
 
 ### With the volunteer setup (M1c)
@@ -209,6 +210,12 @@ tokens into `secrets/upstream_token_N`, adds `compose.upstreams.yml` and extends
 
 `p2pnode --join-check < FILE` prints the checked values as `key=value` lines (exit 0) or the refused field's name
 (exit 2). It reads no config and opens no connection.
+
+`p2pnode --config FILE --join-pick-orch` (ADR-039 M5) needs `discovery` and `help_dev_orchestrators` set to `auto` (else
+exit 2). It picks the fastest Dev-Orchestrator that a directory names as published by a signed-in person and that has
+an open place for the node's `role`, and prints the `--join-pick` lines plus `role=dev-orchestrator` (exit 1 when none
+qualifies; `--discover` shows no reasons for hubs, the setup log names the count). See
+[dev-orchestrator.md](dev-orchestrator.md) section 2.7.
 
 ## 5. Dependencies
 

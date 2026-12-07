@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "97bbdaf7dd6e223a7d7bab5f9a9adbd7cff4f83ac4ea3da20024b37c6b7bc5da",
+   "size": 1697
+  },
+  "command.txt": {
+   "sha256": "7cfc284a661ee559ae6ec781857c68b71d7c9293c0e519c17924091023922aac",
+   "size": 157
+  },
+  "environment.md": {
+   "sha256": "ec4bcb148be2f59cd6821ac5007e370451d09446bae5b750ca8815afb36aaa09",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "9ba08003a47d662304127232df2a37d0bd6e55fe71ed10afb7658d8c4f06b17a",
+   "size": 1165
+  },
+  "results/summary.txt": {
+   "sha256": "410b7592b6c98c0fa0a83d114e7689e650a97e5e30cd427acd7060459505b028",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cb209dbdbdd427ac8bd33bf4c624c280f4633225aaa22735937a9c3ea4d7b535",
+  "run_id": "2026-12-07_071523Z_winbox-codex_482f1e0"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-2g6zsr",
+  "collected_utc": "",
+  "commit": "482f1e079ab5d5211205a989054c8a8e142ca33c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:15:38Z",
+  "dirty": false,
+  "duration_s": 177.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071538Z_gateway_482f1e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W6 security leftovers thread",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway full unit suite after gofmt (AUD-P2P-11) and routing_presets comment change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

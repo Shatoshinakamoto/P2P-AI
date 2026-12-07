@@ -195,7 +195,7 @@ func newSession(cfg Config, ol *Ollama, platform map[string]any) (*Node, error) 
 	if err != nil {
 		return nil, err
 	}
-	gw, err := NewGatewayClient(cfg.GatewayURL, cfg.TLS, 30*time.Second, cfg.GatewayProxy)
+	gw, err := NewGatewayClientReach(cfg.GatewayURL, cfg.TLS, 30*time.Second, cfg.GatewayProxy, cfg.Reach)
 	if err != nil {
 		return nil, err
 	}
@@ -414,6 +414,7 @@ func (n *Node) Capabilities() map[string]any {
 			}
 			caps["fit_card"] = fc
 		}
+		phaseHintsWire(&n.Cfg, caps) // P11-5 / P11-7 owner-declared decode hints (phase_hints.go)
 		if info != nil {
 			rec := info.wire()
 			if n.parity != nil {

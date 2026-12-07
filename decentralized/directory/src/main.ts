@@ -11,6 +11,8 @@
 // pinned DIRECTORY_OPERATOR_KEYS (operator.ts); DIRECTORY_MAX_PER_OPERATOR (3, 0 = off) and
 // DIRECTORY_MAX_ORCH_PER_OPERATOR (1, 0 = off) cap one person's gateways and Dev-Orchestrators; DIRECTORY_RATE_LIMITS
 // (on | off) is the switch for the per-source token bucket and the per-source and per-person caps.
+// ADR-039 M5: DIRECTORY_ORCH_WITHOUT_OPERATOR (refuse | allow, default refuse): a Dev-Orchestrator record is listed only
+// with a signed-in operator (DIRECTORY_OPERATOR=on); allow is for a private network or a test.
 import { Store } from "./store.js";
 import { makeServer } from "./server.js";
 import { parseClientIpHeader, parseTrustedProxies, TrustedProxies, ClientIpHeader } from "./client_ip.js";
@@ -66,5 +68,10 @@ if (rlMode !== "on" && rlMode !== "off") { console.error("DIRECTORY_RATE_LIMITS 
 // SECURITY-WARNING: off removes the per-source token bucket and the per-source and per-person caps (NIST SC-5);
 // for a private network or a test only. The record cap, body cap and timeouts stay on.
 if (rlMode === "off") console.warn(JSON.stringify({ level: "warn", msg: "DIRECTORY_RATE_LIMITS=off: per-source and per-person limits are OFF (private network or test only)" }));
-const server = makeServer(new Store(intEnv("DIRECTORY_MAX_RECORDS", 5000), false, Number(process.env.DIRECTORY_MAX_PER_SOURCE ?? 20), caps, rlMode === "on"), { ratePerMin: intEnv("DIRECTORY_RATE_PER_MIN", 60), trusted, clientIpHeader, tls, rendezvous, operator, rateLimits: rlMode === "on" });
+// ADR-039 M5: Dev-Orchestrators need a signed-in operator unless this is switched to allow.
+const orchMode = (process.env.DIRECTORY_ORCH_WITHOUT_OPERATOR ?? "refuse").trim().toLowerCase();
+if (orchMode !== "refuse" && orchMode !== "allow") { console.error("DIRECTORY_ORCH_WITHOUT_OPERATOR must be refuse or allow"); process.exit(2); }
+// SECURITY-WARNING: allow lists Dev-Orchestrators nobody signed in for (no per-person cap); private network or test only.
+if (orchMode === "allow") console.warn(JSON.stringify({ level: "warn", msg: "DIRECTORY_ORCH_WITHOUT_OPERATOR=allow: Dev-Orchestrators are listed without a signed-in operator (private network or test only)" }));
+const server = makeServer(new Store(intEnv("DIRECTORY_MAX_RECORDS", 5000), false, Number(process.env.DIRECTORY_MAX_PER_SOURCE ?? 20), caps, rlMode === "on", orchMode === "refuse"), { ratePerMin: intEnv("DIRECTORY_RATE_PER_MIN", 60), trusted, clientIpHeader, tls, rendezvous, operator, rateLimits: rlMode === "on" });
 server.listen(port, host, () => console.log(JSON.stringify({ level: "info", msg: "directory listening", host, port, tls: !!tls, rendezvous: !!rendezvous, operator: !!operator, rate_limits: rlMode })));

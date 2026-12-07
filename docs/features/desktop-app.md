@@ -327,7 +327,9 @@ file, a node name, role (`both` or `tools`), models and the local Ollama address
 **Start**. The app runs `p2psandbox` (backend `linux-native` or `windows-mxc`) and then `p2pnode` as hidden,
 below-normal-priority programs from its `native-bin` folder; their files live in `builtin/` of the setup folder,
 created owner-only. **Stop** ends both, and closing the app stops them too. The gateway must accept host runners
-(`GATEWAY_ACCEPT_HOST_RUNNERS=true`). Details: [native-sandbox.md](native-sandbox.md).
+(`GATEWAY_ACCEPT_HOST_RUNNERS=true`). Since 2026-12-07 a join file for a gateway behind NAT works too: node.json
+gets a `reach` block and the node dials the relays itself ([native-reach.md](native-reach.md)). Details:
+[native-sandbox.md](native-sandbox.md).
 
 ## 5. Dependencies
 

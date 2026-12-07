@@ -1,0 +1,11 @@
+id: 2026-12-07_074846Z_native-sandbox_98a4a25
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 51.2
+commit: 98a4a25c26ebf7aee9d6d413f54c844dabc5be7d
+machine: cloud
