@@ -1,3 +1,16 @@
+## 2026-12-07 — Remote connectors CN1: OAuth tokens sealed in the gateway, PKCE, resource-bound tokens (ADR-058)
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; CWE-311, CWE-312, CWE-352, CWE-532, CWE-598, CWE-636, CWE-639, CWE-918
+- **Severity:** n/a (off by default, `GATEWAY_CONNECTORS`)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/connectors.go`, `connector_oauth.go`, `connector_store.go`, `connectors_api.go`, `config.go`, `admin_ui.go`, `server.go`
+- **What changed:** the gateway can hold third-party OAuth tokens for key holders. It seals them with AES-256-GCM
+  (AAD binds key and connector), uses PKCE S256, single-use state, RFC 8707 resource and RFC 9207 issuer checks,
+  refuses private addresses after DNS, and never returns or logs tokens.
+- **Why it is secure now:** tokens are confidential at rest and in use (NIST SC-28, SC-13); the sign-in resists code
+  interception, CSRF and mix-up (RFC 9700); outbound requests cannot reach the LAN (OWASP API7).
+- **Accepted risk:** a gateway compromise exposes stored tokens. Mitigations: connectors off by default, a separate
+  key file, revoke on disconnect.
+- **Verification:** [`2026-12-07_093040Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093040Z_gateway-connectors_60fd358/RUN.md) Go gateway module, 8/8 packages ok; [`2026-12-07_093650Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093650Z_gateway-connectors_60fd358/RUN.md) the 6 connector tests and the config schema test, 7/7 pass; [`2026-12-07_093653Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093653Z_gateway-connectors_60fd358/RUN.md) check_api_docs: connector routes documented (exit 1 only for 3 node routes already missing on main).
 ## 2026-12-07 — Dev-Orchestrator blocks kept across restarts; owner unblock and release
 
 - **Type:** hardening

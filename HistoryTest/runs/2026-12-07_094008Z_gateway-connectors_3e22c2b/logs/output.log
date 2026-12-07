@@ -1,0 +1,32 @@
+=== RUN   TestConfigSchemaMatchesConfig
+--- PASS: TestConfigSchemaMatchesConfig (0.01s)
+=== RUN   TestConnectorConfig
+--- PASS: TestConnectorConfig (0.00s)
+=== RUN   TestConnectorCatalog
+--- PASS: TestConnectorCatalog (0.00s)
+=== RUN   TestConnectorKeyAndStore
+--- PASS: TestConnectorKeyAndStore (0.01s)
+=== RUN   TestConnectorSignIn
+2026/12/07 09:40:26 connectors: refresh for connector github failed; the key holder must sign in again
+--- PASS: TestConnectorSignIn (0.01s)
+=== RUN   TestConnectorDiscoveryRefusals
+--- PASS: TestConnectorDiscoveryRefusals (0.01s)
+=== RUN   TestConnectorRoutes
+2026/12/07 09:40:26 master gateway sharing on but dormant: no master address is published yet
+2026/12/07 09:40:26 WARN request request_id=req-319348274a9b7c40 method=GET route=other path=/v1/connectors status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k2aa9f7e8d5 error_code=connectors_not_allowed
+2026/12/07 09:40:26 WARN request request_id=req-abde1536da1e86cd method=GET route=other path=/v1/connectors status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k2aa9f7e8d5 error_code=connectors_not_allowed
+2026/12/07 09:40:26 WARN request request_id=req-3fffcd322740620b method=GET route=other path=/v1/connectors status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/12/07 09:40:26 INFO request request_id=req-5192e275ade02402 method=GET route=other path=/v1/connectors status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k2aa9f7e8d5
+2026/12/07 09:40:26 WARN request request_id=req-776208e8d0ede481 method=POST route=other path=/v1/connectors/nope/connect status=404 duration_ms=0 client_ip=127.0.0.1 key_id=k2aa9f7e8d5 error_code=not_found
+2026/12/07 09:40:26 INFO request request_id=req-0bc87f1d47891fd6 method=POST route=other path=/v1/connectors/github/connect status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k2aa9f7e8d5
+2026/12/07 09:40:26 WARN request request_id=req-104ff0cced7eb283 method=GET route=other path=/v1/connectors/oauth/callback status=400 duration_ms=0 client_ip=127.0.0.1
+2026/12/07 09:40:26 INFO request request_id=req-74afba4f5833125b method=GET route=other path=/v1/connectors/oauth/callback status=200 duration_ms=0 client_ip=127.0.0.1
+2026/12/07 09:40:26 WARN request request_id=req-49fe8c9291d48586 method=GET route=other path=/v1/connectors/oauth/callback status=400 duration_ms=0 client_ip=127.0.0.1
+2026/12/07 09:40:26 INFO request request_id=req-e8c603ca8f0731cf method=GET route=other path=/v1/connectors status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k2aa9f7e8d5
+2026/12/07 09:40:26 INFO request request_id=req-2095e919190aa161 method=GET route=other path=/v1/connectors/github status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kef836d181e
+2026/12/07 09:40:26 INFO request request_id=req-be40ce95fff80c20 method=POST route=other path=/v1/connectors/github/connect status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kef836d181e
+2026/12/07 09:40:26 INFO request request_id=req-0d870e910842b2ae method=GET route=other path=/v1/connectors/oauth/callback status=200 duration_ms=0 client_ip=127.0.0.1
+2026/12/07 09:40:26 INFO request request_id=req-94133da058cadcd4 method=DELETE route=other path=/v1/connectors/github status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k2aa9f7e8d5
+--- PASS: TestConnectorRoutes (0.01s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.110s

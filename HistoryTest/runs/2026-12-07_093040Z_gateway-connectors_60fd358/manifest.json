@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b31d44279ca6f899ef45db9f8a61fc8f7848cc9b121e7a969595d0dd5ab65261",
+   "size": 1400
+  },
+  "command.txt": {
+   "sha256": "dc14ca9cead5a7bd0865cd933705e0e245e45ed48b158720e98d00c616400cca",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "e23c0de1ff38e9fcc9ef24857e8db6bd4047bc617c3395c99ccbef1e95e1d9cd",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "71c7710737767286f832c3ca7f3c18c4e5bb4d7dec604cc3fc8a7af8ea58c25b",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "a3ae1a44f691a458c1af774e68b2d4fea53192b79200013f8ec96c94b2ffd961",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e4e49719ef62516ef27ddae0610a5f11c36a01479e96d80a1ef4bcd215ce102a",
+  "run_id": "2026-12-07_090059Z_desktop-ui-smoke_0cea859"
+ },
+ "run": {
+  "area": "gateway-connectors",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "60fd358d",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:30:40Z",
+  "dirty": false,
+  "duration_s": 152.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093040Z_gateway-connectors_60fd358",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CN1 connectors: Go gateway full suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
