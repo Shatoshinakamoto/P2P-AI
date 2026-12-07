@@ -1,3 +1,10 @@
+## 2026-12-07 - NR-13 status: routing studio mirror kept in step
+
+### Changed
+- NR-13 row: the P2P-AI-Private routing studio now offers `GATEWAY_ENGINE_ROUTING=shadow` and
+  `GATEWAY_FIT_ROUTING`, pinned to `b6950d90`. Its drift check found the gap. Evidence is in P2P-AI-Private
+  `HistoryTest/runs/2026-12-07_042624Z_web-studio_d876d67`.
+
 ## 2026-12-07 - Shared boards past the eighth sync; master anti-entropy decision (NR-11)
 
 ### Fixed
