@@ -1,3 +1,24 @@
+## 2026-12-07 - Web tools on native nodes (ADR-057 NB7)
+
+### Added
+- `P2P-AI-Nodes/Go/internal/webbroker`: runs the web runner without containers. The host side runs the egress proxy
+  in-process and hands the confined runner its node connections and proxy connections over `SOCK_SEQPACKET`
+  channels (`SCM_RIGHTS`); the runner itself holds no socket rights ([features/native-web-tools.md](features/native-web-tools.md)).
+- `p2pweb --native-host` and `p2pweb --brokered`, with `P2P_WEB_NATIVE` (`brokered` default, `unsandboxed`),
+  `P2P_WEB_NATIVEBOX`, `P2P_WEB_WORK_DIR` and `P2P_WEB_EGRESS_*` ([commands/p2pweb.md](commands/p2pweb.md)).
+- Web runner network value `unconfined`; Go node key `web_allow_unconfined` and gateway setting
+  `GATEWAY_NET_ACCEPT_UNCONFINED` (both default off) to use such a runner ([configuration/gateway-compose.md](configuration/gateway-compose.md)).
+- Desktop app, Built-in sandbox: **Web tools** setting (Sandboxed (recommended) / Off / Without sandbox (not safe),
+  Linux only; Off elsewhere); the engine starts and stops `p2pweb --native-host` with the node.
+- `scripts/native_bin.py` builds and checks `p2pweb` on Linux too; `scripts/native_sandbox_e2e.py --web brokered|unsandboxed`
+  ([commands/native-bin.md](commands/native-bin.md), [commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md)).
+
+### Changed
+- The web runner info record keeps network `unconfined` (it was turned into `direct`); `p2pweb --brokered` refuses the browser.
+- Desktop core: `EnvList` type for child environments (clippy `type_complexity`).
+
+Evidence: `HistoryTest/runs/2026-12-07_080857Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc`.
+
 ## 2026-12-07 - Toolchain packs for the built-in native sandbox (ADR-057 NB5)
 
 ### Added

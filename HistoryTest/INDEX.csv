@@ -1738,3 +1738,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_080857Z_native-web_f4ea4a3,2026-12-07T08:08:57Z,native-web,f4ea4a3,,cloud container,pass,,,,"Native web tools e2e, --web brokered (Linux, cloud)"
 2026-12-07_080912Z_native-web_f4ea4a3,2026-12-07T08:09:12Z,native-web,f4ea4a3,,cloud container,pass,,,,"Native web tools e2e, --web unsandboxed (Linux, cloud)"
 2026-12-07_080932Z_native-web_f4ea4a3,2026-12-07T08:09:32Z,native-web,f4ea4a3,,cloud container,fail,52,0,0,NB7 unit and component checks (cloud)
+2026-12-07_081321Z_native-web_f21b8fc,2026-12-07T08:13:21Z,native-web,f21b8fc,,cloud container,pass,52,0,0,"NB7 unit and component checks (cloud, re-run)"

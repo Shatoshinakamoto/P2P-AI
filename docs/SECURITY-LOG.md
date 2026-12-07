@@ -1,3 +1,24 @@
+## 2026-12-07 — Web tools on native nodes: brokered runner without socket rights (ADR-057 NB7)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-426, CWE-526, CWE-732, CWE-918
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Nodes/Go/internal/webbroker/*`, `P2P-AI-Nodes/Go/cmd/p2pweb/{main.go,native.go}`, `P2P-AI-Nodes/Go/internal/webrunner/{fetch.go,server.go}`, `P2P-AI-Nodes/Go/internal/node/{config.go,web_client.go}`, `P2P-AI-Gateways/Go/internal/gateway/{config.go,net_tools.go,node_attach.go}`, `P2P-AI-Desktop/{core/src/builtin.rs,app/src-tauri/src/main.rs,app/src/components/BuiltinSandbox.tsx}`, `scripts/native_bin.py`
+- **What changed:** nodes using the built-in native sandbox can offer `web_fetch`/`web_search`. By default the web runner runs inside `p2p-nativebox` (seccomp forbids socket, connect, bind, accept; Landlock limits reads to itself, the gateway key, CA folders and loader libraries). A host process outside the sandbox owns the node socket (0600) and runs the egress proxy in-process; it passes the runner only accepted node connections and proxy socketpairs. The runner proves at start that it cannot create sockets before it reports `internal`. Channel messages are one-byte tags with at most one descriptor; anything else closes the channel; at most 32 proxy connections per runner. The child environment is built from scratch; the helper path must be a regular file not writable by group or others; the host refuses root.
+- **Why it is secure now:** boundary protection equal to the container stack without a VM (NIST SC-7, AC-6, CWE-918); input validation on the broker channel (CWE-20); resource limits (CWE-400); no inherited secrets or proxy settings (CWE-526); trusted helper path (CWE-426, CWE-732).
+- **Dependency check:** no new dependency (Go standard library `syscall`); `p2p-nativebox` crates unchanged since the 2026-12-06 check.
+- **Verification:** `HistoryTest/runs/2026-12-07_080857Z_native-web_f4ea4a3` (Linux e2e brokered: runner `internal`, real fetch through the proxy, private address refused, 13/13 pass); `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc` (webbroker tests incl. two-descriptor message, wrong tag, descriptor on the dial channel, sockets blocked check; config refusals; node and gateway opt-in tests — pass). Windows not built.
+
+## 2026-12-07 — Accepted risk: unsandboxed web runner on native nodes (ADR-057 NB7)
+
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-918 (possible if the runner is compromised), CWE-1188 avoided by default off
+- **Severity:** no CVSS (configuration choice)
+- **Affected:** `P2P_WEB_NATIVE=unsandboxed` (`p2pweb --native-host`), node `web_allow_unconfined`, gateway `GATEWAY_NET_ACCEPT_UNCONFINED`, desktop choice "Without sandbox (not safe)"
+- **What changed:** the maintainer chose (2026-12-07) to offer an unsandboxed web runner for machines where the brokered one cannot run. The runner still sends every page through the in-process egress proxy, but a compromised runner (for example through a parser bug triggered by a hostile page) could open its own connections to the LAN or the host. It reports network `unconfined`; nodes use it only with `web_allow_unconfined`, gateways only with `GATEWAY_NET_ACCEPT_UNCONFINED` (all default off), and the desktop app shows a red warning next to the choice.
+- **Why it is acceptable:** three separate explicit opt-ins (CISA Secure by Design, NIST CM-7); signed commands still bind every fetch to the gateway (CWE-345); the default stays brokered. Use only on a machine with nothing private on it and no reachable private services.
+- **Verification:** `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3` (unsandboxed with both opt-ins, 13/13 pass); `TestWebUnconfinedRunnerNeedsOptIn`, `TestParseNetCapsUnconfined` in `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc` (refused without opt-ins — pass).
+
 ## 2026-12-07 — Native sandbox toolchain packs: pinned downloads and safe unpacking (ADR-057 NB5)
 
 - **Type:** hardening
