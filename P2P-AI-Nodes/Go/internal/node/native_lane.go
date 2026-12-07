@@ -46,6 +46,7 @@ import (
 	"net/http"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -306,5 +307,22 @@ const laneNexusNative = "nexus-native"
 // engineFingerprint names what the capabilities say about every engine (proxy and native lane), so refreshNexus
 // re-sends them when any of it changes.
 func (n *Node) engineFingerprint() string {
-	return nexusCapsFingerprint(n.Ol.Engine(), n.Ol.NexusInfo()) + "#" + nativeCapsFingerprint(n.Ol.NativeInfo(), n.Ol.NativeModels())
+	sn, so, active := n.slots.split()
+	split := ""
+	if active {
+		split = "#" + strconv.Itoa(sn) + "/" + strconv.Itoa(so) // NR-7: a new split re-sends capabilities
+	}
+	return nexusCapsFingerprint(n.Ol.Engine(), n.Ol.NexusInfo()) + "#" + nativeCapsFingerprint(n.Ol.NativeInfo(), n.Ol.NativeModels()) + split
+}
+
+// resendEngineCaps re-runs the slot split and re-sends capabilities when what they say about the engines changed
+// (best effort; the next recheck retries).
+func (n *Node) resendEngineCaps() {
+	if n.Ol.NativeInfo() == nil || !n.servesModels() {
+		return
+	}
+	n.recomputeSlots()
+	if sent, _ := n.nexusSent.Load().(string); n.engineFingerprint() != sent {
+		_, _ = n.authed("/v1/node/capabilities", n.Capabilities())
+	}
 }
