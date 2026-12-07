@@ -65,6 +65,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release  # same folder: shared run/tool_run/sign helpers, pinned tool images
+import native_bin  # same folder: checks the built-in sandbox programs an installer ships (ADR-057)
 import third_party_notices
 
 ROOT = release.ROOT
@@ -149,7 +150,39 @@ def notices_gate(app_path: Path) -> None:
         raise ReleaseError("licence gate or THIRD-PARTY-NOTICES.txt check failed (see above)")
 
 
-def build_windows(app_path: Path, bundles: list[str], thumbprint: str | None, ts_url: str | None) -> Path:
+def native_config(target_os: str) -> dict:
+    """Tauri config overlay that ships the built-in sandbox programs as the resource folder native-bin/.
+
+    Merged over tauri.conf.json with --config (JSON merge patch), so the resources already listed stay. Only the
+    four fixed names are added (native_bin.file_names + SHA256SUMS); the app copies them into the setup after
+    checking every hash (builtin::install_bundled).
+    """
+    names = native_bin.file_names(target_os) + [native_bin.SUMS]
+    return {"bundle": {"resources": {f"native-bin/{n}": f"native-bin/{n}" for n in names}}}
+
+
+def stage_native_bin(src: Path, target_os: str, dest: Path) -> dict:
+    """Verify `src` (native_bin.verify) and copy it to `dest`; return {file: sha256} for BUILD-INFO.
+
+    Security: the folder must hold exactly the three programs and SHA256SUMS, all matching, before anything is
+    copied (NIST SI-7, CWE-494); `dest` is emptied first so no stale program ships.
+    """
+    try:
+        native_bin.verify(src, target_os)
+    except native_bin.NativeBinError as exc:
+        raise ReleaseError(f"--native-bin: {exc}") from exc
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    hashes = {}
+    for n in native_bin.file_names(target_os) + [native_bin.SUMS]:
+        shutil.copyfile(src / n, dest / n)
+        hashes[n] = native_bin.sha256(dest / n)
+    return hashes
+
+
+def build_windows(app_path: Path, bundles: list[str], thumbprint: str | None, ts_url: str | None,
+                  extra_config: dict | None = None) -> Path:
     """Build the Windows installers in place and return Tauri's bundle folder.
 
     Security: the certificate is chosen by thumbprint from the operator's certificate store; the
@@ -162,6 +195,8 @@ def build_windows(app_path: Path, bundles: list[str], thumbprint: str | None, ts
         # SECURITY: Authenticode through Tauri's bundler; digest SHA-256 (NIST SP 800-131A).
         cmd += ["--config", json.dumps({"bundle": {"windows": {
             "certificateThumbprint": thumbprint, "digestAlgorithm": "sha256", "timestampUrl": ts_url}}})]
+    if extra_config:
+        cmd += ["--config", json.dumps(extra_config)]
     env = dict(os.environ)
     env.setdefault("RUSTUP_TOOLCHAIN", "stable-x86_64-pc-windows-msvc")
     release.run(cmd, cwd=app_path, env=env, capture=False, timeout=7200)
@@ -175,7 +210,8 @@ def cargo_target(app_path: Path) -> Path:
     return Path(meta["target_directory"])
 
 
-def build_linux(repo: Path, app: str, bundles: list[str], cache: Path | None, work: Path) -> Path:
+def build_linux(repo: Path, app: str, bundles: list[str], cache: Path | None, work: Path,
+                native: Path | None = None) -> Path:
     """Build .deb/.rpm in the pinned builder image from a copy of the committed tree.
 
     Args:
@@ -185,6 +221,7 @@ def build_linux(repo: Path, app: str, bundles: list[str], cache: Path | None, wo
         cache: optional host folder for the crate cache. None (the default) uses the Docker volume
             CARGO_CACHE_VOLUME instead.
         work: a fresh, empty, caller-owned temporary folder on the host.
+        native: optional verified native-bin folder (stage_native_bin) to ship as the resource native-bin/.
 
     Returns: the folder in `work` that holds one sub-folder per bundle.
     Raises: ReleaseError when a step fails or no bundle came out.
@@ -220,12 +257,21 @@ def build_linux(repo: Path, app: str, bundles: list[str], cache: Path | None, wo
         cache.mkdir(parents=True, exist_ok=True)
         cache_mount = f"type=bind,source={cache},target=/home/builder/.cargo"
     app_dir = APPS[app]["app_dir"]
+    native_step, native_arg = "", ""
+    if native is not None:
+        # The verified programs and the config overlay go in through /io; the script copies them next to
+        # tauri.conf.json. Fixed names only (CWE-78).
+        shutil.copytree(native, io_dir / "native-bin")
+        (io_dir / "native.conf.json").write_text(json.dumps(native_config("linux")), encoding="utf-8")
+        native_step = f"cp -R /io/native-bin /src/{app_dir}/src-tauri/native-bin && "
+        native_arg = " --config /io/native.conf.json"
     # The archive copy has no workspace above app/src-tauri in either repo, so target/ sits next to Cargo.toml;
     # /src/target is checked too in case that ever changes. Only the requested bundle folders are copied out.
     # Every value in this script is fixed or allow-listed (app_dir from APPS, bundle names from BUNDLES), and
     # it runs as an argument of `sh -ec`, never through a host shell (CWE-78).
     copy_out = " ".join(f'"$t/release/bundle/{b}"' for b in bundles)
-    script = (f"tar -xf /io/src.tar -C /src && cd /src/{app_dir} && npm ci && npx tauri build --bundles {','.join(bundles)}"
+    script = (f"tar -xf /io/src.tar -C /src && {native_step}cd /src/{app_dir} && npm ci"
+              f" && npx tauri build --bundles {','.join(bundles)}{native_arg}"
               f" && for t in /src/{app_dir}/src-tauri/target /src/target; do"
               f' if [ -d "$t/release/bundle" ]; then cp -R {copy_out} /io/bundle/; exit 0; fi; done;'
               f" echo 'no bundle folder after the Linux build' >&2; exit 1")
@@ -310,8 +356,11 @@ def cmd_build(a: argparse.Namespace) -> None:
         bundles = ["nsis"] + ([] if "-rc." in version else ["msi"])
     else:
         bundles = ["deb", "rpm"]
+    if a.native_bin and app != "desktop":
+        raise ReleaseError("--native-bin applies to --app desktop only")
     out = out_dir(app, version)
     out.mkdir(parents=True, exist_ok=True)
+    native_hashes: dict = {}
     print(f"==> npm ci in {spec['app_dir']} (lockfile integrity hashes)")
     release.run([tool("npm"), "ci"], cwd=app_path, capture=False, timeout=1800)
     # The licence gate reads crate metadata offline, so the locked crates must be in the local cache.
@@ -320,14 +369,23 @@ def cmd_build(a: argparse.Namespace) -> None:
     print("==> licence gate + notices check")
     notices_gate(app_path)
     if a.platform == "windows":
-        bundle_dir = build_windows(app_path, bundles, a.sign_thumbprint, a.timestamp_url)
+        extra = None
+        if a.native_bin:
+            # Staged next to tauri.conf.json (git-ignored), so the resource paths stay relative.
+            native_hashes = stage_native_bin(Path(a.native_bin), "windows", app_path / "src-tauri" / "native-bin")
+            extra = native_config("windows")
+        bundle_dir = build_windows(app_path, bundles, a.sign_thumbprint, a.timestamp_url, extra)
         names = collect(bundle_dir, bundles, spec["slug"], version, out)
         builder = ""
     else:
         work = Path(tempfile.mkdtemp(prefix="p2p-tauri-linux-"))
         try:
             cache = Path(a.cache_dir).expanduser().resolve() if a.cache_dir else None
-            bundle_dir = build_linux(repo, app, bundles, cache, work)
+            native = None
+            if a.native_bin:
+                native_hashes = stage_native_bin(Path(a.native_bin), "linux", work / "native-stage")
+                native = work / "native-stage"
+            bundle_dir = build_linux(repo, app, bundles, cache, work, native)
             names = collect(bundle_dir, bundles, spec["slug"], version, out)
             builder = release.run([release.ctr(), "image", "inspect", "--format", "{{.Id}}", BUILDER_TAG]).strip()
         finally:
@@ -342,6 +400,7 @@ def cmd_build(a: argparse.Namespace) -> None:
         "app": app, "version": version, "tag": tag, "commit": commit, "platform": a.platform,
         "installers": names, "sbom": sbom, "authenticode": bool(a.sign_thumbprint),
         "test_build": bool(a.allow_dirty),
+        "native_bin": native_hashes,
         "host": {"os": platform.system(), "machine": platform.machine()},
         "toolchain": {"rustc": toolchain(["rustc", "-V"], app_path) if a.platform == "windows" else "rust:1.93-bookworm (builder image)",
                       "node": toolchain([tool("node"), "-v"], app_path) if a.platform == "windows" else "node:22-bookworm-slim (builder image)",
@@ -421,6 +480,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--cache-dir", default=None,
                    help=f"host folder for the Linux crate cache (default: Docker volume {CARGO_CACHE_VOLUME}; "
                         "a Windows folder is slow under Docker Desktop/WSL)")
+    b.add_argument("--native-bin", default=None,
+                   help="desktop only: folder from `native_bin.py build` on the target OS; ships the built-in "
+                        "sandbox programs (checked against its SHA256SUMS)")
     b.add_argument("--allow-dirty", action="store_true", help="TEST BUILDS ONLY: allow uncommitted changes and a missing tag")
     s = sub.add_parser("sign", help="write and cosign-sign SHA256SUMS")
     common(s)

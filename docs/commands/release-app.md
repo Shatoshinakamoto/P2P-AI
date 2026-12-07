@@ -19,7 +19,7 @@ Builds, signs, verifies and uploads the installers of the P2P-AI desktop app (`-
 ```
 python3 -I scripts/release_app.py build  --app desktop|ide --version V --platform windows|linux
                                          [--repo DIR] [--sign-thumbprint HEX --timestamp-url URL]
-                                         [--cache-dir DIR] [--allow-dirty]
+                                         [--cache-dir DIR] [--native-bin DIR] [--allow-dirty]
 python3 -I scripts/release_app.py sign   --app desktop|ide --version V [--key-dir DIR]
 python3 -I scripts/release_app.py verify --app desktop|ide --version V [--public-key FILE]
 python3 -I scripts/release_app.py upload --app desktop|ide --version V [--public-key FILE]
@@ -44,6 +44,7 @@ write access to the repository's releases.
 | `--sign-thumbprint` | build | 40 hex characters | none (unsigned) | a code-signing certificate in the Windows certificate store | Authenticode-signs the app and installers through Tauri's bundler (signtool, SHA-256). Windows only. The private key stays in the store or token |
 | `--timestamp-url` | build | https URL | none | the CA's RFC 3161 server | Required with `--sign-thumbprint`, so signatures stay valid after the certificate expires |
 | `--cache-dir` | build | path | none: the Docker volume `p2p-ai-tauri-cargo` | a writable folder | Host folder for the Linux builder's crate cache (public crate sources only). Leave it unset on Windows: a Windows folder is bind-mounted across the WSL 2 file boundary and makes cargo very slow. Before 2026-11-21 the default was the host folder `~/.cache/p2p-ai-tauri-cargo`, which can be deleted |
+| `--native-bin` | build | path | none (the installer carries no native programs) | a folder from `scripts/native_bin.py build` on the target OS | Desktop only. Ships `p2pnode`, `p2psandbox`, `p2p-nativebox` and their `SHA256SUMS` as the resource `native-bin/` for the Built-in sandbox engine. The folder must hold exactly those files with matching hashes or the build stops. On Windows it is staged in `P2P-AI-Desktop/app/src-tauri/native-bin/` (git-ignored); on Linux it goes into the builder container through its I/O folder. The hashes are recorded under `native_bin` in BUILD-INFO |
 | `--allow-dirty` | build | none | off | | **TEST BUILDS ONLY.** Allows uncommitted changes and a missing tag, with a warning. Never upload such a build |
 | `--key-dir` | sign | path | `~/.p2p-ai-release` | outside the repository | Holds `cosign.key` |
 | `--public-key` | verify, upload | path | `docs/files/release-signing-key.pub` | a cosign public key | The key the signature is checked against |

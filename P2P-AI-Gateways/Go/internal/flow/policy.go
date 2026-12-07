@@ -40,6 +40,9 @@ type Policy struct {
 	// WindowsBackends the gateway and the owner allow for Windows copies, in preference order;
 	// empty means "vm" only. Never contains codex-restricted (FlowWindowsBackends).
 	WindowsBackends []string
+	// LinuxBackends the gateway and the owner allow for Linux copies (FlowLinuxBackends), in
+	// preference order; empty means "container" only, the behaviour before ADR-057.
+	LinuxBackends []string
 	// Licence is the owner's ceiling on the "licence" block: the strictest of the gateway's and
 	// the owner's settings. A flow may only narrow it (page 12 §3.5): its required flags must be
 	// a subset, its accepted list a subset, its unknown/on_unresolved value no more permissive
@@ -80,7 +83,7 @@ func Resolve(p Policy, file *Flow, presetOverride string) (*Effective, error) {
 		return nil, invalid("preset", 0, "unknown preset %q", name)
 	}
 	src["preset"] = from
-	for _, k := range []string{"targets", "sync", "stages", "approvals", "limits", "network", "images", "models", "persist_universal", "windows", "licence"} {
+	for _, k := range []string{"targets", "sync", "stages", "approvals", "limits", "network", "images", "models", "persist_universal", "windows", "linux", "licence"} {
 		src[k] = "preset"
 	}
 	eff := base
@@ -155,6 +158,10 @@ func Resolve(p Policy, file *Flow, presetOverride string) (*Effective, error) {
 		if file.Windows != nil && file.Windows.Backends != nil {
 			eff.Windows = &Windows{Backends: append([]string(nil), file.Windows.Backends...)}
 			src["windows"] = "file"
+		}
+		if file.Linux != nil && file.Linux.Backends != nil {
+			eff.Linux = &Linux{Backends: append([]string(nil), file.Linux.Backends...)}
+			src["linux"] = "file"
 		}
 		// Licence is merged key by key: a file that sets only "unknown" keeps the preset's
 		// (or policy's) required, accepted and deny_use. applyPolicy then checks the result
@@ -269,6 +276,22 @@ func applyPolicy(p Policy, f *Flow, src map[string]string) error {
 		for _, b := range f.Windows.Backends {
 			if !contains(winAllowed, b) || b == BackendCodexRestricted {
 				return narrow("windows.backends", "the Windows backends allowed for this project are %s", strings.Join(winAllowed, ", "))
+			}
+		}
+	}
+	// Linux backends: the same narrow-only rule as Windows. SECURITY: never wider than the policy
+	// (NIST AC-6); without a file value the policy's list applies.
+	linAllowed := p.LinuxBackends
+	if len(linAllowed) == 0 {
+		linAllowed = []string{BackendContainer}
+	}
+	if f.Linux == nil || len(f.Linux.Backends) == 0 {
+		f.Linux = &Linux{Backends: append([]string(nil), linAllowed...)}
+		src["linux"] = "policy"
+	} else {
+		for _, b := range f.Linux.Backends {
+			if !contains(linAllowed, b) {
+				return narrow("linux.backends", "the Linux backends allowed for this project are %s", strings.Join(linAllowed, ", "))
 			}
 		}
 	}

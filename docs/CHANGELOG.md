@@ -32,6 +32,22 @@
 - `docs/restructure/NEXUS-NODES-RESTRUCTURE.md` NR-13 row: the master's two-factor grant issue route is built in
   P2P-AI-Private (`grant_issue.ts`); evidence is in that repository's HistoryTest.
 
+## 2026-12-06 - Native sandbox follow-ups: linux.backends and installer-shipped programs (ADR-057)
+
+### Added
+- Gateway: `GATEWAY_FLOW_LINUX_BACKENDS` (default `container,linux-native`), the owner setting `linux_backends` and
+  the flow key `linux.backends` decide whether the Linux (default) copy may go to the container runner, the built-in
+  native runner or both, in preference order. Narrow only; no allowed backend online is `no_capacity`
+  ([features/node-workspace-sync.md](features/node-workspace-sync.md), [files/flow-file.md](files/flow-file.md)).
+- Desktop app: an installer can ship `p2pnode`, `p2psandbox` and `p2p-nativebox` as the resource `native-bin/` with a
+  `SHA256SUMS` list; the Setup page's status check and **Start** copy them into the setup's `native-bin/` after
+  checking every hash, and keep programs the person put there themselves (`core/src/builtin.rs` `install_bundled`).
+- `scripts/native_bin.py` (build and check the programs) and `release_app.py build --native-bin`
+  ([commands/native-bin.md](commands/native-bin.md), [commands/release-app.md](commands/release-app.md)).
+
+Evidence: `HistoryTest/runs/2026-12-06_201531Z_gateway_ab1f199`, `..._201737Z_desktop_ab1f199`,
+`..._201742Z_release_ab1f199`, `..._201746Z_desktop_ab1f199`.
+
 ## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
 
 ### Changed

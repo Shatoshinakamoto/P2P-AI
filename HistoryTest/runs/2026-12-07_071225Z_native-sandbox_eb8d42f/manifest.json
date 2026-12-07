@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "158153699d546f7fbd1dcc83e365b91292d8b50dd1f54adb568697d4b4e120c8",
+   "size": 1737
+  },
+  "command.txt": {
+   "sha256": "3a7c642e2f78e9e5748ab1362471ad3e0b55d86767c3426146d6f5d4a7b14c57",
+   "size": 83
+  },
+  "environment.md": {
+   "sha256": "eda9cea348883ad33f9ff076889b55422e96d7ca6e8cc2879abeafa307fed973",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "2eae6914b25a77f4b17de51d9dae7796d306712df578652d5208127a4435e0b8",
+   "size": 30717
+  },
+  "results/summary.txt": {
+   "sha256": "d7e26869aaede67d09b6faf25be75c6d2fd3d0927ee6fd222ae6e9dbb8c9d45a",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "87b1434a6cbeb2b27b6312745ecc21a9df419e75b3e5f7fb7bc79e8ceb05e2fa",
+  "run_id": "2026-12-07_070833Z_gateway_9b798aa"
+ },
+ "run": {
+  "area": "native-sandbox",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "eb8d42f7b0736e5145e9c476e4f55972dd468c69",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:12:25Z",
+  "dirty": false,
+  "duration_s": 265.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_071225Z_native-sandbox_eb8d42f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 21,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 3
+   }
+  },
+  "requested_by": "native sandbox thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 667 re-check after merging main (PRs 665, 666): gateway flow+gateway, p2psandbox, desktop core+shell, release scripts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
