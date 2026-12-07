@@ -414,11 +414,13 @@ fn now_unix() -> Result<i64, String> {
 /// * `dir` -- the gateway's setup folder (checked by [`setup_dir`]).
 /// * `hours` -- validity, 1 to 720 (checked in the core).
 /// * `path` -- where to write it: absolute, and no file may exist there yet.
+/// * `slot` -- ADR-039 M4: true for a Dev-Orchestrator's slot invitation (no token); the core refuses it for a plain
+///   gateway.
 ///
 /// Security: the core builds the file only from this folder and checks it with the importer's own rules; the file
 /// is created new and owner-only, and the token never comes back to the webview (CWE-59, CWE-522, CWE-532).
 #[tauri::command]
-fn issue_join(dir: String, hours: u32, path: String) -> Result<IssuedDto, String> {
+fn issue_join(dir: String, hours: u32, path: String, slot: bool) -> Result<IssuedDto, String> {
     let d = setup_dir(&dir)?;
     let out = PathBuf::from(path.trim());
     // SECURITY: an absolute path the person typed, checked like every other path: no leading '-', no control
@@ -426,7 +428,7 @@ fn issue_join(dir: String, hours: u32, path: String) -> Result<IssuedDto, String
     if !p2p_desktop_core::options::path_ok(path.trim()) {
         return Err("type the full path for the new join file".into());
     }
-    let issued = issue::issue(&d, now_unix()?, hours).map_err(|e| e.to_string())?;
+    let issued = issue::issue_with(&d, now_unix()?, hours, slot).map_err(|e| e.to_string())?;
     issue::write_new(&out, &issued).map_err(|e| e.to_string())?;
     Ok(IssuedDto {
         gateway_id: issued.gateway_id.clone(),
@@ -450,6 +452,28 @@ async fn nodes(dir: String) -> Result<Attached, String> {
     })
     .await
     .map_err(|_| "the node list stopped unexpectedly".to_string())?
+}
+
+/// Reads a Dev-Orchestrator's slot board (ADR-039 M4; Gateway view).
+///
+/// Security: as [`nodes`]: the admin key and CA are read in Rust, the call goes to 127.0.0.1 over TLS to the stack's
+/// own CA only, and the webview gets the bounded, typed board, never the key (CWE-522, NIST SC-8, CWE-400).
+#[tauri::command]
+async fn slot_board(dir: String) -> Result<p2p_desktop_core::orch::SlotBoard, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        Admin::from_setup(&d)
+            .and_then(|a| a.slot_board())
+            .map_err(|e| match e {
+                // A plain gateway has no slot board; say so instead of the node-approval text of a 404.
+                p2p_desktop_core::admin::AdminError::Status(404) => {
+                    "this gateway is not a Dev-Orchestrator, so it has no slot board".to_string()
+                }
+                e => e.to_string(),
+            })
+    })
+    .await
+    .map_err(|_| "the slot board stopped unexpectedly".to_string())?
 }
 
 /// Approves (`approve` true) or revokes one node by peer id; `trust` is private, trusted, public or empty.
@@ -2329,6 +2353,7 @@ fn main() {
             import_join,
             issue_join,
             nodes,
+            slot_board,
             set_approval,
             keys,
             create_key,

@@ -224,6 +224,10 @@ type Config struct {
 	// report stops the node at start (fail closed). Read once; changes take effect on restart.
 	FitReport string            `json:"fit_report"`
 	FitModels map[string]string `json:"fit_models"`
+	// FitHost (NR-15 host bandwidth budget, fit_card.go FitHostID): "" (default, not sent), "auto" (a hash of this
+	// machine's name and id, the same for every node on the machine) or 16-64 lower-case hex chosen by the owner.
+	// It lets the gateway count jobs of all nodes on this machine against one memory bus. Only a hash is sent.
+	FitHost string `json:"fit_host"`
 }
 
 var ErrConfig = errors.New("config error")

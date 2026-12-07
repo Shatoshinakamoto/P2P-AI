@@ -51,7 +51,8 @@ It is JSON with exactly these fields; any other field is refused:
 | `ca_pem` | string, optional | exactly one PEM `CERTIFICATE` block, at most 16 KB; a key or a second block is refused |
 | `reach_relays` | list, optional (added 2026-11-16, ADR-026) | 1 to 4 https URLs, none a relay name; present exactly when `gateway_url` is a relay name `https://<40 hex>.reach.p2p-ai.invalid:PORT`. Becomes `--gateway-relays` |
 | `reach_rendezvous` | list, optional (added 2026-11-17, ADR-026 phase 3b) | 1 to 4 https URLs, none a relay name; only together with `reach_relays` (an empty list is refused). Becomes the `gateway-rendezvous` choice |
-| `enroll_token` | string, **secret** | 16 to 512 printable ASCII characters, no spaces |
+| `role` | string, optional (added 2026-12-07, ADR-039 M4) | `gateway` (default) or `dev-orchestrator`. A Dev-Orchestrator file is never imported as the node's main gateway (`write_and_choices` refuses it); a node adds it with `setup.sh --also-join` |
+| `enroll_token` | string, **secret** | 16 to 512 printable ASCII characters, no spaces. Required, except in a `dev-orchestrator` file, where leaving it out makes a **slot invitation** (the node is measured and capped, public trust) |
 | `created`, `expires` | string | `YYYY-MM-DDTHH:MM:SSZ` (UTC); `expires` after `created`, at most 30 days later, and still in the future |
 
 `write_and_choices(dir)` writes the token to `dir/enroll_token` and the CA to `dir/gateway-ca.pem` (new file, mode
@@ -74,7 +75,8 @@ it. It reads only public material plus the enrollment token, never the gateway's
 | `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (setup.sh copies it out of the running gateway) |
 | `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt`, the same value as `openssl x509 -outform DER \| openssl dgst -sha256` |
 | `ca_pem` | `gateway/ca.pem` |
-| `enroll_token` | `secrets/enroll_token` |
+| `role` | `.env`, `P2P_GATEWAY_ROLE`: absent or `gateway` leaves the field out; `dev-orchestrator` writes `"role":"dev-orchestrator"`; any other value is refused (added 2026-12-07, ADR-039 M4) |
+| `enroll_token` | `secrets/enroll_token`; left out, and the token file never read, for a **slot invitation** (`issue::issue_with(dir, now, hours, true)`, refused unless the setup is a Dev-Orchestrator) |
 | `created`, `expires` | now, and now plus `hours` (1 to 720, default 24 in the app) |
 
 Each file read is capped at 64 KB and must be a regular file (not a link). The finished text is parsed back with

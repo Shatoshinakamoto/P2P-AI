@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d122210ac842ceb17212c5830f5cff9c50999ec7793ed9f26418ef0dd48df90b",
+   "size": 1433
+  },
+  "command.txt": {
+   "sha256": "3bf2455cbc90df9048ba22d9fba10e376d135de45987ed1f41af469a30a22f2c",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "9eccf51a5402bba02a542bcabbf961e30123d1547405b56d5a2123a60047f1d2",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "e5e2203c1fd7a352bfd11083f25540456606854e927a80ca520686e45990f492",
+   "size": 8217
+  },
+  "results/summary.txt": {
+   "sha256": "c46ba86f434c0c94d4965e9b2b33fc814c64b322fd5f9a58db26cb77eaec32fe",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5b7e5b88a83f8c7a8f91843f49d1d1a84599ffa06b3e7d5a423041e0dac5b212",
+  "run_id": "2026-12-07_034918Z_desktop_25ad5a0"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "25ad5a089dfc5530381723beec7d0aeb7ecff145",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T03:49:24Z",
+  "dirty": false,
+  "duration_s": 24.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_034924Z_volunteer_25ad5a0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 116,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer setup scripts (ADR-039 M4)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -335,3 +335,27 @@ func (n *Node) Upstream() string {
 
 // Sessions lists the extra upstream sessions (tests and the status page).
 func (n *Node) Sessions() []*Node { return n.subs }
+
+// upstreamStatus is one upstream in the loopback status: the scheduler's counts plus its kind and gateway id from the
+// owner's config (ADR-039 M4). No token, key or URL path beyond the configured gateway id (CWE-200).
+type upstreamStatus struct {
+	UpstreamState
+	Kind      string `json:"kind"`
+	GatewayID string `json:"gateway_id"`
+}
+
+// upstreamStates lists the main upstream and every extra one, in scheduler order, for Status.
+func (n *Node) upstreamStates() []upstreamStatus {
+	kinds, ids := map[string]string{MainUpstream: UpstreamKindGateway}, map[string]string{MainUpstream: n.Cfg.GatewayID}
+	for _, u := range n.Cfg.Upstreams {
+		kinds[u.Name], ids[u.Name] = u.Kind, u.GatewayID
+	}
+	out := []upstreamStatus{}
+	if n.Exec == nil || n.Exec.Sched == nil {
+		return out
+	}
+	for _, st := range n.Exec.Sched.States() {
+		out = append(out, upstreamStatus{UpstreamState: st, Kind: kinds[st.Name], GatewayID: ids[st.Name]})
+	}
+	return out
+}

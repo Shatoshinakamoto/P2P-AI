@@ -1,0 +1,11 @@
+id: 2026-12-06_201839Z_gateway_c9c23a1
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c9c23a17cde5319d52019af736988bac2e3414cf
+machine: cloud

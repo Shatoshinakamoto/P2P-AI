@@ -14,6 +14,10 @@
 //     (NIST SC-12); expiry at most 30 days after creation, expired files refused.
 //   - Output lines carry only checked values: no value may contain a newline or "=" in its key, so a hostile file
 //     cannot add lines (CWE-93). The CA certificate is printed base64 on one line.
+//   - role (ADR-039 M4): "gateway" (default) or "dev-orchestrator". Only a Dev-Orchestrator's file may leave out the
+//     enrollment token: such a file invites a slot node (public trust, measured before it gets work), so it grants
+//     nothing a token would (NIST AC-6). The node still serves it only when its owner opted in
+//     (help_dev_orchestrators, checked by setup.sh and again by the node).
 //   - The enrollment token is printed once on stdout for setup.sh to write into an owner-only secret file; it never
 //     goes to stderr, a log or an error message (CWE-532). Errors name the field, never its value (CWE-117).
 //
@@ -58,7 +62,8 @@ type joinRaw struct {
 	CAPEM           *string   `json:"ca_pem"`
 	ReachRelays     *[]string `json:"reach_relays"`
 	ReachRendezvous *[]string `json:"reach_rendezvous"`
-	EnrollToken     string    `json:"enroll_token"`
+	EnrollToken     *string   `json:"enroll_token"`
+	Role            *string   `json:"role"`
 	Created         string    `json:"created"`
 	Expires         string    `json:"expires"`
 }
@@ -66,11 +71,13 @@ type joinRaw struct {
 // JoinFile is a checked join file.
 type JoinFile struct {
 	GatewayID, GatewayURL, GatewayPubkey string
-	TLSPins                              []string
-	CAPEM                                string
-	ReachRelays, ReachRendezvous         []string
-	Expires                              time.Time
-	token                                string
+	// Role: "gateway" or "dev-orchestrator" (ADR-039 M4); a dev-orchestrator file may carry no token (slot invitation).
+	Role                         string
+	TLSPins                      []string
+	CAPEM                        string
+	ReachRelays, ReachRendezvous []string
+	Expires                      time.Time
+	token                        string
 }
 
 // joinHTTPSURL reports whether s is https://host[:port][/] with an allow-listed host and a port 1-65535, and returns
@@ -177,7 +184,22 @@ func ParseJoinFile(r io.Reader, now time.Time) (*JoinFile, error) {
 		}
 		jf.ReachRendezvous = *raw.ReachRendezvous
 	}
-	if !joinTokenRe.MatchString(raw.EnrollToken) {
+	// SECURITY: the role is allow-listed; only a Dev-Orchestrator's slot invitation may omit the token, and a token,
+	// when present, must have the strict form (CWE-20, NIST AC-6).
+	jf.Role = "gateway"
+	if raw.Role != nil {
+		if *raw.Role != "gateway" && *raw.Role != "dev-orchestrator" {
+			return nil, field("role")
+		}
+		jf.Role = *raw.Role
+	}
+	token := ""
+	if raw.EnrollToken != nil {
+		token = *raw.EnrollToken
+		if !joinTokenRe.MatchString(token) {
+			return nil, field("enrollment token")
+		}
+	} else if jf.Role != "dev-orchestrator" {
 		return nil, field("enrollment token")
 	}
 	created, err1 := time.Parse("2006-01-02T15:04:05Z", raw.Created)
@@ -191,12 +213,13 @@ func ParseJoinFile(r io.Reader, now time.Time) (*JoinFile, error) {
 	if !now.Before(expires) {
 		return nil, errors.New("the join file has expired; ask the gateway operator for a new one")
 	}
-	jf.Expires, jf.token = expires, raw.EnrollToken
+	jf.Expires, jf.token = expires, token
 	return jf, nil
 }
 
 // JoinCheckLines prints a checked join file as key=value lines for setup.sh: gateway_url, gateway_id, public_key,
-// tls_pins (comma separated), ca_pem_b64 (empty when none), relays, rendezvous, expires, enroll_token.
+// tls_pins (comma separated), ca_pem_b64 (empty when none), relays, rendezvous, expires, role, enroll_token (empty for a
+// Dev-Orchestrator's slot invitation).
 // SECURITY: every value was checked above and holds no newline (CWE-93); the token is the last line, printed only
 // here (CWE-532).
 func (j *JoinFile) JoinCheckLines() string {
@@ -204,7 +227,7 @@ func (j *JoinFile) JoinCheckLines() string {
 	if j.CAPEM != "" {
 		ca = base64.StdEncoding.EncodeToString([]byte(j.CAPEM + "\n"))
 	}
-	return fmt.Sprintf("gateway_url=%s\ngateway_id=%s\npublic_key=%s\ntls_pins=%s\nca_pem_b64=%s\nrelays=%s\nrendezvous=%s\nexpires=%s\nenroll_token=%s\n",
+	return fmt.Sprintf("gateway_url=%s\ngateway_id=%s\npublic_key=%s\ntls_pins=%s\nca_pem_b64=%s\nrelays=%s\nrendezvous=%s\nexpires=%s\nrole=%s\nenroll_token=%s\n",
 		strings.TrimSuffix(j.GatewayURL, "/"), j.GatewayID, j.GatewayPubkey, strings.Join(j.TLSPins, ","), ca,
-		strings.Join(j.ReachRelays, ","), strings.Join(j.ReachRendezvous, ","), j.Expires.UTC().Format("2006-01-02T15:04:05Z"), j.token)
+		strings.Join(j.ReachRelays, ","), strings.Join(j.ReachRendezvous, ","), j.Expires.UTC().Format("2006-01-02T15:04:05Z"), j.Role, j.token)
 }

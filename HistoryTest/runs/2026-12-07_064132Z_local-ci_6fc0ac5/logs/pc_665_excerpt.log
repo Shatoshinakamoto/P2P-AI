@@ -1,0 +1,12 @@
+==> [2026-12-07T06:41:43Z] step 1: python venv  -> exit 0
+==> [2026-12-07T06:41:44Z] step 2: powershell -NoProfile -NonInteractive
+==> Gateway Go
+--- FAIL: TestEngineShadowRoutesAsOffAndTracesCountsOnly (1.98s)
+    engine_shadow_test.go:45: trace file: &{shadow.jsonl ... mode 0666 ...} <nil>
+    testing.go:1619: TempDir RemoveAll cleanup: unlinkat <TEMP>\TestEngineShadowRoutesAsOffAndTracesCountsOnly...\001\shadow.jsonl: The process cannot access the file because it is being used by another process.
+--- FAIL: TestBoardsLocalEditsAndShapes (0.03s)
+    fabric_boards_test.go:94: boards file: &{boards.json ... mode 0666 ...} <nil>
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	249.127s
+ok  	internal/licence, internal/syncfabric, internal/uploads, accounts, contextpool, flow, cmd/federation-hub
+FAILED: Gateway Go   (test-all.ps1 stops at the first failing suite; later suites did not run)
+exit 1   (4m27s)

@@ -22,11 +22,61 @@
 ### Security
 - See SECURITY-LOG 2026-12-07 (Native reach). Evidence: `HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f`.
 
+## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
+
+### Added
+- `setup.sh --role dev-orchestrator` (and `--role gateway --dev-orchestrator`, the desktop app's switch): a
+  gateway-only private hub with `GATEWAY_ROLE`, the eight `GATEWAY_ORCH_SLOTS_*` caps, `P2P_GATEWAY_ROLE` and
+  `P2P_ORCH_SLOTS`; `--slots POOL=N,...` lowers caps. Approval is off (slot nodes are measured); open enrollment,
+  the master gateway, the website and account homes are refused. New options `dev-orchestrator` and `slots` in
+  `options.json`; compose passes the role and caps to the gateway.
+- Join files (`p2p-join/1`): optional `role` (`gateway` or `dev-orchestrator`); a Dev-Orchestrator may issue a slot
+  invitation without `enroll_token`. Go node `--join-check` prints `role`; desktop core `issue_with(.., slot)`;
+  the desktop app never imports a Dev-Orchestrator file as a main gateway.
+- `--also-join` accepts a Dev-Orchestrator file with `--help-dev-orchestrators ask|auto` (kind `dev-orchestrator`).
+- Go node loopback `/status`: `upstream_mode` and `upstreams` (`Scheduler.States`).
+- Desktop app: *Slot invitation* box and read-only **Dev-Orchestrator slots** panel (core `orch.rs`, command
+  `slot_board`) on the Nodes page; **Upstreams** panel on the Models page.
+- Tests: `scripts/test_volunteer_dev_orchestrator.py`, `core/tests/slot_board.rs`, more cases in the join, issue,
+  current-setup, node status and scheduler tests. Evidence: `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0`.
+
+### Changed
+- Desktop core `ollama.rs`: a plain string instead of `format!` without arguments (clippy).
+
+## 2026-12-07 - Fit routing: one bandwidth budget per host (NR-15)
+
+### Added
+- Gateway `fit_host.go`: an optional `host` id in the fit card, bound to the node's sign-in address; fit routing counts
+  the jobs in flight on every node of that machine. Go node config `fit_host` (`""`, `auto`, or hex).
+  Evidence: `HistoryTest/runs/2026-12-07_065451Z_gateway_311338f`.
+
+## 2026-12-07 - Plan: master grant issue route built (NR-13)
+
+### Changed
+- `docs/restructure/NEXUS-NODES-RESTRUCTURE.md` NR-13 row: the master's two-factor grant issue route is built in
+  P2P-AI-Private (`grant_issue.ts`); evidence is in that repository's HistoryTest.
+
 ## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
 
 ### Changed
 - Account service: a sign-in that asks for `operate` is refused unless it used a passkey or password plus TOTP
   (audit event `operate_needs_mfa`). Other sign-ins are unchanged. Evidence: `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49`.
+## 2026-12-06 - Cost-aware until-solved escalation and solved-run bonus credits (P11-4, P11-8)
+
+### Added
+- `X-P2P-Route: until-solved-index[:TIER,...]` for agent runs (`P2P-AI-Gateways/Go/internal/gateway/ladder_index.go`,
+  opt-in, experimental): after each test result the run moves to the rung with the lowest expected cost per success
+  (Bayesian easy/hard posterior). It may skip rungs while failing, and after a pass it starts again from the
+  cheapest rung. Under the pass-11 priors a seeded simulation costs 19 % less per solved task than the fixed
+  two-failure rule. Default `until-solved` is unchanged
+  ([features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md)).
+- `GATEWAY_CREDITS_SOLVED_BONUS_PCT` (default 0 = off, 0..50; `run_bonus.go`): an agent run that ends completed with
+  its last test result passing adds this percent of its credited model tokens as a bonus. The bonus is split 21 : 63 : 16
+  over small-model, top-tier and tools-node contributors, so tools-only nodes earn credits for the first time. It is
+  pending credit with the usual hold and strike voiding; `/v1/usage` credits gain `bonus`
+  ([features/contributor-credits.md](features/contributor-credits.md)).
+
+Evidence: `HistoryTest/runs/2026-12-06_201839Z_gateway_c9c23a1` and `HistoryTest/runs/2026-12-07_065050Z_gateway_cc0306c` (cloud, after rebasing on main); PC run pending.
 
 ## 2026-12-06 - Agent runs keep their prompt cached; long prompts count as heavy (P11-1, P11-2)
 

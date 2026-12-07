@@ -5,7 +5,9 @@
 //! CWE-522). The certificate below is a throwaway self-signed test certificate (its key was deleted); the token is a
 //! fixed dummy, not a secret. The pin was computed with `openssl x509 -outform DER | openssl dgst -sha256`.
 
-use p2p_desktop_core::issue::{format_utc, issue, leaf_pin, write_new, IssueError, MAX_HOURS};
+use p2p_desktop_core::issue::{
+    format_utc, issue, issue_with, leaf_pin, write_new, IssueError, MAX_HOURS,
+};
 use p2p_desktop_core::join::parse_utc;
 use p2p_desktop_core::JoinFile;
 use std::fs;
@@ -220,4 +222,46 @@ fn a_gateway_behind_nat_gets_its_relay_name_and_relay() {
     .unwrap();
     assert!(matches!(issue(&d, NOW, 24), Err(IssueError::Missing(_))));
     let _ = fs::remove_dir_all(&d);
+}
+
+/// ADR-039 M4: a Dev-Orchestrator issues owner files (with the token) and slot invitations (without it).
+#[test]
+fn a_dev_orchestrator_issues_owner_files_and_slot_invitations() {
+    // A plain gateway: no role in the file, and no slot invitation.
+    let d = gateway_dir("plain-slot");
+    assert!(!issue(&d, NOW, 24).unwrap().text().contains("\"role\""));
+    assert!(matches!(
+        issue_with(&d, NOW, 24, true),
+        Err(IssueError::Missing(_))
+    ));
+    // A Dev-Orchestrator.
+    let d = gateway_dir("orch");
+    let env = fs::read_to_string(d.join(".env")).unwrap();
+    fs::write(
+        d.join(".env"),
+        format!("{env}P2P_GATEWAY_ROLE=dev-orchestrator\n"),
+    )
+    .unwrap();
+    let owner = issue(&d, NOW, 24).unwrap();
+    assert!(owner.text().contains(TOKEN));
+    assert_eq!(
+        JoinFile::parse(owner.text(), NOW).unwrap().role,
+        "dev-orchestrator"
+    );
+    // SECURITY: the slot invitation never reads or carries the token (CWE-200).
+    fs::remove_file(d.join("secrets/enroll_token")).unwrap();
+    let slot = issue_with(&d, NOW, 24, true).unwrap();
+    assert!(!slot.text().contains("enroll_token"));
+    assert_eq!(
+        JoinFile::parse(slot.text(), NOW).unwrap().role,
+        "dev-orchestrator"
+    );
+    // An unknown role in .env is refused.
+    let d = gateway_dir("badrole");
+    let env = fs::read_to_string(d.join(".env")).unwrap();
+    fs::write(d.join(".env"), format!("{env}P2P_GATEWAY_ROLE=hub\n")).unwrap();
+    assert!(matches!(
+        issue(&d, NOW, 24),
+        Err(IssueError::Invalid("gateway role"))
+    ));
 }

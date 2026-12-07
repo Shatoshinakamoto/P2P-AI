@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dae8efe1421267e5f08dfca5270c7a0ce767b4c939a15ff323c8c7cf9116d53a",
+   "size": 1333
+  },
+  "command.txt": {
+   "sha256": "f9f1323c4a71850f45ce4ee78f1b4beef9d5d9bd42672158b99a78579748d27a",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "2af755a71b96692d3f8312d723ad72c0378318602956735a03ec211036f215d2",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "0a5fcf17655ce8a373d01c63da93ba8062426859757d918e0e20b4c5eb2bc31b",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "c0b0b98a6f086c88371944a7297b3672d051147588bf1306ae4ec1b5bcc92a96",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fe2444d90248310f58b38bfbef83ebdb89bb06633a03c98d3ebb6f8123b9923d",
+  "run_id": "2026-12-07_065936Z_volunteer_2ff602f"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR-665",
+  "collected_utc": "",
+  "commit": "e5c0f28b6eff72cdae8ee192ccf363900d4b1ea3",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:00:26Z",
+  "dirty": false,
+  "duration_s": 158.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070026Z_gateway_e5c0f28",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway vet + tests on 665 after NR-15 merged in",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

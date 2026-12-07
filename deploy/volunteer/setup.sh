@@ -98,6 +98,8 @@ readonly accounts_homes_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?(/[A-Za-z
 # Split model (--split-at, --split-gpus): the first tail layer or auto, and the head and tail GPU indexes.
 readonly split_at_re='^(auto|[1-9][0-9]{0,3})$'
 readonly gpu_pair_re='^[0-9]{1,2},[0-9]{1,2}$'
+# ADR-039 M4: --slots, 1-8 comma separated POOL=N entries (each pool and N re-checked in section 1b).
+readonly slots_re='^[a-z-]{4,16}=[0-9]{1,3}(,[a-z-]{4,16}=[0-9]{1,3}){0,7}$'
 # The public STUN servers used when the person names none (--stun public, the default since ADR-037 / 2026-11-30):
 # the same four TandemForge asks (tandemforge/rooms/stun.py). Their operators see this computer's public address.
 readonly public_stun="stun.l.google.com:19302,stun.cloudflare.com:3478,stun1.l.google.com:19302,stun.nextcloud.com:3478"
@@ -120,6 +122,9 @@ join="file" directories="" advertise_to="" dir_flag="--directories" want_sandbox
 # ADR-039 M1c: extra upstreams for this node (--also-join, repeatable: a join file or auto), how the node shares its
 # slots between them (--upstream-mode) and the owner's opt-in for Dev-Orchestrators (--help-dev-orchestrators).
 also_joins=() upstream_mode="main-first" help_dev="off"
+# ADR-039 M4: --role dev-orchestrator (orch=1, then handled as role gateway plus the Dev-Orchestrator settings) and its
+# lower-only slot caps (--slots).
+orch=0 orch_flag=0 slots=""
 windows_jobs="vm" windows=0 windows_auto=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 # Container engine (docs/features/container-engines.md): auto | docker | podman; --engine wins over the variable.
 engine_choice="${P2P_CONTAINER_ENGINE:-auto}" ctr_cmd=""
@@ -196,7 +201,15 @@ What runs:
 What this computer does:
   --role ROLE          both (default without --gateway-url): a node and its own gateway; node (default with
                        --gateway-url): a node for a gateway on another machine; gateway: a gateway only, that
-                       other machines' nodes join (implies --serve-nodes; no node, Ollama or environments here)
+                       other machines' nodes join (implies --serve-nodes; no node, Ollama or environments here);
+                       dev-orchestrator: your own private hub for your IDE and agents (ADR-039, EXPERIMENTAL): a
+                       gateway only, locked to you, that holds helpers' nodes in capped slots and measures each
+                       one's model class before it gets work (docs/features/dev-orchestrator.md)
+Dev-Orchestrator (role dev-orchestrator, EXPERIMENTAL):
+  --dev-orchestrator   with --role gateway: the same as --role dev-orchestrator (the desktop app's switch)
+  --slots LIST         lower the slot caps, comma separated POOL=N: big-nexus (10), big-ollama (5), medium-nexus
+                       (20), medium-ollama (10), small-nexus (40), small-ollama (20), tools (12), tools-per-os (3);
+                       the defaults in brackets are also the most allowed (e.g. --slots big-ollama=2,tools=4)
 Own gateway (roles both and gateway):
   --gateway-id ID      the gateway's id (default volunteer-gw)
   --dev-tools          turn on workspace sync, workspace tools, agent runs, code runs for admin keys
@@ -325,6 +338,8 @@ while [ $# -gt 0 ]; do
         --also-join) need "$@"; also_joins+=("$2"); shift 2 ;;
         --upstream-mode) need "$@"; upstream_mode="$2"; shift 2 ;;
         --help-dev-orchestrators) need "$@"; help_dev="$2"; shift 2 ;;
+        --slots) need "$@"; slots="$2"; shift 2 ;;
+        --dev-orchestrator) orch_flag=1; shift ;;
         --advertise-to) need "$@"; advertise_to="$2"; shift 2 ;;
         --want-sandbox) want_sandbox=1; shift ;;
         --open-enrollment) open_enrollment=1; shift ;;
@@ -423,7 +438,16 @@ mode="local"; { [ -n "$gateway_url" ] || [ "$join" = auto ]; } && mode="remote"
 # Role (restructure step 2, docs/restructure/docker-consolidation.md): both | node | gateway. The mode follows it:
 # node = remote gateway, both and gateway = own gateway on this machine.
 if [ -z "$role" ]; then if [ "$mode" = remote ]; then role="node"; else role="both"; fi; fi
-case "$role" in both|node|gateway) ;; *) die 2 "--role: both, node or gateway" ;; esac
+# ADR-039 M4: a Dev-Orchestrator is a gateway-only setup with the Dev-Orchestrator mode on (GATEWAY_ROLE). Every
+# gateway rule below applies to it; section 1b adds its own lock-down. (--role dev-orchestrator is the same as
+# --role gateway --dev-orchestrator, the desktop app's switch.)
+if [ "$role" = dev-orchestrator ]; then orch=1 role="gateway"; fi
+case "$role" in both|node|gateway) ;; *) die 2 "--role: both, node, gateway or dev-orchestrator" ;; esac
+if [ "$orch_flag" = 1 ]; then
+    [ "$role" = gateway ] || die 1 "--dev-orchestrator goes with --role gateway (or use --role dev-orchestrator)"
+    orch=1
+fi
+[ -z "$slots" ] || [ "$orch" = 1 ] || die 1 "--slots is for --role dev-orchestrator"
 # SECURITY: the engine name is allow-listed before it is ever run as a command (CWE-78, CWE-88).
 case "$engine_choice" in auto|docker|podman) ;; *) die 2 "--engine: auto, docker or podman (also the variable P2P_CONTAINER_ENGINE)" ;; esac
 [ "$role" = node ] && [ "$mode" != remote ] && die 1 "--role node needs --gateway-url or --join auto (the gateway this node works for)"
@@ -698,6 +722,53 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
     done
 else
     [ "$upstream_mode" = main-first ] && [ "$help_dev" = off ] || die 1 "--upstream-mode and --help-dev-orchestrators need --also-join"
+fi
+# ---- 1b. Dev-Orchestrator lock-down (--role dev-orchestrator, ADR-039 M4) ---------------------------------------
+# SECURITY: a Dev-Orchestrator serves its owner only (NIST AC-6, AC-3). Anything that would let other people use it
+# is refused here, before any file is written, with the same rules the gateway enforces again at start
+# (orchestrator.go): no open enrollment or advert of it (helpers' nodes come in through slots), no master sharing,
+# no website (accounts for other people), no account services (other people signing in). Slot caps can only be
+# lowered: POOL=N with N from 0 to that pool's default (CWE-20; the gateway re-checks, CWE-1188).
+orch_env=""
+if [ "$orch" = 1 ]; then
+    [ "$open_enrollment" = 0 ] || die 1 "--role dev-orchestrator: helpers' nodes come in through slots, not --open-enrollment"
+    [ "$master" = off ] || die 1 "--role dev-orchestrator serves only you: --master is not available"
+    [ "$website" = 0 ] || die 1 "--role dev-orchestrator serves only you: --website (accounts for other people) is not available"
+    [ -z "$accounts_homes" ] || die 1 "--role dev-orchestrator serves only you: --accounts-homes is not available"
+    orch_caps=" big-nexus=10 big-ollama=5 medium-nexus=20 medium-ollama=10 small-nexus=40 small-ollama=20 tools=12 tools-per-os=3 "
+    orch_seen=" "
+    if [ -n "$slots" ]; then
+        match "$slots" "$slots_re" || die 2 "--slots: comma separated POOL=N entries, at most 8 (for example big-ollama=2)"
+        IFS=',' read -r -a orch_items <<< "$slots"
+        for it in "${orch_items[@]}"; do
+            match "$it" '^[a-z-]{4,16}=[0-9]{1,3}$' || die 2 "--slots: each entry is POOL=N (for example big-ollama=2)"
+            k="${it%%=*}" v="${it#*=}"
+            case "$orch_caps" in *" $k="*) ;; *) die 2 "--slots: unknown pool $k (big-nexus, big-ollama, medium-nexus, medium-ollama, small-nexus, small-ollama, tools, tools-per-os)" ;; esac
+            case "$orch_seen" in *" $k "*) die 2 "--slots: $k is listed twice" ;; esac
+            orch_seen="$orch_seen$k "
+            d="${orch_caps#* $k=}"; d="${d%% *}"
+            v=$((10#$v))
+            [ "$v" -le "$d" ] || die 2 "--slots: $k can only be lowered (at most $d)"
+            orch_caps="${orch_caps/ $k=$d / $k=$v }"
+        done
+    fi
+    cap() { local c="${orch_caps#* $1=}"; printf '%s' "${c%% *}"; }
+    orch_env="# Dev-Orchestrator (setup.sh --role dev-orchestrator, ADR-039; docs/features/dev-orchestrator.md): the owner's
+# private hub. The gateway refuses to start if anything opens it to other people. Slot caps (--slots, lower only).
+# Helpers' nodes come in with a slot invitation (no token, public trust, measured before work), so they need no
+# approval: the measurement, the caps, the leases and the block list are the gate. Owner nodes use the token.
+GATEWAY_ROLE=dev-orchestrator
+GATEWAY_ORCH_SLOTS_BIG_NEXUS=$(cap big-nexus)
+GATEWAY_ORCH_SLOTS_BIG_OLLAMA=$(cap big-ollama)
+GATEWAY_ORCH_SLOTS_MEDIUM_NEXUS=$(cap medium-nexus)
+GATEWAY_ORCH_SLOTS_MEDIUM_OLLAMA=$(cap medium-ollama)
+GATEWAY_ORCH_SLOTS_SMALL_NEXUS=$(cap small-nexus)
+GATEWAY_ORCH_SLOTS_SMALL_OLLAMA=$(cap small-ollama)
+GATEWAY_ORCH_SLOTS_TOOLS=$(cap tools)
+GATEWAY_ORCH_SLOTS_TOOLS_PER_OS=$(cap tools-per-os)
+# Read by the desktop app (owner files and slot invitations, and the form on Open); not read by any container.
+P2P_GATEWAY_ROLE=dev-orchestrator
+P2P_ORCH_SLOTS=$slots"
 fi
 if [ "$open_enrollment" = 1 ]; then
     [ "$mode" = local ] || die 1 "--open-enrollment is for roles both and gateway (it opens this machine's own gateway)"
@@ -1184,7 +1255,7 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
     fi
     for aj in "${also_joins[@]}"; do
         up_n=$((up_n + 1))
-        u_url="" u_id="" u_key="" u_pins="" u_ca="" u_token="" u_pin_only=false
+        u_url="" u_id="" u_key="" u_pins="" u_ca="" u_token="" u_pin_only=false u_kind="gateway"
         if [ "$aj" = auto ]; then
             deny_json=""
             for a in $up_adverts; do deny_json="${deny_json:+$deny_json, }\"$a\""; done
@@ -1215,12 +1286,21 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
                 case "$k" in
                     gateway_url) u_url="$v" ;; gateway_id) u_id="$v" ;; public_key) u_key="$v" ;; tls_pins) u_pins="$v" ;;
                     ca_pem_b64) u_ca="$v" ;; enroll_token) u_token="$v" ;; expires) ;;
+                    role) case "$v" in gateway|dev-orchestrator) u_kind="$v" ;; *) die 2 "--also-join: the join file check printed an unexpected role" ;; esac ;;
                     relays|rendezvous) [ -z "$v" ] || die 2 "--also-join: a gateway behind NAT cannot be an extra upstream yet" ;;
                     *) die 2 "the join file check printed an unexpected line" ;;
                 esac
             done <<< "$jc_out"
             unset jc_out
-            token_ok "$u_token" || die 2 "--also-join: the join file's token has an unexpected form"
+            # ADR-039 M4: a Dev-Orchestrator's file. SECURITY: served only with the owner's opt-in
+            # (--help-dev-orchestrators, NIST AC-6; the node checks it again). Its slot invitation carries no token
+            # (the node signs in at public trust and is measured); any other file needs one (CWE-20).
+            if [ "$u_kind" = dev-orchestrator ]; then
+                [ "$help_dev" != off ] || die 1 "--also-join: this join file is for a Dev-Orchestrator; add --help-dev-orchestrators ask or auto to allow it"
+                [ -z "$u_token" ] || token_ok "$u_token" || die 2 "--also-join: the join file's token has an unexpected form"
+            else
+                token_ok "$u_token" || die 2 "--also-join: the join file's token has an unexpected form"
+            fi
             [ -z "$u_ca" ] || match "$u_ca" '^[A-Za-z0-9+/=]{1,22000}$' || die 2 "--also-join: the join file's CA has an unexpected form"
         fi
         u_url="${u_url%/}"
@@ -1248,7 +1328,7 @@ if [ "${#also_joins[@]}" -gt 0 ]; then
         [ -n "$u_pins$u_ca" ] || u_tls=""
         u_tok=""; [ -n "$u_token" ] && u_tok=", \"enroll_token_file\": \"/run/secrets/upstream_token_$up_n\""
         up_json="${up_json:+$up_json,
-}  {\"name\": \"up$((up_n + 1))\", \"kind\": \"gateway\", \"gateway_url\": \"$u_url\", \"gateway_id\": \"$u_id\", \"gateway_public_key_hex\": \"$u_key\"$u_tok, \"gateway_proxy\": \"http://gateway-relay:3128\", \"tls\": {$u_tls}}"
+}  {\"name\": \"up$((up_n + 1))\", \"kind\": \"$u_kind\", \"gateway_url\": \"$u_url\", \"gateway_id\": \"$u_id\", \"gateway_public_key_hex\": \"$u_key\"$u_tok, \"gateway_proxy\": \"http://gateway-relay:3128\", \"tls\": {$u_tls}}"
         # The CA (public) is kept for section 3; decoded and checked to be one certificate there.
         declare "up_ca_$up_n=$u_ca"
         unset u_token
@@ -1582,6 +1662,8 @@ if [ "$mode" = local ]; then
     fi
     approval="false" node_bind="127.0.0.1" approvals_file=""
     [ "$serve_nodes" = 1 ] && approval="true" node_bind="0.0.0.0" approvals_file="/data/node-approvals.json"
+    # ADR-039 M4: a Dev-Orchestrator's slot nodes are measured instead of approved (see orch_env); its port is open.
+    [ "$orch" = 1 ] && approval="false" approvals_file=""
     gw_tools="# Own gateway (docs/configuration/volunteer-compose.md). Developer features: setup.sh --dev-tools.
 GATEWAY_WORKSPACE_SYNC=$ws
 GATEWAY_WORKSPACE_TOOLS=$ws
@@ -1613,6 +1695,8 @@ P2P_EMBED_MODEL=$prof_embed
 # Code search limits: large (100 to 500 MB repositories) only on the unified-memory profiles, which have the memory
 # for it, and only with the pool on (Pheonix, 2026-11-15; the gateway side is PR #496).
 GATEWAY_CONTEXT_POOL_SIZE=$( [ -n "$prof_embed" ] && case "$hardware" in unified-*) echo large ;; *) echo standard ;; esac || echo standard )"
+    [ -z "$orch_env" ] || gw_tools="$gw_tools
+$orch_env"
 fi
 mcp_path=""; [ "$dev_tools" = 1 ] && mcp_path="/usr/local/bin/node"
 
@@ -1780,7 +1864,7 @@ if [ "$windows_jobs" = codex-elevated ]; then
     echo "setup: Windows jobs run on this computer through Codex's sandbox. In the desktop app: Set up the Codex sandbox"
     echo "setup:   once (administrator prompt), then Start the runner; by hand: docs/features/codex-windows-sandbox.md section 4."
 fi
-echo "setup: role $role; mode $mode; Ollama $ollama${overlay_gpu:+ ($gpu)}; profiles $profiles; files written in $here"
+echo "setup: role $( [ "$orch" = 1 ] && echo dev-orchestrator || echo "$role" ); mode $mode; Ollama $ollama${overlay_gpu:+ ($gpu)}; profiles $profiles; files written in $here"
 [ "$website" = 1 ] && echo "setup: website admin $website_email; its password is in secrets/website_admin_password (never printed)"
 
 # ---- Split model: the split helper prepares its keys and the gateway's pipeline (setup.sh --split-model) --------
