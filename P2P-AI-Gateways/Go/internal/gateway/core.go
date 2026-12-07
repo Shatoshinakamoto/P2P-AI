@@ -1183,7 +1183,9 @@ type Node struct {
 // registry. Shared mode: it is a routing cache of Redis (see shared_registry.go); writes
 // go to Redis first and Sync refreshes the cache.
 type Registry struct {
-	mu       sync.Mutex
+	mu sync.Mutex
+	// demand is the decayed count of placed requests per engine (NR-7, engine_ledger.go). Guarded by mu.
+	demand   engineDemand
 	Nodes    map[string]*Node
 	Clusters []Cluster
 	timeout  float64

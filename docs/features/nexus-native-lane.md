@@ -140,7 +140,7 @@ version 1). Checked 2026-12-07: no new module, nothing new to CVE-check.
   Ollama source (ternary-from-scratch, Mamba hybrids) have no gate yet, so they cannot be served until a native-only
   proof exists (follow-up).
 * The runtime reports no per-model memory yet: native models report `vram_bytes` 0 and the gateway estimates by name.
-  NR-7 (dual-engine memory ledger) fixes the accounting.
+  NR-7 ([dual-engine-slot-split.md](dual-engine-slot-split.md)) splits slots between the engines under one budget.
 * Embeddings and model metadata do not go to the runtime (its p2p profile serves no `/api/embed`).
 * With `X-P2P-Engine-Policy: nexus-native` and an Ollama model name, routing still picks nodes with a native lane, which
   serve that model through Ollama; ask for a `nexus/` model to be sure it runs natively.

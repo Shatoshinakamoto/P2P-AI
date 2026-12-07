@@ -133,6 +133,53 @@ test("refusals fail closed", { timeout: 20000 }, async () => {
   } finally { s.close(); }
 });
 
+// Phase 7 TURN (P2P-AI PR 688): the Go dialer may add turn_cands (at most 2 public ip:port) and turn_lend; this service
+// must pass them to the gateway (else TURN-borrowing dialers are refused) and keep refusing anything outside the rules.
+test("connect carries the optional phase 7 turn_cands and turn_lend, and refuses bad ones", { timeout: 20000 }, async () => {
+  const s = await serve(new Rendezvous({ allowLoopback: true, pollWaitMs: 3000, answerWaitMs: 3000, connectPerMin: 100 }));
+  try {
+    const k = new GatewayKey(randomBytes(32));
+    const r = await call("POST", s.url + "/v1/reach/register", signed(k, s.host, Math.floor(Date.now() / 1000) + 60));
+    const token = r.json.token as string;
+    const base = { v: 1, gateway_id: k.id, nonce: "ab".repeat(32), cands: ["127.0.0.1:4000"] };
+    // SECURITY: each refused before any offer is queued (CWE-20, CWE-406, CWE-918).
+    const bad: [string, unknown][] = [
+      ["three turn_cands", { ...base, turn_cands: ["8.8.8.8:1", "8.8.4.4:1", "1.1.1.1:1"] }],
+      ["private turn cand", { ...base, turn_cands: ["10.0.0.5:3478"] }],
+      ["link-local turn cand", { ...base, turn_cands: ["169.254.1.1:3478"] }],
+      ["duplicate turn cand", { ...base, turn_cands: ["8.8.8.8:1", "8.8.8.8:1"] }],
+      ["non-canonical turn cand", { ...base, turn_cands: ["8.8.8.08:1"] }],
+      ["turn_cands not a list", { ...base, turn_cands: "8.8.8.8:1" }],
+      ["turn_lend not a boolean", { ...base, turn_lend: "yes" }],
+      ["other unknown field", { ...base, turn_cands: [], extra: 1 }],
+    ];
+    for (const [name, body] of bad) assert.equal((await call("POST", s.url + "/v1/reach/connect", body)).status, 400, name);
+    const gatewaySide = (async () => {
+      const inbox = await call("GET", s.url + "/v1/reach/inbox", undefined, token);
+      assert.equal(inbox.status, 200);
+      const o = inbox.json.offers[0];
+      assert.deepEqual(o.turn_cands, ["8.8.8.8:3478"]);
+      assert.equal(o.turn_lend, true);
+      await call("POST", s.url + "/v1/reach/answer", { offer_id: o.offer_id, answer: { cands: ["127.0.0.1:9"], turn: { urls: ["turn:turn.example.org:3478"], username: "1800000000:x", credential: "c" } } }, token);
+    })();
+    await new Promise((res) => setTimeout(res, 100));
+    const c = await call("POST", s.url + "/v1/reach/connect", { ...base, turn_cands: ["8.8.8.8:3478"], turn_lend: true });
+    assert.equal(c.status, 200);
+    assert.equal(c.json.answer.turn.username, "1800000000:x");
+    await gatewaySide;
+    // Without the new fields the offer keeps its earlier shape (no turn keys), for gateway agents built before TURN.
+    const plain = (async () => {
+      const inbox = await call("GET", s.url + "/v1/reach/inbox", undefined, token);
+      const o = inbox.json.offers[0];
+      assert.deepEqual(Object.keys(o).sort(), ["cands", "nonce", "offer_id"]);
+      await call("POST", s.url + "/v1/reach/answer", { offer_id: o.offer_id, answer: {} }, token);
+    })();
+    await new Promise((res) => setTimeout(res, 100));
+    assert.equal((await call("POST", s.url + "/v1/reach/connect", { ...base, turn_cands: [], turn_lend: false })).status, 200);
+    await plain;
+  } finally { s.close(); }
+});
+
 test("candidate text must be canonical", async () => {
   const s = await serve(new Rendezvous({ allowLoopback: true }));
   try {

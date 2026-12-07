@@ -675,6 +675,13 @@ type Config struct {
 	ReachServePortMap, ReachServeCAFile, ReachServeAPI, ReachServeAllowPrivate                               string
 	ReachServeRendezvous, ReachServeSTUN                                                                     []string
 	ReachServeMaxConns                                                                                       int
+	// Operator-run TURN (2026-12-07, phase 7, docs/features/turn-relay.md), off by default:
+	// GATEWAY_REACH_SERVE_TURN 0-4 turn:/turns: URLs; _TURN_SECRET_FILE the servers' shared secret (file only);
+	// _TURN_TTL credential lifetime 2m-1h (Go duration, default 10m); _TURN_CA_FILE CA for turns:; _TURN_LEND off | on
+	// (lend short-lived credentials to dialers); _TURN_LEND_ALLOW CIDR allow-list for lending; _TURN_PEERS off | on
+	// (accept dialers' own TURN candidates without TURN here); _TURN_PEER_ALLOW CIDR allow-list for those.
+	ReachServeTURN, ReachServeTURNSecretFile, ReachServeTURNTTL, ReachServeTURNCAFile, ReachServeTURNLend string
+	ReachServeTURNLendAllow, ReachServeTURNPeers, ReachServeTURNPeerAllow                                 string
 	// Volunteer relay (2026-12-07, reach_relay_offer.go, docs/features/volunteer-relay.md): GATEWAY_REACH_RELAY_OFFER
 	// off (default) | on; _LISTEN (default :8444, TCP relay + UDP STUN); _NAME public host or IP (the certificate
 	// names it); _PUBLIC_PORT (the forwarded port, 0 = listen port); _STATE_DIR (self-signed certificate, owner-only);
@@ -715,6 +722,9 @@ type Config struct {
 	// lower-only); a plain gateway ignores them.
 	Role      string
 	OrchSlots OrchSlots
+	// OrchBlocksFile (GATEWAY_ORCH_BLOCKS_FILE, "" = memory only) keeps a Dev-Orchestrator's key blocks across
+	// restarts (orchestrator_blocks.go). Owner-only file, rewritten atomically; a malformed file stops the start.
+	OrchBlocksFile string
 	// Fabric holds the NEXUS-node restructure settings: engine routing and automatic clusters
 	// (nexus_fabric_config.go). The zero value is "all off".
 	Fabric FabricConfig
@@ -1375,6 +1385,14 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ReachServeAPI = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_API", "")))
 	c.ReachServeAllowPrivate = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_ALLOW_PRIVATE", "")))
 	c.ReachServeMaxConns = int(num("REACH_SERVE_MAX_CONNS", float64(c.ReachServeMaxConns)))
+	c.ReachServeTURN = strings.TrimSpace(g("REACH_SERVE_TURN", ""))
+	c.ReachServeTURNSecretFile = strings.TrimSpace(g("REACH_SERVE_TURN_SECRET_FILE", ""))
+	c.ReachServeTURNTTL = strings.TrimSpace(g("REACH_SERVE_TURN_TTL", ""))
+	c.ReachServeTURNCAFile = strings.TrimSpace(g("REACH_SERVE_TURN_CA_FILE", ""))
+	c.ReachServeTURNLend = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_TURN_LEND", "")))
+	c.ReachServeTURNLendAllow = strings.TrimSpace(g("REACH_SERVE_TURN_LEND_ALLOW", ""))
+	c.ReachServeTURNPeers = strings.ToLower(strings.TrimSpace(g("REACH_SERVE_TURN_PEERS", "")))
+	c.ReachServeTURNPeerAllow = strings.TrimSpace(g("REACH_SERVE_TURN_PEER_ALLOW", ""))
 	c.ReachRelayOffer = strings.ToLower(strings.TrimSpace(g("REACH_RELAY_OFFER", "off")))
 	c.ReachRelayListen = strings.TrimSpace(g("REACH_RELAY_LISTEN", ""))
 	c.ReachRelayName = strings.TrimSpace(g("REACH_RELAY_NAME", ""))
@@ -1401,6 +1419,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	// ADR-039 M3a (orchestrator.go): the role is checked in validateOrchestrator; the slot caps are parsed here so a
 	// bad cap stops the start (CWE-20).
 	c.Role = strings.ToLower(strings.TrimSpace(g("ROLE", roleGateway)))
+	c.OrchBlocksFile = strings.TrimSpace(g("ORCH_BLOCKS_FILE", ""))
 	orchRaw := map[string]string{
 		"ORCH_SLOTS_BIG_NEXUS": g("ORCH_SLOTS_BIG_NEXUS", ""), "ORCH_SLOTS_BIG_OLLAMA": g("ORCH_SLOTS_BIG_OLLAMA", ""),
 		"ORCH_SLOTS_MEDIUM_NEXUS": g("ORCH_SLOTS_MEDIUM_NEXUS", ""), "ORCH_SLOTS_MEDIUM_OLLAMA": g("ORCH_SLOTS_MEDIUM_OLLAMA", ""),

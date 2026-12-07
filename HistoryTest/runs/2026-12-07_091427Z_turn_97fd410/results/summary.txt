@@ -1,0 +1,11 @@
+id: 2026-12-07_091427Z_turn_97fd410
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 233.4
+commit: 97fd410daba1177ed1b3d75a0a364ff772c6bdab
+machine: cloud

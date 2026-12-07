@@ -58,6 +58,12 @@ held request as departed: no new work until its next heartbeat, and work waiting
 does). Gateways that do not know `wait_ms` ignore it and answer at once without `held`; nodes that do not send it are
 never held. Both keep the old behaviour.
 
+**Engine demand** (optional; added 2026-12-07, NR-7). A Go gateway adds `engine_demand: {ollama, nexus}` (shares in
+[0, 1], rounded to 0.01) to the heartbeat answer of a node whose native NEXUS models it routes. A dual-engine node
+uses it to weigh its slot split and then sends `slots` on its `ollama` and `nexus-native` lanes; it refuses a
+run_inference over an engine's slots as `resource_exhausted`. Nodes that do not know the field ignore it
+([dual-engine-slot-split.md](../../docs/features/dual-engine-slot-split.md)).
+
 **Dev-Orchestrator slot state** (optional; added 2026-12-06, ADR-039 M3d). A Dev-Orchestrator (a Go gateway with
 `GATEWAY_ROLE=dev-orchestrator`) adds `orchestrator_slot: {state, pool, tools}` to the heartbeat answer of a node that
 signed in without the enrollment token: `state` is `held`, `measuring` or `standby`, `pool` the model pool place held
@@ -555,9 +561,10 @@ is a relay name, else `[]`); its probe of such a gateway trusts that leaf alone,
 can be probed, and a probe answered by any other certificate fails. In `discovery: "auto"` the node sets `tls.pin_sha256`
 and `tls.pin_only` from the chosen advert (an operator pin is a config error there) and rejoins the same gateway when
 its advertised pin changes. `p2pnode --config F --join-pick` (needs `discovery: "auto"`) runs one auto-mode pick and
-prints `attach`, `gateway_id`, `public_key`, `tls_pin`, `relays`, `advert_id` and `median_ms` as `key=value` lines,
+prints `attach`, `gateway_id`, `public_key`, `tls_pin`, `relays`, `rendezvous` (2026-12-07), `advert_id` and `median_ms` as `key=value` lines,
 each matched against an exact pattern first (CWE-93); exit 0 picked, 1 none qualifies, 2 bad config. It never connects
-for work and never uses a token.
+for work and never uses a token. It skips rendezvous-only gateways (up to 8 times) unless `--join-pick-punch` is given;
+`--join-pick-orch` never prints one.
 
 ## 4. Policy (ADR-004/006; vectors `policy`)
 Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),
@@ -902,7 +909,10 @@ similar variables, with or without this key. Empty => a direct connection.
 `docs/features/native-reach.md`): the node's own relay and hole-punch dialer for a gateway behind NAT. Keys:
 `relays` (0-4 public `https` URLs), `rendezvous` (0-4 `https` URLs), `stun` (0-4 `host:port`, required without relays),
 `punch` (bool, default `true`), `ca_file` (PEM bundle for the relays' TLS; empty = system roots), `allow_private_relay`
-(bool, default `false`; LAN and tests only). With relays or rendezvous set, `gateway_url` must be
+(bool, default `false`; LAN and tests only). Go only (2026-12-07, ADR-026 phase 7, `docs/features/turn-relay.md`): `turn`
+(object: `borrow` bool, `urls` 0-4 `turn:`/`turns:` URLs, `secret_file` path, `ttl_s` 120-3600 or 0 = 600, `ca_file`);
+it needs relays or rendezvous (or `discovery` `"auto"`, where it is the one `reach` key allowed) and `punch`; `urls`
+need `secret_file`; an empty block, a bad URL or an unsafe secret file is a config error (exit 2). With relays or rendezvous set, `gateway_url` must be
 `https://<gateway id>.reach.p2p-ai.invalid:PORT`; it is a config error together with `gateway_proxy`, in `discovery`
 `"auto"` (Go: filled from each picked advert there), with duplicates, more than 4 entries, a private relay without
 `allow_private_relay`, rendezvous with `punch` false, or no relay and no STUN server (exit 2). The node's TLS runs end

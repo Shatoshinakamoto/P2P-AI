@@ -154,7 +154,24 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-12-07 09:36:53 | gateway-connectors | `60fd358` | fail | [CN1 API docs check](runs/2026-12-07_093653Z_gateway-connectors_60fd358/RUN.md) |
 | 2026-12-07 09:36:50 | gateway-connectors | `60fd358` | pass | [CN1 connector tests, verbose](runs/2026-12-07_093650Z_gateway-connectors_60fd358/RUN.md) |
+| 2026-12-07 09:35:57 | desktop | `01ab6ed` | pass | [ADR-039 follow-up after main 0f7a1131 merged in: desktop core, app, Tauri](runs/2026-12-07_093557Z_desktop_01ab6ed/RUN.md) |
+| 2026-12-07 09:33:02 | gateway | `01ab6ed` | pass | [ADR-039 follow-up after main 0f7a1131 merged in: Go gateway vet + all tests](runs/2026-12-07_093302Z_gateway_01ab6ed/RUN.md) |
+| 2026-12-07 09:32:37 | volunteer | `01ab6ed` | pass | [ADR-039 follow-up after main 0f7a1131 merged in: volunteer setup suites](runs/2026-12-07_093237Z_volunteer_01ab6ed/RUN.md) |
+| 2026-12-07 09:32:03 | directory | `b66f953` | pass | [Directory rendezvous with phase 7 TURN fields](runs/2026-12-07_093203Z_directory_b66f953/RUN.md) |
+| 2026-12-07 09:31:33 | api-docs | `fd166c9` | pass | [check_api_docs and volunteer options after documenting node-port discovery routes](runs/2026-12-07_093133Z_api-docs_fd166c9/RUN.md) |
 | 2026-12-07 09:30:40 | gateway-connectors | `60fd358` | pass | [CN1 connectors: Go gateway full suite](runs/2026-12-07_093040Z_gateway-connectors_60fd358/RUN.md) |
+| 2026-12-07 09:30:27 | volunteer | `781193c` | fail | [ADR-039 follow-up: volunteer setup suites (compose GATEWAY_ORCH_BLOCKS_FILE)](runs/2026-12-07_093027Z_volunteer_781193c/RUN.md) |
+| 2026-12-07 09:29:09 | desktop | `781193c` | pass | [ADR-039 follow-up: slot board Release/Unblock (desktop core, app, Tauri)](runs/2026-12-07_092909Z_desktop_781193c/RUN.md) |
+| 2026-12-07 09:26:29 | gateway | `781193c` | pass | [ADR-039 follow-up: Dev-Orchestrator kept blocks, unblock and release (Go gateway vet + all tests)](runs/2026-12-07_092629Z_gateway_781193c/RUN.md) |
+| 2026-12-07 09:25:55 | turn-merged | `daa64a6` | pass | [Operator-run TURN on main 4e8d90cc (after PR 687): node, gateway and desktop tests](runs/2026-12-07_092555Z_turn-merged_daa64a6/RUN.md) |
+| 2026-12-07 09:24:23 | node-go | `c82132f` | pass | [NR-7 node tests after merging main (685, 686)](runs/2026-12-07_092423Z_node-go_c82132f/RUN.md) |
+| 2026-12-07 09:22:09 | gateway | `c82132f` | pass | [NR-7 gateway tests after merging main (685, 686)](runs/2026-12-07_092209Z_gateway_c82132f/RUN.md) |
+| 2026-12-07 09:21:17 | turn-merged | `ea84097` | pass | [Operator-run TURN after merging main (PR 686 and NR-8): node, gateway and desktop tests](runs/2026-12-07_092117Z_turn-merged_ea84097/RUN.md) |
+| 2026-12-07 09:14:27 | turn | `97fd410` | pass | [Operator-run TURN (ADR-026 phase 7): node, gateway and desktop tests](runs/2026-12-07_091427Z_turn_97fd410/RUN.md) |
+| 2026-12-07 09:11:56 | reach-c-setup-merged | `84e3834` | pass | [Type C setup follow-up after merging main: Go node package and setup reach/join tests](runs/2026-12-07_091156Z_reach-c-setup-merged_84e3834/RUN.md) |
+| 2026-12-07 09:11:25 | node-go | `9fc70df` | pass | [NR-7 node: full Go node suite with the dual-engine slot split](runs/2026-12-07_091125Z_node-go_9fc70df/RUN.md) |
+| 2026-12-07 09:08:52 | gateway | `9fc70df` | pass | [NR-7 gateway: full Go gateway suite with per-engine slot caps and demand shares](runs/2026-12-07_090852Z_gateway_9fc70df/RUN.md) |
+| 2026-12-07 09:08:44 | reach-c-setup | `0517f1a` | pass | [Rendezvous-only gateways: setup.sh, p2pnode pick, desktop core and UI smoke](runs/2026-12-07_090844Z_reach-c-setup_0517f1a/RUN.md) |
 | 2026-12-07 09:00:59 | desktop-ui-smoke | `0cea859` | pass | [Desktop UI smoke on main + NR-8 (re-check of the E5 Split page Engine tile)](runs/2026-12-07_090059Z_desktop-ui-smoke_0cea859/RUN.md) |
 | 2026-12-07 08:57:13 | nexus-parity | `42967e2` | pass | [NR-8 parity gate script: native pin (runtime_model + runtime_digest)](runs/2026-12-07_085713Z_nexus-parity_42967e2/RUN.md) |
 | 2026-12-07 08:57:04 | nexus-native-live | `42967e2` | pass | [NR-8 live: Go node native lane against a real nexus-runtime (qwen2.5 0.5B q8_0 .nexus)](runs/2026-12-07_085704Z_nexus-native-live_42967e2/RUN.md) |

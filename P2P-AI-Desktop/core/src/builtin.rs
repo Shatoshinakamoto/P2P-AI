@@ -264,7 +264,9 @@ fn sandbox_key(setup: &Path, port: u16) -> Result<(&'static str, String), String
 ///
 /// Errors: a value that fails its check (the message names the field, never its value, CWE-209), or a role other than
 /// `both`/`tools`. A join file for a gateway behind NAT (`gateway-relays`, optional `gateway-rendezvous`) becomes
-/// node.json's `reach` block (ADR-026 phase 6): the Go node's own relay and hole-punch dialer.
+/// node.json's `reach` block (ADR-026 phase 6): the Go node's own relay and hole-punch dialer. A rendezvous-only
+/// gateway (`gateway-rendezvous` without relays, 2026-12-07) gets a punch-only block with the public STUN set
+/// (`connectivity::TANDEMFORGE_STUN`, the ADR-037 default of setup.sh `--stun public`).
 pub fn node_config(
     setup: &Path,
     join: &BTreeMap<String, Value>,
@@ -301,7 +303,11 @@ pub fn node_config(
     let relays = list("gateway-relays")?;
     let rendezvous = list("gateway-rendezvous")?;
     let relayed = url.to_ascii_lowercase().contains(".reach.p2p-ai.invalid");
-    if relayed != !relays.is_empty() || (!rendezvous.is_empty() && relays.is_empty()) {
+    // SECURITY: relays and rendezvous services only for a relay-name URL, and a relay-name URL needs at least one of
+    // them (CWE-20, CWE-918).
+    if (!relayed && !(relays.is_empty() && rendezvous.is_empty()))
+        || (relayed && relays.is_empty() && rendezvous.is_empty())
+    {
         return Err("the join file's gateway relays do not fit its gateway URL".into());
     }
     if !url.starts_with("https://")
@@ -396,6 +402,16 @@ pub fn node_config(
         // The node's own reach dialer (P2P-AI-Nodes/Go/internal/node/reach_client.go): relayed first, then a direct
         // path through both NATs when one opens; TLS to the gateway (pin above) runs end to end inside.
         cfg["reach"] = json!({ "relays": relays, "rendezvous": rendezvous });
+    } else if relayed {
+        // Rendezvous-only: no relay, so the node punches and every connection waits for the direct path. The node
+        // needs STUN servers for its own public address; their operators see that address (ADR-037 accepted it as
+        // the default). SECURITY-WARNING: no relay fallback; a symmetric NAT on either side means no connection.
+        cfg["reach"] = json!({
+            "relays": [],
+            "rendezvous": rendezvous,
+            "punch": true,
+            "stun": crate::connectivity::TANDEMFORGE_STUN,
+        });
     }
     Ok(cfg)
 }
@@ -896,12 +912,23 @@ mod tests {
         let cfg = node_config(&tmp, &relay, &settings()).unwrap();
         assert_eq!(cfg["reach"]["relays"], json!(["https://r.example.org"]));
         assert_eq!(cfg["reach"]["rendezvous"].as_array().unwrap().len(), 2);
-        // A relay URL that is itself a relay name, or a rendezvous without relays, is refused.
+        // A relay URL that is itself a relay name is refused.
         let mut bad = relay.clone();
         bad.insert("gateway-relays".into(), json!(name));
         assert!(node_config(&tmp, &bad, &settings()).is_err());
-        let mut bad = relay.clone();
-        bad.remove("gateway-relays");
+        // Rendezvous-only (2026-12-07): no relays, the node punches with the public STUN set.
+        let mut rv_only = relay.clone();
+        rv_only.remove("gateway-relays");
+        let cfg = node_config(&tmp, &rv_only, &settings()).unwrap();
+        assert_eq!(cfg["reach"]["relays"], json!([]));
+        assert_eq!(cfg["reach"]["punch"], json!(true));
+        assert_eq!(cfg["reach"]["stun"].as_array().unwrap().len(), 4);
+        // A relay name with neither relays nor rendezvous, or rendezvous for an ordinary URL, is refused.
+        let mut bad = rv_only.clone();
+        bad.remove("gateway-rendezvous");
+        assert!(node_config(&tmp, &bad, &settings()).is_err());
+        let mut bad = j.clone();
+        bad.insert("gateway-rendezvous".into(), json!("https://rv.example.org"));
         assert!(node_config(&tmp, &bad, &settings()).is_err());
     }
 

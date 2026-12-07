@@ -719,7 +719,7 @@ func TestJoinPickLines(t *testing.T) {
 		Relays: []string{"https://relay-a.example.org/", "https://relay-b.example.org:8443"}}
 	got, err := JoinPickLines(cfg, pick)
 	want := "attach=https://gw.example.org:8443\ngateway_id=gw-1\npublic_key=" + strings.Repeat("ab", 32) + "\ntls_pin=" + strings.Repeat("cd", 32) +
-		"\nrelays=https://relay-a.example.org,https://relay-b.example.org:8443\nadvert_id=" + strings.Repeat("0f", 20) + "\nmedian_ms=42\n"
+		"\nrelays=https://relay-a.example.org,https://relay-b.example.org:8443\nrendezvous=\nadvert_id=" + strings.Repeat("0f", 20) + "\nmedian_ms=42\n"
 	if err != nil || got != want {
 		t.Fatalf("lines:\n%s\nwant:\n%s\n(%v)", got, want, err)
 	}
@@ -731,6 +731,7 @@ func TestJoinPickLines(t *testing.T) {
 		func(_ *Config, p *DiscoveryEntry) { p.TLSPin = "AB" },
 		func(_ *Config, p *DiscoveryEntry) { p.GatewayID = "x" },
 		func(_ *Config, p *DiscoveryEntry) { p.Relays = []string{"https://r.example.org/;rm"} },
+		func(_ *Config, p *DiscoveryEntry) { p.Rendezvous = []string{"https://h.example.org/\nrelays=x"} },
 	}
 	for i, mod := range bad {
 		c, p := cfg, pick
@@ -742,7 +743,7 @@ func TestJoinPickLines(t *testing.T) {
 	}
 	// Without a pin and relays both lines are present and empty.
 	pick.TLSPin, pick.Relays = "", nil
-	if got, _ := JoinPickLines(cfg, pick); !strings.Contains(got, "\ntls_pin=\nrelays=\n") {
+	if got, _ := JoinPickLines(cfg, pick); !strings.Contains(got, "\ntls_pin=\nrelays=\nrendezvous=\n") {
 		t.Fatalf("empty values: %s", got)
 	}
 }

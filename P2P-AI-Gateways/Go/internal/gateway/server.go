@@ -370,6 +370,18 @@ func New(cfg Config) *Gateway {
 			}
 		} else {
 			g.attach = newNodeAttach(g, ident)
+			if g.attach.slots != nil {
+				// ADR-039: the Dev-Orchestrator's key blocks from before the restart (orchestrator_blocks.go).
+				// SECURITY: a bad blocks file stops start-up rather than forgetting blocks (fail closed, CWE-636).
+				blocked, err := loadOrchBlocks(cfg.OrchBlocksFile, time.Now())
+				if err != nil {
+					if g.initErr == nil {
+						g.initErr = fmt.Errorf("Dev-Orchestrator blocks (GATEWAY_ORCH_BLOCKS_FILE): %w", err)
+					}
+				} else {
+					g.attach.slots.blocked, g.attach.slots.file = blocked, cfg.OrchBlocksFile
+				}
+			}
 			if cfg.NodeRequireApproval {
 				// SECURITY: a bad approvals file stops start-up (fail closed, CWE-636).
 				st, err := loadNodeApprovals(cfg.NodeApprovalsFile)
@@ -1568,6 +1580,34 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return newErr(404, "this gateway is not a Dev-Orchestrator with node attachment", "not_found")
 		}
 		return ok(w, g.attach.slotBoard())
+	case m == "POST" && (p == "/v1/admin/orchestrator/slots/unblock" || p == "/v1/admin/orchestrator/slots/release"):
+		// ADR-039 follow-up (orchestrator_blocks.go): lift a key block, or free a slot node's place.
+		// SECURITY: full admin key only; scoped keys never reach a write (admin_scopes.go, NIST AC-3, AC-6).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if g.attach == nil || !g.attach.slotMode() {
+			return newErr(404, "this gateway is not a Dev-Orchestrator with node attachment", "not_found")
+		}
+		b, e := g.readBody(w, r)
+		if e != nil {
+			return e
+		}
+		id, _ := b["peer_id"].(string)
+		// SECURITY: the NODE-SPEC peer id shape only (CWE-20); it is then safe to log (CWE-117).
+		if !peerIDRe.MatchString(id) {
+			return newErr(400, "peer_id must be 40 lowercase hex characters", "invalid_request")
+		}
+		if p == "/v1/admin/orchestrator/slots/unblock" {
+			if !g.attach.slotUnblock(id) {
+				return newErr(404, "this key is not blocked", "not_found")
+			}
+			return ok(w, Map{"peer_id": id, "unblocked": true})
+		}
+		if !g.attach.slotRelease(id) {
+			return newErr(404, "no slot node with this peer_id", "not_found")
+		}
+		return ok(w, Map{"peer_id": id, "released": true, "cooldown_s": int(orchCooldown / time.Second)})
 	case m == "GET" && p == "/v1/admin/nodes/attached":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e

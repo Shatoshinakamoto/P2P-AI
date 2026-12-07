@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c501214f00e5ad288141230a829a312af909035d27d50590583505cbdbe3a6f4",
+   "size": 1295
+  },
+  "command.txt": {
+   "sha256": "1cbc0c163e1600e2089675e14555e0c5bf55b8b602cd2ffdc8669c69c6352d62",
+   "size": 325
+  },
+  "environment.md": {
+   "sha256": "1251f9ca663f1fdd4fd29ab2474371cfd1115bdc4dbdcccf49f7f4a308f0c8fb",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "c2bb74511d207f8ff1a34ef0d81a901c118fc11b9dc3cc682c30a5553f0ec947",
+   "size": 12711
+  },
+  "results/summary.txt": {
+   "sha256": "4e387ca617ab5c366ebbb471c3a343200db390c4a14d6cf08904fc6655a205bb",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0cf6b76b0fb6156c981b8174190a4c974f47b38ba238cae40d7ed18619260781",
+  "run_id": "2026-12-07_093302Z_gateway_01ab6ed"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "01ab6ed272c161bd07a81ad6280b1a8616787ac4",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:35:57Z",
+  "dirty": false,
+  "duration_s": 20.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093557Z_desktop_01ab6ed",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 46,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 follow-up after main 0f7a1131 merged in: desktop core, app, Tauri",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

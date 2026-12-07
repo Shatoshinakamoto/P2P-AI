@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "49e850e1610abc7f7020a315f5fd88a17a41741d28ab649048bba0f4c732ef54",
+   "size": 1332
+  },
+  "command.txt": {
+   "sha256": "3bf2455cbc90df9048ba22d9fba10e376d135de45987ed1f41af469a30a22f2c",
+   "size": 217
+  },
+  "environment.md": {
+   "sha256": "546dde7744986fa2d20476dc02e6508f9a41d381501f07fbb3250176a2164914",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "5b52298c56854a9506baa459538b2572905bafb633d75a9a9302636c35c0f395",
+   "size": 9223
+  },
+  "results/summary.txt": {
+   "sha256": "416b559a28f09fdd3f694e38f9c0e9be43beee5e1357593e3d0f06bf28e764e0",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dfb3a6df9d7098862c79575d51c05fc60207cc184ee31e1b93c73fc5abcb0b5d",
+  "run_id": "2026-12-07_092909Z_desktop_781193c"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "781193c1c02b5f4e0fe5e5055ba6194690ce219f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:30:27Z",
+  "dirty": false,
+  "duration_s": 19.1,
+  "exit_code": 1,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093027Z_volunteer_781193c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 101,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 follow-up: volunteer setup suites (compose GATEWAY_ORCH_BLOCKS_FILE)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

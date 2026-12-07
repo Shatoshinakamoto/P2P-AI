@@ -474,6 +474,8 @@ fn known_path(v: Option<String>) -> Option<&'static str> {
     match v.as_deref() {
         Some("quic") => Some("quic"),
         Some("tcp") => Some("tcp"),
+        // Phase 7 (2026-12-07): QUIC from a TURN allocation (operator-run TURN, docs/features/turn-relay.md).
+        Some("turn") => Some("turn"),
         Some("relay") => Some("relay"),
         _ => None,
     }
@@ -700,6 +702,7 @@ pub fn agent_status(log: &str) -> AgentStatus {
                     if ok {
                         l.path = match known_path(field(body, "path")) {
                             Some("tcp") => "tcp",
+                            Some("turn") => "turn",
                             _ => "quic",
                         }
                         .into()
@@ -710,6 +713,7 @@ pub fn agent_status(log: &str) -> AgentStatus {
                     // Older agents log no path= on a punch: their direct path is always QUIC.
                     st.path = match known_path(field(body, "path")) {
                         Some("tcp") => "tcp",
+                        Some("turn") => "turn",
                         _ => "quic",
                     }
                     .into()
@@ -781,7 +785,7 @@ pub fn agent_status(log: &str) -> AgentStatus {
                         None
                     };
                     match p {
-                        Some(p @ ("quic" | "tcp")) => {
+                        Some(p @ ("quic" | "tcp" | "turn")) => {
                             st.direct += 1;
                             st.path = p.into()
                         }
@@ -790,7 +794,7 @@ pub fn agent_status(log: &str) -> AgentStatus {
                     }
                     if let Some(l) = link(&mut st.links, field(body, "gateway"), &at) {
                         match p {
-                            Some(p @ ("quic" | "tcp")) => {
+                            Some(p @ ("quic" | "tcp" | "turn")) => {
                                 l.direct += 1;
                                 l.path = p.into();
                                 // -1 (relayed) or text is no sample; a round trip over 10 minutes is cut.
@@ -1028,6 +1032,22 @@ gateway-relay-1  | 2026-11-23T09:00:05.0Z x reach dial kind=path gateway={g1} pa
         assert!(b.last_upgrade.is_none());
         // The totals still count every connection.
         assert_eq!((s.direct, s.relayed), (1, 2));
+    }
+
+    #[test]
+    fn turn_path_is_known() {
+        // Phase 7 (operator-run TURN): a punch and a connection over a TURN allocation show as "turn".
+        let g = "0123456789abcdef0123456789abcdef01234567";
+        let log = format!(
+            "gateway-relay-1  | 2026-12-07T09:00:01.0Z x reach dial kind=punch gateway={g} outcome=ok path=turn ms=90\n\
+gateway-relay-1  | 2026-12-07T09:00:02.0Z x p2preach dial outcome=ok path=turn rtt_ms=30 bytes_up=10 bytes_down=20 ms=9 gateway={g}\n"
+        );
+        let s = agent_status(&log);
+        assert_eq!((s.path.as_str(), s.direct, s.punch_ok), ("turn", 1, 1));
+        assert_eq!(
+            (s.links[0].path.as_str(), s.links[0].rtt_ms),
+            ("turn", Some(30))
+        );
     }
 
     #[test]

@@ -64,7 +64,7 @@ Reply `200 {"token": 64 hex, "expires_in": 600, "poll_s": 25}`. Errors: `400 bad
 
 **`POST /v1/reach/answer`** (Bearer): `{"offer_id", "answer"}`. `answer` is the gateway's signed punch answer object, exactly as on the relay (`peer`, `cands`, `cert`, `public_key`, `sig`), at most 3072 bytes. Reply `204`; `404 unknown_offer` for an offer that is unknown, expired or made to another gateway; `409 answered`.
 
-**`POST /v1/reach/connect`**: `{"v": 1, "gateway_id", "nonce": 64 hex, "cands": [1 to 8 canonical "ip:port"]}`. The server keeps only candidates whose address is the request's own source address, or a private (RFC 1918, CGNAT, unique local) non-loopback address. It waits up to 6 s for the answer. Reply `200 {"answer": {...}}`; errors `400 bad_request`, `400 bad_candidates` (nothing left after the filter), `404 no_gateway`, `429 rate_limited` (30 per minute per source address), `503 busy`, `504 timeout`.
+**`POST /v1/reach/connect`**: `{"v": 1, "gateway_id", "nonce": 64 hex, "cands": [1 to 8 canonical "ip:port"]}`, plus the optional TURN fields `turn_cands` (0 to 2 canonical, public `ip:port`; private, loopback, link-local and multicast refused) and `turn_lend` (boolean) from [turn-relay.md](turn-relay.md). Both are passed to the gateway in its inbox offer and left out of the offer when unused. Any other field is refused. The server keeps only candidates whose address is the request's own source address, or a private (RFC 1918, CGNAT, unique local) non-loopback address. It waits up to 6 s for the answer. Reply `200 {"answer": {...}}`; errors `400 bad_request`, `400 bad_candidates` (nothing left after the filter), `404 no_gateway`, `429 rate_limited` (30 per minute per source address), `503 busy`, `504 timeout`.
 
 Candidates must be in canonical text, the form Go's `netip.AddrPort.String` prints: no leading zeros, no port 0, IPv6 in brackets and RFC 5952 form. IPv4-mapped IPv6, zones, unspecified, multicast and link-local addresses are refused, and loopback only in tests.
 
@@ -154,6 +154,24 @@ least one rendezvous service and one STUN server. A Go node in `discovery: "auto
 connects by punching (`reach.punch` on, no relay); if both sides sit behind symmetric NATs, the probe fails and the node
 picks another gateway.
 
+### 4.2 Rendezvous-only gateways with the volunteer setup
+
+```bash
+# Gateway at home, no relay, no port forwarding (STUN: the public set by default):
+./setup.sh --role gateway --rendezvous https://hub.example.org
+# Its node operators (setup prints this line):
+./setup.sh --gateway-url https://<id>.reach.p2p-ai.invalid:8090 --gateway-rendezvous https://hub.example.org \
+  --gateway-id volunteer-gw --pubkey-file gateway_public_key_hex --ca-file ca.pem --pin <pin> --token-stdin < enroll_token
+```
+
+The gateway's connectivity agent (`compose.reach-gateway.yml`) then runs `p2preach serve` with an empty `--relay`,
+the rendezvous list and the STUN servers; the node's gateway relay sidecar punches with its own STUN servers. Both
+sides refuse `--stun off` here, because neither could learn its public address. The desktop app issues and imports
+join files for such gateways (`reach_rendezvous` without `reach_relays`), and its Built-in engine joins them with the
+Go node's own punch dialer. `--join auto` picks them only when this computer has STUN servers (`p2pnode --join-pick
+--join-pick-punch`). Hole punching from inside a Docker bridge adds Docker's own NAT; it usually keeps the UDP port,
+but if punching fails, run the native gateway (`GATEWAY_REACH_SERVE_*`) or keep a relay.
+
 ## 5. Dependencies
 
 Standard libraries only: Go `net/http`, `crypto/ed25519`, `crypto/tls`; Node `node:crypto`, `node:http`, `node:net`. The QUIC path after the punch uses the existing `github.com/quic-go/quic-go` pin of the reach agent (unchanged; see [nat-traversal-design.md section 7](nat-traversal-design.md#7-dependencies)). No dependency was added, so there is no new CVE exposure.
@@ -162,7 +180,7 @@ Standard libraries only: Go `net/http`, `crypto/ed25519`, `crypto/tls`; Node `no
 
 * With no relay, a symmetric NAT on either side means no connection at all. Use a relay as well wherever you can.
 * The rendezvous holds state in memory only. A restart drops registrations, and the agents register again after their backoff.
-* Rendezvous-only adverts (2026-12-07): a gateway may advertise `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` with no relay when it also lists public STUN servers in `GATEWAY_DISCOVERY_REACH_STUN` (see section 4.1). Go nodes from 2026-12-07 accept such adverts and punch; older nodes and the deprecated non-Go nodes refuse them (`bad_shape`) and keep using relayed gateways. The volunteer setup does not build rendezvous-only gateways yet (it always keeps a relay), and its `--join auto` skips them.
+* Rendezvous-only adverts (2026-12-07): a gateway may advertise `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` with no relay when it also lists public STUN servers in `GATEWAY_DISCOVERY_REACH_STUN` (see section 4.1). Go nodes from 2026-12-07 accept such adverts and punch; older nodes and the deprecated non-Go nodes refuse them (`bad_shape`) and keep using relayed gateways. The volunteer setup builds them with `--rendezvous` alone (no `--relay`; needs STUN servers) and its nodes join them with `--gateway-rendezvous` alone or `--join auto` (setup 2026-12-07, section 4.2).
 * Behind a TLS-terminating proxy, the directory takes the source address from `X-Forwarded-For` (`DIRECTORY_TRUST_PROXY=1`). Run it only behind a proxy that overwrites that header, or the candidate filter can be fooled.
 * The dialer's offer is not signed (the node may be anonymous), as on the relay. The candidate filter keeps a forged offer from aiming probes anywhere but the forger's own address.
 

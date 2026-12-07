@@ -11,6 +11,112 @@
 - **Accepted risk:** a gateway compromise exposes stored tokens. Mitigations: connectors off by default, a separate
   key file, revoke on disconnect.
 - **Verification:** [`2026-12-07_093040Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093040Z_gateway-connectors_60fd358/RUN.md) Go gateway module, 8/8 packages ok; [`2026-12-07_093650Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093650Z_gateway-connectors_60fd358/RUN.md) the 6 connector tests and the config schema test, 7/7 pass; [`2026-12-07_093653Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093653Z_gateway-connectors_60fd358/RUN.md) check_api_docs: connector routes documented (exit 1 only for 3 node routes already missing on main).
+## 2026-12-07 — Dev-Orchestrator blocks kept across restarts; owner unblock and release
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-636, CWE-20, CWE-117, CWE-732, CWE-377, CWE-770
+- **Severity:** no CVSS (closes the `TODO(security)` "blocks live in memory": a node that over-claimed its model size
+  could rejoin after any restart)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{orchestrator_blocks.go,orchestrator_slots.go,server.go,config.go,admin_ui.go}`, `deploy/volunteer/compose.yml`, `P2P-AI-Desktop/core/src/orch.rs`, `P2P-AI-Desktop/app/src-tauri/src/main.rs`, `P2P-AI-Desktop/app/src/{ipc.ts,components/SlotBoard.tsx}`
+- **What changed:** blocks are written to an owner-only file and read back at start; the owner can lift a block or free a slot node's place.
+- **Why it is secure now:** the file is written with a 0600 temp file, fsync and rename (CWE-732, CWE-377) and re-checked
+  on load (exact shape, 1 MiB, 4096 entries, peer id pattern, printable reasons); a bad file stops the start (fail
+  closed, CWE-636). The two new routes need the full admin key, refuse scoped keys and malformed peer ids, and log
+  each use (NIST AC-3, AC-6, AU-2). A released node is held back for the 10-minute cool-down. The desktop app sends
+  only a listed peer id and one of two fixed action names, checked again in Rust (CWE-20).
+- **Verification:** `HistoryTest/runs/2026-12-07_092629Z_gateway_781193c` (Go gateway vet + all 8 packages pass), `HistoryTest/runs/2026-12-07_092909Z_desktop_781193c` (desktop core, app and Tauri: fmt, clippy, 193 Rust tests and the app tests pass), `HistoryTest/runs/2026-12-07_093027Z_volunteer_781193c` (fail: only `test_volunteer_options.py`, 3 tests, from main PR 683's `--offer-relay`; red on main too; the other suites pass); after main (0f7a1131, with the `--offer-relay` options fix) was merged in, all pass: `HistoryTest/runs/2026-12-07_093237Z_volunteer_01ab6ed`, `HistoryTest/runs/2026-12-07_093302Z_gateway_01ab6ed`, `HistoryTest/runs/2026-12-07_093557Z_desktop_01ab6ed`.
+
+## 2026-12-07 — Directory rendezvous: TURN candidates checked like the Go service
+
+- **Type:** hardening (new optional input accepted under an allow-list)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-406, CWE-918
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `decentralized/directory/src/rendezvous.ts` (and the master registry's verbatim copy)
+- **What changed:** connect takes `turn_cands` and `turn_lend` only; any other extra field is still refused.
+  `turn_cands` is at most 2 canonical addresses, no duplicates, never private, loopback (outside tests), link-local,
+  multicast or unspecified, matching `keepTurnCands` in the Go service (P2P-AI PR 688).
+- **Why it is secure now:** a dialer cannot use the rendezvous to steer a gateway's TURN traffic at a private network
+  (R4, CWE-918, CWE-406); strict shapes keep CWE-20.
+- **Verification:** `decentralized/directory` `npm test` (35/35, 8 refusal cases plus pass-through), `HistoryTest/runs/2026-12-07_093203Z_directory_b66f953`.
+
+## 2026-12-07 — Operator-run TURN with short-lived credentials and allow-lists (ADR-026 phase 7)
+
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none fixed; controls for CWE-798, CWE-214, CWE-732, CWE-532, CWE-345, CWE-918, CWE-406,
+  CWE-441, CWE-295, CWE-400, CWE-770. Dependency advisories avoided: GHSA-34rh-wp3j-6cxc (pion/stun v3.0.1) and
+  GHSA-7c2r-jhm9-43vf (pion/dtls v3.0.7), by bumping to the fixed versions below.
+- **Severity:** no CVSS (no vulnerability fixed). New dependency `github.com/pion/turn/v4` v4.1.4 with
+  `pion/stun/v3` v3.1.7, `pion/dtls/v3` v3.1.16, `pion/transport/v4` v4.1.3, `pion/transport/v5` v5.0.0,
+  `pion/logging` v0.2.4, `pion/randutil` v0.1.0, `wlynxg/anet` v0.0.5: OSV.dev queried on 2026-12-07, no advisory for
+  any pinned version; KEV not applicable.
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/{turn,punch,tunnel,dial,relayproto,relayserver,rendezvous}.go`,
+  `P2P-AI-Nodes/Go/cmd/p2preach/relaycmds.go`, `P2P-AI-Nodes/Go/reachagent/reachagent.go`,
+  `P2P-AI-Nodes/Go/internal/node/{reach_client,discovery}.go`, `P2P-AI-Gateways/Go/internal/gateway/{reach_serve,config,admin_ui}.go`,
+  `P2P-AI-Desktop/core/src/connectivity.rs`, `P2P-AI-Desktop/app/src/pages/Connectivity.tsx`, both `go.mod`/`go.sum`
+- **What changed:** TURN allocations become signed punch candidates. Only TURN REST credentials with a lifetime of
+  2 min to 1 h cross the network; the shared secret is read from a file that others cannot write and is never logged
+  or sent. Lent credentials are covered by the gateway's Ed25519 answer signature, rate-limited (10/min) and
+  CIDR-allow-listed. TURN hosts (configured or lent) must resolve to public IPv4 addresses; traffic through an
+  allocation goes to public candidates only. Dialers' own TURN candidates are at most 2, canonical and public, checked
+  by relays and rendezvous services, refused by gateways unless they run TURN or turned `TURNPeers` on, and narrowed by
+  an operator CIDR allow-list. `turns:` is verified TLS 1.2+. Everything is off by default.
+- **Why it is secure now:** no long-lived static credentials on the wire (NIST SP 800-53 IA-5(1), ASVS V2.10), secure
+  defaults (NIST CM-7, CWE-1188), deny-by-default allow-lists (NIST AC-3, SC-7), integrity of signaling (CWE-345),
+  SSRF and reflection guards (CWE-918, CWE-406, OWASP API7), the QUIC path stays TLS 1.3 pinned to the gateway key
+  (NIST SC-8, SC-13) with the node's own TLS inside.
+- **Verification:** `go test ./internal/reach ./internal/node ./cmd/p2preach` (node module, reach with `-race`), the
+  gateway module's `go test ./...`, desktop core `cargo test --lib connectivity`; `HistoryTest/runs/2026-12-07_091427Z_turn_97fd410` (pass).
+
+## 2026-12-07 — Accepted risk: HMAC-SHA-1 inside the TURN protocol
+
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-328 (weak hash) considered
+- **Severity:** low; no CVSS (no known attack on HMAC-SHA-1 as a MAC); KEV not applicable
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/turn.go` (`MintTURNCredentials`), pion/turn's MESSAGE-INTEGRITY
+- **What changed:** TURN's message integrity (RFC 8489 section 14.5) and coturn's TURN REST password are HMAC-SHA-1 by
+  protocol. CLAUDE.md bans SHA-1 for security; NIST SP 800-131A Rev. 2 still allows HMAC-SHA-1 for HMAC. This conflict
+  is noted and the stricter control is applied around it.
+- **Why it is acceptable:** HMAC-SHA-1 only guards a login to the TURN server that expires in minutes; the secret is not
+  derivable from it; the recommended `turns:` URLs put the TURN leg inside TLS; all payload is TLS 1.3 end to end and
+  pinned to the gateway key, so a forged TURN login cannot read or change traffic. Revisit when coturn and pion support
+  MESSAGE-INTEGRITY-SHA256 end to end.
+- **Verification:** `TestMintTURNCredentialsWorkWithServer`, `TestTURNLendSignature` in `internal/reach/turn_test.go`.
+
+## 2026-12-07 — Dual-engine nodes never promise two memory budgets (NR-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-20, CWE-191 addressed by design
+- **Severity:** n/a (new feature)
+- **Affected:** Go node `slot_split.go`, `node.go`, `config.go`, `native_lane.go`, `nexus_backend.go`; Go gateway
+  `engine_ledger.go`, `scheduler.go`, `core.go`, `node_attach.go`
+- **What changed:** a node running Ollama and the native NEXUS runtime splits its parallel slots between them under
+  one memory budget and enforces the split itself; the gateway caps per-engine in-flight requests by the node's claim
+  (only narrowing) and sends back two rounded demand shares.
+- **Why it is secure now:** resource limits on both sides (NIST SC-5, CWE-770), `max_concurrent_jobs` remains the hard
+  cap (AC-6), strict parsing of the gateway's shares and of the config (CWE-20, CWE-1287), bounded enumeration
+  (CWE-400), counters that cannot underflow (CWE-191).
+- **Verification:** `HistoryTest/runs/2026-12-07_090852Z_gateway_9fc70df`, `HistoryTest/runs/2026-12-07_091125Z_node-go_9fc70df`
+  (both pass).
+## 2026-12-07 — Rendezvous-only gateways in the volunteer setup and desktop app (ADR-026, option C follow-up)
+
+- **Type:** hardening (new opt-in path with its checks)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-93, CWE-918, CWE-1188, CWE-359
+- **Severity:** no CVSS (no vulnerability fixed); no dependency added, KEV not applicable.
+- **Affected:** `deploy/volunteer/{setup.sh,options.json,compose.reach-gateway.yml,compose.remote-gateway.yml}`,
+  `P2P-AI-Nodes/Go/internal/node/discovery.go`, `P2P-AI-Nodes/Go/cmd/p2pnode/main.go`,
+  `P2P-AI-Desktop/core/src/{join,issue,builtin}.rs`
+- **What changed:** a gateway behind NAT may run without a relay, reached only by hole punching. Setup refuses that
+  path with `--stun off` on either side (the agent and the sidecar would have no public address: fail closed), for a
+  remote gateway's node, without `--serve-nodes`, and with `--open-enrollment`. Rendezvous URLs keep the relay URL
+  allow-list (https host[:port], no relay names; CWE-918). The `--join auto` pick asks for punch-only gateways only
+  when STUN is set, prints the new `rendezvous=` value only after an exact-shape check, and setup re-checks it with its
+  own pattern (CWE-93, CWE-20). Join files may carry `reach_rendezvous` without relays only for a relay-name URL, and a
+  relay-name URL with neither is refused. The Built-in engine uses the public STUN set (ADR-037 default; the STUN
+  operators see the public address, CWE-359, as already accepted for `--stun public`).
+- **Why it is secure now:** allow-listed inputs at each boundary (OWASP ASVS V5.1, NIST SI-10), fail-closed defaults
+  (NIST CM-6, CWE-1188), and no change to TLS, pins or enrollment: the node still verifies the gateway end to end.
+  **SECURITY-WARNING (accepted risk):** no relay fallback; a symmetric NAT on either side means no connection, and
+  punching from a Docker bridge adds Docker's NAT. Documented in reach-rendezvous.md section 4.2.
+- **Verification:** `HistoryTest/runs/2026-12-07_090844Z_reach-c-setup_0517f1a` (pass).
 
 ## 2026-12-07 — Native NEXUS lane serves only parity-pinned containers (NR-8)
 - **Type:** hardening
