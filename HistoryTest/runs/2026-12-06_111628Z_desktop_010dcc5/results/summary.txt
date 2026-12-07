@@ -1,0 +1,11 @@
+id: 2026-12-06_111628Z_desktop_010dcc5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.0
+commit: 010dcc5f09515732a47e1c410b13d7808ac9f797
+machine: pc

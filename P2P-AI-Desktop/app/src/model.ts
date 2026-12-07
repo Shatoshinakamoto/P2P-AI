@@ -12,7 +12,7 @@
 export type Kind = "bool" | "choice" | "text" | "list" | "number" | "file" | "secret";
 export type Value = boolean | number | string;
 
-export interface Choice { value: string; label: string; hint?: string }
+export interface Choice { value: string; label: string; hint?: string; hardware?: Need }
 export interface Require { option: string; is?: Value; not?: Value }
 export interface OptionDef {
   id: string; flag: string; type: Kind; group: string; default: Value; label: string; hint: string;
@@ -24,12 +24,14 @@ export interface OptionDef {
   warns?: { is: Value; text: string }[];
   /** The value the app preselects for a new setup (the all-in-one layout); setup.sh's own default stays minimal. */
   recommended?: Value;
+  /** The least hardware this option needs when switched on (docs/features/hardware-gating.md). */
+  hardware?: Need;
 }
 export interface Preset { label: string; value: string; hint?: string }
-export interface OptionsList { schema: string; groups: { id: string; label: string; select_all?: boolean }[]; patterns: Record<string, string>; options: OptionDef[] }
+export interface OptionsList { schema: string; groups: { id: string; label: string; select_all?: boolean }[]; patterns: Record<string, string>; options: OptionDef[]; hardware?: Need }
 
 /** What the webview sends to the Rust commands `preview_command` and `run_setup`. */
-export interface RequestDto { role: string; values: Record<string, Value>; confirmed: string[]; force: boolean }
+export interface RequestDto { role: string; values: Record<string, Value>; confirmed: string[]; force: boolean; hardware_override?: boolean }
 
 /** The role is the header switch; it is not drawn as a normal control. */
 export const ROLE_ID = "role";
@@ -112,16 +114,21 @@ export function needsConfirmation(list: OptionsList, values: Record<string, Valu
 }
 
 /**
- * Builds the request: only options offered in the role, enabled, and changed from their default. Switched-off or
- * hidden options are dropped, so a stale value cannot reach setup.
+ * Builds the request: only options offered in the role, enabled, runnable on this computer (`hw`, when known) and
+ * changed from their default. Switched-off, hidden or greyed-out options are dropped, so a stale value cannot reach
+ * setup.
  */
-export function toRequest(list: OptionsList, role: string, values: Record<string, Value>, confirmed: Set<string>, force: boolean): RequestDto {
+export function toRequest(list: OptionsList, role: string, values: Record<string, Value>, confirmed: Set<string>, force: boolean, hw: Facts | null = null): RequestDto {
   const out: Record<string, Value> = {};
   for (const o of list.options) {
     if (o.id === ROLE_ID || !o.roles.includes(role) || !Object.prototype.hasOwnProperty.call(values, o.id)) continue;
     if (!enabled(list, o, values)) continue;
     const v = values[o.id];
     if (v === o.default) continue;
+    // A choice this computer cannot run (greyed out on the page) is dropped like a switched-off one; the Rust shell
+    // refuses it again before setup runs (hardware.rs check_request).
+    if (optionShortfalls(list, o, hw, values).length > 0) continue;
+    if (typeof v === "string" && choiceShortfalls(list, o, v, hw, values).length > 0) continue;
     out[o.id] = v;
   }
   return { role, values: out, confirmed: [...confirmed].filter((id) => id in out), force };
@@ -210,4 +217,110 @@ export function hostText(docker: string | null, ollama: string | null, engine?: 
     ? ` Ollama ${ollama} is on this computer; a node uses it first.`
     : " No Ollama answers on this computer; a node gets its own (bundled) Ollama, or install Ollama first.";
   return d + o;
+}
+
+// ---- Minimum hardware (docs/features/hardware-gating.md, 2026-12-06) --------------------------------------------
+// The same rules as P2P-AI-Desktop/core/src/hardware.rs, which is the authority: the shell checks a request again
+// before setup runs. Here they only grey out what this computer cannot run and say why.
+
+/** A minimum-hardware entry of the options list (format: docs/files/volunteer-options.md, "hardware"). */
+export interface Need {
+  why: string; os?: string[]; cpus?: number; ram_gib?: number; ram_plus_option?: string; disk_gib?: number;
+  disk_plus_option?: string; virtualization?: string[]; vram_gib?: number; gpus?: number; gpu_vendor?: string; rocm?: boolean;
+}
+/** What the Rust probe found (main.rs `hardware_facts`); null means "could not read", which never blocks. */
+export interface Facts {
+  os: string; cpus: number | null; ram_gib: number | null; disk_free_gib: number | null; virtualization: boolean | null;
+  unified_memory: boolean; gpus: { vendor: string; vram_gib: number }[]; gpus_known: boolean; rocm: boolean | null;
+}
+/** One unmet requirement: which kind, and a plain sentence of what is needed and what this computer has. */
+export interface Shortfall { what: string; text: string }
+
+const OS_LABEL: Record<string, string> = { windows: "Windows", linux: "Linux", macos: "macOS" };
+const VENDOR_LABEL: Record<string, string> = { nvidia: "NVIDIA", amd: "AMD", apple: "Apple" };
+
+/** The largest GPU memory a model can use: three quarters of the main memory on unified memory, else the largest GPU. */
+export function vramOf(f: Facts): number | null {
+  if (f.unified_memory) return f.ram_gib === null ? null : Math.floor((f.ram_gib * 3) / 4);
+  if (!f.gpus_known) return null;
+  return f.gpus.reduce((m, g) => Math.max(m, g.vram_gib), 0);
+}
+
+/**
+ * The unmet parts of `need` on this computer, in the same order and words as hardware.rs.
+ * Security: only numbers and fixed words from this file reach the text; it is rendered as React text (CWE-79).
+ */
+export function shortfalls(need: Need, f: Facts, list: OptionsList, values: Record<string, Value>): Shortfall[] {
+  const plus = (id?: string): number => {
+    const o = id ? list.options.find((x) => x.id === id) : undefined;
+    const v = o ? effective(o, values) : 0;
+    return typeof v === "number" && v > 0 ? v : 0;
+  };
+  const out: Shortfall[] = [];
+  if (need.os && need.os.length > 0 && !need.os.includes(f.os)) {
+    out.push({ what: "os", text: `Runs on ${need.os.map((o) => OS_LABEL[o] ?? "this system").join(" or ")} only; this computer runs ${OS_LABEL[f.os] ?? "this system"}.` });
+  }
+  if (need.cpus !== undefined && f.cpus !== null && f.cpus < need.cpus) {
+    out.push({ what: "cpus", text: `Needs ${need.cpus} or more processor threads; this computer has ${f.cpus}.` });
+  }
+  if (need.ram_gib !== undefined && f.ram_gib !== null) {
+    const min = need.ram_gib + plus(need.ram_plus_option);
+    if (f.ram_gib < min) out.push({ what: "ram", text: `Needs ${min} GB of memory or more; this computer has ${f.ram_gib} GB.` });
+  }
+  if (need.disk_gib !== undefined && f.disk_free_gib !== null) {
+    const min = need.disk_gib + plus(need.disk_plus_option);
+    if (f.disk_free_gib < min) out.push({ what: "disk", text: `Needs ${min} GB of free disk; the setup folder's drive has ${f.disk_free_gib} GB free.` });
+  }
+  if ((need.virtualization ?? []).includes(f.os) && f.virtualization === false) {
+    out.push({ what: "virtualization", text: "Needs hardware virtualization (Intel VT-x or AMD-V), which is off or missing on this computer. It is usually a firmware (BIOS/UEFI) setting; see Turn on virtualization." });
+  }
+  const vram = vramOf(f);
+  if (need.vram_gib !== undefined && vram !== null && vram < need.vram_gib) {
+    out.push({ what: "vram", text: `Needs a GPU with ${need.vram_gib} GB of memory or more; the largest here has ${vram} GB.` });
+  }
+  if (need.gpus !== undefined && f.gpus_known && f.gpus.length < need.gpus) {
+    out.push({ what: "gpus", text: `Needs ${need.gpus} or more GPUs; this computer has ${f.gpus.length}.` });
+  }
+  if (need.gpu_vendor && f.gpus_known && !f.gpus.some((g) => g.vendor === need.gpu_vendor)) {
+    out.push({ what: "gpu_vendor", text: `Needs an ${VENDOR_LABEL[need.gpu_vendor] ?? "matching"} GPU; none was found on this computer.` });
+  }
+  if (need.rocm && f.rocm === false) out.push({ what: "rocm", text: "Needs the AMD ROCm driver (/dev/kfd is missing)." });
+  return out;
+}
+
+/** What keeps the whole container setup (Docker or Podman) from running here; empty when it can, or facts are unknown. */
+export function baseShortfalls(list: OptionsList, f: Facts | null, values: Record<string, Value>): Shortfall[] {
+  return f && list.hardware ? shortfalls(list.hardware, f, list, values) : [];
+}
+
+/** Why option `o` cannot be switched on here (empty when it can). */
+export function optionShortfalls(list: OptionsList, o: OptionDef, f: Facts | null, values: Record<string, Value>): Shortfall[] {
+  return f && o.hardware ? shortfalls(o.hardware, f, list, values) : [];
+}
+
+/** Why value `value` of choice option `o` cannot be picked here (empty when it can). */
+export function choiceShortfalls(list: OptionsList, o: OptionDef, value: string, f: Facts | null, values: Record<string, Value>): Shortfall[] {
+  const c = (o.choices ?? []).find((x) => x.value === value);
+  return f && c?.hardware ? shortfalls(c.hardware, f, list, values) : [];
+}
+
+/**
+ * The values this computer cannot run, put back to their defaults: a switched-on option whose `hardware` fails, or a
+ * chosen value whose choice `hardware` fails (the default never needs hardware; both checkers refuse a list where it
+ * does). The page calls this when the facts arrive and tells the person what it changed.
+ * @returns the ids that were reset, and the new values
+ */
+export function fitToHardware(list: OptionsList, f: Facts | null, values: Record<string, Value>): { reset: string[]; values: Record<string, Value> } {
+  const out = { ...values };
+  const reset: string[] = [];
+  if (!f) return { reset, values: out };
+  for (const o of list.options) {
+    if (!Object.prototype.hasOwnProperty.call(out, o.id)) continue;
+    const v = out[o.id];
+    if (v === o.default) continue;
+    const blocked = optionShortfalls(list, o, f, out).length > 0
+      || (typeof v === "string" && choiceShortfalls(list, o, v, f, out).length > 0);
+    if (blocked) { out[o.id] = o.default; reset.push(o.id); }
+  }
+  return { reset, values: out };
 }

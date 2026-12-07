@@ -10,7 +10,7 @@
  * Dependencies: @tauri-apps/api (pinned in package.json) for invoke and Channel.
  */
 import { Channel, invoke } from "@tauri-apps/api/core";
-import type { RequestDto, Value } from "./model.ts";
+import type { Facts, RequestDto, Value } from "./model.ts";
 import type { RunResult } from "./view.ts";
 
 /** The outcome of one command: its value, or the error text from Rust. */
@@ -40,6 +40,11 @@ export interface KeyRow { id: string; name: string; role: string; monthly_cap: n
 export interface SetupFolderInfo { default_root: string; root: string; chosen: boolean; files: number; bundle_id: string }
 /** Docker's or Podman's version, the engine that answered, and Ollama's version or null (main.rs `check_host`). */
 export const checkHost = () => call<HostReport>("check_host", {});
+/**
+ * This computer's memory, cores, free disk, virtualization and GPUs (main.rs `hardware_facts`, core hardware.rs), for
+ * greying out setup choices it cannot run. Read once per setup folder; refresh reads again (Check again).
+ */
+export const hardwareFacts = (dir: string, refresh = false) => call<Facts>("hardware_facts", { dir, refresh });
 /** What writing the setup files did (bundle.rs): the setup folder to use, counts, and edited files kept aside. */
 export interface InstallReport {
   root: string; setup_dir: string; bundle_id: string; first_run: boolean;

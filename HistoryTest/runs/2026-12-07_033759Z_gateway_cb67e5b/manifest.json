@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eb723bae7789e7c4899d61a952e7c2dbc957b0933cf2ec252b3955f92080152d",
+   "size": 1815
+  },
+  "command.txt": {
+   "sha256": "5d7d869769820457915638c6a60498a9eca4ad2a693a38c3dbfde6788854ee62",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "e521338356882fc3218e5f5c0b2af2ed81b9ec4f68d20cbe6706466ec390ffc9",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "bcc4368cbdb6967eaca166e08a37e6ffd78b6b88bd012e6ccef13cb8ddd3b6d1",
+   "size": 147
+  },
+  "results/summary.txt": {
+   "sha256": "a0785563d79aba45e2153fe2672b4e7bd4540f49c89f3f4db3ffbd3b45ea8e8e",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "072815d2dfa5f8bbf1c984fc87ef74db7b8de6499a300804f88c598716da7c91",
+  "run_id": "2026-12-07_033202Z_gateway_11f298d"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cb67e5bd74833d866050b6854cf644ae6a2d0436",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T03:37:59Z",
+  "dirty": true,
+  "duration_s": 138.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_033759Z_gateway_cb67e5b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-11 step 3: foreman grants claim and release board tasks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

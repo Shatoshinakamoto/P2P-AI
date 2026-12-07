@@ -41,6 +41,32 @@ type FabricConfig struct {
 	// Foreman (off|on, default off; GATEWAY_FOREMAN): NR-10 run grants for tools nodes that run agent loops
 	// themselves and make model calls through the gateway (foreman.go).
 	Foreman string
+	// Boards (off|local|shared, default off; GATEWAY_FABRIC_BOARDS): NR-11 task boards (fabric_boards.go). local
+	// gives this gateway's admins CRDT boards; shared also syncs boards marked shared over the federation link
+	// (federation_boards.go), and on a hub relays them between trusted members. Both sides must say shared.
+	Boards string
+	// BoardsFile (GATEWAY_FABRIC_BOARDS_FILE, optional): where boards are kept across restarts (mode 0600).
+	BoardsFile string
+	// ShadowFile (GATEWAY_ENGINE_SHADOW_FILE, optional): with GATEWAY_ENGINE_ROUTING=shadow, a JSONL trace of
+	// request features and the engine pool auto would pick (engine_shadow.go; counts only, mode 0600, 64 MiB cap).
+	ShadowFile string
+	// FitRouting (off|on, default off; GATEWAY_FIT_ROUTING): NR-15 order each tier by predicted completion time
+	// from fit cards and the gateway's own per-model measurements (fit_routing.go).
+	FitRouting string
+	// RoutingProfiles (off|on, default off; GATEWAY_ROUTING_PROFILES): NR-13 RS-2d admin routes that check and store
+	// routing studio presets (routing_presets.go). RoutingProfilesFile (GATEWAY_ROUTING_PROFILES_FILE, optional)
+	// keeps them across restarts (mode 0600).
+	RoutingProfiles     string
+	RoutingProfilesFile string
+	// AdminScopes (off|on, default off; GATEWAY_ADMIN_SCOPES): NR-13 RS-2a lets keys with role admin_observe or
+	// admin_propose use their read-only / dry-run admin routes (admin_scopes.go). Off: such keys are refused.
+	AdminScopes string
+	// MasterGrants (off|on; GATEWAY_MASTER_GRANTS), MasterGrantKeys (GATEWAY_MASTER_GRANT_KEYS, 1-2 pinned 64-hex
+	// Ed25519 keys) and MasterGrantsRevoked (GATEWAY_MASTER_GRANTS_REVOKED, grant ids): NR-13 RS-2b, the owner's
+	// opt-in to master-signed observe/propose grants (master_grants.go). Needs GATEWAY_ADMIN_SCOPES=on.
+	MasterGrants        string
+	MasterGrantKeys     string
+	MasterGrantsRevoked string
 }
 
 // defaultFabric returns the documented defaults (all features off). SizeMixed equals SizeNexus, as when read from the
@@ -84,6 +110,16 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.RebalanceSec = numv("CLUSTER_REBALANCE_SEC", f.RebalanceSec)
 	f.InventorySync = strings.ToLower(strings.TrimSpace(g("FABRIC_INVENTORY_SYNC", "off")))
 	f.Foreman = strings.ToLower(strings.TrimSpace(g("FOREMAN", "off")))
+	f.Boards = strings.ToLower(strings.TrimSpace(g("FABRIC_BOARDS", "off")))
+	f.BoardsFile = strings.TrimSpace(g("FABRIC_BOARDS_FILE", ""))
+	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
+	f.FitRouting = strings.ToLower(strings.TrimSpace(g("FIT_ROUTING", "off")))
+	f.RoutingProfiles = strings.ToLower(strings.TrimSpace(g("ROUTING_PROFILES", "off")))
+	f.RoutingProfilesFile = strings.TrimSpace(g("ROUTING_PROFILES_FILE", ""))
+	f.AdminScopes = strings.ToLower(strings.TrimSpace(g("ADMIN_SCOPES", "off")))
+	f.MasterGrants = strings.ToLower(strings.TrimSpace(g("MASTER_GRANTS", "off")))
+	f.MasterGrantKeys = strings.TrimSpace(g("MASTER_GRANT_KEYS", ""))
+	f.MasterGrantsRevoked = strings.TrimSpace(g("MASTER_GRANTS_REVOKED", ""))
 	return f, firstErr
 }
 
@@ -91,9 +127,9 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 // DefaultConfig do) is valid and means off.
 func (f FabricConfig) validate() error {
 	switch f.EngineRouting {
-	case "", "off", "auto":
+	case "", "off", "auto", "shadow": // shadow: NR-14, route as off and record what auto would do
 	default:
-		return errors.New("GATEWAY_ENGINE_ROUTING must be off or auto")
+		return errors.New("GATEWAY_ENGINE_ROUTING must be off, auto or shadow")
 	}
 	switch f.InventorySync {
 	case "", "off", "on":
@@ -104,6 +140,29 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_FOREMAN must be off or on")
+	}
+	switch f.FitRouting {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_FIT_ROUTING must be off or on")
+	}
+	switch f.RoutingProfiles {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_ROUTING_PROFILES must be off or on")
+	}
+	switch f.AdminScopes {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_ADMIN_SCOPES must be off or on")
+	}
+	if err := f.validateMasterGrants(); err != nil {
+		return err
+	}
+	switch f.Boards {
+	case "", "off", "local", "shared":
+	default:
+		return errors.New("GATEWAY_FABRIC_BOARDS must be off, local or shared")
 	}
 	switch f.AutoClusters {
 	case "", "off":

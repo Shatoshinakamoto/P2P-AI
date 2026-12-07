@@ -6,6 +6,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 | Document | Description |
 |---|---|
+| [features/project-memory-snapshot.md](./features/project-memory-snapshot.md) | Project memory snapshot: the Claude project's memory, instructions and standing workflow rules copied into [`project-memory/`](./project-memory/README.md); refreshed with [`commands/sync-project-memory.md`](./commands/sync-project-memory.md). |
 | [user-guide.md](user-guide.md) | **The user guide, a screenshot tour**: every page of the desktop app (Node and Gateway views) and the website, with what it shows and how to use it |
 | [commands/docs-screenshots.md](commands/docs-screenshots.md) | The two scripts that retake the screenshots in `docs/images/` |
 | [../tutorial.md](../tutorial.md) | **The setup and usage tutorial**: what P2P-AI is, a one-machine run, lending a computer, a gateway without Docker, the chat website, the API, the decentralized gateway, signed releases, developer setup and developer tutorials |
@@ -70,6 +71,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/setup-bundle-list.md](files/setup-bundle-list.md) | `P2P-AI-Desktop/core/setup-bundle.list`: the files the app embeds, why each is there |
 | [files/images-lock.md](files/images-lock.md) | `deploy/volunteer/images.lock`: digest-pinned images setup pulls instead of building |
 | [commands/setup-bundle.md](commands/setup-bundle.md) | `scripts/setup_bundle.py update` and `check`: keep the embedded file list current |
+| [features/hardware-gating.md](features/hardware-gating.md) | The desktop Setup page greys out Docker/Podman and options this computer lacks the minimum hardware for, and says which requirement fails and why (added 2026-12-06) |
 | [features/desktop-app.md](features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup; Gateway, Node and Connectivity pages (NAT check, relays, punch state) |
 | [commands/desktop-app.md](commands/desktop-app.md) | npm scripts of the desktop app |
 | [configuration/desktop-app.md](configuration/desktop-app.md) | The desktop app's Tauri settings and capability, key by key |
@@ -336,6 +338,12 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/nexus-profile-contract.md](files/nexus-profile-contract.md) | `deploy/nexus/profile-contract.json`: the pinned p2p-ai profile facts (features, routes, limits, copies, headers, advert OS names), how to change it |
 | [features/universal-sandbox-and-flows-design.md](features/universal-sandbox-and-flows-design.md) | Design (accepted 2026-11-23, ADR-035): universal sandbox container on by default, one project copy per kind (universal, Linux, Windows, macOS) synced through gateway draft lines, the `P2P-AI.md` flow file and presets, new containers, threat model, phases U0-U9, choices S1-S6 |
 | [features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md) | Engine lanes (Ollama vs NEXUS proxy/native/slice), heavy/light engine routing, climb-up/down/custom routes, automatic clusters by engine pool (NR-1..NR-4, built 2026-12-05, opt-in) |
+| [features/engine-routing-shadow-and-replay.md](features/engine-routing-shadow-and-replay.md) | Engine routing shadow mode and offline replay with an EV-1 held-out check (NR-14, built 2026-12-07, opt-in) |
+| [features/fit-card-routing.md](features/fit-card-routing.md) | Fit-card routing: order nodes by predicted completion time from fit cards and measured rates (NR-15, built 2026-12-07, opt-in) |
+| [features/routing-presets-endpoint.md](features/routing-presets-endpoint.md) | Routing presets on the gateway: check and store routing studio presets (NR-13 RS-2d, built 2026-12-07, opt-in) |
+| [features/admin-scopes.md](features/admin-scopes.md) | Scoped admin keys: admin_observe and admin_propose (NR-13 RS-2a, built 2026-12-07, opt-in) |
+| [features/master-scope-grants.md](features/master-scope-grants.md) | Master scope grants: owner opt-in to master-signed observe/propose access (NR-13 RS-2b, built 2026-12-07, opt-in) |
+| [commands/engine-replay.md](commands/engine-replay.md) | `engine-replay`: compare engine routing off vs auto on a trace and fleet file (NR-14) |
 | [features/foreman-run-grants.md](features/foreman-run-grants.md) | Foreman run grants: tools nodes run agent loops and make scoped model calls through the gateway (NR-10, built 2026-12-05/06, opt-in; Go node loop with file tools) |
 | [features/sync-fabric.md](features/sync-fabric.md) | Sync fabric building blocks (NR-11, built 2026-12-05; inventory digests on the federation link wired): hybrid logical clocks, CRDT task boards with claims, Merkle anti-entropy digests, signed replay-checked envelopes |
 | [features/licence-routing.md](features/licence-routing.md) | Licence selection, detection and routing (ADR-046/047, page 12): registry, 25-licence/11-flag vocabulary (LIC-11), flow file `licence` block (built 2026-12-04), routing outcomes, CLI flags, checkbox UI, project licence auto-detect (LIC-8) and per-project licence blocks (LIC-9), node licence advisory (LIC-7) and opt-in licence pools (LIC-10), 2026-12-05 |

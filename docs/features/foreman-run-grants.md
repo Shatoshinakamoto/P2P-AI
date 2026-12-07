@@ -49,6 +49,16 @@ sequenceDiagram
 * **Accounting:** usage is charged to the grant owner's key, and the owner's rate limit and monthly quota apply to
   every call.
 
+* **Board tasks (NR-11 step 3, `foreman_boards.go`):** with `GATEWAY_FABRIC_BOARDS` on, an admin key can add
+  `"board_task": {"board": "roadmap", "task": "readme"}` to a grant. The gateway claims the task: `assignee` is set to
+  `<grant id>@<board writer id>`, `status` to `doing` and `grant` to the grant id.
+  * The node's report writes only its status word. `done` keeps the claim. `failed`, `stopped`, `budget` and a revoke
+    release the task: `assignee` is cleared, `status` becomes `open` and `last_result` is set.
+  * A task someone else holds is refused with 409 `task_claimed`. The exception is a claim held by one of this
+    gateway's own grants that ended without a report, which can be taken over.
+  * On a shared board, the claim reaches the other Dev-Orchestrators through the hub
+    ([sync fabric](sync-fabric.md)).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -63,6 +73,8 @@ sequenceDiagram
 | A model's tool call escapes the project or runs commands | Five allow-listed file tools only, run through `runWorkspaceTool` (path, size and read-only checks) and the toolkit's own checks, in the grant's workspace only; no shell or run tool | CWE-22, CWE-78, NIST AC-6 |
 | Prompt injection through file contents | Tool results are wrapped as untrusted data; the fixed system prompt says so; the summary returns marked untrusted | OWASP LLM01 |
 | A node runs loops its operator did not want | Node config `foreman` defaults to false; the gateway only picks nodes listing `foreman_v1` | NIST CM-7 |
+| A grant takes work another orchestrator or person holds | Board tasks need an admin key; the task must exist and be unclaimed, or be held by an ended grant of this same gateway | NIST AC-3, AC-4 |
+| A node's summary spreads prompt injection through a shared board | Only the fixed status word is written to the board, never the summary | OWASP LLM01 |
 | Leaks in logs | Grant ids and counts only; prompts and answers are never logged | CWE-532 |
 
 Standards: NIST SP 800-218 PW.1/PW.5; SP 800-53 AC-3, AC-4, AC-6; OWASP API1/API4. Not a formal compliance assessment.
@@ -98,6 +110,8 @@ Go standard library only. No new module.
 | 503 `no_capacity` | No approved tools node at the grant's trust level is online |
 | 410 `grant_ended` | Revoked, expired, or the owner key was deleted |
 | 429 `budget_exhausted` / `concurrency_limit` | Calls or tokens spent / `width` calls already running |
+| 409 `task_claimed` | The board task is held by a person, another gateway, or a live grant |
+| 403 on `board_task` | Board tasks need an admin key |
 
 ## 8. Test evidence
 
@@ -108,3 +122,7 @@ one report only, finished state, no opted-in node, no copy (409), outsider (404)
 Node `foreman_test.go` (real fs-workspace toolkit): write, refused `delete_path`, path escape refused, report `done`
 after 4 steps; opt-in and five bad grants; revoke during a call ends `stopped`. Runs: `HistoryTest/runs/2026-12-06_201122Z_node-go_b172e9c` (Go node suite,
 pass), `HistoryTest/runs/2026-12-06_201217Z_gateway_b172e9c` (gateway suite, pass). Archived run: `HistoryTest/runs/2026-12-05_200400Z_gateway_717cc2f` (full gateway suite and `go vet`, pass).
+
+NR-11 step 3 (`foreman_boards_test.go`): claim, second grant refused, user key refused, three bad `board_task`
+shapes, report keeps the claim and keeps the summary off the board, failed and revoke release, expired grant's claim
+taken over, a person's claim kept. Run: `HistoryTest/runs/2026-12-07_033759Z_gateway_cb67e5b` (full gateway and syncfabric suites, pass).

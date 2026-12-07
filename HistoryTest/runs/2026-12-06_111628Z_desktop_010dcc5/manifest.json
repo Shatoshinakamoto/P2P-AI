@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "026701c6d44d0617cf0f942045a274259c4e64edb81800f179e6b13b990ee033",
+   "size": 1962
+  },
+  "command.txt": {
+   "sha256": "49898cd9a3376dd75e45caf41fe81a9470ed9f076b5759b096b51a5b6016a043",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "df5e9163189cf16c7d1dee9116e6dc0cdf0fda586f805d93fa672b2d953b0ad6",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "dd4bd6d4e2bcff93693445f606c9eb20cadc32e275af2d7f67617c0c3c8533f5",
+   "size": 198
+  },
+  "results/summary.txt": {
+   "sha256": "884fd56c217c8293b46e101e1fbe8ed773f9564f0123a39b6bd44acbba33f259",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bfe886fd1a3992986b9fa1b3772c3db846e3b268073fef2fee29feef8cfd481b",
+  "run_id": "2026-12-06_111351Z_desktop_ef0e716"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "PR 661",
+  "collected_utc": "",
+  "commit": "010dcc5f09515732a47e1c410b13d7808ac9f797",
+  "count_unit": "",
+  "date_utc": "2026-12-06T11:16:28Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_111628Z_desktop_010dcc5",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hardware probe script on the Windows PC",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

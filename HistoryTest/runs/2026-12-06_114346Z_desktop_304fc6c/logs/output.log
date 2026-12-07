@@ -1,0 +1,7 @@
+pass  Setup opens with the This computer line and real facts
+pass  on this PC Set up stays enabled and only NVIDIA-only values are greyed
+pass  small-PC facts grey out the whole setup and disable Set up
+pass  Show anyway asks once, then the choices and Set up come back with warnings
+pass  turning Show anyway off greys again
+pass  real facts again after Check again
+passed 6, failed 0

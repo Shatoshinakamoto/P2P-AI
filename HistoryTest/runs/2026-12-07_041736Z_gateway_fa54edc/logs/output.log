@@ -1,0 +1,16 @@
+--- PASS: TestSharedBoardsConvergeThroughTheHub (0.10s)
+--- PASS: TestSharedBoardsRefusals (0.03s)
+--- PASS: TestSharedBoardsOffOnEitherSide (0.03s)
+--- PASS: TestSharedBoardsPastTheEighthSync (0.03s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.237s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/engine-replay	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.047s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/p2p-accounts	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	0.985s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.196s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	0.025s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	133.310s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	0.006s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	0.853s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.145s
