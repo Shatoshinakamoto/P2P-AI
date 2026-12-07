@@ -1,0 +1,11 @@
+id: 2026-12-07_112621Z_nexus-swarm-live_ca138bc
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.6
+commit: ca138bc25fe020240cc863ee7092a9ff5abdd05b
+machine: cloud

@@ -39,6 +39,7 @@ const (
 	maxSwarmGrantBytes = 8 * 1024
 	maxSwarmStages     = 4
 	maxSwarmTokens     = 256
+	maxSwarmLayers     = 4096 // same cap as the gateway's swarmMaxLayers
 )
 
 var (
@@ -52,6 +53,9 @@ type swarmModel struct {
 	SwarmID string `json:"swarm_id"`
 	Base    string `json:"base_sha256"`
 	Name    string `json:"name"`
+	// Layers is the model's transformer layer count from the swarm manifest (0 = unknown); the gateway needs it to
+	// plan stage ranges, so a model without it is never offered for inference grants.
+	Layers int `json:"layers"`
 }
 
 // swarmRecord is what the runtime reported; nil while grants are not usable.
@@ -88,6 +92,10 @@ func parseSwarmRecord(m map[string]any) *swarmRecord {
 			break
 		}
 		sm := swarmModel{SwarmID: str(e, "swarm_id"), Base: str(e, "base_sha256"), Name: str(e, "name")}
+		// SECURITY: a whole number in 1..maxSwarmLayers, else unknown (0); never trusted beyond planning (CWE-20).
+		if lf, ok := e["layers"].(float64); ok && lf == float64(int(lf)) && lf >= 1 && lf <= maxSwarmLayers {
+			sm.Layers = int(lf)
+		}
 		// SECURITY: allow-listed ids and plain file names only (CWE-20).
 		if !hex64.MatchString(sm.SwarmID) || !hex64.MatchString(sm.Base) || !swarmFileName.MatchString(sm.Name) {
 			continue
@@ -101,13 +109,17 @@ func parseSwarmRecord(m map[string]any) *swarmRecord {
 }
 
 // wire is nexus_native.swarm in capabilities: {key, inference, training: [base…], models: [{swarm_id, base_sha256,
-// name}], grants_v1}. training lists the base digests this node may train on together (empty unless training sharing
+// name, layers}], grants_v1}. training lists the base digests this node may train on together (empty unless training sharing
 // is on in NEXUS).
 func (r *swarmRecord) wire() map[string]any {
 	models := make([]map[string]any, 0, len(r.Models))
 	training := []string{}
 	for _, m := range r.Models {
-		models = append(models, map[string]any{"swarm_id": m.SwarmID, "base_sha256": m.Base, "name": m.Name})
+		wm := map[string]any{"swarm_id": m.SwarmID, "base_sha256": m.Base, "name": m.Name}
+		if m.Layers > 0 {
+			wm["layers"] = m.Layers // ADR-038 E10: the gateway plans stage ranges from it (gateway nexus_swarm.go)
+		}
+		models = append(models, wm)
 		if r.Training && !contains(training, m.Base) {
 			training = append(training, m.Base)
 		}

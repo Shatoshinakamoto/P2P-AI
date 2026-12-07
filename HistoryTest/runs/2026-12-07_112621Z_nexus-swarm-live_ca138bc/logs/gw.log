@@ -1,0 +1,34 @@
+2026/12/07 11:22:30 master gateway sharing off (GATEWAY_MASTER=off): nothing is sent to the master
+2026/12/07 11:22:30 p2p-gateway listening on 127.0.0.1:18080
+2026/12/07 11:22:30 node attachment listening on 127.0.0.1:18091 (gateway_id=gw-e10-live gateway_public_key_hex=3eca9f4b8fa8ecc47b172e6866c03689305ddb6314c14a08d50c3ee8d98af0fa)
+2026/12/07 11:22:32 WARN request request_id=req-43f9d997c1dcb83f method=GET route=other path=/v1/health status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+2026/12/07 11:23:00 node attach: peer f52e419517a8ffa7ada06bc66ea390c6addf24d9 authenticated from 127.0.0.1
+2026/12/07 11:23:00 node attach: peer f52e419517a8ffa7ada06bc66ea390c6addf24d9 routed as swarm-live-1-f52e41 (cluster edge)
+2026/12/07 11:23:00 workspace sync: keep-list of 0 copy(ies) sent to peer f52e419517a8ffa7ada06bc66ea390c6addf24d9
+2026/12/07 11:23:37 node attach: peer f52e419517a8ffa7ada06bc66ea390c6addf24d9 (swarm-live-1-f52e41) closed its held heartbeat; out of routing until it heartbeats again
+2026/12/07 11:23:38 node attach: peer f52e419517a8ffa7ada06bc66ea390c6addf24d9 authenticated from 127.0.0.1
+2026/12/07 11:23:38 node attach: peer 124fb850050c36274660ea05178998bcc2a7e657 authenticated from 127.0.0.1
+2026/12/07 11:23:38 node attach: peer f52e419517a8ffa7ada06bc66ea390c6addf24d9 routed as swarm-live-1-f52e41 (cluster edge)
+2026/12/07 11:23:38 workspace sync: keep-list of 0 copy(ies) sent to peer f52e419517a8ffa7ada06bc66ea390c6addf24d9
+2026/12/07 11:23:38 node attach: peer 124fb850050c36274660ea05178998bcc2a7e657 routed as swarm-live-2-124fb8 (cluster edge)
+2026/12/07 11:23:38 workspace sync: keep-list of 0 copy(ies) sent to peer 124fb850050c36274660ea05178998bcc2a7e657
+2026/12/07 11:23:52 INFO request request_id=req-e42030a7a3e26bb8 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/12/07 11:23:52 ERROR request request_id=req-ce533d8b677a637a method=POST route=other path=/v1/nexus/swarm status=503 duration_ms=0 client_ip=127.0.0.1 key_id=kf1402823c7 error_code=no_capacity
+2026/12/07 11:24:08 WARN request request_id=req-7da7940d3bb86c65 method=GET route=admin path=/v1/admin/nodes status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/12/07 11:24:11 INFO request request_id=req-5bda391e07f07482 method=GET route=account path=/v1/status status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/12/07 11:24:52 node attach: peer 124fb850050c36274660ea05178998bcc2a7e657 (swarm-live-2-124fb8) closed its held heartbeat; out of routing until it heartbeats again
+2026/12/07 11:24:52 node attach: peer f52e419517a8ffa7ada06bc66ea390c6addf24d9 (swarm-live-1-f52e41) closed its held heartbeat; out of routing until it heartbeats again
+2026/12/07 11:24:53 node attach: peer 124fb850050c36274660ea05178998bcc2a7e657 authenticated from 127.0.0.1
+2026/12/07 11:24:53 node attach: peer f52e419517a8ffa7ada06bc66ea390c6addf24d9 authenticated from 127.0.0.1
+2026/12/07 11:24:53 node attach: peer 124fb850050c36274660ea05178998bcc2a7e657 routed as swarm-live-2-124fb8 (cluster edge)
+2026/12/07 11:24:53 workspace sync: keep-list of 0 copy(ies) sent to peer 124fb850050c36274660ea05178998bcc2a7e657
+2026/12/07 11:24:53 node attach: peer f52e419517a8ffa7ada06bc66ea390c6addf24d9 routed as swarm-live-1-f52e41 (cluster edge)
+2026/12/07 11:24:53 workspace sync: keep-list of 0 copy(ies) sent to peer f52e419517a8ffa7ada06bc66ea390c6addf24d9
+2026/12/07 11:24:59 nexus swarm: grant 9e371a574597ca2f67eb6e00cb27ae8a run failed (internal)
+2026/12/07 11:24:59 ERROR request request_id=req-15f99ff125c51d24 method=POST route=other path=/v1/nexus/swarm status=502 duration_ms=205 client_ip=127.0.0.1 key_id=kf1402823c7 error_code=swarm_run_failed
+2026/12/07 11:25:57 nexus swarm: grant 5a826d9cac893cf9d3a7b269b4dec627 run failed (internal)
+2026/12/07 11:25:57 ERROR request request_id=req-286a3c2351bb92ef method=POST route=other path=/v1/nexus/swarm status=502 duration_ms=209 client_ip=127.0.0.1 key_id=kf1402823c7 error_code=swarm_run_failed
+2026/12/07 11:26:13 nexus swarm: grant 7d75ec94c65b463dbcd342def4e5faff run failed (internal)
+2026/12/07 11:26:13 ERROR request request_id=req-176e456c5f4602f3 method=POST route=other path=/v1/nexus/swarm status=502 duration_ms=181 client_ip=127.0.0.1 key_id=kf1402823c7 error_code=swarm_run_failed
+2026/12/07 11:26:21 nexus swarm: grant 125339582e6aa3cab1bb77eb4e457661 run failed (internal)
+2026/12/07 11:26:21 ERROR request request_id=req-0b6df6c1557e3ded method=POST route=other path=/v1/nexus/swarm status=502 duration_ms=251 client_ip=127.0.0.1 key_id=kf1402823c7 error_code=swarm_run_failed

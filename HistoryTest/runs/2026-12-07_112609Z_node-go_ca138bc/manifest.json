@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "04b28459dc6854627aa46f07ea58ad2cf6ef332d3725dddad0a7b6aeeb6fa10f",
+   "size": 1433
+  },
+  "command.txt": {
+   "sha256": "829f09b1b500a40b5a982a7fffed09501c4bda53f9f40949be72e241bc7d0da4",
+   "size": 131
+  },
+  "environment.md": {
+   "sha256": "9275e87b60eab72cd1791dfa8f8c3a068f4bea9df99f856e659b730d49728c94",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a7d037f23614e2dd0e0c90ae72b3cd9e5f7ad6bce414e6114f73355a4cdfdf02",
+   "size": 2951
+  },
+  "results/summary.txt": {
+   "sha256": "aec298b899df7cd378e34f93d3c705906239b6a223c748ce0c67d160b74ccbfb",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "618a0994ea2425b5e9bf5147e4ee5bba1e1886fbc59b43be5298caa8778ba11e",
+  "run_id": "2026-12-07_111440Z_node-go_a3f6ff4"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "ca138bc25fe020240cc863ee7092a9ff5abdd05b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T11:26:09Z",
+  "dirty": false,
+  "duration_s": 3.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_112609Z_node-go_ca138bc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node swarm tests after the layers fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
