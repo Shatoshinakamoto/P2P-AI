@@ -476,6 +476,45 @@ async fn slot_board(dir: String) -> Result<p2p_desktop_core::orch::SlotBoard, St
     .map_err(|_| "the slot board stopped unexpectedly".to_string())?
 }
 
+/// Reads the gateway's task boards (NR-11 sync fabric; Gateway view, read-only): the list, and one board when `name`
+/// is given.
+///
+/// * `name` -- "" for the list only, else a board name; the core checks it against the gateway's allow-list before
+///   it goes into a request path (CWE-22).
+///
+/// Security: as [`nodes`]: the admin key and CA are read in Rust, the call goes to 127.0.0.1 over TLS to the stack's
+/// own CA only, and the webview gets bounded, typed, cleaned data, never the key (CWE-522, NIST SC-8, CWE-400).
+#[tauri::command]
+async fn fabric_boards(dir: String, name: String) -> Result<BoardsDto, String> {
+    let d = setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let admin = Admin::from_setup(&d).map_err(|e| e.to_string())?;
+        let off = |e: p2p_desktop_core::admin::AdminError| match e {
+            // Boards are off unless GATEWAY_FABRIC_BOARDS is local or shared; say so instead of a bare 404.
+            p2p_desktop_core::admin::AdminError::Status(404) => {
+                "task boards are off on this gateway (GATEWAY_FABRIC_BOARDS)".to_string()
+            }
+            e => e.to_string(),
+        };
+        let list = admin.fabric_boards().map_err(off)?;
+        let board = if name.is_empty() {
+            None
+        } else {
+            Some(admin.fabric_board(&name).map_err(off)?)
+        };
+        Ok(BoardsDto { list, board })
+    })
+    .await
+    .map_err(|_| "the boards view stopped unexpectedly".to_string())?
+}
+
+/// The board list plus, when asked for, one board (see [`fabric_boards`]).
+#[derive(serde::Serialize)]
+struct BoardsDto {
+    list: p2p_desktop_core::boards::BoardList,
+    board: Option<p2p_desktop_core::boards::Board>,
+}
+
 /// Approves (`approve` true) or revokes one node by peer id; `trust` is private, trusted, public or empty.
 ///
 /// Security: the peer id and trust level are allow-listed in the core before any request (CWE-20); the view asks
@@ -2469,6 +2508,7 @@ fn main() {
             issue_join,
             nodes,
             slot_board,
+            fabric_boards,
             set_approval,
             keys,
             create_key,

@@ -181,12 +181,25 @@ type Gateway struct {
 	// grants: NR-13 RS-2b master scope grants (master_grants.go); nil unless GATEWAY_MASTER_GRANTS=on.
 	grants     *masterGrantState
 	grantsOnce sync.Once
+	// routing: ADR-039 M9/M10 owner routing setup (routing_setup.go); nil unless GATEWAY_ROUTING_SETUP_FILE is set.
+	routing *routingStore
+	// relayTab: ADR-039 M9 mid-prompt injection relay sessions (routing_inject.go), created on first use.
+	relayTab  *injectRelay
+	relayOnce sync.Once
 }
 
 func New(cfg Config) *Gateway {
 	g := &Gateway{Cfg: cfg, jobs: map[string]*job{}, keyIn: map[string]int{}, avgStageS: 2, started: time.Now(), stop: make(chan struct{}), metrics: newMetrics(), log: slog.Default()}
 	g.tracer = newTracer(cfg, g.log)
 	g.Cfg.flowDefaults() // flow ceilings (flow_api.go); once here so handlers only read g.Cfg
+	if p := cfg.Fabric.RoutingSetupFile; p != "" {
+		// Validate already loaded it once; a file changed since then is refused here too (fail closed).
+		st, err := loadRoutingStore(p)
+		if err != nil {
+			panic("routing setup: " + err.Error())
+		}
+		g.routing = st
+	}
 	if cfg.AccountsAccept == "on" {
 		// Validate already parsed these; parse again so New never trusts an unchecked Config.
 		homes, err := parseAccountHomes(cfg.AccountsHomes)
@@ -399,7 +412,7 @@ func New(cfg Config) *Gateway {
 			g.pipelines = pl
 			names := make([]string, 0, len(pl))
 			for m, p := range pl {
-				names = append(names, m+"@"+p.HeadNode)
+				names = append(names, m+"@"+p.HeadNode+" engine="+p.Engine)
 			}
 			sort.Strings(names)
 			log.Printf("sharded pipelines on: %s", strings.Join(names, ", "))
@@ -1222,6 +1235,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleMissions(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
 		return g.handleProjects(w, r, ip)
+	case strings.HasPrefix(p, injectRoutePrefix):
+		return g.handleInject(w, r, ip) // ADR-039 M9 injection relay (routing_inject.go); own key check inside
 	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/") || p == "/v1/agents/bundles":
 		return g.handleAgentRuns(w, r, ip)
 	case p == "/v1/admin/fit":
@@ -1232,6 +1247,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return g.handleMasterGrants(w, r, k)
+	case p == routingSetupRoute || p == routingSetupRoute+"/check":
+		return g.handleRoutingSetup(w, r) // ADR-039 M9 (routing_setup.go); adminGuard already checked the key
+	case p == routingDryRunRoute:
+		return g.handleRoutingDryRun(w, r) // ADR-039 M9 (routing_combos.go); adminGuard already checked the key
 	case p == masterOptinRoute || p == masterReleasedRoute:
 		k, e := g.auth(ip, r, true) // NR-13 RS-6 (master_owner.go); owner routes, full admin key only
 		if e != nil {
@@ -1751,6 +1770,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if c.Licence, c.LicenceAccepted, e = parseLicenceConstraint(b["licence"]); e != nil {
 			return e
 		}
+		// ADR-039 M9: only a boolean true counts; it is used only by a nexus combo with the relay on.
+		c.nexusInject, _ = b["nexus_inject"].(bool)
 		return g.infer(w, r, k, c)
 	}
 	return newErr(404, "not found", "not_found")
@@ -1833,6 +1854,9 @@ func (g *Gateway) Status() Map {
 		// (node_approval.go) they are already capped at the approved limits.
 		e := Map{"id": n.ID, "name": n.Name, "kind": n.Kind, "cluster": n.Cluster, "trust": n.Trust().String(), "vram_gb": n.VRAMGB,
 			"ram_gb": n.RAMGB, "cpu_cores": n.CPUCores, "online": g.Reg.online(n), "inflight": n.Inflight, "last_seen_s": math.Round((MonoClock()-n.LastSeen)*10) / 10, "models": nonNil(n.Models)}
+		if len(n.StageEngines) > 0 {
+			e["stage_engines"] = n.StageEngines // ADR-038 E5 (sharded_pipelines.go)
+		}
 		if n.ModelEngine != "" {
 			e["model_engine"] = n.ModelEngine // ADR-038 E1 (node_model_engine.go)
 			if n.NexusVersion != "" {
@@ -1926,6 +1950,15 @@ func (g *Gateway) nodeRegister(w http.ResponseWriter, r *http.Request, ip string
 	}
 	gz, _ := b["accepts_gzip"].(bool)
 	n := &Node{Name: name, Kind: kind, VRAMGB: vram, RAMGB: ram, CPUCores: int(cores), Endpoint: strings.TrimRight(ep, "/"), Models: models, AcceptsGzip: gz}
+	if v, has := b["stage_engines"]; has && v != nil {
+		// ADR-038 E5: split-session engines of a head node. SECURITY: distributed nodes only, closed allow-list,
+		// at most two entries (CWE-20); a claim that only narrows or orders configured pipeline heads.
+		se, ok := parseStageEngines(v)
+		if !ok || kind != "distributed" {
+			return newErr(400, "invalid stage_engines (distributed nodes only; cpp and/or nexus)", "invalid_request")
+		}
+		n.StageEngines = se
+	}
 	// SECURITY: the level comes from GATEWAY_NODE_TRUST only; a "trust" field in the body is
 	// never read (CWE-807, CWE-639). Registering again under the same name replaces the node,
 	// so an admin's earlier change does not carry over to the new registration.
@@ -1983,6 +2016,16 @@ type Canon struct {
 	// (empty when a model was chosen or no licence filter was applied). It is why-line text
 	// from internal/licence.go, never prompt text and never node names.
 	LicenceOutcome string
+	// routeFilter and onUsage are set only by routing_combos.go (ADR-039 M9) for one try of a combo: routeFilter
+	// narrows the planned nodes to the combo's pool and tiers, onUsage counts tokens against its budget. SECURITY:
+	// gateway-built, never read from a client body; the filter can only drop or reorder nodes (NIST AC-4).
+	routeFilter func([]*Node) []*Node
+	onUsage     func(prompt, completion int)
+	// nexusInject is the client's "nexus_inject": true; it does nothing unless a combo of the nexus setup with
+	// inject_relay on takes the request (routing_combos.go). injectSID is the gateway's relay session for one try
+	// (routing_inject.go); gateway-built only, sent to the node inside the signed command.
+	nexusInject bool
+	injectSID   string
 }
 
 func toMaps(v any) []Map {
@@ -2268,6 +2311,10 @@ func (c *Canon) nodeBody(msgs []Map, stream bool, tools []Map, opts Map) Map {
 	}
 	if c.Think != nil {
 		b["think"] = *c.Think
+	}
+	if c.injectSID != "" {
+		// ADR-039 M9: gateway-built relay session (routing_inject.go); only inject-capable attached nodes get it.
+		b["nexus_inject"], b["p2p_inject_sid"] = true, c.injectSID
 	}
 	if len(c.LicencePoolExclude) > 0 {
 		// SECURITY (LIC-10): gateway-built, never copied from the client; only licence_pool_v1 nodes pass
@@ -3112,6 +3159,11 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	ri := infoOf(r.Context())
 	accepted := ri.startedAt(time.Now()) // latency metrics count from arrival at the gateway
 	ri.update(func(x *reqInfo) { x.model = cutModel(c.Model) })
+	if strings.HasPrefix(c.Model, routingComboPrefix) {
+		// ADR-039 M9: a combo runs as one or more normal tries of this function (routing_combos.go); every model it
+		// names is checked with key.MayUse there. Combo models never start with the prefix, so this cannot recurse.
+		return g.inferCombo(w, r, key, c)
+	}
 	// SECURITY: the same entitlement check as the catalog (api_models.go): a key limited to
 	// some models cannot call others, and the answer equals the unknown-model one (CWE-639).
 	if !key.MayUse(c.Model) {
@@ -3153,6 +3205,9 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		if ce != nil {
 			return ce
 		}
+		// NR-6 / NR-13: members with a free shard of the request's trust class first (federation_hub_shard_route.go);
+		// before placement, so a project's placed members still lead.
+		finals = g.hub.preferMemberShards(trust, finals)
 		if project != "" {
 			finals = g.hub.preferPlaced(project, pin, trust, finals)
 		}
@@ -3166,6 +3221,16 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	}
 	finals = g.fitRoute(c, finals)   // NR-15 fit-card order inside each tier, GATEWAY_FIT_ROUTING=on only (fit_routing.go)
 	finals = g.phaseRoute(c, finals) // P11-5 / P11-7 decode hints inside each tier, GATEWAY_PHASE_ROUTING=on only
+	if c.routeFilter != nil {
+		// ADR-039 M9: a combo try keeps only its pool and tiers (routing_combos.go); narrowing only (NIST AC-4).
+		finals, pre = c.routeFilter(finals), c.routeFilter(pre)
+		if len(finals) == 0 {
+			// No provisioning for a combo try: it would ask a node outside the combo's pool to load the model.
+			e := newErr(503, "no capacity for this model in the combo's pool and tiers", "no_capacity")
+			e.retry = 2
+			return e
+		}
+	}
 	if len(finals) == 0 && trust != TrustPublic {
 		// SECURITY: fail closed, never fall back to a lower level (NIST SC-24, CWE-636). The
 		// planner is asked again without the filter only to choose the error code; that answer
@@ -3209,7 +3274,12 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 	ri.update(func(x *reqInfo) { x.jobID = j.ID })
 	g.addJob(j)
 	pt, ct := 0, 0
-	defer func() { g.Keys.RecordModel(key.ID, c.Model, pt, ct) }()
+	defer func() {
+		g.Keys.RecordModel(key.ID, c.Model, pt, ct)
+		if c.onUsage != nil {
+			c.onUsage(pt, ct) // ADR-039 M9 combo token budget (routing_combos.go)
+		}
+	}()
 	ctx := r.Context() // cancelled when the client disconnects
 	fail := func(e *apiErr) *apiErr { g.setJobState(j, "failed"); return e }
 

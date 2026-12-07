@@ -182,6 +182,9 @@ func (g *Gateway) replanner(c *Canon, mode, clusterHdr string, trust Trust) repl
 		// Read the other way round it could be in neither list (full when the plan was read, free when the full
 		// list was), and the wait ended at once with a 502 (seen as a rare test failure under load, 2026-11-15).
 		ready, _ = g.plan(c, mode, clusterHdr, trust)
+		if c.routeFilter != nil { // ADR-039 M9: a combo try waits only for nodes of its pool and tiers
+			ready, full = c.routeFilter(ready), c.routeFilter(full)
+		}
 		return ready, full
 	}
 }

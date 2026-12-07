@@ -11,8 +11,8 @@ The tail stage, [`p2p_stage_worker`](p2p-stage-worker.md), runs separately. Sour
 
 ## Synopsis
 ```
-p2pshard serve --config FILE
-p2pshard check --config FILE
+p2pshard serve --config FILE [--engine cpp|nexus]
+p2pshard check --config FILE [--engine cpp|nexus]
 p2pshard version
 ```
 
@@ -33,6 +33,7 @@ Run it as an **unprivileged** account; it refuses root (CWE-250). It needs read 
 | `check` | | | The same checks without network: config, files, secret permissions and key length. Prints `config ok for model NAME` |
 | `version`, `--version` | | | Prints the version |
 | `--config` | path | none (required) | The JSON config ([configuration/p2pshard.md](../configuration/p2pshard.md)) |
+| `--engine` | `cpp` or `nexus` | the config's `head.engine`, else `cpp` | Added 2026-12-07 (ADR-038 E5). Head stage engine: `cpp` = `p2p_stage_head`, `nexus` = `nexus-runtime stage head` (same flags, same signed-plan protocol, CPU only). Validated like the config value; any other word exits 2. `check` prints the engine it would use |
 
 No flag turns off a security check. There is no insecure mode; plain HTTP comes only from the `http://` URLs the operator writes in the config.
 

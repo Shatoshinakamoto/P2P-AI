@@ -1,0 +1,11 @@
+id: 2026-12-07_081415Z_codexbox-linux_a98ce5c
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.2
+commit: a98ce5c168eefbfdeea98f2642f03b3cf340580b
+machine: cloud

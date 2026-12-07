@@ -16,6 +16,87 @@
 ### Evidence
 - [gateway suite](../HistoryTest/runs/2026-12-07_082421Z_gateway-answer-options_9c14b6f/RUN.md), [node suite](../HistoryTest/runs/2026-12-07_082640Z_node-go-answer-options_9c14b6f/RUN.md)
 
+## 2026-12-07 - Split sessions choose NEXUS Engine or the C++ stages (ADR-038 E5)
+
+### Added
+- Gateway pipelines file: `engine` (`auto` | `cpp` | `nexus`, default `auto`) and `fallback_head_node`. `auto` puts
+  NEXUS heads first only when the gateway's parity pass list has the model name and digest, else C++ heads; a head
+  that fails before answering is retried once on the fallback head (`sharded_pipelines.go`,
+  [configuration/gateway-sharded-pipelines.md](configuration/gateway-sharded-pipelines.md)).
+- `POST /v1/nodes/register`: optional `stage_engines` for `distributed` nodes (`cpp`, `nexus`), kept in the shared
+  registry and shown in `/v1/status`.
+- p2pshard: `head.engine` and `--engine cpp|nexus`; `nexus` runs `nexus-runtime stage head` with the same flags and
+  registers `stage_engines`.
+- p2psplit: `--engine auto|cpp|nexus` on `init`, `run` and `check`; `split/run.json` records the engine used and why;
+  the tail stage accepts the NEXUS worker's ready line.
+- Desktop Split page: an Engine tile (setting and last start).
+
+### Changed
+- The p2psplit helper CA no longer has a URI name constraint (rustls, used by the NEXUS stage, refuses one); DNS and
+  IP constraints stay. Setups made before this keep working with the C++ stages; `init` again to use NEXUS.
+
+### Evidence
+- [`2026-12-07_082119Z_gateway_6cf0685`](../HistoryTest/runs/2026-12-07_082119Z_gateway_6cf0685/RUN.md) gateway Go suite pass; [`2026-12-07_082358Z_node-go_6cf0685`](../HistoryTest/runs/2026-12-07_082358Z_node-go_6cf0685/RUN.md) Go node
+  suite pass; [`2026-12-07_082454Z_desktop_6cf0685`](../HistoryTest/runs/2026-12-07_082454Z_desktop_6cf0685/RUN.md) desktop core split_info 7/7 + typecheck.
+- [`2026-12-07_082510Z_split-nexus-interop_6cf0685`](../HistoryTest/runs/2026-12-07_082510Z_split-nexus-interop_6cf0685/RUN.md): the new split CA with every NEXUS/C++ pairing on qwen2.5 0.5B, 8/8.
+- [`2026-12-07_082511Z_desktop-ui-smoke_6cf0685`](../HistoryTest/runs/2026-12-07_082511Z_desktop-ui-smoke_6cf0685/RUN.md): desktop UI smoke **fail**, the same on main (Models R3 check), so the
+  Split page check is not reached.
+## 2026-12-07 - Foreman grants: grant-scoped test runs and shard pairing (NR-10 follow-ups)
+
+### Added
+- `max_test_runs` on `POST /v1/foreman/grants` (0..50, default 0) and `POST /v1/node/foreman_test`
+  (`foreman_tests.go`): a foreman loop may run the project's tests (six fixed frameworks) on its grant's copy. The
+  gateway builds and signs the `run_job` exactly like a direct `run_tests` call; exec, workspace tools, project role
+  and owner key are checked at grant time and on every run. The Go node offers `run_tests` to its model only for such
+  grants and forwards only `framework` and `cwd`.
+- Hub-side routing on member shards (`federation_hub_shard_route.go`, NR-6/NR-13): a Federation Hub with automatic
+  clusters on orders member gateways inside each tier by their shard summaries (a free shard of the request's trust
+  class first). Ordering only; project placement still leads.
+- Desktop **Task boards** panel on the Gateway page (`core/src/boards.rs`, command `fabric_boards`,
+  `components/Boards.tsx`): read-only list of the gateway's NR-11 boards and one board's tasks
+  ([features/desktop-boards-page.md](features/desktop-boards-page.md)).
+- Foreman shard pairing (`foreman_pairing.go`): with automatic clusters on, a grant's model calls start in the model
+  shard paired with its tools node's shard; the home and other routing state keyed by the grant end with the grant.
+
+Evidence: `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c` (cloud; full gateway and Go node suites, pass).
+Later in the batch: `HistoryTest/runs/2026-12-07_081319Z_gateway_f2dc16b` (gateway suite, desktop core 184/184) and
+`HistoryTest/runs/2026-12-07_081319Z_desktop_f2dc16b` (desktop view; ui-smoke failures match main's).
+
+## 2026-12-07 - Coordinator queues across federation members (CWF-17)
+## 2026-12-07 - Codex Linux sandbox backend `codex-linux` (ADR-039 M11)
+
+### Added
+- `P2P-AI-Nodes/codexbox-linux`: helper `p2p-codexbox-linux` (`exec`, `probe`, `version`) around OpenAI Codex's
+  `codex-linux-sandbox` at tag `rust-v0.172.0`, with the same command line as `p2p-nativebox`. System bubblewrap only
+  (root-owned, ≥ 0.12.0 or the operator's `--accept-unfixed-bwrap`), never Codex's bundled copy.
+- `p2psandbox`: `P2P_SANDBOX_BACKEND=codex-linux`, `P2P_SANDBOX_CODEXBOX`, `P2P_SANDBOX_CODEX_BWRAP_UNFIXED`; the runner
+  reports `backend: "codex-linux"`, `isolation: "host-os"`.
+- Gateway: `codex-linux` in `flow.LinuxBackends` / `FlowLinuxBackends`, default `GATEWAY_FLOW_LINUX_BACKENDS` is now
+  `container,linux-native,codex-linux`; `linux.backends` and owner `linux_backends` may name it.
+- Docs: [features/codex-linux-sandbox.md](features/codex-linux-sandbox.md),
+  [commands/p2p-codexbox-linux.md](commands/p2p-codexbox-linux.md), `commands/p2psandbox.md`, NOTICE.
+  Evidence: `HistoryTest/runs/2026-12-07_080852Z_codexbox-linux_47549fc`, `HistoryTest/runs/2026-12-07_081410Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081415Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081422Z_gateway_a98ce5c`, `HistoryTest/runs/2026-12-07_081658Z_node-go_a98ce5c`.
+
+### Changed
+- `sandbox.NativeCheck` takes runner options and passes `PATH` to the probe; `sandbox.CheckHelperPath` shared by both
+  host helpers.
+
+## 2026-12-07 - Routing setup: combos, pool picker, decision model and NEXUS inject relay (ADR-039 M9/M10)
+
+### Added
+- Go gateway `GATEWAY_ROUTING_SETUP_FILE`: owner routing setup with an `ollama` and a `nexus` setup of combos
+  (ordered models, fallback before the first byte, tiers `own`/`slot`/`standby`, per-combo request and token budgets,
+  RTK tool-output compression). Clients call `combo:<name>` or `combo:auto` (pool picker: rules, `nexus-first`, or a
+  local decision model that reads option-letter logprobs from a loopback Ollama, choice O8). Admin routes
+  `GET|PUT /v1/admin/routing/setup`, `POST /v1/admin/routing/setup/check`, `POST /v1/admin/routing/dry-run`.
+  Answers carry `X-P2P-Combo`, `X-P2P-Combo-Model` and `X-P2P-RTK-Saved`.
+- NEXUS mid-prompt injection relay: `nexus.inject_relay` + `"nexus_inject": true` on a streamed nexus combo request
+  returns `X-P2P-Nexus-Session`; `POST /v1/nexus/sessions/{id}/inject` (same key) reaches the serving node by a signed
+  `inject_job` command. Go node: capability `inject_relay_v1` (nexus-proxy engine), `inject_ready` job event,
+  `inject_job` command passed to the local proxy.
+- Docs: [features/gateway-routing-setup.md](features/gateway-routing-setup.md),
+  [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md).
+  Evidence: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06`.
 ## 2026-12-07 - Coordinator queues survive gateway restarts (CWF-16)
 
 ### Added

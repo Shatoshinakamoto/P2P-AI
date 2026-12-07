@@ -482,10 +482,21 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	snd := newJobSender(func(ev map[string]any) { e.send(id, ev) })
 	stopped := ""
 	var final map[string]any // Ollama's done chunk, for the backend timings (NODE-SPEC 3.3)
+	// ADR-039 M9: an injectable stream's first proxy line opens its relay session (nexus_inject.go).
+	inject := wantsInject(body) && e.ol.Engine() == "nexus-proxy"
+	if inject {
+		defer injects.drop(id)
+	}
 	err = e.ol.StreamCtx(ctx, model, body, limit, func(ch map[string]any) bool {
 		if c := e.stopCode(id); c != "" {
 			stopped = c
 			return false
+		}
+		if inject {
+			if mode := noteInjectSession(id, ch); mode != "" {
+				// Only the mode goes to the gateway; the proxy's session id stays on this node (a capability).
+				e.send(id, map[string]any{"type": "inject_ready", "mode": mode})
+			}
 		}
 		msg := sub(ch, "message")
 		tok := str(ch, "response")

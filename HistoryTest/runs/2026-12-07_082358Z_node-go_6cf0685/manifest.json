@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2f4d11648ab5491232135086bb5d9c5d3a4e224155d08e7303b1cbc28e6047cd",
+   "size": 1498
+  },
+  "command.txt": {
+   "sha256": "4ef35e4381c0a87902c04331c6d60605fec7544c5e84431a8add35f690470f12",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "0adeb9e7baa569fd2686f383bc992d31c76788a71f7e67945d734ae6ce6fa196",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "dadf7a67ce7c14e2648dc54ad455601ef3f50fa65276f5814c2c465fd27e2f81",
+   "size": 1497
+  },
+  "results/summary.txt": {
+   "sha256": "55bedf9611e84e54abb409fe8fc41b3329c11c5a92266756371a0944a9ea826e",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c4d13338ef30b9f02af36b02e58a12044dd71fcbb3c4736a47f6f8877bbd4c48",
+  "run_id": "2026-12-07_082119Z_gateway_6cf0685"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6cf06858905696079e7012bd98c9c00e102d5d44",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T08:23:58Z",
+  "dirty": false,
+  "duration_s": 51.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082358Z_node-go_6cf0685",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-038 E5: Go node shard, splitlocal and cmd tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

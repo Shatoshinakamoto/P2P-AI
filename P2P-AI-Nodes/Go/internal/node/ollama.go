@@ -394,6 +394,10 @@ func (o *Ollama) StreamCtx(ctx context.Context, name string, cmd map[string]any,
 		if err := o.addLicencePool(cmd, body); err != nil {
 			return err
 		}
+		// ADR-039 M9: the injection relay flag goes only to a NEXUS proxy (nexus_inject.go); plain Ollama never sees it.
+		if wantsInject(cmd) && o.Engine() == "nexus-proxy" {
+			body["nexus_inject"] = true
+		}
 		return o.inferStream(ctx, "/api/chat", body, fn)
 	}
 	body := map[string]any{"model": name, "prompt": cmd["prompt"], "stream": true, "keep_alive": -1, "options": options}

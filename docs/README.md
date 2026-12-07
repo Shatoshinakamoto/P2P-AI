@@ -48,9 +48,11 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/codex-windows-sandbox.md](features/codex-windows-sandbox.md) | OpenAI Codex's Windows sandbox as an opt-in Windows backend (ADR-036): the helper `p2p-winbox-codex.exe`, `codex-elevated` and `codex-restricted`, how it works with the universal sandbox's Windows copies (added 2026-11-30) |
 | [commands/p2p-winbox-codex.md](commands/p2p-winbox-codex.md) | `p2p-winbox-codex.exe`: every option, the JSON request and result, exit codes, updating the Codex tag |
 | [commands/codex-windows-e2e.md](commands/codex-windows-e2e.md) | `scripts/codex_windows_e2e.py`: native Windows end-to-end check of the Codex sandbox backend (gateway, runner, node with `sandbox_addr`) |
+| [features/codex-linux-sandbox.md](features/codex-linux-sandbox.md) | Codex Linux sandbox backend `codex-linux` (ADR-039 M11, 2026-12-07): `p2p-codexbox-linux` around OpenAI Codex's sandbox with the system bubblewrap only (CVE-2026-87766 rules), runner and gateway wiring |
 | [features/native-sandbox.md](features/native-sandbox.md) | Built-in native sandbox, no Docker or VM (ADR-057): `p2p-nativebox`, backends `linux-native` (Landlock, seccomp, namespaces) and `windows-mxc` (Microsoft MXC), the desktop's Built-in engine (added 2026-12-06) |
 | [features/toolchain-packs.md](features/toolchain-packs.md) | Toolchain packs for the built-in native sandbox (ADR-057 NB5): pinned Node.js/Python downloaded with SHA-256 checks and put read-only on job PATH (added 2026-12-07) |
 | [files/toolchain-packs-manifest.md](files/toolchain-packs-manifest.md) | The embedded toolchain pack pins (`internal/packs/manifest.json`): every entry, why, and how to change it (added 2026-12-07) |
+| [commands/p2p-codexbox-linux.md](commands/p2p-codexbox-linux.md) | `p2p-codexbox-linux`: `exec`, `probe`, `version`; every flag, the bubblewrap rules, exit codes (ADR-039 M11) |
 | [commands/p2p-nativebox.md](commands/p2p-nativebox.md) | `p2p-nativebox`: `exec`, `probe`, `run`, `check`, `version`; every flag, the JSON contract, exit codes |
 | [commands/native-bin.md](commands/native-bin.md) | `scripts/native_bin.py`: build and check the built-in sandbox programs the desktop installers ship |
 | [commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md) | `scripts/native_sandbox_e2e.py`: end-to-end check of the built-in native sandbox on Linux or Windows (gateway, Go node, native runner) |
@@ -79,6 +81,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/desktop-app.md](features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup; Gateway, Node and Connectivity pages (NAT check, relays, punch state) |
 | [commands/desktop-app.md](commands/desktop-app.md) | npm scripts of the desktop app |
 | [configuration/desktop-app.md](configuration/desktop-app.md) | The desktop app's Tauri settings and capability, key by key |
+| [features/desktop-boards-page.md](features/desktop-boards-page.md) | Desktop Gateway view: read-only task boards panel (NR-11 boards, foreman claims) |
 | [features/desktop-app-core.md](features/desktop-app-core.md) | The desktop app's Rust core: reads the options list, checks every choice and builds the setup argument list |
 | [restructure/desktop-app.md](restructure/desktop-app.md) | Plan: the desktop app's Node and Gateway views, Docker control limited to our containers, keys, TLS certificates and join files, security controls |
 | [restructure/agentic-ide-plan.md](restructure/agentic-ide-plan.md) | Plan (2026-11-17, ADR-029): an end-user agentic IDE (Tauri + React + Monaco with VS Code extension support, own repo), local/public/manual gateways, chat and Autopilot/Auto Improve switches, phases I0-I7, universal accounts sketch |
@@ -307,6 +310,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
 | [configuration/volunteer-compose.md](configuration/volunteer-compose.md) | `deploy/volunteer/compose.yml`, overlays and `.env`: profiles, networks, every setting and secret |
+| [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md) | `GATEWAY_ROUTING_SETUP_FILE`: every key of the routing setup file (combos, picker, decider, NEXUS inject relay) |
 | [configuration/nexus-fabric.md](configuration/nexus-fabric.md) | `GATEWAY_ENGINE_ROUTING`, `GATEWAY_AUTO_CLUSTERS`, `GATEWAY_CLUSTER_*` and the `X-P2P-Engine-Policy` / `X-P2P-Route` headers |
 | [configuration/gateway-settings-env.md](configuration/gateway-settings-env.md) | `deploy/volunteer/gateway-settings.env`: gateway settings the desktop app saved for one setup, and the rules for them |
 | [configuration/gateway-tracing.md](configuration/gateway-tracing.md) | `GATEWAY_TRACING_*`: every request-tracing key of the Go gateway with its security impact |
@@ -346,6 +350,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/engine-routing-shadow-and-replay.md](features/engine-routing-shadow-and-replay.md) | Engine routing shadow mode and offline replay with an EV-1 held-out check (NR-14, built 2026-12-07, opt-in) |
 | [features/phase-routing.md](features/phase-routing.md) | Phase routing: owner-declared eco power mode and draftless decoding hints reorder nodes inside a tier (P11-5, P11-7, built 2026-12-07, opt-in) |
 | [features/fit-card-routing.md](features/fit-card-routing.md) | Fit-card routing: order nodes by predicted completion time from fit cards and measured rates (NR-15, built 2026-12-07, opt-in) |
+| [features/gateway-routing-setup.md](features/gateway-routing-setup.md) | Routing setup on the Go gateway (ADR-039 M9/M10, 2026-12-07): combos with fallback, tiers, budgets, RTK, `combo:auto` pool picker with a local decision model, NEXUS mid-prompt inject relay |
 | [features/routing-presets-endpoint.md](features/routing-presets-endpoint.md) | Routing presets on the gateway: check and store routing studio presets (NR-13 RS-2d, built 2026-12-07, opt-in) |
 | [features/admin-scopes.md](features/admin-scopes.md) | Scoped admin keys: admin_observe and admin_propose (NR-13 RS-2a, built 2026-12-07, opt-in) |
 | [features/master-scope-grants.md](features/master-scope-grants.md) | Master scope grants: owner opt-in to master-signed observe/propose access (NR-13 RS-2b, built 2026-12-07, opt-in) |

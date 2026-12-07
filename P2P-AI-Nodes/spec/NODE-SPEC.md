@@ -385,6 +385,12 @@ When the loop ends the node sends `POST /v1/node/foreman_report {grant_id, statu
 the model only `list_files`, `read_file`, `search_text`, `find_files` and (unless read-only) `write_file` of the
 fs-workspace toolkit, runs them through the checked `workspace_tool` path on `workspace_id`, at most 2 loops and 200
 steps, the grant's expiry as deadline; it has no shell or run tool.
+Grant-scoped test runs (added 2026-12-07): `run_grant` may carry `max_test_runs` (1..50; only with `workspace_id`; a
+bad value refuses the grant). The node may then send `POST /v1/node/foreman_test {grant_id, framework, cwd?}`
+(framework `cargo` | `go` | `make` | `npm` | `pytest` | `unittest`); the gateway runs its exec-sandbox `run_tests` on
+the grant's copy and answers `{object:"foreman.test_run", grant_id, result}` (untrusted evidence), or 400, 403
+`test_runs_not_granted`, 404, 409 `copy_changed`, 410 `grant_ended`, 429 `budget_exhausted` / `concurrency_limit`.
+The Go node offers the model `run_tests` only for such grants, forwards only `framework` and `cwd`, and counts runs.
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, reasoning?, result_gzip_b64?, result_sha256?,

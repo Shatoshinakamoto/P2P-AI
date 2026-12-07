@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "04aaf0ff4c907c914e9a6e6e0fe1847626f18cb016b50a3d7391238c5c717dee",
+   "size": 1418
+  },
+  "command.txt": {
+   "sha256": "f11078c241d8e990c815454f2fe1e5d2ca28fbeb183afcf2c0bbd5b388e07457",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "d8b3a2b438214821ff9da2aa9f5d0bdff5d6a8307ca81df35b08e83544553308",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "e3e3ef8284d7d2c4f441627a33ee737620eaa6cb1f3b5caa8bc24d9c07d2c2fb",
+   "size": 1421
+  },
+  "results/summary.txt": {
+   "sha256": "7e185d47df863b6a2645e85849075c809f3f1186086f7927aa795728c5dbd9cd",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f4b4e1af8579d40240bdf04290fb508e1beb7dd9939c44a3280c63d0759b476",
+  "run_id": "2026-12-07_073537Z_gateway_58e4b06"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-bfm2wz",
+  "collected_utc": "",
+  "commit": "58e4b06a75f2899368ae65e76620f4189be47b46",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:38:11Z",
+  "dirty": false,
+  "duration_s": 45.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073811Z_node-go_58e4b06",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ADR-039 M9/M10 thread",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node vet + tests, M9/M10 branch after main merged in",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

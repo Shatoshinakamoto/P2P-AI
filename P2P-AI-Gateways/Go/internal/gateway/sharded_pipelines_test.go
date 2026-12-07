@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 const testDigest = "1194192cf2a187eb02722edcc3f77b11d21f537048ce04b67ccf8ba78863006a"
@@ -189,5 +190,164 @@ func TestPipelinesFileErrorStopsStart(t *testing.T) {
 	g := New(cfg)
 	if g.initErr == nil || !strings.Contains(g.initErr.Error(), "sharded pipelines") {
 		t.Fatalf("bad pipelines file did not stop the start: %v", g.initErr)
+	}
+}
+
+// ---- ADR-038 E5: stage engine choice per pipeline.
+
+// enginePipelinesJSON is one pipeline for qwen3-coder:30b with head "nexus-head", fallback "cpp-head" and engine.
+func enginePipelinesJSON(engine string) string {
+	return strings.Replace(pipelinesJSON("nexus-head", goodStages), `"ttl_s":120`,
+		`"ttl_s":120,"engine":"`+engine+`","fallback_head_node":"cpp-head"`, 1)
+}
+
+// parityFileFor writes a parity pass list naming qwen3-coder:30b with testDigest, valid today.
+func parityFileFor(t *testing.T, dir string) string {
+	t.Helper()
+	now := time.Now().UTC()
+	body := `{"format":1,"entries":[{"model":"qwen3-coder:30b","ollama_digest":"` + testDigest +
+		`","engine_version":"0.1.0","nexus_ref":"cccccccccccccccccccccccccccccccccccccccc","policy":"q8_0","passed":"` +
+		now.AddDate(0, 0, -1).Format("2006-01-02") + `","expires":"` + now.AddDate(0, 0, 30).Format("2006-01-02") +
+		`","evidence":"2026-12-07_073727Z_p2pg-stage-e2e_9198954"}]}`
+	p := filepath.Join(dir, "parity.json")
+	if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestParsePipelinesEngine(t *testing.T) {
+	for _, eng := range []string{"auto", "cpp", "nexus"} {
+		pl, err := parsePipelines([]byte(enginePipelinesJSON(eng)))
+		if err != nil {
+			t.Fatalf("%s refused: %v", eng, err)
+		}
+		if p := pl["qwen3-coder:30b"]; p.Engine != eng || p.FallbackHeadNode != "cpp-head" {
+			t.Fatalf("%s parsed wrong: %+v", eng, p)
+		}
+	}
+	if p, _ := parsePipelines([]byte(pipelinesJSON("h", goodStages))); p["qwen3-coder:30b"].Engine != "auto" {
+		t.Fatal("engine must default to auto")
+	}
+	bad := map[string]string{
+		"unknown engine":      enginePipelinesJSON("ollama"),
+		"engine injection":    enginePipelinesJSON(`cpp\";rm`),
+		"fallback same head":  strings.Replace(enginePipelinesJSON("auto"), `"cpp-head"`, `"nexus-head"`, 1),
+		"fallback bad name":   strings.Replace(enginePipelinesJSON("auto"), `"cpp-head"`, `"a;b"`, 1),
+		"engine wrong type":   strings.Replace(enginePipelinesJSON("auto"), `"engine":"auto"`, `"engine":1`, 1),
+		"fallback wrong type": strings.Replace(enginePipelinesJSON("auto"), `"fallback_head_node":"cpp-head"`, `"fallback_head_node":["x"]`, 1),
+	}
+	for name, raw := range bad {
+		if _, err := parsePipelines([]byte(raw)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestParseStageEngines(t *testing.T) {
+	good := map[string][]any{"cpp": {"cpp"}, "nexus": {"nexus"}, "both": {"nexus", "cpp"}}
+	for name, v := range good {
+		if _, ok := parseStageEngines(v); !ok {
+			t.Errorf("%s refused", name)
+		}
+	}
+	if se, _ := parseStageEngines([]any{"nexus", "cpp"}); se[0] != "cpp" || se[1] != "nexus" {
+		t.Fatal("not sorted")
+	}
+	for name, v := range map[string]any{"empty": []any{}, "unknown": []any{"ollama"}, "dup": []any{"cpp", "cpp"},
+		"three": []any{"cpp", "nexus", "cpp"}, "number": []any{1}, "string": "cpp", "nil": nil} {
+		if _, ok := parseStageEngines(v); ok {
+			t.Errorf("%s accepted", name)
+		}
+	}
+}
+
+// engineEnv starts a gateway with the engine pipeline and the two heads registered (nexus-head offers NEXUS,
+// cpp-head advertises nothing, i.e. C++).
+func engineEnv(t *testing.T, engine string, parity bool) (*env, *mockNode, *mockNode, *syncBuf) {
+	dir := t.TempDir()
+	pf := filepath.Join(dir, "pipelines.json")
+	if err := os.WriteFile(pf, []byte(enginePipelinesJSON(engine)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var par string
+	if parity {
+		par = parityFileFor(t, dir)
+	}
+	e, logs := withLog(t, func(c *Config) {
+		c.PlanKeyFile = filepath.Join(dir, "plan.key")
+		c.GatewayID = "gw-test"
+		c.ShardedPipelinesFile = pf
+		c.NexusParityListFile = par
+	})
+	nx := e.addNode("nexus-head", 0, Map{"kind": "distributed", "models": []string{"qwen3-coder:30b"}, "stage_engines": []string{"nexus"}})
+	cp := e.addNode("cpp-head", 0, Map{"kind": "distributed", "models": []string{"qwen3-coder:30b"}})
+	return e, nx, cp, logs
+}
+
+func splitChat(e *env) int {
+	b := chat("hello", nil)
+	b["model"] = "qwen3-coder:30b"
+	return e.call("POST", "/v1/chat/completions", e.userKey(-1), b).status
+}
+
+func TestPipelineEngineAutoPrefersNexusOnlyWithParity(t *testing.T) {
+	// With the model on the gateway's parity list, auto sends the request to the NEXUS head first.
+	e, nx, cp, logs := engineEnv(t, "auto", true)
+	eq(t, splitChat(e), 200, "auto with parity")
+	eq(t, nx.hits, 1, "nexus head first")
+	eq(t, cp.hits, 0, "cpp head unused")
+	if !strings.Contains(logs.String(), `"stage_engine":"nexus"`) && !strings.Contains(logs.String(), "stage_engine=nexus") {
+		t.Fatalf("audit line lacks the stage engine: %s", logs.String())
+	}
+	// A NEXUS failure before the answer is retried once on the C++ head.
+	nx.mu.Lock()
+	nx.fail = true
+	nx.mu.Unlock()
+	eq(t, splitChat(e), 200, "fallback to cpp head")
+	eq(t, cp.hits, 1, "cpp head took the retry")
+
+	// Without parity evidence, auto prefers the C++ head (the NEXUS head stays the fallback).
+	e2, nx2, cp2, _ := engineEnv(t, "auto", false)
+	eq(t, splitChat(e2), 200, "auto without parity")
+	eq(t, cp2.hits, 1, "cpp head first without parity")
+	eq(t, nx2.hits, 0, "nexus head not first without parity")
+}
+
+func TestPipelineEngineFixedFailsClosed(t *testing.T) {
+	// engine nexus: only the NEXUS head; when it fails there is no C++ fallback.
+	e, nx, cp, _ := engineEnv(t, "nexus", false)
+	eq(t, splitChat(e), 200, "nexus engine")
+	eq(t, nx.hits, 1, "nexus head")
+	nx.mu.Lock()
+	nx.fail = true
+	nx.mu.Unlock()
+	if st := splitChat(e); st < 500 {
+		t.Fatalf("fixed nexus engine fell back: %d", st)
+	}
+	eq(t, cp.hits, 0, "cpp head used under engine nexus")
+	// engine cpp: never the NEXUS-only head.
+	e2, nx2, cp2, _ := engineEnv(t, "cpp", true)
+	eq(t, splitChat(e2), 200, "cpp engine")
+	eq(t, cp2.hits, 1, "cpp head")
+	eq(t, nx2.hits, 0, "nexus head used under engine cpp")
+}
+
+func TestRegisterStageEnginesValidated(t *testing.T) {
+	e := setup(t, nil)
+	reg := func(extra Map) int {
+		body := Map{"name": "h1", "kind": "distributed", "endpoint": "http://127.0.0.1:9", "models": []string{"m"}}
+		for k, v := range extra {
+			body[k] = v
+		}
+		return e.call("POST", "/v1/nodes/register", enroll, body).status
+	}
+	eq(t, reg(Map{"stage_engines": []string{"nexus", "cpp"}}), 201, "good stage_engines")
+	eq(t, reg(Map{"stage_engines": []string{"ollama"}}), 400, "unknown engine")
+	eq(t, reg(Map{"stage_engines": "nexus"}), 400, "string instead of list")
+	eq(t, reg(Map{"kind": "gpu", "stage_engines": []string{"cpp"}}), 400, "stage_engines on a gpu node")
+	st := e.call("GET", "/v1/status", adminKey, nil)
+	if !strings.Contains(st.text, `"stage_engines":["cpp","nexus"]`) {
+		t.Fatalf("status lacks stage_engines: %s", st.text)
 	}
 }

@@ -50,7 +50,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: p2pshard serve|check --config FILE | p2pshard version")
+		fmt.Fprintln(stderr, "usage: p2pshard serve|check --config FILE [--engine cpp|nexus] | p2pshard version")
 		return 2
 	}
 	switch args[0] {
@@ -65,11 +65,17 @@ func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	cfgPath := fs.String("config", "", "path to the p2pshard JSON config (required)")
+	// ADR-038 E5: overrides head.engine (cpp = p2p_stage_head, nexus = nexus-runtime stage head).
+	engine := fs.String("engine", "", "head stage engine: cpp or nexus (default: the config's head.engine, else cpp)")
 	if err := fs.Parse(args[1:]); err != nil || *cfgPath == "" || fs.NArg() != 0 {
 		fmt.Fprintln(stderr, "p2pshard: --config FILE is required")
 		return 2
 	}
-	cfg, err := shard.LoadConfig(*cfgPath)
+	if *engine != "" && *engine != shard.EngineCPP && *engine != shard.EngineNexus {
+		fmt.Fprintln(stderr, "p2pshard: --engine must be cpp or nexus")
+		return 2
+	}
+	cfg, err := shard.LoadConfigEngine(*cfgPath, *engine)
 	if err != nil {
 		fmt.Fprintln(stderr, "p2pshard:", err)
 		return 2
@@ -94,7 +100,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if args[0] == "check" {
-		fmt.Fprintln(stdout, "p2pshard: config ok for model", cfg.Model.Name)
+		fmt.Fprintln(stdout, "p2pshard: config ok for model", cfg.Model.Name, "engine", cfg.Head.Engine)
 		return 0
 	}
 	return serve(cfg, []byte(key), enroll, stderr)

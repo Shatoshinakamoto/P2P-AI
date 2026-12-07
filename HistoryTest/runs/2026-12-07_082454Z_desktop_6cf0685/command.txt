@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Desktop`, as an argument list (no shell)
+bash -c cd core && cargo test -q --test split_info 2>&1 && cd ../app && npx tsc --noEmit && echo typecheck ok

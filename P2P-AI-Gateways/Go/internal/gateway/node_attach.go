@@ -249,8 +249,10 @@ type attachPending struct {
 
 // attachJob is one running inference job; events arrive from the node.
 type attachJob struct {
-	events   chan Map
-	overflow atomic.Bool
+	events chan Map
+	// injectSID is the ADR-039 M9 relay session of this job (routing_inject.go), "" for most jobs.
+	injectSID string
+	overflow  atomic.Bool
 	// acked is set once the node acknowledged the run_inference command (its command_result said ok): from then the
 	// node is busy with it, and silentAfterAnswer allows it the longer busy grace. Guarded by nodeAttach.mu.
 	acked bool
@@ -475,6 +477,8 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e = a.nodeModelCall(w, r, ip) // NR-10 foreman calls under a run grant (foreman.go); 404 unless GATEWAY_FOREMAN=on
 	case m == "POST" && p == "/v1/node/foreman_report":
 		e = a.foremanReport(w, r, ip) // NR-10 part 2: the node's end-of-loop report (foreman.go)
+	case m == "POST" && p == "/v1/node/foreman_test":
+		e = a.foremanTest(w, r, ip) // NR-10 follow-up: grant-scoped run_tests (foreman_tests.go)
 	case m == "GET" && strings.HasPrefix(p, "/v1/node/files/"):
 		e = a.fetchFile(w, r, ip) // workspace copies (node_workspace.go)
 	case m == "POST" && p == "/v1/node/files":
@@ -1186,6 +1190,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	n.ModelInfo = nodeFeature(caps["features"], modelInfoFeature)
 	n.LicencePools = nodeFeature(caps["features"], licencePoolFeature) // LIC-10 (licence thread)
 	n.ModelEngine, n.NexusVersion = modelEngineOf(caps)
+	n.InjectRelay = n.ModelEngine == "nexus-proxy" && caps["inject_relay_v1"] == true // ADR-039 M9
 	// NX-1 engine lanes and the ADR-037 role: bounded node claims used only to order/narrow eligible nodes and to
 	// pick the automatic-cluster pool (engine_lanes.go; NIST AC-6: they grant nothing).
 	n.Lanes, n.Role = engineLanesOf(caps, n.ModelEngine), nodeRole(caps)
@@ -1201,6 +1206,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	// GATEWAY_NODE_TRUST; nothing the node sends is consulted (CWE-807, trust.go).
 	if a.isOpen(peerID) {
 		n.SetTrust(TrustPublic) // SECURITY: open enrollment never exceeds public (ADR-021, CWE-269)
+		n.openEnrolled = true   // ADR-039 M9 combo tier "slot" (routing_combos.go)
 	} else if localToolPeer(&a.g.Cfg, peerID) {
 		// ADR-037 P3: the gateway's own tools node runs on its operator's computer, named by peer id (bound to the
 		// node's key) in GATEWAY_LOCAL_TOOL_PEERS; calls still need their own trust level (tool_host.go).
@@ -1436,6 +1442,12 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 			run[k] = v
 		}
 	}
+	// ADR-039 M9: a relayed injectable stream (routing_inject.go). The session id is gateway-built (Canon.nodeBody)
+	// and stays in the gateway; the node only gets the flag.
+	if sid, _ := body["p2p_inject_sid"].(string); injectSIDRe.MatchString(sid) && n.InjectRelay {
+		run["nexus_inject"] = true
+		job.injectSID = sid
+	}
 	sent := time.Now() // trace: the signed command is queued for the node (tracing.go)
 	cid, resCh, ok := a.enqueueLocked(p, "run_inference", run, true)
 	if !ok {
@@ -1445,6 +1457,9 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 	p.jobs[jobID] = job
 	peerID := p.peerID
 	a.mu.Unlock()
+	if job.injectSID != "" {
+		a.g.injects().bind(job.injectSID, peerID, jobID)
+	}
 
 	fail := func(status int, msg string) (*http.Response, error) {
 		a.finish(peerID, jobID, cid, false)
@@ -1760,6 +1775,12 @@ func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.
 				return "", nil, "", nil, "data_loss"
 			}
 			return text.String(), calls, thinking.String(), ev, ""
+		case "inject_ready":
+			// ADR-039 M9: the node's proxy opened the stream for injections; only the mode word is kept (CWE-20).
+			if job.injectSID != "" {
+				mode, _ := ev["mode"].(string)
+				a.g.injects().ready(job.injectSID, mode)
+			}
 		case "error":
 			code := "error"
 			if e, _ := ev["error"].(Map); e != nil {

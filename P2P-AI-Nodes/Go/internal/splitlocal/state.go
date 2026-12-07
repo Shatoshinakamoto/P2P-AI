@@ -85,7 +85,20 @@ type State struct {
 	Endpoint    string `json:"endpoint"`
 	TailPort    int    `json:"tail_port"`
 	MaxTokens   int    `json:"max_new_tokens"`
+	// Engine is the stage engine choice (ADR-038 E5): "auto" (NEXUS when the backend is cpu and nexus-runtime is in
+	// the bin folder, else C++), "cpp" or "nexus". Empty in states written before E5 = auto.
+	Engine string `json:"engine,omitempty"`
 }
+
+// Stage engines (ADR-038 E5). SECURITY: closed allow-list (CWE-20).
+const (
+	EngineAuto  = "auto"
+	EngineCPP   = "cpp"
+	EngineNexus = "nexus"
+)
+
+// Engines lists the accepted --engine values.
+var Engines = []string{EngineAuto, EngineCPP, EngineNexus}
 
 // InitOptions are the choices of one init run. Zero values mean "pick for me".
 type InitOptions struct {
@@ -102,11 +115,24 @@ type InitOptions struct {
 	Listen    string // default: 127.0.0.1:11500, or the docker0 address on Linux
 	TailPort  int    // default 7400
 	MaxTokens int    // default 512
+	Engine    string // default auto (ADR-038 E5)
 }
 
 func (o *InitOptions) fill() error {
+	if o.Engine == "" {
+		o.Engine = EngineAuto
+	}
+	if !contains(Engines, o.Engine) {
+		return errors.New("--engine must be auto, cpp or nexus")
+	}
 	if o.Backend == "" {
 		o.Backend = "vulkan"
+		if o.Engine == EngineNexus {
+			o.Backend = "cpu" // the NEXUS stage runs on the CPU for now
+		}
+	}
+	if o.Engine == EngineNexus && o.Backend != "cpu" {
+		return errors.New("--engine nexus needs --backend cpu (the NEXUS stage runs on the CPU for now)")
 	}
 	if !contains(Backends, o.Backend) {
 		return errors.New("--backend must be one of " + strings.Join(Backends, ", "))
@@ -259,7 +285,7 @@ func Init(o InitOptions) (*State, error) {
 		ModelMTime: mst.ModTime().UnixNano(),
 		Arch:       info.Arch, Layers: info.Layers, Split: split, Backend: o.Backend, HeadGPU: o.HeadGPU,
 		TailGPU: o.TailGPU, NCtx: o.NCtx, Listen: o.Listen, Endpoint: "https://host.docker.internal:" + port,
-		TailPort: o.TailPort, MaxTokens: o.MaxTokens,
+		TailPort: o.TailPort, MaxTokens: o.MaxTokens, Engine: o.Engine,
 	}
 
 	dir := filepath.Join(setup, StateDir)
@@ -354,6 +380,8 @@ func LoadState(setup string) (*State, error) {
 		return nil, errors.New("split/state.json: bad layer split")
 	case !contains(Backends, s.Backend), s.HeadGPU < 0 || s.HeadGPU > 63, s.TailGPU < 0 || s.TailGPU > 63:
 		return nil, errors.New("split/state.json: bad backend or GPU")
+	case s.Engine != "" && !contains(Engines, s.Engine), s.Engine == EngineNexus && s.Backend != "cpu":
+		return nil, errors.New("split/state.json: bad engine")
 	case s.NCtx < 16 || s.NCtx > 32768, s.TailPort < 1024 || s.TailPort > 65535, s.MaxTokens < 1 || s.MaxTokens > 4096:
 		return nil, errors.New("split/state.json: bad limits")
 	case err != nil || net.ParseIP(host).To4() == nil || net.ParseIP(host).IsUnspecified() ||
