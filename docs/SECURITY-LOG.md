@@ -9,7 +9,7 @@
   multicast or unspecified, matching `keepTurnCands` in the Go service (P2P-AI PR 688).
 - **Why it is secure now:** a dialer cannot use the rendezvous to steer a gateway's TURN traffic at a private network
   (R4, CWE-918, CWE-406); strict shapes keep CWE-20.
-- **Verification:** `decentralized/directory` `npm test` (35/35, 8 refusal cases plus pass-through); run folder in the PR.
+- **Verification:** `decentralized/directory` `npm test` (35/35, 8 refusal cases plus pass-through), `HistoryTest/runs/2026-12-07_093203Z_directory_b66f953`.
 
 ## 2026-12-07 — Operator-run TURN with short-lived credentials and allow-lists (ADR-026 phase 7)
 

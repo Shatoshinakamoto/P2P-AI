@@ -1795,3 +1795,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_092209Z_gateway_c82132f,2026-12-07T09:22:09Z,gateway,c82132f,PR 687,cloud container,pass,1,0,0,"NR-7 gateway tests after merging main (685, 686)"
 2026-12-07_092423Z_node-go_c82132f,2026-12-07T09:24:23Z,node-go,c82132f,PR 687,cloud container,pass,1,0,0,"NR-7 node tests after merging main (685, 686)"
 2026-12-07_092555Z_turn-merged_daa64a6,2026-12-07T09:25:55Z,turn-merged,daa64a6,PR 688,cloud container,pass,12,0,0,"Operator-run TURN on main 4e8d90cc (after PR 687): node, gateway and desktop tests"
+2026-12-07_093203Z_directory_b66f953,2026-12-07T09:32:03Z,directory,b66f953,,cloud container,pass,35,0,0,Directory rendezvous with phase 7 TURN fields
