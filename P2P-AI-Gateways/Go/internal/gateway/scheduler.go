@@ -473,6 +473,10 @@ func (r *Registry) excludeReason(n *Node, model string, now float64) string {
 	if why := upstreamReasonLocked(n); why != "" {
 		return why
 	}
+	// ADR-039 M3c: a Dev-Orchestrator slot node gets no model work before its class is measured.
+	if n.orchHold != "" {
+		return n.orchHold
+	}
 	if !n.hasModel(model) {
 		return "model not available on node"
 	}
@@ -613,6 +617,10 @@ func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust) (r
 	}
 	sort.SliceStable(ranked, func(i, j int) bool {
 		a, b := ranked[i], ranked[j]
+		// ADR-039 M3d: standby-list nodes of a Dev-Orchestrator take overflow work only, after every slot holder.
+		if a.n.orchOverflow != b.n.orchOverflow {
+			return !a.n.orchOverflow
+		}
 		if order[a.n.Cluster] != order[b.n.Cluster] {
 			return order[a.n.Cluster] < order[b.n.Cluster]
 		}

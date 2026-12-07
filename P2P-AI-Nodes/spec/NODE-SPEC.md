@@ -58,6 +58,13 @@ held request as departed: no new work until its next heartbeat, and work waiting
 does). Gateways that do not know `wait_ms` ignore it and answer at once without `held`; nodes that do not send it are
 never held. Both keep the old behaviour.
 
+**Dev-Orchestrator slot state** (optional; added 2026-12-06, ADR-039 M3d). A Dev-Orchestrator (a Go gateway with
+`GATEWAY_ROLE=dev-orchestrator`) adds `orchestrator_slot: {state, pool, tools}` to the heartbeat answer of a node that
+signed in without the enrollment token: `state` is `held`, `measuring` or `standby`, `pool` the model pool place held
+(`""` = none) and `tools` the sandbox OSes it holds tools places for. It is informational; nodes that do not know it
+ignore it. A slot that ends is signalled by the session ending (HTTP 401), after which the node signs in again
+([dev-orchestrator.md](../../docs/features/dev-orchestrator.md)).
+
 **Heartbeats while busy** (added 2026-11-17 after the first real-model load runs, where nodes' heartbeats came about
 20 s late while a model ran and the gateway failed their jobs). A node SHOULD keep heartbeating on schedule while it runs
 jobs: reads of the backend's status (Ollama `/api/tags`, `/api/ps`) on the heartbeat loop and in the policy check before
@@ -88,6 +95,12 @@ mode, recommended_models:[name], compression:["gzip"], limits?:{max_concurrent_j
 `limits` (all five nodes since 2026-11-15) are the node's own section 7 limits as whole numbers. The Go gateway sends no
 more jobs than they allow (in flight, and a mirror of the token bucket), so a node is rarely handed work it must refuse;
 the node still enforces its own limits whatever the gateway does.
+Optional model sizes (Go node, added 2026-12-06, ADR-039 M3): each `loaded` entry (capabilities and heartbeat
+`status.loaded`) may carry `params_b`, the model's size in billions of parameters as the node's own backend reports it
+(`/api/show`: `general.parameter_count`, else `details.parameter_size`), and the capabilities may carry
+`model_class: {model, params_b, class}` for the biggest one (`class` small < 30B, medium < 600B, big). The node works
+these out itself, so its owner sets no class. A gateway uses them only to choose a Dev-Orchestrator slot pool and
+measures the class before using the slot; older gateways ignore them.
 Optional `platform`: the capability record v1 read from `platform_file` (section 10), sent unchanged. The Go gateway
 validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
 Optional `sandbox` (all five nodes, when `sandbox_socket` is set and the runner answers): the runner's own

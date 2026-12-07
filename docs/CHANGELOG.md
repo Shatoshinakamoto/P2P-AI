@@ -1,3 +1,19 @@
+## 2026-12-06 - Dev-Orchestrator slots: enrollment, class measurement, leases (ADR-039 M3b-M3d)
+
+### Added
+- `P2P-AI-Gateways/Go/internal/gateway/orchestrator_slots.go`: on a Dev-Orchestrator, nodes without the enrollment
+  token come in through the slot pools. Each gets a place by the claimed class of its biggest catalog model and its
+  engine, plus a tools place per sandbox OS; a full pool puts it on that pool's standby list (no tool records, model
+  overflow only), and a full standby list refuses it. A model place is used only after measurement: `model_info`
+  parameter count, an Ollama memory check and a 120-second check prompt; an over-claim blocks the node key. Leases end
+  after 2 minutes without a heartbeat; 30 minutes without work (or 2 minutes on standby for its main upstream) while
+  another node waits moves the holder to standby and promotes the oldest waiting node. The advert's `open_slots` now
+  counts places in use, heartbeat answers carry `orchestrator_slot`, and `GET /v1/admin/orchestrator/slots` shows the
+  board ([features/dev-orchestrator.md](features/dev-orchestrator.md)).
+- Go node `model_class.go`: the node reads each loaded model's parameter count from its own backend and reports
+  `params_b` per loaded model and `model_class {model, params_b, class}`, so the owner configures no class; the
+  gateway's slot claim uses it (still measured). Evidence: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`, `HistoryTest/runs/2026-12-06_105418Z_gateway_c7e28cd`, `HistoryTest/runs/2026-12-06_105332Z_node-go_c7e28cd`.
+
 ## 2026-12-06 - Desktop UI smoke test brought up to date (78/78 pass)
 
 ### Fixed

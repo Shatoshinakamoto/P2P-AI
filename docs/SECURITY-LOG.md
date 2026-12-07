@@ -1,3 +1,13 @@
+## 2026-12-06 — Dev-Orchestrator slot enrollment with measured classes and leases (ADR-039 M3b-M3d)
+
+- **Type:** hardening (new admission path built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-770, CWE-400, CWE-269, CWE-200, CWE-117
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{orchestrator_slots.go,node_attach.go,scheduler.go,core.go,upstream_load.go,server.go,discovery_advertise.go}`, `P2P-AI-Nodes/Go/internal/node/{model_class.go,node.go}` (the node reports its own model sizes; bounded, strictly parsed by the gateway, CWE-20)
+- **What changed:** a Dev-Orchestrator admits tokenless nodes only into free places of capped pools (or a bounded standby list), measures each node's class before its model place is used, and runs heartbeat and idle leases.
+- **Why it is secure now:** claims only decide where a node waits; model work needs a measured class (`model_info` count, memory check for Ollama, timed check prompt), and an over-claim blocks the key (CWE-345, NIST SI-10). Tokenless sessions, standby lists, measurements in flight, the refusal log and the block list are all bounded, and the per-address enrollment limits still apply (CWE-770, NIST SC-5). Slot nodes stay at public trust and a standby node keeps no tool record (NIST AC-6, CWE-269). Leases free idle or silent places (CWE-400). The advert carries counts only and the board needs the admin key (CWE-200); refusal reasons are fixed texts (CWE-117). Accepted risk: the check proves size and speed, not model identity; blocks end at restart.
+- **Verification:** `go vet ./...` and `go test -count=1 ./...` in `P2P-AI-Gateways/Go`, including `orchestrator_slots_test.go`. HistoryTest runs: `HistoryTest/runs/2026-12-06_103954Z_gateway_37132f6`, `HistoryTest/runs/2026-12-06_105418Z_gateway_c7e28cd`, `HistoryTest/runs/2026-12-06_105332Z_node-go_c7e28cd`.
+
 ## 2026-12-06 — Desktop per-project licence store re-validates every record (licence routing)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-770
