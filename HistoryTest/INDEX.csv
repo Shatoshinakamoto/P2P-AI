@@ -1665,3 +1665,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_053655Z_gateway_9aa43b0,2026-12-07T05:36:55Z,gateway,9aa43b0,,cloud container,pass,8,0,3,Go gateway suite with the settings-share relay
 2026-12-07_062651Z_gateway_de69a6c,2026-12-07T06:26:51Z,gateway,de69a6c,PR 662,cloud container,pass,,,,Gateway package after merging main (NR-16..18) into PR 662
 2026-12-07_063440Z_coord-queues_b2cb323,2026-12-07T06:34:40Z,coord-queues,b2cb323,,cloud container,pass,7,0,0,CWF-11 coordinator queues: go vet + coord tests + full gateway package
+2026-12-07_064654Z_gateway_3f3740e,2026-12-07T06:46:54Z,gateway,3f3740e,PR 662,cloud container,pass,,,,Gateway package after merging main (CWF-11) into PR 662

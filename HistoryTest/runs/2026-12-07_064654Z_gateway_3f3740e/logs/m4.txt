@@ -1,0 +1,1 @@
+go vet ./... clean; go test ./internal/gateway/ ok 135.413s after merging main 2cd9ef87

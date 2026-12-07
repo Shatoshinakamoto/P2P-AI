@@ -1,0 +1,11 @@
+id: 2026-12-07_064654Z_gateway_3f3740e
+verdict: pass
+verdict_reason: not recorded
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3f3740e0ea048cf0ec49b0b47a2d9a09e21776d2
+machine: cloud
