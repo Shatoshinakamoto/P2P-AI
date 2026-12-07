@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -352,5 +353,33 @@ func TestRendezvousVectors(t *testing.T) {
 			string(payload) != r.Payload || base64.StdEncoding.EncodeToString(ed25519.Sign(key, payload)) != r.Sig {
 			t.Errorf("vector %d does not match", i)
 		}
+	}
+}
+
+// ADR-053 (P7-S3 Go side): a flood of fresh sources must not reset an active source's connect budget, and the
+// addresses of one IPv6 /64 share one budget (CWE-770, NIST SC-5).
+func TestRendezvousConnectBudgetSurvivesFloodADR053(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	z := NewRendezvous(RendezvousConfig{ConnectPerMin: 2, Now: func() time.Time { return now }})
+	victim := netip.MustParseAddr("2001:db8:9:9::1")
+	z.allowConnect(victim)
+	if !z.allowConnect(netip.MustParseAddr("2001:db8:9:9::2")) {
+		t.Fatal("second connect in budget")
+	}
+	if z.allowConnect(netip.MustParseAddr("2001:db8:9:9:ffff::7")) {
+		t.Fatal("a /64 must share one budget")
+	}
+	for i := 0; i < rvMaxSources+200; i++ {
+		now = now.Add(time.Microsecond)
+		z.allowConnect(netip.AddrFrom4([4]byte{10, byte(i >> 16), byte(i >> 8), byte(i)}))
+		if i%500 == 0 {
+			z.allowConnect(victim)
+		}
+	}
+	if len(z.rate) > rvMaxSources {
+		t.Fatalf("unbounded: %d", len(z.rate))
+	}
+	if z.allowConnect(victim) {
+		t.Fatal("flood reset an active source's connect budget")
 	}
 }

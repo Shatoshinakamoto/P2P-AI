@@ -37,8 +37,10 @@ import (
 	"html/template"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -852,13 +854,64 @@ func newLimiter(max int, w time.Duration) *limiter {
 	return &limiter{max: max, window: w, m: map[string]*window{}, now: time.Now}
 }
 
+// limiterMaxKeys bounds each limiter's table (CWE-770).
+const limiterMaxKeys = 50000
+
+// evictOldestWindows removes the n windows that started first (at least one). Caller holds l.mu.
+// Security: ADR-053 -- only the stalest entries lose their count; recent clients keep theirs.
+func evictOldestWindows(m map[string]*window, n int) {
+	n = max(n, 1)
+	starts := make([]int64, 0, len(m))
+	for _, w := range m {
+		starts = append(starts, w.start.UnixNano())
+	}
+	if len(starts) == 0 {
+		return
+	}
+	slices.Sort(starts)
+	cutoff, removed := starts[min(n, len(starts))-1], 0
+	for k, w := range m {
+		if removed < n && w.start.UnixNano() <= cutoff {
+			delete(m, k)
+			removed++
+		}
+	}
+}
+
+// rateKey is the key a per-address limit counts against: an IPv4 address unchanged, an IPv6 address's /64 prefix,
+// anything else (not an address) unchanged. Same rule as the gateway's rateKey (bounded_state.go, ADR-053 rule 2).
+func rateKey(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	a = a.Unmap().WithZone("")
+	if a.Is4() {
+		return a.String()
+	}
+	if p, err := a.Prefix(64); err == nil {
+		return p.String()
+	}
+	return ip
+}
+
 // take counts one use and returns 0, or the seconds to wait when over the limit.
 func (l *limiter) take(key string) int {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()
-	if len(l.m) > 50000 {
-		l.m = map[string]*window{} // bounded memory; a reset is safer than unbounded growth
+	key = rateKey(key) // SECURITY: an IPv6 /64 is one source (ADR-053 rule 2, CWE-770)
+	if _, known := l.m[key]; !known && len(l.m) >= limiterMaxKeys {
+		// SECURITY (ADR-053, CWE-770, CWE-307): bounded, but never cleared. Ended windows go first, then the oldest
+		// eighth; a reset would let one client spraying fresh addresses wipe every sign-in and sign-up budget.
+		for k, w := range l.m {
+			if now.Sub(w.start) >= l.window {
+				delete(l.m, k)
+			}
+		}
+		if len(l.m) >= limiterMaxKeys {
+			evictOldestWindows(l.m, limiterMaxKeys/8)
+		}
 	}
 	w := l.m[key]
 	if w == nil || now.Sub(w.start) >= l.window {
@@ -874,6 +927,7 @@ func (l *limiter) take(key string) int {
 
 // blocked reports whether key is over the limit without counting a use.
 func (l *limiter) blocked(key string) bool {
+	key = rateKey(key)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	w := l.m[key]

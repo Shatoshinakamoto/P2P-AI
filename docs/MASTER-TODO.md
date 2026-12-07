@@ -362,7 +362,7 @@ Audit and designs: [brainstorm/12](brainstorm/18-private-master-audit-and-routin
 - [x] P7-S1: directory client address only from trusted proxies (`client_ip.ts`), fail-closed start-up, limiter evicts oldest.
 - [x] P7-S3: rendezvous connect budget never clears; IPv6 /64 is one source (`rateKey`).
 - [ ] Maintainer review of ADR-052 (climb from per-class best start) and ADR-053 (evict or refuse, never clear).
-- [ ] ADR-053 step 4: audit the Go gateway's limiters and caches for `clear()` resets and per-address IPv6 keys (needs Go).
+- [x] ADR-053 step 4: audit the Go gateway's limiters and caches for `clear()` resets and per-address IPv6 keys (needs Go). *(Built 2026-12-07, [features/bounded-security-state.md](features/bounded-security-state.md), [2026-12-07_191536Z_gateway_739524a](../HistoryTest/runs/2026-12-07_191536Z_gateway_739524a/RUN.md).)*
 - [ ] Queue row 21: measure per-attempt overhead V and "previous task's class" accuracy from `route` records; replay through section 17.
 - [ ] Port the Pass 7 private changes from branch `arena/ba6119b1-p2p-ai` (folder `P2P-AI-Private/`) into the real
   P2P-AI-Private repository; the mirror was not merged into public main (2026-12-05).
@@ -392,7 +392,7 @@ Design: [brainstorm/14](brainstorm/20-license-aware-routing.md), golden tables [
 - [ ] P3: web project form block, desktop and IDE detection (only the SPDX id leaves the client), "usable now" share; detection agreement experiment (queue row 25).
 - [ ] P4: gateway classification of its own Ollama license layers with a model-license template set; node adverts may only narrow.
 - [ ] P5 (research): training-data provenance and an output snippet check.
-- [ ] D63 (audit A10): forward `top_p`, `top_k`, `seed`, `stop` to attached nodes; update NODE-SPEC's option list.
+- [x] D63 (audit A10): forward `top_p`, `top_k`, `seed`, `stop` to attached nodes; update NODE-SPEC's option list. *(Already done in PRV-23b, P2P-AI PR 681: `node_attach.go` forwards them after `checkOptions`; box ticked 2026-12-07.)*
 
 ## Verification protocol (manual while Actions minutes are unavailable)
 

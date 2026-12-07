@@ -1880,3 +1880,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_130720Z_gateway_e71e673,2026-12-07T13:07:20Z,gateway,e71e673,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway suite with ADR-062 media jobs
 2026-12-07_131014Z_node_e71e673,2026-12-07T13:10:14Z,node,e71e673,claude/project-thread-3srx2a,cloud container,pass,16,0,7,Go node suite with ADR-062 media jobs
 2026-12-07_131154Z_docs_e71e673,2026-12-07T13:11:54Z,docs,e71e673,claude/project-thread-3srx2a,cloud container,pass,,,,API docs check after media jobs
+2026-12-07_191536Z_gateway_739524a,2026-12-07T19:15:36Z,gateway,739524a,,cloud container,pass,8,0,3,ADR-053 step 4: Go gateway + accounts bounded security state (full suites)
+2026-12-07_191927Z_node-go_739524a,2026-12-07T19:19:27Z,node-go,739524a,,cloud container,pass,1,0,0,ADR-053 step 4: reach rendezvous connect budget (node reach package)
+2026-12-07_193222Z_gateway_6c644e1,2026-12-07T19:32:22Z,gateway,6c644e1,,cloud container,pass,8,0,3,NR-18 Sign this gateway in: gateway module full suite
+2026-12-07_193223Z_desktop_6c644e1,2026-12-07T19:32:23Z,desktop,6c644e1,,cloud container,pass,,,,NR-18 Sign this gateway in: desktop core tests + clippy (core and Tauri app) + app type check
+2026-12-07_193250Z_volunteer_6c644e1,2026-12-07T19:32:50Z,volunteer,6c644e1,,cloud container,fail,15,0,0,NR-18 setup options --operator-issuer/--operator-audience + options catalogue
+2026-12-07_193303Z_volunteer_75e9657,2026-12-07T19:33:03Z,volunteer,75e9657,,cloud container,pass,15,0,0,NR-18 setup options + options catalogue (re-run after setup-bundle.list refresh)
+2026-12-07_195052Z_gateway_ed37e02,2026-12-07T19:50:52Z,gateway,ed37e02,PR 710 (claude/project-thread-s9djwn),cloud container,pass,8,0,3,Gateway Go suite after open hub joins with operator identity (NR-18 follow-up)

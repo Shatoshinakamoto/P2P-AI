@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "07ff604394e4865323d99d410344e99ef25aebc43ff3f2bf89533f472f4c503b",
+   "size": 1508
+  },
+  "command.txt": {
+   "sha256": "680341a7fbb413a314257dd1b85785aef47bc4b00a5030aebfd194746ffb681f",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "1e8bad721c585260de010ed84e1dc972e1b1fec404cc15e3130e178b96a7cdbb",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "3ef87754a34855335b9aee96c3d73cf31604f347bc5a0bf90ff009af0d4c22d5",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "690a2ca3f39b291c826108725119e650453208ec86205c6e2753f9b735be0b89",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "27215531cdaba96d2553606902d93f2e032831adf7be853dca603440ffcfa7ae",
+  "run_id": "2026-12-07_191927Z_node-go_739524a"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6c644e1b1f64d1a676264261cb4cd13058a1a20a",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T19:32:22Z",
+  "dirty": true,
+  "duration_s": 147.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_193222Z_gateway_6c644e1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-18 Sign this gateway in: gateway module full suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

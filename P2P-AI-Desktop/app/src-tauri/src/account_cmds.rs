@@ -17,6 +17,7 @@
 use p2p_desktop_core::account::{
     self, AccountError, GatewayCheck, Pending, Profile, SessionRow, Signed, TokenStore,
 };
+use p2p_desktop_core::operator;
 use serde::Serialize;
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -65,6 +66,9 @@ pub struct AccountState {
     /// The sign-in waiting for the browser, and its Cancel flag.
     pending: Mutex<Option<Pending>>,
     cancel: Mutex<Arc<AtomicBool>>,
+    /// NR-18: the gateway operator's sign-in waiting for the browser (its own slot, so it never replaces or is
+    /// taken as the app's own account sign-in). Its refresh token goes to the gateway, never to the keychain.
+    op_pending: Mutex<Option<Pending>>,
 }
 
 /// What the Account page shows. Never a token.
@@ -375,4 +379,84 @@ pub async fn account_check_gateway(
         with_signed(st, |s| account::check_gateway(s, &Keychain, &d))
     })
     .await
+}
+
+// ---- NR-18 "Sign this gateway in" (p2p_desktop_core::operator) ----------------------------------------------------
+// SECURITY: the operator refresh token never touches the keychain, the webview or a log: Pending::finish returns it
+// inside a Signed, which operator::store consumes into one admin request to this computer's own gateway (CWE-522).
+
+/// The gateway operator's sign-in state for the setup folder `dir`.
+#[tauri::command]
+pub async fn account_operator_status(dir: String) -> Result<operator::OperatorStatus, String> {
+    let d = crate::setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || operator::status(&d))
+        .await
+        .map_err(|_| "the check stopped unexpectedly".to_string())
+}
+
+/// Step 1 of "Sign this gateway in": opens the browser at the gateway's account service with scope `operate`.
+#[tauri::command]
+pub fn account_operator_begin(
+    state: tauri::State<'_, AccountState>,
+    dir: String,
+) -> Result<Begun, String> {
+    let d = crate::setup_dir(&dir)?;
+    let p = operator::begin(&d).map_err(|e| e.to_string())?;
+    let url = p.url.clone();
+    if let Ok(c) = state.cancel.lock() {
+        c.store(true, Ordering::SeqCst);
+    }
+    *state
+        .cancel
+        .lock()
+        .map_err(|_| "the account state is unusable; restart the app")? =
+        Arc::new(AtomicBool::new(false));
+    *state
+        .op_pending
+        .lock()
+        .map_err(|_| "the account state is unusable; restart the app")? = Some(p);
+    let opened = open_browser(&url);
+    Ok(Begun { url, opened })
+}
+
+/// Step 2: waits for the browser, then hands the sign-in to this computer's gateway and forgets it here.
+#[tauri::command]
+pub async fn account_operator_wait(
+    app: tauri::AppHandle,
+    dir: String,
+) -> Result<operator::OperatorStatus, String> {
+    let d = crate::setup_dir(&dir)?;
+    let state = app.state::<AccountState>();
+    let p = state
+        .op_pending
+        .lock()
+        .map_err(|_| "the account state is unusable; restart the app")?
+        .take()
+        .ok_or("no gateway sign-in is waiting; press Sign this gateway in again")?;
+    let cancel = state
+        .cancel
+        .lock()
+        .map_err(|_| "the account state is unusable; restart the app")?
+        .clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let signed = p
+            .finish(&cancel, account::SIGN_IN_WAIT)
+            .map_err(|e| e.to_string())?;
+        operator::store(&d, signed).map_err(|e| e.to_string())?;
+        Ok::<_, String>(operator::status(&d))
+    })
+    .await
+    .map_err(|_| "the sign-in stopped unexpectedly".to_string())?
+}
+
+/// Signs the gateway's operator out on the gateway (its adverts stop naming you, so strict directories drop it).
+#[tauri::command]
+pub async fn account_operator_sign_out(dir: String) -> Result<operator::OperatorStatus, String> {
+    let d = crate::setup_dir(&dir)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        operator::sign_out(&d).map_err(|e| e.to_string())?;
+        Ok::<_, String>(operator::status(&d))
+    })
+    .await
+    .map_err(|_| "the sign-out stopped unexpectedly".to_string())?
 }

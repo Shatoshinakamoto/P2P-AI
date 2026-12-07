@@ -106,7 +106,7 @@ func TestDiscoveryOperatorTokenRidesWithTheAdvert(t *testing.T) {
 	d.g.Cfg = cfg
 	d.client = srv.Client()
 	d.client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	d.op = newOperatorSigner(&d.g.Cfg, d.client)
+	d.op = &operatorSigner{cfg: &d.g.Cfg, client: d.client}
 	d.dirs = []*discoveryDirState{{URL: srv.URL + "/dir"}, {URL: srv.URL + "/dir"}}
 	var logs bytes.Buffer
 	log.SetOutput(&logs)

@@ -157,8 +157,17 @@ func (g *Gateway) startLicenceAttestation(model string) {
 		st.mu.Unlock()
 		return
 	}
-	if len(st.lastTry) >= licenceAttestMax {
-		st.lastTry = map[string]time.Time{} // SECURITY: bounded bookkeeping (CWE-770)
+	if _, known := st.lastTry[model]; !known && len(st.lastTry) >= licenceAttestMax {
+		// SECURITY (ADR-053, CWE-770): bounded pacing state is never cleared, which would let every model be retried
+		// at once. Entries past the retry pause no longer pace anything and go first; then the oldest eighth.
+		for k, t := range st.lastTry {
+			if time.Since(t) >= licenceAttestRetry {
+				delete(st.lastTry, k)
+			}
+		}
+		if len(st.lastTry) >= licenceAttestMax {
+			evictOldest(st.lastTry, func(t time.Time) float64 { return float64(t.UnixNano()) })
+		}
 	}
 	st.running[model], st.lastTry[model] = true, time.Now()
 	st.mu.Unlock()

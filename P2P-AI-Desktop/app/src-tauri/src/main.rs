@@ -13,7 +13,7 @@
 //! from other people, and the Docker engine (root-equivalent on Linux).
 //! Security controls:
 //!
-//!   * Only these seventy-two commands exist (five set up the bundled files and the Windows VM help; ten are the Account page's, src/account_cmds.rs; three are the split model's); no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
+//!   * Only these ninety commands exist (five set up the bundled files and the Windows VM help; fourteen are the Account page's, four of them the gateway operator sign-in (NR-18), src/account_cmds.rs; three are the split model's); no Tauri plugin (shell, fs, http) is enabled (capabilities/default.json), so the
 //!     webview cannot run programs or read files on its own (CWE-78, NIST AC-6).
 //!   * Every choice goes through `build_args`: allow-lists, `requires`, second confirmation for `opens` (CWE-20).
 //!   * Programs are started with `std::process::Command` and an argument list, never a shell string (CWE-78, CWE-88).
@@ -2651,6 +2651,10 @@ fn main() {
             account_cmds::account_change_password,
             account_cmds::account_gateway_value,
             account_cmds::account_check_gateway,
+            account_cmds::account_operator_status,
+            account_cmds::account_operator_begin,
+            account_cmds::account_operator_wait,
+            account_cmds::account_operator_sign_out,
             split_status,
             split_start,
             split_stop,

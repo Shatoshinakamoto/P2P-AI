@@ -118,7 +118,9 @@ func (r *RateLimiter) Allow(key string, rate, burst float64) (bool, float64) {
 				}
 			}
 			if len(r.buckets) >= r.maxKeys {
-				r.buckets = map[string]*TokenBucket{}
+				// SECURITY (ADR-053, CWE-770, NIST SC-5): evict the least recently used buckets, never clear them
+				// all; a clear let one client spraying fresh keys reset every other client's limit at once.
+				evictOldest(r.buckets, func(b *TokenBucket) float64 { return b.last })
 			}
 		}
 		if rate <= 0 {
@@ -147,7 +149,13 @@ func NewAuthFailTracker(limit int, window, lockout float64, clock Clock) *AuthFa
 	return &AuthFailTracker{limit: limit, window: window, lockout: lockout, clock: clock, fails: map[string][]float64{}, locked: map[string]float64{}}
 }
 
+// maxAuthFailKeys bounds each AuthFailTracker map (failure windows and lockouts) (CWE-770).
+const maxAuthFailKeys = 50000
+
+// LockedFor returns the seconds ip is still locked out, or 0.
+// ip: a client address; it is counted by rateKey (an IPv6 /64 is one source, ADR-053 rule 2).
 func (a *AuthFailTracker) LockedFor(ip string) float64 {
+	ip = rateKey(ip) // SECURITY: one /64 cannot dodge a lockout by changing its low 64 bits (NIST AC-7)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	now := a.clock()
@@ -160,12 +168,30 @@ func (a *AuthFailTracker) LockedFor(ip string) float64 {
 	return 0
 }
 
+// Failure counts one failed authentication from ip and locks it out after limit failures inside window.
+// ip: a client address, counted by rateKey.
+// Security: CWE-307 / NIST AC-7 lockout. Both maps are bounded (CWE-770) by evicting stale entries first and then
+// the least recently used ones (ADR-053); they are never cleared, so a flood of fresh addresses cannot wipe the
+// failure counts or lockouts of an address that is guessing keys.
 func (a *AuthFailTracker) Failure(ip string) {
+	ip = rateKey(ip)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	now := a.clock()
-	if len(a.fails) > 50000 {
-		a.fails = map[string][]float64{}
+	if _, known := a.fails[ip]; !known && len(a.fails) >= maxAuthFailKeys {
+		for k, ts := range a.fails { // windows that ended no longer matter
+			if len(ts) == 0 || now-ts[len(ts)-1] >= a.window {
+				delete(a.fails, k)
+			}
+		}
+		if len(a.fails) >= maxAuthFailKeys {
+			evictOldest(a.fails, func(ts []float64) float64 {
+				if len(ts) == 0 {
+					return math.Inf(-1)
+				}
+				return ts[len(ts)-1]
+			})
+		}
 	}
 	var keep []float64
 	for _, t := range a.fails[ip] {
@@ -176,12 +202,29 @@ func (a *AuthFailTracker) Failure(ip string) {
 	keep = append(keep, now)
 	a.fails[ip] = keep
 	if len(keep) >= a.limit {
+		if _, known := a.locked[ip]; !known && len(a.locked) >= maxAuthFailKeys {
+			for k, until := range a.locked { // expired lockouts first
+				if until <= now {
+					delete(a.locked, k)
+				}
+			}
+			if len(a.locked) >= maxAuthFailKeys {
+				// SECURITY (ADR-053): the lockouts that end soonest go first; the rest stay in force.
+				evictOldest(a.locked, func(until float64) float64 { return until })
+			}
+		}
 		a.locked[ip] = now + a.lockout
 		delete(a.fails, ip)
 	}
 }
 
-func (a *AuthFailTracker) Success(ip string) { a.mu.Lock(); delete(a.fails, ip); a.mu.Unlock() }
+// Success forgets ip's failure count after a good authentication (counted by rateKey). Lockouts stay.
+func (a *AuthFailTracker) Success(ip string) {
+	ip = rateKey(ip)
+	a.mu.Lock()
+	delete(a.fails, ip)
+	a.mu.Unlock()
+}
 
 // ---- keys & metering
 

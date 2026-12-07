@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e5fce384f7def99f8e0b20110936a125f6c143185a29cb1ec76ef678bb47b6a0",
+   "size": 1502
+  },
+  "command.txt": {
+   "sha256": "e3a38c503df9fc6b0efe48c8f17288f8fbdf21d82eeecdff9145cd99258b6b61",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "144530cf26a891a19a0308afcaefc3007426be3c4700c121665aaef09b3ff536",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "bb05ee98dbe40757f1622fafd7df33a14d43c1a02560e33f45df33ac9599db5c",
+   "size": 72
+  },
+  "results/summary.txt": {
+   "sha256": "a9c1e1a712a6d9cf62daa6b6fe8b2547e34af1090dacfcf426e1e95663308782",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8d8bdfd062653c5a79ce914f9944df5e8dfe13333116d45d4106e494d5ea6833",
+  "run_id": "2026-12-07_191536Z_gateway_739524a"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "739524abf0ec3ec4e0c390eefb3bbbabc91f02cb",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T19:19:27Z",
+  "dirty": false,
+  "duration_s": 22.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_191927Z_node-go_739524a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-053 step 4: reach rendezvous connect budget (node reach package)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

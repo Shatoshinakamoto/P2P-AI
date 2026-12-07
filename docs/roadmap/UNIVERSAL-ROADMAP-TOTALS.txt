@@ -2,16 +2,16 @@ P2P-AI UNIVERSAL ROADMAP - NUMERICAL CENSUS
 Index: docs/roadmap/UNIVERSAL-ROADMAP.md; generator: scripts/universal_roadmap_inventory.py
 Source documents: 31; problems: 0
 
-ENTRIES_TOTAL = 917
-DONE = 511
+ENTRIES_TOTAL = 922
+DONE = 524
 PARTIAL = 170
-OPEN = 202
+OPEN = 191
 DEFERRED = 2
-UNMARKED = 32
-NOT_DONE = 406
-DONE_PERCENT_OF_ENTRIES = 55.7
+UNMARKED = 35
+NOT_DONE = 398
+DONE_PERCENT_OF_ENTRIES = 56.8
 CHECKBOX_ENTRIES = 591
-TABLE_STATUS_ROWS = 326
+TABLE_STATUS_ROWS = 331
 
 These numbers count source entries, NOT distinct engineering work.
 Entries can overlap across documents, be nested, recurring or blocked on hardware.
@@ -25,12 +25,12 @@ Design status: total=18; done=10; partial=5; open=0; deferred=1; unmarked=2
 Distributed (sharded) runtime: total=43; done=25; partial=11; open=7; deferred=0; unmarked=0
 Feature designs: total=70; done=55; partial=0; open=6; deferred=0; unmarked=9
 Historical: total=10; done=3; partial=0; open=7; deferred=0; unmarked=0
-Master to-do: total=227; done=127; partial=36; open=64; deferred=0; unmarked=0
+Master to-do: total=227; done=129; partial=36; open=62; deferred=0; unmarked=0
 Owner goals 2026-12-05: total=30; done=3; partial=19; open=7; deferred=1; unmarked=0
 Release: total=25; done=13; partial=11; open=0; deferred=0; unmarked=1
 Requirements: total=54; done=29; partial=22; open=1; deferred=0; unmarked=2
-Restructure: total=28; done=15; partial=3; open=8; deferred=0; unmarked=2
-Security: total=62; done=40; partial=8; open=11; deferred=0; unmarked=3
+Restructure: total=33; done=24; partial=3; open=1; deferred=0; unmarked=5
+Security: total=62; done=42; partial=8; open=9; deferred=0; unmarked=3
 Test ladder and release gates: total=260; done=165; partial=51; open=44; deferred=0; unmarked=0
 Test plans: total=3; done=1; partial=0; open=0; deferred=0; unmarked=2
 
@@ -38,7 +38,7 @@ BY SOURCE DOCUMENT
 NEXT_TODO.md: total=260; done=165; partial=51; open=44; deferred=0; unmarked=0
 P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md: total=16; done=11; partial=5; open=0; deferred=0; unmarked=0
 P2P-AI-Distributed/CPP/docs/TODO.md: total=43; done=25; partial=11; open=7; deferred=0; unmarked=0
-docs/MASTER-TODO.md: total=227; done=127; partial=36; open=64; deferred=0; unmarked=0
+docs/MASTER-TODO.md: total=227; done=129; partial=36; open=62; deferred=0; unmarked=0
 docs/REQUIREMENTS_TRACEABILITY.md: total=54; done=29; partial=22; open=1; deferred=0; unmarked=2
 docs/SECURITY.md: total=33; done=14; partial=1; open=18; deferred=0; unmarked=0
 docs/architecture.md: total=3; done=1; partial=0; open=0; deferred=0; unmarked=2
@@ -59,10 +59,10 @@ docs/history/p2p-ai-model-network/TODO.md: total=10; done=3; partial=0; open=7; 
 docs/production-readiness.md: total=12; done=1; partial=11; open=0; deferred=0; unmarked=0
 docs/protocol-and-api.md: total=11; done=9; partial=2; open=0; deferred=0; unmarked=0
 docs/release-variants.md: total=13; done=12; partial=0; open=0; deferred=0; unmarked=1
-docs/restructure/NEXUS-NODES-RESTRUCTURE.md: total=28; done=15; partial=3; open=8; deferred=0; unmarked=2
+docs/restructure/NEXUS-NODES-RESTRUCTURE.md: total=33; done=24; partial=3; open=1; deferred=0; unmarked=5
 docs/roadmap/OWNER-GOALS-2026-12-05.md: total=30; done=3; partial=19; open=7; deferred=1; unmarked=0
 docs/security-model.md: total=10; done=3; partial=3; open=1; deferred=0; unmarked=3
-docs/security/audit-2026-12-05.md: total=26; done=17; partial=0; open=9; deferred=0; unmarked=0
+docs/security/audit-2026-12-05.md: total=26; done=19; partial=0; open=7; deferred=0; unmarked=0
 docs/security/history-scan-2026-12-05.md: total=10; done=9; partial=0; open=1; deferred=0; unmarked=0
 docs/testing/two-host-tls-test-plan.md: total=3; done=1; partial=0; open=0; deferred=0; unmarked=2
 docs/universal-architecture.md: total=4; done=0; partial=3; open=0; deferred=1; unmarked=0

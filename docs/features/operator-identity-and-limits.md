@@ -105,6 +105,68 @@ GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE=/var/lib/p2p-gateway/operator.rt
 The admin discovery status (`GET /v1/admin/discovery`) shows `operator: {on, audience, last_error}`. It never shows a
 token.
 
+### 4.1 Desktop app: "Sign this gateway in" (added 2026-12-07)
+
+1. Setup (gateway or both role, with **Let nodes from the public network join**): fill in **Operator sign-in: account
+   service** (`--operator-issuer`, https) and **Operator sign-in: directory audience** (`--operator-audience`). Setup
+   writes `GATEWAY_DISCOVERY_OPERATOR=on`, `_ISSUER` and `_AUDIENCE` to `.env`; the volunteer compose file sets
+   `_CLIENT=p2p-desktop` and `_REFRESH_FILE=/data/operator-refresh.token` (the gateway's own data volume).
+2. Set up and Start. Until the gateway is signed in, its publish rounds are skipped (fail closed) and the Account page
+   says so.
+3. Account page, **Sign this gateway in**: the browser opens the account service with scope `operate` only. Sign in
+   with a passkey, or password plus authenticator code (a password alone is refused).
+4. The desktop app (`core/src/operator.rs`) hands the refresh token to the gateway's admin API,
+   `PUT /v1/admin/discovery/operator`, over TLS to the stack's own CA, and forgets it. The gateway keeps it in the
+   0600 file and rotates it on every round. The app never stores it (not even in the keychain) and never shows it.
+5. **Sign the gateway out** calls `DELETE /v1/admin/discovery/operator`; the gateway's adverts stop naming you.
+
+```sh
+./setup.sh --role gateway --public-host gw.example.org --open-enrollment --advertise-to https://dir.example.org \
+  --operator-issuer https://accounts.example.org --operator-audience p2p-ai-directory
+```
+
+### 4.2 Open federation hubs: a signed-in operator per member (added 2026-12-07)
+
+An open hub (`GATEWAY_FEDERATION_HUB_OPEN=true`) lets any gateway join as a member at public trust, capped only by
+`GATEWAY_FEDERATION_HUB_OPEN_MAX` in total. With `GATEWAY_FEDERATION_HUB_OPERATOR=on` every **open** hello must carry
+`X-P2P-Operator`, an `operate` token for the hub's audience, and the hub caps member gateways **per person**
+(`federation_hub_operator.go`). Members invited with an enrollment token are not affected.
+
+How it works:
+
+1. The member trades its operator refresh token (the same sign-in and file as discovery publishing; the desktop
+   app's **Sign this gateway in** fills it) for a fresh token with audience `GATEWAY_FEDERATION_OPERATOR_AUDIENCE`
+   before each hello. One signer per gateway serves both uses, so the rotating refresh token has one writer.
+2. The hub checks the token offline: EdDSA signature against `GATEWAY_FEDERATION_HUB_OPERATOR_KEYS`, exact issuer and
+   audience, lifetime at most 10 minutes, scope `operate`. Each token id is used once; the seen-list holds at most
+   4096 unexpired ids and refuses new hellos when full instead of forgetting them (ADR-053).
+3. The member record keeps the token's pairwise subject (`operator`, a pseudonym for the hub's audience). A person may
+   hold at most `GATEWAY_FEDERATION_HUB_OPERATOR_MAX` (default 3) members that are not revoked; the check runs at hello
+   and again under the lock at auth. A member bound to one person cannot be signed in by another. A member that joined
+   before the switch was on is bound to the first person who signs it in.
+
+| Hub setting | Default | Meaning |
+|---|---|---|
+| `GATEWAY_FEDERATION_HUB_OPERATOR` | `off` | `on` requires an operator on open hellos (needs `GATEWAY_FEDERATION_HUB=on`, `_HUB_OPEN=true`) |
+| `GATEWAY_FEDERATION_HUB_OPERATOR_ISSUER` | | the account service's https issuer, compared exactly |
+| `GATEWAY_FEDERATION_HUB_OPERATOR_AUDIENCE` | | the audience members ask for (3-128 of `a-z 0-9 . _ : -`, not the issuer) |
+| `GATEWAY_FEDERATION_HUB_OPERATOR_KEYS` | | 1-8 pinned keys, base64url `x` of the issuer's `/v1/keys`, comma-separated (pin two during a rotation) |
+| `GATEWAY_FEDERATION_HUB_OPERATOR_MAX` | `3` | open members per person, 1-100 |
+
+| Member setting | Default | Meaning |
+|---|---|---|
+| `GATEWAY_FEDERATION_OPERATOR` | `off` | `on` sends the operator token on open hellos (needs `GATEWAY_FEDERATION_OPEN=true` and `GATEWAY_DISCOVERY_OPERATOR_ISSUER`, `_CLIENT`, `_REFRESH_FILE`) |
+| `GATEWAY_FEDERATION_OPERATOR_AUDIENCE` | | the hub's audience |
+
+Hub answers to an open hello: 401 `operator_required` (no header), 401 `unauthenticated` (bad, foreign, wrong-scope or
+reused token; counts towards the address lockout), 403 `operator_limit` (person at the cap), 403 `permission_denied`
+(member bound to another person), 503 `registry_full` (seen-list full; retry in 60 s). The member's admin status shows
+`operator_sign_in` (no sign-in yet or the service refused), `operator_required` or `operator_limit`. When the
+member's sign-in fails it sends no hello at all (fail closed).
+
+Threats added: one person filling an open hub (per-person cap, CWE-770), a copied token (one use, CWE-294), member key
+takeover (binding, CWE-639), a check-then-act race between two joins (re-check under the lock, CWE-367).
+
 ## 5. Dependencies
 
 None added. The account service uses the Go standard library. The directory uses `node:crypto` (Ed25519 verify) and
@@ -114,10 +176,13 @@ None added. The account service uses the Go standard library. The directory uses
 
 * One person with many accounts still gets many sets of caps. Account sign-up has its own per-address limit, and
   `operate` needs a multi-factor sign-in (passkey, or password plus TOTP; added 2026-12-07, `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49`).
-* The desktop button "Sign this gateway in" is not built yet. For now the refresh token comes from the CLI sign-in.
+* The desktop button "Sign this gateway in" exists since 2026-12-07 (section 4.1). Without the desktop app, the refresh
+  token still comes from the CLI sign-in into the refresh file.
 * A token can be used at each directory once. If a gateway retries a publish to the same directory within the same
   round, the retry is refused, and the next round fetches a fresh token.
-* Hub member joins (federation) are not checked the same way yet.
+* Open hub joins are checked since 2026-12-07 (section 4.2), opt-in on both sides. The hub counts per person among
+  its own members only; a person can still run members at other hubs. The seen-list is in memory, so a hub restart
+  forgets used token ids; they expire within 10 minutes and the per-person cap still applies.
 
 ## 7. Troubleshooting
 
@@ -134,4 +199,10 @@ None added. The account service uses the Go standard library. The directory uses
   itself and without the grant, and writes the shared vector `decentralized/directory/tests/fixtures/operator-vector.json`.
 * `decentralized/directory/tests/operator.test.ts`: 8 tests (ADR-039 M5 added the Dev-Orchestrator refusal and the verified list) covering the vector, forged and replayed tokens, caps, the switch and HTTP.
 * `P2P-AI-Gateways/Go/internal/gateway/discovery_operator_test.go`: settings, rotation, fail-closed rounds, no tokens in logs.
+* `discovery_operator_admin_test.go` (2026-12-07): admin-only store route, strict body, 0600 file, sign-out, no token in
+  answers or logs; `P2P-AI-Desktop/core/src/operator.rs` unit tests (settings allow-list, JSON escaping, status parse,
+  scope allow-list); `scripts/test_volunteer_join.py` operator flags. Runs: [2026-12-07_193222Z_gateway_6c644e1](../../HistoryTest/runs/2026-12-07_193222Z_gateway_6c644e1/RUN.md), [2026-12-07_193223Z_desktop_6c644e1](../../HistoryTest/runs/2026-12-07_193223Z_desktop_6c644e1/RUN.md), [2026-12-07_193303Z_volunteer_75e9657](../../HistoryTest/runs/2026-12-07_193303Z_volunteer_75e9657/RUN.md).
+* `federation_hub_operator_test.go` (2026-12-07, section 4.2): settings, missing/forged/wrong-audience/wrong-scope/
+  replayed tokens, per-person cap, takeover refusal, invited members unaffected, full seen-list refuses then prunes,
+  and a real member gateway fetching its token from a TLS account service. Run: see `docs/CHANGELOG.md` (2026-12-07, B3b).
 * Runs: see the HistoryTest folders named in `docs/CHANGELOG.md` (2026-12-07, NR-16..NR-18).

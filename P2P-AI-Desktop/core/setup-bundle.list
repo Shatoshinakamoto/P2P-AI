@@ -13,6 +13,7 @@
 644 P2P-AI-Gateways/Go/internal/accounts/config.go
 644 P2P-AI-Gateways/Go/internal/accounts/hub.go
 644 P2P-AI-Gateways/Go/internal/accounts/hub_test.go
+644 P2P-AI-Gateways/Go/internal/accounts/limiter_bound_test.go
 644 P2P-AI-Gateways/Go/internal/accounts/operate_test.go
 644 P2P-AI-Gateways/Go/internal/accounts/passkeys.go
 644 P2P-AI-Gateways/Go/internal/accounts/passkeys_test.go
@@ -107,9 +108,12 @@
 644 P2P-AI-Gateways/Go/internal/gateway/attachments_api.go
 644 P2P-AI-Gateways/Go/internal/gateway/attachments_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/autocluster.go
+644 P2P-AI-Gateways/Go/internal/gateway/bounded_state.go
+644 P2P-AI-Gateways/Go/internal/gateway/bounded_state_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/catalog_routes_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/certreload.go
 644 P2P-AI-Gateways/Go/internal/gateway/certreload_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/chat_memory.go
 644 P2P-AI-Gateways/Go/internal/gateway/chat_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/client_ip.go
 644 P2P-AI-Gateways/Go/internal/gateway/client_ip_test.go
@@ -159,6 +163,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_lan.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_lan_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator.go
+644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator_admin.go
+644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator_admin_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools_test.go
@@ -194,6 +200,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_accounts_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_clusters.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_clusters_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_operator.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_operator_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_place.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_place_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_shard_route.go
@@ -261,6 +269,11 @@
 644 P2P-AI-Gateways/Go/internal/gateway/mcp_endpoint_toolerror_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/mcp_exec_approvals.go
 644 P2P-AI-Gateways/Go/internal/gateway/mcp_exec_approvals_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/media_caps.go
+644 P2P-AI-Gateways/Go/internal/gateway/media_gate.go
+644 P2P-AI-Gateways/Go/internal/gateway/media_jobs.go
+644 P2P-AI-Gateways/Go/internal/gateway/media_jobs_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/media_mark.go
 644 P2P-AI-Gateways/Go/internal/gateway/metrics.go
 644 P2P-AI-Gateways/Go/internal/gateway/metrics_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/missions.go
@@ -301,6 +314,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_fabric_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_parity.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_parity_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/nexus_receipts.go
+644 P2P-AI-Gateways/Go/internal/gateway/nexus_receipts_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_swarm.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_swarm_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/nexus_sweep.go
@@ -631,6 +646,10 @@
 644 P2P-AI-Nodes/Go/internal/node/master_list.go
 644 P2P-AI-Nodes/Go/internal/node/master_list_test.go
 644 P2P-AI-Nodes/Go/internal/node/master_origin_test.go
+644 P2P-AI-Nodes/Go/internal/node/media_gate.go
+644 P2P-AI-Nodes/Go/internal/node/media_job.go
+644 P2P-AI-Nodes/Go/internal/node/media_job_test.go
+644 P2P-AI-Nodes/Go/internal/node/media_mark.go
 644 P2P-AI-Nodes/Go/internal/node/mem.go
 644 P2P-AI-Nodes/Go/internal/node/mem_test.go
 644 P2P-AI-Nodes/Go/internal/node/mocks_test.go
@@ -652,6 +671,8 @@
 644 P2P-AI-Nodes/Go/internal/node/nexus_inject_test.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_parity.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_parity_test.go
+644 P2P-AI-Nodes/Go/internal/node/nexus_receipt.go
+644 P2P-AI-Nodes/Go/internal/node/nexus_receipt_test.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_swarm.go
 644 P2P-AI-Nodes/Go/internal/node/nexus_swarm_test.go
 644 P2P-AI-Nodes/Go/internal/node/node.go

@@ -1,3 +1,55 @@
+## 2026-12-07 - Open federation hub joins name a signed-in operator (NR-18 follow-up, B3b)
+
+### Added
+- Gateway (hub): `GATEWAY_FEDERATION_HUB_OPERATOR=on` makes every open (tokenless) member hello carry
+  `X-P2P-Operator`, an `operate` token checked offline against `GATEWAY_FEDERATION_HUB_OPERATOR_KEYS` (exact
+  `_ISSUER` and `_AUDIENCE`). Member records keep the pairwise subject (`operator`); at most
+  `GATEWAY_FEDERATION_HUB_OPERATOR_MAX` (default 3) members per person. New refusal codes `operator_required` and
+  `operator_limit` (federation_hub_operator.go).
+- Gateway (member): `GATEWAY_FEDERATION_OPERATOR=on` with `GATEWAY_FEDERATION_OPERATOR_AUDIENCE` sends a fresh
+  operator token on every open hello, from the same sign-in as discovery publishing.
+
+### Changed
+- One operator signer per gateway (`sharedOperatorSigner`) serves discovery and federation, so the rotating refresh
+  token has one writer; `PUT|DELETE /v1/admin/discovery/operator` now also works when only the federation side is on.
+- Docs: operator-identity-and-limits.md section 4.2, public-consume.md, federation-hub.md.
+- Test run: [2026-12-07_195052Z_gateway_ed37e02](../HistoryTest/runs/2026-12-07_195052Z_gateway_ed37e02/RUN.md).
+
+## 2026-12-07 - Desktop "Sign this gateway in" (NR-18 follow-up)
+
+### Added
+- Go gateway `discovery_operator_admin.go`: admin-only `PUT|DELETE /v1/admin/discovery/operator` stores or removes the
+  operator refresh token in `GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE` (0600, atomic); 404 when the feature is off.
+- Volunteer setup `--operator-issuer URL --operator-audience AUD` (with `--open-enrollment`; options.json rows
+  "Operator sign-in: ..."), compose passes `GATEWAY_DISCOVERY_OPERATOR*` with the client `p2p-desktop` and the refresh
+  file `/data/operator-refresh.token` in the gateway's own data volume.
+- Desktop core `operator.rs` + `account::start_with_scopes` / `Signed::into_refresh`; Tauri commands
+  `account_operator_status|begin|wait|sign_out`; Account page panel "Sign this gateway in" (scope `operate` only; the
+  token goes to the gateway and is never kept by the app).
+- Docs: [features/operator-identity-and-limits.md](features/operator-identity-and-limits.md) section 4.1, API rows,
+  volunteer-setup and volunteer-compose rows, desktop-account-sign-in note. Evidence: desktop 196 tests + clippy
+  (../HistoryTest/runs/2026-12-07_193223Z_desktop_6c644e1/RUN.md), setup
+  (../HistoryTest/runs/2026-12-07_193303Z_volunteer_75e9657/RUN.md; the run before it failed only on a stale
+  setup-bundle.list), gateway 8/8 packages (../HistoryTest/runs/2026-12-07_193222Z_gateway_6c644e1/RUN.md).
+
+### Fixed
+- `P2P-AI-Desktop/core/setup-bundle.list` was stale on main (17 files missing); refreshed.
+
+## 2026-12-07 - Bounded security state evicts, never clears (ADR-053 step 4)
+
+### Security
+- Go gateway `bounded_state.go` (`evictOldest`, `rateKey`): the IP/key rate limiter, the auth-failure tracker and its
+  lockouts, the reach rendezvous connect budget (gateway and p2preach), the licence-attestation retry pacing and the
+  account service's sign-in/sign-up limiter no longer clear their whole map when full; they drop entries that no
+  longer matter, then the least recently used eighth. IPv6 addresses are counted per /64 for these limits.
+  [features/bounded-security-state.md](features/bounded-security-state.md). Evidence: gateway 8/8 packages
+  (../HistoryTest/runs/2026-12-07_191536Z_gateway_739524a/RUN.md), p2preach reach
+  (../HistoryTest/runs/2026-12-07_191927Z_node-go_739524a/RUN.md).
+
+### Changed
+- ADR-053 status: built for Go too. MASTER-TODO: ADR-053 step 4 and the stale D63 box (sampling options already reach
+  nodes since PRV-23b) ticked.
+
 ## 2026-12-07 - Media jobs on NEXUS nodes (ADR-062 MJ1 + MJ2)
 
 ### Added

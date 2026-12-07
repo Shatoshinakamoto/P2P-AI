@@ -1,3 +1,57 @@
+## 2026-12-07 — Open federation hub joins checked by operator identity, capped per person (NR-18 follow-up)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-287, CWE-294, CWE-347, CWE-367, CWE-639, CWE-770, CWE-532)
+- **Severity:** n/a (new opt-in control, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/federation_hub_operator.go (new), federation_hub.go,
+  federation_member.go, discovery_operator.go, discovery_operator_admin.go, discovery_advertise.go, config.go, server.go
+- **What changed:** an open hub could be filled by one person (only a total cap). With the switch on, each open hello
+  must carry an `operate` token for the hub's audience, verified against pinned Ed25519 keys before any claim is read;
+  each token id is spent once in a bounded seen-list that refuses when full (ADR-053); members are counted per pairwise
+  subject, re-checked under the lock at auth; a member key bound to one person cannot be signed in by another; bad or
+  reused tokens count towards the address lockout. Tokens are never logged or stored.
+- **Why it is secure now:** authentication and replay protection (NIST IA-2, IA-8; CWE-287, CWE-294, CWE-347), resource
+  limits per person (NIST SC-5; CWE-770), race-free check (CWE-367), no cross-person takeover (CWE-639), pseudonymous
+  records (NIST SP 800-63C pairwise ids).
+- **Verification:** `federation_hub_operator_test.go` (settings, forged/foreign/wrong-scope/replayed tokens, cap,
+  takeover, invited members unaffected, full seen-list, real member end to end over TLS); gateway suite
+  (../HistoryTest/runs/2026-12-07_195052Z_gateway_ed37e02/RUN.md).
+
+## 2026-12-07 — Operator sign-in handed to the gateway without a file copy (NR-18 follow-up)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (controls for CWE-20, CWE-522, CWE-532, CWE-732, CWE-319, CWE-918)
+- **Severity:** n/a (new opt-in feature, off by default)
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/discovery_operator_admin.go, server.go; deploy/volunteer/setup.sh,
+  compose.yml, options.json; P2P-AI-Desktop/core/src/operator.rs, account.rs, admin.rs; app/src-tauri/src/account_cmds.rs,
+  main.rs; app/src/pages/Account.tsx, ipc.ts
+- **What changed:** before, the operator had to copy a refresh token into a 0600 file by hand. Now the desktop app signs
+  in with scope `operate` only and hands the refresh token to the own gateway's admin API over TLS to the stack's CA;
+  the gateway writes it atomically with mode 0600 into its own data volume. The app never keeps the token (not in the
+  keychain), never shows or logs it. The route is admin-only, strict (one field, 4 KiB, token shape) and absent when
+  the feature is off. Setup allow-lists the issuer (https, no user info/query) and audience.
+- **Why it is secure now:** least privilege (NIST AC-6), protected secrets at rest and in transit (NIST SC-8, SC-28,
+  CWE-522, CWE-732), input validation (CWE-20), no secrets in logs (CWE-532), admin changes audited (NIST AU-2).
+- **Verification:** `discovery_operator_admin_test.go` (admin-only, refusals, 0600, sign-out, no token in answers or
+  logs); desktop core unit tests and clippy (../HistoryTest/runs/2026-12-07_193223Z_desktop_6c644e1/RUN.md);
+  setup tests (../HistoryTest/runs/2026-12-07_193303Z_volunteer_75e9657/RUN.md); gateway suite 8/8 packages (../HistoryTest/runs/2026-12-07_193222Z_gateway_6c644e1/RUN.md).
+
+## 2026-12-07 — Go limiters and lockouts evict instead of clearing; IPv6 per /64 (ADR-053 step 4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-770, CWE-307, CWE-400; Go side of Pass 7 findings P7-S1..S3)
+- **Severity:** no CVSS (internal finding). Impact before the fix: a client able to send from many addresses (any
+  IPv6 /64) could reset every client's rate limits and brute-force lockouts by filling the 50,000-entry maps.
+  EPSS n/a, KEV no.
+- **Affected:** P2P-AI-Gateways/Go/internal/gateway/core.go, reach_rendezvous.go, licence_attest.go, server.go,
+  federation_hub.go, node_attach.go, new bounded_state.go; internal/accounts/server.go;
+  P2P-AI-Nodes/Go/internal/reach/rendezvous.go
+- **What changed:** full maps drop ended or idle entries first and then the least recently used eighth (`evictOldest`);
+  they are never cleared. Per-source counting keys an IPv6 address by its /64 (`rateKey`). A refused rendezvous source
+  stays "recently used", so it cannot be the first to lose its budget.
+- **Why it is secure now:** lockouts and limits survive floods (NIST AC-7, SC-5); memory stays bounded (CWE-770);
+  eviction work is amortised (CWE-400). Rule recorded as ADR-053.
+- **Verification:** `go test ./...` in P2P-AI-Gateways/Go, 8/8 packages pass
+  (../HistoryTest/runs/2026-12-07_191536Z_gateway_739524a/RUN.md); `go test ./internal/reach` pass
+  (../HistoryTest/runs/2026-12-07_191927Z_node-go_739524a/RUN.md). New flood tests for each map.
+
 ## 2026-12-07 — Media jobs with prompt gate and signed provenance checks (ADR-062 MJ1 + MJ2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-176, CWE-345, CWE-347, CWE-359, CWE-400, CWE-434, CWE-532, CWE-770)

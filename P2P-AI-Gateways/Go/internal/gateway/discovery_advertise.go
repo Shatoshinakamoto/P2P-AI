@@ -536,7 +536,9 @@ func newDiscovery(g *Gateway) (*discovery, error) {
 	for _, u := range g.Cfg.DiscoveryDirectories {
 		d.dirs = append(d.dirs, &discoveryDirState{URL: strings.TrimRight(u, "/")})
 	}
-	d.op = newOperatorSigner(&g.Cfg, d.client) // NR-18
+	if g.Cfg.DiscoveryOperator == "on" {
+		d.op = g.sharedOperatorSigner() // NR-18; shared with federation hellos (one refresh-token writer)
+	}
 	return d, nil
 }
 
