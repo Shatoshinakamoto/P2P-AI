@@ -13,6 +13,36 @@
 - [`2026-12-07_090852Z_gateway_9fc70df`](../HistoryTest/runs/2026-12-07_090852Z_gateway_9fc70df/RUN.md) gateway Go suite pass;
   [`2026-12-07_091125Z_node-go_9fc70df`](../HistoryTest/runs/2026-12-07_091125Z_node-go_9fc70df/RUN.md) node Go suite pass.
 
+## 2026-12-07 - Volunteer setup and desktop app: rendezvous-only gateways (ADR-026, option C follow-up)
+
+### Added
+- `setup.sh --rendezvous URL[,...]` without `--relay`: this computer's gateway runs the connectivity agent with no
+  relay and is reached by hole punching only (named `<id>.reach.p2p-ai.invalid`, like a relayed gateway). Nodes join
+  with `--gateway-rendezvous` alone. Both need STUN servers (refused with `--stun off`)
+  ([features/reach-rendezvous.md](features/reach-rendezvous.md) section 4.2).
+- `p2pnode --join-pick-punch`: `--join-pick` may then pick a rendezvous-only gateway; the pick lines gain
+  `rendezvous=`. `setup.sh --join auto` passes it when STUN servers are set.
+- Desktop app: join files with `reach_rendezvous` and no `reach_relays` are issued and imported; the Built-in engine
+  joins such gateways with a punch-only node.json `reach` block and the public STUN set.
+- `options.json`: the `--offer-relay` option (missing since PR 683, so `volunteer_options.py check` failed).
+
+### Changed
+- `--rendezvous` no longer needs `--relay`, and `--gateway-rendezvous` no longer needs `--gateway-relays`.
+- `compose.reach-gateway.yml`: `P2P_REACH_RELAY` may be empty (rendezvous-only); the agent refuses to start with
+  neither a relay nor a rendezvous service.
+- `--join-pick-orch` never prints a punch-only Dev-Orchestrator (extra upstreams behind NAT are not supported yet).
+
+### Security
+- See SECURITY-LOG 2026-12-07 (rendezvous-only gateways in the volunteer setup). Evidence: `HistoryTest/runs/2026-12-07_090844Z_reach-c-setup_0517f1a` (pass: setup tests
+  68/68, Go node package, desktop core and clippy, UI smoke 80/80).
+
+## 2026-12-07 - Remote connectors and GitHub design (ADR-058, accepted)
+
+### Added
+- Design page [features/chat-connectors-design.md](features/chat-connectors-design.md) and ADR-058 (accepted):
+  operator-listed remote MCP connectors, the gateway as OAuth 2.1 client with tokens encrypted at rest and never
+  leaving the gateway, a `connector` toolkit kind with approved calls in agent runs, GitHub read-only first. Docs
+  only; choices C1-C5 answered by the maintainer the same day.
 ## 2026-12-07 - Native NEXUS lane in the Go node (NR-8)
 
 ### Added

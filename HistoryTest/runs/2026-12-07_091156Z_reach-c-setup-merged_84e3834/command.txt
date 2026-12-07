@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; (cd P2P-AI-Nodes/Go && go vet ./internal/node/ ./cmd/p2pnode/ && go build ./... && go test -count=1 ./internal/node/); python3 -I scripts/test_volunteer_reach.py; python3 -I scripts/test_volunteer_join.py

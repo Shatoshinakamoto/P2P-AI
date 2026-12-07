@@ -725,13 +725,39 @@
       "needs": []
     },
     {
+      "id": "offer-relay",
+      "flag": "--offer-relay",
+      "type": "text",
+      "group": "gateway",
+      "default": "",
+      "label": "Offer a relay to other gateways (port)",
+      "hint": "Carry the relay traffic of other gateways behind NAT on this public TCP and UDP port (1024-65535; forward it on your router if this computer is behind NAT). Needs a public host name. Setup prints the pinned relay address to share.",
+      "roles": [
+        "both",
+        "gateway"
+      ],
+      "experimental": true,
+      "opens": "A public TCP and UDP port on this computer that other gateways register at; it carries only their encrypted node traffic.",
+      "profiles": [],
+      "overlays": [
+        "compose.reach-relay.yml"
+      ],
+      "needs": [],
+      "requires": [
+        {
+          "option": "public-host",
+          "not": ""
+        }
+      ]
+    },
+    {
       "id": "rendezvous",
       "flag": "--rendezvous",
       "type": "text",
       "group": "gateway",
       "default": "",
       "label": "Rendezvous (punch fallback)",
-      "hint": "With a relay: 1 to 4 https rendezvous services, separated by commas, that also carry the setup of direct connections when the relay cannot. A hub, a directory or p2preach rendezvous can offer one. Join files carry them.",
+      "hint": "1 to 4 https rendezvous services, separated by commas, that set up direct connections. With a relay they are a fallback. Without one, nodes reach this gateway only directly through both routers, which fails behind a strict (symmetric) NAT; needs STUN.",
       "pattern": "https_list",
       "roles": [
         "both",
@@ -743,8 +769,8 @@
       "needs": [],
       "requires": [
         {
-          "option": "relay",
-          "not": ""
+          "option": "stun",
+          "not": "off"
         }
       ]
     },
@@ -1250,7 +1276,7 @@
       "group": "join",
       "default": "",
       "label": "Gateway rendezvous",
-      "hint": "For a gateway behind NAT: its rendezvous services, 1 to 4 https addresses separated by commas, a fallback for setting up a direct connection. Comes in the join file.",
+      "hint": "For a gateway behind NAT: its rendezvous services, 1 to 4 https addresses separated by commas, a fallback for setting up a direct connection, or the only way in for a gateway with no relay (needs STUN servers). Comes in the join file.",
       "pattern": "https_list",
       "roles": [
         "node"
@@ -1260,10 +1286,6 @@
       "profiles": [],
       "needs": [],
       "requires": [
-        {
-          "option": "gateway-relays",
-          "not": ""
-        },
         {
           "option": "join",
           "is": "file"

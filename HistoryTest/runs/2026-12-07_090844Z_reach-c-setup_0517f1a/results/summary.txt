@@ -1,0 +1,11 @@
+id: 2026-12-07_090844Z_reach-c-setup_0517f1a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 68
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 157.2
+commit: 0517f1a71a00fe71730d5fd9bf896c9f47a18bc7
+machine: cloud

@@ -814,7 +814,7 @@ Deny by default for the deprecated nodes (NIST CM-7 least functionality); the vo
 
 The all-in-one volunteer setup has a Linux sandbox runner (tmpfs `/work`, cleared per job), a Windows VM with its own node, and one node copy per project. The maintainer wants a universal sandbox on by default with its own toolkits that shares the project with the Linux, Windows and macOS environments, and a user-written file that controls the flow between them (for example: edit in universal first, then sync, build, debug and fix inside each OS), with advanced options and new containers where needed.
 
-### Decision (proposed)
+### Decision
 
 1. A new **`universal` container** (profile on by default) runs a persistent workspace mode of `p2psandbox` with the sandbox runner's hardening and OS-neutral toolkits (`filesystem`, `git` without remotes or hooks, `code` via language servers, `quality`, `build`, `sync`; later `security` and `cross`), tools named `universal.<toolkit>.<tool>` (ADR-033 naming).
 2. A project holds **one copy per kind** (`universal`, `linux`, `windows`, `macos`). By default copies never share a writable folder; they sync through **draft lines** on the gateway (signed, content-addressed manifests per run), with a read-only same-machine cache. Opt-in: a shared volume on one machine (read-only mounts plus a writable overlay per copy, refused for public projects) or git bundles carried through drafts. Only an approved **promote** changes the project's main version.
@@ -1661,3 +1661,43 @@ container. Codex ships bubblewrap 0.11.2, which has CVE-2026-87766 (fixed in 0.1
 * `mxc-sdk` is young; it is pinned, and its `chrono` dependency (RUSTSEC-2026-0543, unmaintained) is an accepted risk.
 * Docs: [features/native-sandbox.md](features/native-sandbox.md), [commands/p2p-nativebox.md](commands/p2p-nativebox.md).
   Evidence: `HistoryTest/runs/2026-12-06_124852Z_native-sandbox_f082615` (Linux e2e 10/10) and the runs listed there.
+
+## ADR-058 — Remote Connectors and GitHub: Gateway Holds OAuth Tokens, Per-Key Consent, Approved Calls (Accepted)
+
+* **Status:** Accepted 2026-12-07. The maintainer chose "Design + ADR first, then build", then answered C1–C5 the
+  same day (C1, C4, C5 as recommended; C2 and C3 as recommended plus the other options as settings).
+* **Deciders:** the maintainer; thread "Build private frontend and routing studio" (PRV-23f part 2).
+* **Sources:** MCP authorization specification (latest, 2026-07-28); RFC 9728, 8707, 9207, 7009, 9700; GitHub
+  remote MCP server docs; NEXUS Develop tab plan DEV-30 to DEV-32; ADR-033 (model host never holds caller rights).
+
+### Context
+
+The chat frontend and agent runs should reach a person's own services (GitHub first) through remote MCP servers that
+need OAuth. The Go gateway has no OAuth client, no token store and no tool kind for a remote service.
+
+### Decision (proposed)
+
+1. Connectors are remote MCP servers listed by the operator (`GATEWAY_CONNECTORS_FILE`), off by default
+   (`GATEWAY_CONNECTORS`). Key holders cannot add URLs.
+2. The gateway is the OAuth 2.1 client: PKCE S256, RFC 8707 `resource`, RFC 9728 discovery, RFC 9207 `iss` check,
+   Client ID Metadata Document or a pre-registered client id; no dynamic client registration.
+3. Tokens are per key, encrypted at rest with AES-256-GCM (key file, additional data = key id + connector id), and
+   never leave the gateway: not to the browser, the chat app's storage, logs or volunteer nodes.
+4. Connector tools are a new toolkit kind `connector`, named `<connector>.<tool>`, limited to the operator's tool
+   list; access class from the operator's list (server annotations are hints only).
+5. Calls run in agent runs only when the request names the connector, each behind the digest-bound approval flow;
+   Auto never approves them; results are fenced as data and mark the run as holding outside content.
+6. GitHub is the first connector, read-only, through GitHub's remote MCP server.
+7. C2 (answered 2026-12-07): runs holding connector data use trusted or private nodes by default; a per-key and
+   per-chat `connector_trust` setting also offers `any` (after a warning) and `own` (private nodes only).
+8. C3 (answered 2026-12-07): every write is approved; reads are approved once per connector per run by default; a
+   per-key and per-chat `connector_approvals` setting also offers `every_call`.
+9. C1, C4, C5 (answered 2026-12-07): GitHub first, then operator-listed registry entries; agent runs first, Ask chats
+   later; token key file now, KMS later.
+
+### Consequences
+
+* People can use their own GitHub data in runs without giving tokens to the browser or to volunteers.
+* The gateway now holds third-party tokens; a gateway compromise exposes them (mitigated by encryption at rest, a
+  separate key file, short-lived tokens, revoke on disconnect, off by default).
+* Docs: [features/chat-connectors-design.md](features/chat-connectors-design.md).

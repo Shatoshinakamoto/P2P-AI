@@ -10,6 +10,9 @@ programs (no Docker daemon, no network) and --no-start, and check what it writes
     relay name and P2P_RELAY_REACH_RELAYS holds the relays;
   * phase 3b: --rendezvous (gateway, with --relay) and --gateway-rendezvous (node, with --gateway-relays) land in
     P2P_REACH_RENDEZVOUS / P2P_RELAY_REACH_RENDEZVOUS;
+  * rendezvous-only (2026-12-07): --rendezvous without --relay (gateway reached by hole punching only) and
+    --gateway-rendezvous without --gateway-relays (node) work with STUN servers and are refused with --stun off;
+    the join command setup prints names the rendezvous, not a relay;
   * refusals: --relay without --serve-nodes or for a remote gateway, http or relay-name relays, a relay name
     without --gateway-relays, relays with an ordinary gateway URL, more than 4 relays, --gateway-on-lan with a
     relay name;
@@ -155,6 +158,38 @@ class Reach(unittest.TestCase):
                                "--gateway-rendezvous", "https://hub.example.org:8443"))
         self.assertEqual(self.settings()["P2P_RELAY_REACH_RENDEZVOUS"], "https://hub.example.org:8443")
 
+    # ---- rendezvous-only (no relay, 2026-12-07) ----------------------------------------------------
+    def test_rendezvous_only_gateway(self) -> None:
+        r = self.run_setup("--role", "gateway", "--rendezvous", "https://hub.example.org")
+        self.ok(r)
+        s = self.settings()
+        self.assertIn("compose.reach-gateway.yml", s["COMPOSE_FILE"])
+        self.assertEqual(s["P2P_REACH_RELAY"], "")
+        self.assertEqual(s["P2P_REACH_RENDEZVOUS"], "https://hub.example.org")
+        self.assertEqual(s["P2P_REACH_NAME"], RELAY_NAME)
+        self.assertNotEqual(s["P2P_REACH_STUN_SERVERS"], "")  # the public set by default (ADR-037)
+        self.assertIn(RELAY_NAME, " ".join(l for l in self.log.read_text().splitlines() if "gencert" in l))
+
+    def test_rendezvous_only_node(self) -> None:
+        self.ok(self.run_setup(*self.node_args(), "--gateway-rendezvous", "https://hub.example.org",
+                               "--stun-servers", "203.0.113.7:3478"))
+        s = self.settings()
+        self.assertEqual(s["P2P_RELAY_TARGETS"], RELAY_NAME + ":8090")
+        self.assertEqual(s["P2P_RELAY_REACH_RELAYS"], "")
+        self.assertEqual(s["P2P_RELAY_REACH_RENDEZVOUS"], "https://hub.example.org")
+        self.assertEqual(s["P2P_REACH_STUN_SERVERS"], "203.0.113.7:3478")
+
+    def test_rendezvous_only_refusals(self) -> None:
+        # SECURITY: no STUN server means nothing to punch with: refused on both sides (fail closed).
+        self.refused(1, "--role", "gateway", "--rendezvous", "https://hub.example.org", "--stun", "off")
+        self.refused(1, *self.node_args(), "--gateway-rendezvous", "https://hub.example.org", "--stun", "off")
+        # Not for a remote gateway's node, not with an ordinary gateway URL, not without --serve-nodes.
+        self.refused(1, *self.node_args(), "--rendezvous", "https://hub.example.org")
+        self.refused(1, *self.node_args("https://gw.example.org:8090"), "--gateway-rendezvous", "https://hub.example.org")
+        self.refused(1, "--rendezvous", "https://hub.example.org")  # role both without --serve-nodes
+        self.refused(1, "--role", "gateway", "--rendezvous", "https://hub.example.org", "--open-enrollment",
+                     "--advertise-to", "https://dir.example.org")
+
     def test_relay_without_rendezvous_is_empty(self) -> None:
         self.ok(self.run_setup("--role", "gateway", "--relay", "https://relay.example.org"))
         self.assertEqual(self.settings()["P2P_REACH_RENDEZVOUS"], "")
@@ -243,13 +278,11 @@ class Reach(unittest.TestCase):
         self.refused(2, *self.node_args(), "--gateway-relays", ",".join(f"https://r{i}.example.org" for i in range(5)))
         self.refused(1, *self.node_args(), "--gateway-relays", "https://relay.example.org", "--gateway-on-lan")
         self.refused(1, "--gateway-relays", "https://relay.example.org")  # no --gateway-url
-        # Phase 3b: a rendezvous is a fallback only, so it needs relays; same URL rules as relays (CWE-918, CWE-319).
-        self.refused(1, "--role", "gateway", "--public-host", "gw.example.org", "--rendezvous", "https://hub.example.org")
+        # Phase 3b: rendezvous URLs follow the relay rules (CWE-918, CWE-319); rendezvous-only needs STUN (see above).
         self.refused(2, "--role", "gateway", "--relay", "https://relay.example.org", "--rendezvous", "http://hub.example.org")
         self.refused(2, "--role", "gateway", "--relay", "https://relay.example.org", "--rendezvous", "https://" + RELAY_NAME)
         self.refused(2, "--role", "gateway", "--relay", "https://relay.example.org", "--rendezvous",
                      ",".join(f"https://h{i}.example.org" for i in range(5)))
-        self.refused(1, *self.node_args(), "--gateway-rendezvous", "https://hub.example.org")
         self.refused(2, *self.node_args(), "--gateway-relays", "https://relay.example.org", "--gateway-rendezvous", "https://hub.example.org/x")
 
     # ---- the overlay renders ----------------------------------------------------------------------
@@ -279,6 +312,16 @@ class Reach(unittest.TestCase):
         self.assertEqual(agent["command"][agent["command"].index("--stun") + 1], "")
         self.assertTrue(cfg["networks"]["reach_internal"]["internal"])
         self.assertEqual(cfg["volumes"]["reach_key"]["name"], "p2p-reach-key-0a0b0c0d")
+        # Rendezvous-only (2026-12-07): no relay renders as an empty --relay value (the agent then punches only).
+        env2 = {**env, "P2P_REACH_RELAY": "", "P2P_REACH_RENDEZVOUS": "https://hub.example.org",
+                "P2P_REACH_STUN_SERVERS": "203.0.113.7:3478"}
+        r = subprocess.run(["docker", "compose", "-f", str(SETUP_DIR / "compose.yml"), "-f",
+                            str(SETUP_DIR / "compose.reach-gateway.yml"), "--profile", "gateway", "config", "--format", "json"],
+                           env=env2, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        cmd = json.loads(r.stdout)["services"]["reach-agent"]["command"]
+        self.assertEqual(cmd[cmd.index("--relay") + 1], "")
+        self.assertEqual(cmd[cmd.index("--rendezvous") + 1], "https://hub.example.org")
 
 
 if __name__ == "__main__":
