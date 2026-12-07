@@ -1685,3 +1685,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_063440Z_coord-queues_b2cb323,2026-12-07T06:34:40Z,coord-queues,b2cb323,,cloud container,pass,7,0,0,CWF-11 coordinator queues: go vet + coord tests + full gateway package
 2026-12-07_064654Z_gateway_3f3740e,2026-12-07T06:46:54Z,gateway,3f3740e,PR 662,cloud container,pass,,,,Gateway package after merging main (CWF-11) into PR 662
 2026-12-07_065101Z_accounts_258de49,2026-12-07T06:51:01Z,accounts,258de49,,cloud container,pass,25,0,0,operate scope needs a multi-factor sign-in (passkey or password+TOTP)
+2026-12-07_065304Z_native-sandbox_bb7164b,2026-12-07T06:53:04Z,native-sandbox,bb7164b,claude/project-thread-tzb64y,cloud container,pass,21,0,0,"Follow-up batch on main after PR 663: gateway flow+gateway, node p2psandbox, desktop core+shell, release scripts, setup"

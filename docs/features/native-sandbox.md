@@ -172,7 +172,7 @@ Codex's `linux-sandbox` (Apache-2.0), credited in `NOTICE`.
 - `p2p-nativebox` unit tests (Linux) 21/21: `HistoryTest/runs/2026-12-06_124906Z_nativebox_f082615`.
 - Gateway flow + gateway packages: `HistoryTest/runs/2026-12-06_124921Z_gateway_f082615`.
 - Follow-ups (linux.backends, installer-shipped programs): `HistoryTest/runs/2026-12-06_201531Z_gateway_ab1f199`,
-  `..._201737Z_desktop_ab1f199`, `..._201742Z_release_ab1f199`, `..._201746Z_desktop_ab1f199`. Not yet run: an
+  `..._201737Z_desktop_ab1f199`, `..._201742Z_release_ab1f199`, `..._201746Z_desktop_ab1f199`; re-checked on main after PR 663: `HistoryTest/runs/2026-12-07_065304Z_native-sandbox_bb7164b` (pass). Not yet run: an
   installer built with `--native-bin` on the PC (Windows) and a click-through of the copy on first start.
 - Windows PC (NB3): cargo 21/21, Go MXC tests 8/8, runner `--check` ok: `HistoryTest/runs/2026-12-06_123416Z_nativebox_ab7ec5b`.
 - Windows PC end-to-end, gateway + Go node + `p2psandbox windows-mxc`, 10/10: `HistoryTest/runs/2026-12-06_130107Z_native-sandbox_edf8354`.
