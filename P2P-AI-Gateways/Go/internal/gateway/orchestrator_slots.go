@@ -97,6 +97,10 @@ type orchClaim struct {
 	Digest  string   // its digest, as the node lists it
 	ParamsB float64  // claimed size in billions of parameters (from the name), 0 when the name has none
 	ToolsOS []string // sandbox OSes (orchSandboxOS order)
+	// Swarm (ADR-039 M6): a Nexus node whose native lane reports it can join NEXUS swarms for inference
+	// (`nexus_native.swarm`, ADR-038 E10 spec docs/features/nexus-swarm-grants.md 2.1). Such a node may hold a place in
+	// the swarm half of its Nexus pool (choice O9).
+	Swarm bool
 }
 
 // orchToolRecs are the tool records a node sent, kept while it holds no tools place so a promotion can give them back.
@@ -116,8 +120,11 @@ type orchEntry struct {
 	measured  bool     // the model class was measured (M3c)
 	measuring bool     // a measurement is running
 	measuredB float64  // the measured size, billions of parameters
-	since     time.Time
-	lastWork  time.Time
+	// swarm: its model place is in the swarm half of its Nexus pool (M6): at most half of the pool's cap, and only
+	// these nodes can be named in the hub's swarm grants once ADR-038 E10 is in.
+	swarm    bool
+	since    time.Time
+	lastWork time.Time
 	// upStandbySince is when the node started reporting standby for its main upstream (zero = it does not).
 	upStandbySince time.Time
 	saved          orchToolRecs
@@ -251,8 +258,33 @@ func (a *nodeAttach) claimOf(loaded map[string]string, sizes map[string]float64,
 	}
 	if c.Model != "" {
 		c.Pool = orchClassOf(c.ParamsB) + "_" + c.Engine
+		c.Swarm = c.Engine == "nexus" && orchSwarmCapable(caps)
 	}
 	return c
+}
+
+// orchSwarmCapable reports whether a node's capabilities say it can join NEXUS swarms for inference: a valid native
+// lane record (nativeVersionOf) whose `swarm` holds a 64-hex key and `inference: true` (ADR-038 E10 spec 2.1; the node
+// sends it only when its owner set nexus_swarm_grants).
+// SECURITY: a claim like every capability (CWE-345). It only decides which half of the Nexus pool the node waits in;
+// the node is still measured, and a swarm runs only on grants the hub signs for its own measured nodes (E10).
+func orchSwarmCapable(caps Map) bool {
+	if nativeVersionOf(caps) == "" {
+		return false
+	}
+	// SECURITY: the same strict parser the grant path uses (nexus_swarm.go, E10): grants_v1 true, a 64-hex key, exact
+	// types; anything else fails closed (CWE-345, CWE-20).
+	rec := parseSwarmCaps(caps)
+	return rec != nil && rec.Inference
+}
+
+// orchSwarmKey is the swarm-half counter of a Nexus pool ("big_nexus" -> "swarm_big"), "" for other pools.
+func orchSwarmKey(pool string) string {
+	size, ok := strings.CutSuffix(pool, "_nexus")
+	if !ok {
+		return ""
+	}
+	return "swarm_" + size
 }
 
 // usedLocked counts the places held: per model pool, "tools" (all tools places) and "tools_<os>".
@@ -261,6 +293,9 @@ func (b *orchBoard) usedLocked() map[string]int {
 	for _, e := range b.entries {
 		if e.pool != "" {
 			used[e.pool]++
+			if e.swarm {
+				used[orchSwarmKey(e.pool)]++ // M6: the swarm half, counted inside its Nexus pool
+			}
 		}
 		for _, os := range e.tools {
 			used["tools"]++
@@ -301,6 +336,11 @@ func (b *orchBoard) takePlacesLocked(e *orchEntry) bool {
 	added := false
 	if e.claim.Pool != "" && e.pool == "" && used[e.claim.Pool] < b.caps.Pools[e.claim.Pool] {
 		e.pool, added = e.claim.Pool, true
+		// M6 (choice O9): a swarm-capable node takes a swarm place while the swarm half (cap/2) has room; otherwise it
+		// holds the place as a single node and is not offered for swarms.
+		if sk := orchSwarmKey(e.pool); e.claim.Swarm && sk != "" && used[sk] < b.caps.Pools[e.pool]/2 {
+			e.swarm = true
+		}
 	}
 	for _, os := range e.claim.ToolsOS {
 		if containsStr(e.tools, os) {
@@ -318,7 +358,7 @@ func (b *orchBoard) takePlacesLocked(e *orchEntry) bool {
 
 // placeLocked (re)places e from scratch: places when free, else the standby list, else refused (false).
 func (b *orchBoard) placeLocked(id string, e *orchEntry, now time.Time) bool {
-	e.pool, e.tools = "", nil
+	e.pool, e.tools, e.swarm = "", nil, false
 	if b.takePlacesLocked(e) {
 		e.state = slotHeld
 	} else if b.standbyRoomLocked(e, id) {
@@ -504,6 +544,20 @@ func (a *nodeAttach) slotRoutingLocked(id string) (hold string, overflow bool) {
 	return "", e.pool == ""
 }
 
+// slotSwarmLocked reports whether peer id may be a member of a swarm grant here (ADR-039 M6). Outside slot mode, and
+// for the owner's own token nodes (not open), the E10 rules alone decide. A tokenless slot node must hold a measured
+// pool place and a swarm place (the swarm half, choice O9). Caller holds a.mu.
+// SECURITY: fail closed: a slot node with no entry, still being measured, on standby or outside the swarm half never
+// joins a grant, so helpers cannot be drawn into more work than their place allows (NIST AC-6, CWE-770).
+func (a *nodeAttach) slotSwarmLocked(id string) bool {
+	p := a.peers[id]
+	if a.slots == nil || p == nil || !p.open {
+		return true
+	}
+	e := a.slots.entries[id]
+	return e != nil && e.swarm && e.measured && e.state == slotHeld && e.pool != ""
+}
+
 // slotMeasureLocked marks e as measuring and reports whether a measurement should start: the node is routed, has a
 // model to measure, and none is running. Caller holds a.mu.
 func (a *nodeAttach) slotMeasureLocked(id string) bool {
@@ -661,7 +715,7 @@ func (a *nodeAttach) slotSweep() {
 		// The holder goes to the back of the standby list, so the node that waited longest takes its place first;
 		// when the standby list then has no room for it, its session ends.
 		a.slots.noteLocked(id, why, now)
-		e.pool, e.tools, e.state, e.since = "", nil, slotStandby, now
+		e.pool, e.tools, e.swarm, e.state, e.since = "", nil, false, slotStandby, now
 		changed = append(changed, id)
 		changed = append(changed, a.promoteLocked(now)...)
 		if e.state == slotStandby && !a.slots.standbyRoomLocked(e, id) {
@@ -907,6 +961,7 @@ func (a *nodeAttach) slotBoard() Map {
 		st["peer_id"], st["node_name_claimed"], st["claimed_pool"], st["claimed_params_b"] = id, name, e.claim.Pool, e.claim.ParamsB
 		st["claimed_tools"], st["measured_params_b"], st["since"] = append([]string{}, e.claim.ToolsOS...), e.measuredB, e.since.UTC().Format(time.RFC3339)
 		st["last_work"] = e.lastWork.UTC().Format(time.RFC3339)
+		st["swarm"], st["claimed_swarm"] = e.swarm, e.claim.Swarm // M6
 		nodes = append(nodes, st)
 	}
 	sort.Slice(nodes, func(i, j int) bool { return nodes[i]["peer_id"].(string) < nodes[j]["peer_id"].(string) })

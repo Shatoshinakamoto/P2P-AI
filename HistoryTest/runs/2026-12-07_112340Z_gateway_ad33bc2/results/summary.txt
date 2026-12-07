@@ -1,0 +1,11 @@
+id: 2026-12-07_112340Z_gateway_ad33bc2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 3
+count_unit: packages
+exit_code: 0
+duration_s: 145.0
+commit: ad33bc2c6823a739ac0af9982581673e5839e5b0
+machine: cloud

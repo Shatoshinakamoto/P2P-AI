@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "61cafcbd515099fec5dc7c61e59a13190f36886696d19abb1324bd88f523b010",
+   "size": 1423
+  },
+  "command.txt": {
+   "sha256": "f791b939fda1bc0db30a6b9ad7e5d382ae73342df5e3f71f9db7531d913b890b",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "d392e7621df584704d43c7a37e6a456fcae77244aec642e09392082f390f06f3",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "14267a76d73cecfa542b3daecf6074b62860ed31387dc44567c383d14a552614",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "cfbd25d9d782e00eb004b1d14993b6f213415c5d14a345a7c6db9d8948748ddf",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e8b4c53031b671f411e5e5d8dcb4c5a1e3f914fe96084de1ff03e5d8555802e1",
+  "run_id": "2026-12-07_110551Z_client-go_59e3346"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "64f7e89ccf2299efd3c975bb3697b9c51fe0a404",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T11:18:20Z",
+  "dirty": false,
+  "duration_s": 145.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_111820Z_gateway_64f7e89",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 M6 groundwork: swarm places",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

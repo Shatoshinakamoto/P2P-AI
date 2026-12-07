@@ -1,3 +1,16 @@
+## 2026-12-07 — Swarm places in Dev-Orchestrator Nexus pools are bounded and need a checked record (ADR-039 M6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-20, CWE-770
+- **Severity:** n/a (new feature, defensive design)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/orchestrator_slots.go`, `nexus_swarm.go`
+- **What changed:** swarm places are given only to Nexus claims with a confirmed native lane and a strictly typed
+  swarm record (64 lowercase hex key, boolean `inference: true`); Ollama claims never get one; at most `cap / 2`
+  swarm places per pool, and each also holds a normal place, so the pool cap is never exceeded. E10 inference and
+  training grants (`nexus_swarm.go`) take a tokenless slot node only while it holds a measured swarm place.
+- **Why it is secure now:** forged or partial records cannot reserve swarm capacity (input validation, NIST SI-10),
+  and swarms cannot crowd out single nodes (resource limits, NIST SC-5).
+- **Verification:** `orchestrator_swarm_test.go` (hostile records, half-pool limit, re-placement, grant gate); runs `HistoryTest/runs/2026-12-07_111820Z_gateway_64f7e89` (pass) and `HistoryTest/runs/2026-12-07_112340Z_gateway_ad33bc2` (pass)
+
 ## 2026-12-07 — Volunteer join-file CA check works on Git Bash and musl again
 - **Type:** patch
 - **CVE / CWE / advisory:** CWE-20 (input validation), CWE-400; no CVE
