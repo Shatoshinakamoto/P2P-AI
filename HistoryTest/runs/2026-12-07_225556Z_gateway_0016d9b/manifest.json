@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7428f99489d158948038d3bd82cf8ef55166ae79454affec3f55e80209ae6ea1",
+   "size": 1664
+  },
+  "command.txt": {
+   "sha256": "e30012596677cedc88883029a5b7813f31bdf2eafc0103fc9342effdc3dddada",
+   "size": 251
+  },
+  "environment.md": {
+   "sha256": "3fbed3a570aba811e3b0a9799eac0224ff721b4f224f068a24cf2cd36c334d4d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "99b0255a148d241d6f6a33002dd751fbdc3007f02afcfe52f748e28a368fd633",
+   "size": 144
+  },
+  "results/summary.txt": {
+   "sha256": "58330a0cb2329123c45e45920681ef1a4f6f7263ea80cf502b3efdbc90552f5c",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "90bc376641e29d7d9ace0080d931d07fbd01d75ef561e046284f9350f766ba27",
+  "run_id": "2026-12-07_203735Z_desktop-ui_0d317bb"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0016d9bbe32b7b9cea1c262eca62f8104c67ff81",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T22:55:56Z",
+  "dirty": true,
+  "duration_s": 203.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_225556Z_gateway_0016d9b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Restructure P2P-AI network for NEXUS nodes",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-15 signed fit cards (gateway + Go node)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1254,6 +1254,10 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	n.NexusFeatures = nexusFeaturesOf(caps)               // ADR-054 C3: allow-listed; narrows tool routing only
 	n.MediaKinds, n.MediaKey = mediaCapsOf(caps["media"]) // ADR-062 MJ1: allow-listed kinds + checked signing key
 	n.Fit = parseFitCard(caps["fit_card"])                // NR-15: bounded claim; reorders inside a tier only (fit_routing.go)
+	// NR-15 / RTM-19: signed measured cards from pinned keys replace the node's own claim (fit_signed.go).
+	if keys, _ := parseFitCardKeys(a.g.Cfg.Fabric.FitCardKeys); keys != nil { // validated at start
+		n.Fit = applyFitSigned(n.Fit, caps["fit_signed"], keys, models)
+	}
 	if fc, ok := caps["fit_card"].(map[string]any); ok && n.Fit != nil {
 		n.FitHost = fitHostKey(fitHostID(fc), p.addr) // NR-15 host budget (fit_host.go): id bound to the sign-in address
 	}

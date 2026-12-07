@@ -12,6 +12,15 @@
 - Test runs: [2026-12-07_203653Z_gateway_2b4d86a](../HistoryTest/runs/2026-12-07_203653Z_gateway_2b4d86a/RUN.md), [2026-12-07_203659Z_desktop_2b4d86a](../HistoryTest/runs/2026-12-07_203659Z_desktop_2b4d86a/RUN.md),
   [2026-12-07_203735Z_desktop-ui_0d317bb](../HistoryTest/runs/2026-12-07_203735Z_desktop-ui_0d317bb/RUN.md) (UI smoke 80/80).
 
+## 2026-12-07 - Signed fit cards for fit routing (NR-15, nexus-engine RTM-19 gateway half)
+
+### Added
+- Gateway `fit_signed.go`: verifies `nexus-fit-card-v1` measured cards from nodes (`fit_signed` capability) against
+  pinned keys in `GATEWAY_FIT_CARD_KEYS`; a valid card replaces the node's own claim for that model (`source: signed`,
+  `signed_by` in `GET /v1/admin/fit`). Test card copied from nexus-engine (`testdata/fit-cards/measured.json`, test key).
+- Go node `fit_signed.go`: config `fit_signed_cards` (tag -> card file) sends the cards; a bad file stops the start.
+- Evidence: `HistoryTest/runs/2026-12-07_225556Z_gateway_0016d9b`.
+
 ## 2026-12-07 - Opt-in runtime routing: context buckets, exact KV, prefix affinity, tier spill (ADR-048/049/050, B2)
 
 ### Added

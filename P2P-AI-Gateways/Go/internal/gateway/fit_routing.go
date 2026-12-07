@@ -39,6 +39,8 @@ const (
 type fitClaim struct {
 	DecodeTPS  float64
 	PrefillTPS float64
+	// SignedBy is the pinned key id of a verified signed measured card (fit_signed.go); "" = the node's own claim.
+	SignedBy string
 }
 
 // fitCard is the parsed card: model name -> claim.
@@ -128,6 +130,8 @@ func fitRates(n *Node, model string) (decode, prefill float64, source string, di
 		decode, source = obs.DecodeTPS, "measured"
 	case hasClaim && obs != nil && obs.DecodeTPS < fitDiscountAt*claim.DecodeTPS:
 		decode, source, discounted = obs.DecodeTPS, "measured", true // overstated card (P2P-AI/08 section 2)
+	case hasClaim && claim.SignedBy != "":
+		decode, source = claim.DecodeTPS, "signed" // a pinned signer's measured card (fit_signed.go)
 	case hasClaim:
 		decode, source = claim.DecodeTPS, "card"
 	case n.sched.tps > 0:
@@ -235,6 +239,9 @@ func (g *Gateway) handleFitView(w http.ResponseWriter, r *http.Request) *apiErr 
 			if n.Fit != nil {
 				if c, ok := n.Fit.Models[m]; ok {
 					row["claimed_decode_tps"], row["claimed_prefill_tps"] = round2(c.DecodeTPS), round2(c.PrefillTPS)
+					if c.SignedBy != "" {
+						row["signed_by"] = c.SignedBy // key id only, never the card (CWE-532)
+					}
 				}
 			}
 			if o := n.fitSeen[m]; o != nil {

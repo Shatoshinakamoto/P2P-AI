@@ -275,6 +275,10 @@ type Config struct {
 	// machine's name and id, the same for every node on the machine) or 16-64 lower-case hex chosen by the owner.
 	// It lets the gateway count jobs of all nodes on this machine against one memory bus. Only a hash is sent.
 	FitHost string `json:"fit_host"`
+	// FitSignedCards (NR-15 / RTM-19, fit_signed.go, default none): served model tag -> signed measured fit card file
+	// (`nexus-fit --card measured --sign`). Sent as capabilities `fit_signed`; the gateway trusts a card only if
+	// its signer is pinned there (GATEWAY_FIT_CARD_KEYS). At most 8 files, 64 KiB each; a bad file stops the start.
+	FitSignedCards map[string]string `json:"fit_signed_cards"`
 	// P11-7 / P11-5 (phase_hints.go, owner-declared, default off): PowerMode "eco" says the owner capped this GPU's
 	// power outside P2P-AI; DraftlessSpec lists exact model-free decode speed-ups the owner turned on and measured
 	// (ngram, prompt_lookup, mtp, grammar_jump). Sent as capabilities; a gateway only reorders inside a tier on them.
@@ -656,6 +660,11 @@ func LoadConfig(file string) (Config, error) {
 	}
 	if c.FitReport != "" && !filepath.IsAbs(c.FitReport) {
 		c.FitReport = filepath.Join(baseDir, c.FitReport) // NR-15 fit_card.go
+	}
+	for tag, p := range c.FitSignedCards {
+		if p != "" && !filepath.IsAbs(p) {
+			c.FitSignedCards[tag] = filepath.Join(baseDir, p) // NR-15 fit_signed.go
+		}
 	}
 	if c.NexusRuntimeTokenFile != "" && !filepath.IsAbs(c.NexusRuntimeTokenFile) {
 		c.NexusRuntimeTokenFile = filepath.Join(baseDir, c.NexusRuntimeTokenFile) // NR-8 native_lane.go

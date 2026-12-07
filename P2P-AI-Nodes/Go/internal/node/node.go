@@ -106,6 +106,8 @@ type Node struct {
 	fit *FitCard
 	// fitHost is the NR-15 machine id hash sent with the fit card ("" = not sent).
 	fitHost string
+	// fitSigned are the signed measured fit cards from fit_signed_cards (fit_signed.go), or nil.
+	fitSigned *FitSignedCards
 	// slots is the NR-7 slot split between Ollama and the native lane, and its enforcement (slot_split.go).
 	slots slotGate
 }
@@ -168,6 +170,9 @@ func NewNode(cfg Config) (*Node, error) {
 		return nil, err
 	}
 	if n.fit, err = LoadFitCard(cfg.FitReport, cfg.FitModels); err != nil {
+		return nil, err
+	}
+	if n.fitSigned, err = LoadFitSignedCards(cfg.FitSignedCards); err != nil { // fail closed (CM-6)
 		return nil, err
 	}
 	// One executor (and scheduler) for the main session and every extra upstream: max_concurrent_jobs is the cap for
@@ -461,6 +466,10 @@ func (n *Node) Capabilities() map[string]any {
 				fc["host"] = n.fitHost // NR-15 host budget: an opaque machine hash, never a name (fit_card.go)
 			}
 			caps["fit_card"] = fc
+		}
+		// NR-15 / RTM-19: signed measured cards; the gateway decides whether it trusts the signer (fit_signed.go).
+		if fs := n.fitSigned.wire(modelNames); fs != nil {
+			caps["fit_signed"] = fs
 		}
 		phaseHintsWire(&n.Cfg, caps) // P11-5 / P11-7 owner-declared decode hints (phase_hints.go)
 		if info != nil {

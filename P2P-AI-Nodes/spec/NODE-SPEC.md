@@ -827,6 +827,7 @@ model_info, load_model and unload_model refuse native models. Any node: an
 Ollama model named `nexus/...` must not be advertised or served. A gateway routes a `nexus/` model only when its own
 pass list confirms it. Guide: `docs/features/nexus-native-lane.md`.
 All nodes, optional (NR-15, added 2026-12-07): capabilities may carry `fit_card` = `{models: [{model, decode_tps, prefill_tps?}]}`, at most 64 models, model names up to 200 bytes, decode_tps in (0, 100000], prefill_tps in (0, 10000000]; no other keys. A malformed card is ignored as a whole. It is a claim: the gateway measures every (node, model) pair itself and discounts a claim its measurements undercut by more than 20 %. Guide: `docs/features/fit-card-routing.md`.
+All nodes, optional (NR-15 signed cards, added 2026-12-07): capabilities may carry `fit_signed` = `[{model, card}]`, at most 8, where `card` is the text of a signed `nexus-fit-card-v1` measured card (at most 64 KiB) and `model` a tag the node reports in `models`. The gateway uses a card only when its signer is pinned in `GATEWAY_FIT_CARD_KEYS`; anything else is ignored entry by entry.
 Go node only (ADR-062 MJ1, added 2026-12-07): media_kinds (list of `image`, `speech`, `music`, no repeats; default
 empty = media off; needs nexus_runtime_url) and media_voice (NEXUS voice for speech, `^[A-Za-z0-9._-]{1,64}$`, default
 `default`). Anything else is a start error. See `media_job` in section 3.2.
@@ -836,6 +837,7 @@ name, `^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}$`) to the served model tag. The node t
 `decode_tps` = `predicted_tok_s` for the mapped models it may serve and has installed, skipping `does-not-fit` rows. A
 bad file, a mapped name missing from the report, a mapped row without `predicted_tok_s`, a tag mapped twice or a
 speed outside (0, 100000] is a start error. Read once at start.
+Go node only (NR-15 signed cards, added 2026-12-07): fit_signed_cards (object, at most 8 entries, default empty): served model tag to a signed measured fit card file (`nexus-fit --card measured --sign`, at most 64 KiB, relative paths from the config folder). The node sends `fit_signed` for tags it reports. A missing, oversized, unsigned or non-measured card is a start error. Read once at start.
 Go node only (P11-5/P11-7, added 2026-12-07): power_mode (`""` default | `eco`) and draftless_spec (list of at most 4
 from `ngram`, `prompt_lookup`, `mtp`, `grammar_jump`, no repeats; sorted at start). Anything else is a start error. The
 node then sends capabilities `power_mode: "eco"` and `draftless_spec[]` only when set. They are routing hints only:

@@ -15,6 +15,18 @@
 - **Verification:** [2026-12-07_203653Z_gateway_2b4d86a](../HistoryTest/runs/2026-12-07_203653Z_gateway_2b4d86a/RUN.md), [2026-12-07_203659Z_desktop_2b4d86a](../HistoryTest/runs/2026-12-07_203659Z_desktop_2b4d86a/RUN.md),
   [2026-12-07_203735Z_desktop-ui_0d317bb](../HistoryTest/runs/2026-12-07_203735Z_desktop-ui_0d317bb/RUN.md).
 
+## 2026-12-07 — Signed fit cards accepted only from pinned keys (NR-15)
+- **Type:** hardening (new opt-in input)
+- **CVE / CWE / advisory:** none; controls for CWE-345, CWE-347, CWE-20, CWE-400, CWE-1286, CWE-532
+- **Severity:** n/a (off unless `GATEWAY_FIT_CARD_KEYS` is set)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{fit_signed.go,fit_routing.go,node_attach.go,nexus_fabric_config.go}`, `P2P-AI-Nodes/Go/internal/node/{fit_signed.go,config.go,node.go}`
+- **What changed:** nodes can send signed measured fit cards; the gateway verifies Ed25519 signatures over the exact
+  nexus-engine canonical bytes, only from pinned keys, with closed shapes and bounded sizes.
+- **Why it is secure now:** a forged or edited card fails the signature (NIST SI-7, SC-13); only owner-pinned signers
+  count (AC-3); integers only and an identifier charset keep the signed bytes unambiguous; caps bound memory; the card
+  still only reorders inside a tier and is overruled by the gateway's own timing (AC-6).
+- **Verification:** `HistoryTest/runs/2026-12-07_225556Z_gateway_0016d9b` (gateway and node suites pass; the nexus-engine sample card verifies).
+
 ## 2026-12-07 — Opt-in runtime routing: hashed prefix index, bounded node hints (ADR-048/049/050)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (controls for CWE-20, CWE-190, CWE-200, CWE-330, CWE-770)
