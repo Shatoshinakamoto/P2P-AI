@@ -1,0 +1,23 @@
+# Excerpt (ok/FAIL/--- lines and test failure lines) of the PC local-ci test-all log for P2P-AI main b2cb3230,
+# run 2026-12-07_061845Z. Full log is 2.5 MB on the PC; only the Go gateway section had failures.
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.178s
+--- FAIL: TestOperatorVector (0.01s)
+    operate_test.go:99: operator vector changed; regenerate with UPDATE_VECTOR=1 and update the directory tests
+FAIL
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/accounts	4.341s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/flow	(cached)
+--- FAIL: TestEngineShadowRoutesAsOffAndTracesCountsOnly (1.61s)
+    engine_shadow_test.go:45: trace file: &{shadow.jsonl 32 ... 0 567 ...} <nil>   (mode 0666 reported by Go on Windows)
+    testing.go:1619: TempDir RemoveAll cleanup: unlinkat ...\shadow.jsonl: The process cannot access the file because it is being used by another process.
+--- FAIL: TestBoardsLocalEditsAndShapes (0.07s)
+    fabric_boards_test.go:95: boards file: &{boards.json 32 ...} <nil>   (mode 0666)
+--- FAIL: TestRoutingPresetsStoreListGetDeleteAndPersist (0.01s)
+    routing_presets_test.go:136: file mode: &{profiles.json 32 ...} <nil>   (mode 0666)
+FAIL
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	318.213s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/licence	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/syncfabric	(cached)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	(cached)
+FAIL
+FAILED: Gateway Go

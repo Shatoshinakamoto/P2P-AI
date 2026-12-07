@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "284cbddb6290b016680c790e31139e582b2e92b1cc3dc23f38c28a9db5a85da4",
+   "size": 1485
+  },
+  "command.txt": {
+   "sha256": "79a615c29ecbffe113b6c805959a538a613d7da2ef59d0fddcac0a24a17503ed",
+   "size": 283
+  },
+  "environment.md": {
+   "sha256": "79bd59528c8de427b0d7f864ab8550855bd8a49a2db8d4d943bb3c9a7cd05c46",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "dfe2505b9ccd439d096cba40ed0558fe2f1ac0213864432397ac898d3e0a75de",
+   "size": 145
+  },
+  "results/summary.txt": {
+   "sha256": "9df3822e3c0d98057a95e3a464ba0abc732c654d700ca356db616dad0064a77f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0a6dbe28c37ff204f5e738d5cd9ee0e9e3da39f2be783e5f3453eec62ba52117",
+  "run_id": "2026-12-07_071225Z_native-sandbox_eb8d42f"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 668",
+  "collected_utc": "",
+  "commit": "6770fab84e4b6f62e9cfe0cfe9bd6bb0a60f9359",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:28:15Z",
+  "dirty": false,
+  "duration_s": 153.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_072815Z_gateway_6770fab",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Fix main's failing gateway tests",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Before merge: full accounts + gateway suites on main 11455cc8 + PR 668",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

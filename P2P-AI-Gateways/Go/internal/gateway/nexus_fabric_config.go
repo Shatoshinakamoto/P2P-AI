@@ -56,6 +56,9 @@ type FabricConfig struct {
 	// FitRouting (off|on, default off; GATEWAY_FIT_ROUTING): NR-15 order each tier by predicted completion time
 	// from fit cards and the gateway's own per-model measurements (fit_routing.go).
 	FitRouting string
+	// PhaseRouting (off|on, default off; GATEWAY_PHASE_ROUTING): P11-5 / P11-7 order each tier by the nodes'
+	// owner-declared decode hints, power_mode eco and draftless_spec (phase_routing.go).
+	PhaseRouting string
 	// RoutingProfiles (off|on, default off; GATEWAY_ROUTING_PROFILES): NR-13 RS-2d admin routes that check and store
 	// routing studio presets (routing_presets.go). RoutingProfilesFile (GATEWAY_ROUTING_PROFILES_FILE, optional)
 	// keeps them across restarts (mode 0600).
@@ -118,6 +121,7 @@ func fabricConfigFromEnv(g func(k, d string) string) (FabricConfig, error) {
 	f.BoardsFile = strings.TrimSpace(g("FABRIC_BOARDS_FILE", ""))
 	f.ShadowFile = strings.TrimSpace(g("ENGINE_SHADOW_FILE", ""))
 	f.FitRouting = strings.ToLower(strings.TrimSpace(g("FIT_ROUTING", "off")))
+	f.PhaseRouting = strings.ToLower(strings.TrimSpace(g("PHASE_ROUTING", "off")))
 	f.RoutingProfiles = strings.ToLower(strings.TrimSpace(g("ROUTING_PROFILES", "off")))
 	f.RoutingProfilesFile = strings.TrimSpace(g("ROUTING_PROFILES_FILE", ""))
 	f.AdminScopes = strings.ToLower(strings.TrimSpace(g("ADMIN_SCOPES", "off")))
@@ -154,6 +158,11 @@ func (f FabricConfig) validate() error {
 	case "", "off", "on":
 	default:
 		return errors.New("GATEWAY_FIT_ROUTING must be off or on")
+	}
+	switch f.PhaseRouting {
+	case "", "off", "on":
+	default:
+		return errors.New("GATEWAY_PHASE_ROUTING must be off or on")
 	}
 	switch f.RoutingProfiles {
 	case "", "off", "on":

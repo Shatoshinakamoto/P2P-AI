@@ -410,6 +410,7 @@ func (n *Node) Capabilities() map[string]any {
 			}
 			caps["fit_card"] = fc
 		}
+		phaseHintsWire(&n.Cfg, caps) // P11-5 / P11-7 owner-declared decode hints (phase_hints.go)
 		if info != nil {
 			rec := info.wire()
 			if n.parity != nil {

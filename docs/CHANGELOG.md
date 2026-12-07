@@ -16,6 +16,28 @@
 - `HistoryTest/runs/2026-12-07_071403Z_directory_ddb6f13` (34/34), `HistoryTest/runs/2026-12-07_071415Z_node-go_ddb6f13`
   (vet + all packages pass), `HistoryTest/runs/2026-12-07_071503Z_volunteer_ddb6f13` (117/117).
 
+## 2026-12-07 - Phase routing: eco nodes for short prompts, draftless decoding for copy-heavy tool turns (P11-5, P11-7)
+
+### Added
+- Go node keys `power_mode` (`eco`) and `draftless_spec` (`ngram`, `prompt_lookup`, `mtp`, `grammar_jump`)
+  (`P2P-AI-Nodes/Go/internal/node/phase_hints.go`): strictly validated, sent in capabilities only when set.
+- `GATEWAY_PHASE_ROUTING` (default `off`; `phase_routing.go`): with `on`, inside the existing ranking tiers the gateway
+  prefers eco-mode nodes for prompts under 2048 tokens and draftless-decoding nodes for prompts over 8192 tokens or
+  agent-run turns right after a file-reading tool. Never moves a call across tiers, never changes GPU power
+  ([features/phase-routing.md](features/phase-routing.md)).
+## 2026-12-07 - Go gateway tests pass on Windows again (main b2cb323 follow-up)
+
+### Fixed
+- `engine_shadow.go` (NR-14): the gateway now closes the shadow trace file when it stops (`Gateway.Close`). Before,
+  the handle stayed open for the life of the process, and on Windows the file could not be deleted or rotated.
+  (PR 665 closes it in the test; this closes it in the product.)
+- `TestOperatorVector` failed on Windows because Git checked `operator-vector.json` out with CRLF
+  (`core.autocrlf=true`). The vector itself did not change. `.gitattributes` now keeps
+  `decentralized/directory/tests/fixtures/**` LF, and the test ignores CRLF only.
+- `TestRoutingPresetsStoreListGetDeleteAndPersist` skips the POSIX `0600` mode check on Windows (Go reports `0666`
+  there); PR 665 did the same for the shadow and boards tests. Evidence: `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323`
+  (PC, before: 4 failures) and `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud, after: pass).
+
 ## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
 
 ### Added
@@ -49,6 +71,22 @@
 ### Changed
 - `docs/restructure/NEXUS-NODES-RESTRUCTURE.md` NR-13 row: the master's two-factor grant issue route is built in
   P2P-AI-Private (`grant_issue.ts`); evidence is in that repository's HistoryTest.
+
+## 2026-12-06 - Native sandbox follow-ups: linux.backends and installer-shipped programs (ADR-057)
+
+### Added
+- Gateway: `GATEWAY_FLOW_LINUX_BACKENDS` (default `container,linux-native`), the owner setting `linux_backends` and
+  the flow key `linux.backends` decide whether the Linux (default) copy may go to the container runner, the built-in
+  native runner or both, in preference order. Narrow only; no allowed backend online is `no_capacity`
+  ([features/node-workspace-sync.md](features/node-workspace-sync.md), [files/flow-file.md](files/flow-file.md)).
+- Desktop app: an installer can ship `p2pnode`, `p2psandbox` and `p2p-nativebox` as the resource `native-bin/` with a
+  `SHA256SUMS` list; the Setup page's status check and **Start** copy them into the setup's `native-bin/` after
+  checking every hash, and keep programs the person put there themselves (`core/src/builtin.rs` `install_bundled`).
+- `scripts/native_bin.py` (build and check the programs) and `release_app.py build --native-bin`
+  ([commands/native-bin.md](commands/native-bin.md), [commands/release-app.md](commands/release-app.md)).
+
+Evidence: `HistoryTest/runs/2026-12-06_201531Z_gateway_ab1f199`, `..._201737Z_desktop_ab1f199`,
+`..._201742Z_release_ab1f199`, `..._201746Z_desktop_ab1f199`.
 
 ## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
 

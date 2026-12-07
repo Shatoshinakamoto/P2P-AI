@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7a53d1aac251db4d553f867d2e1d94bf0c9e97fc9ac6341d9f4ad75183777503",
+   "size": 1448
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "51429bc121c3ef3e026f2958e63ec30b98ccb1323f63cbe6d67b681fd2908a7d",
+   "size": 126
+  },
+  "logs/m669-gw.log": {
+   "sha256": "3701e0d2f78e5b4a4fde873dc85a4fc5320da854f2860ccc1184c15ac5087279",
+   "size": 73
+  },
+  "logs/m669-node.log": {
+   "sha256": "736d75881fdcaabf59cd998542f68126da090a09d7ddca4bf5cd9ab3258e652d",
+   "size": 71
+  },
+  "results/summary.txt": {
+   "sha256": "37164055219514292e49be6079c42a45d2dc513ed555a297cdc0d1e5852b8972",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f239ba46553cd3129d4d6dcf0818a4c6f6ce9ae844713c8441732ebc34467d5d",
+  "run_id": "2026-12-07_072815Z_gateway_6770fab"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "PR 669",
+  "collected_utc": "2026-12-07T07:35:06Z",
+  "commit": "b4d3f44a4cbaffa0cb86f66f4c9f5737b288f6c9",
+  "count_unit": "",
+  "date_utc": "2026-12-07T07:35:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_073506Z_gateway_b4d3f44",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PR 669 after merging main b4d9557c: full gateway package + Go node package (cloud)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

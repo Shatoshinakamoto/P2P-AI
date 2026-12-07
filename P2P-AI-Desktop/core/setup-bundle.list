@@ -220,6 +220,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/licence_pool_route_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_request.go
 644 P2P-AI-Gateways/Go/internal/gateway/licence_request_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/linux_backends_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/logging.go
 644 P2P-AI-Gateways/Go/internal/gateway/logging_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/master.go
@@ -318,6 +319,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/p2p_only_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/patch_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/patch_tools_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/phase_routing.go
+644 P2P-AI-Gateways/Go/internal/gateway/phase_routing_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/plan_sign.go
 644 P2P-AI-Gateways/Go/internal/gateway/plan_sign_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/platform_caps.go
@@ -581,6 +584,8 @@
 644 P2P-AI-Nodes/Go/internal/node/ollama_format_test.go
 644 P2P-AI-Nodes/Go/internal/node/ollama_status_test.go
 644 P2P-AI-Nodes/Go/internal/node/output_limit.go
+644 P2P-AI-Nodes/Go/internal/node/phase_hints.go
+644 P2P-AI-Nodes/Go/internal/node/phase_hints_test.go
 644 P2P-AI-Nodes/Go/internal/node/policy.go
 644 P2P-AI-Nodes/Go/internal/node/pull_quota.go
 644 P2P-AI-Nodes/Go/internal/node/pull_quota_test.go
