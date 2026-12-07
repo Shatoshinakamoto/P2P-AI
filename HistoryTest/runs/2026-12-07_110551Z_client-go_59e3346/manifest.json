@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "55042ad3659abcdbe7af29f6b17b6b7a088d4be86fcc53d264f4aa00906068e5",
+   "size": 1426
+  },
+  "command.txt": {
+   "sha256": "05f0da0d9d49733fdb77e0b0ad93251fa14e9386760679ab250f85f4329a4860",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "929aa6569b89efdee0e2622e8cf653b0d091a8a1b19bf1a1ee8c8b72be26f4bb",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "e3627d6c998eb0d93c5eb1a107a30a6319200061dae8514ed29ae0e6d6bd97a3",
+   "size": 132
+  },
+  "results/summary.txt": {
+   "sha256": "8710e4c17beb8799e013602f12e64b4a9f67f61f8e95696be9d5f0af057a95c6",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "deb3ed4eb18488b851f91c15151788515874abf28c1711c4c77a9f08cfe09ab6",
+  "run_id": "2026-12-07_110450Z_node-go_59e3346"
+ },
+ "run": {
+  "area": "client-go",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "59e3346ae5818e24a0115449e6191f23f6134b06",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T11:05:51Z",
+  "dirty": false,
+  "duration_s": 1.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_110551Z_client-go_59e3346",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "main verification 2026-12-07",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "main verification: P2P-AI-Clients/Go go test ./...",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

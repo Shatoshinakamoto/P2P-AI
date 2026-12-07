@@ -1,0 +1,11 @@
+id: 2026-12-07_110551Z_client-go_59e3346
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 1.3
+commit: 59e3346ae5818e24a0115449e6191f23f6134b06
+machine: cloud
