@@ -1,0 +1,11 @@
+id: 2026-12-07_093256Z_nexus-sweep-live_4e8d90c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 25.5
+commit: 4e8d90cc90e7a43910ef74267b062e852a774b32
+machine: cloud
