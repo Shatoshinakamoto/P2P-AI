@@ -9,7 +9,7 @@ tools run confined there. Run it as an **ordinary user** (on Linux the runner re
 ## Synopsis
 
 ```text
-python3 -I scripts/native_sandbox_e2e.py --helper <absolute path of p2p-nativebox[.exe]> [--keep]
+python3 -I scripts/native_sandbox_e2e.py --helper <absolute path of p2p-nativebox[.exe]> [--keep] [--packs-dir <absolute folder>]
 ```
 
 ## Options
@@ -18,6 +18,7 @@ python3 -I scripts/native_sandbox_e2e.py --helper <absolute path of p2p-nativebo
 |---|---|---|---|---|
 | `--helper` | absolute path | required | The helper build; it is copied into the private work folder | The copy is owner-writable only |
 | `--keep` | none | off | Keeps the work folder and logs (`$TMPDIR/native-e2e-*`) | Holds per-run random keys; delete afterwards |
+| `--packs-dir` | absolute folder | off | Installs the `node` toolchain pack there with `p2psandbox --install-packs --packs node` (downloads it once; kept for later runs) and starts the runner with `P2P_SANDBOX_PACKS_DIR`. Adds 4 checks: the install, the record lists the node toolchain, `node` from the pack runs inside the sandbox, and a step cannot write into the packs folder | The only step that uses the network (HTTPS to nodejs.org, SHA-256 checked against the pin); keep the folder owner-only |
 
 ## What it does
 
@@ -28,7 +29,7 @@ python3 -I scripts/native_sandbox_e2e.py --helper <absolute path of p2p-nativebo
 4. Checks (10): runner record `host-os`/native backend; node attached; files committed; copy placed (Linux: the
    default copy; Windows: `os: windows` with a flow `windows.backends: [windows-mxc]`) and ready; `run_command`
    reads `a.txt`; a secret beside the work folder cannot be read; a file outside cannot be written; no loopback
-   connection to the gateway; the copies list names the backend.
+   connection to the gateway; the copies list names the backend. With `--packs-dir` 14 checks (see the option).
 
 ## Environment variables read
 
@@ -45,5 +46,7 @@ other child gets an environment built from scratch.
 cd P2P-AI-Nodes/nativebox && cargo build --release --locked && cd ../..
 python3 -I scripts/native_sandbox_e2e.py --helper "$PWD/P2P-AI-Nodes/nativebox/target/release/p2p-nativebox"
 ```
+
+With toolchain packs (ADR-057 NB5): add `--packs-dir "$HOME/p2p-packs"`.
 
 Archive runs with `scripts/history_test.py run --area native-sandbox --kind e2e -- python3 scripts/native_sandbox_e2e.py ...`.

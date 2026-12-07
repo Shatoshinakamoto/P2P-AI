@@ -1,3 +1,17 @@
+## 2026-12-07 - Toolchain packs for the built-in native sandbox (ADR-057 NB5)
+
+### Added
+- `P2P-AI-Nodes/Go/internal/packs`: pinned toolchain packs (Node.js 26.14.0 for Linux amd64/arm64 and Windows,
+  embeddable Python 3.15.2 for Windows), downloaded over HTTPS from allow-listed hosts, checked against SHA-256 pins
+  before unpacking, unpacked with traversal, symlink and size defences, recorded in `packs.lock.json`
+  ([features/toolchain-packs.md](features/toolchain-packs.md), [files/toolchain-packs-manifest.md](files/toolchain-packs-manifest.md)).
+- `p2psandbox --install-packs [--packs ...]` and `P2P_SANDBOX_PACKS_DIR`: native runners put installed packs on the
+  job `PATH`, read-only, and list them as `toolchains` in their capability record ([commands/p2psandbox.md](commands/p2psandbox.md)).
+- Desktop app: **Install toolchains** in the Built-in sandbox panel; the engine passes the packs folder to the runner.
+- `scripts/native_sandbox_e2e.py --packs-dir` ([commands/native-sandbox-e2e.md](commands/native-sandbox-e2e.md)).
+
+Evidence: `HistoryTest/runs/2026-12-07_070851Z_native-sandbox_c20119e`, `HistoryTest/runs/2026-12-07_072851Z_native-sandbox_ab1732a`.
+
 ## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
 
 ### Added
