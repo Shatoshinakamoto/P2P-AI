@@ -1,3 +1,13 @@
+## 2026-12-07 - Go node fit card from nexus-fit (NR-15 follow-up)
+
+### Added
+- Go node `fit_card.go`: config `fit_report` (a `nexus-fit --eta X --json` report) and `fit_models` (report name to
+  served tag). The node sends capabilities `fit_card` for mapped models that it may serve and has installed. Bad
+  input stops the start. Hooks: two config fields and their path line, one `Node` field, the load after the parity
+  list, and the caps line after `engines`.
+- Docs: NODE-SPEC keys, `docs/features/fit-card-routing.md` section 4, and the NR-15 row. Evidence:
+  `HistoryTest/runs/2026-12-07_041341Z_node-go_4708935`.
+
 ## 2026-12-07 - Fit-card routing (NR-15)
 
 ### Added

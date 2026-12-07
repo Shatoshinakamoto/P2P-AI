@@ -754,6 +754,12 @@ must advertise only lanes it can serve. Gateways that predate it ignore the fiel
 Python, Rust, TypeScript and C++ nodes send `[{"kind":"ollama"}]` (NR-9, 2026-12-05: they have no NEXUS backend).
 Guide: `docs/features/engine-routing-and-auto-clusters.md`.
 All nodes, optional (NR-15, added 2026-12-07): capabilities may carry `fit_card` = `{models: [{model, decode_tps, prefill_tps?}]}`, at most 64 models, model names up to 200 bytes, decode_tps in (0, 100000], prefill_tps in (0, 10000000]; no other keys. A malformed card is ignored as a whole. It is a claim: the gateway measures every (node, model) pair itself and discounts a claim its measurements undercut by more than 20 %. Guide: `docs/features/fit-card-routing.md`.
+Go node only (NR-15, added 2026-12-07): fit_report (path, default empty = no card): a `nexus-fit --eta X --json` report,
+at most 1 MiB and 256 rows; fit_models (object, 1-64 entries, required with fit_report): report model name (GGUF base
+name, `^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}$`) to the served model tag. The node then sends `fit_card` with
+`decode_tps` = `predicted_tok_s` for the mapped models it may serve and has installed, skipping `does-not-fit` rows. A
+bad file, a mapped name missing from the report, a mapped row without `predicted_tok_s`, a tag mapped twice or a
+speed outside (0, 100000] is a start error. Read once at start.
 Go node only (ADR-054 C1, added 2026-12-04): nexus_max_tokens (1-131072, default 4096), nexus_max_body_bytes
 (1024-67108864, default 4194304), nexus_max_concurrent (1-256, default 8): the proxy's C8 limits, same names and ranges
 as its flags. In `auto` a call over the token or body limit, or while this node already has nexus_max_concurrent calls

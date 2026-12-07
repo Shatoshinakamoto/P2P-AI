@@ -20980,6 +20980,15 @@ challenge over TLS, and it is treated as a claim. A signed card is a follow-up (
 1. Set `GATEWAY_FIT_ROUTING=on` and restart the gateway.
 2. Nodes that know their rates send a `fit_card`, for example from `nexus-fit --json --eta X` (`predicted_tok_s` as
    `decode_tps`). Nodes without a card are still measured from their jobs.
+   **Go node** (since 2026-12-07): run `nexus-fit --eta 0.2 --json MODEL.gguf... > fit.json` on the node's machine.
+   Then set the config keys `fit_report` (that file) and `fit_models` (report name, which is the GGUF file's base
+   name, mapped to the tag the node serves). For example:
+   `"fit_report": "fit.json", "fit_models": {"qwen2.5-0.5b-instruct-q4_k_m.gguf": "qwen2.5:0.5b"}`.
+   The node sends `fit_card` only for mapped models it may serve and has installed. Rows marked `does-not-fit` are
+   left out. A mapped row without `predicted_tok_s` stops the start: the bare roofline is several times above real
+   speed. A bad file, a bad mapping or a mapping with no row also stops the start (fail closed). Use about
+   `--eta 0.2` until you have measured your own machine: native CPU decode measured about 0.17 to 0.20 of the
+   roofline on 2026-12-05.
 3. Watch `GET /v1/admin/fit`. Before switching it on, check the effect with `engine-replay` (the `fit` line).
 
 ### 5. Dependencies
@@ -20989,7 +20998,6 @@ Go standard library only. No new module.
 ### 6. Limitations and next steps
 
 * Not built yet:
-  * the Go node writing a card from `nexus-fit --json`;
   * signed machine/model/measured cards (RTM-4);
   * the host bandwidth budget `sum B_e r_e <= eta BW` for mixed hosts;
   * power-of-two-choices inside large clusters.
@@ -21020,6 +21028,10 @@ Go standard library only. No new module.
 
 `engine_shadow_test.go` covers the falsifier: with two Ollama and two slower NEXUS nodes, `fit` beats label routing
 (`auto`) on p95. The same run includes the full gateway and syncfabric suites.
+
+Go node card (2026-12-07): `HistoryTest/runs/2026-12-07_041341Z_node-go_4708935`. `fit_card_test.go` covers 14 hostile reports, 5 bad
+mappings, an oversized file, served-only tags, the gateway size cap and a real `nexus-fit --eta 0.2 --json` report
+(qwen2.5-0.5b q4_k_m, predicted 8.41 tok/s on a 4-core cloud box). The full node suite passed.
 
 
 <!-- source: docs/features/foreman-run-grants.md -->
@@ -62283,6 +62295,12 @@ must advertise only lanes it can serve. Gateways that predate it ignore the fiel
 Python, Rust, TypeScript and C++ nodes send `[{"kind":"ollama"}]` (NR-9, 2026-12-05: they have no NEXUS backend).
 Guide: `docs/features/engine-routing-and-auto-clusters.md`.
 All nodes, optional (NR-15, added 2026-12-07): capabilities may carry `fit_card` = `{models: [{model, decode_tps, prefill_tps?}]}`, at most 64 models, model names up to 200 bytes, decode_tps in (0, 100000], prefill_tps in (0, 10000000]; no other keys. A malformed card is ignored as a whole. It is a claim: the gateway measures every (node, model) pair itself and discounts a claim its measurements undercut by more than 20 %. Guide: `docs/features/fit-card-routing.md`.
+Go node only (NR-15, added 2026-12-07): fit_report (path, default empty = no card): a `nexus-fit --eta X --json` report,
+at most 1 MiB and 256 rows; fit_models (object, 1-64 entries, required with fit_report): report model name (GGUF base
+name, `^[A-Za-z0-9][A-Za-z0-9._+-]{0,199}$`) to the served model tag. The node then sends `fit_card` with
+`decode_tps` = `predicted_tok_s` for the mapped models it may serve and has installed, skipping `does-not-fit` rows. A
+bad file, a mapped name missing from the report, a mapped row without `predicted_tok_s`, a tag mapped twice or a
+speed outside (0, 100000] is a start error. Read once at start.
 Go node only (ADR-054 C1, added 2026-12-04): nexus_max_tokens (1-131072, default 4096), nexus_max_body_bytes
 (1024-67108864, default 4194304), nexus_max_concurrent (1-256, default 8): the proxy's C8 limits, same names and ranges
 as its flags. In `auto` a call over the token or body limit, or while this node already has nexus_max_concurrent calls
@@ -75375,7 +75393,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers | next (PC) |
 | NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private | next |
 | NR-14 | Shadow-test engine routing on a replayed trace (EV-1) before it becomes a default | **built 2026-12-07**: `GATEWAY_ENGINE_ROUTING=shadow` + trace file (`engine_shadow.go`), `engine-replay` with held-out threshold check (`engine_replay.go`); next: a real shadow trace from a live gateway with measured fleet speeds (PC) | mostly done |
-| NR-15 | Route on measured **fit cards** instead of engine labels (nexus-engine RTM-19, `nexus-fit --json`; arena-nexus-engine `P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`): signed machine/model/measured card in the node advert, one bandwidth budget per host when Ollama and NEXUS co-run (sum B_e*r_e <= eta*BW), heavy/light by predicted completion time, power-of-two-choices inside clusters. Measured 2026-12-05: native NEXUS CPU decode reaches about 21 % of the memory-bandwidth ceiling, so lane labels alone say little about speed | **built 2026-12-07** (`fit_routing.go`, `GATEWAY_FIT_ROUTING=on`, `GET /v1/admin/fit`; `fit` policy in `engine-replay` beats labels when labels mislead); next: Go node card from `nexus-fit --json`, signed cards (RTM-4), host bandwidth budget, power-of-two choices | mostly done |
+| NR-15 | Route on measured **fit cards** instead of engine labels (nexus-engine RTM-19, `nexus-fit --json`; arena-nexus-engine `P2P-AI/08-runtime-fit-routing-and-assembly-lines.md`): signed machine/model/measured card in the node advert, one bandwidth budget per host when Ollama and NEXUS co-run (sum B_e*r_e <= eta*BW), heavy/light by predicted completion time, power-of-two-choices inside clusters. Measured 2026-12-05: native NEXUS CPU decode reaches about 21 % of the memory-bandwidth ceiling, so lane labels alone say little about speed | **built 2026-12-07** (`fit_routing.go`, `GATEWAY_FIT_ROUTING=on`, `GET /v1/admin/fit`; `fit` policy in `engine-replay` beats labels when labels mislead); Go node card from `nexus-fit --json` built 2026-12-07 (`fit_card.go`, config `fit_report` + `fit_models`); next: signed cards (RTM-4), host bandwidth budget, power-of-two choices | mostly done |
 
 ### 3. Until-solved and the ladder on agent runs (NR-5, built 2026-12-05)
 

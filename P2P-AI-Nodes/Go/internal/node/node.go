@@ -102,6 +102,8 @@ type Node struct {
 	// act is the activity list for the volunteer's desktop app (activity.go, NODE-SPEC 9.1): metadata of the last
 	// commands and how each ended, never their contents. Read through the loopback status server only.
 	act *Activity
+	// fit is the NR-15 fit card from fit_report + fit_models (fit_card.go), or nil.
+	fit *FitCard
 }
 
 func NewNode(cfg Config) (*Node, error) {
@@ -134,6 +136,10 @@ func NewNode(cfg Config) (*Node, error) {
 	n.modelMu, n.act = &sync.Mutex{}, NewActivity()
 	// ADR-038 E3: SECURITY: a malformed pass list stops the start instead of being half-read (fail closed, CM-6).
 	if n.parity, err = LoadParityList(cfg.NexusParityList); err != nil {
+		return nil, err
+	}
+	// NR-15: SECURITY: a bad fit report stops the start too (fail closed, CM-6; fit_card.go).
+	if n.fit, err = LoadFitCard(cfg.FitReport, cfg.FitModels); err != nil {
 		return nil, err
 	}
 	// One executor (and scheduler) for the main session and every extra upstream: max_concurrent_jobs is the cap for
@@ -392,6 +398,10 @@ func (n *Node) Capabilities() map[string]any {
 		info := n.Ol.NexusInfo()
 		// NX-1: the engine lanes this node offers (engine_lanes.go); a gateway that predates them ignores the field.
 		caps["engines"] = enginesWire(engine, info)
+		// NR-15: expected decode speeds for served models (fit_card.go); a claim the gateway checks by measuring.
+		if fc := n.fit.wire(modelNames); fc != nil {
+			caps["fit_card"] = fc
+		}
 		if info != nil {
 			rec := info.wire()
 			if n.parity != nil {

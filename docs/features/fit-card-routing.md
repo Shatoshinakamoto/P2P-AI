@@ -54,6 +54,15 @@ challenge over TLS, and it is treated as a claim. A signed card is a follow-up (
 1. Set `GATEWAY_FIT_ROUTING=on` and restart the gateway.
 2. Nodes that know their rates send a `fit_card`, for example from `nexus-fit --json --eta X` (`predicted_tok_s` as
    `decode_tps`). Nodes without a card are still measured from their jobs.
+   **Go node** (since 2026-12-07): run `nexus-fit --eta 0.2 --json MODEL.gguf... > fit.json` on the node's machine.
+   Then set the config keys `fit_report` (that file) and `fit_models` (report name, which is the GGUF file's base
+   name, mapped to the tag the node serves). For example:
+   `"fit_report": "fit.json", "fit_models": {"qwen2.5-0.5b-instruct-q4_k_m.gguf": "qwen2.5:0.5b"}`.
+   The node sends `fit_card` only for mapped models it may serve and has installed. Rows marked `does-not-fit` are
+   left out. A mapped row without `predicted_tok_s` stops the start: the bare roofline is several times above real
+   speed. A bad file, a bad mapping or a mapping with no row also stops the start (fail closed). Use about
+   `--eta 0.2` until you have measured your own machine: native CPU decode measured about 0.17 to 0.20 of the
+   roofline on 2026-12-05.
 3. Watch `GET /v1/admin/fit`. Before switching it on, check the effect with `engine-replay` (the `fit` line).
 
 ## 5. Dependencies
@@ -63,7 +72,6 @@ Go standard library only. No new module.
 ## 6. Limitations and next steps
 
 * Not built yet:
-  * the Go node writing a card from `nexus-fit --json`;
   * signed machine/model/measured cards (RTM-4);
   * the host bandwidth budget `sum B_e r_e <= eta BW` for mixed hosts;
   * power-of-two-choices inside large clusters.
@@ -94,3 +102,7 @@ Go standard library only. No new module.
 
 `engine_shadow_test.go` covers the falsifier: with two Ollama and two slower NEXUS nodes, `fit` beats label routing
 (`auto`) on p95. The same run includes the full gateway and syncfabric suites.
+
+Go node card (2026-12-07): `HistoryTest/runs/2026-12-07_041341Z_node-go_4708935`. `fit_card_test.go` covers 14 hostile reports, 5 bad
+mappings, an oversized file, served-only tags, the gateway size cap and a real `nexus-fit --eta 0.2 --json` report
+(qwen2.5-0.5b q4_k_m, predicted 8.41 tok/s on a 4-core cloud box). The full node suite passed.

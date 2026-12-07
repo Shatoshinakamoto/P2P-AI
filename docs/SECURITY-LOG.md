@@ -1,3 +1,16 @@
+## 2026-12-07 — Go node fit card (NR-15 follow-up)
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-200, CWE-400
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** Go node `fit_card.go`, the config and the caps hook; off unless `fit_report` is set
+- **What changed:** the node reads an operator-made nexus-fit report once at start. Reads are bounded (1 MiB,
+  256 rows), names and tags are allow-listed, and speeds must be in (0, 100000]. Anything bad stops the start. Only
+  served, installed tags and one number per model are sent, never paths or host details. A bare roofline (no
+  `--eta`) is refused so the claim is not several times too high.
+- **Why it is secure now:** NIST CM-6 (fail closed on bad configuration), CWE-200 (no private models disclosed),
+  NIST AC-6 (the gateway still measures and discounts every claim).
+- **Verification:** `go vet` and the full node suite: `HistoryTest/runs/2026-12-07_041341Z_node-go_4708935`.
+
 ## 2026-12-07 — Fit-card routing (NR-15)
 - **Type:** hardening (new opt-in feature with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-345, CWE-400, CWE-532
