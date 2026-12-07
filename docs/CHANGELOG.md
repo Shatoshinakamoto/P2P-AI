@@ -5,6 +5,12 @@
   the jobs in flight on every node of that machine. Go node config `fit_host` (`""`, `auto`, or hex).
   Evidence: `HistoryTest/runs/2026-12-07_065451Z_gateway_311338f`.
 
+## 2026-12-07 - Plan: master grant issue route built (NR-13)
+
+### Changed
+- `docs/restructure/NEXUS-NODES-RESTRUCTURE.md` NR-13 row: the master's two-factor grant issue route is built in
+  P2P-AI-Private (`grant_issue.ts`); evidence is in that repository's HistoryTest.
+
 ## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
 
 ### Changed
