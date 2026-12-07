@@ -132,8 +132,6 @@
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_summaries.go
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/context_pool_tools.go
-644 P2P-AI-Gateways/Go/internal/gateway/coord_federation.go
-644 P2P-AI-Gateways/Go/internal/gateway/coord_federation_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/coord_queues.go
 644 P2P-AI-Gateways/Go/internal/gateway/coord_queues_file.go
 644 P2P-AI-Gateways/Go/internal/gateway/coord_queues_file_test.go
@@ -703,6 +701,9 @@
 644 P2P-AI-Nodes/Go/internal/reach/stun.go
 644 P2P-AI-Nodes/Go/internal/reach/tunnel.go
 644 P2P-AI-Nodes/Go/internal/sandbox/codex.go
+644 P2P-AI-Nodes/Go/internal/sandbox/codex_linux.go
+644 P2P-AI-Nodes/Go/internal/sandbox/codex_linux_run_test.go
+644 P2P-AI-Nodes/Go/internal/sandbox/codex_linux_test.go
 644 P2P-AI-Nodes/Go/internal/sandbox/codex_other.go
 644 P2P-AI-Nodes/Go/internal/sandbox/codex_test.go
 644 P2P-AI-Nodes/Go/internal/sandbox/codex_windows.go

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "21a3efa934fb87ebb680a432d15bdeb8259319d14778883e687887cee23ecb97",
+   "size": 2035
+  },
+  "command.txt": {
+   "sha256": "b97b3ab4b90dff2fdd736869a01c1f0cfd204700d24e83c56c28c88c25c252d2",
+   "size": 648
+  },
+  "environment.md": {
+   "sha256": "3579f47cf8aa32c6251c3ae6d9f7ffbaf1e4ea1a3703a52d51589a88280f9597",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "8e0fcf873d90b5d0b86db5e4127166f5d066cf585f522e6e1711dc33d3d8f929",
+   "size": 1426
+  },
+  "results/summary.txt": {
+   "sha256": "2bb19c8f47e46cf3b5beaf4011cc370c2c70ea55c044e0cb0bcd158f7e10c3b8",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f3a41f0b944d1b7fa523f307ff066047c583c782ed58e2556f20ae6159dd60e2",
+  "run_id": "2026-12-07_080852Z_codexbox-linux_47549fc"
+ },
+ "run": {
+  "area": "codexbox-linux",
+  "branch_or_pr": "claude/project-thread-bfm2wz",
+  "collected_utc": "",
+  "commit": "47549fcf66d45f84200d78107c964321bb46e98c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:08:57Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_080857Z_codexbox-linux_47549fc",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ADR-039 M11 thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "codex-linux backend end to end as a non-root user (release helper, Ubuntu bubblewrap 0.9.0 with the opt-in)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

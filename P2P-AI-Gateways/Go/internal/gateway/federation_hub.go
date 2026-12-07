@@ -555,8 +555,6 @@ func (h *fedHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e = h.experience(w, r, ip)
 	case m == "POST" && p == "/v1/member/boards":
 		e = h.boards(w, r, ip) // NR-11 shared boards (federation_boards.go)
-	case m == "POST" && p == "/v1/member/coord":
-		e = h.coord(w, r, ip) // CWF-17 hub coordinator queues (coord_federation.go)
 	case m == "POST" && p == "/v1/member/leave":
 		e = h.leave(w, r, ip)
 	default:
@@ -652,7 +650,6 @@ func (h *fedHub) hello(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 	features = h.hubInventoryFeatures(features) // NR-11: inventory_v1 when GATEWAY_FABRIC_INVENTORY_SYNC=on
 	features = h.hubShardFeatures(features)     // NR-6 part 2: shards_v1 when this hub runs automatic clusters
 	features = h.hubBoardFeatures(features)     // NR-11: boards_v1 when GATEWAY_FABRIC_BOARDS=shared
-	features = h.hubCoordFeatures(features)     // CWF-17: coord_v1 when GATEWAY_COORD_QUEUES_FEDERATION=on
 	send(w, 200, Map{"hub_id": h.hubID, "server_nonce_hex": hex.EncodeToString(sn), "features": features}, nil)
 	return nil
 }

@@ -20,33 +20,24 @@ Later in the batch: `HistoryTest/runs/2026-12-07_081319Z_gateway_f2dc16b` (gatew
 `HistoryTest/runs/2026-12-07_081319Z_desktop_f2dc16b` (desktop view; ui-smoke failures match main's).
 
 ## 2026-12-07 - Coordinator queues across federation members (CWF-17)
+## 2026-12-07 - Codex Linux sandbox backend `codex-linux` (ADR-039 M11)
 
 ### Added
-- `GATEWAY_COORD_QUEUES_FEDERATION` (`P2P-AI-Gateways/Go/internal/gateway/coord_federation.go`): hub resources created
-  with `"shared": true` can be joined by keys of approved trusted members through `/v1/coord/hub/...` on their own
-  gateway; the hub keeps one line for all sites ([features/coordinator-queues.md](features/coordinator-queues.md)).
+- `P2P-AI-Nodes/codexbox-linux`: helper `p2p-codexbox-linux` (`exec`, `probe`, `version`) around OpenAI Codex's
+  `codex-linux-sandbox` at tag `rust-v0.172.0`, with the same command line as `p2p-nativebox`. System bubblewrap only
+  (root-owned, ≥ 0.12.0 or the operator's `--accept-unfixed-bwrap`), never Codex's bundled copy.
+- `p2psandbox`: `P2P_SANDBOX_BACKEND=codex-linux`, `P2P_SANDBOX_CODEXBOX`, `P2P_SANDBOX_CODEX_BWRAP_UNFIXED`; the runner
+  reports `backend: "codex-linux"`, `isolation: "host-os"`.
+- Gateway: `codex-linux` in `flow.LinuxBackends` / `FlowLinuxBackends`, default `GATEWAY_FLOW_LINUX_BACKENDS` is now
+  `container,linux-native,codex-linux`; `linux.backends` and owner `linux_backends` may name it.
+- Docs: [features/codex-linux-sandbox.md](features/codex-linux-sandbox.md),
+  [commands/p2p-codexbox-linux.md](commands/p2p-codexbox-linux.md), `commands/p2psandbox.md`, NOTICE.
+  Evidence: `HistoryTest/runs/2026-12-07_080852Z_codexbox-linux_47549fc`, `HistoryTest/runs/2026-12-07_081410Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081415Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081422Z_gateway_a98ce5c`, `HistoryTest/runs/2026-12-07_081658Z_node-go_a98ce5c`.
 
 ### Changed
-- Coordinator join and ticket operations are shared helpers (`joinLocked`, `coordTicketOp`) used by local keys and
-  members; resources carry `shared` (also kept in `GATEWAY_COORD_QUEUES_FILE`).
+- `sandbox.NativeCheck` takes runner options and passes `PATH` to the probe; `sandbox.CheckHelperPath` shared by both
+  host helpers.
 
-### Evidence
-- [`HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26`](../HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26/RUN.md)
-
-## 2026-12-07 - Settings-share relay: shares can survive a gateway restart
-
-### Added
-- `GATEWAY_SETTINGS_SHARES_DIR` (absolute path, empty = memory only as before): each share is kept as `<id>.nxe`
-  (ciphertext) and `<id>.json` (expiry, use limit, uses, revoke hash), written atomically, mode 0600 in a 0700 folder.
-  On start expired, used-up, damaged and stray files are removed. Admin UI shows the setting.
-- Tests `TestSettingsSharesSurviveRestart`, `TestSettingsSharesDirMustBeAbsolute`.
-
-### Changed
-- A GET now saves the new use count before answering; if that save fails the share is deleted (fail closed).
-
-### Evidence
-- `HistoryTest/runs/2026-12-07_080057Z_gateway-go_91b1e5e` (all 8 Go packages ok); NEXUS end to end 24/24 incl. a
-  real restart: nexus-engine `HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6`.
 ## 2026-12-07 - Routing setup: combos, pool picker, decision model and NEXUS inject relay (ADR-039 M9/M10)
 
 ### Added
