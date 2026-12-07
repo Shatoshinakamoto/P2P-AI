@@ -125,7 +125,7 @@ func TestPickOrchestratorAndLines(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasSuffix(lines, "role=dev-orchestrator\n") || !strings.Contains(lines, "advert_id="+hub.id+"\n") || strings.Count(lines, "\n") != 8 {
+	if !strings.HasSuffix(lines, "role=dev-orchestrator\n") || !strings.Contains(lines, "advert_id="+hub.id+"\n") || strings.Count(lines, "\n") != 9 { // 2026-12-07: + rendezvous
 		t.Fatalf("lines %q", lines)
 	}
 	// Nothing qualifies: an error, never a half-filled config.

@@ -1,0 +1,31 @@
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	52.333s
+test_gateway_behind_nat (__main__.Reach.test_gateway_behind_nat) ... ok
+test_gateway_with_public_host_and_relay (__main__.Reach.test_gateway_with_public_host_and_relay) ... ok
+test_master_bad_value_refused (__main__.Reach.test_master_bad_value_refused) ... ok
+test_master_off_by_default (__main__.Reach.test_master_off_by_default) ... ok
+test_master_off_reaches_gateway_and_node_and_warns (__main__.Reach.test_master_off_reaches_gateway_and_node_and_warns) ... ok
+test_no_relay_no_overlay (__main__.Reach.test_no_relay_no_overlay) ... ok
+test_node_for_gateway_behind_nat (__main__.Reach.test_node_for_gateway_behind_nat) ... ok
+test_ordinary_node_has_no_relays (__main__.Reach.test_ordinary_node_has_no_relays) ... ok
+test_overlay_renders (__main__.Reach.test_overlay_renders) ... ok
+test_refusals (__main__.Reach.test_refusals) ... ok
+test_relay_without_rendezvous_is_empty (__main__.Reach.test_relay_without_rendezvous_is_empty) ... ok
+test_rendezvous_both_sides (__main__.Reach.test_rendezvous_both_sides) ... ok
+test_rendezvous_only_gateway (__main__.Reach.test_rendezvous_only_gateway) ... ok
+test_rendezvous_only_node (__main__.Reach.test_rendezvous_only_node) ... ok
+test_rendezvous_only_refusals (__main__.Reach.test_rendezvous_only_refusals) ... ok
+test_stun_mode_contradictions_refused (__main__.Reach.test_stun_mode_contradictions_refused) ... ok
+test_stun_off_asks_nobody (__main__.Reach.test_stun_off_asks_nobody) ... ok
+test_stun_public_by_default (__main__.Reach.test_stun_public_by_default) ... ok
+test_stun_servers_both_sides (__main__.Reach.test_stun_servers_both_sides) ... ok
+test_stun_servers_refused (__main__.Reach.test_stun_servers_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 2.851s
+
+OK
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 2.101s
+
+OK

@@ -555,9 +555,10 @@ is a relay name, else `[]`); its probe of such a gateway trusts that leaf alone,
 can be probed, and a probe answered by any other certificate fails. In `discovery: "auto"` the node sets `tls.pin_sha256`
 and `tls.pin_only` from the chosen advert (an operator pin is a config error there) and rejoins the same gateway when
 its advertised pin changes. `p2pnode --config F --join-pick` (needs `discovery: "auto"`) runs one auto-mode pick and
-prints `attach`, `gateway_id`, `public_key`, `tls_pin`, `relays`, `advert_id` and `median_ms` as `key=value` lines,
+prints `attach`, `gateway_id`, `public_key`, `tls_pin`, `relays`, `rendezvous` (2026-12-07), `advert_id` and `median_ms` as `key=value` lines,
 each matched against an exact pattern first (CWE-93); exit 0 picked, 1 none qualifies, 2 bad config. It never connects
-for work and never uses a token.
+for work and never uses a token. It skips rendezvous-only gateways (up to 8 times) unless `--join-pick-punch` is given;
+`--join-pick-orch` never prints one.
 
 ## 4. Policy (ADR-004/006; vectors `policy`)
 Operator policy: `enabled, mode, trusted_gateways[], allowed_digests[] (sha256 hex), max_loaded_models (≤2 effective),
