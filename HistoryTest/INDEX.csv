@@ -1750,3 +1750,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_080426Z_gateway-coord-federation_f8bce26,2026-12-07T08:04:26Z,gateway-coord-federation,f8bce26,,cloud container,pass,13,0,0,CWF-17 hub queues across members + full gateway suite
 2026-12-07_081319Z_desktop_f2dc16b,2026-12-07T08:13:19Z,desktop,f2dc16b,w2-local,cloud container,partial,14,20,,"Desktop app view: tsc, vite build, ui-smoke vs main (cloud)"
 2026-12-07_081319Z_gateway_f2dc16b,2026-12-07T08:13:19Z,gateway,f2dc16b,w2-local (next PR after 670-673),cloud container,pass,185,0,,W2 batch: full gateway suite + desktop core suite (cloud)
+2026-12-07_081944Z_gateway_d4042de,2026-12-07T08:19:44Z,gateway,d4042de,claude/project-thread-vvj6e2 (W2 PR),cloud container,pass,199,0,,"W2 PR head on main 905cf08a: gateway, Go node, desktop core suites + tsc (cloud)"
