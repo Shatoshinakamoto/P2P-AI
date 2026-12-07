@@ -19,6 +19,9 @@
   [`2026-12-07_085610Z_node-go_42967e2`](../HistoryTest/runs/2026-12-07_085610Z_node-go_42967e2/RUN.md) node Go suite pass.
 - [`2026-12-07_085704Z_nexus-native-live_42967e2`](../HistoryTest/runs/2026-12-07_085704Z_nexus-native-live_42967e2/RUN.md):
   node native lane on a real nexus-runtime (qwen2.5 0.5B q8_0), pass.
+- [`2026-12-07_090059Z_desktop-ui-smoke_0cea859`](../HistoryTest/runs/2026-12-07_090059Z_desktop-ui-smoke_0cea859/RUN.md):
+  desktop UI smoke 80/80 after the ui-smoke fix (PR 680), including the E5 Split page Engine tile ("C++ runtime") in
+  both themes, which the E5 run could not reach.
 - [`2026-12-07_085713Z_nexus-parity_42967e2`](../HistoryTest/runs/2026-12-07_085713Z_nexus-parity_42967e2/RUN.md) parity gate script 26/26.
 ## 2026-12-07 - Rendezvous-only adverts: gateways with no relay can be found through discovery (ADR-026, option C)
 
