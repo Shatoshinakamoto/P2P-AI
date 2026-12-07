@@ -10,7 +10,7 @@
 - The reserved-id test now uses the catalog's real format and checks the reason.
 
 ### Evidence
-- EVIDENCE_CN3
+- [`2026-12-07_100906Z_gateway-connectors_23c75ec`](../HistoryTest/runs/2026-12-07_100906Z_gateway-connectors_23c75ec/RUN.md) connector tests incl. the GitHub example, 14/14 pass.
 
 ## 2026-12-07 - Remote connectors CN2: connector tools in agent runs (ADR-058)
 

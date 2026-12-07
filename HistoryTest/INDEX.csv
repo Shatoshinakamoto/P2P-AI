@@ -1829,3 +1829,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_100029Z_gateway-connectors_7e7595e,2026-12-07T10:00:29Z,gateway-connectors,7e7595e,,cloud container,pass,,,,check_api_docs after CN2 routes
 2026-12-07_100307Z_gateway-connectors_1e80df7,2026-12-07T10:03:07Z,gateway-connectors,1e80df7,,cloud container,pass,8,0,3,Go gateway module after merging main (PR 695) into CN2
 2026-12-07_100556Z_gateway-connectors_1e80df7,2026-12-07T10:05:56Z,gateway-connectors,1e80df7,,cloud container,pass,,,,check_api_docs after merging main
+2026-12-07_100906Z_gateway-connectors_23c75ec,2026-12-07T10:09:06Z,gateway-connectors,23c75ec,,cloud container,pass,14,0,0,CN3 GitHub example + all connector tests

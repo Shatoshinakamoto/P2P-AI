@@ -1,3 +1,17 @@
+## 2026-12-07 — GitHub connector example: read-only server address, `repo` scope accepted risk (ADR-058 CN3)
+- **Type:** accepted risk (new example configuration)
+- **CVE / CWE / advisory:** none; CWE-250 (broader token rights than used), CWE-798 (secret kept in a file)
+- **Severity:** n/a (example only; connectors off by default)
+- **Affected:** `deploy/connectors/github.example.json`, `docs/files/connectors.md`
+- **What changed:** the example points at GitHub's read-only MCP address and offers read tools only; the client
+  secret lives in an owner-only file.
+- **Why it is secure now:** three layers keep it read-only in use: the server's read-only mode, the gateway's
+  `read_only` and per-call approvals (NIST AC-6, OWASP LLM06).
+- **Accepted risk:** GitHub has no read-only scope for private repositories, so the token holds `repo` (write). A
+  stolen token is not limited by the layers above. GitHub publishes no revocation endpoint, so Disconnect deletes the
+  token in the gateway only; the person revokes it at GitHub. Later option: a GitHub App with read-only permissions.
+- **Verification:** [`2026-12-07_100906Z_gateway-connectors_23c75ec`](../HistoryTest/runs/2026-12-07_100906Z_gateway-connectors_23c75ec/RUN.md) 14/14 pass.
+
 ## 2026-12-07 — Remote connectors CN2: approvals, trust floor and fenced results for connector tools (ADR-058)
 - **Type:** hardening (new opt-in feature)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-150, CWE-400, CWE-532, CWE-639, CWE-770, CWE-918; OWASP LLM01, LLM06
