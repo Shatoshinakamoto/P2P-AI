@@ -29,6 +29,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -98,7 +99,14 @@ func nativePathOK(p string) bool {
 // SECURITY: the step's argv only ever follows "--" (CWE-88); limits come from the runner's own
 // configuration, never from the job.
 func (r *Runner) nativeArgv(ws, bin string, argv []string) []string {
-	out := []string{"p2p-nativebox", "exec", "--workspace", ws}
+	name := "p2p-nativebox"
+	if r.NativeBackend == BackendCodexLinux {
+		name = CodexLinuxHelperName
+	}
+	out := []string{name, "exec"}
+	// SECURITY: runner configuration only, never anything from the job (CWE-88).
+	out = append(out, r.NativeExtra...)
+	out = append(out, "--workspace", ws)
 	for _, p := range r.NativeReads {
 		out = append(out, "--read", p)
 	}
@@ -129,15 +137,24 @@ type NativeReport struct {
 
 // NativeCheck runs the helper's probe in work with the given read roots and returns its report.
 // An error means the backend must not be used (fail closed); the message names the failed checks.
-func NativeCheck(helper, work string, reads []string) (*NativeReport, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+//
+// extra are runner-configured options placed right after "probe" (codex-linux: --accept-unfixed-bwrap).
+func NativeCheck(helper, work string, reads []string, extra ...string) (*NativeReport, error) {
+	// The Codex helper's probe runs bubblewrap and two Codex stages: allow it a little longer.
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	args := []string{"probe", "--work", work}
+	args := append([]string{"probe"}, extra...)
+	args = append(args, "--work", work)
 	for _, p := range reads {
 		args = append(args, "--read", p)
 	}
 	cmd := exec.CommandContext(ctx, helper, args...)
-	cmd.Env = []string{} // SECURITY: the probe needs nothing from the runner's environment.
+	// SECURITY: the probe needs nothing from the runner's environment but PATH, which the Codex
+	// helper uses to find (and check) the system bubblewrap, exactly as job steps will.
+	cmd.Env = []string{}
+	if p, ok := os.LookupEnv("PATH"); ok {
+		cmd.Env = append(cmd.Env, "PATH="+p)
+	}
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, fmt.Errorf("native sandbox probe: %w", err)

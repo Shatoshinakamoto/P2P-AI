@@ -465,7 +465,7 @@ var configSchema = []configSetting{
 	{"FLOW_WALL_MINUTES", "agents", "integer", "120", fp(1), fp(1440), nil, "Longest run in minutes any flow may set."},
 	{"FLOW_IMAGES", "agents", "list", "", nil, nil, nil, "Signed image names flows may pick, as kind=name,kind=name. Empty = the setup default image only."},
 	{"FLOW_WINDOWS_BACKENDS", "agents", "list", "vm,appcontainer,codex-elevated,windows-mxc", nil, nil, nil, "Windows sandbox backends Windows project copies may use, in preference order: vm, appcontainer, codex-elevated, windows-mxc (built-in native sandbox). codex-restricted is never allowed for model work."},
-	{"FLOW_LINUX_BACKENDS", "agents", "list", "container,linux-native", nil, nil, nil, "Linux sandbox backends Linux project copies may use, in preference order: container (the container runner) and linux-native (built-in native sandbox, no Docker)."},
+	{"FLOW_LINUX_BACKENDS", "agents", "list", "container,linux-native,codex-linux", nil, nil, nil, "Linux sandbox backends Linux project copies may use, in preference order: container (the container runner), linux-native (built-in native sandbox, no Docker) and codex-linux (the Codex sandbox with the system bubblewrap)."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
 	// Request tracing (tracing.go): opt-in; spans never hold prompts, answers, keys or tokens.
@@ -539,7 +539,6 @@ var configSchema = []configSetting{
 	{"REACH_RENDEZVOUS_HOST", "discovery", "string", "", nil, nil, nil, "Host name (optional :port) that rendezvous registrations must sign. Empty = the request's Host header."},
 	{"SETTINGS_SHARES", "discovery", "enum", "off", nil, nil, []string{"off", "open", "keys"}, "Relay for NEXUS settings share codes (/v1/settings-shares/*): end-to-end encrypted blobs kept in memory up to 30 days. open = no key needed (home/LAN), keys = an API key is needed."},
 	{"SETTINGS_SHARES_MAX", "discovery", "integer", "2048", fp(1), fp(100000), nil, "Settings shares kept at once (also capped at 64 MiB in all)."},
-	{"SETTINGS_SHARES_DIR", "discovery", "string", "", nil, nil, nil, "Absolute folder that keeps settings shares across restarts (ciphertext and expiry only, owner-only files). Empty = memory only."},
 	{"REACH_RENDEZVOUS_MAX", "discovery", "integer", "1024", fp(1), fp(100000), nil, "Rendezvous registrations at once."},
 	{"REACH_SERVE", "discovery", "enum", "off", nil, nil, []string{"off", "on"}, "ADR-026 phase 6: run the connectivity agent inside the gateway (relay tunnel, hole punching) instead of a p2preach serve container, so nodes reach a gateway behind NAT by its relay name. Needs TLS and a key file."},
 	{"REACH_SERVE_RELAY", "discovery", "string", "", nil, nil, nil, "The one public https relay that holds this gateway's tunnel (usually the first of DISCOVERY_REACH_RELAYS)."},

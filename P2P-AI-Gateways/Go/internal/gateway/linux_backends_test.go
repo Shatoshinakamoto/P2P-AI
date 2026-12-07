@@ -43,7 +43,7 @@ func TestFlowConfigLinuxBackends(t *testing.T) {
 	}
 	c := DefaultConfig()
 	c.FlowLinuxBackends = nil
-	if err := validateFlowConfig(&c); err != nil || strings.Join(c.FlowLinuxBackends, ",") != "container,linux-native" {
+	if err := validateFlowConfig(&c); err != nil || strings.Join(c.FlowLinuxBackends, ",") != "container,linux-native,codex-linux" {
 		t.Fatalf("default: %v %v", err, c.FlowLinuxBackends)
 	}
 	if linuxBackendName("") != flow.BackendContainer || linuxBackendName(flow.BackendLinuxNative) != flow.BackendLinuxNative {
@@ -58,14 +58,14 @@ func TestLinuxCopyBackends(t *testing.T) {
 	owner, _, pid := winProject(t, ae)
 	sp := "/v1/projects/" + pid + "/flow/settings"
 
-	// Default ceiling container, linux-native: the container runner is preferred.
+	// Default ceiling container, linux-native, codex-linux: the container runner is preferred.
 	r := mustStatus(t, ae.call("POST", syncPath(pid), owner, Map{}), 202, "linux copy")
 	if r.json["peer_id"] != ct.peer {
 		t.Fatalf("default preference: %v", r.json)
 	}
 	waitSync(t, ae, owner, pid)
 	eff := mustStatus(t, ae.call("GET", sp, owner, nil), 200, "settings").json
-	if g := eff["gateway"].(map[string]any)["linux_backends"].([]any); len(g) != 2 {
+	if g := eff["gateway"].(map[string]any)["linux_backends"].([]any); len(g) != 3 {
 		t.Fatalf("gateway list: %v", eff)
 	}
 

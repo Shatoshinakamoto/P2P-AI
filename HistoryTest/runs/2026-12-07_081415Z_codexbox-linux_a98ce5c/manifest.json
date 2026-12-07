@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3f9d3a372bfba10eb4872b9a0a33b92aae2410c4fe4523fd3f8644a29d760807",
+   "size": 1846
+  },
+  "command.txt": {
+   "sha256": "df39ea3fa455e58cf2460c3f2d423e1ca58d7838d5692d8b04e8ba8c391e245b",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "dbe935c4f7f978f591c3de22fec5460867f50730fbad7044a53fb16f4f8db5a9",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "4f4c30acb342684e6ac62fed227838f682fb9ff0a1bead90e7470c734a10e1a2",
+   "size": 1004
+  },
+  "projects/input/osv_lock.py": {
+   "sha256": "0fdbca486073e33198acef8efd67ef6eeb74e9178a0d59b7bb52128d97444494",
+   "size": 970
+  },
+  "results/summary.txt": {
+   "sha256": "0e4f9b1d9359fd760544b56ee59270f0de18a6e35e0e69f4f709ec07d9c90f8c",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b03929513575be975c667ce35ad749cb4071959adadfd7815920b8b06c81633a",
+  "run_id": "2026-12-07_081410Z_codexbox-linux_a98ce5c"
+ },
+ "run": {
+  "area": "codexbox-linux",
+  "branch_or_pr": "claude/project-thread-bfm2wz",
+  "collected_utc": "",
+  "commit": "a98ce5c168eefbfdeea98f2642f03b3cf340580b",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:14:15Z",
+  "dirty": false,
+  "duration_s": 2.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_081415Z_codexbox-linux_a98ce5c",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ADR-039 M11 thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OSV.dev scan of p2p-codexbox-linux Cargo.lock",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

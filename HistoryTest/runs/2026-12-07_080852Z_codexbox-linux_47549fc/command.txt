@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/codexbox-linux`, as an argument list (no shell)
+bash -c cargo test 2>&1 && cargo clippy -- -D warnings 2>&1
