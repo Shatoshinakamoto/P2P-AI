@@ -138,6 +138,10 @@ type resident struct {
 	KVGB     float64 // extra context memory (KV cache) its running long-context requests hold
 	LastUsed float64 // registry clock; idle time is measured from here
 	Reported bool    // the node itself reports it loaded (attached nodes)
+	// Ctx is the context the node loaded it with and KVBPT its KV-cache bytes per token, as the node reports them
+	// (0 = not reported). Used only by the opt-in runtime routing (runtime_routing.go, ADR-048 D2 / D32).
+	Ctx   int
+	KVBPT int64
 	// unloadingUntil is set when the gateway asked the node to unload the model; until then
 	// it is neither routable nor re-added from a stale heartbeat report.
 	unloadingUntil float64
@@ -155,6 +159,7 @@ type nodeSched struct {
 	// up to RatePerMin, as NODE-SPEC 7 defines it). jobTokensAt is when it was last refilled; 0 = full, not used yet.
 	jobTokens, jobTokensAt float64
 	failRate               float64 // EWMA of request outcomes, 1 = failure
+	jobS                   float64 // EWMA of a completed job's wall time in seconds (tier spill, runtime_routing.go)
 	served                 int     // requests completed (for the explain output)
 	// laneInflight counts requests in flight per engine bucket (NR-7, engine_ledger.go).
 	laneInflight map[string]int
@@ -586,7 +591,10 @@ func (r *Registry) maxTPSLocked() float64 {
 //
 // SECURITY: minTrust is a required argument, so no routing path can forget the trust filter
 // (NIST AC-4, fail closed).
-func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust) (ranked []scored, excluded []Map) {
+//
+// h (may be nil) carries the request's opt-in runtime hints (runtime_routing.go): exact KV memory, prefix and context
+// affinity bonuses, and tier spill. They change only scores and order, never which nodes pass the filters.
+func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust, h *routeHints) (ranked []scored, excluded []Map) {
 	now := r.clock()
 	order := r.TierIndex()
 	maxTPS, minStart := r.maxTPSLocked(), r.minStartLocked()
@@ -595,6 +603,10 @@ func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust) (r
 		f fit
 	}
 	var ok []pending
+	// ADR-048 D2 (GATEWAY_KV_EXACT=on): the model's reported KV bytes per token replace the ratio estimate.
+	if h != nil && r.rt.KVExact {
+		kv = r.exactKVGB(r.modelKVLocked(model), h.ctx, kv)
+	}
 	for _, n := range r.Nodes {
 		if n.Cluster == "distributed" {
 			continue
@@ -619,6 +631,12 @@ func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust) (r
 	}
 	for _, p := range ok {
 		s, why := r.scoreLocked(p.n, p.f, maxTPS, minStart, now)
+		if pb, cb := r.runtimeBonusLocked(p.n, model, h, now); pb+cb > 0 {
+			s += pb + cb
+			comps, _ := why["components"].(Map)
+			comps["prefix"], comps["ctx"] = round2(pb), round2(cb)
+			why["score"] = round2(s)
+		}
 		why["trust"] = p.n.Trust().String()
 		why["_score"] = s
 		ranked = append(ranked, scored{p.n, p.f, why})
@@ -638,6 +656,7 @@ func (r *Registry) rankLocked(model string, need, kv float64, minTrust Trust) (r
 		}
 		return a.n.Name < b.n.Name // deterministic order for equal scores
 	})
+	ranked = r.spillLocked(ranked, order) // ADR-049: GATEWAY_TIER_SPILL_SEC > 0 only
 	for _, s := range ranked {
 		delete(s.why, "_score")
 	}
@@ -656,7 +675,7 @@ func (r *Registry) Candidates(model string, need float64, minTrust Trust) []*Nod
 func (r *Registry) CandidatesKV(model string, need, kv float64, minTrust Trust) []*Node {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, _ := r.rankLocked(model, need, kv, minTrust)
+	ranked, _ := r.rankLocked(model, need, kv, minTrust, nil)
 	out := make([]*Node, 0, len(ranked))
 	for _, s := range ranked {
 		out = append(out, s.n)
@@ -705,7 +724,7 @@ func (r *Registry) Explain(model string, need float64, minTrust Trust) Map {
 func (r *Registry) ExplainKV(model string, need, kv float64, minTrust Trust) Map {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	ranked, excluded := r.rankLocked(model, need, kv, minTrust)
+	ranked, excluded := r.rankLocked(model, need, kv, minTrust, nil)
 	cands := make([]Map, 0, len(ranked))
 	for _, s := range ranked {
 		cands = append(cands, s.why)
@@ -892,6 +911,14 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 	}
 	n.sched.failRate *= 1 - ewmaAlpha
 	n.sched.served++
+	// Tier spill (runtime_routing.go): average wall time of a completed job, bounded like start latency (CWE-20).
+	if d := now - l.start; d > 0 && d <= maxStartSeconds*10 {
+		if n.sched.jobS == 0 {
+			n.sched.jobS = d
+		} else {
+			n.sched.jobS = (1-ewmaAlpha)*n.sched.jobS + ewmaAlpha*d
+		}
+	}
 	n.Failures = 0 // quarantine counts failures in a row
 	// Reputation (rank 9a): a completed request.
 	r.repEventLocked(n, 1, 0, "", false, now)
@@ -994,6 +1021,8 @@ func (r *Registry) dropResidentLocked(n *Node, x *resident) {
 type LoadedModel struct {
 	Name, Digest string
 	GB           float64 // reported VRAM; 0 = estimate with ModelVRAMGB
+	Ctx          int     // loaded context (node-reported, clamped); 0 = unknown
+	KVBPT        int64   // KV-cache bytes per token (node-reported, clamped); 0 = unknown
 }
 
 // SetLoaded reconciles n's residents with what the node reports as loaded. Reported models
@@ -1018,6 +1047,7 @@ func (r *Registry) SetLoaded(n *Node, loaded []LoadedModel, est func(string) flo
 		switch {
 		case still:
 			x.Reported, x.Digest = true, m.Digest
+			x.Ctx, x.KVBPT = m.Ctx, m.KVBPT
 			if m.GB > 0 {
 				x.GB = m.GB
 			}
@@ -1055,7 +1085,8 @@ func (r *Registry) SetLoaded(n *Node, loaded []LoadedModel, est func(string) flo
 				dev, bestFree = d, free
 			}
 		}
-		n.sched.residents = append(n.sched.residents, &resident{Name: m.Name, Digest: m.Digest, GB: gb, Device: dev, LastUsed: now, Reported: true})
+		n.sched.residents = append(n.sched.residents, &resident{Name: m.Name, Digest: m.Digest, GB: gb, Device: dev, LastUsed: now, Reported: true,
+			Ctx: m.Ctx, KVBPT: m.KVBPT})
 	}
 }
 

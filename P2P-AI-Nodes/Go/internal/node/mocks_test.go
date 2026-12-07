@@ -87,6 +87,8 @@ type MockOllama struct {
 	ShowStatus int
 	// PsStatus, when set, is the status of every /api/ps answer (a rate-limited ollama-guard: 429).
 	PsStatus int
+	// PsCtx, when set, is each loaded model's /api/ps context_length (ADR-048 D32 tests, runtime_hints_test.go).
+	PsCtx map[string]int
 }
 
 // finalChunk is the done chunk of an /api/generate answer with n tokens. Caller holds m.mu.
@@ -120,7 +122,11 @@ func NewMockOllama(installed map[string]string) *MockOllama {
 		case r.URL.Path == "/api/ps":
 			l := []any{}
 			for n := range m.Loaded {
-				l = append(l, map[string]any{"name": n, "digest": m.Installed[n], "size": 1000, "size_vram": 500})
+				e := map[string]any{"name": n, "digest": m.Installed[n], "size": 1000, "size_vram": 500}
+				if c, ok := m.PsCtx[n]; ok {
+					e["context_length"] = c
+				}
+				l = append(l, e)
 			}
 			writeJSON(w, map[string]any{"models": l})
 		case r.URL.Path == "/api/embed":

@@ -1,3 +1,19 @@
+## 2026-12-07 - Opt-in runtime routing: context buckets, exact KV, prefix affinity, tier spill (ADR-048/049/050, B2)
+
+### Added
+- Go node (`node.json`, all off by default): `ctx_buckets` rounds a job's context up to 2048..131072 (capped by
+  `max_context_tokens`) and reuses a loaded runner whose context is big enough, so the backend stops reloading the
+  model for near-equal `num_ctx` values; `result_copy: on_request` sends `result_gzip_b64` only when the command asks;
+  `concurrency_from_ollama` takes `max_concurrent_jobs` from `OLLAMA_NUM_PARALLEL` (1-64). `loaded` entries now carry
+  `context_tokens` and `kv_bytes_per_token` when known (runtime_hints.go).
+- Gateway (all off by default): `GATEWAY_CTX_AFFINITY`, `GATEWAY_KV_EXACT`, `GATEWAY_PREFIX_AFFINITY` (+
+  `_ENTRIES`), `GATEWAY_TIER_SPILL_SEC` (runtime_routing.go). Non-streamed jobs now ask the node for the result copy
+  (`result_copy: true`; older nodes ignore it).
+- Docs: [features/runtime-routing.md](features/runtime-routing.md); DECISIONS ADR-048/049/050 status updates;
+  NODE-SPEC config keys and loaded-entry fields; docker-compose.md gateway rows.
+- Test runs: [2026-12-07_202607Z_gateway_d266dc6](../HistoryTest/runs/2026-12-07_202607Z_gateway_d266dc6/RUN.md),
+  [2026-12-07_202851Z_node-go_d266dc6](../HistoryTest/runs/2026-12-07_202851Z_node-go_d266dc6/RUN.md).
+
 ## 2026-12-07 - Chat channels and the browser tool bundle (PRV-23m H3, A10)
 
 ### Added

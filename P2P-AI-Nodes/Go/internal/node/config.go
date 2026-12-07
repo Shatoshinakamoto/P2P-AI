@@ -114,6 +114,15 @@ type Config struct {
 	MaxConcurrentJobs    int     `json:"max_concurrent_jobs"`
 	CompressMinBytes     int     `json:"compress_min_bytes"`
 	CompressResults      bool    `json:"compress_results"`
+	// ResultCopy (ADR-048 A6): "always" (default) sends the gzip copy of every answer of at least compress_min_bytes;
+	// "on_request" only when the gateway's command sets result_copy true (it does for non-streamed jobs).
+	ResultCopy string `json:"result_copy"`
+	// CtxBuckets (ADR-048 D32, opt-in, default false): round a job's context up to 2048..131072 buckets (capped by
+	// max_context_tokens) and reuse a loaded runner whose context is at least the request (runtime_hints.go).
+	CtxBuckets bool `json:"ctx_buckets"`
+	// ConcurrencyFromOllama (ADR-048 A7, opt-in, default false): take max_concurrent_jobs from the OLLAMA_NUM_PARALLEL
+	// environment variable (1..64) when it is set, so the node takes as many jobs as its backend runs at once.
+	ConcurrencyFromOllama bool `json:"concurrency_from_ollama"`
 	MaxDecompressedBytes int     `json:"max_decompressed_bytes"`
 	MaxPromptBytes       int     `json:"max_prompt_bytes"`
 	MaxOutputTokens      int     `json:"max_output_tokens"` // NODE-SPEC 7 output cap, 1..MaxOutputTokensCap, default 4096
@@ -283,7 +292,7 @@ func Defaults() Config {
 		IdentityKeyFile: "node.key", OllamaURL: "http://127.0.0.1:11434", ModelEngine: ModelEngineAuto, NexusURL: "http://127.0.0.1:11435",
 		NexusMaxTokens: NexusDefaultMaxTokens, NexusMaxBodyBytes: NexusDefaultMaxBodyBytes, NexusMaxConcurrent: NexusDefaultMaxConcurrent, Mode: "PUBLIC", MaxLoadedModels: 2,
 		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85, MaxRAMUtilPct: 95,
-		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
+		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true, ResultCopy: ResultCopyAlways,
 		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
 		ServeMaster: false, Discovery: "off", DiscoveryProbes: 5, SelfTraining: defaultSelfTraining(),
 		UpstreamMode: UpstreamMainFirst, MaxUpstreams: 4, QueueDepth: 2, QueueWaitS: 20, MainIdleS: 30, ReserveForMain: 1, MainWeight: 1, HelpDevOrchestrators: HelpDevOff, MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
@@ -422,6 +431,11 @@ func ParseConfig(data []byte) (Config, error) {
 		return c, err
 	}
 	if err := validateSlotSplit(c.SlotSplit); err != nil {
+		return c, err
+	}
+	// ADR-048 A6 / A7 (runtime_hints.go): result_copy is one of two words; concurrency_from_ollama may set
+	// max_concurrent_jobs before the range checks below run on it.
+	if err := validateRuntimeHints(&c); err != nil {
 		return c, err
 	}
 	if err := validateUpstreamPolicy(c); err != nil {

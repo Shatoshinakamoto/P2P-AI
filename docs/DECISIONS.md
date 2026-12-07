@@ -1276,6 +1276,7 @@ CM-7). This record does not by itself make anything compliant with these standar
 ## ADR-048 — Node Streaming and Context Hygiene: Adaptive Event Batching, Context Buckets, Cancel Reaches Prefill (Proposed)
 
 * **Status:** Proposed 2026-12-03 (brainstorm Pass 6). Nothing is built. Evidence: [brainstorm/15-source-audit-hot-path.md](brainstorm/15-source-audit-hot-path.md) A1, A2, A6, A9; numbers in [brainstorm/calculations.md](brainstorm/calculations.md) §13 and §16.
+* **Status update 2026-12-07:** Built: points 1 (sender goroutine) and 3 (cancel reaches prefill) are on by default; points 2 (Go node `ctx_buckets`, gateway `GATEWAY_CTX_AFFINITY`) and 4 (node `result_copy: on_request`) plus A7 (`concurrency_from_ollama`) and D2 (`kv_bytes_per_token`, gateway `GATEWAY_KV_EXACT`) are opt-in switches, off by default ([features/runtime-routing.md](features/runtime-routing.md)). The status stays Proposed until the PC measurements decide the defaults.
 
 ### Context
 
@@ -1305,6 +1306,7 @@ CM-7). This record does not by itself make anything compliant with these standar
 ## ADR-049 — Bandwidth-Normalised Speed Score and Opt-In Tier Spill (Proposed)
 
 * **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Evidence: [brainstorm/15-source-audit-hot-path.md](brainstorm/15-source-audit-hot-path.md) A3, A4, A5.
+* **Status update 2026-12-07:** Point 2 (tier spill) is built as `GATEWAY_TIER_SPILL_SEC`, default 0 = off ([features/runtime-routing.md](features/runtime-routing.md)). Points 1 and 3 are not built.
 
 ### Decision (proposed)
 
@@ -1324,6 +1326,7 @@ p95 wait, and it stays off until a trace replay shows the gain.
 ## ADR-050 — Prefix-Affinity Routing (Proposed)
 
 * **Status:** Proposed 2026-12-03 (Pass 6). Nothing is built. Design: [brainstorm/15-source-audit-hot-path.md](brainstorm/15-source-audit-hot-path.md) §6 and [brainstorm/16-quantum-gates-tensor-networks-and-evolution.md](brainstorm/16-quantum-gates-tensor-networks-and-evolution.md) QG-5.
+* **Status update 2026-12-07:** Built as the opt-in `GATEWAY_PREFIX_AFFINITY` (off by default; [features/runtime-routing.md](features/runtime-routing.md)). Stays Proposed until a trace replay measures the gain.
 
 ### Decision (proposed)
 

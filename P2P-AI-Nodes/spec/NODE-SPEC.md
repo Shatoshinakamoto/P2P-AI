@@ -669,7 +669,7 @@ shows > cap models, unload the surplus.
 Codec `gzip` (mandatory baseline, available in every language's stdlib/crate), base64 in JSON. Prompts/files ≥
 `compress_min_bytes` (default 1024) may arrive as `*_gzip_b64`; node decompresses with a **hard output cap**
 (`max_decompressed_bytes`, default 16 MiB) — exceeding ⇒ `invalid_argument` (decompression-bomb defence, CWE-409).
-Completed events carry `result_gzip_b64`+`result_sha256` when `compress_results` and size ≥ threshold. File `sha256`
+Completed events carry `result_gzip_b64`+`result_sha256` when `compress_results` and size ≥ threshold. With `result_copy: on_request` (ADR-048 A6) the `result_gzip_b64` copy is sent only when the signed `run_inference` sets `result_copy: true` (gateways do for non-streamed jobs). Each `loaded` entry may carry `context_tokens` (the backend's loaded context, /api/ps `context_length`) and `kv_bytes_per_token` (f16 KV cache bytes per token from /api/show); both are whole numbers and only order or size routing. File `sha256`
 is verified after inflate.
 
 ## 7. Resource and rate limits
@@ -795,6 +795,7 @@ and `tool_changes` (path states before and after a write tool and the entries it
 See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, enroll_token_file, ollama_url,
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
+result_copy (always|on_request, ADR-048 A6), ctx_buckets (bool, ADR-048 D32), concurrency_from_ollama (bool, ADR-048 A7),
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256,pin_only},
 status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: sandbox_addr (loopback `127.0.0.1:<port>` of a Windows runner on the same computer, instead of sandbox_socket; ADR-036). Go and Python nodes: workspace_root (section 3.4). Python node only: gateway_dial, workspace_max_bytes. Python and Go nodes (Go since 2026-12-07): reach{relays,ca_file,allow_private_relay,punch,rendezvous,stun}. Go node only: web_socket, web_allow_unconfined (NB7), compose_socket, gateway_proxy,
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,

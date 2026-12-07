@@ -317,6 +317,13 @@ func New(cfg Config) *Gateway {
 		KVRatio: cfg.KVCacheRatio, DefaultCtx: cfg.DefaultContextTokens}
 	g.Reg.nodeTrust = cfg.nodeTrustLevel() // level of Redis node records written before trust levels
 	g.Reg.EnableAutoClusters(cfg.Fabric)   // GATEWAY_AUTO_CLUSTERS (autocluster.go); no-op when off
+	// ADR-048 / 049 / 050 opt-in runtime routing (runtime_routing.go); all off by default.
+	g.Reg.rt = cfg.Runtime
+	if cfg.Runtime.PrefixAffinity {
+		if g.Reg.prefix = newPrefixIndex(cfg.Runtime.PrefixEntries); g.Reg.prefix == nil && g.initErr == nil {
+			g.initErr = fmt.Errorf("prefix affinity: no random salt available")
+		}
+	}
 	g.Reg.repCfg = ReputationConfig{On: cfg.Reputation, HalfLifeSec: cfg.ReputationHalfLifeDays * 86400,
 		Threshold: cfg.ReputationQuarantine, File: cfg.ReputationFile}
 	// SECURITY: an unreadable or invalid reputation file stops start-up (CWE-636), like the approvals file.
@@ -2184,7 +2191,10 @@ type Canon struct {
 	// narrows the planned nodes to the combo's pool and tiers, onUsage counts tokens against its budget. SECURITY:
 	// gateway-built, never read from a client body; the filter can only drop or reorder nodes (NIST AC-4).
 	routeFilter func([]*Node) []*Node
-	onUsage     func(prompt, completion int)
+	// rtHints caches the request's runtime routing hints (runtime_routing.go routeHintsFor): prefix hashes are
+	// computed once per request even when plan runs again after a node fault.
+	rtHints *routeHints
+	onUsage func(prompt, completion int)
 	// nexusInject is the client's "nexus_inject": true; it does nothing unless a combo of the nexus setup with
 	// inject_relay on takes the request (routing_combos.go). injectSID is the gateway's relay session for one try
 	// (routing_inject.go); gateway-built only, sent to the node inside the signed command.
@@ -2550,7 +2560,8 @@ func (g *Gateway) plan(c *Canon, mode, clusterHdr string, trust Trust) (finals, 
 	kv := g.Reg.KVExtraGB(need, contextTokens(c.Options))
 	// Requirements filter before tier planning, so every stage of a tiered request (pre and
 	// final) runs on a peer that meets them.
-	cands := meetsAll(g.Reg.CandidatesKV(c.Model, need, kv, trust), c.Requirements)
+	// ADR-048 / 049 / 050 (runtime_routing.go): opt-in hints only reorder; nil when every switch is off.
+	cands := meetsAll(g.Reg.CandidatesHint(c.Model, need, kv, trust, g.routeHintsFor(c)), c.Requirements)
 	// Licence filter: when the gateway resolved a requirement for this request, keep only
 	// nodes whose declared model licence meets it (page 12 §3.2, internal/licence.go
 	// Evaluate). The decision is per model, not per node, so the filter is idempotent.
@@ -2865,7 +2876,8 @@ func (g *Gateway) acquire(n *Node, body Map) *NodeLease {
 	need := ModelVRAMGB(model, g.Cfg.ModelVRAMGB)
 	opts, _ := body["options"].(Map)
 	// SECURITY: the reservation includes the request's extra context memory (CWE-770).
-	l, ok := g.Reg.AcquireKV(n, model, need, g.Reg.KVExtraGB(need, contextTokens(opts)))
+	// GATEWAY_KV_EXACT=on uses the model's reported KV bytes per token, as planning did (runtime_routing.go).
+	l, ok := g.Reg.AcquireKV(n, model, need, g.Reg.KVExtraGBFor(model, need, contextTokens(opts)))
 	if !ok {
 		return nil
 	}
@@ -3016,6 +3028,7 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 		}
 		g.Reg.Release(l, genStats(out))
 		g.observeNodeStats(n, out)
+		g.notePrefix(ctx, n) // ADR-050 prefix affinity, opt-in
 		g.served(j, l)
 		g.noteNexus(j, n, body, out)                                             // ADR-061 NI1: the answer's NEXUS receipt
 		noteRunNode(ctx, n, out)                                                 // agent-run node affinity (run_affinity.go, P11-2)
@@ -3126,6 +3139,7 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			o.StartSeconds = firstChunk // measured here, so the scheduler can rank nodes by how soon they start
 			g.Reg.Release(l, o)
 			g.observeNodeStats(n, final)
+			g.notePrefix(ctx, n)                                            // ADR-050 prefix affinity, opt-in
 			g.noteNexus(j, n, body, final)                                  // ADR-061 NI1: the answer's NEXUS receipt
 			g.afterPublicAnswer(ctx, n, body, nil)                          // canary check (rank 9b); streams are not duplicated
 			g.creditServed(n, body, final, ctx.Value(noChecksKey{}) != nil) // contributor credits (rank 9c)
@@ -3451,7 +3465,8 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 			c.onUsage(pt, ct) // ADR-039 M9 combo token budget (routing_combos.go)
 		}
 	}()
-	ctx := r.Context() // cancelled when the client disconnects
+	ctx := r.Context()       // cancelled when the client disconnects
+	ctx = withPrefix(ctx, c) // ADR-050: the answering node is recorded for this prefix (runtime_routing.go)
 	fail := func(e *apiErr) *apiErr { g.setJobState(j, "failed"); return e }
 
 	notes := ""

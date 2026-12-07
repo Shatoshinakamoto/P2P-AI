@@ -22,6 +22,9 @@ type Running struct {
 	Name, Digest string
 	VRAMBytes    int64
 	Size         int64
+	// CtxTokens is the context size the backend loaded the model with (/api/ps context_length); 0 = not reported.
+	// ADR-048 D32 (runtime_hints.go): reused so a job does not make the backend reload the model for a new num_ctx.
+	CtxTokens int
 }
 
 // Ollama is the provider-Ollama client. c has a 10 minute whole-request timeout; pc (pulls only) has none and relies
@@ -262,7 +265,8 @@ func (o *Ollama) Ps() ([]Running, error) {
 	return statusGet(o, &o.status.ps, "/api/ps", func(r map[string]any) []Running {
 		var out []Running
 		for _, m := range asList(r["models"]) {
-			out = append(out, Running{firstStr(m, "name", "model"), strings.ToLower(str(m, "digest")), int64(num(m, "size_vram")), int64(num(m, "size"))})
+			out = append(out, Running{Name: firstStr(m, "name", "model"), Digest: strings.ToLower(str(m, "digest")),
+				VRAMBytes: int64(num(m, "size_vram")), Size: int64(num(m, "size")), CtxTokens: psCtxTokens(m)})
 		}
 		return out
 	}, func(v []Running) []Running { return append([]Running(nil), v...) })
