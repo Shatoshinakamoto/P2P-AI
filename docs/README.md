@@ -39,6 +39,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [security/audit-2026-12-05.md](security/audit-2026-12-05.md) | Security and source audit of 2026-12-05: scanners run, findings AUD-P2P-01..11, open checklist |
 | [features/chat-answer-options.md](features/chat-answer-options.md) | Chat answer options (2026-12-07): sampling options reach the model, Think with `reasoning_content`, `response_format` structured output, engine on the job record |
 | [features/chat-connectors-design.md](features/chat-connectors-design.md) | Remote connectors and GitHub for chats and agent runs (2026-12-07, ADR-058 accepted): gateway holds OAuth tokens, per-key consent, approved calls |
+| [features/chat-connectors.md](features/chat-connectors.md) | Remote connectors CN1 (2026-12-07): OAuth 2.1 sign-in to operator-listed MCP servers, sealed token store, refresh, revoke, `/v1/connectors` routes |
 | [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
 | [features/desktop-installers.md](features/desktop-installers.md) | Windows and Linux installers for the desktop app and the IDE, cosign-signed, uploaded as draft GitHub releases from the PC |
 | [commands/release-app.md](commands/release-app.md) | `scripts/release_app.py`: build, sign, verify and upload the app installers |
@@ -345,6 +346,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/nexus-parity-gate.md](commands/nexus-parity-gate.md) | `scripts/nexus_parity_gate.py`: `run`, `check` and `add`, every option, exit codes |
 | [files/nexus-parity-pass-list.md](files/nexus-parity-pass-list.md) | `deploy/nexus/parity-pass-list.json`: format, every key, entries, how to add one and who approves |
 | [features/dual-engine-slot-split.md](features/dual-engine-slot-split.md) | Dual-engine memory ledger and slot split (NR-7, built 2026-12-07): one budget for Ollama + native NEXUS, node optimiser, lane `slots`, gateway per-engine caps and `engine_demand` |
+| [features/nexus-sweep-jobs.md](features/nexus-sweep-jobs.md) | Network sweep jobs (ADR-038 E9a, built 2026-12-07): `POST /v1/nexus/sweep` asks nodes about ranked slices of a large text until an answer is grounded in its slice |
 | [features/nexus-native-lane.md](features/nexus-native-lane.md) | Native NEXUS lane in the Go node (NR-8, built 2026-12-07): `nexus/` models served by `nexus-runtime`, parity-pinned containers only, `nexus-native` lane, `/v1/models` `engine` and `engines` |
 | [features/nexus-model-engine.md](features/nexus-model-engine.md) | Go node model engine (ADR-038 E1a, built 2026-12-01): prefers a NEXUS Engine proxy found by its P2P-AI profile handshake, falls back to Ollama; config keys, capabilities, entrypoint variables; Pass 8 (ADR-054): C8 limits, token ledger metric, tool-safe routing, profile contract |
 | [commands/nexus-profile-contract.md](commands/nexus-profile-contract.md) | `scripts/nexus_profile_contract.py` (ADR-054, 2026-12-04): `check` and `show`, the two-sided drift check between P2P-AI and nexus-engine, exit codes |
@@ -457,6 +459,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/flow-file.md](files/flow-file.md) | The `P2P-AI.md` flow file in its four forms (Markdown + YAML or TOML header, `.p2p-ai/flow.yaml`, `.p2p-ai/flow.json`): every key, limits, refusals, who approves changes |
 | [files/context-pool-files.md](files/context-pool-files.md) | `GATEWAY_WORKSPACE_DIR/context-pool/`: what the context pool writes, every field, load checks, who may change it |
 | [files/mcp-toolkits.md](files/mcp-toolkits.md) | `deploy/toolkits/*.json`: the MCP toolkit registry, every key, access classes, how to add or change a toolkit |
+| [files/connectors.md](files/connectors.md) | Connector allow-list (`GATEWAY_CONNECTORS_FILE`): format, every key, how to change it safely |
 | [files/autopilot-evals.md](files/autopilot-evals.md) | `deploy/autopilot_evals.py`: the Autopilot eval suite (10 small projects with failing tests), how a run is scored, how to add a task |
 | [files/autopilot-approve-guard.md](files/autopilot-approve-guard.md) | The Auto-approve guard: protected paths and credential patterns Autopilot never approves on its own, why each is listed, how to change the list |
 | [files/model-catalog.md](files/model-catalog.md) | `GATEWAY_MODEL_CATALOG_FILE`: model allow-list format, every key, how to change it safely |

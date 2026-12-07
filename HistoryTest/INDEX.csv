@@ -1798,11 +1798,21 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_092629Z_gateway_781193c,2026-12-07T09:26:29Z,gateway,781193c,claude/project-thread-b9erpn,cloud container,pass,8,0,3,"ADR-039 follow-up: Dev-Orchestrator kept blocks, unblock and release (Go gateway vet + all tests)"
 2026-12-07_092909Z_desktop_781193c,2026-12-07T09:29:09Z,desktop,781193c,claude/project-thread-b9erpn,cloud container,pass,46,0,0,"ADR-039 follow-up: slot board Release/Unblock (desktop core, app, Tauri)"
 2026-12-07_093027Z_volunteer_781193c,2026-12-07T09:30:27Z,volunteer,781193c,claude/project-thread-b9erpn,cloud container,fail,101,3,0,ADR-039 follow-up: volunteer setup suites (compose GATEWAY_ORCH_BLOCKS_FILE)
+2026-12-07_093040Z_gateway-connectors_60fd358,2026-12-07T09:30:40Z,gateway-connectors,60fd358,,cloud container,pass,8,0,3,CN1 connectors: Go gateway full suite
 2026-12-07_093133Z_api-docs_fd166c9,2026-12-07T09:31:33Z,api-docs,fd166c9,claude/project-thread-1k8n99,cloud container,pass,20,0,0,check_api_docs and volunteer options after documenting node-port discovery routes
 2026-12-07_093203Z_directory_b66f953,2026-12-07T09:32:03Z,directory,b66f953,,cloud container,pass,35,0,0,Directory rendezvous with phase 7 TURN fields
 2026-12-07_093237Z_volunteer_01ab6ed,2026-12-07T09:32:37Z,volunteer,01ab6ed,claude/project-thread-b9erpn,cloud container,pass,122,0,0,ADR-039 follow-up after main 0f7a1131 merged in: volunteer setup suites
+2026-12-07_093256Z_nexus-sweep-live_4e8d90c,2026-12-07T09:32:56Z,nexus-sweep-live,4e8d90c,claude/project-thread-hkmdqq (E9a),cloud container,invalid,,,,INVALID (The gateway that answered was the earlier build without the answer-in-evidence rule: the rebuilt gateway could not bind port 18080 because the old process was still running (pkill pattern did
 2026-12-07_093302Z_gateway_01ab6ed,2026-12-07T09:33:02Z,gateway,01ab6ed,claude/project-thread-b9erpn,cloud container,pass,8,0,3,ADR-039 follow-up after main 0f7a1131 merged in: Go gateway vet + all tests
+2026-12-07_093342Z_nexus-sweep-live_4e8d90c,2026-12-07T09:33:42Z,nexus-sweep-live,4e8d90c,claude/project-thread-hkmdqq (E9a),cloud container,pass,,,,E9a live sweep (rerun with the answer-in-evidence build): real gateway + real nexus-runtime (qwen2.5 0.5B q8_0)
 2026-12-07_093557Z_desktop_01ab6ed,2026-12-07T09:35:57Z,desktop,01ab6ed,claude/project-thread-b9erpn,cloud container,pass,46,0,0,"ADR-039 follow-up after main 0f7a1131 merged in: desktop core, app, Tauri"
+2026-12-07_093601Z_nexus-sweep-live_4e8d90c,2026-12-07T09:36:01Z,nexus-sweep-live,4e8d90c,claude/project-thread-hkmdqq (E9a),cloud container,pass,,,,E9a live sweep (final build: candidate from the most likely slice): real gateway + real nexus-runtime (qwen2.5 0.5B q8_0
+2026-12-07_093650Z_gateway-connectors_60fd358,2026-12-07T09:36:50Z,gateway-connectors,60fd358,,cloud container,pass,7,0,0,"CN1 connector tests, verbose"
+2026-12-07_093653Z_gateway-connectors_60fd358,2026-12-07T09:36:53Z,gateway-connectors,60fd358,,cloud container,fail,,,,CN1 API docs check
+2026-12-07_093906Z_gateway_4e8d90c,2026-12-07T09:39:06Z,gateway,4e8d90c,claude/project-thread-hkmdqq (E9a),cloud container,pass,1,0,0,E9a sweep jobs: Go gateway package tests
+2026-12-07_094008Z_gateway-connectors_3e22c2b,2026-12-07T09:40:08Z,gateway-connectors,3e22c2b,,cloud container,pass,7,0,0,CN1 after merging main: connector + schema tests
+2026-12-07_094030Z_gateway-connectors_3e22c2b,2026-12-07T09:40:30Z,gateway-connectors,3e22c2b,,cloud container,pass,8,0,3,CN1 after merging main: Go gateway full suite
+2026-12-07_094422Z_gateway_47c3d0c,2026-12-07T09:44:22Z,gateway,47c3d0c,PR 693,cloud container,pass,1,0,0,E9a gateway tests after merging main (688-692)
 2026-12-07_094550Z_node-go_4c4af4f,2026-12-07T09:45:50Z,node-go,4c4af4f,,cloud container,pass,16,0,7,Go node: master-signed verified-hub list (ADR-039 follow-up)
 2026-12-07_094654Z_volunteer_4c4af4f,2026-12-07T09:46:54Z,volunteer,4c4af4f,,cloud container,fail,28,1,0,Setup: --master-root-keys and the options catalogue (ADR-039 follow-up)
 2026-12-07_094714Z_volunteer_4096583,2026-12-07T09:47:14Z,volunteer,4096583,,cloud container,fail,28,1,0,Setup: --master-root-keys and the options catalogue (re-run)

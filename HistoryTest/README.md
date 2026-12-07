@@ -158,11 +158,21 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-07 09:47:14 | volunteer | `4096583` | fail | [Setup: --master-root-keys and the options catalogue (re-run)](runs/2026-12-07_094714Z_volunteer_4096583/RUN.md) |
 | 2026-12-07 09:46:54 | volunteer | `4c4af4f` | fail | [Setup: --master-root-keys and the options catalogue (ADR-039 follow-up)](runs/2026-12-07_094654Z_volunteer_4c4af4f/RUN.md) |
 | 2026-12-07 09:45:50 | node-go | `4c4af4f` | pass | [Go node: master-signed verified-hub list (ADR-039 follow-up)](runs/2026-12-07_094550Z_node-go_4c4af4f/RUN.md) |
+| 2026-12-07 09:44:22 | gateway | `47c3d0c` | pass | [E9a gateway tests after merging main (688-692)](runs/2026-12-07_094422Z_gateway_47c3d0c/RUN.md) |
+| 2026-12-07 09:40:30 | gateway-connectors | `3e22c2b` | pass | [CN1 after merging main: Go gateway full suite](runs/2026-12-07_094030Z_gateway-connectors_3e22c2b/RUN.md) |
+| 2026-12-07 09:40:08 | gateway-connectors | `3e22c2b` | pass | [CN1 after merging main: connector + schema tests](runs/2026-12-07_094008Z_gateway-connectors_3e22c2b/RUN.md) |
+| 2026-12-07 09:39:06 | gateway | `4e8d90c` | pass | [E9a sweep jobs: Go gateway package tests](runs/2026-12-07_093906Z_gateway_4e8d90c/RUN.md) |
+| 2026-12-07 09:36:53 | gateway-connectors | `60fd358` | fail | [CN1 API docs check](runs/2026-12-07_093653Z_gateway-connectors_60fd358/RUN.md) |
+| 2026-12-07 09:36:50 | gateway-connectors | `60fd358` | pass | [CN1 connector tests, verbose](runs/2026-12-07_093650Z_gateway-connectors_60fd358/RUN.md) |
+| 2026-12-07 09:36:01 | nexus-sweep-live | `4e8d90c` | pass | [E9a live sweep (final build: candidate from the most likely slice): real gateway + real nexus-runtime (qwen2.5 0.5B q8_0](runs/2026-12-07_093601Z_nexus-sweep-live_4e8d90c/RUN.md) |
 | 2026-12-07 09:35:57 | desktop | `01ab6ed` | pass | [ADR-039 follow-up after main 0f7a1131 merged in: desktop core, app, Tauri](runs/2026-12-07_093557Z_desktop_01ab6ed/RUN.md) |
+| 2026-12-07 09:33:42 | nexus-sweep-live | `4e8d90c` | pass | [E9a live sweep (rerun with the answer-in-evidence build): real gateway + real nexus-runtime (qwen2.5 0.5B q8_0)](runs/2026-12-07_093342Z_nexus-sweep-live_4e8d90c/RUN.md) |
 | 2026-12-07 09:33:02 | gateway | `01ab6ed` | pass | [ADR-039 follow-up after main 0f7a1131 merged in: Go gateway vet + all tests](runs/2026-12-07_093302Z_gateway_01ab6ed/RUN.md) |
+| 2026-12-07 09:32:56 | nexus-sweep-live | `4e8d90c` | invalid | [INVALID (The gateway that answered was the earlier build without the answer-in-evidence rule: the rebuilt gateway could not bind port 18080 because the old process was still running (pkill pattern did](runs/2026-12-07_093256Z_nexus-sweep-live_4e8d90c/RUN.md) |
 | 2026-12-07 09:32:37 | volunteer | `01ab6ed` | pass | [ADR-039 follow-up after main 0f7a1131 merged in: volunteer setup suites](runs/2026-12-07_093237Z_volunteer_01ab6ed/RUN.md) |
 | 2026-12-07 09:32:03 | directory | `b66f953` | pass | [Directory rendezvous with phase 7 TURN fields](runs/2026-12-07_093203Z_directory_b66f953/RUN.md) |
 | 2026-12-07 09:31:33 | api-docs | `fd166c9` | pass | [check_api_docs and volunteer options after documenting node-port discovery routes](runs/2026-12-07_093133Z_api-docs_fd166c9/RUN.md) |
+| 2026-12-07 09:30:40 | gateway-connectors | `60fd358` | pass | [CN1 connectors: Go gateway full suite](runs/2026-12-07_093040Z_gateway-connectors_60fd358/RUN.md) |
 | 2026-12-07 09:30:27 | volunteer | `781193c` | fail | [ADR-039 follow-up: volunteer setup suites (compose GATEWAY_ORCH_BLOCKS_FILE)](runs/2026-12-07_093027Z_volunteer_781193c/RUN.md) |
 | 2026-12-07 09:29:09 | desktop | `781193c` | pass | [ADR-039 follow-up: slot board Release/Unblock (desktop core, app, Tauri)](runs/2026-12-07_092909Z_desktop_781193c/RUN.md) |
 | 2026-12-07 09:26:29 | gateway | `781193c` | pass | [ADR-039 follow-up: Dev-Orchestrator kept blocks, unblock and release (Go gateway vet + all tests)](runs/2026-12-07_092629Z_gateway_781193c/RUN.md) |

@@ -14,6 +14,40 @@
 ### Evidence
 - `HistoryTest/runs/2026-12-07_094550Z_node-go_4c4af4f` (Go node vet + all packages pass, `master_list_test.go`), `HistoryTest/runs/2026-12-07_094654Z_volunteer_4c4af4f` and `HistoryTest/runs/2026-12-07_094714Z_volunteer_4096583` (fail: only the options catalogue rule, the root-keys regex was inline instead of `root_keys_re`), `HistoryTest/runs/2026-12-07_094735Z_volunteer_1ea7925` (setup upstreams 9/9, options 20/20 and the catalogue check pass), `HistoryTest/runs/2026-12-07_095024Z_api-docs_4e1c03c` (API docs 0 missing; `2026-12-07_094936Z_api-docs_1ea7925` is marked invalid, it ran before the checker change was committed); master registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_095002Z_registry_7d585a4` (85/85).
 
+## 2026-12-07 - Network sweep jobs (ADR-038 E9a)
+
+### Added
+- Go gateway: `POST /v1/nexus/sweep` behind `GATEWAY_NEXUS_SWEEP=on` (default off). Answers a question over a large
+  `text` or `documents` list by cutting it into slices, ranking them with BM25 and asking nodes about them in
+  parallel through the normal chat path, until an answer is grounded: its evidence appears verbatim in the slice and
+  contains the answer's words. Modes `until_answered` and `full`; per-slice records, token usage, question and corpus
+  digests; answers marked untrusted ([features/nexus-sweep-jobs.md](features/nexus-sweep-jobs.md)). Same prompt,
+  reply format and stop rule as NEXUS `sweep_exec`, plus the answer-in-evidence check found by the live run.
+
+### Evidence
+- Live, real gateway + real nexus-runtime (qwen2.5 0.5B q8_0):
+  [`2026-12-07_093601Z_nexus-sweep-live_4e8d90c`](../HistoryTest/runs/2026-12-07_093601Z_nexus-sweep-live_4e8d90c/RUN.md) pass
+  (no false answer; injected answer refused), [`093342Z`](../HistoryTest/runs/2026-12-07_093342Z_nexus-sweep-live_4e8d90c/RUN.md)
+  (previous build), [`093256Z`](../HistoryTest/runs/2026-12-07_093256Z_nexus-sweep-live_4e8d90c/RUN.md) **invalid** (old binary).
+  Gateway Go suite: [`2026-12-07_093906Z_gateway_4e8d90c`](../HistoryTest/runs/2026-12-07_093906Z_gateway_4e8d90c/RUN.md) pass.
+
+## 2026-12-07 - Remote connectors CN1: OAuth 2.1 sign-in and sealed token store (ADR-058)
+
+### Added
+- Go gateway: `GATEWAY_CONNECTORS` (off by default), `GATEWAY_CONNECTORS_FILE`, `GATEWAY_CONNECTOR_KEY_FILE`,
+  `GATEWAY_CONNECTOR_STORE_FILE`, `GATEWAY_CONNECTOR_CALLBACK_URL` (admin settings schema rows added).
+- Routes `GET /v1/connectors`, `GET|DELETE /v1/connectors/{id}`, `POST /v1/connectors/{id}/connect`,
+  `GET /v1/connectors/oauth/callback` ([features/chat-connectors.md](features/chat-connectors.md),
+  [files/connectors.md](files/connectors.md)).
+- OAuth 2.1 client per the MCP authorization spec: RFC 9728 and RFC 8414 discovery, PKCE S256, RFC 8707 resource,
+  RFC 9207 issuer check, refresh with rotation, RFC 7009 revoke. Tokens sealed with AES-256-GCM in an owner-only store.
+
+### Evidence
+- [`2026-12-07_093040Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093040Z_gateway-connectors_60fd358/RUN.md) Go gateway module, 8/8 packages ok;
+  [`2026-12-07_093650Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093650Z_gateway-connectors_60fd358/RUN.md) the 6 connector tests and the config schema test, 7/7 pass;
+  [`2026-12-07_093653Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093653Z_gateway-connectors_60fd358/RUN.md) check_api_docs: connector routes documented (exit 1 only for 3 node routes already missing on main).
+- After merging main: [`2026-12-07_094030Z_gateway-connectors_3e22c2b`](../HistoryTest/runs/2026-12-07_094030Z_gateway-connectors_3e22c2b/RUN.md) Go gateway module, all packages ok;
+  [`2026-12-07_094008Z_gateway-connectors_3e22c2b`](../HistoryTest/runs/2026-12-07_094008Z_gateway-connectors_3e22c2b/RUN.md) connector + schema tests 7/7.
 ## 2026-12-07 - Dev-Orchestrator blocks outlive a restart; unblock and release from the slot board (ADR-039 follow-up)
 
 ### Added

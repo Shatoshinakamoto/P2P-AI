@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8594fbbb36a19bb801023aef3ca1649a3fa3ce1789ab30ab5ff93e3eec687e58",
+   "size": 2227
+  },
+  "command.txt": {
+   "sha256": "f6ff558d0f4c11710af221c362709387187c2c0167318ee97a4dd938522aa41f",
+   "size": 181
+  },
+  "environment.md": {
+   "sha256": "48b1e644e47fcca6d4c5caabad3f4af4b886e7cbfb0a7b95e7422c0fef16089a",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "e71687f700010ceebb05415f821edd0a83bcfbe96b56417a6e38884d181a2c19",
+   "size": 111
+  },
+  "projects/input/sweep_live.py": {
+   "sha256": "6c28a734140204ff792bd3e0f612ef3a85f056c0299299c6e96dd82149721edc",
+   "size": 2715
+  },
+  "results/summary.txt": {
+   "sha256": "e00ef52a85b86049ae5b37338a8e733b3a0fb1cf7f443ad520707f5ab5be11cb",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a8ac47cefe639a59a87c6d3a88839eceef6c9f1018441bba6b27e83f320f9bc9",
+  "run_id": "2026-12-07_093256Z_nexus-sweep-live_4e8d90c"
+ },
+ "run": {
+  "area": "nexus-sweep-live",
+  "branch_or_pr": "claude/project-thread-hkmdqq (E9a)",
+  "collected_utc": "",
+  "commit": "4e8d90cc90e7a43910ef74267b062e852a774b32",
+  "count_unit": "",
+  "date_utc": "2026-12-07T09:33:42Z",
+  "dirty": true,
+  "duration_s": 80.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093342Z_nexus-sweep-live_4e8d90c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E9a live sweep (rerun with the answer-in-evidence build): real gateway + real nexus-runtime (qwen2.5 0.5B q8_0)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
