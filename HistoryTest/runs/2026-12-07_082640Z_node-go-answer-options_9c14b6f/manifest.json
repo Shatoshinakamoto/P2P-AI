@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dfb69ef948e199458be8f0054ab2d132af7c878b57a0bb8fe3ed849527a4fd22",
+   "size": 1525
+  },
+  "command.txt": {
+   "sha256": "75e2c80b74e84d34bbb2f37b86de824fbe7c0b79a695ac1d4ec221f0486d5489",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "699aabcdbdd8daa6a88a8e5aaca85fdf187e03e8d06c5fe0925bd52d933f5b0a",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "95700d9c1b7e16fa0317a2e1e67e682ce9d61ca1234714f918f5c9b7bab9d39a",
+   "size": 1569
+  },
+  "results/summary.txt": {
+   "sha256": "11c71d1dfaea195513e0607a3a3f1a6e96e1b0e6f70bba9d96772a8da66db60a",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "385532ebf6690195b4bc3efe74c951d249a0c5d87a7a3fd0b440ba123794acb1",
+  "run_id": "2026-12-07_082421Z_gateway-answer-options_9c14b6f"
+ },
+ "run": {
+  "area": "node-go-answer-options",
+  "branch_or_pr": "claude/project-thread-3srx2a",
+  "collected_utc": "",
+  "commit": "9c14b6f3",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T08:26:40Z",
+  "dirty": false,
+  "duration_s": 46.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082640Z_node-go-answer-options_9c14b6f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node full suite with PRV-23b sampling pass-through and reasoning events",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

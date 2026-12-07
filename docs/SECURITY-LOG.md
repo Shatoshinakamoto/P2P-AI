@@ -1,3 +1,18 @@
+## 2026-12-07 — Chat answer options: bounded client schema, reasoning outside the integrity check (PRV-23b)
+- **Type:** hardening (and a recorded decision change)
+- **CVE / CWE / advisory:** none (CWE-20, CWE-200, CWE-354, CWE-400, CWE-770)
+- **Severity:** n/a (new request fields; a functional fix for dropped options)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/response_format.go`, `server.go`, `node_attach.go`;
+  `P2P-AI-Nodes/Go/internal/node/ollama.go`, `executor.go`, `executor_sender.go`
+- **What changed:** `Canon.Format` used to be gateway-only; a client's `response_format` may now set it, limited to
+  an object schema of at most 16 KiB and 8 levels (400 otherwise; the node applies the same bounds again). `think`
+  must be a boolean, `reasoning_effort` one of five words. Sampling options are re-checked by the node before Ollama.
+  Reasoning travels in its own token events, is never hashed into or rebuilt as the answer, and is capped at 2 MiB per
+  job. The job record adds only the engine kind.
+- **Why it is secure now:** closed shapes and bounds on every new input (ASVS V5, CWE-20/400); answer integrity
+  checking unchanged (NIST SI-7); no node identity disclosed (CWE-200).
+- **Verification:** [gateway suite](../HistoryTest/runs/2026-12-07_082421Z_gateway-answer-options_9c14b6f/RUN.md), [node suite](../HistoryTest/runs/2026-12-07_082640Z_node-go-answer-options_9c14b6f/RUN.md).
+
 ## 2026-12-07 — Coordinator queue file is owner-only, re-checked and fail closed (CWF-16)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-59, CWE-312, CWE-377, CWE-400, CWE-502, CWE-636, CWE-732)
