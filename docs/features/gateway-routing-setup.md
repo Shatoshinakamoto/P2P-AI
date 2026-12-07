@@ -133,3 +133,4 @@ Go standard library only (gateway and node). The decision model is an optional, 
 * Gateway: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588` (vet + whole gateway, pass).
 * Go node: `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588` (vet + whole node, pass).
 * After merging main (PRs 667, 668): `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06` (both pass).
+* After merging main with PRs 671-674: `HistoryTest/runs/2026-12-07_075532Z_gateway_320219c`, `HistoryTest/runs/2026-12-07_075811Z_node-go_320219c` (both pass).
