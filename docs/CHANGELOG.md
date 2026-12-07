@@ -1,3 +1,21 @@
+## 2026-12-07 - Remote connectors CN2: connector tools in agent runs (ADR-058)
+
+### Added
+- Agent runs take `connectors`, `connector_trust` (`trusted` default, `any`, `own`), `connector_approvals`
+  (`reads_once` default, `every_call`) and `max_connector_calls` (default 16). The run gets the listed connector
+  tools of the key's own sign-in as `<connector>__<tool>` ([features/chat-connectors.md](features/chat-connectors.md)).
+- Routes `GET /v1/connectors/{id}/tools` and `GET|PUT /v1/connectors/settings` (per-key defaults).
+- MCP Streamable HTTP client in the gateway (JSON and SSE answers, protocol versions 2025-03-26 to 2025-11-25).
+- Approvals of connector calls carry `access: "connector"`, `connector`, `connector_name`, `remote_tool` and
+  `connector_access`; run and tool views show the connector fields.
+
+### Changed
+- Connector ids `settings` and `oauth` are reserved. The CN1 route test uses a distinctive code value (a random key
+  id could contain the old one).
+
+### Evidence
+- [`2026-12-07_095725Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095725Z_gateway-connectors_7e7595e/RUN.md) connector, approval, missions and schema tests, 33/33 pass; [`2026-12-07_095746Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095746Z_gateway-connectors_7e7595e/RUN.md) Go gateway module, 8/8 packages ok; [`2026-12-07_100029Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_100029Z_gateway-connectors_7e7595e/RUN.md) check_api_docs, 0 missing.
+
 ## 2026-12-07 - Remote connectors CN1: OAuth 2.1 sign-in and sealed token store (ADR-058)
 
 ### Added

@@ -1,3 +1,20 @@
+## 2026-12-07 — Remote connectors CN2: approvals, trust floor and fenced results for connector tools (ADR-058)
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-150, CWE-400, CWE-532, CWE-639, CWE-770, CWE-918; OWASP LLM01, LLM06
+- **Severity:** n/a (off by default, `GATEWAY_CONNECTORS`)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/connector_mcp.go`, `connector_tools.go`, `connector_store.go`, `connectors_api.go`, `agent_runs*.go`, `missions.go`, `tool_registry.go`
+- **What changed:** agent runs can call tools of a connected service with the key holder's token. Every write waits
+  for the owner; reads wait once per connector or every time; approvals show access `connector`, which no Auto mode
+  approves. Results are fenced as untrusted data and mark the run as holding outside content; from then on every
+  model and tool call needs nodes at the `connector_trust` level (trusted by default). The MCP client talks only to
+  the listed address, bounds every answer, ignores server requests and refuses unknown protocol versions.
+- **Why it is secure now:** human approval for actions on the person's account (OWASP LLM06, NIST AC-3); data-flow
+  control for private data (NIST AC-4); prompt-injection containment (OWASP LLM01); SSRF and resource bounds
+  (CWE-918, CWE-400).
+- **Accepted risk:** `connector_trust: any` (chosen by the person after a warning in the app) lets service data reach
+  public volunteer nodes.
+- **Verification:** [`2026-12-07_095725Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095725Z_gateway-connectors_7e7595e/RUN.md) connector, approval, missions and schema tests, 33/33 pass; [`2026-12-07_095746Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_095746Z_gateway-connectors_7e7595e/RUN.md) Go gateway module, 8/8 packages ok; [`2026-12-07_100029Z_gateway-connectors_7e7595e`](../HistoryTest/runs/2026-12-07_100029Z_gateway-connectors_7e7595e/RUN.md) check_api_docs, 0 missing.
+
 ## 2026-12-07 — Remote connectors CN1: OAuth tokens sealed in the gateway, PKCE, resource-bound tokens (ADR-058)
 - **Type:** hardening (new opt-in feature)
 - **CVE / CWE / advisory:** none; CWE-311, CWE-312, CWE-352, CWE-532, CWE-598, CWE-636, CWE-639, CWE-918
