@@ -1731,3 +1731,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_073651Z_volunteer_88ff6f9,2026-12-07T07:36:51Z,volunteer,88ff6f9,P2P-AI#670,cloud container,pass,117,0,0,ADR-039 M5 after 669 merged in: volunteer setup suites
 2026-12-07_074038Z_node-go_8e76f55,2026-12-07T07:40:38Z,node-go,8e76f55,PR 671,cloud container,pass,20,0,10,Go node + gateway suites after merging main (PR 670) into PR 671
 2026-12-07_074706Z_reach-native_782aedf,2026-12-07T07:47:06Z,reach-native,782aedf,PR 672,cloud container,pass,11,0,0,reach-native
+2026-12-07_082119Z_gateway_6cf0685,2026-12-07T08:21:19Z,gateway,6cf0685,,cloud container,pass,8,0,3,ADR-038 E5: Go gateway full package tests
+2026-12-07_082358Z_node-go_6cf0685,2026-12-07T08:23:58Z,node-go,6cf0685,,cloud container,pass,12,0,8,"ADR-038 E5: Go node shard, splitlocal and cmd tests"
+2026-12-07_082454Z_desktop_6cf0685,2026-12-07T08:24:54Z,desktop,6cf0685,,cloud container,pass,,,,ADR-038 E5: desktop core split_info tests + app typecheck
+2026-12-07_082510Z_split-nexus-interop_6cf0685,2026-12-07T08:25:10Z,split-nexus-interop,6cf0685,,cloud container,pass,8,0,,"ADR-038 E5: p2psplit helper PKI (no URI constraint) with NEXUS and C++ stages, qwen2.5 0.5B"
+2026-12-07_082511Z_desktop-ui-smoke_6cf0685,2026-12-07T08:25:11Z,desktop-ui-smoke,6cf0685,,cloud container,fail,,,,ADR-038 E5: desktop UI smoke (fails on main too before the Split check)

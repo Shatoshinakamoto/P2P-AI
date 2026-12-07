@@ -144,6 +144,9 @@ sequenceDiagram
   **every** stage node offers it and the model is on the Nexus pass list, else `cpp`. A Nexus failure before the first
   token retries once with `cpp`; after the first token it fails like today (no silent switch mid-answer).
 * The plan carries `engine`, so a head cannot be talked into another engine (it is inside the signature).
+  *As built (E5, 2026-12-07):* each head node runs exactly one engine (its own `head.engine`), so there is nothing to
+  talk it into, and the plan bytes stay the same for the C++ and NEXUS stages; the gateway's choice is which head node
+  gets the request. Only the head is registered with the gateway; tails of either engine work with either head.
 * `p2psplit` (one computer, two GPUs) gets the same `--engine auto|nexus|cpp`; the desktop Split page shows which one ran.
 * The ordinary `distributed` tier (no split) uses Part A: Nexus-backed nodes first.
 

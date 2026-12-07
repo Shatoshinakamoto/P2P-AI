@@ -1,0 +1,139 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4e1946d995a570faa9411fad9c606e38524336c19d959d4a2c34dddc5875dfba",
+   "size": 3595
+  },
+  "command.txt": {
+   "sha256": "15c06615c2d1d7da441e287c790cfc00b7e62eef7f154cb9778a986721793e1e",
+   "size": 221
+  },
+  "environment.md": {
+   "sha256": "54f0b94b841f464ac5c777ee749aec699bd91ce5c6a072c41417966a93125cee",
+   "size": 138
+  },
+  "logs/e2e-split.log": {
+   "sha256": "92027f2b919f969d320e403b8dc1a808be77f8cf37d0838ad9967f4aa3e1235d",
+   "size": 1219
+  },
+  "projects/output/cpp-head_cpp-tail_chatml.head.log": {
+   "sha256": "11579e166b914942be0d18b9b493d6a4dc0be4c49787bf3f8a151f127204524b",
+   "size": 6244
+  },
+  "projects/output/cpp-head_cpp-tail_chatml.tail.log": {
+   "sha256": "225c1e48ea71cdbf5368714e7cbfa6176265505d8675fcb41b8feadc431b7df6",
+   "size": 479
+  },
+  "projects/output/cpp-head_cpp-tail_raw.head.log": {
+   "sha256": "6bda0aac25656abf569dbe100e696f57008d54b301df95fa2cbb709fc63b7424",
+   "size": 6244
+  },
+  "projects/output/cpp-head_cpp-tail_raw.tail.log": {
+   "sha256": "ae9b7eb2313c379d56ba1671209b5ca5c33a936bb9560a8dabd0474971992ea9",
+   "size": 479
+  },
+  "projects/output/cpp-head_nexus-tail_chatml.head.log": {
+   "sha256": "aed907da84ae9c964353108fc1a74cb74ecfa5e5194242b10e508116a2791366",
+   "size": 6244
+  },
+  "projects/output/cpp-head_nexus-tail_chatml.tail.log": {
+   "sha256": "bdb5bb4528288b58bbef63f3af5a184117122e93af2d661674b23857e88837f7",
+   "size": 367
+  },
+  "projects/output/cpp-head_nexus-tail_raw.head.log": {
+   "sha256": "770db43d101bec2f7109981f4bbec05ee189b09b222962f329cbaad6e8f51fd7",
+   "size": 6244
+  },
+  "projects/output/cpp-head_nexus-tail_raw.tail.log": {
+   "sha256": "1770d8e71166338f80d19ecc65bb175390fe6f5c83e598b4d76c3753d66e9034",
+   "size": 367
+  },
+  "projects/output/nexus-head_cpp-tail_chatml.head.log": {
+   "sha256": "2522175fe53d0c60f780573a0a9d894a3d0b530e350474f77bf22f522981af76",
+   "size": 216
+  },
+  "projects/output/nexus-head_cpp-tail_chatml.tail.log": {
+   "sha256": "84506951d1929456b7abe7f732dfb4e0c84616d2fe4726aded4af6d90cc49ae9",
+   "size": 479
+  },
+  "projects/output/nexus-head_cpp-tail_raw.head.log": {
+   "sha256": "994a05fccb581fa9ea0ab69aee09b621951f37bff91964ce9f8086351385d9eb",
+   "size": 217
+  },
+  "projects/output/nexus-head_cpp-tail_raw.tail.log": {
+   "sha256": "d10c7aa38b2cc3dbc0f73bbc986056b0c2f4c728a65e83b294d7408bcea90456",
+   "size": 479
+  },
+  "projects/output/nexus-head_nexus-tail_chatml.head.log": {
+   "sha256": "e03e9c5b332124b9c18b4f25e44e975b4f092c954c60dc4723a533d6cfd39f0a",
+   "size": 216
+  },
+  "projects/output/nexus-head_nexus-tail_chatml.tail.log": {
+   "sha256": "ed48fd316d5791d5b895d75914db602d0677820849d5b3f79c2a1c48f0a8ad31",
+   "size": 367
+  },
+  "projects/output/nexus-head_nexus-tail_raw.head.log": {
+   "sha256": "8c4b9a783d7ebba08aa32567dd233156dc768d5d0cb3e033f2dd90f5111fdaef",
+   "size": 214
+  },
+  "projects/output/nexus-head_nexus-tail_raw.tail.log": {
+   "sha256": "a1f80441454dd344e7a3961b3175ab7c7e96470fd132f2ebf7cee9d583bc6d20",
+   "size": 393
+  },
+  "projects/output/results.json": {
+   "sha256": "d6fb2e7faaf842c7cf50787f34690b70d1a22d48f9d14223a74a1f6e07ab3099",
+   "size": 2444
+  },
+  "results/summary.txt": {
+   "sha256": "828ccfb9ca3f84ae778b2d406a13d846bf9c36820e37263ac8b05c1e26b4839b",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3cea73b9af65b928fc088875441741f81ef3eb05982fab151b936d1b7a1216f2",
+  "run_id": "2026-12-07_082454Z_desktop_6cf0685"
+ },
+ "run": {
+  "area": "split-nexus-interop",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T08:25:11Z",
+  "commit": "6cf06858905696079e7012bd98c9c00e102d5d44",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:25:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_082510Z_split-nexus-interop_6cf0685",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {
+   "projects/output/cpp-head_cpp-tail_chatml.head.log": {
+    "secret": 1
+   },
+   "projects/output/cpp-head_cpp-tail_raw.head.log": {
+    "secret": 1
+   },
+   "projects/output/cpp-head_nexus-tail_chatml.head.log": {
+    "secret": 1
+   },
+   "projects/output/cpp-head_nexus-tail_raw.head.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-038 E5: p2psplit helper PKI (no URI constraint) with NEXUS and C++ stages, qwen2.5 0.5B",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
