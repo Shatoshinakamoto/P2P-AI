@@ -761,6 +761,16 @@ must advertise only lanes it can serve. Gateways that predate it ignore the fiel
 `[ollama]` (or `[ollama, nexus-proxy]` from `model_engine`) when it is missing or invalid. The Go node sends it; the
 Python, Rust, TypeScript and C++ nodes send `[{"kind":"ollama"}]` (NR-9, 2026-12-05: they have no NEXUS backend).
 Guide: `docs/features/engine-routing-and-auto-clusters.md`.
+Go node only (NR-8, added 2026-12-07): nexus_runtime_url (default empty = no native lane; section 10.1 policy, not equal
+to nexus_url), nexus_runtime_token_file (32-4096 visible ASCII, required with the URL), nexus_runtime_tls{...}. The node
+then talks to `nexus-runtime serve --profile p2p-ai` (handshake service `nexus-runtime`) and serves a runtime container
+as model `nexus/<name>` only when nexus_parity_list pins its name (`runtime_model`), container digest (`runtime_digest`)
+and the runtime's engine_version. Such models appear in capabilities `models` and `loaded` and heartbeat `loaded`
+(digest = container digest, vram_bytes 0); `engines` gains `{kind: "nexus-native", features[]}` and capabilities carry
+`nexus_native{profile_version, engine_version, features[]}`. run_inference for a native digest runs only on the runtime
+(prefix removed, no fallback); embed, model_info, load_model and unload_model refuse native models. Any node: an
+Ollama model named `nexus/...` must not be advertised or served. A gateway routes a `nexus/` model only when its own
+pass list confirms it. Guide: `docs/features/nexus-native-lane.md`.
 All nodes, optional (NR-15, added 2026-12-07): capabilities may carry `fit_card` = `{models: [{model, decode_tps, prefill_tps?}]}`, at most 64 models, model names up to 200 bytes, decode_tps in (0, 100000], prefill_tps in (0, 10000000]; no other keys. A malformed card is ignored as a whole. It is a claim: the gateway measures every (node, model) pair itself and discounts a claim its measurements undercut by more than 20 %. Guide: `docs/features/fit-card-routing.md`.
 Go node only (NR-15, added 2026-12-07): fit_report (path, default empty = no card): a `nexus-fit --eta X --json` report,
 at most 1 MiB and 256 rows; fit_models (object, 1-64 entries, required with fit_report): report model name (GGUF base

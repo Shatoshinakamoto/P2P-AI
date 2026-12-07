@@ -1,3 +1,21 @@
+## 2026-12-07 — Native NEXUS lane serves only parity-pinned containers (NR-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-436, CWE-807, CWE-918, CWE-798, CWE-20, CWE-863 addressed by design
+- **Severity:** n/a (new feature, no vulnerability fixed)
+- **Affected:** Go node `native_lane.go`, `nexus_backend.go`, `node.go`, `nexus_parity.go`, `licence_pool.go`; Go gateway
+  `native_lane.go`, `node_attach.go`, `nexus_parity.go`, `api_models.go`; `scripts/nexus_parity_gate.py`
+- **What changed:** the Go node can serve NEXUS runtime containers as `nexus/<name>` models. A container is served only
+  when the pass list pins its name, its own digest and the runtime's engine version (ADR-038 X1); the gateway routes it
+  only when its own list confirms the same (the node's claim alone counts for nothing). The handshake must name the
+  `nexus-runtime` service exactly; Ollama models named `nexus/...` are ignored on the node and dropped by the gateway;
+  native calls never fall back to Ollama; the runtime token is file-only and sent only to the runtime; a licence pool
+  goes to the runtime only when the runtime itself lists `licence_pool_v1`.
+- **Why it is secure now:** deny by default with a reviewed allow-list (NIST AC-6, CM-7, SI-7), separate namespaces
+  (CWE-436), the NODE-SPEC 10.1 address policy on the runtime URL (CWE-918, SC-7), secrets from files only (IA-5).
+- **Verification:** Go node and gateway suites, live run on a real nexus-runtime, parity script tests:
+  `HistoryTest/runs/2026-12-07_085349Z_gateway_42967e2`, `HistoryTest/runs/2026-12-07_085610Z_node-go_42967e2`,
+  `HistoryTest/runs/2026-12-07_085704Z_nexus-native-live_42967e2`, `HistoryTest/runs/2026-12-07_085713Z_nexus-parity_42967e2`.
+
 ## 2026-12-07 — Split-session engine choice and split CA without URI constraint (ADR-038 E5)
 
 - **Type:** hardening (new routing option) and a reviewed relaxation (CA name constraint)

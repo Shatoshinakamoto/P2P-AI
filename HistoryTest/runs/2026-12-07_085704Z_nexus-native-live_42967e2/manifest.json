@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "25acb8225c6a97ec7af179647c4bbfd4415599c9e839a8559a78f7cc5ea407ba",
+   "size": 2410
+  },
+  "command.txt": {
+   "sha256": "4edb0b01319a8ba3de49ce992f60a449e5e2160fc95d5482af6f8809bdc8ed7f",
+   "size": 140
+  },
+  "environment.md": {
+   "sha256": "7cd27eb461fd260e9b2a4123ee2ef7a9c0107d197dd40f897242a70015d43208",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "97b797816e99959faca01029d9cf0702b40b2ef2c00d1b8473f5fc6500ca136f",
+   "size": 628
+  },
+  "logs/runtime.log": {
+   "sha256": "9ac191244c029d075bfcbcf1fa500caa6c3dafca2f7b355e4f27a76ec080961f",
+   "size": 150
+  },
+  "results/summary.txt": {
+   "sha256": "8b4ec2f0bc9a5e7600c0b06ec1eb0b798766dfbc7cb162731ca675ba57ea6d20",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "be4d40460c96f60f47e43ad58b531fd6e573745892dc06163b74e5c07423812e",
+  "run_id": "2026-12-07_085610Z_node-go_42967e2"
+ },
+ "run": {
+  "area": "nexus-native-live",
+  "branch_or_pr": "claude/project-thread-hkmdqq",
+  "collected_utc": "",
+  "commit": "42967e2faa1df6291b4fde00dc6b61a2b0b8f7e5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T08:57:04Z",
+  "dirty": false,
+  "duration_s": 1.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_085704Z_nexus-native-live_42967e2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "W1 NEXUS runtime thread (NR-8)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NR-8 live: Go node native lane against a real nexus-runtime (qwen2.5 0.5B q8_0 .nexus)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

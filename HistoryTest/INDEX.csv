@@ -1761,3 +1761,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_082454Z_desktop_6cf0685,2026-12-07T08:24:54Z,desktop,6cf0685,,cloud container,pass,,,,ADR-038 E5: desktop core split_info tests + app typecheck
 2026-12-07_082510Z_split-nexus-interop_6cf0685,2026-12-07T08:25:10Z,split-nexus-interop,6cf0685,,cloud container,pass,8,0,,"ADR-038 E5: p2psplit helper PKI (no URI constraint) with NEXUS and C++ stages, qwen2.5 0.5B"
 2026-12-07_082511Z_desktop-ui-smoke_6cf0685,2026-12-07T08:25:11Z,desktop-ui-smoke,6cf0685,,cloud container,fail,,,,ADR-038 E5: desktop UI smoke (fails on main too before the Split check)
+2026-12-07_085349Z_gateway_42967e2,2026-12-07T08:53:49Z,gateway,42967e2,claude/project-thread-hkmdqq,cloud container,pass,8,0,3,NR-8 gateway: full Go gateway suite with native-lane routing and /v1/models engine
+2026-12-07_085610Z_node-go_42967e2,2026-12-07T08:56:10Z,node-go,42967e2,claude/project-thread-hkmdqq,cloud container,pass,13,0,8,NR-8 node: full Go node suite with the native NEXUS lane
+2026-12-07_085704Z_nexus-native-live_42967e2,2026-12-07T08:57:04Z,nexus-native-live,42967e2,claude/project-thread-hkmdqq,cloud container,pass,1,0,0,NR-8 live: Go node native lane against a real nexus-runtime (qwen2.5 0.5B q8_0 .nexus)
+2026-12-07_085713Z_nexus-parity_42967e2,2026-12-07T08:57:13Z,nexus-parity,42967e2,claude/project-thread-hkmdqq,cloud container,pass,26,0,0,NR-8 parity gate script: native pin (runtime_model + runtime_digest)
