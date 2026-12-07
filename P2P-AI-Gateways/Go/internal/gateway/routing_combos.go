@@ -317,6 +317,7 @@ func (g *Gateway) inferCombo(w http.ResponseWriter, r *http.Request, key *APIKey
 		return e
 	}
 	tw := &trackWriter{ResponseWriter: w}
+	setup := st.current()
 	var last *apiErr
 	for _, ref := range chain {
 		combo := ref.combo
@@ -342,11 +343,41 @@ func (g *Gateway) inferCombo(w http.ResponseWriter, r *http.Request, key *APIKey
 			try.Model, try.Messages = m, msgs
 			try.Options = cloneMap(c.Options)
 			try.routeFilter = g.comboFilter(ref)
+			sid := ""
+			if ref.pool == poolNexus && c.nexusInject && c.Stream && setup.Nexus.InjectRelay {
+				// ADR-039 M9 injection relay (routing_inject.go): only inject-capable attached nodes, and the client
+				// learns the session before the first byte.
+				var ok bool
+				if sid, ok = g.injects().open(key.ID, setup.Nexus.AllowRestart); !ok {
+					e := newErr(503, "too many injectable streams are open", "overloaded")
+					e.retry = 2
+					return e
+				}
+				base := try.routeFilter
+				try.routeFilter = func(ns []*Node) []*Node {
+					out := []*Node{}
+					for _, n := range base(ns) {
+						if injectCapable(n) {
+							out = append(out, n)
+						}
+					}
+					return out
+				}
+				try.injectSID = sid
+				w.Header().Set("X-P2P-Nexus-Session", sid)
+				w.Header().Set("X-P2P-Nexus-Inject-Url", injectRoutePrefix+sid+"/inject")
+			} else {
+				w.Header().Del("X-P2P-Nexus-Session")
+				w.Header().Del("X-P2P-Nexus-Inject-Url")
+			}
 			name := combo.Name
 			try.onUsage = func(p, k int) { st.budget.addTokens(name, int64(p+k), time.Now()) }
 			w.Header().Set("X-P2P-Combo", combo.Name)
 			w.Header().Set("X-P2P-Combo-Model", m)
 			e := g.infer(tw, r, key, &try)
+			if sid != "" {
+				g.injects().close(sid) // the stream has ended (or never started)
+			}
 			if e == nil || tw.wrote || !comboFallback(e) {
 				return e
 			}

@@ -1149,6 +1149,10 @@ type Node struct {
 	// openEnrolled is set when the node joined without the enrollment token (open enrollment, e.g. a Dev-Orchestrator
 	// slot node). Set once before Register, read-only after. ADR-039 M9 routes combos by it (tier "slot").
 	openEnrolled bool
+	// InjectRelay: an attached nexus-proxy node said inject_relay_v1 (ADR-039 M9, routing_inject.go). Set once
+	// before Register. SECURITY: a claim that only makes the node eligible for relayed streams; every inject is a
+	// signed command the node checks.
+	InjectRelay bool
 	// Digests maps modelKey(name) to the sha256 digest the node reports for an installed model
 	// (the local Ollama's /api/tags). Attached nodes report digests per loaded model instead
 	// (scheduler residents). Used for catalog digest pinning (models_catalog.go).

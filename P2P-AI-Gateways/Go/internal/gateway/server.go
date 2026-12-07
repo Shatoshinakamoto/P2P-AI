@@ -183,6 +183,9 @@ type Gateway struct {
 	grantsOnce sync.Once
 	// routing: ADR-039 M9/M10 owner routing setup (routing_setup.go); nil unless GATEWAY_ROUTING_SETUP_FILE is set.
 	routing *routingStore
+	// relayTab: ADR-039 M9 mid-prompt injection relay sessions (routing_inject.go), created on first use.
+	relayTab  *injectRelay
+	relayOnce sync.Once
 }
 
 func New(cfg Config) *Gateway {
@@ -1227,6 +1230,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleMissions(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
 		return g.handleProjects(w, r, ip)
+	case strings.HasPrefix(p, injectRoutePrefix):
+		return g.handleInject(w, r, ip) // ADR-039 M9 injection relay (routing_inject.go); own key check inside
 	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/") || p == "/v1/agents/bundles":
 		return g.handleAgentRuns(w, r, ip)
 	case p == "/v1/admin/fit":
@@ -1754,6 +1759,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		if c.Licence, c.LicenceAccepted, e = parseLicenceConstraint(b["licence"]); e != nil {
 			return e
 		}
+		// ADR-039 M9: only a boolean true counts; it is used only by a nexus combo with the relay on.
+		c.nexusInject, _ = b["nexus_inject"].(bool)
 		return g.infer(w, r, k, c)
 	}
 	return newErr(404, "not found", "not_found")
@@ -1987,6 +1994,11 @@ type Canon struct {
 	// gateway-built, never read from a client body; the filter can only drop or reorder nodes (NIST AC-4).
 	routeFilter func([]*Node) []*Node
 	onUsage     func(prompt, completion int)
+	// nexusInject is the client's "nexus_inject": true; it does nothing unless a combo of the nexus setup with
+	// inject_relay on takes the request (routing_combos.go). injectSID is the gateway's relay session for one try
+	// (routing_inject.go); gateway-built only, sent to the node inside the signed command.
+	nexusInject bool
+	injectSID   string
 }
 
 func toMaps(v any) []Map {
@@ -2256,6 +2268,10 @@ func (c *Canon) nodeBody(msgs []Map, stream bool, tools []Map, opts Map) Map {
 	}
 	if len(c.Format) > 0 {
 		b["format"] = c.Format
+	}
+	if c.injectSID != "" {
+		// ADR-039 M9: gateway-built relay session (routing_inject.go); only inject-capable attached nodes get it.
+		b["nexus_inject"], b["p2p_inject_sid"] = true, c.injectSID
 	}
 	if len(c.LicencePoolExclude) > 0 {
 		// SECURITY (LIC-10): gateway-built, never copied from the client; only licence_pool_v1 nodes pass

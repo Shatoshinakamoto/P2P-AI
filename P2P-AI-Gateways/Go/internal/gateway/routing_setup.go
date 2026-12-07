@@ -125,6 +125,9 @@ type RoutingPool struct {
 	PassFields []string `json:"pass_fields,omitempty"`
 	// InjectRelay (nexus setup only) turns on the gateway's mid-prompt injection relay (routing_inject.go).
 	InjectRelay bool `json:"inject_relay,omitempty"`
+	// AllowRestart (nexus setup only) lets injections reach restart-mode streams (an Ollama model behind the proxy is
+	// cancelled and re-prompted, labelled). Off by default (plan 5b.2).
+	AllowRestart bool `json:"allow_restart,omitempty"`
 }
 
 // RoutingRule is one picker rule: the first rule whose conditions all hold picks its combo.
@@ -274,8 +277,8 @@ func (s *RoutingSetup) validate() error {
 				return fmt.Errorf("%s: combo %d: rtk_max_tool_chars is %d to %d", label, i+1, routingRTKMinChars, routingRTKMaxChars)
 			}
 		}
-		if !nexus && (len(p.PassFields) > 0 || p.InjectRelay) {
-			return errors.New("ollama: pass_fields and inject_relay belong to the nexus setup only")
+		if !nexus && (len(p.PassFields) > 0 || p.InjectRelay || p.AllowRestart) {
+			return errors.New("ollama: pass_fields, inject_relay and allow_restart belong to the nexus setup only")
 		}
 		fseen := map[string]bool{}
 		for _, f := range p.PassFields {
