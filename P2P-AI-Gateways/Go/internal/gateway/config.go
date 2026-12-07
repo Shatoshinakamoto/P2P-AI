@@ -760,6 +760,12 @@ type Config struct {
 	// OrchBlocksFile (GATEWAY_ORCH_BLOCKS_FILE, "" = memory only) keeps a Dev-Orchestrator's key blocks across
 	// restarts (orchestrator_blocks.go). Owner-only file, rewritten atomically; a malformed file stops the start.
 	OrchBlocksFile string
+	// OrchSwarmCount (GATEWAY_ORCH_SWARM_COUNT, "members" default or "head"): how NEXUS swarms count in a
+	// Dev-Orchestrator's Nexus places (ADR-039 M6). "members": every member is a slot node holding a swarm place and
+	// named in a signed grant. "head" adds head-only runs: when too few members hold places, one slot node holding a
+	// swarm place runs as head without a grant and its runtime finds the stages by NEXUS's own peering (only for
+	// public-trust requests and only where that runtime's owner turned on grants.own_peering).
+	OrchSwarmCount string
 	// Fabric holds the NEXUS-node restructure settings: engine routing and automatic clusters
 	// (nexus_fabric_config.go). The zero value is "all off".
 	Fabric FabricConfig
@@ -1473,6 +1479,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	// bad cap stops the start (CWE-20).
 	c.Role = strings.ToLower(strings.TrimSpace(g("ROLE", roleGateway)))
 	c.OrchBlocksFile = strings.TrimSpace(g("ORCH_BLOCKS_FILE", ""))
+	c.OrchSwarmCount = strings.ToLower(strings.TrimSpace(g("ORCH_SWARM_COUNT", orchSwarmMembers)))
 	orchRaw := map[string]string{
 		"ORCH_SLOTS_BIG_NEXUS": g("ORCH_SLOTS_BIG_NEXUS", ""), "ORCH_SLOTS_BIG_OLLAMA": g("ORCH_SLOTS_BIG_OLLAMA", ""),
 		"ORCH_SLOTS_MEDIUM_NEXUS": g("ORCH_SLOTS_MEDIUM_NEXUS", ""), "ORCH_SLOTS_MEDIUM_OLLAMA": g("ORCH_SLOTS_MEDIUM_OLLAMA", ""),

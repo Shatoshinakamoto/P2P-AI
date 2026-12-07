@@ -95,6 +95,8 @@ type swarmNodeRecord struct {
 	Inference bool
 	Training  []string
 	Models    []swarmNodeModel
+	// OwnPeering: the node's runtime allows grantless head-only runs (NEXUS grants.own_peering, ADR-039 M6 option B).
+	OwnPeering bool
 }
 
 // parseSwarmCaps validates caps.nexus_native.swarm. nil when missing or malformed (fail closed).
@@ -115,6 +117,7 @@ func parseSwarmCaps(caps Map) *swarmNodeRecord {
 	}
 	r := &swarmNodeRecord{Key: key}
 	r.Inference, _ = sw["inference"].(bool)
+	r.OwnPeering, _ = sw["own_peering"].(bool) // SECURITY: a real boolean only (CWE-20); the runtime checks again
 	if tl, _ := sw["training"].([]any); tl != nil {
 		for _, t := range tl {
 			s, _ := t.(string)
@@ -221,10 +224,11 @@ func swarmStagePlan(total, stages, local int) (int, [][2]int, error) {
 
 // swarmCandidate is an attached node that can take part.
 type swarmCandidate struct {
-	peerID string
-	key    string
-	active int
-	model  swarmNodeModel
+	peerID     string
+	key        string
+	active     int
+	model      swarmNodeModel
+	ownPeering bool // the runtime allows head-only runs (ADR-039 M6 option B)
 }
 
 // swarmReq is a validated POST /v1/nexus/swarm body.
@@ -328,7 +332,8 @@ func (a *nodeAttach) swarmCandidates(model string, need Trust) map[string][]swar
 		}
 		for _, m := range rec.Models {
 			if m.Name == model && m.Layers > 0 {
-				out[m.SwarmID] = append(out[m.SwarmID], swarmCandidate{peerID: p.peerID, key: rec.Key, active: p.active, model: m})
+				out[m.SwarmID] = append(out[m.SwarmID], swarmCandidate{peerID: p.peerID, key: rec.Key, active: p.active, model: m,
+					ownPeering: rec.OwnPeering})
 			}
 		}
 	}
@@ -492,6 +497,11 @@ func (g *Gateway) nexusSwarm(w http.ResponseWriter, r *http.Request, ip string) 
 		}
 	}
 	if len(best) < q.Stages+1 {
+		// ADR-039 M6 option B: a Dev-Orchestrator set to GATEWAY_ORCH_SWARM_COUNT=head may run one of its own nodes as
+		// head without a grant (swarmHeadOnly).
+		if head, ok := g.swarmHeadOnlyPick(groups, need); ok {
+			return g.swarmHeadOnly(w, r, key, q, head)
+		}
 		return newErr(503, "not enough nodes in the NEXUS swarm of this model at the required trust level", "no_capacity")
 	}
 	sort.Slice(best, func(i, j int) bool {
@@ -533,6 +543,81 @@ func (g *Gateway) nexusSwarm(w http.ResponseWriter, r *http.Request, ip string) 
 		log.Printf("nexus swarm: grant %s refused by %d of %d members (%s)", sg.GrantID, len(peers)-len(accepted), len(peers), failed)
 		return newErr(503, "a member did not accept the swarm grant", "swarm_grant_refused")
 	}
+	run := swarmRunBody(head, q, local)
+	start := time.Now()
+	out, final, code := a.runOnPeer(ctx, head.peerID, run)
+	if code != "" {
+		log.Printf("nexus swarm: grant %s run failed (%s)", sg.GrantID, code)
+		return newErr(502, "the swarm run failed", "swarm_run_failed")
+	}
+	ct := int(clampNum(final["tokens"], 1e9))
+	pt := max(1, (len(q.Prompt)+swarmMsgBytes(q.Messages))/4)
+	g.Keys.RecordModel(key.ID, q.Model, pt, ct)
+	plan := swarmPlanOut(local, ranges)
+	log.Printf("nexus swarm: grant %s ran on %d members in %.1f s", sg.GrantID, len(peers), time.Since(start).Seconds())
+	send(w, http.StatusOK, Map{"object": "nexus.swarm", "model": q.Model, "text": out, "untrusted": true,
+		"grant_id": sg.GrantID, "members": len(peers), "plan": plan,
+		"usage": Map{"prompt_tokens": pt, "completion_tokens": ct}, "seconds": time.Since(start).Seconds()}, nil)
+	return nil
+}
+
+// swarmHeadOnlyPick picks the head of a head-only run (ADR-039 M6 option B): the least busy candidate whose runtime
+// allows own peering. Only on a Dev-Orchestrator with GATEWAY_ORCH_SWARM_COUNT=head and only for public-trust
+// requests.
+//
+// Security: the stage peers of a head-only run are found by NEXUS's own peering, so they are neither measured nor
+// trust-checked by this hub; such runs are therefore limited to requests whose required trust is public (NIST AC-4,
+// CWE-269). The candidates already passed swarmCandidates (approved, online, slot nodes holding a swarm place).
+func (g *Gateway) swarmHeadOnlyPick(groups map[string][]swarmCandidate, need Trust) (swarmCandidate, bool) {
+	if g.Cfg.Role != roleDevOrchestrator || g.Cfg.OrchSwarmCount != orchSwarmHead || need != TrustPublic {
+		return swarmCandidate{}, false
+	}
+	var best swarmCandidate
+	found := false
+	for _, cs := range groups {
+		for _, c := range cs {
+			if !c.ownPeering {
+				continue
+			}
+			if !found || c.active < best.active || (c.active == best.active && c.peerID < best.peerID) {
+				best, found = c, true
+			}
+		}
+	}
+	return best, found
+}
+
+// swarmHeadOnly runs q on head with no grant (ADR-039 M6 option B): the head's runtime opens the stages through
+// NEXUS's own peering (it refuses unless its owner turned on grants.own_peering). The answer has no grant id,
+// members 1 and mode "head_only".
+//
+// Security: see swarmHeadOnlyPick; the run is logged with the plan only, never the prompt (CWE-532).
+func (g *Gateway) swarmHeadOnly(w http.ResponseWriter, r *http.Request, key *APIKey, q *swarmReq, head swarmCandidate) *apiErr {
+	local, ranges, err := swarmStagePlan(head.model.Layers, q.Stages, q.LocalLayers)
+	if err != nil {
+		return newErr(400, err.Error(), "invalid_request")
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Minute)
+	defer cancel()
+	run := swarmRunBody(head, q, local)
+	start := time.Now()
+	out, final, code := g.attach.runOnPeer(ctx, head.peerID, run)
+	if code != "" {
+		log.Printf("nexus swarm: head-only run failed (%s)", code)
+		return newErr(502, "the swarm run failed", "swarm_run_failed")
+	}
+	ct := int(clampNum(final["tokens"], 1e9))
+	pt := max(1, (len(q.Prompt)+swarmMsgBytes(q.Messages))/4)
+	g.Keys.RecordModel(key.ID, q.Model, pt, ct)
+	log.Printf("nexus swarm: head-only run with %d stages in %.1f s", q.Stages, time.Since(start).Seconds())
+	send(w, http.StatusOK, Map{"object": "nexus.swarm", "model": q.Model, "text": out, "untrusted": true,
+		"mode": "head_only", "members": 1, "plan": swarmPlanOut(local, ranges),
+		"usage": Map{"prompt_tokens": pt, "completion_tokens": ct}, "seconds": time.Since(start).Seconds()}, nil)
+	return nil
+}
+
+// swarmRunBody is the run_inference command for the head of a swarm run (with or without a grant).
+func swarmRunBody(head swarmCandidate, q *swarmReq, local int) Map {
 	run := Map{"model_digest": head.model.Base, "origin": "public",
 		"options":     Map{"max_tokens": float64(q.MaxTokens)},
 		swarmRunField: Map{"model": q.Model, "stages": float64(q.Stages), "local_layers": float64(local)}}
@@ -544,15 +629,11 @@ func (g *Gateway) nexusSwarm(w http.ResponseWriter, r *http.Request, ip string) 
 	} else {
 		run["prompt"] = q.Prompt
 	}
-	start := time.Now()
-	out, final, code := a.runOnPeer(ctx, head.peerID, run)
-	if code != "" {
-		log.Printf("nexus swarm: grant %s run failed (%s)", sg.GrantID, code)
-		return newErr(502, "the swarm run failed", "swarm_run_failed")
-	}
-	ct := int(clampNum(final["tokens"], 1e9))
-	pt := max(1, (len(q.Prompt)+swarmMsgBytes(q.Messages))/4)
-	g.Keys.RecordModel(key.ID, q.Model, pt, ct)
+	return run
+}
+
+// swarmPlanOut is the answer's plan: the head's own layers, then each stage's range.
+func swarmPlanOut(local int, ranges [][2]int) []Map {
 	plan := []Map{}
 	if local > 0 {
 		plan = append(plan, Map{"layers": []int{0, local}, "role": "head"})
@@ -560,11 +641,7 @@ func (g *Gateway) nexusSwarm(w http.ResponseWriter, r *http.Request, ip string) 
 	for _, rg := range ranges {
 		plan = append(plan, Map{"layers": []int{rg[0], rg[1]}, "role": "stage"})
 	}
-	log.Printf("nexus swarm: grant %s ran on %d members in %.1f s", sg.GrantID, len(peers), time.Since(start).Seconds())
-	send(w, http.StatusOK, Map{"object": "nexus.swarm", "model": q.Model, "text": out, "untrusted": true,
-		"grant_id": sg.GrantID, "members": len(peers), "plan": plan,
-		"usage": Map{"prompt_tokens": pt, "completion_tokens": ct}, "seconds": time.Since(start).Seconds()}, nil)
-	return nil
+	return plan
 }
 
 func swarmMsgBytes(msgs []any) int {

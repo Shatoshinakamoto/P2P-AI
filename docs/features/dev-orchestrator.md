@@ -270,6 +270,13 @@ The hub books swarm places and signs grants only for nodes that hold one.
   while it holds a measured pool place **and** a swarm place. Nodes on standby, still being measured or outside the
   swarm half are left out. The owner's own token nodes follow the E10 rules alone. Swarm records are read with the
   same strict parser as the grant path (`grants_v1: true`, 64-hex key, exact types).
+- **Head-only option (owner's answer 2026-12-07: members by default, head-only supported).** With
+  `GATEWAY_ORCH_SWARM_COUNT=head`, when too few hub nodes hold swarm places for a granted swarm, the hub may run one
+  of them as head **without a grant**: its NEXUS runtime finds the stages through NEXUS's own peering (the peers' own
+  scopes decide). Only for requests whose required trust is public, only on nodes whose runtime owner turned on
+  `grants.own_peering` (NEXUS `swarm grants own-peering-on`, reported as `nexus_native.swarm.own_peering`), and only
+  among the nodes the grant path could use. The answer has `mode: "head_only"`, `members: 1` and no grant id. The
+  default `members` never does this.
 
 ## 3. How it is secure
 
@@ -290,7 +297,7 @@ The hub books swarm places and signs grants only for nodes that hold one.
 | One hub's relays carry another hub's traffic, or a relay becomes a way out (2.10) | One dialer per gateway id, chosen by the relay name; an unlisted relay name is refused; the exact target list still applies; relay and rendezvous URLs https, public unless allowed, at most 4 each, at most 7 extra hubs; a relay may not itself be a relay name | CWE-441, CWE-918, CWE-770, CWE-20 |
 | A hostile directory or a TLS-intercepting middlebox marks a hub as verified (2.9) | With `master_root_keys` only a list signed by the master's online key, certified by a pinned root key, counts; kind, life and id shape are checked; duplicate keys and extra fields refused; one bad id voids the list | CWE-345, CWE-347, CWE-294, CWE-694, NIST SP 800-57 |
 | The verified list exposes who runs a hub (M5) | It holds advert ids only, never the operator's pairwise id | CWE-359 |
-| A node fakes being swarm-capable, swarms take a whole pool, or a helper is drawn into a swarm it holds no place for (2.11) | Only a Nexus claim with a confirmed native lane, `grants_v1`, a 64-hex key and `inference: true` (exact types) counts; a slot node joins a grant only with a measured swarm place; Ollama claims never do; swarm places are at most half the pool cap and each member also holds a normal place | CWE-345, CWE-20, CWE-770 |
+| A node fakes being swarm-capable, swarms take a whole pool, or a helper is drawn into a swarm it holds no place for (2.11) | Only a Nexus claim with a confirmed native lane, `grants_v1`, a 64-hex key and `inference: true` (exact types) counts; a slot node joins a grant only with a measured swarm place; head-only runs (`GATEWAY_ORCH_SWARM_COUNT=head`, off by default) only at public trust and only where the runtime owner opted in; Ollama claims never do; swarm places are at most half the pool cap and each member also holds a normal place | CWE-345, CWE-20, CWE-770 |
 | A malformed advert breaks nodes or other gateways | Built in the exact shape `advertRoleOK` checks, values clamped to `[0, cap]`; a test signs one and runs it through the strict parser | CWE-20 |
 
 The lock-down errors name settings, never values (CWE-209). Formal compliance needs an assessment; these controls do
@@ -346,6 +353,7 @@ A helper whose node already serves a gateway adds the hub with the slot invitati
 | `GATEWAY_ORCH_SLOTS_TOOLS` | integer | `12` | 0-12 | no | Tools (sandbox) places in total. |
 | `GATEWAY_ORCH_SLOTS_TOOLS_PER_OS` | integer | `3` | 0-3, not above `TOOLS` | no | Places for each sandbox OS (Linux, Windows, macOS, universal). |
 | `GATEWAY_ORCH_BLOCKS_FILE` | path | empty | a file path the gateway can write (its folder too) | no | Keeps blocked node keys across restarts (section 2.8). Owner-only (0600), rewritten atomically; a malformed file stops the start (CWE-636). Empty = memory only, and a restart lifts over-claim blocks. |
+| `GATEWAY_ORCH_SWARM_COUNT` | string | `members` | `members`, `head` | no | How NEXUS swarms count (section 2.11): `members` = every member a hub node in a signed grant; `head` adds grantless head-only runs for public-trust requests. `head` needs `GATEWAY_ROLE=dev-orchestrator` |
 
 Each pool's standby list holds up to the pool's cap. A cap of 0 closes the pool: such nodes are refused. The lease
 times (2 minutes, 30 minutes), the check prompt's limit (120 seconds), the cool-down (10 minutes) and the 4

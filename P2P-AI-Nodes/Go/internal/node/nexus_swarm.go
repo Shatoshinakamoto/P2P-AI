@@ -63,7 +63,10 @@ type swarmRecord struct {
 	Key       string
 	Inference bool
 	Training  bool
-	Models    []swarmModel
+	// OwnPeering: the runtime's owner allows grantless "head only" runs (NEXUS grants.own_peering, P2P-AI ADR-039 M6
+	// option B); the runtime still enforces it, this only tells the gateway it may ask.
+	OwnPeering bool
+	Models     []swarmModel
 }
 
 // swarmState holds the last record (replaced whole).
@@ -87,6 +90,8 @@ func parseSwarmRecord(m map[string]any) *swarmRecord {
 	r := &swarmRecord{Key: key}
 	r.Inference, _ = m["inference"].(bool)
 	r.Training, _ = m["training"].(bool)
+	// SECURITY: a real boolean true only (CWE-20); the runtime decides again on every run.
+	r.OwnPeering, _ = m["own_peering"].(bool)
 	for _, e := range asList(m["models"]) {
 		if len(r.Models) >= maxSwarmModels {
 			break
@@ -109,7 +114,7 @@ func parseSwarmRecord(m map[string]any) *swarmRecord {
 }
 
 // wire is nexus_native.swarm in capabilities: {key, inference, training: [base…], models: [{swarm_id, base_sha256,
-// name, layers}], grants_v1}. training lists the base digests this node may train on together (empty unless training sharing
+// name, layers}], grants_v1, own_peering (only when true)}. training lists the base digests this node may train on together (empty unless training sharing
 // is on in NEXUS).
 func (r *swarmRecord) wire() map[string]any {
 	models := make([]map[string]any, 0, len(r.Models))
@@ -124,7 +129,11 @@ func (r *swarmRecord) wire() map[string]any {
 			training = append(training, m.Base)
 		}
 	}
-	return map[string]any{"key": r.Key, "inference": r.Inference, "training": training, "models": models, "grants_v1": true}
+	w := map[string]any{"key": r.Key, "inference": r.Inference, "training": training, "models": models, "grants_v1": true}
+	if r.OwnPeering {
+		w["own_peering"] = true // ADR-039 M6 option B: grantless head-only runs allowed by the runtime's owner
+	}
+	return w
 }
 
 // refreshSwarm reads the runtime's swarm record after a handshake (called from refreshModels when enabled).

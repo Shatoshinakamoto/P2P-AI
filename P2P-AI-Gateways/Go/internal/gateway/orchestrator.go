@@ -35,6 +35,10 @@ import (
 const (
 	roleGateway         = "gateway"
 	roleDevOrchestrator = "dev-orchestrator"
+	// orchSwarmMembers and orchSwarmHead are the GATEWAY_ORCH_SWARM_COUNT values (ADR-039 M6, owner's answer
+	// 2026-12-07: members by default, head-only supported as an option).
+	orchSwarmMembers = "members"
+	orchSwarmHead    = "head"
 )
 
 // orchModelPools are the six model slot pools, in a fixed order, with Pheonix's default caps (ADR-039 section 4.2).
@@ -132,6 +136,17 @@ func parseOrchSlots(raw map[string]string) (OrchSlots, error) {
 // it private. SECURITY: each rule closes one way other people could use this hub (NIST AC-3, AC-6, CWE-284); the
 // errors name settings only, never values (CWE-209).
 func (c *Config) validateOrchestrator() error {
+	// ADR-039 M6: the swarm count mode is an allow-listed value; "head" only means something on a Dev-Orchestrator
+	// (CWE-20, NIST CM-6).
+	switch c.OrchSwarmCount {
+	case orchSwarmMembers, "":
+	case orchSwarmHead:
+		if c.Role != roleDevOrchestrator {
+			return errors.New("GATEWAY_ORCH_SWARM_COUNT=head needs GATEWAY_ROLE=dev-orchestrator")
+		}
+	default:
+		return errors.New("GATEWAY_ORCH_SWARM_COUNT must be members or head")
+	}
 	switch c.Role {
 	case roleGateway:
 		return nil

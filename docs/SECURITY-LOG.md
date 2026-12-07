@@ -1,3 +1,17 @@
+## 2026-12-07 — Head-only swarm runs are opt-in and limited to public trust (ADR-039 M6 option B)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-269, CWE-20
+- **Severity:** n/a (new opt-in path, defensive design)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/nexus_swarm.go`, `orchestrator.go`, `config.go`, `node_attach.go`;
+  `P2P-AI-Nodes/Go/internal/node/nexus_swarm.go`; `deploy/volunteer/compose.yml`
+- **What changed:** grantless head-only runs need `GATEWAY_ORCH_SWARM_COUNT=head` (allow-listed, Dev-Orchestrator
+  only, start-up warning), a request whose required trust is public, and a node whose runtime owner turned on
+  `grants.own_peering` (which NEXUS checks again on every run). `own_peering` is read as a real boolean only.
+- **Why it is secure now:** the stage peers of such runs are not hub nodes, so they never see prompts that need more
+  than public trust (NIST AC-4); both the hub owner and the runtime owner must opt in (deny by default, NIST AC-3,
+  CM-7).
+- **Verification:** `TestOrchSwarmCountSetting`, `TestOrchSwarmHeadOnlyRun`, node `TestParseSwarmRecordFailsClosed`; EVIDENCEPLACEHOLDER
+
 ## 2026-12-07 — Scheduled prompts and shared ratings (ADR-059 SF1 + SF2)
 - **Type:** hardening (new feature, off by default) and accepted risk (plain storage option, unattended Auto runs)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-311, CWE-312, CWE-354, CWE-359, CWE-532, CWE-613, CWE-636,

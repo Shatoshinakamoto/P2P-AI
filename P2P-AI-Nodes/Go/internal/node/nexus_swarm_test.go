@@ -46,6 +46,19 @@ func TestParseSwarmRecordFailsClosed(t *testing.T) {
 	if !strings.Contains(w, `"layers":24,"name":"qwen.gguf"`) || strings.Contains(w, `"layers":0`) || !strings.Contains(w, `"training":["`+swarmB+`"]`) || !strings.Contains(w, `"grants_v1":true`) {
 		t.Fatalf("wire %s", w)
 	}
+	// ADR-039 M6 option B: own_peering is passed on only as a real true, and the layers stay.
+	if strings.Contains(w, "own_peering") {
+		t.Fatalf("own_peering sent while off: %s", w)
+	}
+	for v, want := range map[any]bool{true: true, "true": false, 1.0: false} {
+		r := swarmRuntimeRecord()
+		r["own_peering"] = v
+		got := parseSwarmRecord(r)
+		if got.OwnPeering != want || strings.Contains(toJSON(got.wire()), `"own_peering":true`) != want ||
+			!strings.Contains(toJSON(got.wire()), `"layers":24`) {
+			t.Fatalf("own_peering %v: %#v", v, got)
+		}
+	}
 	if _, err := parseSwarmRun(map[string]any{"model": "other.gguf", "stages": 1.0}, rec); err == nil {
 		t.Fatal("unknown swarm model accepted")
 	}

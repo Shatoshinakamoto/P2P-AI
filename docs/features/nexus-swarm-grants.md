@@ -141,7 +141,9 @@ Errors: `no_capacity` (fewer than stages + 1 nodes in one swarm of that model at
 ## 6. Limitations and open points
 
 * On a Dev-Orchestrator (ADR-039 M6), tokenless slot nodes join a grant only while they hold a measured swarm place
-  (at most half of each Nexus pool); see [dev-orchestrator.md](dev-orchestrator.md) section 2.11.
+  (at most half of each Nexus pool); see [dev-orchestrator.md](dev-orchestrator.md) section 2.11. With
+  `GATEWAY_ORCH_SWARM_COUNT=head` it may also run a grantless head-only run on a node whose runtime allows
+  `own_peering` (public-trust requests only).
 * Built as a separate route first. `engine: nexus-swarm` in pipelines and `auto` placement wait for a per-model swarm
   conformance list, like the NR-8 parity list.
 * The head plan and the grant use the same equal split; a node whose runtime reports a different layer count than the
