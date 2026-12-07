@@ -27,10 +27,14 @@ package node
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"regexp"
+	"strings"
 )
 
 // Fit report and card limits; fitCardMaxModels and fitCardMaxDecode match the gateway's fitMaxModels and
@@ -168,4 +172,31 @@ func (c *FitCard) wire(served []string) map[string]any {
 		return nil
 	}
 	return map[string]any{"models": list}
+}
+
+// FitHostID turns the fit_host setting into the id sent with the fit card (NR-15 host bandwidth budget).
+//
+// Parameters: setting is "" (off), "auto", or 16-64 lower-case hex. Returns "" when off.
+// Security: "auto" sends only SHA-256("p2p-ai-fit-host-v1" NUL hostname NUL machine-id)[:32 hex]: the gateway can tell
+// that two nodes share a machine, but never learns the host name or machine id (CWE-200, NIST AC-4). The id only
+// makes the gateway count more work against this machine, so a wrong value can only slow this node.
+func FitHostID(setting string) (string, error) {
+	switch {
+	case setting == "":
+		return "", nil
+	case setting == "auto":
+		name, _ := os.Hostname()
+		mid := ""
+		for _, p := range []string{"/etc/machine-id", "/var/lib/dbus/machine-id"} {
+			if b, err := os.ReadFile(p); err == nil && len(b) <= 128 {
+				mid = strings.TrimSpace(string(b))
+				break
+			}
+		}
+		sum := sha256.Sum256([]byte("p2p-ai-fit-host-v1\x00" + name + "\x00" + mid))
+		return hex.EncodeToString(sum[:16]), nil
+	case len(setting) >= 16 && len(setting) <= 64 && strings.Trim(setting, "0123456789abcdef") == "":
+		return setting, nil
+	}
+	return "", errors.New("fit_host must be empty, auto, or 16-64 lower-case hex characters")
 }

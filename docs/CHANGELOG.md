@@ -19,6 +19,13 @@
 ### Changed
 - Desktop core `ollama.rs`: a plain string instead of `format!` without arguments (clippy).
 
+## 2026-12-07 - Fit routing: one bandwidth budget per host (NR-15)
+
+### Added
+- Gateway `fit_host.go`: an optional `host` id in the fit card, bound to the node's sign-in address; fit routing counts
+  the jobs in flight on every node of that machine. Go node config `fit_host` (`""`, `auto`, or hex).
+  Evidence: `HistoryTest/runs/2026-12-07_065451Z_gateway_311338f`.
+
 ## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
 
 ### Changed

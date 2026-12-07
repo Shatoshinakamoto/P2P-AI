@@ -155,6 +155,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-12-07 06:59:36 | volunteer | `2ff602f` | pass | [Volunteer setup suites on 665 merged with main](runs/2026-12-07_065936Z_volunteer_2ff602f/RUN.md) |
 | 2026-12-07 06:56:48 | desktop | `2ff602f` | pass | [Desktop core + app (tsc, node tests, Tauri) on 665 merged with main](runs/2026-12-07_065648Z_desktop_2ff602f/RUN.md) |
 | 2026-12-07 06:55:54 | node-go | `2ff602f` | pass | [Go node vet + tests on 665 merged with main](runs/2026-12-07_065554Z_node-go_2ff602f/RUN.md) |
+| 2026-12-07 06:54:51 | gateway | `311338f` | pass | [NR-15 host bandwidth budget (fit_host.go) + Go node fit_host](runs/2026-12-07_065451Z_gateway_311338f/RUN.md) |
 | 2026-12-07 06:53:11 | gateway | `2ff602f` | pass | [Go gateway vet + tests on 665 merged with main](runs/2026-12-07_065311Z_gateway_2ff602f/RUN.md) |
 | 2026-12-07 06:51:01 | accounts | `258de49` | pass | [operate scope needs a multi-factor sign-in (passkey or password+TOTP)](runs/2026-12-07_065101Z_accounts_258de49/RUN.md) |
 | 2026-12-07 06:50:10 | gateway | `58665f0` | pass | [Go gateway vet + tests after Windows test fixes](runs/2026-12-07_065010Z_gateway_58665f0/RUN.md) |

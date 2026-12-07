@@ -51,7 +51,7 @@ func TestFitOrderMeasurementsDecide(t *testing.T) {
 	fast.Fit = parseFitCard(map[string]any(card(Map{"model": "m", "decode_tps": 50.0})))
 	slow.Fit = parseFitCard(map[string]any(card(Map{"model": "m", "decode_tps": 20.0})))
 	finals := []*Node{slow, blank, fast, other}
-	if got := fabNames(fitOrder(finals, "m", 100, 256)); got != "fast,blank,slow,other" {
+	if got := fabNames(fitOrder(finals, "m", 100, 256, nil)); got != "fast,blank,slow,other" {
 		t.Fatalf("card order (blank gets the median, tiers kept): %s", got)
 	}
 	// The first timed job undercuts fast's claim by more than 20 %: the card is discounted at once.
@@ -59,7 +59,7 @@ func TestFitOrderMeasurementsDecide(t *testing.T) {
 	if _, _, src, disc := fitRates(fast, "m"); src != "measured" || !disc {
 		t.Fatalf("discount: %s %v", src, disc)
 	}
-	if got := fabNames(fitOrder(finals, "m", 100, 256)); got != "slow,blank,fast,other" {
+	if got := fabNames(fitOrder(finals, "m", 100, 256, nil)); got != "slow,blank,fast,other" {
 		t.Fatalf("after the discount: %s", got)
 	}
 	// A card that holds up stays in use until three measurements; then the gateway's own rate decides.
@@ -75,11 +75,11 @@ func TestFitOrderMeasurementsDecide(t *testing.T) {
 	}
 	// Queue: work in flight pushes a node back.
 	slow.Inflight = 5
-	if got := fabNames(fitOrder([]*Node{slow, fast}, "m", 0, 256)); got != "fast,slow" {
+	if got := fabNames(fitOrder([]*Node{slow, fast}, "m", 0, 256, nil)); got != "fast,slow" {
 		t.Fatalf("inflight: %s", got)
 	}
 	// Unknown everywhere: order untouched.
-	if got := fabNames(fitOrder([]*Node{mk("a", "mid"), mk("b", "mid")}, "m", 0, 256)); got != "a,b" {
+	if got := fabNames(fitOrder([]*Node{mk("a", "mid"), mk("b", "mid")}, "m", 0, 256, nil)); got != "a,b" {
 		t.Fatalf("no rates: %s", got)
 	}
 }
