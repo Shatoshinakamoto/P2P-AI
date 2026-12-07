@@ -35,7 +35,12 @@ import (
 )
 
 // Scopes an access token may carry. "account" is only for the service's own account API.
-var knownScopes = map[string]bool{"chat": true, "projects:read": true, "projects:write": true, "missions": true, "account": true}
+// "operate" (NR-16, docs/brainstorm/21) says "this person runs the gateway that publishes this advert": it is only
+// for a directory or master registry audience, never in DefaultScopes, and only in a token when asked for by name.
+var knownScopes = map[string]bool{"chat": true, "projects:read": true, "projects:write": true, "missions": true, "account": true, OperateScope: true}
+
+// OperateScope is the scope a gateway operator's token carries at a directory (NR-16).
+const OperateScope = "operate"
 
 // DefaultScopes are granted when an app asks for none.
 var DefaultScopes = []string{"chat", "projects:read", "projects:write", "missions"}

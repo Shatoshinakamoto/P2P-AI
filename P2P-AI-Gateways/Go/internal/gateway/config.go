@@ -598,6 +598,8 @@ type Config struct {
 	// leaf certificate in GATEWAY_TLS_CERT into the signed advert (tls_pin_sha256), read again for every advert, so a
 	// node that auto-joins can check a gateway that uses its own private CA. Needs GATEWAY_TLS_CERT.
 	DiscoveryTLSPin string
+	// NR-18 operator identity on adverts (discovery_operator.go): GATEWAY_DISCOVERY_OPERATOR off|on and its settings.
+	DiscoveryOperator, DiscoveryOperatorIssuer, DiscoveryOperatorClient, DiscoveryOperatorAudience, DiscoveryOperatorRefreshFile string
 	// ADR-026 (2026-11-16, docs/features/nat-traversal-design.md): a gateway behind NAT lists the relays that hold
 	// its outbound tunnel (GATEWAY_DISCOVERY_REACH_RELAYS, 1-4 public https URLs) and optional rendezvous services
 	// (GATEWAY_DISCOVERY_REACH_RENDEZVOUS, 0-4). With relays set, GATEWAY_DISCOVERY_PUBLIC_URL and _ATTACH_URL may be
@@ -1266,6 +1268,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.DiscoveryTermsURL = strings.TrimSpace(g("DISCOVERY_TERMS_URL", ""))
 	c.DiscoveryContact = strings.TrimSpace(g("DISCOVERY_CONTACT", ""))
 	c.DiscoveryTLSPin = strings.ToLower(strings.TrimSpace(g("DISCOVERY_TLS_PIN", "off")))
+	operatorConfigFromEnv(&c, g) // NR-18
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
 	c.ReachRendezvous = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS", "off")))
@@ -1611,6 +1614,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validFederationHubConfig(c); err != nil {
+		return err
+	}
+	if err := validDiscoveryOperator(c); err != nil { // NR-18
 		return err
 	}
 	if err := validDiscoveryConfig(c); err != nil {

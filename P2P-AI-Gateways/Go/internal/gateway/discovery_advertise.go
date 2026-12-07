@@ -451,6 +451,7 @@ type discovery struct {
 	id     string
 	client *http.Client
 	now    func() time.Time
+	op     *operatorSigner // NR-18: nil unless GATEWAY_DISCOVERY_OPERATOR=on (discovery_operator.go)
 
 	mu      sync.Mutex
 	lastSeq int64
@@ -475,6 +476,7 @@ func newDiscovery(g *Gateway) (*discovery, error) {
 	for _, u := range g.Cfg.DiscoveryDirectories {
 		d.dirs = append(d.dirs, &discoveryDirState{URL: strings.TrimRight(u, "/")})
 	}
+	d.op = newOperatorSigner(&g.Cfg, d.client) // NR-18
 	return d, nil
 }
 
@@ -635,9 +637,23 @@ func (d *discovery) publishOnce(ctx context.Context) {
 		log.Printf("discovery: advertisement not published (%v, %d bytes)", err, len(text))
 		return
 	}
+	// NR-18: one operator token per round, for every listed directory (each directory uses it once).
+	// SECURITY: fail closed, no publish without the identity once it is switched on (CWE-636); the token is never logged.
+	opToken := ""
+	if d.op != nil {
+		t, err := d.op.token(ctx)
+		if err != nil {
+			log.Printf("discovery: not published, operator sign-in: %v", err)
+			return
+		}
+		opToken = t
+	}
 	for _, st := range d.dirs {
 		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, st.URL+"/v1/adverts", strings.NewReader(text))
 		req.Header.Set("Content-Type", "application/json")
+		if opToken != "" {
+			req.Header.Set("X-P2P-Operator", opToken)
+		}
 		code := 0
 		if resp, err := d.client.Do(req); err == nil {
 			code = resp.StatusCode
@@ -704,5 +720,5 @@ func (d *discovery) status() Map {
 		dirs = append(dirs, *s)
 	}
 	return Map{"enabled": true, "gateway_id": d.id, "public_key": base64.StdEncoding.EncodeToString(d.pub),
-		"enrollment": d.g.Cfg.DiscoveryEnrollment, "last_seq": d.lastSeq, "directories": dirs}
+		"enrollment": d.g.Cfg.DiscoveryEnrollment, "last_seq": d.lastSeq, "directories": dirs, "operator": d.op.status()}
 }

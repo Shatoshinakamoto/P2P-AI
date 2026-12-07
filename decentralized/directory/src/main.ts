@@ -6,10 +6,16 @@
 // serves the reach rendezvous on /v1/reach/* (rendezvous.ts); it needs HTTPS (TLS here, or DIRECTORY_TRUST_PROXY=1 with trusted proxies, behind
 // a TLS proxy) because its tokens are secrets (CWE-319). DIRECTORY_REACH_RENDEZVOUS_HOST (host[:port], optional) is the
 // name registrations must sign; DIRECTORY_REACH_RENDEZVOUS_MAX (1024) caps registrations.
+// NR-16/NR-17 (docs/brainstorm/21): DIRECTORY_OPERATOR (off | on) requires `X-P2P-Operator` (a universal-account token
+// with scope "operate") on every publish, checked against DIRECTORY_OPERATOR_ISSUER, DIRECTORY_OPERATOR_AUDIENCE and the
+// pinned DIRECTORY_OPERATOR_KEYS (operator.ts); DIRECTORY_MAX_PER_OPERATOR (3, 0 = off) and
+// DIRECTORY_MAX_ORCH_PER_OPERATOR (1, 0 = off) cap one person's gateways and Dev-Orchestrators; DIRECTORY_RATE_LIMITS
+// (on | off) is the switch for the per-source token bucket and the per-source and per-person caps.
 import { Store } from "./store.js";
 import { makeServer } from "./server.js";
 import { parseClientIpHeader, parseTrustedProxies, TrustedProxies, ClientIpHeader } from "./client_ip.js";
 import { Rendezvous, validRendezvousHost } from "./rendezvous.js";
+import { OperatorGate, parseOperatorKeys, validOperatorAudience } from "./operator.js";
 import { readFileSync } from "node:fs";
 
 const [host, portText] = (process.env.DIRECTORY_LISTEN ?? "127.0.0.1:8787").split(/:(?=[^:]*$)/);
@@ -40,5 +46,25 @@ if (rvHost && !validRendezvousHost(rvHost)) { console.error("DIRECTORY_REACH_REN
 const rvMax = intEnv("DIRECTORY_REACH_RENDEZVOUS_MAX", 1024);
 // Log lines carry gateway ids and outcomes only (CWE-532).
 const rendezvous = rvMode === "on" ? new Rendezvous({ host: rvHost, maxGateways: rvMax, log: (line) => console.log(JSON.stringify({ level: "info", msg: line })) }) : undefined;
-const server = makeServer(new Store(intEnv("DIRECTORY_MAX_RECORDS", 5000), false, Number(process.env.DIRECTORY_MAX_PER_SOURCE ?? 20)), { ratePerMin: intEnv("DIRECTORY_RATE_PER_MIN", 60), trusted, clientIpHeader, tls, rendezvous });
-server.listen(port, host, () => console.log(JSON.stringify({ level: "info", msg: "directory listening", host, port, tls: !!tls, rendezvous: !!rendezvous })));
+// NR-16: operator identity. Fail closed: a bad or missing setting stops start-up (CWE-636).
+const opMode = (process.env.DIRECTORY_OPERATOR ?? "off").trim().toLowerCase();
+if (opMode !== "off" && opMode !== "on") { console.error("DIRECTORY_OPERATOR must be off or on"); process.exit(2); }
+let operator: OperatorGate | undefined;
+if (opMode === "on") {
+  const issuer = (process.env.DIRECTORY_OPERATOR_ISSUER ?? "").trim();
+  const audience = (process.env.DIRECTORY_OPERATOR_AUDIENCE ?? "").trim();
+  if (!issuer || issuer.length > 256 || /\s/.test(issuer)) { console.error("DIRECTORY_OPERATOR=on needs DIRECTORY_OPERATOR_ISSUER (the account service issuer URL)"); process.exit(2); }
+  if (!validOperatorAudience(audience)) { console.error("DIRECTORY_OPERATOR_AUDIENCE must be 3-128 characters of a-z 0-9 . _ : -"); process.exit(2); }
+  try { operator = new OperatorGate({ issuer, audience, keys: parseOperatorKeys(process.env.DIRECTORY_OPERATOR_KEYS ?? "") }); }
+  catch (e) { console.error((e as Error).message); process.exit(2); }
+}
+// NR-17: caps per person (0 = off) and the rate-limit switch.
+const capEnv = (k: string, d: number) => { const v = Number(process.env[k] ?? d); if (!Number.isInteger(v) || v < 0 || v > 1000) { console.error(`${k} must be an integer from 0 to 1000`); process.exit(2); } return v; };
+const caps = { maxPerOperator: capEnv("DIRECTORY_MAX_PER_OPERATOR", 3), maxOrchPerOperator: capEnv("DIRECTORY_MAX_ORCH_PER_OPERATOR", 1) };
+const rlMode = (process.env.DIRECTORY_RATE_LIMITS ?? "on").trim().toLowerCase();
+if (rlMode !== "on" && rlMode !== "off") { console.error("DIRECTORY_RATE_LIMITS must be on or off"); process.exit(2); }
+// SECURITY-WARNING: off removes the per-source token bucket and the per-source and per-person caps (NIST SC-5);
+// for a private network or a test only. The record cap, body cap and timeouts stay on.
+if (rlMode === "off") console.warn(JSON.stringify({ level: "warn", msg: "DIRECTORY_RATE_LIMITS=off: per-source and per-person limits are OFF (private network or test only)" }));
+const server = makeServer(new Store(intEnv("DIRECTORY_MAX_RECORDS", 5000), false, Number(process.env.DIRECTORY_MAX_PER_SOURCE ?? 20), caps, rlMode === "on"), { ratePerMin: intEnv("DIRECTORY_RATE_PER_MIN", 60), trusted, clientIpHeader, tls, rendezvous, operator, rateLimits: rlMode === "on" });
+server.listen(port, host, () => console.log(JSON.stringify({ level: "info", msg: "directory listening", host, port, tls: !!tls, rendezvous: !!rendezvous, operator: !!operator, rate_limits: rlMode })));
