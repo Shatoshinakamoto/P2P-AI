@@ -13,6 +13,8 @@
 - [`2026-12-07_093040Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093040Z_gateway-connectors_60fd358/RUN.md) Go gateway module, 8/8 packages ok;
   [`2026-12-07_093650Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093650Z_gateway-connectors_60fd358/RUN.md) the 6 connector tests and the config schema test, 7/7 pass;
   [`2026-12-07_093653Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093653Z_gateway-connectors_60fd358/RUN.md) check_api_docs: connector routes documented (exit 1 only for 3 node routes already missing on main).
+- After merging main: [`2026-12-07_094030Z_gateway-connectors_3e22c2b`](../HistoryTest/runs/2026-12-07_094030Z_gateway-connectors_3e22c2b/RUN.md) Go gateway module, all packages ok;
+  [`2026-12-07_094008Z_gateway-connectors_3e22c2b`](../HistoryTest/runs/2026-12-07_094008Z_gateway-connectors_3e22c2b/RUN.md) connector + schema tests 7/7.
 ## 2026-12-07 - Dev-Orchestrator blocks outlive a restart; unblock and release from the slot board (ADR-039 follow-up)
 
 ### Added

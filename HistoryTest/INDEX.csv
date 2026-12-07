@@ -1806,3 +1806,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_093557Z_desktop_01ab6ed,2026-12-07T09:35:57Z,desktop,01ab6ed,claude/project-thread-b9erpn,cloud container,pass,46,0,0,"ADR-039 follow-up after main 0f7a1131 merged in: desktop core, app, Tauri"
 2026-12-07_093650Z_gateway-connectors_60fd358,2026-12-07T09:36:50Z,gateway-connectors,60fd358,,cloud container,pass,7,0,0,"CN1 connector tests, verbose"
 2026-12-07_093653Z_gateway-connectors_60fd358,2026-12-07T09:36:53Z,gateway-connectors,60fd358,,cloud container,fail,,,,CN1 API docs check
+2026-12-07_094008Z_gateway-connectors_3e22c2b,2026-12-07T09:40:08Z,gateway-connectors,3e22c2b,,cloud container,pass,7,0,0,CN1 after merging main: connector + schema tests
+2026-12-07_094030Z_gateway-connectors_3e22c2b,2026-12-07T09:40:30Z,gateway-connectors,3e22c2b,,cloud container,pass,8,0,3,CN1 after merging main: Go gateway full suite
