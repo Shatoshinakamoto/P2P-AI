@@ -115,6 +115,37 @@ pub fn dir(setup: &Path) -> PathBuf {
     setup.join(DIR)
 }
 
+/// `<setup>/builtin/packs`, where `p2psandbox --install-packs` puts the pinned toolchain packs (ADR-057 NB5,
+/// docs/features/toolchain-packs.md). The runner checks every pack against the pins compiled into it.
+pub fn packs_dir(setup: &Path) -> PathBuf {
+    dir(setup).join("packs")
+}
+
+/// True when toolchain packs were installed (the packs folder has its lock file).
+pub fn packs_installed(setup: &Path) -> bool {
+    packs_dir(setup).join("packs.lock.json").is_file()
+}
+
+/// The argument list and settings for `p2psandbox --install-packs` (all packs pinned for this computer).
+///
+/// SECURITY: fixed arguments (CWE-88); the folder is the app's own, never one from the webview (CWE-73). The download
+/// and its SHA-256 check happen in p2psandbox against digests compiled into it (NIST SI-7).
+pub fn install_packs_command(setup: &Path) -> Result<(Vec<String>, Vec<(String, String)>), String> {
+    let d = packs_dir(setup);
+    std::fs::create_dir_all(&d).map_err(|_| "cannot create the packs folder".to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // SECURITY: owner-only; the runner refuses a packs folder others can write (CWE-732).
+        std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700))
+            .map_err(|_| "cannot protect the packs folder".to_string())?;
+    }
+    Ok((
+        vec!["--install-packs".to_string()],
+        vec![("P2P_SANDBOX_PACKS_DIR".to_string(), path_of(&d)?)],
+    ))
+}
+
 /// What the Setup page shows about the built-in engine.
 #[derive(Serialize, Debug, PartialEq, Eq)]
 pub struct Info {
@@ -124,6 +155,8 @@ pub struct Info {
     pub programs_found: bool,
     /// `builtin/node.json` exists (a gateway was joined).
     pub prepared: bool,
+    /// Toolchain packs (Node.js, Python) are installed in `builtin/packs`.
+    pub packs: bool,
 }
 
 /// The engine's state for the Setup page. Reads only file existence.
@@ -132,6 +165,7 @@ pub fn info(setup: &Path) -> Info {
         backend: backend(),
         programs_found: PROGRAMS.iter().all(|p| program(setup, p).is_file()),
         prepared: dir(setup).join("node.json").is_file(),
+        packs: packs_installed(setup),
     }
 }
 
@@ -400,6 +434,13 @@ pub fn runner_env(setup: &Path, work: &Path) -> Result<Vec<(String, String)>, St
         ),
         ("P2P_SANDBOX_WORK_DIR".to_string(), path_of(work)?),
     ];
+    // Toolchain packs, when installed, go on the jobs' PATH (read-only for jobs; checked by the runner).
+    if packs_installed(setup) {
+        env.push((
+            "P2P_SANDBOX_PACKS_DIR".to_string(),
+            path_of(&packs_dir(setup))?,
+        ));
+    }
     if cfg!(windows) {
         let addr = cfg
             .get("sandbox_addr")
@@ -714,6 +755,29 @@ mod tests {
         assert_eq!(get("P2P_SANDBOX_BACKEND").as_deref(), backend());
         assert!(get("P2P_SANDBOX_NATIVEBOX").unwrap().contains(BIN_DIR));
         assert_eq!(node_args(&tmp).unwrap()[0], "--config");
+        // No packs yet: no packs setting. After an install (its lock file), the runner gets the folder.
+        assert!(get("P2P_SANDBOX_PACKS_DIR").is_none() && !info(&tmp).packs);
+        let (args, penv) = install_packs_command(&tmp).unwrap();
+        assert_eq!(args, vec!["--install-packs".to_string()]);
+        assert_eq!(penv[0].1, path_of(&packs_dir(&tmp)).unwrap());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(packs_dir(&tmp))
+                    .unwrap()
+                    .permissions()
+                    .mode()
+                    & 0o777,
+                0o700
+            );
+        }
+        std::fs::write(packs_dir(&tmp).join("packs.lock.json"), "{}").unwrap();
+        let env = runner_env(&tmp, &tmp.join("builtin").join("runner-work")).unwrap();
+        assert!(env
+            .iter()
+            .any(|(k, v)| k == "P2P_SANDBOX_PACKS_DIR" && *v == penv[0].1));
+        assert!(info(&tmp).packs);
         let _ = std::fs::remove_dir_all(&tmp);
     }
 
