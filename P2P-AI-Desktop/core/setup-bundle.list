@@ -333,6 +333,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/quality_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous.go
 644 P2P-AI-Gateways/Go/internal/gateway/reach_rendezvous_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/reach_serve.go
+644 P2P-AI-Gateways/Go/internal/gateway/reach_serve_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/reputation.go
 644 P2P-AI-Gateways/Go/internal/gateway/reputation_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/rerun_failures_tool.go
@@ -577,6 +579,8 @@
 644 P2P-AI-Nodes/Go/internal/node/policy.go
 644 P2P-AI-Nodes/Go/internal/node/pull_quota.go
 644 P2P-AI-Nodes/Go/internal/node/pull_quota_test.go
+644 P2P-AI-Nodes/Go/internal/node/reach_client.go
+644 P2P-AI-Nodes/Go/internal/node/reach_client_test.go
 644 P2P-AI-Nodes/Go/internal/node/role.go
 644 P2P-AI-Nodes/Go/internal/node/role_test.go
 644 P2P-AI-Nodes/Go/internal/node/run_hold_test.go
@@ -715,6 +719,7 @@
 644 P2P-AI-Nodes/Go/internal/webrunner/htmltext_test.go
 644 P2P-AI-Nodes/Go/internal/webrunner/route.go
 644 P2P-AI-Nodes/Go/internal/webrunner/server.go
+644 P2P-AI-Nodes/Go/reachagent/reachagent.go
 644 P2P-AI-Web/TypeScript/.dockerignore
 644 P2P-AI-Web/TypeScript/.env.example
 644 P2P-AI-Web/TypeScript/.gitignore

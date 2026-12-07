@@ -1,3 +1,26 @@
+## 2026-12-07 — Native reach: the connectivity agent inside the Go node and gateway (ADR-026 phase 6)
+
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none; controls for CWE-441, CWE-295, CWE-319, CWE-345, CWE-918, CWE-20, CWE-770, CWE-532
+- **Severity:** no CVSS (no vulnerability fixed). New indirect gateway dependencies quic-go v0.65.0, x/crypto v0.59.0,
+  x/net v0.62.0: OSV.dev queries 2026-12-07 returned no advisory; KEV not applicable (no CVE). govulncheck could not
+  load the Go 1.27.4 standard library in the cloud session and must run on the PC.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/{reach_client,discovery,httpc,config,upstreams,node}.go`,
+  `P2P-AI-Nodes/Go/reachagent/`, `P2P-AI-Gateways/Go/internal/gateway/{reach_serve,config,admin_ui,server}.go`,
+  `P2P-AI-Desktop/core/src/builtin.rs`
+- **What changed:** the reach agent is linked in-process. Node: `reach` only for a relay-name `https` gateway URL,
+  never with `gateway_proxy` or from the file in auto mode; discovery uses only an advert's signed relays and only to
+  that advert's relay name. Gateway: off by default, needs TLS and a key file, forwards only its own node port (and API
+  port when asked) on loopback; every `GATEWAY_REACH_SERVE_*` value checked at start (fail closed). Relay TLS verified
+  with system roots or an operator CA file.
+- **Why it is secure now:** a relay cannot be used as an open proxy (CWE-441, NIST SC-7); TLS end to end inside every
+  path (CWE-295, CWE-319); relay lists are operator input or signed adverts (CWE-345); private relays only when
+  allowed (CWE-918); bounded lists and connections (CWE-770). Accepted risk: the in-process agent shares the gateway
+  process's privileges instead of the overlay container's own UID and network; operators who want that isolation keep
+  the `p2preach serve` overlay.
+- **Verification:** `HistoryTest/runs/2026-12-07_071715Z_reach-native_dc8f86f` (cloud: 22 Go packages ok incl. new relay end-to-end tests, 5/5 desktop builtin tests, 0
+  failures). PC two-NAT run (`scripts/punch_nat_e2e.py`) pending the next full PC pass.
+
 ## 2026-12-07 — Multi-factor sign-in required for the `operate` scope
 
 - **Type:** hardening
