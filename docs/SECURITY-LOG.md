@@ -1,3 +1,15 @@
+## 2026-12-07 — Shared boards past the eighth never synced (NR-11)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (availability defect: boards silently left out of sync)
+- **Severity:** low. The feature is opt-in and no data is exposed. Stale boards could let two orchestrators claim
+  the same task.
+- **Affected:** gateway `federation_boards.go` (`GATEWAY_FABRIC_BOARDS=shared`), since NR-11 step 2 (2026-12-07)
+- **What changed:** a rotating window of 8 replaces "first 8 by name", so every shared board syncs within ceil(n/8) calls.
+- **Why it is secure now:** the per-call cap of 8 boards is unchanged (CWE-770). The answer check still accepts only
+  boards that this call sent (CWE-345).
+- **Verification:** the new test fails without the fix and passes with it. The full gateway suite passes:
+  `HistoryTest/runs/2026-12-07_041736Z_gateway_fa54edc`.
+
 ## 2026-12-07 — Go node fit card (NR-15 follow-up)
 - **Type:** hardening (new opt-in feature with its controls)
 - **CVE / CWE / advisory:** none; controls for CWE-20, CWE-200, CWE-400

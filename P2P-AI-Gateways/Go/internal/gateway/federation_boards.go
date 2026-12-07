@@ -288,7 +288,15 @@ func (m *fedMember) syncBoards(ctx context.Context, tok string) {
 	}
 	sort.Strings(names)
 	if len(names) > maxBoardsPerCall {
-		names = names[:maxBoardsPerCall] // TODO(security): rotate, so boards past the eighth also sync
+		// Rotate a window of maxBoardsPerCall names through the sorted list, so every shared board syncs within
+		// ceil(n/8) calls while each call stays within the hub's per-call cap (CWE-770).
+		start := s.rotate % len(names)
+		s.rotate = (start + maxBoardsPerCall) % len(names)
+		win := make([]string, 0, maxBoardsPerCall)
+		for i := 0; i < maxBoardsPerCall; i++ {
+			win = append(win, names[(start+i)%len(names)])
+		}
+		names = win
 	}
 	items := make([]boardItemWire, 0, len(names))
 	for _, name := range names {

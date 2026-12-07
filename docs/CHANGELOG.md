@@ -1,3 +1,15 @@
+## 2026-12-07 - Shared boards past the eighth sync; master anti-entropy decision (NR-11)
+
+### Fixed
+- `federation_boards.go`: a member now sends its shared boards in a window of 8 that rotates through them, so boards
+  past the eighth reach the hub. Before this, only the first 8 boards by name ever synced. A new field in
+  `fabricBoardStore` holds the window position. Test: `TestSharedBoardsPastTheEighthSync`. Evidence:
+  `HistoryTest/runs/2026-12-07_041736Z_gateway_fa54edc`.
+
+### Decided
+- Bucket-level Merkle anti-entropy for member to hub/master inventories is not built. A size measurement showed no
+  real gain at the 256-model cap (`HistoryTest/runs/2026-12-07_042011Z_gateway_fa54edc`). `docs/features/sync-fabric.md` and the NR-11 row say so.
+
 ## 2026-12-07 - Go node fit card from nexus-fit (NR-15 follow-up)
 
 ### Added

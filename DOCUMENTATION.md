@@ -37686,11 +37686,17 @@ Go standard library only (`crypto/ed25519`, `crypto/sha256`). No new module.
 
 * Wired so far: L1 inventory digests gateway <-> federation hub (root only), and L3 shared boards through the hub
   (star, not gossip). Foreman grants claim and release board
-  tasks (NR-11 step 3, [foreman run grants](docs/features/foreman-run-grants.md)). Next: bucket-level anti-entropy for
-  larger inventories (gateway <-> master), and a desktop/admin page for boards.
+  tasks (NR-11 step 3, [foreman run grants](docs/features/foreman-run-grants.md)). Next: a desktop/admin page for boards.
+* Bucket-level anti-entropy for the member <-> hub/master inventory link was measured on 2026-12-07
+  (`HistoryTest/runs/2026-12-07_042011Z_gateway_fa54edc`) and is **not built**. Inventories are capped at 256 models. Below about 100 models a
+  full resend is smaller than the 256-bucket table alone (17,408 bytes in hex). At the cap, gzip makes the full
+  record (about 11.7 KB) about the same size as the table (about 10 KB), and the table costs an extra round trip.
+  Revisit only if the cap rises above about 1,000 entries.
 * Shared boards are keyed by name across the federation: every trusted member that shares `roadmap` works on the
   same board. Per-board member lists are not built yet; keep secret work on unshared boards.
-* The hub keeps at most 64 boards; a member syncs its first 8 shared boards (by name) per call.
+* The hub keeps at most 64 boards. A member sends at most 8 shared boards per call, in a window that rotates through
+  its boards sorted by name, so every board syncs within ceil(n/8) calls (fixed 2026-12-07; before then boards past
+  the eighth never synced). Evidence: `HistoryTest/runs/2026-12-07_041736Z_gateway_fa54edc`.
 * Board text is returned as plain JSON strings; any page that shows it must encode it (CWE-79).
 * The inventory digest needs no envelope signature: the federation link is already authenticated (Ed25519
   challenge, session token, TLS 1.2+).
@@ -75389,7 +75395,7 @@ Each item lands on `main` as its own commit with tests, docs and a `HistoryTest/
 | NR-8 | Native NEXUS lane in the Go node (ADR-038 E4) against the NEXUS runtime; `nexus/` model namespace; `/v1/models` `engine` field | next (PC) |
 | NR-9 | `engines` in the Python, Rust, TypeScript and C++ nodes: **done 2026-12-05**, each sends `[{"kind":"ollama"}]` (the only lane they serve; they are deprecated by ADR-034 and have no NEXUS backend, so a NEXUS lane there would need a port of the Go node's `nexus_backend.go` first) | done |
 | NR-10 | Tools node as run orchestrator with a scoped run grant (TN-1): **done** (part 1 2026-12-05: gateway `foreman.go`, `GATEWAY_FOREMAN=on`; part 2 2026-12-06: goal + project copy binding, node opt-in `foreman_v1`, Go node loop with allow-listed file tools, end report; [feature page](docs/features/foreman-run-grants.md)). Follow-ups: grant-scoped test runs, shard pairing for foreman calls | done |
-| NR-11 | `syncfabric` package: HLC, LWW register, OR-Set, task board, Merkle digests, signed envelopes ([feature page](docs/features/sync-fabric.md)); then L1 inventory sync gateway <-> hub and shared boards | **package done 2026-12-05**; **L1 inventory digests on the federation link done 2026-12-05** (`federation_inventory.go`, opt-in); **L3 shared task boards done 2026-12-07** (`fabric_boards.go`, `federation_boards.go`, `GATEWAY_FABRIC_BOARDS=local\|shared`); **foreman grants claim board tasks done 2026-12-07** (`foreman_boards.go`); next: master anti-entropy | mostly done |
+| NR-11 | `syncfabric` package: HLC, LWW register, OR-Set, task board, Merkle digests, signed envelopes ([feature page](docs/features/sync-fabric.md)); then L1 inventory sync gateway <-> hub and shared boards | **package done 2026-12-05**; **L1 inventory digests on the federation link done 2026-12-05** (`federation_inventory.go`, opt-in); **L3 shared task boards done 2026-12-07** (`fabric_boards.go`, `federation_boards.go`, `GATEWAY_FABRIC_BOARDS=local\|shared`); **foreman grants claim board tasks done 2026-12-07** (`foreman_boards.go`); boards past the eighth now sync (rotating window, 2026-12-07); master bucket anti-entropy measured 2026-12-07 and **not built**: no gain at the 256-model inventory cap (`HistoryTest/runs/2026-12-07_042011Z_gateway_fa54edc`) | done (boards admin page left for the desktop) |
 | NR-12 | Light desktop node: barebone runner contract (page 13), Codex sandbox C2/C4, sandboxed Playwright runner, bundled installers | next (PC) |
 | NR-13 | Repository split phases (page 06) and routing-studio controls in P2P-AI-Private | next |
 | NR-14 | Shadow-test engine routing on a replayed trace (EV-1) before it becomes a default | **built 2026-12-07**: `GATEWAY_ENGINE_ROUTING=shadow` + trace file (`engine_shadow.go`), `engine-replay` with held-out threshold check (`engine_replay.go`); next: a real shadow trace from a live gateway with measured fleet speeds (PC) | mostly done |

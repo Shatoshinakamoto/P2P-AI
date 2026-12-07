@@ -77,6 +77,8 @@ type fabricBoardStore struct {
 	memberSeq  map[string]uint64
 	memberCall map[string]time.Time
 	outSeq     uint64
+	// member side: index of the first shared board in the next call's window, so boards past the eighth sync too
+	rotate int
 }
 
 // boardsFile is the on-disk form.
