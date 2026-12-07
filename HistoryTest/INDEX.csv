@@ -1821,3 +1821,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_095024Z_api-docs_4e1c03c,2026-12-07T09:50:24Z,api-docs,4e1c03c,,cloud container,pass,,,,API docs check after the master-signed verified list (re-run on the commit)
 2026-12-07_095048Z_node-go_2273c03,2026-12-07T09:50:48Z,node-go,2273c03,,cloud container,pass,16,0,7,Go node after main (cf1debdc) was merged in
 2026-12-07_095142Z_volunteer_2273c03,2026-12-07T09:51:42Z,volunteer,2273c03,,cloud container,pass,29,0,0,Setup after main was merged in
+2026-12-07_095909Z_node-go_347a3a9,2026-12-07T09:59:09Z,node-go,347a3a9,,cloud container,pass,16,0,7,Go node + p2pegress: NAT-ed hubs as extra upstreams (ADR-039 follow-up)
+2026-12-07_100004Z_volunteer_347a3a9,2026-12-07T10:00:04Z,volunteer,347a3a9,,cloud container,pass,30,0,0,Setup: NAT-ed extra upstreams (ADR-039 follow-up)
+2026-12-07_100021Z_volunteer_347a3a9,2026-12-07T10:00:21Z,volunteer,347a3a9,,cloud container,pass,135,0,6,All volunteer setup suites after the NAT-ed upstreams change

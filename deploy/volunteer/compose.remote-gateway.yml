@@ -65,6 +65,10 @@ services:
       # gateway behind NAT. Required without relays (rendezvous-only; setup.sh checks, and p2pegress refuses to start
       # without them). Their operators see this computer's public address. Empty = relays only.
       P2P_EGRESS_REACH_STUN: ${P2P_REACH_STUN_SERVERS:-}
+      # ADR-039 follow-up (setup.sh --also-join): extra upstreams behind NAT, each with its own relays and rendezvous
+      # services, GATEWAY_ID|RELAYS|RENDEZVOUS separated by ';' (at most 7). Each id's relays carry that gateway only;
+      # every target must still be in P2P_RELAY_TARGETS. Empty (default) = none.
+      P2P_EGRESS_REACH_EXTRA: ${P2P_RELAY_REACH_EXTRA:-}
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true

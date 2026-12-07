@@ -1077,6 +1077,8 @@ func DiscoverOrchestrators(ctx context.Context, cfg Config, now func() time.Time
 			out = append(out, DiscoveryEntry{GatewayID: id, API: a.API, Attach: a.Attach, Enrollment: a.Enrollment, Region: a.Region,
 				TermsURL: a.TermsURL, Models: a.Models, MedianMS: ms, PublicKey: a.PublicKey,
 				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, TLSPin: a.TLSPin, Relays: relaysFor(a),
+				// ADR-039 follow-up: a hub behind NAT may be reachable by rendezvous only (setup.sh then needs STUN).
+				Rendezvous: rendezvousFor(a), STUN: stunFor(a),
 				DevOrchestrator: true, OpenSlots: a.OpenSlots, OperatorVerified: verified[id],
 				MasterSigned: signed && verified[id]})
 		}
@@ -1109,12 +1111,9 @@ func PickOrchestrator(ctx context.Context, cfg Config, now func() time.Time, cli
 }
 
 // JoinPickOrchLines is JoinPickLines for a picked Dev-Orchestrator, with a last line role=dev-orchestrator so the
-// setup files it as that kind (ADR-039 M5). Same strict checks.
+// setup files it as that kind (ADR-039 M5). Same strict checks. A hub behind NAT is printed with its relays and
+// rendezvous like any pick (ADR-039 follow-up); the caller decides whether it may use a punch-only one (PunchOnly).
 func JoinPickOrchLines(cfg Config, pick DiscoveryEntry) (string, error) {
-	// Extra upstreams behind NAT are not supported by the volunteer setup yet; never print a punch-only pick here.
-	if PunchOnly(cfg, pick) {
-		return "", errors.New("picked Dev-Orchestrator is reached by hole punching only (no relay)")
-	}
 	s, err := JoinPickLines(cfg, pick)
 	if err != nil {
 		return "", err

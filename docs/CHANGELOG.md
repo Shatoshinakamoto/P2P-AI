@@ -1,3 +1,20 @@
+## 2026-12-07 - Gateways and Dev-Orchestrators behind NAT as extra upstreams (ADR-039 follow-up)
+
+### Added
+- `p2pegress` (mode gateway): `P2P_EGRESS_REACH_EXTRA`, one reach dialer (relays, rendezvous) per extra gateway behind
+  NAT, chosen by the gateway id in the relay name; shared CA, STUN and punch settings.
+- Volunteer setup: `--also-join FILE|auto|auto-orch` accepts relay-name gateways and hubs with their relays and
+  rendezvous (written as `P2P_RELAY_REACH_EXTRA`, passed by `compose.remote-gateway.yml`); a main gateway behind NAT
+  can be combined with extra upstreams; picks get `--join-pick-punch` when STUN servers are set.
+- `p2pnode --join-pick-orch` prints hubs behind NAT (relays and rendezvous); `--join-pick-punch` also applies to it.
+- Docs: `--master-root-keys` row in `commands/volunteer-setup.md` (missing from the earlier change).
+
+### Changed
+- `DiscoverOrchestrators` entries carry the hub's rendezvous services and STUN servers.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_095909Z_node-go_347a3a9` (Go node and p2pegress: gofmt, vet, all tests pass), `HistoryTest/runs/2026-12-07_100004Z_volunteer_347a3a9` (setup upstreams 10/10 incl. `test_nat_upstreams`, options, API docs), `HistoryTest/runs/2026-12-07_100021Z_volunteer_347a3a9` (all 12 volunteer setup suites pass).
+
 ## 2026-12-07 - Master-signed verified Dev-Orchestrator list (ADR-039 follow-up)
 
 ### Added

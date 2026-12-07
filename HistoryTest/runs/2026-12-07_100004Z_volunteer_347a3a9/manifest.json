@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6106ae792770e559e594c7187a7f5f726e609a19a8c035f2e3d4c18016c54c17",
+   "size": 1655
+  },
+  "command.txt": {
+   "sha256": "1229cfed44efd03eb6dadfabb6c6b6038bdc8c65d9e6c73dd73e6fa4407f5070",
+   "size": 252
+  },
+  "environment.md": {
+   "sha256": "4305bc6ee0ceb0134c2a19bcb615f247942dffa20467e3af2f29344d4d6769a7",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "47b0968be8ebe75b2d6e8624060c6218a64e3e016246331974010b4a407abceb",
+   "size": 2628
+  },
+  "results/summary.txt": {
+   "sha256": "48e50ab9b8036908cd87b7e16487bc73d3585aee08aab6d4d08f843adebac1e0",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e5cb8779a34453bad3ffe83a0b15a166bd3b31c94bc2bfc8201751c53cfe8bf7",
+  "run_id": "2026-12-07_095909Z_node-go_347a3a9"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "347a3a910ff5d1f1399ebba64f5d6a705812c1bd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T10:00:04Z",
+  "dirty": false,
+  "duration_s": 11.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_100004Z_volunteer_347a3a9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 30,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Setup: NAT-ed extra upstreams (ADR-039 follow-up)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
