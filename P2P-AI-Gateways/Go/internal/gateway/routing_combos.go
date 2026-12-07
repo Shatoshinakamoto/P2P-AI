@@ -294,7 +294,9 @@ func (t *trackWriter) Flush() {
 func (t *trackWriter) Unwrap() http.ResponseWriter { return t.ResponseWriter }
 
 // Hijack is never used by inference; refuse it rather than pass a raw connection through.
-func (t *trackWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) { return nil, nil, http.ErrNotSupported }
+func (t *trackWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	return nil, nil, http.ErrNotSupported
+}
 
 // comboFallback reports whether a failed try may move on to the next model: the model or capacity was missing, or a
 // node failed or timed out. Request errors (400), auth (401/403) and per-key limits (429) end the request.

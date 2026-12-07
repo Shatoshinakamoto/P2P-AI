@@ -288,4 +288,6 @@ func (a *nodeAttach) injectJob(ctx context.Context, peerID string, body Map) (Ma
 
 // injectCapable reports whether n can take a relayed injectable stream: attached, nexus-proxy engine, and it said
 // inject_relay_v1.
-func injectCapable(n *Node) bool { return n.Attached && n.ModelEngine == "nexus-proxy" && n.InjectRelay }
+func injectCapable(n *Node) bool {
+	return n.Attached && n.ModelEngine == "nexus-proxy" && n.InjectRelay
+}

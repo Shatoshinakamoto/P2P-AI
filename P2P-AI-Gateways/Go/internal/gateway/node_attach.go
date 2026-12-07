@@ -247,10 +247,10 @@ type attachPending struct {
 
 // attachJob is one running inference job; events arrive from the node.
 type attachJob struct {
-	events   chan Map
+	events chan Map
 	// injectSID is the ADR-039 M9 relay session of this job (routing_inject.go), "" for most jobs.
 	injectSID string
-	overflow atomic.Bool
+	overflow  atomic.Bool
 	// acked is set once the node acknowledged the run_inference command (its command_result said ok): from then the
 	// node is busy with it, and silentAfterAnswer allows it the longer busy grace. Guarded by nodeAttach.mu.
 	acked bool
