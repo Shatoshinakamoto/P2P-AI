@@ -186,7 +186,8 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	for key := range body {
 		switch key {
 		case "project_id", "model", "messages", "tools", "bundle", "max_steps", "max_tool_calls", "timeout_s", "approval_timeout_s", "keep_artifacts",
-			"temperature", "max_tokens", "context", "os", "model_engine", "licence":
+			"temperature", "max_tokens", "context", "os", "model_engine", "licence",
+			"connectors", "connector_trust", "connector_approvals", "max_connector_calls":
 		default:
 			return nil, bad("unknown field " + safeField(key))
 		}
@@ -248,6 +249,24 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	if e != nil {
 		return nil, e
 	}
+	// connectors (ADR-058 CN2, connector_tools.go): the remote tools of the named connectors, listed with this
+	// key's own sign-in. They are added after the checks of parseRunTools and have their own policy.
+	taken := map[string]bool{}
+	for _, n := range names {
+		taken[n] = true
+	}
+	conns, e := g.parseRunConnectors(r.Context(), k, body, taken)
+	if e != nil {
+		return nil, e
+	}
+	if conns != nil {
+		if len(tools) == 0 {
+			if e := g.toolsEnabled(); e != nil {
+				return nil, e
+			}
+		}
+		tools = append(tools, conns.tools...)
+	}
 	// context: {"pool": "auto"} adds the pool's best hits for the last user message before step 1
 	// (context_pool_auto.go). Only that one value exists; anything else is a 400 (CWE-20).
 	poolAuto := false
@@ -266,7 +285,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 		// writes: some call waits for an approval (write tools and tools that run caller-chosen code).
 		writes = writes || toolNeedsApproval(t)
 		// asks: some call can wait for an approval; internet tools ask for a host the operator did not list.
-		asks = asks || toolNeedsApproval(t) || t.Net
+		asks = asks || toolNeedsApproval(t) || t.Net || t.Kind == toolKindConnector
 		writesFiles = writesFiles || t.Name == "write_file"
 		// SECURITY: internet tools only where the operator's GATEWAY_NET_TOOLS covers this key (NIST AC-3,
 		// CM-7). Checked again at every call. They read the internet, not the project, so no editor role.
@@ -385,6 +404,10 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	run.Bundle = bundle
 	run.OS = runOS
 	run.Licence = runLicence
+	if conns != nil {
+		run.Connectors, run.ConnectorTools = conns.ids, conns.view
+		run.ConnectorTrust, run.ConnectorApprovals, run.MaxConnectorCalls = conns.trust, conns.approvals, conns.maxCalls
+	}
 	// NR-5 (run_route.go): engine policy and ladder routing for the run's model calls; GATEWAY_ENGINE_ROUTING=auto only.
 	if e := g.rememberRunRoute(run.ID, r); e != nil {
 		return nil, e
@@ -629,6 +652,15 @@ func (g *Gateway) agentRunTools(w http.ResponseWriter, run *agentRun) *apiErr {
 			approval = "required"
 		}
 		policy = append(policy, Map{"name": name, "access": access, "approval": approval})
+	}
+	for _, ct := range run.ConnectorTools {
+		// Connector tools: access "connector" (ADR-058 CN2); writes always ask, reads by connector_approvals.
+		approval := "required"
+		if ct.Access == "read" && run.ConnectorApprovals != connectorApprovalsEvery {
+			approval = "first_read"
+		}
+		policy = append(policy, Map{"name": ct.Name, "access": "connector", "connector": ct.Connector, "tool": ct.Tool,
+			"connector_access": ct.Access, "approval": approval})
 	}
 	calls := []Map{}
 	byKey := map[string]Map{}

@@ -83,6 +83,9 @@ type agentApproval struct {
 	ArgsSHA    string
 	Created    time.Time
 	Expires    time.Time
+	// Connector, ConnectorName, RemoteTool and ConnAccess are set for a connector call (ADR-058 CN2): the
+	// approval card names the service, its own tool name and read or write; access is then "connector".
+	Connector, ConnectorName, RemoteTool, ConnAccess string
 	// decision is set once, under the store lock; decided receives it (buffered, never blocks).
 	decision string
 	decided  chan string
@@ -227,10 +230,19 @@ func (s *agentStore) decide(id, approvalID, decision, digest string) (*agentAppr
 }
 
 // approvalView is the API form of a pending approval for the run's owner.
+//
+// SECURITY: a connector call shows access "connector" (never "read" or "write"), so a client that approves some
+// access classes by itself (the chat's Auto mode approves "write") can never approve a call that acts with the
+// person's own account at another service (ADR-058 s2.5, OWASP LLM06).
 func approvalView(runID string, a *agentApproval) Map {
-	return Map{"object": "agent.run.approval", "id": a.ID, "run_id": runID, "step": a.Step, "call": a.Call,
+	m := Map{"object": "agent.run.approval", "id": a.ID, "run_id": runID, "step": a.Step, "call": a.Call,
 		"tool": a.Tool, "access": toolAccessClass(workspaceTools[a.Tool]), "arguments": a.Args, "arguments_sha256": a.ArgsSHA,
 		"created_at": a.Created.Unix(), "expires_at": a.Expires.Unix(), "state": "pending"}
+	if a.Connector != "" {
+		m["access"], m["connector"], m["connector_name"] = "connector", a.Connector, a.ConnectorName
+		m["remote_tool"], m["connector_access"] = a.RemoteTool, a.ConnAccess
+	}
+	return m
 }
 
 // awaitApproval asks the run's owner to decide a write call and waits for the decision, the
@@ -244,6 +256,14 @@ func (g *Gateway) awaitApproval(ctx context.Context, run *agentRun, step, n int,
 	a := &agentApproval{ID: "apr_" + randHex(16), Step: step, Call: n, Tool: t.Name, Args: args, ArgsSHA: argsDigest(args),
 		Created: now, Expires: now.Add(wait), decided: make(chan string, 1)}
 	payload := Map{"step": step, "call": n, "tool": t.Name, "approval_id": a.ID, "expires_at": a.Expires.Unix()}
+	if t.Kind == toolKindConnector {
+		a.Connector, a.RemoteTool = t.Conn, t.ConnTool
+		a.ConnAccess = map[bool]string{true: "read", false: "write"}[t.ConnRead]
+		if g.conns != nil && g.conns.catalog[t.Conn] != nil {
+			a.ConnectorName = g.conns.catalog[t.Conn].Name
+		}
+		payload["access"], payload["connector"] = "connector", t.Conn
+	}
 	if !g.agents.requestApproval(run.ID, a, payload) {
 		return ""
 	}

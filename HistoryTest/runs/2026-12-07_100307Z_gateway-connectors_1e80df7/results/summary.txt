@@ -1,0 +1,11 @@
+id: 2026-12-07_100307Z_gateway-connectors_1e80df7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 3
+count_unit: packages
+exit_code: 0
+duration_s: 169.3
+commit: 1e80df7fd1ae165420f44b06aa8207e6f044c5a4
+machine: cloud

@@ -38,10 +38,12 @@ control with the rest of the gateway configuration.
 | `client_id_metadata_url` | string | one of the two | `https://` with a path | This gateway's Client ID Metadata Document; used instead of `client_id` when the service supports it |
 | `client_secret_file` | path | no | a file of at most 4 KiB | For services that need a confidential client. **Security:** a file, never in this JSON; owner-only (CWE-798) |
 | `scopes` | list | no | at most 32 OAuth scope tokens | The most a sign-in may ask for. The request asks only for the overlap with what the server names (least privilege, NIST AC-6) |
-| `tools` | list | no | at most 128 unique names | Tools offered in runs (phase CN2). Empty = none |
-| `read_tools` | list | no | each must be in `tools` | Tools the operator classes as read-only. Server hints do not override this list |
+| `tools` | list | no | at most 128 unique names | Tools offered in agent runs (CN2), named `<id>__<tool>` for the model. Empty = none. Tools the service does not offer are skipped |
+| `read_tools` | list | no | each must be in `tools` | Tools the operator classes as read-only. A tool counts as read only when it is listed here **and** the server marks it `readOnlyHint`; reads may skip a repeated approval (`reads_once`), writes never do |
 | `read_only` | bool | no (default `true`) | | When true, only `read_tools` are offered |
-| `max_result_bytes` | int | no (default 65536) | 1024 to 1048576 | Most bytes of one tool result passed on (CWE-400) |
+| `max_result_bytes` | int | no (default 65536) | 1024 to 1048576 | Most bytes of one tool result passed on (CWE-400). In agent runs at most 40 KiB per call reach the model |
+
+The ids `settings` and `oauth` are reserved (route words of `/v1/connectors/...`) and refused at start-up.
 
 ## Entries
 

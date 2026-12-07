@@ -153,12 +153,17 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 10:06:56 | node-go | `2284ce0` | pass | [E9b+E9c node tests after merging main (694, 695)](runs/2026-12-07_100656Z_node-go_2284ce0/RUN.md) |
+| 2026-12-07 10:05:56 | gateway-connectors | `1e80df7` | pass | [check_api_docs after merging main](runs/2026-12-07_100556Z_gateway-connectors_1e80df7/RUN.md) |
 | 2026-12-07 10:04:25 | gateway | `2284ce0` | pass | [E9b+E9c gateway tests after merging main (694, 695)](runs/2026-12-07_100425Z_gateway_2284ce0/RUN.md) |
+| 2026-12-07 10:03:07 | gateway-connectors | `1e80df7` | pass | [Go gateway module after merging main (PR 695) into CN2](runs/2026-12-07_100307Z_gateway-connectors_1e80df7/RUN.md) |
 | 2026-12-07 10:01:42 | gateway | `ca201f6` | pass | [E9c councils: Go gateway package tests](runs/2026-12-07_100142Z_gateway_ca201f6/RUN.md) |
+| 2026-12-07 10:00:29 | gateway-connectors | `7e7595e` | pass | [check_api_docs after CN2 routes](runs/2026-12-07_100029Z_gateway-connectors_7e7595e/RUN.md) |
 | 2026-12-07 10:00:21 | volunteer | `347a3a9` | pass | [All volunteer setup suites after the NAT-ed upstreams change](runs/2026-12-07_100021Z_volunteer_347a3a9/RUN.md) |
 | 2026-12-07 10:00:07 | nexus-council-live | `ca201f6` | pass | [E9c live councils: real gateway + real nexus-runtime (qwen2.5 0.5B q8_0)](runs/2026-12-07_100007Z_nexus-council-live_ca201f6/RUN.md) |
 | 2026-12-07 10:00:04 | volunteer | `347a3a9` | pass | [Setup: NAT-ed extra upstreams (ADR-039 follow-up)](runs/2026-12-07_100004Z_volunteer_347a3a9/RUN.md) |
 | 2026-12-07 09:59:09 | node-go | `347a3a9` | pass | [Go node + p2pegress: NAT-ed hubs as extra upstreams (ADR-039 follow-up)](runs/2026-12-07_095909Z_node-go_347a3a9/RUN.md) |
+| 2026-12-07 09:57:46 | gateway-connectors | `7e7595e` | pass | [Go gateway module, full suite with CN2](runs/2026-12-07_095746Z_gateway-connectors_7e7595e/RUN.md) |
+| 2026-12-07 09:57:25 | gateway-connectors | `7e7595e` | pass | [CN2 connector tests (MCP client, settings, runs) + approvals/missions/schema](runs/2026-12-07_095725Z_gateway-connectors_7e7595e/RUN.md) |
 | 2026-12-07 09:52:08 | gateway | `cf1debd` | pass | [E9b native embeddings: Go gateway package tests](runs/2026-12-07_095208Z_gateway_cf1debd/RUN.md) |
 | 2026-12-07 09:51:42 | volunteer | `2273c03` | pass | [Setup after main was merged in](runs/2026-12-07_095142Z_volunteer_2273c03/RUN.md) |
 | 2026-12-07 09:51:15 | node-go | `cf1debd` | pass | [E9b native embeddings: Go node package tests](runs/2026-12-07_095115Z_node-go_cf1debd/RUN.md) |

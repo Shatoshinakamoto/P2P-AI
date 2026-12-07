@@ -128,6 +128,12 @@ Only one call waits at a time (a run's calls are made one after another). The wa
 deadline; cancel, the deadline or a gateway stop end the wait and the run. Only the run's own key sees and decides
 its approvals: admins can read and cancel the run but get 403 here, and other keys (project members included) get 404.
 
+Connector tools (`connectors` in the request, ADR-058 CN2) use the same approvals with `access: "connector"` and the
+fields `connector`, `connector_name`, `remote_tool` and `connector_access` (`read` or `write`). Every connector write
+waits; reads wait once per connector and run (`reads_once`) or every time (`every_call`). They need no editor role
+(they act on the person's account at the service, not on the project), and Auto-approve never decides them. See
+[chat-connectors.md](chat-connectors.md).
+
 **Internet tools** (`web_fetch`, [web-fetch.md](web-fetch.md)) use the same approvals with their own rule
 (`approval: "new_host"` in `GET /v1/toolkits`): the first request of a run to a host that is not in
 `GATEWAY_NET_ALLOWED_HOSTS` waits, with `access: "net"` and the full address in the approval; once approved the host

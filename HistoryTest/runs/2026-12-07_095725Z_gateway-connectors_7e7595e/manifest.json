@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1cb18ff5a7012cc1f593d4fd7132d6cea334a2c1924e3c83c8179d3e9e703dbc",
+   "size": 1705
+  },
+  "command.txt": {
+   "sha256": "b26f362717fad39c187ef3bc0a75a62ab99fd80805c08c873d7e31cf71241a15",
+   "size": 215
+  },
+  "environment.md": {
+   "sha256": "eb253e31c0c1a976aedcfcecfc77b48a284cd761699a05c16e11e2d649ed2d59",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "df8bc0ba2435c2b84e4748319c12b8b7ec4e36cd63524842cc12a6176c06f620",
+   "size": 175870
+  },
+  "results/summary.txt": {
+   "sha256": "c8eac27304d339b70885ae5cf7827f64cfc1ebdd0cb91998e21578d7744c534d",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0c3c59dc67849b76d023dc437efdf50dd85ed49ca751706bf84abfec0aa8df2d",
+  "run_id": "2026-12-07_094030Z_gateway-connectors_3e22c2b"
+ },
+ "run": {
+  "area": "gateway-connectors",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7e7595e09a0a02fbaa6f22f90d0623ec5b89ec1d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:57:25Z",
+  "dirty": false,
+  "duration_s": 5.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_095725Z_gateway-connectors_7e7595e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 33,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CN2 connector tests (MCP client, settings, runs) + approvals/missions/schema",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

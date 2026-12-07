@@ -122,6 +122,12 @@ type workspaceTool struct {
 	// toolkit's description and JSON schema (toolkits/fs-workspace/tools.mjs on the node).
 	Desc   string
 	Params Map
+	// Conn, ConnTool and ConnRead describe a connector tool (Kind toolKindConnector, connector_tools.go): the
+	// connector id, the remote tool's own name and whether it is a read tool (operator list + readOnlyHint).
+	// Connector tools are built per run from the key holder's sign-in; they are never in workspaceTools.
+	Conn     string
+	ConnTool string
+	ConnRead bool
 }
 
 // toolCall is one checked call handed to a runner.
