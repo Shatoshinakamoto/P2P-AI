@@ -655,7 +655,7 @@ func (n *Node) refreshNexus() {
 		x.handshake()
 	}
 	if l != nil {
-		l.x.handshake() // NR-8 native lane: handshake plus model list (native_lane.go)
+		l.x.handshake()    // NR-8 native lane: handshake plus model list (native_lane.go)
 		n.recomputeSlots() // NR-7: free memory and the model set may have moved (slot_split.go)
 	}
 	if sent, _ := n.nexusSent.Load().(string); n.engineFingerprint() != sent {

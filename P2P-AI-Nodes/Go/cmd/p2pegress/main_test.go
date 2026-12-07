@@ -6,6 +6,8 @@
 package main
 
 import (
+	"context"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -120,5 +122,60 @@ func TestGatewayModeReachRelays(t *testing.T) {
 	t.Setenv("P2P_EGRESS_REACH_RENDEZVOUS", "https://10.0.0.1/")
 	if _, _, err := loadRelayConfig(); err == nil {
 		t.Error("private rendezvous accepted")
+	}
+}
+
+// ADR-039 follow-up: P2P_EGRESS_REACH_EXTRA gives each extra relayed gateway (a node's extra upstream) its own relays
+// and rendezvous. Hostile cases: malformed entries, bad or repeated ids, too many entries, private or plain-http URLs,
+// rendezvous without STUN (CWE-20, CWE-918, CWE-770); a relay name with no dialer is refused, never sent through
+// another gateway's relays (CWE-441).
+func TestGatewayModeReachExtra(t *testing.T) {
+	idA, idB := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	t.Setenv("P2P_EGRESS_GATEWAY_TARGETS", idA+".reach.p2p-ai.invalid:8090,"+idB+".reach.p2p-ai.invalid:8090")
+	t.Setenv("P2P_EGRESS_REACH_EXTRA", idA+"|https://relay.example.org/|;"+idB+"||https://hub.example.org/")
+	if _, _, err := loadRelayConfig(); err == nil {
+		t.Fatal("a rendezvous-only extra without STUN accepted")
+	}
+	t.Setenv("P2P_EGRESS_REACH_STUN", "stun.example.org:3478")
+	cfg, _, err := loadRelayConfig()
+	if err != nil || cfg.ReachDial == nil {
+		t.Fatalf("extras only: %v", err)
+	}
+	// No default dialer: a relay name that is not listed is refused at once, without touching any relay.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if _, err := cfg.ReachDial(ctx, strings.Repeat("c", 40)+".reach.p2p-ai.invalid:8090"); err == nil || !strings.Contains(err.Error(), "no relay configured") {
+		t.Fatalf("unlisted gateway: %v", err)
+	}
+	// The default list and extras together.
+	t.Setenv("P2P_EGRESS_REACH_RELAYS", "https://relay0.example.org/")
+	if _, _, err := loadRelayConfig(); err != nil {
+		t.Fatalf("default plus extras: %v", err)
+	}
+	many := []string{}
+	for i := 0; i < 8; i++ {
+		many = append(many, fmt.Sprintf("%040x|https://r.example.org/|", i+1))
+	}
+	for name, bad := range map[string]string{
+		"two fields":   idA + "|https://relay.example.org/",
+		"bad id":       "ABC|https://relay.example.org/|",
+		"name not id":  idA + ".reach.p2p-ai.invalid|https://relay.example.org/|",
+		"twice":        idA + "|https://relay.example.org/|;" + idA + "|https://relay2.example.org/|",
+		"empty":        idA + "||",
+		"http relay":   idA + "|http://relay.example.org/|",
+		"private":      idA + "|https://10.0.0.1/|",
+		"five relays":  idA + "|https://a.org/,https://b.org/,https://c.org/,https://d.org/,https://e.org/|",
+		"eight":        strings.Join(many, ";"),
+		"injected sep": idA + "|https://relay.example.org/|https://hub.example.org/|x",
+	} {
+		t.Setenv("P2P_EGRESS_REACH_EXTRA", bad)
+		if _, _, err := loadRelayConfig(); err == nil {
+			t.Errorf("%s: accepted %q", name, bad)
+		}
+	}
+	t.Setenv("P2P_EGRESS_REACH_EXTRA", idA+"||https://hub.example.org/")
+	t.Setenv("P2P_EGRESS_REACH_PUNCH", "0")
+	if _, _, err := loadRelayConfig(); err == nil {
+		t.Error("rendezvous with punching off accepted")
 	}
 }

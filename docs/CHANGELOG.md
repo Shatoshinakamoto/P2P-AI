@@ -27,6 +27,38 @@
 - [`2026-12-07_095037Z_nexus-native-live_cf1debd`](../HistoryTest/runs/2026-12-07_095037Z_nexus-native-live_cf1debd/RUN.md)
   real nexus-runtime: generate, chat, 2 × 896-dim vectors; pass (`095030Z` **invalid**: the test skipped).
   Node suite: [`2026-12-07_095115Z_node-go_cf1debd`](../HistoryTest/runs/2026-12-07_095115Z_node-go_cf1debd/RUN.md) pass; gateway suite: [`2026-12-07_095208Z_gateway_cf1debd`](../HistoryTest/runs/2026-12-07_095208Z_gateway_cf1debd/RUN.md) pass.
+## 2026-12-07 - Gateways and Dev-Orchestrators behind NAT as extra upstreams (ADR-039 follow-up)
+
+### Added
+- `p2pegress` (mode gateway): `P2P_EGRESS_REACH_EXTRA`, one reach dialer (relays, rendezvous) per extra gateway behind
+  NAT, chosen by the gateway id in the relay name; shared CA, STUN and punch settings.
+- Volunteer setup: `--also-join FILE|auto|auto-orch` accepts relay-name gateways and hubs with their relays and
+  rendezvous (written as `P2P_RELAY_REACH_EXTRA`, passed by `compose.remote-gateway.yml`); a main gateway behind NAT
+  can be combined with extra upstreams; picks get `--join-pick-punch` when STUN servers are set.
+- `p2pnode --join-pick-orch` prints hubs behind NAT (relays and rendezvous); `--join-pick-punch` also applies to it.
+- Docs: `--master-root-keys` row in `commands/volunteer-setup.md` (missing from the earlier change).
+
+### Changed
+- `DiscoverOrchestrators` entries carry the hub's rendezvous services and STUN servers.
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_095909Z_node-go_347a3a9` (Go node and p2pegress: gofmt, vet, all tests pass), `HistoryTest/runs/2026-12-07_100004Z_volunteer_347a3a9` (setup upstreams 10/10 incl. `test_nat_upstreams`, options, API docs), `HistoryTest/runs/2026-12-07_100021Z_volunteer_347a3a9` (all 12 volunteer setup suites pass).
+
+## 2026-12-07 - Master-signed verified Dev-Orchestrator list (ADR-039 follow-up)
+
+### Added
+- Go node: `master_root_keys` (0-2 base64 root public keys). With it, `p2pnode --join-pick-orch` trusts only the
+  master-signed `GET /v1/adverts/verified` list (`master_list.go`, the same two-level key format as `/v1/stuns`) and
+  ignores the directory's unsigned `operator_verified` field. Discovery entries gain `master_signed`.
+- Volunteer setup: `--master-root-keys K[,K]` (pick config and `.env` `P2P_MASTER_ROOT_KEYS`); options catalogue
+  entry `master-root-keys`, pattern `root_keys`.
+- The master registry side (P2P-AI-Private) signs the list; see its CHANGELOG.
+
+### Fixed
+- `P2P-AI-Nodes/Go/internal/node/nexus_backend.go`: gofmt (comment alignment from main).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_094550Z_node-go_4c4af4f` (Go node vet + all packages pass, `master_list_test.go`), `HistoryTest/runs/2026-12-07_094654Z_volunteer_4c4af4f` and `HistoryTest/runs/2026-12-07_094714Z_volunteer_4096583` (fail: only the options catalogue rule, the root-keys regex was inline instead of `root_keys_re`), `HistoryTest/runs/2026-12-07_094735Z_volunteer_1ea7925` (setup upstreams 9/9, options 20/20 and the catalogue check pass), `HistoryTest/runs/2026-12-07_095024Z_api-docs_4e1c03c` (API docs 0 missing; `2026-12-07_094936Z_api-docs_1ea7925` is marked invalid, it ran before the checker change was committed); master registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_095002Z_registry_7d585a4` (85/85). After main (cf1debdc) was merged in: `HistoryTest/runs/2026-12-07_095048Z_node-go_2273c03` (Go node, gofmt + vet + tests pass) and `HistoryTest/runs/2026-12-07_095142Z_volunteer_2273c03` (setup, options and API docs pass).
 
 ## 2026-12-07 - Network sweep jobs (ADR-038 E9a)
 

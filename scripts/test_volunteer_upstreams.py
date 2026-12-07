@@ -169,10 +169,18 @@ def test_auto(self) -> None:
     self.assertEqual(cfg["discovery_denylist"], [])
     log = [ln for ln in self.log.read_text().splitlines() if "--join-pick" in ln]
     self.assertEqual(len(log), 1)
-    # A pick behind NAT is refused (fail closed).
-    self.stub["PICK_OUT"] = PICK.replace("relays=", "relays=https://relay.example.org")
-    self.refused(self.node("--force", "--also-join", "auto", "--directories", "https://dir.example.org"), 6,
-                 "behind NAT")
+    # ADR-039 follow-up: a pick behind NAT is joined through its own relays (one P2P_RELAY_REACH_EXTRA entry).
+    rid = "2b" * 20
+    self.stub["PICK_OUT"] = PICK.replace("attach=https://picked.example.org:8090",
+                                         f"attach=https://{rid}.reach.p2p-ai.invalid:8090").replace(
+        "relays=", "relays=https://relay.example.org")
+    self.ok(self.node("--force", "--also-join", "auto", "--directories", "https://dir.example.org"))
+    self.assertEqual(self.settings()["P2P_RELAY_REACH_EXTRA"], f"{rid}|https://relay.example.org|")
+    self.assertEqual(self.upstreams()[0]["gateway_proxy"], "http://gateway-relay:3128")
+    # A relay list in an unexpected form stops setup (CWE-20).
+    self.stub["PICK_OUT"] = self.stub["PICK_OUT"].replace("relays=https://relay.example.org", "relays=http://relay.example.org")
+    self.refused(self.node("--force", "--also-join", "auto", "--directories", "https://dir.example.org"), 2,
+                 "relays in an unexpected form")
 
 
 @_test
@@ -205,6 +213,17 @@ def test_auto_orch(self) -> None:
     self.stub["PICK_OUT"] = PICK + "role=gateway\n"
     self.refused(self.node("--force", "--also-join", "auto-orch", *d, "--help-dev-orchestrators", "auto"), 6,
                  "unexpected role")
+    # ADR-039 follow-up: --master-root-keys goes into the pick config (only the master-signed verified list counts)
+    # and into .env for the desktop; a malformed key is refused before anything runs (CWE-20).
+    rk = "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="  # the public key of the fixed test seed 32x07
+    self.stub["PICK_OUT"] = PICK + "role=dev-orchestrator\n"
+    self.ok(self.node("--force", "--also-join", "auto-orch", *d, "--help-dev-orchestrators", "auto",
+                      "--master-root-keys", rk + "," + rk.replace("6", "7", 1)))
+    self.assertEqual(json.loads(self.pick_in.read_text())["master_root_keys"], [rk, rk.replace("6", "7", 1)])
+    self.assertIn("P2P_MASTER_ROOT_KEYS=" + rk + ",", (self.dir / ".env").read_text())
+    for bad in ("x", rk + ",", rk + "," + rk + "," + rk, rk[:-2] + "B=", '"]}, "x": ["' + rk):
+        self.refused(self.node("--force", "--also-join", "auto-orch", *d, "--help-dev-orchestrators", "auto",
+                               "--master-root-keys", bad), 2, "--master-root-keys")
 
 
 @_test
@@ -228,14 +247,16 @@ def test_refused_gateways(self) -> None:
         ("https://gw2.example.org:8090", "gw1", "listed twice"),       # the main gateway's id
         ("https://192.168.1.5:8090", "gw-2", "private address"),
         ("https://127.0.0.1:8090", "gw-2", "loopback"),
-        ("https://" + "1a" * 20 + ".reach.p2p-ai.invalid:8090", "gw-2", "behind NAT"),
+        ("https://" + "1a" * 20 + ".reach.p2p-ai.invalid:8090", "gw-2", "names no relay or rendezvous"),
         ("https://gw2.example.org:8090\nx=1", "gw-2", "unexpected line"),
     ]:
         with self.subTest(url=url):
             self.stub["JC_OUT"] = check_lines(url=url, gid=gid)
             self.refused(self.node("--force", "--also-join", j), 2, why)
+    # A public gateway that also names relays is dialled directly; its relays are not used (no reach entry).
     self.stub["JC_OUT"] = check_lines(relays="https://relay.example.org")
-    self.refused(self.node("--force", "--also-join", j), 2, "behind NAT")
+    self.ok(self.node("--force", "--also-join", j))
+    self.assertEqual(self.settings()["P2P_RELAY_REACH_EXTRA"], "")
     # A private address is accepted with --gateway-on-lan.
     self.stub["JC_OUT"] = check_lines(url="https://192.168.1.5:8090")
     self.ok(self.node("--force", "--also-join", j, "--gateway-on-lan"))
@@ -269,6 +290,43 @@ def test_dev_orchestrator_file(self) -> None:
     self.refused(self.node("--force", "--also-join", j, "--help-dev-orchestrators", "auto"), 2, "token has an unexpected form")
     self.stub["JC_OUT"] = check_lines(role="hub")
     self.refused(self.node("--force", "--also-join", j, "--help-dev-orchestrators", "auto"), 2, "unexpected role")
+
+
+
+@_test
+def test_nat_upstreams(self) -> None:
+    """ADR-039 follow-up: gateways and Dev-Orchestrators behind NAT as extra upstreams, each with its own relays."""
+    j = str(self.join)
+    rid, rid2, mid = "1a" * 20, "3c" * 20, "4d" * 20
+    url = f"https://{rid}.reach.p2p-ai.invalid:8090"
+    # A Dev-Orchestrator at home: a slot invitation naming its relays and rendezvous.
+    self.stub["JC_OUT"] = check_lines(url=url, token="", role="dev-orchestrator", relays="https://relay.example.org,https://relay2.example.org:8443/pin/" + "e" * 64).replace(
+        "rendezvous=\n", "rendezvous=https://hub.example.org\n")
+    self.ok(self.node("--force", "--also-join", j, "--help-dev-orchestrators", "ask"))
+    s = self.settings()
+    self.assertEqual(s["P2P_RELAY_REACH_EXTRA"], f"{rid}|https://relay.example.org,https://relay2.example.org:8443/pin/{'e' * 64}|https://hub.example.org")
+    self.assertEqual(s["P2P_RELAY_TARGETS"], f"gw.example.org:8090,{rid}.reach.p2p-ai.invalid:8090")
+    self.assertEqual((self.upstreams()[0]["kind"], self.upstreams()[0]["gateway_url"]), ("dev-orchestrator", url))
+    # Rendezvous only: needs STUN servers on the gateway relay (fail closed with --stun off).
+    self.stub["JC_OUT"] = check_lines(url=url, relays="").replace("rendezvous=\n", "rendezvous=https://hub.example.org\n")
+    self.refused(self.node("--force", "--also-join", j, "--stun", "off"), 1, "needs STUN servers")
+    self.ok(self.node("--force", "--also-join", j))
+    self.assertEqual(self.settings()["P2P_RELAY_REACH_EXTRA"], f"{rid}||https://hub.example.org")
+    # SECURITY: a relay that is itself a relay name, or rendezvous in a bad form, stops setup (CWE-20, CWE-918).
+    for relays, rv, why in [(f"https://{rid2}.reach.p2p-ai.invalid", "", "relay cannot be a relay name"),
+                            ("https://relay.example.org", "http://hub.example.org", "rendezvous services in an unexpected form")]:
+        self.stub["JC_OUT"] = check_lines(url=url, relays=relays).replace("rendezvous=\n", f"rendezvous={rv}\n")
+        self.refused(self.node("--force", "--also-join", j), 2, why)
+    # A main gateway behind NAT plus another one behind NAT: each keeps its own relays.
+    self.stub["JC_OUT"] = check_lines(url=url, relays="https://relay.example.org")
+    r = self.run_setup("--role", "node", "--gateway-url", f"https://{mid}.reach.p2p-ai.invalid:8090", "--gateway-id", "gw1",
+                       "--pubkey", "a" * 64, "--token-file", str(self.token), "--gateway-relays", "https://main-relay.example.org",
+                       "--ollama", "bundled", "--force", "--also-join", j)
+    self.ok(r)
+    s = self.settings()
+    self.assertEqual((s["P2P_RELAY_REACH_RELAYS"], s["P2P_RELAY_REACH_EXTRA"]),
+                     ("https://main-relay.example.org", f"{rid}|https://relay.example.org|"))
+    self.assertEqual(s["P2P_RELAY_TARGETS"], f"{mid}.reach.p2p-ai.invalid:8090,{rid}.reach.p2p-ai.invalid:8090")
 
 
 if __name__ == "__main__":

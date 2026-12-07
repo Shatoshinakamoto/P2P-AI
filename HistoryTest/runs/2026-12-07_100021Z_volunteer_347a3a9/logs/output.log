@@ -1,0 +1,60 @@
+== scripts/test_volunteer_compare.py
+----------------------------------------------------------------------
+Ran 9 tests in 5.520s
+
+OK
+== scripts/test_volunteer_dev_orchestrator.py
+----------------------------------------------------------------------
+Ran 6 tests in 0.945s
+
+OK
+== scripts/test_volunteer_gateway_sandbox.py
+----------------------------------------------------------------------
+Ran 13 tests in 1.073s
+
+OK
+== scripts/test_volunteer_hardware.py
+----------------------------------------------------------------------
+Ran 13 tests in 2.190s
+
+OK
+== scripts/test_volunteer_join.py
+----------------------------------------------------------------------
+Ran 13 tests in 1.944s
+
+OK
+== scripts/test_volunteer_ollama_pick.py
+----------------------------------------------------------------------
+Ran 14 tests in 1.282s
+
+OK
+== scripts/test_volunteer_options.py
+OK
+docs/run-without-the-app.md is stale: run python3 -I scripts/volunteer_options.py render
+wrote page.md
+docs/run-without-the-app.md is up to date
+== scripts/test_volunteer_reach.py
+----------------------------------------------------------------------
+Ran 20 tests in 2.658s
+
+OK
+== scripts/test_volunteer_roles.py
+----------------------------------------------------------------------
+Ran 28 tests in 4.364s
+
+OK
+== scripts/test_volunteer_setup_ps1.py
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK (skipped=6)
+== scripts/test_volunteer_upstreams.py
+----------------------------------------------------------------------
+Ran 10 tests in 9.288s
+
+OK
+== scripts/test_volunteer_windows_jobs.py
+----------------------------------------------------------------------
+Ran 9 tests in 0.597s
+
+OK

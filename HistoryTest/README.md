@@ -153,11 +153,22 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-07 10:01:42 | gateway | `ca201f6` | pass | [E9c councils: Go gateway package tests](runs/2026-12-07_100142Z_gateway_ca201f6/RUN.md) |
+| 2026-12-07 10:00:21 | volunteer | `347a3a9` | pass | [All volunteer setup suites after the NAT-ed upstreams change](runs/2026-12-07_100021Z_volunteer_347a3a9/RUN.md) |
 | 2026-12-07 10:00:07 | nexus-council-live | `ca201f6` | pass | [E9c live councils: real gateway + real nexus-runtime (qwen2.5 0.5B q8_0)](runs/2026-12-07_100007Z_nexus-council-live_ca201f6/RUN.md) |
+| 2026-12-07 10:00:04 | volunteer | `347a3a9` | pass | [Setup: NAT-ed extra upstreams (ADR-039 follow-up)](runs/2026-12-07_100004Z_volunteer_347a3a9/RUN.md) |
+| 2026-12-07 09:59:09 | node-go | `347a3a9` | pass | [Go node + p2pegress: NAT-ed hubs as extra upstreams (ADR-039 follow-up)](runs/2026-12-07_095909Z_node-go_347a3a9/RUN.md) |
 | 2026-12-07 09:52:08 | gateway | `cf1debd` | pass | [E9b native embeddings: Go gateway package tests](runs/2026-12-07_095208Z_gateway_cf1debd/RUN.md) |
+| 2026-12-07 09:51:42 | volunteer | `2273c03` | pass | [Setup after main was merged in](runs/2026-12-07_095142Z_volunteer_2273c03/RUN.md) |
 | 2026-12-07 09:51:15 | node-go | `cf1debd` | pass | [E9b native embeddings: Go node package tests](runs/2026-12-07_095115Z_node-go_cf1debd/RUN.md) |
+| 2026-12-07 09:50:48 | node-go | `2273c03` | pass | [Go node after main (cf1debdc) was merged in](runs/2026-12-07_095048Z_node-go_2273c03/RUN.md) |
 | 2026-12-07 09:50:37 | nexus-native-live | `cf1debd` | pass | [E9b: Go node native lane against a real nexus-runtime, incl. embeddings (rerun)](runs/2026-12-07_095037Z_nexus-native-live_cf1debd/RUN.md) |
 | 2026-12-07 09:50:30 | nexus-native-live | `cf1debd` | invalid | [INVALID (The live test skipped: --env only records variables, it did not pass them to the test, so nothing ran against the runtime. Rerun with the variables exported.): E9b: Go node native lane agains](runs/2026-12-07_095030Z_nexus-native-live_cf1debd/RUN.md) |
+| 2026-12-07 09:50:24 | api-docs | `4e1c03c` | pass | [API docs check after the master-signed verified list (re-run on the commit)](runs/2026-12-07_095024Z_api-docs_4e1c03c/RUN.md) |
+| 2026-12-07 09:49:36 | api-docs | `1ea7925` | invalid | [INVALID (Ran with the check_api_docs.py client_only change not yet committed, so 1ea7925 is not the tested code; re-run on 4e1c03cf follows.): API docs check after the master-signed verified list](runs/2026-12-07_094936Z_api-docs_1ea7925/RUN.md) |
+| 2026-12-07 09:47:35 | volunteer | `1ea7925` | pass | [Setup: --master-root-keys and the options catalogue (re-run)](runs/2026-12-07_094735Z_volunteer_1ea7925/RUN.md) |
+| 2026-12-07 09:47:14 | volunteer | `4096583` | fail | [Setup: --master-root-keys and the options catalogue (re-run)](runs/2026-12-07_094714Z_volunteer_4096583/RUN.md) |
+| 2026-12-07 09:46:54 | volunteer | `4c4af4f` | fail | [Setup: --master-root-keys and the options catalogue (ADR-039 follow-up)](runs/2026-12-07_094654Z_volunteer_4c4af4f/RUN.md) |
+| 2026-12-07 09:45:50 | node-go | `4c4af4f` | pass | [Go node: master-signed verified-hub list (ADR-039 follow-up)](runs/2026-12-07_094550Z_node-go_4c4af4f/RUN.md) |
 | 2026-12-07 09:44:22 | gateway | `47c3d0c` | pass | [E9a gateway tests after merging main (688-692)](runs/2026-12-07_094422Z_gateway_47c3d0c/RUN.md) |
 | 2026-12-07 09:40:30 | gateway-connectors | `3e22c2b` | pass | [CN1 after merging main: Go gateway full suite](runs/2026-12-07_094030Z_gateway-connectors_3e22c2b/RUN.md) |
 | 2026-12-07 09:40:08 | gateway-connectors | `3e22c2b` | pass | [CN1 after merging main: connector + schema tests](runs/2026-12-07_094008Z_gateway-connectors_3e22c2b/RUN.md) |

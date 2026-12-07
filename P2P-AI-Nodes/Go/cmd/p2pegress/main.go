@@ -39,6 +39,12 @@
 //	                                  after the relays, or the only signaling when no relay is set (then
 //	                                  P2P_EGRESS_REACH_STUN is required and the punched QUIC path is the only path)
 //	P2P_EGRESS_REACH_STUN             0-4 extra STUN servers HOST:PORT; the relays also answer STUN
+//	P2P_EGRESS_REACH_EXTRA            ADR-039 follow-up (2026-12-07): more gateways behind NAT, each with its own relays
+//	                                  and rendezvous services (a node's extra upstreams, for example a Dev-Orchestrator
+//	                                  at home). 0-7 entries separated by ';', each GATEWAY_ID|RELAYS|RENDEZVOUS with
+//	                                  comma-separated https URLs (either list may be empty, not both). A target whose
+//	                                  relay name carries that id uses that entry; any other relay name the entry of
+//	                                  P2P_EGRESS_REACH_RELAYS/_RENDEZVOUS. CA, STUN and punch settings are shared.
 //
 // Mode socket (added 2026-11-12) runs the socket bridge instead (internal/egress/bridge.go, socket.go): a Unix
 // socket shared with a node, every connection carried to one private host:port, the Windows runner in the VM of the
@@ -56,6 +62,7 @@ package main
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"flag"
 	"fmt"
@@ -137,74 +144,157 @@ func loadRelayConfig() (egress.RelayConfig, string, error) {
 	return cfg, listen, err
 }
 
-// loadReachDial builds the relay dialer of mode gateway from P2P_EGRESS_REACH_RELAYS and P2P_EGRESS_REACH_CA, or
-// returns nil when no relay is configured.
-//
-// Security: https relay URLs only, at most 4, private relay addresses only with the private-address switch
-// (CWE-918); the CA file is read once at start and certificate checks are always on (CWE-295).
-func loadReachDial(allowPrivate bool) (func(context.Context, string) (net.Conn, error), error) {
-	text := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_RELAYS"))
-	rvText := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_RENDEZVOUS"))
-	if text == "" && rvText == "" {
-		return nil, nil
-	}
-	entries := strings.FieldsFunc(text, func(r rune) bool { return r == ',' || r == ' ' })
-	if len(entries) > 4 {
-		return nil, errors.New("P2P_EGRESS_REACH_RELAYS: at most 4 relays")
-	}
+// reachShared holds the reach settings every relayed gateway shares: punch switch, STUN servers and relay CA.
+type reachShared struct {
+	punch bool
+	stun  []string
+	pool  *x509.CertPool
+}
+
+// maxReachExtra is the most extra relayed gateways (P2P_EGRESS_REACH_EXTRA): a node's 7 extra upstreams.
+const maxReachExtra = 7
+
+// loadReachShared reads P2P_EGRESS_REACH_PUNCH, P2P_EGRESS_REACH_STUN and P2P_EGRESS_REACH_CA.
+// Security: strict values (CWE-20); the CA file is read once and certificate checks stay on (CWE-295).
+func loadReachShared() (reachShared, error) {
+	var sh reachShared
 	// Phase 2: a direct QUIC path through both NATs after the first relayed connection, on unless
 	// P2P_EGRESS_REACH_PUNCH=0 (for example where UDP is blocked and the attempts only add log lines).
 	punch := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_PUNCH"))
 	if punch != "" && punch != "0" && punch != "1" {
-		return nil, errors.New("P2P_EGRESS_REACH_PUNCH must be 0 or 1")
+		return sh, errors.New("P2P_EGRESS_REACH_PUNCH must be 0 or 1")
 	}
-	d := &reach.Dialer{Punch: punch != "0", Logf: log.Printf}
-	for _, e := range entries {
-		ep, err := reach.ParseRelayURL(e, allowPrivate)
-		if err != nil {
-			return nil, fmt.Errorf("P2P_EGRESS_REACH_RELAYS: %w", err)
-		}
-		d.Relays = append(d.Relays, ep)
-	}
-	// Phase 3b: rendezvous URLs (https only, same private-address rule as the relays, CWE-918) and STUN servers.
-	rvs := strings.FieldsFunc(rvText, func(r rune) bool { return r == ',' || r == ' ' })
-	if len(rvs) > 4 {
-		return nil, errors.New("P2P_EGRESS_REACH_RENDEZVOUS: at most 4 URLs")
-	}
-	for _, e := range rvs {
-		ep, err := reach.ParseRendezvousURL(e, allowPrivate)
-		if err != nil {
-			return nil, fmt.Errorf("P2P_EGRESS_REACH_RENDEZVOUS: %w", err)
-		}
-		d.Rendezvous = append(d.Rendezvous, ep)
-	}
+	sh.punch = punch != "0"
 	stun := strings.FieldsFunc(strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_STUN")), func(r rune) bool { return r == ',' || r == ' ' })
 	if len(stun) > 4 {
-		return nil, errors.New("P2P_EGRESS_REACH_STUN: at most 4 servers")
+		return sh, errors.New("P2P_EGRESS_REACH_STUN: at most 4 servers")
 	}
 	for _, e := range stun {
 		// SECURITY: HOST:PORT with a port in range; a STUN answer only ever becomes this proxy's own candidate (CWE-20).
 		h, p, err := net.SplitHostPort(e)
 		n, perr := strconv.Atoi(p)
 		if err != nil || h == "" || perr != nil || n < 1 || n > 65535 {
-			return nil, fmt.Errorf("P2P_EGRESS_REACH_STUN: bad server %q (want HOST:PORT)", e)
+			return sh, fmt.Errorf("P2P_EGRESS_REACH_STUN: bad server %q (want HOST:PORT)", e)
 		}
 	}
-	d.STUN = stun
-	if len(rvs) > 0 && !d.Punch {
-		return nil, errors.New("P2P_EGRESS_REACH_RENDEZVOUS carries punch signaling only, so it needs P2P_EGRESS_REACH_PUNCH=1")
-	}
-	if len(d.Relays) == 0 && len(stun) == 0 {
-		return nil, errors.New("P2P_EGRESS_REACH_STUN is required when P2P_EGRESS_REACH_RELAYS is empty")
-	}
+	sh.stun = stun
 	if caFile := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_CA")); caFile != "" {
 		pool, err := reach.LoadCAFile(caFile)
 		if err != nil {
-			return nil, fmt.Errorf("P2P_EGRESS_REACH_CA: %w", err)
+			return sh, fmt.Errorf("P2P_EGRESS_REACH_CA: %w", err)
 		}
-		d.RootCAs = pool
+		sh.pool = pool
 	}
-	return d.DialContext, nil
+	return sh, nil
+}
+
+// buildReachDialer makes one gateway's dialer from its relay and rendezvous lists (comma or space separated).
+// what names the setting in errors. Security: https URLs only, at most 4 of each, private addresses only with the
+// private-address switch (CWE-918); rendezvous signaling needs punching and, without relays, STUN (fail closed).
+func buildReachDialer(what, relaysText, rvText string, sh reachShared, allowPrivate bool) (*reach.Dialer, error) {
+	sep := func(r rune) bool { return r == ',' || r == ' ' }
+	entries := strings.FieldsFunc(strings.TrimSpace(relaysText), sep)
+	if len(entries) > 4 {
+		return nil, fmt.Errorf("%s: at most 4 relays", what)
+	}
+	d := &reach.Dialer{Punch: sh.punch, Logf: log.Printf, STUN: sh.stun, RootCAs: sh.pool}
+	for _, e := range entries {
+		ep, err := reach.ParseRelayURL(e, allowPrivate)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", what, err)
+		}
+		d.Relays = append(d.Relays, ep)
+	}
+	// Phase 3b: rendezvous URLs (https only, same private-address rule as the relays, CWE-918).
+	rvs := strings.FieldsFunc(strings.TrimSpace(rvText), sep)
+	if len(rvs) > 4 {
+		return nil, fmt.Errorf("%s: at most 4 rendezvous URLs", what)
+	}
+	for _, e := range rvs {
+		ep, err := reach.ParseRendezvousURL(e, allowPrivate)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", what, err)
+		}
+		d.Rendezvous = append(d.Rendezvous, ep)
+	}
+	if len(rvs) > 0 && !sh.punch {
+		return nil, fmt.Errorf("%s: rendezvous carries punch signaling only, so it needs P2P_EGRESS_REACH_PUNCH=1", what)
+	}
+	if len(d.Relays) == 0 && len(sh.stun) == 0 {
+		return nil, fmt.Errorf("%s: P2P_EGRESS_REACH_STUN is required for a gateway without relays", what)
+	}
+	return d, nil
+}
+
+// loadReachDial builds the relay dialer of mode gateway: the default one from P2P_EGRESS_REACH_RELAYS and
+// _RENDEZVOUS, plus one per gateway in P2P_EGRESS_REACH_EXTRA (ADR-039 follow-up). It returns nil when nothing is
+// configured. The returned function picks the dialer by the target's relay name: an extra gateway's own entry when
+// its id is listed, else the default; with no dialer for the target it refuses the connection.
+//
+// Security: the relay still checks every target against P2P_EGRESS_GATEWAY_TARGETS first (exact allow-list, CWE-441);
+// one gateway's relays are never used for another listed gateway (each hub names its own relays in its signed advert);
+// an id listed twice, a malformed entry or more than 7 entries stop the start (fail closed, NIST CM-6, CWE-770).
+func loadReachDial(allowPrivate bool) (func(context.Context, string) (net.Conn, error), error) {
+	text := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_RELAYS"))
+	rvText := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_RENDEZVOUS"))
+	extraText := strings.TrimSpace(os.Getenv("P2P_EGRESS_REACH_EXTRA"))
+	if text == "" && rvText == "" && extraText == "" {
+		return nil, nil
+	}
+	sh, err := loadReachShared()
+	if err != nil {
+		return nil, err
+	}
+	var main *reach.Dialer
+	if text != "" || rvText != "" {
+		if main, err = buildReachDialer("P2P_EGRESS_REACH_RELAYS", text, rvText, sh, allowPrivate); err != nil {
+			return nil, err
+		}
+	}
+	extra := map[string]*reach.Dialer{}
+	if extraText != "" {
+		parts := strings.Split(extraText, ";")
+		if len(parts) > maxReachExtra {
+			return nil, fmt.Errorf("P2P_EGRESS_REACH_EXTRA: at most %d gateways", maxReachExtra)
+		}
+		for i, part := range parts {
+			f := strings.Split(strings.TrimSpace(part), "|")
+			// SECURITY: exactly ID|RELAYS|RENDEZVOUS; the id is the 40-hex gateway id of a relay name (CWE-20).
+			if len(f) != 3 {
+				return nil, fmt.Errorf("P2P_EGRESS_REACH_EXTRA: entry %d is not GATEWAY_ID|RELAYS|RENDEZVOUS", i+1)
+			}
+			id, ok := reach.ParseRelayName(f[0] + reach.ReachSuffix)
+			if !ok || id != f[0] {
+				return nil, fmt.Errorf("P2P_EGRESS_REACH_EXTRA: entry %d has a bad gateway id", i+1)
+			}
+			if _, dup := extra[id]; dup {
+				return nil, fmt.Errorf("P2P_EGRESS_REACH_EXTRA: gateway %d is listed twice", i+1)
+			}
+			if strings.TrimSpace(f[1]) == "" && strings.TrimSpace(f[2]) == "" {
+				return nil, fmt.Errorf("P2P_EGRESS_REACH_EXTRA: entry %d has neither relays nor rendezvous", i+1)
+			}
+			d, err := buildReachDialer(fmt.Sprintf("P2P_EGRESS_REACH_EXTRA entry %d", i+1), f[1], f[2], sh, allowPrivate)
+			if err != nil {
+				return nil, err
+			}
+			extra[id] = d
+		}
+	}
+	return func(ctx context.Context, address string) (net.Conn, error) {
+		host, _, err := net.SplitHostPort(address)
+		if err != nil {
+			return nil, err
+		}
+		if id, ok := reach.ParseRelayName(host); ok {
+			if d := extra[id]; d != nil {
+				return d.DialContext(ctx, address)
+			}
+		}
+		if main == nil {
+			return nil, errors.New("reach: no relay configured for this gateway")
+		}
+		return main.DialContext(ctx, address)
+	}, nil
 }
 
 // loadConfig builds the proxy configuration and the listen address from the environment.

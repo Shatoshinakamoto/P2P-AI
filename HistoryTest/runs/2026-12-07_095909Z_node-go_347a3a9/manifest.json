@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "90458682f865693186ee283a3eae5302c3bf4822d98dea78324bcf4e985ca0b0",
+   "size": 1578
+  },
+  "command.txt": {
+   "sha256": "003593c4fe808faaea5aedaa9940d0175e22b69b86b1c02e195b116ae7a1eccf",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "c9a6d07ea7278106dee14317412d53bc85e8de4f1e3f63bdbcae0274042c0159",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "4279f8bccb69285bb0972eb6a98953185d4352c4e12e64cd30cfceef90041a9b",
+   "size": 1699
+  },
+  "results/summary.txt": {
+   "sha256": "5f068ff56539f23f288d1197e2a06f23ed6766225b07f7c433fb7d846e1021bf",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "43a988f1904ebdc7cca68f7bb53d0d90083242d0473877529591db8f01e41c75",
+  "run_id": "2026-12-07_095142Z_volunteer_2273c03"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "347a3a910ff5d1f1399ebba64f5d6a705812c1bd",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:59:09Z",
+  "dirty": false,
+  "duration_s": 54.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_095909Z_node-go_347a3a9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node + p2pegress: NAT-ed hubs as extra upstreams (ADR-039 follow-up)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

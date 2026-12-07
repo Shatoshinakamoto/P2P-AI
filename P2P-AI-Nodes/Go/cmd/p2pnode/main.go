@@ -53,7 +53,7 @@ func run() int {
 	ver := fs.Bool("version", false, "print version")
 	keygen := fs.String("keygen", "", "create (or read) the identity key in this file, print the peer id and exit")
 	joinPick := fs.Bool("join-pick", false, "pick the best open gateway once (needs discovery=auto), print it as key=value lines and exit")
-	joinPickPunch := fs.Bool("join-pick-punch", false, "with --join-pick: also pick gateways reached by hole punching only (rendezvous-only adverts)")
+	joinPickPunch := fs.Bool("join-pick-punch", false, "with --join-pick or --join-pick-orch: also pick gateways reached by hole punching only (rendezvous-only adverts)")
 	joinPickOrch := fs.Bool("join-pick-orch", false, "pick the best Dev-Orchestrator with an open place once (needs discovery=auto and help_dev_orchestrators=auto), print it and exit")
 	joinCheck := fs.Bool("join-check", false, "check a gateway join file (p2p-join/1) on stdin and print it as key=value lines")
 	disc := fs.Bool("discover", false, "list gateways found through the configured discovery directories, ranked by latency, and exit (needs discovery=suggest)")
@@ -105,7 +105,7 @@ func run() int {
 		return pickOnce(cfg, *joinPickPunch)
 	}
 	if *joinPickOrch {
-		return pickOrchOnce(cfg)
+		return pickOrchOnce(cfg, *joinPickPunch)
 	}
 	auto := cfg.Discovery == "auto"
 	base := cfg // the config as written (no gateway yet): every re-selection starts from it
@@ -213,28 +213,38 @@ func pickGateway(base node.Config, stop <-chan struct{}) (node.Config, string, b
 }
 
 // pickOrchOnce is --join-pick-orch (ADR-039 M5): one Dev-Orchestrator pick, printed like pickOnce plus a role line.
+// A hub behind NAT is printed with its relays and rendezvous (ADR-039 follow-up, 2026-12-07); one reached by hole
+// punching only is skipped unless allowPunch (--join-pick-punch: the setup has STUN servers), as in pickOnce.
 // Returns the exit code (0 picked, 1 nothing qualifies, 2 config not auto / no opt-in).
 // Security: only verified, probed, account-verified hubs with an open place (DiscoverOrchestrators, CWE-345, NIST
 // IA-2); every printed value re-checked against its exact pattern (CWE-93).
-func pickOrchOnce(cfg node.Config) int {
+func pickOrchOnce(cfg node.Config, allowPunch bool) int {
 	if cfg.Discovery != "auto" || cfg.HelpDevOrchestrators != node.HelpDevAuto {
 		fmt.Fprintln(os.Stderr, `--join-pick-orch needs "discovery": "auto", "discovery_directories" and "help_dev_orchestrators": "auto" in the config`)
 		return 2
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	got, pick, err := node.PickOrchestrator(ctx, cfg, time.Now, nil, false)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
-		return 1
+	for i := 0; i < 8; i++ {
+		got, pick, err := node.PickOrchestrator(ctx, cfg, time.Now, nil, false)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
+			return 1
+		}
+		if !allowPunch && node.PunchOnly(got, pick) {
+			cfg.DiscoveryDenylist = append(cfg.DiscoveryDenylist, pick.GatewayID)
+			continue
+		}
+		lines, err := node.JoinPickOrchLines(got, pick)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
+			return 1
+		}
+		fmt.Print(lines)
+		return 0
 	}
-	lines, err := node.JoinPickOrchLines(got, pick)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "discovery: %v\n", err)
-		return 1
-	}
-	fmt.Print(lines)
-	return 0
+	fmt.Fprintln(os.Stderr, "discovery: only Dev-Orchestrators reached by hole punching qualified; they need STUN servers (setup --stun public or --stun-servers)")
+	return 1
 }
 
 // pickOnce is --join-pick: one discovery round with the auto-mode rule, printed as key=value lines for the volunteer

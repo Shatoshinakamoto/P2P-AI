@@ -72,9 +72,10 @@ func TestRendezvousOnlyPickPunchesAndIsPrintedWithRendezvous(t *testing.T) {
 	if err != nil || !strings.Contains(lines, "\nrelays=\nrendezvous=https://hub.example.org\n") {
 		t.Fatalf("punch-only pick lines: %q %v", lines, err)
 	}
-	// Extra upstreams behind NAT are not supported: the Dev-Orchestrator pick still refuses it.
-	if _, err := JoinPickOrchLines(cfg, pick); err == nil {
-		t.Fatal("punch-only Dev-Orchestrator pick printed")
+	// ADR-039 follow-up: a hub behind NAT can be an extra upstream; the Dev-Orchestrator pick prints it the same way
+	// (p2pnode --join-pick-orch skips punch-only hubs unless --join-pick-punch).
+	if ol, err := JoinPickOrchLines(cfg, pick); err != nil || ol != lines+"role=dev-orchestrator\n" {
+		t.Fatalf("punch-only Dev-Orchestrator pick lines: %q %v", ol, err)
 	}
 	// The discovery probe punches for such a gateway (no relay to carry it).
 	d, err := probeReach(a.Relays, a.Rendezvous, a.STUN, false)

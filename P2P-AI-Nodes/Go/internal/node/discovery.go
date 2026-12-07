@@ -109,6 +109,8 @@ type DiscoveryEntry struct {
 	DevOrchestrator  bool             `json:"dev_orchestrator,omitempty"`
 	OpenSlots        map[string]int64 `json:"open_slots,omitempty"`
 	OperatorVerified bool             `json:"operator_verified,omitempty"`
+	// MasterSigned (ADR-039 follow-up): OperatorVerified came from a master-signed list (master_root_keys set).
+	MasterSigned bool `json:"master_signed,omitempty"`
 }
 
 // validateDiscoveryConfig checks the discovery keys. SECURITY: "auto" is refused until it exists, so a
@@ -882,7 +884,7 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 	if client == nil {
 		client = discoveryClient(allowPrivate, nil)
 	}
-	best, _ := fetchAdverts(ctx, cfg, now, client, allowPrivate, rejected)
+	best, _, _ := fetchAdverts(ctx, cfg, now, client, allowPrivate, false, rejected)
 	// ADR-026 option B: gateways on this LAN, checked by their signed advert and pin (discovery_lan.go). A LAN copy
 	// replaces the directory copy of the same gateway, so the node joins it directly on the LAN.
 	if cfg.DiscoveryLAN {
@@ -936,15 +938,23 @@ func Discover(ctx context.Context, cfg Config, now func() time.Time, client *htt
 }
 
 // fetchAdverts reads every directory's list, verifies each record (signature before anything else) and keeps the
-// newest record per gateway id. verified holds the ids at least one directory named in operator_verified (ADR-039
-// M5): a directory's own statement that a signed-in person published that record, not part of the signed record.
+// newest record per gateway id. With wantVerified (Dev-Orchestrator discovery only), verified holds the ids that count as published by a signed-in person (ADR-039 M5):
+//   - with master_root_keys: only ids named in a master-signed GET /v1/adverts/verified list (master_list.go);
+//     signed tells the caller so;
+//   - without: ids at least one directory named in its unsigned operator_verified field (the directory's own word).
+//
 // Reasons for refused directories and records go into rejected (never record text).
 // Security: bounded answer size and count (CWE-400); only records that pass verifyAdvert are kept (CWE-345); a
-// verified id that matches no verified record is ignored, and the list is capped like the adverts.
-func fetchAdverts(ctx context.Context, cfg Config, now func() time.Time, client *http.Client, allowPrivate bool,
-	rejected map[string]string) (map[string]*advert, map[string]bool) {
+// verified id that matches no verified record is ignored, and the list is capped like the adverts. With root keys
+// pinned the unsigned field is ignored entirely, so a hostile directory or a TLS-intercepting middlebox cannot mark
+// a hub as verified (CWE-345, closing the M5 accepted risk).
+func fetchAdverts(ctx context.Context, cfg Config, now func() time.Time, client *http.Client, allowPrivate, wantVerified bool,
+	rejected map[string]string) (map[string]*advert, map[string]bool, bool) {
 	best := map[string]*advert{}
 	verified := map[string]bool{}
+	// Config validation already refused malformed keys; an error here means none are usable (fail closed below).
+	roots, rootErr := parseMasterRootKeys(cfg.MasterRootKeys)
+	signed := len(cfg.MasterRootKeys) > 0
 	for _, d := range cfg.DiscoveryDirectories {
 		body, err := getLimited(ctx, client, strings.TrimRight(d, "/")+"/v1/adverts", discMaxListBytes)
 		if err != nil {
@@ -969,13 +979,37 @@ func fetchAdverts(ctx context.Context, cfg Config, now func() time.Time, client 
 				best[a.GatewayID] = a
 			}
 		}
+		if !wantVerified {
+			continue
+		}
+		if signed {
+			// SECURITY: only the master's signature counts (CWE-345); the unsigned field is not read.
+			if rootErr != nil {
+				rejected[d+" verified list"] = "bad master_root_keys"
+				continue
+			}
+			vb, err := getLimited(ctx, client, strings.TrimRight(d, "/")+"/v1/adverts/verified", discMaxListBytes)
+			if err != nil {
+				rejected[d+" verified list"] = err.Error()
+				continue
+			}
+			ids, code := verifiedFromMaster(vb, roots, now().Unix())
+			if code != "" {
+				rejected[d+" verified list"] = code
+				continue
+			}
+			for id := range ids {
+				verified[id] = true
+			}
+			continue
+		}
 		for _, id := range list.OperatorVerified {
 			if advertIDRe.MatchString(id) {
 				verified[id] = true
 			}
 		}
 	}
-	return best, verified
+	return best, verified, signed
 }
 
 // advertIDRe is the exact form of an advert's gateway id (40 lowercase hex).
@@ -1021,7 +1055,7 @@ func DiscoverOrchestrators(ctx context.Context, cfg Config, now func() time.Time
 	if client == nil {
 		client = discoveryClient(allowPrivate, nil)
 	}
-	best, verified := fetchAdverts(ctx, cfg, now, client, allowPrivate, rejected)
+	best, verified, signed := fetchAdverts(ctx, cfg, now, client, allowPrivate, true, rejected)
 	var out []DiscoveryEntry
 	for id, a := range best {
 		switch {
@@ -1043,7 +1077,10 @@ func DiscoverOrchestrators(ctx context.Context, cfg Config, now func() time.Time
 			out = append(out, DiscoveryEntry{GatewayID: id, API: a.API, Attach: a.Attach, Enrollment: a.Enrollment, Region: a.Region,
 				TermsURL: a.TermsURL, Models: a.Models, MedianMS: ms, PublicKey: a.PublicKey,
 				NodeGatewayID: a.NodeGatewayID, NodePublicKey: a.NodePublicKey, TLSPin: a.TLSPin, Relays: relaysFor(a),
-				DevOrchestrator: true, OpenSlots: a.OpenSlots, OperatorVerified: verified[id]})
+				// ADR-039 follow-up: a hub behind NAT may be reachable by rendezvous only (setup.sh then needs STUN).
+				Rendezvous: rendezvousFor(a), STUN: stunFor(a),
+				DevOrchestrator: true, OpenSlots: a.OpenSlots, OperatorVerified: verified[id],
+				MasterSigned: signed && verified[id]})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -1074,12 +1111,9 @@ func PickOrchestrator(ctx context.Context, cfg Config, now func() time.Time, cli
 }
 
 // JoinPickOrchLines is JoinPickLines for a picked Dev-Orchestrator, with a last line role=dev-orchestrator so the
-// setup files it as that kind (ADR-039 M5). Same strict checks.
+// setup files it as that kind (ADR-039 M5). Same strict checks. A hub behind NAT is printed with its relays and
+// rendezvous like any pick (ADR-039 follow-up); the caller decides whether it may use a punch-only one (PunchOnly).
 func JoinPickOrchLines(cfg Config, pick DiscoveryEntry) (string, error) {
-	// Extra upstreams behind NAT are not supported by the volunteer setup yet; never print a punch-only pick here.
-	if PunchOnly(cfg, pick) {
-		return "", errors.New("picked Dev-Orchestrator is reached by hole punching only (no relay)")
-	}
 	s, err := JoinPickLines(cfg, pick)
 	if err != nil {
 		return "", err

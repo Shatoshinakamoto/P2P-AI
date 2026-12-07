@@ -109,7 +109,8 @@ sequenceDiagram
 | One gateway listed twice to get two shares | Same gateway id or URL twice is a config error | CWE-770 |
 | A hostile join file injects setup lines or values | `p2pnode --join-check` parses it strictly (64 KiB, unknown fields refused, fixed shapes) in a container with no network, no capabilities and a read-only root, the file on stdin; setup re-checks every printed value with its own patterns and refuses an unexpected line | CWE-20, CWE-93, NIST SC-7 |
 | A join file's token leaks | printed once on stdout for setup, written only to `secrets/upstream_token_N`; never in an error, `.env`, `upstreams.json` or the log | CWE-522, CWE-532 |
-| The relay becomes an open way out | `P2P_RELAY_TARGETS` lists exactly the main gateway and the extra ones (at most 8); loopback, link-local, NAT names and (without `--gateway-on-lan`) private addresses refused | CWE-918, NIST SC-7, AC-4 |
+| The relay becomes an open way out | `P2P_RELAY_TARGETS` lists exactly the main gateway and the extra ones (at most 8); loopback, link-local and (without `--gateway-on-lan`) private addresses refused; a relay name only with its own relays or rendezvous | CWE-918, NIST SC-7, AC-4 |
+| One hub's relays used for another gateway (2026-12-07) | `P2P_RELAY_REACH_EXTRA` gives each relayed upstream its own dialer, chosen by the gateway id in the relay name; a relay name with no entry is refused | CWE-441, CWE-20 |
 | A join file carries a key instead of a CA | the CA must be exactly one PEM certificate, checked by the node and again by setup | NIST SC-12 |
 | Weak transport to an extra upstream | Same TLS and pin checks as the main gateway; a relay only with https | CWE-295, CWE-319 |
 | A node lies in its heartbeat (M2) to get more work or to block routing | `available_slots`, `queued`, `standby` are strictly parsed (integral, 0-65535; `standby` only the JSON value true; a bad `available_slots` makes the whole report unknown = pre-M2 routing). They only narrow routing: the node's `max_concurrent_jobs`, `GATEWAY_NODE_MAX_INFLIGHT`, trust, approval and model checks still apply | CWE-20, CWE-807, NIST AC-6 |
@@ -184,6 +185,7 @@ To serve a second gateway (M1b), add it to `upstreams`:
 | `main_weight` | int | 1 | 1-100 | Main upstream's parallel-mode share | - |
 | `help_dev_orchestrators` | string | `off` | `off`, `ask`, `auto` | Owner opt-in for Dev-Orchestrator entries; `auto` also allows the discovery pick `--join-pick-orch` (M5) | `off` refuses them (NIST AC-6) |
 | `help_dev_allow_unverified` | bool | `false` | `true`, `false`; only with `help_dev_orchestrators: auto` | `--join-pick-orch` also takes hubs no directory names in `operator_verified` (ADR-039 M5) | keep `false`: a hub nobody signed in for has no per-person cap (CWE-770) |
+| `master_root_keys` | list of strings | none | 0-2 canonical base64 Ed25519 public keys (32 bytes), no repeats | With keys, `--join-pick-orch` counts a hub as verified only from a master-signed `GET /v1/adverts/verified` list; `operator_verified` is ignored (ADR-039 follow-up, [dev-orchestrator.md](dev-orchestrator.md) 2.9) | public keys, not secrets; take them only from the project. A malformed key stops the start (CWE-636) |
 | `separate_node_keys` | bool | `true` | `true`, `false` | Own node key per extra upstream | `true` keeps upstreams from linking the node |
 
 ### With the volunteer setup (M1c)
@@ -235,8 +237,9 @@ module.
 - With `discovery: auto` the picked main gateway is not checked against `upstreams`; list a gateway only once.
 - Setup supports `--also-join` for role `node` only; a `both` computer (own gateway plus node) cannot serve another
   gateway yet. The desktop app has no Upstreams list yet: use `setup.sh` (the options appear in its generated list).
-- Gateways behind NAT (reach names, relays) cannot be extra upstreams, and a main gateway behind NAT cannot be
-  combined with extra ones, because the relay serves at most one relayed gateway.
+- Gateways behind NAT can be extra upstreams since 2026-12-07 (ADR-039 follow-up): the gateway relay keeps one
+  dialer per relayed gateway (`P2P_RELAY_REACH_EXTRA`), and a main gateway behind NAT can be combined with extra ones.
+  A gateway reached by hole punching only (rendezvous, no relay) needs STUN servers and has no relay fallback.
 - Join files expire after at most 30 days, but the token stays in `secrets/` until setup runs again; ask an operator
   to revoke a token you no longer use.
 

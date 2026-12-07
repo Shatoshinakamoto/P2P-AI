@@ -1,0 +1,11 @@
+{
+  "comment": "Test vector only: fixed seeds (root 32x07, online 32x08), no real key. Made by master/registry signed.ts ListSigner.",
+  "now": 1800000000,
+  "root_key": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=",
+  "items": [
+    "0123456789abcdef0123456789abcdef01234567",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  "doc": "{\"list\":{\"v\":1,\"kind\":\"verified_adverts_list\",\"issued_at\":1800000000,\"expires_at\":1800003600,\"items\":[\"0123456789abcdef0123456789abcdef01234567\",\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"]},\"sig\":\"pr1qz4ps43m+IWFm5bE/Ye9hj9nso5RrjFKtrYv/SAZRa17QbKyTNXUM/plYqseLWLx2KcrSXz6RG3CkoJ6xCg==\",\"cert\":{\"v\":1,\"kind\":\"online_key_cert\",\"online_public_key\":\"E5j2LG0aRXxRumpLXz29L2n8qTIWIY3ImX5Ba9F9k8o=\",\"not_before\":1799999990,\"not_after\":1807775990},\"cert_sig\":\"QykCUB7Cfw2ZXcmz5mUkZ/YV398NC5xl7h2V9z8+8Vhmi73yO+FL12lfelQdQYN4I3GzyARMa818wEIUCixNAQ==\"}",
+  "doc_wrong_kind": "{\"list\":{\"v\":1,\"kind\":\"gateways_list\",\"issued_at\":1800000000,\"expires_at\":1800003600,\"items\":[]},\"sig\":\"1js9DhDMJ0oyqM1i/W28+y+WltxfN9rmaY3vGlYa1zTcoMNuWVs41opeXuoTIcK98oZV22vQJnRHR4DgK1O3Aw==\",\"cert\":{\"v\":1,\"kind\":\"online_key_cert\",\"online_public_key\":\"E5j2LG0aRXxRumpLXz29L2n8qTIWIY3ImX5Ba9F9k8o=\",\"not_before\":1799999990,\"not_after\":1807775990},\"cert_sig\":\"QykCUB7Cfw2ZXcmz5mUkZ/YV398NC5xl7h2V9z8+8Vhmi73yO+FL12lfelQdQYN4I3GzyARMa818wEIUCixNAQ==\"}"
+}

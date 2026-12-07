@@ -172,8 +172,9 @@ SERVICES: list[Service] = [
         ],
         exclude=["*_test.go", "test_*", "*.test.ts"],
         # Nodes in discovery mode read adverts from directories, and the Python node's punch dialer asks a rendezvous
-        # service for an answer (reach_quic.py POSTs /v1/reach/connect). Both are client calls; nodes serve neither.
-        client_only=["/v1/adverts", "/v1/reach/connect"],
+        # service for an answer (reach_quic.py POSTs /v1/reach/connect). With master_root_keys the Go node also reads
+        # the master-signed /v1/adverts/verified (master_list.go, 2026-12-07). Client calls; nodes serve none of them.
+        client_only=["/v1/adverts", "/v1/adverts/verified", "/v1/reach/connect"],
     ),
     Service(
         name="deploy-services",

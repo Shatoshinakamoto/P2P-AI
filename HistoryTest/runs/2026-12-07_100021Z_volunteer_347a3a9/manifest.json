@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10bf40ea63355e06b31cc917281b92c10f86b4ef69557d436d362bfc7844bfc8",
+   "size": 1443
+  },
+  "command.txt": {
+   "sha256": "27c049567ec74993e1d4fbc441e501aece26b6859a3d201c9ebdc0f2831a7e76",
+   "size": 228
+  },
+  "environment.md": {
+   "sha256": "3ea0b8ceba268af254e6e52b5e8c4e15df25c6e0e82f33a7a58ffd96c513e25e",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "6ccbbce315b662f0afb5d43c4419a2fec8dd3efe525001ba92e8ef1b9e44a1e2",
+   "size": 1702
+  },
+  "results/summary.txt": {
+   "sha256": "398f50eb96c5f67a476d862752b97549dd57a156c7b0e0ff029796476ea34ebc",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "66a7147f9dbde53ee90cdc59c26dec84c1ef25664c679ff2e8036aa01e5b0e1f",
+  "run_id": "2026-12-07_100004Z_volunteer_347a3a9"
+ },
+ "run": {
+  "area": "volunteer",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "347a3a910ff5d1f1399ebba64f5d6a705812c1bd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T10:00:21Z",
+  "dirty": false,
+  "duration_s": 62.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_100021Z_volunteer_347a3a9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 135,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "All volunteer setup suites after the NAT-ed upstreams change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
