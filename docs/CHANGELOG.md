@@ -12,7 +12,8 @@
 - Docs: `docs/features/nexus-receipts-chat-memory.md`, NODE-SPEC 3.3, three config rows, API rows, ADR-061 built note.
 
 ### Evidence
-- EVIDENCE_PLACEHOLDER
+- [2026-12-07_122257Z_gateway_59cb2b7](../HistoryTest/runs/2026-12-07_122257Z_gateway_59cb2b7/RUN.md): go vet, 8/8 Go gateway packages pass (receipt and memory tests), API docs 0 missing.
+- [2026-12-07_122535Z_node_59cb2b7](../HistoryTest/runs/2026-12-07_122535Z_node_59cb2b7/RUN.md): go vet, 16/16 Go node packages pass (receipt header and forgery tests).
 
 ## 2026-12-07 - Helper approval cards announced on the parent run (ADR-060 BW3 prep)
 
