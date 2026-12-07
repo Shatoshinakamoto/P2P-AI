@@ -1,3 +1,18 @@
+## 2026-12-07 — Federated coordinator queues stay in each member's namespace (CWF-17)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400, CWE-522, CWE-639, CWE-770)
+- **Severity:** n/a (new opt-in setting, off by default)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/coord_federation.go`, `coord_queues.go`, `federation_hub.go`, `federation_member.go`
+- **What changed:** the hub's `POST /v1/member/coord` takes a live session of an approved member at trust
+  "trusted" only, builds the ticket owner `fm:<member_id>:<key_id>` from the session (key ids may not contain `:`),
+  lists and joins only resources an admin marked `shared`, applies the local join checks plus per-member caps (64
+  tickets, 32 concurrent waits), and ends a member's waiting ticket after 5 idle minutes. Member gateways forward
+  only the caller's key id and accept only capped JSON answers. Accepted risk: a trusted member can act for any of
+  its own keys inside its namespace.
+- **Why it is secure now:** deny-by-default sharing and owner isolation across sites (NIST AC-3, AC-4, AC-6).
+- **Verification:** `go test -run TestCoord ./internal/gateway` (13 pass) and `go test ./...` all ok:
+  HistoryTest/runs/2026-12-07_080426Z_gateway-coord-federation_f8bce26.
+
 ## 2026-12-07 — Coordinator queue file is owner-only, re-checked and fail closed (CWF-16)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-59, CWE-312, CWE-377, CWE-400, CWE-502, CWE-636, CWE-732)

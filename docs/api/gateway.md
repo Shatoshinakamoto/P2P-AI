@@ -92,6 +92,7 @@ repository use the node port instead ([node-port.md](node-port.md)).
 | `POST` | `/v1/admin/coord/resources` | admin | Create a shared resource `{name, capacity?, lease_s?, order?}`; `GET` lists, `DELETE .../{id}` removes | `COORD_QUEUES` (off by default); [coordinator-queues.md](../features/coordinator-queues.md) |
 | `POST` | `/v1/coord/resources/{id}/join` | user | Join the queue `{units?, note?}` -> ticket (`GET /v1/coord/resources` lists counts) | |
 | `GET` | `/v1/coord/tickets/{id}/wait` | owner | Long poll (`timeout_s` 0..50) until the ticket is granted or ends; `GET`, `POST .../renew`, `DELETE` (release) | |
+| `GET` | `/v1/coord/hub/resources` | user | Member gateway: the hub's shared resources; `POST .../resources/{id}/join`, `/v1/coord/hub/tickets/{id}[/wait\|/renew]` as above (wait 0..25 s) | `COORD_QUEUES_FEDERATION` on hub and member (CWF-17) |
 | `GET` | `/v1/artifacts` | key | The key's artifacts (run outputs, exports), `?job_id=` filter | [artifacts-and-exports.md](../features/artifacts-and-exports.md) |
 | `GET` | `/v1/artifacts/{id}` | the artifact's key | Metadata | |
 | `GET` · `HEAD` | `/v1/artifacts/{id}/download` | the artifact's key | Content (Range, ETag), same safe headers as files | |

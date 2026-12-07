@@ -1738,3 +1738,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_074846Z_native-sandbox_98a4a25,2026-12-07T07:48:46Z,native-sandbox,98a4a25,,cloud container,pass,9,0,0,"PR 673 re-check after merging main (PRs 669-672): packs, runner wiring, desktop, setup bundle"
 2026-12-07_075100Z_gateway_774ccd0,2026-12-07T07:51:00Z,gateway,774ccd0,,cloud container,pass,8,0,3,RS-6 PR 674 after merging main (673): go vet + full gateway module
 2026-12-07_075618Z_gateway-coord-file_aa6f947,2026-12-07T07:56:18Z,gateway-coord-file,aa6f947,,cloud container,pass,10,0,0,"CWF-16 coordinator queue file: restart, deleted keys, fail closed + full gateway suite"
+2026-12-07_080426Z_gateway-coord-federation_f8bce26,2026-12-07T08:04:26Z,gateway-coord-federation,f8bce26,,cloud container,pass,13,0,0,CWF-17 hub queues across members + full gateway suite
