@@ -179,6 +179,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_clusters_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_place.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_place_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_shard_route.go
+644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_shard_route_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_hub_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_inventory.go
 644 P2P-AI-Gateways/Go/internal/gateway/federation_inventory_test.go
@@ -198,7 +200,11 @@
 644 P2P-AI-Gateways/Go/internal/gateway/foreman.go
 644 P2P-AI-Gateways/Go/internal/gateway/foreman_boards.go
 644 P2P-AI-Gateways/Go/internal/gateway/foreman_boards_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/foreman_pairing.go
+644 P2P-AI-Gateways/Go/internal/gateway/foreman_pairing_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/foreman_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/foreman_tests.go
+644 P2P-AI-Gateways/Go/internal/gateway/foreman_tests_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/format_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/format_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/fuzz_inputs_test.go

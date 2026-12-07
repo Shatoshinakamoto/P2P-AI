@@ -3173,6 +3173,9 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		if ce != nil {
 			return ce
 		}
+		// NR-6 / NR-13: members with a free shard of the request's trust class first (federation_hub_shard_route.go);
+		// before placement, so a project's placed members still lead.
+		finals = g.hub.preferMemberShards(trust, finals)
 		if project != "" {
 			finals = g.hub.preferPlaced(project, pin, trust, finals)
 		}

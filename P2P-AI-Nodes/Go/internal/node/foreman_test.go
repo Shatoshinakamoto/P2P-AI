@@ -164,3 +164,67 @@ func TestForemanRevokeAndBudget(t *testing.T) {
 		t.Fatalf("report after revoke: %v", report)
 	}
 }
+
+// TestForemanGrantScopedTestRuns: with max_test_runs the loop offers run_tests, forwards only framework and cwd to
+// the gateway's /v1/node/foreman_test, and stops at its own count; without a workspace the grant is refused.
+func TestForemanGrantScopedTestRuns(t *testing.T) {
+	gw, n, root := setupForeman(t, true)
+	if err := os.MkdirAll(filepath.Join(root, "ws1"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	var tests []map[string]any
+	var calls []map[string]any
+	var report map[string]any
+	step := 0
+	gw.Handle = func(path string, b map[string]any) (int, any) {
+		switch path {
+		case "/v1/node/model_call":
+			calls = append(calls, b)
+			step++
+			switch step {
+			case 1: // extra arguments must not reach the gateway
+				return 200, toolCallMsg("run_tests", map[string]any{"framework": "go", "cwd": "pkg", "argv": []any{"sh", "-c", "id"}})
+			case 2: // over the grant's one run: refused on the node
+				return 200, toolCallMsg("run_tests", map[string]any{"framework": "pytest"})
+			}
+			return 200, map[string]any{"message": map[string]any{"role": "assistant", "content": "tests pass"}}
+		case "/v1/node/foreman_test":
+			tests = append(tests, b)
+			return 200, map[string]any{"object": "foreman.test_run", "result": map[string]any{"untrusted": true, "exit_code": 0, "stdout": "ok"}}
+		case "/v1/node/foreman_report":
+			report = b
+			return 200, map[string]any{"ok": true}
+		}
+		return 0, nil
+	}
+	body := grantBody("fg_0123456789abcdef01234568", "ws1", 10)
+	body["max_test_runs"] = 1
+	if res := run(t, gw, n, "c1", "run_grant", body); res["ok"] != true {
+		t.Fatalf("run_grant: %v", res)
+	}
+	waitFor(t, func() bool { gw.mu.Lock(); defer gw.mu.Unlock(); return report != nil })
+	gw.mu.Lock()
+	if len(tests) != 1 || len(tests[0]) != 3 || tests[0]["framework"] != "go" || tests[0]["cwd"] != "pkg" ||
+		tests[0]["grant_id"] != "fg_0123456789abcdef01234568" {
+		t.Fatalf("forwarded test calls: %v", tests)
+	}
+	if len(calls[0]["tools"].([]any)) != 6 {
+		t.Fatalf("tools offered: %v", calls[0]["tools"])
+	}
+	hist, _ := json.Marshal(calls[2]["messages"])
+	if !strings.Contains(string(hist), `budget_exhausted`) || !strings.Contains(string(hist), `exit_code`) {
+		t.Fatalf("history: %s", hist)
+	}
+	gw.mu.Unlock() // run below needs the mock gateway's lock
+	// No workspace, a negative, too large or fractional count: the grant is refused.
+	for i, v := range []any{1, -1, 51, 1.5, "2"} {
+		b := grantBody("fg_0123456789abcdef0123456a", "", 5)
+		if i > 0 {
+			b["workspace_id"] = "ws1"
+		}
+		b["max_test_runs"] = v
+		if res := run(t, gw, n, "c-bad", "run_grant", b); res["ok"] == true {
+			t.Errorf("max_test_runs %v accepted (workspace %v)", v, b["workspace_id"])
+		}
+	}
+}

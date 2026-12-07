@@ -80,6 +80,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/desktop-app.md](features/desktop-app.md) | The desktop app's Node view (phase 1): one window to set up, start and watch the volunteer Docker setup; Gateway, Node and Connectivity pages (NAT check, relays, punch state) |
 | [commands/desktop-app.md](commands/desktop-app.md) | npm scripts of the desktop app |
 | [configuration/desktop-app.md](configuration/desktop-app.md) | The desktop app's Tauri settings and capability, key by key |
+| [features/desktop-boards-page.md](features/desktop-boards-page.md) | Desktop Gateway view: read-only task boards panel (NR-11 boards, foreman claims) |
 | [features/desktop-app-core.md](features/desktop-app-core.md) | The desktop app's Rust core: reads the options list, checks every choice and builds the setup argument list |
 | [restructure/desktop-app.md](restructure/desktop-app.md) | Plan: the desktop app's Node and Gateway views, Docker control limited to our containers, keys, TLS certificates and join files, security controls |
 | [restructure/agentic-ide-plan.md](restructure/agentic-ide-plan.md) | Plan (2026-11-17, ADR-029): an end-user agentic IDE (Tauri + React + Monaco with VS Code extension support, own repo), local/public/manual gateways, chat and Autopilot/Auto Improve switches, phases I0-I7, universal accounts sketch |

@@ -1,0 +1,11 @@
+id: 2026-12-07_081944Z_gateway_d4042de
+verdict: pass
+verdict_reason: not recorded
+passed: 199
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d4042deb95f5b04580f42a0c516e46cf7f08f125
+machine: cloud

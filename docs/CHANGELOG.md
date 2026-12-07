@@ -1,3 +1,25 @@
+## 2026-12-07 - Foreman grants: grant-scoped test runs and shard pairing (NR-10 follow-ups)
+
+### Added
+- `max_test_runs` on `POST /v1/foreman/grants` (0..50, default 0) and `POST /v1/node/foreman_test`
+  (`foreman_tests.go`): a foreman loop may run the project's tests (six fixed frameworks) on its grant's copy. The
+  gateway builds and signs the `run_job` exactly like a direct `run_tests` call; exec, workspace tools, project role
+  and owner key are checked at grant time and on every run. The Go node offers `run_tests` to its model only for such
+  grants and forwards only `framework` and `cwd`.
+- Hub-side routing on member shards (`federation_hub_shard_route.go`, NR-6/NR-13): a Federation Hub with automatic
+  clusters on orders member gateways inside each tier by their shard summaries (a free shard of the request's trust
+  class first). Ordering only; project placement still leads.
+- Desktop **Task boards** panel on the Gateway page (`core/src/boards.rs`, command `fabric_boards`,
+  `components/Boards.tsx`): read-only list of the gateway's NR-11 boards and one board's tasks
+  ([features/desktop-boards-page.md](features/desktop-boards-page.md)).
+- Foreman shard pairing (`foreman_pairing.go`): with automatic clusters on, a grant's model calls start in the model
+  shard paired with its tools node's shard; the home and other routing state keyed by the grant end with the grant.
+
+Evidence: `HistoryTest/runs/2026-12-07_072954Z_gateway_c4d139c` (cloud; full gateway and Go node suites, pass).
+Later in the batch: `HistoryTest/runs/2026-12-07_081319Z_gateway_f2dc16b` (gateway suite, desktop core 184/184) and
+`HistoryTest/runs/2026-12-07_081319Z_desktop_f2dc16b` (desktop view; ui-smoke failures match main's).
+
+## 2026-12-07 - Coordinator queues across federation members (CWF-17)
 ## 2026-12-07 - Codex Linux sandbox backend `codex-linux` (ADR-039 M11)
 
 ### Added
