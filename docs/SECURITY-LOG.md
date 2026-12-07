@@ -8,7 +8,7 @@
   swarm places per pool, and each also holds a normal place, so the pool cap is never exceeded.
 - **Why it is secure now:** forged or partial records cannot reserve swarm capacity (input validation, NIST SI-10),
   and swarms cannot crowd out single nodes (resource limits, NIST SC-5).
-- **Verification:** `orchestrator_swarm_test.go` (hostile records, half-pool limit, re-placement); run RUNPLACEHOLDER
+- **Verification:** `orchestrator_swarm_test.go` (hostile records, half-pool limit, re-placement); run `HistoryTest/runs/2026-12-07_111820Z_gateway_64f7e89` (pass)
 
 ## 2026-12-07 — Sweep jobs make no node calls after cancellation
 - **Type:** hardening
