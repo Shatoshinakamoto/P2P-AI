@@ -134,4 +134,5 @@ seccompiler 0.5.0; checked 2026-12-06, see [native-sandbox.md](native-sandbox.md
 - [HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3](../../HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3/RUN.md): e2e `--web unsandboxed` with both opt-ins, 13/13 pass (runner `unconfined`).
 - [HistoryTest/runs/2026-12-07_080932Z_native-web_f4ea4a3](../../HistoryTest/runs/2026-12-07_080932Z_native-web_f4ea4a3/RUN.md): unit and component checks, fail only on a stale setup-bundle list (fixed).
 - [HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc](../../HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc/RUN.md): unit and component checks re-run, pass.
+- After merging main (PRs 674-676): [unit re-run](../../HistoryTest/runs/2026-12-07_082543Z_native-web_96a668c/RUN.md) pass, [brokered e2e](../../HistoryTest/runs/2026-12-07_082918Z_native-web_96a668c/RUN.md) 13/13 pass.
 - Not yet: a Windows or PC run (Linux only), and the full PC run planned for later.
