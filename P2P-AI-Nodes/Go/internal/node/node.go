@@ -140,6 +140,24 @@ func NewNode(cfg Config) (*Node, error) {
 	if n.parity, err = LoadParityList(cfg.NexusParityList); err != nil {
 		return nil, err
 	}
+	// NR-8: the native NEXUS lane (native_lane.go). It serves only `nexus/` models the pass list confirms.
+	if cfg.NexusRuntimeURL != "" {
+		tok, err := ReadNexusToken(cfg.NexusRuntimeTokenFile)
+		if err != nil {
+			return nil, err
+		}
+		lane, err := newNativeLane(cfg.NexusRuntimeURL, cfg.NexusRuntimeTLS, cfg.OllamaAllowRemote, tok,
+			NexusLimits{MaxTokens: cfg.NexusMaxTokens, MaxBodyBytes: cfg.NexusMaxBodyBytes, MaxConcurrent: cfg.NexusMaxConcurrent},
+			n.parity, cfg.AllowedModels)
+		if err != nil {
+			return nil, err
+		}
+		ol.SetNative(lane)
+		if n.parity == nil || n.parity.Len() == 0 {
+			// Say once why the lane serves nothing, instead of failing silently (ADR-038 X1).
+			fmt.Fprintln(os.Stderr, "warning: nexus_runtime_url is set but nexus_parity_list has no entries: the native NEXUS lane serves no models until a parity pass lists them")
+		}
+	}
 	// NR-15: SECURITY: a bad fit report stops the start too (fail closed, CM-6; fit_card.go).
 	if n.fitHost, err = FitHostID(cfg.FitHost); err != nil { // NR-15 host budget; bad value stops the start (CM-6)
 		return nil, err
@@ -317,7 +335,8 @@ func (n *Node) loaded() []Running {
 	names := n.servableNames()
 	out := l[:0:0]
 	for _, m := range l {
-		if contains(names, m.Name) {
+		// NR-8: SECURITY: an Ollama model named `nexus/...` is never served, so it cannot pose as a native one (CWE-436).
+		if contains(names, m.Name) && !IsNativeModel(m.Name) {
 			out = append(out, m)
 		}
 	}
@@ -362,9 +381,17 @@ func (n *Node) Capabilities() map[string]any {
 	// backend are not disclosed to the gateway (CWE-200), as for loaded() (NODE-SPEC section 10).
 	servable := n.servableNames()
 	for _, t := range tags {
-		if contains(servable, t.Name) {
+		if contains(servable, t.Name) && !IsNativeModel(t.Name) { // NR-8: the `nexus/` namespace is the runtime's
 			modelNames = append(modelNames, t.Name)
 		}
+	}
+	// NR-8: the native lane's servable models (parity-confirmed, native_lane.go); empty while the lane is not in use.
+	var native []NativeModel
+	if n.servesModels() {
+		native = n.Ol.NativeModels()
+	}
+	for _, m := range native {
+		modelNames = append(modelNames, m.Name)
 	}
 	for i, g := range n.HW.GPUs {
 		free := g.FreeGB
@@ -380,7 +407,7 @@ func (n *Node) Capabilities() map[string]any {
 	// ADR-039 M3: each loaded model's size, read from the backend, so the node's class needs no setting (model_class.go).
 	running := n.loaded()
 	sizes := n.sizesOf(running, true)
-	loaded := loadedWireSized(running, sizes)
+	loaded := append(loadedWireSized(running, sizes), nativeWire(native)...)
 	caps := map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
 		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "serve_public_network": n.Cfg.ServePublicNetwork, "serve_master": n.Cfg.ServeMaster, "loaded": loaded, "mode": n.Cfg.Mode,
 		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version,
@@ -407,6 +434,11 @@ func (n *Node) Capabilities() map[string]any {
 		info := n.Ol.NexusInfo()
 		// NX-1: the engine lanes this node offers (engine_lanes.go); a gateway that predates them ignores the field.
 		caps["engines"] = enginesWire(engine, info)
+		if ni := n.Ol.NativeInfo(); ni != nil {
+			// NR-8: the native lane and its runtime's handshake record (allow-listed values only).
+			caps["engines"] = append(caps["engines"].([]map[string]any), nativeLaneWire(ni))
+			caps["nexus_native"] = ni.wire()
+		}
 		// NR-15: expected decode speeds for served models (fit_card.go); a claim the gateway checks by measuring.
 		if fc := n.fit.wire(modelNames); fc != nil {
 			if n.fitHost != "" {
@@ -424,7 +456,7 @@ func (n *Node) Capabilities() map[string]any {
 			}
 			caps["nexus"] = rec
 		}
-		n.nexusSent.Store(nexusCapsFingerprint(engine, info))
+		n.nexusSent.Store(n.engineFingerprint())
 	}
 	if !n.servesTools() {
 		// A models node reports no copies, runner, web runner or compose broker (and refuses their commands).
@@ -498,6 +530,9 @@ func (n *Node) workerStatus() map[string]any {
 	// ADR-039 M3: sizes from the cache only; a missing one is read in the background (model_class.go).
 	running := n.loaded()
 	st["loaded"] = loadedWireSized(running, n.sizesOf(running, false))
+	if n.servesModels() {
+		st["loaded"] = append(st["loaded"].([]map[string]any), nativeWire(n.Ol.NativeModels())...) // NR-8
+	}
 	// ADR-039 M1 (NODE-SPEC 3.4): what this upstream can send now. A gateway that understands these fields does not
 	// count a node that is busy or on standby for someone else; older gateways ignore unknown status keys.
 	ld := n.Exec.Sched.Load(n.Upstream())
@@ -516,7 +551,7 @@ func (n *Node) policy(extra []string) (Policy, []Tag) {
 	tags, _ := n.Ol.Tags()
 	digests := append([]string{}, extra...)
 	for _, t := range tags {
-		if contains(names, t.Name) {
+		if contains(names, t.Name) && !IsNativeModel(t.Name) { // NR-8: native digests are added per command
 			digests = append(digests, t.Digest)
 		}
 	}
@@ -692,11 +727,25 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 			extra = append(extra, digest)
 		}
 	}
+	if typ == "load_model" && IsNativeModel(str(sub(body, "model"), "name")) {
+		// NR-8: native models are managed by the runtime; Ollama never pulls or loads a `nexus/` name (CWE-436).
+		n.result(cid, false, "invalid_argument", "native models are not loaded through Ollama", nil)
+		return
+	}
 	pol, tags := n.policy(extra)
 	loaded := n.loaded()
 	var ld []string
 	for _, m := range loaded {
 		ld = append(ld, m.Digest)
+	}
+	nativeName := ""
+	if typ == "run_inference" && n.servesModels() {
+		// NR-8: a native model is allowed and "loaded" exactly while the lane serves it (parity-confirmed). Only
+		// run_inference may use it: embed, model_info, load and unload stay Ollama-only.
+		if nativeName = n.Ol.nativeByDigest(digest); nativeName != "" {
+			pol.AllowedDigests = append(pol.AllowedDigests, digest)
+			ld = append(ld, digest)
+		}
 	}
 	u, t, _, live := n.liveGPUs()
 	origin := str(body, "origin")
@@ -782,9 +831,9 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 		n.handleModelInfo(cid, body, name)
 	case "run_inference":
 		jobID := str(body, "job_id")
-		name := ""
+		name := nativeName
 		for _, m := range loaded {
-			if m.Digest == digest {
+			if name == "" && m.Digest == digest {
 				name = m.Name
 			}
 		}

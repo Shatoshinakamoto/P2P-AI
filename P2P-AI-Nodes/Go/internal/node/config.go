@@ -155,9 +155,17 @@ type Config struct {
 	// NexusParityList is the NEXUS Engine parity pass list (nexus_parity.go, ADR-038 E3; the repository's copy is
 	// deploy/nexus/parity-pass-list.json). Empty (default) = no list: no model counts as parity-passed. A bad file
 	// stops the node at start (fail closed). Read once; changes take effect on restart.
-	NexusParityList string         `json:"nexus_parity_list"`
-	StatusListen    string         `json:"status_listen"`
-	Hardware        HardwareConfig `json:"hardware"`
+	NexusParityList string `json:"nexus_parity_list"`
+	// NexusRuntimeURL is the NEXUS Engine native runtime (`nexus-runtime serve --profile p2p-ai`) for the native lane
+	// (native_lane.go, NR-8). Empty (default) = no native lane. Same address policy as ollama_url (CWE-918). The lane
+	// serves only `nexus/` models that the parity pass list (nexus_parity_list) confirms for the runtime's build.
+	NexusRuntimeURL string `json:"nexus_runtime_url"`
+	// NexusRuntimeTokenFile holds the runtime profile's bearer token (32-4096 visible ASCII); required with
+	// nexus_runtime_url. Never in the JSON itself (CWE-798).
+	NexusRuntimeTokenFile string         `json:"nexus_runtime_token_file"`
+	NexusRuntimeTLS       TLSConfig      `json:"nexus_runtime_tls"`
+	StatusListen          string         `json:"status_listen"`
+	Hardware              HardwareConfig `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
 	// ServePublicNetwork (default false) lets this node run requests that came from the public network
@@ -380,6 +388,9 @@ func ParseConfig(data []byte) (Config, error) {
 	if err := validateModelEngine(c); err != nil {
 		return c, err
 	}
+	if err := validateNativeLane(c); err != nil {
+		return c, err
+	}
 	if err := validateUpstreamPolicy(c); err != nil {
 		return c, err
 	}
@@ -596,6 +607,9 @@ func LoadConfig(file string) (Config, error) {
 	if c.FitReport != "" && !filepath.IsAbs(c.FitReport) {
 		c.FitReport = filepath.Join(baseDir, c.FitReport) // NR-15 fit_card.go
 	}
+	if c.NexusRuntimeTokenFile != "" && !filepath.IsAbs(c.NexusRuntimeTokenFile) {
+		c.NexusRuntimeTokenFile = filepath.Join(baseDir, c.NexusRuntimeTokenFile) // NR-8 native_lane.go
+	}
 	if c.NexusParityList != "" && !filepath.IsAbs(c.NexusParityList) {
 		c.NexusParityList = filepath.Join(baseDir, c.NexusParityList)
 	}
@@ -609,6 +623,7 @@ func LoadConfig(file string) (Config, error) {
 	resolveTLSPaths(&c.TLS)
 	resolveTLSPaths(&c.OllamaTLS)
 	resolveTLSPaths(&c.NexusTLS)
+	resolveTLSPaths(&c.NexusRuntimeTLS)
 	resolveUpstreamPaths(&c, baseDir)
 	if err := loadUpstreamsFile(&c, baseDir); err != nil {
 		return c, err

@@ -138,6 +138,7 @@ class RunTests(unittest.TestCase):
         self.assertEqual(res["verdict"], "pass")
         self.assertEqual(res["passed_checks"], len(G.PROMPTS) + 1)
         self.assertEqual(res["ollama_digest"], DIGEST)
+        self.assertEqual(res["runtime_digest"], DIGEST)  # NR-8: the runtime's container digest is pinned
         self.assertEqual(res["engine_version"], "0.1.0")
 
     def test_different_greedy_output_fails(self):
@@ -315,6 +316,27 @@ class PassListTests(unittest.TestCase):
         doc = G.load_list(lst)
         self.assertEqual(doc["entries"][0]["expires"], "2027-03-02")
         self.assertEqual(doc["entries"][0]["model"], "qwen2.5:0.5b")
+
+    def test_add_native_pin(self):
+        # NR-8: a result with the runtime's container digest adds the native pin; a bad one adds none.
+        lst = self.write({"format": 1, "entries": []})
+        self.assertEqual(self.add(self.result(runtime_model="qwen-t", runtime_digest="1" * 64), lst), 0)
+        e = G.load_list(lst)["entries"][0]
+        self.assertEqual((e["runtime_model"], e["runtime_digest"]), ("qwen-t", "1" * 64))
+        lst2 = self.dir / "list2.json"
+        lst2.write_text(json.dumps({"format": 1, "entries": []}))
+        self.assertEqual(self.add(self.result(runtime_model="a/b", runtime_digest="1" * 64), lst2), 0)
+        self.assertNotIn("runtime_digest", G.load_list(lst2)["entries"][0])
+
+    def test_native_pin_shapes(self):
+        G.load_list(self.write({"format": 1, "entries": [entry(runtime_model="qwen-t", runtime_digest="1" * 64),
+                                                        entry(runtime_model="qwen-t", runtime_digest="2" * 64)]}))
+        for name, e in {"model only": entry(runtime_model="qwen-t"), "digest only": entry(runtime_digest="1" * 64),
+                        "bad digest": entry(runtime_model="qwen-t", runtime_digest="X"),
+                        "slash": entry(runtime_model="a/b", runtime_digest="1" * 64),
+                        "not string": entry(runtime_model=1, runtime_digest="1" * 64)}.items():
+            with self.subTest(name), self.assertRaises(G.GateError):
+                G.load_list(self.write({"format": 1, "entries": [e]}))
 
     def test_add_refuses_failed_or_incomplete(self):
         lst = self.write({"format": 1, "entries": []})

@@ -32,6 +32,9 @@ type Ollama struct {
 	// nx is the NEXUS Engine proxy that takes inference calls when it is in use (nexus_backend.go, ADR-038 E1), or
 	// nil. Set once in NewNode before any request.
 	nx *nexusBackend
+	// nv is the native NEXUS lane (native_lane.go, NR-8): the only backend for `nexus/` model names, or nil. Set
+	// once in NewNode before any request.
+	nv *nativeLane
 }
 
 // Status reads (/api/tags, /api/ps) run on the heartbeat loop (workerStatus, Capabilities) and before a job is

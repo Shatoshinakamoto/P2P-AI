@@ -278,6 +278,7 @@ type attachedPeer struct {
 	role      string             // "models", "tools" or "both" (tool_host.go), from the last capabilities
 	open      bool               // enrolled without the token: always public trust, counted against the open cap
 	loaded    map[string]string  // model name -> digest, as the node last reported
+	native    map[string]string  // NR-8: `nexus/` models the gateway's pass list confirms (native_lane.go)
 	loadedGB  map[string]float64 // model name -> reported VRAM in GB (scheduler accounting)
 	queue     []Map              // signed envelopes waiting for the next heartbeat
 	// wake gets a signal (buffer 1, never blocks) whenever a command is queued, so a heartbeat
@@ -705,6 +706,9 @@ func setLoaded(p *attachedPeer, v any) {
 		e, _ := x.(Map)
 		name, _ := e["name"].(string)
 		digest, _ := e["digest"].(string)
+		if isNativeModel(name) && p.native[name] != strings.ToLower(digest) {
+			continue // NR-8: SECURITY: an unconfirmed `nexus/` name is never routed (native_lane.go, CWE-436, AC-6)
+		}
 		if name != "" && digest != "" && len(m) < 64 {
 			m[name] = strings.ToLower(digest)
 			// SECURITY: clamped node-reported size, used only for accounting (CWE-20).
@@ -838,6 +842,8 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	p.nodeName, _ = b["node_name"].(string)
 	// SECURITY: the opt-in is read with strict types; a missing or odd record means the node did not opt in.
 	p.evalKind = selfTrainEvalKind(b["self_training"])
+	// NR-8: SECURITY: native models count only when the gateway's own pass list confirms them (native_lane.go).
+	p.native = nativeModelsOf(b, a.g.parity, a.now())
 	setLoaded(p, b["loaded"])
 	// A gone or changed sandbox record loses its probe result at once (probe.go); syncNode
 	// starts the probe of a new record once the peer is routed.
