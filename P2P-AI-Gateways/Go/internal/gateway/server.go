@@ -143,6 +143,8 @@ type Gateway struct {
 	checks *outputChecks
 	// credits is the contribution ledger (GATEWAY_CREDITS, credits.go, rank 9c); nil = off.
 	credits *creditLedger
+	// conns are the remote MCP connectors (GATEWAY_CONNECTORS, connectors.go, ADR-058); nil = off.
+	conns *connectorService
 	// plans signs execution plans (GATEWAY_PLAN_KEY_FILE, plan_sign.go); nil when it is off.
 	plans *planSigner
 	// pipelines are the split models (GATEWAY_SHARDED_PIPELINES_FILE, sharded_pipelines.go); nil when off.
@@ -311,6 +313,10 @@ func New(cfg Config) *Gateway {
 		}
 		g.Reg.onStrike = g.credits.void // a strike or quarantine voids the node's pending credits
 	}
+	// Remote MCP connectors (ADR-058). SECURITY: a bad catalog, key or store stops start-up (CWE-636).
+	if err := g.initConnectors(cfg); err != nil && g.initErr == nil {
+		g.initErr = fmt.Errorf("connectors: %w", err)
+	}
 	// Models the scheduler releases (idle TTL or eviction) are unloaded on attached nodes with a
 	// signed unload_model command; HTTP nodes' Ollama evicts idle models by itself.
 	g.provisioner = newProvisioner()
@@ -364,6 +370,18 @@ func New(cfg Config) *Gateway {
 			}
 		} else {
 			g.attach = newNodeAttach(g, ident)
+			if g.attach.slots != nil {
+				// ADR-039: the Dev-Orchestrator's key blocks from before the restart (orchestrator_blocks.go).
+				// SECURITY: a bad blocks file stops start-up rather than forgetting blocks (fail closed, CWE-636).
+				blocked, err := loadOrchBlocks(cfg.OrchBlocksFile, time.Now())
+				if err != nil {
+					if g.initErr == nil {
+						g.initErr = fmt.Errorf("Dev-Orchestrator blocks (GATEWAY_ORCH_BLOCKS_FILE): %w", err)
+					}
+				} else {
+					g.attach.slots.blocked, g.attach.slots.file = blocked, cfg.OrchBlocksFile
+				}
+			}
 			if cfg.NodeRequireApproval {
 				// SECURITY: a bad approvals file stops start-up (fail closed, CWE-636).
 				st, err := loadNodeApprovals(cfg.NodeApprovalsFile)
@@ -1145,6 +1163,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	if e, handled := g.routeAPI(w, r, ip); handled {
 		return e
 	}
+	// Remote MCP connectors (connectors_api.go, ADR-058): keyed routes plus the OAuth callback.
+	if handled, e := g.connectorRoute(w, r, ip); handled {
+		return e
+	}
 	switch {
 	case m == "GET" && p == "/metrics":
 		return g.serveMetrics(w, r, ip)
@@ -1560,6 +1582,34 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return newErr(404, "this gateway is not a Dev-Orchestrator with node attachment", "not_found")
 		}
 		return ok(w, g.attach.slotBoard())
+	case m == "POST" && (p == "/v1/admin/orchestrator/slots/unblock" || p == "/v1/admin/orchestrator/slots/release"):
+		// ADR-039 follow-up (orchestrator_blocks.go): lift a key block, or free a slot node's place.
+		// SECURITY: full admin key only; scoped keys never reach a write (admin_scopes.go, NIST AC-3, AC-6).
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if g.attach == nil || !g.attach.slotMode() {
+			return newErr(404, "this gateway is not a Dev-Orchestrator with node attachment", "not_found")
+		}
+		b, e := g.readBody(w, r)
+		if e != nil {
+			return e
+		}
+		id, _ := b["peer_id"].(string)
+		// SECURITY: the NODE-SPEC peer id shape only (CWE-20); it is then safe to log (CWE-117).
+		if !peerIDRe.MatchString(id) {
+			return newErr(400, "peer_id must be 40 lowercase hex characters", "invalid_request")
+		}
+		if p == "/v1/admin/orchestrator/slots/unblock" {
+			if !g.attach.slotUnblock(id) {
+				return newErr(404, "this key is not blocked", "not_found")
+			}
+			return ok(w, Map{"peer_id": id, "unblocked": true})
+		}
+		if !g.attach.slotRelease(id) {
+			return newErr(404, "no slot node with this peer_id", "not_found")
+		}
+		return ok(w, Map{"peer_id": id, "released": true, "cooldown_s": int(orchCooldown / time.Second)})
 	case m == "GET" && p == "/v1/admin/nodes/attached":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return e

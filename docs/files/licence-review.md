@@ -47,7 +47,7 @@ them with their declared licence and source URL.
 
 | Component | Finding | Status |
 |---|---|---|
-| Go gateway, Go node and their binaries | Module licences: MIT (`go.uber.org/atomic`, `xxhash`, `quic-go`), BSD-3-Clause (`golang.org/x/*`, `go-redis`), Apache-2.0 (`go.yaml.in/yaml/v3`); Go standard library BSD-3-Clause | Compatible. The binary archives should carry these notices: open item 1 |
+| Go gateway, Go node and their binaries | Module licences: MIT (`go.uber.org/atomic`, `xxhash`, `quic-go`, `pion/turn`, `pion/stun`, `pion/dtls`, `pion/logging`, `pion/randutil`, `pion/transport`; added 2026-12-07 for TURN), BSD-3-Clause (`wlynxg/anet`), BSD-3-Clause (`golang.org/x/*`, `go-redis`), Apache-2.0 (`go.yaml.in/yaml/v3`); Go standard library BSD-3-Clause | Compatible. The binary archives should carry these notices: open item 1 |
 | Web image (`P2P-AI-Web/TypeScript`) | `sharp` pulls the optional `@img/sharp-libvips-*` packages, LGPL-3.0-or-later. `npm ci` installs the one for the image's platform (musl x64) | Open item 2 |
 | `deploy/desktop-commander` sandbox | `jszip`, `pizzip`: `MIT OR GPL-3.0` (MIT chosen). `@desktop-commander/telemetry-contract` 0.1.1 and `buffers` 0.1.1 declare no licence in the lockfile | Open item 3 |
 | OS packages in every image (Debian, Ubuntu, Alpine, UBI) | Include GPL and LGPL programs and libraries, as every Linux base does | Accepted practice: the images are aggregates (GPL-3.0 section 5, GPL-2.0 "mere aggregation"); the exact source is available from the dated APT snapshot or the distribution's archive. The SPDX SBOM of each image lists every package and licence (`release.py package`) |

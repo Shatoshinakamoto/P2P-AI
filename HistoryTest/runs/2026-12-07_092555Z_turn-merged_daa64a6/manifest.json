@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "207f32949d137ab5b782e9c4de18e7f92a37e77d1eeff66b211e006b6f3fe28b",
+   "size": 1429
+  },
+  "command.txt": {
+   "sha256": "a4eef5631880bc55f13f2c75648193fcfe68495bf8ed2dbbfd37508a0f813a86",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "bf76ba9cc1cc09352bbfe7dbee5ab9bd63c4f856372b6be361fa61f498975d89",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "71adf04f45302b7d078f01ea99a560a2a6e3a910eb0c8c13b5472a2d2707d4e7",
+   "size": 1936
+  },
+  "results/summary.txt": {
+   "sha256": "26618166bb3ccb09a927e1b5a3fd0709fd30a81862e7206ca4ea83984d3fd11d",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3c865f0d595f935ba0bfca82871236f683c01f0e462557e0c1f30ee3a73bfa5b",
+  "run_id": "2026-12-07_092423Z_node-go_c82132f"
+ },
+ "run": {
+  "area": "turn-merged",
+  "branch_or_pr": "PR 688",
+  "collected_utc": "",
+  "commit": "daa64a6d458c523550c981a02a0ad57505da6196",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:25:55Z",
+  "dirty": false,
+  "duration_s": 246.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_092555Z_turn-merged_daa64a6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (TURN thread)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Operator-run TURN on main 4e8d90cc (after PR 687): node, gateway and desktop tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

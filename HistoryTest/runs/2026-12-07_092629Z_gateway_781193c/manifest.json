@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d93d5e3a4ca8e65e303804237affda5443087b77db736aae79434ec8795672b5",
+   "size": 1458
+  },
+  "command.txt": {
+   "sha256": "f9f1323c4a71850f45ce4ee78f1b4beef9d5d9bd42672158b99a78579748d27a",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "db26cd1232cfedfec823eb6f940eca8ce642a7319ef447e7a24a466b0e22e1cc",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "2b88d3edd5ecae0a6f70e337fa31ed28507d2e382d57b9fd23056aac551674c7",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "6b4d48904d159315f885139474355ffb2f979cc30ed990535fe99559ff88e955",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e4e49719ef62516ef27ddae0610a5f11c36a01479e96d80a1ef4bcd215ce102a",
+  "run_id": "2026-12-07_090059Z_desktop-ui-smoke_0cea859"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-b9erpn",
+  "collected_utc": "",
+  "commit": "781193c1c02b5f4e0fe5e5055ba6194690ce219f",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:26:29Z",
+  "dirty": false,
+  "duration_s": 153.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_092629Z_gateway_781193c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ADR-039 follow-up: Dev-Orchestrator kept blocks, unblock and release (Go gateway vet + all tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

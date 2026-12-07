@@ -14,6 +14,90 @@
   (AU-3, CWE-532).
 - **Verification:** `HistoryTest/runs/2026-12-07_093601Z_nexus-sweep-live_4e8d90c` (pass), unit/route tests in
   `nexus_sweep_test.go`, gateway suite `HistoryTest/runs/2026-12-07_093906Z_gateway_4e8d90c` (pass).
+## 2026-12-07 — Remote connectors CN1: OAuth tokens sealed in the gateway, PKCE, resource-bound tokens (ADR-058)
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** none; CWE-311, CWE-312, CWE-352, CWE-532, CWE-598, CWE-636, CWE-639, CWE-918
+- **Severity:** n/a (off by default, `GATEWAY_CONNECTORS`)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/connectors.go`, `connector_oauth.go`, `connector_store.go`, `connectors_api.go`, `config.go`, `admin_ui.go`, `server.go`
+- **What changed:** the gateway can hold third-party OAuth tokens for key holders. It seals them with AES-256-GCM
+  (AAD binds key and connector), uses PKCE S256, single-use state, RFC 8707 resource and RFC 9207 issuer checks,
+  refuses private addresses after DNS, and never returns or logs tokens.
+- **Why it is secure now:** tokens are confidential at rest and in use (NIST SC-28, SC-13); the sign-in resists code
+  interception, CSRF and mix-up (RFC 9700); outbound requests cannot reach the LAN (OWASP API7).
+- **Accepted risk:** a gateway compromise exposes stored tokens. Mitigations: connectors off by default, a separate
+  key file, revoke on disconnect.
+- **Verification:** [`2026-12-07_093040Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093040Z_gateway-connectors_60fd358/RUN.md) Go gateway module, 8/8 packages ok; [`2026-12-07_093650Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093650Z_gateway-connectors_60fd358/RUN.md) the 6 connector tests and the config schema test, 7/7 pass; [`2026-12-07_093653Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093653Z_gateway-connectors_60fd358/RUN.md) check_api_docs: connector routes documented (exit 1 only for 3 node routes already missing on main).
+## 2026-12-07 — Dev-Orchestrator blocks kept across restarts; owner unblock and release
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-636, CWE-20, CWE-117, CWE-732, CWE-377, CWE-770
+- **Severity:** no CVSS (closes the `TODO(security)` "blocks live in memory": a node that over-claimed its model size
+  could rejoin after any restart)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{orchestrator_blocks.go,orchestrator_slots.go,server.go,config.go,admin_ui.go}`, `deploy/volunteer/compose.yml`, `P2P-AI-Desktop/core/src/orch.rs`, `P2P-AI-Desktop/app/src-tauri/src/main.rs`, `P2P-AI-Desktop/app/src/{ipc.ts,components/SlotBoard.tsx}`
+- **What changed:** blocks are written to an owner-only file and read back at start; the owner can lift a block or free a slot node's place.
+- **Why it is secure now:** the file is written with a 0600 temp file, fsync and rename (CWE-732, CWE-377) and re-checked
+  on load (exact shape, 1 MiB, 4096 entries, peer id pattern, printable reasons); a bad file stops the start (fail
+  closed, CWE-636). The two new routes need the full admin key, refuse scoped keys and malformed peer ids, and log
+  each use (NIST AC-3, AC-6, AU-2). A released node is held back for the 10-minute cool-down. The desktop app sends
+  only a listed peer id and one of two fixed action names, checked again in Rust (CWE-20).
+- **Verification:** `HistoryTest/runs/2026-12-07_092629Z_gateway_781193c` (Go gateway vet + all 8 packages pass), `HistoryTest/runs/2026-12-07_092909Z_desktop_781193c` (desktop core, app and Tauri: fmt, clippy, 193 Rust tests and the app tests pass), `HistoryTest/runs/2026-12-07_093027Z_volunteer_781193c` (fail: only `test_volunteer_options.py`, 3 tests, from main PR 683's `--offer-relay`; red on main too; the other suites pass); after main (0f7a1131, with the `--offer-relay` options fix) was merged in, all pass: `HistoryTest/runs/2026-12-07_093237Z_volunteer_01ab6ed`, `HistoryTest/runs/2026-12-07_093302Z_gateway_01ab6ed`, `HistoryTest/runs/2026-12-07_093557Z_desktop_01ab6ed`.
+
+## 2026-12-07 — Directory rendezvous: TURN candidates checked like the Go service
+
+- **Type:** hardening (new optional input accepted under an allow-list)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-406, CWE-918
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `decentralized/directory/src/rendezvous.ts` (and the master registry's verbatim copy)
+- **What changed:** connect takes `turn_cands` and `turn_lend` only; any other extra field is still refused.
+  `turn_cands` is at most 2 canonical addresses, no duplicates, never private, loopback (outside tests), link-local,
+  multicast or unspecified, matching `keepTurnCands` in the Go service (P2P-AI PR 688).
+- **Why it is secure now:** a dialer cannot use the rendezvous to steer a gateway's TURN traffic at a private network
+  (R4, CWE-918, CWE-406); strict shapes keep CWE-20.
+- **Verification:** `decentralized/directory` `npm test` (35/35, 8 refusal cases plus pass-through), `HistoryTest/runs/2026-12-07_093203Z_directory_b66f953`.
+
+## 2026-12-07 — Operator-run TURN with short-lived credentials and allow-lists (ADR-026 phase 7)
+
+- **Type:** hardening (new opt-in feature with its controls)
+- **CVE / CWE / advisory:** none fixed; controls for CWE-798, CWE-214, CWE-732, CWE-532, CWE-345, CWE-918, CWE-406,
+  CWE-441, CWE-295, CWE-400, CWE-770. Dependency advisories avoided: GHSA-34rh-wp3j-6cxc (pion/stun v3.0.1) and
+  GHSA-7c2r-jhm9-43vf (pion/dtls v3.0.7), by bumping to the fixed versions below.
+- **Severity:** no CVSS (no vulnerability fixed). New dependency `github.com/pion/turn/v4` v4.1.4 with
+  `pion/stun/v3` v3.1.7, `pion/dtls/v3` v3.1.16, `pion/transport/v4` v4.1.3, `pion/transport/v5` v5.0.0,
+  `pion/logging` v0.2.4, `pion/randutil` v0.1.0, `wlynxg/anet` v0.0.5: OSV.dev queried on 2026-12-07, no advisory for
+  any pinned version; KEV not applicable.
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/{turn,punch,tunnel,dial,relayproto,relayserver,rendezvous}.go`,
+  `P2P-AI-Nodes/Go/cmd/p2preach/relaycmds.go`, `P2P-AI-Nodes/Go/reachagent/reachagent.go`,
+  `P2P-AI-Nodes/Go/internal/node/{reach_client,discovery}.go`, `P2P-AI-Gateways/Go/internal/gateway/{reach_serve,config,admin_ui}.go`,
+  `P2P-AI-Desktop/core/src/connectivity.rs`, `P2P-AI-Desktop/app/src/pages/Connectivity.tsx`, both `go.mod`/`go.sum`
+- **What changed:** TURN allocations become signed punch candidates. Only TURN REST credentials with a lifetime of
+  2 min to 1 h cross the network; the shared secret is read from a file that others cannot write and is never logged
+  or sent. Lent credentials are covered by the gateway's Ed25519 answer signature, rate-limited (10/min) and
+  CIDR-allow-listed. TURN hosts (configured or lent) must resolve to public IPv4 addresses; traffic through an
+  allocation goes to public candidates only. Dialers' own TURN candidates are at most 2, canonical and public, checked
+  by relays and rendezvous services, refused by gateways unless they run TURN or turned `TURNPeers` on, and narrowed by
+  an operator CIDR allow-list. `turns:` is verified TLS 1.2+. Everything is off by default.
+- **Why it is secure now:** no long-lived static credentials on the wire (NIST SP 800-53 IA-5(1), ASVS V2.10), secure
+  defaults (NIST CM-7, CWE-1188), deny-by-default allow-lists (NIST AC-3, SC-7), integrity of signaling (CWE-345),
+  SSRF and reflection guards (CWE-918, CWE-406, OWASP API7), the QUIC path stays TLS 1.3 pinned to the gateway key
+  (NIST SC-8, SC-13) with the node's own TLS inside.
+- **Verification:** `go test ./internal/reach ./internal/node ./cmd/p2preach` (node module, reach with `-race`), the
+  gateway module's `go test ./...`, desktop core `cargo test --lib connectivity`; `HistoryTest/runs/2026-12-07_091427Z_turn_97fd410` (pass).
+
+## 2026-12-07 — Accepted risk: HMAC-SHA-1 inside the TURN protocol
+
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-328 (weak hash) considered
+- **Severity:** low; no CVSS (no known attack on HMAC-SHA-1 as a MAC); KEV not applicable
+- **Affected:** `P2P-AI-Nodes/Go/internal/reach/turn.go` (`MintTURNCredentials`), pion/turn's MESSAGE-INTEGRITY
+- **What changed:** TURN's message integrity (RFC 8489 section 14.5) and coturn's TURN REST password are HMAC-SHA-1 by
+  protocol. CLAUDE.md bans SHA-1 for security; NIST SP 800-131A Rev. 2 still allows HMAC-SHA-1 for HMAC. This conflict
+  is noted and the stricter control is applied around it.
+- **Why it is acceptable:** HMAC-SHA-1 only guards a login to the TURN server that expires in minutes; the secret is not
+  derivable from it; the recommended `turns:` URLs put the TURN leg inside TLS; all payload is TLS 1.3 end to end and
+  pinned to the gateway key, so a forged TURN login cannot read or change traffic. Revisit when coturn and pion support
+  MESSAGE-INTEGRITY-SHA256 end to end.
+- **Verification:** `TestMintTURNCredentialsWorkWithServer`, `TestTURNLendSignature` in `internal/reach/turn_test.go`.
+
 ## 2026-12-07 — Dual-engine nodes never promise two memory budgets (NR-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-770, CWE-20, CWE-191 addressed by design

@@ -15,6 +15,84 @@
   (previous build), [`093256Z`](../HistoryTest/runs/2026-12-07_093256Z_nexus-sweep-live_4e8d90c/RUN.md) **invalid** (old binary).
   Gateway Go suite: [`2026-12-07_093906Z_gateway_4e8d90c`](../HistoryTest/runs/2026-12-07_093906Z_gateway_4e8d90c/RUN.md) pass.
 
+## 2026-12-07 - Remote connectors CN1: OAuth 2.1 sign-in and sealed token store (ADR-058)
+
+### Added
+- Go gateway: `GATEWAY_CONNECTORS` (off by default), `GATEWAY_CONNECTORS_FILE`, `GATEWAY_CONNECTOR_KEY_FILE`,
+  `GATEWAY_CONNECTOR_STORE_FILE`, `GATEWAY_CONNECTOR_CALLBACK_URL` (admin settings schema rows added).
+- Routes `GET /v1/connectors`, `GET|DELETE /v1/connectors/{id}`, `POST /v1/connectors/{id}/connect`,
+  `GET /v1/connectors/oauth/callback` ([features/chat-connectors.md](features/chat-connectors.md),
+  [files/connectors.md](files/connectors.md)).
+- OAuth 2.1 client per the MCP authorization spec: RFC 9728 and RFC 8414 discovery, PKCE S256, RFC 8707 resource,
+  RFC 9207 issuer check, refresh with rotation, RFC 7009 revoke. Tokens sealed with AES-256-GCM in an owner-only store.
+
+### Evidence
+- [`2026-12-07_093040Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093040Z_gateway-connectors_60fd358/RUN.md) Go gateway module, 8/8 packages ok;
+  [`2026-12-07_093650Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093650Z_gateway-connectors_60fd358/RUN.md) the 6 connector tests and the config schema test, 7/7 pass;
+  [`2026-12-07_093653Z_gateway-connectors_60fd358`](../HistoryTest/runs/2026-12-07_093653Z_gateway-connectors_60fd358/RUN.md) check_api_docs: connector routes documented (exit 1 only for 3 node routes already missing on main).
+- After merging main: [`2026-12-07_094030Z_gateway-connectors_3e22c2b`](../HistoryTest/runs/2026-12-07_094030Z_gateway-connectors_3e22c2b/RUN.md) Go gateway module, all packages ok;
+  [`2026-12-07_094008Z_gateway-connectors_3e22c2b`](../HistoryTest/runs/2026-12-07_094008Z_gateway-connectors_3e22c2b/RUN.md) connector + schema tests 7/7.
+## 2026-12-07 - Dev-Orchestrator blocks outlive a restart; unblock and release from the slot board (ADR-039 follow-up)
+
+### Added
+- Go gateway: `GATEWAY_ORCH_BLOCKS_FILE` keeps a Dev-Orchestrator's blocked node keys across restarts (owner-only,
+  rewritten atomically, strict load; a malformed file stops the start). `POST /v1/admin/orchestrator/slots/unblock`
+  and `/release` (full admin key only); the slot board answers a `blocked` list. The volunteer setup sets
+  `/data/orchestrator-blocks.json`.
+- Desktop app: **Release** (asks once more) and **Unblock** on the Dev-Orchestrator slot board; core
+  `Admin::slot_action`, Tauri command `slot_action`.
+
+### Changed
+- An over-claim block now lasts until the owner lifts it (before: until the gateway restarted).
+
+### Evidence
+- `HistoryTest/runs/2026-12-07_092629Z_gateway_781193c` (Go gateway vet + all 8 packages pass), `HistoryTest/runs/2026-12-07_092909Z_desktop_781193c` (desktop core, app and Tauri: fmt, clippy, 193 Rust tests and the app tests pass), `HistoryTest/runs/2026-12-07_093027Z_volunteer_781193c` (fail: only `test_volunteer_options.py`, 3 tests, from main PR 683's `--offer-relay`; red on main too; the other suites pass); after main (0f7a1131, with the `--offer-relay` options fix) was merged in, all pass: `HistoryTest/runs/2026-12-07_093237Z_volunteer_01ab6ed`, `HistoryTest/runs/2026-12-07_093302Z_gateway_01ab6ed`, `HistoryTest/runs/2026-12-07_093557Z_desktop_01ab6ed`.
+
+## 2026-12-07 - Directory rendezvous accepts the TURN fields (follow-up to PR 688)
+
+### Fixed
+- `decentralized/directory/src/rendezvous.ts`: `POST /v1/reach/connect` now accepts the optional phase 7 fields
+  `turn_cands` (at most 2 public, canonical `ip:port`) and `turn_lend` (boolean), with the Go service's rules, and puts
+  them in the gateway's inbox offer (left out when unused). Before, the directory refused TURN-borrowing dialers as
+  unknown fields. Docs: [reach-rendezvous.md](features/reach-rendezvous.md), [turn-relay.md](features/turn-relay.md).
+## 2026-12-07 - API docs: node-port discovery routes
+
+### Fixed
+- `docs/api/node-port.md` now lists `GET /v1/probe` and `GET /v1/discovery/advert` on the gateway's node port (LAN
+  discovery, PR 683); `scripts/check_api_docs.py` reported 3 missing routes on main. Evidence: `scripts/check_api_docs.py`
+  0 missing (`HistoryTest/runs/2026-12-07_093133Z_api-docs_fd166c9`, pass).
+
+## 2026-12-07 - Operator-run TURN for UDP-blocked networks (ADR-026 phase 7)
+
+### Added
+- Optional, operator-run TURN (RFC 8656) as one more direct-path candidate, Go only, off by default
+  ([features/turn-relay.md](features/turn-relay.md)). Pheonix's choice: "Both, lending first".
+  - Gateway agent: keeps an allocation on each of its operator's TURN servers (UDP, TCP or TLS to the server), serves
+    QUIC on it with the pinned certificate, and adds the relayed address to its signed punch answers.
+  - Lending: a dialer that sets `turn_lend` gets short-lived TURN credentials for the gateway's TURN server inside the
+    signed answer, allocates there (TCP or TLS works where UDP is blocked) and dials QUIC to the gateway's relayed
+    candidate.
+  - The node's own TURN: a dialer offers its relayed address in `turn_cands`; gateways with TURN, or with
+    `TURNPeers` on, probe and permit it.
+- `p2preach serve`: `--turn`, `--turn-secret-file`, `--turn-ttl`, `--turn-ca`, `--turn-lend`, `--turn-lend-allow`,
+  `--turn-peers`, `--turn-peer-allow`. `p2preach dial`: `--turn`, `--turn-secret-file`, `--turn-ttl`, `--turn-ca`,
+  `--turn-borrow`.
+- Go gateway: `GATEWAY_REACH_SERVE_TURN`, `_TURN_SECRET_FILE`, `_TURN_TTL`, `_TURN_CA_FILE`, `_TURN_LEND`,
+  `_TURN_LEND_ALLOW`, `_TURN_PEERS`, `_TURN_PEER_ALLOW` (admin settings schema rows added).
+- Go node: node.json `reach.turn` (`borrow`, `urls`, `secret_file`, `ttl_s`, `ca_file`); kept in discovery auto mode.
+- `reachagent` exports `TURNSetup`, `TURNConfig`, `ParsePrefixList`, `ParseTURNURL`.
+- Desktop Connectivity page: the path `turn` ("Through TURN (QUIC)").
+
+### Changed
+- The punch "same NAT" rule now asks whether this side's single public IPv4 address is one of the peer's, so a TURN
+  relayed candidate in the answer does not hide a shared NAT.
+- Optional protocol fields `turn_cands`, `turn_lend` (offer, punch, rendezvous connect and offer) and `turn` (answer);
+  older agents ignore them. Older rendezvous services refuse connects that carry them.
+- Node and gateway modules now require `github.com/pion/turn/v4` v4.1.4 (with `pion/stun/v3` v3.1.7 and
+  `pion/dtls/v3` v3.1.16).
+
+### Security
+- See SECURITY-LOG 2026-12-07 (operator-run TURN) and the accepted risk for TURN's HMAC-SHA-1. Evidence: `HistoryTest/runs/2026-12-07_091427Z_turn_97fd410` (pass).
 ## 2026-12-07 - Dual-engine memory ledger and slot split (NR-7)
 
 ### Added

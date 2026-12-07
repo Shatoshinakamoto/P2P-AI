@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8ebb1e2ad92b2cd1161240d935686f2810796f49841eaa09d37366c674db6e1b",
+   "size": 1384
+  },
+  "command.txt": {
+   "sha256": "bfb97010c33fcb023316d5b4b49caf8e5bb3dfbc2db8d05835c2673aaa647fb6",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "8aa960244ef926388b634dc0e726f04f8ce9aafcc4a7b0b07236469cc571b468",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "f4066fdd8a406d7a051b8f692d97c2b857dd959fdb3836e1cc9ce9bb5cd237f5",
+   "size": 3355
+  },
+  "results/summary.txt": {
+   "sha256": "09cc7dc6aeade323942376cb28f8f46fba5b4aa8477fab67ff2e711e3f4a2507",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bf24b576b9c1312de96cc57b9a167a6277770e7f7e583ae0f8ed5f80e4618f70",
+  "run_id": "2026-12-07_093040Z_gateway-connectors_60fd358"
+ },
+ "run": {
+  "area": "gateway-connectors",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "60fd358d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T09:36:50Z",
+  "dirty": false,
+  "duration_s": 2.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093650Z_gateway-connectors_60fd358",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CN1 connector tests, verbose",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

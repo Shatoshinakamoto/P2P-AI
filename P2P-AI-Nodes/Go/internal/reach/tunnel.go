@@ -77,6 +77,16 @@ type TunnelConfig struct {
 	// with the same pinned certificate and forward map as QUIC, for dialers whose network blocks UDP. With PortMap
 	// it is mapped on the router too (TCP). Needs Punch. Off by default (one more listener, NIST CM-7).
 	PunchTCP bool
+	// TURN (phase 7, turn.go): the operator's TURN servers; the agent keeps an allocation on each, serves QUIC on it
+	// and offers its relayed address as a signed punch candidate; with TURN.Lend it lends short-lived credentials to
+	// dialers that ask. Needs Punch. nil = off.
+	TURN *TURNConfig
+	// TURNPeers accepts dialers' own TURN relayed candidates (turn_cands) without running TURN here (always on when
+	// TURN is set); TURNPeerAllow narrows them to these prefixes (empty = any public address). Off by default.
+	TURNPeers     bool
+	TURNPeerAllow []netip.Prefix
+	// turnOnly (tests only) answers with the TURN relayed candidates alone, so a test proves that path.
+	turnOnly bool
 }
 
 // tunnelDefaults checks cfg and fills in defaults.
@@ -92,6 +102,16 @@ func tunnelDefaults(cfg TunnelConfig) (TunnelConfig, error) {
 	}
 	if cfg.PunchTCP && !cfg.Punch {
 		return cfg, errors.New("reach: the TCP direct path shares the punch socket's port and answer, so it needs Punch")
+	}
+	if (cfg.TURN != nil || cfg.TURNPeers) && !cfg.Punch {
+		return cfg, errors.New("reach: TURN adds punch candidates, so it needs Punch")
+	}
+	if cfg.TURN != nil {
+		t, err := cfg.TURN.check()
+		if err != nil {
+			return cfg, err
+		}
+		cfg.TURN = &t
 	}
 	if len(cfg.Rendezvous) > 0 && !cfg.Punch {
 		return cfg, errors.New("reach: a rendezvous carries punch signaling only, so it needs Punch")

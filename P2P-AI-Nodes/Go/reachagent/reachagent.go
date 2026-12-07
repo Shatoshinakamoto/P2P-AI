@@ -15,7 +15,11 @@
 // else (CWE-441); bounded connections and timeouts (CWE-400, CWE-770); router mapping only for the agent's own
 // sockets (risk R9, NIST CM-7).
 //
-// Dependencies: this module's internal/reach (Go standard library plus quic-go v0.65.0, pinned in go.mod).
+// Phase 7 (2026-12-07): operator-run TURN (TURNSetup, TURNConfig): short-lived credentials from a shared-secret
+// file, allow-listed lending and peers, all off by default (docs/features/turn-relay.md).
+//
+// Dependencies: this module's internal/reach (Go standard library plus quic-go v0.65.0 and pion/turn v4.1.4, pinned
+// in go.mod).
 package reachagent
 
 import "github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/reach"
@@ -31,6 +35,13 @@ type RendezvousEndpoint = reach.RendezvousEndpoint
 
 // Dialer is the dial side (relay, punch, rendezvous) for Go programs that reach gateways behind NAT.
 type Dialer = reach.Dialer
+
+// TURNSetup is the operator's TURN text (URLs, secret file, lifetime, CA, lending); TURNConfig is the checked form
+// for TunnelConfig.TURN and Dialer.TURN.
+type (
+	TURNSetup  = reach.TURNSetup
+	TURNConfig = reach.TURNConfig
+)
 
 // RelayConfig and Relay are the relay role, for a public gateway or hub that links it (and for tests).
 type (
@@ -69,4 +80,8 @@ var (
 	GatewayIDOf = reach.GatewayIDOf
 	// RelayName is "<gateway id>.reach.p2p-ai.invalid".
 	RelayName = reach.RelayName
+	// ParsePrefixList reads a TURN allow-list (comma-separated canonical CIDR prefixes, none broader than /8 or /16).
+	ParsePrefixList = reach.ParsePrefixList
+	// ParseTURNURL checks one turn:/turns: URL and returns its canonical form.
+	ParseTURNURL = reach.ParseTURNURL
 )

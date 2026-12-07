@@ -57,11 +57,12 @@ function List({ items, none }: { items: string[]; none: string }) {
   return items.length === 0 ? <span className="text-muted">{none}</span> : <span className="font-mono text-xs">{items.join(", ")}</span>;
 }
 
-/** The badge for a path name; anything but the three known names (checked in Rust too) reads "Not known yet". */
+/** The badge for a path name; anything but the four known names (checked in Rust too) reads "Not known yet". */
 function PathBadge({ path }: { path: string }) {
   switch (path) {
     case "quic": return <Badge round tone="ok">Direct (punched QUIC)</Badge>;
     case "tcp": return <Badge round tone="ok">Direct (TLS over TCP)</Badge>;
+    case "turn": return <Badge round tone="info">Through TURN (QUIC)</Badge>;
     case "relay": return <Badge round tone="info">Through the relay</Badge>;
     default: return <span className="text-muted">Not known yet</span>;
   }

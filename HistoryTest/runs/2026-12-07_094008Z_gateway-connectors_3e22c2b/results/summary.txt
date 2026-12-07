@@ -1,0 +1,11 @@
+id: 2026-12-07_094008Z_gateway-connectors_3e22c2b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 18.3
+commit: 3e22c2be
+machine: cloud

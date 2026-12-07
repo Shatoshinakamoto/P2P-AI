@@ -94,9 +94,14 @@ export interface SlotNode {
 export interface SlotBoard {
   caps: Record<string, number>; used: Record<string, number>; open_slots: Record<string, number>; nodes: SlotNode[];
   recent: { at: string; peer_id: string; reason: string }[]; blocked_keys: number;
+  /** Blocked keys, newest first; `until` "" = until the owner lifts it. Empty from older gateways. */
+  blocked: { peer_id: string; reason: string; at: string; until: string }[];
 }
 /** Reads the slot board of this setup's Dev-Orchestrator. A plain gateway answers with an error. */
 export const slotBoard = (dir: string) => call<SlotBoard>("slot_board", { dir });
+/** Lift a key's block or free a slot node's place (the peer id is checked again in Rust; admin key stays there). */
+export const slotAction = (dir: string, peerId: string, action: "unblock" | "release") =>
+  call<null>("slot_action", { dir, peerId, action });
 /** One board in the list (GET /v1/admin/fabric/boards). Text is cleaned and cut in Rust; shown as React text only. */
 export interface BoardSummary { name: string; shared: boolean; tasks: number; updated: number; last_sync: number; remote: boolean }
 /** One board's live tasks: field name to value, `id` always present. Board text may come from other gateways and from

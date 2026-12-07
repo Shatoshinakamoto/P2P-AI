@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc099679f2cb4099bb1e4c4f4f67f9efbf51dab87009193dcc24100d3ccb831e",
+   "size": 1448
+  },
+  "command.txt": {
+   "sha256": "c6f0243300f29b2a7408f158687114f6478cfb170017772634a20517f10147e9",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "383c204fb77272ece9e66b2d26a1bf1bf63348b3219a110994d81160f0664b03",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "b63f6a2a1814e162db7c201c416a72c695c9e5f53a34e9abe5c9455d9508b4b6",
+   "size": 8178
+  },
+  "results/summary.txt": {
+   "sha256": "0e0eaeb28f26d75a4af354b1aa208d909c282369d4cd9754f46cb8ceb16b3399",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "de8c93b7b8fa795c9e97a6a7babf497af7969939da7673ad460b3ebe8c8abdd1",
+  "run_id": "2026-12-07_092555Z_turn-merged_daa64a6"
+ },
+ "run": {
+  "area": "directory",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b66f953ba298955764d44265ad54369082f4e45f",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T09:32:03Z",
+  "dirty": false,
+  "duration_s": 5.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_093203Z_directory_b66f953",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 35,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Directory rendezvous with phase 7 TURN fields",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
