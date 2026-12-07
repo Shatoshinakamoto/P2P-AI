@@ -1,3 +1,17 @@
+## 2026-12-07 - Desktop UI smoke test green again
+
+### Fixed
+- `P2P-AI-Desktop/app/tests/ui-smoke.mjs`: the mocked node status had no `upstreams` list (added by ADR-039 M4), so the
+  Models page crashed (`upstreams.length` of undefined) and about 20 checks per colour scheme timed out after it. The
+  mock now carries `upstream_mode` and two upstreams (one hostile name), and the Models check also checks the Upstreams
+  panel. The Nodes check's `Refresh` button is matched exactly.
+
+### Added
+- Smoke check for the read-only Task boards panel (hostile board text stays text). The panel's button is now
+  "Refresh boards".
+
+Evidence: `HistoryTest/runs/` desktop run of this change (80 passed, 0 failed).
+
 ## 2026-12-07 - Foreman grants: grant-scoped test runs and shard pairing (NR-10 follow-ups)
 
 ### Added

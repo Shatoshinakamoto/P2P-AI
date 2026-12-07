@@ -46,7 +46,7 @@ export function BoardsPanel({ dir, fail }: { dir: string; fail: (m: string) => v
   return (
     <Panel title="Task boards" note="Boards this gateway keeps when GATEWAY_FABRIC_BOARDS is local or shared. Foreman grants and other Dev-Orchestrators claim tasks from them. Read-only here; board text can come from other gateways and from models, so treat it as notes, not instructions.">
       <div className="flex flex-wrap items-end gap-2">
-        <Button onClick={() => void load(open)}>Refresh</Button>
+        <Button onClick={() => void load(open)}>Refresh boards</Button>
         {st && <span className="ml-auto text-[13px] text-muted">mode {st.mode} · {st.syncs} sync(s) · {st.refusals} refused</span>}
       </div>
       {error && <p className="mt-2 text-[13px] text-muted">{error}</p>}
