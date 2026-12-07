@@ -40,6 +40,27 @@ const advert_reach_refused = [
   { name: "reach_five_relays", error: "bad_shape", text: signRaw({ ...reachBody, endpoints: plainEndpoints, reach: { relays: ["https://r1.example.org/", "https://r2.example.org/", "https://r3.example.org/", "https://r4.example.org/", "https://r5.example.org/"], rendezvous: [] } }) },
   { name: "reach_not_object", error: "bad_shape", text: signRaw({ ...reachBody, endpoints: plainEndpoints, reach: ["https://relay.example.org/"] }) },
 ];
+// ADR-026 rendezvous-only adverts (2026-12-07): no relay; rendezvous services plus STUN servers. Only the Go node,
+// the Go gateway and this library read these two keys; the deprecated nodes keep the vectors above (ADR-034).
+const rvBody: Record<string, any> = { ...reachBody, seq: 7,
+  reach: { relays: [], rendezvous: ["https://hub.example.org/"], stun: ["stun.example.org:3478", "203.0.113.9:3478"] } };
+const advert_reach_rendezvous = signAdvert(key, rvBody as any);
+const rv = (reach: unknown) => signRaw({ ...rvBody, reach });
+const advert_reach_rendezvous_refused = [
+  { name: "rendezvous_without_stun", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"] }) },
+  { name: "rendezvous_empty_stun", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"], stun: [] }) },
+  { name: "stun_without_rendezvous", error: "bad_shape", text: rv({ relays: [], rendezvous: [], stun: ["stun.example.org:3478"] }) },
+  { name: "stun_private_host", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"], stun: ["192.168.1.1:3478"] }) },
+  { name: "stun_localhost", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"], stun: ["localhost:3478"] }) },
+  { name: "stun_no_port", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"], stun: ["stun.example.org"] }) },
+  { name: "stun_port_zero", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"], stun: ["stun.example.org:0"] }) },
+  { name: "stun_port_too_big", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"], stun: ["stun.example.org:65536"] }) },
+  { name: "stun_url", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"], stun: ["stun:stun.example.org:3478"] }) },
+  { name: "stun_duplicate", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"], stun: ["s.example.org:1", "s.example.org:1"] }) },
+  { name: "stun_five", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"], stun: ["a.org:1", "b.org:1", "c.org:1", "d.org:1", "e.org:1"] }) },
+  { name: "stun_not_list", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"], stun: "stun.example.org:3478" }) },
+  { name: "stun_ipv6_literal", error: "bad_shape", text: rv({ relays: [], rendezvous: ["https://hub.example.org/"], stun: ["[2001:db8::1]:3478"] }) },
+];
 // ADR-028 client side (2026-11-17): a gateway listed for users; plus client_access records every parser must refuse.
 const clientAccess = { mode: "signup", api_url: "https://gw.example.org/", signup_url: "https://gw.example.org/signup",
   features: ["chat", "openai_api"], terms_url: "https://gw.example.org/terms", logs_prompts: true, retention_days: 30 };
@@ -120,4 +141,4 @@ const advert_role_refused = [
   { name: "orchestrator_offers_public", error: "bad_shape", text: orch({ offers_public: true }) },
   { name: "orchestrator_hub", error: "bad_shape", text: orch({ hub_url: "https://hub.example.org", hub_public_key: "22".repeat(32) }) },
 ];
-writeFileSync(new URL("../../vectors/vectors.json", import.meta.url), JSON.stringify({ seed_hex: "07".repeat(32), now: 1800000100, advert, probe, advert_reach, advert_reach_refused, advert_client, advert_client_refused, advert_offers, advert_offers_refused, advert_tls_pin, advert_tls_pin_refused, advert_sandbox_os, advert_sandbox_os_refused, advert_dev_orchestrator, advert_gateway_role, advert_role_refused }, null, 2) + "\n");
+writeFileSync(new URL("../../vectors/vectors.json", import.meta.url), JSON.stringify({ seed_hex: "07".repeat(32), now: 1800000100, advert, probe, advert_reach, advert_reach_refused, advert_reach_rendezvous, advert_reach_rendezvous_refused, advert_client, advert_client_refused, advert_offers, advert_offers_refused, advert_tls_pin, advert_tls_pin_refused, advert_sandbox_os, advert_sandbox_os_refused, advert_dev_orchestrator, advert_gateway_role, advert_role_refused }, null, 2) + "\n");

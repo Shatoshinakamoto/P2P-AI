@@ -629,6 +629,10 @@ type Config struct {
 	// nodes older than 2026-11-16 refuse an advert with reach.
 	DiscoveryReachRelays     []string
 	DiscoveryReachRendezvous []string
+	// DiscoveryReachSTUN (GATEWAY_DISCOVERY_REACH_STUN, 2026-12-07): 0-4 public host:port STUN servers put in the
+	// advert's reach.stun. A rendezvous-only advert (no relays, 1-4 rendezvous) needs at least one: nodes then punch
+	// a direct path and use these servers to learn their own public address.
+	DiscoveryReachSTUN []string
 	// ADR-026 phase 3b (2026-11-17, docs/features/reach-rendezvous.md): serve the HTTPS reach rendezvous
 	// (/v1/reach/*) on the API listener and, on a hub, on the member listener, so gateways behind NAT can use this
 	// public gateway or hub for hole-punch signaling. GATEWAY_REACH_RENDEZVOUS off (default) | on; needs TLS.
@@ -1323,6 +1327,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	operatorConfigFromEnv(&c, g) // NR-18
 	c.DiscoveryReachRelays = splitList(g("DISCOVERY_REACH_RELAYS", ""))
 	c.DiscoveryReachRendezvous = splitList(g("DISCOVERY_REACH_RENDEZVOUS", ""))
+	c.DiscoveryReachSTUN = splitList(g("DISCOVERY_REACH_STUN", ""))
 	c.ReachRendezvous = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS", "off")))
 	c.ReachRendezvousHost = strings.ToLower(strings.TrimSpace(g("REACH_RENDEZVOUS_HOST", "")))
 	c.ReachRendezvousMax = int(num("REACH_RENDEZVOUS_MAX", float64(c.ReachRendezvousMax)))

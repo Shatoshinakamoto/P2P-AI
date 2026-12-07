@@ -921,6 +921,14 @@ value is a config error. The volunteer node image sets it from `P2P_NODE_ROLE`.
 `discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool), `discovery_want_sandbox` (bool, Go node, ADR-037 P4: keep only gateways whose signed advert has `offers.sandbox` true; refused with discovery `off`), `discovery_lan` (bool, default false, Go node, ADR-026 option B, 2026-12-07: also find gateways on this LAN over multicast DNS and keep those whose signed advert, fetched from them, names the answering gateway id and whose served certificate matches the signed `tls_pin_sha256`; with it `discovery_directories` may be empty; refused with discovery `off`; `docs/features/lan-discovery.md`) and `discovery_probes`
 (1-10, default 5): see section 3.5. `"auto"` is a config error until it exists.
 
+Advert `reach` (ADR-026; **Go node**, rendezvous-only form added 2026-12-07): `relays` (0-4 public https URLs, never a
+relay name), `rendezvous` (0-4, same rules) and optional `stun` (0-4 public `host:port`, port 1-65535; the key is present
+only when the list is set, so older adverts keep their exact bytes). Accepted when there is at least one relay, or at
+least one rendezvous service and one STUN server (a rendezvous-only advert: the node punches a direct path and has no
+relay fallback). Anything else is `bad_shape` (vectors `advert_reach_rendezvous`, `advert_reach_rendezvous_refused`).
+The volunteer setup's `--join auto` skips rendezvous-only gateways, because its relay sidecar cannot punch. The
+deprecated non-Go nodes still refuse rendezvous-only adverts.
+
 `self_training` (object, default `{"enabled": false}`; **all five nodes**, ADR-023 slices S2a and S2b; vectors
 `self_training`; `docs/features/network-self-training.md` section 4.1): the operator's opt-in to idle-time self-training with its caps. Keys: `enabled` (bool, default false),
 `kinds` (list of `"eval"` and/or `"train"`, default `["eval"]`; empty with enabled=true is a config error), `idle_after_s`

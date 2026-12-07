@@ -166,10 +166,12 @@ func reachDialer(r ReachConfig, logf func(string, ...any)) (*reach.Dialer, error
 	return d, nil
 }
 
-// probeReach is the reach block discovery uses to probe and join a gateway whose advert names its relay host:
-// the advert's relays and rendezvous, punching off for probes (a probe is a few small requests; the relay's
-// round trip is the honest latency of a relayed gateway, design section 4.7).
-func probeReach(relays, rendezvous []string, allowPrivate bool) (*reach.Dialer, error) {
-	off := false
-	return reachDialer(ReachConfig{Relays: relays, Rendezvous: rendezvous, Punch: &off, AllowPrivateRelay: allowPrivate}, func(string, ...any) {})
+// probeReach is the reach block discovery uses to probe and join a gateway whose advert names its relay host: the
+// advert's relays, rendezvous and STUN servers. With a relay, punching is off for probes (a probe is a few small
+// requests; the relay is enough). A rendezvous-only advert (2026-12-07) has no relay, so the probe punches a direct
+// path with the advert's STUN servers, the same way the node will connect. With a relay, its round trip is the honest
+// latency of a relayed gateway (design section 4.7).
+func probeReach(relays, rendezvous, stun []string, allowPrivate bool) (*reach.Dialer, error) {
+	punch := len(relays) == 0
+	return reachDialer(ReachConfig{Relays: relays, Rendezvous: rendezvous, STUN: stun, Punch: &punch, AllowPrivateRelay: allowPrivate}, func(string, ...any) {})
 }

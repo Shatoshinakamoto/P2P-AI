@@ -134,6 +134,26 @@ The reach sidecar does the same with `P2P_EGRESS_REACH_RENDEZVOUS` and `P2P_EGRE
 
 **Volunteer setup** ([volunteer-setup.md](../commands/volunteer-setup.md)): a gateway behind NAT adds `--rendezvous URL[,URL...]` to `--relay`, and its nodes get `--gateway-rendezvous` (join files carry `reach_rendezvous`). Setup always keeps the relay: a rendezvous without a relay is refused there.
 
+### 4.1 Rendezvous-only adverts (no relay)
+
+A gateway with no relay at all can still be found through discovery, as long as nodes can punch to it:
+
+```
+GATEWAY_DISCOVERY_ADVERTISE=on
+GATEWAY_DISCOVERY_PUBLIC_URL=            # empty: the advert names <gateway id>.reach.p2p-ai.invalid
+GATEWAY_DISCOVERY_ATTACH_URL=
+GATEWAY_DISCOVERY_REACH_RENDEZVOUS=https://hub.example.org/
+GATEWAY_DISCOVERY_REACH_STUN=stun.example.org:3478,203.0.113.9:3478
+GATEWAY_REACH_SERVE_RENDEZVOUS=https://hub.example.org/   # the in-process agent registers there
+```
+
+The advert's `reach` object is then `{"relays": [], "rendezvous": [...], "stun": [...]}`. Rules, the same in the gateway,
+the Go node and the TypeScript protocol library: 0-4 entries each, distinct, public only (STUN `host:port` with a port
+1-65535; never localhost, `.local`, private, link-local or metadata addresses), and either at least one relay or at
+least one rendezvous service and one STUN server. A Go node in `discovery: "auto"` that picks such a gateway probes and
+connects by punching (`reach.punch` on, no relay); if both sides sit behind symmetric NATs, the probe fails and the node
+picks another gateway.
+
 ## 5. Dependencies
 
 Standard libraries only: Go `net/http`, `crypto/ed25519`, `crypto/tls`; Node `node:crypto`, `node:http`, `node:net`. The QUIC path after the punch uses the existing `github.com/quic-go/quic-go` pin of the reach agent (unchanged; see [nat-traversal-design.md section 7](nat-traversal-design.md#7-dependencies)). No dependency was added, so there is no new CVE exposure.
@@ -142,7 +162,7 @@ Standard libraries only: Go `net/http`, `crypto/ed25519`, `crypto/tls`; Node `no
 
 * With no relay, a symmetric NAT on either side means no connection at all. Use a relay as well wherever you can.
 * The rendezvous holds state in memory only. A restart drops registrations, and the agents register again after their backoff.
-* `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` still needs relays in a gateway's advert, so nodes that read adverts from before this change keep working. A rendezvous-only gateway is set up by hand for now.
+* Rendezvous-only adverts (2026-12-07): a gateway may advertise `GATEWAY_DISCOVERY_REACH_RENDEZVOUS` with no relay when it also lists public STUN servers in `GATEWAY_DISCOVERY_REACH_STUN` (see section 4.1). Go nodes from 2026-12-07 accept such adverts and punch; older nodes and the deprecated non-Go nodes refuse them (`bad_shape`) and keep using relayed gateways. The volunteer setup does not build rendezvous-only gateways yet (it always keeps a relay), and its `--join auto` skips them.
 * Behind a TLS-terminating proxy, the directory takes the source address from `X-Forwarded-For` (`DIRECTORY_TRUST_PROXY=1`). Run it only behind a proxy that overwrites that header, or the candidate filter can be fooled.
 * The dialer's offer is not signed (the node may be anonymous), as on the relay. The candidate filter keeps a forged offer from aiming probes anywhere but the forger's own address.
 

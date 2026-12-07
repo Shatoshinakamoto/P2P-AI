@@ -256,6 +256,9 @@ also help everyone behind NAT.
 * The node's latency probe (signed nonce) runs over whichever path the ladder picked, so a relayed gateway honestly
   ranks lower, and the existing hysteresis (20 ms and 25 %) keeps a node from flapping between paths.
 * `discovery: auto` and open enrollment work unchanged; traversal only adds paths to the same gateway.
+* **Rendezvous-only adverts (built 2026-12-07):** `reach` may list no relay when it lists rendezvous services and
+  public STUN servers (`reach.stun`, new optional key); Go nodes then punch with no relay fallback. See
+  [reach-rendezvous.md section 4.1](reach-rendezvous.md#41-rendezvous-only-adverts-no-relay).
 
 ### 4.8 The gateway of gateways (hub) and hubs behind NAT
 

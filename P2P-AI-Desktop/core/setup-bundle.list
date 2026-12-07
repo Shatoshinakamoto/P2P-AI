@@ -143,6 +143,8 @@
 644 P2P-AI-Gateways/Go/internal/gateway/desktop_commander_tools_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_advertise.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_advertise_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/discovery_lan.go
+644 P2P-AI-Gateways/Go/internal/gateway/discovery_lan_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator.go
 644 P2P-AI-Gateways/Go/internal/gateway/discovery_operator_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/docs_tools.go
@@ -537,6 +539,8 @@
 644 P2P-AI-Nodes/Go/internal/node/cpu_sampler_windows_test.go
 644 P2P-AI-Nodes/Go/internal/node/crypto.go
 644 P2P-AI-Nodes/Go/internal/node/discovery.go
+644 P2P-AI-Nodes/Go/internal/node/discovery_lan.go
+644 P2P-AI-Nodes/Go/internal/node/discovery_lan_test.go
 644 P2P-AI-Nodes/Go/internal/node/discovery_orch_test.go
 644 P2P-AI-Nodes/Go/internal/node/discovery_test.go
 644 P2P-AI-Nodes/Go/internal/node/embed.go
@@ -753,6 +757,8 @@
 644 P2P-AI-Nodes/Go/internal/webrunner/htmltext_test.go
 644 P2P-AI-Nodes/Go/internal/webrunner/route.go
 644 P2P-AI-Nodes/Go/internal/webrunner/server.go
+644 P2P-AI-Nodes/Go/lanfind/lanfind.go
+644 P2P-AI-Nodes/Go/lanfind/lanfind_test.go
 644 P2P-AI-Nodes/Go/reachagent/reachagent.go
 644 P2P-AI-Web/TypeScript/.dockerignore
 644 P2P-AI-Web/TypeScript/.env.example

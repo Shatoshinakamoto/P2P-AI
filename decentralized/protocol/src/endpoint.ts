@@ -39,6 +39,21 @@ function isPrivateHost(host: string): boolean {
 }
 
 /**
+ * A STUN server as an advert lists it (ADR-026 rendezvous-only adverts, 2026-12-07): `host:port`, the host a DNS name
+ * or a public IPv4 address (the same private-host rules as endpoints, no IPv6 literal), the port 1-65535.
+ * @param s candidate entry; @param allowPrivate INSECURE — DEV ONLY: allows private hosts for lab setups.
+ * @returns true when the entry is acceptable. SECURITY: allow-list format (CWE-20); no private targets (CWE-918).
+ */
+export function validStunServer(s: unknown, allowPrivate = false): boolean {
+  if (typeof s !== "string" || s.length === 0 || s.length > 260) return false;
+  const m = /^([A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?):([0-9]{1,5})$/.exec(s);
+  if (!m) return false;
+  const port = Number(m[2]);
+  if (!(port >= 1 && port <= 65535)) return false;
+  return allowPrivate || !isPrivateHost(m[1]);
+}
+
+/**
  * @param url candidate endpoint; @param allowPrivate INSECURE — DEV ONLY: lets lab setups use loopback and plain http.
  * @returns the normalised URL string, or null when it is not acceptable.
  */
