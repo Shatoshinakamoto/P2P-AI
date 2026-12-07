@@ -1,3 +1,28 @@
+## 2026-12-07 — Swarm places in Dev-Orchestrator Nexus pools are bounded and need a checked record (ADR-039 M6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-20, CWE-770
+- **Severity:** n/a (new feature, defensive design)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/orchestrator_slots.go`, `nexus_swarm.go`
+- **What changed:** swarm places are given only to Nexus claims with a confirmed native lane and a strictly typed
+  swarm record (64 lowercase hex key, boolean `inference: true`); Ollama claims never get one; at most `cap / 2`
+  swarm places per pool, and each also holds a normal place, so the pool cap is never exceeded. E10 inference and
+  training grants (`nexus_swarm.go`) take a tokenless slot node only while it holds a measured swarm place.
+- **Why it is secure now:** forged or partial records cannot reserve swarm capacity (input validation, NIST SI-10),
+  and swarms cannot crowd out single nodes (resource limits, NIST SC-5).
+- **Verification:** `orchestrator_swarm_test.go` (hostile records, half-pool limit, re-placement, grant gate); runs `HistoryTest/runs/2026-12-07_111820Z_gateway_64f7e89` (pass) and `HistoryTest/runs/2026-12-07_112340Z_gateway_ad33bc2` (pass)
+
+## 2026-12-07 — Volunteer join-file CA check works on Git Bash and musl again
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-20 (input validation), CWE-400; no CVE
+- **Severity:** low (no CVSS); on Git Bash/musl the over-limit regex bound is an invalid pattern, so the CA check could
+  not run as written; KEV no
+- **Affected:** `deploy/volunteer/setup.sh` (`--also-join` join files), since 2026-12-02 (ADR-039 M1c)
+- **What changed:** length checked with `${#u_ca} -le 22000`, characters with `^[A-Za-z0-9+/=]+$`.
+- **Why it is secure now:** the same allow-list (base64 only, at most 22000 characters) is enforced on every shell the
+  script supports (OWASP ASVS V5.1).
+- **Verification:** `python3 -I scripts/test_shell_regex_bounds.py` OK, all `scripts/test_volunteer_*.py` pass;
+  HistoryTest run of the main verification pass.
+
 ## 2026-12-07 — Gateway-signed NEXUS swarm grants (ADR-038 E10 + E9d)
 - **Type:** hardening (new opt-in feature, off by default on gateway, node and runtime)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-294, CWE-347, CWE-400, CWE-639, CWE-863 addressed by design

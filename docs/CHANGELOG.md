@@ -8,6 +8,24 @@
 - [`2026-12-07_112621Z_nexus-swarm-live_ca138bc`](../HistoryTest/runs/2026-12-07_112621Z_nexus-swarm-live_ca138bc/RUN.md): live gateway + 2 nodes + 2 runtimes, grant path verified, staged
   generation blocked by the container network (partial).
 - [`2026-12-07_112609Z_node-go_ca138bc`](../HistoryTest/runs/2026-12-07_112609Z_node-go_ca138bc/RUN.md): node swarm tests pass.
+## 2026-12-07 - Dev-Orchestrator swarm places in the Nexus pools (ADR-039 M6)
+
+### Added
+- `orchestrator_slots.go`: a slot node with a Nexus claim, a confirmed native lane and a valid
+  `nexus_native.swarm` record (64-hex key, `inference: true`) takes a swarm place in its pool while fewer than half
+  the pool's places are swarm places (choice O9). The advert's `open_slots.swarm_*` counts follow and the slot board
+  shows `swarm` and `claimed_swarm`. Tests in `orchestrator_swarm_test.go`.
+- E10 swarm grants (`nexus_swarm.go`, inference and training topics) on a Dev-Orchestrator take a tokenless slot node
+  only while it holds a measured swarm place (`slotSwarmLocked`); the owner's token nodes are unchanged.
+
+## 2026-12-07 - Main verification fixes: volunteer CA check, two API doc rows
+
+### Fixed
+- `deploy/volunteer/setup.sh` (`--also-join`): the join file's CA check used the regex bound `{1,22000}`, over
+  RE_DUP_MAX 255, which breaks Git Bash and musl; it now checks the length with `${#u_ca}` and the characters with an
+  unbounded base64 class. `scripts/test_shell_regex_bounds.py` passes again.
+- API docs: `POST /v1/member/coord` (CWF-17 hub route) in `docs/api/node-port.md` and the native lane's
+  `POST /v1/embeddings` call (ADR-038 E9b) in `docs/api/node-local.md`; `scripts/check_api_docs.py` reports 0 missing.
 
 ## 2026-12-07 - NEXUS swarm grants built (ADR-038 E10 + E9d)
 

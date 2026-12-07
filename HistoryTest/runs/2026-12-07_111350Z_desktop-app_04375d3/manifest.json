@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "78cb5c69e2415148546e83784c18ed89012b38da9a15d4467a693d1765d8557a",
+   "size": 1363
+  },
+  "command.txt": {
+   "sha256": "d489fdee55665a8289f3689fb1a02c1d281cfec1ab1f3e96a356764752a51cbb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "a6c6ab71d384b70c5d058a745b4981816879ae5ef1a1689f949ca5e8f79217cd",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "6b3cfadb1a5e65ee3c98f07028686baf2e4db0a41163d8ef88c6b28659d699ce",
+   "size": 9006
+  },
+  "results/summary.txt": {
+   "sha256": "2f9985f0f2bbdc517ebcd38a96fb8ccfc8c46d2960ac3be38c1fe8d2c2547653",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e8b4c53031b671f411e5e5d8dcb4c5a1e3f914fe96084de1ff03e5d8555802e1",
+  "run_id": "2026-12-07_110551Z_client-go_59e3346"
+ },
+ "run": {
+  "area": "desktop-app",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "04375d3d65b58eaf7f5bedf0489c553870038bf1",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T11:13:50Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_111350Z_desktop-app_04375d3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 46,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "main verification 2026-12-07",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "main verification: P2P-AI-Desktop/app npm test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

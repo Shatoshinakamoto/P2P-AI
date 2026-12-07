@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aaa3953412c302e8225065c6b07bc5e6ad9910d050fbd8c404803287c34fbd19",
+   "size": 1362
+  },
+  "command.txt": {
+   "sha256": "0e14008178f9a6fb6186259f4e93dadea534c2402c50e38de01321fee033f5e0",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "84f00421ffc78cb6b3138b79e7247a30af3a23b92970f7e1966e0c8344b4d8f6",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "6b8c8791220cfbe1a407c240470505eee172a81b1c43d229ef7451213c05b1d6",
+   "size": 1745
+  },
+  "results/summary.txt": {
+   "sha256": "14020ecf35bd10d1cbf3d92002da76feecf99654d92f2f230ede12cc29a522f4",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "57fbe897f061852b8613955f51c499060e841edb55dce63837afb459a872551a",
+  "run_id": "2026-12-07_111350Z_desktop-app_04375d3"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "04375d3d65b58eaf7f5bedf0489c553870038bf1",
+  "count_unit": "",
+  "date_utc": "2026-12-07T11:13:50Z",
+  "dirty": false,
+  "duration_s": 19.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_111350Z_web_04375d3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "main verification 2026-12-07",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "main verification: P2P-AI-Web/TypeScript npm test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

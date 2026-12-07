@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ae8eab21dc92dd42b9a8af4f2d98221531fd8531938bc963fd5edf3c1d8780ba",
+   "size": 1389
+  },
+  "command.txt": {
+   "sha256": "bba1ab9bf0fe083844a92fa5efefbf077aa8210e04015975c831b64d58291a13",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "7baae99921f35b9c3b372089308a4931b351491bee997df58aae3dd77e9dad34",
+   "size": 235
+  },
+  "logs/output.log": {
+   "sha256": "9d7f989e0cb9a7246eec1ea20283b38d639fc2839f36d2b138741d06ec395672",
+   "size": 18772
+  },
+  "results/summary.txt": {
+   "sha256": "a1a9627b918a4098d1ed8d1f1ae800cdbcf901e6075c3a1e082696be54fb8ecd",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "610e00c67ceee6ced6600916ac0609bc221e1791fe1d1aa473e392990e3d01a1",
+  "run_id": "2026-12-07_111415Z_decentralized-protocol_04375d3"
+ },
+ "run": {
+  "area": "desktop-core",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "04375d3d65b58eaf7f5bedf0489c553870038bf1",
+  "count_unit": "",
+  "date_utc": "2026-12-07T11:14:21Z",
+  "dirty": false,
+  "duration_s": 31.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_111421Z_desktop-core_04375d3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "main verification 2026-12-07",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "main verification: P2P-AI-Desktop/core cargo test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

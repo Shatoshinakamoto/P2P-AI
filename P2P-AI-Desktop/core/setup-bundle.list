@@ -345,6 +345,7 @@
 644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_blocks_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_slots.go
 644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_slots_test.go
+644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_swarm_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/orchestrator_test.go
 644 P2P-AI-Gateways/Go/internal/gateway/os_linux_tools.go
 644 P2P-AI-Gateways/Go/internal/gateway/os_linux_tools_test.go
