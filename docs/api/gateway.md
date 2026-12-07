@@ -137,7 +137,7 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `GET` | `/v1/projects/{id}/flow` | viewer | The effective flow of the main version and where each value came from; `?name=` reads `.p2p-ai/flows/<name>.*`, `?preset=` previews a preset; notes and `AGENTS.md` come back marked untrusted. Flow problems are 422 with `code`, `path`, `line`, `files` | [files/flow-file.md](../files/flow-file.md) |
 | `POST` | `/v1/projects/{id}/flow/validate` | viewer | Check a candidate file `{text, path? \| format?, convert_to?}` against this project's policy; optional conversion to another form | |
 | `GET` | `/v1/projects/{id}/flow/settings` | viewer | The owner's flow settings, the gateway ceiling and the effective result | |
-| `PUT` | `/v1/projects/{id}/flow/settings` | owner | Replace the owner's flow settings (`copy_kinds`, `sync_methods`, `public`, `allow_registries`, `auto_writes`, `auto_exec`, `default_preset`, `persist_universal`, `windows_backends`) | |
+| `PUT` | `/v1/projects/{id}/flow/settings` | owner | Replace the owner's flow settings (`copy_kinds`, `sync_methods`, `public`, `allow_registries`, `auto_writes`, `auto_exec`, `default_preset`, `persist_universal`, `windows_backends`, `linux_backends`) | |
 | `POST` | `/v1/projects/{id}/drafts` | editor | Start a draft line from the current main version `{label?}`; at most 16 per project | [project-drafts.md](../features/project-drafts.md) |
 | `GET` | `/v1/projects/{id}/drafts` | viewer | List drafts, newest first, with `main_version` and `main_moved` | |
 | `GET` | `/v1/projects/{id}/drafts/{draft_id}` | viewer | One draft | |

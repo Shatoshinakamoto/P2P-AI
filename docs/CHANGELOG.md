@@ -14,6 +14,18 @@
 - Docs: [features/gateway-routing-setup.md](features/gateway-routing-setup.md),
   [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md).
   Evidence: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`.
+## 2026-12-07 - Go gateway tests pass on Windows again (main b2cb323 follow-up)
+
+### Fixed
+- `engine_shadow.go` (NR-14): the gateway now closes the shadow trace file when it stops (`Gateway.Close`). Before,
+  the handle stayed open for the life of the process, and on Windows the file could not be deleted or rotated.
+  (PR 665 closes it in the test; this closes it in the product.)
+- `TestOperatorVector` failed on Windows because Git checked `operator-vector.json` out with CRLF
+  (`core.autocrlf=true`). The vector itself did not change. `.gitattributes` now keeps
+  `decentralized/directory/tests/fixtures/**` LF, and the test ignores CRLF only.
+- `TestRoutingPresetsStoreListGetDeleteAndPersist` skips the POSIX `0600` mode check on Windows (Go reports `0666`
+  there); PR 665 did the same for the shadow and boards tests. Evidence: `HistoryTest/runs/2026-12-07_061845Z_gateway_b2cb323`
+  (PC, before: 4 failures) and `HistoryTest/runs/2026-12-07_065633Z_gateway_a6696d6` (cloud, after: pass).
 
 ## 2026-12-07 - Dev-Orchestrator setup, slot invitations and desktop views (ADR-039 M4)
 
@@ -49,11 +61,43 @@
 - `docs/restructure/NEXUS-NODES-RESTRUCTURE.md` NR-13 row: the master's two-factor grant issue route is built in
   P2P-AI-Private (`grant_issue.ts`); evidence is in that repository's HistoryTest.
 
+## 2026-12-06 - Native sandbox follow-ups: linux.backends and installer-shipped programs (ADR-057)
+
+### Added
+- Gateway: `GATEWAY_FLOW_LINUX_BACKENDS` (default `container,linux-native`), the owner setting `linux_backends` and
+  the flow key `linux.backends` decide whether the Linux (default) copy may go to the container runner, the built-in
+  native runner or both, in preference order. Narrow only; no allowed backend online is `no_capacity`
+  ([features/node-workspace-sync.md](features/node-workspace-sync.md), [files/flow-file.md](files/flow-file.md)).
+- Desktop app: an installer can ship `p2pnode`, `p2psandbox` and `p2p-nativebox` as the resource `native-bin/` with a
+  `SHA256SUMS` list; the Setup page's status check and **Start** copy them into the setup's `native-bin/` after
+  checking every hash, and keep programs the person put there themselves (`core/src/builtin.rs` `install_bundled`).
+- `scripts/native_bin.py` (build and check the programs) and `release_app.py build --native-bin`
+  ([commands/native-bin.md](commands/native-bin.md), [commands/release-app.md](commands/release-app.md)).
+
+Evidence: `HistoryTest/runs/2026-12-06_201531Z_gateway_ab1f199`, `..._201737Z_desktop_ab1f199`,
+`..._201742Z_release_ab1f199`, `..._201746Z_desktop_ab1f199`.
+
 ## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
 
 ### Changed
 - Account service: a sign-in that asks for `operate` is refused unless it used a passkey or password plus TOTP
   (audit event `operate_needs_mfa`). Other sign-ins are unchanged. Evidence: `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49`.
+## 2026-12-06 - Cost-aware until-solved escalation and solved-run bonus credits (P11-4, P11-8)
+
+### Added
+- `X-P2P-Route: until-solved-index[:TIER,...]` for agent runs (`P2P-AI-Gateways/Go/internal/gateway/ladder_index.go`,
+  opt-in, experimental): after each test result the run moves to the rung with the lowest expected cost per success
+  (Bayesian easy/hard posterior). It may skip rungs while failing, and after a pass it starts again from the
+  cheapest rung. Under the pass-11 priors a seeded simulation costs 19 % less per solved task than the fixed
+  two-failure rule. Default `until-solved` is unchanged
+  ([features/engine-routing-and-auto-clusters.md](features/engine-routing-and-auto-clusters.md)).
+- `GATEWAY_CREDITS_SOLVED_BONUS_PCT` (default 0 = off, 0..50; `run_bonus.go`): an agent run that ends completed with
+  its last test result passing adds this percent of its credited model tokens as a bonus. The bonus is split 21 : 63 : 16
+  over small-model, top-tier and tools-node contributors, so tools-only nodes earn credits for the first time. It is
+  pending credit with the usual hold and strike voiding; `/v1/usage` credits gain `bonus`
+  ([features/contributor-credits.md](features/contributor-credits.md)).
+
+Evidence: `HistoryTest/runs/2026-12-06_201839Z_gateway_c9c23a1` and `HistoryTest/runs/2026-12-07_065050Z_gateway_cc0306c` (cloud, after rebasing on main); PC run pending.
 
 ## 2026-12-06 - Agent runs keep their prompt cached; long prompts count as heavy (P11-1, P11-2)
 

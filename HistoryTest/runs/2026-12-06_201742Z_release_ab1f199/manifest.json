@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fb1bb31572c1f407094014be66b970b63774f111f70c05ebd772c4328bf4d7c4",
+   "size": 1532
+  },
+  "command.txt": {
+   "sha256": "d252e9f0d4b347b16c20baf459318c9dee15dbf56f62cc28459bf485d925dc96",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "3f3a32a82269f5bded7a497554c585ecfed9b4a741133b51f48728dc021689c9",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "92aa7a08462dd4d51fd9999ae1166a9bb3321a1a68a1470f5fe6878aa00e73d8",
+   "size": 2214
+  },
+  "results/summary.txt": {
+   "sha256": "b551656471588c11d9d8775dcde2b63f8fcc26f3514042e74415bb32fc90d9fd",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "46a231954f3bfc5fe4505746d3133aa738317006d328c489dba44edc9c97152e",
+  "run_id": "2026-12-06_201737Z_desktop_ab1f199"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "",
+  "commit": "ab1f1996ffb632c9c2e859731d892e4c8579f9f4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-06T20:17:42Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201742Z_release_ab1f199",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 21,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native sandbox follow-ups",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "native_bin.py and release_app.py tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

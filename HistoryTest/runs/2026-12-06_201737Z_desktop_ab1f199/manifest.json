@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a5eee078480d04743dbf6bd962703202fb23a96810ed741e73cb51160ed4663a",
+   "size": 1551
+  },
+  "command.txt": {
+   "sha256": "06ef22898b877592b44ef984fcce27f2d1bd6fa2a3a883e7c14d5904fe4040a7",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "f1337799c9fde7d558c52ed2a7f100e9a4f1b7543cf3e19a6269e45c6be3c5f2",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f0ae128269dd809a17dc2e3af6dece6222996de1ae98f389392d26e9c122f43f",
+   "size": 4951
+  },
+  "results/summary.txt": {
+   "sha256": "b7083c370827a6bd0b84d13313ff54688416a9f76766171fb107be4cf451fb8b",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5606ea1c62ffa2e89cc49255c2f9492534712b21b908d0ac3ba035a848dbc228",
+  "run_id": "2026-12-06_150904Z_local-ci_35bd220"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-tzb64y",
+  "collected_utc": "",
+  "commit": "ab1f1996ffb632c9c2e859731d892e4c8579f9f4",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:17:37Z",
+  "dirty": false,
+  "duration_s": 4.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201737Z_desktop_ab1f199",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "native sandbox follow-ups",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop core builtin tests incl. install_bundled",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

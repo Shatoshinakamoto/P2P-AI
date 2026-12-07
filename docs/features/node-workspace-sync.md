@@ -133,6 +133,17 @@ steps run on the desktop through `p2p-nativebox` (Landlock, seccomp, namespaces)
 accepts it only from a runner whose platform record says `os.family: linux`, and a Windows backend only from Windows
 runners. A Linux copy placed on such a runner records `backend: "linux-native"` in the copies list.
 
+### Linux sandbox backends (2026-12-06)
+
+The Linux (default) copy follows the same rules as a Windows copy, with two backend names: `container` for a runner
+that reports no backend (the container runner, or an older host runner that `GATEWAY_ACCEPT_HOST_RUNNERS` let in)
+and `linux-native` for the built-in native sandbox. The list is `GATEWAY_FLOW_LINUX_BACKENDS` (default
+`container,linux-native`), narrowed by the owner's `linux_backends` setting and by `linux.backends` in the flow file
+of main ([files/flow-file.md](../files/flow-file.md)). It is a preference order: with the default, a free container
+runner wins and the native runner takes the copy when no container runner can. No allowed backend online is
+`no_capacity` (503) naming the list. `linux-native` is a host runner, so it still needs `GATEWAY_ACCEPT_HOST_RUNNERS`.
+Tests: `linux_backends_test.go`, `flow_test.go` `TestLinuxBackends`.
+
 Known limit of `codex-elevated` (found by the Codex sandbox thread, 2026-11-30): Codex's tokens let sandboxed code
 write wherever the Windows group Everyone may write, so p2psandbox refuses to start in that mode when its work root
 is writable by Everyone. Other folders that Everyone may write stay reachable from that mode; prefer `vm` where that matters.

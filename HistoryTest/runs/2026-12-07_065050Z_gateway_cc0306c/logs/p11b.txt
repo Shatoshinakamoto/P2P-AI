@@ -1,0 +1,1 @@
+go vet ./... clean; go test ./internal/gateway/ ok 132.767s on main 258de493 + P11-4/P11-8

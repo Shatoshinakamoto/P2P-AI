@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d7f25011e7a1a5e6922f5950c00dddcfc39214ddb835b8bbffd0d97f817dc893",
+   "size": 1600
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "572763e5f8d54e69430d4a07859788fa088201f3f3046610b552b775a6ca1318",
+   "size": 126
+  },
+  "logs/p11.txt": {
+   "sha256": "b4dad1711f08906ef504fc0af1436ecac6bf38359aa5839ffabc13514b6cd607",
+   "size": 263
+  },
+  "results/summary.txt": {
+   "sha256": "497fe027a05e3c950552fde5b4f7597e32023f80e96e16a0a064ea9a6573ef85",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "361a5e32f4e02f971d293d02ec3fe0e3fa9170400d3fbe9ff9bfecab6866b5e7",
+  "run_id": "2026-12-06_201007Z_gateway_9001357"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-06T20:18:39Z",
+  "commit": "c9c23a17cde5319d52019af736988bac2e3414cf",
+  "count_unit": "",
+  "date_utc": "2026-12-06T20:18:39Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-06_201839Z_gateway_c9c23a1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "P11-4 until-solved-index and P11-8 solved-run bonus",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

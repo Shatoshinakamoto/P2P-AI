@@ -124,6 +124,22 @@ func (s *engineShadowState) stopFileLocked(why string) {
 	s.file, s.fileOff = nil, why
 }
 
+// closeShadowFile closes the trace file, if one is open, when the gateway stops (Gateway.Close). Later requests keep
+// counting but write nothing. Without it the handle stayed open for the life of the process; on Windows an open
+// handle also blocks deleting or rotating the file (seen in the PC test run of 2026-12-07).
+// SECURITY: releases the OS handle deterministically (CWE-404, CWE-772).
+func (g *Gateway) closeShadowFile() {
+	s := g.shadow
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.file != nil {
+		s.stopFileLocked("the gateway stopped")
+	}
+}
+
 // handleEngineShadow is GET /v1/admin/engine/shadow.
 func (g *Gateway) handleEngineShadow(w http.ResponseWriter, r *http.Request) *apiErr {
 	if !g.Cfg.Fabric.engineShadowOn() {

@@ -728,6 +728,7 @@ func (g *Gateway) Close() {
 	if g.disc != nil {
 		g.disc.close()
 	}
+	g.closeShadowFile() // NR-14 trace file: release the handle (engine_shadow.go)
 	g.Keys.Save()
 	g.saveAdminHistory()
 	g.flushUsageHistory()
@@ -2809,9 +2810,10 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 		g.Reg.Release(l, genStats(out))
 		g.observeNodeStats(n, out)
 		g.served(j, l)
-		noteRunNode(ctx, n, out)                                      // agent-run node affinity (run_affinity.go, P11-2)
-		g.afterPublicAnswer(ctx, n, body, out)                        // canary and duplicate checks (rank 9b)
-		g.creditServed(n, body, out, ctx.Value(noChecksKey{}) != nil) // contributor credits (rank 9c)
+		noteRunNode(ctx, n, out)                                                 // agent-run node affinity (run_affinity.go, P11-2)
+		g.afterPublicAnswer(ctx, n, body, out)                                   // canary and duplicate checks (rank 9b)
+		g.creditServed(n, body, out, ctx.Value(noChecksKey{}) != nil)            // contributor credits (rank 9c)
+		g.noteRunModelTokens(ctx, n, body, out, ctx.Value(noChecksKey{}) != nil) // solved-run bonus tally (run_bonus.go, P11-8)
 		return out, nil
 	}
 	if tried == 0 {
