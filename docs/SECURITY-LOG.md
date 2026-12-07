@@ -1,3 +1,13 @@
+## 2026-12-07 — Multi-factor sign-in required for the `operate` scope
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-308 (single-factor authentication)
+- **Severity:** no CVSS (new control on a new scope)
+- **Affected:** `P2P-AI-Gateways/Go/internal/accounts/server.go`
+- **What changed:** `operate` (lists public gateways under a person's name) is granted only to a passkey sign-in or password + TOTP.
+- **Why it is secure now:** a stolen password alone cannot list gateways under the victim's identity or use their caps (NIST SP 800-63B AAL2, IA-2(1)).
+- **Verification:** `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49` (accounts suite pass, incl. `TestOperateNeedsMultiFactor`).
+
 ## 2026-12-07 — Coordinator queues: owner-only turns, bounded, off by default
 - **Type:** hardening (new opt-in routes)
 - **CVE / CWE / advisory:** none; CWE-639, CWE-862, CWE-20, CWE-117, CWE-400, CWE-770, CWE-200, CWE-532

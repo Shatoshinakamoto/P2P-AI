@@ -1,0 +1,11 @@
+id: 2026-12-07_065101Z_accounts_258de49
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 25
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.3
+commit: 258de4935fb69257b23a37d144d317c72df316b2
+machine: cloud

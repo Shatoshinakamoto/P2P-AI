@@ -1,3 +1,9 @@
+## 2026-12-07 - The `operate` scope needs a multi-factor sign-in (NR-16 follow-up)
+
+### Changed
+- Account service: a sign-in that asks for `operate` is refused unless it used a passkey or password plus TOTP
+  (audit event `operate_needs_mfa`). Other sign-ins are unchanged. Evidence: `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49`.
+
 ## 2026-12-06 - Agent runs keep their prompt cached; long prompts count as heavy (P11-1, P11-2)
 
 ### Added

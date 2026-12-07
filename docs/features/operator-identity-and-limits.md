@@ -12,7 +12,8 @@ on/off switch.
 
 ## 2. How it works
 
-1. The operator signs in once with the desktop app or the p2pai CLI and asks for the scope **`operate`**. That scope
+1. The operator signs in once with the desktop app or the p2pai CLI and asks for the scope **`operate`**. That
+   sign-in must use a passkey or password plus TOTP; a password alone is refused. That scope
    is never part of a default sign-in, and a gateway token never carries it by default.
 2. The refresh token goes into a 0600 file on the gateway machine (`GATEWAY_DISCOVERY_OPERATOR_REFRESH_FILE`).
 3. Before each publish round, the gateway (`discovery_operator.go`) trades the refresh token at `<issuer>/token` for a
@@ -105,8 +106,8 @@ None added. The account service uses the Go standard library. The directory uses
 
 ## 6. Limitations and known risks
 
-* One person with many accounts still gets many sets of caps. Account sign-up has its own per-address limit. Requiring
-  a passkey or TOTP before `operate` is granted is still open.
+* One person with many accounts still gets many sets of caps. Account sign-up has its own per-address limit, and
+  `operate` needs a multi-factor sign-in (passkey, or password plus TOTP; added 2026-12-07, `HistoryTest/runs/2026-12-07_065101Z_accounts_258de49`).
 * The desktop button "Sign this gateway in" is not built yet. For now the refresh token comes from the CLI sign-in.
 * A token can be used at each directory once. If a gateway retries a publish to the same directory within the same
   round, the retry is refused, and the next round fetches a fresh token.
