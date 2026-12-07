@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "237af9a32d6ec2dc5d32d8537b9545b3bbdd19a09bcbde14cfa797f512affee4",
+   "size": 1470
+  },
+  "artifacts/run672.sh": {
+   "sha256": "64a8e5b672309869bf72c7e1cd8bcd1d7548215c8f1f03e39b6f79c9310906db",
+   "size": 419
+  },
+  "command.txt": {
+   "sha256": "768b9f23d9706099cec2bf69cbb809f91684bf9ab67cb7105a3a32a818c0b149",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "43beb9397bb6019363dc4a4399ae17bd0074a7faf3c44eb29992a3c3e54f1d23",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "e5cae8a4018a857c4618370dd7dd38317a4fa58c88470fb5bafe0133bc9fcec5",
+   "size": 872
+  },
+  "results/summary.txt": {
+   "sha256": "f5a3b97e138fdee87a7580fd853751a9100e0e9c1c60daa280eddbd0901bdf09",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7b90e59d760fdb3e9647194c3bb7fc14819e1a09b8862376b04d18f95f18e584",
+  "run_id": "2026-12-07_074038Z_node-go_8e76f55"
+ },
+ "run": {
+  "area": "reach-native",
+  "branch_or_pr": "PR 672",
+  "collected_utc": "",
+  "commit": "782aedff97095443b5cfb3174f497689de6fc8a2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-07T07:47:06Z",
+  "dirty": false,
+  "duration_s": 48.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_074706Z_reach-native_782aedf",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "reach-native",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

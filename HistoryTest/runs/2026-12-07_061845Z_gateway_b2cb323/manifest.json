@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "32b63acdcdb0836fe15f450c2ebbce1947c92184fdb0751d2a225b7857335b7f",
+   "size": 1832
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "85b8b18d3ca326f29a34bf5eb3120378618e052ea7712254c54bfef51ff3608d",
+   "size": 128
+  },
+  "logs/test-all-go-excerpt.log": {
+   "sha256": "460d6a4c06e3f858935d964d67a87b5ebddef3b9cd3c06cd4e3fc49925b86d61",
+   "size": 1606
+  },
+  "results/summary.txt": {
+   "sha256": "4e877ea950218eab46bd5c8e3c93850669efcc7b36d01a53a79529fbda1c93da",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12c1533e75c15cc63cf25370008cbdce3f01e5ef6daba46a8d70ac2b68008168",
+  "run_id": "2026-12-07_065633Z_gateway_a6696d6"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-07T06:59:37Z",
+  "commit": "b2cb32300484",
+  "count_unit": "",
+  "date_utc": "2026-12-07T06:18:45Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_061845Z_gateway_b2cb323",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Fix main's failing gateway tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:/p2p-ai-ci/local-ci/runs/2026-12-07_061845Z_Shatoshinakamoto__P2P-AI_b2cb32300484/test-all.log (excerpt)",
+  "title": "PC local-ci test-all on main b2cb323: 4 Go failures on Windows (baseline for the fix)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

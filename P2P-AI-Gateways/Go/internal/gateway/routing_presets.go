@@ -13,9 +13,9 @@ package gateway
 //
 // What it does NOT do: it never changes the running gateway's settings or routes. Settings come from the environment
 // at start; the check answer lists the GATEWAY_* lines that differ from this gateway, and the operator applies them
-// with a restart. Callers send the stored headers themselves. Admin scopes (RS-2a: observe / propose / apply) do not
-// exist yet, so every admin key may use every route here; TODO(security): split check (propose) from store/delete
-// (apply) once RS-2a lands.
+// with a restart. Callers send the stored headers themselves. Who may call which route is decided before dispatch
+// by admin scopes (RS-2a, admin_scopes.go, GATEWAY_ADMIN_SCOPES=on): admin_observe may only GET, admin_propose may
+// also POST the check (a dry run), and storing or deleting needs a full admin key (apply) (NIST AC-6, CWE-269).
 //
 // Validation reuses the gateway's own checks, so a preset the check accepts is exactly what the gateway accepts:
 // parseEnginePolicy (engine_routing.go), parseRoute / parseRunRoute against this gateway's tiers (route_ladder.go,

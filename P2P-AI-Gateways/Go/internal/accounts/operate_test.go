@@ -96,7 +96,9 @@ func TestOperatorVector(t *testing.T) {
 	if err != nil {
 		t.Fatalf("vector missing (run with UPDATE_VECTOR=1): %v", err)
 	}
-	if string(want) != string(got)+"\n" {
+	// A checkout made before .gitattributes pinned this file to LF can still hold CRLF on Windows; line endings
+	// are not part of the vector, every other byte is still compared.
+	if strings.ReplaceAll(string(want), "\r\n", "\n") != string(got)+"\n" {
 		t.Fatal("operator vector changed; regenerate with UPDATE_VECTOR=1 and update the directory tests")
 	}
 	// The vector's tokens verify with the Go verifier itself.

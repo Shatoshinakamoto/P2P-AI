@@ -63,7 +63,9 @@ The preset document (written by the studio's `buildProfile`):
 | Who changed what | Admin writes are recorded by the admin audit trail (`admin_observe.go`) | NIST AU-2 |
 
 **Since RS-2a (2026-12-07):** with `GATEWAY_ADMIN_SCOPES=on` an `admin_propose` key may run the check but not
-store or delete; full `admin` keys may store and delete ([admin scopes](admin-scopes.md)). `TODO(security)` in the code marks where `check` becomes `propose` and store/delete become `apply`.
+store or delete; full `admin` keys may store and delete ([admin scopes](admin-scopes.md)). The split is enforced in
+`admin_scopes.go` before any handler runs, and `admin_scopes_test.go` proves an `admin_propose` key gets 403 on store and
+delete (the old `TODO(security)` in `routing_presets.go` is closed, 2026-12-07).
 
 ## 4. How to use it
 

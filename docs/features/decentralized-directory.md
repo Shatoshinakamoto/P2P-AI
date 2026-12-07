@@ -8,8 +8,8 @@ A small HTTP service that stores signed gateway advertisements and lists them. I
 ## 2. How it works
 | Route | Behaviour |
 |---|---|
-| `POST /v1/adverts` | body is one advertisement (`application/json`, at most 4096 bytes). Verified with `verifyAdvert`. 200 stored, 400 invalid (error code in body), 409 `stale_seq` (same or lower `seq`), 413 too large, 415 wrong content type, 507 directory full, 429 rate limited |
-| `GET /v1/adverts` | `{"adverts": [text, ...]}` of unexpired records, ordered by gateway id, with an `ETag` and `If-None-Match` (304) support |
+| `POST /v1/adverts` | body is one advertisement (`application/json`, at most 4096 bytes). Verified with `verifyAdvert`. 200 stored, 400 invalid (error code in body), 409 `stale_seq` (same or lower `seq`), 413 too large, 415 wrong content type, 507 directory full, 429 rate limited, 401 `operator_required` for a Dev-Orchestrator advert without a valid operator token (ADR-039 M5) |
+| `GET /v1/adverts` | `{"adverts": [text, ...], "operator_verified": [id, ...]}` of unexpired records, ordered by gateway id, with an `ETag` and `If-None-Match` (304) support. `operator_verified` (ADR-039 M5) lists the advert ids published with a valid operator token, never the person; older readers ignore it |
 | `GET /healthz` | `{"ok":true}` |
 
 State is in memory and rebuilt as gateways re-publish (records live at most 24 hours), so the directory needs no disk. Per gateway id only the highest `seq` is kept.
@@ -38,6 +38,7 @@ DIRECTORY_LISTEN=127.0.0.1:8787 npm start
 | `DIRECTORY_RATE_PER_MIN` | 60 | requests per minute per source address (burst equals the rate) |
 | `DIRECTORY_OPERATOR`, `DIRECTORY_OPERATOR_ISSUER`, `DIRECTORY_OPERATOR_AUDIENCE`, `DIRECTORY_OPERATOR_KEYS` | off | NR-16: require a signed-in operator token (`X-P2P-Operator`) on every publish; see [operator-identity-and-limits.md](operator-identity-and-limits.md) |
 | `DIRECTORY_MAX_PER_OPERATOR`, `DIRECTORY_MAX_ORCH_PER_OPERATOR` | 3, 1 | NR-17: gateway ids and Dev-Orchestrators one signed-in person holds (0 = off) |
+| `DIRECTORY_ORCH_WITHOUT_OPERATOR` | refuse | ADR-039 M5: `refuse` lists a Dev-Orchestrator only with a valid operator token (401 `operator_required` otherwise); `allow` is INSECURE, DEV ONLY / private networks; any other value stops start-up (exit 2) |
 | `DIRECTORY_RATE_LIMITS` | on | NR-17 switch: `off` lifts the per-source token bucket and the per-source and per-person caps (INSECURE, DEV ONLY / private networks) |
 | `DIRECTORY_MAX_PER_SOURCE` | 20 | distinct gateway ids one source address may hold at once (0 = no limit); over it a publish gets 429 `source_limit`. Behind a proxy set `DIRECTORY_TRUST_PROXY=1` and `DIRECTORY_TRUSTED_PROXIES` so the real address is counted |
 | `DIRECTORY_TLS_CERT`, `DIRECTORY_TLS_KEY` | none | PEM certificate and key files, set together. When set, the directory serves HTTPS itself (TLS 1.2 or newer); when empty, it serves plain HTTP for a TLS-terminating reverse proxy. A missing or unreadable file stops start-up. Container image: [../files/directory-image.md](../files/directory-image.md) |

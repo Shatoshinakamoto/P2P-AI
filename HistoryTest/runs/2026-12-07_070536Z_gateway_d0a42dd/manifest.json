@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "722e141ea3265f8d9bb5c8ec48b0821d43b3defc367d9337e102ac309674d3bf",
+   "size": 1537
+  },
+  "command.txt": {
+   "sha256": "79a615c29ecbffe113b6c805959a538a613d7da2ef59d0fddcac0a24a17503ed",
+   "size": 283
+  },
+  "environment.md": {
+   "sha256": "40950400453cfbcbadbd938e8b508e78b7267fa38b2d3be26368430531022238",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a0ea099b53720bb243b8fc1af3c5168a7331e8e12efad569554828b9af8ef3eb",
+   "size": 145
+  },
+  "results/summary.txt": {
+   "sha256": "eadc1ad35ec9a27d5b385f7f4a6337dc83703629840bfcaffa046ea73449e07a",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bcfb8e7b0ea303c6d4d755bfdc2cea7ae7ae779ef002afa22523b37fa186b377",
+  "run_id": "2026-12-07_070305Z_node-go_e5c0f28"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-hlp7xw",
+  "collected_utc": "",
+  "commit": "d0a42dd8c9526c8a8c0e8dba13fa6790f143fed8",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:05:36Z",
+  "dirty": false,
+  "duration_s": 155.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070536Z_gateway_d0a42dd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Fix main's failing gateway tests",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "After merging main 911513e3 (PR 665): full accounts + gateway suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

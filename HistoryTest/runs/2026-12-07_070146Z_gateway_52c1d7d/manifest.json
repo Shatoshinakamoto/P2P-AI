@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "56264427902d1d204dba0ddfc9c9870cf0ffdc7e7ca13a502a54012a86805675",
+   "size": 1551
+  },
+  "command.txt": {
+   "sha256": "c90730f04dcf84fa9f6bf2a2d7adf3af4f2624d619bd7812c0bd1f1c48646159",
+   "size": 407
+  },
+  "environment.md": {
+   "sha256": "0057cf8c1d139c471d80c704e48b3977f489f720dfbcc11ec6ff67d06755f8bc",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "fe370e3751ad768f33e75e2f69e02aec6024015c2bc478445c892201d69596e7",
+   "size": 143
+  },
+  "results/summary.txt": {
+   "sha256": "6cc564f5484ec8935274a3fd7393345cc30dd4392a48c70cf2298c3f5a7ef20e",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "12c1533e75c15cc63cf25370008cbdce3f01e5ef6daba46a8d70ac2b68008168",
+  "run_id": "2026-12-07_065633Z_gateway_a6696d6"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-hlp7xw",
+  "collected_utc": "",
+  "commit": "52c1d7dab0f5ccd22daae56de6dbf81fb6bd99c7",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T07:01:46Z",
+  "dirty": false,
+  "duration_s": 25.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_070146Z_gateway_52c1d7d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Fix main's failing gateway tests",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "After merging main: vet (linux+windows) and the fixed tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

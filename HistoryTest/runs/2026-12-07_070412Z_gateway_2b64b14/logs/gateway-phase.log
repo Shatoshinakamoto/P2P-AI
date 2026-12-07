@@ -1,0 +1,30 @@
+=== RUN   TestDefaultLadderPriorsShapes
+--- PASS: TestDefaultLadderPriorsShapes (0.00s)
+=== RUN   TestPhaseHintsOfAllowList
+--- PASS: TestPhaseHintsOfAllowList (0.00s)
+=== RUN   TestPhaseOrderRules
+--- PASS: TestPhaseOrderRules (0.00s)
+=== RUN   TestPhaseRouteRunCopyHeavyAndOff
+--- PASS: TestPhaseRouteRunCopyHeavyAndOff (0.00s)
+=== RUN   TestPhaseRoutingConfig
+--- PASS: TestPhaseRoutingConfig (0.00s)
+=== RUN   TestRunAffinityPrefersPreviousNodeWhileFree
+--- PASS: TestRunAffinityPrefersPreviousNodeWhileFree (0.00s)
+=== RUN   TestRunAffinityStaysInsideItsTier
+--- PASS: TestRunAffinityStaysInsideItsTier (0.00s)
+=== RUN   TestRunAffinityHostileDurationsAndBound
+--- PASS: TestRunAffinityHostileDurationsAndBound (0.12s)
+=== RUN   TestRunAffinityConfig
+--- PASS: TestRunAffinityConfig (0.00s)
+=== RUN   TestSplitBonusThreeRoles
+--- PASS: TestSplitBonusThreeRoles (0.00s)
+=== RUN   TestSplitBonusRenormalisesAndSplitsInsideRoles
+--- PASS: TestSplitBonusRenormalisesAndSplitsInsideRoles (0.00s)
+=== RUN   TestSplitBonusHostileInputs
+--- PASS: TestSplitBonusHostileInputs (0.00s)
+=== RUN   TestSettleRunBonusOnlyWhenSolved
+--- PASS: TestSettleRunBonusOnlyWhenSolved (0.00s)
+=== RUN   TestRunBonusConfig
+--- PASS: TestRunBonusConfig (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.166s

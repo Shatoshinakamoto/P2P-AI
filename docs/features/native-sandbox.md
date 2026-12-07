@@ -148,7 +148,7 @@ Codex's `linux-sandbox` (Apache-2.0), credited in `NOTICE`.
 - **Packaging:** only installers built with `--native-bin` carry the programs; the folder is built on the target OS
   (a Linux installer's programs on Linux or WSL). The installer's own signature covers them only through the
   release's signed SHA256SUMS; the app checks the shipped list, not a separate signature.
-- **Scope:** node mode only (no gateway mode in the desktop's Built-in engine), no reach relays, no macOS, no
+- **Scope:** node mode only (no gateway mode in the desktop's Built-in engine), no macOS, no
   universal copy (`P2P_SANDBOX_COPY_KIND=universal` needs the container backend). `linux.backends` (and
   `GATEWAY_FLOW_LINUX_BACKENDS`) decides whether a Linux copy may go to a native runner; the default allows both and
   prefers the container runner.

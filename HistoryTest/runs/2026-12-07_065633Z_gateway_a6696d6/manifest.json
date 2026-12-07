@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b1edf3580011c625472e780671467664f087b77074f132a510da5c4d88072595",
+   "size": 1707
+  },
+  "command.txt": {
+   "sha256": "efb499769ec80f03cdf9ee33b46de7d1a12a55c27c404e570bc9472acaf328f1",
+   "size": 403
+  },
+  "environment.md": {
+   "sha256": "61936b922347b81fa32dfc3d721740a4573269750f825eef572f9d51dd32c11b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "c4babf624f18c5eedef0dde3358cdd492e12098ad76c044cb03128bde6dea201",
+   "size": 145
+  },
+  "results/summary.txt": {
+   "sha256": "cec551e06dee3aa61afdac5e73066709738a876b1c39e8220f86e7f3b6eb156f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1774ae681fd56d4b3239777756dccabe1023067ac53e556580e73616a6ff12b4",
+  "run_id": "2026-12-07_065101Z_accounts_258de49"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-hlp7xw",
+  "collected_utc": "",
+  "commit": "a6696d6155fc0aaebc481a98fa41ad3e898b619a",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T06:56:33Z",
+  "dirty": false,
+  "duration_s": 157.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_065633Z_gateway_a6696d6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Fix main's failing gateway tests",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go accounts + gateway suites after Windows test fixes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
