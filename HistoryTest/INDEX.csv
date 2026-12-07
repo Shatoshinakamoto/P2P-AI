@@ -1697,3 +1697,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070026Z_gateway_e5c0f28,2026-12-07T07:00:26Z,gateway,e5c0f28,PR-665,cloud container,pass,8,0,3,Go gateway vet + tests on 665 after NR-15 merged in
 2026-12-07_070305Z_node-go_e5c0f28,2026-12-07T07:03:05Z,node-go,e5c0f28,PR-665,cloud container,pass,12,0,7,Go node vet + tests on 665 after NR-15 merged in
 2026-12-07_070833Z_gateway_9b798aa,2026-12-07T07:08:33Z,gateway,9b798aa,PR 666,cloud container,pass,1,0,,PR 666 after merging main 911513e3 (M4 + NR-15): full gateway package (cloud)
+2026-12-07_071403Z_directory_ddb6f13,2026-12-07T07:14:03Z,directory,ddb6f13,claude/project-thread-b9erpn,cloud container,pass,34,0,0,"ADR-039 M5: directory npm test (operator required for Dev-Orchestrators, operator_verified list)"
+2026-12-07_071415Z_node-go_ddb6f13,2026-12-07T07:14:15Z,node-go,ddb6f13,claude/project-thread-b9erpn,cloud container,pass,12,0,7,"ADR-039 M5: Go node vet + tests (DiscoverOrchestrators, --join-pick-orch, help_dev_allow_unverified)"
+2026-12-07_071503Z_volunteer_ddb6f13,2026-12-07T07:15:03Z,volunteer,ddb6f13,claude/project-thread-b9erpn,cloud container,pass,117,0,0,ADR-039 M5: volunteer setup suites (incl. --also-join auto-orch)

@@ -1,3 +1,19 @@
+## 2026-12-07 — Dev-Orchestrator listing needs a signed-in operator (ADR-039 M5)
+
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-770, CWE-359, CWE-522, CWE-20, CWE-345
+- **Severity:** no CVSS (no vulnerability; new listing rules)
+- **Affected:** `decentralized/directory/src/{store.ts,server.ts,main.ts}`, `P2P-AI-Nodes/Go/internal/node/{discovery.go,config.go,upstreams.go}`, `P2P-AI-Nodes/Go/cmd/p2pnode/main.go`, `deploy/volunteer/setup.sh`; P2P-AI-Private `master/registry/src/*`
+- **What changed:** directories and the master list a Dev-Orchestrator only when a signed-in person published it, and
+  name those advert ids in `operator_verified`; a node can look for such a hub only when its owner chose `auto`.
+- **Why it is secure now:** anonymous hubs cannot be listed, so the one-per-person cap (NR-17) always applies
+  (NIST SC-5, IA-2, CWE-770); the verified list carries advert ids only, never the pairwise operator id (CWE-359); the
+  node checks each id's shape and caps the list (CWE-20), still verifies each signed advert and probe (CWE-345), sends
+  no token to a picked hub and joins as a public-trust slot node (CWE-522, NIST AC-6); setup accepts the pick's role
+  line only for `auto-orch` and only the one value. Accepted risk: `operator_verified` is the directory's own
+  statement and is not signed (`TODO(security):` master-signed list); `allow` is labelled INSECURE, DEV ONLY.
+- **Verification:** `HistoryTest/runs/2026-12-07_071403Z_directory_ddb6f13` (34/34), `HistoryTest/runs/2026-12-07_071415Z_node-go_ddb6f13` (pass), `HistoryTest/runs/2026-12-07_071503Z_volunteer_ddb6f13` (117/117); registry in P2P-AI-Private `HistoryTest/runs/2026-12-07_071535Z_registry_192f9d3` (65/65) and, after its main was merged in, `HistoryTest/runs/2026-12-07_071627Z_registry_2f57b0e` (79/79).
+
 ## 2026-12-07 — Dev-Orchestrator setup and tokenless slot invitations (ADR-039 M4)
 
 - **Type:** hardening (new setup role and join-file form built to the controls below); accepted risk (approval off)
