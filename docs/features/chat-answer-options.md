@@ -98,3 +98,4 @@ None added. Go standard library only.
 
 - [Go gateway suite, 8/8 packages ok](../../HistoryTest/runs/2026-12-07_082421Z_gateway-answer-options_9c14b6f/RUN.md)
 - [Go node vet + suite, 13/13 packages ok](../../HistoryTest/runs/2026-12-07_082640Z_node-go-answer-options_9c14b6f/RUN.md)
+- [Go gateway suite after merging main, 8/8 packages ok](../../HistoryTest/runs/2026-12-07_083121Z_gateway-answer-options_14137dd/RUN.md)

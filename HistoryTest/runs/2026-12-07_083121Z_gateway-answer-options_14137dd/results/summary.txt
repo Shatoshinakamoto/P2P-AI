@@ -1,0 +1,11 @@
+id: 2026-12-07_083121Z_gateway-answer-options_14137dd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 3
+count_unit: packages
+exit_code: 0
+duration_s: 147.2
+commit: 14137dd5
+machine: cloud

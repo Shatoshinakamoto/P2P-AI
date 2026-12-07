@@ -1763,3 +1763,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_082510Z_split-nexus-interop_6cf0685,2026-12-07T08:25:10Z,split-nexus-interop,6cf0685,,cloud container,pass,8,0,,"ADR-038 E5: p2psplit helper PKI (no URI constraint) with NEXUS and C++ stages, qwen2.5 0.5B"
 2026-12-07_082511Z_desktop-ui-smoke_6cf0685,2026-12-07T08:25:11Z,desktop-ui-smoke,6cf0685,,cloud container,fail,,,,ADR-038 E5: desktop UI smoke (fails on main too before the Split check)
 2026-12-07_082640Z_node-go-answer-options_9c14b6f,2026-12-07T08:26:40Z,node-go-answer-options,9c14b6f,claude/project-thread-3srx2a,cloud container,pass,13,0,8,Go node full suite with PRV-23b sampling pass-through and reasoning events
+2026-12-07_083121Z_gateway-answer-options_14137dd,2026-12-07T08:31:21Z,gateway-answer-options,14137dd,claude/project-thread-3srx2a,cloud container,pass,8,0,3,Go gateway full suite after merging main (ADR-039 M9 inject + PRV-23b answer options)
