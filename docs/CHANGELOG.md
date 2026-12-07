@@ -10,7 +10,7 @@
 - Smoke check for the read-only Task boards panel (hostile board text stays text). The panel's button is now
   "Refresh boards".
 
-Evidence: `HistoryTest/runs/` desktop run of this change (80 passed, 0 failed).
+Evidence: `HistoryTest/runs/2026-12-07_083033Z_desktop_00dcfa1` (80 passed, 0 failed).
 
 ## 2026-12-07 - Foreman grants: grant-scoped test runs and shard pairing (NR-10 follow-ups)
 

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a9a3cdf65dc025151096f9e8d67da6a04a78d6ab3ba50ec6bbcea86e5b136102",
+   "size": 1642
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "55e97e1cf71ab7c7130b5dd23edb0bf0cd334e8c7894e49f6c8b7fc267c687a8",
+   "size": 126
+  },
+  "logs/smoke4.log": {
+   "sha256": "0542299cd1ea6aec5c41f1ad4a91e96ad78ba6e3e3da995463a5e8cc201b2c96",
+   "size": 14727
+  },
+  "results/summary.txt": {
+   "sha256": "9bc91ab7a651e06ff124921ca6b1950e33828900cac1ed4c99a41c7393bfc9ee",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5b79a879c6934e33d9d7dfd10a31c25a71e3f0dd6247b9aac2c4c6bbc9e2de1b",
+  "run_id": "2026-12-07_082315Z_gateway_c596d21"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "claude/project-thread-vvj6e2 (ui-smoke fix PR)",
+  "collected_utc": "2026-12-07T08:30:33Z",
+  "commit": "00dcfa1ea080cad344cb0ee616e8e6d6062fe701",
+  "count_unit": "",
+  "date_utc": "2026-12-07T08:30:33Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_083033Z_desktop_00dcfa1",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 80,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop ui-smoke after the mock and locator fixes (cloud, headless Chromium)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

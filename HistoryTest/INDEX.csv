@@ -1756,3 +1756,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_081658Z_node-go_a98ce5c,2026-12-07T08:16:58Z,node-go,a98ce5c,claude/project-thread-bfm2wz,cloud container,pass,13,0,8,Go node vet + tests with the codex-linux runner backend
 2026-12-07_081944Z_gateway_d4042de,2026-12-07T08:19:44Z,gateway,d4042de,claude/project-thread-vvj6e2 (W2 PR),cloud container,pass,199,0,,"W2 PR head on main 905cf08a: gateway, Go node, desktop core suites + tsc (cloud)"
 2026-12-07_082315Z_gateway_c596d21,2026-12-07T08:23:15Z,gateway,c596d21,PR 677,cloud container,pass,1,0,,PR 677 after merging main 725ec9cc: full gateway package (cloud)
+2026-12-07_083033Z_desktop_00dcfa1,2026-12-07T08:30:33Z,desktop,00dcfa1,claude/project-thread-vvj6e2 (ui-smoke fix PR),cloud container,pass,80,0,,"Desktop ui-smoke after the mock and locator fixes (cloud, headless Chromium)"
