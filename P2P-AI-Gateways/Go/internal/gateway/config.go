@@ -548,6 +548,20 @@ type Config struct {
 	// its own file), so they follow the person to other browsers. Off: memories stay in the browser vault only.
 	ChatMemory        bool
 	ChatMemoryKeyFile string
+	// Media (GATEWAY_MEDIA, default false; media_jobs.go, ADR-062) turns on media generation jobs on nodes whose local
+	// NEXUS runtime makes them. MediaKinds (GATEWAY_MEDIA_KINDS, default "image,speech"; D1) are the kinds offered
+	// (image, speech, music). MediaPublic (GATEWAY_MEDIA_PUBLIC, default false; D2 option B) allows trust "any".
+	// MediaGate (GATEWAY_MEDIA_GATE, "gateway" default or "node"; D3) can skip the gateway's prompt check for trusted
+	// and private nodes only. MediaLikeness (GATEWAY_MEDIA_LIKENESS, "off" default or "own"; D4) allows consent ids on
+	// the operator's private nodes. MediaPerDay (GATEWAY_MEDIA_PER_DAY, default 50, 1-10000) jobs per key per UTC day.
+	// MediaIntimateRule (GATEWAY_MEDIA_INTIMATE_RULE, default true) keeps the switchable intimate-content rule on.
+	Media             bool
+	MediaKinds        []string
+	MediaPublic       bool
+	MediaGate         string
+	MediaLikeness     string
+	MediaPerDay       int
+	MediaIntimateRule bool
 	// ComposeTests (GATEWAY_COMPOSE_TESTS, default false; compose_test_tools.go,
 	// docs/features/compose-broker.md) offers the tool compose_up_test: a workspace compose file,
 	// sanitized here, is signed and sent to an attached node whose compose broker starts the stack
@@ -811,6 +825,7 @@ func DefaultConfig() Config {
 		AgentWriteGuard:         true,
 		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, ExperienceMaxRecords: 5000, ExperienceAcceptTrust: "none", SelfTrainingScoreTrust: "trusted", SelfTrainingEvalHours: 24, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000, ScheduleMaxPerKey: 20, ScheduleTokensPerDay: 200000,
+		MediaKinds: []string{"image", "speech"}, MediaGate: "gateway", MediaLikeness: "off", MediaPerDay: 50, MediaIntimateRule: true,
 		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
@@ -1293,6 +1308,15 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.NexusReceiptsAdmin = yes(g("NEXUS_RECEIPTS_ADMIN", "false"))
 	c.ChatMemory = yes(g("CHAT_MEMORY", "false"))
 	c.ChatMemoryKeyFile = strings.TrimSpace(g("CHAT_MEMORY_KEY_FILE", ""))
+	// ADR-062 media jobs (media_jobs.go validMediaConfig checks the values).
+	c.Media = yes(g("MEDIA", "false"))
+	c.MediaKinds = splitList(g("MEDIA_KINDS", strings.Join(c.MediaKinds, ",")))
+	c.MediaPublic = yes(g("MEDIA_PUBLIC", "false"))
+	c.MediaGate = strings.TrimSpace(g("MEDIA_GATE", "gateway"))
+	c.MediaLikeness = strings.TrimSpace(g("MEDIA_LIKENESS", "off"))
+	c.MediaPerDay = int(num("MEDIA_PER_DAY", float64(c.MediaPerDay)))
+	// SECURITY: only an explicit "off" switches the intimate rule off; the child-safety rule has no switch.
+	c.MediaIntimateRule = strings.TrimSpace(strings.ToLower(g("MEDIA_INTIMATE_RULE", "on"))) != "off"
 	// SECURITY: only an explicit yes turns compose tests on; anything else leaves them off (fail closed).
 	switch strings.ToLower(strings.TrimSpace(g("COMPOSE_TESTS", "false"))) {
 	case "1", "true", "yes", "on":
@@ -1841,6 +1865,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validChatMemoryConfig(c); err != nil {
+		return err
+	}
+	if err := validMediaConfig(c); err != nil {
 		return err
 	}
 	if err := validComposeConfig(c); err != nil {

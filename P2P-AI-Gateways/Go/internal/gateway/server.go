@@ -117,6 +117,7 @@ type Gateway struct {
 	feedback        *feedbackStore         // shared ratings (feedback.go); nil unless GATEWAY_FEEDBACK
 	nexusSaved      map[string]*nexusMonth // per-key NEXUS tokens saved this month (nexus_receipts.go), under mu
 	memory          *chatMemoryStore       // sealed per-key chat memories (chat_memory.go); nil unless GATEWAY_CHAT_MEMORY
+	media           *mediaJobs             // media generation jobs (media_jobs.go, ADR-062); routes answer media_off unless GATEWAY_MEDIA
 	jobOrder        []string
 	// jobPauseUntil (unix nanoseconds) skips shared job-status writes for a few seconds
 	// after one fails, so a Redis outage costs one timeout per window, not three per request.
@@ -273,6 +274,7 @@ func New(cfg Config) *Gateway {
 			// SECURITY: fail closed on a chat-memory key that cannot be read (CWE-636).
 			g.initErr = fmt.Errorf("chat memory: %w", err)
 		}
+		g.media = newMediaJobs() // ADR-062: the table exists always; the routes answer media_off unless GATEWAY_MEDIA
 		if cfg.MCPEndpoint {
 			g.mcp = newMCPStore() // sessions live in memory only (mcp_endpoint.go)
 		}
@@ -1223,6 +1225,10 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 	}
 	// Optional sealed chat memories (chat_memory.go, ADR-061 C3 B) and the admin NEXUS receipts list (C1 B).
 	if handled, e := g.memoryRoute(w, r, ip); handled {
+		return e
+	}
+	// ADR-062 media generation jobs (media_jobs.go); 404 media_off unless GATEWAY_MEDIA=on.
+	if handled, e := g.mediaRoute(w, r, ip); handled {
 		return e
 	}
 	if r.URL.Path == "/v1/admin/nexus/receipts" {

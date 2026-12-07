@@ -155,7 +155,8 @@ func NewNode(cfg Config) (*Node, error) {
 		if err != nil {
 			return nil, err
 		}
-		lane.swarmOn = cfg.NexusSwarmGrants // ADR-038 E10 / E9d (nexus_swarm.go)
+		lane.swarmOn = cfg.NexusSwarmGrants                        // ADR-038 E10 / E9d (nexus_swarm.go)
+		lane.mediaKinds = append([]string(nil), cfg.MediaKinds...) // ADR-062 MJ1 (media_job.go)
 		ol.SetNative(lane)
 		if n.parity == nil || n.parity.Len() == 0 {
 			// Say once why the lane serves nothing, instead of failing silently (ADR-038 X1).
@@ -450,6 +451,9 @@ func (n *Node) Capabilities() map[string]any {
 				nn["swarm"] = sw.wire() // ADR-038 E10 / E9d: only with nexus_swarm_grants and grants on in NEXUS
 			}
 			caps["nexus_native"] = nn
+			if mw := n.Ol.mediaWire(); mw != nil {
+				caps["media"] = mw // ADR-062 MJ1: kinds + the runtime's signing key (media_job.go)
+			}
 		}
 		// NR-15: expected decode speeds for served models (fit_card.go); a claim the gateway checks by measuring.
 		if fc := n.fit.wire(modelNames); fc != nil {
@@ -688,6 +692,10 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 		// ADR-038 E10 / E9d (nexus_swarm.go): relayed to the local NEXUS runtime, which verifies the grant itself.
 		go n.handleNexusSwarm(str(cmd, "command_id"), str(cmd, "type"), sub(cmd, str(cmd, "type")))
 		return
+	case "media_job":
+		// ADR-062 MJ1 (media_job.go): admitted here, made by the local NEXUS runtime in a goroutine.
+		n.handleMediaJob(str(cmd, "command_id"), sub(cmd, "media_job"))
+		return
 	case "run_grant", "run_grant_revoke":
 		// NR-10 (foreman.go): an agent loop under the gateway's grant; opt-in with "foreman": true.
 		n.handleForeman(str(cmd, "command_id"), str(cmd, "type"), sub(cmd, str(cmd, "type")))
@@ -812,6 +820,12 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 		// SECURITY: the key carries this session's upstream, so one upstream can never cancel another's job (AC-4).
 		if key, ok := execKey(n.Upstream(), str(body, "job_id")); ok {
 			n.Exec.Cancel(key)
+		}
+		if id := str(body, "job_id"); mediaJobIDRe.MatchString(id) {
+			// ADR-062 MJ1: a media job's executor key has its own prefix (media_job.go).
+			if key, ok := execKey(n.Upstream(), mediaJobPrefix+id); ok {
+				n.Exec.Cancel(key)
+			}
 		}
 		n.result(cid, true, "", "", nil)
 	case "load_model":

@@ -1,7 +1,9 @@
 // File: P2P-AI-Gateways/Go/internal/gateway/nexus_receipts_test.go (ADR-061 NI1, C1 B, C3 B)
 // Purpose: NEXUS answer receipts (validation, job record for the owner only, never in the answer body, monthly
-//   savings in /v1/usage, only from NEXUS nodes, admin list off by default) and the sealed per-key chat memory store
-//   (config, routes, sealing, per-key isolation, input checks, wrong key file fails closed).
+//
+//	savings in /v1/usage, only from NEXUS nodes, admin list off by default) and the sealed per-key chat memory store
+//	(config, routes, sealing, per-key isolation, input checks, wrong key file fails closed).
+//
 // Security: covers CWE-20, CWE-345, CWE-639, CWE-311, CWE-22 and CWE-636.
 package gateway
 
@@ -35,7 +37,7 @@ func TestNexusReceiptsOnJobsAndUsage(t *testing.T) {
 	f.mu.Lock()
 	f.onRun = func(Map) []Map {
 		return []Map{{"type": "token", "token": "hello"}, {"type": "completed", "tokens": 1,
-			nexusTokensField: Map{"original": 900, "packed": 300, "saved": 600},
+			nexusTokensField:  Map{"original": 900, "packed": 300, "saved": 600},
 			nexusReceiptField: Map{"execution_mode": "live", "prefix_hash": hash, "elapsed_ms": 42, "node_id": "n-secret"}}}
 	}
 	f.mu.Unlock()

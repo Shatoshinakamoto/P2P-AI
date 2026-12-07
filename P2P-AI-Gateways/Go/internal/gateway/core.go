@@ -1100,6 +1100,11 @@ type Node struct {
 	// NexusFeatures are the profile features of a nexus-proxy node's validated `nexus` record (node_model_engine.go,
 	// ADR-054 C3). Requests with tools skip a nexus-proxy node without "tool-calls-out" (toolSafeNode).
 	NexusFeatures []string
+	// MediaKinds and MediaKey are an attached node's media offer (capabilities `media`, ADR-062 MJ1, media_caps.go):
+	// the kinds its local NEXUS runtime makes and the Ed25519 key that signs their provenance marks. Both come from
+	// the node's authenticated capabilities report; the key decides which marks media_mark.go accepts (CWE-347).
+	MediaKinds []string
+	MediaKey   []byte
 	// Attached marks a node connected to this replica's node attachment listener
 	// (node_attach.go). Such nodes are replica-local (never written to Redis) and are called
 	// in-process through attachPeer instead of over HTTP at Endpoint.
