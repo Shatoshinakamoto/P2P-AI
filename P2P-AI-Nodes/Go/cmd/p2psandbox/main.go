@@ -27,9 +27,12 @@
 //	P2P_SANDBOX_CONFINE              auto (default) | require | off  -- Landlock per job (off is INSECURE)
 //	P2P_SANDBOX_ALLOW_NETWORK        0 (default) | 1  -- 1 is INSECURE, DEV ONLY
 //	P2P_SANDBOX_REQUIRE_PID1         1 (default) | 0  -- 0 only for tests outside a container
-//	P2P_SANDBOX_BACKEND              container (default) | linux-native  -- linux-native: no container,
-//	                                 every step runs through p2p-nativebox (ADR-057, docs/features/native-sandbox.md)
+//	P2P_SANDBOX_BACKEND              container (default) | linux-native | codex-linux  -- host backends: no container,
+//	                                 every step runs through p2p-nativebox (ADR-057) or p2p-codexbox-linux (ADR-039 M11)
 //	P2P_SANDBOX_NATIVEBOX            absolute path of p2p-nativebox (required with linux-native)
+//	P2P_SANDBOX_CODEXBOX             absolute path of p2p-codexbox-linux (required with codex-linux, ADR-039 M11)
+//	P2P_SANDBOX_CODEX_BWRAP_UNFIXED  codex-linux: refuse (default) | accept a bubblewrap older than 0.12.0
+//	                                 (only when the distribution package carries the CVE-2026-87766 fix)
 //	P2P_SANDBOX_READ_ROOTS           linux-native: ':'-separated read-only roots (default: system folders)
 //	P2P_SANDBOX_PACKS_DIR            linux-native: folder of toolchain packs (NB5); `--install-packs [--packs a,b]` fills it
 //	P2P_SANDBOX_MAX_JOB_MEMORY_MB    linux-native: address space per job process in MB, 0-1048576 (default 4096)
@@ -195,7 +198,9 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	if err != nil {
 		return die(2, err)
 	}
-	native := backend == sandbox.BackendLinuxNative
+	// Both host backends (built-in native sandbox and the Codex sandbox) run jobs on this computer
+	// through a helper with the same command line.
+	native := backend == sandbox.BackendLinuxNative || backend == sandbox.BackendCodexLinux
 	requirePID1, err := envFlag("P2P_SANDBOX_REQUIRE_PID1", !native)
 	if err != nil {
 		return die(2, err)
@@ -252,7 +257,7 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	}
 	var installed []packs.Installed
 	if native {
-		if installed, err = setupNative(runner, nativeBox, work); err != nil {
+		if installed, err = setupNative(runner, backend, nativeBox, work); err != nil {
 			return die(2, err)
 		}
 	} else if err := setupConfinement(runner, work); err != nil {
@@ -365,28 +370,29 @@ func readBackend() (backend, helper string, err error) {
 		return "container", "", nil
 	case sandbox.BackendLinuxNative:
 		helper = os.Getenv("P2P_SANDBOX_NATIVEBOX")
-		if !strings.HasPrefix(helper, "/") || filepath.Base(helper) != "p2p-nativebox" || filepath.Clean(helper) != helper {
-			return "", "", cfgError{"P2P_SANDBOX_NATIVEBOX must be the absolute path of p2p-nativebox"}
+		if err := sandbox.CheckHelperPath(helper, "p2p-nativebox"); err != nil {
+			return "", "", cfgError{"P2P_SANDBOX_NATIVEBOX " + err.Error()}
 		}
-		fi, err := os.Stat(helper)
-		if err != nil || !fi.Mode().IsRegular() {
-			return "", "", cfgError{"P2P_SANDBOX_NATIVEBOX does not name a file"}
-		}
-		if fi.Mode().Perm()&0o022 != 0 {
-			return "", "", cfgError{"P2P_SANDBOX_NATIVEBOX must not be writable by group or others"}
+		return v, helper, nil
+	case sandbox.BackendCodexLinux:
+		// ADR-039 M11: OpenAI Codex's Linux sandbox through p2p-codexbox-linux (codex_linux.go).
+		helper = os.Getenv("P2P_SANDBOX_CODEXBOX")
+		if err := sandbox.CheckHelperPath(helper, sandbox.CodexLinuxHelperName); err != nil {
+			return "", "", cfgError{"P2P_SANDBOX_CODEXBOX " + err.Error()}
 		}
 		return v, helper, nil
 	default:
-		return "", "", cfgError{"P2P_SANDBOX_BACKEND must be container or linux-native"}
+		return "", "", cfgError{"P2P_SANDBOX_BACKEND must be container, linux-native or codex-linux"}
 	}
 }
 
 // setupNative turns on the native backend: read roots, the per-job memory cap, the start-up probe
 // (fail closed) and the child subreaper.
 //
-// SECURITY: the runner refuses to serve unless p2p-nativebox proves, end to end, that a step cannot
+// SECURITY: the runner refuses to serve unless the helper (p2p-nativebox, or p2p-codexbox-linux for
+// codex-linux) proves, end to end, that a step cannot
 // write or read outside its workspace, open any socket, ptrace or create namespaces (NIST SI-6).
-func setupNative(r *sandbox.Runner, helper, work string) ([]packs.Installed, error) {
+func setupNative(r *sandbox.Runner, backend, helper, work string) ([]packs.Installed, error) {
 	reads, err := sandbox.ParseReadRoots(os.Getenv("P2P_SANDBOX_READ_ROOTS"))
 	if err != nil {
 		return nil, cfgError{err.Error()}
@@ -408,7 +414,14 @@ func setupNative(r *sandbox.Runner, helper, work string) ([]packs.Installed, err
 	if err != nil {
 		return nil, err
 	}
-	rep, err := sandbox.NativeCheck(helper, work, reads)
+	var extra []string
+	if backend == sandbox.BackendCodexLinux {
+		extra, err = codexBwrapOption(os.Getenv("P2P_SANDBOX_CODEX_BWRAP_UNFIXED"))
+		if err != nil {
+			return nil, err
+		}
+	}
+	rep, err := sandbox.NativeCheck(helper, work, reads, extra...)
 	if err != nil {
 		return nil, err
 	}
@@ -416,8 +429,29 @@ func setupNative(r *sandbox.Runner, helper, work string) ([]packs.Installed, err
 		return nil, err
 	}
 	r.NativeBox, r.ConfineExe, r.NativeReads, r.JobMemoryMB, r.Subreaper = helper, helper, reads, int(memMB), true
-	log.Printf("p2psandbox: jobs confined by p2p-nativebox %s (%v); %d toolchain pack(s)", rep.Version, rep.Confinement, len(in))
+	if backend == sandbox.BackendCodexLinux {
+		r.NativeBackend, r.NativeExtra = backend, extra
+	}
+	log.Printf("p2psandbox: jobs confined by %s %s (%v); %d toolchain pack(s)", filepath.Base(helper), rep.Version, rep.Confinement, len(in))
 	return in, nil
+}
+
+// codexBwrapOption reads P2P_SANDBOX_CODEX_BWRAP_UNFIXED: "" or "refuse" (default) keeps the helper's
+// rule that bubblewrap must be 0.12.0 or later (CVE-2026-87766); "accept" lets it use an older
+// distribution package, for distributions that backported the fix.
+//
+// SECURITY-WARNING: "accept" is the operator's statement that their bubblewrap package is patched; the
+// helper cannot verify a backport. The probe report says so (accepted_unfixed).
+func codexBwrapOption(v string) ([]string, error) {
+	switch v {
+	case "", "refuse":
+		return nil, nil
+	case "accept":
+		log.Printf("p2psandbox: WARNING: P2P_SANDBOX_CODEX_BWRAP_UNFIXED=accept: a bubblewrap older than 0.12.0 is used; make sure your distribution patched CVE-2026-87766")
+		return []string{"--accept-unfixed-bwrap"}, nil
+	default:
+		return nil, cfgError{"P2P_SANDBOX_CODEX_BWRAP_UNFIXED must be refuse or accept"}
+	}
 }
 
 // setupConfinement turns on Landlock job confinement (internal/sandbox/confine_linux.go) as

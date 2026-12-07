@@ -37,6 +37,7 @@ setting off, the route answers 404 or 503.
 | `GET` | `/api/ps` | key | Ollama "running models": what online nodes have loaded | |
 | `POST` | `/api/show` | key | Ollama model metadata | |
 | `POST` | `/v1/chat/completions` | key | OpenAI chat: streaming (SSE), tools and tool calls, optional `requirements` (languages, OS, toolkits) and inline tool use through the `p2p` field | [gateway-scheduler.md](../features/gateway-scheduler.md), [peer-capabilities.md](../features/peer-capabilities.md) |
+| `POST` | `/v1/nexus/sessions/{id}/inject` | key (the key that opened the stream) | Add a message to a running NEXUS answer `{content, as?, when?, extend_tokens?}`; `202 {mode, queued, when}`; unknown or other keys' ids answer the same 404 | `ROUTING_SETUP_FILE` with `nexus.inject_relay`; [gateway-routing-setup.md](../features/gateway-routing-setup.md) |
 | `POST` | `/api/chat` | key | Ollama chat, NDJSON streaming | |
 | `POST` | `/api/generate` | key | Ollama generate (prompt in, text out) | |
 | `POST` | `/v1/completions` | key | Legacy OpenAI text completion, SSE streaming | [gateway-api-routes.md](../features/gateway-api-routes.md) |
@@ -216,6 +217,14 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `GET` | `/v1/probe` | none | Signed latency probe `?nonce=<32 hex>`: `{gateway_id, nonce, ts, sig}` so a node can measure latency itself | `DISCOVERY_ADVERTISE`; [discovery-advertise.md](../features/discovery-advertise.md) |
 | `GET` | `/v1/admin/discovery` | admin | Advertising state: gateway id, public key, directories and last results | `DISCOVERY_ADVERTISE` |
 
+### Master grants and owner opt-in (NR-13, Go gateway only)
+
+| Method | Path | Auth | What it does | Needs / more |
+|---|---|---|---|---|
+| `GET` | `/v1/admin/master/grants` | admin | Master grant state: pinned grant keys, revoked ids, grants seen; `POST /v1/admin/master/grants/revoke {"id"}` ends one early (in memory) | `GATEWAY_MASTER_GRANTS=on`; [master-scope-grants.md](../features/master-scope-grants.md) |
+| `POST` | `/v1/admin/master/optin` | full admin key (role `admin`, not a grant or scoped key) | RS-6: sign the owner's opt-in `{master_grant_key, scopes, days}` with the gateway's discovery key (`scopes` is `[]` (withdraw), `["observe"]` or `["observe","propose"]`; `days` 1 to 365; the key must be one of `GATEWAY_MASTER_GRANT_KEYS`). Answers `{optin, post_to}`; the owner posts the text to the master's `/v1/master/optins`. 409 without discovery keys or a public URL | `GATEWAY_MASTER_GRANTS=on`, `DISCOVERY_ADVERTISE`; [master-scope-grants.md](../features/master-scope-grants.md) section 2.1 |
+| `POST` | `/v1/admin/master/released/verify` | full admin key | RS-6: check a master-released profile document (at most 32 KiB): signature by a pinned master key, this gateway's id, version, profile hash, and approver differs from applier. Answers `{valid: true, gateway, proposal, profile_hash, ...}` or 400; never applies it | `GATEWAY_MASTER_GRANTS=on`; [master-scope-grants.md](../features/master-scope-grants.md) section 2.2 |
+
 ## Reach rendezvous (hole-punch signaling)
 
 HTTPS fallback beside the relays for gateways behind NAT (ADR-026 phase 3b). The same four routes are served on the
@@ -254,6 +263,10 @@ also limit them to listed networks. Every change is written to the audit log.
 | `POST` | `/v1/admin/scheduler/explain` | admin | Dry-run a placement `{model, context_tokens?, trust?}`: every candidate's score and every excluded node with the reason | [gateway-scheduler.md](../features/gateway-scheduler.md) |
 | `GET` | `/v1/admin/fit` | admin, `admin_observe` | Fit cards per node and model: claimed rates, measured rates, samples, and whether a claim was discounted (predictions and measurements kept apart) | `FIT_ROUTING`; [fit-card-routing.md](../features/fit-card-routing.md) |
 | `GET` | `/v1/admin/engine/shadow` | admin, `admin_observe` | Engine-routing shadow counters: how often `auto` would have changed the first node, per class and engine pool (counts only) | `ENGINE_ROUTING=shadow`; [engine-routing-shadow-and-replay.md](../features/engine-routing-shadow-and-replay.md) |
+| `GET` | `/v1/admin/routing/setup` | admin | The live routing setup (combos, picker, decision model, NEXUS relay options) and its SHA-256 | `ROUTING_SETUP_FILE`; [gateway-routing-setup.md](../features/gateway-routing-setup.md) |
+| `PUT` | `/v1/admin/routing/setup` | admin | Check, save (0600, atomic) and swap in a new routing setup | `ROUTING_SETUP_FILE` |
+| `POST` | `/v1/admin/routing/setup/check` | admin | Check a routing setup without saving it | `ROUTING_SETUP_FILE` |
+| `POST` | `/v1/admin/routing/dry-run` | admin | What `combo:auto` or a combo would do for `{model, messages, tools?, trust?}`: chosen combos, why, decision-model answer, eligible nodes per model (runs nothing) | `ROUTING_SETUP_FILE` |
 | `POST` | `/v1/admin/routing/profiles/check` | admin, `admin_propose` | Dry run of a routing-studio preset: is it valid here, and which `GATEWAY_*` lines differ (changes nothing) | `ROUTING_PROFILES=on`; [routing-presets-endpoint.md](../features/routing-presets-endpoint.md) |
 | `GET` | `/v1/admin/routing/profiles` | admin, `admin_observe` | Stored presets: name, target, sha256, saved time | `ROUTING_PROFILES=on` |
 | `GET` | `/v1/admin/routing/profiles/{name}` | admin, `admin_observe` | One stored preset with a fresh check against this gateway | `ROUTING_PROFILES=on` |

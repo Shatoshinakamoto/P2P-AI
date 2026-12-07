@@ -320,7 +320,7 @@ func parseSandboxBackend(m Map, s *sandboxCaps) error {
 	linux := s.Platform != nil && s.Platform.OS.Family == "linux"
 	for _, b := range s.Backends {
 		if containsStr(flow.LinuxBackends, b) && !linux {
-			return errors.New("sandbox.backend linux-native is only for Linux runners")
+			return errors.New("sandbox.backend linux-native and codex-linux are only for Linux runners")
 		}
 		if containsStr(flow.WindowsBackends, b) && s.Platform != nil && !win {
 			return errors.New("sandbox.backend is only for Windows runners")

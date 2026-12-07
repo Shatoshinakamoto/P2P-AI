@@ -19,6 +19,56 @@
 - **Why it is acceptable:** three separate explicit opt-ins (CISA Secure by Design, NIST CM-7); signed commands still bind every fetch to the gateway (CWE-345); the default stays brokered. Use only on a machine with nothing private on it and no reachable private services.
 - **Verification:** `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3` (unsandboxed with both opt-ins, 13/13 pass); `TestWebUnconfinedRunnerNeedsOptIn`, `TestParseNetCapsUnconfined` in `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc` (refused without opt-ins — pass).
 
+## 2026-12-07 — Codex Linux sandbox backend: system bubblewrap only (ADR-039 M11)
+
+- **Type:** hardening (new backend built to the controls below); accepted risk (see below)
+- **CVE / CWE / advisory:** CVE-2026-87766 (bubblewrap ≤ 0.11.2, fixed in 0.12.0; CVSS 3.1 8.8 AV:L/AC:L/PR:L/UI:N/S:C/C:H/I:H/A:H per OSV, KEV listing not checked); CWE-59, CWE-88, CWE-250, CWE-400, CWE-426, CWE-732; RUSTSEC-2026-0596, RUSTSEC-2026-0514 and other hickory advisories, GHSA-w9wp-h8wv-79jx, RUSTSEC-2026-0574..0582 (transitive, see below)
+- **Severity:** no vulnerability in P2P-AI code; the CVE is in a third-party program this backend avoids
+- **Affected:** `P2P-AI-Nodes/codexbox-linux/**`, `P2P-AI-Nodes/Go/cmd/p2psandbox/main.go`, `P2P-AI-Nodes/Go/internal/sandbox/{codex_linux.go,native.go,runner.go,confine.go}`, `P2P-AI-Gateways/Go/internal/{flow/schema.go,gateway/flow_api.go,gateway/config.go,gateway/node_workspace.go,gateway/runs.go,gateway/admin_ui.go}`
+- **What changed:** job steps can run in Codex's Linux sandbox. The helper refuses Codex's bundled bubblewrap (a file where Codex would look for it stops the run), requires the first `bwrap` on PATH to be root-owned in a root-owned folder and version 0.12.0 or later unless the operator opts in, hands over to Codex only with a restricted file-system and network profile, and the runner proves the sandbox with a 9-check probe at start-up.
+- **Why it is secure now:** fail-closed start-up probe (NIST SI-6, CA-7); deny-by-default file system with one writable workspace and no network (NIST AC-6, SC-7); no_new_privs, seccomp, all capabilities dropped (CWE-250); untrusted search path closed (CWE-426); job argv only after `--` (CWE-88); rlimits soft = hard (CWE-400).
+- **Accepted risk:** (1) all of `/etc` readable inside the sandbox (Codex platform defaults; world-readable files only). (2) With `P2P_SANDBOX_CODEX_BWRAP_UNFIXED=accept`, an older distribution bubblewrap is trusted on the operator's word. (3) Transitive crates with advisories that stay in the lock because Codex pins or pulls them on code paths the helper never runs: `etherparse =0.21.0` (transparent TCP, refused), `hickory-proto`/`hickory-resolver 0.25.2` (managed network proxy, refused), `heapless 0.7.17` (exec-policy parsing), `opentelemetry_sdk 0.31.0` (telemetry, never set up); unmaintained notices for `atomic-polyfill`, `chrono`, `derivative`, `fxhash`, `paste`, `pin-utils`. Semver-compatible fixes were applied for the rest. Re-check on every Codex tag bump.
+- **Verification:** `HistoryTest/runs/2026-12-07_080852Z_codexbox-linux_47549fc`, `HistoryTest/runs/2026-12-07_081410Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081415Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081422Z_gateway_a98ce5c`, `HistoryTest/runs/2026-12-07_081658Z_node-go_a98ce5c` (unit, e2e as non-root and gateway/node suites pass; the OSV scan is partial as listed). Not yet run on a host with bubblewrap 0.12.0+ or on the PC.
+
+## 2026-12-07 — Routing setup and NEXUS inject relay (ADR-039 M9/M10)
+
+- **Type:** hardening (new routing and relay paths built to the controls below)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-204, CWE-330, CWE-400, CWE-532, CWE-639, CWE-732, CWE-770, CWE-863, CWE-918
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/{routing_setup.go,routing_combos.go,routing_rtk.go,routing_decider.go,routing_inject.go,server.go,node_attach.go,failover_wait.go,core.go,nexus_fabric_config.go}`, `P2P-AI-Nodes/Go/internal/node/{nexus_inject.go,node.go,role.go,policy.go,ollama.go,executor.go}`
+- **What changed:** combos, the pool picker, the local decision model and the injection relay were added (off unless `GATEWAY_ROUTING_SETUP_FILE` is set).
+- **Why it is secure now:** combo pool and tier filters run after every trust, licence and model filter and only remove nodes (NIST AC-4, CWE-863); every combo model is checked against the key's model scope (CWE-639); budgets bound use (CWE-770); the setup is a closed, size-capped JSON shape written 0600 atomically, and a broken file stops start-up (CWE-20, CWE-732). The decision model is reachable only on loopback with no proxy or redirects (CWE-918). Inject sessions are 128-bit CSPRNG ids bound to the opening key, every miss gets the same 404 (CWE-330, CWE-639, CWE-204), injects travel only as signed commands to the bound node and job (NIST AC-4, SC-8), with capped content, extension and counts (CWE-400); content is never logged (CWE-532). Restart-mode injects need the owner's opt-in.
+- **Verification:** `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06` (both pass, cloud). New tests: `routing_combos_test.go` (14), `routing_inject_test.go` (3), `nexus_inject_test.go` (4).
+
+## 2026-12-07 — Coordinator queue file is owner-only, re-checked and fail closed (CWF-16)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-59, CWE-312, CWE-377, CWE-400, CWE-502, CWE-636, CWE-732)
+- **Severity:** n/a (new opt-in setting)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/coord_queues_file.go`, `coord_queues.go`, `nexus_fabric_config.go`
+- **What changed:** `GATEWAY_COORD_QUEUES_FILE` persists queues with `writeFileAtomic` (0600 temp, fsync, rename). It
+  stores key ids, never secrets. Loading refuses links and non-regular files, reads at most 4 MiB, rejects unknown
+  fields and re-checks every value against the route limits; any problem makes coordinator routes answer 503 and
+  the file is never overwritten. Tickets whose key was deleted are dropped so they cannot hold or block a turn.
+  The path must be absolute.
+- **Why it is secure now:** integrity of stored state and fail-closed recovery (NIST SI-7, SC-24); no secret at rest (SC-28).
+- **Verification:** `go test -run TestCoord ./internal/gateway` (10 pass) and `go test ./...` all ok:
+  HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947.
+## 2026-12-07 — Master owner opt-in signer and released-profile verifier (NR-13 RS-6)
+
+- **Type:** hardening (owner-side controls for the master admin route)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-347, CWE-400, CWE-863
+- **Severity:** no CVSS (no vulnerability)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/master_owner.go`, `server.go`, docs
+- **What changed:** the gateway owner signs the master opt-in on the gateway (discovery key never leaves it) and can
+  verify a master-released profile before applying it. Both routes need the full admin key and
+  `GATEWAY_MASTER_GRANTS=on`; bodies are closed and size-capped; the master key must already be pinned.
+- **Why it is secure now:** the opt-in can only come from the owner (NIST AC-6, IA-2); released documents are
+  checked with Ed25519 under a domain-separated message and a recomputed SHA-256 profile hash (NIST SC-13, CWE-347,
+  CWE-345); approver must differ from applier (NIST AC-5); nothing is applied automatically.
+- **Verification:** `go vet` and `go test` for the gateway package, including the cross-repository vector test;
+  `check_api_docs.py --service gateway-go` shows the master routes documented. Run folder in
+  [master-scope-grants.md](features/master-scope-grants.md) section 8.
+
 ## 2026-12-07 — Native sandbox toolchain packs: pinned downloads and safe unpacking (ADR-057 NB5)
 
 - **Type:** hardening

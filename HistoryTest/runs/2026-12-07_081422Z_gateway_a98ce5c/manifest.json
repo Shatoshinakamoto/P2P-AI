@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "232897772b550fff3c6804534563a9b957f9b43e313b2ffdbddc5082430f1679",
+   "size": 1458
+  },
+  "command.txt": {
+   "sha256": "f9f1323c4a71850f45ce4ee78f1b4beef9d5d9bd42672158b99a78579748d27a",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "32e6cab05bad641e942a98204818dc791fe4d8161c47e687383c8ba2da97a0a9",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "ee1026006fbe559a0140924aa15675ad228dbdf4d9bbbe4cd96687cda8ea35dd",
+   "size": 813
+  },
+  "results/summary.txt": {
+   "sha256": "c9998c858e161ff969b9ede456e2481e0ab3ef93f9fa7ed4d5741f3b93dbf522",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d61137a2d47d188c72148c1c28512cb99e7742f1ead69d9c86c93fb2b8ff31cd",
+  "run_id": "2026-12-07_081415Z_codexbox-linux_a98ce5c"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-bfm2wz",
+  "collected_utc": "",
+  "commit": "a98ce5c168eefbfdeea98f2642f03b3cf340580b",
+  "count_unit": "packages",
+  "date_utc": "2026-12-07T08:14:22Z",
+  "dirty": false,
+  "duration_s": 155.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-07_081422Z_gateway_a98ce5c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "ADR-039 M11 thread",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway vet + tests with the codex-linux backend name",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

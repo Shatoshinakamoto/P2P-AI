@@ -1071,11 +1071,12 @@ func peerSandboxBackend(p *attachedPeer) string {
 }
 
 // linuxBackendName maps a runner's reported backend to its linux.backends name: linux-native for
-// the built-in native sandbox, container for every other Linux runner (the container runner or an
+// the built-in native sandbox, codex-linux for the Codex sandbox (ADR-039 M11), container for every
+// other Linux runner (the container runner or an
 // older host runner that GATEWAY_ACCEPT_HOST_RUNNERS let in; ADR-057).
 func linuxBackendName(reported string) string {
-	if reported == flow.BackendLinuxNative {
-		return flow.BackendLinuxNative
+	if reported == flow.BackendLinuxNative || reported == flow.BackendCodexLinux {
+		return reported
 	}
 	return flow.BackendContainer
 }

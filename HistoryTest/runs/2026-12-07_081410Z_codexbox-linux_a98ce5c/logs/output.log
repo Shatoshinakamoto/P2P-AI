@@ -1,0 +1,14 @@
+p2p-codexbox-linux 0.1.0 (codex rust-v0.172.0)
+{"backend":"codex-linux","checks":[{"name":"write_workspace","ok":true,"required":true},{"name":"read_secret_blocked","ok":true,"required":true},{"name":"write_outside_blocked","ok":true,"required":true},{"name":"write_system_blocked","ok":true,"required":true},{"name":"read_home_blocked","ok":true,"required":true},{"name":"loopback_blocked","ok":true,"required":true},{"name":"outbound_blocked","ok":true,"required":true},{"name":"no_new_privs","ok":true,"required":true},{"name":"seccomp_filter","ok":true,"required":true}],"confinement":{"bwrap":{"accepted_unfixed":true,"fixed":false,"path":"/usr/bin/bwrap","setuid":false,"version":"0.9.0"},"codex":"rust-v0.172.0","network":"restricted"},"error":null,"ok":true,"version":"0.1.0"}
+--- without opt-in (must refuse):
+{"backend":"codex-linux","checks":[],"confinement":null,"error":"bubblewrap older than 0.12.0 (CVE-2026-87766); install 0.12.0+ or, if your distribution patched it, start with --accept-unfixed-bwrap","ok":false,"version":"0.1.0"}
+refused as expected
+=== RUN   TestCodexLinuxProbePasses
+--- PASS: TestCodexLinuxProbePasses (0.07s)
+=== RUN   TestCodexLinuxProbeRefusesOldBwrapWithoutOptIn
+--- PASS: TestCodexLinuxProbeRefusesOldBwrapWithoutOptIn (0.02s)
+=== RUN   TestCodexLinuxJobIsConfined
+--- PASS: TestCodexLinuxJobIsConfined (0.20s)
+=== RUN   TestCodexLinuxArgv
+--- PASS: TestCodexLinuxArgv (0.00s)
+PASS

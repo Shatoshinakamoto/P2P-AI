@@ -137,6 +137,12 @@ type Runner struct {
 	// and ConfineExe is the same path. NativeReads are the read roots passed to it.
 	NativeBox   string
 	NativeReads []string
+	// NativeBackend names the helper's backend for the info record: BackendLinuxNative (default, empty)
+	// or BackendCodexLinux (p2p-codexbox-linux, ADR-039 M11, codex_linux.go). NativeExtra are options
+	// the runner's own configuration puts in front of every helper command line (codex-linux:
+	// --accept-unfixed-bwrap when the owner accepted a distribution bubblewrap older than 0.12.0).
+	NativeBackend string
+	NativeExtra   []string
 	// Subreaper, when true (native backend, the runner is not PID 1), makes reap kill every
 	// descendant process left after a job: the runner is the child subreaper, so orphans of a job
 	// stay below it (sys_linux.go).

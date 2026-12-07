@@ -19,6 +19,62 @@
 
 Evidence: `HistoryTest/runs/2026-12-07_080857Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_080912Z_native-web_f4ea4a3`, `HistoryTest/runs/2026-12-07_081321Z_native-web_f21b8fc`.
 
+## 2026-12-07 - Codex Linux sandbox backend `codex-linux` (ADR-039 M11)
+
+### Added
+- `P2P-AI-Nodes/codexbox-linux`: helper `p2p-codexbox-linux` (`exec`, `probe`, `version`) around OpenAI Codex's
+  `codex-linux-sandbox` at tag `rust-v0.172.0`, with the same command line as `p2p-nativebox`. System bubblewrap only
+  (root-owned, ≥ 0.12.0 or the operator's `--accept-unfixed-bwrap`), never Codex's bundled copy.
+- `p2psandbox`: `P2P_SANDBOX_BACKEND=codex-linux`, `P2P_SANDBOX_CODEXBOX`, `P2P_SANDBOX_CODEX_BWRAP_UNFIXED`; the runner
+  reports `backend: "codex-linux"`, `isolation: "host-os"`.
+- Gateway: `codex-linux` in `flow.LinuxBackends` / `FlowLinuxBackends`, default `GATEWAY_FLOW_LINUX_BACKENDS` is now
+  `container,linux-native,codex-linux`; `linux.backends` and owner `linux_backends` may name it.
+- Docs: [features/codex-linux-sandbox.md](features/codex-linux-sandbox.md),
+  [commands/p2p-codexbox-linux.md](commands/p2p-codexbox-linux.md), `commands/p2psandbox.md`, NOTICE.
+  Evidence: `HistoryTest/runs/2026-12-07_080852Z_codexbox-linux_47549fc`, `HistoryTest/runs/2026-12-07_081410Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081415Z_codexbox-linux_a98ce5c`, `HistoryTest/runs/2026-12-07_081422Z_gateway_a98ce5c`, `HistoryTest/runs/2026-12-07_081658Z_node-go_a98ce5c`.
+
+### Changed
+- `sandbox.NativeCheck` takes runner options and passes `PATH` to the probe; `sandbox.CheckHelperPath` shared by both
+  host helpers.
+
+## 2026-12-07 - Routing setup: combos, pool picker, decision model and NEXUS inject relay (ADR-039 M9/M10)
+
+### Added
+- Go gateway `GATEWAY_ROUTING_SETUP_FILE`: owner routing setup with an `ollama` and a `nexus` setup of combos
+  (ordered models, fallback before the first byte, tiers `own`/`slot`/`standby`, per-combo request and token budgets,
+  RTK tool-output compression). Clients call `combo:<name>` or `combo:auto` (pool picker: rules, `nexus-first`, or a
+  local decision model that reads option-letter logprobs from a loopback Ollama, choice O8). Admin routes
+  `GET|PUT /v1/admin/routing/setup`, `POST /v1/admin/routing/setup/check`, `POST /v1/admin/routing/dry-run`.
+  Answers carry `X-P2P-Combo`, `X-P2P-Combo-Model` and `X-P2P-RTK-Saved`.
+- NEXUS mid-prompt injection relay: `nexus.inject_relay` + `"nexus_inject": true` on a streamed nexus combo request
+  returns `X-P2P-Nexus-Session`; `POST /v1/nexus/sessions/{id}/inject` (same key) reaches the serving node by a signed
+  `inject_job` command. Go node: capability `inject_relay_v1` (nexus-proxy engine), `inject_ready` job event,
+  `inject_job` command passed to the local proxy.
+- Docs: [features/gateway-routing-setup.md](features/gateway-routing-setup.md),
+  [configuration/gateway-routing-setup.md](configuration/gateway-routing-setup.md).
+  Evidence: `HistoryTest/runs/2026-12-07_072920Z_gateway_df0a588`, `HistoryTest/runs/2026-12-07_073135Z_node-go_df0a588`, after merging main: `HistoryTest/runs/2026-12-07_073537Z_gateway_58e4b06`, `HistoryTest/runs/2026-12-07_073811Z_node-go_58e4b06`.
+## 2026-12-07 - Coordinator queues survive gateway restarts (CWF-16)
+
+### Added
+- `GATEWAY_COORD_QUEUES_FILE` (`P2P-AI-Gateways/Go/internal/gateway/coord_queues_file.go`): resources and live tickets
+  of the coordinator queues are kept in an owner-only file and loaded at start; deleted keys' tickets are dropped,
+  expired leases end on load, a bad file makes the routes answer 503 ([features/coordinator-queues.md](features/coordinator-queues.md)).
+
+### Evidence
+- [`HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947`](../HistoryTest/runs/2026-12-07_075618Z_gateway-coord-file_aa6f947/RUN.md)
+## 2026-12-07 - Master owner opt-in signer and released-profile verifier (NR-13 RS-6)
+
+### Added
+- Go gateway `POST /v1/admin/master/optin` (full admin key, `GATEWAY_MASTER_GRANTS=on`): signs the owner's opt-in
+  for the master (`P2P-AI-MASTER-OPTIN-V1`) with the gateway's discovery key, for a pinned master grant key, scopes
+  `[]` / `observe` / `observe`+`propose` and 1 to 365 days. The owner posts it to the master's `/v1/master/optins`.
+- Go gateway `POST /v1/admin/master/released/verify`: checks a master-released profile document (pinned key,
+  gateway id, profile hash, approver differs from applier) before the owner applies it by hand. Never applies.
+- `testdata/master-owner/vector.json`, written by P2P-AI-Private `master_owner_vector.test.ts`, so both sides agree
+  on the opt-in and released-document bytes.
+- Docs: [master-scope-grants.md](features/master-scope-grants.md) sections 2.1 and 2.2; the three master routes in
+  [api/gateway.md](api/gateway.md).
+
 ## 2026-12-07 - Toolchain packs for the built-in native sandbox (ADR-057 NB5)
 
 ### Added

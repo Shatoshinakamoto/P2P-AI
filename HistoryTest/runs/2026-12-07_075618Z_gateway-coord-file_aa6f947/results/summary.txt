@@ -1,0 +1,11 @@
+id: 2026-12-07_075618Z_gateway-coord-file_aa6f947
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 10
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 139.1
+commit: aa6f947219c4584bad1a3445ed13dec976c31494
+machine: cloud
