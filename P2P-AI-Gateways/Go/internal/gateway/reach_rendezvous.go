@@ -310,6 +310,13 @@ func (z *reachRendezvous) register(w http.ResponseWriter, r *http.Request) {
 		"poll_s": int(z.cfg.PollWait / time.Second)})
 }
 
+// registered is the number of live registrations and the limit (operator statistics, reach_stats.go).
+func (z *reachRendezvous) registered() (int, int) {
+	z.mu.Lock()
+	defer z.mu.Unlock()
+	return len(z.gws), z.cfg.MaxGateways
+}
+
 // gatewayOf returns the gateway id of the request's bearer token, or "".
 //
 // SECURITY: the token is 256 random bits, so a lookup cannot be guessed; the found entry is compared again in
@@ -486,6 +493,8 @@ func (z *reachRendezvous) connect(w http.ResponseWriter, r *http.Request) {
 	}
 	src := srcAP.Addr().Unmap()
 	if !z.allowConnect(src) {
+		// No gateway id yet (the body is not read); the line feeds the operator's quota-hit count (reach_stats.go).
+		z.cfg.Logf("reach rendezvous kind=connect outcome=refused:rate")
 		rvErr(w, http.StatusTooManyRequests, "rate_limited")
 		return
 	}

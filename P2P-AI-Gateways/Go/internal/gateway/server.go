@@ -194,6 +194,9 @@ type Gateway struct {
 	stop chan struct{}
 	// relayOfferURL is the pinned URL of this gateway's volunteer relay ("" when off; reach_relay_offer.go).
 	relayOfferURL string
+	// reachStats counts the relay's and rendezvous's own log lines for GET /v1/admin/reach/stats (reach_stats.go);
+	// nil when neither service is on.
+	reachStats *reachStats
 	// lanCache holds the signed advert served on the node port for LAN discovery (discovery_lan.go).
 	lanCache lanAdvertCache
 	handler  http.Handler
@@ -554,9 +557,12 @@ func New(cfg Config) *Gateway {
 			log.Printf("settings shares relay on (mode %s, memory only)", cfg.SettingsShares)
 		}
 	}
+	if cfg.ReachRendezvous == "on" || cfg.ReachRelayOffer == "on" {
+		g.reachStats = newReachStats() // operator statistics (reach_stats.go): counts of the services' own log lines
+	}
 	if cfg.ReachRendezvous == "on" {
 		// ADR-026 phase 3b: hole-punch signaling for gateways behind NAT; logs carry ids, never addresses (CWE-532).
-		g.rv = newReachRendezvous(rendezvousConfig{MaxGateways: cfg.ReachRendezvousMax, Host: cfg.ReachRendezvousHost, Logf: log.Printf})
+		g.rv = newReachRendezvous(rendezvousConfig{MaxGateways: cfg.ReachRendezvousMax, Host: cfg.ReachRendezvousHost, Logf: g.reachStats.logf})
 		log.Printf("reach rendezvous on (/v1/reach/*)")
 	}
 	if cfg.DiscoveryAdvertise == "on" || cfg.DiscoveryLAN == "on" {
@@ -1375,6 +1381,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleInject(w, r, ip) // ADR-039 M9 injection relay (routing_inject.go); own key check inside
 	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/") || p == "/v1/agents/bundles":
 		return g.handleAgentRuns(w, r, ip)
+	case p == "/v1/admin/reach/stats":
+		return g.handleReachStats(w, r) // ADR-026 5b operator statistics (reach_stats.go); adminGuard checked the key
 	case p == "/v1/admin/fit":
 		return g.handleFitView(w, r) // NR-15 (fit_routing.go); adminGuard already checked the key
 	case p == masterGrantsRoute || p == masterGrantsRoute+"/revoke":
