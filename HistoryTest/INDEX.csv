@@ -1697,3 +1697,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-07_070026Z_gateway_e5c0f28,2026-12-07T07:00:26Z,gateway,e5c0f28,PR-665,cloud container,pass,8,0,3,Go gateway vet + tests on 665 after NR-15 merged in
 2026-12-07_070305Z_node-go_e5c0f28,2026-12-07T07:03:05Z,node-go,e5c0f28,PR-665,cloud container,pass,12,0,7,Go node vet + tests on 665 after NR-15 merged in
 2026-12-07_070833Z_gateway_9b798aa,2026-12-07T07:08:33Z,gateway,9b798aa,PR 666,cloud container,pass,1,0,,PR 666 after merging main 911513e3 (M4 + NR-15): full gateway package (cloud)
+2026-12-07_071523Z_winbox-codex_482f1e0,2026-12-07T07:15:23Z,winbox-codex,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,,,,winbox-codex memguard + contract: cargo test and clippy (Linux)
+2026-12-07_071538Z_gateway_482f1e0,2026-12-07T07:15:38Z,gateway,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,8,0,3,Go gateway full unit suite after gofmt (AUD-P2P-11) and routing_presets comment change
+2026-12-07_071538Z_node-go_482f1e0,2026-12-07T07:15:38Z,node-go,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,3,0,0,"Go node sandbox package + Windows vet, Go client tests"
+2026-12-07_071844Z_web_482f1e0,2026-12-07T07:18:44Z,web,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,182,0,,"Web app typecheck, lint, unit suite incl. passkeys (webauthn.ts, passkeys.ts)"
+2026-12-07_071911Z_web_482f1e0,2026-12-07T07:19:11Z,web,482f1e0,claude/project-thread-2g6zsr,cloud container,invalid,,,,"INVALID (Harness fault: PW_CHROMIUM_PATH was not set in the test's environment (the recorder's --env did not export it), so Playwright looked for a browser that is not installed and 9 browser tests ne"
+2026-12-07_071931Z_web_482f1e0,2026-12-07T07:19:31Z,web,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,,,,Web app Playwright browser suite incl. passkey sign-in with a Chromium virtual authenticator (re-run)
+2026-12-07_072005Z_scripts_482f1e0,2026-12-07T07:20:05Z,scripts,482f1e0,claude/project-thread-2g6zsr,cloud container,pass,15,0,0,"API docs coverage, licence mirror sync check, setup bundle list check"

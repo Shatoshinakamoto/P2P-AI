@@ -163,3 +163,9 @@ the checks are a port of the account service's standard-library verifier (CLAUDE
 | Passkey prompt never appears | The page is not a secure context, or the address differs from `WEB_WEBAUTHN_ORIGIN` (other host name or port). |
 | "The passkey could not be verified" | The origin or host name does not match, the device did not verify the user (no PIN set), or the challenge expired; try again. |
 | User lost phone and codes | An admin uses **Reset 2FA** on *Users & caps*; the user signs in with the password and enrolls again. |
+
+## Test evidence
+* Passkeys (2026-12-07): `HistoryTest/runs/2026-12-07_071844Z_web_482f1e0` (unit, 182/182 incl. `tests/unit/passkeys.test.ts`)
+  and `HistoryTest/runs/2026-12-07_071931Z_web_482f1e0` (browser, 21/21 incl. `tests/e2e/passkeys.spec.ts` with a
+  Chromium virtual authenticator). `HistoryTest/runs/2026-12-07_071911Z_web_482f1e0` is marked invalid (browser path
+  not exported; nothing ran).

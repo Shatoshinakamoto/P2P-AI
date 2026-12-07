@@ -8167,6 +8167,8 @@ cd deploy/volunteer
 | Where the gateway runs tools | `--tool-host` | `any` | `any`, `tools-node`, `gateway` | **Experimental.** Which nodes may hold project copies and run tools, web and tests. Never below a call's trust level. **When `gateway`:** Needs Gateway's own sandbox set to Built into the gateway or Separate tools node; setup refuses it otherwise. Roles: both, gateway. |
 | Public host name | `--public-host` | none | text | A DNS name or IPv4 address added to your gateway's certificate, so apps and nodes on other machines can reach it over HTTPS. Required for a gateway-only computer. Roles: both, gateway. |
 | Let other computers' nodes join | `--serve-nodes` | off | on or off | Opens your gateway's node port 8090 on all addresses so other volunteers' nodes can attach. New nodes wait for your approval. Always on for a gateway-only computer. **Opens:** Port 8090 on every network this computer is on (TLS, approval required). Roles: both. |
+| Dev-Orchestrator mode | `--dev-orchestrator` | off | on or off | **Experimental.** Make this gateway your private hub for your IDE and agents. Helpers' nodes join with a slot invitation (no token) at trust public, in capped slots by model class, each measured before it gets work. Open enrollment, the master gateway, the website and account services are refused. **Opens:** Nodes with your slot invitation attach on port 8090 without approval, at trust public, up to the slot caps; each is measured first and an over-claim blocks its key. Roles: gateway. |
+| Slot caps | `--slots` | none | text | **Experimental.** Lower the slot caps, comma separated POOL=N: big-nexus (10), big-ollama (5), medium-nexus (20), medium-ollama (10), small-nexus (40), small-ollama (20), tools (12), tools-per-os (3). The defaults are also the most allowed. Empty: the defaults. Roles: gateway. |
 | Let nodes from the public network join | `--open-enrollment` | off | on or off | **Experimental.** Nodes from anyone can attach without your token, always at trust public, at most 20 at a time and still waiting for your approval. Needs Let other computers' nodes join and a public host name. **Opens:** Strangers' nodes can attach to your gateway (trust public, capped, approval still needed); a signed advert with its address goes to the directories. Roles: both, gateway. |
 | Discovery directories | `--advertise-to` | none | text | **Experimental.** Where your gateway publishes its signed advert so nodes can find it: 1 to 8 public https addresses separated by commas. Roles: both, gateway. |
 | Relay (no port forwarding) | `--relay` | none | text | **Experimental.** For a gateway behind a home router with no forwarded port: nodes on other computers reach it through this relay (an https address). Your gateway gets a relay name, and join files carry it. The both role also needs Let other computers' nodes join. **Opens:** An outbound connection from this computer to the relay; the relay can reach only your gateway's node port. Roles: both, gateway. |
@@ -9184,6 +9186,9 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](do
 | `GET` | `/v1/projects/{id}/snapshots` | viewer | List snapshots | |
 | `DELETE` | `/v1/projects/{id}/snapshots/{snapshot_id}` | editor | Delete a snapshot | |
 | `POST` | `/v1/projects/{id}/restore` | editor | Restore `{snapshot_id, base_version}` as the next version | |
+| `GET` | `/v1/projects/{id}/checkpoints` | viewer | `git_commit` checkpoints, newest first; `?local=pending` lists only those waiting for the person's own app to commit | [git-commit-tool.md](docs/features/git-commit-tool.md) |
+| `GET` | `/v1/projects/{id}/checkpoints/{checkpoint_id}/patch` | viewer | The checkpoint's change as a `text/plain` patch, for review before it is applied | |
+| `POST` | `/v1/projects/{id}/checkpoints/{checkpoint_id}/local` | editor | The app's outcome `{state: committed\|rejected\|failed, commit?, note?}`; accepted once, only for a pending checkpoint | |
 | `POST` | `/v1/projects/{id}/exports` | viewer | ZIP of the workspace or a snapshot `{snapshot_id?, filename?}` | [artifacts-and-exports.md](docs/features/artifacts-and-exports.md) |
 | `POST` | `/v1/projects/{id}/sessions` | editor | Start a chat session `{title?}` | |
 | `GET` | `/v1/projects/{id}/sessions` | viewer | List sessions | |
@@ -9216,6 +9221,9 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](do
 | `GET` | `/v1/toolkits` | key | Toolkits whose tools a model may call here: names, versions, access classes, argument schemas | [mcp-toolkits.md](docs/files/mcp-toolkits.md) |
 | `GET` | `/v1/toolkits/stats` | admin | Tool-call counters and timings since start | |
 | `POST` | `/v1/runs` | key (`EXEC=all`) or admin (`EXEC=admin`) | Run steps in one attached peer's sandbox runner and wait: `{steps, files?, inputs?, collect?, wall_s?, requirements?}`; returns evidence and an artifact. A Windows runner takes only runs whose `requirements` name `"os": "windows"` | `EXEC`; [sandbox-runner.md](docs/features/sandbox-runner.md), [probe-jobs.md](docs/features/probe-jobs.md) |
+| `POST` | `/v1/foreman/grants` | user or admin key | Give a tools node a scoped run grant `{model, max_calls, max_tokens, width, ttl_s, ...}` so it can run an agent loop and make its model calls through this gateway (201); the gateway picks an approved tools node at the key's trust level | `FOREMAN=on`; [foreman-run-grants.md](docs/features/foreman-run-grants.md) |
+| `GET` | `/v1/foreman/grants/{id}` | the grant's key or admin | The grant's use so far (calls, tokens, state, report); another key's grant answers 404 | `FOREMAN=on` |
+| `DELETE` | `/v1/foreman/grants/{id}` | the grant's key or admin | Revoke the grant at once | `FOREMAN=on` |
 
 ### Experimental features (Auto Improve, Autopilot, experience, self-training)
 
@@ -9280,6 +9288,18 @@ also limit them to listed networks. Every change is written to the audit log.
 | `GET` | `/v1/admin/config/schema` | admin | Every `GATEWAY_*` setting with type, default, range and help, plus presets | [gateway-presets.md](docs/features/gateway-presets.md) |
 | `POST` | `/v1/admin/config/validate` | admin | Check a proposed `{env:{...}}` with the start-up rules; never echoes values. **Go gateway, 2026-11-17:** with `"overlay": true` the proposal is laid over the gateway's own running environment (secret files resolved as at start-up), so one change is judged against the real configuration; a proposed key wins even when empty (a removal); a base that cannot be read answers `valid: false` | |
 | `POST` | `/v1/admin/scheduler/explain` | admin | Dry-run a placement `{model, context_tokens?, trust?}`: every candidate's score and every excluded node with the reason | [gateway-scheduler.md](docs/features/gateway-scheduler.md) |
+| `GET` | `/v1/admin/fit` | admin, `admin_observe` | Fit cards per node and model: claimed rates, measured rates, samples, and whether a claim was discounted (predictions and measurements kept apart) | `FIT_ROUTING`; [fit-card-routing.md](docs/features/fit-card-routing.md) |
+| `GET` | `/v1/admin/engine/shadow` | admin, `admin_observe` | Engine-routing shadow counters: how often `auto` would have changed the first node, per class and engine pool (counts only) | `ENGINE_ROUTING=shadow`; [engine-routing-shadow-and-replay.md](docs/features/engine-routing-shadow-and-replay.md) |
+| `POST` | `/v1/admin/routing/profiles/check` | admin, `admin_propose` | Dry run of a routing-studio preset: is it valid here, and which `GATEWAY_*` lines differ (changes nothing) | `ROUTING_PROFILES=on`; [routing-presets-endpoint.md](docs/features/routing-presets-endpoint.md) |
+| `GET` | `/v1/admin/routing/profiles` | admin, `admin_observe` | Stored presets: name, target, sha256, saved time | `ROUTING_PROFILES=on` |
+| `GET` | `/v1/admin/routing/profiles/{name}` | admin, `admin_observe` | One stored preset with a fresh check against this gateway | `ROUTING_PROFILES=on` |
+| `POST` | `/v1/admin/routing/profiles/{name}` | admin | Validate, then store the preset under `name` (a record only; settings change only on restart) | `ROUTING_PROFILES=on` |
+| `DELETE` | `/v1/admin/routing/profiles/{name}` | admin | Remove a stored preset | `ROUTING_PROFILES=on` |
+| `GET` | `/v1/admin/fabric/boards` | admin, `admin_observe` | CRDT task boards: name, shared, task count, last change, last federation sync | `FABRIC_BOARDS=local\|shared`; [sync-fabric.md](docs/features/sync-fabric.md) |
+| `GET` | `/v1/admin/fabric/boards/{name}` | admin, `admin_observe` | One board's live tasks and fields (task text is untrusted data) | `FABRIC_BOARDS` |
+| `POST` | `/v1/admin/fabric/boards/{name}` | admin | `{op: add\|set\|claim\|remove\|share\|unshare\|delete, task, field, value, who}` | `FABRIC_BOARDS` |
+| `GET` | `/v1/admin/master/grants` | admin | Master scope grants this gateway has seen (id, scope, expiry, uses, last use) and the revoked ids | `MASTER_GRANTS=on`; [master-scope-grants.md](docs/features/master-scope-grants.md) |
+| `POST` | `/v1/admin/master/grants/revoke` | full admin only | Revoke one grant `{"id": "g-..."}` in memory (add it to `GATEWAY_MASTER_GRANTS_REVOKED` to keep it after a restart) | `MASTER_GRANTS=on` |
 | `POST` | `/v1/admin/rebalance` | admin | Move nodes between clusters now | [cluster-architecture.md](docs/features/cluster-architecture.md) |
 | `POST` | `/v1/admin/nodes/state` | admin | Set a node to `draining`, `quarantined` or `ready` | [node-lifecycle.md](docs/features/node-lifecycle.md) |
 | `POST` | `/v1/admin/nodes/{peer}/trust` | admin | Set one node's trust level | [gateway-trust-levels.md](docs/features/gateway-trust-levels.md) |
@@ -9592,6 +9612,8 @@ sequenceDiagram
 | `POST` | `/v1/node/command_result` | session token | Step 6: the result of one command |
 | `GET` | `/v1/node/files/{file_id}` | session token and `X-P2P-Grant` | Download one file the gateway granted to this node for this job (inputs, workspace copies) |
 | `POST` | `/v1/node/files` | session token and `X-P2P-Grant` | Upload a changed workspace file under a per-collection grant (workspace sync delta) |
+| `POST` | `/v1/node/model_call` | session token, and a run grant issued to this node | A tools node's model call under its foreman grant `{grant_id, messages, tools?, options?}`; the gateway routes it like an agent step and answers `{message, usage, job_id}`. The model is fixed by the grant; file, workspace and session ids are refused. 404 unless `GATEWAY_FOREMAN=on` ([foreman-run-grants.md](docs/features/foreman-run-grants.md)) |
+| `POST` | `/v1/node/foreman_report` | session token, the grant's own node | End-of-loop report `{grant_id, status: done\|failed\|stopped\|budget, steps, summary}`; ends the grant, accepted once; the summary is returned marked untrusted; `GATEWAY_FOREMAN=on` |
 
 The decentralized gateway also serves one internal loopback route of its own: `POST /n/{secret}/api/chat` on a
 `127.0.0.1` proxy port. Its base library (gateway-core) routes chats to HTTP nodes, so each attached node is registered
@@ -9658,6 +9680,7 @@ The member calls the hub, the same way a node calls a gateway.
 | `POST` | `/v1/member/heartbeat` | member session | Send capacity; the answer carries signed `fed_infer` and `fed_cancel` commands |
 | `POST` | `/v1/member/command_result` | member session | Results and streamed output of a federated request |
 | `POST` | `/v1/member/experience` | member session | Share experience records with the hub (`GATEWAY_FEDERATION_HUB_EXPERIENCE`) |
+| `POST` | `/v1/member/boards` | member session, approved member at trust `trusted` | Exchange shared task boards `{boards: [{name, digest, envelope?}]}` (at most 8 per call, one call per 5 s); each envelope is Ed25519-signed; the hub answers with its merged boards (`GATEWAY_FABRIC_BOARDS=shared` on both sides, [sync-fabric.md](docs/features/sync-fabric.md)) |
 | `POST` | `/v1/member/leave` | member session | Leave the federation |
 
 The hub's admin routes (`/v1/admin/federation/*`) are on the main API: [gateway.md](docs/api/gateway.md#administration).
@@ -9716,14 +9739,21 @@ rate-limited per IP.
 |---|---|---|---|
 | `POST` | `/api/auth/register` | public | Create an account `{email, name, password}` (10 to 256 characters, NIST SP 800-63B) |
 | `POST` | `/api/auth/login` | public | Sign in `{email, password}`; sets the session cookie, or returns an MFA challenge for a two-step account |
-| `POST` | `/api/auth/mfa/verify` | public, needs a live challenge | Step 2 of sign-in `{challenge, code}` (authenticator or recovery code); sets a new session |
+| `POST` | `/api/auth/mfa/verify` | public, needs a live challenge | Step 2 of sign-in `{challenge, code}` (authenticator or recovery code) or `{challenge, passkey}` (the browser's passkey answer); sets a new session |
 | `POST` | `/api/auth/logout` | public | Clear the caller's own cookie |
+| `GET` | `/api/auth/account` | public | Whether "Sign in with a P2P-AI account" is offered here, and the account service's host for the button `{enabled, host}` ([web-account-sign-in.md](docs/features/web-account-sign-in.md)) |
+| `GET` | `/api/auth/account/start` | public, 20 per client | Redirect (302) to the configured account service; sets a 10-minute, HttpOnly, path-scoped state cookie |
+| `GET` | `/api/auth/account/callback` | public, 20 per client, needs the state cookie | Finish the account sign-in with the returned code, start a normal session and go to `/app`; every failure goes to `/login?account_error=<fixed code>` |
 | `GET` | `/api/auth/me` | user | The signed-in user, CSRF token, limits and MFA state |
-| `GET` | `/api/auth/mfa` | user | MFA status: on, pending setup, recovery codes left |
+| `GET` | `/api/auth/mfa` | user | MFA status: on (any factor), authenticator app on or pending, recovery codes left, passkeys (names and dates only) |
 | `POST` | `/api/auth/mfa/setup` | user (session only) | Start enrollment `{password}`: a new TOTP secret and `otpauth://` URI, shown once |
 | `POST` | `/api/auth/mfa/enable` | user (session only) | Confirm `{code}`, turn MFA on, return 10 recovery codes once, sign out other sessions |
 | `POST` | `/api/auth/mfa/disable` | user (session only) | Turn MFA off `{password, code}` |
 | `POST` | `/api/auth/mfa/recovery-codes` | user (session only) | Replace the recovery codes `{password, code}` |
+| `POST` | `/api/auth/mfa/passkeys/options` | user (session only) | Start adding a passkey `{password}`: options for `navigator.credentials.create`; 503 without `WEB_WEBAUTHN_ORIGIN` ([mfa.md](docs/features/mfa.md#passkeys-webauthn-2026-12-07)) |
+| `POST` | `/api/auth/mfa/passkeys` | user (session only) | Finish adding it `{credential, name?}`; the account's first factor also returns 10 recovery codes once and signs out other sessions |
+| `DELETE` | `/api/auth/mfa/passkeys/{id}` | user (session only) | Remove one of the caller's passkeys `{password, code}` (authenticator or recovery code) |
+| `POST` | `/api/auth/mfa/passkey-options` | public, needs a live challenge | Sign-in step 2 with a passkey `{challenge}`: options for `navigator.credentials.get`; then `POST /api/auth/mfa/verify {challenge, passkey}` |
 | `GET` | `/api/api-keys` | user | The user's web API keys (never the secrets) |
 | `POST` | `/api/api-keys` | user | Create a web API key `{name}`; the secret is shown once |
 | `DELETE` | `/api/api-keys/{id}` | user | Revoke one of the user's own keys |
@@ -11297,7 +11327,7 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values); for a `write_file` text whose backslash-n sequences were written as line breaks also `fix` (`literal_newlines`) and `line_breaks` (how many), see [edit-toolkit.md](docs/features/edit-toolkit.md), "The write guard" |
 | `tool.repair` | `step`, `tool`: this step's model call is constrained to that tool's schema, after a call whose arguments did not fit (at most 2 per run) |
 | `tool.auto_test` | `step`: Autopilot runs with `GATEWAY_AUTOPILOT_AUTO_TEST` only. After this step changed a file, the executor ran `run_tests` with the mission's tests check (the usual `tool.*` events and approval follow) and added the result to the step's last write result |
-| `route.climbed` | `step`, `call`, `tool`, `direction` (`up` or `down`), `tier`: runs started with `X-P2P-Route: until-solved` or `ladder-bounce` under `GATEWAY_ENGINE_ROUTING=auto` only. A test result moved the run's ladder rung; later model calls prefer that tier ([engine routing](docs/features/engine-routing-and-auto-clusters.md), NR-5) |
+| `route.climbed` | `step`, `call`, `tool`, `direction` (`up` or `down`), `tier`: runs started with `X-P2P-Route: until-solved`, `until-solved-index` or `ladder-bounce` under `GATEWAY_ENGINE_ROUTING=auto` only. A test result moved the run's ladder rung; later model calls prefer that tier ([engine routing](docs/features/engine-routing-and-auto-clusters.md), NR-5) |
 | `tool.approval_required` | `step`, `call`, `tool`, `approval_id`, `expires_at` (unix seconds) |
 | `tool.started` | `step`, `call`, `tool`, `approval` (`approved`, write calls only) |
 | `tool.completed` | `step`, `call`, `tool`, `is_error`, `bytes`, `too_large`; for `write_file` in runs that keep artifacts, `artifact_id` or `artifact_skipped` |
@@ -13571,8 +13601,11 @@ CDLA-Permissive-2.0 (webpki-roots) and one MPL-2.0 (option-ext, used unmodified)
   same machine, so `--uninstall` also removes Codex's own setup.
 - `codex-elevated` reads are "what any local account can read": the user's profile is protected, but world-readable
   folders elsewhere on the disk are visible. Use `deny_read` for anything sensitive outside the profile.
-- The library holds the whole output in memory before the helper cuts it; a job printing gigabytes uses that much
-  memory until its wall time ends (TODO(security) in `run_windows.rs`).
+- The library holds the output in memory before the helper cuts it. Since 2026-12-07 a memory guard (`memguard.rs`)
+  ends the command once the helper's private bytes grew past 4 x `max_output_bytes` + 128 MiB (at most 384 MiB with
+  the largest cap), checked every 50 ms, and reports `output_limited: true`, exit code 125; a very fast writer can add
+  up to 50 ms of output beyond the bound. A command that prints far more than its cap is therefore stopped, not run
+  to the end with its output cut. Not yet run on the Windows PC (Linux unit tests and a Windows compile check only).
 - Read-root ACL grants made by the library stay after the run (Codex reuses them); `--uninstall` removes the
   accounts they name.
 - The container bridge (`compose.windows-host.yml`) needs Docker Desktop: it relies on Docker Desktop forwarding
@@ -14837,6 +14870,16 @@ sequenceDiagram
 * **Which nodes.** Any approved node with a contributor earns, whatever its trust level. Only public-level nodes have
   reputation records and checks, so only their credits can be voided by a strike. A trusted node is trusted by the
   admin who set its level.
+* **Solved-run bonus (P11-8, opt-in, `GATEWAY_CREDITS_SOLVED_BONUS_PCT`, default 0 = off, 0..50).** Plain credits
+  pay only for model tokens, so a tools-only node (sandbox, tests, files) earns nothing. With the bonus on, an agent
+  run that ends `completed` with its **last** `run_tests` / `test_matrix` result passing adds a pool of that percent
+  of the model tokens the run was credited (`run_bonus.go`). The pool is split 21 : 63 : 16 between "small" model
+  contributors (every tier below the highest one that served the run), "top tier" model contributors and tools-node
+  contributors. These are the Shapley shares from brainstorm pass 11. A role that is absent drops out and the others
+  are scaled up. Inside a role the pool follows tokens (models) or successful tool calls (tools). Each grant is a
+  normal pending credit: it waits out the hold and a strike against that node voids it. `bonus` in `/v1/usage` is
+  the all-time amount granted, and it does not count as served work. Example: 7,500 small + 2,500 top-tier tokens
+  and 10 tool calls, at 10 %, give 213, 625 and 162 tokens.
 
 ### 3. How it is secure
 
@@ -14850,6 +14893,7 @@ sequenceDiagram
 | A damaged ledger silently resets balances | an invalid ledger file stops start-up; written atomically and owner-only | CWE-636, CWE-367, CWE-732 |
 | One key reads another's earnings | a key sees only its own credits; admins see all | CWE-359 |
 | A node keeps working after the terms changed | an approval under another terms version does not count; the node is unrouted at its next sync | NIST AC-3 |
+| A node farms the solved-run bonus | "solved" is only the gateway-validated `is_error` of a test result plus a completed run; the pool is at most 50 % of tokens the run already earned within the usual bounds; grants wait out the hold and a strike voids them; per-run tallies are bounded (64 parties, 4,096 runs, 48 h) | CWE-345, CWE-20, CWE-770, CWE-190 |
 | Approval audit | approvals log the admin key id, contributor key id and terms version (no tokens or prompts) | NIST AU-2, CWE-532 |
 
 No money moves, so there is no payment data and no payout path to attack.
@@ -14903,6 +14947,10 @@ None new: Go standard library only.
   (design 5).
 * A deleted contributor key keeps its ledger record; it can no longer spend it.
 * Trusted and private nodes' credits are not voided by checks (they have none).
+* Solved-run bonus: the 21 : 63 : 16 split comes from a model, not from measured runs. A project whose tests are
+  trivial makes "solved" cheap. Raise the bonus only after reviewing a month of runs (P11-8 test plan in arena
+  chapter 09). Only tools nodes reached through the attach channel (`runHostTool`) are counted. Calls run in the
+  gateway itself, and the operator's own local tools peer, have no contributor and earn nothing.
 
 ### 7. Troubleshooting
 
@@ -14914,6 +14962,8 @@ None new: Go standard library only.
 | Approve returns `contributor_key must be the id of an existing non-admin key` | wrong id, or an admin key | use the `id` from `POST /v1/admin/keys` of a user key |
 | Approve returns `terms_version must be the contributor terms in force` | missing or old version | send the current `GATEWAY_CONTRIBUTOR_TERMS_VERSION` |
 | A node gets no work after a restart | `terms_outdated` in the node list | approve it again with the new version |
+| `GATEWAY_CREDITS_SOLVED_BONUS_PCT needs GATEWAY_CREDITS=on` | bonus without credits | turn credits on, or set the bonus to 0 |
+| `bonus` stays 0 after runs | runs did not end completed with a passing last test, the nodes have no contributor key, or the bonus is 0 | check the run's last `run_tests` result and the approvals |
 | Credits stay pending | the holding period is not over, or a strike voided them (`voided` grows) | wait; check the node's `reputation` in `GET /v1/status` |
 
 ### 8. Test evidence
@@ -16209,7 +16259,8 @@ It is JSON with exactly these fields; any other field is refused:
 | `ca_pem` | string, optional | exactly one PEM `CERTIFICATE` block, at most 16 KB; a key or a second block is refused |
 | `reach_relays` | list, optional (added 2026-11-16, ADR-026) | 1 to 4 https URLs, none a relay name; present exactly when `gateway_url` is a relay name `https://<40 hex>.reach.p2p-ai.invalid:PORT`. Becomes `--gateway-relays` |
 | `reach_rendezvous` | list, optional (added 2026-11-17, ADR-026 phase 3b) | 1 to 4 https URLs, none a relay name; only together with `reach_relays` (an empty list is refused). Becomes the `gateway-rendezvous` choice |
-| `enroll_token` | string, **secret** | 16 to 512 printable ASCII characters, no spaces |
+| `role` | string, optional (added 2026-12-07, ADR-039 M4) | `gateway` (default) or `dev-orchestrator`. A Dev-Orchestrator file is never imported as the node's main gateway (`write_and_choices` refuses it); a node adds it with `setup.sh --also-join` |
+| `enroll_token` | string, **secret** | 16 to 512 printable ASCII characters, no spaces. Required, except in a `dev-orchestrator` file, where leaving it out makes a **slot invitation** (the node is measured and capped, public trust) |
 | `created`, `expires` | string | `YYYY-MM-DDTHH:MM:SSZ` (UTC); `expires` after `created`, at most 30 days later, and still in the future |
 
 `write_and_choices(dir)` writes the token to `dir/enroll_token` and the CA to `dir/gateway-ca.pem` (new file, mode
@@ -16232,7 +16283,8 @@ it. It reads only public material plus the enrollment token, never the gateway's
 | `gateway_pubkey_hex` | `gateway/gateway_public_key_hex` (setup.sh copies it out of the running gateway) |
 | `tls_pins` | SHA-256 of the DER of the first certificate in `tls/server/tls.crt`, the same value as `openssl x509 -outform DER \| openssl dgst -sha256` |
 | `ca_pem` | `gateway/ca.pem` |
-| `enroll_token` | `secrets/enroll_token` |
+| `role` | `.env`, `P2P_GATEWAY_ROLE`: absent or `gateway` leaves the field out; `dev-orchestrator` writes `"role":"dev-orchestrator"`; any other value is refused (added 2026-12-07, ADR-039 M4) |
+| `enroll_token` | `secrets/enroll_token`; left out, and the token file never read, for a **slot invitation** (`issue::issue_with(dir, now, hours, true)`, refused unless the setup is a Dev-Orchestrator) |
 | `created`, `expires` | now, and now plus `hours` (1 to 720, default 24 in the app) |
 
 Each file read is capped at 64 KB and must be a regular file (not a link). The finished text is parsed back with
@@ -18116,7 +18168,8 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
 
 ADR-039 phase M3 ([plan](docs/features/multi-upstream-dev-orchestrators-plan.md), Part B and C). **M3a built 2026-12-06** (the
 mode, its lock-down, the slot caps and the advert). **M3b-M3d built 2026-12-06** (slot enrollment, class measurement,
-leases and the standby list). Setup flags and the desktop slot board come in M4. Status: **EXPERIMENTAL**.
+leases and the standby list). **M4 built 2026-12-07** (`setup.sh --role dev-orchestrator`, `--slots`, slot
+invitations, the desktop switch, slot board and Upstreams list; section 2.6). Status: **EXPERIMENTAL**.
 
 ### 1. Overview
 
@@ -18244,6 +18297,30 @@ node (peer id, the node's own name labelled as a claim, state, pool and tools pl
 measured size, since, last work), the last 32 refusals and releases with their reasons, and the number of blocked
 keys. It is `404` on a plain gateway. The desktop slot board (M4) reads it.
 
+#### 2.6 Setup, join files and the desktop app (M4)
+
+- **Setup.** `setup.sh --role dev-orchestrator` (or `--role gateway --dev-orchestrator`, which is what the desktop
+  app's *Dev-Orchestrator* switch passes) writes a gateway-only setup: no node container, `GATEWAY_ROLE`, the eight
+  `GATEWAY_ORCH_SLOTS_*` caps, `P2P_GATEWAY_ROLE` for the app, the node port open, approval off. `--slots
+  POOL=N,...` (pools `big-nexus`, `big-ollama`, `medium-nexus`, `medium-ollama`, `small-nexus`, `small-ollama`,
+  `tools`, `tools-per-os`) lowers caps; setup refuses a raised cap, an unknown or repeated pool and more than 8
+  entries. `--open-enrollment`, `--master on`, `--website` and `--accounts-homes` are refused, as the gateway refuses
+  them at start. Reach is the same as role gateway: public STUN by default (ADR-037), and `--relay` /
+  `--rendezvous` for a hub behind NAT (ADR-026).
+- **Why approval is off.** A slot node waiting for approval would hold a place without working. A Dev-Orchestrator's
+  gate is measurement, the caps, the leases and the block list instead, and slot nodes are always public trust.
+  The owner's own nodes join with an owner file that carries the token and sit outside the slots.
+- **Join files.** The join file (`p2p-join/1`) has an optional `role`: `gateway` (default) or `dev-orchestrator`.
+  A Dev-Orchestrator setup writes two kinds: an **owner file** (with the token, for the owner's own machines) and a
+  **slot invitation** (no `enroll_token`, for helpers). Only a `dev-orchestrator` file may leave the token out. The
+  desktop app never imports a Dev-Orchestrator file as a node's main gateway; a node adds it with
+  `setup.sh --also-join FILE --help-dev-orchestrators ask|auto` (kind `dev-orchestrator` in `upstreams.json`).
+- **Desktop app.** Gateway view, Nodes page: a *Slot invitation (no token)* box next to *Write join file*, and the
+  read-only **Dev-Orchestrator slots** panel (pools used of cap, tools places per OS, every slot node with state,
+  place, claimed and measured size, recent refusals, blocked keys). Node view, Models page: an **Upstreams** panel
+  (each gateway or Dev-Orchestrator the node serves, online, running, queued, free, standby, and the mode), read
+  from the node's loopback `/status` (`upstream_mode`, `upstreams`).
+
 ### 3. How it is secure
 
 | Threat | Control | Standard |
@@ -18283,7 +18360,19 @@ Watch the slots:
 curl -s -H "Authorization: Bearer $GATEWAY_ADMIN_KEY" http://127.0.0.1:8080/v1/admin/orchestrator/slots | jq '.used, .nodes'
 ```
 
-`setup.sh --role dev-orchestrator` (with p2preach reach on by default) and the desktop app's slot board come in M4.
+Or let setup write all of it (section 2.6):
+
+```bash
+./setup.sh --role dev-orchestrator --public-host orch.example.org --slots big-ollama=2,tools=4
+# Behind NAT, without port forwarding:
+./setup.sh --role dev-orchestrator --relay https://relay.example.org --rendezvous https://rv.example.org
+```
+
+A helper whose node already serves a gateway adds the hub with the slot invitation the owner sent:
+
+```bash
+./setup.sh --role node ... --also-join ~/orch-invite.p2pjoin --help-dev-orchestrators ask
+```
 
 #### Configuration keys
 
@@ -18324,7 +18413,13 @@ None added: Go standard library only.
 - With `GATEWAY_NODE_REQUIRE_APPROVAL` on, slot nodes also need approval and are measured only once approved, but
   hold their place meanwhile (until the 30-minute idle rule frees it for a waiting node).
 - Owner-only API keys are a matter of who holds the admin key and which keys the owner creates; the mode adds no
-  separate key check yet. The p2preach reach defaults of the plan are set up by `setup.sh` in M4.
+  separate key check yet.
+- **A slot invitation is not a secret, so anyone holding it can try a slot.** That is by design (the slot rules,
+  measurement and per-address limits are the gate); send owner files, which carry the token, privately.
+- **A relayed (NAT) gateway or Dev-Orchestrator cannot be an extra upstream yet** (`--also-join` refuses a relay
+  name); the hub needs a public host or port forward for helpers who already serve another gateway.
+- **The slot board is read-only** in the app: no manual release or unblock yet (restart the gateway to clear
+  over-claim blocks).
 
 ### 7. Troubleshooting
 
@@ -18351,6 +18446,9 @@ None added: Go standard library only.
 - M3b-M3d PC (PR 664): `HistoryTest/runs/2026-12-06_211704Z_local-ci_f2f2917` (3/4; four gateway timing tests outside this
   change failed under load) and `HistoryTest/runs/2026-12-06_230446Z_local-ci_f2f2917` (test-all re-run, pass; 4/4 together).
   After main was merged in: `HistoryTest/runs/2026-12-07_003903Z_local-ci_8eb89d2` (4/4 pass).
+- M4 cloud: `HistoryTest/runs/2026-12-07_034812Z_node-go_25ad5a0`, `HistoryTest/runs/2026-12-07_034903Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034918Z_desktop_25ad5a0`, `HistoryTest/runs/2026-12-07_034924Z_volunteer_25ad5a0` (Go node, desktop core, desktop app with Tauri, setup scripts; all pass).
+  After 661-663 were merged in (merged on cloud evidence by the 2026-12-07 rule): HistoryTest/runs/2026-12-07_065311Z_gateway_2ff602f, HistoryTest/runs/2026-12-07_065554Z_node-go_2ff602f, HistoryTest/runs/2026-12-07_065648Z_desktop_2ff602f, HistoryTest/runs/2026-12-07_065936Z_volunteer_2ff602f (all pass).
+  PC: `HistoryTest/runs/2026-12-07_064132Z_local-ci_6fc0ac5` (fail: two Windows-only gateway test issues from main, fixed in this PR).
 
 
 <!-- source: docs/features/discovery-advertise.md -->
@@ -19484,6 +19582,11 @@ beyond the existing module set (`govulncheck -scan symbol ./...`).
 
 * Engine routing covers plain chat requests and, from NR-5, agent runs (headers on the run-start request:
   policies, climb/custom routes, and the run-only `until-solved[:tiers]` / `ladder-bounce[:tiers]`, `run_route.go`).
+* `until-solved-index[:tiers]` (P11-4, `ladder_index.go`) uses built-in priors (rung cost 4^r, pass rates easy
+  0.90-0.99 and hard 0.05-0.90 over four rungs, resampled for other ladder lengths, overhead V = 4, prior 50 % easy).
+  They come from the pass-11 model, not from real route records. In a seeded simulation under those priors it costs
+  19 % less per solved task than the fixed two-failure rule (`TestIndexBeatsFixedTwoFailureRule`). Real runs can
+  differ, so it stays opt-in until a PC eval compares the two on the same tasks.
   Runs started by Autopilot missions carry no headers and keep ADR-038's tool-run preference.
 * Shard routing: agent runs stick to a home shard and project copies pair with it (NR-6, auto clusters on); plain chat requests do not use shards. Pairing learns a project's home from its runs, so a project's first copy (before any run) is placed by load only. Hubs show member shards but do not route on them yet (NR-13).
 * The heaviness weights are starting points; they must be tuned on a replayed trace (NR-14) before `auto` becomes a
@@ -24571,7 +24674,7 @@ A refusal records model id, descriptor id, aggregated flags, the accepted set us
 
 When project material would be sent to a model whose licence resolved to `unknown` and `unknown: stop` is in effect, the gateway returns a `licence_unknown` refusal (503 `licence_unsatisfied`); the client prints the gateway's message to stderr and exits 1.
 
-**Client-side registry mirror** (`P2P-AI-Clients/Go/cmd/p2pai/main.go`): the `licenceInfoMirror` map holds all 17 ids with their SPDX string, flags, and a plain-language `Plain` line. It is used only by `--explain-licences` so that command works offline. `TODO(security)`: add a CI check that the mirror and the gateway's `internal/licence/licence.go` registry stay in sync.
+**Client-side registry mirror** (`P2P-AI-Clients/Go/cmd/p2pai/main.go`): the `licenceInfoMirror` map holds all 17 ids with their SPDX string, flags, and a plain-language `Plain` line. It is used only by `--explain-licences` so that command works offline. `scripts/licence_mirror_sync_check.py` (added 2026-12-05) fails when the mirror and the gateway's `internal/licence/licence.go` registry differ; ids the mirror does not know are printed as unknown and left to the gateway.
 
 ### 6. Desktop / web checkbox UI (built 2026-12-04)
 
@@ -25299,13 +25402,18 @@ Run: `HistoryTest/runs/2026-12-07_050011Z_gateway_4d7b434` (go vet, the 4 master
 
 <!-- source: docs/features/mfa.md -->
 
-## Web app: two-factor authentication (TOTP + recovery codes)
+## Web app: two-factor authentication (authenticator app, passkeys, recovery codes)
 
 ### Overview
 Web accounts can turn on two-factor authentication (MFA) with any standard authenticator app (Aegis,
 Google Authenticator, Microsoft Authenticator, 1Password, ...). After that, the password alone no longer signs
 the account in: sign-in also needs the 6-digit code from the app, or one of ten single-use recovery codes.
 Operators can require MFA for every admin (`MFA_REQUIRE_ADMIN=true`).
+
+Since 2026-12-07 a web account can also use **passkeys** (WebAuthn: the device's PIN, fingerprint or face, or a
+security key) as its second step, beside or instead of the authenticator app. A passkey answer is bound to this web
+app's address by the browser, so a phishing site cannot relay it the way it can relay a 6-digit code. Passkeys are
+offered when the operator sets `WEB_WEBAUTHN_ORIGIN`. See [Passkeys](docs/features/mfa.md#passkeys-webauthn-2026-12-07).
 
 ### How it works
 
@@ -25325,13 +25433,18 @@ sequenceDiagram
 
 | Route | Who | What |
 |---|---|---|
-| `POST /api/auth/login` | anyone | Unchanged without MFA. With MFA: `{mfaRequired, challenge}` and no session. |
+| `POST /api/auth/login` | anyone | Unchanged without MFA. With MFA: `{mfaRequired, challenge, methods}` and no session; `methods` lists `totp`, `passkey`, `recovery` as available to the account. |
 | `POST /api/auth/mfa/verify` `{challenge, code}` | anyone with a live challenge | `code` = 6 digits or a recovery code. Sets the session like a normal login. |
-| `GET /api/auth/mfa` | signed in | `{enabled, pending, enabledAt, recoveryCodesLeft, available}` |
+| `GET /api/auth/mfa` | signed in | `{enabled, totp, pending, enabledAt, recoveryCodesLeft, available, passkeys, passkeysAvailable}`; `enabled` = any factor, `passkeys` = names and dates only |
 | `POST /api/auth/mfa/setup` `{password}` | browser session | New secret: `{secret, otpauthUri, algorithm, digits, period}`, shown once. |
 | `POST /api/auth/mfa/enable` `{code}` | browser session | Confirms the app, turns MFA on, returns 10 recovery codes once, signs out other sessions. |
 | `POST /api/auth/mfa/disable` `{password, code}` | browser session | Turns MFA off (code or recovery code), signs out other sessions. |
 | `POST /api/auth/mfa/recovery-codes` `{password, code}` | browser session | New recovery codes; the old ones stop working. |
+| `POST /api/auth/mfa/passkeys/options` `{password}` | browser session | Options for `navigator.credentials.create` (adding a passkey). 503 without `WEB_WEBAUTHN_ORIGIN`. |
+| `POST /api/auth/mfa/passkeys` `{credential, name?}` | browser session | Stores the passkey after the checks below; the first factor of an account also returns 10 recovery codes once and signs out other sessions. |
+| `DELETE /api/auth/mfa/passkeys/{id}` `{password, code}` | browser session | Removes one passkey (`code` = authenticator or recovery code); with no factor left, MFA is off. |
+| `POST /api/auth/mfa/passkey-options` `{challenge}` | anyone with a live challenge | Options for `navigator.credentials.get`, this account's passkeys only. |
+| `POST /api/auth/mfa/verify` `{challenge, passkey}` | anyone with a live challenge | Second step with the browser's passkey answer instead of a code. |
 | `PATCH /api/users/{id}` `{resetMfa: true}` | admin | Removes another user's MFA (lost phone and codes) and signs them out everywhere. Not for one's own account. |
 
 UI: **Security** page (`/app/security`) for setup, turning off and new recovery codes; a second step on the
@@ -25343,6 +25456,38 @@ Storage (`P2P-AI-Web/TypeScript/src/lib/db.ts`): `user_mfa` (sealed seed, algori
 
 TOTP details (`P2P-AI-Web/TypeScript/src/lib/totp.ts`): RFC 6238, 6 digits, 30 seconds, one step of clock drift either side,
 160-bit secret. Checked against the RFC 6238 and RFC 4226 test vectors.
+
+### Passkeys (WebAuthn, 2026-12-07)
+
+```mermaid
+sequenceDiagram
+  participant B as Browser + authenticator
+  participant W as Web app
+  Note over B,W: add (Security page, signed in)
+  B->>W: POST /api/auth/mfa/passkeys/options {password}
+  W-->>B: challenge, rp {id}, user handle, allowed algorithms
+  B->>B: navigator.credentials.create (PIN / biometric)
+  B->>W: POST /api/auth/mfa/passkeys {credential, name}
+  Note over B,W: sign in
+  B->>W: POST /api/auth/login {email, password}
+  W-->>B: {mfaRequired, challenge, methods: [passkey, ...]}
+  B->>W: POST /api/auth/mfa/passkey-options {challenge}
+  W-->>B: challenge bound to this sign-in, allowCredentials
+  B->>B: navigator.credentials.get (PIN / biometric)
+  B->>W: POST /api/auth/mfa/verify {challenge, passkey}
+  W-->>B: session cookie + CSRF token
+```
+
+* Verifier: `P2P-AI-Web/TypeScript/src/lib/webauthn.ts`, a port of the account service's checks
+  (`P2P-AI-Gateways/Go/internal/accounts/webauthn.go`), so both accept and refuse the same answers. Ceremonies and
+  storage: `src/lib/passkeys.ts`; browser side: `src/lib/passkey-client.ts`; UI: Security page and the sign-in page's
+  **Use a passkey** button.
+* Storage: `user_passkeys` (credential id, SPKI public key, algorithm, sign count, name, synced flag, dates; nothing
+  secret, so no data key is needed) and `webauthn_challenges` (one live challenge per user and ceremony).
+* A passkey counts as MFA everywhere the authenticator app does (sign-in, `MFA_REQUIRE_ADMIN`, the 2FA badge). An
+  account can have both, or only passkeys; recovery codes exist while any factor does. **Reset 2FA** removes passkeys
+  too. Turning the authenticator app off keeps the passkeys.
+* At most 10 passkeys per account. Attestation is `none` (no vendor tracking); user verification is required.
 
 ### How it is secure
 | Threat | Control | Reference |
@@ -25356,6 +25501,12 @@ TOTP details (`P2P-AI-Web/TypeScript/src/lib/totp.ts`): RFC 6238, 6 digits, 30 s
 | Leaked API key or stolen session switching MFA off | MFA changes need a browser session plus the password again (and a code to turn off) | ASVS V2.5.x, V3.7.1 |
 | Other logged-in devices after MFA change | Enable and disable sign out all other sessions | ASVS V3.3.3 |
 | Account enumeration | One generic error for every challenge or code failure | CWE-204 |
+| Phishing proxy relaying the second step | Passkeys: the browser signs the page's origin; the server accepts only `WEB_WEBAUTHN_ORIGIN` and SHA-256 of its host as RP ID; framed pages refused | NIST SP 800-63B verifier-impersonation resistance, WebAuthn §7.2, CWE-346, CWE-1021 |
+| Passkey answer replay | 32-byte CSPRNG challenge per ceremony, single use, 5 minutes, bound to the sign-in it was made for; sign count compare-and-set | CWE-294, CWE-362, NIST IA-2(8) |
+| Cloned authenticator | A sign count that does not grow is refused and audited (`passkey_clone_suspected`) | WebAuthn §6.1.1, CWE-294 |
+| Weak or unexpected keys | ES256, Ed25519 and RS256 with RSA ≥ 3072 only; EC points imported through OpenSSL (on-curve check); user verification required | NIST SP 800-131A, CWE-327, CWE-326 |
+| Hostile CBOR / oversized answers | Bounded reader: definite lengths, depth 8, 64 items per container, lengths checked against the bytes left; closed request shapes with size caps | CWE-400, CWE-125, CWE-20 |
+| Stripping MFA with a stolen session and password | Removing a passkey needs the password **and** a code; adding one needs the browser session and the password | ASVS V2.5, NIST IA-2(1) |
 | Data key lost or changed | Seeds become unreadable and verification fails closed; recovery codes (independent of the key) still work; an admin can reset | CWE-636 |
 
 Algorithm choice: HMAC-SHA-1 is the default because authenticator apps implement it interoperably (RFC 6238
@@ -25387,13 +25538,17 @@ Programmatic access should use web API keys (`p2p_sk_...`) instead; they are cre
 session and are not asked for a code.
 
 ### Dependencies
-None added (Node `crypto`).
+None added (Node `crypto`, `node:sqlite`; the browser's Web Authentication API). A WebAuthn library was not added:
+the checks are a port of the account service's standard-library verifier (CLAUDE.md section 2).
 
 ### Limitations and known risks
-* **TOTP is phishable.** A real-time phishing proxy can relay a code. WebAuthn/passkeys would resist that
-  (AAL3-capable). `TODO(security)`: add WebAuthn as a second method. The universal account service has passkeys
-  since 2026-11-17 ([account-service.md](docs/features/account-service.md#passkeys-webauthn)); this web app gets them when it signs in
-  through the account service (phase A3) or by its own build.
+* **TOTP is phishable.** A real-time phishing proxy can relay a code. Passkeys resist that (closed 2026-12-07, see
+  [Passkeys](docs/features/mfa.md#passkeys-webauthn-2026-12-07)); users who need phishing resistance should add a passkey and turn the
+  authenticator app off. Recovery codes stay phishable by nature; keep them offline.
+* **Passkeys need `WEB_WEBAUTHN_ORIGIN`** and a secure page (https, or `http://localhost` for local tests). A web app
+  reached under several host names can offer passkeys on one of them only.
+* **Windows Hello / phone passkeys not tried yet** on a real device; the cloud browser test uses Chromium's virtual
+  authenticator. Check once on the owner's PC.
 * **No QR code.** The setup screen shows the key and an `otpauth://` link; most apps accept either. A QR code
   needs a renderer (a dependency or a small encoder) and was left out.
 * **API keys bypass the second factor** by design (they are a separate credential). Revoke them when MFA is
@@ -25408,7 +25563,16 @@ None added (Node `crypto`).
 | Codes always rejected | Phone clock wrong (enable automatic time), or the app ignored `algorithm=SHA256`; re-enroll with the default. |
 | "Invalid or expired code" right after a correct code | The same code (time step) was already used; wait for the next one. |
 | Admin pages say MFA is required | `MFA_REQUIRE_ADMIN=true`; turn MFA on under Security. |
+| "Passkeys are not available on this server" | Set `WEB_WEBAUTHN_ORIGIN` to the exact https origin users open and restart. |
+| Passkey prompt never appears | The page is not a secure context, or the address differs from `WEB_WEBAUTHN_ORIGIN` (other host name or port). |
+| "The passkey could not be verified" | The origin or host name does not match, the device did not verify the user (no PIN set), or the challenge expired; try again. |
 | User lost phone and codes | An admin uses **Reset 2FA** on *Users & caps*; the user signs in with the password and enrolls again. |
+
+### Test evidence
+* Passkeys (2026-12-07): `HistoryTest/runs/2026-12-07_071844Z_web_482f1e0` (unit, 182/182 incl. `tests/unit/passkeys.test.ts`)
+  and `HistoryTest/runs/2026-12-07_071931Z_web_482f1e0` (browser, 21/21 incl. `tests/e2e/passkeys.spec.ts` with a
+  Chromium virtual authenticator). `HistoryTest/runs/2026-12-07_071911Z_web_482f1e0` is marked invalid (browser path
+  not exported; nothing ran).
 
 
 <!-- source: docs/features/model-catalog.md -->
@@ -26082,7 +26246,7 @@ Writing to these standards does not by itself make a deployment compliant; forma
 | M1 | Go node: several sessions, upstream scheduler (main-first and parallel), bounded queues, model-load guard, per-upstream copies, keys and trust. Split: **M1a** scheduler, config keys, executor wiring, heartbeat `available_slots` / `queued` / `standby` (**built 2026-12-01**, [multi-upstream-nodes.md](docs/features/multi-upstream-nodes.md)); **M1b** one session per upstream (own key, pin, trust and work copies; `upstreams`, `help_dev_orchestrators`; **built 2026-12-02**); **M1c** setup flags `--also-join` (join files checked by `p2pnode --join-check`, or `auto`), `--upstream-mode`, `--help-dev-orchestrators`, `upstreams_file`, overlay `compose.upstreams.yml` (**built 2026-12-02**, EXPERIMENTAL) | P2P-AI | M0 |
 | M2 | Go gateway: reads `available_slots` / `standby`, does not count standby nodes as capacity; relay with an exact pinned list. **Built 2026-12-06** (`upstream_load.go`, [multi-upstream-nodes.md](docs/features/multi-upstream-nodes.md)); the exact pinned relay list shipped with M1c (`P2P_RELAY_TARGETS`) | P2P-AI | M1 |
 | M3 | Dev-Orchestrator mode in the Go gateway: owner-only, slot pools, class measurement, leases, standby list, advert, p2preach reach. Split: **M3a** role, lock-down, lower-only caps (`GATEWAY_ORCH_SLOTS_*`), advert `role` / `open_slots` (**built 2026-12-06**, [dev-orchestrator.md](docs/features/dev-orchestrator.md)); **M3b** slot enrollment by claimed class and engine, tools places per OS, refusals; **M3c** class measurement (`model_info`, digest, timed check prompt, key block on mismatch); **M3d** leases (2 min heartbeat, 30 min idle while others wait), standby list and promotion (**M3b-M3d built 2026-12-06**; the p2preach reach defaults move to the M4 setup) | P2P-AI | M2 |
-| M4 | Setup and desktop: `--also-join`, `--upstream-mode`, `--help-dev-orchestrators`, `--role dev-orchestrator`, Upstreams page, slot board | P2P-AI | M3 |
+| M4 | Setup and desktop: `--also-join`, `--upstream-mode`, `--help-dev-orchestrators`, `--role dev-orchestrator`, Upstreams page, slot board (**built 2026-12-07**: `--role dev-orchestrator` / `--dev-orchestrator`, `--slots`, join-file `role` and slot invitations, `--also-join` for Dev-Orchestrators, desktop switch, slot board and Upstreams panel, node status `upstreams`; reach is role gateway's: public STUN by default, `--relay` / `--rendezvous` behind NAT; [dev-orchestrator.md](docs/features/dev-orchestrator.md) section 2.6) | P2P-AI | M3 |
 | M5 | Directory and master listing of Dev-Orchestrators with account and rate limits | P2P-AI, P2P-AI-Private | M3 |
 | M6 | Big Nexus slots hold swarms (with ADR-038 E4 / E10) | P2P-AI, nexus-engine | ADR-038 E4, E10 |
 | M7 | IDE: Dev-Orchestrator switch, Go gateway sidecar, shared core crate and sandbox setup pages, "My sandboxes", slot board, Run and test "My Dev-Orchestrator" | P2P-AI-IDE, P2P-AI | M3, M4, O6, O7 (shares the core crate work of ADR-038 E6) |
@@ -26207,6 +26371,9 @@ flowchart LR
 - **`queued`** is shown to admins only, with the other two, in `GET /v1/status` under the node's
   `scheduler.upstream` (`{"standby", "available_slots", "queued"}`).
 - A node that sends none of the fields (older Go nodes, non-Go nodes) is routed exactly as before.
+- **On the node itself** (ADR-039 M4): the loopback `GET /status` carries `upstream_mode` and `upstreams` (name, kind,
+  gateway id, online, running, queued, available, standby; main first, no token, URL or pin). The desktop app's
+  Models page shows it as the **Upstreams** panel when the node serves more than one upstream.
 
 ```mermaid
 sequenceDiagram
@@ -37169,7 +37336,9 @@ The preset document (written by the studio's `buildProfile`):
 | Who changed what | Admin writes are recorded by the admin audit trail (`admin_observe.go`) | NIST AU-2 |
 
 **Since RS-2a (2026-12-07):** with `GATEWAY_ADMIN_SCOPES=on` an `admin_propose` key may run the check but not
-store or delete; full `admin` keys may store and delete ([admin scopes](docs/features/admin-scopes.md)). `TODO(security)` in the code marks where `check` becomes `propose` and store/delete become `apply`.
+store or delete; full `admin` keys may store and delete ([admin scopes](docs/features/admin-scopes.md)). The split is enforced in
+`admin_scopes.go` before any handler runs, and `admin_scopes_test.go` proves an `admin_propose` key gets 403 on store and
+delete (the old `TODO(security)` in `routing_presets.go` is closed, 2026-12-07).
 
 ### 4. How to use it
 
@@ -49831,6 +50000,11 @@ One JSON object and a newline on stdout:
  "stdout_b64":"...","stderr_b64":"...","stdout_truncated":false,"stderr_truncated":false}
 ```
 
+When the command's output made the helper pass its memory bound (4 x `max_output_bytes` + 128 MiB of growth, checked
+every 50 ms, `src/memguard.rs`, since 2026-12-07), the command's job is ended and the result is
+`"ok":true,"exit_code":125,"timed_out":false,"output_limited":true` with both streams marked truncated (the field is
+absent on every other result). `p2psandbox` then prints one line and returns 125.
+
 or `{"version":1,"ok":false,"error":"<code>","message":"<fixed text>"}`. Codes: `request_too_large`, `bad_request`,
 `bad_version`, `bad_path`, `bad_program`, `bad_env`, `network_refused`, `backend_refused`, `setup_required`,
 `sandbox_failed`, `unsupported_os`. The library's own error text (which can name local paths) goes to **stderr**
@@ -55331,8 +55505,10 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--directories` | list | none | 1-8 public `https://host[:port]` URLs, comma separated (`directories_re`) | with `--join auto` (required there): the discovery directories to read signed adverts from | private, loopback and relay-name hosts are refused (exit 2, CWE-918); exit 1 without `--join auto` |
 | `--want-sandbox` | none | off | with `--join auto` | only gateways whose signed advert says `offers.sandbox` (they run tools themselves) qualify | the field is signed, so a directory cannot add it (CWE-345) |
 | `--also-join` | file or `auto` (repeatable) | none | up to 7; a join file (`p2p-join/1`, from that gateway's operator) or `auto`; role `node` with a gateway given by `--gateway-url` or `--join auto` (not `both` or `gateway` yet); `auto` needs `--directories` | ADR-039 M1c (added 2026-12-02, EXPERIMENTAL): the node also serves these gateways, one connection each, through the same gateway relay. A file is checked by `p2pnode --join-check` in the node image; `auto` runs one more `--join-pick` with the gateways already chosen on its denylist and joins without a token, trusting the advert's pin alone. Writes `gateway/upstreams.json` (no secret), `gateway/upstream-upN-ca.pem` when the file has a CA, `secrets/upstream_token_1`..`7` (empty when unused), adds `compose.upstreams.yml` and extends `P2P_RELAY_TARGETS` with each gateway's `host:port` | the checker runs with no network, no capabilities and a read-only root, the file only on stdin; every printed value is re-checked (CWE-20, CWE-93); a token goes only to its owner-only secret file and is never printed (CWE-522, CWE-532); the same gateway twice or the main gateway again, a loopback, link-local or (without `--gateway-on-lan`) private address, and gateways behind NAT are refused (exit 2); a main gateway behind NAT (`--gateway-relays`) is refused (exit 1) |
+| `--role dev-orchestrator` / `--dev-orchestrator` | role / switch | off | `--dev-orchestrator` only with `--role gateway` (it is the desktop app's switch; both forms write the same) | ADR-039 M4 (added 2026-12-07, EXPERIMENTAL): a gateway-only setup that is one developer's private hub. Writes `GATEWAY_ROLE=dev-orchestrator`, the eight `GATEWAY_ORCH_SLOTS_*` caps, `P2P_GATEWAY_ROLE` and `P2P_ORCH_SLOTS` (for the app); turns node approval off (slot nodes are measured instead) and keeps the node port open. Reach as role gateway: public STUN by default, `--relay` / `--rendezvous` behind NAT ([features/dev-orchestrator.md](docs/features/dev-orchestrator.md)) | owner-only: `--open-enrollment`, `--master on`, `--website`, `--accounts-homes` and node options are refused (exit 1, NIST AC-6) |
+| `--slots` | `POOL=N,...` | the defaults | up to 8 entries; pools `big-nexus` (10), `big-ollama` (5), `medium-nexus` (20), `medium-ollama` (10), `small-nexus` (40), `small-ollama` (20), `tools` (12), `tools-per-os` (3); `N` 0 to 999 and not above the default; needs `--role dev-orchestrator` | lowers slot caps; 0 closes a pool | lower-only, so a typo cannot open more places (CWE-1188); an unknown pool, a repeat or a raised cap is refused (exit 2) |
 | `--upstream-mode` | mode | `main-first` | `main-first`, `parallel`; needs `--also-join` | how the gateways share the node's job slots: `main-first` gives the others work only while the main gateway leaves the node idle; `parallel` shares the slots by weight. Writes `P2P_NODE_UPSTREAM_MODE` | one job limit for all gateways, so the owner's computer is never asked for more than `max_concurrent_jobs` (CWE-770) |
-| `--help-dev-orchestrators` | choice | `off` | `off`, `ask`, `auto`; needs `--also-join` | whether the node may also serve Dev-Orchestrators (ADR-039, used from phase M3). Writes `P2P_NODE_HELP_DEV_ORCHESTRATORS` | off by default (NIST CM-7); a value outside the list is refused (exit 2) |
+| `--help-dev-orchestrators` | choice | `off` | `off`, `ask`, `auto`; needs `--also-join` | whether the node may also serve Dev-Orchestrators (ADR-039, used from phase M3). Writes `P2P_NODE_HELP_DEV_ORCHESTRATORS`. Since M4 (2026-12-07) an `--also-join` file with `role` `dev-orchestrator` is accepted only with `ask` or `auto`; its token is optional (a slot invitation has none) and `upstreams.json` records kind `dev-orchestrator` | off by default (NIST CM-7); a value outside the list is refused (exit 2) |
 | `--open-enrollment` | none | off | roles `both` and `gateway`; needs `--serve-nodes` (implied by `--role gateway`), a public `--public-host` and `--advertise-to`; not with `--relay` yet | ADR-037 P4, "Let nodes from the public network join" (EXPERIMENTAL): `GATEWAY_NODE_OPEN_ENROLLMENT=true`, `GATEWAY_DISCOVERY_ADVERTISE=on`, `GATEWAY_DISCOVERY_ENROLLMENT=open`, `GATEWAY_DISCOVERY_TLS_PIN=auto`, `GATEWAY_DISCOVERY_PUBLIC_URL` and `_ATTACH_URL` = `https://<public-host>:8090`, `P2P_OPEN_ENROLLMENT=1` | opt in; nodes that join without the token are trust `public`, capped at 20 and still need your approval ([features/open-enrollment.md](docs/features/open-enrollment.md)); the advert carries the certificate's fingerprint so nodes can check your own-CA certificate (CWE-295) |
 | `--advertise-to` | list | none | as `--directories` | with `--open-enrollment` (required there): where the gateway publishes its signed advert (`P2P_DISCOVERY_DIRECTORIES`) | a separate flag from `--directories` so one setup never gets the same flag twice; public https only (CWE-918) |
 | `--gateway-sandbox` | what | `off` | `off`, `local`, `tools-node` | the gateway runs its own sandbox (ADR-037 P3, added 2026-12-01; roles `both` and `gateway`). Both add `compose.gateway-sandbox.yml` (the Linux runner) and profile `gateway-sandbox` and write `P2P_GATEWAY_SANDBOX`. `local` (P3b): adds `compose.gateway-sandbox-local.yml`; the gateway runs a tools node inside its own process and lists its peer id itself, so setup makes no key. `tools-node` (P3a): adds `compose.gateway-sandbox-node.yml` (a second node container), makes the node's key with `p2pnode --keygen` in the named volume `p2p-gateway-tools-<8 hex>` (kept across `--force`), writes its peer id to `GATEWAY_LOCAL_TOOL_PEERS` and `P2P_GATEWAY_TOOLS_VOLUME`, and builds `p2p-ai/node:go` first when needed | the key is made with no network, no capabilities and a read-only root; only the public id is printed (NIST SC-12). Exit 1 with `--gateway-url`; exit 4 if the `tools-node` key step fails or gives no 40-hex id |
@@ -56951,6 +57127,7 @@ PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): 
 | `GATEWAY_CREDITS` | bool | `false` | no | gateway | Rank 9c: tokens approved nodes serve become credits (no money) for the contributor key named in their approval, after a holding period, voided by strikes ([features/contributor-credits.md](docs/features/contributor-credits.md)). Needs `GATEWAY_REPUTATION` and `GATEWAY_NODE_REQUIRE_APPROVAL`; refused with `GATEWAY_REDIS_URL`. |
 | `GATEWAY_CREDITS_HOLD_DAYS` | days, 0.01-90 | `7` | no | gateway | How long served tokens wait before they can be spent. |
 | `GATEWAY_CREDITS_FILE` | path | empty | no | gateway | Owner-only ledger file; a damaged file stops start-up (CWE-636). |
+| `GATEWAY_CREDITS_SOLVED_BONUS_PCT` | number, 0-50 | `0` (off) | no | gateway | P11-8: an agent run that ends completed with its last test passing adds this percent of its model tokens as a bonus, split 21/63/16 over small-model, top-tier and tools-node contributors. Needs `GATEWAY_CREDITS`. Keep it low (5-10) until you have reviewed real runs. |
 | `GATEWAY_CONTRIBUTOR_TERMS_VERSION` | 1-32 of `A-Za-z0-9._-` | empty | no | gateway | Contributor terms version approvals must record; approvals under another version give no work. Needs approval. |
 | `GATEWAY_NODE_MAX_INFLIGHT` | integer, 0-100000 | `0` | no | gateway | Per-node cap on concurrent requests (CWE-770). `0` = no cap. |
 | `GATEWAY_NODE_ACK_TIMEOUT_SEC` | seconds, 1-3600 | `5` | no | gateway | An attached node that does not acknowledge a job within this time, or that used instant pickup and does not heartbeat again within this time plus its hold, is out of routing until its next heartbeat; the job fails over (availability, NIST SC-5; [features/gateway-scheduler.md](docs/features/gateway-scheduler.md) section 2.3). Since 2026-11-17 any request of the node (a token event, a result) counts as contact, and a node running a job it acknowledged gets `GATEWAY_HEARTBEAT_TIMEOUT_SEC` instead ("busy keep-alive"). |
@@ -57783,6 +57960,7 @@ from Erlang C on your measured request rate (`scripts/capacity_model.py`).
 | `X-P2P-Engine-Policy` | `auto`, `ollama`, `nexus`, `nexus-proxy`, `nexus-native`, `nexus-slice`, `mixed` | `auto` = classifier; `mixed` alternates engines inside a tier; others narrow to those lanes |
 | `X-P2P-Route` | `climb-up`, `climb-down`, `custom:STEP[,STEP...]` (≤ 8 steps, ≤ 256 bytes; STEP = `tier`, `tier/engine`, `*/engine`) | Orders (custom: narrows) the failover list over the tier ladder |
 | `X-P2P-Route` on `POST /v1/agent/runs` only | also `until-solved[:TIER,...]`, `ladder-bounce[:TIER,...]` (≤ 8 distinct configured tiers; default all tiers, smallest first) | The run's current rung tier goes first; 2 failing test results in a row climb one rung; `ladder-bounce` climbs down after a pass |
+| `X-P2P-Route` on `POST /v1/agent/runs` only (P11-4, experimental) | `until-solved-index[:TIER,...]` (same tier rules) | After every test result the run moves to the rung with the lowest expected cost per success (Bayesian easy/hard estimate); it may skip rungs while failing and restarts from the cheapest rung after a pass. Built-in priors are illustrative, not fitted to real runs yet |
 
 **Annotated example** (safe placeholders, Compose `environment:` block):
 
@@ -59130,6 +59308,7 @@ In the root `docker-compose.yml` some variables are renamed with a `WEB_` prefix
 | `WEB_ACCOUNTS_REDIRECT_URL` | URL | empty | this website's `https://` URL ending in `/api/auth/account/callback` (loopback http allowed) | with the other three | The callback; must equal the URL registered at the home exactly. | The home only sends codes to this exact URL (CWE-601). | `WEB_ACCOUNTS_REDIRECT_URL` |
 | `WEB_ACCOUNTS_GATEWAY_ID` | string | empty | 3-128 of `a-z0-9._:-` | with the other three | The `GATEWAY_ID` of the gateway in `GATEWAY_URL`: the audience of the account users' chat tokens. | Must be that gateway's unique id; a shared id (such as the volunteer default) would make the tokens valid elsewhere. | `WEB_ACCOUNTS_GATEWAY_ID` |
 | `MFA_REQUIRE_ADMIN` | bool | `false` | exactly `true` enables | no | Admin-only APIs refuse admins without MFA ([features/mfa.md](docs/features/mfa.md)). | **`true` in production** once the admins have enrolled (NIST IA-2(1)). | `WEB_MFA_REQUIRE_ADMIN` |
+| `WEB_WEBAUTHN_ORIGIN` | URL | empty | the exact origin users open: `https://host[:port]`, no path, query or user info; `http://localhost[:port]` for local tests; no IP addresses | no | Turns on passkeys as a second factor ([features/mfa.md](docs/features/mfa.md#passkeys-webauthn-2026-12-07)); the RP ID is its host name. Empty = authenticator codes only. Invalid values stop the app at start. | **Set it in production** for a phishing-resistant second factor (NIST SP 800-63B). Fixed by the operator, never taken from the `Host` header (CWE-346). Not a secret. | `WEB_WEBAUTHN_ORIGIN` (`WEBSITE_WEBAUTHN_ORIGIN` in `compose.website.yml`) |
 | `MFA_TOTP_ALGORITHM` | enum | `SHA1` | `SHA1`, `SHA256` | no | HMAC for new TOTP enrollments. | `SHA1` for app compatibility (HMAC-SHA-1 is still approved for HMAC, SP 800-131A); `SHA256` only if all users' apps support it. | not passed |
 | `PASSWORD_HASH` | enum | `argon2id` (Node >= 24.7), else `scrypt` | `argon2id`, `scrypt`, `pbkdf2` | no | Scheme for new password hashes; old hashes are upgraded at sign-in ([features/password-hashing.md](docs/features/password-hashing.md)). | `argon2id`; `pbkdf2` (PBKDF2-HMAC-SHA256, 600 000 iterations) on FIPS 140-3 systems. | not passed |
 | `SUPPORT_CONTACT` | URL | empty | `https:` or `mailto:`, at most 300 characters; anything else is ignored | no | Operator contact linked from the public `/support` page ([features/support-page.md](docs/features/support-page.md)). | Not a secret; it is public. The scheme allow-list keeps `javascript:` and similar out of the link (CWE-79). Use a role address, not a person's private email. | `WEB_SUPPORT_CONTACT` |
@@ -63665,7 +63844,9 @@ node's host, so they say nothing useful about a remote Ollama (`ollama_allow_rem
 `status_listen` (default `127.0.0.1:8081`; empty disables; non-loopback refused): `GET /healthz`, `GET /status`
 (JSON: `peer_id`, `mode`, `registered`, `version`, `loaded` (model names), `hardware` {`cpu_cores`, `ram_gb`,
 `gpus`: a list of objects with at least `vendor`, `model`, `vram_gb`}, `counters`, `active_jobs`). Every language
-returns all of these keys. No mutation endpoints; never secrets (no key, token or config file contents).
+returns all of these keys. The Go node also returns (ADR-039 M4, 2026-12-07) `upstream_mode` (`main-first` or
+`parallel`) and `upstreams`: one object per upstream, main first, with `name`, `kind` (`gateway` or
+`dev-orchestrator`), `gateway_id`, `online`, `running`, `queued`, `available` and `standby` (no token, URL or pin). No mutation endpoints; never secrets (no key, token or config file contents).
 
 #### 9.1 Activity list (`GET /activity`, added 2026-11-17; Go node first)
 `GET /activity?limit=N` (N 1 to 500; missing or out of range means 100) answers `{"object":"list","data":[...],"total":T}`:
@@ -63775,7 +63956,8 @@ holding the `upstreams` array instead (at most 64 KiB, exactly one array, unknow
 `upstreams`; relative paths inside it resolve against its own folder). Setting both `upstreams` and `upstreams_file`
 is a config error. `p2pnode --join-check` reads a gateway join file (`p2p-join/1`, the rules of the desktop app's
 join reader) on stdin and prints `gateway_url`, `gateway_id`, `public_key`, `tls_pins`, `ca_pem_b64`, `relays`,
-`rendezvous`, `expires` and `enroll_token` as `key=value` lines (exit 0), or names the refused field on stderr without
+`rendezvous`, `expires`, `role` (`gateway` or `dev-orchestrator`; added ADR-039 M4) and `enroll_token` (empty in a
+Dev-Orchestrator's slot invitation, the only file that may leave it out) as `key=value` lines (exit 0), or names the refused field on stderr without
 its value (exit 2). It reads no config and opens no connection.
 
 `workspace_root` on the **Python node** (string, default empty = project copies off; added 2026-11-17 for ADR-028
@@ -78986,7 +79168,7 @@ as equal to the Ollama original without the gateway's own parity list (ADR-038 E
 | 3 | Gateway auto-clustering by counts of each kind, new clusters as volunteers join | **Built 2026-12-05 (NR-4)**: `GATEWAY_AUTO_CLUSTERS=engine|total`, shard sizes per pool, trust class in the key, shard cap, merge with hysteresis, even-out rebalance, admin status `shards`. Routing by shard is **built (NR-6, 2026-12-05)**: run stickiness, tools-node pairing, shards in federation adverts. | `autocluster.go`; design [brainstorm/05](docs/brainstorm/05-auto-clustering.md) |
 | 4 | Routing modes: NEXUS (with/without slices), proxy, Ollama, mixes | **Built 2026-12-05 (NR-2)**: header `X-P2P-Engine-Policy: auto | ollama | nexus | nexus-proxy | nexus-native | nexus-slice | mixed`. Native and slice lanes route only once nodes advertise them (Go node: after ADR-038 E4, **NR-8**). | `engine_routing.go` |
 | 5 | Tier ladder up and down, custom routes | **Built 2026-12-05 (NR-3)**: header `X-P2P-Route: climb-up | climb-down | custom:STEP,...` (STEP = tier, tier/engine or */engine). | `route_ladder.go` |
-| 6 | Until-solved, repetitive ladder up/down | **Built 2026-12-05 (NR-5)** for agent runs (they have tests that say "solved"): `X-P2P-Route: until-solved[:tiers]` climbs a rung after 2 failing test results in a row; `ladder-bounce[:tiers]` also climbs down after a pass. Engine policy applies to every model call of the run. Not offered on plain chat (no check says "solved"). | `run_route.go`, section 3 |
+| 6 | Until-solved, repetitive ladder up/down | **Built 2026-12-05 (NR-5)** for agent runs (they have tests that say "solved"): `X-P2P-Route: until-solved[:tiers]` climbs a rung after 2 failing test results in a row; `ladder-bounce[:tiers]` also climbs down after a pass. **P11-4 (2026-12-06):** opt-in `until-solved-index[:tiers]` picks the rung by expected cost per success instead (`ladder_index.go`). Engine policy applies to every model call of the run. Not offered on plain chat (no check says "solved"). | `run_route.go`, section 3 |
 | 7 | Tool/sandbox-only nodes synchronised with model-only nodes | Roles `models`/`tools`/`both`, tool host selection and signed workspace sync are **built** (ADR-037). Tool-only nodes now get their own auto-cluster pool (`tools`). Tools node as run orchestrator with a scoped grant (TN-1) is **built** (NR-10, 2026-12-05/06, opt-in). | [brainstorm/07](docs/brainstorm/07-tool-only-nodes-and-sync.md) |
 | 8 | Sync in clusters, dev orchestration, gateways, federations | Workspace sync (L2) **built**. The pure, tested `internal/syncfabric` package (HLC, CRDT boards, Merkle digests, signed envelopes) is **built 2026-12-05**; wiring: **L1 inventory digests gateway <-> federation hub built 2026-12-05** (`GATEWAY_FABRIC_INVENTORY_SYNC=on`); shared boards between Dev-Orchestrators next. | [brainstorm/07](docs/brainstorm/07-tool-only-nodes-and-sync.md) TN-2/TN-3 |
 | 9 | Light desktop node: Codex sandbox (Windows + Linux), sandboxed Playwright, one-click Ollama, bundled installers | One-click Ollama install **built** (2026-12-04, pinned installers). Codex Windows sandbox C1/C3/C5 **built**, C2/C4 open. Barebone runner contract for every OS is **designed** (page 13). Playwright runs in the `dev-web` image today. **Next (NR-12)**. | [brainstorm/13](docs/brainstorm/13-barebone-sandboxed-node.md), [desktop-ollama-install](docs/features/desktop-ollama-install.md), [codex-windows-sandbox](docs/features/codex-windows-sandbox.md) |
@@ -79450,7 +79632,7 @@ build, so binary mode was used on freshly built binaries; this covers the same r
 | AUD-P2P-08 | Low | CWE-1104 | `P2P-AI-Desktop/app/src-tauri/Cargo.lock` | Tauri's Linux GTK3 stack: `glib` 0.18.5 unsound (RUSTSEC-2024-0429), unmaintained `proc-macro-error`, `zbus_names`/`zvariant` (RUSTSEC-2026-0370..0372), `chrono` (RUSTSEC-2026-0543); yanked `pin-project-lite` 0.2.17. No exploitable vulnerability reported. | Open: follow Tauri releases |
 | AUD-P2P-09 | Low | CWE-1104 | `P2P-AI-Nodes/Python/requirements.txt` | Dev file uses ranges (`cryptography>=42`, `pytest>=8`); images install the hash-locked `deploy/requirements/node.txt`, so shipped images are not affected. | Fixed 2026-12-05: pinned to the versions of the hashed lock `deploy/requirements/node.txt` (`cryptography==50.0.2`, `pytest==9.2.0`) |
 | AUD-P2P-10 | Info | — | `DOCUMENTATION.md:58354`, `site/reference/specs/gateway-spec.html:49`, `fs-workspace/test/fuzz.test.mjs:119` | Byte-order marks in the middle of files (concatenation leftovers; the fuzz test one is deliberate input). | Fixed 2026-12-05: the source was a leading BOM in `P2P-AI-Gateways/SPEC.md`; removed, bundle and site rebuilt (the fuzz-test BOM is deliberate input and stays) |
-| AUD-P2P-11 | Info | — | `internal/gateway/licence_combine_test.go`, `plan_sign.go`, `plan_sign_test.go` | `gofmt -l` lists these files (recent licence and plan-signing work). | Open: reported to the licence thread; formatting only |
+| AUD-P2P-11 | Info | — | `internal/gateway/licence_combine_test.go`, `plan_sign.go`, `plan_sign_test.go` | `gofmt -l` lists these files (recent licence and plan-signing work). | Fixed 2026-12-07: `gofmt -w` on the three files (whitespace only); `gofmt -l internal cmd` is empty |
 | AUD-P2P-12 | Low | CWE-770 | `decentralized/directory/src/server.ts` `Limiter.allow`, `rendezvous.ts` `allowConnect` | When 10,000 sources were tracked the whole limiter map was cleared, so a flood from many addresses reset every source's limit (same as AUD-PRV-01 in P2P-AI-Private). | Fixed 2026-12-05: least-recently-used eviction, one entry at a time; tests prove a throttled source stays throttled through a 1,000-source flood |
 | AUD-P2P-13 | Low | CWE-770 | `decentralized/gateway-core/src/core.ts` `RateLimiter.evict` | Same pattern as AUD-P2P-12: with the table full, every bucket was cleared, so a flood of new keys reset a throttled source. | Fixed 2026-12-05: least-recently-used order, eviction of full buckets then the oldest only; flood test (65/65 pass, `HistoryTest/runs/2026-12-05_150552Z_gateway-core_ee83d37`) |
 
@@ -79470,7 +79652,7 @@ build, so binary mode was used on freshly built binaries; this covers the same r
 - [ ] AUD-P2P-08 Update Tauri when its Linux stack drops the unsound glib 0.18
 - [x] AUD-P2P-09 Pin `P2P-AI-Nodes/Python/requirements.txt` exactly (or reuse the hashed file)
 - [x] AUD-P2P-10 Remove the stray mid-file BOMs from `DOCUMENTATION.md` and the generated site page
-- [ ] AUD-P2P-11 `gofmt -w` the three gateway files
+- [x] AUD-P2P-11 `gofmt -w` the three gateway files (2026-12-07)
 - [x] AUD-P2P-01 Go client toolchain pinned to 1.27.4
 - [x] AUD-P2P-02 Desktop Commander tree: cross-spawn, ws, glob, minimatch overrides
 - [x] AUD-P2P-04 Strip all bidi and zero-width characters in runner logs and Markdown export
